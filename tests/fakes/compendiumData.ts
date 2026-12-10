@@ -537,7 +537,6 @@ export const wizard: CharacterClass = {
     },
     { id: 'b', items: [], money: { amount: 50, currencyId: 'gp' } },
   ],
-  unarmoredDefense: [],
   spellcasting: {
     ability: 'int',
     cantripsKnown: levels20.map((level) => 3 + Math.floor(level / 10)),

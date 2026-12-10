@@ -1,3 +1,4 @@
+import { abilityModifier } from '../../../domain/rules/abilityModifier.ts';
 import type {
   AbilityId,
   Monster,
@@ -142,8 +143,6 @@ function sensesOf(
   return { senses, passivePerception };
 }
 
-const modifierOf = (score: number): number => Math.floor((score - 10) / 2);
-
 function proficiencyBonuses(raw: RawMonster, prefix: string): Map<string, number> {
   return new Map(
     raw.proficiencies
@@ -156,7 +155,7 @@ function abilitiesOf(raw: RawMonster): MonsterAbility[] {
   const saves = proficiencyBonuses(raw, SAVING_THROW_PREFIX);
   return ABILITIES.map(([key, abilityId]) => {
     const score = raw[key] as number;
-    const modifier = modifierOf(score);
+    const modifier = abilityModifier(score);
     return { abilityId, score, modifier, save: saves.get(abilityId) ?? modifier };
   });
 }

@@ -1,3 +1,4 @@
+import { SRD_MECHANICS_ID } from '../../../domain/mechanics/mechanicsIds.ts';
 import type {
   Ability,
   AbilityId,
@@ -11,6 +12,7 @@ import { type Glossary, translate } from './glossary.ts';
 import type { RawAbility, RawLanguage, RawLevel, RawSkill, RawTerm } from './raw.ts';
 
 export const PROFILE_ID = 'srd-5.2';
+export const MECHANICS_ID = SRD_MECHANICS_ID;
 export const PROFILE_NAME = 'D&D · SRD 5.2';
 export const BASE_CURRENCY_ID = 'cp';
 export const MAX_LEVEL = 20;

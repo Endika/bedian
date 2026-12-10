@@ -152,6 +152,7 @@ describe('buildCoreContent', () => {
       'backgrounds',
       'classes',
       'feats',
+      'effects',
       'spells',
       'magic-items',
       'poisons',
@@ -186,6 +187,7 @@ describe('buildCoreContent', () => {
     expect(content.profile).toEqual({
       id: 'srd-5.2',
       name: 'D&D · SRD 5.2',
+      mechanicsId: 'srd-5.2',
       baseCurrencyId: 'cp',
       maxLevel: 20,
     });
@@ -211,6 +213,7 @@ describe('buildCoreContent', () => {
     ]);
     expect(content.backgrounds).toEqual([]);
     expect(content.classes).toEqual([]);
+    expect(content.effects).toEqual([]);
     expect(content.feats).toEqual([
       {
         id: 'alert',
@@ -391,6 +394,7 @@ describe('renderCoreFiles', () => {
       'backgrounds.json',
       'classes.json',
       'feats.json',
+      'effects.json',
       'spells.json',
       'magic-items.json',
       'poisons.json',
@@ -405,7 +409,7 @@ describe('renderCoreFiles', () => {
       'equipment.json',
     ]);
     expect(files['profile.json']).toBe(
-      '{\n  "baseCurrencyId": "cp",\n  "id": "srd-5.2",\n  "maxLevel": 20,\n  "name": "D&D · SRD 5.2"\n}\n',
+      '{\n  "baseCurrencyId": "cp",\n  "id": "srd-5.2",\n  "maxLevel": 20,\n  "mechanicsId": "srd-5.2",\n  "name": "D&D · SRD 5.2"\n}\n',
     );
     expect(files['backgrounds.json']).toBe('[]\n');
   });

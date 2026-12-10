@@ -1,0 +1,131 @@
+{
+  "barbarian-unarmored-defense": [
+    {
+      "kind": "unarmored-ac",
+      "abilities": ["con"],
+      "allowsShield": true
+    }
+  ],
+  "monk-unarmored-defense": [
+    {
+      "kind": "unarmored-ac",
+      "abilities": ["wis"],
+      "allowsShield": false
+    }
+  ],
+  "draconic-sorcery-draconic-resilience": [
+    {
+      "kind": "max-hp",
+      "perLevel": 1,
+      "scope": "class"
+    },
+    {
+      "kind": "unarmored-ac",
+      "abilities": ["cha"],
+      "allowsShield": true
+    }
+  ],
+  "barbarian-fast-movement": [
+    {
+      "kind": "speed",
+      "addMetres": 3,
+      "unless": "heavy-armor"
+    }
+  ],
+  "barbarian-primal-champion": [
+    {
+      "kind": "ability-increase",
+      "abilities": ["str", "con"],
+      "value": 4,
+      "max": 25
+    }
+  ],
+  "monk-body-and-mind": [
+    {
+      "kind": "ability-increase",
+      "abilities": ["dex", "wis"],
+      "value": 4,
+      "max": 25
+    }
+  ],
+  "monk-disciplined-survivor": [
+    {
+      "kind": "save-proficiency",
+      "abilities": "all"
+    }
+  ],
+  "rogue-slippery-mind": [
+    {
+      "kind": "save-proficiency",
+      "abilities": ["wis", "cha"]
+    }
+  ],
+  "paladin-aura-of-protection": [
+    {
+      "kind": "save-bonus",
+      "ability": "cha",
+      "minimum": 1
+    }
+  ],
+  "bard-jack-of-all-trades": [
+    {
+      "kind": "half-proficiency-unskilled"
+    }
+  ],
+  "dwarven-toughness": [
+    {
+      "kind": "max-hp",
+      "perLevel": 1,
+      "scope": "character"
+    }
+  ],
+  "elven-lineage-wood-elf": [
+    {
+      "kind": "base-speed",
+      "metres": 10.5
+    }
+  ],
+  "alert": [
+    {
+      "kind": "initiative",
+      "add": "proficiency"
+    }
+  ],
+  "defense": [
+    {
+      "kind": "ac-bonus",
+      "value": 1,
+      "when": "armored"
+    }
+  ],
+  "ranger-roving": [
+    {
+      "kind": "speed",
+      "addMetres": 3,
+      "unless": "heavy-armor"
+    }
+  ],
+  "monk-unarmored-movement": [
+    {
+      "kind": "speed-column",
+      "progressionId": "unarmored-movement",
+      "unless": "armor"
+    }
+  ],
+  "thaumaturge": [
+    {
+      "kind": "skill-bonus",
+      "skillIds": ["arcana", "religion"],
+      "ability": "wis",
+      "minimum": 1
+    }
+  ],
+  "magician": [
+    {
+      "kind": "skill-bonus",
+      "skillIds": ["arcana", "nature"],
+      "ability": "wis",
+      "minimum": 1
+    }
+  ]
+}

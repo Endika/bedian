@@ -1,0 +1,206 @@
+[
+  {
+    "effects": [
+      {
+        "abilities": [
+          "con"
+        ],
+        "allowsShield": true,
+        "kind": "unarmored-ac"
+      }
+    ],
+    "id": "barbarian-unarmored-defense"
+  },
+  {
+    "effects": [
+      {
+        "abilities": [
+          "wis"
+        ],
+        "allowsShield": false,
+        "kind": "unarmored-ac"
+      }
+    ],
+    "id": "monk-unarmored-defense"
+  },
+  {
+    "effects": [
+      {
+        "kind": "max-hp",
+        "perLevel": 1,
+        "scope": "class"
+      },
+      {
+        "abilities": [
+          "cha"
+        ],
+        "allowsShield": true,
+        "kind": "unarmored-ac"
+      }
+    ],
+    "id": "draconic-sorcery-draconic-resilience"
+  },
+  {
+    "effects": [
+      {
+        "addMetres": 3,
+        "kind": "speed",
+        "unless": "heavy-armor"
+      }
+    ],
+    "id": "barbarian-fast-movement"
+  },
+  {
+    "effects": [
+      {
+        "abilities": [
+          "str",
+          "con"
+        ],
+        "kind": "ability-increase",
+        "max": 25,
+        "value": 4
+      }
+    ],
+    "id": "barbarian-primal-champion"
+  },
+  {
+    "effects": [
+      {
+        "abilities": [
+          "dex",
+          "wis"
+        ],
+        "kind": "ability-increase",
+        "max": 25,
+        "value": 4
+      }
+    ],
+    "id": "monk-body-and-mind"
+  },
+  {
+    "effects": [
+      {
+        "abilities": "all",
+        "kind": "save-proficiency"
+      }
+    ],
+    "id": "monk-disciplined-survivor"
+  },
+  {
+    "effects": [
+      {
+        "abilities": [
+          "wis",
+          "cha"
+        ],
+        "kind": "save-proficiency"
+      }
+    ],
+    "id": "rogue-slippery-mind"
+  },
+  {
+    "effects": [
+      {
+        "ability": "cha",
+        "kind": "save-bonus",
+        "minimum": 1
+      }
+    ],
+    "id": "paladin-aura-of-protection"
+  },
+  {
+    "effects": [
+      {
+        "kind": "half-proficiency-unskilled"
+      }
+    ],
+    "id": "bard-jack-of-all-trades"
+  },
+  {
+    "effects": [
+      {
+        "kind": "max-hp",
+        "perLevel": 1,
+        "scope": "character"
+      }
+    ],
+    "id": "dwarven-toughness"
+  },
+  {
+    "effects": [
+      {
+        "kind": "base-speed",
+        "metres": 10.5
+      }
+    ],
+    "id": "elven-lineage-wood-elf"
+  },
+  {
+    "effects": [
+      {
+        "add": "proficiency",
+        "kind": "initiative"
+      }
+    ],
+    "id": "alert"
+  },
+  {
+    "effects": [
+      {
+        "kind": "ac-bonus",
+        "value": 1,
+        "when": "armored"
+      }
+    ],
+    "id": "defense"
+  },
+  {
+    "effects": [
+      {
+        "addMetres": 3,
+        "kind": "speed",
+        "unless": "heavy-armor"
+      }
+    ],
+    "id": "ranger-roving"
+  },
+  {
+    "effects": [
+      {
+        "kind": "speed-column",
+        "progressionId": "unarmored-movement",
+        "unless": "armor"
+      }
+    ],
+    "id": "monk-unarmored-movement"
+  },
+  {
+    "effects": [
+      {
+        "ability": "wis",
+        "kind": "skill-bonus",
+        "minimum": 1,
+        "skillIds": [
+          "arcana",
+          "religion"
+        ]
+      }
+    ],
+    "id": "thaumaturge"
+  },
+  {
+    "effects": [
+      {
+        "ability": "wis",
+        "kind": "skill-bonus",
+        "minimum": 1,
+        "skillIds": [
+          "arcana",
+          "nature"
+        ]
+      }
+    ],
+    "id": "magician"
+  }
+]

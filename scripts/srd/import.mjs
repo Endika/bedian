@@ -38,7 +38,7 @@ const fixes = parseClassFixes({
   choices: readJson(path.join(fixesDir, 'choices.json')),
   optionGrants: readJson(path.join(fixesDir, 'option-grants.json')),
   optionPrerequisites: readJson(path.join(fixesDir, 'option-prerequisites.json')),
-  unarmoredDefense: readJson(path.join(fixesDir, 'unarmored-defense.json')),
+  effects: readJson(path.join(fixesDir, 'effects.json')),
   weaponMastery: readJson(path.join(fixesDir, 'weapon-mastery.json')),
   toolCategories: readJson(path.join(fixesDir, 'tool-categories.json')),
   subclassSpells: readJson(path.join(fixesDir, 'subclass-spells.json')),

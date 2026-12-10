@@ -44,6 +44,7 @@ export async function loadSrdLayer(): Promise<ProfileLayer> {
     terms,
     rules,
     gameTables,
+    effects,
     ...monsterFiles
   ] = await Promise.all([
     import('./profile.json'),
@@ -63,13 +64,14 @@ export async function loadSrdLayer(): Promise<ProfileLayer> {
     import('./terms.json'),
     import('./rules.json'),
     import('./game-tables.json'),
+    import('./effects.json'),
     import('./monsters-1.json'),
     import('./monsters-2.json'),
     import('./monsters-3.json'),
     import('./monsters-4.json'),
   ]);
   return {
-    ...part<'id' | 'name' | 'baseCurrencyId' | 'maxLevel'>(profile),
+    ...part<'id' | 'name' | 'mechanicsId' | 'baseCurrencyId' | 'maxLevel'>(profile),
     ...part<'xpByLevel' | 'proficiencyBonusByLevel'>(xp),
     ...part<
       'items' | 'itemCategories' | 'weapons' | 'armors' | 'weaponProperties' | 'weaponMasteries'
@@ -82,6 +84,7 @@ export async function loadSrdLayer(): Promise<ProfileLayer> {
     ...collection('backgrounds', backgrounds),
     ...collection('classes', classes),
     ...collection('feats', feats),
+    ...collection('effects', effects),
     ...part<'spells' | 'spellSchools'>(spells),
     ...part<'magicItems' | 'magicItemCategories' | 'magicItemRarities'>(magicItems),
     ...part<'poisons' | 'poisonTypes'>(poisons),
