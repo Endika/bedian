@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/Endika/bedian/compare/v0.7.0...v0.8.0) (2026-12-10)
+
+
+### Features
+
+* import srd 5.2 spells up to level 3 in spanish ([4b8c26b](https://github.com/Endika/bedian/commit/4b8c26bcfc93d8a4c39b72440650157a5e4ba96b))
+
 ## [0.7.0](https://github.com/Endika/bedian/compare/v0.6.0...v0.7.0) (2026-12-10)
 
 
