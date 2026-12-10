@@ -127,16 +127,13 @@ export function assertSpeciesSpellsUsed(
   { lineageSpells, speciesSpells }: SpeciesFixes,
 ): void {
   const speciesIds = new Set(rawSpecies.map(({ index }) => index));
-  const lineageIds = new Set(
-    rawSpecies.flatMap(({ subspecies }) => (subspecies ?? []).map(({ index }) => index)),
-  );
   for (const id of Object.keys(speciesSpells)) {
     if (!speciesIds.has(id)) {
       throw new Error(`The spells of species "${id}" match no species`);
     }
   }
   for (const id of Object.keys(lineageSpells)) {
-    if (!lineageIds.has(id)) {
+    if (!rawSpecies.some(({ subspecies }) => subspecies?.some(({ index }) => index === id))) {
       throw new Error(`The spells of lineage "${id}" match no lineage`);
     }
   }
