@@ -15,7 +15,9 @@
       "!.release-please-manifest.json",
       "!CHANGELOG.md",
       "!**/*.md",
-      "!**/*.css"
+      "!**/*.css",
+      "!src/content/srd-5.2/*.json",
+      "src/content/srd-5.2/glossary.es.json"
     ]
   },
   "formatter": {
@@ -55,5 +57,11 @@
         "noForEach": "off"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/content/srd-5.2/mapping/**"],
+      "linter": { "rules": { "correctness": { "useImportExtensions": "error" } } }
+    }
+  ]
 }

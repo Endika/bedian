@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildCoreContent,
+  renderCoreFiles,
+  type SrdSource,
+  stringifySorted,
+} from '../../../../src/content/srd-5.2/mapping/build';
+import { makeGlossary } from './glossaryFixture';
+
+const source: SrdSource = {
+  abilities: [{ index: 'str' }],
+  skills: [{ index: 'athletics', ability_score: { index: 'str' } }],
+  languages: [{ index: 'common' }],
+  levels: Array.from({ length: 20 }, (_, index) => ({ level: index + 1, prof_bonus: 2 })),
+  traits: [],
+  species: [{ index: 'dwarf', size: 'Medium', speed: 30, traits: [{ index: 'darkvision-120' }] }],
+  backgrounds: [],
+  feats: [{ index: 'alert', type: 'origin' }],
+  equipment: [
+    {
+      index: 'rope',
+      equipment_categories: [{ index: 'adventuring-gear' }],
+      cost: { quantity: 1, unit: 'gp' },
+      weight: 5,
+    },
+  ],
+  weaponProperties: [{ index: 'finesse' }],
+  weaponMasteries: [{ index: 'sap' }],
+};
+
+describe('buildCoreContent', () => {
+  const content = buildCoreContent(source, makeGlossary());
+
+  it('has one entry per generated file', () => {
+    expect(Object.keys(content)).toEqual([
+      'profile',
+      'abilities',
+      'skills',
+      'languages',
+      'currencies',
+      'xp',
+      'species',
+      'backgrounds',
+      'feats',
+      'equipment',
+    ]);
+  });
+
+  it('describes the profile', () => {
+    expect(content.profile).toEqual({
+      id: 'srd-5.2',
+      name: 'D&D · SRD 5.2',
+      baseCurrencyId: 'cp',
+      maxLevel: 20,
+    });
+  });
+
+  it('maps each source into its file', () => {
+    expect(content.abilities).toEqual([{ id: 'str', name: 'Fuerza', abbreviation: 'Fue' }]);
+    expect(content.skills).toEqual([{ id: 'athletics', name: 'Atletismo', ability: 'str' }]);
+    expect(content.languages).toEqual([{ id: 'common', name: 'Común', rare: false }]);
+    expect(content.currencies).toHaveLength(5);
+    expect(content.species).toEqual([
+      {
+        id: 'dwarf',
+        name: 'Enano',
+        sizes: ['medium'],
+        speed: 9,
+        traits: [
+          { id: 'darkvision-120', name: 'Visión en la oscuridad', description: 'Hasta 36 m.' },
+        ],
+        choices: [],
+      },
+    ]);
+    expect(content.backgrounds).toEqual([]);
+    expect(content.feats).toEqual([
+      {
+        id: 'alert',
+        name: 'Alerta',
+        description: 'Iniciativa.',
+        category: 'origin',
+        prerequisite: null,
+        repeatable: false,
+      },
+    ]);
+  });
+
+  it('keeps the experience and proficiency tables in one file', () => {
+    expect(content.xp).toEqual({
+      xpByLevel: [
+        0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000,
+        165000, 195000, 225000, 265000, 305000, 355000,
+      ],
+      proficiencyBonusByLevel: Array.from({ length: 20 }, () => 2),
+    });
+  });
+
+  it('keeps the equipment, its categories and weapon terms in one file', () => {
+    expect(content.equipment).toEqual({
+      items: [
+        {
+          id: 'rope',
+          name: 'Cuerda',
+          categories: ['adventuring-gear'],
+          cost: { currencyId: 'gp', amount: 1 },
+          weight: 2.5,
+          bundleSize: 1,
+        },
+      ],
+      itemCategories: [{ id: 'adventuring-gear', name: 'Equipo de aventureros' }],
+      weapons: [],
+      armors: [],
+      weaponProperties: [{ id: 'finesse', name: 'Sutil', description: 'Fuerza o Destreza.' }],
+      weaponMasteries: [{ id: 'sap', name: 'Debilitar', description: 'Desventaja.' }],
+    });
+  });
+});
+
+describe('stringifySorted', () => {
+  it('sorts keys at every depth, keeps array order and ends with a newline', () => {
+    const text = stringifySorted({ b: 1, a: { d: [3, { z: 1, y: 2 }], c: null } });
+    expect(text).toBe(
+      `${JSON.stringify({ a: { c: null, d: [3, { y: 2, z: 1 }] }, b: 1 }, null, 2)}\n`,
+    );
+    expect(text.indexOf('"a"')).toBeLessThan(text.indexOf('"b"'));
+    expect(text.indexOf('"c"')).toBeLessThan(text.indexOf('"d"'));
+    expect(text.indexOf('"y"')).toBeLessThan(text.indexOf('"z"'));
+  });
+
+  it('keeps scalars as they are', () => {
+    expect(stringifySorted('a')).toBe('"a"\n');
+    expect(stringifySorted(null)).toBe('null\n');
+    expect(stringifySorted([2, 1])).toBe('[\n  2,\n  1\n]\n');
+  });
+});
+
+describe('renderCoreFiles', () => {
+  it('names each file after its entry', () => {
+    const files = renderCoreFiles(source, makeGlossary());
+    expect(Object.keys(files)).toEqual([
+      'profile.json',
+      'abilities.json',
+      'skills.json',
+      'languages.json',
+      'currencies.json',
+      'xp.json',
+      'species.json',
+      'backgrounds.json',
+      'feats.json',
+      'equipment.json',
+    ]);
+    expect(files['profile.json']).toBe(
+      '{\n  "baseCurrencyId": "cp",\n  "id": "srd-5.2",\n  "maxLevel": 20,\n  "name": "D&D · SRD 5.2"\n}\n',
+    );
+    expect(files['backgrounds.json']).toBe('[]\n');
+  });
+});

@@ -1,0 +1,112 @@
+[
+  {
+    "category": "origin",
+    "description": "Obtienes los siguientes beneficios:\nCompetencia en iniciativa. Cuando tires iniciativa, puedes sumar tu bonificador por competencia a la tirada.\nIntercambio de iniciativa. Justo después de tirar iniciativa, puedes cambiar tu iniciativa con la de un aliado que esté dispuesto a hacerlo en el mismo combate. No puedes hacer este intercambio si el aliado o tú tenéis el estado de incapacitado.",
+    "id": "alert",
+    "name": "Alerta",
+    "prerequisite": null,
+    "repeatable": false
+  },
+  {
+    "category": "origin",
+    "description": "Obtienes los siguientes beneficios:\nDos trucos. Aprendes dos trucos de tu elección escogidos de entre los de la lista de conjuros de clérigo, druida o mago. Tu aptitud mágica para los conjuros de esta dote es la Inteligencia, la Sabiduría o el Carisma (elígela cuando selecciones esta dote).\nConjuro de nivel 1. Elige un conjuro de nivel 1 de la misma lista que seleccionaste para los trucos de esta dote. Siempre tienes ese conjuro preparado. Puedes lanzarlo una vez sin gastar un espacio de conjuro y recuperas la capacidad de hacerlo de esta forma tras finalizar un descanso largo. También puedes lanzar el conjuro usando cualquier espacio de conjuro que tengas.\nCambiar conjuro. Cada vez que subas un nivel, puedes reemplazar uno de los conjuros que elijas con esta dote por un conjuro distinto del mismo nivel de la lista de conjuros seleccionada.\nRepetible. Puedes elegir esta dote más de una vez, pero debes elegir una lista de conjuros distinta cada vez.",
+    "id": "magic-initiate",
+    "name": "Iniciado en la magia",
+    "prerequisite": null,
+    "repeatable": true
+  },
+  {
+    "category": "origin",
+    "description": "Te has preparado para asestar golpes especialmente dañinos. Una vez por turno, cuando aciertes a un objetivo con un arma, podrás tirar dos veces los dados de daño del arma y usar el resultado que prefieras contra el objetivo.",
+    "id": "savage-attacker",
+    "name": "Atacante salvaje",
+    "prerequisite": null,
+    "repeatable": false
+  },
+  {
+    "category": "origin",
+    "description": "Ganas competencia en cualquier combinación de tres habilidades o herramientas que elijas.\nRepetible. Puedes elegir esta dote más de una vez.",
+    "id": "skilled",
+    "name": "Habilidoso",
+    "prerequisite": null,
+    "repeatable": true
+  },
+  {
+    "category": "general",
+    "description": "Aumenta en 2 una puntuación de característica que elijas o aumenta dos en 1 cada una. Esta dote no puede aumentar una puntuación de característica por encima de 20.\nRepetible. Puedes elegir esta dote más de una vez.",
+    "id": "ability-score-improvement",
+    "name": "Mejora de característica",
+    "prerequisite": {
+      "abilityScore": null,
+      "featureId": null,
+      "minLevel": 4
+    },
+    "repeatable": true
+  },
+  {
+    "category": "general",
+    "description": "Obtienes los siguientes beneficios:\nMejora de característica. Aumenta tu puntuación de Fuerza o Destreza en 1, hasta un máximo de 20.\nGolpear y agarrar. Cuando aciertes a una criatura con un ataque sin armas como parte de la acción de atacar en tu turno, puedes utilizar las opciones de daño y agarre. Solo puedes usar este beneficio una vez por turno.\nVentaja al atacar. Tienes ventaja en las tiradas de ataque contra una criatura a la que estés agarrando.\nLuchador rápido. No tienes que invertir movimiento adicional para mover a una criatura a la que estés agarrando si la criatura es de tu tamaño o más pequeña.",
+    "id": "grappler",
+    "name": "Apresador",
+    "prerequisite": {
+      "abilityScore": {
+        "abilities": [
+          "str",
+          "dex"
+        ],
+        "minimum": 13
+      },
+      "featureId": null,
+      "minLevel": 4
+    },
+    "repeatable": false
+  },
+  {
+    "category": "fighting-style",
+    "description": "Recibes un bonificador de +2 a las tiradas de ataque con armas a distancia.",
+    "id": "archery",
+    "name": "Tiro con arco",
+    "prerequisite": {
+      "abilityScore": null,
+      "featureId": "fighting-style",
+      "minLevel": null
+    },
+    "repeatable": false
+  },
+  {
+    "category": "fighting-style",
+    "description": "Mientras lleves puesta una armadura ligera, media o pesada, recibes un bonificador de +1 a la clase de armadura.",
+    "id": "defense",
+    "name": "Defensa",
+    "prerequisite": {
+      "abilityScore": null,
+      "featureId": "fighting-style",
+      "minLevel": null
+    },
+    "repeatable": false
+  },
+  {
+    "category": "fighting-style",
+    "description": "Cuando tires el daño para un ataque hecho con un arma cuerpo a cuerpo que empuñas con ambas manos, puedes tratar cualquier 1 o 2 en los dados de daño como un 3. Para obtener este beneficio, el arma debe poseer la propiedad “a dos manos” o “versátil”.",
+    "id": "great-weapon-fighting",
+    "name": "Combate con armas a dos manos",
+    "prerequisite": {
+      "abilityScore": null,
+      "featureId": "fighting-style",
+      "minLevel": null
+    },
+    "repeatable": false
+  },
+  {
+    "category": "fighting-style",
+    "description": "Cuando haces un ataque extra como resultado de utilizar un arma con la propiedad “ligera”, puedes sumar tu modificador por característica al daño de ese ataque si no lo estás sumando ya al daño.",
+    "id": "two-weapon-fighting",
+    "name": "Combate con dos armas",
+    "prerequisite": {
+      "abilityScore": null,
+      "featureId": "fighting-style",
+      "minLevel": null
+    },
+    "repeatable": false
+  }
+]

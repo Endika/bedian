@@ -1,0 +1,240 @@
+[
+  {
+    "abilityOptions": [
+      "int",
+      "wis",
+      "cha"
+    ],
+    "equipment": [
+      {
+        "id": "a",
+        "items": [
+          {
+            "itemId": "calligraphers-supplies",
+            "quantity": 1
+          },
+          {
+            "itemId": "book",
+            "note": "de oraciones",
+            "quantity": 1
+          },
+          {
+            "categoryId": "holy-symbols",
+            "quantity": 1
+          },
+          {
+            "itemId": "parchment",
+            "quantity": 10
+          },
+          {
+            "itemId": "robe",
+            "quantity": 1
+          }
+        ],
+        "money": {
+          "amount": 8,
+          "currencyId": "gp"
+        }
+      },
+      {
+        "id": "b",
+        "items": [],
+        "money": {
+          "amount": 50,
+          "currencyId": "gp"
+        }
+      }
+    ],
+    "id": "acolyte",
+    "name": "Acólito",
+    "originFeat": "magic-initiate",
+    "originFeatOption": "cleric",
+    "skillProficiencies": [
+      "insight",
+      "religion"
+    ],
+    "toolProficiency": {
+      "itemId": "calligraphers-supplies"
+    }
+  },
+  {
+    "abilityOptions": [
+      "dex",
+      "con",
+      "int"
+    ],
+    "equipment": [
+      {
+        "id": "a",
+        "items": [
+          {
+            "itemId": "dagger",
+            "quantity": 2
+          },
+          {
+            "itemId": "thieves-tools",
+            "quantity": 1
+          },
+          {
+            "itemId": "crowbar",
+            "quantity": 1
+          },
+          {
+            "itemId": "pouch",
+            "quantity": 2
+          },
+          {
+            "itemId": "clothes-travelers",
+            "quantity": 1
+          }
+        ],
+        "money": {
+          "amount": 16,
+          "currencyId": "gp"
+        }
+      },
+      {
+        "id": "b",
+        "items": [],
+        "money": {
+          "amount": 50,
+          "currencyId": "gp"
+        }
+      }
+    ],
+    "id": "criminal",
+    "name": "Criminal",
+    "originFeat": "alert",
+    "originFeatOption": null,
+    "skillProficiencies": [
+      "sleight-of-hand",
+      "stealth"
+    ],
+    "toolProficiency": {
+      "itemId": "thieves-tools"
+    }
+  },
+  {
+    "abilityOptions": [
+      "con",
+      "int",
+      "wis"
+    ],
+    "equipment": [
+      {
+        "id": "a",
+        "items": [
+          {
+            "itemId": "quarterstaff",
+            "quantity": 1
+          },
+          {
+            "itemId": "calligraphers-supplies",
+            "quantity": 1
+          },
+          {
+            "itemId": "book",
+            "note": "de historia",
+            "quantity": 1
+          },
+          {
+            "itemId": "parchment",
+            "quantity": 8
+          },
+          {
+            "itemId": "robe",
+            "quantity": 1
+          }
+        ],
+        "money": {
+          "amount": 8,
+          "currencyId": "gp"
+        }
+      },
+      {
+        "id": "b",
+        "items": [],
+        "money": {
+          "amount": 50,
+          "currencyId": "gp"
+        }
+      }
+    ],
+    "id": "sage",
+    "name": "Erudito",
+    "originFeat": "magic-initiate",
+    "originFeatOption": "wizard",
+    "skillProficiencies": [
+      "arcana",
+      "history"
+    ],
+    "toolProficiency": {
+      "itemId": "calligraphers-supplies"
+    }
+  },
+  {
+    "abilityOptions": [
+      "str",
+      "dex",
+      "con"
+    ],
+    "equipment": [
+      {
+        "id": "a",
+        "items": [
+          {
+            "itemId": "spear",
+            "quantity": 1
+          },
+          {
+            "itemId": "shortbow",
+            "quantity": 1
+          },
+          {
+            "itemId": "arrows",
+            "quantity": 20
+          },
+          {
+            "categoryId": "gaming-sets",
+            "quantity": 1
+          },
+          {
+            "itemId": "healers-kit",
+            "quantity": 1
+          },
+          {
+            "itemId": "quiver",
+            "quantity": 1
+          },
+          {
+            "itemId": "clothes-travelers",
+            "quantity": 1
+          }
+        ],
+        "money": {
+          "amount": 14,
+          "currencyId": "gp"
+        }
+      },
+      {
+        "id": "b",
+        "items": [],
+        "money": {
+          "amount": 50,
+          "currencyId": "gp"
+        }
+      }
+    ],
+    "id": "soldier",
+    "name": "Soldado",
+    "originFeat": "savage-attacker",
+    "originFeatOption": null,
+    "skillProficiencies": [
+      "athletics",
+      "intimidation"
+    ],
+    "toolProficiency": {
+      "categoryId": "gaming-sets"
+    }
+  }
+]

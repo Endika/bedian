@@ -1,0 +1,128 @@
+/** The parts of the 5e-bits SRD 2024 data that the importer reads. */
+
+export interface RawRef {
+  readonly index: string;
+  readonly name?: string;
+  readonly url?: string;
+  readonly note?: string;
+}
+
+export interface RawAbility {
+  readonly index: string;
+}
+
+export interface RawSkill {
+  readonly index: string;
+  readonly ability_score: RawRef;
+}
+
+export interface RawLanguage {
+  readonly index: string;
+}
+
+export interface RawLevel {
+  readonly level: number;
+  /** Missing on the levels of a subclass. */
+  readonly prof_bonus?: number;
+}
+
+export interface RawTrait {
+  readonly index: string;
+  readonly proficiency_choices?: {
+    readonly from: { readonly options: readonly { readonly item: RawRef }[] };
+  };
+}
+
+export interface RawSpecies {
+  readonly index: string;
+  readonly size?: string;
+  readonly size_options?: {
+    readonly from: { readonly options: readonly { readonly size: string }[] };
+  };
+  readonly speed: number;
+  readonly traits: readonly RawRef[];
+  readonly subspecies?: readonly RawRef[];
+}
+
+export interface RawFeat {
+  readonly index: string;
+  readonly type: string;
+  readonly repeatable?: string;
+  readonly prerequisites?: {
+    readonly minimum_level?: number;
+    readonly feature_named?: string;
+  };
+  readonly prerequisite_options?: {
+    readonly from: {
+      readonly options: readonly {
+        readonly ability_score: RawRef;
+        readonly minimum_score: number;
+      }[];
+    };
+  };
+}
+
+export type RawEquipmentOption =
+  | {
+      readonly option_type: 'counted_reference';
+      readonly count: number;
+      readonly of: RawRef;
+    }
+  | { readonly option_type: 'money'; readonly count: number; readonly unit: string }
+  | {
+      readonly option_type: 'choice';
+      readonly choice: {
+        readonly choose: number;
+        readonly from: { readonly equipment_category: RawRef };
+      };
+    }
+  | { readonly option_type: 'multiple'; readonly items: readonly RawEquipmentOption[] };
+
+export interface RawBackground {
+  readonly index: string;
+  readonly ability_scores: readonly RawRef[];
+  readonly feat: RawRef;
+  readonly proficiencies: readonly RawRef[];
+  readonly proficiency_choices?: readonly {
+    readonly from: { readonly options: readonly { readonly item: RawRef }[] };
+  }[];
+  readonly equipment_options: readonly {
+    readonly from: { readonly options: readonly RawEquipmentOption[] };
+  }[];
+}
+
+export interface RawDamage {
+  readonly damage_dice: string;
+  readonly damage_type: RawRef;
+}
+
+export interface RawRange {
+  readonly normal: number;
+  readonly long?: number;
+}
+
+export interface RawEquipment {
+  readonly index: string;
+  readonly equipment_categories: readonly RawRef[];
+  readonly cost?: { readonly quantity: number; readonly unit: string };
+  readonly weight?: number;
+  readonly quantity?: number;
+  readonly damage?: RawDamage;
+  readonly two_handed_damage?: RawDamage;
+  readonly range?: RawRange;
+  readonly throw_range?: RawRange;
+  readonly properties?: readonly RawRef[];
+  readonly mastery?: RawRef;
+  readonly ammunition?: RawRef;
+  readonly armor_class?: {
+    readonly base: number;
+    readonly dex_bonus: boolean;
+    readonly max_bonus?: number;
+  };
+  readonly str_minimum?: number;
+  readonly stealth_disadvantage?: boolean;
+}
+
+export interface RawTerm {
+  readonly index: string;
+}

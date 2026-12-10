@@ -20,7 +20,26 @@ export interface Money {
 export interface Currency {
   readonly id: string;
   readonly name: string;
+  readonly abbreviation: string;
   readonly valueInBase: number;
+}
+
+export interface Language {
+  readonly id: string;
+  readonly name: string;
+  readonly rare: boolean;
+}
+
+/** A named rule with its text, such as a weapon property. */
+export interface RuleTerm {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+}
+
+export interface ItemCategory {
+  readonly id: string;
+  readonly name: string;
 }
 
 export interface Trait {
@@ -31,18 +50,44 @@ export interface Trait {
 
 export type Size = 'small' | 'medium';
 
+/** A choice made when picking a species: a lineage or ancestry, a skill or a feat. */
+export type SpeciesChoice =
+  | {
+      readonly kind: 'lineage';
+      readonly id: string;
+      readonly name: string;
+      readonly options: readonly Trait[];
+    }
+  | {
+      readonly kind: 'skill';
+      readonly id: string;
+      readonly name: string;
+      readonly skillIds: readonly string[];
+    }
+  | {
+      readonly kind: 'feat';
+      readonly id: string;
+      readonly name: string;
+      readonly category: FeatCategory;
+    };
+
+/** Speed is in metres, as in the Spanish SRD. */
 export interface Species {
   readonly id: string;
   readonly name: string;
   readonly sizes: readonly Size[];
   readonly speed: number;
   readonly traits: readonly Trait[];
+  readonly choices: readonly SpeciesChoice[];
 }
 
-export interface ItemStack {
-  readonly itemId: string;
+/** A specific item, or any one item of a category (a gaming set, a holy symbol). */
+export type ItemReference = { readonly itemId: string } | { readonly categoryId: string };
+
+export type ItemStack = ItemReference & {
   readonly quantity: number;
-}
+  readonly note?: string;
+};
 
 /** One alternative of the starting equipment a class or background offers. */
 export interface EquipmentPackage {
@@ -56,17 +101,32 @@ export interface Background {
   readonly name: string;
   readonly abilityOptions: readonly [AbilityId, AbilityId, AbilityId];
   readonly originFeat: string;
+  /** Class whose spell list the origin feat uses (Magic Initiate), if it needs one. */
+  readonly originFeatOption: string | null;
   readonly skillProficiencies: readonly [string, string];
-  readonly toolProficiency: string;
+  readonly toolProficiency: ItemReference;
   readonly equipment: readonly EquipmentPackage[];
 }
 
 export type FeatCategory = 'origin' | 'general' | 'fighting-style';
 
+export interface FeatPrerequisite {
+  readonly minLevel: number | null;
+  /** At least one of these abilities must reach the minimum score. */
+  readonly abilityScore: {
+    readonly abilities: readonly AbilityId[];
+    readonly minimum: number;
+  } | null;
+  /** Class feature that must be had, by id. */
+  readonly featureId: string | null;
+}
+
 export interface Feat {
   readonly id: string;
   readonly name: string;
   readonly category: FeatCategory;
+  readonly prerequisite: FeatPrerequisite | null;
+  readonly repeatable: boolean;
   readonly description: string;
 }
 
@@ -116,20 +176,36 @@ export type WeaponMastery =
   | 'topple'
   | 'vex';
 
+/** Weight is in kilograms, as in the Spanish SRD. */
 export interface Item {
   readonly id: string;
   readonly name: string;
+  readonly categories: readonly string[];
   readonly cost: Money | null;
   readonly weight: number | null;
+  /** Units sold together for the cost, such as 20 arrows; costs and weights are per bundle. */
+  readonly bundleSize: number;
+}
+
+/** Distances are in metres. */
+export interface WeaponRange {
+  readonly normal: number;
+  readonly long: number | null;
 }
 
 export interface Weapon extends Item {
   readonly category: WeaponCategory;
   readonly ranged: boolean;
   readonly damage: string;
+  readonly versatileDamage: string | null;
   readonly damageType: string;
   readonly properties: readonly string[];
   readonly mastery: WeaponMastery | null;
+  /** Ranged weapons only; the reach of a melee weapon comes from its properties. */
+  readonly range: WeaponRange | null;
+  readonly thrownRange: WeaponRange | null;
+  /** Item spent by each attack, for weapons with the ammunition property. */
+  readonly ammunition: string | null;
 }
 
 export interface Armor extends Item {
@@ -201,6 +277,7 @@ export interface CharacterClass {
 export interface ProfileCollections {
   readonly abilities: readonly Ability[];
   readonly skills: readonly Skill[];
+  readonly languages: readonly Language[];
   readonly species: readonly Species[];
   readonly backgrounds: readonly Background[];
   readonly classes: readonly CharacterClass[];
@@ -209,6 +286,9 @@ export interface ProfileCollections {
   readonly weapons: readonly Weapon[];
   readonly armors: readonly Armor[];
   readonly items: readonly Item[];
+  readonly itemCategories: readonly ItemCategory[];
+  readonly weaponProperties: readonly RuleTerm[];
+  readonly weaponMasteries: readonly RuleTerm[];
   readonly currencies: readonly Currency[];
 }
 

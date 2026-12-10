@@ -1,0 +1,1175 @@
+{
+  "abilities": {
+    "cha": {
+      "abbreviation": "Car",
+      "name": "Carisma"
+    },
+    "con": {
+      "abbreviation": "Con",
+      "name": "Constitución"
+    },
+    "dex": {
+      "abbreviation": "Des",
+      "name": "Destreza"
+    },
+    "int": {
+      "abbreviation": "Int",
+      "name": "Inteligencia"
+    },
+    "str": {
+      "abbreviation": "Fue",
+      "name": "Fuerza"
+    },
+    "wis": {
+      "abbreviation": "Sab",
+      "name": "Sabiduría"
+    }
+  },
+  "backgrounds": {
+    "acolyte": {
+      "name": "Acólito"
+    },
+    "criminal": {
+      "name": "Criminal"
+    },
+    "sage": {
+      "name": "Erudito"
+    },
+    "soldier": {
+      "name": "Soldado"
+    }
+  },
+  "currencies": {
+    "cp": {
+      "abbreviation": "pc",
+      "name": "Pieza de cobre"
+    },
+    "ep": {
+      "abbreviation": "pe",
+      "name": "Pieza de electro"
+    },
+    "gp": {
+      "abbreviation": "po",
+      "name": "Pieza de oro"
+    },
+    "pp": {
+      "abbreviation": "ppt",
+      "name": "Pieza de platino"
+    },
+    "sp": {
+      "abbreviation": "pp",
+      "name": "Pieza de plata"
+    }
+  },
+  "feats": {
+    "ability-score-improvement": {
+      "description": "Aumenta en 2 una puntuación de característica que elijas o aumenta dos en 1 cada una. Esta dote no puede aumentar una puntuación de característica por encima de 20.\nRepetible. Puedes elegir esta dote más de una vez.",
+      "name": "Mejora de característica"
+    },
+    "alert": {
+      "description": "Obtienes los siguientes beneficios:\nCompetencia en iniciativa. Cuando tires iniciativa, puedes sumar tu bonificador por competencia a la tirada.\nIntercambio de iniciativa. Justo después de tirar iniciativa, puedes cambiar tu iniciativa con la de un aliado que esté dispuesto a hacerlo en el mismo combate. No puedes hacer este intercambio si el aliado o tú tenéis el estado de incapacitado.",
+      "name": "Alerta"
+    },
+    "archery": {
+      "description": "Recibes un bonificador de +2 a las tiradas de ataque con armas a distancia.",
+      "name": "Tiro con arco"
+    },
+    "defense": {
+      "description": "Mientras lleves puesta una armadura ligera, media o pesada, recibes un bonificador de +1 a la clase de armadura.",
+      "name": "Defensa"
+    },
+    "grappler": {
+      "description": "Obtienes los siguientes beneficios:\nMejora de característica. Aumenta tu puntuación de Fuerza o Destreza en 1, hasta un máximo de 20.\nGolpear y agarrar. Cuando aciertes a una criatura con un ataque sin armas como parte de la acción de atacar en tu turno, puedes utilizar las opciones de daño y agarre. Solo puedes usar este beneficio una vez por turno.\nVentaja al atacar. Tienes ventaja en las tiradas de ataque contra una criatura a la que estés agarrando.\nLuchador rápido. No tienes que invertir movimiento adicional para mover a una criatura a la que estés agarrando si la criatura es de tu tamaño o más pequeña.",
+      "name": "Apresador"
+    },
+    "great-weapon-fighting": {
+      "description": "Cuando tires el daño para un ataque hecho con un arma cuerpo a cuerpo que empuñas con ambas manos, puedes tratar cualquier 1 o 2 en los dados de daño como un 3. Para obtener este beneficio, el arma debe poseer la propiedad “a dos manos” o “versátil”.",
+      "name": "Combate con armas a dos manos"
+    },
+    "magic-initiate": {
+      "description": "Obtienes los siguientes beneficios:\nDos trucos. Aprendes dos trucos de tu elección escogidos de entre los de la lista de conjuros de clérigo, druida o mago. Tu aptitud mágica para los conjuros de esta dote es la Inteligencia, la Sabiduría o el Carisma (elígela cuando selecciones esta dote).\nConjuro de nivel 1. Elige un conjuro de nivel 1 de la misma lista que seleccionaste para los trucos de esta dote. Siempre tienes ese conjuro preparado. Puedes lanzarlo una vez sin gastar un espacio de conjuro y recuperas la capacidad de hacerlo de esta forma tras finalizar un descanso largo. También puedes lanzar el conjuro usando cualquier espacio de conjuro que tengas.\nCambiar conjuro. Cada vez que subas un nivel, puedes reemplazar uno de los conjuros que elijas con esta dote por un conjuro distinto del mismo nivel de la lista de conjuros seleccionada.\nRepetible. Puedes elegir esta dote más de una vez, pero debes elegir una lista de conjuros distinta cada vez.",
+      "name": "Iniciado en la magia"
+    },
+    "savage-attacker": {
+      "description": "Te has preparado para asestar golpes especialmente dañinos. Una vez por turno, cuando aciertes a un objetivo con un arma, podrás tirar dos veces los dados de daño del arma y usar el resultado que prefieras contra el objetivo.",
+      "name": "Atacante salvaje"
+    },
+    "skilled": {
+      "description": "Ganas competencia en cualquier combinación de tres habilidades o herramientas que elijas.\nRepetible. Puedes elegir esta dote más de una vez.",
+      "name": "Habilidoso"
+    },
+    "two-weapon-fighting": {
+      "description": "Cuando haces un ataque extra como resultado de utilizar un arma con la propiedad “ligera”, puedes sumar tu modificador por característica al daño de ese ataque si no lo estás sumando ya al daño.",
+      "name": "Combate con dos armas"
+    }
+  },
+  "itemCategories": {
+    "adventuring-gear": {
+      "name": "Equipo de aventureros"
+    },
+    "ammunition": {
+      "name": "Munición"
+    },
+    "arcane-foci": {
+      "name": "Canalizadores arcanos"
+    },
+    "armor": {
+      "name": "Armaduras"
+    },
+    "artisans-tools": {
+      "name": "Herramientas de artesano"
+    },
+    "druidic-foci": {
+      "name": "Canalizadores druídicos"
+    },
+    "equipment-packs": {
+      "name": "Paquetes de equipo"
+    },
+    "gaming-sets": {
+      "name": "Juegos"
+    },
+    "heavy-armor": {
+      "name": "Armaduras pesadas"
+    },
+    "holy-symbols": {
+      "name": "Símbolos sagrados"
+    },
+    "light-armor": {
+      "name": "Armaduras ligeras"
+    },
+    "martial-melee-weapons": {
+      "name": "Armas cuerpo a cuerpo marciales"
+    },
+    "martial-ranged-weapons": {
+      "name": "Armas a distancia marciales"
+    },
+    "martial-weapons": {
+      "name": "Armas marciales"
+    },
+    "medium-armor": {
+      "name": "Armaduras medias"
+    },
+    "melee-weapons": {
+      "name": "Armas cuerpo a cuerpo"
+    },
+    "musical-instruments": {
+      "name": "Instrumentos musicales"
+    },
+    "other-tools": {
+      "name": "Otras herramientas"
+    },
+    "ranged-weapons": {
+      "name": "Armas a distancia"
+    },
+    "shields": {
+      "name": "Escudos"
+    },
+    "simple-melee-weapons": {
+      "name": "Armas cuerpo a cuerpo sencillas"
+    },
+    "simple-ranged-weapons": {
+      "name": "Armas a distancia sencillas"
+    },
+    "simple-weapons": {
+      "name": "Armas sencillas"
+    },
+    "tools": {
+      "name": "Herramientas"
+    },
+    "weapons": {
+      "name": "Armas"
+    }
+  },
+  "itemNotes": {
+    "History": {
+      "name": "de historia"
+    },
+    "Prayers": {
+      "name": "de oraciones"
+    }
+  },
+  "items": {
+    "acid": {
+      "name": "Ácido"
+    },
+    "alchemists-fire": {
+      "name": "Fuego de alquimista"
+    },
+    "alchemists-supplies": {
+      "name": "Suministros de alquimista"
+    },
+    "amulet": {
+      "name": "Amuleto"
+    },
+    "antitoxin": {
+      "name": "Antitoxina"
+    },
+    "arrows": {
+      "name": "Flechas"
+    },
+    "backpack": {
+      "name": "Mochila"
+    },
+    "bagpipes": {
+      "name": "Gaita"
+    },
+    "ball-bearings": {
+      "name": "Bolas de metal"
+    },
+    "barrel": {
+      "name": "Barril"
+    },
+    "basket": {
+      "name": "Cesta"
+    },
+    "battleaxe": {
+      "name": "Hacha de guerra"
+    },
+    "bedroll": {
+      "name": "Petate"
+    },
+    "bell": {
+      "name": "Campana"
+    },
+    "blanket": {
+      "name": "Manta"
+    },
+    "block-and-tackle": {
+      "name": "Polipasto"
+    },
+    "blowgun": {
+      "name": "Cerbatana"
+    },
+    "bolts": {
+      "name": "Virotes"
+    },
+    "book": {
+      "name": "Libro"
+    },
+    "bottle-glass": {
+      "name": "Botella de cristal"
+    },
+    "breastplate": {
+      "name": "Coraza"
+    },
+    "brewers-supplies": {
+      "name": "Suministros de cervecero"
+    },
+    "bucket": {
+      "name": "Cubo"
+    },
+    "bullets-firearm": {
+      "name": "Balas de arma de fuego"
+    },
+    "bullets-sling": {
+      "name": "Proyectiles de honda"
+    },
+    "burglars-pack": {
+      "name": "Paquete de ladrón"
+    },
+    "calligraphers-supplies": {
+      "name": "Suministros de calígrafo"
+    },
+    "caltrops": {
+      "name": "Abrojos"
+    },
+    "candle": {
+      "name": "Vela"
+    },
+    "carpenters-tools": {
+      "name": "Herramientas de carpintero"
+    },
+    "cartographer-tools": {
+      "name": "Herramientas de cartógrafo"
+    },
+    "case-crossbow-bolt": {
+      "name": "Estuche para virotes de ballesta"
+    },
+    "case-map-or-scroll": {
+      "name": "Estuche para mapas o pergaminos"
+    },
+    "chain": {
+      "name": "Cadena"
+    },
+    "chain-mail": {
+      "name": "Cota de malla"
+    },
+    "chain-shirt": {
+      "name": "Camisa de malla"
+    },
+    "chest": {
+      "name": "Cofre"
+    },
+    "climbers-kit": {
+      "name": "Útiles de escalada"
+    },
+    "clothes-fine": {
+      "name": "Ropas de calidad"
+    },
+    "clothes-travelers": {
+      "name": "Ropas de viaje"
+    },
+    "club": {
+      "name": "Garrote"
+    },
+    "cobblers-tools": {
+      "name": "Herramientas de zapatero"
+    },
+    "component-pouch": {
+      "name": "Saquito de componentes"
+    },
+    "cooks-utensils": {
+      "name": "Útiles de cocinero"
+    },
+    "costume": {
+      "name": "Disfraz"
+    },
+    "crowbar": {
+      "name": "Palanqueta"
+    },
+    "crystal": {
+      "name": "Cristal"
+    },
+    "dagger": {
+      "name": "Daga"
+    },
+    "dart": {
+      "name": "Dardo"
+    },
+    "dice": {
+      "name": "Dados"
+    },
+    "diplomat-pack": {
+      "name": "Paquete de diplomático"
+    },
+    "disguise-kit": {
+      "name": "Útiles para disfrazarse"
+    },
+    "dragonchess": {
+      "name": "Ajedrez dragón"
+    },
+    "drum": {
+      "name": "Tambor"
+    },
+    "dulcimer": {
+      "name": "Dulcémele"
+    },
+    "dungeoneer-pack": {
+      "name": "Paquete de explorador de mazmorras"
+    },
+    "emblem": {
+      "name": "Emblema"
+    },
+    "entertainers-pack": {
+      "name": "Paquete de artista"
+    },
+    "explorers-pack": {
+      "name": "Paquete de explorador"
+    },
+    "flail": {
+      "name": "Mangual"
+    },
+    "flask": {
+      "name": "Frasco"
+    },
+    "flute": {
+      "name": "Flauta"
+    },
+    "forgery-kit": {
+      "name": "Útiles para falsificar"
+    },
+    "glaive": {
+      "name": "Guja"
+    },
+    "glassblowers-tools": {
+      "name": "Herramientas de soplador de vidrio"
+    },
+    "grappling-hook": {
+      "name": "Garfio de escalada"
+    },
+    "greataxe": {
+      "name": "Hacha a dos manos"
+    },
+    "greatclub": {
+      "name": "Garrote grande"
+    },
+    "greatsword": {
+      "name": "Espadón"
+    },
+    "halberd": {
+      "name": "Alabarda"
+    },
+    "half-plate-armor": {
+      "name": "Media armadura"
+    },
+    "hand-crossbow": {
+      "name": "Ballesta de mano"
+    },
+    "handaxe": {
+      "name": "Hacha de mano"
+    },
+    "healers-kit": {
+      "name": "Útiles de sanador"
+    },
+    "heavy-crossbow": {
+      "name": "Ballesta pesada"
+    },
+    "herbalism-kit": {
+      "name": "Útiles de herborista"
+    },
+    "hide-armor": {
+      "name": "Armadura de pieles"
+    },
+    "holy-water": {
+      "name": "Agua bendita"
+    },
+    "horn": {
+      "name": "Cuerno"
+    },
+    "hunting-trap": {
+      "name": "Trampa para cazar"
+    },
+    "ink": {
+      "name": "Tinta"
+    },
+    "ink-pen": {
+      "name": "Pluma"
+    },
+    "javelin": {
+      "name": "Jabalina"
+    },
+    "jewelers-tools": {
+      "name": "Herramientas de joyero"
+    },
+    "jug": {
+      "name": "Jarro"
+    },
+    "ladder": {
+      "name": "Escalera"
+    },
+    "lamp": {
+      "name": "Lámpara"
+    },
+    "lance": {
+      "name": "Lanza de caballería"
+    },
+    "lantern-bullseye": {
+      "name": "Linterna de ojo de buey"
+    },
+    "lantern-hooded": {
+      "name": "Linterna sorda"
+    },
+    "leather-armor": {
+      "name": "Armadura de cuero"
+    },
+    "leatherworkers-tools": {
+      "name": "Herramientas de curtidor"
+    },
+    "light-crossbow": {
+      "name": "Ballesta ligera"
+    },
+    "light-hammer": {
+      "name": "Martillo ligero"
+    },
+    "lock": {
+      "name": "Cerradura"
+    },
+    "longbow": {
+      "name": "Arco largo"
+    },
+    "longsword": {
+      "name": "Espada larga"
+    },
+    "lute": {
+      "name": "Laúd"
+    },
+    "lyre": {
+      "name": "Lira"
+    },
+    "mace": {
+      "name": "Maza"
+    },
+    "magnifying-glass": {
+      "name": "Lupa"
+    },
+    "manacles": {
+      "name": "Esposas"
+    },
+    "map": {
+      "name": "Mapa"
+    },
+    "masons-tools": {
+      "name": "Herramientas de albañil"
+    },
+    "maul": {
+      "name": "Maza a dos manos"
+    },
+    "mirror": {
+      "name": "Espejo"
+    },
+    "morningstar": {
+      "name": "Lucero del alba"
+    },
+    "musket": {
+      "name": "Mosquete"
+    },
+    "navigators-tools": {
+      "name": "Herramientas de navegante"
+    },
+    "needles": {
+      "name": "Dardos"
+    },
+    "net": {
+      "name": "Red"
+    },
+    "oil": {
+      "name": "Aceite"
+    },
+    "orb": {
+      "name": "Orbe"
+    },
+    "padded-armor": {
+      "name": "Armadura acolchada"
+    },
+    "painters-supplies": {
+      "name": "Suministros de pintor"
+    },
+    "pan-flute": {
+      "name": "Flauta de pan"
+    },
+    "paper": {
+      "name": "Papel"
+    },
+    "parchment": {
+      "name": "Pergamino"
+    },
+    "perfume": {
+      "name": "Perfume"
+    },
+    "pike": {
+      "name": "Pica"
+    },
+    "pistol": {
+      "name": "Pistola"
+    },
+    "plate-armor": {
+      "name": "Armadura de placas"
+    },
+    "playing-cards": {
+      "name": "Naipes"
+    },
+    "poison-basic": {
+      "name": "Veneno básico"
+    },
+    "poisoners-kit": {
+      "name": "Útiles de envenenador"
+    },
+    "pole": {
+      "name": "Vara"
+    },
+    "pot-iron": {
+      "name": "Olla de hierro"
+    },
+    "potion-of-healing": {
+      "name": "Poción de curación"
+    },
+    "potters-tools": {
+      "name": "Herramientas de alfarero"
+    },
+    "pouch": {
+      "name": "Bolsa"
+    },
+    "priests-pack": {
+      "name": "Paquete de sacerdote"
+    },
+    "quarterstaff": {
+      "name": "Bastón"
+    },
+    "quiver": {
+      "name": "Aljaba"
+    },
+    "ram-portable": {
+      "name": "Ariete portátil"
+    },
+    "rapier": {
+      "name": "Estoque"
+    },
+    "rations": {
+      "name": "Raciones"
+    },
+    "reliquary": {
+      "name": "Relicario"
+    },
+    "ring-mail": {
+      "name": "Cota guarnecida"
+    },
+    "robe": {
+      "name": "Túnica"
+    },
+    "rod": {
+      "name": "Vara"
+    },
+    "rope": {
+      "name": "Cuerda"
+    },
+    "sack": {
+      "name": "Saco"
+    },
+    "scale-mail": {
+      "name": "Cota de escamas"
+    },
+    "scholars-pack": {
+      "name": "Paquete de erudito"
+    },
+    "scimitar": {
+      "name": "Cimitarra"
+    },
+    "shawm": {
+      "name": "Chirimía"
+    },
+    "shield": {
+      "name": "Escudo"
+    },
+    "shortbow": {
+      "name": "Arco corto"
+    },
+    "shortsword": {
+      "name": "Espada corta"
+    },
+    "shovel": {
+      "name": "Pala"
+    },
+    "sickle": {
+      "name": "Hoz"
+    },
+    "signal-whistle": {
+      "name": "Silbato de supervivencia"
+    },
+    "sling": {
+      "name": "Honda"
+    },
+    "smiths-tools": {
+      "name": "Herramientas de herrero"
+    },
+    "spear": {
+      "name": "Lanza"
+    },
+    "spell-scroll-cantrip": {
+      "name": "Pergamino de conjuro (truco)"
+    },
+    "spell-scroll-level-1": {
+      "name": "Pergamino de conjuro (nivel 1)"
+    },
+    "spellbook": {
+      "name": "Libro de conjuros"
+    },
+    "spikes-iron": {
+      "name": "Puntas de hierro"
+    },
+    "splint-armor": {
+      "name": "Armadura de bandas"
+    },
+    "sprig-of-mistletoe": {
+      "name": "Rama de muérdago"
+    },
+    "spyglass": {
+      "name": "Catalejo"
+    },
+    "staff": {
+      "name": "Bastón"
+    },
+    "string": {
+      "name": "Cordel"
+    },
+    "studded-leather-armor": {
+      "name": "Armadura de cuero tachonado"
+    },
+    "tent": {
+      "name": "Tienda"
+    },
+    "thieves-tools": {
+      "name": "Herramientas de ladrón"
+    },
+    "three-dragon-ante": {
+      "name": "Apuesta de los tres dragones"
+    },
+    "tinderbox": {
+      "name": "Yesquero"
+    },
+    "tinkers-tools": {
+      "name": "Herramientas de manitas"
+    },
+    "torch": {
+      "name": "Antorcha"
+    },
+    "trident": {
+      "name": "Tridente"
+    },
+    "vial": {
+      "name": "Vial"
+    },
+    "viol": {
+      "name": "Viola"
+    },
+    "wand": {
+      "name": "Varita"
+    },
+    "war-pick": {
+      "name": "Pico de guerra"
+    },
+    "warhammer": {
+      "name": "Martillo de guerra"
+    },
+    "waterskin": {
+      "name": "Cantimplora"
+    },
+    "weavers-tools": {
+      "name": "Herramientas de tejedor"
+    },
+    "whip": {
+      "name": "Látigo"
+    },
+    "woodcarvers-tools": {
+      "name": "Herramientas de ebanista"
+    },
+    "yew-wand": {
+      "name": "Varita de tejo"
+    }
+  },
+  "languages": {
+    "abyssal": {
+      "name": "Abisal"
+    },
+    "celestial": {
+      "name": "Celestial"
+    },
+    "common": {
+      "name": "Común"
+    },
+    "common-sign-language": {
+      "name": "Lengua de signos común"
+    },
+    "deep-speech": {
+      "name": "Habla de las profundidades"
+    },
+    "draconic": {
+      "name": "Dracónico"
+    },
+    "druidic": {
+      "name": "Druídico"
+    },
+    "dwarvish": {
+      "name": "Enano"
+    },
+    "elvish": {
+      "name": "Elfo"
+    },
+    "giant": {
+      "name": "Gigante"
+    },
+    "gnomish": {
+      "name": "Gnomo"
+    },
+    "goblin": {
+      "name": "Goblin"
+    },
+    "halfling": {
+      "name": "Mediano"
+    },
+    "infernal": {
+      "name": "Infernal"
+    },
+    "orc": {
+      "name": "Orco"
+    },
+    "primordial": {
+      "name": "Primordial"
+    },
+    "sylvan": {
+      "name": "Silvano"
+    },
+    "thieves-cant": {
+      "name": "Jerga de ladrones"
+    },
+    "undercommon": {
+      "name": "Infracomún"
+    }
+  },
+  "lineages": {
+    "draconic-ancestor-black": {
+      "description": "Tipo de daño: ácido.",
+      "name": "Negro"
+    },
+    "draconic-ancestor-blue": {
+      "description": "Tipo de daño: relámpago.",
+      "name": "Azul"
+    },
+    "draconic-ancestor-brass": {
+      "description": "Tipo de daño: fuego.",
+      "name": "Oropel"
+    },
+    "draconic-ancestor-bronze": {
+      "description": "Tipo de daño: relámpago.",
+      "name": "Bronce"
+    },
+    "draconic-ancestor-copper": {
+      "description": "Tipo de daño: ácido.",
+      "name": "Cobre"
+    },
+    "draconic-ancestor-gold": {
+      "description": "Tipo de daño: fuego.",
+      "name": "Oro"
+    },
+    "draconic-ancestor-green": {
+      "description": "Tipo de daño: veneno.",
+      "name": "Verde"
+    },
+    "draconic-ancestor-red": {
+      "description": "Tipo de daño: fuego.",
+      "name": "Rojo"
+    },
+    "draconic-ancestor-silver": {
+      "description": "Tipo de daño: frío.",
+      "name": "Plata"
+    },
+    "draconic-ancestor-white": {
+      "description": "Tipo de daño: frío.",
+      "name": "Blanco"
+    },
+    "elven-lineage-drow": {
+      "description": "El alcance de tu visión en la oscuridad aumenta a 36 m. También conoces el truco luces danzantes. Nivel 3: fuego feérico. Nivel 5: oscuridad.",
+      "name": "Drow"
+    },
+    "elven-lineage-high-elf": {
+      "description": "Conoces el truco prestidigitación. Tras finalizar un descanso largo, puedes sustituir ese truco por otro truco diferente de la lista de conjuros de mago. Nivel 3: detectar magia. Nivel 5: paso brumoso.",
+      "name": "Alto elfo"
+    },
+    "elven-lineage-wood-elf": {
+      "description": "Tu velocidad aumenta a 10,5 m. También conoces el truco saber druídico. Nivel 3: zancada prodigiosa. Nivel 5: pasar sin rastro.",
+      "name": "Elfo de los bosques"
+    },
+    "fiendish-legacy-abyssal": {
+      "description": "Tienes resistencia al daño de veneno. También conoces el truco rociada venenosa. Nivel 3: rayo nauseabundo. Nivel 5: inmovilizar persona.",
+      "name": "Abisal"
+    },
+    "fiendish-legacy-chthonic": {
+      "description": "Tienes resistencia al daño necrótico. También conoces el truco toque helado. Nivel 3: falsa vida. Nivel 5: rayo debilitador.",
+      "name": "Ctónico"
+    },
+    "fiendish-legacy-infernal": {
+      "description": "Tienes resistencia al daño de fuego. También conoces el truco descarga de fuego. Nivel 3: reprensión infernal. Nivel 5: oscuridad.",
+      "name": "Infernal"
+    },
+    "giant-ancestry-clouds-jaunt": {
+      "description": "Como acción adicional, te teletransportas mágicamente hasta 9 m a un espacio sin ocupar que puedas ver.",
+      "name": "Excursión de las nubes (gigante de las nubes)"
+    },
+    "giant-ancestry-fires-burn": {
+      "description": "Cuando aciertes a un objetivo con una tirada de ataque y le causes daño, también puedes causarle 1d10 de daño de fuego.",
+      "name": "Abrasión del fuego (gigante de fuego)"
+    },
+    "giant-ancestry-frosts-chill": {
+      "description": "Cuando aciertes a un objetivo con una tirada de ataque y le causes daño, también puedes causarle 1d6 de daño de frío y reducir su velocidad en 3 m hasta el principio de tu siguiente turno.",
+      "name": "Frío de la escarcha (gigante de escarcha)"
+    },
+    "giant-ancestry-hills-tumble": {
+      "description": "Cuando aciertes a una criatura Grande o más pequeña con una tirada de ataque y le causes daño, también puedes infligirle el estado de derribada.",
+      "name": "Caída de las colinas (gigante de las colinas)"
+    },
+    "giant-ancestry-stones-endurance": {
+      "description": "Cuando recibas daño, puedes usar una reacción para tirar 1d12. Suma tu modificador por Constitución al resultado y reduce el daño en ese total.",
+      "name": "Resistencia de la piedra (gigante de piedra)"
+    },
+    "giant-ancestry-storms-thunder": {
+      "description": "Cuando una criatura que esté a 18 m o menos de ti te cause daño, puedes usar una reacción para infligirle 1d8 de daño de trueno.",
+      "name": "Trueno de la tormenta (gigante de las tormentas)"
+    },
+    "gnomish-lineage-forest-gnome": {
+      "description": "Conoces el truco ilusión menor. Además, siempre tienes el conjuro hablar con los animales preparado. Puedes lanzarlo sin gastar un espacio de conjuro una cantidad de veces igual a tu bonificador por competencia y recuperas todos los usos tras finalizar un descanso largo. También puedes usar cualquier espacio de conjuro que tengas para lanzarlo.",
+      "name": "Gnomo de los bosques"
+    },
+    "gnomish-lineage-rock-gnome": {
+      "description": "Conoces los trucos prestidigitación y reparar. Además, puedes pasar 10 minutos lanzando prestidigitación para crear un dispositivo mecánico Diminuto (CA 5, 1 pg), como un juguete, un encendedor o una caja de música. Cuando crees el dispositivo, determinarás su función eligiendo un efecto de prestidigitación. El dispositivo producirá ese efecto cada vez que otra criatura o tú empleéis una acción adicional para activarlo con un toque. Si el efecto elegido tiene varias opciones, escoges una de ellas para el dispositivo cuando lo crees. Por ejemplo, si eliges el efecto de encender o apagar del conjuro, determinas si el dispositivo enciende o apaga los fuegos: el dispositivo no hace ambas cosas. Puedes tener tres de estos dispositivos activos al mismo tiempo y se desarman 8 horas después de crearlos o cuando los desmontes con un toque como acción de utilizar.",
+      "name": "Gnomo de las rocas"
+    }
+  },
+  "skills": {
+    "acrobatics": {
+      "name": "Acrobacias"
+    },
+    "animal-handling": {
+      "name": "Trato con animales"
+    },
+    "arcana": {
+      "name": "Conocimiento arcano"
+    },
+    "athletics": {
+      "name": "Atletismo"
+    },
+    "deception": {
+      "name": "Engaño"
+    },
+    "history": {
+      "name": "Historia"
+    },
+    "insight": {
+      "name": "Perspicacia"
+    },
+    "intimidation": {
+      "name": "Intimidación"
+    },
+    "investigation": {
+      "name": "Investigación"
+    },
+    "medicine": {
+      "name": "Medicina"
+    },
+    "nature": {
+      "name": "Naturaleza"
+    },
+    "perception": {
+      "name": "Percepción"
+    },
+    "performance": {
+      "name": "Interpretación"
+    },
+    "persuasion": {
+      "name": "Persuasión"
+    },
+    "religion": {
+      "name": "Religión"
+    },
+    "sleight-of-hand": {
+      "name": "Juego de manos"
+    },
+    "stealth": {
+      "name": "Sigilo"
+    },
+    "survival": {
+      "name": "Supervivencia"
+    }
+  },
+  "species": {
+    "dragonborn": {
+      "name": "Dracónido"
+    },
+    "dwarf": {
+      "name": "Enano"
+    },
+    "elf": {
+      "name": "Elfo"
+    },
+    "gnome": {
+      "name": "Gnomo"
+    },
+    "goliath": {
+      "name": "Goliat"
+    },
+    "halfling": {
+      "name": "Mediano"
+    },
+    "human": {
+      "name": "Humano"
+    },
+    "orc": {
+      "name": "Orco"
+    },
+    "tiefling": {
+      "name": "Tiefling"
+    }
+  },
+  "traits": {
+    "adrenaline-rush": {
+      "description": "Puedes llevar a cabo la acción de correr como acción adicional. Cuando lo hagas, obtendrás una cantidad de puntos de golpe temporales igual a tu bonificador por competencia. Puedes usar este atributo una cantidad de veces igual a tu bonificador por competencia y recuperas todos los usos tras finalizar un descanso corto o largo.",
+      "name": "Descarga de adrenalina"
+    },
+    "brave": {
+      "description": "Tienes ventaja en las tiradas de salvación que hagas para evitar o poner fin al estado de asustado.",
+      "name": "Valiente"
+    },
+    "darkvision-120": {
+      "description": "Tienes visión en la oscuridad hasta 36 m.",
+      "name": "Visión en la oscuridad"
+    },
+    "darkvision-60": {
+      "description": "Tienes visión en la oscuridad hasta 18 m.",
+      "name": "Visión en la oscuridad"
+    },
+    "draconic-ancestry": {
+      "description": "Tu linaje proviene de un progenitor dragón. Elige el tipo de dragón en la tabla “Ancestros dracónicos”. Tu elección afectará a tus atributos Ataque de aliento y Resistencia al daño además de a tu aspecto.",
+      "name": "Linaje dracónico"
+    },
+    "draconic-breath-weapon": {
+      "description": "Cuando lleves a cabo la acción de atacar en tu turno, puedes sustituir uno de tus ataques por una exhalación de energía mágica en un cono de 4,5 m o en una línea de 9 m de largo y 1,5 m de ancho (elige la forma cada vez). Todas las criaturas situadas en esa zona deberán hacer una tirada de salvación de Destreza (CD 8 más tu modificador por Constitución y tu bonificador por competencia). Si la fallan, sufrirán 1d10 de daño del tipo determinado por tu atributo Linaje dracónico. Si la superan, sufrirán la mitad de ese daño. El daño aumenta en 1d10 cuando alcanzas los niveles 5 (2d10), 11 (3d10) y 17 (4d10) de personaje. Puedes utilizar este ataque de aliento una cantidad de veces igual a tu bonificador por competencia y recuperas todos los usos tras finalizar un descanso largo.",
+      "name": "Ataque de aliento"
+    },
+    "draconic-damage-resistance": {
+      "description": "Tienes resistencia al tipo de daño determinado por tu atributo Linaje dracónico.",
+      "name": "Resistencia al daño"
+    },
+    "draconic-flight": {
+      "description": "Cuando alcanzas el nivel 5 de personaje, puedes canalizar la magia dracónica para volar de forma temporal. Como acción adicional, haces que en la espalda te broten unas alas espectrales que duran 10 minutos o hasta que las repliegues (no requiere acción) o tengas el estado de incapacitado. Durante ese tiempo, tendrás una velocidad volando igual a tu velocidad. Tus alas parecen hechas de la misma energía que tu ataque de aliento. Cuando uses este atributo, no podrás volver a hacerlo hasta que finalices un descanso largo.",
+      "name": "Vuelo dracónico"
+    },
+    "dwarven-resilience": {
+      "description": "Tienes resistencia al daño de veneno. También tienes ventaja en las tiradas de salvación para evitar o poner fin al estado de envenenado.",
+      "name": "Resistencia enana"
+    },
+    "dwarven-toughness": {
+      "description": "Tus puntos de golpe máximos se incrementan en 1 y aumentarán en 1 más cada vez que subas un nivel.",
+      "name": "Aguante enano"
+    },
+    "elven-lineage": {
+      "description": "Formas parte de un linaje que te otorga capacidades sobrenaturales. Elige un linaje de la tabla “Linajes élficos”. Obtienes el beneficio de nivel 1 de ese linaje. Cuando alcanzas los niveles 3 y 5 de personaje, aprendes un conjuro de nivel superior, como se muestra en la tabla. Siempre tienes ese conjuro preparado. Puedes lanzarlo una vez sin gastar un espacio de conjuro y recuperas la capacidad de hacerlo de esta forma tras finalizar un descanso largo. También puedes lanzar el conjuro usando cualquier espacio de conjuro que tengas del nivel apropiado. La Inteligencia, la Sabiduría o el Carisma es tu aptitud mágica para los conjuros que lances con este atributo (elige la característica al seleccionar el linaje).",
+      "name": "Linaje élfico"
+    },
+    "fey-ancestry": {
+      "description": "Tienes ventaja en las tiradas de salvación para evitar o poner fin al estado de hechizado.",
+      "name": "Linaje feérico"
+    },
+    "fiendish-legacy": {
+      "description": "Eres el destinatario de un legado que te otorga capacidades sobrenaturales. Elige un legado de la tabla “Legados infernales”. Obtienes el beneficio de nivel 1 del legado elegido. Cuando alcanzas los niveles 3 y 5 de personaje, aprendes un conjuro de nivel superior, como se muestra en la tabla. Siempre tienes ese conjuro preparado. Puedes lanzarlo una vez sin gastar un espacio de conjuro y recuperas la capacidad de hacerlo de esta forma tras finalizar un descanso largo. También puedes lanzar el conjuro usando cualquier espacio de conjuro que tengas del nivel apropiado. La Inteligencia, la Sabiduría o el Carisma es tu aptitud mágica para los conjuros que lances con este atributo (elige la característica al seleccionar el legado).",
+      "name": "Legado infernal"
+    },
+    "giant-ancestry": {
+      "description": "Desciendes de los gigantes. Elige uno de los siguientes beneficios sobrenaturales que te concede tu linaje; podrás usar el beneficio elegido una cantidad de veces igual a tu bonificador por competencia y recuperas todos los usos tras finalizar un descanso largo:",
+      "name": "Linaje gigante"
+    },
+    "gnomish-cunning": {
+      "description": "Tienes ventaja en las tiradas de salvación de Inteligencia, Sabiduría y Carisma.",
+      "name": "Astucia gnoma"
+    },
+    "gnomish-lineage": {
+      "description": "Formas parte de un linaje que te otorga capacidades sobrenaturales. Escoge una de las siguientes opciones; elijas la que elijas, la Inteligencia, la Sabiduría o el Carisma es tu aptitud mágica para los conjuros que lances con este atributo (elige la característica al seleccionar el linaje):",
+      "name": "Linaje gnomo"
+    },
+    "halfling-nimbleness": {
+      "description": "Puedes moverte a través del espacio ocupado por cualquier criatura de tamaño superior al tuyo, pero no puedes detenerte en el mismo espacio.",
+      "name": "Agilidad de mediano"
+    },
+    "keen-senses": {
+      "description": "Tienes competencia en la habilidad de Percepción, Perspicacia o Supervivencia.",
+      "name": "Sentidos agudos"
+    },
+    "large-form": {
+      "description": "A partir del nivel 5 de personaje, puedes cambiar de tamaño a Grande como acción adicional si estás en un lugar lo bastante espacioso. Esta transformación dura 10 minutos o hasta que le pongas fin (no requiere acción). Durante ese tiempo, tendrás ventaja en las pruebas de Fuerza y tu velocidad aumentará en 3 m. Cuando uses este atributo, no podrás volver a hacerlo hasta que finalices un descanso largo.",
+      "name": "Forma grande"
+    },
+    "luck": {
+      "description": "Cuando saques un 1 en una prueba con d20, podrás repetir la tirada y deberás utilizar el nuevo resultado.",
+      "name": "Fortuna"
+    },
+    "naturally-stealthy": {
+      "description": "Puedes llevar a cabo la acción de esconderte incluso tras una criatura cuyo tamaño sea, al menos, una categoría superior al tuyo.",
+      "name": "Sigiloso por naturaleza"
+    },
+    "otherworldly-presence": {
+      "description": "Conoces el truco taumaturgia. Cuando lo lances con este atributo, el conjuro utiliza la misma aptitud mágica que la de tu atributo Legado infernal.",
+      "name": "Presencia sobrenatural"
+    },
+    "powerful-build": {
+      "description": "Tienes ventaja en cualquier prueba de característica que hagas para poner fin al estado de agarrado. Además, al determinar tu capacidad de carga, cuentas como si tuvieras un tamaño una categoría superior.",
+      "name": "Constitución poderosa"
+    },
+    "relentless-endurance": {
+      "description": "Cuando tus puntos de golpe se reducen a 0 pero no mueres inmediatamente, puedes recuperar 1 punto de golpe. Cuando uses este atributo, no podrás volver a hacerlo hasta que finalices un descanso largo.",
+      "name": "Aguante incansable"
+    },
+    "resourceful": {
+      "description": "Obtienes inspiración heroica tras finalizar un descanso largo.",
+      "name": "Ingenioso"
+    },
+    "skillful": {
+      "description": "Ganas competencia en una habilidad de tu elección.",
+      "name": "Diestro"
+    },
+    "stonecunning": {
+      "description": "Como acción adicional, ganas la capacidad de sentir vibraciones con un alcance de 18 m durante 10 minutos. Debes encontrarte sobre una superficie de piedra o en contacto con una superficie de piedra para usar esta capacidad. La piedra puede ser natural o labrada. Puedes usar esta acción adicional una cantidad de veces igual a tu bonificador por competencia y recuperas todos los usos tras finalizar un descanso largo.",
+      "name": "Afinidad con la piedra"
+    },
+    "trance": {
+      "description": "No necesitas dormir y la magia no puede dormirte. Puedes finalizar un descanso largo en 4 horas si las pasas en una meditación similar a un trance, tiempo durante el cual conservas la consciencia.",
+      "name": "Trance"
+    },
+    "versatile": {
+      "description": "Obtienes una dote de origen de tu elección (consulta el capítulo “Dotes”). Se recomienda Habilidoso.",
+      "name": "Versátil"
+    }
+  },
+  "weaponMasteries": {
+    "cleave": {
+      "description": "Si aciertas a una criatura con una tirada de ataque cuerpo a cuerpo con esta arma, puedes hacer una tirada de ataque cuerpo a cuerpo con el arma contra una segunda criatura que se encuentre a 1,5 m o menos de la primera y que también esté a tu alcance. Si aciertas, la segunda criatura sufrirá el daño del arma, pero no sumarás tu modificador por característica a ese daño salvo que el modificador sea negativo. Solo puedes hacer este ataque extra una vez por turno.",
+      "name": "Hender"
+    },
+    "graze": {
+      "description": "Si tu tirada de ataque con esta arma no acierta a una criatura, puedes causarle una cantidad de daño igual al modificador por característica que hayas usado para hacer la tirada de ataque. Este daño es del mismo tipo que inflija el arma y solo se puede incrementar si aumentas el modificador por característica.",
+      "name": "Rozar"
+    },
+    "nick": {
+      "description": "Cuando hagas el ataque extra de la propiedad “ligera”, puedes hacerlo como parte de la acción de atacar en vez de como acción adicional. Solo puedes hacer este ataque extra una vez por turno.",
+      "name": "Mellar"
+    },
+    "push": {
+      "description": "Si aciertas a una criatura con esta arma, puedes empujarla hasta 3 m respecto a ti en línea recta si es Grande o más pequeña.",
+      "name": "Empujar"
+    },
+    "sap": {
+      "description": "Si aciertas a una criatura con esta arma, tendrá desventaja en su próxima tirada de ataque antes del principio de tu siguiente turno.",
+      "name": "Debilitar"
+    },
+    "slow": {
+      "description": "Si aciertas a una criatura con esta arma y le causas daño, puedes reducir su velocidad en 3 m hasta el principio de tu siguiente turno. Si la criatura sufre más de un ataque con armas que tengan esta propiedad, la reducción de su velocidad no superará los 3 m.",
+      "name": "Ralentizar"
+    },
+    "topple": {
+      "description": "Si aciertas a una criatura con esta arma, puedes obligarla a hacer una tirada de salvación de Constitución (CD 8 más el modificador por característica usado en la tirada de ataque y tu bonificador por competencia). Si la falla, tendrá el estado de derribada.",
+      "name": "Derribar"
+    },
+    "vex": {
+      "description": "Si aciertas a una criatura con esta arma y le causas daño, tendrás ventaja en tu siguiente tirada de ataque contra esa criatura antes del final de tu siguiente turno.",
+      "name": "Molestar"
+    }
+  },
+  "weaponProperties": {
+    "ammunition": {
+      "description": "Solo puedes realizar un ataque a distancia usando un arma con esta propiedad si tienes munición para ella. El tipo de munición necesaria se especifica junto con el alcance del arma. Cada ataque gasta una unidad de munición. Extraer la munición forma parte del ataque (necesitas una mano libre para cargar un arma de una mano). Tras un combate, puedes dedicar 1 minuto a recuperar la mitad de la munición (redondeada hacia abajo) que hayas usado en él.",
+      "name": "Munición"
+    },
+    "finesse": {
+      "description": "Cuando ataques con un arma sutil, podrás elegir realizar las tiradas de ataque y de daño con el modificador por Fuerza o con el modificador por Destreza. Eso sí, deberás usar el mismo modificador para ambas tiradas.",
+      "name": "Sutil"
+    },
+    "heavy": {
+      "description": "Tendrás desventaja en las tiradas de ataque con un arma pesada si es un arma cuerpo a cuerpo y tu puntuación de Fuerza no llega a 13 o si es un arma a distancia y tu puntuación de Destreza no llega a 13.",
+      "name": "Pesada"
+    },
+    "light": {
+      "description": "Cuando lleves a cabo la acción de atacar en tu turno y ataques con un arma ligera, podrás hacer un ataque extra como acción adicional más adelante en el mismo turno. Ese ataque extra debe hacerse con otra arma ligera y no sumarás tu modificador por característica al daño del ataque extra salvo que el modificador sea negativo. Por ejemplo, puedes atacar con una espada corta en una mano y una daga en la otra usando la acción de atacar y una acción adicional, pero no sumarás tu modificador por Fuerza o Destreza a la tirada de daño de la acción adicional salvo que el modificador sea negativo.",
+      "name": "Ligera"
+    },
+    "loading": {
+      "description": "Cuando utilices una acción, una acción adicional o una reacción para atacar con un arma con recarga, solo podrás disparar una unidad de munición, incluso aunque normalmente pudieras hacer más de un ataque.",
+      "name": "Recarga"
+    },
+    "range": {
+      "description": "El alcance de un arma a distancia aparece entre paréntesis después de las propiedades “arrojadiza” o “munición”. El alcance muestra dos números: el primero es el alcance normal y el segundo es el alcance largo, ambos indicados en metros. Cuando ataques a un objetivo que esté más allá del alcance normal, tendrás desventaja en la tirada de ataque, y no podrás atacar a un objetivo que esté más allá del alcance largo.",
+      "name": "Alcance"
+    },
+    "reach": {
+      "description": "Cuando empleas un arma con esta propiedad, tu alcance aumenta en 1,5 m tanto al atacar como a efectos de determinar tu alcance en los ataques de oportunidad que hagas con ella.",
+      "name": "Gran alcance"
+    },
+    "thrown": {
+      "description": "Si un arma tiene esta propiedad, puedes lanzarla para realizar un ataque a distancia y puedes desenvainar esa arma como parte del ataque. Si se trata de un arma cuerpo a cuerpo, las tiradas de ataque y de daño usan el mismo modificador por característica que usas para hacer ataques cuerpo a cuerpo con esa arma.",
+      "name": "Arrojadiza"
+    },
+    "two-handed": {
+      "description": "Estas armas requieren el uso de las dos manos.",
+      "name": "A dos manos"
+    },
+    "versatile": {
+      "description": "Estas armas pueden utilizarse con una o dos manos. Tras esta propiedad aparece entre paréntesis un valor de daño. El arma causa ese daño cuando se usa a dos manos para hacer un ataque cuerpo a cuerpo.",
+      "name": "Versátil"
+    }
+  }
+}

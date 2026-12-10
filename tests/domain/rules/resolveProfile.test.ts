@@ -21,27 +21,59 @@ const dwarf: Species = {
   sizes: ['medium'],
   speed: 25,
   traits: [{ id: 'darkvision', name: 'Darkvision', description: '60 ft.' }],
+  choices: [],
 };
 const elf: Species = { ...dwarf, id: 'elf', name: 'Elf', speed: 30, traits: [] };
 
-const rope: Item = { id: 'rope', name: 'Rope', cost: { currencyId: 'cp', amount: 5 }, weight: 1 };
+const rope: Item = {
+  id: 'rope',
+  name: 'Rope',
+  categories: ['adventuring-gear'],
+  cost: { currencyId: 'cp', amount: 5 },
+  weight: 1,
+  bundleSize: 1,
+};
+const dice: Item = {
+  id: 'dice',
+  name: 'Dice',
+  categories: ['gaming-sets'],
+  cost: null,
+  weight: null,
+  bundleSize: 1,
+};
+const arrows: Item = {
+  id: 'arrows',
+  name: 'Arrows',
+  categories: ['ammunition'],
+  cost: null,
+  weight: null,
+  bundleSize: 1,
+};
 const longsword: Weapon = {
   id: 'longsword',
   name: 'Longsword',
+  categories: ['martial-weapons'],
   cost: { currencyId: 'gp', amount: 15 },
   weight: 3,
+  bundleSize: 1,
   category: 'martial',
   ranged: false,
   damage: '1d8',
+  versatileDamage: '1d10',
   damageType: 'slashing',
   properties: ['versatile'],
   mastery: 'sap',
+  range: { normal: 1.5, long: null },
+  thrownRange: null,
+  ammunition: null,
 };
 const chainMail: Armor = {
   id: 'chain-mail',
   name: 'Chain Mail',
+  categories: ['heavy-armor'],
   cost: { currencyId: 'gp', amount: 75 },
   weight: 55,
+  bundleSize: 1,
   category: 'heavy',
   baseAc: 16,
   dexCap: 0,
@@ -95,8 +127,9 @@ const soldier: Background = {
   name: 'Soldier',
   abilityOptions: ['str', 'dex', 'con'],
   originFeat: 'tough',
+  originFeatOption: null,
   skillProficiencies: ['athletics', 'perception'],
-  toolProficiency: 'dice',
+  toolProficiency: { itemId: 'dice' },
   equipment: [
     {
       id: 'a',
@@ -139,14 +172,33 @@ const baseLayer: ProfileLayer = {
   species: [dwarf, elf],
   backgrounds: [soldier],
   classes: [fighter],
-  feats: [{ id: 'tough', name: 'Tough', category: 'origin', description: 'HP.' }],
+  languages: [{ id: 'common', name: 'Common', rare: false }],
+  feats: [
+    {
+      id: 'tough',
+      name: 'Tough',
+      category: 'origin',
+      prerequisite: null,
+      repeatable: false,
+      description: 'HP.',
+    },
+  ],
   spells: [guidance],
   weapons: [longsword],
   armors: [chainMail],
-  items: [rope],
+  items: [rope, dice, arrows],
+  itemCategories: [
+    'adventuring-gear',
+    'gaming-sets',
+    'ammunition',
+    'martial-weapons',
+    'heavy-armor',
+  ].map((id) => ({ id, name: id })),
+  weaponProperties: [{ id: 'versatile', name: 'Versatile', description: 'One or two hands.' }],
+  weaponMasteries: [{ id: 'sap', name: 'Sap', description: 'Disadvantage.' }],
   currencies: [
-    { id: 'cp', name: 'Copper', valueInBase: 1 },
-    { id: 'gp', name: 'Gold', valueInBase: 100 },
+    { id: 'cp', name: 'Copper', abbreviation: 'cp', valueInBase: 1 },
+    { id: 'gp', name: 'Gold', abbreviation: 'gp', valueInBase: 100 },
   ],
 };
 
@@ -178,15 +230,15 @@ describe('resolveProfile', () => {
   it('lets a house layer rename a currency and keep the rest', () => {
     const house: ProfileLayer = {
       id: 'house',
-      currencies: [{ id: 'gp', name: 'Coronas', valueInBase: 100 }],
+      currencies: [{ id: 'gp', name: 'Coronas', abbreviation: 'co', valueInBase: 100 }],
     };
     const profile = resolveProfile([baseLayer, house]);
     expect(profile.id).toBe('house');
     expect(profile.name).toBe('Fixture');
     expect(profile.baseCurrencyId).toBe('cp');
     expect(profile.currencies).toEqual([
-      { id: 'cp', name: 'Copper', valueInBase: 1 },
-      { id: 'gp', name: 'Coronas', valueInBase: 100 },
+      { id: 'cp', name: 'Copper', abbreviation: 'cp', valueInBase: 1 },
+      { id: 'gp', name: 'Coronas', abbreviation: 'co', valueInBase: 100 },
     ]);
     const currencyIds = profile.currencies.map((c) => c.id);
     expect(currencyIds).toContain(profile.armors[0]?.cost?.currencyId);
@@ -201,7 +253,9 @@ describe('resolveProfile', () => {
       { baseCurrencyId: 'gp', currencies: [{ id: 'cp', remove: true }] },
     ]);
     expect(profile.baseCurrencyId).toBe('gp');
-    expect(profile.currencies).toEqual([{ id: 'gp', name: 'Gold', valueInBase: 100 }]);
+    expect(profile.currencies).toEqual([
+      { id: 'gp', name: 'Gold', abbreviation: 'gp', valueInBase: 100 },
+    ]);
   });
 
   it('removes a species', () => {
@@ -215,7 +269,14 @@ describe('resolveProfile', () => {
   });
 
   it('replaces an existing item whole, without merging fields', () => {
-    const stub: Species = { id: 'dwarf', name: 'Duergar', sizes: ['small'], speed: 20, traits: [] };
+    const stub: Species = {
+      id: 'dwarf',
+      name: 'Duergar',
+      sizes: ['small'],
+      speed: 20,
+      traits: [],
+      choices: [],
+    };
     const profile = resolveProfile([baseLayer, { species: [stub] }]);
     expect(profile.species).toEqual([stub, elf]);
   });
@@ -493,6 +554,92 @@ describe('resolveProfile', () => {
         'background "soldier" references unknown currency "sp"',
       ],
       [
+        'item category',
+        { items: [{ ...rope, categories: ['x'] }] },
+        'item "rope" references unknown category "x"',
+      ],
+      [
+        'weapon category',
+        { weapons: [{ ...longsword, categories: ['x'] }] },
+        'weapon "longsword" references unknown category "x"',
+      ],
+      [
+        'armor category',
+        { armors: [{ ...chainMail, categories: ['x'] }] },
+        'armor "chain-mail" references unknown category "x"',
+      ],
+      [
+        'weapon property',
+        { weapons: [{ ...longsword, properties: ['versatile', 'x'] }] },
+        'weapon "longsword" references unknown weaponProperty "x"',
+      ],
+      [
+        'weapon mastery',
+        { weapons: [{ ...longsword, mastery: 'vex' }] },
+        'weapon "longsword" references unknown weaponMastery "vex"',
+      ],
+      [
+        'background tool',
+        { backgrounds: [{ ...soldier, toolProficiency: { itemId: 'x' } }] },
+        'background "soldier" references unknown item "x"',
+      ],
+      [
+        'background tool category',
+        { backgrounds: [{ ...soldier, toolProficiency: { categoryId: 'x' } }] },
+        'background "soldier" references unknown category "x"',
+      ],
+      [
+        'background item category',
+        {
+          backgrounds: [
+            {
+              ...soldier,
+              equipment: [{ id: 'a', items: [{ categoryId: 'x', quantity: 1 }], money: null }],
+            },
+          ],
+        },
+        'background "soldier" references unknown category "x"',
+      ],
+      [
+        'background feat option',
+        { backgrounds: [{ ...soldier, originFeatOption: 'ghost' }] },
+        'background "soldier" references unknown class "ghost"',
+      ],
+      [
+        'weapon ammunition',
+        { weapons: [{ ...longsword, ammunition: 'x' }] },
+        'weapon "longsword" references unknown item "x"',
+      ],
+      [
+        'species skill choice',
+        {
+          species: [
+            { ...dwarf, choices: [{ kind: 'skill', id: 'c', name: 'C', skillIds: ['x'] }] },
+          ],
+        },
+        'species "dwarf" references unknown skill "x"',
+      ],
+      [
+        'feat prerequisite ability',
+        {
+          feats: [
+            {
+              id: 'tough',
+              name: 'Tough',
+              category: 'origin',
+              prerequisite: {
+                minLevel: null,
+                abilityScore: { abilities: ['str', 'cha'], minimum: 13 },
+                featureId: null,
+              },
+              repeatable: false,
+              description: 'HP.',
+            },
+          ],
+        },
+        'feat "tough" references unknown ability "cha"',
+      ],
+      [
         'class primary ability',
         { classes: [{ ...fighter, primaryAbilities: ['cha'] }] },
         'class "fighter" references unknown ability "cha"',
@@ -597,6 +744,60 @@ describe('resolveProfile', () => {
       expect(profile.spells.map((s) => s.id)).toEqual(['guidance', 'light']);
     });
 
+    it('accepts the references that exist, in every shape', () => {
+      const profile = resolveProfile([
+        baseLayer,
+        {
+          weapons: [{ ...longsword, ammunition: 'arrows' }],
+          species: [
+            {
+              ...dwarf,
+              choices: [
+                { kind: 'skill', id: 'c', name: 'C', skillIds: ['athletics'] },
+                { kind: 'feat', id: 'f', name: 'F', category: 'origin' },
+                { kind: 'lineage', id: 'l', name: 'L', options: [] },
+              ],
+            },
+          ],
+          classes: [wizard],
+          backgrounds: [
+            {
+              ...soldier,
+              originFeatOption: 'wizard',
+              toolProficiency: { categoryId: 'gaming-sets' },
+              equipment: [
+                {
+                  id: 'a',
+                  items: [{ categoryId: 'adventuring-gear', quantity: 1, note: 'any' }],
+                  money: null,
+                },
+              ],
+            },
+          ],
+          feats: [
+            {
+              id: 'tough',
+              name: 'Tough',
+              category: 'origin',
+              prerequisite: {
+                minLevel: 4,
+                abilityScore: { abilities: ['str', 'dex'], minimum: 13 },
+                featureId: 'fighting-style',
+              },
+              repeatable: true,
+              description: 'HP.',
+            },
+          ],
+        },
+      ]);
+      expect(profile.weapons[0]?.ammunition).toBe('arrows');
+    });
+
+    it('accepts a weapon without mastery', () => {
+      const profile = resolveProfile([baseLayer, { weapons: [{ ...longsword, mastery: null }] }]);
+      expect(profile.weapons[0]?.mastery).toBeNull();
+    });
+
     it('accepts a null cost and null money', () => {
       const profile = resolveProfile([
         baseLayer,
@@ -621,7 +822,7 @@ function baseWithoutCopperCosts(): ProfileLayer {
   return {
     ...baseLayer,
     baseCurrencyId: 'gp',
-    items: [{ ...rope, cost: { currencyId: 'gp', amount: 1 } }],
+    items: [{ ...rope, cost: { currencyId: 'gp', amount: 1 } }, dice, arrows],
     backgrounds: [
       {
         ...soldier,

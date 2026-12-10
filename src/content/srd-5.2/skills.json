@@ -1,0 +1,92 @@
+[
+  {
+    "ability": "dex",
+    "id": "acrobatics",
+    "name": "Acrobacias"
+  },
+  {
+    "ability": "wis",
+    "id": "animal-handling",
+    "name": "Trato con animales"
+  },
+  {
+    "ability": "int",
+    "id": "arcana",
+    "name": "Conocimiento arcano"
+  },
+  {
+    "ability": "str",
+    "id": "athletics",
+    "name": "Atletismo"
+  },
+  {
+    "ability": "cha",
+    "id": "deception",
+    "name": "Engaño"
+  },
+  {
+    "ability": "int",
+    "id": "history",
+    "name": "Historia"
+  },
+  {
+    "ability": "wis",
+    "id": "insight",
+    "name": "Perspicacia"
+  },
+  {
+    "ability": "cha",
+    "id": "intimidation",
+    "name": "Intimidación"
+  },
+  {
+    "ability": "int",
+    "id": "investigation",
+    "name": "Investigación"
+  },
+  {
+    "ability": "wis",
+    "id": "medicine",
+    "name": "Medicina"
+  },
+  {
+    "ability": "int",
+    "id": "nature",
+    "name": "Naturaleza"
+  },
+  {
+    "ability": "wis",
+    "id": "perception",
+    "name": "Percepción"
+  },
+  {
+    "ability": "cha",
+    "id": "performance",
+    "name": "Interpretación"
+  },
+  {
+    "ability": "cha",
+    "id": "persuasion",
+    "name": "Persuasión"
+  },
+  {
+    "ability": "int",
+    "id": "religion",
+    "name": "Religión"
+  },
+  {
+    "ability": "dex",
+    "id": "sleight-of-hand",
+    "name": "Juego de manos"
+  },
+  {
+    "ability": "dex",
+    "id": "stealth",
+    "name": "Sigilo"
+  },
+  {
+    "ability": "wis",
+    "id": "survival",
+    "name": "Supervivencia"
+  }
+]
