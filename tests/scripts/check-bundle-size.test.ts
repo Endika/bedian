@@ -146,3 +146,12 @@ test('strips only the leading slash from urls outside the base', () => {
     'other/assets/a.js',
   ]);
 });
+
+test('keeps relative urls outside the base untouched', () => {
+  mkdirSync(path.join(dist, 'assets', 'nested'), { recursive: true });
+  writeFileSync(path.join(dist, 'assets', 'nested', 'b.js'), 'x');
+  writeFileSync(path.join(dist, 'index.html'), '<script src="assets/nested/b.js"></script>');
+  expect(measureInitialScripts(dist, '/bedian/').map((file) => file.name)).toEqual([
+    'assets/nested/b.js',
+  ]);
+});
