@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.0](https://github.com/Endika/bedian/compare/v0.9.0...v0.10.0) (2026-12-10)
+
+
+### Features
+
+* import srd 5.2 magic items and poisons in spanish ([71968bf](https://github.com/Endika/bedian/commit/71968bf084037cae8e0741b5b41766fa364561f1))
+* let people recover and change their password ([56c983f](https://github.com/Endika/bedian/commit/56c983f2c1e46c55819438f05eb1b6ef3fc47ccc))
+
 ## [0.9.0](https://github.com/Endika/bedian/compare/v0.8.0...v0.9.0) (2026-12-10)
 
 
