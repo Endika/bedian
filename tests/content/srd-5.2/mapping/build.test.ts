@@ -6,6 +6,7 @@ import {
   stringifySorted,
 } from '../../../../src/content/srd-5.2/mapping/build';
 import { makeGlossary } from './glossaryFixture';
+import { noFixes } from './realFixes';
 
 const source: SrdSource = {
   abilities: [{ index: 'str' }],
@@ -35,7 +36,7 @@ const source: SrdSource = {
 };
 
 describe('buildCoreContent', () => {
-  const content = buildCoreContent(source, makeGlossary());
+  const content = buildCoreContent(source, makeGlossary(), noFixes);
 
   it('has one entry per generated file', () => {
     expect(Object.keys(content)).toEqual([
@@ -144,7 +145,7 @@ describe('stringifySorted', () => {
 
 describe('renderCoreFiles', () => {
   it('names each file after its entry', () => {
-    const files = renderCoreFiles(source, makeGlossary());
+    const files = renderCoreFiles(source, makeGlossary(), noFixes);
     expect(Object.keys(files)).toEqual([
       'profile.json',
       'abilities.json',

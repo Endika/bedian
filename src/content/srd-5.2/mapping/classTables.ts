@@ -4,6 +4,7 @@ import type {
   Spellcasting,
 } from '../../../domain/rules/RuleProfile.ts';
 import { MAX_LEVEL } from './core.ts';
+import type { ClassFixes } from './fixes.ts';
 import { type Glossary, translate } from './glossary.ts';
 import type { RawClass, RawLevel } from './raw.ts';
 import { feetToMeters } from './units.ts';
@@ -27,7 +28,10 @@ const plain = (value: ClassSpecific, where: string): number => {
 const metres = (value: ClassSpecific, where: string): number => feetToMeters(plain(value, where));
 
 const d6Count = (value: ClassSpecific, where: string): number => {
-  if (typeof value === 'number' || value.dice_value !== 6) {
+  if (typeof value === 'number') {
+    throw new Error(`${where} is not dice`);
+  }
+  if (value.dice_value !== 6) {
     throw new Error(`${where} is not a number of d6`);
   }
   return value.dice_count;
@@ -63,16 +67,6 @@ const PROGRESSIONS: Readonly<Record<string, readonly ProgressionSpec[]>> = {
   wizard: [],
 };
 
-/**
- * The 5e-bits data has no Weapon Mastery column for these classes; the Spanish SRD gives each
- * of them two kinds of weapons from level 1 to 20.
- */
-const FIXED_WEAPON_MASTERY: Readonly<Record<string, number>> = {
-  paladin: 2,
-  ranger: 2,
-  rogue: 2,
-};
-
 const MASTERY_KEY = 'weapon_mastery';
 const SPELL_LEVELS = 9;
 const SLOT_KEYS = Array.from(
@@ -91,7 +85,7 @@ const SHORT_REST_CASTERS: readonly string[] = ['warlock'];
 /** The level rows of a class, one for each level from 1 to 20. */
 export function classLevels(classId: string, levels: readonly RawLevel[]): RawLevel[] {
   const rows = levels
-    .filter((row) => row.class?.index === classId && row.subclass === undefined)
+    .filter((row) => row.class.index === classId && row.subclass === undefined)
     .sort((a, b) => a.level - b.level);
   if (rows.length !== MAX_LEVEL || rows.some((row, index) => row.level !== index + 1)) {
     throw new Error(`Class "${classId}" needs one level row for each of the ${MAX_LEVEL} levels`);
@@ -156,9 +150,10 @@ export function mapWeaponMastery(
   classId: string,
   rows: readonly RawLevel[],
   hasFeature: boolean,
+  fixedNumbers: ClassFixes['weaponMastery'],
 ): number[] {
   if (rows.some((row) => row.class_specific?.[MASTERY_KEY] !== undefined)) {
-    if (FIXED_WEAPON_MASTERY[classId] !== undefined) {
+    if (fixedNumbers[classId] !== undefined) {
       throw new Error(
         `Class "${classId}" now has a Weapon Mastery column; its fixed number of weapons must go`,
       );
@@ -167,7 +162,7 @@ export function mapWeaponMastery(
       plain(value, `Class "${classId}" level ${index + 1} "${MASTERY_KEY}"`),
     );
   }
-  const fixed = FIXED_WEAPON_MASTERY[classId];
+  const fixed = fixedNumbers[classId];
   if (fixed === undefined && hasFeature) {
     throw new Error(`Class "${classId}" has Weapon Mastery but no number of weapons`);
   }

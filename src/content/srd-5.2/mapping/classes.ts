@@ -16,20 +16,12 @@ import {
   mapSpellcasting,
   mapWeaponMastery,
 } from './classTables.ts';
-import { assertChoicesUsed, mapFeatures, mapSubclasses } from './features.ts';
+import { assertChoicesUsed, type FeatureContext, mapFeatures, mapSubclasses } from './features.ts';
+import type { ClassFixes } from './fixes.ts';
 import { type Glossary, translate } from './glossary.ts';
 import type { RawClass, RawFeature, RawLevel } from './raw.ts';
 
 const HIT_DICE: readonly HitDie[] = [6, 8, 10, 12];
-
-/**
- * What the Spanish SRD adds to the base armor class without armor. The data has no field for
- * it: it is a feature text.
- */
-const UNARMORED_DEFENSE: Readonly<Record<string, readonly AbilityId[]>> = {
-  barbarian: ['con'],
-  monk: ['wis'],
-};
 
 export interface ClassSource {
   readonly classes: readonly RawClass[];
@@ -45,25 +37,31 @@ function hitDie(raw: RawClass): HitDie {
   return die;
 }
 
-function unarmoredDefense(classId: string, hasFeature: boolean): AbilityId[] {
-  const abilities = UNARMORED_DEFENSE[classId] ?? [];
+function unarmoredDefense(
+  classId: string,
+  hasFeature: boolean,
+  table: ClassFixes['unarmoredDefense'],
+): AbilityId[] {
+  const abilities = (table[classId] ?? []) as AbilityId[];
   if (hasFeature !== abilities.length > 0) {
     throw new Error(`Class "${classId}" has Unarmored Defense out of step with the data`);
   }
-  return [...abilities];
+  return abilities;
 }
 
 /** What every class is mapped against, built once from the whole source. */
 interface Context {
   readonly source: ClassSource;
   readonly featureIds: ReadonlySet<string>;
-  readonly levelsOf: ReadonlyMap<string, readonly number[]>;
   readonly weaponsByPlural: ReadonlyMap<string, string>;
   readonly glossary: Glossary;
+  readonly fixes: ClassFixes;
+  readonly features: FeatureContext;
 }
 
 function mapClass(raw: RawClass, context: Context): CharacterClass {
-  const { source, featureIds, levelsOf, weaponsByPlural, glossary } = context;
+  const { source, featureIds, weaponsByPlural, glossary, fixes } = context;
+  const { levelsOf } = context.features;
   const feature = (name: string) => `${raw.index}-${name}`;
   const levelsFor = (name: string): readonly number[] => {
     const levels = levelsOf.get(feature(name));
@@ -83,20 +81,25 @@ function mapClass(raw: RawClass, context: Context): CharacterClass {
     skillChoices: mapSkillChoices(raw),
     armorProficiencies: proficiencies.armor,
     weaponProficiencies: proficiencies.weapons,
-    toolProficiencies: mapToolProficiencies(raw, proficiencies.tools),
-    startingEquipment: mapStartingEquipment(raw, glossary),
-    unarmoredDefense: unarmoredDefense(raw.index, featureIds.has(feature('unarmored-defense'))),
+    toolProficiencies: mapToolProficiencies(raw, proficiencies.tools, fixes.toolCategories),
+    startingEquipment: mapStartingEquipment(raw, glossary, fixes.packages),
+    unarmoredDefense: unarmoredDefense(
+      raw.index,
+      featureIds.has(feature('unarmored-defense')),
+      fixes.unarmoredDefense,
+    ),
     spellcasting: mapSpellcasting(raw, rows),
     weaponMasteryByLevel: mapWeaponMastery(
       raw.index,
       rows,
       featureIds.has(feature('weapon-mastery')),
+      fixes.weaponMastery,
     ),
     subclassLevel: levelsFor('subclass')[0] as number,
     abilityScoreImprovementLevels: [...levelsFor('ability-score-improvement')],
     progression: mapProgression(raw.index, rows, glossary),
-    features: mapFeatures(source.features, raw.index, undefined, levelsOf, glossary),
-    subclasses: mapSubclasses(raw, source.features, levelsOf, glossary),
+    features: mapFeatures(source.features, raw.index, undefined, context.features),
+    subclasses: mapSubclasses(raw, source.features, context.features),
   };
 }
 
@@ -104,24 +107,27 @@ function mapClass(raw: RawClass, context: Context): CharacterClass {
  * Refuses every fix, pick or tool category of the tables of this module that the data no
  * longer needs. It runs on the whole SRD data, so the importer calls it, not each mapping.
  */
-export function assertClassTablesUsed(source: ClassSource): void {
-  assertFixesUsed(source.classes);
-  assertToolCategoriesUsed(source.classes);
-  assertChoicesUsed(new Set(source.features.map(({ index }) => index)));
+export function assertClassTablesUsed(source: ClassSource, fixes: ClassFixes): void {
+  assertFixesUsed(source.classes, fixes.packages);
+  assertToolCategoriesUsed(source.classes, fixes.toolCategories);
+  assertChoicesUsed(new Set(source.features.map(({ index }) => index)), fixes);
 }
 
 export function mapClasses(
   source: ClassSource,
   weapons: readonly { readonly id: string }[],
   glossary: Glossary,
+  fixes: ClassFixes,
 ): CharacterClass[] {
   const featureIds = new Set(source.features.map(({ index }) => index));
+  const levelsOf = featureLevels(source.levels);
   const context: Context = {
     source,
     featureIds,
-    levelsOf: featureLevels(source.levels),
     weaponsByPlural: indexWeaponsByPlural(weapons),
     glossary,
+    fixes,
+    features: { levelsOf, glossary, fixes },
   };
   const classes = source.classes.map((raw) => mapClass(raw, context));
   const mapped = classes.reduce(

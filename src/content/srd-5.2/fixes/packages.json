@@ -1,0 +1,115 @@
+{
+  "bard:a": [
+    {
+      "itemId": "leather-armor",
+      "quantity": 1
+    },
+    {
+      "itemId": "dagger",
+      "quantity": 2
+    },
+    {
+      "categoryId": "musical-instruments",
+      "quantity": 1
+    },
+    {
+      "itemId": "entertainers-pack",
+      "quantity": 1
+    }
+  ],
+  "druid:a": [
+    {
+      "itemId": "leather-armor",
+      "quantity": 1
+    },
+    {
+      "itemId": "shield",
+      "quantity": 1
+    },
+    {
+      "itemId": "sickle",
+      "quantity": 1
+    },
+    {
+      "itemId": "quarterstaff",
+      "quantity": 1,
+      "note": "Druidic Focus"
+    },
+    {
+      "itemId": "explorers-pack",
+      "quantity": 1
+    },
+    {
+      "itemId": "herbalism-kit",
+      "quantity": 1
+    }
+  ],
+  "monk:a": [
+    {
+      "itemId": "spear",
+      "quantity": 1
+    },
+    {
+      "itemId": "dagger",
+      "quantity": 5
+    },
+    {
+      "chosenTool": true,
+      "quantity": 1
+    },
+    {
+      "itemId": "explorers-pack",
+      "quantity": 1
+    }
+  ],
+  "warlock:a": [
+    {
+      "itemId": "leather-armor",
+      "quantity": 1
+    },
+    {
+      "itemId": "sickle",
+      "quantity": 1
+    },
+    {
+      "itemId": "dagger",
+      "quantity": 2
+    },
+    {
+      "itemId": "orb",
+      "quantity": 1
+    },
+    {
+      "itemId": "book",
+      "quantity": 1,
+      "note": "Occult Lore"
+    },
+    {
+      "itemId": "scholars-pack",
+      "quantity": 1
+    }
+  ],
+  "wizard:a": [
+    {
+      "itemId": "dagger",
+      "quantity": 2
+    },
+    {
+      "itemId": "quarterstaff",
+      "quantity": 1,
+      "note": "Arcane Focus"
+    },
+    {
+      "itemId": "robe",
+      "quantity": 1
+    },
+    {
+      "itemId": "spellbook",
+      "quantity": 1
+    },
+    {
+      "itemId": "scholars-pack",
+      "quantity": 1
+    }
+  ]
+}

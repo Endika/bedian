@@ -1,0 +1,189 @@
+{
+  "barbarian-primal-knowledge": [
+    {
+      "kind": "skill",
+      "id": "skill",
+      "count": 1,
+      "pool": {
+        "source": "class-skills",
+        "skillIds": null
+      }
+    }
+  ],
+  "rogue-thieves-cant": [
+    {
+      "kind": "language",
+      "id": "language",
+      "count": 1
+    }
+  ],
+  "bard-expertise": [
+    {
+      "kind": "skill",
+      "id": "expertise",
+      "count": 2,
+      "pool": {
+        "source": "proficient",
+        "skillIds": null
+      }
+    }
+  ],
+  "rogue-expertise": [
+    {
+      "kind": "skill",
+      "id": "expertise",
+      "count": 2,
+      "pool": {
+        "source": "proficient",
+        "skillIds": null
+      }
+    }
+  ],
+  "ranger-deft-explorer": [
+    {
+      "kind": "skill",
+      "id": "expertise",
+      "count": 1,
+      "pool": {
+        "source": "proficient",
+        "skillIds": null
+      }
+    },
+    {
+      "kind": "language",
+      "id": "languages",
+      "count": 2
+    }
+  ],
+  "wizard-scholar": [
+    {
+      "kind": "skill",
+      "id": "expertise",
+      "count": 1,
+      "pool": {
+        "source": "proficient",
+        "skillIds": ["arcana", "history", "investigation", "medicine", "nature", "religion"]
+      }
+    }
+  ],
+  "lore-bonus-proficiencies": [
+    {
+      "kind": "skill",
+      "id": "skills",
+      "count": 3,
+      "pool": {
+        "source": "any",
+        "skillIds": null
+      }
+    }
+  ],
+  "cleric-divine-order": [
+    {
+      "kind": "options",
+      "id": "order",
+      "count": 1,
+      "countProgressionId": null,
+      "optionIds": ["protector", "thaumaturge"]
+    }
+  ],
+  "druid-primal-order": [
+    {
+      "kind": "options",
+      "id": "order",
+      "count": 1,
+      "countProgressionId": null,
+      "optionIds": ["magician", "warden"]
+    }
+  ],
+  "hunter-hunters-prey": [
+    {
+      "kind": "options",
+      "id": "prey",
+      "count": 1,
+      "countProgressionId": null,
+      "optionIds": ["colossus-slayer", "horde-breaker"]
+    }
+  ],
+  "fighter-fighting-style": [
+    {
+      "kind": "feat",
+      "id": "style",
+      "category": "fighting-style",
+      "alternativeIds": []
+    }
+  ],
+  "paladin-fighting-style": [
+    {
+      "kind": "feat",
+      "id": "style",
+      "category": "fighting-style",
+      "alternativeIds": ["blessed-warrior"]
+    }
+  ],
+  "ranger-fighting-style": [
+    {
+      "kind": "feat",
+      "id": "style",
+      "category": "fighting-style",
+      "alternativeIds": ["druidic-warrior"]
+    }
+  ],
+  "sorcerer-metamagic": [
+    {
+      "kind": "options",
+      "id": "metamagic",
+      "count": 2,
+      "countProgressionId": null,
+      "optionIds": [
+        "quickened-spell",
+        "seeking-spell",
+        "careful-spell",
+        "distant-spell",
+        "extended-spell",
+        "twinned-spell",
+        "heightened-spell",
+        "empowered-spell",
+        "subtle-spell",
+        "transmuted-spell"
+      ]
+    }
+  ],
+  "warlock-eldritch-invocations": [
+    {
+      "kind": "options",
+      "id": "invocations",
+      "count": 1,
+      "countProgressionId": "eldritch-invocations",
+      "optionIds": [
+        "armor-of-shadows",
+        "eldritch-smite",
+        "agonizing-blast",
+        "repelling-blast",
+        "lifedrinker",
+        "gift-of-the-depths",
+        "gift-of-the-protectors",
+        "thirsting-blade",
+        "devouring-blade",
+        "investment-of-the-chain-master",
+        "eldritch-spear",
+        "lessons-of-the-first-ones",
+        "master-of-myriad-forms",
+        "mask-of-many-faces",
+        "eldritch-mind",
+        "gaze-of-two-minds",
+        "pact-of-the-chain",
+        "pact-of-the-blade",
+        "pact-of-the-tome",
+        "ascendant-step",
+        "otherworldly-leap",
+        "whispers-of-the-grave",
+        "one-with-shadows",
+        "fiendish-vigor",
+        "witch-sight",
+        "misty-visions",
+        "visions-of-distant-realms",
+        "devils-sight"
+      ]
+    }
+  ]
+}

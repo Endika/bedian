@@ -48,11 +48,20 @@ describe('indexWeaponsByPlural', () => {
 
 describe('assertToolCategoriesUsed', () => {
   const toolChoice = { choose: 1, from: { options: [{}] } };
+  const tables = { bard: ['x'], monk: ['y'] };
+
+  it('looks for each class by its own id', () => {
+    const other = rawClass('monk', { proficiency_choices: [toolChoice] });
+    const bard = rawClass('bard', { proficiency_choices: [] });
+    expect(() => assertToolCategoriesUsed([other, bard], { bard: ['x'] })).toThrow(
+      'The tool choice of class "bard" matches nothing in the data',
+    );
+  });
 
   it('accepts the classes that still have a tool choice', () => {
     const bard = rawClass('bard', { proficiency_choices: [toolChoice] });
     const monk = rawClass('monk', { proficiency_choices: [skillChoiceOf(), toolChoice] });
-    expect(() => assertToolCategoriesUsed([bard, monk, rawClass('rogue')])).not.toThrow();
+    expect(() => assertToolCategoriesUsed([bard, monk, rawClass('rogue')], tables)).not.toThrow();
   });
 
   it.each([
@@ -65,7 +74,7 @@ describe('assertToolCategoriesUsed', () => {
       ],
     ],
   ])('refuses %s', (_name, classes) => {
-    expect(() => assertToolCategoriesUsed(classes)).toThrow(/matches nothing in the data/);
+    expect(() => assertToolCategoriesUsed(classes, tables)).toThrow(/matches nothing in the data/);
   });
 });
 
@@ -251,23 +260,30 @@ describe('mapSkillChoices', () => {
 });
 
 describe('mapToolProficiencies', () => {
+  const categories = {
+    bard: ['musical-instruments'],
+    monk: ['artisans-tools', 'musical-instruments'],
+  };
   const choices = (...counts: number[]) =>
     counts.map((choose) => ({ choose, from: { options: [{ item: ref('lute') }] } }));
   const granted = [{ itemId: 'herbalism-kit' }];
 
   it('keeps what is granted and has no choices when the source has none', () => {
-    expect(mapToolProficiencies(rawClass('druid'), granted)).toEqual({ granted, choices: [] });
+    expect(mapToolProficiencies(rawClass('druid'), granted, categories)).toEqual({
+      granted,
+      choices: [],
+    });
   });
 
   it('does not share the list it is given', () => {
-    expect(mapToolProficiencies(rawClass('druid'), granted).granted).not.toBe(granted);
+    expect(mapToolProficiencies(rawClass('druid'), granted, categories).granted).not.toBe(granted);
   });
 
   it('lets the bard pick three instruments', () => {
     const raw = rawClass('bard', {
       proficiency_choices: [{ choose: 3, from: { options: [skill('stealth')] } }, ...choices(3)],
     });
-    expect(mapToolProficiencies(raw, [])).toEqual({
+    expect(mapToolProficiencies(raw, [], categories)).toEqual({
       granted: [],
       choices: [{ count: 3, from: [{ categoryId: 'musical-instruments' }] }],
     });
@@ -280,7 +296,7 @@ describe('mapToolProficiencies', () => {
         { choose: 1, from: { options: [{}] } },
       ],
     });
-    expect(mapToolProficiencies(raw, [])).toEqual({
+    expect(mapToolProficiencies(raw, [], categories)).toEqual({
       granted: [],
       choices: [
         {
@@ -295,7 +311,7 @@ describe('mapToolProficiencies', () => {
     const raw = rawClass('wizard', {
       proficiency_choices: [{ choose: 2, from: { options: [skill('stealth')] } }, ...choices(1)],
     });
-    expect(() => mapToolProficiencies(raw, [])).toThrow(
+    expect(() => mapToolProficiencies(raw, [], categories)).toThrow(
       'Class "wizard" has an unmapped tool choice',
     );
   });

@@ -1,0 +1,10 @@
+{
+  "protector": {
+    "weaponCategories": ["martial"],
+    "armorCategories": ["heavy"]
+  },
+  "warden": {
+    "weaponCategories": ["martial"],
+    "armorCategories": ["medium"]
+  }
+}

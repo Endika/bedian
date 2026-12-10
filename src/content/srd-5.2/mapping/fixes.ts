@@ -1,0 +1,127 @@
+import type {
+  FeatCategory,
+  FeatureChoice,
+  ItemStack,
+  OptionGrants,
+  OptionPrerequisite,
+} from '../../../domain/rules/RuleProfile.ts';
+
+/** A feature choice as the fix data writes it: options and alternatives are glossary ids. */
+export type ChoiceSpec =
+  | Extract<FeatureChoice, { kind: 'skill' | 'language' }>
+  | {
+      readonly kind: 'feat';
+      readonly id: string;
+      readonly category: FeatCategory;
+      readonly alternativeIds: readonly string[];
+    }
+  | {
+      readonly kind: 'options';
+      readonly id: string;
+      readonly count: number;
+      readonly countProgressionId: string | null;
+      readonly optionIds: readonly string[];
+    };
+
+/**
+ * What the Spanish SRD says and the 5e-bits data lacks or gets wrong. Each table is a JSON file in
+ * `fixes/`, so the facts are data and not code; every entry is checked against the Spanish SRD,
+ * and the importer refuses an entry that the data no longer needs.
+ */
+export interface ClassFixes {
+  /**
+   * Starting equipment packages replaced whole, by "class:package" (bard:a, monk:a...). The gold
+   * stays as the source has it. The note of a stack is the English key of the glossary.
+   */
+  readonly packages: Readonly<Record<string, readonly ItemStack[]>>;
+  /** The picks a feature gives, by feature id. Weapon Mastery is not here: it is a class table. */
+  readonly choices: Readonly<Record<string, readonly ChoiceSpec[]>>;
+  /** What the orders of the cleric and the druid give, by option id. */
+  readonly optionGrants: Readonly<Record<string, OptionGrants>>;
+  /** The level and invocation an option needs, by option id. */
+  readonly optionPrerequisites: Readonly<Record<string, OptionPrerequisite>>;
+  /** Abilities added to the base armor class without armor, by class; not in the source. */
+  readonly unarmoredDefense: Readonly<Record<string, readonly string[]>>;
+  /** Weapons whose mastery can be used from level 1 to 20, for classes the source has no column for. */
+  readonly weaponMastery: Readonly<Record<string, number>>;
+  /** What the tool choices of a class pick from, by class: the source nests them. */
+  readonly toolCategories: Readonly<Record<string, readonly string[]>>;
+}
+
+type Raw = Readonly<Record<keyof ClassFixes, unknown>>;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
+
+const isNumber = (value: unknown): value is number => typeof value === 'number';
+
+const isStack = (value: unknown): value is ItemStack =>
+  isRecord(value) &&
+  typeof value.quantity === 'number' &&
+  (typeof value.itemId === 'string' ||
+    typeof value.categoryId === 'string' ||
+    value.chosenTool === true);
+
+/** The keys each kind of choice needs besides its kind and id. */
+const CHOICE_KEYS: ReadonlyMap<unknown, readonly string[]> = new Map([
+  ['skill', ['count', 'pool']],
+  ['language', ['count']],
+  ['feat', ['category', 'alternativeIds']],
+  ['options', ['count', 'countProgressionId', 'optionIds']],
+]);
+
+const isChoice = (value: unknown): value is ChoiceSpec => {
+  if (!isRecord(value) || typeof value.id !== 'string') {
+    return false;
+  }
+  const keys = CHOICE_KEYS.get(value.kind);
+  return keys?.every((key) => Object.hasOwn(value, key)) === true;
+};
+
+const isGrants = (value: unknown): value is OptionGrants =>
+  isRecord(value) && isStringArray(value.weaponCategories) && isStringArray(value.armorCategories);
+
+const isPrerequisite = (value: unknown): value is OptionPrerequisite =>
+  isRecord(value) &&
+  Object.entries(value).every(
+    ([key, item]) =>
+      (key === 'level' && typeof item === 'number') ||
+      (key === 'optionId' && typeof item === 'string'),
+  );
+
+const listOf =
+  <V>(valid: (item: unknown) => item is V) =>
+  (value: unknown): value is V[] =>
+    Array.isArray(value) && value.every(valid);
+
+function table<V>(
+  name: string,
+  data: unknown,
+  valid: (value: unknown) => value is V,
+): Readonly<Record<string, V>> {
+  if (!isRecord(data)) {
+    throw new Error(`Fix table "${name}" must be an object`);
+  }
+  for (const [key, value] of Object.entries(data)) {
+    if (!valid(value)) {
+      throw new Error(`Fix table "${name}" has a malformed entry "${key}"`);
+    }
+  }
+  return data as Readonly<Record<string, V>>;
+}
+
+/** Checks the shape of the fix files as read from disk and gives them their types. */
+export function parseClassFixes(raw: Raw): ClassFixes {
+  return {
+    packages: table('packages', raw.packages, listOf(isStack)),
+    choices: table('choices', raw.choices, listOf(isChoice)),
+    optionGrants: table('optionGrants', raw.optionGrants, isGrants),
+    optionPrerequisites: table('optionPrerequisites', raw.optionPrerequisites, isPrerequisite),
+    unarmoredDefense: table('unarmoredDefense', raw.unarmoredDefense, isStringArray),
+    weaponMastery: table('weaponMastery', raw.weaponMastery, isNumber),
+    toolCategories: table('toolCategories', raw.toolCategories, isStringArray),
+  };
+}
