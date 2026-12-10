@@ -76,20 +76,18 @@ function mapSkills(raw: RawBackground): [string, string] {
   const skills = raw.proficiencies
     .filter(({ index }) => index.startsWith(SKILL_PREFIX))
     .map(({ index }) => index.slice(SKILL_PREFIX.length));
-  const [first, second, ...rest] = skills;
-  if (first === undefined || second === undefined || rest.length > 0) {
+  if (skills.length !== 2) {
     throw new Error(`Background "${raw.index}" must have exactly two skill proficiencies`);
   }
-  return [first, second];
+  return skills as [string, string];
 }
 
 function mapAbilities(raw: RawBackground): [AbilityId, AbilityId, AbilityId] {
   const abilities = raw.ability_scores.map(({ index }) => index as AbilityId);
-  const [first, second, third, ...rest] = abilities;
-  if (first === undefined || second === undefined || third === undefined || rest.length > 0) {
+  if (abilities.length !== 3) {
     throw new Error(`Background "${raw.index}" must offer exactly three abilities`);
   }
-  return [first, second, third];
+  return abilities as [AbilityId, AbilityId, AbilityId];
 }
 
 export function mapBackgrounds(
