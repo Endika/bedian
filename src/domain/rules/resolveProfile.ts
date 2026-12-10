@@ -1,0 +1,249 @@
+import type {
+  EquipmentPackage,
+  Money,
+  ProfileCollections,
+  ProfileScalars,
+  RuleProfile,
+} from './RuleProfile';
+
+export class ProfileError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ProfileError';
+  }
+}
+
+interface RemoveOperation {
+  readonly id: string;
+  readonly remove: true;
+}
+
+function isRemoval(operation: {
+  readonly id: string;
+  readonly remove?: boolean;
+}): operation is RemoveOperation {
+  return operation.remove === true;
+}
+
+type CollectionOperation<T extends { readonly id: string }> = T | RemoveOperation;
+
+/**
+ * A partial profile. Scalar fields replace the lower value. Each collection
+ * is a list of operations applied in order: an item with a new id is added,
+ * an item with an existing id replaces the whole existing item (no field-level
+ * merge), and `{ id, remove: true }` removes it. Within one layer an id may be
+ * defined only once (remove then add is allowed).
+ */
+export type ProfileLayer = Partial<ProfileScalars> & {
+  readonly [K in keyof ProfileCollections]?: readonly CollectionOperation<
+    ProfileCollections[K][number]
+  >[];
+};
+
+const SCALAR_KEYS = Object.keys({
+  id: 0,
+  name: 0,
+  baseCurrencyId: 0,
+  maxLevel: 0,
+  xpByLevel: 0,
+  proficiencyBonusByLevel: 0,
+} satisfies Record<keyof ProfileScalars, 0>) as (keyof ProfileScalars)[];
+
+const COLLECTION_KEYS = Object.keys({
+  abilities: 0,
+  skills: 0,
+  species: 0,
+  backgrounds: 0,
+  classes: 0,
+  feats: 0,
+  spells: 0,
+  weapons: 0,
+  armors: 0,
+  items: 0,
+  currencies: 0,
+} satisfies Record<keyof ProfileCollections, 0>) as (keyof ProfileCollections)[];
+
+type Entries = Map<string, { readonly id: string }>;
+
+function applyOperations(
+  entries: Entries,
+  operations: readonly CollectionOperation<{ readonly id: string }>[],
+  where: string,
+): void {
+  const defined = new Set<string>();
+  for (const operation of operations) {
+    if (isRemoval(operation)) {
+      if (!entries.delete(operation.id)) {
+        throw new ProfileError(`${where} removes unknown id "${operation.id}"`);
+      }
+      defined.delete(operation.id);
+    } else {
+      if (defined.has(operation.id)) {
+        throw new ProfileError(`${where} defines id "${operation.id}" twice`);
+      }
+      defined.add(operation.id);
+      entries.set(operation.id, operation);
+    }
+  }
+}
+
+function assertBaseComplete(base: ProfileLayer): void {
+  for (const key of [...SCALAR_KEYS, ...COLLECTION_KEYS]) {
+    if (base[key] === undefined) {
+      throw new ProfileError(`The base layer is incomplete: missing "${key}"`);
+    }
+  }
+}
+
+function assertConsistent(profile: RuleProfile): void {
+  if (!Number.isInteger(profile.maxLevel) || profile.maxLevel < 1) {
+    throw new ProfileError('maxLevel must be a positive integer');
+  }
+  for (const key of ['xpByLevel', 'proficiencyBonusByLevel'] as const) {
+    if (profile[key].length !== profile.maxLevel) {
+      throw new ProfileError(`${key} must have one entry per level (${profile.maxLevel})`);
+    }
+  }
+  if (!profile.currencies.some((c) => c.id === profile.baseCurrencyId)) {
+    throw new ProfileError(`baseCurrencyId "${profile.baseCurrencyId}" is not a known currency`);
+  }
+  for (const characterClass of profile.classes) {
+    const tables = {
+      weaponMasteryByLevel: characterClass.weaponMasteryByLevel,
+      ...(characterClass.spellcasting && {
+        'spellcasting.cantripsKnown': characterClass.spellcasting.cantripsKnown,
+        'spellcasting.spellsPrepared': characterClass.spellcasting.spellsPrepared,
+        'spellcasting.spellSlots': characterClass.spellcasting.spellSlots,
+      }),
+    };
+    for (const [name, table] of Object.entries(tables)) {
+      if (table.length < profile.maxLevel) {
+        throw new ProfileError(
+          `class "${characterClass.id}" ${name} needs at least ${profile.maxLevel} entries`,
+        );
+      }
+    }
+  }
+}
+
+const ids = (...collections: readonly (readonly { readonly id: string }[])[]) =>
+  new Set(collections.flat().map((entry) => entry.id));
+
+function assertReferences(profile: RuleProfile): void {
+  const known = {
+    ability: ids(profile.abilities),
+    skill: ids(profile.skills),
+    feat: ids(profile.feats),
+    currency: ids(profile.currencies),
+    item: ids(profile.items, profile.weapons, profile.armors),
+    weapon: ids(profile.weapons),
+    class: ids(profile.classes),
+  };
+  const check = (owner: string, kind: keyof typeof known, id: string): void => {
+    if (!known[kind].has(id)) {
+      throw new ProfileError(`${owner} references unknown ${kind} "${id}"`);
+    }
+  };
+  const checkMoney = (owner: string, money: Money | null): void => {
+    if (money) {
+      check(owner, 'currency', money.currencyId);
+    }
+  };
+  const checkPackages = (owner: string, packages: readonly EquipmentPackage[]): void => {
+    for (const equipmentPackage of packages) {
+      checkMoney(owner, equipmentPackage.money);
+      for (const stack of equipmentPackage.items) {
+        check(owner, 'item', stack.itemId);
+      }
+    }
+  };
+
+  for (const skill of profile.skills) {
+    check(`skill "${skill.id}"`, 'ability', skill.ability);
+  }
+  for (const item of profile.items) {
+    checkMoney(`item "${item.id}"`, item.cost);
+  }
+  for (const weapon of profile.weapons) {
+    checkMoney(`weapon "${weapon.id}"`, weapon.cost);
+  }
+  for (const armor of profile.armors) {
+    checkMoney(`armor "${armor.id}"`, armor.cost);
+  }
+  for (const background of profile.backgrounds) {
+    const owner = `background "${background.id}"`;
+    check(owner, 'feat', background.originFeat);
+    for (const ability of background.abilityOptions) {
+      check(owner, 'ability', ability);
+    }
+    for (const skill of background.skillProficiencies) {
+      check(owner, 'skill', skill);
+    }
+    checkPackages(owner, background.equipment);
+  }
+  for (const characterClass of profile.classes) {
+    const owner = `class "${characterClass.id}"`;
+    for (const ability of [
+      ...characterClass.primaryAbilities,
+      ...characterClass.savingThrows,
+      ...characterClass.unarmoredDefense,
+    ]) {
+      check(owner, 'ability', ability);
+    }
+    if (characterClass.spellcasting) {
+      check(owner, 'ability', characterClass.spellcasting.ability);
+    }
+    for (const skill of characterClass.skillChoices.options) {
+      check(owner, 'skill', skill);
+    }
+    for (const weaponId of characterClass.weaponProficiencies.weaponIds) {
+      check(owner, 'weapon', weaponId);
+    }
+    checkPackages(owner, characterClass.startingEquipment);
+  }
+  for (const spell of profile.spells) {
+    for (const classId of spell.classes) {
+      check(`spell "${spell.id}"`, 'class', classId);
+    }
+  }
+}
+
+/**
+ * Merges profile layers, lowest first. The first layer must be a complete
+ * profile; later layers override it. Inputs are never mutated.
+ */
+export function resolveProfile(layers: readonly ProfileLayer[]): RuleProfile {
+  const [base] = layers;
+  if (base === undefined) {
+    throw new ProfileError('At least one layer (the base profile) is required');
+  }
+  assertBaseComplete(base);
+
+  const scalars: Record<string, unknown> = {};
+  const collections = Object.fromEntries(
+    COLLECTION_KEYS.map((key): [string, Entries] => [key, new Map()]),
+  );
+  for (const [index, layer] of layers.entries()) {
+    for (const key of SCALAR_KEYS) {
+      if (layer[key] !== undefined) {
+        scalars[key] = layer[key];
+      }
+    }
+    for (const key of COLLECTION_KEYS) {
+      const operations = layer[key];
+      if (operations !== undefined) {
+        applyOperations(collections[key] as Entries, operations, `layers[${index}] (${key})`);
+      }
+    }
+  }
+
+  const profile = {
+    ...scalars,
+    ...Object.fromEntries(
+      Object.entries(collections).map(([key, map]) => [key, [...map.values()]]),
+    ),
+  } as unknown as RuleProfile;
+  assertConsistent(profile);
+  assertReferences(profile);
+  return profile;
+}
