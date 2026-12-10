@@ -79,10 +79,38 @@ const source: SrdSource = {
     },
   ],
   poisons: [{ index: 'torpor', cost: 600, type: 'ingested' }],
+  monsters: [
+    {
+      index: 'goblin',
+      size: 'Small',
+      type: 'humanoid',
+      armor_class: [{ value: 15 }],
+      hit_points: 10,
+      hit_points_roll: '3d6',
+      speed: { walk: '30 ft.' },
+      strength: 8,
+      dexterity: 15,
+      constitution: 10,
+      intelligence: 10,
+      wisdom: 8,
+      charisma: 8,
+      proficiencies: [],
+      damage_vulnerabilities: [],
+      damage_resistances: [],
+      damage_immunities: [],
+      condition_immunities: [],
+      senses: { passive_perception: 9 },
+      languages: 'Common, Goblin',
+      challenge_rating: 0.25,
+      proficiency_bonus: 2,
+      xp: 50,
+    },
+  ],
 };
+const fixes = { ...noFixes, monsterInitiatives: { goblin: [2, 12] as const } };
 
 describe('buildCoreContent', () => {
-  const content = buildCoreContent(source, makeGlossary(), noFixes);
+  const content = buildCoreContent(source, makeGlossary(), fixes);
 
   it('has one entry per generated file', () => {
     expect(Object.keys(content)).toEqual([
@@ -99,6 +127,12 @@ describe('buildCoreContent', () => {
       'spells',
       'magic-items',
       'poisons',
+      'terms',
+      'monsters-1',
+      'monsters-2',
+      'monsters-3',
+      'monsters-4',
+      'monster-index',
       'equipment',
     ]);
   });
@@ -300,7 +334,7 @@ describe('stringifySorted', () => {
 
 describe('renderCoreFiles', () => {
   it('names each file after its entry', () => {
-    const files = renderCoreFiles(source, makeGlossary(), noFixes);
+    const files = renderCoreFiles(source, makeGlossary(), fixes);
     expect(Object.keys(files)).toEqual([
       'profile.json',
       'abilities.json',
@@ -315,6 +349,12 @@ describe('renderCoreFiles', () => {
       'spells.json',
       'magic-items.json',
       'poisons.json',
+      'terms.json',
+      'monsters-1.json',
+      'monsters-2.json',
+      'monsters-3.json',
+      'monsters-4.json',
+      'monster-index.json',
       'equipment.json',
     ]);
     expect(files['profile.json']).toBe(

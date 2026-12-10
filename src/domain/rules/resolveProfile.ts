@@ -68,6 +68,13 @@ const COLLECTION_KEYS = Object.keys({
   magicItemRarities: 0,
   poisons: 0,
   poisonTypes: 0,
+  damageTypes: 0,
+  conditions: 0,
+  creatureTypes: 0,
+  creatureSizes: 0,
+  speedModes: 0,
+  senses: 0,
+  monsters: 0,
   weapons: 0,
   armors: 0,
   items: 0,
@@ -163,6 +170,13 @@ function assertReferences(profile: RuleProfile): void {
     magicItemCategory: ids(profile.magicItemCategories),
     magicItemRarity: ids(profile.magicItemRarities),
     poisonType: ids(profile.poisonTypes),
+    damageType: ids(profile.damageTypes),
+    condition: ids(profile.conditions),
+    creatureType: ids(profile.creatureTypes),
+    creatureSize: ids(profile.creatureSizes),
+    speedMode: ids(profile.speedModes),
+    sense: ids(profile.senses),
+    language: ids(profile.languages),
   };
   const check = (owner: string, kind: keyof typeof known, id: string): void => {
     if (!known[kind].has(id)) {
@@ -360,6 +374,45 @@ function assertReferences(profile: RuleProfile): void {
     const owner = `poison "${poison.id}"`;
     check(owner, 'poisonType', poison.type);
     checkMoney(owner, poison.cost);
+  }
+  for (const monster of profile.monsters) {
+    const owner = `monster "${monster.id}"`;
+    for (const size of monster.sizes) {
+      check(owner, 'creatureSize', size);
+    }
+    if (monster.swarmSize !== null) {
+      check(owner, 'creatureSize', monster.swarmSize);
+    }
+    check(owner, 'creatureType', monster.type);
+    for (const speed of monster.speeds) {
+      check(owner, 'speedMode', speed.modeId);
+    }
+    for (const { abilityId } of monster.abilities) {
+      check(owner, 'ability', abilityId);
+    }
+    for (const { skillId } of monster.skills) {
+      check(owner, 'skill', skillId);
+    }
+    for (const modifiers of [
+      monster.damageVulnerabilities,
+      monster.damageResistances,
+      monster.damageImmunities,
+    ]) {
+      for (const modifier of modifiers) {
+        if ('damageTypeId' in modifier) {
+          check(owner, 'damageType', modifier.damageTypeId);
+        }
+      }
+    }
+    for (const { conditionId } of monster.conditionImmunities) {
+      check(owner, 'condition', conditionId);
+    }
+    for (const { senseId } of monster.senses) {
+      check(owner, 'sense', senseId);
+    }
+    for (const languageId of monster.languages.languageIds) {
+      check(owner, 'language', languageId);
+    }
   }
   for (const spell of profile.spells) {
     check(`spell "${spell.id}"`, 'spellSchool', spell.school);

@@ -3,11 +3,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderCoreFiles } from '../../src/content/srd-5.2/mapping/build.ts';
 import { assertClassTablesUsed } from '../../src/content/srd-5.2/mapping/classes.ts';
+import { assertCreatureTermsUsed } from '../../src/content/srd-5.2/mapping/creatures.ts';
 import { parseClassFixes } from '../../src/content/srd-5.2/mapping/fixes.ts';
 import {
   assertMagicItemFixesUsed,
   assertMagicItemTextsUsed,
 } from '../../src/content/srd-5.2/mapping/magicItems.ts';
+import { assertMonsterTextsUsed } from '../../src/content/srd-5.2/mapping/monsters.ts';
 import { assertPoisonTextsUsed } from '../../src/content/srd-5.2/mapping/poisons.ts';
 import { assertSpeciesSpellsUsed } from '../../src/content/srd-5.2/mapping/species.ts';
 import {
@@ -23,7 +25,10 @@ const cacheDir = path.join(root, '.cache/srd');
 const contentDir = path.join(root, 'src/content/srd-5.2');
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf-8'));
-const glossary = readJson(path.join(contentDir, 'glossary.es.json'));
+const glossary = {
+  ...readJson(path.join(contentDir, 'glossary.es.json')),
+  monsters: readJson(path.join(contentDir, 'glossary.monsters.es.json')),
+};
 const fixesDir = path.join(contentDir, 'fixes');
 const fixes = parseClassFixes({
   packages: readJson(path.join(fixesDir, 'packages.json')),
@@ -39,6 +44,10 @@ const fixes = parseClassFixes({
   progressionColumns: readJson(path.join(fixesDir, 'progression-columns.json')),
   magicItemRestrictions: readJson(path.join(fixesDir, 'magic-item-restrictions.json')),
   magicItemVariants: readJson(path.join(fixesDir, 'magic-item-variants.json')),
+  monsterInitiatives: readJson(path.join(fixesDir, 'monster-initiatives.json')),
+  monsterSpeeds: readJson(path.join(fixesDir, 'monster-speeds.json')),
+  monsterRecords: readJson(path.join(fixesDir, 'monster-records.json')),
+  monsterForms: readJson(path.join(fixesDir, 'monster-forms.json')),
 });
 const source = readSource((fileName) => readJson(path.join(cacheDir, fileName)));
 
@@ -49,6 +58,8 @@ assertSpellTermsUsed(source.spells, glossary);
 assertMagicItemTextsUsed(source.magicItems, glossary, fixes);
 assertMagicItemFixesUsed(source.magicItems, fixes);
 assertPoisonTextsUsed(source.poisons, glossary);
+assertCreatureTermsUsed(glossary);
+assertMonsterTextsUsed(source.monsters, glossary, fixes);
 const files = renderCoreFiles(source, glossary, fixes);
 mkdirSync(contentDir, { recursive: true });
 for (const [fileName, text] of Object.entries(files)) {

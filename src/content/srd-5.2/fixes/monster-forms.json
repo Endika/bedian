@@ -1,0 +1,20 @@
+{
+  "vampire-vampire": "vampire",
+  "vampire-bat": "vampire",
+  "vampire-mist": "vampire",
+  "werebear-human": "werebear",
+  "werebear-hybrid": "werebear",
+  "werebear-bear": "werebear",
+  "wereboar-human": "wereboar",
+  "wereboar-hybrid": "wereboar",
+  "wereboar-boar": "wereboar",
+  "wererat-human": "wererat",
+  "wererat-hybrid": "wererat",
+  "wererat-rat": "wererat",
+  "weretiger-human": "weretiger",
+  "weretiger-hybrid": "weretiger",
+  "weretiger-tiger": "weretiger",
+  "werewolf-human": "werewolf",
+  "werewolf-hybrid": "werewolf",
+  "werewolf-wolf": "werewolf"
+}

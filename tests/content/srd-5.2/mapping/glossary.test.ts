@@ -14,9 +14,9 @@ it('returns the entry of an id', () => {
 });
 
 it('fails loudly when an id has no entry', () => {
-  expect(() => translate(makeGlossary(), 'skills', 'stealth')).toThrow(MissingTranslationError);
-  expect(() => translate(makeGlossary(), 'skills', 'stealth')).toThrow(
-    'The Spanish glossary has no "skills" entry for "stealth"',
+  expect(() => translate(makeGlossary(), 'skills', 'survival')).toThrow(MissingTranslationError);
+  expect(() => translate(makeGlossary(), 'skills', 'survival')).toThrow(
+    'The Spanish glossary has no "skills" entry for "survival"',
   );
 });
 

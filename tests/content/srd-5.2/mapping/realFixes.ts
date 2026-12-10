@@ -2,6 +2,10 @@ import choices from '../../../../src/content/srd-5.2/fixes/choices.json';
 import lineageSpells from '../../../../src/content/srd-5.2/fixes/lineage-spells.json';
 import magicItemRestrictions from '../../../../src/content/srd-5.2/fixes/magic-item-restrictions.json';
 import magicItemVariants from '../../../../src/content/srd-5.2/fixes/magic-item-variants.json';
+import monsterForms from '../../../../src/content/srd-5.2/fixes/monster-forms.json';
+import monsterInitiatives from '../../../../src/content/srd-5.2/fixes/monster-initiatives.json';
+import monsterRecords from '../../../../src/content/srd-5.2/fixes/monster-records.json';
+import monsterSpeeds from '../../../../src/content/srd-5.2/fixes/monster-speeds.json';
 import optionGrants from '../../../../src/content/srd-5.2/fixes/option-grants.json';
 import optionPrerequisites from '../../../../src/content/srd-5.2/fixes/option-prerequisites.json';
 import packages from '../../../../src/content/srd-5.2/fixes/packages.json';
@@ -28,6 +32,10 @@ export const realFixes: ClassFixes = parseClassFixes({
   progressionColumns,
   magicItemRestrictions,
   magicItemVariants,
+  monsterInitiatives,
+  monsterSpeeds,
+  monsterRecords,
+  monsterForms,
 });
 
 export const noFixes: ClassFixes = {
@@ -44,4 +52,8 @@ export const noFixes: ClassFixes = {
   progressionColumns: {},
   magicItemRestrictions: {},
   magicItemVariants: {},
+  monsterInitiatives: {},
+  monsterSpeeds: {},
+  monsterRecords: {},
+  monsterForms: {},
 };

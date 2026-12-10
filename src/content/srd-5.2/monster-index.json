@@ -1,0 +1,3338 @@
+[
+  {
+    "challengeRating": 10,
+    "id": "aboleth",
+    "name": "Aboleth",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "aberration"
+  },
+  {
+    "challengeRating": 14,
+    "id": "adult-black-dragon",
+    "name": "Dragón negro adulto",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 16,
+    "id": "adult-blue-dragon",
+    "name": "Dragón azul adulto",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 13,
+    "id": "adult-brass-dragon",
+    "name": "Dragón de oropel adulto",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 15,
+    "id": "adult-bronze-dragon",
+    "name": "Dragón de bronce adulto",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 14,
+    "id": "adult-copper-dragon",
+    "name": "Dragón de cobre adulto",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 17,
+    "id": "adult-gold-dragon",
+    "name": "Dragón de oro adulto",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 15,
+    "id": "adult-green-dragon",
+    "name": "Dragón verde adulto",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 17,
+    "id": "adult-red-dragon",
+    "name": "Dragón rojo adulto",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 16,
+    "id": "adult-silver-dragon",
+    "name": "Dragón de plata adulto",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 13,
+    "id": "adult-white-dragon",
+    "name": "Dragón blanco adulto",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 5,
+    "id": "air-elemental",
+    "name": "Elemental de aire",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "elemental"
+  },
+  {
+    "challengeRating": 2,
+    "id": "allosaurus",
+    "name": "Alosaurio",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 21,
+    "id": "ancient-black-dragon",
+    "name": "Dragón negro anciano",
+    "sizes": [
+      "gargantuan"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 23,
+    "id": "ancient-blue-dragon",
+    "name": "Dragón azul anciano",
+    "sizes": [
+      "gargantuan"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 20,
+    "id": "ancient-brass-dragon",
+    "name": "Dragón de oropel anciano",
+    "sizes": [
+      "gargantuan"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 22,
+    "id": "ancient-bronze-dragon",
+    "name": "Dragón de bronce anciano",
+    "sizes": [
+      "gargantuan"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 21,
+    "id": "ancient-copper-dragon",
+    "name": "Dragón de cobre anciano",
+    "sizes": [
+      "gargantuan"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 24,
+    "id": "ancient-gold-dragon",
+    "name": "Dragón de oro anciano",
+    "sizes": [
+      "gargantuan"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 22,
+    "id": "ancient-green-dragon",
+    "name": "Dragón verde anciano",
+    "sizes": [
+      "gargantuan"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 24,
+    "id": "ancient-red-dragon",
+    "name": "Dragón rojo anciano",
+    "sizes": [
+      "gargantuan"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 23,
+    "id": "ancient-silver-dragon",
+    "name": "Dragón de plata anciano",
+    "sizes": [
+      "gargantuan"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 20,
+    "id": "ancient-white-dragon",
+    "name": "Dragón blanco anciano",
+    "sizes": [
+      "gargantuan"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 1,
+    "id": "animated-armor",
+    "name": "Armadura animada",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "construct"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "animated-flying-sword",
+    "name": "Espada voladora animada",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "construct"
+  },
+  {
+    "challengeRating": 2,
+    "id": "animated-rug-of-smothering",
+    "name": "Alfombra asfixiante animada",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "construct"
+  },
+  {
+    "challengeRating": 2,
+    "id": "ankheg",
+    "name": "Ankheg",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 3,
+    "id": "ankylosaurus",
+    "name": "Anquilosaurio",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "ape",
+    "name": "Simio",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 4,
+    "id": "archelon",
+    "name": "Archelon",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 12,
+    "id": "archmage",
+    "name": "Archimago",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 8,
+    "id": "assassin",
+    "name": "Asesino",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 0,
+    "id": "awakened-shrub",
+    "name": "Arbusto despertado",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "plant"
+  },
+  {
+    "challengeRating": 2,
+    "id": "awakened-tree",
+    "name": "Árbol despertado",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "plant"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "axe-beak",
+    "name": "Pico de hacha",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 2,
+    "id": "azer-sentinel",
+    "name": "Centinela azer",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "elemental"
+  },
+  {
+    "challengeRating": 0,
+    "id": "baboon",
+    "name": "Babuino",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0,
+    "id": "badger",
+    "name": "Tejón",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 19,
+    "id": "balor",
+    "name": "Balor",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "bandit",
+    "name": "Bandido",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 2,
+    "id": "bandit-captain",
+    "name": "Capitán bandido",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 5,
+    "id": "barbed-devil",
+    "name": "Diablo punzante",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 3,
+    "id": "basilisk",
+    "name": "Basilisco",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 0,
+    "id": "bat",
+    "name": "Murciélago",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 3,
+    "id": "bearded-devil",
+    "name": "Diablo barbado",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 11,
+    "id": "behir",
+    "name": "Behir",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 2,
+    "id": "berserker",
+    "name": "Berserker",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "black-bear",
+    "name": "Oso negro",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 2,
+    "id": "black-dragon-wyrmling",
+    "name": "Cría de dragón negro",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 4,
+    "id": "black-pudding",
+    "name": "Pudin negro",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "ooze"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "blink-dog",
+    "name": "Perro intermitente",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fey"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "blood-hawk",
+    "name": "Halcón sangriento",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 3,
+    "id": "blue-dragon-wyrmling",
+    "name": "Cría de dragón azul",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "boar",
+    "name": "Jabalí",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 9,
+    "id": "bone-devil",
+    "name": "Diablo óseo",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 1,
+    "id": "brass-dragon-wyrmling",
+    "name": "Cría de dragón de oropel",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 2,
+    "id": "bronze-dragon-wyrmling",
+    "name": "Cría de dragón de bronce",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 1,
+    "id": "brown-bear",
+    "name": "Oso pardo",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 3,
+    "id": "bugbear-stalker",
+    "name": "Acechador osgo",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fey"
+  },
+  {
+    "challengeRating": 1,
+    "id": "bugbear-warrior",
+    "name": "Guerrero osgo",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fey"
+  },
+  {
+    "challengeRating": 5,
+    "id": "bulette",
+    "name": "Bulette",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "camel",
+    "name": "Camello",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0,
+    "id": "cat",
+    "name": "Gato",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 2,
+    "id": "centaur-trooper",
+    "name": "Soldado centauro",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "fey"
+  },
+  {
+    "challengeRating": 8,
+    "id": "chain-devil",
+    "name": "Diablo de las cadenas",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 6,
+    "id": "chimera",
+    "name": "Quimera",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 4,
+    "id": "chuul",
+    "name": "Chuul",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "aberration"
+  },
+  {
+    "challengeRating": 9,
+    "id": "clay-golem",
+    "name": "Gólem de arcilla",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "construct"
+  },
+  {
+    "challengeRating": 8,
+    "id": "cloaker",
+    "name": "Manto",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "aberration"
+  },
+  {
+    "challengeRating": 9,
+    "id": "cloud-giant",
+    "name": "Gigante de las nubes",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "giant"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "cockatrice",
+    "name": "Cocatriz",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 0,
+    "id": "commoner",
+    "name": "Plebeyo",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "constrictor-snake",
+    "name": "Serpiente constrictora",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 1,
+    "id": "copper-dragon-wyrmling",
+    "name": "Cría de dragón de cobre",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 4,
+    "id": "couatl",
+    "name": "Couatl",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "celestial"
+  },
+  {
+    "challengeRating": 0,
+    "id": "crab",
+    "name": "Cangrejo",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "crocodile",
+    "name": "Cocodrilo",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "cultist",
+    "name": "Sectario",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 2,
+    "id": "cultist-fanatic",
+    "name": "Fanático sectario",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "darkmantle",
+    "name": "Mantoscuro",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "aberration"
+  },
+  {
+    "challengeRating": 1,
+    "id": "death-dog",
+    "name": "Perro del inframundo",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 0,
+    "id": "deer",
+    "name": "Ciervo",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 10,
+    "id": "deva",
+    "name": "Deva",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "celestial"
+  },
+  {
+    "challengeRating": 1,
+    "id": "dire-wolf",
+    "name": "Lobo terrible",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 11,
+    "id": "djinni",
+    "name": "Djinn",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "elemental"
+  },
+  {
+    "challengeRating": 3,
+    "id": "doppelganger",
+    "name": "Doppelganger",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "draft-horse",
+    "name": "Caballo de tiro",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 17,
+    "id": "dragon-turtle",
+    "name": "Dragón tortuga",
+    "sizes": [
+      "gargantuan"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "dretch",
+    "name": "Dretch",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 6,
+    "id": "drider",
+    "name": "Draña",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 2,
+    "id": "druid",
+    "name": "Druida",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 1,
+    "id": "dryad",
+    "name": "Dríade",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fey"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "dust-mephit",
+    "name": "Mephit de polvo",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "elemental"
+  },
+  {
+    "challengeRating": 0,
+    "id": "eagle",
+    "name": "Águila",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 5,
+    "id": "earth-elemental",
+    "name": "Elemental de tierra",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "elemental"
+  },
+  {
+    "challengeRating": 11,
+    "id": "efreeti",
+    "name": "Ifrit",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "elemental"
+  },
+  {
+    "challengeRating": 4,
+    "id": "elephant",
+    "name": "Elefante",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "elk",
+    "name": "Alce",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 12,
+    "id": "erinyes",
+    "name": "Erinia",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 2,
+    "id": "ettercap",
+    "name": "Ettercap",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 4,
+    "id": "ettin",
+    "name": "Ettin",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "giant"
+  },
+  {
+    "challengeRating": 5,
+    "id": "fire-elemental",
+    "name": "Elemental de fuego",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "elemental"
+  },
+  {
+    "challengeRating": 9,
+    "id": "fire-giant",
+    "name": "Gigante de fuego",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "giant"
+  },
+  {
+    "challengeRating": 5,
+    "id": "flesh-golem",
+    "name": "Gólem de carne",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "construct"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "flying-snake",
+    "name": "Serpiente voladora",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 0,
+    "id": "frog",
+    "name": "Rana",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 8,
+    "id": "frost-giant",
+    "name": "Gigante de escarcha",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "giant"
+  },
+  {
+    "challengeRating": 2,
+    "id": "gargoyle",
+    "name": "Gárgola",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "elemental"
+  },
+  {
+    "challengeRating": 2,
+    "id": "gelatinous-cube",
+    "name": "Cubo gelatinoso",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "ooze"
+  },
+  {
+    "challengeRating": 2,
+    "id": "ghast",
+    "name": "Ghast",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  },
+  {
+    "challengeRating": 4,
+    "id": "ghost",
+    "name": "Fantasma",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  },
+  {
+    "challengeRating": 1,
+    "id": "ghoul",
+    "name": "Gul",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  },
+  {
+    "challengeRating": 7,
+    "id": "giant-ape",
+    "name": "Simio gigante",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "giant-badger",
+    "name": "Tejón gigante",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "giant-bat",
+    "name": "Murciélago gigante",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 2,
+    "id": "giant-boar",
+    "name": "Jabalí gigante",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "giant-centipede",
+    "name": "Ciempiés gigante",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 2,
+    "id": "giant-constrictor-snake",
+    "name": "Serpiente constrictora gigante",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "giant-crab",
+    "name": "Cangrejo gigante",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 5,
+    "id": "giant-crocodile",
+    "name": "Cocodrilo gigante",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 1,
+    "id": "giant-eagle",
+    "name": "Águila gigante",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "celestial"
+  },
+  {
+    "challengeRating": 2,
+    "id": "giant-elk",
+    "name": "Alce gigante",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "celestial"
+  },
+  {
+    "challengeRating": 0,
+    "id": "giant-fire-beetle",
+    "name": "Escarabajo de fuego gigante",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "giant-frog",
+    "name": "Rana gigante",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "giant-goat",
+    "name": "Cabra gigante",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 1,
+    "id": "giant-hyena",
+    "name": "Hiena gigante",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "giant-lizard",
+    "name": "Lagarto gigante",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 1,
+    "id": "giant-octopus",
+    "name": "Pulpo gigante",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "giant-owl",
+    "name": "Búho gigante",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "celestial"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "giant-rat",
+    "name": "Rata gigante",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 3,
+    "id": "giant-scorpion",
+    "name": "Escorpión gigante",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "giant-seahorse",
+    "name": "Caballito de mar gigante",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 5,
+    "id": "giant-shark",
+    "name": "Tiburón gigante",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 1,
+    "id": "giant-spider",
+    "name": "Araña gigante",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 1,
+    "id": "giant-toad",
+    "name": "Sapo gigante",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "giant-venomous-snake",
+    "name": "Serpiente venenosa gigante",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 1,
+    "id": "giant-vulture",
+    "name": "Buitre gigante",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "giant-wasp",
+    "name": "Avispa gigante",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "giant-weasel",
+    "name": "Comadreja gigante",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "giant-wolf-spider",
+    "name": "Tarántula gigante",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 2,
+    "id": "gibbering-mouther",
+    "name": "Bocón barbotante",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "aberration"
+  },
+  {
+    "challengeRating": 9,
+    "id": "glabrezu",
+    "name": "Glabrezu",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 5,
+    "id": "gladiator",
+    "name": "Gladiador",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "gnoll-warrior",
+    "name": "Guerrero gnoll",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 0,
+    "id": "goat",
+    "name": "Cabra",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 1,
+    "id": "goblin-boss",
+    "name": "Jefe goblin",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "fey"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "goblin-minion",
+    "name": "Secuaz goblin",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "fey"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "goblin-warrior",
+    "name": "Guerrero goblin",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "fey"
+  },
+  {
+    "challengeRating": 3,
+    "id": "gold-dragon-wyrmling",
+    "name": "Cría de dragón de oro",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 5,
+    "id": "gorgon",
+    "name": "Gorgon",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "construct"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "gray-ooze",
+    "name": "Cieno gris",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "ooze"
+  },
+  {
+    "challengeRating": 2,
+    "id": "green-dragon-wyrmling",
+    "name": "Cría de dragón verde",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 3,
+    "id": "green-hag",
+    "name": "Saga cetrina",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fey"
+  },
+  {
+    "challengeRating": 2,
+    "id": "grick",
+    "name": "Grick",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "aberration"
+  },
+  {
+    "challengeRating": 2,
+    "id": "griffon",
+    "name": "Grifo",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "grimlock",
+    "name": "Grimlock",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "aberration"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "guard",
+    "name": "Guardia",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 4,
+    "id": "guard-captain",
+    "name": "Capitán de la guardia",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 10,
+    "id": "guardian-naga",
+    "name": "Naga guardiana",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "celestial"
+  },
+  {
+    "challengeRating": 5,
+    "id": "half-dragon",
+    "name": "Semidragón",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 1,
+    "id": "harpy",
+    "name": "Arpía",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 0,
+    "id": "hawk",
+    "name": "Halcón",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 3,
+    "id": "hell-hound",
+    "name": "Sabueso infernal",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 8,
+    "id": "hezrou",
+    "name": "Hezrou",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 5,
+    "id": "hill-giant",
+    "name": "Gigante de las colinas",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "giant"
+  },
+  {
+    "challengeRating": 1,
+    "id": "hippogriff",
+    "name": "Hipogrifo",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 4,
+    "id": "hippopotamus",
+    "name": "Hipopótamo",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 3,
+    "id": "hobgoblin-captain",
+    "name": "Capitán hobgoblin",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fey"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "hobgoblin-warrior",
+    "name": "Guerrero hobgoblin",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fey"
+  },
+  {
+    "challengeRating": 0,
+    "id": "homunculus",
+    "name": "Homúnculo",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "construct"
+  },
+  {
+    "challengeRating": 11,
+    "id": "horned-devil",
+    "name": "Diablo astado",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 2,
+    "id": "hunter-shark",
+    "name": "Tiburón cazador",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 8,
+    "id": "hydra",
+    "name": "Hidra",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 0,
+    "id": "hyena",
+    "name": "Hiena",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 14,
+    "id": "ice-devil",
+    "name": "Diablo gélido",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "ice-mephit",
+    "name": "Mephit de hielo",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "elemental"
+  },
+  {
+    "challengeRating": 1,
+    "id": "imp",
+    "name": "Diablillo",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 4,
+    "id": "incubus",
+    "name": "Íncubo",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 6,
+    "id": "invisible-stalker",
+    "name": "Acechador invisible",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "elemental"
+  },
+  {
+    "challengeRating": 16,
+    "id": "iron-golem",
+    "name": "Gólem de hierro",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "construct"
+  },
+  {
+    "challengeRating": 0,
+    "id": "jackal",
+    "name": "Chacal",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 3,
+    "id": "killer-whale",
+    "name": "Orca",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 3,
+    "id": "knight",
+    "name": "Caballero",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "kobold-warrior",
+    "name": "Guerrero kobold",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 23,
+    "id": "kraken",
+    "name": "Kraken",
+    "sizes": [
+      "gargantuan"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 4,
+    "id": "lamia",
+    "name": "Lamia",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 0,
+    "id": "lemure",
+    "name": "Lémur",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 21,
+    "id": "lich",
+    "name": "Liche",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  },
+  {
+    "challengeRating": 1,
+    "id": "lion",
+    "name": "León",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0,
+    "id": "lizard",
+    "name": "Lagarto",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 6,
+    "id": "mage",
+    "name": "Mago",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "magma-mephit",
+    "name": "Mephit de magma",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "elemental"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "magmin",
+    "name": "Magmin",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "elemental"
+  },
+  {
+    "challengeRating": 6,
+    "id": "mammoth",
+    "name": "Mamut",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 3,
+    "id": "manticore",
+    "name": "Mantícora",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 16,
+    "id": "marilith",
+    "name": "Marilith",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "mastiff",
+    "name": "Mastín",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 6,
+    "id": "medusa",
+    "name": "Medusa",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "merfolk-skirmisher",
+    "name": "Experto en escaramuzas sirénido",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "elemental"
+  },
+  {
+    "challengeRating": 2,
+    "id": "merrow",
+    "name": "Merrow",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 2,
+    "id": "mimic",
+    "name": "Mimeto",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 3,
+    "id": "minotaur-of-baphomet",
+    "name": "Minotauro de Bafomet",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 2,
+    "id": "minotaur-skeleton",
+    "name": "Minotauro esqueleto",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "mule",
+    "name": "Mula",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 3,
+    "id": "mummy",
+    "name": "Momia",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  },
+  {
+    "challengeRating": 15,
+    "id": "mummy-lord",
+    "name": "Señor de las momias",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  },
+  {
+    "challengeRating": 13,
+    "id": "nalfeshnee",
+    "name": "Nalfeshnee",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 5,
+    "id": "night-hag",
+    "name": "Saga de la noche",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 3,
+    "id": "nightmare",
+    "name": "Pesadilla",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "noble",
+    "name": "Noble",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 2,
+    "id": "ochre-jelly",
+    "name": "Gelatina ocre",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "ooze"
+  },
+  {
+    "challengeRating": 0,
+    "id": "octopus",
+    "name": "Pulpo",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 2,
+    "id": "ogre",
+    "name": "Ogro",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "giant"
+  },
+  {
+    "challengeRating": 2,
+    "id": "ogre-zombie",
+    "name": "Ogro zombi",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  },
+  {
+    "challengeRating": 7,
+    "id": "oni",
+    "name": "Oni",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 5,
+    "id": "otyugh",
+    "name": "Otyugh",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "aberration"
+  },
+  {
+    "challengeRating": 0,
+    "id": "owl",
+    "name": "Búho",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 3,
+    "id": "owlbear",
+    "name": "Oso lechuza",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "panther",
+    "name": "Pantera",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 2,
+    "id": "pegasus",
+    "name": "Pegaso",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "celestial"
+  },
+  {
+    "challengeRating": 3,
+    "id": "phase-spider",
+    "name": "Araña de fase",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 0,
+    "id": "piranha",
+    "name": "Piraña",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 1,
+    "id": "pirate",
+    "name": "Pirata",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 6,
+    "id": "pirate-captain",
+    "name": "Capitán pirata",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 20,
+    "id": "pit-fiend",
+    "name": "Diablo de la sima",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 16,
+    "id": "planetar",
+    "name": "Planetar",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "celestial"
+  },
+  {
+    "challengeRating": 2,
+    "id": "plesiosaurus",
+    "name": "Plesiosaurio",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 2,
+    "id": "polar-bear",
+    "name": "Oso polar",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "pony",
+    "name": "Poni",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 2,
+    "id": "priest",
+    "name": "Sacerdote",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "priest-acolyte",
+    "name": "Sacerdote acólito",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "pseudodragon",
+    "name": "Pseudodragón",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "pteranodon",
+    "name": "Pteranodon",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 15,
+    "id": "purple-worm",
+    "name": "Gusano púrpura",
+    "sizes": [
+      "gargantuan"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 1,
+    "id": "quasit",
+    "name": "Quasit",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 13,
+    "id": "rakshasa",
+    "name": "Rakshasa",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 0,
+    "id": "rat",
+    "name": "Rata",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0,
+    "id": "raven",
+    "name": "Cuervo",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 4,
+    "id": "red-dragon-wyrmling",
+    "name": "Cría de dragón rojo",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "reef-shark",
+    "name": "Tiburón de arrecife",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 11,
+    "id": "remorhaz",
+    "name": "Remorhaz",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 2,
+    "id": "rhinoceros",
+    "name": "Rinoceronte",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "riding-horse",
+    "name": "Caballo de monta",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 11,
+    "id": "roc",
+    "name": "Roc",
+    "sizes": [
+      "gargantuan"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 5,
+    "id": "roper",
+    "name": "Lacero",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "aberration"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "rust-monster",
+    "name": "Monstruo corrosivo",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 2,
+    "id": "saber-toothed-tiger",
+    "name": "Tigre dientes de sable",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "sahuagin-warrior",
+    "name": "Guerrero sahuagin",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 5,
+    "id": "salamander",
+    "name": "Salamandra",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "elemental"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "satyr",
+    "name": "Sátiro",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fey"
+  },
+  {
+    "challengeRating": 0,
+    "id": "scorpion",
+    "name": "Escorpión",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "scout",
+    "name": "Batidor",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 2,
+    "id": "sea-hag",
+    "name": "Saga de los mares",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fey"
+  },
+  {
+    "challengeRating": 0,
+    "id": "seahorse",
+    "name": "Caballito de mar",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "shadow",
+    "name": "Sombra",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  },
+  {
+    "challengeRating": 5,
+    "id": "shambling-mound",
+    "name": "Broza movediza",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "plant"
+  },
+  {
+    "challengeRating": 7,
+    "id": "shield-guardian",
+    "name": "Guardián escudo",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "construct"
+  },
+  {
+    "challengeRating": 0,
+    "id": "shrieker-fungus",
+    "name": "Hongo chillón",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "plant"
+  },
+  {
+    "challengeRating": 2,
+    "id": "silver-dragon-wyrmling",
+    "name": "Cría de dragón de plata",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "skeleton",
+    "name": "Esqueleto",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  },
+  {
+    "challengeRating": 21,
+    "id": "solar",
+    "name": "Solar",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "celestial"
+  },
+  {
+    "challengeRating": 1,
+    "id": "specter",
+    "name": "Espectro",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  },
+  {
+    "challengeRating": 11,
+    "id": "sphinx-of-lore",
+    "name": "Esfinge del conocimiento",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "celestial"
+  },
+  {
+    "challengeRating": 17,
+    "id": "sphinx-of-valor",
+    "name": "Esfinge del valor",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "celestial"
+  },
+  {
+    "challengeRating": 1,
+    "id": "sphinx-of-wonder",
+    "name": "Esfinge de las maravillas",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "celestial"
+  },
+  {
+    "challengeRating": 0,
+    "id": "spider",
+    "name": "Araña",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 8,
+    "id": "spirit-naga",
+    "name": "Naga espiritual",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "sprite",
+    "name": "Duende",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "fey"
+  },
+  {
+    "challengeRating": 1,
+    "id": "spy",
+    "name": "Espía",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "steam-mephit",
+    "name": "Mephit de vapor",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "elemental"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "stirge",
+    "name": "Estirge",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 7,
+    "id": "stone-giant",
+    "name": "Gigante de piedra",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "giant"
+  },
+  {
+    "challengeRating": 10,
+    "id": "stone-golem",
+    "name": "Gólem de piedra",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "construct"
+  },
+  {
+    "challengeRating": 13,
+    "id": "storm-giant",
+    "name": "Gigante de las tormentas",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "giant"
+  },
+  {
+    "challengeRating": 4,
+    "id": "succubus",
+    "name": "Súcubo",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "swarm-of-bats",
+    "name": "Enjambre de murciélagos",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": "tiny",
+    "type": "beast"
+  },
+  {
+    "challengeRating": 3,
+    "id": "swarm-of-crawling-claws",
+    "name": "Enjambre de garras reptantes",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": "tiny",
+    "type": "undead"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "swarm-of-insects",
+    "name": "Enjambre de insectos",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": "tiny",
+    "type": "beast"
+  },
+  {
+    "challengeRating": 1,
+    "id": "swarm-of-piranhas",
+    "name": "Enjambre de pirañas",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": "tiny",
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "swarm-of-rats",
+    "name": "Enjambre de ratas",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": "tiny",
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "swarm-of-ravens",
+    "name": "Enjambre de cuervos",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": "tiny",
+    "type": "beast"
+  },
+  {
+    "challengeRating": 2,
+    "id": "swarm-of-venomous-snakes",
+    "name": "Enjambre de serpientes venenosas",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": "tiny",
+    "type": "beast"
+  },
+  {
+    "challengeRating": 30,
+    "id": "tarrasque",
+    "name": "Tarasca",
+    "sizes": [
+      "gargantuan"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 1,
+    "id": "tiger",
+    "name": "Tigre",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "tough",
+    "name": "Pendenciero",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 4,
+    "id": "tough-boss",
+    "name": "Jefe pendenciero",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 9,
+    "id": "treant",
+    "name": "Ent",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "plant"
+  },
+  {
+    "challengeRating": 5,
+    "id": "triceratops",
+    "name": "Triceratops",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 5,
+    "id": "troll",
+    "name": "Troll",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "giant"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "troll-limb",
+    "name": "Extremidad de troll",
+    "sizes": [
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "giant"
+  },
+  {
+    "challengeRating": 8,
+    "id": "tyrannosaurus-rex",
+    "name": "Tiranosaurio rex",
+    "sizes": [
+      "huge"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 5,
+    "id": "unicorn",
+    "name": "Unicornio",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "celestial"
+  },
+  {
+    "challengeRating": 13,
+    "id": "vampire",
+    "name": "Vampiro",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  },
+  {
+    "challengeRating": 3,
+    "id": "vampire-familiar",
+    "name": "Siervo de vampiro",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 5,
+    "id": "vampire-spawn",
+    "name": "Engendro vampírico",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "venomous-snake",
+    "name": "Serpiente venenosa",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "violet-fungus",
+    "name": "Hongo violeta",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "plant"
+  },
+  {
+    "challengeRating": 6,
+    "id": "vrock",
+    "name": "Vrock",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "fiend"
+  },
+  {
+    "challengeRating": 0,
+    "id": "vulture",
+    "name": "Buitre",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "warhorse",
+    "name": "Caballo de guerra",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "warhorse-skeleton",
+    "name": "Caballo de guerra esqueleto",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  },
+  {
+    "challengeRating": 0.125,
+    "id": "warrior-infantry",
+    "name": "Guerrero de infantería",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 3,
+    "id": "warrior-veteran",
+    "name": "Guerrero veterano",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "humanoid"
+  },
+  {
+    "challengeRating": 5,
+    "id": "water-elemental",
+    "name": "Elemental de agua",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "elemental"
+  },
+  {
+    "challengeRating": 0,
+    "id": "weasel",
+    "name": "Comadreja",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 5,
+    "id": "werebear",
+    "name": "Hombre oso",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 4,
+    "id": "wereboar",
+    "name": "Hombre jabalí",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 2,
+    "id": "wererat",
+    "name": "Hombre rata",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 4,
+    "id": "weretiger",
+    "name": "Hombre tigre",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 3,
+    "id": "werewolf",
+    "name": "Hombre lobo",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 2,
+    "id": "white-dragon-wyrmling",
+    "name": "Cría de dragón blanco",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 3,
+    "id": "wight",
+    "name": "Tumulario",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  },
+  {
+    "challengeRating": 2,
+    "id": "will-o-wisp",
+    "name": "Fuego fatuo",
+    "sizes": [
+      "tiny"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  },
+  {
+    "challengeRating": 3,
+    "id": "winter-wolf",
+    "name": "Lobo invernal",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "monstrosity"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "wolf",
+    "name": "Lobo",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "beast"
+  },
+  {
+    "challengeRating": 0.5,
+    "id": "worg",
+    "name": "Huargo",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "fey"
+  },
+  {
+    "challengeRating": 5,
+    "id": "wraith",
+    "name": "Aparición",
+    "sizes": [
+      "medium",
+      "small"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  },
+  {
+    "challengeRating": 6,
+    "id": "wyvern",
+    "name": "Guiverno",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 5,
+    "id": "xorn",
+    "name": "Xorn",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "elemental"
+  },
+  {
+    "challengeRating": 7,
+    "id": "young-black-dragon",
+    "name": "Dragón negro joven",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 9,
+    "id": "young-blue-dragon",
+    "name": "Dragón azul joven",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 6,
+    "id": "young-brass-dragon",
+    "name": "Dragón de oropel joven",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 8,
+    "id": "young-bronze-dragon",
+    "name": "Dragón de bronce joven",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 7,
+    "id": "young-copper-dragon",
+    "name": "Dragón de cobre joven",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 10,
+    "id": "young-gold-dragon",
+    "name": "Dragón de oro joven",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 8,
+    "id": "young-green-dragon",
+    "name": "Dragón verde joven",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 10,
+    "id": "young-red-dragon",
+    "name": "Dragón rojo joven",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 9,
+    "id": "young-silver-dragon",
+    "name": "Dragón de plata joven",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 6,
+    "id": "young-white-dragon",
+    "name": "Dragón blanco joven",
+    "sizes": [
+      "large"
+    ],
+    "swarmSize": null,
+    "type": "dragon"
+  },
+  {
+    "challengeRating": 0.25,
+    "id": "zombie",
+    "name": "Zombi",
+    "sizes": [
+      "medium"
+    ],
+    "swarmSize": null,
+    "type": "undead"
+  }
+]

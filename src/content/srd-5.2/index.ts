@@ -1,3 +1,4 @@
+import type { Monster, MonsterIndexEntry } from '../../domain/rules/RuleProfile';
 import type { ProfileLayer } from '../../domain/rules/resolveProfile';
 
 type Json = { readonly default: unknown };
@@ -9,9 +10,20 @@ const collection = <K extends keyof ProfileLayer>(key: K, module: Json): Pick<Pr
   ({ [key]: module.default }) as Pick<ProfileLayer, K>;
 
 /**
- * The SRD 5.2 base layer, in Spanish, with all its spells, magic items and poisons. The data is
- * imported lazily so it stays out of the initial bundle, the classes, the spells,
- * the magic items and the poisons in chunks of their own. It resolves as a base profile on its own.
+ * The monsters of the SRD, light: what a list shows (name, challenge rating, type and size),
+ * without the stat blocks. It loads lazily and is small enough to search on the client.
+ */
+export async function loadMonsterIndex(): Promise<readonly MonsterIndexEntry[]> {
+  const index = await import('./monster-index.json');
+  return index.default as readonly MonsterIndexEntry[];
+}
+
+/**
+ * The SRD 5.2 base layer, in Spanish, with all its spells, magic items, poisons and monsters. The
+ * data is imported lazily so it stays out of the initial bundle, the classes, the spells,
+ * the magic items, the poisons and the monsters in chunks of their own. It resolves as a base
+ * profile on its own. `monsters` is ordered by challenge rating band and then by id, not by id
+ * alone: use the monster index for a list by id.
  */
 export async function loadSrdLayer(): Promise<ProfileLayer> {
   const [
@@ -29,6 +41,8 @@ export async function loadSrdLayer(): Promise<ProfileLayer> {
     spells,
     magicItems,
     poisons,
+    terms,
+    ...monsterFiles
   ] = await Promise.all([
     import('./profile.json'),
     import('./xp.json'),
@@ -44,6 +58,11 @@ export async function loadSrdLayer(): Promise<ProfileLayer> {
     import('./spells.json'),
     import('./magic-items.json'),
     import('./poisons.json'),
+    import('./terms.json'),
+    import('./monsters-1.json'),
+    import('./monsters-2.json'),
+    import('./monsters-3.json'),
+    import('./monsters-4.json'),
   ]);
   return {
     ...part<'id' | 'name' | 'baseCurrencyId' | 'maxLevel'>(profile),
@@ -62,5 +81,9 @@ export async function loadSrdLayer(): Promise<ProfileLayer> {
     ...part<'spells' | 'spellSchools'>(spells),
     ...part<'magicItems' | 'magicItemCategories' | 'magicItemRarities'>(magicItems),
     ...part<'poisons' | 'poisonTypes'>(poisons),
+    ...part<
+      'damageTypes' | 'conditions' | 'creatureTypes' | 'creatureSizes' | 'speedModes' | 'senses'
+    >(terms),
+    monsters: monsterFiles.flatMap((file) => file.default as Monster[]),
   };
 }
