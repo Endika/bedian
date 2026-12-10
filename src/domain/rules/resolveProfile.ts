@@ -167,18 +167,9 @@ const ids = (...collections: readonly (readonly { readonly id: string }[])[]) =>
   new Set(collections.flat().map((entry) => entry.id));
 
 function effectAbilities(effect: Effect): readonly AbilityId[] {
-  switch (effect.kind) {
-    case 'unarmored-ac':
-    case 'ability-increase':
-      return effect.abilities;
-    case 'save-proficiency':
-      return effect.abilities === 'all' ? [] : effect.abilities;
-    case 'save-bonus':
-    case 'skill-bonus':
-      return [effect.ability];
-    default:
-      return [];
-  }
+  if ('abilities' in effect) return effect.abilities === 'all' ? [] : effect.abilities;
+  if ('ability' in effect) return [effect.ability];
+  return [];
 }
 
 type Check = (owner: string, kind: 'ability' | 'skill', id: string) => void;
