@@ -1,0 +1,92 @@
+import { cleanup, render, screen, waitFor } from '@testing-library/preact';
+import { afterEach, describe, expect, test } from 'vitest';
+import pkg from '../../package.json';
+import { App } from '../../src/ui/App';
+import { routes } from '../../src/ui/routes';
+
+afterEach(cleanup);
+
+function renderAt(path: string) {
+  history.replaceState(null, '', path);
+  render(<App />);
+}
+
+const HEADINGS: Record<string, string> = {
+  '/': 'Bedian',
+  '/catalogo': 'Catálogo',
+  '/entrar': 'Entrar',
+};
+
+describe('renders each route', () => {
+  for (const route of routes.filter((r) => !r.fallback)) {
+    test(route.title, async () => {
+      renderAt(`/bedian${route.path}`);
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(HEADINGS[route.path]);
+      const expected =
+        route.path === '/' ? 'Bedian · Crónicas de Eriodor' : `${route.title} · Bedian`;
+      await waitFor(() => expect(document.title).toBe(expected));
+    });
+  }
+});
+
+test('home shows the brand heading and tagline', () => {
+  renderAt('/bedian/');
+  expect(screen.getByRole('heading', { level: 1, name: 'Bedian' })).toBeTruthy();
+  expect(screen.getByText('Crónicas de Eriodor')).toBeTruthy();
+});
+
+test('unknown path shows not found with a link to Inicio', async () => {
+  renderAt('/bedian/xyz');
+  expect(screen.getByRole('heading', { level: 1, name: 'No encontrado' })).toBeTruthy();
+  const link = screen.getByRole('link', { name: 'Volver a Inicio' });
+  expect(link.getAttribute('href')).toBe('/bedian/');
+  await waitFor(() => expect(document.title).toBe('No encontrado · Bedian'));
+});
+
+test('shell has skip link, main landmark and main navigation', () => {
+  renderAt('/bedian/catalogo');
+  expect(screen.getByRole('link', { name: 'Saltar al contenido' }).getAttribute('href')).toBe(
+    '#main',
+  );
+  expect(screen.getByRole('main').id).toBe('main');
+  const nav = screen.getByRole('navigation', { name: 'Principal' });
+  const links = nav.querySelectorAll('a');
+  expect([...links].map((a) => a.textContent)).toEqual(['Inicio', 'Catálogo', 'Entrar']);
+  expect([...links].map((a) => a.getAttribute('href'))).toEqual([
+    '/bedian/',
+    '/bedian/catalogo',
+    '/bedian/entrar',
+  ]);
+});
+
+test('marks only the current page in the navigation', () => {
+  renderAt('/bedian/catalogo');
+  const nav = screen.getByRole('navigation', { name: 'Principal' });
+  const current = nav.querySelectorAll('[aria-current="page"]');
+  expect(current.length).toBe(1);
+  expect(current[0]?.textContent).toBe('Catálogo');
+});
+
+test('shows the theme toggle in the header', () => {
+  renderAt('/bedian/');
+  expect(screen.getByRole('button', { name: /^Tema: / })).toBeTruthy();
+});
+
+test('footer credits the SRD with a link to the license', () => {
+  renderAt('/bedian/');
+  expect(screen.getByText(/Incluye material del SRD 5\.2 de Wizards of the Coast,/)).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'CC-BY-4.0' }).getAttribute('href')).toBe(
+    'https://creativecommons.org/licenses/by/4.0/',
+  );
+});
+
+test('shows the app version', () => {
+  renderAt('/bedian/');
+  expect(screen.getByText(`v${pkg.version}`)).toBeTruthy();
+  expect(__APP_VERSION__).toBe(pkg.version);
+});
+
+test('any path outside the base also shows not found', () => {
+  renderAt('/foo');
+  expect(screen.getByRole('heading', { level: 1, name: 'No encontrado' })).toBeTruthy();
+});

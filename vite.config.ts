@@ -1,8 +1,14 @@
+import { readFileSync } from 'node:fs';
 import preact from '@preact/preset-vite';
 import { defineConfig } from 'vitest/config';
 
+const { version } = JSON.parse(
+  readFileSync(new URL('./package.json', import.meta.url), 'utf-8'),
+) as { version: string };
+
 export default defineConfig({
   base: '/bedian/',
+  define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [preact()],
   test: {
     coverage: {

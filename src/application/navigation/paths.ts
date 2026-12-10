@@ -1,0 +1,21 @@
+export const BASE_PATH = '/bedian';
+
+const APP_NAME = 'Bedian';
+
+export function withBase(path: string): string {
+  return `${BASE_PATH}${path}`;
+}
+
+function trimTrailingSlashes(path: string): string {
+  return path.replace(/\/+$/, '');
+}
+
+export function isCurrentPath(currentPath: string, routePath: string): boolean {
+  return trimTrailingSlashes(currentPath) === trimTrailingSlashes(withBase(routePath));
+}
+
+export const HOME_TITLE = 'Bedian · Crónicas de Eriodor';
+
+export function documentTitle(pageTitle: string, isHome: boolean): string {
+  return isHome ? HOME_TITLE : `${pageTitle} · ${APP_NAME}`;
+}
