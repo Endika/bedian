@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.2](https://github.com/Endika/bedian/compare/v0.15.1...v0.15.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* restore srd text dropped after class tables ([83c9ae8](https://github.com/Endika/bedian/commit/83c9ae876b63e14f6f05705fb90939b404763a90))
+
 ## [0.15.1](https://github.com/Endika/bedian/compare/v0.15.0...v0.15.1) (2026-12-10)
 
 
