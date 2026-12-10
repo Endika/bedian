@@ -276,8 +276,22 @@ const baseLayer: ProfileLayer = {
     { id: 'legendary', name: 'Legendary' },
     { id: 'varies', name: 'Varies' },
   ],
-  damageTypes: [{ id: 'fire', name: 'Fire' }],
-  conditions: [{ id: 'prone', name: 'Prone' }],
+  damageTypes: [{ id: 'fire', name: 'Fire', examples: 'Flames.' }],
+  conditions: [{ id: 'prone', name: 'Prone', description: 'On the ground.' }],
+  ruleEntries: [
+    { id: 'condition', name: 'Condition', tag: null, seeAlso: ['prone'], description: 'A state.' },
+    { id: 'prone', name: 'Prone', tag: 'condition', seeAlso: [], description: 'On the ground.' },
+  ],
+  ruleSections: [
+    { id: 'combat', name: 'Combat', parentId: null, sidebar: false, description: 'Fighting.' },
+    {
+      id: 'combat-cover',
+      name: 'Cover',
+      parentId: 'combat',
+      sidebar: true,
+      description: 'Hiding.',
+    },
+  ],
   creatureTypes: [{ id: 'beast', name: 'Beast' }],
   creatureSizes: [
     { id: 'tiny', name: 'Tiny' },
@@ -918,6 +932,39 @@ describe('resolveProfile', () => {
         'monster "wolf" references unknown condition "bored"',
       ],
       [
+        'rule entry tag',
+        {
+          ruleEntries: [
+            { id: 'prone', name: 'Prone', tag: 'hazard', seeAlso: [], description: 'x' },
+          ],
+        },
+        'rule entry "prone" references unknown ruleEntry "hazard"',
+      ],
+      [
+        'rule entry link',
+        {
+          ruleEntries: [
+            { id: 'prone', name: 'Prone', tag: null, seeAlso: ['standing'], description: 'x' },
+          ],
+        },
+        'rule entry "prone" references unknown ruleEntry "standing"',
+      ],
+      [
+        'rule section parent',
+        {
+          ruleSections: [
+            {
+              id: 'combat-cover',
+              name: 'Cover',
+              parentId: 'war',
+              sidebar: false,
+              description: 'x',
+            },
+          ],
+        },
+        'rule section "combat-cover" references unknown ruleSection "war"',
+      ],
+      [
         'monster sense',
         { monsters: [{ ...wolf, senses: [{ senseId: 'xray', metres: 1 }] }] },
         'monster "wolf" references unknown sense "xray"',
@@ -1264,7 +1311,7 @@ describe('resolveProfile', () => {
           pool: { source: 'proficient', skillIds: ['athletics'] },
         },
         { kind: 'language', id: 'l', count: 2 },
-        { kind: 'feat', id: 'f', category: 'fighting-style', alternatives: [] },
+        { kind: 'feat', id: 'f', category: 'fighting-style', alternatives: [], anyFeat: false },
         options(null),
         options('rage'),
         {

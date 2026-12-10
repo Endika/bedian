@@ -37,7 +37,22 @@ describe('the terms of the stat blocks', () => {
       'Trueno',
       'Veneno',
     ]);
-    expect(mapDamageTypes(glossary)[2]).toEqual({ id: 'slashing', name: 'Cortante' });
+    expect(mapDamageTypes(glossary)[2]).toEqual({
+      id: 'slashing',
+      name: 'Cortante',
+      examples: 'Garras.',
+    });
+  });
+
+  it('gives each condition the text of its rule', () => {
+    expect(mapConditions(glossary)[0]).toEqual({
+      id: 'grappled',
+      name: 'Agarrado',
+      description: 'Efectos de grappled.',
+    });
+    expect(() => mapConditions(without(glossary, 'rules', 'grappled'))).toThrow(
+      MissingTranslationError,
+    );
   });
 
   it('names the fifteen conditions in alphabetical order', () => {

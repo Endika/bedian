@@ -48,6 +48,7 @@ import type {
   RawTerm,
   RawTrait,
 } from './raw.ts';
+import { mapRuleEntries, mapRuleSections } from './rules.ts';
 import { mapSpecies } from './species.ts';
 import { mapSpellSchools, mapSpells } from './spells.ts';
 
@@ -125,6 +126,10 @@ export function buildCoreContent(
       creatureSizes: mapCreatureSizes(glossary),
       speedModes: mapSpeedModes(glossary),
       senses: mapSenses(glossary),
+    },
+    rules: {
+      ruleEntries: mapRuleEntries(glossary, fixes.ruleAliases),
+      ruleSections: mapRuleSections(glossary, fixes.ruleSections),
     },
     ...splitMonsters(monsters),
     'monster-index': mapMonsterIndex(monsters),

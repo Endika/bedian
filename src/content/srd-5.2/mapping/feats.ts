@@ -7,8 +7,7 @@ import type {
 import { type Glossary, translate } from './glossary.ts';
 import type { RawFeat } from './raw.ts';
 
-const CATEGORIES: readonly FeatCategory[] = ['origin', 'general', 'fighting-style'];
-const SKIPPED_TYPES: readonly string[] = ['epic-boon'];
+const CATEGORIES: readonly FeatCategory[] = ['origin', 'general', 'fighting-style', 'epic-boon'];
 
 function mapAbilityScore(
   featId: string,
@@ -40,19 +39,17 @@ function mapPrerequisite(raw: RawFeat): FeatPrerequisite | null {
 }
 
 export function mapFeats(raw: readonly RawFeat[], glossary: Glossary): Feat[] {
-  return raw
-    .filter(({ type }) => !SKIPPED_TYPES.includes(type))
-    .map((feat) => {
-      const category = CATEGORIES.find((candidate) => candidate === feat.type);
-      if (category === undefined) {
-        throw new Error(`Feat "${feat.index}" has an unsupported type "${feat.type}"`);
-      }
-      return {
-        id: feat.index,
-        category,
-        prerequisite: mapPrerequisite(feat),
-        repeatable: feat.repeatable !== undefined,
-        ...translate(glossary, 'feats', feat.index),
-      };
-    });
+  return raw.map((feat) => {
+    const category = CATEGORIES.find((candidate) => candidate === feat.type);
+    if (category === undefined) {
+      throw new Error(`Feat "${feat.index}" has an unsupported type "${feat.type}"`);
+    }
+    return {
+      id: feat.index,
+      category,
+      prerequisite: mapPrerequisite(feat),
+      repeatable: feat.repeatable !== undefined,
+      ...translate(glossary, 'feats', feat.index),
+    };
+  });
 }

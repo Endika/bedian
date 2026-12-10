@@ -20,6 +20,7 @@ export type ChoiceSpec =
       readonly id: string;
       readonly category: FeatCategory;
       readonly alternativeIds: readonly string[];
+      readonly anyFeat: boolean;
     }
   | {
       readonly kind: 'options';
@@ -72,6 +73,18 @@ export interface ClassFixes {
   readonly monsterRecords: Readonly<Record<string, RawMonster>>;
   /** The forms of a monster the data lists on their own, by their data id; the value is the monster id. */
   readonly monsterForms: Readonly<Record<string, string>>;
+  /** The parts of the core rules chapter in the order of the chapter; their names and texts are in the glossary. */
+  readonly ruleSections: readonly RuleSectionFix[];
+  /** Names the texts of the rules use for an entry, by the id of the entry they mean. */
+  readonly ruleAliases: Readonly<Record<string, string>>;
+}
+
+/** A part of the core rules chapter, in the order of the chapter, with the part it belongs to. */
+export interface RuleSectionFix {
+  readonly id: string;
+  readonly parentId: string | null;
+  /** A box set apart in the chapter, which belongs to the part that holds it. */
+  readonly sidebar?: true;
 }
 
 /** A speed as the fix data writes it: in metres, with the form it is only had in, in Spanish. */
@@ -117,7 +130,7 @@ const isStack = (value: unknown): value is ItemStack =>
 const CHOICE_KEYS: ReadonlyMap<unknown, readonly string[]> = new Map([
   ['skill', ['count', 'pool']],
   ['language', ['count']],
-  ['feat', ['category', 'alternativeIds']],
+  ['feat', ['category', 'alternativeIds', 'anyFeat']],
   ['options', ['count', 'countProgressionId', 'optionIds']],
 ]);
 
@@ -126,7 +139,10 @@ const isChoice = (value: unknown): value is ChoiceSpec => {
     return false;
   }
   const keys = CHOICE_KEYS.get(value.kind);
-  return keys?.every((key) => Object.hasOwn(value, key)) === true;
+  return (
+    keys?.every((key) => Object.hasOwn(value, key)) === true &&
+    (value.kind !== 'feat' || typeof value.anyFeat === 'boolean')
+  );
 };
 
 const isGrants = (value: unknown): value is OptionGrants =>
@@ -187,6 +203,12 @@ const isSpeedFix = (value: unknown): value is MonsterSpeedFix =>
   typeof value.metres === 'number' &&
   (value.note === null || typeof value.note === 'string');
 
+const isSectionFix = (value: unknown): value is RuleSectionFix =>
+  isRecord(value) &&
+  typeof value.id === 'string' &&
+  (value.parentId === null || typeof value.parentId === 'string') &&
+  (Object.keys(value).length === 2 || (Object.keys(value).length === 3 && value.sidebar === true));
+
 const isRawMonster = (value: unknown): value is RawMonster =>
   isRecord(value) && typeof value.index === 'string';
 
@@ -209,6 +231,18 @@ function table<V>(
     }
   }
   return data as Readonly<Record<string, V>>;
+}
+
+function list<V>(name: string, data: unknown, valid: (value: unknown) => value is V): readonly V[] {
+  if (!Array.isArray(data)) {
+    throw new Error(`Fix table "${name}" must be a list`);
+  }
+  data.forEach((value, index) => {
+    if (!valid(value)) {
+      throw new Error(`Fix table "${name}" has a malformed entry ${index}`);
+    }
+  });
+  return data;
 }
 
 /** Checks the shape of the fix files as read from disk and gives them their types. */
@@ -235,5 +269,7 @@ export function parseClassFixes(raw: Raw): ClassFixes {
     monsterSpeeds: table('monsterSpeeds', raw.monsterSpeeds, listOf(isSpeedFix)),
     monsterRecords: table('monsterRecords', raw.monsterRecords, isRawMonster),
     monsterForms: table('monsterForms', raw.monsterForms, isString),
+    ruleSections: list('ruleSections', raw.ruleSections, isSectionFix),
+    ruleAliases: table('ruleAliases', raw.ruleAliases, isString),
   };
 }

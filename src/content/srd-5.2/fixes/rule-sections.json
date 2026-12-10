@@ -1,0 +1,458 @@
+[
+  {
+    "id": "the-rhythm-of-play",
+    "parentId": null
+  },
+  {
+    "id": "the-rhythm-of-play-exceptions-supersede-general-rules",
+    "parentId": "the-rhythm-of-play",
+    "sidebar": true
+  },
+  {
+    "id": "the-six-abilities",
+    "parentId": null
+  },
+  {
+    "id": "the-six-abilities-ability-scores",
+    "parentId": "the-six-abilities"
+  },
+  {
+    "id": "the-six-abilities-ability-modifiers",
+    "parentId": "the-six-abilities"
+  },
+  {
+    "id": "the-six-abilities-round-down",
+    "parentId": "the-six-abilities",
+    "sidebar": true
+  },
+  {
+    "id": "d20-tests",
+    "parentId": null
+  },
+  {
+    "id": "d20-tests-ability-checks",
+    "parentId": "d20-tests"
+  },
+  {
+    "id": "d20-tests-ability-checks-ability-modifier",
+    "parentId": "d20-tests-ability-checks"
+  },
+  {
+    "id": "d20-tests-ability-checks-proficiency-bonus",
+    "parentId": "d20-tests-ability-checks"
+  },
+  {
+    "id": "d20-tests-ability-checks-difficulty-class",
+    "parentId": "d20-tests-ability-checks"
+  },
+  {
+    "id": "d20-tests-saving-throws",
+    "parentId": "d20-tests"
+  },
+  {
+    "id": "d20-tests-saving-throws-ability-modifier",
+    "parentId": "d20-tests-saving-throws"
+  },
+  {
+    "id": "d20-tests-saving-throws-proficiency-bonus",
+    "parentId": "d20-tests-saving-throws"
+  },
+  {
+    "id": "d20-tests-saving-throws-difficulty-class",
+    "parentId": "d20-tests-saving-throws"
+  },
+  {
+    "id": "d20-tests-attack-rolls",
+    "parentId": "d20-tests"
+  },
+  {
+    "id": "d20-tests-attack-rolls-ability-modifier",
+    "parentId": "d20-tests-attack-rolls"
+  },
+  {
+    "id": "d20-tests-attack-rolls-proficiency-bonus",
+    "parentId": "d20-tests-attack-rolls"
+  },
+  {
+    "id": "d20-tests-attack-rolls-armor-class",
+    "parentId": "d20-tests-attack-rolls"
+  },
+  {
+    "id": "d20-tests-attack-rolls-rolling-20-or-1",
+    "parentId": "d20-tests-attack-rolls"
+  },
+  {
+    "id": "d20-tests-advantage-disadvantage",
+    "parentId": "d20-tests"
+  },
+  {
+    "id": "d20-tests-advantage-disadvantage-roll-two-d20s",
+    "parentId": "d20-tests-advantage-disadvantage"
+  },
+  {
+    "id": "d20-tests-advantage-disadvantage-they-dont-stack",
+    "parentId": "d20-tests-advantage-disadvantage"
+  },
+  {
+    "id": "d20-tests-advantage-disadvantage-interactions-with-rerolls",
+    "parentId": "d20-tests-advantage-disadvantage"
+  },
+  {
+    "id": "d20-tests-heroic-inspiration",
+    "parentId": "d20-tests",
+    "sidebar": true
+  },
+  {
+    "id": "proficiency",
+    "parentId": null
+  },
+  {
+    "id": "proficiency-the-bonus-doesnt-stack",
+    "parentId": "proficiency"
+  },
+  {
+    "id": "proficiency-skill-proficiencies",
+    "parentId": "proficiency"
+  },
+  {
+    "id": "proficiency-skill-proficiencies-skill-list",
+    "parentId": "proficiency-skill-proficiencies"
+  },
+  {
+    "id": "proficiency-skill-proficiencies-determining-skills",
+    "parentId": "proficiency-skill-proficiencies"
+  },
+  {
+    "id": "proficiency-saving-throw-proficiencies",
+    "parentId": "proficiency"
+  },
+  {
+    "id": "proficiency-equipment-proficiencies",
+    "parentId": "proficiency"
+  },
+  {
+    "id": "actions",
+    "parentId": null
+  },
+  {
+    "id": "actions-one-thing-at-a-time",
+    "parentId": "actions"
+  },
+  {
+    "id": "actions-bonus-actions",
+    "parentId": "actions"
+  },
+  {
+    "id": "actions-reactions",
+    "parentId": "actions"
+  },
+  {
+    "id": "social-interaction",
+    "parentId": null
+  },
+  {
+    "id": "social-interaction-roleplaying",
+    "parentId": "social-interaction"
+  },
+  {
+    "id": "social-interaction-ability-checks",
+    "parentId": "social-interaction"
+  },
+  {
+    "id": "exploration",
+    "parentId": null
+  },
+  {
+    "id": "exploration-adventuring-equipment",
+    "parentId": "exploration"
+  },
+  {
+    "id": "exploration-vision-and-light",
+    "parentId": "exploration"
+  },
+  {
+    "id": "exploration-vision-and-light-obscured-areas",
+    "parentId": "exploration-vision-and-light"
+  },
+  {
+    "id": "exploration-vision-and-light-light",
+    "parentId": "exploration-vision-and-light"
+  },
+  {
+    "id": "exploration-vision-and-light-special-senses",
+    "parentId": "exploration-vision-and-light"
+  },
+  {
+    "id": "exploration-hiding",
+    "parentId": "exploration"
+  },
+  {
+    "id": "exploration-interacting-with-objects",
+    "parentId": "exploration"
+  },
+  {
+    "id": "exploration-interacting-with-objects-what-is-an-object",
+    "parentId": "exploration-interacting-with-objects"
+  },
+  {
+    "id": "exploration-interacting-with-objects-time-limited-object-interactions",
+    "parentId": "exploration-interacting-with-objects"
+  },
+  {
+    "id": "exploration-interacting-with-objects-finding-hidden-objects",
+    "parentId": "exploration-interacting-with-objects"
+  },
+  {
+    "id": "exploration-interacting-with-objects-carrying-objects",
+    "parentId": "exploration-interacting-with-objects"
+  },
+  {
+    "id": "exploration-interacting-with-objects-breaking-objects",
+    "parentId": "exploration-interacting-with-objects"
+  },
+  {
+    "id": "exploration-hazards",
+    "parentId": "exploration"
+  },
+  {
+    "id": "exploration-travel",
+    "parentId": "exploration"
+  },
+  {
+    "id": "exploration-travel-travel-pace",
+    "parentId": "exploration-travel"
+  },
+  {
+    "id": "exploration-travel-vehicles",
+    "parentId": "exploration-travel"
+  },
+  {
+    "id": "exploration-travel-marching-order",
+    "parentId": "exploration-travel",
+    "sidebar": true
+  },
+  {
+    "id": "combat",
+    "parentId": null
+  },
+  {
+    "id": "combat-the-order-of-combat",
+    "parentId": "combat"
+  },
+  {
+    "id": "combat-the-order-of-combat-combat-step-by-step",
+    "parentId": "combat-the-order-of-combat"
+  },
+  {
+    "id": "combat-the-order-of-combat-initiative",
+    "parentId": "combat-the-order-of-combat"
+  },
+  {
+    "id": "combat-the-order-of-combat-your-turn",
+    "parentId": "combat-the-order-of-combat"
+  },
+  {
+    "id": "combat-the-order-of-combat-your-turn-playing-on-a-grid",
+    "parentId": "combat-the-order-of-combat-your-turn",
+    "sidebar": true
+  },
+  {
+    "id": "combat-the-order-of-combat-ending-combat",
+    "parentId": "combat-the-order-of-combat"
+  },
+  {
+    "id": "combat-movement-and-position",
+    "parentId": "combat"
+  },
+  {
+    "id": "combat-movement-and-position-difficult-terrain",
+    "parentId": "combat-movement-and-position"
+  },
+  {
+    "id": "combat-movement-and-position-breaking-up-your-move",
+    "parentId": "combat-movement-and-position"
+  },
+  {
+    "id": "combat-movement-and-position-dropping-prone",
+    "parentId": "combat-movement-and-position"
+  },
+  {
+    "id": "combat-movement-and-position-creature-size",
+    "parentId": "combat-movement-and-position"
+  },
+  {
+    "id": "combat-movement-and-position-moving-around-other-creatures",
+    "parentId": "combat-movement-and-position"
+  },
+  {
+    "id": "combat-making-an-attack",
+    "parentId": "combat"
+  },
+  {
+    "id": "combat-making-an-attack-unseen-attackers-and-targets",
+    "parentId": "combat-making-an-attack",
+    "sidebar": true
+  },
+  {
+    "id": "combat-cover",
+    "parentId": "combat"
+  },
+  {
+    "id": "combat-ranged-attacks",
+    "parentId": "combat"
+  },
+  {
+    "id": "combat-ranged-attacks-range",
+    "parentId": "combat-ranged-attacks"
+  },
+  {
+    "id": "combat-ranged-attacks-ranged-attacks-in-close-combat",
+    "parentId": "combat-ranged-attacks"
+  },
+  {
+    "id": "combat-melee-attacks",
+    "parentId": "combat"
+  },
+  {
+    "id": "combat-melee-attacks-reach",
+    "parentId": "combat-melee-attacks"
+  },
+  {
+    "id": "combat-melee-attacks-opportunity-attacks",
+    "parentId": "combat-melee-attacks"
+  },
+  {
+    "id": "combat-mounted-combat",
+    "parentId": "combat"
+  },
+  {
+    "id": "combat-mounted-combat-mounting-and-dismounting",
+    "parentId": "combat-mounted-combat"
+  },
+  {
+    "id": "combat-mounted-combat-controlling-a-mount",
+    "parentId": "combat-mounted-combat"
+  },
+  {
+    "id": "combat-mounted-combat-falling-off",
+    "parentId": "combat-mounted-combat"
+  },
+  {
+    "id": "combat-underwater-combat",
+    "parentId": "combat"
+  },
+  {
+    "id": "combat-underwater-combat-impeded-weapons",
+    "parentId": "combat-underwater-combat"
+  },
+  {
+    "id": "combat-underwater-combat-fire-resistance",
+    "parentId": "combat-underwater-combat"
+  },
+  {
+    "id": "damage-and-healing",
+    "parentId": null
+  },
+  {
+    "id": "damage-and-healing-hit-points",
+    "parentId": "damage-and-healing"
+  },
+  {
+    "id": "damage-and-healing-damage-rolls",
+    "parentId": "damage-and-healing"
+  },
+  {
+    "id": "damage-and-healing-critical-hits",
+    "parentId": "damage-and-healing"
+  },
+  {
+    "id": "damage-and-healing-saving-throws-and-damage",
+    "parentId": "damage-and-healing"
+  },
+  {
+    "id": "damage-and-healing-saving-throws-and-damage-damage-against-multiple-targets",
+    "parentId": "damage-and-healing-saving-throws-and-damage"
+  },
+  {
+    "id": "damage-and-healing-saving-throws-and-damage-half-damage",
+    "parentId": "damage-and-healing-saving-throws-and-damage"
+  },
+  {
+    "id": "damage-and-healing-damage-types",
+    "parentId": "damage-and-healing"
+  },
+  {
+    "id": "damage-and-healing-resistance-and-vulnerability",
+    "parentId": "damage-and-healing"
+  },
+  {
+    "id": "damage-and-healing-resistance-and-vulnerability-no-stacking",
+    "parentId": "damage-and-healing-resistance-and-vulnerability"
+  },
+  {
+    "id": "damage-and-healing-resistance-and-vulnerability-order-of-application",
+    "parentId": "damage-and-healing-resistance-and-vulnerability"
+  },
+  {
+    "id": "damage-and-healing-immunity",
+    "parentId": "damage-and-healing"
+  },
+  {
+    "id": "damage-and-healing-healing",
+    "parentId": "damage-and-healing"
+  },
+  {
+    "id": "damage-and-healing-healing-resting",
+    "parentId": "damage-and-healing-healing",
+    "sidebar": true
+  },
+  {
+    "id": "damage-and-healing-dropping-to-0-hit-points",
+    "parentId": "damage-and-healing"
+  },
+  {
+    "id": "damage-and-healing-dropping-to-0-hit-points-instant-death",
+    "parentId": "damage-and-healing-dropping-to-0-hit-points"
+  },
+  {
+    "id": "damage-and-healing-dropping-to-0-hit-points-character-demise",
+    "parentId": "damage-and-healing-dropping-to-0-hit-points"
+  },
+  {
+    "id": "damage-and-healing-dropping-to-0-hit-points-falling-unconscious",
+    "parentId": "damage-and-healing-dropping-to-0-hit-points"
+  },
+  {
+    "id": "damage-and-healing-dropping-to-0-hit-points-death-saving-throws",
+    "parentId": "damage-and-healing-dropping-to-0-hit-points"
+  },
+  {
+    "id": "damage-and-healing-dropping-to-0-hit-points-stabilizing-a-character",
+    "parentId": "damage-and-healing-dropping-to-0-hit-points"
+  },
+  {
+    "id": "damage-and-healing-dropping-to-0-hit-points-knocking-out-a-creature",
+    "parentId": "damage-and-healing-dropping-to-0-hit-points",
+    "sidebar": true
+  },
+  {
+    "id": "damage-and-healing-temporary-hit-points",
+    "parentId": "damage-and-healing"
+  },
+  {
+    "id": "damage-and-healing-temporary-hit-points-lose-temporary-hit-points-first",
+    "parentId": "damage-and-healing-temporary-hit-points"
+  },
+  {
+    "id": "damage-and-healing-temporary-hit-points-duration",
+    "parentId": "damage-and-healing-temporary-hit-points"
+  },
+  {
+    "id": "damage-and-healing-temporary-hit-points-they-dont-stack",
+    "parentId": "damage-and-healing-temporary-hit-points"
+  },
+  {
+    "id": "damage-and-healing-temporary-hit-points-theyre-not-hit-points-or-healing",
+    "parentId": "damage-and-healing-temporary-hit-points"
+  }
+]

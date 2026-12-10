@@ -11,6 +11,7 @@ import {
 } from '../../src/content/srd-5.2/mapping/magicItems.ts';
 import { assertMonsterTextsUsed } from '../../src/content/srd-5.2/mapping/monsters.ts';
 import { assertPoisonTextsUsed } from '../../src/content/srd-5.2/mapping/poisons.ts';
+import { assertRuleTextsUsed } from '../../src/content/srd-5.2/mapping/rules.ts';
 import { assertSpeciesSpellsUsed } from '../../src/content/srd-5.2/mapping/species.ts';
 import {
   assertSpellTermsUsed,
@@ -28,6 +29,7 @@ const readJson = (file) => JSON.parse(readFileSync(file, 'utf-8'));
 const glossary = {
   ...readJson(path.join(contentDir, 'glossary.es.json')),
   monsters: readJson(path.join(contentDir, 'glossary.monsters.es.json')),
+  ...readJson(path.join(contentDir, 'glossary.rules.es.json')),
 };
 const fixesDir = path.join(contentDir, 'fixes');
 const fixes = parseClassFixes({
@@ -48,6 +50,8 @@ const fixes = parseClassFixes({
   monsterSpeeds: readJson(path.join(fixesDir, 'monster-speeds.json')),
   monsterRecords: readJson(path.join(fixesDir, 'monster-records.json')),
   monsterForms: readJson(path.join(fixesDir, 'monster-forms.json')),
+  ruleSections: readJson(path.join(fixesDir, 'rule-sections.json')),
+  ruleAliases: readJson(path.join(fixesDir, 'rule-aliases.json')),
 });
 const source = readSource((fileName) => readJson(path.join(cacheDir, fileName)));
 
@@ -60,6 +64,7 @@ assertMagicItemFixesUsed(source.magicItems, fixes);
 assertPoisonTextsUsed(source.poisons, glossary);
 assertCreatureTermsUsed(glossary);
 assertMonsterTextsUsed(source.monsters, glossary, fixes);
+assertRuleTextsUsed(glossary, fixes.ruleSections, fixes.ruleAliases);
 const files = renderCoreFiles(source, glossary, fixes);
 mkdirSync(contentDir, { recursive: true });
 for (const [fileName, text] of Object.entries(files)) {

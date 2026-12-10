@@ -108,5 +108,89 @@
       "minLevel": null
     },
     "repeatable": false
+  },
+  {
+    "category": "epic-boon",
+    "description": "Obtienes los siguientes beneficios:\nMejora de característica. Aumenta una puntuación de característica de tu elección en 1, hasta un máximo de 30.\nPrecisión sin igual. Cuando falles con una tirada de ataque, puedes acertarla. Cuando uses este beneficio, no podrás volver a hacerlo hasta el principio de tu siguiente turno.",
+    "id": "boon-of-combat-prowess",
+    "name": "Don de la pericia en combate",
+    "prerequisite": {
+      "abilityScore": null,
+      "featureId": null,
+      "minLevel": 19
+    },
+    "repeatable": false
+  },
+  {
+    "category": "epic-boon",
+    "description": "Obtienes los siguientes beneficios:\nMejora de característica. Aumenta una puntuación de característica de tu elección en 1, hasta un máximo de 30.\nPasos desplazadores. Inmediatamente después de que realices la acción de atacar o la de magia, puedes teletransportarte hasta 9 m a un espacio sin ocupar que puedas ver.",
+    "id": "boon-of-dimensional-travel",
+    "name": "Don del viaje dimensional",
+    "prerequisite": {
+      "abilityScore": null,
+      "featureId": null,
+      "minLevel": 19
+    },
+    "repeatable": false
+  },
+  {
+    "category": "epic-boon",
+    "description": "Obtienes los siguientes beneficios:\nMejora de característica. Aumenta una puntuación de característica de tu elección en 1, hasta un máximo de 30.\nMejorar el destino. Cuando tú u otra criatura que esté a 18 m o menos de ti superéis o falléis una prueba con d20, puedes tirar 2d4 y aplicar el resultado total como bonificador o penalizador a la tirada del d20. Cuando uses este beneficio, no podrás volver a hacerlo hasta que tires iniciativa o finalices un descanso corto o largo.",
+    "id": "boon-of-fate",
+    "name": "Don del destino",
+    "prerequisite": {
+      "abilityScore": null,
+      "featureId": null,
+      "minLevel": 19
+    },
+    "repeatable": false
+  },
+  {
+    "category": "epic-boon",
+    "description": "Obtienes los siguientes beneficios:\nMejora de característica. Aumenta tu puntuación de Fuerza o Destreza en 1, hasta un máximo de 30.\nSuperar las defensas. El daño contundente, cortante y perforante que causas siempre ignora la resistencia.\nGolpe arrollador. Cuando saques un 20 en el d20 en una tirada de ataque, puedes infligir una cantidad de daño adicional al objetivo igual a la puntuación de característica aumentada con esta dote. El daño adicional es del mismo tipo que el del ataque.",
+    "id": "boon-of-irresistible-offense",
+    "name": "Don del ataque imparable",
+    "prerequisite": {
+      "abilityScore": null,
+      "featureId": null,
+      "minLevel": 19
+    },
+    "repeatable": false
+  },
+  {
+    "category": "epic-boon",
+    "description": "Obtienes los siguientes beneficios:\nMejora de característica. Aumenta tu puntuación de Inteligencia, Sabiduría o Carisma en 1, hasta un máximo de 30.\nLanzamiento gratuito. Cada vez que lances un conjuro con un espacio de conjuro de nivel 1 a 4, tira 1d4. Si el número que sacas es el mismo que el nivel del espacio, este no se gasta.",
+    "id": "boon-of-spell-recall",
+    "name": "Don del recuerdo de conjuros",
+    "prerequisite": {
+      "abilityScore": null,
+      "featureId": "spellcasting",
+      "minLevel": 19
+    },
+    "repeatable": false
+  },
+  {
+    "category": "epic-boon",
+    "description": "Obtienes los siguientes beneficios:\nMejora de característica. Aumenta una puntuación de característica de tu elección en 1, hasta un máximo de 30.\nFusionarse con las sombras. Cuando estés en una zona de luz tenue u oscuridad, puedes otorgarte el estado de invisible como acción adicional. El estado finaliza inmediatamente después de que realices una acción, una acción adicional o una reacción.\nForma sombría. Cuando estés en una zona de luz tenue u oscuridad, tienes resistencia a todo el daño excepto al psíquico y al radiante.",
+    "id": "boon-of-the-night-spirit",
+    "name": "Don del espíritu de la noche",
+    "prerequisite": {
+      "abilityScore": null,
+      "featureId": null,
+      "minLevel": 19
+    },
+    "repeatable": false
+  },
+  {
+    "category": "epic-boon",
+    "description": "Obtienes los siguientes beneficios:\nMejora de característica. Aumenta una puntuación de característica de tu elección en 1, hasta un máximo de 30.\nVisión verdadera. Tienes visión verdadera hasta 18 m.",
+    "id": "boon-of-truesight",
+    "name": "Don de la visión verdadera",
+    "prerequisite": {
+      "abilityScore": null,
+      "featureId": null,
+      "minLevel": 19
+    },
+    "repeatable": false
   }
 ]

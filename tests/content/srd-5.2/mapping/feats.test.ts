@@ -112,8 +112,22 @@ describe('mapFeats', () => {
     expect(() => mapFeats([empty], glossary)).toThrow('asks for different scores');
   });
 
-  it('leaves epic boons out on purpose', () => {
-    expect(mapFeats([{ index: 'boon-of-fate', type: 'epic-boon' }], glossary)).toEqual([]);
+  it('maps an epic boon with its level prerequisite', () => {
+    const feat: RawFeat = {
+      index: 'boon-of-fate',
+      type: 'epic-boon',
+      prerequisites: { minimum_level: 19 },
+    };
+    expect(mapFeats([feat], glossary)).toEqual([
+      {
+        id: 'boon-of-fate',
+        name: 'Don del destino',
+        description: 'Mejora el destino.',
+        category: 'epic-boon',
+        prerequisite: { minLevel: 19, abilityScore: null, featureId: null },
+        repeatable: false,
+      },
+    ]);
   });
 
   it('rejects a feat type it does not know', () => {

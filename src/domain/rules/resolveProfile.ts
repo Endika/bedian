@@ -70,6 +70,8 @@ const COLLECTION_KEYS = Object.keys({
   poisonTypes: 0,
   damageTypes: 0,
   conditions: 0,
+  ruleEntries: 0,
+  ruleSections: 0,
   creatureTypes: 0,
   creatureSizes: 0,
   speedModes: 0,
@@ -172,6 +174,8 @@ function assertReferences(profile: RuleProfile): void {
     poisonType: ids(profile.poisonTypes),
     damageType: ids(profile.damageTypes),
     condition: ids(profile.conditions),
+    ruleEntry: ids(profile.ruleEntries),
+    ruleSection: ids(profile.ruleSections),
     creatureType: ids(profile.creatureTypes),
     creatureSize: ids(profile.creatureSizes),
     speedMode: ids(profile.speedModes),
@@ -412,6 +416,20 @@ function assertReferences(profile: RuleProfile): void {
     }
     for (const languageId of monster.languages.languageIds) {
       check(owner, 'language', languageId);
+    }
+  }
+  for (const entry of profile.ruleEntries) {
+    const owner = `rule entry "${entry.id}"`;
+    if (entry.tag !== null) {
+      check(owner, 'ruleEntry', entry.tag);
+    }
+    for (const linkedId of entry.seeAlso) {
+      check(owner, 'ruleEntry', linkedId);
+    }
+  }
+  for (const section of profile.ruleSections) {
+    if (section.parentId !== null) {
+      check(`rule section "${section.id}"`, 'ruleSection', section.parentId);
     }
   }
   for (const spell of profile.spells) {

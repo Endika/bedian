@@ -1,0 +1,2027 @@
+{
+  "ruleEntries": [
+    {
+      "description": "En tu turno, puedes llevar a cabo una acción. Elige qué acción quieres realizar entre las que aparecen a continuación o entre las acciones especiales que te otorgan tus rasgos. Consulta también el capítulo “Cómo jugar” (“Acciones”). Estas acciones se definen en otras partes del glosario:\nAtacar\nAyudar\nBuscar\nCorrer\nDestrabarse\nEsconderse\nEsquivar\nEstudiar\nInfluir\nMagia\nPreparar una acción\nUtilizar",
+      "id": "action",
+      "name": "Acción",
+      "seeAlso": [
+        "attack",
+        "help",
+        "search",
+        "dash",
+        "disengage",
+        "hide",
+        "dodge",
+        "study",
+        "influence",
+        "magic",
+        "ready",
+        "utilize"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Una acción adicional es una acción especial que puedes hacer en el mismo turno en que llevas a cabo una acción. No puedes realizar más de una acción adicional en un turno y solo tienes acciones adicionales a tu disposición si una regla lo indica de forma explícita. Consulta también el capítulo “Cómo jugar” (“Acciones”).",
+      "id": "bonus-action",
+      "name": "Acción adicional",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Los monstruos tienen una actitud inicial hacia un personaje de un jugador, la cual puede ser amistosa, hostil o indiferente. Consulta también “Amistosa”, “Hostil”, “Indiferente” e “Influir”.",
+      "id": "attitude",
+      "name": "Actitud",
+      "seeAlso": [
+        "friendly",
+        "hostile",
+        "indifferent",
+        "influence"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Mientras tengas el estado de agarrado, experimentarás los siguientes efectos:\nVelocidad 0. Tu velocidad es 0 y no puede aumentar.\nAtaques afectados. Tienes desventaja en las tiradas de ataque contra cualquier objetivo que no sea quien te agarra.\nDesplazable. Quien te agarra puede arrastrarte o transportarte al moverse, pero cada metro de movimiento le cuesta 1 m adicional, salvo que seas Diminuto o tu tamaño sea dos o más categorías inferior al suyo.",
+      "id": "grappled",
+      "name": "Agarrado",
+      "seeAlso": [],
+      "tag": "condition"
+    },
+    {
+      "description": "Una criatura puede agarrar a otra. Por lo general, los personajes realizan agarres usando un ataque sin armas. Muchos monstruos poseen ataques especiales que les permiten agarrar a sus presas rápidamente. Cuando se inicia un agarre, este sigue las siguientes reglas. Consulta también “Agarrado” y “Ataque sin armas”.\nEstado de agarrada. Agarrar a una criatura le impone el estado de agarrada.\nUn agarre por mano. Una criatura debe tener una mano libre para agarrar a otra criatura. Algunos perfiles y efectos del juego permiten que una criatura agarre a otra usando un tentáculo, sus fauces u otra parte del cuerpo. Independientemente de la parte del cuerpo que emplee, podrá agarrar solo a una criatura a la vez con esa parte y no podrá usar esa parte para hacer objetivo a otra criatura salvo que ponga fin al agarre.\nPoner fin a un agarre. Una criatura agarrada puede emplear su acción para hacer una prueba de Fuerza (Atletismo) o Destreza (Acrobacias) contra la CD para escapar del agarre; si la supera, pondrá fin a su estado. El estado también termina si quien agarra tiene el estado de incapacitado o si la distancia entre el objetivo agarrado y quien lo agarra supera el alcance del agarre. Además, quien agarra puede soltar al objetivo en cualquier momento (no requiere acción).",
+      "id": "grappling",
+      "name": "Agarrar",
+      "seeAlso": [
+        "grappled",
+        "unarmed-strike"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Si una regla indica que puedes utilizar algo una cantidad determinada de veces al día, significa que debes finalizar un descanso largo para emplearlo de nuevo tras consumir todos los usos.",
+      "id": "per-day",
+      "name": "Al día",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Una criatura tiene un alcance de 1,5 m a menos que una regla indique algo distinto.",
+      "id": "reach",
+      "name": "Alcance",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Una criatura es tu aliada si es un miembro de tu grupo de aventureros, si es tu amiga, si combate en tu bando o si las reglas o tu GM determinan que sea tu aliada.",
+      "id": "ally",
+      "name": "Aliado",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "El alineamiento de una criatura describe en términos generales su actitud e ideales éticos. El alineamiento es una combinación de dos factores: por una parte, la moralidad (bueno, malvado o neutral) y, por otra, la actitud hacia el orden (legal, caótico o neutral). Estos factores dan pie a nueve combinaciones posibles, como las de legal bueno y neutral malvado. Consulta también el capítulo “Creación de personajes” (“Crear tu personaje”).",
+      "id": "alignment",
+      "name": "Alineamiento",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Una criatura amistosa te verá con buenos ojos. Tienes ventaja en las pruebas de característica para influir en una criatura amistosa. Consulta también “Influir”.",
+      "id": "friendly",
+      "name": "Amistosa",
+      "seeAlso": [
+        "influence"
+      ],
+      "tag": "attitude"
+    },
+    {
+      "description": "Mientras tengas el estado de apresado, experimentarás los siguientes efectos:\nVelocidad 0. Tu velocidad es 0 y no puede aumentar.\nAtaques afectados. Las tiradas de ataque contra ti tienen ventaja y tus tiradas de ataque tienen desventaja.\nTiradas de salvación afectadas. Tienes desventaja en las tiradas de salvación de Destreza.",
+      "id": "restrained",
+      "name": "Apresado",
+      "seeAlso": [],
+      "tag": "condition"
+    },
+    {
+      "description": "Las descripciones de muchos conjuros y otros rasgos especifican que tienen un área de efecto, que suele tener una de seis formas posibles. Estas formas se definen en otras partes del glosario:\nCilindro\nCono\nCubo\nEmanación\nEsfera\nLínea\nLas áreas de efecto poseen un punto de origen, un lugar desde el que surge la energía del efecto. Las reglas de cada forma especifican cuál es el punto de origen. Si todas las líneas rectas que se extienden desde el punto de origen hasta un lugar del área de efecto están bloqueadas, ese lugar no estará incluido en el área de efecto. Para bloquear una línea, un obstáculo debe proporcionar cobertura completa. Consulta también “Cobertura”.\nSi el creador de un área de efecto la sitúa en un punto que no vea y una obstrucción (como un muro) está entre dicho punto y el creador, el origen se moverá hasta el lado de la obstrucción más cercano a él.",
+      "id": "area-of-effect",
+      "name": "Área de efecto",
+      "seeAlso": [
+        "cylinder",
+        "cone",
+        "cube",
+        "emanation",
+        "sphere",
+        "line",
+        "cover"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Un arma es un objeto que pertenece a la categoría de armas sencillas o marciales. Consulta también el capítulo “Equipo” (“Armas”).",
+      "id": "weapon",
+      "name": "Arma",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Un arma improvisada es cualquier objeto que utilices como arma provisional, como una botella rota, la pata de una mesa o una sartén. Un arma sencilla o marcial también cuenta como arma improvisada si se emplea de un modo contrario a su diseño: por ejemplo, si utilizas un arma a distancia para realizar un ataque cuerpo a cuerpo o lanzas un arma cuerpo a cuerpo sin la propiedad “arrojadiza”, contará como un arma improvisada. Un arma improvisada sigue estas reglas:\nCompetencia. No sumas tu bonificador por competencia a las tiradas de ataque con un arma improvisada.\nDaño. Si acierta, el arma inflige 1d4 de daño de un tipo que tu GM considere apropiado para el objeto.\nAlcance. Si arrojas el arma, tendrá un alcance normal de 6 m y un alcance largo de 18 m.\nEquivalentes del arma. Si un arma improvisada se parece a un arma sencilla o marcial, tu GM puede decidir que funcione como ella y emplear las reglas que se le aplican. Por ejemplo, tu GM podría tratar la pata de una mesa como un garrote.",
+      "id": "improvised-weapons",
+      "name": "Armas improvisadas",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Cuando te arrastras, cada metro de movimiento te cuesta 1 m adicional (2 m adicionales en terreno difícil). Consulta también “Velocidad”.",
+      "id": "crawling",
+      "name": "Arrastrarse",
+      "seeAlso": [
+        "speed"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Una criatura puede aguantar la respiración durante una cantidad de minutos igual a 1 más su modificador por Constitución (mínimo de 30 segundos) antes de que empiece a asfixiarse. Cuando una criatura se quede sin aire o se esté ahogando, sumará 1 nivel de cansancio al final de cada uno de sus turnos. Cuando recupere el aliento, perderá todos los niveles de cansancio sumados por la asfixia.",
+      "id": "suffocation",
+      "name": "Asfixia",
+      "seeAlso": [],
+      "tag": "hazard"
+    },
+    {
+      "description": "Mientras tengas el estado de asustado, experimentarás los siguientes efectos:\nPruebas de característica y ataques afectados. Tienes desventaja en las pruebas de característica y las tiradas de ataque mientras la fuente de tu miedo esté en tu línea de visión.\nNo puedes acercarte. No puedes acercarte voluntariamente a la fuente de tu miedo.",
+      "id": "frightened",
+      "name": "Asustado",
+      "seeAlso": [],
+      "tag": "condition"
+    },
+    {
+      "description": "Cuando llevas a cabo la acción de atacar, puedes hacer una tirada de ataque con un arma o un ataque sin armas.\nEquiparse con armas y desequiparse de ellas. Como parte de la acción de atacar, puedes equiparte con un arma o desequiparte de ella. Puedes hacerlo antes o después del ataque. Si te equipas con un arma antes de un ataque, no tienes por qué usarla en él. Equiparse con un arma incluye desenvainarla o recogerla. Desequiparse de un arma incluye envainarla, guardarla o soltarla.\nMoverse entre ataques. Si te mueves en tu turno y tienes un rasgo, como Ataque adicional, que te permite hacer más de un ataque como parte de la acción de atacar, puedes usar parte del movimiento o todo él para moverte entre esos ataques.",
+      "id": "attack",
+      "name": "Atacar",
+      "seeAlso": [],
+      "tag": "action"
+    },
+    {
+      "description": "Un ataque con arma es una tirada de ataque realizada con un arma. Consulta también “Arma”.",
+      "id": "weapon-attack",
+      "name": "Ataque con arma",
+      "seeAlso": [
+        "weapon"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Un ataque de conjuro es una tirada de ataque que se hace como parte de un conjuro u otro efecto mágico. Consulta también el capítulo “Conjuros” (“Lanzar conjuros”).",
+      "id": "spell-attack",
+      "name": "Ataque de conjuro",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "En lugar de utilizar un arma para realizar un ataque cuerpo a cuerpo, puedes dar un puñetazo, una patada, un cabezazo o cualquier otro golpe enérgico. En la terminología del juego, esto se denomina un ataque sin armas: un ataque cuerpo a cuerpo en el que usas tu cuerpo para dañar, agarrar o empujar a un objetivo a 1,5 m o menos de ti.\nCuando uses tu ataque sin armas, elige una de las siguientes opciones para su efecto.\nDaño. Haces una tirada de ataque contra el objetivo. Tu bonificador a la tirada es igual a tu modificador por Fuerza más tu bonificador por competencia. Si acierta, el objetivo sufre una cantidad de daño contundente igual a 1 más tu modificador por Fuerza.\nAgarre. El objetivo deberá superar una tirada de salvación de Fuerza o Destreza (a su elección) o tendrá el estado de agarrado. La CD para la tirada de salvación y cualquier intento de escapar será igual a 8 más tu modificador por Fuerza y tu bonificador por competencia. Solo se puede ejecutar este agarre si el tamaño del objetivo está, como mucho, una categoría por encima de la tuya y si tienes una mano libre para agarrarlo. Consulta también “Agarrar”.\nEmpujón. El objetivo deberá superar una tirada de salvación de Fuerza o Destreza (a su elección); de lo contrario, lo empujarás 1,5 m respecto a ti o harás que tenga el estado de derribado. La CD para la tirada de salvación será igual a 8 más tu modificador por Fuerza y tu bonificador por competencia. Solo se puede dar este empujón si el tamaño del objetivo está, como mucho, una categoría por encima de la tuya.",
+      "id": "unarmed-strike",
+      "name": "Ataque sin armas",
+      "seeAlso": [
+        "grappling"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Puedes hacer un ataque de oportunidad cuando una criatura que puedas ver salga de tu alcance usando su acción, acción adicional, reacción o una de sus velocidades. Para ello, usa una reacción para hacer un ataque cuerpo a cuerpo con un arma o un ataque sin armas contra la criatura que lo provoque. Este ataque sucede justo antes de que la criatura se mueva fuera de tu alcance. Consulta también el capítulo “Cómo jugar” (“Combate”).",
+      "id": "opportunity-attacks",
+      "name": "Ataques de oportunidad",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Mientras tengas el estado de aturdido, experimentarás los siguientes efectos:\nIncapacitado. Tienes el estado de incapacitado.\nTiradas de salvación afectadas. Fallas automáticamente las tiradas de salvación de Fuerza y Destreza.\nAtaques afectados. Las tiradas de ataque contra ti tienen ventaja.",
+      "id": "stunned",
+      "name": "Aturdido",
+      "seeAlso": [],
+      "tag": "condition"
+    },
+    {
+      "description": "Una aventura es una serie de encuentros. La historia surge al ir interpretándolos. Consulta también “Encuentro”.",
+      "id": "adventure",
+      "name": "Aventura",
+      "seeAlso": [
+        "encounter"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Cuando llevas a cabo la acción de ayudar, tienes estas opciones:\nAyudar en una prueba de característica. Elige una de tus competencias en habilidades o con herramientas y un aliado que esté lo bastante cerca como para ayudarle verbal o físicamente cuando haga una prueba de característica. Ese aliado tendrá ventaja en la siguiente prueba de característica que haga con la habilidad o herramienta elegidas. Este beneficio concluye si el aliado no lo usa antes del principio de tu siguiente turno. Tu GM tiene la última palabra sobre si puedes o no prestar esta ayuda.\nAyudar en una tirada de ataque. Distraes por un momento a un enemigo que esté a 1,5 m o menos de ti, lo que da ventaja a la siguiente tirada de ataque que uno de tus aliados haga contra ese enemigo. Este beneficio concluye al principio de tu siguiente turno.",
+      "id": "help",
+      "name": "Ayudar",
+      "seeAlso": [],
+      "tag": "action"
+    },
+    {
+      "description": "Cuando llevas a cabo la acción de buscar, realizas una prueba de Sabiduría para distinguir algo que no resulta evidente. La tabla “Búsqueda” indica las habilidades que se pueden aplicar al usar esta acción, en función de lo que trates de detectar.\nBúsqueda (Habilidad: Objeto de detección)\nMedicina: Dolencia o causa de la muerte de una criatura\nPercepción: Criatura u objeto ocultos\nPerspicacia: Estado mental de una criatura\nSupervivencia: Huellas o alimentos",
+      "id": "search",
+      "name": "Buscar",
+      "seeAlso": [],
+      "tag": "action"
+    },
+    {
+      "description": "Una criatura que sufra una caída recibirá 1d6 de daño contundente por cada 3 m que haya caído antes de golpearse contra el suelo, hasta un máximo de 20d6. La criatura caerá de bruces y tendrá el estado de derribada salvo que, de alguna forma, evite recibir daño de la caída.\nToda criatura que caiga al agua u otro líquido podrá usar su reacción y hacer una prueba de Fuerza (Atletismo) o Destreza (Acrobacias) con CD 15 para entrar al agua de cabeza o de pie. Si la supera, cualquier daño que reciba por la caída se reducirá a la mitad.",
+      "id": "falling",
+      "name": "Caídas",
+      "seeAlso": [],
+      "tag": "hazard"
+    },
+    {
+      "description": "Si un efecto, como el rasgo Forma salvaje o el conjuro polimorfar, te permite cambiar de forma, su descripción especifica lo que te ocurre. Salvo que se indique lo contrario, cualquier efecto que te esté afectando (estados, conjuros, maldiciones y similares) se conserva de una forma a otra. Si mueres, recuperas tu forma verdadera.",
+      "id": "shape-shifting",
+      "name": "Cambio de forma",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Una campaña es una serie de aventuras. Consulta también “Aventura”.",
+      "id": "campaign",
+      "name": "Campaña",
+      "seeAlso": [
+        "adventure"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Un canalizador mágico es un objeto que pueden usar determinadas criaturas en lugar de los componentes materiales de un conjuro si este no los consume y los materiales no tienen un coste especificado. Algunas clases permiten a sus miembros utilizar ciertos tipos de canalizadores mágicos. Consulta también el capítulo “Conjuros” (“Lanzar conjuros”).",
+      "id": "spellcasting-focus",
+      "name": "Canalizador mágico",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Mientras tengas el estado de cansancio, experimentarás los siguientes efectos:\nNiveles de cansancio. Este estado es acumulativo. Cada vez que lo recibas, sumas 1 nivel de cansancio. Morirás si tu nivel de cansancio es 6.\nPruebas con d20 afectadas. Cuando hagas una prueba con d20, el resultado se reduce en 2 × tu nivel de cansancio.\nVelocidad reducida. Tu velocidad se reduce en 1,5 m × tu nivel de cansancio.\nEliminar niveles de cansancio. Tras finalizar un descanso largo, resta 1 nivel de cansancio. Cuando tus niveles de cansancio se reduzcan a 0, el estado terminará.",
+      "id": "exhaustion",
+      "name": "Cansancio",
+      "seeAlso": [],
+      "tag": "condition"
+    },
+    {
+      "description": "Tu tamaño y tu puntuación de Fuerza determinan el peso máximo en kilos que puedes transportar, como se muestra en la tabla “Capacidad de carga”. La tabla indica también el peso máximo que puedes arrastrar, levantar o empujar.\nSi arrastras, levantas o empujas un peso que supere el máximo que puedes cargar, tu velocidad no superará los 1,5 m.\nCapacidad de carga (Tamaño de la criatura: Máximo: Arrastrar, levantar o empujar)\nDiminuto: Fue × 3,75 kg: Fue × 7,5 kg\nPequeño/Mediano: Fue × 7,5 kg: Fue × 15 kg\nGrande: Fue × 15 kg: Fue × 30 kg\nEnorme: Fue × 30 kg: Fue × 60 kg\nGargantuesco: Fue × 60 kg: Fue × 120 kg",
+      "id": "carrying-capacity",
+      "name": "Capacidad de carga",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Mientras tengas el estado de cegado, experimentarás los siguientes efectos:\nNo puedes ver. No puedes ver y fallas automáticamente todas las pruebas de característica que requieran la vista.\nAtaques afectados. Las tiradas de ataque contra ti tienen ventaja y tus tiradas de ataque tienen desventaja.",
+      "id": "blinded",
+      "name": "Cegado",
+      "seeAlso": [],
+      "tag": "condition"
+    },
+    {
+      "description": "Un cilindro es un área de efecto que se extiende en líneas rectas desde un punto de origen situado en el centro de la parte superior o inferior circular del cilindro. El efecto que crea un cilindro especifica el radio de la base y la altura del cilindro.\nEl punto de origen de un cilindro está incluido en el área de efecto.",
+      "id": "cylinder",
+      "name": "Cilindro",
+      "seeAlso": [],
+      "tag": "area-of-effect"
+    },
+    {
+      "description": "Una clase de armadura (CA) es el número objetivo de una tirada de ataque. La CA representa la dificultad de acertar a un objetivo.\nEl cálculo de tu CA base es 10 más tu modificador por Destreza. Si una regla otorga otro cálculo de tu CA base, elige qué cálculo quieres usar, ya que no puedes usar más de uno. Consulta también “Tirada de ataque”.",
+      "id": "armor-class",
+      "name": "Clase de armadura",
+      "seeAlso": [
+        "attack-roll"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Una clase de dificultad (CD) es el número objetivo de una prueba de característica o de una tirada de salvación. Consulta también el capítulo “Cómo jugar” (“Las pruebas con d20”).",
+      "id": "difficulty-class",
+      "name": "Clase de dificultad",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "La cobertura proporciona un grado de protección a un objetivo situado tras ella. Hay tres niveles de cobertura, cada uno de los cuales otorga un beneficio diferente al objetivo: cobertura media (bonificador de +2 a la CA y las tiradas de salvación de Destreza), cobertura tres cuartos (bonificador de +5 a la CA y las tiradas de salvación de Destreza) y cobertura completa (no puede ser el objetivo directo). Si un objetivo está detrás de más de un grado de cobertura, solo se beneficia del que le proporciona más protección. Consulta también el capítulo “Cómo jugar” (“Combate”).",
+      "id": "cover",
+      "name": "Cobertura",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Si tienes competencia en algo o con algo, puedes sumar tu bonificador por competencia a cualquier prueba con d20 que hagas con ese elemento. Una criatura puede tener competencia en una habilidad o tirada de salvación, o con un arma o herramienta. Consulta también el capítulo “Cómo jugar” (“Competencia”).",
+      "id": "proficiency",
+      "name": "Competencia",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Algunos conjuros y otros efectos requieren concentración para permanecer activos, según se especifique en sus descripciones. Si el creador del efecto pierde la concentración, el efecto concluye. Si el efecto tiene una duración máxima, la descripción detalla cuánto tiempo puede concentrarse el creador en él: hasta 1 minuto, 1 hora u otra duración. El creador puede dejar de concentrarse en cualquier momento (no requiere acción). Los siguientes factores rompen la concentración:\nOtro efecto de concentración. Pierdes la concentración en un efecto en cuanto comienzas a lanzar un conjuro que también requiere concentración o activas otro efecto que requiere concentración.\nDaño. Si sufres daño, debes superar una tirada de salvación de Constitución para mantener la concentración. La CD es de 10 o la mitad del daño sufrido (redondeando hacia abajo), lo que sea mayor, hasta un máximo de 30.\nIncapacitado o muerto. Tu concentración acaba si tienes el estado de incapacitado o mueres.",
+      "id": "concentration",
+      "name": "Concentración",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Un conjuro es un efecto mágico que tiene las características descritas en el capítulo “Conjuros”.",
+      "id": "spell",
+      "name": "Conjuro",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Un cono es un área de efecto que se extiende en líneas rectas desde un punto de origen en la dirección que elija su creador. El ancho del cono en un punto cualquiera a lo largo de su extensión es igual a la distancia entre dicho punto y el origen. Por ejemplo, un cono tiene un ancho de 4,5 m en un punto a lo largo de su extensión que esté a 4,5 m del punto de origen. El efecto que crea un cono especifica su extensión máxima.\nEl punto de origen de un cono no está incluido en el área de efecto, salvo que su creador decida lo contrario.",
+      "id": "cone",
+      "name": "Cono",
+      "seeAlso": [],
+      "tag": "area-of-effect"
+    },
+    {
+      "description": "Cuando llevas a cabo la acción de correr, consigues movimiento adicional para ese turno. Este aumento es igual a tu velocidad tras aplicar cualquier modificador pertinente. Así, si tu velocidad fuera de 9 m, podrías moverte hasta 18 m en un turno en el que corras. Si tu velocidad de 9 m se redujera a 4,5 m, podrías moverte hasta 9 m en un turno en el que realizaras la acción de correr.\nSi tienes una velocidad especial, como una velocidad nadando o una velocidad volando, puedes emplearla en lugar de tu velocidad normal cuando llevas a cabo esta acción. Eliges la velocidad que vas a emplear cada vez que realizas la acción. Consulta también “Velocidad”.",
+      "id": "dash",
+      "name": "Correr",
+      "seeAlso": [
+        "speed"
+      ],
+      "tag": "action"
+    },
+    {
+      "description": "Cualquier ser que aparece en el juego, incluidos los personajes de los jugadores, se considera una criatura. Consulta también “Tipo de criatura”.",
+      "id": "creature",
+      "name": "Criatura",
+      "seeAlso": [
+        "creature-type"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Si sacas un 20 en el d20 al hacer una tirada de ataque, causarás un crítico y el ataque acertará sin tener en cuenta los modificadores ni la CA del objetivo. Un crítico te permite tirar dados de daño adicionales contra el objetivo: tira todos los dados de daño del ataque dos veces, suma los resultados y luego añade los modificadores pertinentes. Consulta también el capítulo “Cómo jugar” (“Daño y curación”).",
+      "id": "critical-hit",
+      "name": "Crítico",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Un cubo es un área de efecto que se extiende en líneas rectas desde un punto de origen situado en cualquier parte de una cara del cubo. El efecto que crea un cubo especifica su tamaño, que es la longitud de cada lado.\nEl punto de origen de un cubo no está incluido en el área de efecto, salvo que su creador decida lo contrario.",
+      "id": "cube",
+      "name": "Cubo",
+      "seeAlso": [],
+      "tag": "area-of-effect"
+    },
+    {
+      "description": "La curación es el medio para recuperar puntos de golpe. Consulta también el capítulo “Cómo jugar” (“Daño y curación”).",
+      "id": "healing",
+      "name": "Curación",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Los dados de puntos de golpe (o “dados de golpe” para abreviar) ayudan a determinar los puntos de golpe máximos de un personaje jugador, como se explica en el capítulo “Creación de personajes”. La mayoría de monstruos tienen también dados de golpe. Durante un descanso corto, una criatura puede gastar dados de golpe para recuperar puntos de golpe. Consulta también “Descanso corto”.",
+      "id": "hit-point-dice",
+      "name": "Dados de puntos de golpe",
+      "seeAlso": [
+        "short-rest"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Recibir daño hace que una criatura o un objeto pierda puntos de golpe.",
+      "id": "damage",
+      "name": "Daño",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Mientras tengas el estado de derribado, experimentarás los siguientes efectos:\nMovimiento restringido. Tus únicas opciones de movimiento son arrastrarte o gastar una cantidad de movimiento igual a la mitad de tu velocidad (redondeando hacia abajo) para levantarte y, por tanto, poner fin a este estado. Si tu velocidad es 0, no puedes levantarte.\nAtaques afectados. Tienes desventaja en las tiradas de ataque. Las tiradas de ataque contra ti tienen ventaja si el atacante está a 1,5 m o menos de ti. De lo contrario, las tiradas de ataque tienen desventaja.",
+      "id": "prone",
+      "name": "Derribado",
+      "seeAlso": [],
+      "tag": "condition"
+    },
+    {
+      "description": "Un descanso corto es un periodo de inactividad de 1 hora en el que una criatura no hace nada más extenuante que leer, charlar, comer o montar guardia. Para comenzar un descanso corto, debes tener al menos 1 punto de golpe.\nBeneficios del descanso. Tras finalizar el descanso obtendrás los siguientes beneficios:\nGastar dados de puntos de golpe. Puedes gastar uno o más dados de puntos de golpe para recuperar puntos de golpe. Por cada dado de puntos de golpe que gastes de esta forma, tira el dado y suma tu modificador por Constitución al resultado. Recuperas una cantidad de puntos de golpe equivalente al total obtenido (con un mínimo de 1). Puedes decidir si gastas otro dado de puntos de golpe tras cada tirada.\nRasgo especial. Algunos rasgos se recargan con un descanso corto. Si tienes uno de estos rasgos, se recargará de la forma que indique su descripción.\nInterrumpir el descanso. Un descanso corto se puede interrumpir de las siguientes formas:\n• si se tira iniciativa;\n• si se lanza un conjuro que no sea un truco;\n• si se sufre daño.\nUn descanso corto interrumpido no otorga ningún beneficio.",
+      "id": "short-rest",
+      "name": "Descanso corto",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Un descanso largo es un periodo de inactividad prolongado (al menos 8 horas) a disposición de cualquier criatura. Durante un descanso largo, duermes durante al menos 6 horas y realizas como máximo 2 horas de actividades ligeras, como leer, hablar, comer o montar guardia.\nMientras duermes, tienes el estado de inconsciente. Tras finalizar un descanso largo, deberás esperar al menos 16 horas para comenzar otro.\nBeneficios del descanso. Para comenzar un descanso largo, debes tener al menos 1 punto de golpe. Tras finalizar el descanso obtendrás los siguientes beneficios:\nPuntos de golpe al máximo. Recuperas todos los puntos de golpe perdidos y todos los dados de puntos de golpe gastados. Si tus puntos de golpe máximos se habían reducido, vuelven a la normalidad.\nPuntuaciones de característica restablecidas. Si alguna de tus puntuaciones de característica se había reducido, vuelve a la normalidad.\nCansancio reducido. Si tienes el estado de cansancio, su nivel se reduce en 1.\nRasgo especial. Algunos rasgos se recargan con un descanso largo. Si tienes uno de estos rasgos, se recargará de la forma que indique su descripción.\nInterrumpir el descanso. Un descanso largo se puede interrumpir de las siguientes formas:\n• si se tira iniciativa;\n• si se lanza un conjuro que no sea un truco;\n• si se sufre daño;\n• si se camina o se hace algún otro ejercicio físico durante 1 hora.\nSi logras descansar al menos 1 hora antes de la interrupción, obtienes los beneficios de un descanso corto. Consulta también “Descanso corto”.\nPuedes reanudar un descanso largo inmediatamente después de una interrupción. Si lo haces, el descanso requerirá 1 hora adicional por cada interrupción para finalizarlo.",
+      "id": "long-rest",
+      "name": "Descanso largo",
+      "seeAlso": [
+        "short-rest"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Las criaturas requieren cierta cantidad de agua al día en función de su tamaño, como se muestra en la tabla “Consumo de agua al día”. Si una criatura bebe menos de la mitad del agua que necesita al día, sumará 1 nivel de cansancio al final del día. El cansancio causado por la deshidratación no puede eliminarse hasta que la criatura beba la cantidad completa de agua necesaria al día. Consulta también “Cansancio”.\nConsumo de agua al día (Tamaño: Agua)\nDiminuto: 1 l\nPequeño: 4 l\nMediano: 4 l\nGrande: 16 l\nEnorme: 64 l\nGargantuesco: 256 l",
+      "id": "dehydration",
+      "name": "Deshidratación",
+      "seeAlso": [
+        "exhaustion"
+      ],
+      "tag": "hazard"
+    },
+    {
+      "description": "Las criaturas necesitan cierta cantidad de alimentos al día en función de su tamaño, como se muestra en la tabla “Consumo de alimentos al día”. Si una criatura come, pero ingiere menos de la mitad de los alimentos que necesita al día, deberá superar una tirada de salvación de Constitución con CD 10 o sumará 1 nivel de cansancio al final del día. Si una criatura no come nada durante 5 días, sumará automáticamente 1 nivel de cansancio al final del quinto día y un nivel adicional al final de cada día posterior sin comer.\nEl cansancio causado por la desnutrición no puede eliminarse hasta que la criatura coma la cantidad completa de alimentos necesarios al día. Consulta también “Cansancio”.\nConsumo de alimentos al día (Tamaño: Alimentos)\nDiminuto: 125 g\nPequeño: 0,5 kg\nMediano: 0,5 kg\nGrande: 2 kg\nEnorme: 8 kg\nGargantuesco: 32 kg",
+      "id": "malnutrition",
+      "name": "Desnutrición",
+      "seeAlso": [
+        "exhaustion"
+      ],
+      "tag": "hazard"
+    },
+    {
+      "description": "Si llevas a cabo la acción de destrabarse, tu movimiento no provocará ataques de oportunidad durante el resto del turno actual.",
+      "id": "disengage",
+      "name": "Destrabarse",
+      "seeAlso": [],
+      "tag": "action"
+    },
+    {
+      "description": "Si tienes desventaja en una prueba con d20, tira 2d20 y utiliza el resultado más bajo. Una tirada no puede verse afectada por más de una desventaja, y una ventaja y una desventaja en la misma tirada se anulan entre sí. Consulta también el capítulo “Cómo jugar” (“Las pruebas con d20”).",
+      "id": "disadvantage",
+      "name": "Desventaja",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Un efecto es mágico si lo crea un conjuro, un objeto mágico o un fenómeno que una regla etiquete como mágico.",
+      "id": "magical-effect",
+      "name": "Efecto mágico",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Si ocurren dos o más cosas a la vez en un turno, la persona (jugador o GM) de la partida cuyo turno esté en marcha decidirá el orden en el que ocurren esas cosas. Por ejemplo, si dos efectos ocurren al principio del turno del personaje de un jugador, el jugador decidirá qué efecto ocurre primero.",
+      "id": "simultaneous-effects",
+      "name": "Efectos simultáneos",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Una emanación es un área de efecto que se extiende en líneas rectas desde una criatura o un objeto en todas las direcciones. El efecto que crea una emanación especifica la distancia que abarca.\nUna emanación se mueve con la criatura o el objeto que sea su origen, salvo que se trate de un efecto instantáneo o estático.\nEl origen de una emanación (criatura u objeto) no se incluye en el área de efecto, salvo que su creador decida lo contrario.",
+      "id": "emanation",
+      "name": "Emanación",
+      "seeAlso": [],
+      "tag": "area-of-effect"
+    },
+    {
+      "description": "Un encuentro es una escena de una aventura que forma parte de al menos uno de los tres pilares del juego: interacciones sociales, exploración o combate. Consulta también el capítulo “Cómo jugar” (“Interacciones sociales”, “Exploración” y “Combate”).",
+      "id": "encounter",
+      "name": "Encuentro",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Una criatura es tu enemiga si se opone a ti en combate, si tiene intención de perjudicarte o si las reglas o tu GM la designan como tal.",
+      "id": "enemy",
+      "name": "Enemigo",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Mientras tengas el estado de ensordecido, experimentarás el siguiente efecto:\nNo puedes oír. No puedes oír y fallas automáticamente las pruebas de característica que requieran el oído.",
+      "id": "deafened",
+      "name": "Ensordecido",
+      "seeAlso": [],
+      "tag": "condition"
+    },
+    {
+      "description": "El entrenamiento con armaduras te permite utilizar una armadura de una determinada categoría sin los siguientes inconvenientes. Si llevas una armadura ligera, media o pesada, pero no te has entrenado con ella, tendrás desventaja en cualquier prueba con d20 que implique la Fuerza o la Destreza y no podrás lanzar conjuros. Si embrazas un escudo, pero no te has entrenado con él, no obtendrás su bonificador a la CA. Consulta también “Desventaja” y el capítulo “Equipo” (“Armaduras”).",
+      "id": "armor-training",
+      "name": "Entrenamiento con armaduras",
+      "seeAlso": [
+        "disadvantage"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Mientras tengas el estado de envenenado, experimentarás el siguiente efecto:\nPruebas de característica y ataques afectados. Tienes desventaja en las tiradas de ataque y las pruebas de característica.",
+      "id": "poisoned",
+      "name": "Envenenado",
+      "seeAlso": [],
+      "tag": "condition"
+    },
+    {
+      "description": "Con la acción de esconderse, tratas de ocultarte. Para ello, debes superar una prueba de Destreza (Sigilo) con CD 15 mientras estás en una zona muy oscura o detrás de una cobertura tres cuartos o completa, y deberás estar fuera de la línea de visión de cualquier enemigo; si puedes ver a una criatura, sabrás si te puede ver o no.\nSi la superas, tendrás el estado de invisible mientras permanezcas oculto. Anota el resultado de tu prueba, que es la CD para que una criatura te detecte con una prueba de Sabiduría (Percepción).\nDejas de estar oculto inmediatamente después de que ocurra algo de lo siguiente: haces un ruido más alto que un susurro, un enemigo te detecta, haces una tirada de ataque o lanzas un conjuro con un componente verbal.",
+      "id": "hide",
+      "name": "Esconderse",
+      "seeAlso": [],
+      "tag": "action"
+    },
+    {
+      "description": "Una esfera es un área de efecto que se extiende en líneas rectas desde un punto de origen hacia fuera en todas las direcciones. El efecto que crea una esfera especifica la distancia que se extiende como el radio de la esfera.\nEl punto de origen de una esfera está incluido en su área de efecto.",
+      "id": "sphere",
+      "name": "Esfera",
+      "seeAlso": [],
+      "tag": "area-of-effect"
+    },
+    {
+      "description": "Un espacio se considera ocupado si una criatura se encuentra en él o si está completamente lleno de objetos.",
+      "id": "occupied-space",
+      "name": "Espacio ocupado",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Un espacio está sin ocupar si no hay criaturas en él y si no está completamente lleno de objetos.",
+      "id": "unoccupied-space",
+      "name": "Espacio sin ocupar",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Si llevas a cabo la acción de esquivar, obtienes los siguientes beneficios: hasta el principio de tu siguiente turno, las tiradas de ataque contra ti tendrán desventaja si puedes ver al atacante y tendrás ventaja en las tiradas de salvación de Destreza.\nPerderás estos beneficios si tienes el estado de incapacitado o si tu velocidad es 0.",
+      "id": "dodge",
+      "name": "Esquivar",
+      "seeAlso": [],
+      "tag": "action"
+    },
+    {
+      "description": "Una criatura está estable si tiene 0 puntos de golpe pero no debe hacer tiradas de salvación contra muerte. Consulta también el capítulo “Cómo jugar” (“Daño y curación”).",
+      "id": "stable",
+      "name": "Estable",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Un estado es una situación temporal que experimenta una criatura en la partida. La definición de un estado indica cómo afecta a su destinatario y diversas reglas explican cómo poner fin a un estado. El glosario define los siguientes estados:\nAgarrado\nApresado\nAsustado\nAturdido\nCansancio\nCegado\nDerribado\nEnsordecido\nEnvenenado\nHechizado\nIncapacitado\nInconsciente\nInvisible\nParalizado\nPetrificado\nUn estado no se acumula: el destinatario lo tiene o no lo tiene. El estado de cansancio es una excepción a esta regla.",
+      "id": "condition",
+      "name": "Estado",
+      "seeAlso": [
+        "grappled",
+        "restrained",
+        "frightened",
+        "stunned",
+        "exhaustion",
+        "blinded",
+        "prone",
+        "deafened",
+        "poisoned",
+        "charmed",
+        "incapacitated",
+        "unconscious",
+        "invisible",
+        "paralyzed",
+        "petrified"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Cuando llevas a cabo la acción de estudiar, haces una prueba de Inteligencia para explorar tus recuerdos o examinar un libro, una pista u otra fuente de conocimiento y recordar algún dato importante.\nLa tabla “Áreas de conocimiento” sugiere qué habilidades se pueden aplicar a diversos ámbitos.\nÁreas de conocimiento (Habilidad: Áreas)\nConocimiento arcano: Conjuros, objetos mágicos, símbolos sobrenaturales, tradiciones mágicas, planos de existencia y determinadas criaturas (aberraciones, autómatas, elementales, feéricos y monstruosidades)\nHistoria: Acontecimientos y personajes históricos, civilizaciones antiguas, guerras y determinadas criaturas (gigantes y humanoides)\nInvestigación: Trampas, códigos, enigmas y artilugios\nNaturaleza: Terreno, flora, clima y determinadas criaturas (bestias, cienos, dragones y plantas)\nReligión: Deidades, jerarquías religiosas y ritos, símbolos sagrados, sectas y determinadas criaturas (celestiales, infernales y muertos vivientes)",
+      "id": "study",
+      "name": "Estudiar",
+      "seeAlso": [],
+      "tag": "action"
+    },
+    {
+      "description": "Una criatura u objeto que arda sufre 1d4 de daño de fuego al principio de cada uno de sus turnos. Como acción, puedes apagar el fuego que te afecta adoptando el estado de derribado y rodando por el suelo. El fuego también se extingue si se empapa, se sumerge o se ahoga.",
+      "id": "burning",
+      "name": "Fuego",
+      "seeAlso": [],
+      "tag": "hazard"
+    },
+    {
+      "description": "Una habilidad es un área de especialización asociada a una prueba de característica. Si eres competente en una habilidad, puedes sumar tu bonificador por competencia cuando hagas una prueba de característica asociada a esa habilidad. Consulta también el capítulo “Cómo jugar” (“Competencia”).",
+      "id": "skill",
+      "name": "Habilidad",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Mientras tengas el estado de hechizado, experimentarás los siguientes efectos:\nNo puedes dañar a quien te haya hechizado. No puedes atacar ni elegir como objetivo de efectos dañinos o mágicos a quien te haya hechizado.\nVentaja social. Quien te haya hechizado tiene ventaja en las pruebas de característica para interactuar socialmente contigo.",
+      "id": "charmed",
+      "name": "Hechizado",
+      "seeAlso": [],
+      "tag": "condition"
+    },
+    {
+      "description": "Una hoja de personaje es un registro en papel o digital en el que apuntas la información sobre tu personaje. Consulta también el capítulo “Creación de personajes”.",
+      "id": "character-sheet",
+      "name": "Hoja de personaje",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Una criatura hostil te ve con malos ojos. Tienes desventaja en las pruebas de característica para influir en una criatura hostil. Consulta también “Influir”.",
+      "id": "hostile",
+      "name": "Hostil",
+      "seeAlso": [
+        "influence"
+      ],
+      "tag": "attitude"
+    },
+    {
+      "description": "Los conjuros y otros efectos a veces crean ilusiones mágicas. Estos efectos definen lo que hace la ilusión y con qué sentidos o facultades mentales juega.\nSi una ilusión se manifiesta en un lugar, será insustancial e ingrávida, aunque parecerá que le afecta el entorno como si la ilusión fuera real, salvo que el efecto que la haya creado especifique algo distinto. Por ejemplo, una ilusión visual de una criatura proyecta sombras y reflejos, y el viento parece afectar a la criatura ilusoria. De manera similar, una ilusión audible resuena en un lugar con eco.",
+      "id": "illusions",
+      "name": "Ilusiones",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Mientras tengas el estado de incapacitado, experimentarás los siguientes efectos:\nInactivo. No puedes llevar a cabo ninguna acción, acción adicional o reacción.\nPérdida de concentración. Pierdes la concentración.\nMudo. No puedes hablar.\nSorprendido. Si tienes el estado de incapacitado cuando tiras iniciativa, tendrás desventaja en la tirada.",
+      "id": "incapacitated",
+      "name": "Incapacitado",
+      "seeAlso": [],
+      "tag": "condition"
+    },
+    {
+      "description": "Mientras tengas el estado de inconsciente, experimentarás los siguientes efectos:\nInerte. Tienes los estados de derribado e incapacitado y sueltas lo que estés sujetando. Cuando concluya este estado, permanecerás derribado.\nVelocidad 0. Tu velocidad es 0 y no puede aumentar.\nAtaques afectados. Las tiradas de ataque contra ti tienen ventaja.\nTiradas de salvación afectadas. Fallas automáticamente las tiradas de salvación de Fuerza y Destreza.\nCríticos automáticos. Cualquier tirada de ataque que te acierte es un crítico si el atacante está a 1,5 m o menos de ti.\nIgnorante. No eres consciente de tu entorno.",
+      "id": "unconscious",
+      "name": "Inconsciente",
+      "seeAlso": [],
+      "tag": "condition"
+    },
+    {
+      "description": "Una criatura indiferente no tiene interés ni en ayudarte ni en obstaculizarte. Esta es la actitud por defecto de un monstruo. Consulta también “Influir”.",
+      "id": "indifferent",
+      "name": "Indiferente",
+      "seeAlso": [
+        "influence"
+      ],
+      "tag": "attitude"
+    },
+    {
+      "description": "Con la acción de influir, instas a un monstruo a que haga algo. Describe o interpreta cómo te comunicas con ese monstruo. ¿Tratas de engañarlo, intimidarlo, entretenerlo o persuadirlo disimuladamente? Tu GM determinará si el monstruo muestra disposición (voluntario) o no (no voluntario), o si está indeciso por tu interacción; conforme a esto, establecerá si se necesita o no hacer una prueba de característica, como se explica a continuación.\nVoluntario. Si tu afán concuerda con los deseos del monstruo, no será necesaria ninguna prueba de característica: el monstruo cumplirá con lo que le pidas de la forma que estime pertinente.\nNo voluntario. Si tu deseo resulta aversivo para el monstruo u opuesto a su alineamiento, no será necesaria ninguna prueba de característica: no lo aceptará.\nIndeciso. Si instas al monstruo a que haga algo sobre lo que siente dudas, deberás realizar una prueba de característica, en la que influirá la actitud del monstruo: indiferente, amistosa u hostil, todas ellas definidas en este glosario. La tabla “Pruebas de influencia” sugiere qué prueba de característica se debe hacer en función de cómo interactúas con el monstruo. Tu GM elegirá la prueba, que tendrá por defecto una CD igual a 15 o la puntuación de Inteligencia del monstruo, la que sea más alta. Si la superas, el monstruo hará lo que le pides. Si la fallas, deberás esperar 24 horas (o el plazo que establezca tu GM) antes de volver a insistir.\nPruebas de influencia (Prueba de característica: Interacción)\nCarisma (Engaño): Engañar a un monstruo que te entienda.\nCarisma (Interpretación): Entretener a un monstruo.\nCarisma (Intimidación): Intimidar a un monstruo.\nCarisma (Persuasión): Persuadir a un monstruo que te entienda.\nSabiduría (Trato con animales): Convencer poco a poco a una bestia o monstruosidad.",
+      "id": "influence",
+      "name": "Influir",
+      "seeAlso": [],
+      "tag": "action"
+    },
+    {
+      "description": "La iniciativa determina el orden de los turnos durante el combate. Las reglas del combate del capítulo “Cómo jugar” explican cómo tirar iniciativa.\nA veces, los GM pueden hacer que los combatientes utilicen sus puntuaciones de iniciativa en vez de tirar iniciativa. Tu puntuación de iniciativa es igual a 10 más tu modificador por Destreza. Si tienes ventaja en las tiradas de iniciativa, aumenta tu puntuación de iniciativa en 5. Si, por el contrario, tienes desventaja en estas tiradas, reduce esa puntuación en 5. Consulta también el capítulo “Cómo jugar” (“Combate”).",
+      "id": "initiative",
+      "name": "Iniciativa",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Si tienes inmunidad a un tipo de daño o un estado, no te afectará de ningún modo.",
+      "id": "immunity",
+      "name": "Inmunidad",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Si tienes inspiración heroica (como personaje jugador), puedes gastarla para volver a tirar cualquier dado inmediatamente después de lanzarlo; si lo haces, deberás utilizar el nuevo resultado.\nSi obtienes inspiración heroica y ya tenías, se desperdiciará salvo que se la concedas a un personaje jugador que carezca de ella.",
+      "id": "heroic-inspiration",
+      "name": "Inspiración heroica",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Mientras tengas el estado de invisible, experimentarás los siguientes efectos:\nSorpresa. Si tienes el estado de invisible cuando tiras iniciativa, tendrás ventaja en la tirada.\nOculto. No te afecta ningún efecto que requiera ver a su objetivo, salvo que el creador del efecto pueda verte de alguna forma. Cualquier equipo que vistas o lleves contigo también se oculta.\nAtaques afectados. Las tiradas de ataque contra ti tienen desventaja y tus tiradas de ataque tienen ventaja. Si una criatura puede verte de alguna forma, no obtienes este beneficio contra esa criatura.",
+      "id": "invisible",
+      "name": "Invisible",
+      "seeAlso": [],
+      "tag": "condition"
+    },
+    {
+      "description": "Algunas criaturas pueden levitar, como se indica en sus perfiles, y algunos conjuros y otros efectos otorgan la capacidad de levitar. Si levitas al volar, evitarás caerte en determinadas circunstancias. Consulta también “Volar”.",
+      "id": "hover",
+      "name": "Levitar",
+      "seeAlso": [
+        "flying"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Tienes desventaja en las pruebas de Sabiduría (Percepción) para ver algo en un espacio ligeramente oscuro. Consulta también “Luz tenue” y el capítulo “Cómo jugar” (“Exploración”).",
+      "id": "lightly-obscured",
+      "name": "Ligeramente oscuro",
+      "seeAlso": [
+        "dim-light"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Una línea es un área de efecto que se extiende desde un punto de origen en una trayectoria recta a lo largo de su extensión y cubre un área delimitada por su ancho. El efecto que crea una línea especifica su longitud y anchura.\nEl punto de origen de una línea no está incluido en el área de efecto, salvo que su creador decida lo contrario.",
+      "id": "line",
+      "name": "Línea",
+      "seeAlso": [],
+      "tag": "area-of-effect"
+    },
+    {
+      "description": "La luz brillante es la iluminación normal. Consulta también el capítulo “Cómo jugar” (“Exploración”).",
+      "id": "bright-light",
+      "name": "Luz brillante",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Una zona con luz tenue está ligeramente oscura. Consulta también “Ligeramente oscuro” y el capítulo “Cómo jugar” (“Exploración”).",
+      "id": "dim-light",
+      "name": "Luz tenue",
+      "seeAlso": [
+        "lightly-obscured"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Cuando llevas a cabo la acción de magia, puedes lanzar un conjuro que tenga un tiempo de lanzamiento de una acción o usar un rasgo u objeto mágico que requiera una acción de magia para activarlo.\nSi lanzas un conjuro que tiene un tiempo de lanzamiento de 1 minuto o superior, deberás realizar la acción de magia en cada turno de ese lanzamiento y mantener la concentración mientras lo haces. Si pierdes la concentración, el conjuro fallará, pero no gastarás un espacio de conjuro. Consulta también “Concentración”.",
+      "id": "magic",
+      "name": "Magia",
+      "seeAlso": [
+        "concentration"
+      ],
+      "tag": "action"
+    },
+    {
+      "description": "Algunos efectos del juego maldicen a una criatura o un objeto. El efecto que impone la maldición define lo que esta hace. Las maldiciones se pueden eliminar con los conjuros levantar maldición y restablecimiento mayor u otros efectos mágicos que especifiquen esa capacidad.",
+      "id": "curses",
+      "name": "Maldiciones",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Una criatura está maltrecha cuando le quedan la mitad de sus puntos de golpe o menos.",
+      "id": "bloodied",
+      "name": "Maltrecho",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Un monstruo es una criatura que controla el GM, aunque dicha criatura sea bondadosa. Consulta también “Criatura” y “PNJ”.",
+      "id": "monster",
+      "name": "Monstruo",
+      "seeAlso": [
+        "creature",
+        "nonplayer-character"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Una criatura muerta no tiene puntos de golpe ni puede recuperarlos salvo que antes la revivan con magia, como los conjuros alzar a los muertos o revivir. Cuando se lanza un conjuro de ese estilo, el espíritu sabe quién lo lanza y puede rechazarlo. El espíritu de una criatura muerta abandona su cuerpo y parte a los Planos Exteriores, por lo que revivir a la criatura requiere llamar a su espíritu para que regrese.\nSi la criatura vuelve a la vida, el efecto que la revive determina sus puntos de golpe actuales. Salvo que indique lo contrario, la criatura vuelve a la vida con cualquier estado, enfermedad mágica o maldición que la afectara en el momento de su muerte si las duraciones de esos efectos no han concluido. Si la criatura murió con algún nivel de cansancio, regresará con 1 nivel menos. Si la criatura estaba sintonizada con uno o varios objetos mágicos, dejará de estarlo.",
+      "id": "dead",
+      "name": "Muerto",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Cuando tratas de ver algo en un espacio muy oscuro, tienes el estado de cegado. Consulta también “Cegado”, “Oscuridad” y el capítulo “Cómo jugar” (“Exploración”).",
+      "id": "heavily-obscured",
+      "name": "Muy oscuro",
+      "seeAlso": [
+        "blinded",
+        "darkness"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Cuando nadas, cada metro de movimiento te cuesta 1 m adicional (2 m adicionales en terreno difícil). Ignoras este coste adicional si tienes una velocidad nadando y la usas para nadar. Si tu GM lo cree conveniente, para recorrer cualquier distancia por aguas revueltas podría tener que superarse una prueba de Fuerza (Atletismo) con CD 15.",
+      "id": "swimming",
+      "name": "Nadar",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Si fueses a reducir a 0 los puntos de golpe de una criatura con un ataque cuerpo a cuerpo, puedes optar por dejarla con 1 punto de golpe. En tal caso, la criatura tendrá el estado de inconsciente y comenzará un descanso corto.\nLa criatura permanecerá inconsciente hasta que recupere algún punto de golpe o hasta que alguien utilice una acción para administrarle primeros auxilios, para lo que deberá superar una prueba de Sabiduría (Medicina) con CD 10.",
+      "id": "knocking-out-a-creature",
+      "name": "Noquear a una criatura",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Un objetivo es la criatura o el objeto al que una tirada de ataque hace objetivo, al que un efecto obliga a hacer una tirada de salvación o al que se selecciona para recibir los efectos de un conjuro u otro fenómeno.",
+      "id": "target",
+      "name": "Objetivo",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Un objeto es una cosa individual y sin vida. Las cosas compuestas, como los edificios, constan de más de un objeto. Consulta también “Romper objetos”.",
+      "id": "object",
+      "name": "Objeto",
+      "seeAlso": [
+        "breaking-objects"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Una zona de oscuridad está muy oscura. Consulta también “Muy oscuro” y el capítulo “Cómo jugar” (“Exploración”).",
+      "id": "darkness",
+      "name": "Oscuridad",
+      "seeAlso": [
+        "heavily-obscured"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Mientras tengas el estado de paralizado, experimentarás los siguientes efectos:\nIncapacitado. Tienes el estado de incapacitado.\nVelocidad 0. Tu velocidad es 0 y no puede aumentar.\nTiradas de salvación afectadas. Fallas automáticamente las tiradas de salvación de Fuerza y Destreza.\nAtaques afectados. Las tiradas de ataque contra ti tienen ventaja.\nCríticos automáticos. Cualquier tirada de ataque que te acierte es un crítico si el atacante está a 1,5 m o menos de ti.",
+      "id": "paralyzed",
+      "name": "Paralizado",
+      "seeAlso": [],
+      "tag": "condition"
+    },
+    {
+      "description": "Un peligro es una situación contextual comprometida. Consulta también “Asfixia”, “Caídas, “Deshidratación”, “Desnutrición” y “Fuego”.",
+      "id": "hazard",
+      "name": "Peligro",
+      "seeAlso": [
+        "suffocation",
+        "falling",
+        "dehydration",
+        "malnutrition",
+        "burning"
+      ],
+      "tag": null
+    },
+    {
+      "description": "La Percepción pasiva es una puntuación que refleja la atención general de una criatura al entorno. El GM usa esta puntuación para determinar si una criatura se percata de algo sin tener que realizar adrede una prueba de Sabiduría (Percepción).\nLa Percepción pasiva de una criatura es igual a 10 más su bonificador a las pruebas de Sabiduría (Percepción). Si la criatura tiene ventaja en estas pruebas, aumenta la puntuación en 5. Si la criatura tiene desventaja en ellas, reduce la puntuación en 5. Por ejemplo, un personaje de nivel 1 con una Sabiduría de 15 y competencia en Percepción tiene una Percepción pasiva de 14 (10 + 2 + 2). Si ese personaje tiene ventaja en las pruebas de Sabiduría (Percepción), la puntuación será de 19.",
+      "id": "passive-perception",
+      "name": "Percepción pasiva",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Un perfil contiene las estadísticas de juego de un monstruo. Cada perfil incluye la siguiente información tras el nombre del monstruo.\nTamaño. Un monstruo puede ser Diminuto, Pequeño, Mediano, Grande, Enorme o Gargantuesco. Consulta también “Tamaño”.\nTipo de criatura. Este apartado indica la familia de seres a la que pertenece un monstruo, junto con cualquier etiqueta descriptiva. Consulta también “Tipo de criatura”.\nAlineamiento. Se sugiere un alineamiento para el monstruo, aunque cada GM determina su alineamiento real. Consulta también “Alineamiento”.\nCA, iniciativa y PG. Estos apartados muestran la clase de armadura, la iniciativa y los puntos de golpe del monstruo, que se explican en el capítulo “Cómo jugar”. Después de los puntos de golpe aparecen los dados de puntos de golpe del monstruo entre paréntesis, junto con la contribución de su Constitución a sus puntos de golpe, si corresponde. Tras el modificador a la iniciativa se encuentra la puntuación de iniciativa. Algunas criaturas creadas mediante magia no tienen información sobre los dados de golpe y la iniciativa.\nVelocidad. Aquí se indica la velocidad del monstruo, junto con cualquier velocidad especial que tenga. Consulta también “Velocidad excavando,” “Velocidad nadando”, “Velocidad trepando” y “Velocidad volando”.\nPuntuaciones de característica. Una tabla muestra las puntuaciones de característica, los modificadores y los modificadores a las tiradas de salvación del monstruo, todos ellos explicados en el capítulo “Cómo jugar”.\nHabilidades. Este apartado indica las competencias en habilidades del monstruo, si es que tiene alguna. Consulta también el capítulo “Cómo jugar” (“Competencia”).\nResistencias y vulnerabilidades. Estos apartados recogen las resistencias y vulnerabilidades del monstruo si es que tiene alguna. Consulta también “Resistencia” y “Vulnerabilidad”.\nInmunidades. Este apartado recoge las inmunidades a daños y a estados del monstruo si es que tiene alguna. Consulta también “Inmunidad”.\nEquipo. Si el monstruo tiene algún equipo que se puede entregar o recuperar, aparecerá en este apartado.\nSentidos. Este apartado incluye los sentidos especiales (como la visión en la oscuridad) y la Percepción pasiva del monstruo. Consulta también “Percepción pasiva”.\nIdiomas. En este apartado aparecen los idiomas que sabe el monstruo.\nVD. El valor de desafío resume la amenaza que supone un monstruo y se explica en el capítulo “Monstruos”. Luego se muestran los puntos de experiencia que los personajes reciben por derrotar a un monstruo y su bonificador por competencia. Algunas criaturas creadas mediante magia no tienen VD. Consulta también “Puntos de experiencia” y “Valor de desafío”.\nAtributos. Los atributos del monstruo (si tiene) son capacidades que están activas todo el tiempo o en determinadas situaciones.\nAcciones. El monstruo puede llevar a cabo estas acciones además de las detalladas en este glosario. Consulta también el capítulo “Cómo jugar” (“Acciones”).\nAcciones adicionales. Si el monstruo tiene opciones como acción adicional, aparecerán en este apartado.\nReacciones. Si el monstruo puede llevar a cabo alguna reacción especial, aparecerá en esta sección.\nNotación de ataques. Los apartados de los ataques de un monstruo comienzan identificando si el ataque es cuerpo a cuerpo o a distancia. Luego indican el bonificador a la tirada de ataque, su alcance y lo que ocurre si acierta. Un ataque se lleva a cabo contra un objetivo salvo que este apartado diga lo contrario.\nNotación de tiradas de salvación. Si un efecto obliga a realizar una tirada de salvación, el apartado del efecto comienza identificando el tipo de tirada de salvación necesaria. Luego indica la CD de la tirada de salvación y describe qué criaturas deben realizar la tirada y lo que ocurre si la fallan o la superan.\nNotación del daño. Los perfiles suelen proporcionar un número estático y la tirada de dados usada con cada efecto de daño. Por ejemplo, un ataque podría causar 4 (1d4 +2) de daño si acierta. Cada GM determina si se emplea el número estático o la tirada de dados que aparece entre paréntesis: no se usan los dos.",
+      "id": "stat-block",
+      "name": "Perfil",
+      "seeAlso": [
+        "size",
+        "creature-type",
+        "alignment",
+        "burrow-speed",
+        "swim-speed",
+        "climb-speed",
+        "fly-speed",
+        "resistance",
+        "vulnerability",
+        "immunity",
+        "passive-perception",
+        "experience-points",
+        "challenge-rating"
+      ],
+      "tag": null
+    },
+    {
+      "description": "La pericia es un rasgo que mejora el uso de tu competencia en una habilidad. Cuando hagas una prueba de característica con una competencia en una habilidad en la que tengas pericia, tu bonificador por competencia se duplica en esa prueba salvo que otro rasgo lo duplique.\nSi ganas pericia, la ganas en una habilidad en la que tengas competencia. No puedes tener pericia más de una vez en la misma habilidad.\nConsulta también el capítulo “Cómo jugar” (“Competencia”).",
+      "id": "expertise",
+      "name": "Pericia",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Un personaje jugador (también llamado personaje de un jugador) es un personaje que controla un jugador. Consulta también el capítulo “Creación de personajes”.",
+      "id": "player-character",
+      "name": "Personaje jugador",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Un personaje no jugador (PNJ) es un monstruo que tiene un nombre propio y una personalidad particular. Consulta también “Monstruo”.",
+      "id": "nonplayer-character",
+      "name": "Personaje no jugador",
+      "seeAlso": [
+        "monster"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Mientras tengas el estado de petrificado, experimentarás los siguientes efectos:\nTransformación en sustancia inanimada. Te transformas, junto con cualquier objeto no mágico que vistas o lleves contigo, en una sustancia sólida e inanimada (normalmente piedra). Tu peso se multiplica por diez y dejas de envejecer.\nIncapacitado. Tienes el estado de incapacitado.\nVelocidad 0. Tu velocidad es 0 y no puede aumentar.\nAtaques afectados. Las tiradas de ataque contra ti tienen ventaja.\nTiradas de salvación afectadas. Fallas automáticamente las tiradas de salvación de Fuerza y Destreza.\nResistencia al daño. Tienes resistencia a todo el daño.\nInmunidad al veneno. Tienes inmunidad al estado de envenenado.",
+      "id": "petrified",
+      "name": "Petrificado",
+      "seeAlso": [],
+      "tag": "condition"
+    },
+    {
+      "description": "Algunos efectos hacen que una criatura sea poseída por otra criatura o entidad. Un efecto de posesión define cómo funciona la misma. Una posesión se puede prevenir con el conjuro protección contra el bien y el mal y deshacer con el conjuro disipar el bien y el mal.",
+      "id": "possession",
+      "name": "Posesión",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Preparas una acción para esperar a que ocurra algo concreto antes de actuar. Para ello, llevas a cabo esta acción en tu turno, lo que te permitirá actuar usando tu reacción antes del principio de tu siguiente turno.\nEn primer lugar, decide qué circunstancia (que puedas percibir) activará tu reacción. A continuación, elige la acción que realizarás en respuesta a dicha circunstancia. Como alternativa, en vez de una acción puedes decidir moverte hasta tu velocidad. Por ejemplo: “Si los sectarios pisan la trampilla, tiraré de la palanca que la abre” o “si el zombi se acerca, me alejaré de él”.\nCuando se produzca la circunstancia de activación, podrás elegir entre usar tu reacción cuando dicha circunstancia termine o ignorarla.\nCuando te preparas para lanzar un conjuro, lo lanzas con normalidad (gastando cualquier recurso empleado para lanzarlo), pero retienes su energía y la liberas usando tu reacción cuando se produzca la circunstancia que la desencadene. Solo los conjuros cuyo tiempo de lanzamiento sea de una acción pueden formar parte de una acción preparada. Además, el esfuerzo que implica contener las energías mágicas exige concentración, que podrás mantener hasta el principio de tu siguiente turno. Si pierdes la concentración, el conjuro se disipará sin causar efecto alguno.",
+      "id": "ready",
+      "name": "Preparar una acción",
+      "seeAlso": [],
+      "tag": "action"
+    },
+    {
+      "description": "Las pruebas con d20 abarcan las tres principales tiradas con el d20 en el juego: las pruebas de característica, las tiradas de ataque y las tiradas de salvación. Si algo en el juego afecta a las pruebas con d20, afecta a estas tres tiradas. Cada GM decide si una prueba con d20 está justificada en una circunstancia determinada. Consulta también el capítulo “Cómo jugar” (“Las pruebas con d20”).",
+      "id": "d20-test",
+      "name": "Prueba con d20",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Una prueba de característica es una prueba con d20 que representa el uso de una de las seis características (o de una habilidad asociada a una característica) para superar un desafío. Consulta también el capítulo “Cómo jugar” (“Las pruebas con d20” y “Competencia”).",
+      "id": "ability-check",
+      "name": "Prueba de característica",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "A medida que los personajes superan desafíos y completan aventuras, ganan puntos de experiencia (PX) otorgados por su Game Master. Cuando el total de PX de un personaje supera ciertos umbrales, el personaje sube de nivel. Consulta también el apartado “Progresión de niveles”.",
+      "id": "experience-points",
+      "name": "Puntos de experiencia",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Los puntos de golpe (pg) miden lo difícil que resulta matar o destruir a una criatura u objeto. El daño reduce los puntos de golpe y la curación los restaura. No puedes tener más puntos de golpe que tus puntos de golpe máximos ni puedes tener menos de 0. Consulta también “Romper objetos” y el capítulo “Cómo jugar” (“Daño y curación”).",
+      "id": "hit-points",
+      "name": "Puntos de golpe",
+      "seeAlso": [
+        "breaking-objects"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Algunos efectos otorgan puntos de golpe temporales, que evitan la pérdida de puntos de golpe reales. Consulta también el capítulo “Cómo jugar” (“Daño y curación”).",
+      "id": "temporary-hit-points",
+      "name": "Puntos de golpe temporales",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Las criaturas tienen seis puntuaciones de característica: Fuerza, Destreza, Constitución, Inteligencia, Sabiduría y Carisma, que tienen su modificador correspondiente. Suma el modificador cuando hagas una prueba con d20 con la característica que corresponda o cuando una regla te lo pida. Consulta también el capítulo “Cómo jugar” (“Las seis características”).",
+      "id": "ability-score-and-modifier",
+      "name": "Puntuación de característica y modificador",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Una reacción es una acción especial que se realiza en respuesta a un suceso definido en su descripción. Puedes llevar a cabo una reacción en el turno de otra criatura, y si es en tu turno, puedes hacerlo incluso si también realizas una acción, una acción adicional o ambas. Cuando lleves a cabo una reacción, ya no podrás volver a hacerlo hasta el principio de tu siguiente turno. El ataque de oportunidad es una reacción disponible para todas las criaturas. Consulta también “Ataques de oportunidad” y el capítulo “Cómo jugar” (“Acciones”).",
+      "id": "reaction",
+      "name": "Reacción",
+      "seeAlso": [
+        "opportunity-attacks"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Siempre que tengas que dividir o multiplicar un número en la partida, redondéalo hacia abajo si no es entero, incluso cuando la parte decimal sea 5 o más. Algunas reglas plantean excepciones e indican que redondees hacia arriba.",
+      "id": "round-down",
+      "name": "Redondear hacia abajo",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Si tienes resistencia a un tipo de daño, el daño de ese tipo se reduce a la mitad contra ti (redondeando hacia abajo). La resistencia se aplica solo una vez a un efecto de daño. Consulta también el capítulo “Cómo jugar” (“Daño y curación”).",
+      "id": "resistance",
+      "name": "Resistencia",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Si tienes preparado un conjuro marcado como “ritual”, puedes lanzarlo como un ritual. Lanzar un conjuro de forma ritual requiere 10 minutos más del tiempo normal, pero, a cambio, no se gasta ningún espacio de conjuro. Por tanto, no se puede lanzar la versión ritual de un conjuro a un nivel superior al de este. Consulta también el capítulo “Conjuros”.",
+      "id": "ritual",
+      "name": "Ritual",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Los objetos pueden dañarse con ataques y algunos conjuros, conforme a las siguientes reglas. Si un objeto es extremadamente frágil, tu GM puede permitir que una criatura lo rompa automáticamente con las acciones de atacar o utilizar.\nClase de armadura. La tabla “Clase de armadura de objetos” muestra las CA de varias sustancias.\nClase de armadura de objetos (CA: Sustancia)\n11: Tela, papel, cuerda\n13: Cristal, vidrio, hielo\n15: Madera\n17: Piedra\n19: Hierro, acero\n21: Mithral\n23: Adamantina\nPuntos de golpe. Un objeto se destruye cuando sus puntos de golpe se reducen a 0. La tabla “Puntos de golpe de objetos” sugiere puntos de golpe para objetos frágiles y resistentes de tamaño Grande o más pequeño. Para asignar puntos de golpe a un objeto Enorme o Gargantuesco, divídelo en secciones Grandes o más pequeñas y lleva la cuenta de cada una por separado. Cada GM determina si destruir parte de un objeto hará que se desmorone por completo.\nPuntos de golpe de objetos (Tamaño: Frágil: Resistente)\nDiminuto (botella, cerradura): 2 (1d4): 5 (2d4)\nPequeño (cofre, laúd): 3 (1d6): 10 (3d6)\nMediano (barril, candelabro): 4 (1d8): 18 (4d8)\nGrande (carreta, mesa de comedor): 5 (1d10): 27 (5d10)\nTipos de daño y objetos. Los objetos tienen inmunidad al daño psíquico y de veneno. Cada GM puede decidir que determinados tipos de daño sean más o menos efectivos contra un objeto. Por ejemplo, el daño contundente sirve para destrozar cosas a golpes, pero no para cortar. Los objetos de papel o tela pueden ser vulnerables al daño de fuego.\nUmbral de daño. Los objetos de gran tamaño, como los muros de un castillo, suelen tener una resistencia mayor, lo que se representa mediante un umbral de daño. Consulta también “Umbral de daño”.\nSin puntuaciones de característica. Los objetos no tienen puntuaciones de característica, salvo que una regla les asigne puntuaciones. Al no tener puntuaciones de característica, los objetos no pueden hacer pruebas de característica y fallan todas las tiradas de salvación.",
+      "id": "breaking-objects",
+      "name": "Romper objetos",
+      "seeAlso": [
+        "damage-threshold"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Cuando saltas, puedes hacer un salto de longitud (horizontal) o un salto de altura (vertical). Consulta también “Salto de altura” y “Salto de longitud”.",
+      "id": "jumping",
+      "name": "Saltar",
+      "seeAlso": [
+        "high-jump",
+        "long-jump"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Cuando hagas un salto de altura, ascenderás una distancia de 90 cm + 30 cm × tu modificador por Fuerza (como mínimo 0 m) si te mueves al menos 3 m a pie antes de saltar. Si saltas sin coger carrerilla, solo podrás ascender la mitad de esa distancia. En cualquier caso, cada metro que saltes te costará un metro de tu movimiento.\nMientras saltas, puedes estirar los brazos una distancia equivalente a la mitad de tu altura por encima de ti. De esta forma, podrás alcanzar con las manos una distancia igual a la de la altura del salto más una vez y media tu altura.",
+      "id": "high-jump",
+      "name": "Salto de altura",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Cuando hagas un salto de longitud, avanzarás horizontalmente una distancia de hasta 30 cm × tu puntuación de Fuerza si recorres al menos 3 m antes de saltar. Si saltas sin coger carrerilla, solo podrás recorrer la mitad de esa distancia. En cualquier caso, cada metro que saltes te costará 1 m de tu movimiento.\nSi aterrizas en terreno difícil, deberás superar una prueba de Destreza (Acrobacias) con CD 10 o tendrás el estado de derribado.\nLa regla de los saltos de longitud da por supuesto que la altura del salto no influye, como cuando se salta para cruzar un río o una grieta. Si tu GM lo cree conveniente, deberás superar una prueba de Fuerza (Atletismo) con CD 10 para superar un obstáculo de una altura no superior a la cuarta parte de la distancia del salto, como puede ser un seto o un muro bajo. De lo contrario, chocarás contra el obstáculo.",
+      "id": "long-jump",
+      "name": "Salto de longitud",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Salvación es otro nombre para referirse a una tirada de salvación. Consulta también “Tirada de salvación”.",
+      "id": "save",
+      "name": "Salvación",
+      "seeAlso": [
+        "saving-throw"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Una criatura con la capacidad de sentir vibraciones puede localizar criaturas y objetos en movimiento dentro de un alcance determinado, siempre y cuando la criatura que pueda sentir vibraciones y cualquier cosa que detecte estén en contacto con la misma superficie (como el suelo, una pared o un techo) o con el mismo líquido.\nSentir vibraciones no sirve para detectar criaturas u objetos en el aire y no cuenta como una forma de visión.",
+      "id": "tremorsense",
+      "name": "Sentir vibraciones",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Algunos objetos mágicos requieren que una criatura forme un vínculo llamado sintonización antes de usar sus propiedades mágicas. Una criatura no puede sintonizarse con más de tres objetos mágicos a la vez. Consulta también el capítulo “Equipo” (“Objetos mágicos”).",
+      "id": "attunement",
+      "name": "Sintonización",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Si el comienzo de un combate pilla desprevenida a una criatura, estará sorprendida, lo que le hará tener desventaja en su tirada de iniciativa. Consulta también el capítulo “Cómo jugar” (“Combate”).",
+      "id": "surprise",
+      "name": "Sorpresa",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Cada criatura u objeto pertenece a una categoría de tamaño: Diminuto, Pequeño, Mediano, Grande, Enorme o Gargantuesco. El tamaño de una criatura determina el espacio que ocupa en combate. El tamaño de un objeto afecta a sus puntos de golpe. Consulta también “Romper objetos” y el capítulo “Cómo jugar” (“Combate”).",
+      "id": "size",
+      "name": "Tamaño",
+      "seeAlso": [
+        "breaking-objects"
+      ],
+      "tag": null
+    },
+    {
+      "description": "La telepatía es una facultad mágica que permite a una criatura comunicarse mentalmente con otra criatura que esté dentro del alcance indicado. Salvo que una regla indique algo distinto, no es necesario que la criatura contactada tenga un idioma en común con el telépata para entender esta comunicación, pero deberá poder entender al menos un idioma o ejercer ella misma la telepatía para poder entenderse.\nUn telépata no necesita ver a la criatura contactada y puede comenzar o terminar la conexión telepática cuando quiera (no requiere acción). La conexión telepática no puede iniciarse y se interrumpe de inmediato si el telépata o la otra criatura tiene el estado de incapacitado. La conexión telepática se interrumpe también si la criatura contactada deja de estar al alcance del telépata o si el telépata contacta con otra criatura a su alcance.\nLas criaturas sin telepatía pueden recibir mensajes telepáticos, pero no pueden iniciar una conversación telepática. En cuanto comienza una conversación telepática, la criatura que no sea telépata podrá comunicarse mentalmente con el telépata hasta que se interrumpa la conexión.",
+      "id": "telepathy",
+      "name": "Telepatía",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "El teletransporte es un tipo especial de transporte mágico. Si te teletransportas, desapareces y reapareces en otra parte al instante, sin atravesar el espacio entre medias. Este transporte no gasta movimiento, salvo que una regla diga lo contrario, y nunca provoca ataques de oportunidad.\nCuando te teletransportas, todo el equipo que vistas o lleves se teletransporta contigo. Si estás tocando a otra criatura en el momento en el que te teletransportes, la criatura no se teletransportará contigo salvo que el efecto de teletransporte diga lo contrario.\nSi el lugar de destino del teletransporte está ocupado por otra criatura o bloqueado por un obstáculo sólido, aparecerás en el espacio sin ocupar más cercano que elijas.\nLa descripción de un efecto de teletransporte indica si debes ver el destino del teletransporte.",
+      "id": "teleportation",
+      "name": "Teletransporte",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Si un espacio es terreno difícil, cada metro de movimiento en ese espacio cuesta 1 m adicional. Por ejemplo, si te mueves 1,5 m por terreno difícil, te cuesta 3 m de movimiento. El terreno difícil no es acumulativo; un espacio es terreno difícil o no lo es.\nUn espacio es terreno difícil si contiene algo de lo siguiente u otro elemento similar:\n• una criatura que no sea Diminuta o aliada tuya;\n• un mueble diseñado para criaturas de tu tamaño o superior;\n• escombros, hielo, maleza o nieve espesa;\n• líquido que llegue entre las espinillas y la cintura;\n• una abertura estrecha en la que quepa una criatura cuyo tamaño sea una categoría inferior al tuyo;\n• una pendiente de 20 grados o más.",
+      "id": "difficult-terrain",
+      "name": "Terreno difícil",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Todas las criaturas, incluidos los personajes de los jugadores, tienen una etiqueta en las reglas que identifica su tipo de criatura. La mayoría de los personajes de los jugadores son de tipo humanoide. Estos son los tipos de criaturas del juego:\nAberración\nAutómata\nBestia\nCelestial\nCieno\nDragón\nElemental\nFeérico\nGigante\nHumanoide\nInfernal\nMonstruosidad\nMuerto viviente\nPlanta\nEstos tipos no tienen reglas en sí mismos, pero hay reglas del juego que afectan de manera distinta a criaturas de ciertos tipos.",
+      "id": "creature-type",
+      "name": "Tipo de criatura",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Los ataques y otros efectos dañinos causan diferentes tipos de daño. Los tipos de daño no tienen reglas propias, pero otras reglas, como la resistencia, dependen de ellos. La tabla “Tipos de daño” plantea ejemplos para que cada GM sepa qué tipo puede asignar a los efectos nuevos.\nTipos de daño (Tipo: Ejemplos)\nÁcido: Enzimas digestivas, líquidos corrosivos\nContundente: Aplastamientos, caídas, objetos romos\nCortante: Garras, objetos cortantes\nFrío: Agua gélida, ráfagas heladas\nFuego: Calor insoportable, llamas\nFuerza: Energía mágica pura\nNecrótico: Energía que absorbe la vida\nPerforante: Colmillos, objetos punzantes\nPsíquico: Energía que desgarra la mente\nRadiante: Energía sagrada, radiación abrasadora\nRelámpago: Electricidad\nTrueno: Sonido conmocionador\nVeneno: Gas tóxico, veneno",
+      "id": "damage-types",
+      "name": "Tipos de daño",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Una tirada de ataque es una prueba con d20 que representa hacer un ataque con un arma, un ataque sin armas o un conjuro. Consulta también el capítulo “Cómo jugar” (“Las pruebas con d20”).",
+      "id": "attack-roll",
+      "name": "Tirada de ataque",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Una tirada de daño es una tirada de dados a la que se le aplican los modificadores que correspondan y que causa daño a un objetivo. Consulta también el capítulo “Cómo jugar” (“Daño y curación”).",
+      "id": "damage-roll",
+      "name": "Tirada de daño",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Una tirada de salvación, o simplemente salvación, representa un intento de evitar o resistir una amenaza. Por lo general, las tiradas de salvación solo se hacen cuando una regla lo requiere, pero puedes optar por no hacer la tirada para fallarla. El resultado de una tirada de salvación se describe en el efecto que la ha provocado. Si un objetivo debe hacer una tirada de salvación y carece de la puntuación de característica empleada en ella, la fallará automáticamente. Consulta también el capítulo “Cómo jugar” (“Las pruebas con d20”).",
+      "id": "saving-throw",
+      "name": "Tirada de salvación",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Si un personaje jugador comienza su turno con 0 puntos de golpe, deberá realizar una tirada de salvación contra muerte (también llamada salvación contra muerte). Consulta también el capítulo “Cómo jugar” (“Daño y curación”).",
+      "id": "death-saving-throw",
+      "name": "Tirada de salvación contra muerte",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Cuando trepas, cada metro de movimiento te cuesta 1 m adicional (2 m adicionales en terreno difícil). Ignoras este coste adicional si tienes una velocidad trepando y la usas para trepar.\nA discreción de cada GM, trepar por una superficie resbaladiza o con pocos agarres podría requerir superar una prueba de Fuerza (Atletismo) con CD 15.",
+      "id": "climbing",
+      "name": "Trepar",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Un truco es un conjuro de nivel 0 que se lanza sin un espacio de conjuro. Consulta también el capítulo “Conjuros”.",
+      "id": "cantrip",
+      "name": "Truco",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Una criatura u objeto que posea un umbral de daño tendrá inmunidad a todo el daño excepto si recibe una cantidad de daño procedente de un único ataque o efecto igual o mayor que su umbral de daño, en cuyo caso sufrirá todo ese daño. Cualquier daño que no iguale o supere el umbral de daño se considera superficial y no reduce los puntos de golpe. Por ejemplo, si un objeto tiene un umbral de daño de 10, no sufrirá daño si se le causa 9 de daño, ya que no supera el umbral. Si ese mismo objeto recibe 11 de daño, sufrirá todo ese daño.",
+      "id": "damage-threshold",
+      "name": "Umbral de daño",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Normalmente, interactúas con un objeto mientras haces otra cosa, como cuando desenvainas una espada como parte de una acción de atacar. Si quieres utilizar un objeto que requiera una acción para ello, tendrás que llevar a cabo la acción de utilizar.",
+      "id": "utilize",
+      "name": "Utilizar",
+      "seeAlso": [],
+      "tag": "action"
+    },
+    {
+      "description": "El valor de desafío (VD) resume la amenaza que supone un monstruo para un grupo de cuatro personajes jugadores. Compara el VD del monstruo con el nivel de los personajes. Si el VD es superior, el monstruo seguramente suponga un peligro. Si el VD es inferior, el monstruo probablemente no sea una gran amenaza. No obstante, las circunstancias y la cantidad de personajes jugadores pueden alterar considerablemente lo peligroso que puede ser un monstruo en realidad. En el capítulo “Herramientas del juego” (“Encuentros de combate”) se explica cómo usar el VD al planear posibles encuentros de combate. Consulta también “Perfil”.",
+      "id": "challenge-rating",
+      "name": "Valor de desafío",
+      "seeAlso": [
+        "stat-block"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Las criaturas tienen una velocidad, que es la distancia en metros que pueden recorrer cuando se mueven en su turno. Consulta también “Arrastrarse”, “Nadar”, “Trepar”, “Saltar” y “Volar”, y el capítulo “Cómo jugar” (“Combate”).\nVelocidades especiales. Algunas criaturas tienen velocidades especiales, como una velocidad excavando, velocidad nadando, velocidad trepando o velocidad volando, todas ellas definidas en este glosario. Si tienes más de una velocidad, elige cuál vas a usar al moverte. Podrás alternar entre las velocidades durante el movimiento. Cada vez que lo hagas, resta la distancia que ya te hayas movido a la nueva velocidad. Lo que quede será lo que aún te puedas mover. Si te quedan 0 metros o menos, no podrás usar la nueva velocidad durante el movimiento actual. Por ejemplo, si tienes una velocidad caminando de 9 m y una velocidad volando de 12 m, entonces podrías volar 3 m, caminar 3 m y levantar el vuelo para recorrer otros 6 m más.\nCambios en tus velocidades. Si un efecto aumenta o reduce tu velocidad durante un tiempo, cualquier velocidad especial que tengas aumentará o se reducirá en la misma cantidad durante el mismo periodo de tiempo. Por ejemplo, si tu velocidad se reduce a 0 y tienes una velocidad trepando, tu velocidad trepando también se reducirá a 0. De igual forma, si tu velocidad se reduce a la mitad y tienes una velocidad volando, tu velocidad volando también se reducirá a la mitad.",
+      "id": "speed",
+      "name": "Velocidad",
+      "seeAlso": [
+        "crawling",
+        "swimming",
+        "climbing",
+        "jumping",
+        "flying"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Si una criatura tiene una velocidad excavando, puede usar esa velocidad para desplazarse a través de arena, tierra, lodo o hielo. No puede excavar a través de roca sólida a menos que tenga un atributo que se lo permita. Consulta también “Velocidad”.",
+      "id": "burrow-speed",
+      "name": "Velocidad excavando",
+      "seeAlso": [
+        "speed"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Una velocidad nadando sirve para nadar sin gastar el movimiento adicional que normalmente se asocia a nadar. Consulta también “Nadar” y “Velocidad”.",
+      "id": "swim-speed",
+      "name": "Velocidad nadando",
+      "seeAlso": [
+        "swimming",
+        "speed"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Una velocidad trepando se puede utilizar en lugar de la velocidad para recorrer una superficie vertical sin gastar el movimiento adicional que normalmente se asocia a trepar. Consulta también “Trepar” y “Velocidad”.",
+      "id": "climb-speed",
+      "name": "Velocidad trepando",
+      "seeAlso": [
+        "climbing",
+        "speed"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Una velocidad volando sirve para viajar por el aire. Mientras tengas una velocidad volando, podrás permanecer en el aire hasta que aterrices, caigas o mueras. Consulta también “Velocidad” y “Volar”.",
+      "id": "fly-speed",
+      "name": "Velocidad volando",
+      "seeAlso": [
+        "speed",
+        "flying"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Si tienes ventaja en una prueba con d20, tira 2d20 y utiliza el resultado más alto. Una tirada no puede verse afectada por más de una ventaja, y una ventaja y una desventaja en la misma tirada se anulan entre sí. Consulta también el capítulo “Cómo jugar” (“Las pruebas con d20”).",
+      "id": "advantage",
+      "name": "Ventaja",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Si tienes visión ciega, puedes ver dentro de un alcance determinado sin recurrir a la vista. Dentro de ese alcance, puedes ver cualquier cosa que no esté tras una cobertura completa, incluso si tienes el estado de cegado o te encuentras en la oscuridad. Asimismo, en ese alcance puedes ver cosas que tengan el estado de invisibles.",
+      "id": "blindsight",
+      "name": "Visión ciega",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Si tienes visión en la oscuridad dentro de un alcance específico, puedes ver con luz tenue como si hubiera luz brillante y, en la oscuridad, como si hubiera luz tenue. En esa oscuridad, solo disciernes los colores como tonos de gris. Consulta también el capítulo “Cómo jugar” (“Exploración”).",
+      "id": "darkvision",
+      "name": "Visión en la oscuridad",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Si tienes visión verdadera, tu visión mejora dentro de un alcance especificado. En él, tu visión es capaz de atravesar lo siguiente:\nOscuridad. Puedes ver en la oscuridad normal y mágica.\nInvisibilidad. Puedes ver criaturas y objetos que tengan el estado de invisibles.\nIlusiones visuales. Las ilusiones visuales te parecen transparentes y superas automáticamente las tiradas de salvación contra ellas.\nTransformaciones. Distingues la forma verdadera de cualquier criatura u objeto que veas y que esté transformado por un efecto mágico.\nPlano Etéreo. Puedes ver en el Plano Etéreo.",
+      "id": "truesight",
+      "name": "Visión verdadera",
+      "seeAlso": [],
+      "tag": null
+    },
+    {
+      "description": "Diversos efectos permiten que las criaturas vuelen. Cuando vueles, te caerás si tienes los estados de derribado o incapacitado o si tu velocidad volando se reduce a 0. Puedes permanecer en el aire en esas circunstancias si tienes la capacidad de levitar. Consulta también “Caídas” y “Velocidad volando”.",
+      "id": "flying",
+      "name": "Volar",
+      "seeAlso": [
+        "falling",
+        "fly-speed"
+      ],
+      "tag": null
+    },
+    {
+      "description": "Si tienes vulnerabilidad a un tipo de daño, el daño de ese tipo se duplica contra ti. La vulnerabilidad se aplica solo una vez a un efecto de daño. Consulta también el capítulo “Cómo jugar” (“Daño y curación”).",
+      "id": "vulnerability",
+      "name": "Vulnerabilidad",
+      "seeAlso": [],
+      "tag": null
+    }
+  ],
+  "ruleSections": [
+    {
+      "description": "Los tres pilares principales de las partidas de D&D son las interacciones sociales, la exploración y el combate. En cualquiera de esas situaciones, el juego emplea la siguiente estructura básica:\n1: El Game Master describe una situación. El GM explica a los jugadores dónde se encuentran sus aventureros y detalla su entorno (cuántas puertas tiene una sala, qué hay en una mesa, etc.).\n2: Los jugadores describen lo que hacen sus personajes. Por lo general, los personajes permanecen juntos al recorrer una mazmorra u otro entorno. En algunas ocasiones, cada aventurero hará una cosa distinta. Así, uno podría registrar un cofre mientras otro examina un símbolo misterioso grabado en un muro y un tercero monta guardia para evitar que les sorprenda algún monstruo. Fuera del combate, el GM se asegura de que cada personaje tenga la oportunidad de actuar y decide cómo resolver su actividad. En combate, los personajes actúan por turnos.\n3: El GM describe el resultado de las acciones de los aventureros. A veces una tarea es fácil de resolver. Si un aventurero cruza una estancia y trata de abrir una puerta, el GM puede limitarse a decir que la puerta se abre y describir lo que hay tras ella. No obstante, quizá la puerta esté cerrada con llave, el suelo esconda una trampa o cualquier otra circunstancia dificulte la tarea que el aventurero quería llevar a cabo. En estos casos, el GM podría pedir al jugador que tire un dado para determinar qué ocurrirá. Describir los resultados suele desembocar en una nueva situación en la que habrá que tomar decisiones, por lo que se volvería al paso 1.\nEsta estructura se utiliza en todas las sesiones de juego (cada vez que te sientes a jugar a D&D), tanto si los jugadores hablan con un noble, exploran unas ruinas o luchan con un dragón. En ciertas situaciones (sobre todo en combate), la acción está más estructurada y todo el mundo actúa por turnos.",
+      "id": "the-rhythm-of-play",
+      "name": "El ritmo de juego",
+      "parentId": null,
+      "sidebar": false
+    },
+    {
+      "description": "Las reglas generales rigen todas las partes del juego. Por ejemplo, las reglas de combate determinan que los ataques cuerpo a cuerpo emplean la Fuerza y los ataques a distancia usan la Destreza. Esa es una regla general, y las reglas generales son las que mandan mientras no haya nada en el juego que las contradiga explícitamente.\nEl juego también incluye elementos (rasgos de clase, dotes, propiedades de las armas, conjuros, objetos mágicos, capacidades de los monstruos, etc.) que, en ocasiones, contradicen una regla general. Cuando una excepción y una regla general discrepan, se impone la excepción. Por ejemplo, si un rasgo dice que puedes realizar ataques cuerpo a cuerpo usando tu Carisma, puedes hacerlo, aunque eso no sea lo que establece la regla general.",
+      "id": "the-rhythm-of-play-exceptions-supersede-general-rules",
+      "name": "Las excepciones se imponen a las reglas generales",
+      "parentId": "the-rhythm-of-play",
+      "sidebar": true
+    },
+    {
+      "description": "Todas las criaturas (personajes y monstruos) tienen seis características que definen sus capacidades físicas y mentales, tal y como se muestra en la tabla “Descripciones de las características”.\nDescripciones de las características (Característica: La puntuación mide...)\nFuerza: Poderío físico\nDestreza: Agilidad, reflejos y equilibrio\nConstitución: Salud y aguante\nInteligencia: Raciocinio y memoria\nSabiduría: Perspicacia y fortaleza mental\nCarisma: Confianza, aplomo y encanto",
+      "id": "the-six-abilities",
+      "name": "Las seis características",
+      "parentId": null,
+      "sidebar": false
+    },
+    {
+      "description": "Cada característica tiene una puntuación de 1 a 20, aunque las de algunos monstruos llegan a 30. La puntuación representa la magnitud de una característica. La tabla “Puntuaciones de característica” resume el significado de las puntuaciones.\nPuntuaciones de característica (Puntuación: Significado)\n1: Este es, por lo general, el mínimo que puede tener una puntuación. Si un efecto la reduce a 0, explica lo que ocurre.\n2–9: Representa una capacidad débil.\n10–11: Representa la media humana.\n12–19: Representa una capacidad fuerte.\n20: Este es el máximo que pueden tener las puntuaciones de los aventureros salvo que un rasgo indique lo contrario.\n21–29: Representa una capacidad extraordinaria.\n30: Este es el máximo que pueden tener las puntuaciones.",
+      "id": "the-six-abilities-ability-scores",
+      "name": "Puntuaciones de característica",
+      "parentId": "the-six-abilities",
+      "sidebar": false
+    },
+    {
+      "description": "Cada característica posee un modificador que aplicas al realizar una prueba con d20 de esa característica (se explica en el apartado “Las pruebas con d20”). El modificador por característica se deriva de su puntuación, tal y como se muestra en la tabla “Modificadores por característica”.\nModificadores por característica (Puntuación: Modificador)\n1: −5\n2–3: −4\n4–5: −3\n6–7: −2\n8–9: −1\n10–11: +0\n12–13: +1\n14–15: +2\n16–17: +3\n18–19: +4\n20–21: +5\n22–23: +6\n24–25: +7\n26–27: +8\n28–29: +9\n30: +10",
+      "id": "the-six-abilities-ability-modifiers",
+      "name": "Modificadores por característica",
+      "parentId": "the-six-abilities",
+      "sidebar": false
+    },
+    {
+      "description": "Siempre que tengas que dividir o multiplicar un número en la partida, redondéalo hacia abajo si no es entero, incluso cuando la parte decimal sea 5 o más. Algunas reglas plantean excepciones e indican que redondees hacia arriba.",
+      "id": "the-six-abilities-round-down",
+      "name": "Redondear hacia abajo",
+      "parentId": "the-six-abilities",
+      "sidebar": true
+    },
+    {
+      "description": "Cuando el resultado de una acción no esté claro, se tira 1d20 para determinar si esta tiene éxito o fracasa. Estas tiradas se denominan pruebas con d20 y las hay de tres tipos: pruebas de característica, tiradas de salvación y tiradas de ataque. Todas ellas siguen estos pasos:\n1: Tira 1d20. Cuanto mayor sea el resultado, mejor. Si la tirada tiene ventaja o desventaja (descritas más adelante en el capítulo “Cómo jugar”), tirarás 2d20, pero emplearás el resultado de uno solo de ellos: el mayor si tienes ventaja o el inferior si tienes desventaja.\n2: Añade los modificadores. Añade estos modificadores al resultado obtenido con el d20:\n• El modificador por característica correspondiente. Los capítulos “Cómo jugar” y “Glosario de reglas” explican qué modificador por característica se debe emplear en las diversas pruebas con d20.\n• Tu bonificador por competencia, si procede. Cada criatura tiene un bonificador por competencia, un número que se suma al realizar una prueba con d20 que utilice alguna aptitud, como una habilidad, en la que la criatura sea competente. Consulta el apartado “Competencia” más adelante en “Cómo jugar”.\n• Bonificadores y penalizadores según las circunstancias. Un rasgo de clase, un conjuro o cualquier otra regla podrían otorgar un bonificador o un penalizador a la tirada.\n3: Compara el total con un número objetivo. Si el total del d20 y sus modificadores es igual o superior al número objetivo, se supera la prueba con d20. De lo contrario, se falla. El Game Master decide los números objetivo y dice a los jugadores si sus tiradas tienen éxito o no. El número objetivo de una prueba de característica o de una tirada de salvación se denomina clase de dificultad (CD). El número objetivo de una tirada de ataque recibe el nombre de clase de armadura (CA), que es una cifra que aparece en una hoja de personaje o en un perfil (consulta el capítulo “Glosario de reglas”).",
+      "id": "d20-tests",
+      "name": "Las pruebas con d20",
+      "parentId": null,
+      "sidebar": false
+    },
+    {
+      "description": "Las pruebas de característica representan los intentos de las criaturas al usar sus capacidades y su entrenamiento para superar un obstáculo, como abrir a la fuerza una puerta atascada, forzar una cerradura, entretener a un público o descifrar un código. El GM y las reglas suelen requerir una prueba de característica cuando una criatura trata de llevar a cabo una acción (que no sea un ataque) en la que exista la posibilidad de fracasar de forma significativa. Cuando el resultado no esté claro y sea relevante para la narrativa, se tiran los dados para determinarlo.",
+      "id": "d20-tests-ability-checks",
+      "name": "Pruebas de característica",
+      "parentId": "d20-tests",
+      "sidebar": false
+    },
+    {
+      "description": "El nombre de una prueba de característica depende del modificador por característica que utilice: una prueba de Fuerza, una prueba de Inteligencia, etc. Se requieren diferentes pruebas de característica para distintas situaciones, en función de la característica que sea más relevante. Consulta la tabla “Ejemplos de pruebas de característica” para ver para qué pueden servir las pruebas.\nEjemplos de pruebas de característica (Característica: Haz una prueba para...)\nFuerza: Levantar, empujar, tirar o romper algo.\nDestreza: Moverte de forma ágil, rápida o silenciosa.\nConstitución: Rebasar tus capacidades físicas normales.\nInteligencia: Razonar o recordar algo.\nSabiduría: Percatarte de algo en tu entorno o en la conducta de las criaturas.\nCarisma: Influir, entretener o engañar.",
+      "id": "d20-tests-ability-checks-ability-modifier",
+      "name": "Modificador por característica",
+      "parentId": "d20-tests-ability-checks",
+      "sidebar": false
+    },
+    {
+      "description": "Suma tu bonificador por competencia a una prueba de característica cuando tu GM determine que la competencia en una habilidad o con una herramienta sea relevante para la prueba y tú poseas dicha competencia. Por ejemplo, si una regla hace referencia a una prueba de Fuerza (Acrobacias o Atletismo), puedes sumar tu bonificador por competencia a la prueba si eres competente en una de esas dos habilidades. Consulta el apartado “Competencia” más adelante en “Cómo jugar” para obtener más información sobre las competencias en habilidades o con herramientas.",
+      "id": "d20-tests-ability-checks-proficiency-bonus",
+      "name": "Bonificador por competencia",
+      "parentId": "d20-tests-ability-checks",
+      "sidebar": false
+    },
+    {
+      "description": "La clase de dificultad de una prueba de característica representa la dificultad de la tarea. Cuanto más difícil sea, mayor será su CD. Las reglas establecen las CD de ciertas pruebas, pero el GM es quien las determina en última instancia. La tabla “Clases de dificultad típicas” muestra un rango de CD posibles para las pruebas de característica.\nClases de dificultad típicas (Dificultad de la tarea: CD)\nMuy fácil: 5\nFácil: 10\nDificultad media: 15\nDifícil: 20\nMuy difícil: 25\nCasi imposible: 30",
+      "id": "d20-tests-ability-checks-difficulty-class",
+      "name": "Clase de dificultad",
+      "parentId": "d20-tests-ability-checks",
+      "sidebar": false
+    },
+    {
+      "description": "Una tirada de salvación, o simplemente salvación, representa un intento de evitar o resistir una amenaza, como una explosión ígnea, una ráfaga de gas venenoso o un conjuro que trate de invadir tu mente. Normalmente no eliges hacer una tirada de salvación, sino que debes hacerla porque tu personaje o un monstruo (si eres GM) está en peligro. El resultado de la tirada se describe en el efecto que la ha causado.\nSi no quieres resistirte al efecto, puedes optar por no hacer la tirada para fallarla.",
+      "id": "d20-tests-saving-throws",
+      "name": "Tiradas de salvación",
+      "parentId": "d20-tests",
+      "sidebar": false
+    },
+    {
+      "description": "Las tiradas de salvación usan el nombre de los modificadores por característica que emplean: una tirada de salvación de Constitución, una tirada de salvación de Sabiduría, etc. Se utilizan diversas tiradas de salvación para resistirse a diferentes tipos de efectos, como se muestra en la tabla “Ejemplos de tiradas de salvación”.\nEjemplos de tiradas de salvación (Característica: Haz una tirada de salvación para...)\nFuerza: Resistir físicamente una fuerza directa.\nDestreza: Esquivar una amenaza.\nConstitución: Resistir un peligro tóxico.\nInteligencia: Identificar una ilusión como falsa.\nSabiduría: Resistir una agresión mental.\nCarisma: Reafirmar tu identidad.",
+      "id": "d20-tests-saving-throws-ability-modifier",
+      "name": "Modificador por característica",
+      "parentId": "d20-tests-saving-throws",
+      "sidebar": false
+    },
+    {
+      "description": "Sumas tu bonificador por competencia a tu tirada de salvación si eres competente en ese tipo de salvación. Consulta el apartado “Competencia” más adelante en “Cómo jugar”.",
+      "id": "d20-tests-saving-throws-proficiency-bonus",
+      "name": "Bonificador por competencia",
+      "parentId": "d20-tests-saving-throws",
+      "sidebar": false
+    },
+    {
+      "description": "La clase de dificultad de una tirada de salvación la determinan el efecto que la causa o el GM. Por ejemplo, si un conjuro te obliga a hacer una tirada de salvación, la aptitud mágica del lanzador y su bonificador por competencia determinarán la CD. Las capacidades de los monstruos que exigen tiradas de salvación especifican la CD.",
+      "id": "d20-tests-saving-throws-difficulty-class",
+      "name": "Clase de dificultad",
+      "parentId": "d20-tests-saving-throws",
+      "sidebar": false
+    },
+    {
+      "description": "Una tirada de ataque determina si un ataque acierta a un objetivo. Una tirada de ataque acierta si la tirada es igual o superior a la clase de armadura del objetivo. Las tiradas de ataque suceden normalmente en las batallas, que se describen más adelante en el apartado “Combate” de “Cómo jugar”, pero tu GM podría pedir una tirada de ataque en otras situaciones, como en una competición de tiro con arco.",
+      "id": "d20-tests-attack-rolls",
+      "name": "Tiradas de ataque",
+      "parentId": "d20-tests",
+      "sidebar": false
+    },
+    {
+      "description": "La tabla “Características de las tiradas de ataque” muestra qué modificador por característica se debe emplear en los distintos tipos de tiradas de ataque.\nCaracterísticas de las tiradas de ataque (Característica: Tipo de ataque)\nFuerza: Ataque cuerpo a cuerpo con un arma o un ataque sin armas (consulta el capítulo “Glosario de reglas”).\nDestreza: Ataque a distancia con un arma.\nVariable: Ataque de conjuro (el rasgo de lanzamiento de conjuros del lanzador determina la característica empleada, como se explica en el capítulo “Conjuros”).\nAlgunos rasgos o propiedades te permiten usar modificadores por característica distintos a los que se indican. Por ejemplo, la propiedad “sutil” (consulta el capítulo “Equipo”) te permite utilizar la Fuerza o la Destreza con un arma que tenga esa propiedad.",
+      "id": "d20-tests-attack-rolls-ability-modifier",
+      "name": "Modificador por característica",
+      "parentId": "d20-tests-attack-rolls",
+      "sidebar": false
+    },
+    {
+      "description": "Si eres competente con el arma con la que atacas, podrás sumar el bonificador por competencia a la tirada de ataque. También sumarás este bonificador a tus ataques de conjuro. Consulta el apartado “Competencia” más adelante en “Cómo jugar” para obtener más información sobre las competencias con armas.",
+      "id": "d20-tests-attack-rolls-proficiency-bonus",
+      "name": "Bonificador por competencia",
+      "parentId": "d20-tests-attack-rolls",
+      "sidebar": false
+    },
+    {
+      "description": "La clase de armadura de una criatura representa su capacidad de evitar que la hieran en el combate. La CA de un personaje se determina durante su creación (consulta el capítulo “Creación de personajes”), mientras que la de un monstruo se recoge en su perfil.\nCalcular la CA. Todas las criaturas parten del mismo cálculo de la CA base:\nCA base = 10 + el modificador por Destreza de la criatura\nLa CA de una criatura puede modificarse a continuación mediante armaduras, objetos mágicos, conjuros, etc.\nSolo una CA base. Algunos conjuros y rasgos de clase permiten a los personajes calcular la CA de forma distinta. Un personaje con varios rasgos que le permitan calcular la CA de formas diferentes deberá elegir cuál quiere usar: solo puede emplearse una forma de calcular la base para cada criatura.",
+      "id": "d20-tests-attack-rolls-armor-class",
+      "name": "Clase de armadura",
+      "parentId": "d20-tests-attack-rolls",
+      "sidebar": false
+    },
+    {
+      "description": "Si sacas un 20 en el d20 (lo que se llama un “20 natural”) al hacer una tirada de ataque, el ataque acertará sin tener en cuenta los modificadores ni la CA del objetivo. Esto es lo que se conoce como “crítico” (consulta el apartado “Combate” más adelante en “Cómo jugar”).\nSi sacas un 1 en el d20 (un “1 natural”) al hacer una tirada de ataque, el ataque fallará sin tener en cuenta los modificadores ni la CA del objetivo.",
+      "id": "d20-tests-attack-rolls-rolling-20-or-1",
+      "name": "Sacar 20 o 1",
+      "parentId": "d20-tests-attack-rolls",
+      "sidebar": false
+    },
+    {
+      "description": "A veces, tener ventaja o desventaja modifica una prueba con d20. La ventaja refleja las circunstancias positivas que rodean una tirada del d20, mientras que la desventaja refleja las negativas.\nLo habitual es que obtengas ventaja o desventaja mediante el uso de capacidades especiales y acciones. Tu GM puede decidir también que las circunstancias otorguen ventaja o impongan desventaja.",
+      "id": "d20-tests-advantage-disadvantage",
+      "name": "Ventaja y desventaja",
+      "parentId": "d20-tests",
+      "sidebar": false
+    },
+    {
+      "description": "Cuando una tirada tenga ventaja o desventaja, tira un segundo d20 al hacerla. Usarás el resultado más alto de los dos si tienes ventaja y el más bajo si tienes desventaja. Por ejemplo, si sufres desventaja y sacas un 18 y un 3, utilizarás el 3. Si, por el contrario, tuvieras ventaja, te quedarías con el 18.",
+      "id": "d20-tests-advantage-disadvantage-roll-two-d20s",
+      "name": "Tirar 2d20",
+      "parentId": "d20-tests-advantage-disadvantage",
+      "sidebar": false
+    },
+    {
+      "description": "Si varias situaciones afectan a una tirada y todas le otorgan ventaja, seguirás tirando solo 2d20. De forma similar, si varias situaciones imponen desventaja a una tirada, tirarás solo 2d20.\nSi las circunstancias hacen que una tirada tenga tanto ventaja como desventaja, no tendrá ninguna de las dos y solo tirarás 1d20. Esto es así incluso aunque varias circunstancias provoquen desventaja y solo una te otorgue ventaja, o viceversa. Si esto ocurre, no tendrás ni ventaja ni desventaja.",
+      "id": "d20-tests-advantage-disadvantage-they-dont-stack",
+      "name": "No se acumulan",
+      "parentId": "d20-tests-advantage-disadvantage",
+      "sidebar": false
+    },
+    {
+      "description": "Si tienes ventaja o desventaja y algún aspecto del juego te permite volver a tirar o sustituir el d20, solo podrás volver a tirar o sustituir uno de los dados, no los dos. Tendrás que escoger cuál.\nPor ejemplo, si tienes inspiración heroica (consulta el cuadro de debajo) y sacas un 3 y un 18 en una prueba de característica que tenga ventaja o desventaja, podrás usar tu inspiración heroica para repetir la tirada de uno de los dados, no de ambos.",
+      "id": "d20-tests-advantage-disadvantage-interactions-with-rerolls",
+      "name": "Cómo tratar las repeticiones de tiradas",
+      "parentId": "d20-tests-advantage-disadvantage",
+      "sidebar": false
+    },
+    {
+      "description": "A veces, tu GM o una regla te conceden inspiración heroica. Si tienes inspiración heroica, puedes gastarla para volver a tirar cualquier dado inmediatamente después de lanzarlo; si lo haces, deberás utilizar el nuevo resultado.\nSolo una cada vez. Nunca puedes tener más de una inspiración heroica a la vez. Si algo te proporciona inspiración heroica y ya dispones de ella, puedes cedérsela a otro personaje jugador que no la tenga.\nObtener inspiración heroica. Tu GM puede concederte inspiración heroica por diversos motivos. Por lo general, te recompensará con ella cuando hagas algo especialmente heroico, entretenido o propio de tu personaje. Se trata de una recompensa por hacer que la partida sea más divertida para todos los jugadores.\nOtras reglas podrían permitir que tu personaje obtenga inspiración heroica al margen de la decisión de tu GM. Por ejemplo, los personajes humanos comienzan cada día con inspiración heroica.",
+      "id": "d20-tests-heroic-inspiration",
+      "name": "Inspiración heroica",
+      "parentId": "d20-tests",
+      "sidebar": true
+    },
+    {
+      "description": "A los personajes y los monstruos se les dan bien diversas cosas. Algunos son habilidosos con muchas armas, mientras que otros solo dominan unas pocas. Hay quienes captan enseguida la motivación de la gente y a quienes se les da mejor descubrir los secretos del multiverso. Todas las criaturas tienen un bonificador por competencia, que refleja el efecto del entrenamiento en las capacidades de la criatura. El bonificador por competencia de un personaje aumenta a medida que este va subiendo de nivel (consulta el capítulo “Creación de personajes”). El bonificador por competencia de un monstruo se basa en su valor de desafío (consulta el capítulo “Glosario de reglas”). La tabla “Bonificador por competencia” muestra cómo se determina.\nEste bonificador se aplica a una prueba con d20 cuando la criatura es competente en una habilidad, en una tirada de salvación o con un objeto que la criatura emplee para realizar la prueba con d20. El bonificador también se utiliza para los ataques de conjuro y para el calcular la CD de las tiradas de salvación de conjuros.\nBonificador por competencia (Nivel o VD: Bonificador)\nHasta 4: +2\n5–8: +3\n9–12: +4\n13–16: +5\n17–20: +6\n21–24: +7\n25–28: +8\n29–30: +9",
+      "id": "proficiency",
+      "name": "Competencia",
+      "parentId": null,
+      "sidebar": false
+    },
+    {
+      "description": "Tu bonificador por competencia no se puede sumar a una tirada o a otro número más de una vez. Por ejemplo, si una regla te permite realizar una prueba de Carisma (Engaño o Persuasión), sumarás tu bonificador por competencia si eres competente en alguna de esas habilidades, pero no lo sumarás dos veces si eres competente en ambas.\nEn ocasiones, tu bonificador por competencia se podría multiplicar o dividir (duplicarse o reducirse a la mitad, por ejemplo) antes de sumarlo. Por ejemplo, el rasgo Pericia (consulta el capítulo “Glosario de reglas”) duplica el bonificador por competencia en determinadas pruebas de característica. Cuando se emplee el bonificador, se podrá multiplicar o dividir solo una vez.",
+      "id": "proficiency-the-bonus-doesnt-stack",
+      "name": "El bonificador no se acumula",
+      "parentId": "proficiency",
+      "sidebar": false
+    },
+    {
+      "description": "La mayoría de pruebas de característica utilizan una habilidad, que representa una categoría de cosas que las criaturas podrían intentar hacer con una prueba de característica. Las descripciones de las acciones que llevas a cabo (consulta el apartado “Acciones” más adelante en “Cómo jugar”) especifican qué habilidad se aplica cuando hagas una prueba de característica para esa acción. Además, muchas otras reglas indican cuándo una habilidad resulta relevante. No obstante, cada GM tiene la última palabra sobre la relevancia de una habilidad en una determinada situación.\nSi una criatura es competente en una habilidad, aplicará su bonificador por competencia a las pruebas de característica que utilizan esa habilidad. Aunque una criatura no sea competente en una habilidad, podrá hacer pruebas de característica que la empleen, pero no sumará su bonificador por competencia. Por ejemplo, si un personaje trata de trepar por un acantilado, el GM podría pedirle una prueba de Fuerza (Atletismo). Si el personaje es competente en Atletismo, sumará su bonificador por competencia a la prueba de Fuerza. Por el contrario, si carece de esa competencia, realizará la prueba sin sumar su bonificador por competencia.",
+      "id": "proficiency-skill-proficiencies",
+      "name": "Competencias en habilidades",
+      "parentId": "proficiency",
+      "sidebar": false
+    },
+    {
+      "description": "Las habilidades se recogen en la tabla “Habilidades”, que da ejemplos de uso de cada una e indica las pruebas de característica a las que normalmente se aplica la habilidad.\nHabilidades (Habilidad: Característica: Ejemplos de usos)\nAcrobacias: Destreza: Conservar el equilibrio en situaciones difíciles o realizar una proeza acrobática.\nAtletismo: Fuerza: Saltar más lejos de lo normal, mantenerse a flote en aguas revueltas o romper algo.\nConocimiento arcano: Inteligencia: Recordar información acerca de conjuros, objetos mágicos y los planos de existencia.\nEngaño: Carisma: Contar una mentira convincente o llevar un disfraz de manera creíble.\nHistoria: Inteligencia: Recordar información sobre acontecimientos, personas, naciones y culturas de carácter histórico.\nInterpretación: Carisma: Actuar, contar una historia, tocar un instrumento o bailar.\nIntimidación: Carisma: Asustar o amenazar a alguien para que haga lo que tú quieres.\nInvestigación: Inteligencia: Encontrar información oculta en libros o deducir cómo funciona algo.\nJuego de manos: Destreza: Vaciar los bolsillos a alguien, ocultar un objeto que llevas en la mano o hacer trucos de prestidigitación.\nMedicina: Sabiduría: Diagnosticar una enfermedad o determinar de qué ha muerto un fallecido reciente.\nNaturaleza: Inteligencia: Recordar información acerca del terreno, la flora, la fauna y el clima.\nPercepción: Sabiduría: Mediante una combinación de sentidos, darse cuenta de algo que es fácil pasar por alto.\nPerspicacia: Sabiduría: Discernir el estado de ánimo y las intenciones de una persona.\nPersuasión: Carisma: Convencer a alguien de algo de una manera sincera y amable.\nReligión: Inteligencia: Recordar información sobre dioses, rituales religiosos y símbolos sagrados.\nSigilo: Destreza: Pasar desapercibido al caminar en silencio y ocultarse detrás de las cosas.\nSupervivencia: Sabiduría: Seguir huellas, forrajear, encontrar un camino o evitar peligros naturales.\nTrato con animales: Sabiduría: Tranquilizar o adiestrar a un animal, o conseguir que se comporte de una determinada forma.",
+      "id": "proficiency-skill-proficiencies-skill-list",
+      "name": "Lista de habilidades",
+      "parentId": "proficiency-skill-proficiencies",
+      "sidebar": false
+    },
+    {
+      "description": "Las competencias en habilidades iniciales de un personaje se determinan durante su creación, mientras que las de un monstruo aparecen en su perfil.",
+      "id": "proficiency-skill-proficiencies-determining-skills",
+      "name": "Determinar las habilidades",
+      "parentId": "proficiency-skill-proficiencies",
+      "sidebar": false
+    },
+    {
+      "description": "La competencia en una tirada de salvación permite al personaje sumar su bonificador por competencia a las tiradas de salvación que empleen una característica concreta. Por ejemplo, la competencia en tiradas de salvación de Sabiduría te permite sumar tu bonificador por competencia a las tiradas de salvación de Sabiduría. Algunos monstruos también tienen competencias en tiradas de salvación, como se indica en sus perfiles.\nCada clase otorga competencia en al menos dos tiradas de salvación, lo que representa el entrenamiento de esa clase en evadir o resistir determinadas amenazas. Los magos, por ejemplo, son competentes en tiradas de salvación de Inteligencia y Sabiduría, ya que se entrenan para resistir las agresiones mentales.",
+      "id": "proficiency-saving-throw-proficiencies",
+      "name": "Competencias en tiradas de salvación",
+      "parentId": "proficiency",
+      "sidebar": false
+    },
+    {
+      "description": "Un personaje adquiere competencia con diversas armas y herramientas debido a su clase y a su trasfondo. Existen dos categorías de competencia con equipo:\nArmas. Todo el mundo puede blandir un arma, pero lo haces mejor si eres competente con ella. Si tienes competencia con un arma, sumarás tu bonificador por competencia a las tiradas de ataque que hagas con ella.\nHerramientas. Si eres competente con una herramienta, podrás sumar tu bonificador por competencia a cualquier prueba de característica que hagas que emplee esa herramienta. Además, si eres competente en la habilidad que se utiliza en esa prueba, también tendrás ventaja al hacerla. Eso significa que puedes beneficiarte tanto de la competencia en la habilidad como de la competencia con la herramienta en la misma prueba de característica.",
+      "id": "proficiency-equipment-proficiencies",
+      "name": "Competencias con equipo",
+      "parentId": "proficiency",
+      "sidebar": false
+    },
+    {
+      "description": "Cuando haces algo que no sea moverte o comunicarte, normalmente debes llevar a cabo una acción. La tabla “Acciones” enumera las principales acciones del juego, que se definen de forma más detallada en el capítulo “Glosario de reglas”.\nAcciones (Acción: Resumen)\nAtacar: Atacas con un arma o un ataque sin armas.\nAyudar: Ayudas a otra criatura en una prueba de característica o tirada de ataque, o administras primeros auxilios.\nBuscar: Haces una prueba de Sabiduría (Medicina, Percepción, Perspicacia o Supervivencia).\nCorrer: Durante el resto del turno, te concedes movimiento adicional equivalente a tu velocidad.\nDestrabarse: Tu movimiento no provocará ataques de oportunidad durante el resto del turno.\nEsconderse: Haces una prueba de Destreza (Sigilo).\nEsquivar: Hasta el principio de tu siguiente turno, las tiradas de ataque contra ti tendrán desventaja y realizarás las tiradas de salvación de Destreza con ventaja. Perderás este beneficio si tienes el estado de incapacitado o si tu velocidad es 0.\nEstudiar: Haces una prueba de Inteligencia (Conocimiento arcano, Historia, Investigación, Naturaleza o Religión).\nInfluir: Haces una prueba de Carisma (Engaño, Interpretación, Intimidación o Persuasión) o Sabiduría (Trato con animales) para cambiar la actitud de una criatura.\nMagia: Lanzas un conjuro, utilizas un objeto mágico o empleas un rasgo mágico.\nPreparar una acción: Te preparas para llevar a cabo una acción en respuesta a un suceso que tú definas.\nUtilizar: Usas un objeto no mágico.\nLos personajes de los jugadores y los monstruos pueden hacer otras cosas que no se abarcan en estas acciones. Muchos rasgos de clase y otras características proporcionan opciones adicionales para tus acciones, y también puedes improvisar otras acciones. Para realizar una acción que no aparezca en las reglas, tu Game Master te dirá si esa acción es posible y qué tipo de prueba con d20 tienes que realizar (si fuera necesario).",
+      "id": "actions",
+      "name": "Acciones",
+      "parentId": null,
+      "sidebar": false
+    },
+    {
+      "description": "El juego emplea acciones para controlar cuánto puedes hacer en un momento dado. Solo puedes llevar a cabo una acción cada vez. Este principio es vital en el combate, como se explica en el apartado “Combate” más adelante en “Cómo jugar”.\nLas acciones también pueden surgir en otras situaciones. Por ejemplo, en las interacciones sociales, puedes tratar de influir en una criatura o utilizar la acción de buscar para interpretar su lenguaje corporal, pero no podrás hacer las dos cosas al mismo tiempo. Asimismo, cuando explores una mazmorra, no podrás realizar la acción de buscar para detectar trampas a la vez que usas la acción de ayudar para colaborar con otro personaje que trata de abrir una puerta atascada (con la acción de utilizar).",
+      "id": "actions-one-thing-at-a-time",
+      "name": "Una acción cada vez",
+      "parentId": "actions",
+      "sidebar": false
+    },
+    {
+      "description": "Determinados rasgos de clase, conjuros y aptitudes similares te permiten realizar una acción extra en tu turno, que recibe el nombre de “acción adicional”. Por ejemplo, el rasgo Acción astuta de los pícaros les permite llevar a cabo una acción adicional. Solo puedes realizar una acción adicional si algún aspecto del juego, como una capacidad especial o un conjuro, te permite hacer algo como acción adicional. En caso contrario, no podrás llevarla a cabo.\nAdemás, solo puedes realizar una acción adicional por turno, así que deberás elegir cuál usar si puedes optar entre varias.\nTú escoges en qué momento de tu turno realizas la acción adicional, salvo que esta especifique alguno concreto. Si algo te impide realizar acciones, también te impedirá llevar a cabo una acción adicional.",
+      "id": "actions-bonus-actions",
+      "name": "Acciones adicionales",
+      "parentId": "actions",
+      "sidebar": false
+    },
+    {
+      "description": "Ciertas capacidades especiales, conjuros y situaciones te permitirán llevar a cabo una acción especial llamada “reacción”. Una reacción es una respuesta inmediata a un suceso de algún tipo, que puede ocurrir tanto en tu turno como en el de otro. El ataque de oportunidad, que se describe más adelante en “Cómo jugar”, es el tipo de reacción más habitual.\nCuando lleves a cabo una reacción, ya no podrás volver a hacerlo hasta el principio de tu siguiente turno. Si la reacción interrumpe el turno de otra criatura, esta podrá continuar con su turno cuando la reacción termine.\nEn lo que respecta al momento para realizarla, una reacción tiene lugar inmediatamente después del suceso que la desencadena, salvo que la descripción de la reacción diga otra cosa.",
+      "id": "actions-reactions",
+      "name": "Reacciones",
+      "parentId": "actions",
+      "sidebar": false
+    },
+    {
+      "description": "Durante sus aventuras, los personajes de los jugadores conocerán gente de muchos tipos y se toparán con ciertos monstruos que preferirían hablar en vez de pelear. Esas situaciones propician las interacciones sociales, que adoptan muchas formas. Por ejemplo, podrías intentar persuadir a un ladrón de que confiese una fechoría o tratar de encandilar a un guardia. Tu Game Master interpretará el papel de todos los personajes no jugadores que participen en una interacción social.\nLa actitud de un PNJ hacia tu personaje puede ser amistosa, indiferente u hostil, como se define en el capítulo “Glosario de reglas”. Los PNJ amistosos están más predispuestos a ayudarte y los hostiles, a ponerte trabas.\nLas interacciones sociales avanzan de dos formas: mediante la interpretación y las pruebas de característica.",
+      "id": "social-interaction",
+      "name": "Interacciones sociales",
+      "parentId": null,
+      "sidebar": false
+    },
+    {
+      "description": "Interpretar consiste en comportarse de acuerdo a un rol concreto. En este caso, eres tú como jugador el que decide cómo piensa, habla y actúa tu personaje. La interpretación es una parte fundamental de todas las facetas de este juego, pero pasa a un primer plano durante las interacciones sociales.\nCuando interpretes, plantéate si prefieres un estilo activo o descriptivo.\nTu GM utiliza la personalidad de un PNJ y las acciones y actitud de tu personaje para determinar cómo reacciona un PNJ. Un bandido cobarde podría amilanarse ante las amenazas de cautiverio, mientras que una mercadera testaruda se negará a ayudar si los personajes le insisten demasiado o un dragón vanidoso adorará que lo halaguen.\nCuando interactúes con un PNJ, presta atención a cómo tu GM interpreta su personalidad. Podrías descubrir los objetivos de un PNJ y luego utilizar esa información para influir en él.\nSi ofreces a un PNJ algo que le interese o sacas provecho de sus gustos, miedos o metas, podrás entablar una amistad, evitar la violencia o descubrir información vital. Por otro lado, si insultas a un guerrero orgulloso o hablas mal de los aliados de un noble, tus intentos de convencerlos o engañarlos probablemente fracasarán.",
+      "id": "social-interaction-roleplaying",
+      "name": "Interpretación",
+      "parentId": "social-interaction",
+      "sidebar": false
+    },
+    {
+      "description": "Las pruebas de característica pueden resultar claves a la hora de determinar el resultado de una interacción social. Tu interpretación puede cambiar la actitud de un PNJ, pero tal vez siga habiendo un factor de suerte si tu GM quiere que los dados desempeñen una función al determinar la reacción del PNJ. En estas situaciones, tu GM normalmente pedirá que utilices la acción de influir.\nPresta atención a tus competencias en habilidades cuando pienses en cómo interactuar con un PNJ: aplica un estilo que se base en las competencias en habilidades de tu grupo. Por ejemplo, si el grupo tiene que engañar a un guardia para entrar en un castillo, lo mejor es que un pícaro competente en Engaño lleve las riendas de la discusión.",
+      "id": "social-interaction-ability-checks",
+      "name": "Pruebas de característica",
+      "parentId": "social-interaction",
+      "sidebar": false
+    },
+    {
+      "description": "La exploración implica penetrar en lugares peligrosos y enigmáticos. Las reglas de esta sección tratan algunas de las formas en las que los aventureros pueden interactuar con el entorno en dichos lugares.",
+      "id": "exploration",
+      "name": "Exploración",
+      "parentId": null,
+      "sidebar": false
+    },
+    {
+      "description": "A medida que los aventureros exploran el entorno, su equipo los ayudará de diversas formas. Por ejemplo, podrán alcanzar lugares remotos con una escalera, percibir cosas que, de lo contrario, pasarían inadvertidas con una antorcha u otra fuente de luz, abrir puertas y recipientes cerrados usando unas herramientas de ladrón o poner obstáculos a perseguidores arrojando abrojos.\nConsulta en el capítulo “Equipo” las reglas de diversos objetos útiles para tus aventuras. Los objetos de las secciones “Herramientas” y “Equipo de aventureros” resultan especialmente útiles. Las armas descritas en el capítulo “Equipo” no solo sirven para el combate: por ejemplo, podrías emplear un bastón para pulsar un siniestro botón que prefieras no tocar.",
+      "id": "exploration-adventuring-equipment",
+      "name": "Equipo para aventuras",
+      "parentId": "exploration",
+      "sidebar": false
+    },
+    {
+      "description": "Algunas tareas, como percibir el peligro, acertar a un enemigo y elegir el objetivo de ciertos conjuros, dependen de la capacidad de ver de tu personaje. Por ello, los efectos que dificultan la visión pueden convertirse en un obstáculo importante, como se explica a continuación.",
+      "id": "exploration-vision-and-light",
+      "name": "Visión e iluminación",
+      "parentId": "exploration",
+      "sidebar": false
+    },
+    {
+      "description": "Una zona puede estar ligeramente oscura o muy oscura. En una zona ligeramente oscura (con luz tenue, neblinas dispersas o follaje moderado), tienes desventaja en las pruebas de Sabiduría (Percepción) que dependan de la vista.\nUna zona muy oscura (con oscuridad, niebla espesa o follaje denso) resulta opaca y tendrás el estado de cegado (consulta el capítulo “Glosario de reglas”) cuando trates de ver algo en ella.",
+      "id": "exploration-vision-and-light-obscured-areas",
+      "name": "Zonas oscuras",
+      "parentId": "exploration-vision-and-light",
+      "sidebar": false
+    },
+    {
+      "description": "La presencia o ausencia de luz determina la categoría de iluminación de una zona, como se define a continuación.\nLuz brillante. La luz brillante permite a la mayoría de criaturas ver con normalidad. Incluso los días encapotados proporcionan luz brillante, al igual que lo hacen las antorchas, linternas, hogueras y otras fuentes de iluminación dentro de un radio específico.\nLuz tenue. La luz tenue, también llamada “sombras”, hace que la zona esté ligeramente oscura. Una zona con luz tenue suele ser la frontera entre una luz brillante y la oscuridad que la rodea. La luz suave del ocaso o del amanecer se considera luz tenue. Una noche de luna llena bañará la tierra de luz tenue.\nOscuridad. La oscuridad hace que una zona esté muy oscura. Los personajes se enfrentan a la oscuridad cuando están en exteriores por la noche (incluso en la mayoría de noches con la luna visible), en el interior de una mazmorra sin iluminar o en una zona de oscuridad mágica.",
+      "id": "exploration-vision-and-light-light",
+      "name": "Iluminación",
+      "parentId": "exploration-vision-and-light",
+      "sidebar": false
+    },
+    {
+      "description": "Algunas criaturas cuentan con sentidos especiales que les permiten percibir cosas en determinadas situaciones. En el capítulo “Glosario de reglas” se definen los siguientes sentidos especiales:\nSentir vibraciones\nVisión ciega\nVisión en la oscuridad\nVisión verdadera",
+      "id": "exploration-vision-and-light-special-senses",
+      "name": "Sentidos especiales",
+      "parentId": "exploration-vision-and-light",
+      "sidebar": false
+    },
+    {
+      "description": "Los aventureros y los monstruos se esconden con frecuencia, ya sea para espiar, sortear a un guardián o preparar una emboscada. Tu Game Master decide si las circunstancias son adecuadas para esconderse. Cuando intentes hacerlo, llevarás a cabo la acción de esconderse.",
+      "id": "exploration-hiding",
+      "name": "Esconderse",
+      "parentId": "exploration",
+      "sidebar": false
+    },
+    {
+      "description": "Resolver las interacciones con objetos suele resultar sencillo. Los jugadores le dicen a su GM que su personaje va a hacer algo, como mover una palanca o abrir una puerta, y su GM describe lo que ocurre. No obstante, hay ocasiones en que las reglas determinan lo que puedes hacer con un objeto, como se explica en los siguientes apartados.",
+      "id": "exploration-interacting-with-objects",
+      "name": "Interactuar con objetos",
+      "parentId": "exploration",
+      "sidebar": false
+    },
+    {
+      "description": "Para los fines de las reglas, un objeto es un elemento específico e inanimado, como una ventana, una puerta, una espada, un libro, una mesa, una silla o una piedra, pero no un edificio o un vehículo compuesto por muchos objetos.",
+      "id": "exploration-interacting-with-objects-what-is-an-object",
+      "name": "¿Qué se considera un objeto?",
+      "parentId": "exploration-interacting-with-objects",
+      "sidebar": false
+    },
+    {
+      "description": "En situaciones apremiantes, como en un combate, las interacciones con objetos están limitadas a una interacción sin coste por turno. Esa interacción debe tener lugar durante el movimiento o la acción de la criatura. Cualquier otra interacción adicional requerirá la acción de utilizar, como se describe más adelante en el apartado “Combate” de “Cómo jugar”.",
+      "id": "exploration-interacting-with-objects-time-limited-object-interactions",
+      "name": "Interacciones con objetos con tiempo limitado",
+      "parentId": "exploration-interacting-with-objects",
+      "sidebar": false
+    },
+    {
+      "description": "Cuando tu personaje busque un objeto escondido, como una puerta secreta o una trampa, lo habitual será que tu GM te pida una prueba de Sabiduría (Percepción), siempre y cuando indiques que tu personaje examina las proximidades de ese objeto. Si la superas, encontrarás el objeto, otros detalles importantes o ambas cosas.\nSi indicas que tu personaje registra un sitio que no esté próximo al objeto oculto, la prueba de Sabiduría (Percepción) no te revelará su paradero, sea cual sea el resultado.",
+      "id": "exploration-interacting-with-objects-finding-hidden-objects",
+      "name": "Encontrar objetos escondidos",
+      "parentId": "exploration-interacting-with-objects",
+      "sidebar": false
+    },
+    {
+      "description": "Normalmente, puedes llevar tu equipo y los tesoros sin preocuparte del peso de esos objetos. Si tratas de transportar un objeto inusualmente pesado o una cantidad enorme de objetos más ligeros, tu GM podría pedirte que sigas las reglas de capacidad de carga del capítulo “Glosario de reglas”.",
+      "id": "exploration-interacting-with-objects-carrying-objects",
+      "name": "Transportar objetos",
+      "parentId": "exploration-interacting-with-objects",
+      "sidebar": false
+    },
+    {
+      "description": "Como acción, puedes romper automáticamente o destruir de algún modo un objeto no mágico frágil, como un recipiente de cristal o un trozo de papel. Si tratas de dañar algo más resistente, tu GM podría aplicar las reglas sobre romper objetos del capítulo “Glosario de reglas”.",
+      "id": "exploration-interacting-with-objects-breaking-objects",
+      "name": "Romper objetos",
+      "parentId": "exploration-interacting-with-objects",
+      "sidebar": false
+    },
+    {
+      "description": "Los monstruos son las principales amenazas a las que se enfrentan los personajes, pero no las únicas. En el capítulo “Glosario de reglas” se definen los siguientes peligros:\nAsfixia\nCaídas\nDeshidratación\nDesnutrición\nFuego",
+      "id": "exploration-hazards",
+      "name": "Peligros",
+      "parentId": "exploration",
+      "sidebar": false
+    },
+    {
+      "description": "Durante una aventura, los personajes pueden recorrer largas distancias en viajes que tal vez duren horas o días. Tu GM puede resumir el viaje sin calcular el tiempo o la distancia exactos, o bien aplicar las reglas del ritmo de viaje que aparecen a continuación.\nSi quieres saber lo rápido que te puedes mover cuando el tiempo apremia, consulta las reglas de movimiento más adelante en el apartado “Combate” de “Cómo jugar”.",
+      "id": "exploration-travel",
+      "name": "Viajar",
+      "parentId": "exploration",
+      "sidebar": false
+    },
+    {
+      "description": "Cuando un grupo de aventureros viaja (fuera del combate), puede moverse a ritmo lento, normal o rápido, como se muestra en la tabla “Ritmo de viaje”. Esta indica la distancia que puede recorrer el grupo en un periodo de tiempo determinado. Si van a caballo o en otras monturas, el grupo puede recorrer el doble de distancia durante 1 hora. Después, las monturas necesitarán un descanso corto o largo antes de que puedan moverse a ese ritmo de nuevo (consulta las monturas que hay a la venta en el capítulo “Equipo”). El capítulo “Herramientas del juego” contiene reglas que afectan al ritmo que puedes elegir en determinados tipos de terreno.\nRitmo de viaje (Ritmo: Distancia recorrida por… Minuto: Hora: Día)\nRápido: 120 m: 6 km: 45 km\nNormal: 90 m: 4,5 km: 36 km\nLento: 60 m: 3 km: 27 km\nCada ritmo de viaje tiene un efecto en el juego, como se describe a continuación.\nRápido. Viajar a un ritmo rápido impone desventaja en las pruebas de Sabiduría (Percepción o Supervivencia) y Destreza (Sigilo) de los viajeros.\nNormal. Viajar a un ritmo normal impone desventaja en las pruebas de Destreza (Sigilo).\nLento. Viajar a un ritmo lento otorga ventaja en las pruebas de Sabiduría (Percepción o Supervivencia).",
+      "id": "exploration-travel-travel-pace",
+      "name": "Ritmo de viaje",
+      "parentId": "exploration-travel",
+      "sidebar": false
+    },
+    {
+      "description": "Los viajeros que van en carromatos, carruajes u otros vehículos terrestres eligen su ritmo del modo habitual. Los personajes que viajan en vehículos acuáticos se ven limitados por la velocidad de la embarcación y no eligen un ritmo de viaje. En función de la embarcación y de la tripulación, los barcos pueden llegar a viajar durante 24 horas al día. En el capítulo “Equipo” se pueden consultar los vehículos que hay a la venta.",
+      "id": "exploration-travel-vehicles",
+      "name": "Vehículos",
+      "parentId": "exploration-travel",
+      "sidebar": false
+    },
+    {
+      "description": "Los aventureros deberían establecer un orden de marcha cuando se desplazan, ya sea por interiores o exteriores. El orden de marcha facilita determinar qué personajes se ven afectados por las trampas, quiénes pueden detectar a los enemigos ocultos y cuáles están situados más cerca de ellos si estalla un combate. Podéis cambiar vuestro orden de marcha cuando no estéis en un combate y registrar el orden como consideréis apropiado: por ejemplo, anotadlo o representadlo con miniaturas.",
+      "id": "exploration-travel-marching-order",
+      "name": "Orden de marcha",
+      "parentId": "exploration-travel",
+      "sidebar": true
+    },
+    {
+      "description": "Los aventureros pueden encontrarse con muchos monstruos peligrosos y con villanos perversos. En esos momentos, suele estallar el combate.",
+      "id": "combat",
+      "name": "Combate",
+      "parentId": null,
+      "sidebar": false
+    },
+    {
+      "description": "Los encuentros de combate suelen ser intensos choques entre dos bandos: un torbellino de mandobles, fintas, paradas, maniobras y lanzamiento de conjuros. El juego organiza el combate mediante un ciclo de asaltos y turnos. Un asalto dura unos 6 segundos dentro del mundo del juego. Durante este tiempo, cada participante lleva a cabo un turno. El orden de estos turnos se decide al principio del combate, cuando todos tiran iniciativa. Si ningún bando ha sido derrotado cuando todo el mundo haya jugado su turno, se pasará al siguiente asalto.",
+      "id": "combat-the-order-of-combat",
+      "name": "Estructura de un combate",
+      "parentId": "combat",
+      "sidebar": false
+    },
+    {
+      "description": "El combate se desarrolla en estos pasos:\n1: Establecer posiciones. El Game Master determina dónde se sitúan todos los personajes y monstruos. A partir del orden de marcha o la posición previa de los personajes en la habitación (o en cualquier otro sitio), tu GM hará una composición del lugar: dónde se encuentran los adversarios, a cuánta distancia de los personajes y en qué dirección.\n2: Tirar iniciativa. Todos los implicados en el encuentro tiran iniciativa, que determina el orden de los turnos de los combatientes.\n3: Turnarse. Cada uno de los participantes juega su turno siguiendo el orden de iniciativa. El asalto termina cuando todos los implicados en el combate han jugado sus turnos. Este paso se repite hasta que concluya el combate.",
+      "id": "combat-the-order-of-combat-combat-step-by-step",
+      "name": "El combate paso a paso",
+      "parentId": "combat-the-order-of-combat",
+      "sidebar": false
+    },
+    {
+      "description": "La iniciativa determina el orden de los turnos durante el combate. Cuando este empiece, todos los participantes tirarán iniciativa: harán una prueba de Destreza que determinará el lugar que ocupan en el orden de iniciativa. Tu GM tirará por los monstruos. En el caso de un grupo de criaturas idénticas, tu GM realizará una única tirada, por lo que todos los miembros del grupo tendrán la misma iniciativa.\nSorpresa. Si a un combatiente le pilla por sorpresa el inicio de un combate, tendrá desventaja en su tirada de iniciativa. Por ejemplo, si una criatura oculta inicia un combate mientras se esconde de un enemigo que no sabe que el combate va a empezar, ese enemigo estará sorprendido.\nOrden de iniciativa. El resultado de la prueba de un combatiente es lo que se conoce como su orden de iniciativa o iniciativa a secas. Tu GM ordena a los combatientes, empezando por la iniciativa más alta y terminando por la más baja. Este es el orden en el que actuarán durante cada asalto. El orden de iniciativa no cambia de un asalto a otro.\nEmpates. Si hay un empate en las tiradas de iniciativa, cada GM elige el orden entre los monstruos y los jugadores deciden el orden entre los personajes empatados. Si el empate se da entre un monstruo y un personaje de un jugador, tu GM decide el orden.",
+      "id": "combat-the-order-of-combat-initiative",
+      "name": "Iniciativa",
+      "parentId": "combat-the-order-of-combat",
+      "sidebar": false
+    },
+    {
+      "description": "En tu turno puedes moverte una distancia que no supere tu velocidad y llevar a cabo una acción. Puedes elegir si primero quieres moverte o realizar tu acción.\nLas principales acciones que puedes llevar a cabo se describen en el apartado “Acciones” anteriormente en “Cómo jugar”. Los rasgos de un personaje y el perfil de un monstruo amplían el abanico de acciones. El apartado “Movimiento y posición”, que aparece más adelante en “Cómo jugar”, contiene las normas que regulan el movimiento.\nComunicarse. En tu turno puedes comunicarte en la medida que resulte posible, ya sea con frases cortas o gestos. Para ello, no necesitas invertir tu movimiento ni tu acción.\nSin embargo, una comunicación más amplia, como una explicación detallada o un intento de persuadir a un enemigo, requiere una acción. Para tratar de influir en un monstruo, utiliza la acción de influir.\nInteractuar con cosas. Puedes interactuar con un objeto o un elemento del entorno sin coste alguno como parte de tu movimiento o acción. Por ejemplo, podrías abrir una puerta durante tu movimiento cuando avances hacia un enemigo.\nSi quieres interactuar con un segundo objeto, tendrás que realizar la acción de utilizar. Algunos objetos mágicos, así como otros objetos especiales, precisan siempre de una acción para poder usarlos, como se indica en sus descripciones.\nEn cualquier caso, tu GM tiene libertad de exigirte usar una acción para estas actividades si se requiere un cuidado especial o si se trata de un obstáculo fuera de lo normal. Por ejemplo, tu GM te podría pedir que uses la acción de utilizar para abrir una puerta atascada o girar una manivela que baje un puente levadizo.\nNo hacer nada en tu turno. Si quieres, puedes renunciar a moverte o a llevar a cabo tu acción, o incluso decidir que no haces absolutamente nada en tu turno. Si no sabes qué hacer, plantéate llevar a cabo la acción defensiva de esquivar o la de preparar una acción para retrasar tu intervención.",
+      "id": "combat-the-order-of-combat-your-turn",
+      "name": "Tu turno",
+      "parentId": "combat-the-order-of-combat",
+      "sidebar": false
+    },
+    {
+      "description": "Si juegas con una cuadrícula y miniaturas u otras fichas, sigue estas reglas.\nCasillas. Cada casilla representa 1,5 m.\nVelocidad. Te desplazas casilla a casilla por la cuadrícula, por lo que utilizas tu velocidad en incrementos de 1,5 m. Puedes traducir tu velocidad en casillas dividiéndola entre 1,5. Por ejemplo, una velocidad de 9 m se traduce en 6 casillas. Si sueles emplear una cuadrícula, plantéate anotar tu velocidad en casillas en tu hoja de personaje.\nEntrar en una casilla. Para entrar en una casilla, te debe quedar movimiento suficiente que tendrás que invertir. Cuesta 1 casilla de movimiento entrar en una casilla sin ocupar que esté adyacente a la casilla en la que te encuentras (en perpendicular o diagonal). Entrar en una casilla de terreno difícil cuesta 2 casillas de movimiento. Otros efectos podrían aumentar el coste en casillas.\nEsquinas. Los movimientos en diagonal no pueden atravesar la esquina de un muro, un árbol grande u otro elemento del terreno que ocupe su espacio.\nAlcances. Para determinar el alcance entre dos elementos (criaturas u objetos) en una cuadrícula, cuenta las casillas que los separan comenzando por la casilla adyacente a uno de ellos y terminando en la casilla del otro. Sigue el camino más corto.",
+      "id": "combat-the-order-of-combat-your-turn-playing-on-a-grid",
+      "name": "Jugar con una cuadrícula",
+      "parentId": "combat-the-order-of-combat-your-turn",
+      "sidebar": true
+    },
+    {
+      "description": "El combate concluye cuando uno de los bandos resulta vencido, lo que puede significar que las criaturas hayan muerto, hayan perdido el sentido, se hayan rendido o hayan huido. El combate puede acabar también cuando ambos bandos acuerden terminarlo.",
+      "id": "combat-the-order-of-combat-ending-combat",
+      "name": "Terminar el combate",
+      "parentId": "combat-the-order-of-combat",
+      "sidebar": false
+    },
+    {
+      "description": "En tu turno puedes moverte una distancia igual o inferior a tu velocidad, o incluso puedes decidir no moverte.\nTu movimiento puede incluir arrastrarse, nadar, saltar y trepar (todo ello explicado en el capítulo “Glosario de reglas”). Estas formas de movimiento pueden combinarse con tu movimiento normal o pueden constituir la totalidad de tu movimiento.\nIndependientemente de cómo te muevas con tu velocidad, le restarás la distancia recorrida en cada parte de tu movimiento hasta que la uses por completo o acabes de moverte, lo que se cumpla primero.\nLa velocidad de un personaje se define durante su creación. La velocidad de un monstruo aparece en su perfil. Consulta el capítulo “Glosario de reglas” para obtener más información sobre la velocidad y sobre las velocidades especiales, como la velocidad nadando, trepando o volando.",
+      "id": "combat-movement-and-position",
+      "name": "Movimiento y posición",
+      "parentId": "combat",
+      "sidebar": false
+    },
+    {
+      "description": "A veces, los combatientes se verán frenados por un terreno difícil. Muebles bajos, escombros, sotobosque, escaleras empinadas, nieve y lodazales poco profundos son algunos ejemplos de terreno difícil.\nCada metro de movimiento en terreno difícil cuesta 1 m adicional, incluso si en el mismo espacio hay varios obstáculos que se consideren terreno difícil.",
+      "id": "combat-movement-and-position-difficult-terrain",
+      "name": "Terreno difícil",
+      "parentId": "combat-movement-and-position",
+      "sidebar": false
+    },
+    {
+      "description": "Puedes repartir tu movimiento y utilizar una parte antes y otra después de cualquier acción, acción adicional o reacción que lleves a cabo en el mismo turno. Por ejemplo, si tu velocidad es de 9 m, puedes moverte 3 m, hacer tu acción y después moverte 6 m.",
+      "id": "combat-movement-and-position-breaking-up-your-move",
+      "name": "Dividir el movimiento",
+      "parentId": "combat-movement-and-position",
+      "sidebar": false
+    },
+    {
+      "description": "En tu turno, puedes tirarte al suelo para adoptar el estado de derribado (consulta el capítulo “Glosario de reglas”) sin emplear ninguna acción ni gastar parte de tu velocidad, pero no puedes hacerlo si tu velocidad restante es 0.",
+      "id": "combat-movement-and-position-dropping-prone",
+      "name": "Tirarse al suelo",
+      "parentId": "combat-movement-and-position",
+      "sidebar": false
+    },
+    {
+      "description": "Cada criatura pertenece a una categoría de tamaño, que determina la anchura del espacio de la casilla que ocupa en un mapa, como se muestra en la tabla “Tamaño y espacio de las criaturas”. En la tabla, los tamaños aparecen de menor (Diminuto) a mayor (Gargantuesco). El espacio de una criatura es la zona que controla de forma efectiva en el combate y la zona que necesita para luchar en condiciones.\nEl tamaño de un personaje lo determina su especie, mientras que el de un monstruo se detalla en su perfil.\nTamaño y espacio de las criaturas (Tamaño: Espacio (metros): Espacio (casillas))\nDiminuto: 0,75 por 0,75 m: 4 por casilla\nPequeño: 1,5 por 1,5 m: 1 casilla\nMediano: 1,5 por 1,5 m: 1 casilla\nGrande: 3 por 3 m: 4 casillas (2 por 2)\nEnorme: 4,5 por 4,5 m: 9 casillas (3 por 3)\nGargantuesco: 6 por 6 m: 16 casillas (4 por 4)",
+      "id": "combat-movement-and-position-creature-size",
+      "name": "Tamaño de una criatura",
+      "parentId": "combat-movement-and-position",
+      "sidebar": false
+    },
+    {
+      "description": "Durante tu movimiento, puedes atravesar el espacio de un aliado, de una criatura que tenga el estado de incapacitada (consulta el capítulo “Glosario de reglas”), de una criatura Diminuta o de una criatura cuyo tamaño sea dos categorías superior o inferior al tuyo.\nEl espacio de otra criatura es terreno difícil para ti salvo que la criatura sea Diminuta o tu aliada.\nNo puedes terminar voluntariamente un movimiento en un espacio que ocupa otra criatura. Si, por lo que sea, terminas tu turno en un espacio con otra criatura, tendrás el estado de derribado (consulta el capítulo “Glosario de reglas”) salvo que seas Diminuto o tengas un tamaño superior al de la otra criatura.",
+      "id": "combat-movement-and-position-moving-around-other-creatures",
+      "name": "Moverse alrededor de otras criaturas",
+      "parentId": "combat-movement-and-position",
+      "sidebar": false
+    },
+    {
+      "description": "Cuando llevas a cabo la acción de atacar, realizas un ataque. Otras acciones, acciones adicionales y reacciones también te permitirán hacerlo. Cuando empleas un arma cuerpo a cuerpo, disparas un arma a distancia o haces una tirada de ataque como parte de un conjuro, el ataque tiene la siguiente estructura:\n1: Escoge un objetivo. Elige un objetivo que esté dentro del alcance del ataque: una criatura, un objeto o un lugar.\n2: Determina los modificadores. Tu GM determina si el objetivo posee cobertura (consulta la siguiente sección) y si tienes ventaja o desventaja contra él. Además, los conjuros, las capacidades especiales y otros efectos pueden imponer penalizadores o bonificadores a la tirada de ataque.\n3: Resuelve el ataque. Haz la tirada de ataque como se explica antes en “Cómo jugar”. Si aciertas, tiras el daño, salvo que ese ataque en particular siga otras normas. Algunos ataques causan efectos especiales además o en vez de hacer daño.",
+      "id": "combat-making-an-attack",
+      "name": "Atacar",
+      "parentId": "combat",
+      "sidebar": false
+    },
+    {
+      "description": "Cuando ataques a un objetivo al que no puedas ver, tendrás desventaja en la tirada. Esta regla se aplica tanto si estás intentando adivinar la ubicación del objetivo como si haces objetivo a una criatura a la que puedes oír pero no ver. Si el objetivo no se encuentra en el lugar al que diriges tu ataque, fallarás.\nCuando ataques a un objetivo que no te pueda ver, tendrás ventaja en la tirada de ataque.\nSi estás escondido cuando haces una tirada de ataque, revelarás tu ubicación tanto si el ataque acierta como si no.",
+      "id": "combat-making-an-attack-unseen-attackers-and-targets",
+      "name": "Atacantes y objetivos ocultos",
+      "parentId": "combat-making-an-attack",
+      "sidebar": true
+    },
+    {
+      "description": "Los árboles, los muros, las criaturas y otros obstáculos pueden proporcionar cobertura y hacer que un objetivo sea más difícil de dañar. Tal y como se explica en la tabla “Cobertura”, hay tres niveles de cobertura, cada uno de los cuales otorga un beneficio distinto al objetivo.\nEl objetivo solo puede beneficiarse de la cobertura si el ataque o el efecto proceden del lado opuesto de la cobertura. Si un objetivo está detrás de varios obstáculos que le ofrecen cobertura, solo se aplica el nivel más alto (los niveles no se suman). Por ejemplo, si tu objetivo está tras una criatura, que le proporciona cobertura media, y un tronco de un árbol que le proporciona cobertura tres cuartos, el objetivo disfrutará de cobertura tres cuartos.\nCobertura (Nivel: Beneficio para el objetivo: Qué lo ofrece)\nMedia: Bonificador de +2 a la CA y a las tiradas de salvación de Destreza: Otra criatura o un objeto que cubra al menos la mitad del objetivo\nTres cuartos: Bonificador de +5 a la CA y a las tiradas de salvación de Destreza: Un objeto que cubra al menos tres cuartos del objetivo\nCompleta: No puede ser objetivo directo de ataques ni conjuros: Un objeto que cubre todo el objetivo",
+      "id": "combat-cover",
+      "name": "Cobertura",
+      "parentId": "combat",
+      "sidebar": false
+    },
+    {
+      "description": "Un ataque a distancia se lleva a cabo cuando disparas un arco, lanzas un hacha o arrojas cualquier otro proyectil con el fin de golpear a un enemigo alejado. Muchos conjuros también implican hacer un ataque a distancia.",
+      "id": "combat-ranged-attacks",
+      "name": "Ataques a distancia",
+      "parentId": "combat",
+      "sidebar": false
+    },
+    {
+      "description": "Puedes hacer ataques a distancia solo contra objetivos que estén dentro de un alcance concreto. Si un ataque a distancia, como el que puede realizarse con un conjuro, posee un único alcance, no podrás atacar a objetivos que se encuentren más allá de dicho alcance.\nCiertos ataques a distancia, como los que se realizan con un arco largo, cuentan con dos alcances: el menor de los dos es el alcance normal y el mayor es el alcance largo. Si tu objetivo está más allá del alcance normal, tu tirada de ataque tendrá desventaja, y si el objetivo está más allá del alcance largo, no podrás atacarlo.",
+      "id": "combat-ranged-attacks-range",
+      "name": "Alcance",
+      "parentId": "combat-ranged-attacks",
+      "sidebar": false
+    },
+    {
+      "description": "Intentar un ataque a distancia se complica si el enemigo está junto a ti. Cuando hagas un ataque a distancia, ya sea con un arma, un conjuro o cualquier otro medio, tendrás desventaja en la tirada si estás a 1,5 m o menos de un enemigo que pueda verte y no tenga el estado de incapacitado (consulta el capítulo “Glosario de reglas”).",
+      "id": "combat-ranged-attacks-ranged-attacks-in-close-combat",
+      "name": "Ataques a distancia en combate cuerpo a cuerpo",
+      "parentId": "combat-ranged-attacks",
+      "sidebar": false
+    },
+    {
+      "description": "Los ataques cuerpo a cuerpo te permiten atacar a un objetivo que esté a tu alcance. Un ataque de este tipo suele emplear un arma de mano o bien hacerse sin armas. Muchos monstruos realizan ataques cuerpo a cuerpo con garras, colmillos u otras partes del cuerpo. Algunos conjuros implican también ataques cuerpo a cuerpo.",
+      "id": "combat-melee-attacks",
+      "name": "Ataques cuerpo a cuerpo",
+      "parentId": "combat",
+      "sidebar": false
+    },
+    {
+      "description": "Una criatura tiene un alcance de 1,5 m, por lo que podrá atacar cuerpo a cuerpo a enemigos que estén a esa distancia o menos. Por otra parte, algunos seres poseen un alcance cuerpo a cuerpo de más de 1,5 m, como se indica en sus descripciones.",
+      "id": "combat-melee-attacks-reach",
+      "name": "Alcance",
+      "parentId": "combat-melee-attacks",
+      "sidebar": false
+    },
+    {
+      "description": "Los combatientes esperan a que sus enemigos bajen la guardia. Si te mueves entre tus enemigos sin cuidado, te pones en peligro y provocas un ataque de oportunidad.\nEvitar los ataques de oportunidad. Para no provocar un ataque de oportunidad, puedes llevar a cabo la acción de destrabarse. Tampoco provocarás un ataque de oportunidad si te teletransportas o si alguien o algo te mueve sin que para ello gastes tu movimiento, tu acción, tu acción adicional ni tu reacción. Por ejemplo, no provocarás ningún ataque de oportunidad si una explosión te empuja fuera del alcance de un enemigo o si pasas a su lado mientras caes.\nRealizar un ataque de oportunidad. Puedes realizar un ataque de oportunidad cuando una criatura a la que puedas ver esté saliendo de tu alcance. Para ello, usa una reacción para hacer un ataque cuerpo a cuerpo con un arma o un ataque sin armas contra la criatura. El ataque tendrá lugar justo antes de que salga de tu alcance.",
+      "id": "combat-melee-attacks-opportunity-attacks",
+      "name": "Ataques de oportunidad",
+      "parentId": "combat-melee-attacks",
+      "sidebar": false
+    },
+    {
+      "description": "Se puede usar como montura a cualquier criatura voluntaria que sea al menos una categoría de tamaño superior al jinete y que tenga la anatomía apropiada para esa función conforme a las siguientes reglas.",
+      "id": "combat-mounted-combat",
+      "name": "Combate montado",
+      "parentId": "combat",
+      "sidebar": false
+    },
+    {
+      "description": "Durante tu movimiento, puedes montar o desmontar de una criatura que esté a 1,5 m o menos de ti. Para ello, necesitarás invertir la mitad de tu velocidad (redondeada hacia abajo). Por ejemplo, si tu velocidad fuera de 9 m, gastarías 4,5 m para montar en un caballo.",
+      "id": "combat-mounted-combat-mounting-and-dismounting",
+      "name": "Montar y desmontar",
+      "parentId": "combat-mounted-combat",
+      "sidebar": false
+    },
+    {
+      "description": "Solo puedes controlar la montura si está entrenada para aceptar un jinete. Los caballos domesticados, mulas y otras criaturas similares cuentan con ese adiestramiento.\nLa iniciativa de una montura controlada cambiará para coincidir con la tuya cuando montes. Se moverá en tu turno siguiendo tus órdenes y solo tendrá tres opciones para su acción durante ese turno: correr, destrabarse y esquivar. Una montura controlada puede moverse y actuar incluso desde el mismo turno en que la montas.\nPor el contrario, una montura independiente (una que te deja montarla, pero no se somete a tu control) conserva su posición en el orden de iniciativa y actúa según su criterio.",
+      "id": "combat-mounted-combat-controlling-a-mount",
+      "name": "Controlar una montura",
+      "parentId": "combat-mounted-combat",
+      "sidebar": false
+    },
+    {
+      "description": "Si un efecto está a punto de mover tu montura en contra de su voluntad mientras estás sobre ella, deberás superar una tirada de salvación de Destreza con CD 10 o te caerás de ella y aterrizarás con el estado de derribado (consulta el capítulo “Glosario de reglas”) en un espacio sin ocupar a 1,5 m de la montura.\nTambién tendrás que hacer esta tirada de salvación si te derriban o derriban a la montura mientras estás montado sobre ella.",
+      "id": "combat-mounted-combat-falling-off",
+      "name": "Caerse",
+      "parentId": "combat-mounted-combat",
+      "sidebar": false
+    },
+    {
+      "description": "Una lucha bajo el agua sigue estas reglas:",
+      "id": "combat-underwater-combat",
+      "name": "Combate bajo el agua",
+      "parentId": "combat",
+      "sidebar": false
+    },
+    {
+      "description": "Cuando se realiza un ataque cuerpo a cuerpo con un arma bajo el agua, las criaturas que carezcan de velocidad nadando tendrán desventaja en la tirada de ataque salvo que el arma cause daño perforante.\nUn ataque a distancia con un arma bajo el agua falla automáticamente si el objetivo se encuentra más allá del alcance normal del arma. Además, la tirada de ataque tiene desventaja contra un objetivo que esté dentro del alcance normal.",
+      "id": "combat-underwater-combat-impeded-weapons",
+      "name": "Armas inadecuadas",
+      "parentId": "combat-underwater-combat",
+      "sidebar": false
+    },
+    {
+      "description": "Todo lo que haya bajo el agua tiene resistencia al daño de fuego (consulta “Daño y curación”).",
+      "id": "combat-underwater-combat-fire-resistance",
+      "name": "Resistencia al fuego",
+      "parentId": "combat-underwater-combat",
+      "sidebar": false
+    },
+    {
+      "description": "Las heridas y el riesgo de morir son amenazas habituales, como se detalla en las siguientes reglas.",
+      "id": "damage-and-healing",
+      "name": "Daño y curación",
+      "parentId": null,
+      "sidebar": false
+    },
+    {
+      "description": "Los puntos de golpe representan el aguante físico y la voluntad de vivir. Las criaturas que tienen más puntos de golpe son más difíciles de matar. Tus puntos de golpe máximos son la cantidad de puntos de golpe que tienes cuando no sufres heridas. Tus puntos de golpe actuales pueden oscilar entre ese máximo y 0, que es el mínimo de puntos de golpe que se puede tener.\nCuando sufras daño, réstalo de tus puntos de golpe. Esta pérdida no afecta a tus capacidades siempre y cuando no llegues a 0 puntos de golpe.\nSi tienes la mitad de tus puntos de golpe o menos, estarás maltrecho, lo que no tiene ningún efecto por sí mismo en el juego, pero podría desencadenar otros efectos.",
+      "id": "damage-and-healing-hit-points",
+      "name": "Puntos de golpe",
+      "parentId": "damage-and-healing",
+      "sidebar": false
+    },
+    {
+      "description": "Todas las armas, conjuros y capacidades de monstruos dañinas indican el daño que causan. Deberás tirar los dados de daño, añadir los modificadores que correspondan y aplicar el daño resultante al objetivo. Si se impone un penalizador al daño, se podrá causar 0 de daño, pero no un daño negativo.\nAl atacar con un arma, añade al daño el mismo modificador por característica que se haya usado para la tirada de ataque. Un conjuro te indica qué dados debes tirar para calcular el daño y si se deben añadir modificadores. Salvo que una regla indique lo contrario, no añadirás tu modificador por característica a una cantidad de daño fija que no emplee una tirada, como el daño de una cerbatana. Consulta los dados de daño de las armas en el capítulo “Equipo” y los de los conjuros en el capítulo “Conjuros”.",
+      "id": "damage-and-healing-damage-rolls",
+      "name": "Tiradas de daño",
+      "parentId": "damage-and-healing",
+      "sidebar": false
+    },
+    {
+      "description": "Cuando causes un crítico, infligirás daño adicional. Tira los dados de daño del ataque dos veces, súmalos y añade los modificadores que correspondan como de costumbre. Por ejemplo, si causas un crítico con una daga, tira 2d4 para el daño en lugar de 1d4 y añade al total el modificador por característica apropiado. Si el ataque emplea dados de daño adicionales, como los del Ataque furtivo del pícaro, también los tirarás dos veces.",
+      "id": "damage-and-healing-critical-hits",
+      "name": "Críticos",
+      "parentId": "damage-and-healing",
+      "sidebar": false
+    },
+    {
+      "description": "El daño causado por medio de una tirada de salvación aplica estas reglas.",
+      "id": "damage-and-healing-saving-throws-and-damage",
+      "name": "Tiradas de salvación y daño",
+      "parentId": "damage-and-healing",
+      "sidebar": false
+    },
+    {
+      "description": "Cuando crees un efecto dañino que obligue a dos o más objetivos a hacer tiradas de salvación contra él al mismo tiempo, tira el daño una vez para todos los objetivos. Por ejemplo, si una maga lanza una bola de fuego, se tira el daño del conjuro una única vez para todas las criaturas atrapadas en la deflagración.",
+      "id": "damage-and-healing-saving-throws-and-damage-damage-against-multiple-targets",
+      "name": "Daño contra varios objetivos",
+      "parentId": "damage-and-healing-saving-throws-and-damage",
+      "sidebar": false
+    },
+    {
+      "description": "Muchos efectos con tiradas de salvación causan la mitad del daño (redondeado hacia abajo) a un objetivo cuando este supera la tirada. El daño reducido equivale a la mitad del daño que habría sufrido al fallar la tirada de salvación.",
+      "id": "damage-and-healing-saving-throws-and-damage-half-damage",
+      "name": "Mitad del daño",
+      "parentId": "damage-and-healing-saving-throws-and-damage",
+      "sidebar": false
+    },
+    {
+      "description": "Los efectos de daño tienen distintos tipos, como cortante o de fuego. Los tipos de daño se indican en el capítulo “Glosario de reglas” y no tienen reglas propias, pero otras reglas, como la resistencia o la vulnerabilidad al daño, se basan en ellos.",
+      "id": "damage-and-healing-damage-types",
+      "name": "Tipos de daño",
+      "parentId": "damage-and-healing",
+      "sidebar": false
+    },
+    {
+      "description": "Algunas criaturas y objetos poseen resistencia o vulnerabilidad a determinados tipos de daño. Si tienes resistencia a un tipo de daño, el daño de ese tipo se reduce a la mitad contra ti (redondeando hacia abajo). Por el contrario, si tienes vulnerabilidad a un tipo de daño, el daño de ese tipo se duplica contra ti. Por ejemplo, si tienes resistencia al daño de frío, sufres la mitad de daño de ese tipo y, si tienes vulnerabilidad al daño de fuego, sufres el doble de daño de ese tipo.",
+      "id": "damage-and-healing-resistance-and-vulnerability",
+      "name": "Resistencia y vulnerabilidad",
+      "parentId": "damage-and-healing",
+      "sidebar": false
+    },
+    {
+      "description": "Si existen varias resistencias o vulnerabilidades que afectan al mismo tipo de daño, estas solo cuentan como una. Por ejemplo, si posees resistencia al daño necrótico y resistencia a todo el daño, el daño necrótico se reducirá a la mitad contra ti.",
+      "id": "damage-and-healing-resistance-and-vulnerability-no-stacking",
+      "name": "No se acumulan",
+      "parentId": "damage-and-healing-resistance-and-vulnerability",
+      "sidebar": false
+    },
+    {
+      "description": "Los modificadores al daño se aplican en el siguiente orden: en primer lugar, los ajustes como bonificadores, penalizadores o multiplicadores; en segundo lugar, las resistencias, y en tercer lugar, las vulnerabilidades.\nPor ejemplo, una criatura tiene resistencia a todo el daño y vulnerabilidad al daño de fuego, y se encuentra dentro de un aura mágica que reduce todo el daño en 5. Si sufre 28 de daño de fuego, el daño primero se reduce en 5 (a 23), luego a la mitad por la resistencia de la criatura (y se redondea hacia abajo a 11) y, finalmente, se duplica por su vulnerabilidad (a 22).",
+      "id": "damage-and-healing-resistance-and-vulnerability-order-of-application",
+      "name": "Orden de aplicación",
+      "parentId": "damage-and-healing-resistance-and-vulnerability",
+      "sidebar": false
+    },
+    {
+      "description": "Algunas criaturas y objetos tienen inmunidad a determinados tipos de daño y estados. La inmunidad a un tipo de daño significa que no recibes daño de ese tipo y la inmunidad a un estado quiere decir que este no te afecta.",
+      "id": "damage-and-healing-immunity",
+      "name": "Inmunidad",
+      "parentId": "damage-and-healing",
+      "sidebar": false
+    },
+    {
+      "description": "Los puntos de golpe se pueden recuperar con magia, como el conjuro curar heridas o una poción de curación, o realizando un descanso corto o largo (consulta el capítulo “Glosario de reglas”).\nCuando recibes curación, los puntos de golpe recuperados se suman a tus puntos de golpe actuales. Tus puntos de golpe no pueden superar tus puntos de golpe máximos. Por tanto, los puntos de golpe recuperados que superen este valor se pierden. Por ejemplo, si recuperas 8 puntos de golpe como curación y tienes 14 puntos de golpe, pero tus puntos de golpe máximos son 20, recuperarás 6 puntos de golpe y no 8.",
+      "id": "damage-and-healing-healing",
+      "name": "Curación",
+      "parentId": "damage-and-healing",
+      "sidebar": false
+    },
+    {
+      "description": "Los personajes no pueden pasarse cada momento del día enfrascados en sus aventuras. Necesitan descansar. Todas las criaturas pueden hacer descansos cortos de una hora durante el día y uno largo de 8 horas al finalizarlo. Recuperar puntos de golpe es uno de los beneficios principales de descansar. En el capítulo “Glosario de reglas” se explica cómo funcionan los descansos cortos y los largos.",
+      "id": "damage-and-healing-healing-resting",
+      "name": "Descansar",
+      "parentId": "damage-and-healing-healing",
+      "sidebar": true
+    },
+    {
+      "description": "Cuando los puntos de golpe de una criatura se reducen a 0, muere directamente o cae inconsciente, como se explica a continuación.",
+      "id": "damage-and-healing-dropping-to-0-hit-points",
+      "name": "Llegar a 0 puntos de golpe",
+      "parentId": "damage-and-healing",
+      "sidebar": false
+    },
+    {
+      "description": "Estas son las principales formas de que una criatura muera al instante.\nMuerte de monstruos. Un monstruo muere en cuanto sus puntos de golpe se reducen a 0, aunque tu Game Master puede saltarse esta regla con un monstruo determinado y tratarlo como si fuera un personaje.\nPuntos de golpe máximos de 0. Una criatura muere si sus puntos de golpe máximos llegan a 0. Ciertos efectos absorben la energía vital y reducen los puntos de golpe máximos de las criaturas.\nDaño considerable. Si el daño reduce a 0 los puntos de golpe de un personaje y sigue quedando daño por asignar, ese personaje morirá si el daño restante es mayor o igual a sus puntos de golpe máximos. Por ejemplo, si tu personaje tiene 12 puntos de golpe máximos, pero ahora le quedan 6 y sufre 18 de daño, sus puntos de golpe se reducirán a 0 y aún quedarán 12 de daño por asignar. En ese caso, el personaje morirá, ya que 12 es igual a sus puntos de golpe máximos.",
+      "id": "damage-and-healing-dropping-to-0-hit-points-instant-death",
+      "name": "Muerte instantánea",
+      "parentId": "damage-and-healing-dropping-to-0-hit-points",
+      "sidebar": false
+    },
+    {
+      "description": "Si tu personaje muere, los otros podrían encontrar un medio mágico de revivirlo, como el conjuro alzar a los muertos. También puedes plantear a tu GM crear un personaje nuevo que se unirá al grupo. El capítulo “Glosario de reglas” contiene más información sobre estar muerto.",
+      "id": "damage-and-healing-dropping-to-0-hit-points-character-demise",
+      "name": "Muerte de personajes",
+      "parentId": "damage-and-healing-dropping-to-0-hit-points",
+      "sidebar": false
+    },
+    {
+      "description": "Si tus puntos de golpe se reducen a 0, pero no mueres al instante, tendrás el estado de inconsciente (consulta el capítulo “Glosario de reglas”) hasta que recuperes cualquier cantidad de puntos de golpe y deberás realizar tiradas de salvación contra muerte (consulta a continuación).",
+      "id": "damage-and-healing-dropping-to-0-hit-points-falling-unconscious",
+      "name": "Caer inconsciente",
+      "parentId": "damage-and-healing-dropping-to-0-hit-points",
+      "sidebar": false
+    },
+    {
+      "description": "Siempre que empieces tu turno con 0 puntos de golpe, deberás hacer una tirada de salvación contra muerte, que determinará si te acercas a la muerte o te aferras a la vida. A diferencia del resto de tiradas de salvación, esta no está vinculada a ninguna puntuación de característica. Estarás en manos del destino.\nTres éxitos o fallos. Tira 1d20. Si el resultado de la tirada es 10 o más, tienes éxito. De lo contrario, fallas. Un éxito o un fallo no tienen efecto alguno en sí mismos, pero en tu tercer éxito te estabilizarás (como se explica más adelante en “Estabilizar a un personaje”) y con tu tercer fallo morirás.\nLos éxitos y los fallos no tienen por qué ser consecutivos: lleva la cuenta de ambos hasta que tengas tres de un mismo tipo. La cantidad de ambos vuelve a cero si recuperas puntos de golpe o te estabilizas.\nSacar 1 o 20. Cuando sacas un 1 con el d20 en una tirada de salvación contra muerte, cuenta como dos fallos, mientras que si sacas un 20, recuperas 1 punto de golpe.\nDaño con 0 puntos de golpe. Si recibes cualquier cantidad de daño cuando tienes 0 puntos de golpe, es lo mismo que fallar en una tirada de salvación contra muerte. Si el daño lo causa un crítico, equivale a dos fallos. Además, si el daño es mayor o igual a tus puntos de golpe máximos, morirás.",
+      "id": "damage-and-healing-dropping-to-0-hit-points-death-saving-throws",
+      "name": "Tiradas de salvación contra muerte",
+      "parentId": "damage-and-healing-dropping-to-0-hit-points",
+      "sidebar": false
+    },
+    {
+      "description": "Puedes llevar a cabo la acción de ayudar para tratar de estabilizar a una criatura que tenga 0 puntos de golpe. Para ello, tendrás que superar una prueba de Sabiduría (Medicina) con CD 10.\nUna criatura estable no tendrá que hacer tiradas de salvación contra muerte aunque tenga 0 puntos de golpe, pero conservará el estado de inconsciente. Si la criatura sufre daño, dejará de estar estable y empezará a hacer tiradas de salvación contra muerte otra vez. Una criatura estable a la que no se cure recuperará 1 punto de golpe tras 1d4 horas.",
+      "id": "damage-and-healing-dropping-to-0-hit-points-stabilizing-a-character",
+      "name": "Estabilizar a un personaje",
+      "parentId": "damage-and-healing-dropping-to-0-hit-points",
+      "sidebar": false
+    },
+    {
+      "description": "Si fueses a reducir a 0 los puntos de golpe de una criatura con un ataque cuerpo a cuerpo, puedes optar por dejarla con 1 punto de golpe e imponerle el estado de inconsciente. En ese caso, comenzará un descanso corto y, al terminarlo, se librará de dicho estado. El estado concluirá antes si la criatura recupera puntos de golpe o si alguien utiliza una acción para administrarle primeros auxilios superando una prueba de Sabiduría (Medicina) con CD 10.",
+      "id": "damage-and-healing-dropping-to-0-hit-points-knocking-out-a-creature",
+      "name": "Noquear a una criatura",
+      "parentId": "damage-and-healing-dropping-to-0-hit-points",
+      "sidebar": true
+    },
+    {
+      "description": "Algunos conjuros y otros efectos otorgan puntos de golpe temporales, que evitan la pérdida de puntos de golpe reales, como se explica a continuación.",
+      "id": "damage-and-healing-temporary-hit-points",
+      "name": "Puntos de golpe temporales",
+      "parentId": "damage-and-healing",
+      "sidebar": false
+    },
+    {
+      "description": "Si tienes puntos de golpe temporales y recibes daño, pierdes primero estos puntos y el daño sobrante se aplica a tus puntos de golpe normales. Por ejemplo, si tienes 5 puntos de golpe temporales y recibes 7 de daño, perderás esos puntos y luego perderás 2 puntos de golpe.",
+      "id": "damage-and-healing-temporary-hit-points-lose-temporary-hit-points-first",
+      "name": "Los puntos de golpe temporales se pierden primero",
+      "parentId": "damage-and-healing-temporary-hit-points",
+      "sidebar": false
+    },
+    {
+      "description": "Los puntos de golpe temporales duran hasta que se han consumido o hasta que finalices un descanso largo (consulta el capítulo “Glosario de reglas”).",
+      "id": "damage-and-healing-temporary-hit-points-duration",
+      "name": "Duración",
+      "parentId": "damage-and-healing-temporary-hit-points",
+      "sidebar": false
+    },
+    {
+      "description": "Los puntos de golpe temporales no se pueden sumar. Si ya tienes puntos de golpe temporales y recibes más, tienes que decidir si conservas los que ya posees o si te quedas con los nuevos. Por ejemplo, si un conjuro te concede 12 puntos de golpe temporales cuando ya tienes 10, solo puedes tener 12 o 10, no 22.",
+      "id": "damage-and-healing-temporary-hit-points-they-dont-stack",
+      "name": "No se acumulan",
+      "parentId": "damage-and-healing-temporary-hit-points",
+      "sidebar": false
+    },
+    {
+      "description": "Los puntos de golpe temporales no se pueden sumar a tus puntos de golpe, no puedes recuperarlos mediante la curación y recibir puntos de golpe temporales no cuenta como curación. Como los puntos de golpe temporales no son puntos de golpe, una criatura puede tener todos sus puntos de golpe y recibir puntos de golpe temporales.\nSi tienes 0 puntos de golpe, no recuperas la consciencia por obtener puntos de golpe temporales. Solo la verdadera curación puede salvarte.",
+      "id": "damage-and-healing-temporary-hit-points-theyre-not-hit-points-or-healing",
+      "name": "No son puntos de golpe ni curación",
+      "parentId": "damage-and-healing-temporary-hit-points",
+      "sidebar": false
+    }
+  ]
+}

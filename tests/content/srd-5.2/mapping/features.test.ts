@@ -188,8 +188,16 @@ describe('mapFeature', () => {
       [{ kind: 'skill', id: 'skills', count: 3, pool: { source: 'any', skillIds: null } }],
     ],
     [
+      'barbarian-epic-boon',
+      [{ kind: 'feat', id: 'boon', category: 'epic-boon', alternatives: [], anyFeat: true }],
+    ],
+    [
+      'wizard-ability-score-improvement',
+      [{ kind: 'feat', id: 'feat', category: 'general', alternatives: [], anyFeat: true }],
+    ],
+    [
       'fighter-fighting-style',
-      [{ kind: 'feat', id: 'style', category: 'fighting-style', alternatives: [] }],
+      [{ kind: 'feat', id: 'style', category: 'fighting-style', alternatives: [], anyFeat: false }],
     ],
   ])('models the choices of %s', (id, expected) => {
     expect(one(feature(id, 'x', 1), realGlossary).choices).toEqual(expected);
@@ -308,7 +316,9 @@ describe('mapFeature', () => {
     expect(
       one(feature('champion-additional-fighting-style', 'fighter', 7, 'champion'), realGlossary)
         .choices,
-    ).toEqual([{ kind: 'feat', id: 'style', category: 'fighting-style', alternatives: [] }]);
+    ).toEqual([
+      { kind: 'feat', id: 'style', category: 'fighting-style', alternatives: [], anyFeat: false },
+    ]);
   });
 
   it('gives the warlock 28 invocations counted by their own column', () => {
@@ -431,7 +441,13 @@ describe('optionIdsOf', () => {
           { kind: 'options', id: 'o', count: 1, countProgressionId: null, optionIds: ['x', 'y'] },
         ],
         b: [
-          { kind: 'feat', id: 'f', category: 'fighting-style', alternativeIds: ['z'] },
+          {
+            kind: 'feat',
+            id: 'f',
+            category: 'fighting-style',
+            alternativeIds: ['z'],
+            anyFeat: false,
+          },
           { kind: 'options', id: 'p', count: 1, countProgressionId: null, optionIds: ['w'] },
         ],
       }),

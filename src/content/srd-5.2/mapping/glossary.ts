@@ -64,6 +64,20 @@ export interface MonsterText extends Named {
   } | null;
 }
 
+/**
+ * An entry of the rules glossary as the Spanish SRD prints it. The tag is the id of the entry that
+ * names its family of rules, such as the one for "[estado]"; the description is verbatim, tables
+ * and lists included, and its "Consulta también" lines point to other entries by name.
+ */
+export interface RuleText extends Described {
+  readonly tag: string | null;
+}
+
+/** A type of damage with what the SRD gives as its examples. */
+export interface DamageTypeText extends Named {
+  readonly examples: string;
+}
+
 export interface Glossary {
   readonly abilities: Readonly<Record<string, Named & { readonly abbreviation: string }>>;
   readonly skills: Readonly<Record<string, Named>>;
@@ -92,7 +106,7 @@ export interface Glossary {
   readonly magicItemRarities: Readonly<Record<string, Named>>;
   readonly poisons: Readonly<Record<string, Described>>;
   readonly poisonTypes: Readonly<Record<string, Named>>;
-  readonly damageTypes: Readonly<Record<string, Named>>;
+  readonly damageTypes: Readonly<Record<string, DamageTypeText>>;
   readonly conditions: Readonly<Record<string, Named>>;
   readonly creatureTypes: Readonly<Record<string, Named>>;
   readonly creatureSizes: Readonly<Record<string, Named>>;
@@ -101,6 +115,10 @@ export interface Glossary {
   /** The notes of the damage lists and the condition immunities, by the English text of the data. */
   readonly monsterNotes: Readonly<Record<string, Named>>;
   readonly monsters: Readonly<Record<string, MonsterText>>;
+  /** The glossary of rules, by id; the text of every condition is here too. */
+  readonly rules: Readonly<Record<string, RuleText>>;
+  /** The parts of the core rules chapter, by id. */
+  readonly ruleSections: Readonly<Record<string, Described>>;
   readonly classes: Readonly<Record<string, GenderedNamed>>;
   readonly subclasses: Readonly<Record<string, GenderedNamed>>;
   /** By feature id. */
