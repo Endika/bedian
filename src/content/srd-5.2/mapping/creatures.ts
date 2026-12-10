@@ -99,9 +99,16 @@ function named(group: TermGroup, glossary: Glossary): { id: string; name: string
   return IDS_BY_GROUP[group].map((id) => ({ id, name: translate(glossary, group, id).name }));
 }
 
-export const mapDamageTypes = (glossary: Glossary): DamageType[] => named('damageTypes', glossary);
+export const mapDamageTypes = (glossary: Glossary): DamageType[] =>
+  DAMAGE_TYPE_IDS.map((id) => ({ id, ...translate(glossary, 'damageTypes', id) }));
 
-export const mapConditions = (glossary: Glossary): Condition[] => named('conditions', glossary);
+/** The text of a condition is the one of its entry in the rules glossary. */
+export const mapConditions = (glossary: Glossary): Condition[] =>
+  CONDITION_IDS.map((id) => ({
+    id,
+    name: translate(glossary, 'conditions', id).name,
+    description: translate(glossary, 'rules', id).description,
+  }));
 
 export const mapCreatureTypes = (glossary: Glossary): CreatureType[] =>
   named('creatureTypes', glossary);

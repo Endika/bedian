@@ -1,3 +1,4 @@
+import { CONDITION_IDS } from '../../../../src/content/srd-5.2/mapping/creatures';
 import type { Glossary } from '../../../../src/content/srd-5.2/mapping/glossary';
 
 /** A small Spanish glossary that covers the ids used by the mapping tests. */
@@ -6,6 +7,24 @@ const gendered = (masculine: string, feminine = masculine, neutral = masculine) 
   feminine,
   neutral,
 });
+
+const CONDITION_NAMES: Readonly<Record<(typeof CONDITION_IDS)[number], string>> = {
+  grappled: 'Agarrado',
+  restrained: 'Apresado',
+  frightened: 'Asustado',
+  stunned: 'Aturdido',
+  exhaustion: 'Cansancio',
+  blinded: 'Cegado',
+  prone: 'Derribado',
+  deafened: 'Ensordecido',
+  poisoned: 'Envenenado',
+  charmed: 'Hechizado',
+  incapacitated: 'Incapacitado',
+  unconscious: 'Inconsciente',
+  invisible: 'Invisible',
+  paralyzed: 'Paralizado',
+  petrified: 'Petrificado',
+};
 
 export function makeGlossary(): Glossary {
   return {
@@ -82,6 +101,7 @@ export function makeGlossary(): Glossary {
       archery: { name: 'Tiro con arco', description: 'Más puntería.' },
       skilled: { name: 'Habilidoso', description: 'Tres competencias.' },
       mystery: { name: 'Misterio', description: 'Algo.' },
+      'boon-of-fate': { name: 'Don del destino', description: 'Mejora el destino.' },
     },
     items: {
       dagger: { name: 'Daga' },
@@ -219,19 +239,19 @@ export function makeGlossary(): Glossary {
       injury: { name: 'Por herida' },
     },
     damageTypes: {
-      acid: { name: 'Ácido' },
-      bludgeoning: { name: 'Contundente' },
-      slashing: { name: 'Cortante' },
-      cold: { name: 'Frío' },
-      fire: { name: 'Fuego' },
-      force: { name: 'Fuerza' },
-      necrotic: { name: 'Necrótico' },
-      piercing: { name: 'Perforante' },
-      psychic: { name: 'Psíquico' },
-      radiant: { name: 'Radiante' },
-      lightning: { name: 'Relámpago' },
-      thunder: { name: 'Trueno' },
-      poison: { name: 'Veneno' },
+      acid: { name: 'Ácido', examples: 'Enzimas.' },
+      bludgeoning: { name: 'Contundente', examples: 'Aplastamientos.' },
+      slashing: { name: 'Cortante', examples: 'Garras.' },
+      cold: { name: 'Frío', examples: 'Agua gélida.' },
+      fire: { name: 'Fuego', examples: 'Llamas.' },
+      force: { name: 'Fuerza', examples: 'Energía pura.' },
+      necrotic: { name: 'Necrótico', examples: 'Energía que absorbe la vida.' },
+      piercing: { name: 'Perforante', examples: 'Colmillos.' },
+      psychic: { name: 'Psíquico', examples: 'Energía que desgarra la mente.' },
+      radiant: { name: 'Radiante', examples: 'Energía sagrada.' },
+      lightning: { name: 'Relámpago', examples: 'Electricidad.' },
+      thunder: { name: 'Trueno', examples: 'Sonido conmocionador.' },
+      poison: { name: 'Veneno', examples: 'Gas tóxico.' },
     },
     conditions: {
       grappled: { name: 'Agarrado' },
@@ -304,6 +324,19 @@ export function makeGlossary(): Glossary {
         reactions: [],
         legendary: null,
       },
+    },
+    rules: {
+      condition: { name: 'Estado', tag: null, description: 'Una situación temporal.' },
+      ...Object.fromEntries(
+        CONDITION_IDS.map((id) => [
+          id,
+          { name: CONDITION_NAMES[id], tag: 'condition', description: `Efectos de ${id}.` },
+        ]),
+      ),
+    },
+    ruleSections: {
+      combat: { name: 'Combate', description: 'Se lucha.' },
+      'combat-cover': { name: 'Cobertura', description: 'Se oculta.' },
     },
     classes: {
       barbarian: { name: gendered('Bárbaro', 'Bárbara', 'Bárbare') },

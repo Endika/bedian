@@ -96,7 +96,15 @@
         "name": "Conocimiento primigenio"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "general",
+            "id": "feat",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes la dote Mejora de característica (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Vuelves a obtener este rasgo en los niveles 8, 12 y 16 de bárbaro.",
         "id": "barbarian-ability-score-improvement",
         "level": 4,
@@ -209,7 +217,15 @@
         "name": "Poderío indómito"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "epic-boon",
+            "id": "boon",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del ataque imparable.",
         "id": "barbarian-epic-boon",
         "level": 19,
@@ -508,7 +524,15 @@
         "name": "Subclase de bardo"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "general",
+            "id": "feat",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes la dote Mejora de característica (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Vuelves a obtener este rasgo en los niveles 8, 12 y 16 de bardo.",
         "id": "bard-ability-score-improvement",
         "level": 4,
@@ -561,7 +585,15 @@
         "name": "Inspiración superior"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "epic-boon",
+            "id": "boon",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del recuerdo de conjuros.",
         "id": "bard-epic-boon",
         "level": 19,
@@ -1142,7 +1174,15 @@
         "name": "Subclase de clérigo"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "general",
+            "id": "feat",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes la dote Mejora de característica (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Vuelves a obtener este rasgo en los niveles 8, 12 y 16 de clérigo.",
         "id": "cleric-ability-score-improvement",
         "level": 4,
@@ -1214,7 +1254,15 @@
         "name": "Golpes benditos mejorados"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "epic-boon",
+            "id": "boon",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del destino.",
         "id": "cleric-epic-boon",
         "level": 19,
@@ -1828,7 +1876,15 @@
         "name": "Subclase de druida"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "general",
+            "id": "feat",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes la dote Mejora de característica (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Vuelves a obtener este rasgo en los niveles 8, 12 y 16 de druida.",
         "id": "druid-ability-score-improvement",
         "level": 4,
@@ -1900,7 +1956,15 @@
         "name": "Conjurar como bestia"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "epic-boon",
+            "id": "boon",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del viaje dimensional.",
         "id": "druid-epic-boon",
         "level": 19,
@@ -2562,6 +2626,7 @@
         "choices": [
           {
             "alternatives": [],
+            "anyFeat": false,
             "category": "fighting-style",
             "id": "style",
             "kind": "feat"
@@ -2631,7 +2696,15 @@
         "name": "Subclase de guerrero"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "general",
+            "id": "feat",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes la dote Mejora de característica (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Vuelves a obtener este rasgo en los niveles 6, 8, 12, 14 y 16 de guerrero.",
         "id": "fighter-ability-score-improvement",
         "level": 4,
@@ -2708,7 +2781,15 @@
         "name": "Ataques estudiados"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "epic-boon",
+            "id": "boon",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don de la pericia en combate.",
         "id": "fighter-epic-boon",
         "level": 19,
@@ -2892,6 +2973,7 @@
             "choices": [
               {
                 "alternatives": [],
+                "anyFeat": false,
                 "category": "fighting-style",
                 "id": "style",
                 "kind": "feat"
@@ -3062,7 +3144,15 @@
         "name": "Subclase de monje"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "general",
+            "id": "feat",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes la dote Mejora de característica (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Vuelves a obtener este rasgo en los niveles 8, 12 y 16 de monje.",
         "id": "monk-ability-score-improvement",
         "level": 4,
@@ -3195,7 +3285,15 @@
         "name": "Defensa superior"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "epic-boon",
+            "id": "boon",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del ataque imparable.",
         "id": "monk-epic-boon",
         "level": 19,
@@ -3520,6 +3618,7 @@
                 "name": "Guerrero bendito"
               }
             ],
+            "anyFeat": false,
             "category": "fighting-style",
             "id": "style",
             "kind": "feat"
@@ -3567,7 +3666,15 @@
         "name": "Subclase de paladín"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "general",
+            "id": "feat",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes la dote Mejora de característica (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Vuelves a obtener este rasgo en los niveles 8, 12 y 16 de paladín.",
         "id": "paladin-ability-score-improvement",
         "level": 4,
@@ -3660,7 +3767,15 @@
         "name": "Expansión de aura"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "epic-boon",
+            "id": "boon",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don de la visión verdadera.",
         "id": "paladin-epic-boon",
         "level": 19,
@@ -4251,6 +4366,7 @@
                 "name": "Guerrero druídico"
               }
             ],
+            "anyFeat": false,
             "category": "fighting-style",
             "id": "style",
             "kind": "feat"
@@ -4278,7 +4394,15 @@
         "name": "Subclase de explorador"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "general",
+            "id": "feat",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes la dote Mejora de característica (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Vuelves a obtener este rasgo en los niveles 8, 12 y 16 de explorador.",
         "id": "ranger-ability-score-improvement",
         "level": 4,
@@ -4381,7 +4505,15 @@
         "name": "Sentidos salvajes"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "epic-boon",
+            "id": "boon",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del viaje dimensional.",
         "id": "ranger-epic-boon",
         "level": 19,
@@ -5019,7 +5151,15 @@
         "name": "Puntería certera"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "general",
+            "id": "feat",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes la dote Mejora de característica (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Vuelves a obtener este rasgo en los niveles 8, 10, 12 y 16 de pícaro.",
         "id": "rogue-ability-score-improvement",
         "level": 4,
@@ -5113,7 +5253,15 @@
         "name": "Elusivo"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "epic-boon",
+            "id": "boon",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del espíritu de la noche.",
         "id": "rogue-epic-boon",
         "level": 19,
@@ -5475,7 +5623,15 @@
         "name": "Subclase de hechicero"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "general",
+            "id": "feat",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes la dote Mejora de característica (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Vuelves a obtener este rasgo en los niveles 8, 12 y 16 de hechicero.",
         "id": "sorcerer-ability-score-improvement",
         "level": 4,
@@ -5508,7 +5664,15 @@
         "name": "Encarnación mágica"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "epic-boon",
+            "id": "boon",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del viaje dimensional.",
         "id": "sorcerer-epic-boon",
         "level": 19,
@@ -6322,7 +6486,15 @@
         "name": "Subclase de brujo"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "general",
+            "id": "feat",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes la dote Mejora de característica (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Vuelves a obtener este rasgo en los niveles 8, 12 y 16 de brujo.",
         "id": "warlock-ability-score-improvement",
         "level": 4,
@@ -6358,7 +6530,15 @@
         "name": "Arcanum místico"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "epic-boon",
+            "id": "boon",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del destino.",
         "id": "warlock-epic-boon",
         "level": 19,
@@ -6956,7 +7136,15 @@
         "name": "Subclase de mago"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "general",
+            "id": "feat",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes la dote Mejora de característica (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Vuelves a obtener este rasgo en los niveles 8, 12 y 16 de mago.",
         "id": "wizard-ability-score-improvement",
         "level": 4,
@@ -6989,7 +7177,15 @@
         "name": "Maestría sobre conjuros"
       },
       {
-        "choices": [],
+        "choices": [
+          {
+            "alternatives": [],
+            "anyFeat": true,
+            "category": "epic-boon",
+            "id": "boon",
+            "kind": "feat"
+          }
+        ],
         "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del recuerdo de conjuros.",
         "id": "wizard-epic-boon",
         "level": 19,

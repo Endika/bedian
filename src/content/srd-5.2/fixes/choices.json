@@ -44,7 +44,8 @@
       "kind": "feat",
       "id": "style",
       "category": "fighting-style",
-      "alternativeIds": []
+      "alternativeIds": [],
+      "anyFeat": false
     }
   ],
   "rogue-expertise": [
@@ -164,7 +165,8 @@
       "kind": "feat",
       "id": "style",
       "category": "fighting-style",
-      "alternativeIds": []
+      "alternativeIds": [],
+      "anyFeat": false
     }
   ],
   "paladin-fighting-style": [
@@ -172,7 +174,8 @@
       "kind": "feat",
       "id": "style",
       "category": "fighting-style",
-      "alternativeIds": ["blessed-warrior"]
+      "alternativeIds": ["blessed-warrior"],
+      "anyFeat": false
     }
   ],
   "ranger-fighting-style": [
@@ -180,7 +183,8 @@
       "kind": "feat",
       "id": "style",
       "category": "fighting-style",
-      "alternativeIds": ["druidic-warrior"]
+      "alternativeIds": ["druidic-warrior"],
+      "anyFeat": false
     }
   ],
   "sorcerer-metamagic": [
@@ -239,6 +243,222 @@
         "visions-of-distant-realms",
         "devils-sight"
       ]
+    }
+  ],
+  "barbarian-epic-boon": [
+    {
+      "kind": "feat",
+      "id": "boon",
+      "category": "epic-boon",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "bard-epic-boon": [
+    {
+      "kind": "feat",
+      "id": "boon",
+      "category": "epic-boon",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "cleric-epic-boon": [
+    {
+      "kind": "feat",
+      "id": "boon",
+      "category": "epic-boon",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "druid-epic-boon": [
+    {
+      "kind": "feat",
+      "id": "boon",
+      "category": "epic-boon",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "fighter-epic-boon": [
+    {
+      "kind": "feat",
+      "id": "boon",
+      "category": "epic-boon",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "monk-epic-boon": [
+    {
+      "kind": "feat",
+      "id": "boon",
+      "category": "epic-boon",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "paladin-epic-boon": [
+    {
+      "kind": "feat",
+      "id": "boon",
+      "category": "epic-boon",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "ranger-epic-boon": [
+    {
+      "kind": "feat",
+      "id": "boon",
+      "category": "epic-boon",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "rogue-epic-boon": [
+    {
+      "kind": "feat",
+      "id": "boon",
+      "category": "epic-boon",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "sorcerer-epic-boon": [
+    {
+      "kind": "feat",
+      "id": "boon",
+      "category": "epic-boon",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "warlock-epic-boon": [
+    {
+      "kind": "feat",
+      "id": "boon",
+      "category": "epic-boon",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "wizard-epic-boon": [
+    {
+      "kind": "feat",
+      "id": "boon",
+      "category": "epic-boon",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "barbarian-ability-score-improvement": [
+    {
+      "kind": "feat",
+      "id": "feat",
+      "category": "general",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "bard-ability-score-improvement": [
+    {
+      "kind": "feat",
+      "id": "feat",
+      "category": "general",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "cleric-ability-score-improvement": [
+    {
+      "kind": "feat",
+      "id": "feat",
+      "category": "general",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "druid-ability-score-improvement": [
+    {
+      "kind": "feat",
+      "id": "feat",
+      "category": "general",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "fighter-ability-score-improvement": [
+    {
+      "kind": "feat",
+      "id": "feat",
+      "category": "general",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "monk-ability-score-improvement": [
+    {
+      "kind": "feat",
+      "id": "feat",
+      "category": "general",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "paladin-ability-score-improvement": [
+    {
+      "kind": "feat",
+      "id": "feat",
+      "category": "general",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "ranger-ability-score-improvement": [
+    {
+      "kind": "feat",
+      "id": "feat",
+      "category": "general",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "rogue-ability-score-improvement": [
+    {
+      "kind": "feat",
+      "id": "feat",
+      "category": "general",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "sorcerer-ability-score-improvement": [
+    {
+      "kind": "feat",
+      "id": "feat",
+      "category": "general",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "warlock-ability-score-improvement": [
+    {
+      "kind": "feat",
+      "id": "feat",
+      "category": "general",
+      "alternativeIds": [],
+      "anyFeat": true
+    }
+  ],
+  "wizard-ability-score-improvement": [
+    {
+      "kind": "feat",
+      "id": "feat",
+      "category": "general",
+      "alternativeIds": [],
+      "anyFeat": true
     }
   ]
 }

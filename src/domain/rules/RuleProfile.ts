@@ -126,7 +126,7 @@ export interface Background {
   readonly equipment: readonly EquipmentPackage[];
 }
 
-export type FeatCategory = 'origin' | 'general' | 'fighting-style';
+export type FeatCategory = 'origin' | 'general' | 'fighting-style' | 'epic-boon';
 
 export interface FeatPrerequisite {
   readonly minLevel: number | null;
@@ -269,16 +269,40 @@ export interface Poison {
   readonly description: string;
 }
 
-/** A type of damage, such as fire or slashing. */
+/** A type of damage, such as fire or slashing, with what the SRD gives as its examples. */
 export interface DamageType {
   readonly id: string;
   readonly name: string;
+  readonly examples: string;
 }
 
-/** A condition a creature can have, such as grappled or poisoned. */
+/** A condition a creature can have, such as grappled or poisoned, with what it does to the creature. */
 export interface Condition {
   readonly id: string;
   readonly name: string;
+  readonly description: string;
+}
+
+/**
+ * An entry of the rules glossary. The tag is the id of the entry that names its family of rules
+ * (action, condition, hazard...), and `seeAlso` the ids of the entries its text points to.
+ */
+export interface RuleEntry {
+  readonly id: string;
+  readonly name: string;
+  readonly tag: string | null;
+  readonly seeAlso: readonly string[];
+  readonly description: string;
+}
+
+/** A part of a core rules chapter, such as "Advantage and Disadvantage", inside the part it belongs to. */
+export interface RuleSection {
+  readonly id: string;
+  readonly name: string;
+  readonly parentId: string | null;
+  /** Whether it is a box set apart in the chapter rather than one of its headings. */
+  readonly sidebar: boolean;
+  readonly description: string;
 }
 
 export interface CreatureType {
@@ -511,6 +535,8 @@ export type FeatureChoice =
       readonly category: FeatCategory;
       /** What may be taken instead of a feat of the category, such as Druidic Warrior. */
       readonly alternatives: readonly Trait[];
+      /** Whether a feat of another category is allowed too, as long as the prerequisites are met. */
+      readonly anyFeat: boolean;
     }
   | {
       readonly kind: 'options';
@@ -645,6 +671,8 @@ export interface ProfileCollections {
   readonly poisonTypes: readonly PoisonType[];
   readonly damageTypes: readonly DamageType[];
   readonly conditions: readonly Condition[];
+  readonly ruleEntries: readonly RuleEntry[];
+  readonly ruleSections: readonly RuleSection[];
   readonly creatureTypes: readonly CreatureType[];
   readonly creatureSizes: readonly CreatureSize[];
   readonly speedModes: readonly SpeedMode[];

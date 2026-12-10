@@ -50,6 +50,8 @@ describe('the SRD 5.2 layer', () => {
       'poisonTypes',
       'poisons',
       'proficiencyBonusByLevel',
+      'ruleEntries',
+      'ruleSections',
       'senses',
       'skills',
       'species',
@@ -283,6 +285,127 @@ describe('backgrounds', () => {
   });
 });
 
+describe('the rules glossary and the rules chapter', () => {
+  const entries = () => profile.ruleEntries;
+  const sections = () => profile.ruleSections;
+  const texts = () => [
+    ...entries().map(({ id, description }) => ({ id, description })),
+    ...sections().map(({ id, description }) => ({ id, description })),
+    ...profile.conditions.map(({ id, description }) => ({ id, description })),
+    ...profile.damageTypes.map(({ id, examples }) => ({ id, description: examples })),
+    ...profile.feats.map(({ id, description }) => ({ id, description })),
+  ];
+
+  it('has the 155 entries of the glossary and the 104 headings and 8 sidebars of the rules chapter', () => {
+    expect(entries()).toHaveLength(155);
+    expect(sections().filter(({ sidebar }) => !sidebar)).toHaveLength(104);
+    expect(sections().filter(({ sidebar }) => sidebar)).toHaveLength(8);
+    expect(new Set(entries().map(({ name }) => name)).size).toBe(155);
+  });
+
+  it('names the rules in Spanish', () => {
+    const names = Object.fromEntries(entries().map(({ id, name }) => [id, name]));
+    expect(names).toMatchObject({
+      grappled: 'Agarrado',
+      prone: 'Derribado',
+      advantage: 'Ventaja',
+      disadvantage: 'Desventaja',
+      'opportunity-attacks': 'Ataques de oportunidad',
+    });
+  });
+
+  it('tags the entries and gives every condition a rule', () => {
+    expect(entries().filter(({ tag }) => tag === 'condition')).toHaveLength(15);
+    expect(entries().map(({ tag }) => tag)).toContain('hazard');
+    for (const condition of profile.conditions) {
+      const entry = byId(entries(), condition.id);
+      expect(entry.tag, condition.id).toBe('condition');
+      expect(entry.description, condition.id).toBe(condition.description);
+    }
+    expect(byId(profile.conditions, 'grappled').description).toContain('agarrado');
+  });
+
+  it('links the entries to each other', () => {
+    expect(byId(entries(), 'condition').seeAlso).toContain('grappled');
+    for (const entry of entries()) {
+      expect(entry.seeAlso).not.toContain(entry.id);
+    }
+  });
+
+  it('nests the parts of the chapter under the part they belong to', () => {
+    const ids = new Set(sections().map(({ id }) => id));
+    for (const section of sections()) {
+      if (section.parentId !== null) {
+        expect(ids.has(section.parentId), section.id).toBe(true);
+      }
+    }
+    expect(sections().filter(({ parentId }) => parentId === null).length).toBeGreaterThan(5);
+  });
+
+  it('gives each damage type its examples', () => {
+    expect(byId(profile.damageTypes, 'fire').examples).toBe('Calor insoportable, llamas');
+    expect(byId(profile.damageTypes, 'acid').examples).toBe(
+      'Enzimas digestivas, líquidos corrosivos',
+    );
+  });
+
+  it('has the seven epic boons and offers one at level 19', () => {
+    const boons = profile.feats.filter(({ category }) => category === 'epic-boon');
+    expect(boons.map(({ name }) => name)).toContain('Don de la pericia en combate');
+    expect(boons.map(({ name }) => name)).toContain('Don del viaje dimensional');
+    expect(boons.every(({ prerequisite }) => prerequisite?.minLevel === 19)).toBe(true);
+    expect(byId(boons, 'boon-of-spell-recall').prerequisite?.featureId).toBe('spellcasting');
+    for (const characterClass of profile.classes) {
+      const feature = byId(characterClass.features, `${characterClass.id}-epic-boon`);
+      expect(feature.choices, characterClass.id).toEqual([
+        { kind: 'feat', id: 'boon', category: 'epic-boon', alternatives: [], anyFeat: true },
+      ]);
+    }
+  });
+
+  it('lets every Ability Score Improvement take any feat of the character', () => {
+    for (const characterClass of profile.classes) {
+      const feature = byId(
+        characterClass.features,
+        `${characterClass.id}-ability-score-improvement`,
+      );
+      expect(feature.choices, characterClass.id).toEqual([
+        { kind: 'feat', id: 'feat', category: 'general', alternatives: [], anyFeat: true },
+      ]);
+    }
+    const style = byId(byId(profile.classes, 'fighter').features, 'fighter-fighting-style');
+    expect(style.choices[0]).toMatchObject({ category: 'fighting-style', anyFeat: false });
+  });
+
+  it('keeps the sidebars as children of the part they belong to', () => {
+    const sidebars = sections().filter(({ sidebar }) => sidebar);
+    expect(sidebars.map(({ name, parentId }) => [name, parentId])).toEqual([
+      ['Las excepciones se imponen a las reglas generales', 'the-rhythm-of-play'],
+      ['Redondear hacia abajo', 'the-six-abilities'],
+      ['Inspiración heroica', 'd20-tests'],
+      ['Orden de marcha', 'exploration-travel'],
+      ['Jugar con una cuadrícula', 'combat-the-order-of-combat-your-turn'],
+      ['Atacantes y objetivos ocultos', 'combat-making-an-attack'],
+      ['Descansar', 'damage-and-healing-healing'],
+      ['Noquear a una criatura', 'damage-and-healing-dropping-to-0-hit-points'],
+    ]);
+    const turn = byId(sections(), 'combat-the-order-of-combat-your-turn').description;
+    expect(turn).toContain('Interactuar con cosas.');
+    expect(turn).toContain('No hacer nada en tu turno.');
+    expect(turn).not.toContain('Casillas.');
+  });
+
+  it('has clean Spanish text everywhere', () => {
+    for (const { id, description } of texts()) {
+      expect(description.length, id).toBeGreaterThan(0);
+      expect(description, id).not.toMatch(/[\u00AD\u00A0]/);
+      expect(description, id).not.toMatch(/:\S/);
+      expect(description, id).not.toMatch(/^[\s.,;:)\]•]/);
+      expect(description, id).not.toMatch(/Documento de referencia|\n\d{1,3}\n/);
+    }
+  });
+});
+
 describe('feats', () => {
   it('has the origin, general and fighting style feats of the SRD', () => {
     const idsOf = (category: string) =>
@@ -295,7 +418,16 @@ describe('feats', () => {
       'great-weapon-fighting',
       'two-weapon-fighting',
     ]);
-    expect(profile.feats).toHaveLength(10);
+    expect(idsOf('epic-boon')).toEqual([
+      'boon-of-combat-prowess',
+      'boon-of-dimensional-travel',
+      'boon-of-fate',
+      'boon-of-irresistible-offense',
+      'boon-of-spell-recall',
+      'boon-of-the-night-spirit',
+      'boon-of-truesight',
+    ]);
+    expect(profile.feats).toHaveLength(17);
   });
 
   it('records prerequisites and repeatability', () => {

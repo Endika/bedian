@@ -1190,42 +1190,55 @@
   },
   "damageTypes": {
     "acid": {
+      "examples": "Enzimas digestivas, líquidos corrosivos",
       "name": "Ácido"
     },
     "bludgeoning": {
+      "examples": "Aplastamientos, caídas, objetos romos",
       "name": "Contundente"
     },
     "slashing": {
+      "examples": "Garras, objetos cortantes",
       "name": "Cortante"
     },
     "cold": {
+      "examples": "Agua gélida, ráfagas heladas",
       "name": "Frío"
     },
     "fire": {
+      "examples": "Calor insoportable, llamas",
       "name": "Fuego"
     },
     "force": {
+      "examples": "Energía mágica pura",
       "name": "Fuerza"
     },
     "necrotic": {
+      "examples": "Energía que absorbe la vida",
       "name": "Necrótico"
     },
     "piercing": {
+      "examples": "Colmillos, objetos punzantes",
       "name": "Perforante"
     },
     "psychic": {
+      "examples": "Energía que desgarra la mente",
       "name": "Psíquico"
     },
     "radiant": {
+      "examples": "Energía sagrada, radiación abrasadora",
       "name": "Radiante"
     },
     "lightning": {
+      "examples": "Electricidad",
       "name": "Relámpago"
     },
     "thunder": {
+      "examples": "Sonido conmocionador",
       "name": "Trueno"
     },
     "poison": {
+      "examples": "Gas tóxico, veneno",
       "name": "Veneno"
     }
   },
@@ -1241,6 +1254,34 @@
     "archery": {
       "description": "Recibes un bonificador de +2 a las tiradas de ataque con armas a distancia.",
       "name": "Tiro con arco"
+    },
+    "boon-of-combat-prowess": {
+      "description": "Obtienes los siguientes beneficios:\nMejora de característica. Aumenta una puntuación de característica de tu elección en 1, hasta un máximo de 30.\nPrecisión sin igual. Cuando falles con una tirada de ataque, puedes acertarla. Cuando uses este beneficio, no podrás volver a hacerlo hasta el principio de tu siguiente turno.",
+      "name": "Don de la pericia en combate"
+    },
+    "boon-of-dimensional-travel": {
+      "description": "Obtienes los siguientes beneficios:\nMejora de característica. Aumenta una puntuación de característica de tu elección en 1, hasta un máximo de 30.\nPasos desplazadores. Inmediatamente después de que realices la acción de atacar o la de magia, puedes teletransportarte hasta 9 m a un espacio sin ocupar que puedas ver.",
+      "name": "Don del viaje dimensional"
+    },
+    "boon-of-fate": {
+      "description": "Obtienes los siguientes beneficios:\nMejora de característica. Aumenta una puntuación de característica de tu elección en 1, hasta un máximo de 30.\nMejorar el destino. Cuando tú u otra criatura que esté a 18 m o menos de ti superéis o falléis una prueba con d20, puedes tirar 2d4 y aplicar el resultado total como bonificador o penalizador a la tirada del d20. Cuando uses este beneficio, no podrás volver a hacerlo hasta que tires iniciativa o finalices un descanso corto o largo.",
+      "name": "Don del destino"
+    },
+    "boon-of-irresistible-offense": {
+      "description": "Obtienes los siguientes beneficios:\nMejora de característica. Aumenta tu puntuación de Fuerza o Destreza en 1, hasta un máximo de 30.\nSuperar las defensas. El daño contundente, cortante y perforante que causas siempre ignora la resistencia.\nGolpe arrollador. Cuando saques un 20 en el d20 en una tirada de ataque, puedes infligir una cantidad de daño adicional al objetivo igual a la puntuación de característica aumentada con esta dote. El daño adicional es del mismo tipo que el del ataque.",
+      "name": "Don del ataque imparable"
+    },
+    "boon-of-spell-recall": {
+      "description": "Obtienes los siguientes beneficios:\nMejora de característica. Aumenta tu puntuación de Inteligencia, Sabiduría o Carisma en 1, hasta un máximo de 30.\nLanzamiento gratuito. Cada vez que lances un conjuro con un espacio de conjuro de nivel 1 a 4, tira 1d4. Si el número que sacas es el mismo que el nivel del espacio, este no se gasta.",
+      "name": "Don del recuerdo de conjuros"
+    },
+    "boon-of-the-night-spirit": {
+      "description": "Obtienes los siguientes beneficios:\nMejora de característica. Aumenta una puntuación de característica de tu elección en 1, hasta un máximo de 30.\nFusionarse con las sombras. Cuando estés en una zona de luz tenue u oscuridad, puedes otorgarte el estado de invisible como acción adicional. El estado finaliza inmediatamente después de que realices una acción, una acción adicional o una reacción.\nForma sombría. Cuando estés en una zona de luz tenue u oscuridad, tienes resistencia a todo el daño excepto al psíquico y al radiante.",
+      "name": "Don del espíritu de la noche"
+    },
+    "boon-of-truesight": {
+      "description": "Obtienes los siguientes beneficios:\nMejora de característica. Aumenta una puntuación de característica de tu elección en 1, hasta un máximo de 30.\nVisión verdadera. Tienes visión verdadera hasta 18 m.",
+      "name": "Don de la visión verdadera"
     },
     "defense": {
       "description": "Mientras lleves puesta una armadura ligera, media o pesada, recibes un bonificador de +1 a la clase de armadura.",

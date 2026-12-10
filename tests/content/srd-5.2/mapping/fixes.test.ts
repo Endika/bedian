@@ -8,7 +8,7 @@ const valid = {
     f: [
       { kind: 'skill', id: 's', count: 1, pool: { source: 'any', skillIds: null } },
       { kind: 'language', id: 'l', count: 1 },
-      { kind: 'feat', id: 'f', category: 'fighting-style', alternativeIds: [] },
+      { kind: 'feat', id: 'f', category: 'fighting-style', alternativeIds: [], anyFeat: false },
       { kind: 'options', id: 'o', count: 1, countProgressionId: null, optionIds: ['a'] },
     ],
   },
@@ -32,6 +32,11 @@ const valid = {
   monsterSpeeds: { wolf: [{ mode: 'walk', metres: 12, note: 'solo en forma de lobo' }] },
   monsterRecords: { octopus: { index: 'octopus' } },
   monsterForms: { 'werewolf-human': 'werewolf' },
+  ruleSections: [
+    { id: 'combat', parentId: null },
+    { id: 'combat-cover', parentId: 'combat', sidebar: true },
+  ],
+  ruleAliases: { PNJ: 'nonplayer-character' },
 };
 
 describe('parseClassFixes', () => {
@@ -72,6 +77,7 @@ describe('parseClassFixes', () => {
     'monsterSpeeds',
     'monsterRecords',
     'monsterForms',
+    'ruleAliases',
   ])('refuses %s that is not an object', (name) => {
     for (const bad of [[], null, 'x', 3]) {
       expect(() => parseClassFixes({ ...valid, [name]: bad })).toThrow(
@@ -101,6 +107,16 @@ describe('parseClassFixes', () => {
       'choices',
       'a feat choice without alternatives',
       { f: [{ kind: 'feat', id: 'x', category: 'c' }] },
+    ],
+    [
+      'choices',
+      'a feat choice without anyFeat',
+      { f: [{ kind: 'feat', id: 'x', category: 'c', alternativeIds: [] }] },
+    ],
+    [
+      'choices',
+      'a feat choice with a numeric anyFeat',
+      { f: [{ kind: 'feat', id: 'x', category: 'c', alternativeIds: [], anyFeat: 1 }] },
     ],
     [
       'choices',
@@ -189,10 +205,33 @@ describe('parseClassFixes', () => {
     ['monsterRecords', 'a record without index', { g: {} }],
     ['monsterRecords', 'a numeric index', { g: { index: 1 } }],
     ['monsterForms', 'a numeric monster', { g: 1 }],
+    ['ruleAliases', 'a numeric entry', { g: 1 }],
   ])('refuses %s with %s', (name, _what, table) => {
     expect(() => parseClassFixes({ ...valid, [name]: table })).toThrow(
       `Fix table "${name}" has a malformed entry`,
     );
+  });
+
+  it.each([
+    ['a table that is not a list', {}],
+    ['a section that is not an object', [null]],
+    ['a section without parent', [{ id: 'a' }]],
+    ['a section with an extra key', [{ id: 'a', parentId: null, x: 1 }]],
+    ['a numeric id', [{ id: 1, parentId: null }]],
+    ['a numeric parent', [{ id: 'a', parentId: 1 }]],
+    ['a sidebar flag that is false', [{ id: 'a', parentId: null, sidebar: false }]],
+    ['a three keys section without sidebar', [{ id: 'a', parentId: null, x: true }]],
+    ['four keys', [{ id: 'a', parentId: null, sidebar: true, x: 1 }]],
+  ])('refuses ruleSections with %s', (_what, table) => {
+    expect(() => parseClassFixes({ ...valid, ruleSections: table })).toThrow(
+      /Fix table "ruleSections" (must be a list|has a malformed entry 0)/,
+    );
+  });
+
+  it('names the position of the malformed section', () => {
+    expect(() =>
+      parseClassFixes({ ...valid, ruleSections: [{ id: 'a', parentId: null }, 3] }),
+    ).toThrow('Fix table "ruleSections" has a malformed entry 1');
   });
 
   it.each(['count', 'die', 'd6', 'bonus', 'metres'])('accepts the %s unit of a column', (unit) => {

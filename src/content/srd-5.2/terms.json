@@ -1,62 +1,77 @@
 {
   "conditions": [
     {
+      "description": "Mientras tengas el estado de agarrado, experimentarás los siguientes efectos:\nVelocidad 0. Tu velocidad es 0 y no puede aumentar.\nAtaques afectados. Tienes desventaja en las tiradas de ataque contra cualquier objetivo que no sea quien te agarra.\nDesplazable. Quien te agarra puede arrastrarte o transportarte al moverse, pero cada metro de movimiento le cuesta 1 m adicional, salvo que seas Diminuto o tu tamaño sea dos o más categorías inferior al suyo.",
       "id": "grappled",
       "name": "Agarrado"
     },
     {
+      "description": "Mientras tengas el estado de apresado, experimentarás los siguientes efectos:\nVelocidad 0. Tu velocidad es 0 y no puede aumentar.\nAtaques afectados. Las tiradas de ataque contra ti tienen ventaja y tus tiradas de ataque tienen desventaja.\nTiradas de salvación afectadas. Tienes desventaja en las tiradas de salvación de Destreza.",
       "id": "restrained",
       "name": "Apresado"
     },
     {
+      "description": "Mientras tengas el estado de asustado, experimentarás los siguientes efectos:\nPruebas de característica y ataques afectados. Tienes desventaja en las pruebas de característica y las tiradas de ataque mientras la fuente de tu miedo esté en tu línea de visión.\nNo puedes acercarte. No puedes acercarte voluntariamente a la fuente de tu miedo.",
       "id": "frightened",
       "name": "Asustado"
     },
     {
+      "description": "Mientras tengas el estado de aturdido, experimentarás los siguientes efectos:\nIncapacitado. Tienes el estado de incapacitado.\nTiradas de salvación afectadas. Fallas automáticamente las tiradas de salvación de Fuerza y Destreza.\nAtaques afectados. Las tiradas de ataque contra ti tienen ventaja.",
       "id": "stunned",
       "name": "Aturdido"
     },
     {
+      "description": "Mientras tengas el estado de cansancio, experimentarás los siguientes efectos:\nNiveles de cansancio. Este estado es acumulativo. Cada vez que lo recibas, sumas 1 nivel de cansancio. Morirás si tu nivel de cansancio es 6.\nPruebas con d20 afectadas. Cuando hagas una prueba con d20, el resultado se reduce en 2 × tu nivel de cansancio.\nVelocidad reducida. Tu velocidad se reduce en 1,5 m × tu nivel de cansancio.\nEliminar niveles de cansancio. Tras finalizar un descanso largo, resta 1 nivel de cansancio. Cuando tus niveles de cansancio se reduzcan a 0, el estado terminará.",
       "id": "exhaustion",
       "name": "Cansancio"
     },
     {
+      "description": "Mientras tengas el estado de cegado, experimentarás los siguientes efectos:\nNo puedes ver. No puedes ver y fallas automáticamente todas las pruebas de característica que requieran la vista.\nAtaques afectados. Las tiradas de ataque contra ti tienen ventaja y tus tiradas de ataque tienen desventaja.",
       "id": "blinded",
       "name": "Cegado"
     },
     {
+      "description": "Mientras tengas el estado de derribado, experimentarás los siguientes efectos:\nMovimiento restringido. Tus únicas opciones de movimiento son arrastrarte o gastar una cantidad de movimiento igual a la mitad de tu velocidad (redondeando hacia abajo) para levantarte y, por tanto, poner fin a este estado. Si tu velocidad es 0, no puedes levantarte.\nAtaques afectados. Tienes desventaja en las tiradas de ataque. Las tiradas de ataque contra ti tienen ventaja si el atacante está a 1,5 m o menos de ti. De lo contrario, las tiradas de ataque tienen desventaja.",
       "id": "prone",
       "name": "Derribado"
     },
     {
+      "description": "Mientras tengas el estado de ensordecido, experimentarás el siguiente efecto:\nNo puedes oír. No puedes oír y fallas automáticamente las pruebas de característica que requieran el oído.",
       "id": "deafened",
       "name": "Ensordecido"
     },
     {
+      "description": "Mientras tengas el estado de envenenado, experimentarás el siguiente efecto:\nPruebas de característica y ataques afectados. Tienes desventaja en las tiradas de ataque y las pruebas de característica.",
       "id": "poisoned",
       "name": "Envenenado"
     },
     {
+      "description": "Mientras tengas el estado de hechizado, experimentarás los siguientes efectos:\nNo puedes dañar a quien te haya hechizado. No puedes atacar ni elegir como objetivo de efectos dañinos o mágicos a quien te haya hechizado.\nVentaja social. Quien te haya hechizado tiene ventaja en las pruebas de característica para interactuar socialmente contigo.",
       "id": "charmed",
       "name": "Hechizado"
     },
     {
+      "description": "Mientras tengas el estado de incapacitado, experimentarás los siguientes efectos:\nInactivo. No puedes llevar a cabo ninguna acción, acción adicional o reacción.\nPérdida de concentración. Pierdes la concentración.\nMudo. No puedes hablar.\nSorprendido. Si tienes el estado de incapacitado cuando tiras iniciativa, tendrás desventaja en la tirada.",
       "id": "incapacitated",
       "name": "Incapacitado"
     },
     {
+      "description": "Mientras tengas el estado de inconsciente, experimentarás los siguientes efectos:\nInerte. Tienes los estados de derribado e incapacitado y sueltas lo que estés sujetando. Cuando concluya este estado, permanecerás derribado.\nVelocidad 0. Tu velocidad es 0 y no puede aumentar.\nAtaques afectados. Las tiradas de ataque contra ti tienen ventaja.\nTiradas de salvación afectadas. Fallas automáticamente las tiradas de salvación de Fuerza y Destreza.\nCríticos automáticos. Cualquier tirada de ataque que te acierte es un crítico si el atacante está a 1,5 m o menos de ti.\nIgnorante. No eres consciente de tu entorno.",
       "id": "unconscious",
       "name": "Inconsciente"
     },
     {
+      "description": "Mientras tengas el estado de invisible, experimentarás los siguientes efectos:\nSorpresa. Si tienes el estado de invisible cuando tiras iniciativa, tendrás ventaja en la tirada.\nOculto. No te afecta ningún efecto que requiera ver a su objetivo, salvo que el creador del efecto pueda verte de alguna forma. Cualquier equipo que vistas o lleves contigo también se oculta.\nAtaques afectados. Las tiradas de ataque contra ti tienen desventaja y tus tiradas de ataque tienen ventaja. Si una criatura puede verte de alguna forma, no obtienes este beneficio contra esa criatura.",
       "id": "invisible",
       "name": "Invisible"
     },
     {
+      "description": "Mientras tengas el estado de paralizado, experimentarás los siguientes efectos:\nIncapacitado. Tienes el estado de incapacitado.\nVelocidad 0. Tu velocidad es 0 y no puede aumentar.\nTiradas de salvación afectadas. Fallas automáticamente las tiradas de salvación de Fuerza y Destreza.\nAtaques afectados. Las tiradas de ataque contra ti tienen ventaja.\nCríticos automáticos. Cualquier tirada de ataque que te acierte es un crítico si el atacante está a 1,5 m o menos de ti.",
       "id": "paralyzed",
       "name": "Paralizado"
     },
     {
+      "description": "Mientras tengas el estado de petrificado, experimentarás los siguientes efectos:\nTransformación en sustancia inanimada. Te transformas, junto con cualquier objeto no mágico que vistas o lleves contigo, en una sustancia sólida e inanimada (normalmente piedra). Tu peso se multiplica por diez y dejas de envejecer.\nIncapacitado. Tienes el estado de incapacitado.\nVelocidad 0. Tu velocidad es 0 y no puede aumentar.\nAtaques afectados. Las tiradas de ataque contra ti tienen ventaja.\nTiradas de salvación afectadas. Fallas automáticamente las tiradas de salvación de Fuerza y Destreza.\nResistencia al daño. Tienes resistencia a todo el daño.\nInmunidad al veneno. Tienes inmunidad al estado de envenenado.",
       "id": "petrified",
       "name": "Petrificado"
     }
@@ -147,54 +162,67 @@
   ],
   "damageTypes": [
     {
+      "examples": "Enzimas digestivas, líquidos corrosivos",
       "id": "acid",
       "name": "Ácido"
     },
     {
+      "examples": "Aplastamientos, caídas, objetos romos",
       "id": "bludgeoning",
       "name": "Contundente"
     },
     {
+      "examples": "Garras, objetos cortantes",
       "id": "slashing",
       "name": "Cortante"
     },
     {
+      "examples": "Agua gélida, ráfagas heladas",
       "id": "cold",
       "name": "Frío"
     },
     {
+      "examples": "Calor insoportable, llamas",
       "id": "fire",
       "name": "Fuego"
     },
     {
+      "examples": "Energía mágica pura",
       "id": "force",
       "name": "Fuerza"
     },
     {
+      "examples": "Energía que absorbe la vida",
       "id": "necrotic",
       "name": "Necrótico"
     },
     {
+      "examples": "Colmillos, objetos punzantes",
       "id": "piercing",
       "name": "Perforante"
     },
     {
+      "examples": "Energía que desgarra la mente",
       "id": "psychic",
       "name": "Psíquico"
     },
     {
+      "examples": "Energía sagrada, radiación abrasadora",
       "id": "radiant",
       "name": "Radiante"
     },
     {
+      "examples": "Electricidad",
       "id": "lightning",
       "name": "Relámpago"
     },
     {
+      "examples": "Sonido conmocionador",
       "id": "thunder",
       "name": "Trueno"
     },
     {
+      "examples": "Gas tóxico, veneno",
       "id": "poison",
       "name": "Veneno"
     }

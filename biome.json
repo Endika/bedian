@@ -18,7 +18,8 @@
       "!**/*.css",
       "!src/content/srd-5.2/*.json",
       "src/content/srd-5.2/glossary.es.json",
-      "src/content/srd-5.2/glossary.monsters.es.json"
+      "src/content/srd-5.2/glossary.monsters.es.json",
+      "src/content/srd-5.2/glossary.rules.es.json"
     ]
   },
   "formatter": {
