@@ -1,0 +1,75 @@
+import type { AbilityId } from '../rules/RuleProfile';
+
+export interface AbilityStats {
+  readonly id: AbilityId;
+  readonly score: number;
+  readonly modifier: number;
+}
+
+export interface SavingThrowStats {
+  readonly abilityId: AbilityId;
+  readonly proficient: boolean;
+  readonly bonus: number;
+}
+
+/** `half` is half the proficiency bonus, as Jack of All Trades gives. */
+export type SkillProficiency = 'none' | 'half' | 'proficient' | 'expertise';
+
+export interface SkillStats {
+  readonly skillId: string;
+  readonly abilityId: AbilityId;
+  readonly proficiency: SkillProficiency;
+  readonly bonus: number;
+}
+
+/** Where the armor class comes from: worn armor, no armor at all, or the defense of a class. */
+export type ArmorClassSource = 'armor' | 'unarmored' | 'unarmored-defense';
+
+export interface ArmorClassStats {
+  readonly value: number;
+  readonly source: ArmorClassSource;
+}
+
+export interface SpellcastingStats {
+  readonly classId: string;
+  readonly abilityId: AbilityId;
+  readonly saveDc: number;
+  readonly attackBonus: number;
+  readonly cantripsKnown: number;
+  readonly spellsPrepared: number;
+}
+
+export type InnateSpellcastingStats = Pick<
+  SpellcastingStats,
+  'abilityId' | 'saveDc' | 'attackBonus'
+>;
+
+/** The slots of Pact Magic: all of one level, and back after a short rest. */
+export interface PactMagicStats {
+  readonly slotLevel: number;
+  readonly slots: number;
+}
+
+export interface DerivedStats {
+  readonly totalLevel: number;
+  readonly proficiencyBonus: number;
+  readonly abilities: readonly AbilityStats[];
+  readonly savingThrows: readonly SavingThrowStats[];
+  readonly skills: readonly SkillStats[];
+  readonly passivePerception: number;
+  readonly armorClass: ArmorClassStats;
+  /** Whether the character is trained with the armor it wears (always true without armor); a shield only affects the armor class. */
+  readonly armorTrained: boolean;
+  /** Untrained armor stops spellcasting. */
+  readonly spellcastingBlocked: boolean;
+  readonly maxHitPoints: number;
+  readonly initiative: number;
+  /** In metres. */
+  readonly speed: number;
+  readonly spellcasting: readonly SpellcastingStats[];
+  /** Slots by spell level - 1, nine entries, shared by the classes that cast with the same slots. */
+  readonly spellSlots: readonly number[];
+  readonly pactMagic: PactMagicStats | null;
+  /** The spells of the species, when it picked the ability they use. */
+  readonly innateSpellcasting: InnateSpellcastingStats | null;
+}

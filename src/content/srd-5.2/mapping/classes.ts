@@ -1,4 +1,4 @@
-import type { AbilityId, CharacterClass, HitDie } from '../../../domain/rules/RuleProfile.ts';
+import type { CharacterClass, HitDie } from '../../../domain/rules/RuleProfile.ts';
 import { assertFixesUsed, mapStartingEquipment } from './classEquipment.ts';
 import {
   assertToolCategoriesUsed,
@@ -40,18 +40,6 @@ function hitDie(raw: RawClass): HitDie {
   return die;
 }
 
-function unarmoredDefense(
-  classId: string,
-  hasFeature: boolean,
-  table: ClassFixes['unarmoredDefense'],
-): AbilityId[] {
-  const abilities = (table[classId] ?? []) as AbilityId[];
-  if (hasFeature !== abilities.length > 0) {
-    throw new Error(`Class "${classId}" has Unarmored Defense out of step with the data`);
-  }
-  return abilities;
-}
-
 /** What every class is mapped against, built once from the whole source. */
 interface Context {
   readonly source: ClassSource;
@@ -88,11 +76,6 @@ function mapClass(raw: RawClass, context: Context): CharacterClass {
     weaponProficiencies: proficiencies.weapons,
     toolProficiencies: mapToolProficiencies(raw, proficiencies.tools, fixes.toolCategories),
     startingEquipment: mapStartingEquipment(raw, glossary, fixes.packages),
-    unarmoredDefense: unarmoredDefense(
-      raw.index,
-      featureIds.has(feature('unarmored-defense')),
-      fixes.unarmoredDefense,
-    ),
     spellcasting: mapSpellcasting(raw, rows),
     weaponMasteryByLevel: mapWeaponMastery(
       raw.index,

@@ -1,6 +1,9 @@
 import { assertGameTables } from './assertGameTables';
 import { ProfileError } from './ProfileError';
 import type {
+  AbilityId,
+  CharacterClass,
+  Effect,
   EquipmentPackage,
   FeatureChoice,
   Item,
@@ -42,6 +45,7 @@ export type ProfileLayer = Partial<ProfileScalars> & {
 const SCALAR_KEYS = Object.keys({
   id: 0,
   name: 0,
+  mechanicsId: 0,
   baseCurrencyId: 0,
   maxLevel: 0,
   xpByLevel: 0,
@@ -89,6 +93,7 @@ const COLLECTION_KEYS = Object.keys({
   abbreviations: 0,
   trinkets: 0,
   traps: 0,
+  effects: 0,
 } satisfies Record<keyof ProfileCollections, 0>) as (keyof ProfileCollections)[];
 
 type Entries = Map<string, { readonly id: string }>;
@@ -159,6 +164,79 @@ function assertConsistent(profile: RuleProfile): void {
 
 const ids = (...collections: readonly (readonly { readonly id: string }[])[]) =>
   new Set(collections.flat().map((entry) => entry.id));
+
+function effectAbilities(effect: Effect): readonly AbilityId[] {
+  switch (effect.kind) {
+    case 'unarmored-ac':
+    case 'ability-increase':
+      return effect.abilities;
+    case 'save-proficiency':
+      return effect.abilities === 'all' ? [] : effect.abilities;
+    case 'save-bonus':
+    case 'skill-bonus':
+      return [effect.ability];
+    default:
+      return [];
+  }
+}
+
+type Check = (owner: string, kind: 'ability' | 'skill', id: string) => void;
+
+/** Every effect belongs to a source of the profile, and only what its source can have. */
+function assertEffects(profile: RuleProfile, check: Check): void {
+  const classFeatures = new Map<string, CharacterClass>();
+  for (const characterClass of profile.classes) {
+    const features = [
+      ...characterClass.features,
+      ...characterClass.subclasses.flatMap((subclass) => subclass.features),
+    ];
+    for (const feature of features) {
+      classFeatures.set(feature.id, characterClass);
+      for (const choice of feature.choices) {
+        for (const option of choice.kind === 'options' ? choice.options : []) {
+          classFeatures.set(option.id, characterClass);
+        }
+      }
+    }
+  }
+  const others = ids(
+    profile.feats,
+    profile.species.flatMap(({ traits, choices }) => [
+      ...traits,
+      ...choices.flatMap((choice) => (choice.kind === 'lineage' ? choice.options : [])),
+    ]),
+  );
+  for (const { id, effects } of profile.effects) {
+    const owner = classFeatures.get(id);
+    if (owner === undefined && !others.has(id)) {
+      throw new ProfileError(
+        `effects of "${id}" belong to no class feature, option, trait, lineage option or feat`,
+      );
+    }
+    for (const effect of effects) {
+      if (owner === undefined && effect.kind === 'max-hp' && effect.scope === 'class') {
+        throw new ProfileError(
+          `effects of "${id}" count class levels but it is not a class feature`,
+        );
+      }
+      if (
+        effect.kind === 'speed-column' &&
+        (owner === undefined ||
+          !owner.progression.some((column) => column.id === effect.progressionId))
+      ) {
+        throw new ProfileError(
+          `effects of "${id}" use the class table column "${effect.progressionId}", which its class lacks`,
+        );
+      }
+      for (const ability of effectAbilities(effect)) {
+        check(`effects of "${id}"`, 'ability', ability);
+      }
+      for (const skill of effect.kind === 'skill-bonus' ? effect.skillIds : []) {
+        check(`effects of "${id}"`, 'skill', skill);
+      }
+    }
+  }
+}
 
 function assertReferences(profile: RuleProfile): void {
   const known = {
@@ -316,13 +394,10 @@ function assertReferences(profile: RuleProfile): void {
     }
     checkPackages(owner, background.equipment);
   }
+  assertEffects(profile, check);
   for (const characterClass of profile.classes) {
     const owner = `class "${characterClass.id}"`;
-    for (const ability of [
-      ...characterClass.primaryAbilities,
-      ...characterClass.savingThrows,
-      ...characterClass.unarmoredDefense,
-    ]) {
+    for (const ability of [...characterClass.primaryAbilities, ...characterClass.savingThrows]) {
       check(owner, 'ability', ability);
     }
     if (characterClass.spellcasting) {

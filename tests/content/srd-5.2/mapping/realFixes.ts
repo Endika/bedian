@@ -1,5 +1,6 @@
 import abilityScoreGeneration from '../../../../src/content/srd-5.2/fixes/ability-score-generation.json';
 import choices from '../../../../src/content/srd-5.2/fixes/choices.json';
+import effects from '../../../../src/content/srd-5.2/fixes/effects.json';
 import encounterXpBudget from '../../../../src/content/srd-5.2/fixes/encounter-xp-budget.json';
 import languageTables from '../../../../src/content/srd-5.2/fixes/language-tables.json';
 import levelAdvancement from '../../../../src/content/srd-5.2/fixes/level-advancement.json';
@@ -23,7 +24,6 @@ import subclassSpells from '../../../../src/content/srd-5.2/fixes/subclass-spell
 import toolCategories from '../../../../src/content/srd-5.2/fixes/tool-categories.json';
 import trapSeverities from '../../../../src/content/srd-5.2/fixes/traps.json';
 import travel from '../../../../src/content/srd-5.2/fixes/travel.json';
-import unarmoredDefense from '../../../../src/content/srd-5.2/fixes/unarmored-defense.json';
 import weaponMastery from '../../../../src/content/srd-5.2/fixes/weapon-mastery.json';
 import { type ClassFixes, parseClassFixes } from '../../../../src/content/srd-5.2/mapping/fixes';
 
@@ -33,7 +33,7 @@ export const realFixes: ClassFixes = parseClassFixes({
   choices,
   optionGrants,
   optionPrerequisites,
-  unarmoredDefense,
+  effects,
   weaponMastery,
   toolCategories,
   subclassSpells,
@@ -63,7 +63,7 @@ export const noFixes: ClassFixes = {
   choices: {},
   optionGrants: {},
   optionPrerequisites: {},
-  unarmoredDefense: {},
+  effects: {},
   weaponMastery: {},
   toolCategories: {},
   subclassSpells: {},

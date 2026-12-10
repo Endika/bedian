@@ -79,7 +79,7 @@ const levelRows = (list: readonly RawFeature[]): RawLevel[] =>
   }));
 const levels = levelRows(features);
 
-const fixes = { ...noFixes, unarmoredDefense: { barbarian: ['con'] } };
+const fixes = noFixes;
 
 const source: ClassSource = { classes: [barbarian], levels, features, spells: [] };
 
@@ -97,7 +97,6 @@ describe('mapClasses', () => {
       armorProficiencies: ['light'],
       weaponProficiencies: { categories: ['simple'], weaponIds: [] },
       toolProficiencies: { granted: [], choices: [] },
-      unarmoredDefense: ['con'],
       spellcasting: null,
       subclassLevel: 3,
       abilityScoreImprovementLevels: [4],
@@ -168,41 +167,6 @@ describe('mapClasses', () => {
     expect(
       found?.features.find((f) => f.id === 'barbarian-ability-score-improvement')?.levels,
     ).toEqual([4, 8]);
-  });
-
-  it('refuses Unarmored Defense out of step with the data, both ways', () => {
-    const without = features.filter((f) => f.index !== 'barbarian-unarmored-defense');
-    expect(() => mapClasses({ ...source, features: without }, [], makeGlossary(), fixes)).toThrow(
-      'Class "barbarian" has Unarmored Defense out of step with the data',
-    );
-    const glossary = makeGlossary();
-    const text = { name: 'X', description: 'Texto.' };
-    const withBard = {
-      ...glossary,
-      classFeatures: {
-        ...glossary.classFeatures,
-        'bard-subclass': text,
-        'bard-unarmored-defense': text,
-      },
-    };
-    const bardFeatures = [
-      { ...feature('bard-subclass', 3), class: ref('bard') },
-      { ...feature('bard-unarmored-defense', 1), class: ref('bard') },
-    ].map((f) => ({ ...f, level: { index: f.level.index.replace('barbarian', 'bard') } }));
-    const bardLevels = levels.map((l) => ({ ...l, class: ref('bard') }));
-    expect(() =>
-      mapClasses(
-        {
-          classes: [{ ...barbarian, index: 'bard' }],
-          levels: bardLevels,
-          features: bardFeatures,
-          spells: [],
-        },
-        [],
-        withBard,
-        fixes,
-      ),
-    ).toThrow('Class "bard" has Unarmored Defense out of step with the data');
   });
 
   it('refuses features that belong to no class', () => {

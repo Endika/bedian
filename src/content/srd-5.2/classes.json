@@ -417,9 +417,6 @@
       "choices": [],
       "granted": []
     },
-    "unarmoredDefense": [
-      "con"
-    ],
     "weaponMasteryByLevel": [
       2,
       2,
@@ -1063,7 +1060,6 @@
       ],
       "granted": []
     },
-    "unarmoredDefense": [],
     "weaponMasteryByLevel": [
       0,
       0,
@@ -1746,7 +1742,6 @@
       "choices": [],
       "granted": []
     },
-    "unarmoredDefense": [],
     "weaponMasteryByLevel": [
       0,
       0,
@@ -2580,7 +2575,6 @@
         }
       ]
     },
-    "unarmoredDefense": [],
     "weaponMasteryByLevel": [
       0,
       0,
@@ -3035,7 +3029,6 @@
       "choices": [],
       "granted": []
     },
-    "unarmoredDefense": [],
     "weaponMasteryByLevel": [
       3,
       3,
@@ -3534,9 +3527,6 @@
       ],
       "granted": []
     },
-    "unarmoredDefense": [
-      "wis"
-    ],
     "weaponMasteryByLevel": [
       0,
       0,
@@ -4264,7 +4254,6 @@
       "choices": [],
       "granted": []
     },
-    "unarmoredDefense": [],
     "weaponMasteryByLevel": [
       2,
       2,
@@ -5025,7 +5014,6 @@
       "choices": [],
       "granted": []
     },
-    "unarmoredDefense": [],
     "weaponMasteryByLevel": [
       2,
       2,
@@ -5472,7 +5460,6 @@
         }
       ]
     },
-    "unarmoredDefense": [],
     "weaponMasteryByLevel": [
       2,
       2,
@@ -6187,7 +6174,6 @@
       "choices": [],
       "granted": []
     },
-    "unarmoredDefense": [],
     "weaponMasteryByLevel": [
       0,
       0,
@@ -7037,7 +7023,6 @@
       "choices": [],
       "granted": []
     },
-    "unarmoredDefense": [],
     "weaponMasteryByLevel": [
       0,
       0,
@@ -7622,7 +7607,6 @@
       "choices": [],
       "granted": []
     },
-    "unarmoredDefense": [],
     "weaponMasteryByLevel": [
       0,
       0,

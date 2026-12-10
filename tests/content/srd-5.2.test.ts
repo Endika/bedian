@@ -38,6 +38,7 @@ describe('the SRD 5.2 layer', () => {
       'creatureTypes',
       'currencies',
       'damageTypes',
+      'effects',
       'encounterXpBudget',
       'feats',
       'id',
@@ -50,6 +51,7 @@ describe('the SRD 5.2 layer', () => {
       'magicItemRarities',
       'magicItems',
       'maxLevel',
+      'mechanicsId',
       'monsters',
       'multiclassing',
       'name',
@@ -926,6 +928,77 @@ describe('classes', () => {
     });
   });
 
+  it('gives the effects that the Spanish text of each source states', () => {
+    const effects = (id: string) => byId(profile.effects, id).effects;
+    expect(profile.effects.map(({ id }) => id).sort()).toEqual([
+      'alert',
+      'barbarian-fast-movement',
+      'barbarian-primal-champion',
+      'barbarian-unarmored-defense',
+      'bard-jack-of-all-trades',
+      'defense',
+      'draconic-sorcery-draconic-resilience',
+      'dwarven-toughness',
+      'elven-lineage-wood-elf',
+      'magician',
+      'monk-body-and-mind',
+      'monk-disciplined-survivor',
+      'monk-unarmored-defense',
+      'monk-unarmored-movement',
+      'paladin-aura-of-protection',
+      'ranger-roving',
+      'rogue-slippery-mind',
+      'thaumaturge',
+    ]);
+    expect(effects('barbarian-unarmored-defense')).toEqual([
+      { kind: 'unarmored-ac', abilities: ['con'], allowsShield: true },
+    ]);
+    expect(effects('monk-unarmored-defense')).toEqual([
+      { kind: 'unarmored-ac', abilities: ['wis'], allowsShield: false },
+    ]);
+    expect(effects('barbarian-fast-movement')).toEqual([
+      { kind: 'speed', addMetres: 3, unless: 'heavy-armor' },
+    ]);
+    expect(effects('draconic-sorcery-draconic-resilience')).toEqual([
+      { kind: 'max-hp', perLevel: 1, scope: 'class' },
+      { kind: 'unarmored-ac', abilities: ['cha'], allowsShield: true },
+    ]);
+    expect(effects('dwarven-toughness')).toEqual([
+      { kind: 'max-hp', perLevel: 1, scope: 'character' },
+    ]);
+    expect(effects('elven-lineage-wood-elf')).toEqual([{ kind: 'base-speed', metres: 10.5 }]);
+    expect(effects('alert')).toEqual([{ kind: 'initiative', add: 'proficiency' }]);
+    expect(effects('defense')).toEqual([{ kind: 'ac-bonus', value: 1, when: 'armored' }]);
+    expect(effects('bard-jack-of-all-trades')).toEqual([{ kind: 'half-proficiency-unskilled' }]);
+    expect(effects('barbarian-primal-champion')).toEqual([
+      { kind: 'ability-increase', abilities: ['str', 'con'], value: 4, max: 25 },
+    ]);
+    expect(effects('monk-body-and-mind')).toEqual([
+      { kind: 'ability-increase', abilities: ['dex', 'wis'], value: 4, max: 25 },
+    ]);
+    expect(effects('monk-disciplined-survivor')).toEqual([
+      { kind: 'save-proficiency', abilities: 'all' },
+    ]);
+    expect(effects('rogue-slippery-mind')).toEqual([
+      { kind: 'save-proficiency', abilities: ['wis', 'cha'] },
+    ]);
+    expect(effects('paladin-aura-of-protection')).toEqual([
+      { kind: 'save-bonus', ability: 'cha', minimum: 1 },
+    ]);
+    expect(effects('ranger-roving')).toEqual([
+      { kind: 'speed', addMetres: 3, unless: 'heavy-armor' },
+    ]);
+    expect(effects('monk-unarmored-movement')).toEqual([
+      { kind: 'speed-column', progressionId: 'unarmored-movement', unless: 'armor' },
+    ]);
+    expect(effects('thaumaturge')).toEqual([
+      { kind: 'skill-bonus', skillIds: ['arcana', 'religion'], ability: 'wis', minimum: 1 },
+    ]);
+    expect(effects('magician')).toEqual([
+      { kind: 'skill-bonus', skillIds: ['arcana', 'nature'], ability: 'wis', minimum: 1 },
+    ]);
+  });
+
   it('describes the barbarian', () => {
     expect(classOf('barbarian')).toMatchObject({
       hitDie: 12,
@@ -933,7 +1006,6 @@ describe('classes', () => {
       savingThrows: ['str', 'con'],
       armorProficiencies: ['light', 'medium', 'shield'],
       weaponProficiencies: { categories: ['simple', 'martial'], weaponIds: [] },
-      unarmoredDefense: ['con'],
       spellcasting: null,
       abilityScoreImprovementLevels: [4, 8, 12, 16],
     });
@@ -947,6 +1019,7 @@ describe('classes', () => {
         .filter((w) => w.category === 'martial' && wanted(w.properties))
         .map((w) => w.id)
         .sort();
+    expect(profile.mechanicsId).toBe('srd-5.2');
     expect(classOf('monk').weaponProficiencies.categories).toEqual(['simple']);
     expect([...classOf('monk').weaponProficiencies.weaponIds].sort()).toEqual(
       weaponsOf((p) => p.includes('light')),

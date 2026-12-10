@@ -3,6 +3,7 @@ import { mapClasses } from './classes.ts';
 import {
   BASE_CURRENCY_ID,
   MAX_LEVEL,
+  MECHANICS_ID,
   mapAbilities,
   mapCurrencies,
   mapItemCategories,
@@ -23,6 +24,7 @@ import {
   mapSenses,
   mapSpeedModes,
 } from './creatures.ts';
+import { mapEffects } from './effects.ts';
 import { mapEquipment, usedCategories } from './equipment.ts';
 import { mapFeats } from './feats.ts';
 import type { ClassFixes } from './fixes.ts';
@@ -95,10 +97,14 @@ export function buildCoreContent(
     glossary,
     fixes,
   );
+  const species = mapSpecies(source.species, source.traits, glossary, fixes);
+  const classes = mapClasses(source, weapons, glossary, fixes);
+  const feats = mapFeats(source.feats, glossary);
   return {
     profile: {
       id: PROFILE_ID,
       name: PROFILE_NAME,
+      mechanicsId: MECHANICS_ID,
       baseCurrencyId: BASE_CURRENCY_ID,
       maxLevel: MAX_LEVEL,
     },
@@ -110,10 +116,11 @@ export function buildCoreContent(
       xpByLevel: XP_BY_LEVEL,
       proficiencyBonusByLevel: mapProficiencyBonuses(source.levels),
     },
-    species: mapSpecies(source.species, source.traits, glossary, fixes),
+    species,
     backgrounds: mapBackgrounds(source.backgrounds, source.equipment, glossary),
-    classes: mapClasses(source, weapons, glossary, fixes),
-    feats: mapFeats(source.feats, glossary),
+    classes,
+    feats,
+    effects: mapEffects(fixes.effects),
     spells: {
       spells: mapSpells(source.spells, glossary),
       spellSchools: mapSpellSchools(source.magicSchools, glossary),

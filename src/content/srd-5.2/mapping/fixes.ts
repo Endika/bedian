@@ -1,6 +1,7 @@
 import type {
   AbilityScoreGeneration,
   AlwaysPreparedSpells,
+  Effect,
   EncounterXpBudget,
   FeatCategory,
   FeatureChoice,
@@ -56,8 +57,8 @@ export interface ClassFixes {
   readonly optionGrants: Readonly<Record<string, OptionGrants>>;
   /** The level and invocation an option needs, by option id. */
   readonly optionPrerequisites: Readonly<Record<string, OptionPrerequisite>>;
-  /** Abilities added to the base armor class without armor, by class; not in the source. */
-  readonly unarmoredDefense: Readonly<Record<string, readonly string[]>>;
+  /** What each source (class or subclass feature, species trait, lineage option, feat) does to the sheet, by source id; the data has it only in text. */
+  readonly effects: Readonly<Record<string, readonly Effect[]>>;
   /** Weapons whose mastery can be used from level 1 to 20, for classes the source has no column for. */
   readonly weaponMastery: Readonly<Record<string, number>>;
   /** What the tool choices of a class pick from, by class: the source nests them. */
@@ -186,6 +187,46 @@ const isChoice = (value: unknown): value is ChoiceSpec => {
   );
 };
 
+const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
+
+const oneOf =
+  (...allowed: readonly string[]) =>
+  (value: unknown): boolean =>
+    allowed.includes(value as string);
+
+/** The fields each kind of effect has besides its kind and the optional level it needs, and what they hold. */
+const EFFECT_FIELDS: ReadonlyMap<
+  unknown,
+  Readonly<Record<string, (value: unknown) => boolean>>
+> = new Map([
+  ['max-hp', { perLevel: isNumber, scope: oneOf('character', 'class') }],
+  ['speed', { addMetres: isNumber, unless: oneOf('heavy-armor', 'armor') }],
+  ['speed-column', { progressionId: isString, unless: oneOf('heavy-armor', 'armor') }],
+  ['base-speed', { metres: isNumber }],
+  ['ac-bonus', { value: isNumber, when: oneOf('armored', 'always') }],
+  ['unarmored-ac', { abilities: isStringArray, allowsShield: isBoolean }],
+  ['initiative', { add: oneOf('proficiency', 'half-proficiency') }],
+  ['half-proficiency-unskilled', {}],
+  ['ability-increase', { abilities: isStringArray, value: isNumber, max: isNumber }],
+  ['save-proficiency', { abilities: (value: unknown) => value === 'all' || isStringArray(value) }],
+  ['save-bonus', { ability: isString, minimum: isNumber }],
+  ['skill-bonus', { skillIds: isStringArray, ability: isString, minimum: isNumber }],
+]);
+
+const isEffect = (value: unknown): value is Effect => {
+  if (!isRecord(value)) {
+    return false;
+  }
+  const fields = EFFECT_FIELDS.get(value.kind);
+  const { kind, minClassLevel, ...rest } = value;
+  return (
+    fields !== undefined &&
+    (minClassLevel === undefined || isNumber(minClassLevel)) &&
+    Object.keys(rest).length === Object.keys(fields).length &&
+    Object.entries(fields).every(([key, valid]) => valid(rest[key]))
+  );
+};
+
 const isGrants = (value: unknown): value is OptionGrants =>
   isRecord(value) && isStringArray(value.weaponCategories) && isStringArray(value.armorCategories);
 
@@ -302,7 +343,7 @@ export function parseClassFixes(raw: Raw): ClassFixes {
     choices: table('choices', raw.choices, listOf(isChoice)),
     optionGrants: table('optionGrants', raw.optionGrants, isGrants),
     optionPrerequisites: table('optionPrerequisites', raw.optionPrerequisites, isPrerequisite),
-    unarmoredDefense: table('unarmoredDefense', raw.unarmoredDefense, isStringArray),
+    effects: table('effects', raw.effects, listOf(isEffect)),
     weaponMastery: table('weaponMastery', raw.weaponMastery, isNumber),
     toolCategories: table('toolCategories', raw.toolCategories, isStringArray),
     subclassSpells: table('subclassSpells', raw.subclassSpells, listOf(isPreparedRow)),

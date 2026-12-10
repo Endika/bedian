@@ -7,6 +7,7 @@ import type {
   CharacterClass,
   ClassFeature,
   ClassScoreArray,
+  Effect,
   FeatureChoice,
   Item,
   LanguageRoll,
@@ -179,7 +180,6 @@ const fighter: CharacterClass = {
       money: { currencyId: 'gp', amount: 4 },
     },
   ],
-  unarmoredDefense: ['dex'],
   spellcasting: null,
   weaponMasteryByLevel: [3, 3],
   subclassLevel: 3,
@@ -349,6 +349,7 @@ const gameTables = {
   abbreviations: [{ id: 'ac', abbreviation: 'CA', meaning: 'Armor class' }],
   trinkets: [{ id: '1', roll: 1, description: 'A stone.' }],
   traps: [hiddenPit],
+  effects: [],
 } satisfies ProfileLayer;
 
 /** The tables that list every class, for a layer that adds the wizard. */
@@ -389,9 +390,18 @@ const levelTables = (maxLevel: number) =>
     })),
   }) satisfies ProfileLayer;
 
+const effectsNamingCha: Effect[] = [
+  { kind: 'unarmored-ac', abilities: ['cha'], allowsShield: true },
+  { kind: 'ability-increase', abilities: ['str', 'cha'], value: 4, max: 25 },
+  { kind: 'save-proficiency', abilities: ['cha'] },
+  { kind: 'save-bonus', ability: 'cha', minimum: 1 },
+  { kind: 'skill-bonus', skillIds: ['perception'], ability: 'cha', minimum: 1 },
+];
+
 const baseLayer: ProfileLayer = {
   id: 'fixture',
   name: 'Fixture',
+  mechanicsId: 'fixture',
   baseCurrencyId: 'cp',
   maxLevel: 2,
   xpByLevel: [0, 300],
@@ -944,11 +954,11 @@ describe('resolveProfile', () => {
         { classes: [{ ...fighter, savingThrows: ['str', 'cha'] }] },
         'class "fighter" references unknown ability "cha"',
       ],
-      [
-        'class unarmored defense',
-        { classes: [{ ...fighter, unarmoredDefense: ['cha'] }] },
-        'class "fighter" references unknown ability "cha"',
-      ],
+      ...effectsNamingCha.map((effect): [string, ProfileLayer, string] => [
+        `an effect of kind ${effect.kind}`,
+        { effects: [{ id: 'darkvision', effects: [effect] }] },
+        'effects of "darkvision" references unknown ability "cha"',
+      ]),
       [
         'class spellcasting ability',
         { classes: [{ ...wizard, spellcasting: { ...wizardSpellcasting, ability: 'cha' } }] },

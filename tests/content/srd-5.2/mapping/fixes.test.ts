@@ -14,7 +14,9 @@ const valid = {
   },
   optionGrants: { a: { weaponCategories: ['martial'], armorCategories: [] } },
   optionPrerequisites: { a: { level: 5, optionId: 'b' }, b: {}, c: { level: 2 } },
-  unarmoredDefense: { monk: ['wis'] },
+  effects: {
+    monk: [{ kind: 'unarmored-ac', abilities: ['wis'], allowsShield: false, minClassLevel: 2 }],
+  },
   weaponMastery: { rogue: 2 },
   toolCategories: { bard: ['musical-instruments'] },
   subclassSpells: {
@@ -72,7 +74,7 @@ describe('parseClassFixes', () => {
     'choices',
     'optionGrants',
     'optionPrerequisites',
-    'unarmoredDefense',
+    'effects',
     'weaponMastery',
     'toolCategories',
     'subclassSpells',
@@ -149,8 +151,21 @@ describe('parseClassFixes', () => {
       'one bad stack among good ones',
       { a: [{ itemId: 'x', quantity: 1 }, { quantity: 1 }] },
     ],
-    ['unarmoredDefense', 'abilities that are not a list', { monk: 'wis' }],
-    ['unarmoredDefense', 'abilities of numbers', { monk: [1] }],
+    ['effects', 'effects that are not a list', { x: {} }],
+    ['effects', 'an effect that is not an object', { x: [3] }],
+    ['effects', 'an effect of an unknown kind', { x: [{ kind: 'toString' }] }],
+    ['effects', 'an effect without kind', { x: [{ perLevel: 1, scope: 'class' }] }],
+    ['effects', 'a good effect and a bad one', { x: [{ kind: 'half-proficiency-unskilled' }, 3] }],
+    [
+      'effects',
+      'a text minimum class level',
+      { x: [{ kind: 'half-proficiency-unskilled', minClassLevel: '2' }] },
+    ],
+    [
+      'effects',
+      'an effect with an extra field',
+      { x: [{ kind: 'half-proficiency-unskilled', a: 1 }] },
+    ],
     ['weaponMastery', 'a text number', { rogue: '2' }],
     ['toolCategories', 'categories of numbers', { bard: [1] }],
     ['subclassSpells', 'a row that is not an object', { s: [3] }],
@@ -299,6 +314,57 @@ describe('parseClassFixes', () => {
       expect(() => parseClassFixes({ ...valid, [name]: [[]] })).toThrow(
         `Fix table "${name}" has a malformed entry 0`,
       );
+    },
+  );
+});
+
+describe('the effects fix', () => {
+  const kinds: Record<string, unknown>[] = [
+    { kind: 'max-hp', perLevel: 1, scope: 'class' },
+    { kind: 'max-hp', perLevel: 2, scope: 'character', minClassLevel: 3 },
+    { kind: 'speed', addMetres: 3, unless: 'heavy-armor' },
+    { kind: 'speed', addMetres: 3, unless: 'armor' },
+    { kind: 'base-speed', metres: 10.5 },
+    { kind: 'ac-bonus', value: 1, when: 'armored' },
+    { kind: 'unarmored-ac', abilities: ['con'], allowsShield: true },
+    { kind: 'initiative', add: 'proficiency' },
+    { kind: 'half-proficiency-unskilled' },
+    { kind: 'ability-increase', abilities: ['str', 'con'], value: 4, max: 25 },
+    { kind: 'save-proficiency', abilities: 'all' },
+    { kind: 'save-proficiency', abilities: ['wis', 'cha'] },
+    { kind: 'save-bonus', ability: 'cha', minimum: 1 },
+    { kind: 'skill-bonus', skillIds: ['arcana', 'religion'], ability: 'wis', minimum: 1 },
+    { kind: 'speed-column', progressionId: 'unarmored-movement', unless: 'armor' },
+    { kind: 'ac-bonus', value: 1, when: 'always' },
+    { kind: 'initiative', add: 'half-proficiency' },
+  ];
+  const parse = (effect: unknown) =>
+    parseClassFixes({ ...valid, effects: { source: [effect] } }).effects;
+
+  it.each(kinds)('accepts %j', (effect) => {
+    expect(parse(effect)).toStrictEqual({ source: [effect] });
+  });
+
+  const fieldsOf = (effect: Record<string, unknown>) =>
+    Object.keys(effect).filter((key) => key !== 'kind' && key !== 'minClassLevel');
+
+  const broken = kinds.flatMap((effect) => [
+    { ...effect, extra: 1 },
+    ...fieldsOf(effect).flatMap((key) => {
+      const { [key]: _removed, ...without } = effect;
+      return [
+        without,
+        { ...effect, [key]: {} },
+        { ...effect, [key]: 'x' },
+        { ...effect, [key]: [1] },
+      ];
+    }),
+  ]);
+
+  it.each(broken.filter((effect) => effect.ability !== 'x' && effect.progressionId !== 'x'))(
+    'refuses %j',
+    (effect) => {
+      expect(() => parse(effect)).toThrow('Fix table "effects" has a malformed entry "source"');
     },
   );
 });
