@@ -1,4 +1,4 @@
-import { appUrl } from '../application/navigation/paths';
+import { appUrl, recoveryUrl } from '../application/navigation/paths';
 import type { Services } from '../application/services';
 import { createSupabaseApis } from '../infrastructure/supabase/client';
 import { createSupabaseAccount } from '../infrastructure/supabase/supabaseAccount';
@@ -23,7 +23,7 @@ export function createServices(env: ServiceEnv, origin: string): Services {
   }
   const apis = createSupabaseApis(url, anonKey);
   return {
-    auth: createSupabaseAuth(apis.auth, appUrl(origin)),
+    auth: createSupabaseAuth(apis.auth, appUrl(origin), recoveryUrl(origin)),
     account: createSupabaseAccount(apis.account),
     features: { accounts: true, googleSignIn: env.VITE_GOOGLE_AUTH === '1' },
   };

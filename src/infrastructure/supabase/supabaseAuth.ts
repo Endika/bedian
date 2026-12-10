@@ -1,4 +1,5 @@
 import type {
+  ActionResult,
   AuthGateway,
   AuthResult,
   Session,
@@ -29,6 +30,11 @@ export type SupabaseAuthApi = {
     options: { redirectTo: string };
   }): PromiseLike<{ error: unknown }>;
   signOut(): PromiseLike<{ error: unknown }>;
+  resetPasswordForEmail(
+    email: string,
+    options: { redirectTo: string },
+  ): PromiseLike<{ error: unknown }>;
+  updateUser(attributes: { password: string }): PromiseLike<{ error: unknown }>;
   onAuthStateChange(callback: (event: string, session: AuthSession | null) => void): {
     data: { subscription: { unsubscribe(): void } };
   };
@@ -39,10 +45,16 @@ function toSession(user: User): Session {
 }
 
 const failure = (error: unknown) => failureOf(error, mapAuthError);
-const attempt = <T extends AuthResult | SignUpResult>(run: () => Promise<T>) =>
+const attempt = <T extends AuthResult | SignUpResult | ActionResult>(run: () => Promise<T>) =>
   attemptOf(run, mapAuthError);
 
-export function createSupabaseAuth(api: SupabaseAuthApi, redirectTo: string): AuthGateway {
+const OK = { ok: true } as const;
+
+export function createSupabaseAuth(
+  api: SupabaseAuthApi,
+  redirectTo: string,
+  recoveryRedirectTo: string,
+): AuthGateway {
   return {
     signIn: (email, password) =>
       attempt(async () => {
@@ -72,6 +84,20 @@ export function createSupabaseAuth(api: SupabaseAuthApi, redirectTo: string): Au
     async signOut() {
       await api.signOut();
     },
+
+    requestPasswordReset: (email) =>
+      attempt(async () => {
+        const { error } = await api.resetPasswordForEmail(email, {
+          redirectTo: recoveryRedirectTo,
+        });
+        return error ? failure(error) : OK;
+      }),
+
+    updatePassword: (password) =>
+      attempt(async () => {
+        const { error } = await api.updateUser({ password });
+        return error ? failure(error) : OK;
+      }),
 
     onSessionChange(callback) {
       const { data } = api.onAuthStateChange((_event, session) =>

@@ -8,11 +8,12 @@ import {
   MAX_DISPLAY_NAME_LENGTH,
   validateDisplayName,
 } from '../../application/account/rules';
-import { UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
+import { PASSWORD_CHANGED_MESSAGE, UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
 import { withBase } from '../../application/navigation/paths';
 import { downloadJson } from '../account/downloadJson';
 import { Field } from '../auth/Field';
 import { focusField } from '../auth/focusField';
+import { NewPasswordForm } from '../auth/NewPasswordForm';
 import { useProfile } from '../auth/ProfileProvider';
 import { useSessionState } from '../auth/SessionProvider';
 import { PageHeader } from '../layout/PageHeader';
@@ -137,6 +138,14 @@ export function Account() {
             Guardar nombre
           </button>
         </form>
+      </section>
+
+      <section class="section" aria-labelledby="password-heading">
+        <h2 id="password-heading">Cambiar contraseña</h2>
+        <NewPasswordForm
+          save={(password) => auth.updatePassword(password)}
+          savedMessage={PASSWORD_CHANGED_MESSAGE}
+        />
       </section>
 
       <section class="section" aria-labelledby="data-heading">

@@ -14,6 +14,8 @@ const HEADINGS: Record<string, string> = {
   '/': 'Bedian',
   '/catalogo': 'Catálogo',
   '/entrar': 'Entrar',
+  '/recuperar': 'Recuperar contraseña',
+  '/restablecer': 'Elegir contraseña',
   '/cuenta': 'Tu cuenta',
   '/privacidad': 'Política de privacidad',
 };
