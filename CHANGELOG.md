@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/Endika/bedian/compare/v0.14.0...v0.15.0) (2026-12-10)
+
+
+### Features
+
+* derive character stats with the srd rules ([6c5dbc6](https://github.com/Endika/bedian/commit/6c5dbc63081036b1b706893dc1659ec0009f0267))
+
 ## [0.14.0](https://github.com/Endika/bedian/compare/v0.13.0...v0.14.0) (2026-12-10)
 
 
