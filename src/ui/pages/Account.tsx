@@ -15,6 +15,7 @@ import { Field } from '../auth/Field';
 import { focusField } from '../auth/focusField';
 import { useProfile } from '../auth/ProfileProvider';
 import { useSessionState } from '../auth/SessionProvider';
+import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
 
 const NAME_SAVED_MESSAGE = 'Tu nombre ya está en la crónica.';
@@ -38,33 +39,37 @@ export function Account() {
 
   if (deleted) {
     return (
-      <>
-        <h1>Tu cuenta</h1>
-        <p role="status">{DELETED_MESSAGE}</p>
-      </>
+      <div class="page-narrow">
+        <PageHeader title="Tu cuenta" />
+        <p class="panel" role="status">
+          {DELETED_MESSAGE}
+        </p>
+      </div>
     );
   }
 
   if (!features.accounts) {
     return (
-      <>
-        <h1>Tu cuenta</h1>
-        <p role="status">{UNCONFIGURED_MESSAGE}</p>
-      </>
+      <div class="page-narrow">
+        <PageHeader title="Tu cuenta" />
+        <p class="panel" role="status">
+          {UNCONFIGURED_MESSAGE}
+        </p>
+      </div>
     );
   }
 
-  if (!ready) return <h1>Tu cuenta</h1>;
+  if (!ready) return <PageHeader title="Tu cuenta" />;
 
   if (!session) {
     return (
-      <>
-        <h1>Tu cuenta</h1>
-        <p>
+      <div class="page-narrow">
+        <PageHeader title="Tu cuenta" />
+        <p class="panel">
           La puerta está cerrada: <a href={withBase('/entrar')}>entra primero</a> para ver tu
           cuenta.
         </p>
-      </>
+      </div>
     );
   }
 
@@ -109,9 +114,8 @@ export function Account() {
   };
 
   return (
-    <>
-      <h1>Tu cuenta</h1>
-      <p>Has entrado como {session.email}.</p>
+    <div class="page-narrow">
+      <PageHeader title="Tu cuenta" lead={`Has entrado como ${session.email}.`} />
 
       <section class="section" aria-labelledby="name-heading">
         <h2 id="name-heading">Tu nombre en la mesa</h2>
@@ -151,7 +155,7 @@ export function Account() {
         </button>
       </section>
 
-      <section class="section" aria-labelledby="delete-heading">
+      <section class="section section-danger" aria-labelledby="delete-heading">
         <h2 id="delete-heading">Borrar mi cuenta</h2>
         <p>Se borran tu cuenta y tu perfil al instante. No se puede deshacer.</p>
         <form class="form" onSubmit={deleteAccount}>
@@ -170,6 +174,6 @@ export function Account() {
           </button>
         </form>
       </section>
-    </>
+    </div>
   );
 }

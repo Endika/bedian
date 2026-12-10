@@ -1,11 +1,12 @@
 import { withBase } from '../../application/navigation/paths';
+import { PageHeader } from '../layout/PageHeader';
 
 const CONTACT = 'el contacto que figure en el repositorio de GitHub del proyecto';
 
 export function Privacy() {
   return (
     <div class="prose">
-      <h1>Política de privacidad</h1>
+      <PageHeader title="Política de privacidad" />
 
       <h2>Quién se encarga de tus datos</h2>
       <p>

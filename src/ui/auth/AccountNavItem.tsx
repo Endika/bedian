@@ -12,7 +12,7 @@ export function AccountNavItem() {
   const target = session ? '/cuenta' : '/entrar';
   const label = session ? (displayName ?? session.email) : 'Entrar';
   return (
-    <li>
+    <li class="nav-account">
       <a href={withBase(target)} aria-current={isCurrentPath(path, target) ? 'page' : undefined}>
         {label}
       </a>

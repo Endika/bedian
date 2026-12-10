@@ -2,6 +2,7 @@ import { withBase } from '../../application/navigation/paths';
 import type { CatalogEntry } from '../../domain/catalog/CatalogEntry';
 import { useSessionState } from '../auth/SessionProvider';
 import '../layout/actions.css';
+import { Icon } from '../layout/icons';
 import './catalog.css';
 
 function range(from: number, to: number): string {
@@ -22,12 +23,27 @@ export function CatalogCard({ entry }: { entry: CatalogEntry }) {
       <h2 id={titleId}>{entry.title}</h2>
       <p>{entry.pitch}</p>
       <dl class="catalog-facts">
-        <dt>Niveles</dt>
-        <dd>{range(...entry.levels)}</dd>
-        <dt>Duración</dt>
-        <dd>{hours(entry.durationHours)}</dd>
-        <dt>Grupo</dt>
-        <dd>{range(...entry.players)} personas</dd>
+        <div>
+          <dt>
+            <Icon name="levels" size={16} />
+            Niveles
+          </dt>
+          <dd>{range(...entry.levels)}</dd>
+        </div>
+        <div>
+          <dt>
+            <Icon name="clock" size={16} />
+            Duración
+          </dt>
+          <dd>{hours(entry.durationHours)}</dd>
+        </div>
+        <div>
+          <dt>
+            <Icon name="group" size={16} />
+            Grupo
+          </dt>
+          <dd>{range(...entry.players)} personas</dd>
+        </div>
       </dl>
       <ul class="catalog-tags" aria-label="Etiquetas">
         {entry.tags.map((tag) => (
