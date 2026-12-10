@@ -111,4 +111,5 @@ test('query and facets combine', () => {
 test('the id, with its hyphens read as spaces, is searched along with the name', () => {
   const found = applyCriteria(things, [], { query: 'fire bolt', values: {} });
   expect(found.map((thing) => thing.id)).toEqual(['fire-bolt']);
+  expect(applyCriteria(things, [], { query: 'rebo', values: {} })).toEqual([]);
 });
