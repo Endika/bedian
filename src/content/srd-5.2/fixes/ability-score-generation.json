@@ -1,0 +1,180 @@
+{
+  "standardArray": [15, 14, 13, 12, 10, 8],
+  "random": {
+    "rolls": 6,
+    "dice": 4,
+    "sides": 6,
+    "keepHighest": 3
+  },
+  "pointBuy": {
+    "budget": 27,
+    "costs": [
+      {
+        "score": 8,
+        "cost": 0
+      },
+      {
+        "score": 9,
+        "cost": 1
+      },
+      {
+        "score": 10,
+        "cost": 2
+      },
+      {
+        "score": 11,
+        "cost": 3
+      },
+      {
+        "score": 12,
+        "cost": 4
+      },
+      {
+        "score": 13,
+        "cost": 5
+      },
+      {
+        "score": 14,
+        "cost": 7
+      },
+      {
+        "score": 15,
+        "cost": 9
+      }
+    ]
+  },
+  "standardArrayByClass": [
+    {
+      "classId": "barbarian",
+      "scores": {
+        "str": 15,
+        "dex": 13,
+        "con": 14,
+        "int": 10,
+        "wis": 12,
+        "cha": 8
+      }
+    },
+    {
+      "classId": "bard",
+      "scores": {
+        "str": 8,
+        "dex": 14,
+        "con": 12,
+        "int": 13,
+        "wis": 10,
+        "cha": 15
+      }
+    },
+    {
+      "classId": "warlock",
+      "scores": {
+        "str": 8,
+        "dex": 14,
+        "con": 13,
+        "int": 12,
+        "wis": 10,
+        "cha": 15
+      }
+    },
+    {
+      "classId": "cleric",
+      "scores": {
+        "str": 14,
+        "dex": 8,
+        "con": 13,
+        "int": 10,
+        "wis": 15,
+        "cha": 12
+      }
+    },
+    {
+      "classId": "druid",
+      "scores": {
+        "str": 8,
+        "dex": 12,
+        "con": 14,
+        "int": 13,
+        "wis": 15,
+        "cha": 10
+      }
+    },
+    {
+      "classId": "ranger",
+      "scores": {
+        "str": 12,
+        "dex": 15,
+        "con": 13,
+        "int": 8,
+        "wis": 14,
+        "cha": 10
+      }
+    },
+    {
+      "classId": "fighter",
+      "scores": {
+        "str": 15,
+        "dex": 14,
+        "con": 13,
+        "int": 8,
+        "wis": 10,
+        "cha": 12
+      }
+    },
+    {
+      "classId": "sorcerer",
+      "scores": {
+        "str": 10,
+        "dex": 13,
+        "con": 14,
+        "int": 8,
+        "wis": 12,
+        "cha": 15
+      }
+    },
+    {
+      "classId": "wizard",
+      "scores": {
+        "str": 8,
+        "dex": 12,
+        "con": 13,
+        "int": 15,
+        "wis": 14,
+        "cha": 10
+      }
+    },
+    {
+      "classId": "monk",
+      "scores": {
+        "str": 12,
+        "dex": 15,
+        "con": 13,
+        "int": 10,
+        "wis": 14,
+        "cha": 8
+      }
+    },
+    {
+      "classId": "paladin",
+      "scores": {
+        "str": 15,
+        "dex": 10,
+        "con": 13,
+        "int": 8,
+        "wis": 12,
+        "cha": 14
+      }
+    },
+    {
+      "classId": "rogue",
+      "scores": {
+        "str": 12,
+        "dex": 15,
+        "con": 13,
+        "int": 14,
+        "wis": 10,
+        "cha": 8
+      }
+    }
+  ]
+}

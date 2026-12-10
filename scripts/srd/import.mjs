@@ -5,6 +5,7 @@ import { renderCoreFiles } from '../../src/content/srd-5.2/mapping/build.ts';
 import { assertClassTablesUsed } from '../../src/content/srd-5.2/mapping/classes.ts';
 import { assertCreatureTermsUsed } from '../../src/content/srd-5.2/mapping/creatures.ts';
 import { parseClassFixes } from '../../src/content/srd-5.2/mapping/fixes.ts';
+import { assertGameTextsUsed } from '../../src/content/srd-5.2/mapping/gameTables.ts';
 import {
   assertMagicItemFixesUsed,
   assertMagicItemTextsUsed,
@@ -52,6 +53,14 @@ const fixes = parseClassFixes({
   monsterForms: readJson(path.join(fixesDir, 'monster-forms.json')),
   ruleSections: readJson(path.join(fixesDir, 'rule-sections.json')),
   ruleAliases: readJson(path.join(fixesDir, 'rule-aliases.json')),
+  abilityScoreGeneration: readJson(path.join(fixesDir, 'ability-score-generation.json')),
+  languageTables: readJson(path.join(fixesDir, 'language-tables.json')),
+  levelAdvancement: readJson(path.join(fixesDir, 'level-advancement.json')),
+  startingAtHigherLevels: readJson(path.join(fixesDir, 'starting-at-higher-levels.json')),
+  multiclassing: readJson(path.join(fixesDir, 'multiclassing.json')),
+  travel: readJson(path.join(fixesDir, 'travel.json')),
+  encounterXpBudget: readJson(path.join(fixesDir, 'encounter-xp-budget.json')),
+  trapSeverities: readJson(path.join(fixesDir, 'traps.json')),
 });
 const source = readSource((fileName) => readJson(path.join(cacheDir, fileName)));
 
@@ -65,6 +74,7 @@ assertPoisonTextsUsed(source.poisons, glossary);
 assertCreatureTermsUsed(glossary);
 assertMonsterTextsUsed(source.monsters, glossary, fixes);
 assertRuleTextsUsed(glossary, fixes.ruleSections, fixes.ruleAliases);
+assertGameTextsUsed(glossary, fixes);
 const files = renderCoreFiles(source, glossary, fixes);
 mkdirSync(contentDir, { recursive: true });
 for (const [fileName, text] of Object.entries(files)) {

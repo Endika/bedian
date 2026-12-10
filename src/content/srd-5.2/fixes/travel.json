@@ -1,0 +1,178 @@
+{
+  "paces": [
+    {
+      "id": "fast",
+      "metresPerMinute": 120,
+      "kilometresPerHour": 6,
+      "kilometresPerDay": 45,
+      "effects": [
+        {
+          "mode": "disadvantage",
+          "skillIds": ["perception", "survival"]
+        },
+        {
+          "mode": "disadvantage",
+          "skillIds": ["stealth"]
+        }
+      ]
+    },
+    {
+      "id": "normal",
+      "metresPerMinute": 90,
+      "kilometresPerHour": 4.5,
+      "kilometresPerDay": 36,
+      "effects": [
+        {
+          "mode": "disadvantage",
+          "skillIds": ["stealth"]
+        }
+      ]
+    },
+    {
+      "id": "slow",
+      "metresPerMinute": 60,
+      "kilometresPerHour": 3,
+      "kilometresPerDay": 27,
+      "effects": [
+        {
+          "mode": "advantage",
+          "skillIds": ["perception", "survival"]
+        }
+      ]
+    }
+  ],
+  "terrains": [
+    {
+      "id": "waterborne",
+      "maxPaceId": null,
+      "encounterDistance": {
+        "count": 6,
+        "sides": 6,
+        "metresPerDie": 3
+      },
+      "foragingDc": 15,
+      "navigationDc": 10,
+      "searchDc": 15
+    },
+    {
+      "id": "forest",
+      "maxPaceId": "normal",
+      "encounterDistance": {
+        "count": 2,
+        "sides": 8,
+        "metresPerDie": 3
+      },
+      "foragingDc": 10,
+      "navigationDc": 15,
+      "searchDc": 15
+    },
+    {
+      "id": "hill",
+      "maxPaceId": "normal",
+      "encounterDistance": {
+        "count": 2,
+        "sides": 10,
+        "metresPerDie": 3
+      },
+      "foragingDc": 15,
+      "navigationDc": 10,
+      "searchDc": 15
+    },
+    {
+      "id": "coastal",
+      "maxPaceId": "normal",
+      "encounterDistance": {
+        "count": 2,
+        "sides": 10,
+        "metresPerDie": 3
+      },
+      "foragingDc": 10,
+      "navigationDc": 5,
+      "searchDc": 15
+    },
+    {
+      "id": "desert",
+      "maxPaceId": "normal",
+      "encounterDistance": {
+        "count": 6,
+        "sides": 6,
+        "metresPerDie": 3
+      },
+      "foragingDc": 20,
+      "navigationDc": 10,
+      "searchDc": 10
+    },
+    {
+      "id": "arctic",
+      "maxPaceId": "fast",
+      "encounterDistance": {
+        "count": 6,
+        "sides": 6,
+        "metresPerDie": 3
+      },
+      "foragingDc": 20,
+      "navigationDc": 10,
+      "searchDc": 10
+    },
+    {
+      "id": "underdark",
+      "maxPaceId": "normal",
+      "encounterDistance": {
+        "count": 2,
+        "sides": 6,
+        "metresPerDie": 3
+      },
+      "foragingDc": 20,
+      "navigationDc": 10,
+      "searchDc": 20
+    },
+    {
+      "id": "urban",
+      "maxPaceId": "normal",
+      "encounterDistance": {
+        "count": 2,
+        "sides": 6,
+        "metresPerDie": 3
+      },
+      "foragingDc": 20,
+      "navigationDc": 15,
+      "searchDc": 15
+    },
+    {
+      "id": "mountain",
+      "maxPaceId": "slow",
+      "encounterDistance": {
+        "count": 4,
+        "sides": 10,
+        "metresPerDie": 3
+      },
+      "foragingDc": 20,
+      "navigationDc": 15,
+      "searchDc": 20
+    },
+    {
+      "id": "swamp",
+      "maxPaceId": "slow",
+      "encounterDistance": {
+        "count": 2,
+        "sides": 8,
+        "metresPerDie": 3
+      },
+      "foragingDc": 10,
+      "navigationDc": 15,
+      "searchDc": 20
+    },
+    {
+      "id": "grassland",
+      "maxPaceId": "fast",
+      "encounterDistance": {
+        "count": 6,
+        "sides": 6,
+        "metresPerDie": 3
+      },
+      "foragingDc": 15,
+      "navigationDc": 5,
+      "searchDc": 15
+    }
+  ]
+}

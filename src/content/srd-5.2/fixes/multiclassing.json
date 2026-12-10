@@ -1,0 +1,219 @@
+{
+  "minimumScore": 13,
+  "classes": [
+    {
+      "classId": "barbarian",
+      "prerequisite": {
+        "match": "all",
+        "abilityIds": ["str"]
+      },
+      "casterShare": null,
+      "proficiencies": {
+        "weaponCategories": ["martial"],
+        "armorCategories": ["shield"],
+        "skills": null,
+        "toolIds": [],
+        "toolChoices": null
+      }
+    },
+    {
+      "classId": "bard",
+      "prerequisite": {
+        "match": "all",
+        "abilityIds": ["cha"]
+      },
+      "casterShare": "full",
+      "proficiencies": {
+        "weaponCategories": [],
+        "armorCategories": ["light"],
+        "skills": {
+          "count": 1,
+          "pool": "any"
+        },
+        "toolIds": [],
+        "toolChoices": {
+          "count": 1,
+          "categoryId": "musical-instruments"
+        }
+      }
+    },
+    {
+      "classId": "cleric",
+      "prerequisite": {
+        "match": "all",
+        "abilityIds": ["wis"]
+      },
+      "casterShare": "full",
+      "proficiencies": {
+        "weaponCategories": [],
+        "armorCategories": ["light", "medium", "shield"],
+        "skills": null,
+        "toolIds": [],
+        "toolChoices": null
+      }
+    },
+    {
+      "classId": "druid",
+      "prerequisite": {
+        "match": "all",
+        "abilityIds": ["wis"]
+      },
+      "casterShare": "full",
+      "proficiencies": {
+        "weaponCategories": [],
+        "armorCategories": ["light", "shield"],
+        "skills": null,
+        "toolIds": [],
+        "toolChoices": null
+      }
+    },
+    {
+      "classId": "fighter",
+      "prerequisite": {
+        "match": "any",
+        "abilityIds": ["str", "dex"]
+      },
+      "casterShare": null,
+      "proficiencies": {
+        "weaponCategories": ["martial"],
+        "armorCategories": ["light", "medium", "shield"],
+        "skills": null,
+        "toolIds": [],
+        "toolChoices": null
+      }
+    },
+    {
+      "classId": "monk",
+      "prerequisite": {
+        "match": "all",
+        "abilityIds": ["dex", "wis"]
+      },
+      "casterShare": null,
+      "proficiencies": {
+        "weaponCategories": [],
+        "armorCategories": [],
+        "skills": null,
+        "toolIds": [],
+        "toolChoices": null
+      }
+    },
+    {
+      "classId": "paladin",
+      "prerequisite": {
+        "match": "all",
+        "abilityIds": ["str", "cha"]
+      },
+      "casterShare": "half",
+      "proficiencies": {
+        "weaponCategories": ["martial"],
+        "armorCategories": ["light", "medium", "shield"],
+        "skills": null,
+        "toolIds": [],
+        "toolChoices": null
+      }
+    },
+    {
+      "classId": "ranger",
+      "prerequisite": {
+        "match": "all",
+        "abilityIds": ["dex", "wis"]
+      },
+      "casterShare": "half",
+      "proficiencies": {
+        "weaponCategories": ["martial"],
+        "armorCategories": ["light", "medium", "shield"],
+        "skills": {
+          "count": 1,
+          "pool": "class"
+        },
+        "toolIds": [],
+        "toolChoices": null
+      }
+    },
+    {
+      "classId": "rogue",
+      "prerequisite": {
+        "match": "all",
+        "abilityIds": ["dex"]
+      },
+      "casterShare": null,
+      "proficiencies": {
+        "weaponCategories": [],
+        "armorCategories": ["light"],
+        "skills": {
+          "count": 1,
+          "pool": "class"
+        },
+        "toolIds": ["thieves-tools"],
+        "toolChoices": null
+      }
+    },
+    {
+      "classId": "sorcerer",
+      "prerequisite": {
+        "match": "all",
+        "abilityIds": ["cha"]
+      },
+      "casterShare": "full",
+      "proficiencies": {
+        "weaponCategories": [],
+        "armorCategories": [],
+        "skills": null,
+        "toolIds": [],
+        "toolChoices": null
+      }
+    },
+    {
+      "classId": "warlock",
+      "prerequisite": {
+        "match": "all",
+        "abilityIds": ["cha"]
+      },
+      "casterShare": null,
+      "proficiencies": {
+        "weaponCategories": [],
+        "armorCategories": ["light"],
+        "skills": null,
+        "toolIds": [],
+        "toolChoices": null
+      }
+    },
+    {
+      "classId": "wizard",
+      "prerequisite": {
+        "match": "all",
+        "abilityIds": ["int"]
+      },
+      "casterShare": "full",
+      "proficiencies": {
+        "weaponCategories": [],
+        "armorCategories": [],
+        "skills": null,
+        "toolIds": [],
+        "toolChoices": null
+      }
+    }
+  ],
+  "casterSpellSlots": [
+    [2, 0, 0, 0, 0, 0, 0, 0, 0],
+    [3, 0, 0, 0, 0, 0, 0, 0, 0],
+    [4, 2, 0, 0, 0, 0, 0, 0, 0],
+    [4, 3, 0, 0, 0, 0, 0, 0, 0],
+    [4, 3, 2, 0, 0, 0, 0, 0, 0],
+    [4, 3, 3, 0, 0, 0, 0, 0, 0],
+    [4, 3, 3, 1, 0, 0, 0, 0, 0],
+    [4, 3, 3, 2, 0, 0, 0, 0, 0],
+    [4, 3, 3, 3, 1, 0, 0, 0, 0],
+    [4, 3, 3, 3, 2, 0, 0, 0, 0],
+    [4, 3, 3, 3, 2, 1, 0, 0, 0],
+    [4, 3, 3, 3, 2, 1, 0, 0, 0],
+    [4, 3, 3, 3, 2, 1, 1, 0, 0],
+    [4, 3, 3, 3, 2, 1, 1, 0, 0],
+    [4, 3, 3, 3, 2, 1, 1, 1, 0],
+    [4, 3, 3, 3, 2, 1, 1, 1, 0],
+    [4, 3, 3, 3, 2, 1, 1, 1, 1],
+    [4, 3, 3, 3, 3, 1, 1, 1, 1],
+    [4, 3, 3, 3, 3, 2, 1, 1, 1],
+    [4, 3, 3, 3, 3, 2, 2, 1, 1]
+  ]
+}

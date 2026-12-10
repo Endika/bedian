@@ -1,4 +1,4 @@
-import type { GenderedName } from '../../../domain/rules/RuleProfile.ts';
+import type { GenderedName, TrapLevelTable } from '../../../domain/rules/RuleProfile.ts';
 
 export interface Named {
   readonly name: string;
@@ -73,6 +73,30 @@ export interface RuleText extends Described {
   readonly tag: string | null;
 }
 
+/** A short form of the rules and what it stands for. */
+export interface AbbreviationText {
+  readonly abbreviation: string;
+  readonly meaning: string;
+}
+
+/**
+ * An example trap as the Spanish SRD prints it: the parts of its description, with the table that
+ * adapts it to higher levels if it has one and the paragraph that tells how to when it has one.
+ */
+export interface TrapText extends Named {
+  readonly trigger: string;
+  readonly duration: string;
+  readonly description: string;
+  readonly countermeasures: string;
+  readonly scaling: string | null;
+  readonly levelTable: TrapLevelTable | null;
+}
+
+/** A terrain of travel, with the note the table prints under it when it has one. */
+export interface TravelTerrainText extends Named {
+  readonly note: string | null;
+}
+
 /** A type of damage with what the SRD gives as its examples. */
 export interface DamageTypeText extends Named {
   readonly examples: string;
@@ -119,6 +143,17 @@ export interface Glossary {
   readonly rules: Readonly<Record<string, RuleText>>;
   /** The parts of the core rules chapter, by id. */
   readonly ruleSections: Readonly<Record<string, Described>>;
+  /** The short forms of the rules, by id. */
+  readonly abbreviations: Readonly<Record<string, AbbreviationText>>;
+  /** The trinkets, by the number of the roll that gives them. */
+  readonly trinkets: Readonly<Record<string, { readonly description: string }>>;
+  readonly traps: Readonly<Record<string, TrapText>>;
+  readonly travelPaces: Readonly<Record<string, Named>>;
+  readonly travelTerrains: Readonly<Record<string, TravelTerrainText>>;
+  /** The steps of gaining a level, by step id. */
+  readonly levelAdvancementSteps: Readonly<Record<string, Described>>;
+  /** Texts of the creation and game tools that are no entry of any other group, by id. */
+  readonly texts: Readonly<Record<string, string>>;
   readonly classes: Readonly<Record<string, GenderedNamed>>;
   readonly subclasses: Readonly<Record<string, GenderedNamed>>;
   /** By feature id. */

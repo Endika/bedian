@@ -1,7 +1,11 @@
 [
   {
-    "id": "the-rhythm-of-play",
+    "id": "playing-the-game",
     "parentId": null
+  },
+  {
+    "id": "the-rhythm-of-play",
+    "parentId": "playing-the-game"
   },
   {
     "id": "the-rhythm-of-play-exceptions-supersede-general-rules",
@@ -10,7 +14,7 @@
   },
   {
     "id": "the-six-abilities",
-    "parentId": null
+    "parentId": "playing-the-game"
   },
   {
     "id": "the-six-abilities-ability-scores",
@@ -27,7 +31,7 @@
   },
   {
     "id": "d20-tests",
-    "parentId": null
+    "parentId": "playing-the-game"
   },
   {
     "id": "d20-tests-ability-checks",
@@ -104,7 +108,7 @@
   },
   {
     "id": "proficiency",
-    "parentId": null
+    "parentId": "playing-the-game"
   },
   {
     "id": "proficiency-the-bonus-doesnt-stack",
@@ -132,7 +136,7 @@
   },
   {
     "id": "actions",
-    "parentId": null
+    "parentId": "playing-the-game"
   },
   {
     "id": "actions-one-thing-at-a-time",
@@ -148,7 +152,7 @@
   },
   {
     "id": "social-interaction",
-    "parentId": null
+    "parentId": "playing-the-game"
   },
   {
     "id": "social-interaction-roleplaying",
@@ -160,7 +164,7 @@
   },
   {
     "id": "exploration",
-    "parentId": null
+    "parentId": "playing-the-game"
   },
   {
     "id": "exploration-adventuring-equipment",
@@ -233,7 +237,7 @@
   },
   {
     "id": "combat",
-    "parentId": null
+    "parentId": "playing-the-game"
   },
   {
     "id": "combat-the-order-of-combat",
@@ -351,7 +355,7 @@
   },
   {
     "id": "damage-and-healing",
-    "parentId": null
+    "parentId": "playing-the-game"
   },
   {
     "id": "damage-and-healing-hit-points",
@@ -454,5 +458,435 @@
   {
     "id": "damage-and-healing-temporary-hit-points-theyre-not-hit-points-or-healing",
     "parentId": "damage-and-healing-temporary-hit-points"
+  },
+  {
+    "id": "character-creation",
+    "parentId": null
+  },
+  {
+    "id": "choose-a-character-sheet",
+    "parentId": "character-creation"
+  },
+  {
+    "id": "create-your-character",
+    "parentId": "character-creation"
+  },
+  {
+    "id": "create-your-character-step-1-choose-class",
+    "parentId": "create-your-character"
+  },
+  {
+    "id": "create-your-character-step-1-choose-class-write-your-level",
+    "parentId": "create-your-character-step-1-choose-class"
+  },
+  {
+    "id": "create-your-character-step-1-choose-class-note-armor-training",
+    "parentId": "create-your-character-step-1-choose-class"
+  },
+  {
+    "id": "create-your-character-step-2-character-origin",
+    "parentId": "create-your-character"
+  },
+  {
+    "id": "create-your-character-step-2-character-origin-choose-a-background",
+    "parentId": "create-your-character-step-2-character-origin"
+  },
+  {
+    "id": "create-your-character-step-2-character-origin-choose-starting-equipment",
+    "parentId": "create-your-character-step-2-character-origin"
+  },
+  {
+    "id": "create-your-character-step-2-character-origin-choose-a-species",
+    "parentId": "create-your-character-step-2-character-origin"
+  },
+  {
+    "id": "create-your-character-step-2-character-origin-imagine-your-past-and-present",
+    "parentId": "create-your-character-step-2-character-origin"
+  },
+  {
+    "id": "create-your-character-step-2-character-origin-choose-languages",
+    "parentId": "create-your-character-step-2-character-origin"
+  },
+  {
+    "id": "create-your-character-step-3-ability-scores",
+    "parentId": "create-your-character"
+  },
+  {
+    "id": "create-your-character-step-3-ability-scores-generate-your-scores",
+    "parentId": "create-your-character-step-3-ability-scores"
+  },
+  {
+    "id": "create-your-character-step-3-ability-scores-assign-ability-scores",
+    "parentId": "create-your-character-step-3-ability-scores"
+  },
+  {
+    "id": "create-your-character-step-3-ability-scores-adjust-ability-scores",
+    "parentId": "create-your-character-step-3-ability-scores"
+  },
+  {
+    "id": "create-your-character-step-3-ability-scores-determine-ability-modifiers",
+    "parentId": "create-your-character-step-3-ability-scores"
+  },
+  {
+    "id": "create-your-character-step-4-alignment",
+    "parentId": "create-your-character"
+  },
+  {
+    "id": "create-your-character-step-4-alignment-unaligned-creatures",
+    "parentId": "create-your-character-step-4-alignment",
+    "sidebar": true
+  },
+  {
+    "id": "create-your-character-step-4-alignment-the-nine-alignments",
+    "parentId": "create-your-character-step-4-alignment"
+  },
+  {
+    "id": "create-your-character-step-5-character-creation-details",
+    "parentId": "create-your-character"
+  },
+  {
+    "id": "create-your-character-step-5-character-creation-details-record-class-features",
+    "parentId": "create-your-character-step-5-character-creation-details"
+  },
+  {
+    "id": "create-your-character-step-5-character-creation-details-fill-in-numbers",
+    "parentId": "create-your-character-step-5-character-creation-details"
+  },
+  {
+    "id": "level-advancement",
+    "parentId": "character-creation"
+  },
+  {
+    "id": "level-advancement-gaining-a-level",
+    "parentId": "level-advancement"
+  },
+  {
+    "id": "level-advancement-bonus-feats-at-level-20",
+    "parentId": "level-advancement",
+    "sidebar": true
+  },
+  {
+    "id": "level-advancement-tiers-of-play",
+    "parentId": "level-advancement"
+  },
+  {
+    "id": "level-advancement-tiers-of-play-tier-1-levels-1-4",
+    "parentId": "level-advancement-tiers-of-play"
+  },
+  {
+    "id": "level-advancement-tiers-of-play-tier-2-levels-5-10",
+    "parentId": "level-advancement-tiers-of-play"
+  },
+  {
+    "id": "level-advancement-tiers-of-play-tier-3-levels-11-16",
+    "parentId": "level-advancement-tiers-of-play"
+  },
+  {
+    "id": "level-advancement-tiers-of-play-tier-4-levels-17-20",
+    "parentId": "level-advancement-tiers-of-play"
+  },
+  {
+    "id": "starting-at-higher-levels",
+    "parentId": "character-creation"
+  },
+  {
+    "id": "starting-at-higher-levels-creating-your-character",
+    "parentId": "starting-at-higher-levels"
+  },
+  {
+    "id": "starting-at-higher-levels-starting-equipment",
+    "parentId": "starting-at-higher-levels"
+  },
+  {
+    "id": "multiclassing",
+    "parentId": "character-creation"
+  },
+  {
+    "id": "multiclassing-prerequisites",
+    "parentId": "multiclassing"
+  },
+  {
+    "id": "multiclassing-experience-points",
+    "parentId": "multiclassing"
+  },
+  {
+    "id": "multiclassing-hit-points-and-hit-point-dice",
+    "parentId": "multiclassing"
+  },
+  {
+    "id": "multiclassing-proficiency-bonus",
+    "parentId": "multiclassing"
+  },
+  {
+    "id": "multiclassing-proficiencies",
+    "parentId": "multiclassing"
+  },
+  {
+    "id": "multiclassing-class-features",
+    "parentId": "multiclassing"
+  },
+  {
+    "id": "multiclassing-class-features-armor-class",
+    "parentId": "multiclassing-class-features"
+  },
+  {
+    "id": "multiclassing-class-features-extra-attack",
+    "parentId": "multiclassing-class-features"
+  },
+  {
+    "id": "multiclassing-class-features-spellcasting",
+    "parentId": "multiclassing-class-features"
+  },
+  {
+    "id": "trinkets",
+    "parentId": "character-creation"
+  },
+  {
+    "id": "rules-glossary",
+    "parentId": null
+  },
+  {
+    "id": "glossary-conventions",
+    "parentId": "rules-glossary"
+  },
+  {
+    "id": "rules-definitions",
+    "parentId": "rules-glossary"
+  },
+  {
+    "id": "gameplay-toolbox",
+    "parentId": null
+  },
+  {
+    "id": "travel-pace",
+    "parentId": "gameplay-toolbox"
+  },
+  {
+    "id": "travel-pace-good-roads",
+    "parentId": "travel-pace"
+  },
+  {
+    "id": "travel-pace-slower-travelers",
+    "parentId": "travel-pace"
+  },
+  {
+    "id": "travel-pace-extended-travel",
+    "parentId": "travel-pace"
+  },
+  {
+    "id": "travel-pace-special-movement",
+    "parentId": "travel-pace"
+  },
+  {
+    "id": "travel-pace-vehicles",
+    "parentId": "travel-pace"
+  },
+  {
+    "id": "creating-a-background",
+    "parentId": "gameplay-toolbox"
+  },
+  {
+    "id": "creating-a-background-1-choose-abilities",
+    "parentId": "creating-a-background"
+  },
+  {
+    "id": "creating-a-background-2-choose-a-feat",
+    "parentId": "creating-a-background"
+  },
+  {
+    "id": "creating-a-background-3-choose-skill-proficiencies",
+    "parentId": "creating-a-background"
+  },
+  {
+    "id": "creating-a-background-4-choose-a-tool-proficiency",
+    "parentId": "creating-a-background"
+  },
+  {
+    "id": "creating-a-background-5-choose-equipment",
+    "parentId": "creating-a-background"
+  },
+  {
+    "id": "curses-and-magical-contagions",
+    "parentId": "gameplay-toolbox"
+  },
+  {
+    "id": "curses-and-magical-contagions-curses",
+    "parentId": "curses-and-magical-contagions"
+  },
+  {
+    "id": "curses-and-magical-contagions-curses-bestow-curse",
+    "parentId": "curses-and-magical-contagions-curses"
+  },
+  {
+    "id": "curses-and-magical-contagions-curses-cursed-creatures",
+    "parentId": "curses-and-magical-contagions-curses"
+  },
+  {
+    "id": "curses-and-magical-contagions-curses-cursed-magic-items",
+    "parentId": "curses-and-magical-contagions-curses"
+  },
+  {
+    "id": "curses-and-magical-contagions-curses-narrative-curses",
+    "parentId": "curses-and-magical-contagions-curses"
+  },
+  {
+    "id": "curses-and-magical-contagions-curses-environmental-curses",
+    "parentId": "curses-and-magical-contagions-curses"
+  },
+  {
+    "id": "curses-and-magical-contagions-magical-contagions",
+    "parentId": "curses-and-magical-contagions"
+  },
+  {
+    "id": "curses-and-magical-contagions-magical-contagions-rest-and-recuperation",
+    "parentId": "curses-and-magical-contagions-magical-contagions"
+  },
+  {
+    "id": "curses-and-magical-contagions-magical-contagions-example-contagions",
+    "parentId": "curses-and-magical-contagions-magical-contagions"
+  },
+  {
+    "id": "curses-and-magical-contagions-magical-contagions-cackle-fever",
+    "parentId": "curses-and-magical-contagions-magical-contagions"
+  },
+  {
+    "id": "curses-and-magical-contagions-magical-contagions-sewer-plague",
+    "parentId": "curses-and-magical-contagions-magical-contagions"
+  },
+  {
+    "id": "curses-and-magical-contagions-magical-contagions-sight-rot",
+    "parentId": "curses-and-magical-contagions-magical-contagions"
+  },
+  {
+    "id": "environmental-effects",
+    "parentId": "gameplay-toolbox"
+  },
+  {
+    "id": "environmental-effects-frigid-water",
+    "parentId": "environmental-effects"
+  },
+  {
+    "id": "environmental-effects-deep-water",
+    "parentId": "environmental-effects"
+  },
+  {
+    "id": "environmental-effects-high-altitude",
+    "parentId": "environmental-effects"
+  },
+  {
+    "id": "environmental-effects-extreme-heat",
+    "parentId": "environmental-effects"
+  },
+  {
+    "id": "environmental-effects-extreme-cold",
+    "parentId": "environmental-effects"
+  },
+  {
+    "id": "environmental-effects-thin-ice",
+    "parentId": "environmental-effects"
+  },
+  {
+    "id": "environmental-effects-slippery-ice",
+    "parentId": "environmental-effects"
+  },
+  {
+    "id": "environmental-effects-heavy-precipitation",
+    "parentId": "environmental-effects"
+  },
+  {
+    "id": "environmental-effects-strong-wind",
+    "parentId": "environmental-effects"
+  },
+  {
+    "id": "fear-and-mental-stress",
+    "parentId": "gameplay-toolbox"
+  },
+  {
+    "id": "fear-and-mental-stress-fear-effects",
+    "parentId": "fear-and-mental-stress"
+  },
+  {
+    "id": "fear-and-mental-stress-mental-stress-effects",
+    "parentId": "fear-and-mental-stress"
+  },
+  {
+    "id": "fear-and-mental-stress-mental-stress-effects-prolonged-effects",
+    "parentId": "fear-and-mental-stress-mental-stress-effects"
+  },
+  {
+    "id": "poison",
+    "parentId": "gameplay-toolbox"
+  },
+  {
+    "id": "poison-purchasing-poison",
+    "parentId": "poison"
+  },
+  {
+    "id": "poison-harvesting-poison",
+    "parentId": "poison"
+  },
+  {
+    "id": "poison-sample-poisons",
+    "parentId": "poison"
+  },
+  {
+    "id": "traps",
+    "parentId": "gameplay-toolbox"
+  },
+  {
+    "id": "traps-parts-of-a-trap",
+    "parentId": "traps"
+  },
+  {
+    "id": "traps-example-traps",
+    "parentId": "traps"
+  },
+  {
+    "id": "combat-encounters",
+    "parentId": "gameplay-toolbox"
+  },
+  {
+    "id": "combat-encounters-combat-encounter-difficulty",
+    "parentId": "combat-encounters"
+  },
+  {
+    "id": "combat-encounters-combat-encounter-difficulty-step-1-choose-a-difficulty",
+    "parentId": "combat-encounters-combat-encounter-difficulty"
+  },
+  {
+    "id": "combat-encounters-combat-encounter-difficulty-step-2-determine-your-xp-budget",
+    "parentId": "combat-encounters-combat-encounter-difficulty"
+  },
+  {
+    "id": "combat-encounters-combat-encounter-difficulty-step-3-spend-your-budget",
+    "parentId": "combat-encounters-combat-encounter-difficulty"
+  },
+  {
+    "id": "combat-encounters-troubleshooting",
+    "parentId": "combat-encounters"
+  },
+  {
+    "id": "combat-encounters-troubleshooting-many-creatures",
+    "parentId": "combat-encounters-troubleshooting"
+  },
+  {
+    "id": "combat-encounters-troubleshooting-adjustments",
+    "parentId": "combat-encounters-troubleshooting"
+  },
+  {
+    "id": "combat-encounters-troubleshooting-cr-0-creatures",
+    "parentId": "combat-encounters-troubleshooting"
+  },
+  {
+    "id": "combat-encounters-troubleshooting-number-of-stat-blocks",
+    "parentId": "combat-encounters-troubleshooting"
+  },
+  {
+    "id": "combat-encounters-troubleshooting-powerful-creatures",
+    "parentId": "combat-encounters-troubleshooting"
+  },
+  {
+    "id": "combat-encounters-troubleshooting-unusual-features",
+    "parentId": "combat-encounters-troubleshooting"
   }
 ]

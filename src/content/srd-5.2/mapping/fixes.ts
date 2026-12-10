@@ -1,13 +1,22 @@
 import type {
+  AbilityScoreGeneration,
   AlwaysPreparedSpells,
+  EncounterXpBudget,
   FeatCategory,
   FeatureChoice,
   GrantedSpell,
   ItemStack,
+  LanguageTables,
   MagicItemVariant,
+  Multiclassing,
   OptionGrants,
   OptionPrerequisite,
   ProgressionUnit,
+  RandomScoreMethod,
+  StartingBand,
+  TrapSeverity,
+  TravelPace,
+  TravelTerrain,
 } from '../../../domain/rules/RuleProfile.ts';
 import { CONCRETE_RARITIES } from './magicItems.ts';
 import type { RawMonster } from './raw.ts';
@@ -77,6 +86,38 @@ export interface ClassFixes {
   readonly ruleSections: readonly RuleSectionFix[];
   /** Names the texts of the rules use for an entry, by the id of the entry they mean. */
   readonly ruleAliases: Readonly<Record<string, string>>;
+  /** The numbers of the ways to generate the scores; the text of the random method is in the glossary. */
+  readonly abilityScoreGeneration: AbilityScoreGenerationFix;
+  readonly languageTables: LanguageTables;
+  readonly levelAdvancement: LevelAdvancementFix;
+  readonly startingAtHigherLevels: readonly StartingBand[];
+  readonly multiclassing: Multiclassing;
+  /** The paces and terrains of travel; their names and notes are in the glossary. */
+  readonly travel: TravelFix;
+  readonly encounterXpBudget: readonly EncounterXpBudget[];
+  /** The levels each trap is moderate or deadly at, in the order the traps are listed. */
+  readonly trapSeverities: readonly TrapSeverityFix[];
+}
+
+export type AbilityScoreGenerationFix = Omit<AbilityScoreGeneration, 'random'> & {
+  readonly random: Omit<RandomScoreMethod, 'description'>;
+};
+
+export interface LevelAdvancementFix {
+  readonly levelOneHitPoints: Readonly<Record<string, number>>;
+  readonly fixedHitPoints: Readonly<Record<string, number>>;
+  /** The ids of the steps in order; their names and texts are in the glossary. */
+  readonly stepIds: readonly string[];
+}
+
+export interface TravelFix {
+  readonly paces: readonly Omit<TravelPace, 'name'>[];
+  readonly terrains: readonly Omit<TravelTerrain, 'name' | 'note'>[];
+}
+
+export interface TrapSeverityFix {
+  readonly id: string;
+  readonly severities: readonly TrapSeverity[];
 }
 
 /** A part of the core rules chapter, in the order of the chapter, with the part it belongs to. */
@@ -212,6 +253,8 @@ const isSectionFix = (value: unknown): value is RuleSectionFix =>
 const isRawMonster = (value: unknown): value is RawMonster =>
   isRecord(value) && typeof value.index === 'string';
 
+const objectOf = <V extends object>(value: unknown): value is V => isRecord(value);
+
 const listOf =
   <V>(valid: (item: unknown) => item is V) =>
   (value: unknown): value is V[] =>
@@ -231,6 +274,13 @@ function table<V>(
     }
   }
   return data as Readonly<Record<string, V>>;
+}
+
+function record<V extends object>(name: string, data: unknown): V {
+  if (!isRecord(data)) {
+    throw new Error(`Fix table "${name}" must be an object`);
+  }
+  return data as V;
 }
 
 function list<V>(name: string, data: unknown, valid: (value: unknown) => value is V): readonly V[] {
@@ -271,5 +321,21 @@ export function parseClassFixes(raw: Raw): ClassFixes {
     monsterForms: table('monsterForms', raw.monsterForms, isString),
     ruleSections: list('ruleSections', raw.ruleSections, isSectionFix),
     ruleAliases: table('ruleAliases', raw.ruleAliases, isString),
+    abilityScoreGeneration: record('abilityScoreGeneration', raw.abilityScoreGeneration),
+    languageTables: record('languageTables', raw.languageTables),
+    levelAdvancement: record('levelAdvancement', raw.levelAdvancement),
+    startingAtHigherLevels: list(
+      'startingAtHigherLevels',
+      raw.startingAtHigherLevels,
+      objectOf<StartingBand>,
+    ),
+    multiclassing: record('multiclassing', raw.multiclassing),
+    travel: record('travel', raw.travel),
+    encounterXpBudget: list(
+      'encounterXpBudget',
+      raw.encounterXpBudget,
+      objectOf<EncounterXpBudget>,
+    ),
+    trapSeverities: list('trapSeverities', raw.trapSeverities, objectOf<TrapSeverityFix>),
   };
 }

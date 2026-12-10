@@ -338,6 +338,37 @@ export function makeGlossary(): Glossary {
       combat: { name: 'Combate', description: 'Se lucha.' },
       'combat-cover': { name: 'Cobertura', description: 'Se oculta.' },
     },
+    abbreviations: {
+      ac: { abbreviation: 'CA', meaning: 'Clase de armadura' },
+      xp: { abbreviation: 'PX', meaning: 'Punto(s) de experiencia' },
+      cha: { abbreviation: 'Car', meaning: 'Carisma' },
+    },
+    trinkets: {
+      '2': { description: 'Una pluma.' },
+      '1': { description: 'Una piedra.' },
+      '10': { description: 'Un botón.' },
+    },
+    traps: {
+      'hidden-pit': {
+        name: 'Pozo escondido',
+        trigger: 'Pisar la tapa.',
+        duration: 'Instantánea',
+        description: 'Un pozo.',
+        countermeasures: 'Detectar.',
+        scaling: 'A niveles superiores.',
+        levelTable: { columns: ['Niveles', 'Daño'], rows: [['5–10', '10']] },
+      },
+    },
+    travelPaces: { fast: { name: 'Rápido' }, slow: { name: 'Lento' } },
+    travelTerrains: {
+      forest: { name: 'Bosque', note: null },
+      arctic: { name: 'Glacial', note: 'Hace falta equipo.' },
+    },
+    levelAdvancementSteps: {
+      'choose-a-class': { name: 'Elegir una clase', description: 'La misma.' },
+      'adjust-hit-points': { name: 'Ajustar los puntos de golpe', description: 'Tira el dado.' },
+    },
+    texts: { 'ability-score-random-method': 'Tira 4d6.' },
     classes: {
       barbarian: { name: gendered('Bárbaro', 'Bárbara', 'Bárbare') },
       bard: { name: gendered('Bardo', 'Barda', 'Barde') },

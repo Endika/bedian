@@ -37,6 +37,14 @@ const valid = {
     { id: 'combat-cover', parentId: 'combat', sidebar: true },
   ],
   ruleAliases: { PNJ: 'nonplayer-character' },
+  abilityScoreGeneration: { standardArray: [15, 8] },
+  languageTables: { standard: { sides: 12 } },
+  levelAdvancement: { stepIds: ['choose-a-class'] },
+  startingAtHigherLevels: [{ minLevel: 2, maxLevel: 4 }],
+  multiclassing: { minimumScore: 13 },
+  travel: { paces: [], terrains: [] },
+  encounterXpBudget: [{ low: 50, moderate: 75, high: 100 }],
+  trapSeverities: [{ id: 'hidden-pit', severities: [] }],
 };
 
 describe('parseClassFixes', () => {
@@ -261,4 +269,36 @@ describe('parseClassFixes', () => {
       'Fix table "weaponMastery" has a malformed entry "paladin"',
     );
   });
+
+  it.each([
+    'abilityScoreGeneration',
+    'languageTables',
+    'levelAdvancement',
+    'multiclassing',
+    'travel',
+  ])('refuses %s that is not an object', (name) => {
+    for (const value of [null, [], 'x', 3]) {
+      expect(() => parseClassFixes({ ...valid, [name]: value })).toThrow(
+        `Fix table "${name}" must be an object`,
+      );
+    }
+  });
+
+  it.each(['startingAtHigherLevels', 'encounterXpBudget', 'trapSeverities'])(
+    'refuses %s that is not a list of objects',
+    (name) => {
+      expect(() => parseClassFixes({ ...valid, [name]: {} })).toThrow(
+        `Fix table "${name}" must be a list`,
+      );
+      expect(() => parseClassFixes({ ...valid, [name]: [{}, 3] })).toThrow(
+        `Fix table "${name}" has a malformed entry 1`,
+      );
+      expect(() => parseClassFixes({ ...valid, [name]: [null] })).toThrow(
+        `Fix table "${name}" has a malformed entry 0`,
+      );
+      expect(() => parseClassFixes({ ...valid, [name]: [[]] })).toThrow(
+        `Fix table "${name}" has a malformed entry 0`,
+      );
+    },
+  );
 });

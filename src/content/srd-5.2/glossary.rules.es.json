@@ -1,4 +1,160 @@
 {
+  "abbreviations": {
+    "pb": {
+      "abbreviation": "BC",
+      "meaning": "Bonificador por competencia"
+    },
+    "c": {
+      "abbreviation": "C",
+      "meaning": "Concentración"
+    },
+    "cha": {
+      "abbreviation": "Car",
+      "meaning": "Carisma"
+    },
+    "ac": {
+      "abbreviation": "CA",
+      "meaning": "Clase de armadura"
+    },
+    "cg": {
+      "abbreviation": "CB",
+      "meaning": "Caótico bueno"
+    },
+    "dc": {
+      "abbreviation": "CD",
+      "meaning": "Clase de dificultad"
+    },
+    "ce": {
+      "abbreviation": "CM",
+      "meaning": "Caótico malvado"
+    },
+    "cn": {
+      "abbreviation": "CN",
+      "meaning": "Caótico neutral"
+    },
+    "con": {
+      "abbreviation": "Con",
+      "meaning": "Constitución"
+    },
+    "dex": {
+      "abbreviation": "Des",
+      "meaning": "Destreza"
+    },
+    "str": {
+      "abbreviation": "Fue",
+      "meaning": "Fuerza"
+    },
+    "gm": {
+      "abbreviation": "GM",
+      "meaning": "Game Master"
+    },
+    "int": {
+      "abbreviation": "Int",
+      "meaning": "Inteligencia"
+    },
+    "lg": {
+      "abbreviation": "LB",
+      "meaning": "Legal bueno"
+    },
+    "le": {
+      "abbreviation": "LM",
+      "meaning": "Legal malvado"
+    },
+    "ln": {
+      "abbreviation": "LN",
+      "meaning": "Legal neutral"
+    },
+    "m": {
+      "abbreviation": "M",
+      "meaning": "Componente material"
+    },
+    "n": {
+      "abbreviation": "N",
+      "meaning": "Neutral"
+    },
+    "ng": {
+      "abbreviation": "NB",
+      "meaning": "Neutral bueno"
+    },
+    "ne": {
+      "abbreviation": "NM",
+      "meaning": "Neutral malvado"
+    },
+    "cp": {
+      "abbreviation": "pc",
+      "meaning": "Pieza(s) de cobre"
+    },
+    "ep": {
+      "abbreviation": "pe",
+      "meaning": "Pieza(s) de electro"
+    },
+    "hp": {
+      "abbreviation": "pg",
+      "meaning": "Punto(s) de golpe"
+    },
+    "npc": {
+      "abbreviation": "PNJ",
+      "meaning": "Personaje no jugador"
+    },
+    "gp": {
+      "abbreviation": "po",
+      "meaning": "Pieza(s) de oro"
+    },
+    "sp": {
+      "abbreviation": "pp",
+      "meaning": "Pieza(s) de plata"
+    },
+    "pp": {
+      "abbreviation": "ppt",
+      "meaning": "Pieza(s) de platino"
+    },
+    "xp": {
+      "abbreviation": "PX",
+      "meaning": "Punto(s) de experiencia"
+    },
+    "r": {
+      "abbreviation": "R",
+      "meaning": "Ritual"
+    },
+    "s": {
+      "abbreviation": "S",
+      "meaning": "Componente somático"
+    },
+    "wis": {
+      "abbreviation": "Sab",
+      "meaning": "Sabiduría"
+    },
+    "v": {
+      "abbreviation": "V",
+      "meaning": "Componente verbal"
+    },
+    "cr": {
+      "abbreviation": "VD",
+      "meaning": "Valor de desafío"
+    }
+  },
+  "levelAdvancementSteps": {
+    "choose-a-class": {
+      "name": "Elegir una clase",
+      "description": "La mayoría de personajes progresan en la misma clase. No obstante, quizá decidas subir de nivel en otra usando las reglas de la sección “Multiclase”."
+    },
+    "adjust-hit-points": {
+      "name": "Ajustar los puntos de golpe y los dados de golpe",
+      "description": "Cada vez que subas un nivel, obtendrás un dado de golpe adicional. Tira ese dado, suma tu modificador por Constitución al resultado y añade el total (mínimo de 1) a tus puntos de golpe máximos. En vez de tirar, puedes utilizar el valor establecido que se muestra en la tabla “Puntos de golpe establecidos por clase”."
+    },
+    "record-class-features": {
+      "name": "Apuntar los nuevos rasgos de clase",
+      "description": "Consulta la tabla de rasgos de tu clase en el capítulo “Clases” y anota los que obtienes al alcanzar un nuevo nivel en ella. Toma las decisiones que te planteen los nuevos rasgos."
+    },
+    "adjust-proficiency-bonus": {
+      "name": "Ajustar el bonificador por competencia",
+      "description": "El bonificador por competencia de un personaje aumenta en determinados niveles, como se muestra en la tabla “Progreso de los personajes” y en la tabla de rasgos de tu clase del capítulo “Clases”. Cuando tu bonificador por competencia mejore, aumenta todos los números de la hoja de personaje que incluyan tu bonificador por competencia."
+    },
+    "adjust-ability-modifiers": {
+      "name": "Ajustar los modificadores por característica",
+      "description": "Si escoges una dote que aumente una o varias de tus puntuaciones de característica, tu modificador por característica también cambiará si la nueva puntuación es un número par. Cuando eso ocurra, ajusta todos los números de la hoja de personaje que utilicen ese modificador por característica. Cuando tu modificador por Constitución aumente en 1, tus puntos de golpe máximos también aumentarán en 1 por cada nivel que hayas alcanzado. Por ejemplo, si un personaje alcanza el nivel 8 y aumenta su puntuación de Constitución de 17 a 18, el modificador por Constitución pasará a ser de +4. Los puntos de golpe máximos del personaje aumentarán en 8, más los puntos de golpe obtenidos al alcanzar el nivel 8."
+    }
+  },
   "ruleSections": {
     "actions": {
       "description": "Cuando haces algo que no sea moverte o comunicarte, normalmente debes llevar a cabo una acción. La tabla “Acciones” enumera las principales acciones del juego, que se definen de forma más detallada en el capítulo “Glosario de reglas”.\nAcciones (Acción: Resumen)\nAtacar: Atacas con un arma o un ataque sin armas.\nAyudar: Ayudas a otra criatura en una prueba de característica o tirada de ataque, o administras primeros auxilios.\nBuscar: Haces una prueba de Sabiduría (Medicina, Percepción, Perspicacia o Supervivencia).\nCorrer: Durante el resto del turno, te concedes movimiento adicional equivalente a tu velocidad.\nDestrabarse: Tu movimiento no provocará ataques de oportunidad durante el resto del turno.\nEsconderse: Haces una prueba de Destreza (Sigilo).\nEsquivar: Hasta el principio de tu siguiente turno, las tiradas de ataque contra ti tendrán desventaja y realizarás las tiradas de salvación de Destreza con ventaja. Perderás este beneficio si tienes el estado de incapacitado o si tu velocidad es 0.\nEstudiar: Haces una prueba de Inteligencia (Conocimiento arcano, Historia, Investigación, Naturaleza o Religión).\nInfluir: Haces una prueba de Carisma (Engaño, Interpretación, Intimidación o Persuasión) o Sabiduría (Trato con animales) para cambiar la actitud de una criatura.\nMagia: Lanzas un conjuro, utilizas un objeto mágico o empleas un rasgo mágico.\nPreparar una acción: Te preparas para llevar a cabo una acción en respuesta a un suceso que tú definas.\nUtilizar: Usas un objeto no mágico.\nLos personajes de los jugadores y los monstruos pueden hacer otras cosas que no se abarcan en estas acciones. Muchos rasgos de clase y otras características proporcionan opciones adicionales para tus acciones, y también puedes improvisar otras acciones. Para realizar una acción que no aparezca en las reglas, tu Game Master te dirá si esa acción es posible y qué tipo de prueba con d20 tienes que realizar (si fuera necesario).",
@@ -16,6 +172,14 @@
       "description": "Ciertas capacidades especiales, conjuros y situaciones te permitirán llevar a cabo una acción especial llamada “reacción”. Una reacción es una respuesta inmediata a un suceso de algún tipo, que puede ocurrir tanto en tu turno como en el de otro. El ataque de oportunidad, que se describe más adelante en “Cómo jugar”, es el tipo de reacción más habitual.\nCuando lleves a cabo una reacción, ya no podrás volver a hacerlo hasta el principio de tu siguiente turno. Si la reacción interrumpe el turno de otra criatura, esta podrá continuar con su turno cuando la reacción termine.\nEn lo que respecta al momento para realizarla, una reacción tiene lugar inmediatamente después del suceso que la desencadena, salvo que la descripción de la reacción diga otra cosa.",
       "name": "Reacciones"
     },
+    "character-creation": {
+      "name": "Creación de personajes",
+      "description": ""
+    },
+    "choose-a-character-sheet": {
+      "name": "Elegir una hoja de personaje",
+      "description": "Anotarás los detalles más importantes de tu personaje en una hoja. A lo largo de este capítulo, empleamos el término “hoja de personaje” para referirnos al medio que utilices para registrar los detalles de tu personaje, ya sea una hoja de personaje impresa, una digital o una hoja de papel normal y corriente. ¡Elige el estilo de hoja que quieras y comienza a crear tu personaje!"
+    },
     "combat": {
       "description": "Los aventureros pueden encontrarse con muchos monstruos peligrosos y con villanos perversos. En esos momentos, suele estallar el combate.",
       "name": "Combate"
@@ -23,6 +187,54 @@
     "combat-cover": {
       "description": "Los árboles, los muros, las criaturas y otros obstáculos pueden proporcionar cobertura y hacer que un objetivo sea más difícil de dañar. Tal y como se explica en la tabla “Cobertura”, hay tres niveles de cobertura, cada uno de los cuales otorga un beneficio distinto al objetivo.\nEl objetivo solo puede beneficiarse de la cobertura si el ataque o el efecto proceden del lado opuesto de la cobertura. Si un objetivo está detrás de varios obstáculos que le ofrecen cobertura, solo se aplica el nivel más alto (los niveles no se suman). Por ejemplo, si tu objetivo está tras una criatura, que le proporciona cobertura media, y un tronco de un árbol que le proporciona cobertura tres cuartos, el objetivo disfrutará de cobertura tres cuartos.\nCobertura (Nivel: Beneficio para el objetivo: Qué lo ofrece)\nMedia: Bonificador de +2 a la CA y a las tiradas de salvación de Destreza: Otra criatura o un objeto que cubra al menos la mitad del objetivo\nTres cuartos: Bonificador de +5 a la CA y a las tiradas de salvación de Destreza: Un objeto que cubra al menos tres cuartos del objetivo\nCompleta: No puede ser objetivo directo de ataques ni conjuros: Un objeto que cubre todo el objetivo",
       "name": "Cobertura"
+    },
+    "combat-encounters": {
+      "name": "Encuentros de combate",
+      "description": "Los siguientes elementos pueden hacer que un encuentro de combate sea más estimulante o desafiante:\nCambios de altitud. Los accidentes geográficos que ofrecen diversas altitudes (por ejemplo, pilas de cajas vacías, cornisas y balcones) recompensan un posicionamiento bien pensado e incitan a los personajes a saltar, trepar, volar o teletransportarse.\nPosiciones defensivas. Los enemigos que se encuentran en lugares difíciles de alcanzar o en posiciones defensivas obligan a los personajes que normalmente atacan a distancia a moverse de un lado a otro.\nGrupos de monstruos mezclados. Cuando diferentes tipos de monstruos cooperan entre sí, pueden combinar sus capacidades, al igual que los personajes de diferente clase y origen. Una fuerza diversa es más poderosa.\nRazones para moverse. Utiliza elementos que inciten a los personajes y a sus enemigos a moverse, como lámparas de araña, barriles de pólvora o aceite y rocas rodantes."
+    },
+    "combat-encounters-combat-encounter-difficulty": {
+      "name": "Dificultad de los encuentros de combate",
+      "description": "Usa las siguientes directrices para crear encuentros de combate de un nivel deseado de dificultad."
+    },
+    "combat-encounters-combat-encounter-difficulty-step-1-choose-a-difficulty": {
+      "name": "Paso 1: elegir la dificultad",
+      "description": "Existen tres categorías de dificultad para los combates:\nDificultad baja. Un encuentro de dificultad baja probablemente tenga uno o dos momentos alarmantes para los jugadores, pero sus personajes deberían salir airosos y sin bajas. No obstante, alguno de ellos podría tener que emplear recursos curativos. Como pauta general, un único monstruo normalmente plantea un desafío de dificultad baja para un grupo de cuatro personajes cuyo nivel sea igual al valor de desafío del monstruo.\nDificultad moderada. Sin emplear curación y otros recursos, un encuentro de dificultad moderada puede acabar mal para los aventureros. Los personajes más débiles podrían quedar fuera de combate y hay una ligera posibilidad de que uno o varios aventureros mueran.\nDificultad alta. Un encuentro de dificultad alta podría resultar letal para uno o varios personajes. Para sobrevivir, los personajes necesitarán tácticas inteligentes, razonamiento rápido y puede que incluso un poco de suerte."
+    },
+    "combat-encounters-combat-encounter-difficulty-step-2-determine-your-xp-budget": {
+      "name": "Paso 2: definir tu presupuesto de PX",
+      "description": "Mediante la tabla “Presupuesto de PX por personaje”, comprueba el nivel del grupo y la dificultad deseada para el encuentro. Multiplica la cifra de la tabla por el número de personajes que componen el grupo para obtener tu presupuesto de PX para el encuentro.\nPresupuesto de PX por personaje (Nivel del grupo: Baja: Moderada: Alta)\n1: 50: 75: 100\n2: 100: 150: 200\n3: 150: 225: 400\n4: 250: 375: 500\n5: 500: 750: 1100\n6: 600: 1000: 1400\n7: 750: 1300: 1700\n8: 1000: 1700: 2100\n9: 1300: 2000: 2600\n10: 1600: 2300: 3100\n11: 1900: 2900: 4100\n12: 2200: 3700: 4700\n13: 2600: 4200: 5400\n14: 2900: 4900: 6200\n15: 3300: 5400: 7800\n16: 3800: 6100: 9800\n17: 4500: 7200: 11 700\n18: 5000: 8700: 14 200\n19: 5500: 10 700: 17 200\n20: 6400: 13 200: 22 000"
+    },
+    "combat-encounters-combat-encounter-difficulty-step-3-spend-your-budget": {
+      "name": "Paso 3: gastar el presupuesto",
+      "description": "Cada criatura tiene un valor de PX en su perfil. Cuando añadas una criatura a un encuentro de combate, resta sus PX del presupuesto total para determinar cuántos PX te quedan por gastar. Gasta todo lo que puedas del presupuesto, pero sin excederlo. No pasa nada si te sobra algún PX. A continuación tienes varios ejemplos:\nEjemplo 1. Un encuentro de dificultad baja para cuatro personajes de nivel 1 tiene un presupuesto de PX de 50 × 4, lo que haría un total de 200 PX. Con él, podrías diseñar cualquiera de los siguientes encuentros:\n• 1 guerrero osgo (200 PX)\n• 2 avispas gigantes (100 PX cada una), 200 PX en total\n• 6 ratas gigantes (25 PX cada una), 150 PX en total\nEjemplo 2. Un encuentro de dificultad moderada para cinco personajes de nivel 3 tiene un presupuesto de PX de 225 × 5, lo que haría un total de 1125 PX. Con él, podrías diseñar uno de estos encuentros:\n• 2 druidas (450 PX cada uno) y 9 estirges (25 PX cada una), 1125 PX en total\n• 1 tumulario (700 PX), 1 caballo de guerra esqueleto (100 PX) y 6 esqueletos (50 PX cada uno), 1100 PX en total\nEjemplo 3. Un encuentro de dificultad alta para seis personajes de nivel 15 tiene un presupuesto de PX de 7800 × 6, lo que haría un total de 46 800 PX. Con él, podrías diseñar este encuentro:\n• 2 dragones rojos adultos (18 000 PX cada uno) y 2 gigantes de fuego (5000 PX cada uno), 46 000 PX en total"
+    },
+    "combat-encounters-troubleshooting": {
+      "name": "Solución de problemas",
+      "description": "Cuando crees y dirijas encuentros de combate, ten en cuenta lo siguiente."
+    },
+    "combat-encounters-troubleshooting-adjustments": {
+      "name": "Ajustes",
+      "description": "La ausencia de un jugador podría justificar que se eliminen criaturas de un encuentro para mantenerlo con la dificultad planeada. Asimismo, los resultados de los dados y otros factores pueden derivar en que un encuentro sea más fácil o más difícil de lo que se pretendía. Puedes ajustar un encuentro sobre la marcha, por ejemplo, haciendo que algunas criaturas huyan (lo que facilitaría el combate) o incorporando refuerzos (lo que complicaría la batalla)."
+    },
+    "combat-encounters-troubleshooting-cr-0-creatures": {
+      "name": "Criaturas con VD de 0",
+      "description": "Las criaturas que tienen un VD de 0, en especial aquellas que valen 0 PX, deberían emplearse con moderación. Si quieres incluir muchos seres con VD de 0 en un encuentro, en su lugar, usa enjambres de ellos."
+    },
+    "combat-encounters-troubleshooting-many-creatures": {
+      "name": "Muchas criaturas",
+      "description": "Cuantas más criaturas haya en un encuentro, mayor será el riesgo de que tengan una racha de suerte y causen más daño a los personajes de lo que esperas. Si en tu encuentro participan más de dos criaturas por personaje, incluye criaturas frágiles a las que se pueda vencer pronto. Este consejo es especialmente importante para los personajes de nivel 1 o 2."
+    },
+    "combat-encounters-troubleshooting-number-of-stat-blocks": {
+      "name": "Número de perfiles",
+      "description": "Los mejores encuentros de combate suelen emparejar un tipo de criatura con otra, como gigantes de fuego con sabuesos infernales. Ten en cuenta el número de perfiles que necesitas para dirigir el encuentro. Consultar más de dos o tres perfiles por encuentro puede resultar abrumador, en especial si las criaturas son complejas."
+    },
+    "combat-encounters-troubleshooting-powerful-creatures": {
+      "name": "Criaturas poderosas",
+      "description": "Si tu encuentro de combate incluye a una criatura cuyo VD es superior al nivel del grupo, ten en cuenta que una única acción de esta criatura podría causar suficiente daño como para dejar fuera de combate a uno o varios personajes. Por ejemplo, un ogro (VD de 2) puede matar a un mago de nivel 1 de un solo golpe."
+    },
+    "combat-encounters-troubleshooting-unusual-features": {
+      "name": "Rasgos inusuales",
+      "description": "Si un monstruo tiene un rasgo que los personajes de nivel bajo no pueden contrarrestar con facilidad, plantéate no añadir ese monstruo a un encuentro con personajes cuyo nivel sea inferior al valor de desafío del monstruo."
     },
     "combat-making-an-attack": {
       "description": "Cuando llevas a cabo la acción de atacar, realizas un ataque. Otras acciones, acciones adicionales y reacciones también te permitirán hacerlo. Cuando empleas un arma cuerpo a cuerpo, disparas un arma a distancia o haces una tirada de ataque como parte de un conjuro, el ataque tiene la siguiente estructura:\n1: Escoge un objetivo. Elige un objetivo que esté dentro del alcance del ataque: una criatura, un objeto o un lugar.\n2: Determina los modificadores. Tu GM determina si el objetivo posee cobertura (consulta la siguiente sección) y si tienes ventaja o desventaja contra él. Además, los conjuros, las capacidades especiales y otros efectos pueden imponer penalizadores o bonificadores a la tirada de ataque.\n3: Resuelve el ataque. Haz la tirada de ataque como se explica antes en “Cómo jugar”. Si aciertas, tiras el daño, salvo que ese ataque en particular siga otras normas. Algunos ataques causan efectos especiales además o en vez de hacer daño.",
@@ -131,6 +343,166 @@
     "combat-underwater-combat-impeded-weapons": {
       "description": "Cuando se realiza un ataque cuerpo a cuerpo con un arma bajo el agua, las criaturas que carezcan de velocidad nadando tendrán desventaja en la tirada de ataque salvo que el arma cause daño perforante.\nUn ataque a distancia con un arma bajo el agua falla automáticamente si el objetivo se encuentra más allá del alcance normal del arma. Además, la tirada de ataque tiene desventaja contra un objetivo que esté dentro del alcance normal.",
       "name": "Armas inadecuadas"
+    },
+    "create-your-character": {
+      "name": "Crear tu personaje",
+      "description": "Aquí tienes los pasos para crear un personaje, en los que profundizaremos en este capítulo:\n1: Elegir una clase. Cada aventurero pertenece a una clase, que describe en términos generales la vocación, los talentos especiales y las tácticas preferidas de un personaje.\n2: Definir su origen. El origen de un personaje abarca dos elementos: el trasfondo y la especie. ¿A qué se dedicaba el personaje antes de convertirse en aventurero? ¿Quiénes son sus antepasados? También puedes escoger los idiomas de tu personaje.\n3: Determinar las puntuaciones de característica. Buena parte de lo que haga tu personaje en el juego depende de sus seis características.\n4: Elegir un alineamiento. El alineamiento simboliza el sentido ético de tu personaje.\n5: Completar los detalles. Conforme a tus decisiones, completa los detalles restantes de la hoja de personaje."
+    },
+    "create-your-character-step-1-choose-class": {
+      "name": "Paso 1: elegir una clase",
+      "description": "Elige una clase y anótala en la hoja de personaje. La tabla “Resumen de las clases” sintetiza las mismas. Consulta los detalles de las clases en el capítulo “Clases”.\nResumen de las clases (Clase: Preferencia: Característica principal: Complejidad)\nBárbaro: Batalla: Fuerza: Media\nBardo: Actuación: Carisma: Alta\nBrujo: Ocultismo: Carisma: Alta\nClérigo: Dioses: Sabiduría: Media\nDruida: Naturaleza: Sabiduría: Alta\nExplorador: Supervivencia: Destreza y Sabiduría: Media\nGuerrero: Armas: Fuerza o Destreza: Baja\nHechicero: Poderes: Carisma: Alta\nMago: Libros de conjuros: Inteligencia: Media\nMonje: Combate sin armas: Destreza y Sabiduría: Alta\nPaladín: Defensa: Fuerza y Carisma: Media\nPícaro: Sigilo: Destreza: Baja"
+    },
+    "create-your-character-step-1-choose-class-note-armor-training": {
+      "name": "Apunta el entrenamiento con armaduras",
+      "description": "Tu clase podría proporcionarte entrenamiento con determinadas categorías de armaduras, así que apúntalo en la hoja de personaje. El entrenamiento con un tipo de armaduras te permite llevarlas de forma efectiva y obtener bonificadores defensivos por ella. Las categorías de armaduras se describen en el capítulo “Equipo”."
+    },
+    "create-your-character-step-1-choose-class-write-your-level": {
+      "name": "Anota tu nivel",
+      "description": "Escribe el nivel de tu personaje en la hoja. Lo habitual es que los personajes comiencen en el nivel 1 y suban de nivel tras vivir aventuras y obtener puntos de experiencia (PX).\nAnota tus PX. También debes anotar tus puntos de experiencia. Un personaje de nivel 1 tiene 0 PX.\nComenzar en un nivel más alto. Tu GM podría decirte que empieces en un nivel superior. Si comienzas en el nivel 3 o uno superior, anota la subclase que elijas en la hoja de personaje. Consulta otros detalles en la sección “Comenzar en niveles superiores” más adelante en “Creación de personajes”."
+    },
+    "create-your-character-step-2-character-origin": {
+      "name": "Paso 2: origen del personaje",
+      "description": "Para definir el origen de tu personaje, debes elegir su trasfondo, su especie y dos idiomas.\nEl trasfondo de un personaje representa el lugar y la ocupación que hayan sido más relevantes en la vida de tu personaje. La combinación de trasfondo, especie e idiomas es el caldo de cultivo perfecto para que imagines cómo era tu personaje antes de comenzar la aventura."
+    },
+    "create-your-character-step-2-character-origin-choose-a-background": {
+      "name": "Elige un trasfondo",
+      "description": "Elige el trasfondo de tu personaje y anótalo en la hoja. Puedes optar por cualquiera de los trasfondos que se describen en el capítulo “Orígenes de personaje” y tu GM podría plantear otros trasfondos como alternativa.\nEl trasfondo que elijas influirá en el paso 3, cuando determines las puntuaciones de característica de tu personaje. Si tienes problemas para decidirte, la tabla “Puntuaciones de característica y trasfondos” muestra qué trasfondos benefician ciertas puntuaciones de característica. Busca la característica principal de tu clase en la tabla.\nPuntuaciones de característica y trasfondos (Característica: Trasfondo)\nFuerza: Soldado\nDestreza: Soldado\nConstitución: Soldado\nInteligencia: Acólito\nSabiduría: Acólito\nCarisma: Acólito\nAnota tu dote. El trasfondo te proporciona una dote que otorga capacidades específicas a tu personaje. Las dotes se describen en el capítulo “Dotes”. Escribe la dote en la hoja de personaje.\nApunta las competencias. Tu trasfondo te proporciona competencia en dos habilidades y con una herramienta. Apunta esta información en la hoja de personaje.\nTu clase también te proporciona competencias. Revisa la descripción de tu clase en el capítulo “Clases” y anota las competencias en la hoja de personaje.\nLa tabla de rasgos que hay en la descripción de tu clase muestra tu bonificador por competencia (descrito en el capítulo “Cómo jugar”), que es de +2 para un personaje de nivel 1. Anota este número en la hoja de personaje. En el paso 5 añadirás los otros números relacionados con estas competencias."
+    },
+    "create-your-character-step-2-character-origin-choose-a-species": {
+      "name": "Elige una especie",
+      "description": "Elige una especie para tu personaje. Las siguientes opciones se describen en el capítulo “Orígenes de personaje”: dracónido, elfo, enano, gnomo, goliat, humano, mediano, orco y tiefling. En cuanto hayas elegido una especie, anótala en la hoja de personaje. Después, apunta los atributos de la especie.\nEl tamaño y la velocidad de tu personaje se determinan por su especie. Apúntalos en los apartados correspondientes de la hoja de personaje (puedes escribir simplemente la inicial del tamaño)."
+    },
+    "create-your-character-step-2-character-origin-choose-languages": {
+      "name": "Elige tus idiomas",
+      "description": "Tu personaje sabe al menos tres idiomas: común y otros dos idiomas que saques o elijas de la tabla “Idiomas estándar”. Si tu personaje sabe un idioma, puede comunicarse en él, leerlo y escribirlo. Tu clase y otros rasgos podrían aportarte más idiomas.\nLa tabla “Idiomas estándar” recoge los idiomas más extendidos en el mundo del juego. Todos los personajes de los jugadores saben común. Los otros idiomas estándar proceden de los primeros miembros de las especies más prominentes del mundo del juego y se han extendido por todas partes.\nIdiomas estándar (1d12: Idioma)\n—: Común\n1: Dracónico\n2–3: Elfo\n4–5: Enano\n6: Gigante\n7: Gnomo\n8: Goblin\n9: Lengua de signos común\n10–11: Mediano\n12: Orco\nLa tabla “Idiomas inusuales” recoge los idiomas secretos o procedentes de otros planos de existencia y, por tanto, menos generalizados en los mundos del Plano Material. Algunos rasgos permiten a los personajes aprender un idioma inusual.\nIdiomas inusuales (Idioma)\nAbisal\nCelestial\nDruídico\nHabla de las profundidades\nInfernal\nInfracomún\nJerga de ladrones\nPrimordial*\nSilvano\n*El primordial incluye los dialectos acuano, aurano, ígneo y terrano. Las criaturas que saben uno de estos dialectos pueden comunicarse con las que saben otro diferente."
+    },
+    "create-your-character-step-2-character-origin-choose-starting-equipment": {
+      "name": "Elige el equipo inicial",
+      "description": "Tu trasfondo y clase proporcionan parte de tu equipo inicial. Las monedas que obtengas en este paso pueden invertirse directamente en objetos del capítulo “Equipo”.\nAnota el equipo elegido en la hoja de personaje. El equipo se describe en el capítulo homónimo, pero, por ahora, puedes anotarlo y consultar los detalles en él más adelante. Apunta las monedas que te quedan tras comprar tu equipo."
+    },
+    "create-your-character-step-2-character-origin-imagine-your-past-and-present": {
+      "name": "Imagina tu pasado y presente",
+      "description": "Deja que el trasfondo y la especie de tu personaje te inspiren para imaginarte su pasado, que influye en el presente del personaje. Con eso en mente, plantéate las respuestas que daría tu personaje a las siguientes preguntas:\n• ¿Quién te crio?\n• ¿Con quién tenías una mayor amistad en la infancia?\n• ¿Tuviste una mascota?\n• ¿Te has enamorado alguna vez? Si es así, ¿de quién?\n• ¿Te has unido a alguna organización, como un gremio o un culto religioso? Si es así, ¿aún eres miembro de ella?\n• ¿Qué elementos de tu pasado te han llevado a embarcarte ahora en aventuras?"
+    },
+    "create-your-character-step-3-ability-scores": {
+      "name": "Paso 3: puntuaciones de característica",
+      "description": "Para determinar las puntuaciones de característica de tu personaje, debes generar seis números siguiendo las instrucciones que aparecen a continuación y asignárselos a tus seis características. En el capítulo “Cómo jugar” se explica lo que significa cada una."
+    },
+    "create-your-character-step-3-ability-scores-adjust-ability-scores": {
+      "name": "Ajusta las puntuaciones de característica",
+      "description": "Tras asignar tus puntuaciones de característica, ajústalas conforme a tu trasfondo. En él se indican tres características: aumenta una de esas puntuaciones en 2 y otra distinta en 1, o aumenta las tres en 1. Estos aumentos no pueden hacer que una puntuación sea superior a 20.\nA algunos jugadores les gusta aumentar la característica principal de su clase, mientras que otros prefieren subir una puntuación que tengan baja."
+    },
+    "create-your-character-step-3-ability-scores-assign-ability-scores": {
+      "name": "Asigna las puntuaciones de característica",
+      "description": "En cuanto hayas generado seis puntuaciones, asígnalas a la Fuerza, Destreza, Constitución, Inteligencia, Sabiduría y Carisma teniendo en cuenta la característica principal de tu clase. Añade también los modificadores por característica.\nSi usas el conjunto estándar de puntuaciones, consulta la tabla “Conjunto estándar por clase” para saber cómo podrías asignarlas según la clase de tu personaje. La tabla aplica las puntuaciones más altas a las características principales de una clase. Si empleas otro método para generar las puntuaciones, puedes usar esta tabla como guía para saber dónde asignar las puntuaciones más altas y más bajas.\nConjunto estándar por clase (Clase: Fue: Des: Con: Int: Sab: Car)\nBárbaro: 15: 13: 14: 10: 12: 8\nBardo: 8: 14: 12: 13: 10: 15\nBrujo: 8: 14: 13: 12: 10: 15\nClérigo: 14: 8: 13: 10: 15: 12\nDruida: 8: 12: 14: 13: 15: 10\nExplorador: 12: 15: 13: 8: 14: 10\nGuerrero: 15: 14: 13: 8: 10: 12\nHechicero: 10: 13: 14: 8: 12: 15\nMago: 8: 12: 13: 15: 14: 10\nMonje: 12: 15: 13: 10: 14: 8\nPaladín: 15: 10: 13: 8: 12: 14\nPícaro: 12: 15: 13: 14: 10: 8"
+    },
+    "create-your-character-step-3-ability-scores-determine-ability-modifiers": {
+      "name": "Determina los modificadores por característica",
+      "description": "Por último, determina tus modificadores por característica mediante la tabla “Puntuaciones de característica y modificadores”. Escribe cada modificador al lado de su puntuación correspondiente.\nPuntuaciones de característica y modificadores (Puntuación: Modificador)\n3: −4\n4–5: −3\n6–7: −2\n8–9: −1\n10–11: +0\n12–13: +1\n14–15: +2\n16–17: +3\n18–19: +4\n20: +5"
+    },
+    "create-your-character-step-3-ability-scores-generate-your-scores": {
+      "name": "Genera tus puntuaciones",
+      "description": "Utiliza uno de los tres métodos siguientes para determinar tus puntuaciones de característica. Tu GM podría preferir que emplees uno en concreto.\nConjunto estándar. Utiliza las seis puntuaciones que aparecen a continuación para tus características: 15, 14, 13, 12, 10 y 8.\nGeneración aleatoria. Tira 4d6 y apunta la suma de los tres dados más altos. Haz esto otras cinco veces para obtener seis números.\nCoste en puntos. Tienes 27 puntos para invertir en tus puntuaciones de característica. El coste de cada puntuación se muestra en la tabla “Costes en puntos de las puntuaciones de característica”. Por ejemplo, una puntuación de 14 cuesta 7 de tus 27 puntos.\nCostes en puntos de las puntuaciones de característica (Puntuación: Coste)\n8: 0\n9: 1\n10: 2\n11: 3\n12: 4\n13: 5\n14: 7\n15: 9"
+    },
+    "create-your-character-step-4-alignment": {
+      "name": "Paso 4: alineamiento",
+      "description": "Elige el alineamiento de tu personaje de entre las opciones que se muestran a continuación y anótalo en la hoja.\nEl juego da por hecho que los personajes de los jugadores no tienen un alineamiento malvado. Habla con tu GM antes de crear un personaje malvado."
+    },
+    "create-your-character-step-4-alignment-the-nine-alignments": {
+      "name": "Los nueve alineamientos",
+      "description": "El alineamiento de una criatura describe en términos generales su actitud e ideales éticos. El alineamiento es una combinación de dos factores: por una parte, la moralidad (bueno, malvado o neutral) y, por otra, la actitud hacia el orden (legal, caótico o neutral).\nA continuación tienes un breve resumen de ellos, en el que se explica el comportamiento típico de una criatura de cada alineamiento. Aun así, cada individuo puede mostrar conductas diferentes.\nLegal bueno (LB). Las criaturas legales buenas se esfuerzan por hacer lo correcto según lo que espera la sociedad. Alguien que luche contra la injusticia y proteja a los inocentes sin vacilar probablemente sea legal bueno.\nNeutral bueno (NB). Los personajes neutrales buenos hacen lo que pueden respetando las reglas, pero sin sentirse sometidos a ellas. Una persona amable que ayuda a los demás conforme a sus necesidades probablemente sea neutral buena.\nCaótico bueno (CB). Los seres caóticos buenos actúan siguiendo los dictados de sus conciencias, sin preocuparles lo que otros esperan de ellos. Une rebelde que ataca a los recaudadores de impuestos de un barón malvado y utiliza el dinero robado para ayudar a los pobres probablemente sea caótique buene.\nLegal neutral (LN). Los individuos legales neutrales se comportan de acuerdo con la ley, la tradición o sus códigos de conducta personales. Alguien que vive una vida disciplinada y que no se deja influir por las exigencias de los necesitados ni por las tentaciones del mal probablemente sea legal neutral.\nNeutral (N). Neutral es el alineamiento de quienes prefieren evitar las cuestiones éticas, no toman partido y, por tanto, hacen lo que les parece mejor en cada momento. Una persona a la que le aburren los dilemas morales probablemente sea neutral.\nCaótico neutral (CN). Las criaturas caóticas neutrales persiguen sus caprichos y valoran su libertad personal por encima de todo. Un sinvergüenza que deambule de un lado a otro viviendo de su ingenio probablemente sea caótico neutral.\nLegal malvado (LM). Los seres legales malvados toman lo que les viene en gana, pero siempre de forma metódica y dentro de los límites que marcan la tradición, el orden o la lealtad. Una aristócrata que explote a los ciudadanos mientras conspire para hacerse con el poder probablemente sea legal malvada.\nNeutral malvado (NM). Neutral malvado es el alineamiento de las personas a las que les resulta indiferente causar daño mientras persiguen sus deseos. Une criminal que robe y asesine según le convenga probablemente sea neutral malvade.\nCaótico malvado (CM). Las criaturas caóticas malvadas recurren a la violencia arbitrariamente, movidas por el odio o el ansia de sangre. Un villano que maquina venganzas y siembra el caos probablemente sea caótico malvado."
+    },
+    "create-your-character-step-4-alignment-unaligned-creatures": {
+      "name": "Criaturas sin alineamiento",
+      "description": "La mayoría de las criaturas que carecen de raciocinio no poseen alineamiento alguno: son sin alineamiento. Los tiburones son depredadores salvajes, por ejemplo, pero no son malvados; simplemente, no tienen alineamiento."
+    },
+    "create-your-character-step-5-character-creation-details": {
+      "name": "Paso 5: detalles de la creación del personaje",
+      "description": "Ahora completa el resto de la hoja de personaje."
+    },
+    "create-your-character-step-5-character-creation-details-fill-in-numbers": {
+      "name": "Rellena los números",
+      "description": "Anota estos números en la hoja de personaje.\nTiradas de salvación. En las tiradas de salvación en las que eres competente, suma tu bonificador por competencia al modificador por característica correspondiente y apunta el total. A algunos jugadores también les gusta anotar el modificador para las tiradas de salvación en las que no son competentes, que es el modificador por característica correspondiente.\nHabilidades. En las habilidades en las que eres competente, suma tu bonificador por competencia al modificador por característica asociado a esa habilidad y apunta el total. También puedes anotar el modificador para las habilidades en las que no eres competente, que es el modificador por característica correspondiente.\nPercepción pasiva. A veces, tu GM comprobará si tu personaje percibe algo sin pedirte que hagas una prueba de Sabiduría (Percepción). En ese caso, utilizará tu Percepción pasiva. La Percepción pasiva es una puntuación que refleja una atención general a lo que te rodea cuando no buscas algo de forma activa. Utiliza esta fórmula para determinar tu puntuación de Percepción pasiva:\nPercepción pasiva = 10 + modificador para pruebas de Sabiduría (Percepción)\nIncluye todos los modificadores que se apliquen a tus pruebas de Sabiduría (Percepción). Por ejemplo, si tu personaje tiene una Sabiduría de 15 y es competente en la habilidad Percepción, tendrás una Percepción pasiva de 14 (10 + 2 de tu modificador por Sabiduría + 2 por la competencia).\nPuntos de golpe. Tu clase y modificador por Constitución determinan tus puntos de golpe máximos en el nivel 1, como se muestra en la tabla “Puntos de golpe en el nivel 1 por clase”. La hoja de personaje tiene espacio para anotar tus puntos de golpe actuales cuando sufres daño y los puntos de golpe temporales que obtengas. También hay espacio para anotar las tiradas de salvación contra muerte.\nPuntos de golpe en el nivel 1 por clase (Clase: Puntos de golpe máximos)\nBárbaro: 12 + modificador por Con\nExplorador, guerrero o paladín: 10 + modificador por Con\nBardo, brujo, clérigo, druida, monje o pícaro: 8 + modificador por Con\nHechicero o mago: 6 + modificador por Con\nDados de puntos de golpe. La descripción de tu clase te indica el tipo de dados de puntos de golpe (o dados de golpe para abreviar) que usa tu personaje; anótalo en la hoja. En el nivel 1, tu personaje tiene 1 dado de golpe. Durante un descanso corto, puedes gastar dados de golpe para recuperar puntos de golpe. La hoja de personaje también tiene espacio para anotar cuántos dados de golpe has gastado.\nIniciativa. Escribe tu modificador por Destreza en el espacio reservado para la iniciativa en la hoja de personaje.\nClase de armadura. Sin armadura ni escudo, tu clase de armadura base es 10 más el modificador por Destreza. Si tu equipo inicial incluye una armadura o un escudo (o ambos), calcula tu CA siguiendo las reglas del capítulo “Equipo”. Un rasgo de clase podría permitirte calcular la CA de forma distinta.\nAtaques. Anota tus armas iniciales en la sección “Armas y trucos de daño” de la hoja de personaje. Los bonificadores a las tiradas de ataque para las armas con las que tienes competencia son los siguientes, salvo que una propiedad del arma indique otra cosa:\nBonificador de ataques cuerpo a cuerpo = modificador por Fuerza + bonificador por competencia\nBonificador de ataques a distancia = modificador por Destreza + bonificador por competencia\nConsulta el daño y las propiedades de tus armas en el capítulo “Equipo”. Cuando hagas tiradas de daño con ellas, suma el mismo modificador por característica que usas para los ataques con esa arma.\nLanzamiento de conjuros. Anota la CD de las tiradas de salvación de tus conjuros y el bonificador de ataque para los ataques que realices con ellos basándote en estas fórmulas:\nCD de salvación de conjuros = 8 + modificador por aptitud mágica + bonificador por competencia\nBonificador de ataque de conjuros = modificador por aptitud mágica + bonificador por competencia\nTu modificador por aptitud mágica para un conjuro lo determina el rasgo que te otorga la capacidad de lanzar ese conjuro.\nEspacios de conjuro, trucos y conjuros preparados. Si tu clase te proporciona el rasgo Lanzamiento de conjuros o Magia del pacto, la tabla de rasgos de clase mostrará el número de espacios de conjuro disponibles, la cantidad de trucos que sabes y cuántos conjuros puedes preparar. Elige tus trucos y conjuros preparados y anótalos junto con el número de espacios de conjuros en la hoja de personaje."
+    },
+    "create-your-character-step-5-character-creation-details-record-class-features": {
+      "name": "Apunta los rasgos de clase",
+      "description": "Mira la tabla de rasgos de tu clase en el capítulo “Clases” y anota los de nivel 1. Los rasgos de clase también se describen allí.\nAlgunos rasgos de clase plantean opciones. Procura leer todos los rasgos y tomar las decisiones que correspondan."
+    },
+    "creating-a-background": {
+      "name": "Crear un trasfondo",
+      "description": "El trasfondo de un personaje representa lo que hacía antes de convertirse en aventurero. Crear un trasfondo único o personalizar uno que ya exista puede reflejar la temática concreta de tu campaña o resaltar elementos de tu mundo. También puedes crear trasfondos para ayudar a los jugadores a elaborar las historias que están ideando para sus personajes.\nEn esta sección se describe paso a paso cómo crear trasfondos propios y adaptarlos para tu mundo y los héroes que lo habitan."
+    },
+    "creating-a-background-1-choose-abilities": {
+      "name": "1: Elige las características",
+      "description": "Elige tres características que resulten apropiadas para el trasfondo:\nFuerza o Destreza. Estas características son ideales para trasfondos relacionados con el trabajo físico.\nConstitución. Esta característica es ideal para un trasfondo que exija resistencia o muchas horas de actividad.\nInteligencia o Sabiduría. Una o ambas características son ideales para un trasfondo que se centre en cuestiones intelectuales o espirituales.\nCarisma. Esta característica es ideal para un trasfondo que tenga que ver con actuaciones o interacciones sociales."
+    },
+    "creating-a-background-2-choose-a-feat": {
+      "name": "2: Elige una dote",
+      "description": "Elige una dote de la categoría de origen. Consulta “Dotes de origen” para ver ejemplos de ellas."
+    },
+    "creating-a-background-3-choose-skill-proficiencies": {
+      "name": "3: Elige competencias en habilidades",
+      "description": "Elige dos habilidades adecuadas para el trasfondo. No tiene por qué haber relación entre las competencias en habilidades que proporciona el trasfondo y las puntuaciones de característica que aumenta."
+    },
+    "creating-a-background-4-choose-a-tool-proficiency": {
+      "name": "4: Elige una competencia con herramientas",
+      "description": "Elige una herramienta empleada en la práctica del trasfondo o asociada a menudo con él."
+    },
+    "creating-a-background-5-choose-equipment": {
+      "name": "5: Elige el equipo",
+      "description": "Forma un paquete de equipo que tenga un valor de 50 po (e incluye el oro que no gastes). No incluyas armas marciales ni armaduras, ya que los personajes las obtienen al elegir una clase."
+    },
+    "curses-and-magical-contagions": {
+      "name": "Maldiciones y enfermedades mágicas",
+      "description": "Una maldición es un castigo mágico que dura un tiempo determinado o hasta que se le ponga fin de algún modo. Una enfermedad mágica es un efecto adverso de origen mágico que, por definición, resulta contagiosa.\nEn las siguientes secciones se tratan en detalle las maldiciones y enfermedades mágicas."
+    },
+    "curses-and-magical-contagions-curses": {
+      "name": "Maldiciones",
+      "description": "Normalmente, las maldiciones suelen adoptar una de las formas detalladas a continuación."
+    },
+    "curses-and-magical-contagions-curses-bestow-curse": {
+      "name": "Imponer maldición",
+      "description": "Las maldiciones más sencillas son las que crea el conjuro imponer maldición. Sus efectos son limitados y pueden ponérseles fin con el conjuro levantar maldición.\nImponer maldición supone un punto de referencia útil para calibrar la potencia de otras maldiciones. Una maldición que dure 1 minuto equivale a un conjuro de nivel 3, mientras que una que dure hasta que sea disipada equivale a un conjuro de nivel 9."
+    },
+    "curses-and-magical-contagions-curses-cursed-creatures": {
+      "name": "Criaturas malditas",
+      "description": "Las maldiciones se asocian a algunos monstruos, ya sea como parte de su origen o por su capacidad para propagar maldiciones, como pasa con los hombres lobo.\nTú decides cómo afecta un conjuro como levantar maldición a una criatura de orígenes malditos. Por ejemplo, quizá decidas que una momia se creó mediante una maldición y que solo se puede acabar con ella para siempre lanzando levantar maldición sobre su cadáver."
+    },
+    "curses-and-magical-contagions-curses-cursed-magic-items": {
+      "name": "Objetos mágicos malditos",
+      "description": "Los objetos mágicos malditos se crean a propósito o son el resultado de sucesos sobrenaturales. Estos objetos están descritos en “Objetos mágicos”."
+    },
+    "curses-and-magical-contagions-curses-environmental-curses": {
+      "name": "Maldiciones ambientales",
+      "description": "Algunos lugares están tan imbuidos de maldad que cualquiera que permanezca en ellos sufre una maldición. La posesión demoníaca es un ejemplo de maldición ambiental.\nPosesión demoníaca. La posesión demoníaca surge del caos y el mal del Abismo y suele afligir a las criaturas que interactúan con objetos demoníacos o permanecen en lugares profanados, donde los espíritus demoníacos esperan a sus víctimas.\nUna criatura que se vea afectada por una posesión demoníaca deberá superar una tirada de salvación de Carisma con CD 15 o será poseída por una entidad demoníaca incorpórea. Siempre que la criatura poseída saque un 1 en una prueba con d20, la entidad demoníaca tomará el control de ella y determinará su comportamiento a partir de entonces. Al final de cada uno de los siguientes turnos de la criatura poseída, hará una tirada de salvación de Carisma con CD 15 y, si la supera, recuperará el control sobre sí misma.\nTras finalizar un descanso largo, una criatura poseída de esta forma realiza una tirada de salvación de Carisma con CD 15. Si la supera, el efecto acabará para ella. Un conjuro disipar el bien y el mal o cualquier magia que elimine maldiciones también le pondrá fin."
+    },
+    "curses-and-magical-contagions-curses-narrative-curses": {
+      "name": "Maldiciones narrativas",
+      "description": "Una maldición puede manifestarse durante una aventura cuando el hecho de que una criatura viole una prohibición justifique un castigo sobrenatural, como romper un voto, profanar una tumba o asesinar a un inocente. Estas maldiciones pueden tener cualquier efecto que diseñes o ser versiones personalizadas de otros tipos de maldiciones incluidas en esta sección.\nUna criatura afectada por una maldición debería saber por qué se le castiga y ser capaz de averiguar cómo librarse de ella, lo que probablemente consiga enmendando de forma simbólica el mal que cometió. De ti depende cómo afecta un conjuro como levantar maldición a una maldición de tu aventura; por ejemplo, puede que solo suprima sus efectos de manera temporal. En cualquier caso, las maldiciones narrativas deben parecer una magia extraña y potente, arraigada en las leyendas de tu campaña."
+    },
+    "curses-and-magical-contagions-magical-contagions": {
+      "name": "Enfermedades mágicas",
+      "description": "La aparición de las primeras enfermedades mágicas se atribuye a los alquimistas, a los fabricantes de pociones y a las zonas de magia salvaje. Un brote de una enfermedad tal puede ser el punto de partida de una aventura en la que los personajes buscan la cura e intentan detener la propagación."
+    },
+    "curses-and-magical-contagions-magical-contagions-cackle-fever": {
+      "name": "Fiebre carcajeante",
+      "description": "Enfermedad mágica\nEn ocasiones, las pociones y los elixires de baja calidad están contaminados con la fiebre carcajeante, que solo afecta a humanoides (curiosamente, los gnomos son inmunes). Una criatura sufre los siguientes efectos 1d4 días después de infectarse:\nFiebre. La criatura suma 1 nivel de cansancio, que durará hasta que la enfermedad termine para la criatura.\nRisa incontrolable. Mientras la criatura tenga el estado de cansancio, hace una tirada de salvación de Constitución con CD 13 cada vez que sufra un daño distinto al psíquico. Si la falla, sufrirá 5 (1d10) de daño psíquico, tendrá el estado de incapacitada y se reirá de forma incontrolable. Al final de cada uno de sus turnos, la criatura repetirá la tirada de salvación y, si tiene éxito, se librará del efecto. Tras 1 minuto, tiene éxito automáticamente.\nLuchar contra la enfermedad. Tras cada descanso largo, una criatura infectada deberá hacer una tirada de salvación de Constitución con CD 13. Si supera tres de estas tiradas, pondrá fin a la enfermedad sobre ella y será inmune a la fiebre carcajeante durante 1 año.\nPropagar la enfermedad. Cualquier humanoide que no sea un gnomo y empiece su turno dentro una emanación de 3 m que surge de una criatura infectada con la fiebre carcajeante deberá superar una tirada de salvación de Constitución con CD 10 o se infectará con la enfermedad. Si la supera, el humanoide no podrá contagiarse de esa criatura infectada en concreto durante las próximas 24 horas."
+    },
+    "curses-and-magical-contagions-magical-contagions-example-contagions": {
+      "name": "Ejemplos de enfermedades",
+      "description": "Los siguientes ejemplos muestran cómo funcionan las enfermedades mágicas. No dudes en alterar las CD de las tiradas de salvación, los efectos o cualquier otra característica para adaptarlas a tus campañas."
+    },
+    "curses-and-magical-contagions-magical-contagions-rest-and-recuperation": {
+      "name": "Descanso y recuperación",
+      "description": "Si una criatura infectada con una enfermedad mágica dedica 3 días a recuperarse (sin participar en actividades que interrumpan un descanso largo), al final del periodo de convalecencia hará una tirada de salvación de Constitución con CD 15. Si la supera, la criatura tendrá ventaja en las tiradas de salvación para luchar contra la enfermedad mágica durante las próximas 24 horas."
+    },
+    "curses-and-magical-contagions-magical-contagions-sewer-plague": {
+      "name": "Plaga de las alcantarillas",
+      "description": "Enfermedad mágica\nLas pociones contaminadas y los residuos alquímicos pueden dar lugar a la plaga de las alcantarillas, que se incuba en cloacas y montones de basura y que a veces transmiten las criaturas que habitan en esas zonas, como otyughs y ratas. Cualquier humanoide que sufra heridas por una criatura contagiada o que entre en contacto con suciedad o despojos contaminados deberá superar una tirada de salvación de Constitución con CD 11 o se infectará con la plaga de las alcantarillas. Una criatura sufre los siguientes efectos 1d4 días después de infectarse:\nFatiga. La criatura suma 1 nivel de cansancio.\nDebilidad. Mientras la criatura tenga al menos un nivel de cansancio, recupera solo la mitad de la cantidad normal de puntos de golpe al gastar dados de puntos de golpe.\nAgitación. Mientras la criatura tenga al menos un nivel de cansancio, finalizar un descanso largo no restaura los puntos de golpe perdidos ni reduce los niveles de cansancio de la criatura.\nLuchar contra la enfermedad. Cada día, al amanecer, una criatura infectada realiza una tirada de salvación de Constitución con CD 11. Si la falla, sumará 1 nivel de cansancio y su fatiga empeorará. Si la supera, su nivel de cansancio disminuirá en 1. Si el nivel de cansancio de la criatura se reduce a 0, la enfermedad termina para ella."
+    },
+    "curses-and-magical-contagions-magical-contagions-sight-rot": {
+      "name": "Vista podrida",
+      "description": "Enfermedad mágica\nCualquier bestia o humanoide que beba agua contaminada por la vista podrida deberá superar una tirada de salvación de Constitución con CD 15 o tendrá el estado de cegado hasta que termine la enfermedad.\nLuchar contra la enfermedad. La magia, como los conjuros curar o restablecimiento menor, pone fin a la enfermedad de inmediato. Un personaje que sea competente con útiles de herborista puede usarlos para crear una dosis de ungüento no mágico, lo que le llevará 1 hora. Al aplicarlo sobre los ojos de la criatura que sufre la vista podrida, el ungüento suprime la enfermedad de esa criatura durante 24 horas. Si se suprime de esta forma durante 72 horas en total (lo que requiere tres dosis y aplicaciones del ungüento), la enfermedad terminará para la criatura.\nPropagar la enfermedad. Cualquier humanoide cuya piel entre en contacto con la de una criatura infectada por la vista podrida deberá superar una tirada de salvación de Constitución con CD 15 o también se infectará. Si la supera, el humanoide no podrá contagiarse de esa criatura infectada en concreto durante las próximas 24 horas."
     },
     "d20-tests": {
       "description": "Cuando el resultado de una acción no esté claro, se tira 1d20 para determinar si esta tiene éxito o fracasa. Estas tiradas se denominan pruebas con d20 y las hay de tres tipos: pruebas de característica, tiradas de salvación y tiradas de ataque. Todas ellas siguen estos pasos:\n1: Tira 1d20. Cuanto mayor sea el resultado, mejor. Si la tirada tiene ventaja o desventaja (descritas más adelante en el capítulo “Cómo jugar”), tirarás 2d20, pero emplearás el resultado de uno solo de ellos: el mayor si tienes ventaja o el inferior si tienes desventaja.\n2: Añade los modificadores. Añade estos modificadores al resultado obtenido con el d20:\n• El modificador por característica correspondiente. Los capítulos “Cómo jugar” y “Glosario de reglas” explican qué modificador por característica se debe emplear en las diversas pruebas con d20.\n• Tu bonificador por competencia, si procede. Cada criatura tiene un bonificador por competencia, un número que se suma al realizar una prueba con d20 que utilice alguna aptitud, como una habilidad, en la que la criatura sea competente. Consulta el apartado “Competencia” más adelante en “Cómo jugar”.\n• Bonificadores y penalizadores según las circunstancias. Un rasgo de clase, un conjuro o cualquier otra regla podrían otorgar un bonificador o un penalizador a la tirada.\n3: Compara el total con un número objetivo. Si el total del d20 y sus modificadores es igual o superior al número objetivo, se supera la prueba con d20. De lo contrario, se falla. El Game Master decide los números objetivo y dice a los jugadores si sus tiradas tienen éxito o no. El número objetivo de una prueba de característica o de una tirada de salvación se denomina clase de dificultad (CD). El número objetivo de una tirada de ataque recibe el nombre de clase de armadura (CA), que es una cifra que aparece en una hoja de personaje o en un perfil (consulta el capítulo “Glosario de reglas”).",
@@ -312,6 +684,46 @@
       "description": "Los puntos de golpe temporales no se pueden sumar a tus puntos de golpe, no puedes recuperarlos mediante la curación y recibir puntos de golpe temporales no cuenta como curación. Como los puntos de golpe temporales no son puntos de golpe, una criatura puede tener todos sus puntos de golpe y recibir puntos de golpe temporales.\nSi tienes 0 puntos de golpe, no recuperas la consciencia por obtener puntos de golpe temporales. Solo la verdadera curación puede salvarte.",
       "name": "No son puntos de golpe ni curación"
     },
+    "environmental-effects": {
+      "name": "Efectos ambientales",
+      "description": ""
+    },
+    "environmental-effects-deep-water": {
+      "name": "Aguas profundas",
+      "description": "Nadar en aguas profundas (a más de 30 m de profundidad) presenta una dificultad adicional debido a la presión del agua y la baja temperatura. Después de cada hora que pase nadando en aguas profundas, una criatura que no tenga una velocidad nadando deberá superar una tirada de salvación de Constitución con CD 10 o sumará 1 nivel de cansancio."
+    },
+    "environmental-effects-extreme-cold": {
+      "name": "Frío extremo",
+      "description": "Cuando la temperatura sea de −18 °C o menos, una criatura expuesta al frío extremo deberá superar una tirada de salvación de Constitución con CD 10 al final de cada hora o sumará 1 nivel de cansancio. Las criaturas que tengan resistencia o inmunidad al daño de frío superan automáticamente la tirada."
+    },
+    "environmental-effects-extreme-heat": {
+      "name": "Calor extremo",
+      "description": "Cuando la temperatura sea de 38 °C o más, una criatura expuesta al calor extremo y sin acceso a agua potable deberá superar una tirada de salvación de Constitución al final de cada hora o sumará 1 nivel de cansancio. La CD es 5 para la primera hora y aumenta en 1 por cada hora adicional. Las criaturas que lleven armadura media o pesada tienen desventaja en la tirada y las criaturas que tengan resistencia o inmunidad al daño de fuego la superan automáticamente."
+    },
+    "environmental-effects-frigid-water": {
+      "name": "Agua helada",
+      "description": "Una criatura puede sumergirse en agua helada durante una cantidad de minutos igual a su puntuación de Constitución antes de sufrir efectos perjudiciales. Cada minuto adicional que pase en esas aguas requerirá que supere una tirada de salvación de Constitución con CD 10 o sumará 1 nivel de cansancio. Las criaturas que tengan resistencia o inmunidad al daño de frío y las criaturas que estén acostumbradas por naturaleza a vivir en aguas gélidas superan automáticamente la tirada."
+    },
+    "environmental-effects-heavy-precipitation": {
+      "name": "Precipitaciones intensas",
+      "description": "Todo lo que haya dentro de una zona de lluvia o nevada intensa se considera ligeramente oscuro, y las criaturas en ella tendrán desventaja en todas las pruebas de Sabiduría (Percepción). La lluvia intensa también extingue las llamas desprotegidas."
+    },
+    "environmental-effects-high-altitude": {
+      "name": "Altitud elevada",
+      "description": "Viajar en altitudes de 3000 m o más por encima del nivel del mar es extenuante para la mayoría de criaturas debido a la menor cantidad de oxígeno del aire. Cada hora que pasen viajando por altitudes elevadas cuenta como 2 horas para determinar cuánto tiempo pueden viajar (consulta “Ritmo de viaje”).\nLas criaturas pueden acostumbrarse a las altitudes elevadas si pasan un mínimo de 30 días consecutivos a esa altura. Sin embargo, no podrán acostumbrarse a altitudes de más de 6000 m a menos que sean nativas de esos entornos."
+    },
+    "environmental-effects-slippery-ice": {
+      "name": "Hielo resbaladizo",
+      "description": "El hielo resbaladizo constituye terreno difícil. Las criaturas que entren en hielo resbaladizo por primera vez en un turno o empiecen su turno allí deberán superar una tirada de salvación de Destreza con CD 10 o tendrán el estado de derribadas."
+    },
+    "environmental-effects-strong-wind": {
+      "name": "Viento fuerte",
+      "description": "El viento fuerte impone desventaja en las tiradas de ataque a distancia con armas, extingue las llamas desprotegidas y dispersa la niebla. Las criaturas voladoras en vientos fuertes deben aterrizar al final de su turno o caerán.\nUn viento fuerte en un desierto puede crear tormentas de arena que imponen desventaja en las pruebas de Sabiduría (Percepción)."
+    },
+    "environmental-effects-thin-ice": {
+      "name": "Hielo delgado",
+      "description": "El hielo delgado puede aguantar un peso de hasta 3d10 × 5 kg por cada área cuadrada de 3 m de lado. Si el peso total en un área de hielo delgado excede su límite, ese trozo de hielo se romperá y todas las criaturas situadas en él caerán al agua helada que hay debajo (consulta “Agua helada” anteriormente)."
+    },
     "exploration": {
       "description": "La exploración implica penetrar en lugares peligrosos y enigmáticos. Las reglas de esta sección tratan algunas de las formas en las que los aventureros pueden interactuar con el entorno en dichos lugares.",
       "name": "Exploración"
@@ -384,6 +796,122 @@
       "description": "Algunas criaturas cuentan con sentidos especiales que les permiten percibir cosas en determinadas situaciones. En el capítulo “Glosario de reglas” se definen los siguientes sentidos especiales:\nSentir vibraciones\nVisión ciega\nVisión en la oscuridad\nVisión verdadera",
       "name": "Sentidos especiales"
     },
+    "fear-and-mental-stress": {
+      "name": "Miedo y estrés psicológico",
+      "description": "Debido a la naturaleza de su vocación, los aventureros tienden a ser menos susceptibles al miedo y al estrés psicológico que el pueblo llano. Mientras que un granjero huiría despavorido ante un oso o una aparición, los aventureros están hechos de otra pasta. Ahora bien, ciertas criaturas y efectos del juego pueden aterrorizar o turbar la mente de los aventureros más firmes.\nSi vas a utilizar alguna de estas reglas, habla sobre ellas con tu grupo al principio de la campaña."
+    },
+    "fear-and-mental-stress-fear-effects": {
+      "name": "Efectos de miedo",
+      "description": "Cuando los personajes se topen con algo sobrenatural y aterrador, emplea el estado de asustado como efecto estándar. Por lo general, los efectos de miedo requieren tiradas de salvación de Sabiduría, cuya CD de salvación dependerá de lo aterradora que sea la situación. En la tabla “Muestras de CD de miedos” encontrarás algunos ejemplos. Normalmente, una criatura asustada repite la tirada de salvación al final de cada uno de sus turnos y, si tiene éxito, se librará del efecto.\nMuestras de CD de miedos (Ejemplo: CD de salvación)\nCuando un personaje abra un sarcófago, de él surge una aparición inofensiva pero aterradora.: 10\nUn personaje activa una trampa mágica que crea una manifestación ilusoria de sus miedos más profundos que solo él puede ver.: 15\nSe abre un portal al Abismo y muestra un reino de tormento, matanzas y pesadillas.: 20\nSegún consideres, una criatura asustada puede verse sujeta a otros efectos mientras dure el estado de asustada. Plantéate estos ejemplos:\n• La criatura asustada debe realizar la acción de correr en cada uno de sus turnos y usa su movimiento para alejarse del origen de su miedo.\n• Las tiradas de ataque contra la criatura asustada tienen ventaja.\n• La criatura asustada solo podrá hacer una de estas opciones en sus turnos: moverse, realizar una acción o realizar una acción adicional."
+    },
+    "fear-and-mental-stress-mental-stress-effects": {
+      "name": "Efectos de estrés psicológico",
+      "description": "Cuando un personaje padezca un efecto que le cause un intenso estrés psicológico, la mejor forma de emularlo es mediante daño psíquico.\nLa tabla “Muestras de efectos de estrés psicológico” proporciona varios ejemplos de esos efectos, junto con sugerencias de CD de tiradas de salvación y daño. El estrés psicológico puede resistirse superando una tirada de salvación de Sabiduría, aunque en ocasiones resulta más adecuada una tirada de salvación de Inteligencia o Carisma. Si la supera, el personaje puede sufrir la mitad de daño en vez de evitarlo por completo, según creas conveniente.\nMuestras de efectos de estrés psicológico (Ejemplo: CD de salvación: Daño psíquico)\nUn personaje ingiere una sustancia alucinógena que distorsiona su percepción de la realidad.: 10: 1d6\nUn personaje toca un ídolo infernal que desgarra su mente y amenaza con hacerla añicos.: 15: 3d6\nUna trampa mágica lanza a un personaje al Reino Lejano hasta el final de su próximo turno.: 20: 9d6"
+    },
+    "fear-and-mental-stress-mental-stress-effects-prolonged-effects": {
+      "name": "Efectos prolongados",
+      "description": "La exposición a un estrés psicológico puede provocar efectos prolongados. Ten en cuenta las siguientes posibilidades:\nEfectos a corto plazo. El personaje tiene los estados de asustado, aturdido o incapacitado durante 1d10 minutos, lo que puede venir acompañado de un comportamiento alarmante o alucinaciones. Estos efectos pueden suprimirse con el conjuro calmar emociones o eliminarse mediante un conjuro restablecimiento menor.\nEfectos a largo plazo. El personaje tiene desventaja en algunas o todas las pruebas de característica durante 1d10 × 10 horas debido a una falta de voluntad o una incapacidad para llevar a cabo ciertas actividades. Por ejemplo, el personaje puede sentirse débil e incapaz de utilizar toda su Fuerza o desconfiar tanto de los demás que las pruebas de Carisma serán más difíciles. Estos efectos pueden suprimirse con el conjuro calmar emociones o eliminarse mediante un conjuro restablecimiento menor.\nEfectos indefinidos. Un efecto indefinido es un efecto a largo plazo (consulta el apartado anterior) que dura hasta que se elimine con un conjuro restablecimiento mayor. También se puede suprimir mediante un conjuro calmar emociones."
+    },
+    "gameplay-toolbox": {
+      "name": "Herramientas del juego",
+      "description": ""
+    },
+    "glossary-conventions": {
+      "name": "Convenciones del glosario",
+      "description": "El glosario utiliza las siguientes convenciones:\nEtiquetas entre corchetes. Algunas entradas tienen una etiqueta entre corchetes tras su nombre, como en “Atacar [acción]”. La etiqueta (acción, actitud, área de efecto, estado o peligro) indica que una regla forma parte de una familia de reglas. Las etiquetas también tienen entradas en el glosario.\n“Tú”. Las reglas del juego (tanto en este glosario como en otras partes) suelen hablar de algo que te ocurre a ti en el mundo del juego. Esos “tú” o “a ti” se refieren a la criatura u objeto a la que atañe la regla en un determinado momento de la partida. Por ejemplo, en el estado de derribado, el uso de la segunda persona se refiere a una criatura que tiene dicho estado en ese momento.\n“Consulta también”. Algunas entradas del glosario incluyen un apartado Consulta también que hace referencia a otras entradas del glosario, a otras partes de este documento o a ambas cosas.\nNingún término obsoleto. El glosario contiene únicamente las definiciones de los términos de reglas actuales. Si buscas un término de una versión anterior de las reglas de la quinta edición, consulta el índice de términos.\nAbreviaciones. Las abreviaciones que se indican a continuación aparecen en este glosario y en otras partes de las reglas."
+    },
+    "level-advancement": {
+      "name": "Progresión de niveles",
+      "description": "Al embarcarse en aventuras, tu personaje adquiere experiencia, lo que se representa con los puntos de experiencia (PX). Al alcanzar ciertas cantidades de puntos de experiencia, el personaje se volverá más capaz. Este progreso se conoce como subir de nivel.\nLa tabla “Progreso de los personajes” indica los PX que necesitas para subir a un nivel y el bonificador por competencia de un personaje de ese nivel. Cuando tu total de PX sea igual o superior a la cantidad de la columna “Puntos de experiencia”, alcanzarás el nivel correspondiente.\nProgreso de los personajes (Nivel: Puntos de experiencia: Bonificador por competencia)\n1: 0: +2\n2: 300: +2\n3: 900: +2\n4: 2700: +2\n5: 6500: +3\n6: 14 000: +3\n7: 23 000: +3\n8: 34 000: +3\n9: 48 000: +4\n10: 64 000: +4\n11: 85 000: +4\n12: 100 000: +4\n13: 120 000: +5\n14: 140 000: +5\n15: 165 000: +5\n16: 195 000: +5\n17: 225 000: +6\n18: 265 000: +6\n19: 305 000: +6\n20: 355 000: +6"
+    },
+    "level-advancement-bonus-feats-at-level-20": {
+      "name": "Dotes adicionales en el nivel 20",
+      "description": "Los GM pueden utilizar las dotes como herramienta de progreso una vez que los personajes han alcanzado el nivel 20 para proporcionar más poder a quienes ya no pueden subir más de nivel. De esta forma, cada personaje obtiene una dote de su elección por cada 30 000 PX que consiga por encima de los 355 000. Las dotes de don épico son especialmente apropiadas como dotes adicionales, pero un jugador puede escoger cualquier dote a la que pueda optar su personaje de nivel 20."
+    },
+    "level-advancement-gaining-a-level": {
+      "name": "Subir de nivel",
+      "description": "Cuando subas de nivel, sigue estos pasos:\n1: Elegir una clase. La mayoría de personajes progresan en la misma clase. No obstante, quizá decidas subir de nivel en otra usando las reglas de la sección “Multiclase”.\n2: Ajustar los puntos de golpe y los dados de golpe. Cada vez que subas un nivel, obtendrás un dado de golpe adicional. Tira ese dado, suma tu modificador por Constitución al resultado y añade el total (mínimo de 1) a tus puntos de golpe máximos. En vez de tirar, puedes utilizar el valor establecido que se muestra en la tabla “Puntos de golpe establecidos por clase”.\nPuntos de golpe establecidos por clase (Clase: Puntos de golpe por nivel)\nBárbaro: 7 + modificador por Con\nExplorador, guerrero o paladín: 6 + modificador por Con\nBardo, brujo, clérigo, druida, monje o pícaro: 5 + modificador por Con\nHechicero o mago: 4 + modificador por Con\n3: Apuntar los nuevos rasgos de clase. Consulta la tabla de rasgos de tu clase en el capítulo “Clases” y anota los que obtienes al alcanzar un nuevo nivel en ella. Toma las decisiones que te planteen los nuevos rasgos.\n4: Ajustar el bonificador por competencia. El bonificador por competencia de un personaje aumenta en determinados niveles, como se muestra en la tabla “Progreso de los personajes” y en la tabla de rasgos de tu clase del capítulo “Clases”. Cuando tu bonificador por competencia mejore, aumenta todos los números de la hoja de personaje que incluyan tu bonificador por competencia.\n5: Ajustar los modificadores por característica. Si escoges una dote que aumente una o varias de tus puntuaciones de característica, tu modificador por característica también cambiará si la nueva puntuación es un número par. Cuando eso ocurra, ajusta todos los números de la hoja de personaje que utilicen ese modificador por característica. Cuando tu modificador por Constitución aumente en 1, tus puntos de golpe máximos también aumentarán en 1 por cada nivel que hayas alcanzado. Por ejemplo, si un personaje alcanza el nivel 8 y aumenta su puntuación de Constitución de 17 a 18, el modificador por Constitución pasará a ser de +4. Los puntos de golpe máximos del personaje aumentarán en 8, más los puntos de golpe obtenidos al alcanzar el nivel 8."
+    },
+    "level-advancement-tiers-of-play": {
+      "name": "Escalones del juego",
+      "description": "Con cada nuevo nivel, los personajes adquieren nuevas capacidades que les permiten enfrentarse a desafíos mayores. A medida que los personajes suben de nivel, el tono de la partida cambia y en la campaña hay más cosas en juego. Resulta práctico pensar en el arco de un personaje (y en el de la campaña) a modo de cuatro escalones que describen la trayectoria de un personaje desde el nivel 1, cuando comienza sus aventuras, hasta alcanzar la cúspide del nivel 20. Estos escalones no tienen ninguna regla asociada, pero reflejan que la experiencia de juego evoluciona a medida que los personajes suben de nivel."
+    },
+    "level-advancement-tiers-of-play-tier-1-levels-1-4": {
+      "name": "Escalón 1 (niveles 1 a 4)",
+      "description": "En el primer escalón, los personajes son aprendices de aventurero, aunque ya destaquen del resto de la población por sus extraordinarias capacidades. Aprenden los rasgos iniciales de su clase y eligen una subclase. Las amenazas a las que se enfrentan suelen representar un peligro para pueblos o granjas."
+    },
+    "level-advancement-tiers-of-play-tier-2-levels-5-10": {
+      "name": "Escalón 2 (niveles 5 a 10)",
+      "description": "En el segundo escalón, los personajes ya son aventureros hechos y derechos. Los lanzadores de conjuros acceden a conjuros emblemáticos, como alzar a los muertos, bola de fuego y relámpago. La mayoría de las clases centradas en el uso de armas adquieren la capacidad de hacer varios ataques por asalto. Los personajes ahora se enfrentan a peligros que amenazan ciudades y reinos."
+    },
+    "level-advancement-tiers-of-play-tier-3-levels-11-16": {
+      "name": "Escalón 3 (niveles 11 a 16)",
+      "description": "En el tercer escalón, los personajes habrán alcanzado un nivel de poder que les hace destacar incluso entre otros aventureros. En el nivel 11, muchos usuarios de magia aprenden conjuros que alteran la realidad. Otros personajes adquieren rasgos que les permiten realizar más ataques o llevar a cabo proezas impresionantes con ellos. Estos aventureros a menudo se enfrentan a amenazas para regiones enteras."
+    },
+    "level-advancement-tiers-of-play-tier-4-levels-17-20": {
+      "name": "Escalón 4 (niveles 17 a 20)",
+      "description": "En el cuarto escalón, los personajes alcanzan la cúspide de sus rasgos de clase y se transforman en arquetipos de heroísmo. El destino del mundo e incluso el orden fundamental del multiverso podrían pender de un hilo en sus aventuras."
+    },
+    "multiclassing": {
+      "name": "Multiclase",
+      "description": "La multiclase te permite subir de nivel en varias clases. Con esta regla, tienes la opción de subir de nivel en una nueva clase cada vez que subas de nivel, en lugar de subir de nivel en tu clase actual. Hacerlo te permite mezclar las características de esas clases para hacer realidad un concepto de personaje que tal vez no quede reflejado con una única clase."
+    },
+    "multiclassing-class-features": {
+      "name": "Rasgos de clase",
+      "description": "Cuando subas de nivel en una clase, obtendrás los rasgos correspondientes a ese nivel. Algunos rasgos tienen reglas adicionales cuando eres multiclase. Consulta la información relacionada con la multiclase que se incluye en las descripciones de cada una de tus clases.\nSe aplican reglas especiales al Ataque adicional, el Lanzamiento de conjuros y los rasgos (como Defensa sin armadura) que te permiten calcular la clase de armadura de formas alternativas."
+    },
+    "multiclassing-class-features-armor-class": {
+      "name": "Clase de armadura",
+      "description": "Si tienes varias formas de calcular tu clase de armadura, solo puedes beneficiarte de una. Por ejemplo, un hechicero/monje con el rasgo Resistencia dracónica del hechicero y el rasgo Defensa sin armadura del monje deberá elegir uno solo de ellos como forma de calcular la clase de armadura."
+    },
+    "multiclassing-class-features-extra-attack": {
+      "name": "Ataque adicional",
+      "description": "Si obtienes el rasgo Ataque adicional de más de una clase, los rasgos no se acumulan. No puedes hacer más de dos ataques con este rasgo salvo que tengas otro que diga que sí puedes (como el rasgo Dos ataques adicionales del guerrero).\nDe forma similar, la invocación Filo sediento del brujo, que otorga el rasgo Ataque adicional con tu arma de pacto, no te proporciona ataques adicionales si tienes también el de Ataque adicional."
+    },
+    "multiclassing-class-features-spellcasting": {
+      "name": "Lanzamiento de conjuros",
+      "description": "Tu capacidad de lanzamiento de conjuros depende, en parte, de tus niveles combinados en clases capaces de lanzar conjuros y, en parte, de tus niveles individuales en esas clases. Cuando tengas el rasgo Lanzamiento de conjuros de más de una clase, usa las reglas de debajo. Si eres un personaje multiclase, pero solo tienes el rasgo Lanzamiento de conjuros de una clase, sigue las reglas descritas en esa clase.\nConjuros preparados. Determinas qué conjuros puedes preparar para cada clase de forma individual, como si fueras solo miembro de esa clase. Por ejemplo, si eres una exploradora de nivel 4/hechicera de nivel 3, podrás preparar cinco conjuros de explorador de nivel 1 y seis conjuros de hechicero de nivel 1 o 2 (además de cuatro trucos de hechicero).\nCada conjuro que preparas está asociado con una de tus clases y debes usar la aptitud mágica de esa clase al lanzar el conjuro.\nTrucos. Si uno de tus trucos aumenta de poder a niveles superiores, el aumento se basa en el nivel total de tu personaje, no en tu nivel en una clase concreta, salvo que el conjuro indique otra cosa.\nEspacios de conjuro. Determina tus espacios de conjuro sumando lo siguiente:\n• Todos tus niveles de bardo, clérigo, druida, hechicero y mago.\n• La mitad de tus niveles de explorador y paladín (redondeando hacia arriba).\nDespués, busca ese total en la columna “Nivel” de la tabla “Lanzador de conjuros multiclase”. Utilizas los espacios de ese nivel para lanzar conjuros de un nivel apropiado de cualquier clase con la que poseas el rasgo Lanzamiento de conjuros.\nEsta tabla podría proporcionarte espacios de conjuro de un nivel superior que los conjuros que preparas. Puedes usar estos espacios igualmente, pero solo para lanzar tus conjuros de nivel inferior. Si un conjuro de nivel inferior que lances, como manos ardientes, tiene un efecto mejorado cuando se lanza a un nivel superior, puedes usar el efecto mejorado como es habitual.\nPor ejemplo, si eres una exploradora de nivel 4/hechicera de nivel 3, cuentas como un personaje de nivel 5 al determinar tus espacios de conjuro, tras sumar todos tus niveles como hechicera y la mitad de tus niveles de exploradora. Según indica la tabla “Lanzador de conjuros multiclase”, tienes cuatro espacios de conjuro de nivel 1, tres de nivel 2 y dos de nivel 3. Sin embargo, no puedes preparar conjuros de nivel 3 ni conjuros de explorador de nivel 2. Puedes usar los espacios de conjuro de esos niveles para lanzar los conjuros que prepares y, si es posible, mejorar sus efectos.\nMagia del pacto. Si posees el rasgo Magia del pacto de la clase brujo y el rasgo Lanzamiento de conjuros, puedes usar los espacios de conjuro que obtienes con Magia del pacto para lanzar conjuros preparados de clases con el rasgo Lanzamiento de conjuros y puedes usar los espacios que obtengas con el rasgo Lanzamiento de conjuros para lanzar los conjuros de brujo que tengas preparados.\nLanzador de conjuros multiclase: espacios de conjuro por cada nivel de conjuro (Nivel: 1: 2: 3: 4: 5: 6: 7: 8: 9)\n1: 2: —: —: —: —: —: —: —: —\n2: 3: —: —: —: —: —: —: —: —\n3: 4: 2: —: —: —: —: —: —: —\n4: 4: 3: —: —: —: —: —: —: —\n5: 4: 3: 2: —: —: —: —: —: —\n6: 4: 3: 3: —: —: —: —: —: —\n7: 4: 3: 3: 1: —: —: —: —: —\n8: 4: 3: 3: 2: —: —: —: —: —\n9: 4: 3: 3: 3: 1: —: —: —: —\n10: 4: 3: 3: 3: 2: —: —: —: —\n11: 4: 3: 3: 3: 2: 1: —: —: —\n12: 4: 3: 3: 3: 2: 1: —: —: —\n13: 4: 3: 3: 3: 2: 1: 1: —: —\n14: 4: 3: 3: 3: 2: 1: 1: —: —\n15: 4: 3: 3: 3: 2: 1: 1: 1: —\n16: 4: 3: 3: 3: 2: 1: 1: 1: —\n17: 4: 3: 3: 3: 2: 1: 1: 1: 1\n18: 4: 3: 3: 3: 3: 1: 1: 1: 1\n19: 4: 3: 3: 3: 3: 2: 1: 1: 1\n20: 4: 3: 3: 3: 3: 2: 2: 1: 1"
+    },
+    "multiclassing-experience-points": {
+      "name": "Puntos de experiencia",
+      "description": "El coste en puntos de experiencia de subir un nivel se basa en el nivel total de tu personaje, no en tu nivel en una clase concreta, como se muestra en la tabla “Progreso de los personajes” de “Creación de personajes”. Por ejemplo, si eres un clérigo de nivel 6/guerrero de nivel 1, debes conseguir suficientes PX para alcanzar el nivel 8 para poder subir al nivel 2 de guerrero o al nivel 7 de clérigo."
+    },
+    "multiclassing-hit-points-and-hit-point-dice": {
+      "name": "Puntos de golpe y dados de golpe",
+      "description": "Obtienes los puntos de golpe de tu nueva clase como se describe para los niveles siguientes al 1. Solo obtienes los puntos de golpe del nivel 1 de una clase cuando el nivel total de tu personaje es 1.\nTu total de dados de golpe es la suma de los dados de golpe de todas tus clases. Si esos dados son del mismo tipo, los podrás acumular. Por ejemplo, tanto guerreros como paladines tienen 1d10 por nivel, por lo que si eres una guerrera de nivel 5/paladín de nivel 5, tus dados de golpe serán 10d10. Si tus clases tienen dados de golpe de distintos tipos, lleva la cuenta de cada uno por separado. Por ejemplo, si eres un clérigo de nivel 5/paladín de nivel 5, tus dados de golpe serán 5d8 y 5d10."
+    },
+    "multiclassing-prerequisites": {
+      "name": "Requisitos",
+      "description": "Para optar a una clase nueva, debes tener una puntuación de 13 o más en la habilidad principal de la nueva clase y en las de tus clases actuales. Por ejemplo, un bárbaro que decida hacerse multiclase como druida deberá tener puntuaciones de Fuerza y Sabiduría de 13 o más, ya que la Fuerza es la característica principal de los bárbaros y la Sabiduría, la de los druidas."
+    },
+    "multiclassing-proficiencies": {
+      "name": "Competencias",
+      "description": "Cuando obtengas tu primer nivel en una clase que no sea tu clase inicial, también obtendrás algunas de las competencias iniciales de la nueva clase, como se indica en la descripción de cada clase en el capítulo “Clases”."
+    },
+    "multiclassing-proficiency-bonus": {
+      "name": "Bonificador por competencia",
+      "description": "El bonificador por competencia se basa en el nivel total de tu personaje, no en tu nivel en una clase concreta, como se muestra en la tabla “Progreso de los personajes”. Por ejemplo, si eres une guerrere de nivel 3/pícare de nivel 2, tendrás el bonificador por competencia de un personaje de nivel 5, que es +3."
+    },
+    "playing-the-game": {
+      "name": "Cómo jugar",
+      "description": ""
+    },
+    "poison": {
+      "name": "Veneno",
+      "description": "Debido a su naturaleza mortal e insidiosa, los venenos son una de las herramientas favoritas de asesinos y criaturas malvadas.\nPueden encontrarse los siguientes cuatro tipos de venenos:\nContacto. Los venenos de contacto pueden impregnarse en un objeto y conservan su eficacia hasta que alguien toca ese objeto o lo lava. Si un veneno de este tipo entra en contacto con la piel desnuda de cualquier criatura, esta sufrirá sus efectos.\nIngerido. Para que un veneno ingerido afecte a una criatura, esta debe consumir una dosis completa de dicho veneno, que se puede administrar por medio de alimentos o de líquido. Si así lo deseas, puedes decidir que una dosis parcial tenga un efecto reducido y, por tanto, que la criatura afectada tenga ventaja en la tirada de salvación o que solo sufra la mitad del daño si la falla.\nInhalado. Los polvos y gases venenosos surten efecto cuando se inhalan. Si se sopla el polvo para esparcirlo o se libera el gas, las criaturas que estén en un cubo de 1,5 m de lado se verán afectadas y la nube resultante se disipará justo después. Contener la respiración es inútil frente a los venenos inhalados, ya que afectan a las membranas nasales, a los conductos lagrimales y a otras partes del cuerpo.\nPor herida. Como acción adicional, los venenos de este tipo pueden aplicarse sobre armas, unidades de munición u objetos similares y conservan su eficacia hasta que se administran al causar una herida o hasta que se lava el objeto impregnado. Si una criatura recibe daño cortante o perforante de un objeto recubierto con este tipo de veneno, se verá expuesta a sus efectos."
+    },
+    "poison-harvesting-poison": {
+      "name": "Recoger veneno",
+      "description": "Un personaje puede intentar recoger veneno de una criatura venenosa muerta o con el estado de incapacitada. Esta tarea le llevará 1d6 minutos de trabajo y deberá emplear útiles de envenenador y hacer una prueba de Inteligencia (Naturaleza) con CD 20. Si la supera, el personaje recogerá suficiente veneno para una dosis y no se podrá extraer más veneno de esa criatura. Si la falla, el personaje será incapaz de extraer veneno alguno, y si la falla por 5 o más, se verá afectado por el veneno de la criatura."
+    },
+    "poison-purchasing-poison": {
+      "name": "Comprar venenos",
+      "description": "Las leyes de algunos escenarios prohíben la posesión y el uso de venenos, aunque un comerciante sospechoso o una apotecaria sin escrúpulos podrían tener un alijo secreto. Los personajes con contactos en el mundo del crimen serán capaces de adquirir venenos de forma fácil, pero el resto tendrán que investigar bien e incluso pagar sobornos para hacerse con el veneno que buscan."
+    },
+    "poison-sample-poisons": {
+      "name": "Venenos de ejemplo",
+      "description": "En esta sección se detallan venenos de ejemplo en orden alfabético. La descripción de cada uno de ellos incluye el precio recomendado para una sola dosis del veneno, su tipo (de contacto, ingerido, inhalado o por herida) y una descripción de sus efectos nocivos."
+    },
     "proficiency": {
       "description": "A los personajes y los monstruos se les dan bien diversas cosas. Algunos son habilidosos con muchas armas, mientras que otros solo dominan unas pocas. Hay quienes captan enseguida la motivación de la gente y a quienes se les da mejor descubrir los secretos del multiverso. Todas las criaturas tienen un bonificador por competencia, que refleja el efecto del entrenamiento en las capacidades de la criatura. El bonificador por competencia de un personaje aumenta a medida que este va subiendo de nivel (consulta el capítulo “Creación de personajes”). El bonificador por competencia de un monstruo se basa en su valor de desafío (consulta el capítulo “Glosario de reglas”). La tabla “Bonificador por competencia” muestra cómo se determina.\nEste bonificador se aplica a una prueba con d20 cuando la criatura es competente en una habilidad, en una tirada de salvación o con un objeto que la criatura emplee para realizar la prueba con d20. El bonificador también se utiliza para los ataques de conjuro y para el calcular la CD de las tiradas de salvación de conjuros.\nBonificador por competencia (Nivel o VD: Bonificador)\nHasta 4: +2\n5–8: +3\n9–12: +4\n13–16: +5\n17–20: +6\n21–24: +7\n25–28: +8\n29–30: +9",
       "name": "Competencia"
@@ -412,6 +940,14 @@
       "description": "Tu bonificador por competencia no se puede sumar a una tirada o a otro número más de una vez. Por ejemplo, si una regla te permite realizar una prueba de Carisma (Engaño o Persuasión), sumarás tu bonificador por competencia si eres competente en alguna de esas habilidades, pero no lo sumarás dos veces si eres competente en ambas.\nEn ocasiones, tu bonificador por competencia se podría multiplicar o dividir (duplicarse o reducirse a la mitad, por ejemplo) antes de sumarlo. Por ejemplo, el rasgo Pericia (consulta el capítulo “Glosario de reglas”) duplica el bonificador por competencia en determinadas pruebas de característica. Cuando se emplee el bonificador, se podrá multiplicar o dividir solo una vez.",
       "name": "El bonificador no se acumula"
     },
+    "rules-definitions": {
+      "name": "Definiciones de las reglas",
+      "description": "Estas son las definiciones de diversas reglas."
+    },
+    "rules-glossary": {
+      "name": "Glosario de reglas",
+      "description": ""
+    },
     "social-interaction": {
       "description": "Durante sus aventuras, los personajes de los jugadores conocerán gente de muchos tipos y se toparán con ciertos monstruos que preferirían hablar en vez de pelear. Esas situaciones propician las interacciones sociales, que adoptan muchas formas. Por ejemplo, podrías intentar persuadir a un ladrón de que confiese una fechoría o tratar de encandilar a un guardia. Tu Game Master interpretará el papel de todos los personajes no jugadores que participen en una interacción social.\nLa actitud de un PNJ hacia tu personaje puede ser amistosa, indiferente u hostil, como se define en el capítulo “Glosario de reglas”. Los PNJ amistosos están más predispuestos a ayudarte y los hostiles, a ponerte trabas.\nLas interacciones sociales avanzan de dos formas: mediante la interpretación y las pruebas de característica.",
       "name": "Interacciones sociales"
@@ -423,6 +959,18 @@
     "social-interaction-roleplaying": {
       "description": "Interpretar consiste en comportarse de acuerdo a un rol concreto. En este caso, eres tú como jugador el que decide cómo piensa, habla y actúa tu personaje. La interpretación es una parte fundamental de todas las facetas de este juego, pero pasa a un primer plano durante las interacciones sociales.\nCuando interpretes, plantéate si prefieres un estilo activo o descriptivo.\nTu GM utiliza la personalidad de un PNJ y las acciones y actitud de tu personaje para determinar cómo reacciona un PNJ. Un bandido cobarde podría amilanarse ante las amenazas de cautiverio, mientras que una mercadera testaruda se negará a ayudar si los personajes le insisten demasiado o un dragón vanidoso adorará que lo halaguen.\nCuando interactúes con un PNJ, presta atención a cómo tu GM interpreta su personalidad. Podrías descubrir los objetivos de un PNJ y luego utilizar esa información para influir en él.\nSi ofreces a un PNJ algo que le interese o sacas provecho de sus gustos, miedos o metas, podrás entablar una amistad, evitar la violencia o descubrir información vital. Por otro lado, si insultas a un guerrero orgulloso o hablas mal de los aliados de un noble, tus intentos de convencerlos o engañarlos probablemente fracasarán.",
       "name": "Interpretación"
+    },
+    "starting-at-higher-levels": {
+      "name": "Comenzar en niveles superiores",
+      "description": "Tu GM podría comenzar la aventura de los personajes en un nivel superior al 1. Se recomienda comenzar en el nivel 3 si tu grupo está compuesto por jugadores experimentados de D&D."
+    },
+    "starting-at-higher-levels-creating-your-character": {
+      "name": "Creación de tu personaje",
+      "description": "Crear un personaje de nivel superior sigue los mismos pasos descritos en este capítulo y las reglas para la progresión por encima del nivel 1 se detallan en el apartado “Progresión de niveles”. Comienzas con la cantidad mínima de PX necesaria para alcanzar tu nivel inicial. Por ejemplo, si tu GM comienza la aventura con personajes de nivel 10, tendrás 64 000 PX."
+    },
+    "starting-at-higher-levels-starting-equipment": {
+      "name": "Equipo inicial",
+      "description": "Tu GM decide si tu personaje comienza con algo más que con el equipo estándar de un personaje de nivel 1, posiblemente incluso con uno o varios objetos mágicos. La tabla “Equipo inicial a niveles superiores” es una guía para los GM.\nEquipo inicial a niveles superiores (Nivel inicial: Equipo y dinero: Objetos mágicos)\n2–4: Equipo inicial normal: 1 común\n5–10: 500 po más 1d10 × 25 po más equipo inicial normal: 1 común y 1 infrecuente\n11–16: 5000 po más 1d10 × 250 po más equipo inicial normal: 2 comunes, 3 infrecuentes y 1 raro\n17–20: 20 000 po más 1d10 × 250 po más equipo inicial normal: 2 comunes, 4 infrecuentes, 3 raros y 1 muy raro\nPor otro lado, habla con tu GM sobre el equipo que puedes comprar con tu dinero inicial. Por ejemplo, las armas de fuego descritas en el capítulo “Equipo” son demasiado caras para personajes de nivel 1, pero podrían estar disponibles si el GM permite comprarlas."
     },
     "the-rhythm-of-play": {
       "description": "Los tres pilares principales de las partidas de D&D son las interacciones sociales, la exploración y el combate. En cualquiera de esas situaciones, el juego emplea la siguiente estructura básica:\n1: El Game Master describe una situación. El GM explica a los jugadores dónde se encuentran sus aventureros y detalla su entorno (cuántas puertas tiene una sala, qué hay en una mesa, etc.).\n2: Los jugadores describen lo que hacen sus personajes. Por lo general, los personajes permanecen juntos al recorrer una mazmorra u otro entorno. En algunas ocasiones, cada aventurero hará una cosa distinta. Así, uno podría registrar un cofre mientras otro examina un símbolo misterioso grabado en un muro y un tercero monta guardia para evitar que les sorprenda algún monstruo. Fuera del combate, el GM se asegura de que cada personaje tenga la oportunidad de actuar y decide cómo resolver su actividad. En combate, los personajes actúan por turnos.\n3: El GM describe el resultado de las acciones de los aventureros. A veces una tarea es fácil de resolver. Si un aventurero cruza una estancia y trata de abrir una puerta, el GM puede limitarse a decir que la puerta se abre y describir lo que hay tras ella. No obstante, quizá la puerta esté cerrada con llave, el suelo esconda una trampa o cualquier otra circunstancia dificulte la tarea que el aventurero quería llevar a cabo. En estos casos, el GM podría pedir al jugador que tire un dado para determinar qué ocurrirá. Describir los resultados suele desembocar en una nueva situación en la que habrá que tomar decisiones, por lo que se volvería al paso 1.\nEsta estructura se utiliza en todas las sesiones de juego (cada vez que te sientes a jugar a D&D), tanto si los jugadores hablan con un noble, exploran unas ruinas o luchan con un dragón. En ciertas situaciones (sobre todo en combate), la acción está más estructurada y todo el mundo actúa por turnos.",
@@ -447,6 +995,46 @@
     "the-six-abilities-round-down": {
       "description": "Siempre que tengas que dividir o multiplicar un número en la partida, redondéalo hacia abajo si no es entero, incluso cuando la parte decimal sea 5 o más. Algunas reglas plantean excepciones e indican que redondees hacia arriba.",
       "name": "Redondear hacia abajo"
+    },
+    "traps": {
+      "name": "Trampas",
+      "description": "Las trampas deben usarse con moderación o perderán su encanto. Un pozo escondido puede ser una sorpresa divertida, pero usar muchas trampas en una aventura puede hacer que los jugadores se vuelvan demasiado precavidos, lo que ralentizará la partida.\nLas mejores trampas son distracciones momentáneas que los personajes experimentados pueden superar en poco tiempo o rompecabezas mortíferos que exijan rapidez mental y trabajo en equipo para superarlos. Las trampas indetectables e inevitables rara vez resultan divertidas."
+    },
+    "traps-example-traps": {
+      "name": "Trampas de ejemplo",
+      "description": "Las trampas se presentan en orden alfabético."
+    },
+    "traps-parts-of-a-trap": {
+      "name": "Partes de una trampa",
+      "description": "Tras su nombre, la descripción de una trampa incluye la siguiente información:\nGravedad y niveles. Las trampas vienen marcadas como “moderadas” o “mortales” para los personajes de ciertos niveles. Una trampa moderada es poco probable que cause mucho daño a los personajes de los niveles indicados, mientras que una trampa mortal puede herir gravemente a los personajes de esos niveles.\nActivador. Las trampas suelen prepararse para que se activen cuando una criatura entre en una zona o toque un objeto. Algunos ejemplos de activadores serían pisar una placa de presión, tocar un cable trampa, girar un pomo o usar la llave incorrecta en una cerradura.\nDuración. Algunas trampas tienen una duración determinada en asaltos, minutos u horas, mientras que otras indican que sus efectos duran hasta que se destruya o desactive la trampa. Si la duración de una trampa es instantánea, su efecto se resuelve al momento. Si una trampa se reinicia tras activarla, se indicará en su descripción. Si no, la trampa permanecerá inactiva tras cumplir su función.\nTen cuidado al usar una trampa contra personajes de nivel inferior al rango de niveles de la trampa: una trampa moderada en un rango de niveles podría ser mortal para los personajes de rango inferior."
+    },
+    "travel-pace": {
+      "name": "Ritmo de viaje",
+      "description": "Un grupo de personajes puede viajar por tierra a un ritmo normal, rápido o lento, como se describe en “Cómo jugar”. El terreno predominante marca el ritmo máximo de viaje de los personajes en cualquier etapa del mismo, según indica la columna “Ritmo máximo” de la tabla “Terreno de viaje”. Ciertos factores pueden afectar al ritmo de viaje del grupo.\nTerreno de viaje (Terreno: Ritmo máximo: Distancia en encuentros: CD para forrajear: CD para orientarse: CD de búsqueda)\nAcuático: Especial†: 6d6 × 3 m: 15: 10: 15\nBosque: Normal: 2d8 × 3 m: 10: 15: 15\nColina: Normal: 2d10 × 3 m: 15: 10: 15\nCosta: Normal: 2d10 × 3 m: 10: 5: 15\nDesierto: Normal: 6d6 × 3 m: 20: 10: 10\nGlacial: Rápido*: 6d6 × 3 m: 20: 10: 10\nInfraoscuridad: Normal: 2d6 × 3 m: 20: 10: 20\nLocalidad: Normal: 2d6 × 3 m: 20: 15: 15\nMontaña: Lento: 4d10 × 3 m: 20: 15: 20\nPantano: Lento: 2d8 × 3 m: 10: 15: 20\nPradera: Rápido: 6d6 × 3 m: 15: 5: 15\n*Se necesita un equipo adecuado (como unos esquís) para mantener un ritmo rápido en el terreno glacial.\n†El ritmo de viaje de los personajes mientras se desplacen por el agua dependerá del vehículo en el que vayan; consulta “Vehículos”."
+    },
+    "travel-pace-extended-travel": {
+      "name": "Viaje largo",
+      "description": "Los personajes pueden esforzarse y viajar más de 8 horas al día, pero correrán el riesgo de cansarse. Al final de cada hora extra que hagan tras las 8 horas, los personajes deberán superar una tirada de salvación de Constitución o sumarán 1 nivel de cansancio. La CD es 10 más 1 por cada hora a partir de las 8 horas."
+    },
+    "travel-pace-good-roads": {
+      "name": "Buenos caminos",
+      "description": "El hecho de que haya un buen camino aumenta el ritmo máximo del grupo en un grado (de lento a normal o de normal a rápido)."
+    },
+    "travel-pace-slower-travelers": {
+      "name": "Viajeros más lentos",
+      "description": "El grupo deberá moverse a un ritmo lento si la velocidad de alguno de sus miembros se reduce a la mitad o a menos de la normal."
+    },
+    "travel-pace-special-movement": {
+      "name": "Movimiento especial",
+      "description": "Si un grupo puede desplazarse a gran velocidad durante un periodo largo de tiempo, como con el conjuro viajar con el viento o un objeto mágico como una alfombra voladora, aplica la velocidad del grupo al ritmo de viaje con estas reglas:\nKilómetros por hora = velocidad ÷ 2\nKilómetros al día (ritmo normal) = kilómetros por hora × número de horas de viaje (8 habitualmente)\nRitmo rápido = kilómetros al día × 1⅓ (redondear hacia abajo)\nRitmo lento = kilómetros al día × 2/3 (redondear hacia abajo)\nSi los personajes van volando o su movimiento especial les permite ignorar el terreno difícil, podrán desplazarse a un ritmo rápido independientemente del terreno."
+    },
+    "travel-pace-vehicles": {
+      "name": "Vehículos",
+      "description": "Los personajes que viajen en un vehículo utilizarán la velocidad del mismo en kilómetros por hora (como aparece en “Equipo”) para determinar su ritmo de viaje, que no elegirán."
+    },
+    "trinkets": {
+      "name": "Bagatelas",
+      "description": "Cuando creas a tu personaje, puedes tirar una vez en la tabla “Bagatelas” para obtener una bagatela Diminuta: un objeto sencillo envuelto en cierto halo de misterio. Los GM también podrían utilizar esta tabla para llenar una estancia de una mazmorra o los bolsillos de una criatura.\nBagatelas (1d100: Bagatela)\n01: La mano momificada de un goblin\n02: Un trozo de cristal que brilla débilmente a la luz de la luna\n03: Una moneda de oro acuñada en una tierra desconocida\n04: Un diario escrito en un idioma que desconoces\n05: Un anillo de latón que nunca pierde su lustre\n06: Una antigua pieza de ajedrez hecha de vidrio\n07: Un par de dados de hueso, ambos con una calavera en lugar del seis\n08: Un pequeño ídolo que representa una criatura horrible y te provoca sueños inquietantes cuando duermes cerca de él\n09: Un mechón de pelo de alguien\n10: La cédula de propiedad de un terreno situado en un reino que no conoces\n11: Un bloque de 30 g de un material desconocido\n12: Una pequeña muñeca de trapo atravesada por agujas\n13: Un diente de una bestia desconocida\n14: Una escama enorme, quizá de un dragón\n15: Una pluma de un color verde intenso\n16: Una antigua carta para adivinar el futuro que lleva tu efigie\n17: Un orbe de cristal lleno de humo serpenteante\n18: Un huevo con una cáscara de color rojo intenso que pesa 0,5 kg\n19: Una pipa que expulsa burbujas\n20: Un tarro de cristal que contiene un extraño trozo de carne encurtida\n21: Una cajita de música fabricada por gnomos que toca una canción que recuerdas vagamente de tu infancia\n22: Una estatuilla de madera que representa a un mediano engreído\n23: Un orbe de latón grabado con runas extrañas\n24: Un disco de piedra multicolor\n25: Un icono de plata de un cuervo\n26: Una bolsa que contiene cuarenta y siete dientes, uno de ellos podrido\n27: Una esquirla de obsidiana que siempre está caliente al tacto\n28: Una garra de dragón atada a un colgante de cuero\n29: Un par de calcetines viejos\n30: Un libro en blanco cuyas páginas no retienen la tinta, la tiza, el grafito u otras sustancias para escribir\n31: Un emblema de plata con la forma de una estrella de cinco puntas\n32: Un cuchillo que pertenecía a un familiar\n33: Un vial de cristal lleno de uñas cortadas\n34: Un artilugio metálico y rectangular con dos minúsculas copas de metal en uno de sus lados que lanza chispas cuando se moja\n35: Un guante blanco con lentejuelas de talla humana\n36: Un chaleco con cien bolsillos diminutos\n37: Una piedra que no pesa nada\n38: Un boceto de un goblin\n39: Un vial de cristal vacío que huele a perfume\n40: Una gema que parece un pedazo de carbón cuando la mira alguien que no seas tú\n41: Un jirón de tela de un estandarte antiguo\n42: Una insignia que indica el rango de un legionario perdido\n43: Una campana de plata sin el badajo\n44: Un canario mecánico dentro de una lámpara\n45: Un cofre en miniatura tallado para que parezca que tiene muchos pies en la base\n46: Un duende muerto dentro de una botella de cristal\n47: Una lata de metal que no tiene abertura, pero suena como si estuviera llena de líquido, arena, arañas o cristales rotos (a tu elección)\n48: Un orbe de cristal lleno de agua en el que nada un pez mecánico\n49: Una cuchara de plata con una “M” grabada en el mango\n50: Un silbato de madera dorada\n51: Un escarabajo muerto del tamaño de tu mano\n52: Dos soldados de juguete, a uno de los cuales le falta la cabeza\n53: Una cajita llena de botones de diferentes tamaños\n54: Una vela imposible de encender\n55: Una jaula en miniatura sin puerta\n56: Una llave vieja\n57: Un mapa del tesoro indescifrable\n58: La empuñadura de una espada rota\n59: Una pata de conejo\n60: Un ojo de cristal\n61: Un camafeo tallado con la efigie de una persona horrorosa\n62: Una calavera de plata del tamaño de una moneda\n63: Una máscara de alabastro\n64: Un cono de incienso negro y pegajoso que apesta\n65: Un gorro de dormir que te produce sueños agradables cuando lo llevas puesto\n66: Un único abrojo hecho de hueso\n67: Una montura de monóculo dorada y sin lente\n68: Un cubo de 2,5 cm que tiene cada lado pintado de un color distinto\n69: Un pomo hecho de cristal\n70: Un paquete lleno de polvo rosa\n71: Un fragmento de una bella canción, escrita en forma de notas musicales en dos trozos de pergamino\n72: Un pendiente de plata con forma de lágrima que contiene una lágrima de verdad\n73: Una cáscara de huevo pintada con escenas perturbadoras de miseria muy detalladas\n74: Un abanico que muestra un gato durmiendo al abrirlo\n75: Un juego de pipas de hueso\n76: Un trébol de cuatro hojas prensado en el interior de un libro que habla de modales y etiqueta\n77: Un pergamino en el que hay dibujado un artilugio mecánico\n78: Una vaina ornamentada que no sirve para ninguna espada que hayas encontrado\n79: Una invitación a una fiesta en la que tuvo lugar un asesinato\n80: Un pentáculo de bronce con la cabeza de una rata grabada en el centro\n81: Un pañuelo violeta que lleva bordado el nombre de una archimaga\n82: La mitad del plano de un templo, castillo u otro edificio\n83: Un trozo de tela doblado que se convierte en un elegante gorro al desplegarlo\n84: Un recibo de un ingreso en un banco de una ciudad remota\n85: Un diario al que le faltan siete páginas\n86: Una tabaquera de plata vacía con la palabra “sueños” inscrita en la tapa\n87: Un símbolo sagrado de hierro dedicado a un dios desconocido\n88: Un libro sobre el auge y caída de un héroe legendario al que le falta el último capítulo\n89: Un vial de sangre de dragón\n90: Una flecha antigua de diseño élfico\n91: Una aguja que nunca se dobla\n92: Un broche ornamentado de diseño enano\n93: Una botella de vino vacía con una bonita etiqueta que dice: “Bodega El Mago de los Vinos, Cosecha del Dragón Rojo, 331422-W”\n94: Una loseta de un mosaico cuya superficie está vidriada y es multicolor\n95: Un ratón petrificado\n96: Una bandera pirata negra y adornada con un cráneo de dragón y dos tibias\n97: Un diminuto cangrejo o araña mecánico que se mueve cuando nadie lo mira\n98: Un tarro de cristal lleno de manteca cuya etiqueta reza: “Grasa de grifo”\n99: Una caja de madera con base de cerámica y que contiene un gusano vivo con una cabeza en cada extremo de su cuerpo\n00: Una urna de metal que contiene las cenizas de un héroe"
     }
   },
   "rules": {
@@ -1224,6 +1812,477 @@
       "description": "Un ataque con arma es una tirada de ataque realizada con un arma. Consulta también “Arma”.",
       "name": "Ataque con arma",
       "tag": null
+    }
+  },
+  "texts": {
+    "ability-score-random-method": "Tira 4d6 y apunta la suma de los tres dados más altos. Haz esto otras cinco veces para obtener seis números."
+  },
+  "traps": {
+    "poisoned-needle": {
+      "name": "Aguja envenenada",
+      "trigger": "Una criatura que no abra bien la cerradura de la trampa o no consiga desarmarla",
+      "duration": "Instantánea",
+      "description": "Una cerradura esconde una aguja envenenada. Si una criatura la abre con cualquier objeto que no sea la llave correcta, la aguja saltará y pinchará a la criatura, que hará una tirada de salvación de Constitución con CD 11. Si la falla, la criatura sufre 5 (1d10) de daño de veneno y tendrá el estado de envenenada durante 1 hora. Si la supera, solo sufrirá la mitad de ese daño.",
+      "countermeasures": "Evitar la trampa. La trampa no se activará si la cerradura se abre mediante un conjuro abrir u otro efecto mágico similar.\nDetectar y desarmar. Como acción de buscar, una criatura puede examinar la cerradura trampa y hacer una prueba de Sabiduría (Percepción) con CD 15. Si la supera, detectará la aguja. Una vez detectada la trampa, un personaje puede usar una acción para intentar desarmarla; lo logrará si supera una prueba de Destreza (Juego de manos) con CD 15. Si la falla, la criatura activará la trampa.",
+      "scaling": "A niveles superiores. Puedes adaptar la trampa a niveles superiores incrementando el daño y la CD de salvación, como se muestra en la siguiente tabla.",
+      "levelTable": {
+        "columns": ["Niveles", "Daño de veneno", "CD de salvación"],
+        "rows": [
+          ["5–10", "11 (2d10)", "13"],
+          ["11–16", "22 (4d10)", "15"],
+          ["17–20", "55 (10d10)", "17"]
+        ]
+      }
+    },
+    "poisoned-darts": {
+      "name": "Dardos envenenados",
+      "trigger": "Una criatura que pise una placa de presión",
+      "duration": "Instantánea, y la trampa se reinicia al principio del siguiente turno si se ha activado menos de tres veces",
+      "description": "Si una criatura pisa la placa de presión de la trampa por primera vez en un turno, unos dardos envenenados saldrán disparados de unos tubos incrustados en las paredes circundantes. Los orificios de los tubos están ocultos por el polvo y las telarañas o camuflados entre bajorrelieves, murales o frescos.\nTodas las criaturas en la trayectoria de los dardos deben superar una tirada de salvación de Destreza con CD 13 o serán alcanzados por 1d3 dardos y sufrirán 3 (1d6) de daño de veneno por cada uno.",
+      "countermeasures": "Detectar y desarmar. Como acción de buscar, una criatura puede examinar las paredes y hacer una prueba de Sabiduría (Percepción) con CD 15. Si la supera, detectará los orificios. Taponar los agujeros con cera, tela o residuos evitará que se disparen los dardos.\nComo acción de buscar, una criatura puede examinar la sección del suelo que conforma la placa de presión y hacer una prueba de Sabiduría (Percepción) con CD 15. Si la supera, detectará la placa. Si se introduce una punta de hierro o un objeto similar bajo la placa de presión, se impedirá que se active la trampa.",
+      "scaling": "A niveles superiores. Puedes adaptar la trampa a niveles superiores incrementando el daño de veneno de los dardos de la siguiente forma: 7 (2d6) en los niveles 5–10, 14 (4d6) en los niveles 11–16 o 24 (7d6) en los niveles 17–20.",
+      "levelTable": null
+    },
+    "fire-casting-statue": {
+      "name": "Estatua que escupe fuego",
+      "trigger": "Una criatura que pise una placa de presión",
+      "duration": "Instantánea, y la trampa se reinicia al principio del siguiente turno",
+      "description": "Cuando una criatura pise la placa de presión de la trampa por primera vez en un turno o empiece su turno allí, una estatua cercana descarga una llamarada mágica en un cono de 4,5 m. La estatua puede representar cualquier cosa, como un dragón o un mago. Todas las criaturas situadas en el cono deberán hacer una tirada de salvación de Destreza con CD 15; sufrirán 11 (2d10) de daño de fuego si la fallan o la mitad del daño si la superan.",
+      "countermeasures": "Detectar y desarmar. Un conjuro detectar magia revelará un aura de magia de evocación alrededor de la estatua. Como acción de buscar, una criatura a 1,5 m o menos de la estatua puede examinarla y hacer una prueba de Sabiduría (Percepción) con CD 10. Si la supera, detectará un glifo diminuto en ella. Una vez encontrado el glifo, un personaje puede emplear una acción de estudiar para examinarlo y hacer una prueba de Inteligencia (Conocimiento arcano) con CD 15. Si la supera, descubrirá que el glifo significa “fuego”. Como acción, un personaje puede usar una herramienta afilada para rayar el glifo, lo que desarma la trampa.\nComo acción de buscar, una criatura puede examinar la sección del suelo que conforma la placa de presión y hacer una prueba de Sabiduría (Percepción) con CD 15. Si la supera, detectará la placa. Si se introduce una punta de hierro o un objeto similar bajo la placa de presión, se impedirá que se active la trampa.",
+      "scaling": "A niveles superiores. Puedes adaptar la trampa a niveles superiores incrementando el daño y el área de efecto, como se muestra en la siguiente tabla.",
+      "levelTable": {
+        "columns": ["Niveles", "Daño de fuego", "Área de efecto"],
+        "rows": [
+          ["5–10", "22 (4d10)", "Cono de 9 m"],
+          ["11–16", "55 (10d10)", "Cono de 18 m"],
+          ["17–20", "99 (18d10)", "Cono de 36 m"]
+        ]
+      }
+    },
+    "spiked-pit": {
+      "name": "Pozo con pinchos",
+      "trigger": "Una criatura que pise la tapa del pozo",
+      "duration": "Instantánea",
+      "description": "Un pozo de 3 m de profundidad tiene una tapa con bisagras hecha del mismo material que el suelo que la rodea. Si una criatura pisa la tapa, esta se abrirá como una trampilla, provocando que la criatura caiga a un pozo con afilados pinchos de madera o hierro en el fondo. Una vez activada, la tapa permanecerá abierta.\nUna criatura que caiga en el pozo aterrizará en el fondo y sufrirá 3 (1d6) de daño contundente por la caída más 9 (2d8) de daño perforante de los pinchos.",
+      "countermeasures": "Detectar y desarmar. Como acción de estudiar, una criatura puede examinar la sección del suelo que conforma la tapa del pozo y hacer una prueba de Inteligencia (Investigación) con CD 15. Si la supera, descubrirá el pozo. Una vez detectado, se puede introducir una punta de hierro o un objeto similar entre la tapa y el suelo de alrededor para impedir que se abra y poder cruzar sin peligro. La tapa también puede mantenerse cerrada usando un conjuro cerradura arcana u otro efecto mágico similar.\nEscapar. Para subir por las paredes lisas del pozo, una criatura necesita una velocidad trepando, equipo de escalada o efectos mágicos como el conjuro trepar cual arácnido. Puedes hacer que el pozo sea más fácil de escalar si añades grietas en las paredes lo bastante grandes como para que sirvan de apoyos para manos y pies.",
+      "scaling": "A niveles superiores. Puedes adaptar la trampa a niveles superiores incrementando la profundidad del pozo y el daño, como se muestra en la siguiente tabla.",
+      "levelTable": {
+        "columns": ["Niveles", "Profundidad del pozo", "Daño"],
+        "rows": [
+          ["5–10", "9 m", "10 (3d6) contundente más 13 (3d8) perforante"],
+          ["11–16", "18 m", "21 (6d6) contundente más 36 (8d8) perforante"],
+          ["17–20", "36 m", "42 (12d6) contundente más 57 (13d8) perforante"]
+        ]
+      }
+    },
+    "hidden-pit": {
+      "name": "Pozo escondido",
+      "trigger": "Una criatura que pise la tapa del pozo",
+      "duration": "Instantánea",
+      "description": "Este pozo de 3 m de profundidad tiene una tapa con bisagras hecha del mismo material que el suelo que la rodea. Si una criatura pisa la tapa, esta se abrirá como una trampilla, provocando que la criatura caiga al pozo. Una vez activada, la tapa permanecerá abierta.\nUna criatura que caiga en el pozo sufrirá 3 (1d6) de daño contundente por la caída.",
+      "countermeasures": "Detectar y desarmar. Como acción de estudiar, una criatura puede examinar la sección del suelo que conforma la tapa del pozo y hacer una prueba de Inteligencia (Investigación) con CD 15. Si la supera, descubrirá el pozo. Una vez detectado, se puede introducir una punta de hierro o un objeto similar entre la tapa y el suelo de alrededor para impedir que se abra y poder cruzar sin peligro. La tapa también puede mantenerse cerrada usando un conjuro cerradura arcana u otro efecto mágico similar.\nEscapar. Para subir por las paredes lisas del pozo, una criatura necesita una velocidad trepando, equipo de escalada o efectos mágicos como el conjuro trepar cual arácnido. Puedes hacer que el pozo sea más fácil de escalar si añades grietas en las paredes lo bastante grandes como para que sirvan de apoyos para manos y pies.",
+      "scaling": "A niveles superiores. Puedes adaptar la trampa a niveles superiores incrementando la profundidad del pozo y el daño, como se muestra en la siguiente tabla.",
+      "levelTable": {
+        "columns": ["Niveles", "Profundidad del pozo", "Daño contundente"],
+        "rows": [
+          ["5–10", "9 m", "10 (3d6)"],
+          ["11–16", "18 m", "21 (6d6)"],
+          ["17–20", "36 m", "42 (12d6)"]
+        ]
+      }
+    },
+    "falling-net": {
+      "name": "Red que cae",
+      "trigger": "Una criatura que cruce un cable trampa",
+      "duration": "Instantánea",
+      "description": "Esta trampa usa un cable que, al tocarlo, suelta una red lastrada de 3 m de lado suspendida del techo. El cable trampa está a 7,5 cm del suelo y se extiende entre dos columnas o árboles.\nLa primera criatura que cruce el cable trampa hace que la red caiga sobre ella. El objetivo deberá superar una tirada de salvación de Destreza con CD 10 o tendrá el estado de apresado hasta que escape. El objetivo la superará automáticamente si es Enorme o más grande. Una criatura puede emplear una acción para hacer una prueba de Fuerza (Atletismo) con CD 10 para liberarse de la red o soltar a otra criatura que esté a su alcance si la supera.",
+      "countermeasures": "Detectar y desarmar. Como acción de buscar, una criatura puede examinar la zona de la trampa y hacer una prueba de Sabiduría (Percepción) con CD 11. Si la supera, detectará el cable trampa y la red suspendida. Una vez detectado, el cable trampa puede cortarse o esquivarse fácilmente (no requiere prueba de característica).\nDestruir la red. Reducir a 0 los puntos de golpe de la red liberará a cualquier criatura atrapada en ella (consulta el perfil de la red en “Equipo de aventureros”).\nTender la trampa. Una criatura que tenga herramientas de ladrón y todos los componentes de la trampa, incluida la red, puede intentar tender una. Para ello, deberá superar una prueba de Destreza (Juego de manos) con CD 13. Cada intento de tender la trampa requiere 10 minutos.",
+      "scaling": "A niveles superiores. Puedes adaptar la trampa a niveles superiores incrementando el peso de la red, lo que aumenta la CD de salvación y la CD de la prueba de Fuerza (Atletismo): CD 12 en los niveles 5–10, CD 14 en los niveles 11–16 o CD 16 en los niveles 17–20.",
+      "levelTable": null
+    },
+    "rolling-stone": {
+      "name": "Roca rodante",
+      "trigger": "Una criatura que pise una placa de presión",
+      "duration": "Hasta que la roca deje de rodar",
+      "description": "Cuando una criatura pise una placa de presión oculta, un orbe de 1,5 m de radio hecho de piedra sólida saldrá de un compartimento secreto y comenzará a rodar. La roca y todas las criaturas cercanas tiran iniciativa; la roca tiene un bonificador de +8 a esa tirada.\nEn su turno, la roca se mueve 18 m en una dirección y cambiará de rumbo si un obstáculo la desvía. La roca puede atravesar los espacios de las criaturas y estas pueden atravesar el de la roca tratándolo como terreno difícil. Cada vez que la roca entre en el espacio de una criatura por primera vez en un turno o una criatura entre en el de la roca mientras está rodando, esa criatura deberá superar una tirada de salvación de Destreza con CD 15 o sufrirá 55 (10d10) de daño contundente y tendrá el estado de derribada.\nLa roca se detiene al chocar contra una pared o una barrera similar. No puede doblar esquinas, pero si quienes construyeron la mazmorra eran gente creativa, podrían haber incorporado giros peraltados entre un pasadizo y otro que permitirán a la roca seguir rodando.",
+      "countermeasures": "Detectar y desarmar. Como acción de estudiar, una criatura puede examinar la sección del suelo que conforma la placa de presión y hacer una prueba de Inteligencia (Investigación) con CD 15. Si la supera, deducirá para qué sirve. Si se introduce una punta de hierro o un objeto similar bajo la placa de presión, se impedirá que se active la trampa.\nDestruir la roca. La roca es un objeto Grande con una CA de 17, 100 pg, un umbral de daño de 10 e inmunidad al daño psíquico y de veneno.\nRalentizar la roca. Como acción, una criatura puede intentar frenar la roca haciendo una prueba de Fuerza (Atletismo) con CD 20. Si la supera, reduce en 4,5 m la distancia que se mueve la roca en su turno. Si se reduce la distancia a 0, dejará de moverse y ya no supondrá ninguna amenaza.",
+      "scaling": null,
+      "levelTable": null
+    },
+    "collapsing-roof": {
+      "name": "Techo que se hunde",
+      "trigger": "Una criatura que cruce un cable trampa",
+      "duration": "Instantánea",
+      "description": "Esta trampa utiliza un cable que provoca el derrumbamiento de una sección inestable del techo. El cable se halla a una altura de 7,5 cm del suelo y está tendido entre dos soportes frágiles que se vienen abajo cuando se tira del cable.\nLa primera criatura que cruce el cable trampa hace que se derrumben los soportes y la sección inestable del techo. Todas las criaturas situadas bajo ella tendrán que realizar una tirada de salvación de Destreza con CD 13; sufrirán 11 (2d10) de daño contundente si la fallan o la mitad del daño si la superan. Los escombros del derrumbe convierten la zona de la trampa en terreno difícil.",
+      "countermeasures": "Detectar y desarmar. Como acción de buscar, una criatura puede examinar la zona de la trampa y hacer una prueba de Sabiduría (Percepción) con CD 11. Si la supera, detectará el cable trampa y la sección inestable del techo. Una vez detectado, el cable trampa puede cortarse o esquivarse fácilmente (no requiere prueba de característica).",
+      "scaling": "A niveles superiores. Puedes adaptar la trampa a niveles superiores incrementando el daño y la CD de salvación, como se muestra en la siguiente tabla.",
+      "levelTable": {
+        "columns": ["Niveles", "Daño contundente", "CD de salvación"],
+        "rows": [
+          ["5–10", "22 (4d10)", "15"],
+          ["11–16", "55 (10d10)", "17"],
+          ["17–20", "99 (18d10)", "19"]
+        ]
+      }
+    }
+  },
+  "travelPaces": {
+    "fast": {
+      "name": "Rápido"
+    },
+    "normal": {
+      "name": "Normal"
+    },
+    "slow": {
+      "name": "Lento"
+    }
+  },
+  "travelTerrains": {
+    "waterborne": {
+      "name": "Acuático",
+      "note": "El ritmo de viaje de los personajes mientras se desplacen por el agua dependerá del vehículo en el que vayan; consulta “Vehículos”."
+    },
+    "forest": {
+      "name": "Bosque",
+      "note": null
+    },
+    "hill": {
+      "name": "Colina",
+      "note": null
+    },
+    "coastal": {
+      "name": "Costa",
+      "note": null
+    },
+    "desert": {
+      "name": "Desierto",
+      "note": null
+    },
+    "arctic": {
+      "name": "Glacial",
+      "note": "Se necesita un equipo adecuado (como unos esquís) para mantener un ritmo rápido en el terreno glacial."
+    },
+    "underdark": {
+      "name": "Infraoscuridad",
+      "note": null
+    },
+    "urban": {
+      "name": "Localidad",
+      "note": null
+    },
+    "mountain": {
+      "name": "Montaña",
+      "note": null
+    },
+    "swamp": {
+      "name": "Pantano",
+      "note": null
+    },
+    "grassland": {
+      "name": "Pradera",
+      "note": null
+    }
+  },
+  "trinkets": {
+    "100": {
+      "description": "Una urna de metal que contiene las cenizas de un héroe"
+    },
+    "1": {
+      "description": "La mano momificada de un goblin"
+    },
+    "2": {
+      "description": "Un trozo de cristal que brilla débilmente a la luz de la luna"
+    },
+    "3": {
+      "description": "Una moneda de oro acuñada en una tierra desconocida"
+    },
+    "4": {
+      "description": "Un diario escrito en un idioma que desconoces"
+    },
+    "5": {
+      "description": "Un anillo de latón que nunca pierde su lustre"
+    },
+    "6": {
+      "description": "Una antigua pieza de ajedrez hecha de vidrio"
+    },
+    "7": {
+      "description": "Un par de dados de hueso, ambos con una calavera en lugar del seis"
+    },
+    "8": {
+      "description": "Un pequeño ídolo que representa una criatura horrible y te provoca sueños inquietantes cuando duermes cerca de él"
+    },
+    "9": {
+      "description": "Un mechón de pelo de alguien"
+    },
+    "10": {
+      "description": "La cédula de propiedad de un terreno situado en un reino que no conoces"
+    },
+    "11": {
+      "description": "Un bloque de 30 g de un material desconocido"
+    },
+    "12": {
+      "description": "Una pequeña muñeca de trapo atravesada por agujas"
+    },
+    "13": {
+      "description": "Un diente de una bestia desconocida"
+    },
+    "14": {
+      "description": "Una escama enorme, quizá de un dragón"
+    },
+    "15": {
+      "description": "Una pluma de un color verde intenso"
+    },
+    "16": {
+      "description": "Una antigua carta para adivinar el futuro que lleva tu efigie"
+    },
+    "17": {
+      "description": "Un orbe de cristal lleno de humo serpenteante"
+    },
+    "18": {
+      "description": "Un huevo con una cáscara de color rojo intenso que pesa 0,5 kg"
+    },
+    "19": {
+      "description": "Una pipa que expulsa burbujas"
+    },
+    "20": {
+      "description": "Un tarro de cristal que contiene un extraño trozo de carne encurtida"
+    },
+    "21": {
+      "description": "Una cajita de música fabricada por gnomos que toca una canción que recuerdas vagamente de tu infancia"
+    },
+    "22": {
+      "description": "Una estatuilla de madera que representa a un mediano engreído"
+    },
+    "23": {
+      "description": "Un orbe de latón grabado con runas extrañas"
+    },
+    "24": {
+      "description": "Un disco de piedra multicolor"
+    },
+    "25": {
+      "description": "Un icono de plata de un cuervo"
+    },
+    "26": {
+      "description": "Una bolsa que contiene cuarenta y siete dientes, uno de ellos podrido"
+    },
+    "27": {
+      "description": "Una esquirla de obsidiana que siempre está caliente al tacto"
+    },
+    "28": {
+      "description": "Una garra de dragón atada a un colgante de cuero"
+    },
+    "29": {
+      "description": "Un par de calcetines viejos"
+    },
+    "30": {
+      "description": "Un libro en blanco cuyas páginas no retienen la tinta, la tiza, el grafito u otras sustancias para escribir"
+    },
+    "31": {
+      "description": "Un emblema de plata con la forma de una estrella de cinco puntas"
+    },
+    "32": {
+      "description": "Un cuchillo que pertenecía a un familiar"
+    },
+    "33": {
+      "description": "Un vial de cristal lleno de uñas cortadas"
+    },
+    "34": {
+      "description": "Un artilugio metálico y rectangular con dos minúsculas copas de metal en uno de sus lados que lanza chispas cuando se moja"
+    },
+    "35": {
+      "description": "Un guante blanco con lentejuelas de talla humana"
+    },
+    "36": {
+      "description": "Un chaleco con cien bolsillos diminutos"
+    },
+    "37": {
+      "description": "Una piedra que no pesa nada"
+    },
+    "38": {
+      "description": "Un boceto de un goblin"
+    },
+    "39": {
+      "description": "Un vial de cristal vacío que huele a perfume"
+    },
+    "40": {
+      "description": "Una gema que parece un pedazo de carbón cuando la mira alguien que no seas tú"
+    },
+    "41": {
+      "description": "Un jirón de tela de un estandarte antiguo"
+    },
+    "42": {
+      "description": "Una insignia que indica el rango de un legionario perdido"
+    },
+    "43": {
+      "description": "Una campana de plata sin el badajo"
+    },
+    "44": {
+      "description": "Un canario mecánico dentro de una lámpara"
+    },
+    "45": {
+      "description": "Un cofre en miniatura tallado para que parezca que tiene muchos pies en la base"
+    },
+    "46": {
+      "description": "Un duende muerto dentro de una botella de cristal"
+    },
+    "47": {
+      "description": "Una lata de metal que no tiene abertura, pero suena como si estuviera llena de líquido, arena, arañas o cristales rotos (a tu elección)"
+    },
+    "48": {
+      "description": "Un orbe de cristal lleno de agua en el que nada un pez mecánico"
+    },
+    "49": {
+      "description": "Una cuchara de plata con una “M” grabada en el mango"
+    },
+    "50": {
+      "description": "Un silbato de madera dorada"
+    },
+    "51": {
+      "description": "Un escarabajo muerto del tamaño de tu mano"
+    },
+    "52": {
+      "description": "Dos soldados de juguete, a uno de los cuales le falta la cabeza"
+    },
+    "53": {
+      "description": "Una cajita llena de botones de diferentes tamaños"
+    },
+    "54": {
+      "description": "Una vela imposible de encender"
+    },
+    "55": {
+      "description": "Una jaula en miniatura sin puerta"
+    },
+    "56": {
+      "description": "Una llave vieja"
+    },
+    "57": {
+      "description": "Un mapa del tesoro indescifrable"
+    },
+    "58": {
+      "description": "La empuñadura de una espada rota"
+    },
+    "59": {
+      "description": "Una pata de conejo"
+    },
+    "60": {
+      "description": "Un ojo de cristal"
+    },
+    "61": {
+      "description": "Un camafeo tallado con la efigie de una persona horrorosa"
+    },
+    "62": {
+      "description": "Una calavera de plata del tamaño de una moneda"
+    },
+    "63": {
+      "description": "Una máscara de alabastro"
+    },
+    "64": {
+      "description": "Un cono de incienso negro y pegajoso que apesta"
+    },
+    "65": {
+      "description": "Un gorro de dormir que te produce sueños agradables cuando lo llevas puesto"
+    },
+    "66": {
+      "description": "Un único abrojo hecho de hueso"
+    },
+    "67": {
+      "description": "Una montura de monóculo dorada y sin lente"
+    },
+    "68": {
+      "description": "Un cubo de 2,5 cm que tiene cada lado pintado de un color distinto"
+    },
+    "69": {
+      "description": "Un pomo hecho de cristal"
+    },
+    "70": {
+      "description": "Un paquete lleno de polvo rosa"
+    },
+    "71": {
+      "description": "Un fragmento de una bella canción, escrita en forma de notas musicales en dos trozos de pergamino"
+    },
+    "72": {
+      "description": "Un pendiente de plata con forma de lágrima que contiene una lágrima de verdad"
+    },
+    "73": {
+      "description": "Una cáscara de huevo pintada con escenas perturbadoras de miseria muy detalladas"
+    },
+    "74": {
+      "description": "Un abanico que muestra un gato durmiendo al abrirlo"
+    },
+    "75": {
+      "description": "Un juego de pipas de hueso"
+    },
+    "76": {
+      "description": "Un trébol de cuatro hojas prensado en el interior de un libro que habla de modales y etiqueta"
+    },
+    "77": {
+      "description": "Un pergamino en el que hay dibujado un artilugio mecánico"
+    },
+    "78": {
+      "description": "Una vaina ornamentada que no sirve para ninguna espada que hayas encontrado"
+    },
+    "79": {
+      "description": "Una invitación a una fiesta en la que tuvo lugar un asesinato"
+    },
+    "80": {
+      "description": "Un pentáculo de bronce con la cabeza de una rata grabada en el centro"
+    },
+    "81": {
+      "description": "Un pañuelo violeta que lleva bordado el nombre de una archimaga"
+    },
+    "82": {
+      "description": "La mitad del plano de un templo, castillo u otro edificio"
+    },
+    "83": {
+      "description": "Un trozo de tela doblado que se convierte en un elegante gorro al desplegarlo"
+    },
+    "84": {
+      "description": "Un recibo de un ingreso en un banco de una ciudad remota"
+    },
+    "85": {
+      "description": "Un diario al que le faltan siete páginas"
+    },
+    "86": {
+      "description": "Una tabaquera de plata vacía con la palabra “sueños” inscrita en la tapa"
+    },
+    "87": {
+      "description": "Un símbolo sagrado de hierro dedicado a un dios desconocido"
+    },
+    "88": {
+      "description": "Un libro sobre el auge y caída de un héroe legendario al que le falta el último capítulo"
+    },
+    "89": {
+      "description": "Un vial de sangre de dragón"
+    },
+    "90": {
+      "description": "Una flecha antigua de diseño élfico"
+    },
+    "91": {
+      "description": "Una aguja que nunca se dobla"
+    },
+    "92": {
+      "description": "Un broche ornamentado de diseño enano"
+    },
+    "93": {
+      "description": "Una botella de vino vacía con una bonita etiqueta que dice: “Bodega El Mago de los Vinos, Cosecha del Dragón Rojo, 331422-W”"
+    },
+    "94": {
+      "description": "Una loseta de un mosaico cuya superficie está vidriada y es multicolor"
+    },
+    "95": {
+      "description": "Un ratón petrificado"
+    },
+    "96": {
+      "description": "Una bandera pirata negra y adornada con un cráneo de dragón y dos tibias"
+    },
+    "97": {
+      "description": "Un diminuto cangrejo o araña mecánico que se mueve cuando nadie lo mira"
+    },
+    "98": {
+      "description": "Un tarro de cristal lleno de manteca cuya etiqueta reza: “Grasa de grifo”"
+    },
+    "99": {
+      "description": "Una caja de madera con base de cerámica y que contiene un gusano vivo con una cabeza en cada extremo de su cuerpo"
     }
   }
 }

@@ -26,6 +26,14 @@ import {
 import { mapEquipment, usedCategories } from './equipment.ts';
 import { mapFeats } from './feats.ts';
 import type { ClassFixes } from './fixes.ts';
+import {
+  mapAbbreviations,
+  mapAbilityScoreGeneration,
+  mapLevelAdvancement,
+  mapTraps,
+  mapTravel,
+  mapTrinkets,
+} from './gameTables.ts';
 import type { Glossary } from './glossary.ts';
 import { mapMagicItemCategories, mapMagicItemRarities, mapMagicItems } from './magicItems.ts';
 import { mapMonsterIndex, mapMonsters, splitMonsters } from './monsters.ts';
@@ -130,6 +138,18 @@ export function buildCoreContent(
     rules: {
       ruleEntries: mapRuleEntries(glossary, fixes.ruleAliases),
       ruleSections: mapRuleSections(glossary, fixes.ruleSections),
+    },
+    'game-tables': {
+      abilityScoreGeneration: mapAbilityScoreGeneration(glossary, fixes),
+      languageTables: fixes.languageTables,
+      levelAdvancement: mapLevelAdvancement(glossary, fixes),
+      startingAtHigherLevels: fixes.startingAtHigherLevels,
+      multiclassing: fixes.multiclassing,
+      travel: mapTravel(glossary, fixes),
+      encounterXpBudget: fixes.encounterXpBudget,
+      abbreviations: mapAbbreviations(glossary),
+      trinkets: mapTrinkets(glossary),
+      traps: mapTraps(glossary, fixes),
     },
     ...splitMonsters(monsters),
     'monster-index': mapMonsterIndex(monsters),

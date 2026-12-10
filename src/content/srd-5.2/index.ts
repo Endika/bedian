@@ -19,7 +19,7 @@ export async function loadMonsterIndex(): Promise<readonly MonsterIndexEntry[]> 
 }
 
 /**
- * The SRD 5.2 base layer, in Spanish, with all its spells, magic items, poisons, monsters and rules. The
+ * The SRD 5.2 base layer, in Spanish, with all its spells, magic items, poisons, monsters, rules and game tables. The
  * data is imported lazily so it stays out of the initial bundle, the classes, the spells,
  * the magic items, the poisons and the monsters in chunks of their own. It resolves as a base
  * profile on its own. `monsters` is ordered by challenge rating band and then by id, not by id
@@ -43,6 +43,7 @@ export async function loadSrdLayer(): Promise<ProfileLayer> {
     poisons,
     terms,
     rules,
+    gameTables,
     ...monsterFiles
   ] = await Promise.all([
     import('./profile.json'),
@@ -61,6 +62,7 @@ export async function loadSrdLayer(): Promise<ProfileLayer> {
     import('./poisons.json'),
     import('./terms.json'),
     import('./rules.json'),
+    import('./game-tables.json'),
     import('./monsters-1.json'),
     import('./monsters-2.json'),
     import('./monsters-3.json'),
@@ -87,6 +89,18 @@ export async function loadSrdLayer(): Promise<ProfileLayer> {
       'damageTypes' | 'conditions' | 'creatureTypes' | 'creatureSizes' | 'speedModes' | 'senses'
     >(terms),
     ...part<'ruleEntries' | 'ruleSections'>(rules),
+    ...part<
+      | 'abilityScoreGeneration'
+      | 'languageTables'
+      | 'levelAdvancement'
+      | 'startingAtHigherLevels'
+      | 'multiclassing'
+      | 'travel'
+      | 'encounterXpBudget'
+      | 'abbreviations'
+      | 'trinkets'
+      | 'traps'
+    >(gameTables),
     monsters: monsterFiles.flatMap((file) => file.default as Monster[]),
   };
 }

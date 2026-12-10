@@ -1,0 +1,37 @@
+{
+  "levelOneHitPoints": {
+    "barbarian": 12,
+    "bard": 8,
+    "cleric": 8,
+    "druid": 8,
+    "fighter": 10,
+    "monk": 8,
+    "paladin": 10,
+    "ranger": 10,
+    "rogue": 8,
+    "sorcerer": 6,
+    "warlock": 8,
+    "wizard": 6
+  },
+  "fixedHitPoints": {
+    "barbarian": 7,
+    "bard": 5,
+    "cleric": 5,
+    "druid": 5,
+    "fighter": 6,
+    "monk": 5,
+    "paladin": 6,
+    "ranger": 6,
+    "rogue": 5,
+    "sorcerer": 4,
+    "warlock": 5,
+    "wizard": 4
+  },
+  "stepIds": [
+    "choose-a-class",
+    "adjust-hit-points",
+    "record-class-features",
+    "adjust-proficiency-bonus",
+    "adjust-ability-modifiers"
+  ]
+}
