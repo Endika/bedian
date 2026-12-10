@@ -11,19 +11,28 @@ async function settle<T extends object>(reply: Reply | undefined, fallback: T) {
 
 export type FakeAuthApi = SupabaseAuthApi & {
   calls: { method: string; args: unknown }[];
-  emit(session: AuthSession | null): void;
+  emit(session: AuthSession | null, event?: string): void;
   unsubscribed(): number;
 };
 
 export function createFakeAuthApi(
-  replies: { signIn?: Reply; signUp?: Reply; oauth?: Reply; signOut?: Reply } = {},
+  replies: {
+    signIn?: Reply;
+    signUp?: Reply;
+    oauth?: Reply;
+    signOut?: Reply;
+    reset?: Reply;
+    update?: Reply;
+  } = {},
 ): FakeAuthApi {
   const calls: { method: string; args: unknown }[] = [];
-  let listener: ((event: string, session: AuthSession | null) => void) | null = null;
+  const listeners: ((event: string, session: AuthSession | null) => void)[] = [];
   let unsubscribed = 0;
   return {
     calls,
-    emit: (session) => listener?.('SIGNED_IN', session),
+    emit(session, event = 'SIGNED_IN') {
+      for (const listener of listeners) listener(event, session);
+    },
     unsubscribed: () => unsubscribed,
     signInWithPassword(args) {
       calls.push({ method: 'signInWithPassword', args });
@@ -41,8 +50,16 @@ export function createFakeAuthApi(
       calls.push({ method: 'signOut', args: undefined });
       return settle(replies.signOut, { error: null });
     },
+    resetPasswordForEmail(email, options) {
+      calls.push({ method: 'resetPasswordForEmail', args: { email, options } });
+      return settle(replies.reset, { error: null });
+    },
+    updateUser(attributes) {
+      calls.push({ method: 'updateUser', args: attributes });
+      return settle(replies.update, { error: null });
+    },
     onAuthStateChange(callback) {
-      listener = callback;
+      listeners.push(callback);
       return {
         data: {
           subscription: {

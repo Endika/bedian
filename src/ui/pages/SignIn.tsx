@@ -133,6 +133,11 @@ export function SignIn() {
             </button>
           </p>
         ) : null}
+        {signingUp ? null : (
+          <p class="form-note">
+            <a href={withBase('/recuperar')}>¿Has olvidado la contraseña?</a>
+          </p>
+        )}
         <p>
           <button class="button button-quiet" type="button" onClick={switchMode}>
             {signingUp ? '¿Ya tienes cuenta? Entra' : '¿Aún no tienes cuenta? Crea una'}

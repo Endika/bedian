@@ -10,10 +10,20 @@ export const GOOGLE_FAILED_MESSAGE =
   'El portal de Google no se abre: no hemos podido empezar. Inténtalo de nuevo.';
 export const CONFIRMATION_SENT_MESSAGE = 'Te hemos enviado un email para confirmar la cuenta.';
 
+export const RESET_REQUESTED_MESSAGE =
+  'Si hay una cuenta con ese email, te hemos enviado un enlace para elegir otra contraseña. Revisa tu correo (y la carpeta de spam).';
+export const PASSWORD_CHANGED_MESSAGE = 'Contraseña cambiada.';
+export const RESET_EXPIRED_MESSAGE = 'Este pergamino ha caducado: pide otro enlace.';
+
 const MESSAGES: Record<AuthError, string> = {
   invalid_credentials: 'La puerta no se abre: email o contraseña incorrectos.',
   email_not_confirmed:
     'Aún no has cruzado el umbral: confirma tu email antes de entrar (revisa tu correo).',
+  too_many_requests: 'Los cuervos están agotados: espera un rato antes de pedir otro enlace.',
+  same_password: 'Esa ya era tu contraseña: elige una distinta.',
+  weak_password:
+    'La cerradura pide una llave más fuerte: esa contraseña es demasiado fácil de adivinar. Elige otra.',
+  session_expired: 'La puerta se ha cerrado: tu sesión ha caducado. Vuelve a entrar.',
   network: NETWORK_MESSAGE,
   unknown: UNKNOWN_MESSAGE,
 };

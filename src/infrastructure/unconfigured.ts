@@ -11,6 +11,8 @@ export function createUnconfiguredAuth(): AuthGateway {
     signUp: async () => UNAVAILABLE,
     signInWithGoogle: async () => {},
     signOut: async () => {},
+    requestPasswordReset: async () => UNAVAILABLE,
+    updatePassword: async () => UNAVAILABLE,
     onSessionChange(callback) {
       callback(null);
       return noop;

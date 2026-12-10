@@ -17,6 +17,18 @@ describe('mapAuthError', () => {
     expect(mapAuthError({ status: 400, code: 'email_not_confirmed' })).toBe('email_not_confirmed');
   });
 
+  test('maps the rate limits to too many requests', () => {
+    expect(mapAuthError({ code: 'over_email_send_rate_limit' })).toBe('too_many_requests');
+    expect(mapAuthError({ code: 'over_request_rate_limit' })).toBe('too_many_requests');
+  });
+
+  test('maps password and session failures', () => {
+    expect(mapAuthError({ code: 'same_password' })).toBe('same_password');
+    expect(mapAuthError({ code: 'weak_password' })).toBe('weak_password');
+    expect(mapAuthError({ code: 'session_not_found' })).toBe('session_expired');
+    expect(mapAuthError({ name: 'AuthSessionMissingError' })).toBe('session_expired');
+  });
+
   test('maps a fetch TypeError to network', () => {
     expect(mapAuthError(new TypeError('Failed to fetch'))).toBe('network');
   });
@@ -30,7 +42,7 @@ describe('mapAuthError', () => {
   });
 
   test('maps anything else to unknown', () => {
-    expect(mapAuthError({ code: 'weak_password' })).toBe('unknown');
+    expect(mapAuthError({ code: 'validation_failed' })).toBe('unknown');
     expect(mapAuthError({ message: 'boom' })).toBe('unknown');
     expect(mapAuthError({ name: 'Other', message: 12 })).toBe('unknown');
     expect(mapAuthError(new Error('boom'))).toBe('unknown');

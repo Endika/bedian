@@ -262,3 +262,47 @@ test('signing out leaves the account page', async () => {
   expect(await screen.findByRole('link', { name: 'entra primero' })).toBeTruthy();
   expect(auth.calls).toContain('signOut');
 });
+
+describe('change password', () => {
+  function change(password: string, confirmation: string) {
+    fireEvent.input(screen.getByLabelText('Nueva contraseña'), { target: { value: password } });
+    fireEvent.input(screen.getByLabelText('Repite la contraseña'), {
+      target: { value: confirmation },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar contraseña' }));
+  }
+
+  test('has its own section card', async () => {
+    await openAccount();
+    expect(screen.getByRole('heading', { level: 2, name: 'Cambiar contraseña' })).toBeTruthy();
+  });
+
+  test('saves a new password, confirms and empties the fields', async () => {
+    const { auth } = await openAccount();
+    change('new-secret1', 'new-secret1');
+    await screen.findByText('Contraseña cambiada.');
+    expect(auth.passwordOf('ana@example.com')).toBe('new-secret1');
+    expect((screen.getByLabelText('Nueva contraseña') as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText('Repite la contraseña') as HTMLInputElement).value).toBe('');
+  });
+
+  test('a second attempt hides the earlier confirmation', async () => {
+    await openAccount();
+    change('new-secret1', 'new-secret1');
+    await screen.findByText('Contraseña cambiada.');
+    change('new-secret1', 'other-secret');
+    expect(screen.queryByText('Contraseña cambiada.')).toBeNull();
+    expect(screen.getByText(/no coinciden/)).toBeTruthy();
+  });
+
+  test('refuses the current password', async () => {
+    await openAccount();
+    change('secret123', 'secret123');
+    expect(await screen.findByText('Esa ya era tu contraseña: elige una distinta.')).toBeTruthy();
+  });
+
+  test('shows nothing when accounts are not configured', () => {
+    renderApp('/bedian/cuenta', { features: { accounts: false } });
+    expect(screen.queryByLabelText('Nueva contraseña')).toBeNull();
+  });
+});

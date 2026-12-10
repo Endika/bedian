@@ -6,11 +6,13 @@ type FakeAuthOptions = {
   autoConfirm?: boolean;
   googleFails?: boolean;
   hold?: Promise<void>;
+  rateLimited?: boolean;
 };
 
 export type FakeAuth = AuthGateway & {
   calls: string[];
   current(): Session | null;
+  passwordOf(email: string): string | undefined;
 };
 
 export function createFakeAuth(
@@ -30,6 +32,7 @@ export function createFakeAuth(
   return {
     calls,
     current: () => session,
+    passwordOf: (email) => registered[email],
 
     async signIn(email, password) {
       calls.push(`signIn:${email}`);
@@ -62,6 +65,24 @@ export function createFakeAuth(
     async signOut() {
       calls.push('signOut');
       setSession(null);
+    },
+
+    async requestPasswordReset(email) {
+      calls.push(`reset:${email}`);
+      await options.hold;
+      if (options.offline) return { ok: false, error: 'network' };
+      if (options.rateLimited) return { ok: false, error: 'too_many_requests' };
+      return { ok: true };
+    },
+
+    async updatePassword(password) {
+      calls.push(`updatePassword:${password}`);
+      await options.hold;
+      if (options.offline) return { ok: false, error: 'network' };
+      if (!session) return { ok: false, error: 'session_expired' };
+      if (registered[session.email] === password) return { ok: false, error: 'same_password' };
+      registered[session.email] = password;
+      return { ok: true };
     },
 
     onSessionChange(callback) {

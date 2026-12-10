@@ -23,3 +23,7 @@ export function documentTitle(pageTitle: string, isHome: boolean): string {
 export function appUrl(origin: string): string {
   return `${origin}${withBase('/')}`;
 }
+
+export function recoveryUrl(origin: string): string {
+  return `${origin}${withBase('/restablecer')}`;
+}

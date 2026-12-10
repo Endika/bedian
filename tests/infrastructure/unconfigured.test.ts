@@ -11,6 +11,9 @@ test('the auth adapter answers network and reports no session', async () => {
   expect(await auth.signUp('a', 'b')).toStrictEqual(network);
   await expect(auth.signInWithGoogle()).resolves.toBeUndefined();
   await expect(auth.signOut()).resolves.toBeUndefined();
+  expect(await auth.requestPasswordReset('a')).toStrictEqual(network);
+  expect(await auth.updatePassword('b')).toStrictEqual(network);
+
   const seen: unknown[] = [];
   const stop = auth.onSessionChange((s) => seen.push(s));
   expect(seen).toStrictEqual([null]);

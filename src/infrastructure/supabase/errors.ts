@@ -21,6 +21,14 @@ export function mapAuthError(error: unknown): AuthError {
   const code = field(error, 'code');
   if (code === 'invalid_credentials') return 'invalid_credentials';
   if (code === 'email_not_confirmed') return 'email_not_confirmed';
+  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit') {
+    return 'too_many_requests';
+  }
+  if (code === 'same_password') return 'same_password';
+  if (code === 'weak_password') return 'weak_password';
+  if (code === 'session_not_found' || field(error, 'name') === 'AuthSessionMissingError') {
+    return 'session_expired';
+  }
   return 'unknown';
 }
 

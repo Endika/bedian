@@ -5,6 +5,7 @@ import {
   documentTitle,
   HOME_TITLE,
   isCurrentPath,
+  recoveryUrl,
   withBase,
 } from '../../../src/application/navigation/paths';
 
@@ -43,4 +44,10 @@ test('documentTitle for the home page is the full site title', () => {
 
 test('appUrl joins an origin with the app home', () => {
   expect(appUrl('https://endika.github.io')).toBe('https://endika.github.io/bedian/');
+});
+
+test('recoveryUrl points at the reset page under the base', () => {
+  expect(recoveryUrl('https://endika.github.io')).toBe(
+    'https://endika.github.io/bedian/restablecer',
+  );
 });

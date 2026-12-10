@@ -4,8 +4,11 @@ import {
   EMAIL_INVALID_MESSAGE,
   hasErrors,
   MIN_PASSWORD_LENGTH,
+  PASSWORD_MISMATCH_MESSAGE,
   PASSWORD_SHORT_MESSAGE,
   validateCredentials,
+  validateEmail,
+  validateNewPassword,
 } from '../../../src/application/auth/validation';
 
 describe('validateCredentials', () => {
@@ -59,4 +62,34 @@ describe('validateCredentials', () => {
 test('hasErrors tells an empty object from one with errors', () => {
   expect(hasErrors({})).toBe(false);
   expect(hasErrors({ email: 'x' })).toBe(true);
+});
+
+describe('validateEmail', () => {
+  test('flags an empty and a sealless email, accepts a plain one', () => {
+    expect(validateEmail('  ')).toBe(EMAIL_EMPTY_MESSAGE);
+    expect(validateEmail('ana')).toBe(EMAIL_INVALID_MESSAGE);
+    expect(validateEmail(' ana@example.com ')).toBeUndefined();
+  });
+});
+
+describe('validateNewPassword', () => {
+  test('accepts a matching password of the minimum length', () => {
+    expect(validateNewPassword('12345678', '12345678')).toStrictEqual({});
+  });
+
+  test('flags a short password before anything else', () => {
+    expect(validateNewPassword('1234567', '1234567')).toStrictEqual({
+      password: PASSWORD_SHORT_MESSAGE,
+    });
+    expect(validateNewPassword('1234567', 'other')).toStrictEqual({
+      password: PASSWORD_SHORT_MESSAGE,
+    });
+  });
+
+  test('flags a confirmation that differs', () => {
+    expect(validateNewPassword('12345678', '12345679')).toStrictEqual({
+      confirmation: PASSWORD_MISMATCH_MESSAGE,
+    });
+    expect(PASSWORD_MISMATCH_MESSAGE).toBe('Las llaves no coinciden: repite la misma contraseña.');
+  });
 });
