@@ -153,6 +153,8 @@ describe('parseClassFixes', () => {
     ],
     ['effects', 'effects that are not a list', { x: {} }],
     ['effects', 'an effect that is not an object', { x: [3] }],
+    ['effects', 'an effect that is null', { x: [null] }],
+    ['effects', 'an effect that is text', { x: ['half-proficiency-unskilled'] }],
     ['effects', 'an effect of an unknown kind', { x: [{ kind: 'toString' }] }],
     ['effects', 'an effect without kind', { x: [{ perLevel: 1, scope: 'class' }] }],
     ['effects', 'a good effect and a bad one', { x: [{ kind: 'half-proficiency-unskilled' }, 3] }],
@@ -337,6 +339,7 @@ describe('the effects fix', () => {
     { kind: 'speed-column', progressionId: 'unarmored-movement', unless: 'armor' },
     { kind: 'ac-bonus', value: 1, when: 'always' },
     { kind: 'initiative', add: 'half-proficiency' },
+    { kind: 'speed-column', progressionId: 'unarmored-movement', unless: 'heavy-armor' },
   ];
   const parse = (effect: unknown) =>
     parseClassFixes({ ...valid, effects: { source: [effect] } }).effects;

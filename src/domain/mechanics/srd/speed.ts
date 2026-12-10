@@ -32,7 +32,7 @@ export function speed(
         .find(({ id }) => id === effect.progressionId) as ProgressionColumn;
       return sum + (column.values[level - 1] as number);
     }, 0);
-  const required = bodyArmor === null ? null : bodyArmor.strengthRequirement;
-  const penalty = required !== null && strength < required ? HEAVY_ARMOR_SPEED_PENALTY : 0;
+  const required = bodyArmor?.strengthRequirement ?? 0;
+  const penalty = strength < required ? HEAVY_ARMOR_SPEED_PENALTY : 0;
   return base + fixed + fromColumns - penalty;
 }

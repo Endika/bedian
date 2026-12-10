@@ -13,6 +13,7 @@ import type {
   ProfileCollections,
   ProfileScalars,
   RuleProfile,
+  SpeciesChoice,
 } from './RuleProfile';
 
 interface RemoveOperation {
@@ -192,10 +193,13 @@ function assertEffects(profile: RuleProfile, check: Check): void {
     ];
     for (const feature of features) {
       classFeatures.set(feature.id, characterClass);
-      for (const choice of feature.choices) {
-        for (const option of choice.kind === 'options' ? choice.options : []) {
-          classFeatures.set(option.id, characterClass);
-        }
+      for (const option of feature.choices
+        .filter(
+          (choice): choice is Extract<FeatureChoice, { kind: 'options' }> =>
+            choice.kind === 'options',
+        )
+        .flatMap((choice) => choice.options)) {
+        classFeatures.set(option.id, characterClass);
       }
     }
   }
@@ -203,7 +207,12 @@ function assertEffects(profile: RuleProfile, check: Check): void {
     profile.feats,
     profile.species.flatMap(({ traits, choices }) => [
       ...traits,
-      ...choices.flatMap((choice) => (choice.kind === 'lineage' ? choice.options : [])),
+      ...choices
+        .filter(
+          (choice): choice is Extract<SpeciesChoice, { kind: 'lineage' }> =>
+            choice.kind === 'lineage',
+        )
+        .flatMap((choice) => choice.options),
     ]),
   );
   for (const { id, effects } of profile.effects) {

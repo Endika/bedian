@@ -9,6 +9,7 @@ import type {
   CharacterClass,
   ClassFeature,
   Feat,
+  FeatureChoice,
   FeatureOption,
   RuleProfile,
   Species,
@@ -160,9 +161,11 @@ function resolveFeatureOptions(
     const classLevel = owner.levels.level;
     return Object.entries(picks).flatMap(([choiceId, optionId]) => {
       const option = feature.choices
-        .flatMap((choice) =>
-          choice.kind === 'options' && choice.id === choiceId ? choice.options : [],
+        .filter(
+          (choice): choice is Extract<FeatureChoice, { kind: 'options' }> =>
+            choice.kind === 'options' && choice.id === choiceId,
         )
+        .flatMap((choice) => choice.options)
         .find(({ id }) => id === optionId);
       if (option === undefined) {
         throw new CharacterRulesError(
