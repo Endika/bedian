@@ -409,7 +409,7 @@ describe('assertSpeciesSpellsUsed', () => {
   it('reads the lineages of every species', () => {
     const elf: RawSpecies = { ...dwarf, index: 'elf', subspecies: [ref('elven-lineage-drow')] };
     expect(() =>
-      assertSpeciesSpellsUsed([tiefling, elf], tables({ 'elven-lineage-drow': [] }, {})),
+      assertSpeciesSpellsUsed([dwarf, tiefling, elf], tables({ 'elven-lineage-drow': [] }, {})),
     ).not.toThrow();
   });
 
