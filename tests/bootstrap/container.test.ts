@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { createServices } from '../../src/bootstrap/container';
 
 const ORIGIN = 'https://endika.github.io';
@@ -52,6 +52,21 @@ test('the supabase auth gateway is wired to the real client', () => {
   const stop = auth.onSessionChange((s) => seen.push(s));
   expect(typeof stop).toBe('function');
   stop();
+});
+
+test('the characters are unavailable without the variables', async () => {
+  const { characters } = createServices({}, ORIGIN);
+  expect(await characters.list()).toStrictEqual({ ok: false, error: 'network' });
+});
+
+test('the characters are wired to the real client when configured', async () => {
+  vi.stubGlobal('fetch', async () => new Response('[]', { status: 200 }));
+  const { characters } = createServices(CONFIGURED, ORIGIN);
+  expect(await characters.list()).toStrictEqual({
+    ok: true,
+    value: { characters: [], unreadableIds: [] },
+  });
+  vi.unstubAllGlobals();
 });
 
 test('the compendium reads the SRD content whether or not the accounts are configured', async () => {

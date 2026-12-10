@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
+import { fighterCharacter } from '../../domain/character/creationFixtures';
 import { createFakeAccount } from '../../fakes/fakeAccount';
 import { createFakeAuth } from '../../fakes/fakeAuth';
+import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
 import { renderApp } from '../renderApp';
 
 afterEach(() => {
@@ -164,8 +166,45 @@ describe('download my data', () => {
       email: 'ana@example.com',
       displayName: 'ana',
       createdAt: '2026-12-11T10:00:00.000Z',
+      characters: [],
     });
     expect(revoked).toStrictEqual(['blob:fake']);
+  });
+
+  test('includes every character with its personality, and the unreadable ones raw', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const store = createFakeCharacterStore();
+    const ana = store.as('ana');
+    const aldara = fighterCharacter({
+      id: '11111111-1111-4111-8111-111111111111',
+      personality: { traits: 'Terca', ideals: 'a', bonds: 'b', flaws: 'c', relationships: 'd' },
+    });
+    await ana.create(aldara, 'srd-5.2');
+    await ana.create(fighterCharacter({ id: '22222222-2222-4222-8222-222222222222' }), 'srd-5.2');
+    store.overwrite('22222222-2222-4222-8222-222222222222', { broken: true });
+    renderApp('/bedian/cuenta', { auth, characters: ana });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    await waitFor(() => expect(downloads.length).toBe(1));
+    const file = JSON.parse((await created[0]?.text()) ?? '');
+    expect(file.characters.map((c: { id: string }) => c.id).sort()).toStrictEqual([
+      '11111111-1111-4111-8111-111111111111',
+      '22222222-2222-4222-8222-222222222222',
+    ]);
+    const mine = file.characters.find((c: { id: string }) => c.id === aldara.id);
+    expect(mine.data.personality.traits).toBe('Terca');
+    const broken = file.characters.find((c: { id: string }) => c.id !== aldara.id);
+    expect(broken.data).toStrictEqual({ broken: true });
+  });
+
+  test('does not download a partial file when the characters cannot be read', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const characters = createFakeCharacterStore({ failWith: 'network' }).as('ana');
+    renderApp('/bedian/cuenta', { auth, characters });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    expect(await screen.findByText(/no hay conexión/)).toBeTruthy();
+    expect(downloads).toStrictEqual([]);
   });
 
   test('disables the button while the export is pending', async () => {

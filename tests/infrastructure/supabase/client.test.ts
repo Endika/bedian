@@ -52,3 +52,21 @@ test('the account api shares the auth client', async () => {
   expect(data.user).toBeNull();
   expect(await account.auth.signOut({ scope: 'local' })).toHaveProperty('error');
 });
+
+test('the characters api reads, writes and deletes through the rest endpoint', async () => {
+  const requests = stubFetch();
+  const { characters } = createSupabaseApis(URL_BASE, 'anon-key');
+  await characters
+    .from('characters')
+    .select('id, profile_id, schema_version, data, created_at, updated_at')
+    .eq('id', 'c1')
+    .maybeSingle();
+  await characters.from('characters').delete().eq('id', 'c1').select('id');
+  expect(requests.map((r) => [r.method, r.url])).toStrictEqual([
+    [
+      'GET',
+      `${URL_BASE}/rest/v1/characters?select=id%2Cprofile_id%2Cschema_version%2Cdata%2Ccreated_at%2Cupdated_at&id=eq.c1`,
+    ],
+    ['DELETE', `${URL_BASE}/rest/v1/characters?id=eq.c1&select=id`],
+  ]);
+});

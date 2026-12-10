@@ -6,6 +6,7 @@ import { SessionProvider, useSession } from '../../../src/ui/auth/SessionProvide
 import { ServicesProvider, useServices } from '../../../src/ui/services/ServicesProvider';
 import { createFakeAccount } from '../../fakes/fakeAccount';
 import { createFakeAuth } from '../../fakes/fakeAuth';
+import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
 import { createFakeCompendium } from '../../fakes/fakeCompendium';
 
 afterEach(cleanup);
@@ -52,6 +53,7 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
   const services: Services = {
     auth,
     account,
+    characters: createFakeCharacterStore().as('ana'),
     compendium: createFakeCompendium(),
     features: { accounts: true, googleSignIn: false },
   };
@@ -76,6 +78,7 @@ test('the profile is cleared when the session ends', async () => {
   const services: Services = {
     auth,
     account: createFakeAccount(),
+    characters: createFakeCharacterStore().as('ana'),
     compendium: createFakeCompendium(),
     features: { accounts: true, googleSignIn: false },
   };
