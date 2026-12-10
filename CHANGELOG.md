@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/Endika/bedian/compare/v0.8.0...v0.9.0) (2026-12-10)
+
+
+### Features
+
+* import all srd 5.2 spells and class features in spanish ([0f45ca0](https://github.com/Endika/bedian/commit/0f45ca0d934160d54f672b405c22c26abceb2f94))
+
 ## [0.8.0](https://github.com/Endika/bedian/compare/v0.7.0...v0.8.0) (2026-12-10)
 
 
