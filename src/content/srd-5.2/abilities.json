@@ -1,0 +1,32 @@
+[
+  {
+    "abbreviation": "Fue",
+    "id": "str",
+    "name": "Fuerza"
+  },
+  {
+    "abbreviation": "Des",
+    "id": "dex",
+    "name": "Destreza"
+  },
+  {
+    "abbreviation": "Con",
+    "id": "con",
+    "name": "Constitución"
+  },
+  {
+    "abbreviation": "Int",
+    "id": "int",
+    "name": "Inteligencia"
+  },
+  {
+    "abbreviation": "Sab",
+    "id": "wis",
+    "name": "Sabiduría"
+  },
+  {
+    "abbreviation": "Car",
+    "id": "cha",
+    "name": "Carisma"
+  }
+]

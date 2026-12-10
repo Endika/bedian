@@ -6,7 +6,8 @@ import { routes } from '../routes';
 import { ThemeToggle } from '../theme/ThemeToggle';
 import './shell.css';
 
-const LICENSE_URL = 'https://creativecommons.org/licenses/by/4.0/';
+const SRD_URL = 'https://www.dndbeyond.com/srd';
+const LICENSE_URL = 'https://creativecommons.org/licenses/by/4.0/legalcode';
 
 export function Shell({ children }: { children: ComponentChildren }) {
   const { path } = useLocation();
@@ -43,8 +44,12 @@ export function Shell({ children }: { children: ComponentChildren }) {
         {children}
       </main>
       <footer class="shell-footer">
-        <p>
-          Incluye material del SRD 5.2 de Wizards of the Coast, <a href={LICENSE_URL}>CC-BY-4.0</a>
+        <p class="attribution">
+          Esta obra incluye material procedente del documento de referencia del sistema 5.2.1 (“SRD
+          5.2.1”) de Wizards of the Coast LLC, disponible en <a href={SRD_URL}>{SRD_URL}</a>. La
+          licencia sobre el SRD 5.2.1 se concede de acuerdo con la licencia internacional de
+          atribución/reconocimiento 4.0 de Creative Commons, disponible en{' '}
+          <a href={LICENSE_URL}>{LICENSE_URL}</a>.
         </p>
         <p>
           <a href={withBase('/privacidad')}>Privacidad</a>

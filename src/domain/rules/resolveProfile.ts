@@ -1,5 +1,7 @@
 import type {
   EquipmentPackage,
+  Item,
+  ItemReference,
   Money,
   ProfileCollections,
   ProfileScalars,
@@ -52,6 +54,7 @@ const SCALAR_KEYS = Object.keys({
 const COLLECTION_KEYS = Object.keys({
   abilities: 0,
   skills: 0,
+  languages: 0,
   species: 0,
   backgrounds: 0,
   classes: 0,
@@ -60,6 +63,9 @@ const COLLECTION_KEYS = Object.keys({
   weapons: 0,
   armors: 0,
   items: 0,
+  itemCategories: 0,
+  weaponProperties: 0,
+  weaponMasteries: 0,
   currencies: 0,
 } satisfies Record<keyof ProfileCollections, 0>) as (keyof ProfileCollections)[];
 
@@ -136,6 +142,9 @@ function assertReferences(profile: RuleProfile): void {
     feat: ids(profile.feats),
     currency: ids(profile.currencies),
     item: ids(profile.items, profile.weapons, profile.armors),
+    category: ids(profile.itemCategories),
+    weaponProperty: ids(profile.weaponProperties),
+    weaponMastery: ids(profile.weaponMasteries),
     weapon: ids(profile.weapons),
     class: ids(profile.classes),
   };
@@ -149,11 +158,18 @@ function assertReferences(profile: RuleProfile): void {
       check(owner, 'currency', money.currencyId);
     }
   };
+  const checkReference = (owner: string, reference: ItemReference): void => {
+    if ('itemId' in reference) {
+      check(owner, 'item', reference.itemId);
+    } else {
+      check(owner, 'category', reference.categoryId);
+    }
+  };
   const checkPackages = (owner: string, packages: readonly EquipmentPackage[]): void => {
     for (const equipmentPackage of packages) {
       checkMoney(owner, equipmentPackage.money);
       for (const stack of equipmentPackage.items) {
-        check(owner, 'item', stack.itemId);
+        checkReference(owner, stack);
       }
     }
   };
@@ -161,18 +177,52 @@ function assertReferences(profile: RuleProfile): void {
   for (const skill of profile.skills) {
     check(`skill "${skill.id}"`, 'ability', skill.ability);
   }
+  const checkItem = (owner: string, item: Item): void => {
+    checkMoney(owner, item.cost);
+    for (const categoryId of item.categories) {
+      check(owner, 'category', categoryId);
+    }
+  };
   for (const item of profile.items) {
-    checkMoney(`item "${item.id}"`, item.cost);
+    checkItem(`item "${item.id}"`, item);
   }
   for (const weapon of profile.weapons) {
-    checkMoney(`weapon "${weapon.id}"`, weapon.cost);
+    const owner = `weapon "${weapon.id}"`;
+    checkItem(owner, weapon);
+    for (const property of weapon.properties) {
+      check(owner, 'weaponProperty', property);
+    }
+    if (weapon.mastery !== null) {
+      check(owner, 'weaponMastery', weapon.mastery);
+    }
+    if (weapon.ammunition !== null) {
+      check(owner, 'item', weapon.ammunition);
+    }
   }
   for (const armor of profile.armors) {
-    checkMoney(`armor "${armor.id}"`, armor.cost);
+    checkItem(`armor "${armor.id}"`, armor);
+  }
+  for (const species of profile.species) {
+    for (const choice of species.choices) {
+      if (choice.kind === 'skill') {
+        for (const skillId of choice.skillIds) {
+          check(`species "${species.id}"`, 'skill', skillId);
+        }
+      }
+    }
+  }
+  for (const feat of profile.feats) {
+    for (const ability of feat.prerequisite?.abilityScore?.abilities ?? []) {
+      check(`feat "${feat.id}"`, 'ability', ability);
+    }
   }
   for (const background of profile.backgrounds) {
     const owner = `background "${background.id}"`;
     check(owner, 'feat', background.originFeat);
+    if (background.originFeatOption !== null) {
+      check(owner, 'class', background.originFeatOption);
+    }
+    checkReference(owner, background.toolProficiency);
     for (const ability of background.abilityOptions) {
       check(owner, 'ability', ability);
     }

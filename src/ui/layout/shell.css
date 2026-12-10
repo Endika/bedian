@@ -100,3 +100,7 @@ main {
   color: var(--color-text-muted);
   font-size: 0.75rem;
 }
+
+.shell-footer .attribution {
+  font-size: 0.8125rem;
+}

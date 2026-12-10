@@ -81,12 +81,20 @@ test('footer links to the privacy policy', () => {
   );
 });
 
-test('footer credits the SRD with a link to the license', () => {
+test('footer carries the Spanish SRD 5.2.1 attribution with both links', () => {
   renderAt('/bedian/');
-  expect(screen.getByText(/Incluye material del SRD 5\.2 de Wizards of the Coast,/)).toBeTruthy();
-  expect(screen.getByRole('link', { name: 'CC-BY-4.0' }).getAttribute('href')).toBe(
-    'https://creativecommons.org/licenses/by/4.0/',
+  const text = screen.getByText(/Esta obra incluye material procedente/).textContent;
+  expect(text).toBe(
+    'Esta obra incluye material procedente del documento de referencia del sistema 5.2.1 (“SRD 5.2.1”) de Wizards of the Coast LLC, disponible en https://www.dndbeyond.com/srd. La licencia sobre el SRD 5.2.1 se concede de acuerdo con la licencia internacional de atribución/reconocimiento 4.0 de Creative Commons, disponible en https://creativecommons.org/licenses/by/4.0/legalcode.',
   );
+  expect(
+    screen.getByRole('link', { name: 'https://www.dndbeyond.com/srd' }).getAttribute('href'),
+  ).toBe('https://www.dndbeyond.com/srd');
+  expect(
+    screen
+      .getByRole('link', { name: 'https://creativecommons.org/licenses/by/4.0/legalcode' })
+      .getAttribute('href'),
+  ).toBe('https://creativecommons.org/licenses/by/4.0/legalcode');
 });
 
 test('shows the app version', () => {

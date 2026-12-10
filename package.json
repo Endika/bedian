@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.4.0",
   "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build && node scripts/copy-404.mjs && node scripts/check-bundle-size.mjs",
@@ -16,6 +19,8 @@
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
+    "srd:fetch": "node scripts/srd/fetch.mjs",
+    "srd:import": "node scripts/srd/import.mjs",
     "prepare": "husky"
   },
   "dependencies": {

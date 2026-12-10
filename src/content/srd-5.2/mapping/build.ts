@@ -1,0 +1,107 @@
+import { mapBackgrounds } from './backgrounds.ts';
+import {
+  BASE_CURRENCY_ID,
+  MAX_LEVEL,
+  mapAbilities,
+  mapCurrencies,
+  mapItemCategories,
+  mapLanguages,
+  mapProficiencyBonuses,
+  mapSkills,
+  mapWeaponMasteries,
+  mapWeaponProperties,
+  PROFILE_ID,
+  PROFILE_NAME,
+  XP_BY_LEVEL,
+} from './core.ts';
+import { mapEquipment, usedCategories } from './equipment.ts';
+import { mapFeats } from './feats.ts';
+import type { Glossary } from './glossary.ts';
+import type {
+  RawAbility,
+  RawBackground,
+  RawEquipment,
+  RawFeat,
+  RawLanguage,
+  RawLevel,
+  RawSkill,
+  RawSpecies,
+  RawTerm,
+  RawTrait,
+} from './raw.ts';
+import { mapSpecies } from './species.ts';
+
+export interface SrdSource {
+  readonly abilities: readonly RawAbility[];
+  readonly skills: readonly RawSkill[];
+  readonly languages: readonly RawLanguage[];
+  readonly levels: readonly RawLevel[];
+  readonly traits: readonly RawTrait[];
+  readonly species: readonly RawSpecies[];
+  readonly backgrounds: readonly RawBackground[];
+  readonly feats: readonly RawFeat[];
+  readonly equipment: readonly RawEquipment[];
+  readonly weaponProperties: readonly RawTerm[];
+  readonly weaponMasteries: readonly RawTerm[];
+}
+
+/** One entry per JSON file under `src/content/srd-5.2`, keyed by file name without extension. */
+export function buildCoreContent(source: SrdSource, glossary: Glossary): Record<string, unknown> {
+  const { items, weapons, armors } = mapEquipment(source.equipment, glossary);
+  return {
+    profile: {
+      id: PROFILE_ID,
+      name: PROFILE_NAME,
+      baseCurrencyId: BASE_CURRENCY_ID,
+      maxLevel: MAX_LEVEL,
+    },
+    abilities: mapAbilities(source.abilities, glossary),
+    skills: mapSkills(source.skills, glossary),
+    languages: mapLanguages(source.languages, glossary),
+    currencies: mapCurrencies(glossary),
+    xp: {
+      xpByLevel: XP_BY_LEVEL,
+      proficiencyBonusByLevel: mapProficiencyBonuses(source.levels),
+    },
+    species: mapSpecies(source.species, source.traits, glossary),
+    backgrounds: mapBackgrounds(source.backgrounds, source.equipment, glossary),
+    feats: mapFeats(source.feats, glossary),
+    equipment: {
+      items,
+      itemCategories: mapItemCategories(usedCategories(source.equipment), glossary),
+      weapons,
+      armors,
+      weaponProperties: mapWeaponProperties(source.weaponProperties, glossary),
+      weaponMasteries: mapWeaponMasteries(source.weaponMasteries, glossary),
+    },
+  };
+}
+
+function sortKeys(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(sortKeys);
+  }
+  if (typeof value === 'object' && value !== null) {
+    const record = value as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.keys(record)
+        .sort()
+        .map((key) => [key, sortKeys(record[key])]),
+    );
+  }
+  return value;
+}
+
+export function stringifySorted(value: unknown): string {
+  return `${JSON.stringify(sortKeys(value), null, 2)}\n`;
+}
+
+/** The text of every generated file, by file name. */
+export function renderCoreFiles(source: SrdSource, glossary: Glossary): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(buildCoreContent(source, glossary)).map(([name, content]) => [
+      `${name}.json`,
+      stringifySorted(content),
+    ]),
+  );
+}
