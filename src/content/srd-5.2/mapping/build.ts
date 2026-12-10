@@ -31,6 +31,7 @@ import type { ClassFixes } from './fixes.ts';
 import {
   mapAbbreviations,
   mapAbilityScoreGeneration,
+  mapAlignments,
   mapLevelAdvancement,
   mapTraps,
   mapTravel,
@@ -99,7 +100,7 @@ export function buildCoreContent(
   );
   const species = mapSpecies(source.species, source.traits, glossary, fixes);
   const classes = mapClasses(source, weapons, glossary, fixes);
-  const feats = mapFeats(source.feats, glossary);
+  const feats = mapFeats(source.feats, glossary, fixes);
   return {
     profile: {
       id: PROFILE_ID,
@@ -156,6 +157,7 @@ export function buildCoreContent(
       encounterXpBudget: fixes.encounterXpBudget,
       abbreviations: mapAbbreviations(glossary),
       trinkets: mapTrinkets(glossary),
+      alignments: mapAlignments(glossary),
       traps: mapTraps(glossary, fixes),
     },
     ...splitMonsters(monsters),

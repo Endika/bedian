@@ -93,6 +93,7 @@ const COLLECTION_KEYS = Object.keys({
   currencies: 0,
   abbreviations: 0,
   trinkets: 0,
+  alignments: 0,
   traps: 0,
   effects: 0,
 } satisfies Record<keyof ProfileCollections, 0>) as (keyof ProfileCollections)[];
@@ -184,12 +185,13 @@ function assertEffects(profile: RuleProfile, check: Check): void {
     ];
     for (const feature of features) {
       classFeatures.set(feature.id, characterClass);
-      for (const option of feature.choices
-        .filter(
-          (choice): choice is Extract<FeatureChoice, { kind: 'options' }> =>
-            choice.kind === 'options',
-        )
-        .flatMap((choice) => choice.options)) {
+      for (const option of feature.choices.flatMap((choice) =>
+        choice.kind === 'options'
+          ? choice.options
+          : choice.kind === 'feat'
+            ? choice.alternatives
+            : [],
+      )) {
         classFeatures.set(option.id, characterClass);
       }
     }

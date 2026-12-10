@@ -1,0 +1,90 @@
+{
+  "barbarian": {
+    "cantrips": null,
+    "prepared": null,
+    "bonusCantrips": null,
+    "choices": {},
+    "fightingStyles": 0
+  },
+  "bard": {
+    "cantrips": 1,
+    "prepared": 1,
+    "bonusCantrips": null,
+    "choices": {},
+    "fightingStyles": 0
+  },
+  "cleric": {
+    "cantrips": 1,
+    "prepared": null,
+    "bonusCantrips": null,
+    "choices": {},
+    "fightingStyles": 0
+  },
+  "druid": {
+    "cantrips": 1,
+    "prepared": null,
+    "bonusCantrips": null,
+    "choices": {},
+    "fightingStyles": 0
+  },
+  "fighter": {
+    "cantrips": null,
+    "prepared": null,
+    "bonusCantrips": null,
+    "choices": {},
+    "fightingStyles": 1
+  },
+  "monk": {
+    "cantrips": null,
+    "prepared": null,
+    "bonusCantrips": null,
+    "choices": {},
+    "fightingStyles": 0
+  },
+  "paladin": {
+    "cantrips": null,
+    "prepared": null,
+    "bonusCantrips": 1,
+    "choices": {},
+    "fightingStyles": 0
+  },
+  "ranger": {
+    "cantrips": null,
+    "prepared": null,
+    "bonusCantrips": 1,
+    "choices": {},
+    "fightingStyles": 0
+  },
+  "rogue": {
+    "cantrips": null,
+    "prepared": null,
+    "bonusCantrips": null,
+    "choices": {},
+    "fightingStyles": 0
+  },
+  "sorcerer": {
+    "cantrips": 1,
+    "prepared": 1,
+    "bonusCantrips": null,
+    "choices": {
+      "sorcerer-metamagic": 1
+    },
+    "fightingStyles": 0
+  },
+  "warlock": {
+    "cantrips": 1,
+    "prepared": 1,
+    "bonusCantrips": null,
+    "choices": {
+      "warlock-eldritch-invocations": 1
+    },
+    "fightingStyles": 0
+  },
+  "wizard": {
+    "cantrips": null,
+    "prepared": null,
+    "bonusCantrips": null,
+    "choices": {},
+    "fightingStyles": 0
+  }
+}

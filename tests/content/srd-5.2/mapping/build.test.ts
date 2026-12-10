@@ -114,6 +114,10 @@ describe('buildCoreContent', () => {
 
   it('builds the game tables from the fixes and the glossary', () => {
     expect(content['game-tables']).toStrictEqual({
+      alignments: [
+        { id: 'lawful-good', name: 'Legal bueno' },
+        { id: 'neutral', name: 'Neutral' },
+      ],
       abilityScoreGeneration: {
         standardArray: [],
         random: { rolls: 6, dice: 4, sides: 6, keepHighest: 3, description: 'Tira 4d6.' },
@@ -121,7 +125,14 @@ describe('buildCoreContent', () => {
         standardArrayByClass: [],
       },
       languageTables: noFixes.languageTables,
-      levelAdvancement: { levelOneHitPoints: {}, fixedHitPoints: {}, steps: [] },
+      levelAdvancement: {
+        levelOneHitPoints: {},
+        fixedHitPoints: {},
+        spellbooks: {},
+        replacements: {},
+        meleeMasteryClassIds: [],
+        steps: [],
+      },
       startingAtHigherLevels: [],
       multiclassing: noFixes.multiclassing,
       travel: { paces: [], terrains: [] },
@@ -222,6 +233,8 @@ describe('buildCoreContent', () => {
         category: 'origin',
         prerequisite: null,
         repeatable: false,
+        abilityIncrease: null,
+        choices: null,
       },
     ]);
   });

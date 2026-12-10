@@ -1,0 +1,38 @@
+{
+  "ability-score-improvement": {
+    "abilityIds": ["str", "dex", "con", "int", "wis", "cha"],
+    "shapes": [[2], [1, 1]]
+  },
+  "grappler": {
+    "abilityIds": ["str", "dex"],
+    "shapes": [[1]]
+  },
+  "boon-of-combat-prowess": {
+    "abilityIds": ["str", "dex", "con", "int", "wis", "cha"],
+    "shapes": [[1]]
+  },
+  "boon-of-dimensional-travel": {
+    "abilityIds": ["str", "dex", "con", "int", "wis", "cha"],
+    "shapes": [[1]]
+  },
+  "boon-of-fate": {
+    "abilityIds": ["str", "dex", "con", "int", "wis", "cha"],
+    "shapes": [[1]]
+  },
+  "boon-of-irresistible-offense": {
+    "abilityIds": ["str", "dex"],
+    "shapes": [[1]]
+  },
+  "boon-of-spell-recall": {
+    "abilityIds": ["int", "wis", "cha"],
+    "shapes": [[1]]
+  },
+  "boon-of-the-night-spirit": {
+    "abilityIds": ["str", "dex", "con", "int", "wis", "cha"],
+    "shapes": [[1]]
+  },
+  "boon-of-truesight": {
+    "abilityIds": ["str", "dex", "con", "int", "wis", "cha"],
+    "shapes": [[1]]
+  }
+}

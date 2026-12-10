@@ -9,6 +9,7 @@ import {
 } from '../../../src/domain/character/Character';
 import type { RuleProfile } from '../../../src/domain/rules/RuleProfile';
 import { resolveProfile } from '../../../src/domain/rules/resolveProfile';
+import { noSpells } from './spells';
 
 /** The real SRD 5.2 profile, resolved from the layer. */
 export async function srdProfile(): Promise<RuleProfile> {
@@ -45,7 +46,7 @@ export const abilityScoreImprovement = (
 ): FeatSelection => ({
   featId: 'ability-score-improvement',
   source: { kind: 'class', classId, level },
-  choices: {},
+  choices: null,
   abilityIncreases,
 });
 
@@ -53,7 +54,7 @@ export const abilityScoreImprovement = (
 export const feat = (featId: string, overrides: Partial<FeatSelection> = {}): FeatSelection => ({
   featId,
   source: { kind: 'class', classId: 'fighter', level: 1 },
-  choices: {},
+  choices: null,
   abilityIncreases: {},
   ...overrides,
 });
@@ -69,23 +70,33 @@ export function makeCharacter(overrides: Partial<Character> = {}): Character {
     speciesChoices: {},
     speciesSpellcastingAbility: null,
     backgroundId: 'soldier',
+    alignmentId: null,
     classes: [classLevels('fighter', 1)],
     baseAbilityScores: abilityScores(10, 10, 10, 10, 10, 10),
     backgroundAbilityIncreases: {},
     classFeatureChoices: {},
+    weaponMasteryIds: {},
     feats: [],
+    originFeats: { background: null, species: null },
     proficiencies: {
       skillIds: [],
       expertiseSkillIds: [],
       toolIds: [],
+      backgroundToolId: null,
       languageIds: [],
       weaponIds: [],
     },
     equipment: [],
-    spells: { knownSpellIds: [], preparedSpellIds: [] },
+    coins: {},
+    spells: noSpells,
     hitPoints: { current: 1, temporary: 0 },
     xp: 0,
     personality: null,
+    creation: {
+      abilityScoreMethod: { kind: 'standard-array' },
+      startingEquipment: { classPackageId: 'a', backgroundPackageId: 'a' },
+      purchases: [],
+    },
     ...overrides,
   };
 }

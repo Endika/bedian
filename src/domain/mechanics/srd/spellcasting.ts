@@ -1,5 +1,6 @@
 import type { PactMagicStats, SpellcastingStats } from '../../character/DerivedStats';
 import type { Spellcasting } from '../../rules/RuleProfile';
+import { sum } from '../../shared/lists';
 import type { AbilityModifiers } from './abilityScores';
 import { multiclassEntry } from './multiclass';
 import type { ResolvedCharacter } from './resolveCharacter';
@@ -12,7 +13,7 @@ export const saveDc = (proficiencyBonus: number, modifier: number): number =>
 export const attackBonus = (proficiencyBonus: number, modifier: number): number =>
   proficiencyBonus + modifier;
 
-interface Caster {
+export interface Caster {
   readonly classId: string;
   readonly level: number;
   readonly spellcasting: Spellcasting;
@@ -20,7 +21,7 @@ interface Caster {
   readonly sharedLevel: number | null;
 }
 
-function casters(resolved: ResolvedCharacter): Caster[] {
+export function casters(resolved: ResolvedCharacter): Caster[] {
   return resolved.classes.flatMap(({ levels, definition }) => {
     const { spellcasting } = definition;
     if (spellcasting === null) {
@@ -37,19 +38,64 @@ function casters(resolved: ResolvedCharacter): Caster[] {
   });
 }
 
+/** Cantrips an option gives: from the list of its own class, which the class counts as known, or from another. */
+export interface CantripGrant {
+  readonly sourceId: string;
+  readonly classId: string;
+  readonly listClassId: string;
+  readonly count: number;
+}
+
+export function cantripGrants({ featureOptions, profile }: ResolvedCharacter): CantripGrant[] {
+  return featureOptions.flatMap(({ classId, option, classLevel }) =>
+    profile.effects
+      .filter(({ id }) => id === option.id)
+      .flatMap(({ effects }) => effects)
+      .filter(({ minClassLevel }) => minClassLevel === undefined || classLevel >= minClassLevel)
+      .flatMap((effect) =>
+        effect.kind === 'extra-cantrips'
+          ? [
+              {
+                sourceId: option.id,
+                classId,
+                listClassId: effect.listClassId ?? classId,
+                count: effect.count,
+              },
+            ]
+          : [],
+      ),
+  );
+}
+
+/** The cantrips a class knows: its table plus those options give from its own list. */
+export function cantripsKnownBy(
+  resolved: ResolvedCharacter,
+  { classId, level, spellcasting }: Caster,
+): number {
+  return (
+    (spellcasting.cantripsKnown[level - 1] as number) +
+    sum(
+      cantripGrants(resolved)
+        .filter((grant) => grant.classId === classId && grant.listClassId === classId)
+        .map(({ count }) => count),
+    )
+  );
+}
+
 export function classSpellcasting(
   resolved: ResolvedCharacter,
   modifiers: AbilityModifiers,
   proficiencyBonus: number,
 ): SpellcastingStats[] {
-  return casters(resolved).map(({ classId, level, spellcasting }) => {
+  return casters(resolved).map((caster) => {
+    const { classId, level, spellcasting } = caster;
     const modifier = modifiers[spellcasting.ability];
     return {
       classId,
       abilityId: spellcasting.ability,
       saveDc: saveDc(proficiencyBonus, modifier),
       attackBonus: attackBonus(proficiencyBonus, modifier),
-      cantripsKnown: spellcasting.cantripsKnown[level - 1] as number,
+      cantripsKnown: cantripsKnownBy(resolved, caster),
       spellsPrepared: spellcasting.spellsPrepared[level - 1] as number,
     };
   });

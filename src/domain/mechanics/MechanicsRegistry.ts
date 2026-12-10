@@ -1,12 +1,15 @@
 import type { RuleProfile } from '../rules/RuleProfile';
+import type { AdvancementPolicy } from './AdvancementPolicy';
 import type { DerivationPolicy } from './DerivationPolicy';
 import { MechanicsError } from './MechanicsError';
 import { SRD_MECHANICS_ID } from './mechanicsIds';
+import { srdAdvancement } from './srd/srdAdvancement';
 import { srdDerivation } from './srd/srdDerivation';
 
 /** The mechanics a profile plays by; a house profile reuses the policies that do not change and swaps those that do. */
 export interface MechanicsPolicies {
   readonly derivation: DerivationPolicy;
+  readonly advancement: AdvancementPolicy;
 }
 
 export class MechanicsRegistry {
@@ -25,6 +28,9 @@ export class MechanicsRegistry {
   }
 }
 
-export const srdMechanics: MechanicsPolicies = { derivation: srdDerivation };
+export const srdMechanics: MechanicsPolicies = {
+  derivation: srdDerivation,
+  advancement: srdAdvancement,
+};
 
 export const standardMechanics = new MechanicsRegistry(new Map([[SRD_MECHANICS_ID, srdMechanics]]));

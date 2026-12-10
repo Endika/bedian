@@ -1,4 +1,4 @@
-import type { Character, ClassLevels, FeatSelection } from '../../character/Character';
+import type { Character, ClassLevels, FeatChoices, FeatSelection } from '../../character/Character';
 import {
   CharacterRulesError,
   type CharacterRulesReason,
@@ -26,8 +26,17 @@ export interface ResolvedFeat {
   readonly feat: Feat;
 }
 
+/** The origin feat of the background or of the Versatile trait of the species, with what was picked for it. */
+export interface ResolvedOriginFeat {
+  readonly source: 'background' | 'species';
+  readonly feat: Feat;
+  readonly choices: FeatChoices | null;
+}
+
 /** An option of a class feature the character picked and has the level for. */
 export interface ResolvedFeatureOption {
+  /** The class that has the feature the option belongs to. */
+  readonly classId: string;
   readonly option: FeatureOption;
   readonly classLevel: number;
 }
@@ -50,6 +59,7 @@ export interface ResolvedCharacter {
   readonly firstClass: ResolvedClass;
   readonly classes: readonly ResolvedClass[];
   readonly featSelections: readonly ResolvedFeat[];
+  readonly originFeats: readonly ResolvedOriginFeat[];
   readonly featureOptions: readonly ResolvedFeatureOption[];
   readonly totalLevel: number;
   readonly bodyArmor: Armor | null;
@@ -97,18 +107,9 @@ function assertEachClassOnce(classes: readonly ClassLevels[]): void {
   }
 }
 
-function resolveFeat(
-  selection: FeatSelection,
-  profile: RuleProfile,
-  originFeatIds: ReadonlyMap<string, readonly string[]>,
-): ResolvedFeat {
+function resolveFeat(selection: FeatSelection, profile: RuleProfile): ResolvedFeat {
   const feat = find('unknown-feat', profile.feats, selection.featId);
-  const { source } = selection;
-  if (source.kind === 'class') {
-    find('unknown-class', profile.classes, source.classId);
-  } else if (!(originFeatIds.get(source.kind) as readonly string[]).includes(feat.id)) {
-    throw new CharacterRulesError('wrong-feat-source', feat.id);
-  }
+  find('unknown-class', profile.classes, selection.source.classId);
   return { selection, feat };
 }
 
@@ -146,6 +147,21 @@ function resolveSpeciesChoices(
   };
 }
 
+/** The options a choice offers by id: its options, or the alternatives to the feat of a choice of feat. */
+function optionsOfChoice(choice: FeatureChoice, choiceId: string): readonly FeatureOption[] {
+  if (choice.id !== choiceId) {
+    return [];
+  }
+  switch (choice.kind) {
+    case 'options':
+      return choice.options;
+    case 'feat':
+      return choice.alternatives;
+    default:
+      return [];
+  }
+}
+
 function resolveFeatureOptions(
   character: Character,
   classes: readonly ResolvedClass[],
@@ -159,42 +175,81 @@ function resolveFeatureOptions(
     }
     const feature = featuresOf(owner).find(({ id }) => id === featureId) as ClassFeature;
     const classLevel = owner.levels.level;
-    return Object.entries(picks).flatMap(([choiceId, optionId]) => {
-      const option = feature.choices
-        .filter(
-          (choice): choice is Extract<FeatureChoice, { kind: 'options' }> =>
-            choice.kind === 'options' && choice.id === choiceId,
-        )
-        .flatMap((choice) => choice.options)
-        .find(({ id }) => id === optionId);
-      if (option === undefined) {
-        throw new CharacterRulesError(
-          'unknown-class-feature-choice',
-          `${featureId}.${choiceId}:${optionId}`,
-        );
-      }
-      return feature.level <= classLevel ? [{ option, classLevel }] : [];
-    });
+    return Object.entries(picks).flatMap(([choiceId, optionIds]) =>
+      optionIds.flatMap((optionId) => {
+        const option = feature.choices
+          .flatMap((choice) => optionsOfChoice(choice, choiceId))
+          .find(({ id }) => id === optionId);
+        if (option === undefined) {
+          throw new CharacterRulesError(
+            'unknown-class-feature-choice',
+            `${featureId}.${choiceId}:${optionId}`,
+          );
+        }
+        return feature.level <= classLevel
+          ? [{ classId: owner.definition.id, option, classLevel }]
+          : [];
+      }),
+    );
   });
+}
+
+/** What the feats had their takers pick, whoever took them. */
+function featChoicesOf(character: Character): FeatChoices[] {
+  const { background, species } = character.originFeats;
+  return [
+    ...[background, species].flatMap((choices) => (choices === null ? [] : [choices])),
+    ...character.feats.flatMap(({ choices }) => (choices === null ? [] : [choices])),
+  ];
 }
 
 function assertReferences(character: Character, profile: RuleProfile): void {
   const { proficiencies } = character;
-  for (const skillId of [...proficiencies.skillIds, ...proficiencies.expertiseSkillIds]) {
+  const picked = featChoicesOf(character);
+  const featSkills = picked.flatMap((choices) =>
+    choices.kind === 'proficiencies' ? choices.skillIds : [],
+  );
+  const featTools = picked.flatMap((choices) =>
+    choices.kind === 'proficiencies' ? choices.toolIds : [],
+  );
+  const featSpells = picked.flatMap((choices) =>
+    choices.kind === 'spells' ? [...choices.cantripIds, ...choices.spellIds] : [],
+  );
+  for (const skillId of [
+    ...proficiencies.skillIds,
+    ...proficiencies.expertiseSkillIds,
+    ...featSkills,
+  ]) {
     find('unknown-skill', profile.skills, skillId);
   }
   for (const languageId of proficiencies.languageIds) {
     find('unknown-language', profile.languages, languageId);
   }
   const items = [...profile.items, ...profile.weapons, ...profile.armors];
+  for (const currencyId of Object.keys(character.coins)) {
+    find('unknown-currency', profile.currencies, currencyId);
+  }
   for (const itemId of [
     ...proficiencies.toolIds,
+    ...(proficiencies.backgroundToolId === null ? [] : [proficiencies.backgroundToolId]),
+    ...character.creation.purchases.map((purchase) => purchase.itemId),
+    ...featTools,
     ...proficiencies.weaponIds,
+    ...Object.values(character.weaponMasteryIds).flat(),
     ...character.equipment.map((entry) => entry.itemId),
   ]) {
     find('unknown-item', items, itemId);
   }
-  for (const spellId of [...character.spells.knownSpellIds, ...character.spells.preparedSpellIds]) {
+  const { byClass, bonusCantripIds } = character.spells;
+  for (const spellId of [
+    ...Object.values(byClass).flatMap(({ cantripIds, preparedIds, spellbookIds }) => [
+      ...cantripIds,
+      ...preparedIds,
+      ...spellbookIds,
+    ]),
+    ...Object.values(bonusCantripIds).flat(),
+    ...featSpells,
+  ]) {
     find('unknown-spell', profile.spells, spellId);
   }
 }
@@ -227,13 +282,22 @@ export function resolveCharacter(character: Character, profile: RuleProfile): Re
   const species = find('unknown-species', profile.species, character.speciesId);
   const speciesPicks = resolveSpeciesChoices(character, species, profile);
   const background = find('unknown-background', profile.backgrounds, character.backgroundId);
-  const originFeatIds = new Map([
-    ['background', [background.originFeat]],
-    ['species', speciesPicks.featIds],
-  ]);
-  const featSelections = character.feats.map((selection) =>
-    resolveFeat(selection, profile, originFeatIds),
-  );
+  const featSelections = character.feats.map((selection) => resolveFeat(selection, profile));
+  const originFeats: ResolvedOriginFeat[] = [
+    {
+      source: 'background' as const,
+      featId: background.originFeat,
+      choices: character.originFeats.background,
+    },
+    ...speciesPicks.featIds.slice(0, 1).map((featId) => ({
+      source: 'species' as const,
+      featId,
+      choices: character.originFeats.species,
+    })),
+  ].map(({ featId, ...entry }) => ({
+    ...entry,
+    feat: find('unknown-feat', profile.feats, featId),
+  }));
   const featureOptions = resolveFeatureOptions(character, classes);
   assertReferences(character, profile);
   const worn = equippedArmors(character, profile);
@@ -246,6 +310,7 @@ export function resolveCharacter(character: Character, profile: RuleProfile): Re
     firstClass,
     classes,
     featSelections,
+    originFeats,
     featureOptions,
     totalLevel,
     bodyArmor: singleOrNone(

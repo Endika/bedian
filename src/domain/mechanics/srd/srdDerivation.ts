@@ -5,6 +5,7 @@ import type { DerivationPolicy } from '../DerivationPolicy';
 import { abilityModifiers, finalAbilityScores } from './abilityScores';
 import { armorClass, trainedCategories } from './armorClass';
 import { activeEffects } from './effects';
+import { featSpells } from './featChoices';
 import { maxHitPoints } from './hitPoints';
 import { resolveCharacter } from './resolveCharacter';
 import { initiative, passivePerception, savingThrows, skills } from './skills';
@@ -51,6 +52,13 @@ export const srdDerivation: DerivationPolicy = {
               saveDc: saveDc(proficiencyBonus, modifiers[innateAbility]),
               attackBonus: attackBonus(proficiencyBonus, modifiers[innateAbility]),
             },
+      featSpellcasting: featSpells(resolved).map(({ featId, choices }) => ({
+        featId,
+        listClassId: choices.listClassId,
+        abilityId: choices.abilityId,
+        saveDc: saveDc(proficiencyBonus, modifiers[choices.abilityId]),
+        attackBonus: attackBonus(proficiencyBonus, modifiers[choices.abilityId]),
+      })),
     };
   },
 };

@@ -4,6 +4,7 @@ import type {
   FeatCategory,
   FeatPrerequisite,
 } from '../../../domain/rules/RuleProfile.ts';
+import type { ClassFixes } from './fixes.ts';
 import { type Glossary, translate } from './glossary.ts';
 import type { RawFeat } from './raw.ts';
 
@@ -38,7 +39,22 @@ function mapPrerequisite(raw: RawFeat): FeatPrerequisite | null {
   };
 }
 
-export function mapFeats(raw: readonly RawFeat[], glossary: Glossary): Feat[] {
+export function mapFeats(
+  raw: readonly RawFeat[],
+  glossary: Glossary,
+  { featIncreases, featChoices }: Pick<ClassFixes, 'featIncreases' | 'featChoices'>,
+): Feat[] {
+  const ids = raw.map(({ index }) => index);
+  for (const id of Object.keys(featIncreases)) {
+    if (!ids.includes(id)) {
+      throw new Error(`The ability increase of "${id}" belongs to no feat`);
+    }
+  }
+  for (const id of Object.keys(featChoices)) {
+    if (!ids.includes(id)) {
+      throw new Error(`The choices of "${id}" belong to no feat`);
+    }
+  }
   return raw.map((feat) => {
     const category = CATEGORIES.find((candidate) => candidate === feat.type);
     if (category === undefined) {
@@ -49,6 +65,8 @@ export function mapFeats(raw: readonly RawFeat[], glossary: Glossary): Feat[] {
       category,
       prerequisite: mapPrerequisite(feat),
       repeatable: feat.repeatable !== undefined,
+      abilityIncrease: featIncreases[feat.index] ?? null,
+      choices: featChoices[feat.index] ?? null,
       ...translate(glossary, 'feats', feat.index),
     };
   });

@@ -2,6 +2,7 @@
   "standard": {
     "sides": 12,
     "knownByAllId": "common",
+    "chosenCount": 2,
     "rows": [
       {
         "minRoll": 1,

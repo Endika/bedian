@@ -139,12 +139,46 @@ export interface FeatPrerequisite {
   readonly featureId: string | null;
 }
 
+/** The ability increase a feat gives, as the sets of values it allows spread over the abilities it names. */
+export interface FeatAbilityIncrease {
+  readonly abilityIds: readonly AbilityId[];
+  /** Each shape lists the increases from the highest, such as [2] or [1, 1] for one score +2 or two scores +1. */
+  readonly shapes: readonly (readonly number[])[];
+}
+
+/** What a feat asks its taker to pick, as the data says it. */
+export type FeatChoiceSpec =
+  | {
+      readonly kind: 'spells';
+      /** The classes whose list the cantrips and the spell come from; one list serves all of them. */
+      readonly listClassIds: readonly string[];
+      /** The abilities the spells are cast with. */
+      readonly abilityIds: readonly AbilityId[];
+      readonly cantrips: number;
+      readonly spells: number;
+      readonly spellLevel: number;
+      /** How many of its spells may be replaced by others of the same list at each level gained. */
+      readonly replacements: number;
+    }
+  | {
+      readonly kind: 'proficiencies';
+      /** How many proficiencies in all, skills and tools together. */
+      readonly count: number;
+      readonly skills: boolean;
+      /** The category of the tools that may be picked; null when no tool may. */
+      readonly toolCategoryId: string | null;
+    };
+
 export interface Feat {
   readonly id: string;
   readonly name: string;
   readonly category: FeatCategory;
   readonly prerequisite: FeatPrerequisite | null;
   readonly repeatable: boolean;
+  /** Null for a feat that raises no ability score. */
+  readonly abilityIncrease: FeatAbilityIncrease | null;
+  /** Null for a feat with nothing to pick. */
+  readonly choices: FeatChoiceSpec | null;
   readonly description: string;
 }
 
@@ -702,6 +736,8 @@ export interface LanguageTables {
     readonly sides: number;
     /** The language every player character knows, which is not rolled. */
     readonly knownByAllId: string;
+    /** The standard languages a character picks besides the one everyone knows. */
+    readonly chosenCount: number;
     readonly rows: readonly LanguageRoll[];
   };
 }
@@ -718,6 +754,32 @@ export interface LevelAdvancement {
   /** The fixed hit points gained per level above the first before the Constitution modifier, by class id. */
   readonly fixedHitPoints: Readonly<Record<string, number>>;
   readonly steps: readonly LevelAdvancementStep[];
+  /** The spells a class keeps in a spellbook, by class id: those it starts with and those it adds per level after the first. */
+  readonly spellbooks: Readonly<Record<string, SpellbookSize>>;
+  /** What a character may replace when it gains a level in each class, by class id. */
+  readonly replacements: Readonly<Record<string, ReplacementRule>>;
+  /** The classes whose weapon masteries are for melee weapons only. */
+  readonly meleeMasteryClassIds: readonly string[];
+}
+
+/**
+ * How many of what a character has it may replace when it gains a level in the class; null leaves
+ * it free, as it is for what the class changes when it rests.
+ */
+export interface ReplacementRule {
+  readonly cantrips: number | null;
+  readonly prepared: number | null;
+  /** The cantrips an option gives from the list of another class, for each option. */
+  readonly bonusCantrips: number | null;
+  /** The fighting style feats it may replace by another one. */
+  readonly fightingStyles: number;
+  /** The options picked in a feature, by feature id; a feature not here is free. */
+  readonly choices: Readonly<Record<string, number>>;
+}
+
+export interface SpellbookSize {
+  readonly initial: number;
+  readonly perLevel: number;
 }
 
 export interface RarityCount {
@@ -813,6 +875,12 @@ export interface EncounterXpBudget {
   readonly high: number;
 }
 
+/** One of the alignments a character may have. */
+export interface Alignment {
+  readonly id: string;
+  readonly name: string;
+}
+
 export interface Trinket {
   readonly id: string;
   /** The result of the 1d100 roll that gives it; 100 stands for 00. */
@@ -890,6 +958,13 @@ export type Effect = EffectCondition &
     | { readonly kind: 'initiative'; readonly add: 'proficiency' | 'half-proficiency' }
     | { readonly kind: 'half-proficiency-unskilled' }
     | {
+        /** Cantrips known on top of those of the class table. */
+        readonly kind: 'extra-cantrips';
+        readonly count: number;
+        /** The class whose list the cantrips come from; null for the list of the class that has the effect. */
+        readonly listClassId: string | null;
+      }
+    | {
         readonly kind: 'ability-increase';
         readonly abilities: readonly AbilityId[];
         readonly value: number;
@@ -950,6 +1025,8 @@ export interface ProfileCollections {
   readonly currencies: readonly Currency[];
   readonly abbreviations: readonly Abbreviation[];
   readonly trinkets: readonly Trinket[];
+  /** The alignments of a character, in the order of the grid: lawful, neutral and chaotic for each of good, neutral and evil. */
+  readonly alignments: readonly Alignment[];
   readonly traps: readonly Trap[];
   readonly effects: readonly SourceEffects[];
 }

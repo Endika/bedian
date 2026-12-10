@@ -147,6 +147,8 @@ export interface Glossary {
   readonly abbreviations: Readonly<Record<string, AbbreviationText>>;
   /** The trinkets, by the number of the roll that gives them. */
   readonly trinkets: Readonly<Record<string, { readonly description: string }>>;
+  /** The alignments of a character, by id, in the order of the grid. */
+  readonly alignments: Readonly<Record<string, Named>>;
   readonly traps: Readonly<Record<string, TrapText>>;
   readonly travelPaces: Readonly<Record<string, Named>>;
   readonly travelTerrains: Readonly<Record<string, TravelTerrainText>>;

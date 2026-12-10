@@ -878,6 +878,7 @@ describe('srdDerivation: saving throws and skills', () => {
       skillIds: ['stealth', 'perception', 'insight'],
       expertiseSkillIds: ['stealth', 'insight'],
       toolIds: [],
+      backgroundToolId: null,
       languageIds: [],
       weaponIds: [],
     },

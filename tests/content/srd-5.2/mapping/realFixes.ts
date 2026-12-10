@@ -2,6 +2,8 @@ import abilityScoreGeneration from '../../../../src/content/srd-5.2/fixes/abilit
 import choices from '../../../../src/content/srd-5.2/fixes/choices.json';
 import effects from '../../../../src/content/srd-5.2/fixes/effects.json';
 import encounterXpBudget from '../../../../src/content/srd-5.2/fixes/encounter-xp-budget.json';
+import featChoices from '../../../../src/content/srd-5.2/fixes/feat-choices.json';
+import featIncreases from '../../../../src/content/srd-5.2/fixes/feat-increases.json';
 import languageTables from '../../../../src/content/srd-5.2/fixes/language-tables.json';
 import levelAdvancement from '../../../../src/content/srd-5.2/fixes/level-advancement.json';
 import lineageSpells from '../../../../src/content/srd-5.2/fixes/lineage-spells.json';
@@ -16,6 +18,7 @@ import optionGrants from '../../../../src/content/srd-5.2/fixes/option-grants.js
 import optionPrerequisites from '../../../../src/content/srd-5.2/fixes/option-prerequisites.json';
 import packages from '../../../../src/content/srd-5.2/fixes/packages.json';
 import progressionColumns from '../../../../src/content/srd-5.2/fixes/progression-columns.json';
+import replacementRules from '../../../../src/content/srd-5.2/fixes/replacement-rules.json';
 import ruleAliases from '../../../../src/content/srd-5.2/fixes/rule-aliases.json';
 import ruleSections from '../../../../src/content/srd-5.2/fixes/rule-sections.json';
 import speciesSpells from '../../../../src/content/srd-5.2/fixes/species-spells.json';
@@ -33,6 +36,9 @@ export const realFixes: ClassFixes = parseClassFixes({
   choices,
   optionGrants,
   optionPrerequisites,
+  featIncreases,
+  featChoices,
+  replacementRules,
   effects,
   weaponMastery,
   toolCategories,
@@ -63,6 +69,9 @@ export const noFixes: ClassFixes = {
   choices: {},
   optionGrants: {},
   optionPrerequisites: {},
+  featIncreases: {},
+  featChoices: {},
+  replacementRules: {},
   effects: {},
   weaponMastery: {},
   toolCategories: {},
@@ -84,8 +93,14 @@ export const noFixes: ClassFixes = {
     pointBuy: { budget: 0, costs: [] },
     standardArrayByClass: [],
   },
-  languageTables: { standard: { sides: 12, knownByAllId: 'common', rows: [] } },
-  levelAdvancement: { levelOneHitPoints: {}, fixedHitPoints: {}, stepIds: [] },
+  languageTables: { standard: { sides: 12, knownByAllId: 'common', chosenCount: 2, rows: [] } },
+  levelAdvancement: {
+    levelOneHitPoints: {},
+    fixedHitPoints: {},
+    stepIds: [],
+    spellbooks: {},
+    meleeMasteryClassIds: [],
+  },
   startingAtHigherLevels: [],
   multiclassing: { minimumScore: 13, classes: [], casterSpellSlots: [] },
   travel: { paces: [], terrains: [] },

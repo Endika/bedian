@@ -9,6 +9,7 @@ import {
   srdMechanics,
   standardMechanics,
 } from '../../../src/domain/mechanics/MechanicsRegistry';
+import { srdAdvancement } from '../../../src/domain/mechanics/srd/srdAdvancement';
 import { srdDerivation } from '../../../src/domain/mechanics/srd/srdDerivation';
 import { classLevels, makeCharacter, srdProfile } from '../character/characterFixtures';
 
@@ -16,7 +17,7 @@ const profile = await srdProfile();
 
 describe('MechanicsRegistry', () => {
   it('gives the policies of the mechanics a profile plays by', () => {
-    const policies: MechanicsPolicies = { derivation: srdDerivation };
+    const policies: MechanicsPolicies = { derivation: srdDerivation, advancement: srdAdvancement };
     const registry = new MechanicsRegistry(new Map([['house', policies]]));
     expect(registry.forProfile({ mechanicsId: 'house' })).toBe(policies);
   });
@@ -33,6 +34,7 @@ describe('MechanicsRegistry', () => {
     expect(profile.mechanicsId).toBe('srd-5.2');
     expect(standardMechanics.forProfile(profile)).toBe(srdMechanics);
     expect(srdMechanics.derivation).toBe(srdDerivation);
+    expect(srdMechanics.advancement).toBe(srdAdvancement);
   });
 });
 
@@ -47,7 +49,7 @@ describe('deriveStats', () => {
   it('derives with the policy that the registry holds for the profile', () => {
     const marker = { totalLevel: 42 } as DerivedStats;
     const derivation: DerivationPolicy = { derive: () => marker };
-    const registry = new MechanicsRegistry(new Map([['srd-5.2', { derivation }]]));
+    const registry = new MechanicsRegistry(new Map([['srd-5.2', { ...srdMechanics, derivation }]]));
     expect(deriveStats(character, profile, registry)).toBe(marker);
   });
 

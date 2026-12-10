@@ -4,6 +4,7 @@ import {
   assertGameTextsUsed,
   mapAbbreviations,
   mapAbilityScoreGeneration,
+  mapAlignments,
   mapLevelAdvancement,
   mapTraps,
   mapTravel,
@@ -26,6 +27,17 @@ const fixes: ClassFixes = {
     levelOneHitPoints: { fighter: 10 },
     fixedHitPoints: { fighter: 6 },
     stepIds: ['adjust-hit-points', 'choose-a-class'],
+    spellbooks: { wizard: { initial: 6, perLevel: 2 } },
+    meleeMasteryClassIds: ['barbarian'],
+  },
+  replacementRules: {
+    fighter: {
+      cantrips: null,
+      prepared: null,
+      bonusCantrips: null,
+      fightingStyles: 0,
+      choices: {},
+    },
   },
   travel: {
     paces: [
@@ -90,6 +102,17 @@ describe('mapLevelAdvancement', () => {
     expect(mapLevelAdvancement(makeGlossary(), fixes)).toStrictEqual({
       levelOneHitPoints: { fighter: 10 },
       fixedHitPoints: { fighter: 6 },
+      spellbooks: { wizard: { initial: 6, perLevel: 2 } },
+      replacements: {
+        fighter: {
+          cantrips: null,
+          prepared: null,
+          bonusCantrips: null,
+          fightingStyles: 0,
+          choices: {},
+        },
+      },
+      meleeMasteryClassIds: ['barbarian'],
       steps: [
         {
           id: 'adjust-hit-points',
@@ -172,6 +195,15 @@ describe('mapAbbreviations', () => {
       { id: 'ac', abbreviation: 'CA', meaning: 'Clase de armadura' },
       { id: 'cha', abbreviation: 'Car', meaning: 'Carisma' },
       { id: 'xp', abbreviation: 'PX', meaning: 'Punto(s) de experiencia' },
+    ]);
+  });
+});
+
+describe('mapAlignments', () => {
+  it('keeps the alignments in the order of the glossary', () => {
+    expect(mapAlignments(makeGlossary())).toStrictEqual([
+      { id: 'lawful-good', name: 'Legal bueno' },
+      { id: 'neutral', name: 'Neutral' },
     ]);
   });
 });

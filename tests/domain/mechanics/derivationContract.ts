@@ -6,6 +6,7 @@ import {
 } from '../../../src/domain/character/CharacterRulesError';
 import type { DerivationPolicy } from '../../../src/domain/mechanics/DerivationPolicy';
 import type { RuleProfile } from '../../../src/domain/rules/RuleProfile';
+import { deepFreeze, references } from './contractHelpers';
 
 export interface DerivationContractCases {
   readonly profile: RuleProfile;
@@ -16,26 +17,6 @@ export interface DerivationContractCases {
     readonly character: Character;
     readonly reason: CharacterRulesReason;
   }[];
-}
-
-function references(value: unknown, found = new Set<object>()): Set<object> {
-  if (typeof value === 'object' && value !== null && !found.has(value)) {
-    found.add(value);
-    for (const inner of Object.values(value)) {
-      references(inner, found);
-    }
-  }
-  return found;
-}
-
-function deepFreeze<T>(value: T): T {
-  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    for (const inner of Object.values(value)) {
-      deepFreeze(inner);
-    }
-  }
-  return value;
 }
 
 /** What any derivation policy must satisfy, whatever rules it implements. */

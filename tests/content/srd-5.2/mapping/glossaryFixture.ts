@@ -338,6 +338,10 @@ export function makeGlossary(): Glossary {
       combat: { name: 'Combate', description: 'Se lucha.' },
       'combat-cover': { name: 'Cobertura', description: 'Se oculta.' },
     },
+    alignments: {
+      'lawful-good': { name: 'Legal bueno' },
+      neutral: { name: 'Neutral' },
+    },
     abbreviations: {
       ac: { abbreviation: 'CA', meaning: 'Clase de armadura' },
       xp: { abbreviation: 'PX', meaning: 'Punto(s) de experiencia' },

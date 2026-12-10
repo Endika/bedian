@@ -102,6 +102,7 @@ export async function loadSrdLayer(): Promise<ProfileLayer> {
       | 'encounterXpBudget'
       | 'abbreviations'
       | 'trinkets'
+      | 'alignments'
       | 'traps'
     >(gameTables),
     monsters: monsterFiles.flatMap((file) => file.default as Monster[]),
