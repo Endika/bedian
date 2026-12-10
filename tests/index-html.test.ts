@@ -4,7 +4,9 @@ import { expect, test } from 'vitest';
 import { THEME_STORAGE_KEY } from '../src/application/theme/theme';
 
 const html = readFileSync('index.html', 'utf8');
-const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '';
+const script =
+  new DOMParser().parseFromString(html, 'text/html').querySelector('script:not([src])')
+    ?.textContent ?? '';
 
 function runWith(localStorage: () => unknown) {
   const dataset: Record<string, string> = {};

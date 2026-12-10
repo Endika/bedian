@@ -17,6 +17,7 @@ export function browserStorage(): Storage | null {
 }
 
 export function readThemeChoice(storage: Pick<Storage, 'getItem'> | null): ThemeChoice {
+  // Stryker disable next-line ConditionalExpression: without the guard, null storage throws into the catch and returns the same
   if (!storage) return 'system';
   try {
     const stored = storage.getItem(THEME_STORAGE_KEY);
@@ -30,6 +31,7 @@ export function saveThemeChoice(
   storage: Pick<Storage, 'setItem'> | null,
   choice: ThemeChoice,
 ): void {
+  // Stryker disable next-line ConditionalExpression: without the guard, null storage throws into the catch and returns the same
   if (!storage) return;
   try {
     storage.setItem(THEME_STORAGE_KEY, choice);
