@@ -31,13 +31,13 @@ export class MonsterDataError extends Error {
   }
 }
 
-const ABILITIES: readonly [string, keyof RawMonster, AbilityId][] = [
-  ['str', 'strength', 'str'],
-  ['dex', 'dexterity', 'dex'],
-  ['con', 'constitution', 'con'],
-  ['int', 'intelligence', 'int'],
-  ['wis', 'wisdom', 'wis'],
-  ['cha', 'charisma', 'cha'],
+const ABILITIES: readonly [keyof RawMonster, AbilityId][] = [
+  ['strength', 'str'],
+  ['dexterity', 'dex'],
+  ['constitution', 'con'],
+  ['intelligence', 'int'],
+  ['wisdom', 'wis'],
+  ['charisma', 'cha'],
 ];
 
 const SAVING_THROW_PREFIX = 'saving-throw-';
@@ -154,10 +154,10 @@ function proficiencyBonuses(raw: RawMonster, prefix: string): Map<string, number
 
 function abilitiesOf(raw: RawMonster): MonsterAbility[] {
   const saves = proficiencyBonuses(raw, SAVING_THROW_PREFIX);
-  return ABILITIES.map(([id, key, abilityId]) => {
+  return ABILITIES.map(([key, abilityId]) => {
     const score = raw[key] as number;
     const modifier = modifierOf(score);
-    return { abilityId, score, modifier, save: saves.get(id) ?? modifier };
+    return { abilityId, score, modifier, save: saves.get(abilityId) ?? modifier };
   });
 }
 
@@ -210,26 +210,17 @@ function conditionsOf(raw: RawMonster, glossary: Glossary): MonsterConditionImmu
   );
 }
 
-/** Lowercase words of the text: "Thieves' Cant" is "thieves cant". */
-function wordsOf(text: string): string[] {
+/** Lowercase words of the text, padded with spaces: "Thieves' Cant" is " thieves cant ". */
+function wordsOf(text: string): string {
   const letters = text.toLowerCase().replaceAll(/['’]/g, '');
-  return Array.from(letters.matchAll(/[a-z]+/g), ([word]) => word);
-}
-
-function indexOfWords(words: readonly string[], phrase: readonly string[]): number {
-  for (let start = 0; start + phrase.length <= words.length; start++) {
-    if (phrase.every((word, offset) => words[start + offset] === word)) {
-      return start;
-    }
-  }
-  return -1;
+  return ` ${Array.from(letters.matchAll(/[a-z]+/g), ([word]) => word).join(' ')} `;
 }
 
 /** The languages the English text names, in the order it names them: "deep-speech" is "Deep Speech". */
 export function languageIdsIn(text: string, languageIds: readonly string[]): string[] {
   const words = wordsOf(text);
   return languageIds
-    .map((id) => ({ id, at: indexOfWords(words, id.split('-')) }))
+    .map((id) => ({ id, at: words.indexOf(` ${id.split('-').join(' ')} `) }))
     .filter(({ at }) => at !== -1)
     .sort((a, b) => a.at - b.at)
     .map(({ id }) => id);
