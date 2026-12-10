@@ -106,7 +106,12 @@ describe('parseClassFixes', () => {
     [
       'choices',
       'a feat choice without alternatives',
-      { f: [{ kind: 'feat', id: 'x', category: 'c' }] },
+      { f: [{ kind: 'feat', id: 'x', category: 'c', anyFeat: false }] },
+    ],
+    [
+      'choices',
+      'a feat choice without category',
+      { f: [{ kind: 'feat', id: 'x', alternativeIds: [], anyFeat: false }] },
     ],
     [
       'choices',

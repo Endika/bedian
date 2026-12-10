@@ -17,17 +17,17 @@ const TRAILING_SEPARATORS = /[,\s]+$/;
  * that the same sentence points to are not entries.
  */
 function referencedNames(description: string): string[] {
-  const referenced: string[] = [];
-  for (const line of description.split('\n')) {
-    referenced.push(line);
-    const sentence = line.split(CROSS_REFERENCE)[1];
-    if (sentence !== undefined) {
-      for (const match of sentence.replace(CHAPTER_REFERENCE, '').matchAll(QUOTED_NAME)) {
-        referenced.push((match[1] as string).replace(TRAILING_SEPARATORS, ''));
-      }
-    }
-  }
-  return referenced;
+  return description.split('\n').flatMap((line) => [
+    line,
+    ...line
+      .split(CROSS_REFERENCE)
+      .slice(1)
+      .flatMap((sentence) =>
+        Array.from(sentence.replace(CHAPTER_REFERENCE, '').matchAll(QUOTED_NAME), (match) =>
+          (match[1] as string).replace(TRAILING_SEPARATORS, ''),
+        ),
+      ),
+  ]);
 }
 
 /** The ids of the entries a text points to, once each and never its own. */

@@ -44,6 +44,12 @@ describe('linkedIds', () => {
     ).toEqual(['prone']);
   });
 
+  it('drops a chapter that follows a quote that is never closed', () => {
+    expect(linkedIds('x', 'Consulta también “Agarrado, el capítulo “Combate”', idsByName)).toEqual([
+      'grappled',
+    ]);
+  });
+
   it('tolerates a quote that is never closed', () => {
     expect(linkedIds('x', 'Consulta también “Velocidad excavando, “Agarrado”.', idsByName)).toEqual(
       ['burrow-speed', 'grappled'],

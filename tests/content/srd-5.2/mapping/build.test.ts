@@ -149,6 +149,10 @@ describe('buildCoreContent', () => {
     ]);
   });
 
+  it('gathers the rules glossary and its chapters in one file', () => {
+    expect(Object.keys(content.rules as object)).toEqual(['ruleEntries', 'ruleSections']);
+  });
+
   it('describes the profile', () => {
     expect(content.profile).toEqual({
       id: 'srd-5.2',
