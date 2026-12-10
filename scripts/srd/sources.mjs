@@ -19,6 +19,8 @@ export const SRD_FILES = {
   weaponMasteries: '5e-SRD-Weapon-Mastery-Properties.json',
   spells: '5e-SRD-Spells.json',
   magicSchools: '5e-SRD-Magic-Schools.json',
+  magicItems: '5e-SRD-Magic-Items.json',
+  poisons: '5e-SRD-Poisons.json',
 };
 
 export function sourceUrl(fileName) {

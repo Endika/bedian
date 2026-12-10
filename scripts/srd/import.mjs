@@ -4,6 +4,11 @@ import { fileURLToPath } from 'node:url';
 import { renderCoreFiles } from '../../src/content/srd-5.2/mapping/build.ts';
 import { assertClassTablesUsed } from '../../src/content/srd-5.2/mapping/classes.ts';
 import { parseClassFixes } from '../../src/content/srd-5.2/mapping/fixes.ts';
+import {
+  assertMagicItemFixesUsed,
+  assertMagicItemTextsUsed,
+} from '../../src/content/srd-5.2/mapping/magicItems.ts';
+import { assertPoisonTextsUsed } from '../../src/content/srd-5.2/mapping/poisons.ts';
 import { assertSpeciesSpellsUsed } from '../../src/content/srd-5.2/mapping/species.ts';
 import {
   assertSpellTermsUsed,
@@ -32,6 +37,8 @@ const fixes = parseClassFixes({
   lineageSpells: readJson(path.join(fixesDir, 'lineage-spells.json')),
   speciesSpells: readJson(path.join(fixesDir, 'species-spells.json')),
   progressionColumns: readJson(path.join(fixesDir, 'progression-columns.json')),
+  magicItemRestrictions: readJson(path.join(fixesDir, 'magic-item-restrictions.json')),
+  magicItemVariants: readJson(path.join(fixesDir, 'magic-item-variants.json')),
 });
 const source = readSource((fileName) => readJson(path.join(cacheDir, fileName)));
 
@@ -39,6 +46,9 @@ assertClassTablesUsed(source, fixes);
 assertSpeciesSpellsUsed(source.species, fixes);
 assertSpellTextsUsed(source.spells, glossary);
 assertSpellTermsUsed(source.spells, glossary);
+assertMagicItemTextsUsed(source.magicItems, glossary, fixes);
+assertMagicItemFixesUsed(source.magicItems, fixes);
+assertPoisonTextsUsed(source.poisons, glossary);
 const files = renderCoreFiles(source, glossary, fixes);
 mkdirSync(contentDir, { recursive: true });
 for (const [fileName, text] of Object.entries(files)) {

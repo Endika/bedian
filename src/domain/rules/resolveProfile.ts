@@ -63,6 +63,11 @@ const COLLECTION_KEYS = Object.keys({
   feats: 0,
   spells: 0,
   spellSchools: 0,
+  magicItems: 0,
+  magicItemCategories: 0,
+  magicItemRarities: 0,
+  poisons: 0,
+  poisonTypes: 0,
   weapons: 0,
   armors: 0,
   items: 0,
@@ -155,6 +160,9 @@ function assertReferences(profile: RuleProfile): void {
     class: ids(profile.classes),
     spell: ids(profile.spells),
     spellSchool: ids(profile.spellSchools),
+    magicItemCategory: ids(profile.magicItemCategories),
+    magicItemRarity: ids(profile.magicItemRarities),
+    poisonType: ids(profile.poisonTypes),
   };
   const check = (owner: string, kind: keyof typeof known, id: string): void => {
     if (!known[kind].has(id)) {
@@ -336,6 +344,22 @@ function assertReferences(profile: RuleProfile): void {
         }
       }
     }
+  }
+  for (const magicItem of profile.magicItems) {
+    const owner = `magic item "${magicItem.id}"`;
+    check(owner, 'magicItemCategory', magicItem.category);
+    check(owner, 'magicItemRarity', magicItem.rarity);
+    for (const variant of magicItem.variants) {
+      check(`${owner} variant "${variant.id}"`, 'magicItemRarity', variant.rarity);
+    }
+    for (const itemId of magicItem.base?.itemIds ?? []) {
+      check(owner, 'item', itemId);
+    }
+  }
+  for (const poison of profile.poisons) {
+    const owner = `poison "${poison.id}"`;
+    check(owner, 'poisonType', poison.type);
+    checkMoney(owner, poison.cost);
   }
   for (const spell of profile.spells) {
     check(`spell "${spell.id}"`, 'spellSchool', spell.school);

@@ -180,3 +180,23 @@ export interface RawSpell {
   readonly duration: string;
   readonly concentration: boolean;
 }
+
+export interface RawMagicItem {
+  readonly index: string;
+  /** Only the versions of an item, such as the +1 armor, which the item itself lists. */
+  readonly variant: boolean;
+  readonly variants: readonly RawRef[];
+  readonly attunement: boolean;
+  /** Who may attune to the item, when not anyone. */
+  readonly 'limited-to'?: string;
+  readonly rarity: { readonly name: string };
+  /** The first line is the type, such as "Weapon (Longsword)"; the rest is the text in markdown. */
+  readonly desc: readonly string[];
+}
+
+export interface RawPoison {
+  readonly index: string;
+  /** In gold pieces. */
+  readonly cost: number;
+  readonly type: string;
+}

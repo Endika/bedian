@@ -19,6 +19,8 @@ import { mapEquipment, usedCategories } from './equipment.ts';
 import { mapFeats } from './feats.ts';
 import type { ClassFixes } from './fixes.ts';
 import type { Glossary } from './glossary.ts';
+import { mapMagicItemCategories, mapMagicItemRarities, mapMagicItems } from './magicItems.ts';
+import { mapPoisons, mapPoisonTypes } from './poisons.ts';
 import type {
   RawAbility,
   RawBackground,
@@ -28,6 +30,8 @@ import type {
   RawFeature,
   RawLanguage,
   RawLevel,
+  RawMagicItem,
+  RawPoison,
   RawSkill,
   RawSpecies,
   RawSpell,
@@ -53,6 +57,8 @@ export interface SrdSource {
   readonly weaponMasteries: readonly RawTerm[];
   readonly spells: readonly RawSpell[];
   readonly magicSchools: readonly RawTerm[];
+  readonly magicItems: readonly RawMagicItem[];
+  readonly poisons: readonly RawPoison[];
 }
 
 /** One entry per JSON file under `src/content/srd-5.2`, keyed by file name without extension. */
@@ -62,6 +68,7 @@ export function buildCoreContent(
   fixes: ClassFixes,
 ): Record<string, unknown> {
   const { items, weapons, armors } = mapEquipment(source.equipment, glossary);
+  const itemIds = new Set([...items, ...weapons, ...armors].map(({ id }) => id));
   return {
     profile: {
       id: PROFILE_ID,
@@ -84,6 +91,15 @@ export function buildCoreContent(
     spells: {
       spells: mapSpells(source.spells, glossary),
       spellSchools: mapSpellSchools(source.magicSchools, glossary),
+    },
+    'magic-items': {
+      magicItems: mapMagicItems(source.magicItems, itemIds, glossary, fixes),
+      magicItemCategories: mapMagicItemCategories(glossary),
+      magicItemRarities: mapMagicItemRarities(glossary),
+    },
+    poisons: {
+      poisons: mapPoisons(source.poisons, glossary),
+      poisonTypes: mapPoisonTypes(glossary),
     },
     equipment: {
       items,
