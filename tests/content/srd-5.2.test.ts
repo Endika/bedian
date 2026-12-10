@@ -1,39 +1,15 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadSrdLayer } from '../../src/content/srd-5.2';
 import glossary from '../../src/content/srd-5.2/glossary.es.json';
-import type { CharacterClass, RuleProfile } from '../../src/domain/rules/RuleProfile';
+import type { RuleProfile } from '../../src/domain/rules/RuleProfile';
 import { type ProfileLayer, resolveProfile } from '../../src/domain/rules/resolveProfile';
-
-const levels = Array.from({ length: 20 }, () => 0);
-
-const stubClass = (id: string): CharacterClass => ({
-  id,
-  name: id,
-  hitDie: 8,
-  primaryAbilities: ['int'],
-  savingThrows: ['int', 'wis'],
-  skillChoices: { count: 2, options: ['arcana'] },
-  armorProficiencies: [],
-  weaponProficiencies: { categories: ['simple'], weaponIds: [] },
-  startingEquipment: [],
-  unarmoredDefense: [],
-  spellcasting: null,
-  weaponMasteryByLevel: levels,
-  subclassLevel: 3,
-  abilityScoreImprovementLevels: [4],
-  features: [],
-  subclasses: [],
-});
-
-/** Classes arrive in the next task; the origin feats of two backgrounds point at these two. */
-const classStubs: ProfileLayer = { classes: [stubClass('cleric'), stubClass('wizard')] };
 
 let layer: ProfileLayer;
 let profile: RuleProfile;
 
 beforeAll(async () => {
   layer = await loadSrdLayer();
-  profile = resolveProfile([layer, classStubs]);
+  profile = resolveProfile([layer]);
 });
 
 const byId = <T extends { readonly id: string }>(list: readonly T[], id: string): T => {
@@ -45,7 +21,7 @@ const byId = <T extends { readonly id: string }>(list: readonly T[], id: string)
 };
 
 describe('the SRD 5.2 layer', () => {
-  it('has exactly the content of this task and leaves classes and spells empty', () => {
+  it('has exactly the content of the SRD so far and leaves spells empty', () => {
     expect(Object.keys(layer).sort()).toEqual([
       'abilities',
       'armors',
@@ -69,19 +45,16 @@ describe('the SRD 5.2 layer', () => {
       'weapons',
       'xpByLevel',
     ]);
-    expect(layer.classes).toEqual([]);
+    expect(layer.classes).toHaveLength(12);
     expect(layer.spells).toEqual([]);
   });
 
-  it('resolves into a profile once the classes it points at exist', () => {
+  it('resolves into a profile on its own, with no spell yet', () => {
     expect(profile.id).toBe('srd-5.2');
     expect(profile.name).toBe('D&D · SRD 5.2');
     expect(profile.baseCurrencyId).toBe('cp');
     expect(profile.maxLevel).toBe(20);
-  });
-
-  it('is not a profile on its own before the classes arrive', () => {
-    expect(() => resolveProfile([layer])).toThrow('unknown class "cleric"');
+    expect(profile.spells).toEqual([]);
   });
 });
 
@@ -462,7 +435,7 @@ describe('currencies, experience and proficiency', () => {
 });
 
 describe('the Spanish text', () => {
-  type Entry = { readonly name: string; readonly description?: string };
+  type Entry = { readonly name: string | Record<string, string>; readonly description?: string };
   const groups = Object.entries(glossary) as [string, Record<string, Entry>][];
   const englishOf = (id: string) =>
     id.replace(/-/g, ' ').replace(/^./, (letter) => letter.toUpperCase());
@@ -470,6 +443,7 @@ describe('the Spanish text', () => {
   /** Names that are the same in both languages, or proper names. */
   const sameInSpanish = new Set([
     'backgrounds.criminal',
+    'featureOptions.protector',
     'items.perfume',
     'items.vial',
     'languages.celestial',
@@ -483,7 +457,11 @@ describe('the Spanish text', () => {
   it('has no glossary entry without a name', () => {
     for (const [, entries] of groups) {
       for (const entry of Object.values(entries)) {
-        expect(entry.name.length).toBeGreaterThan(0);
+        const forms = typeof entry.name === 'string' ? [entry.name] : Object.values(entry.name);
+        expect(forms.length).toBeGreaterThan(0);
+        for (const form of forms) {
+          expect(form.length).toBeGreaterThan(0);
+        }
       }
     }
   });
@@ -525,5 +503,320 @@ describe('the Spanish text', () => {
     expect(names).toContain('Enano');
     expect(names).toContain('Soldado');
     expect(names).toContain('Alerta');
+  });
+});
+
+describe('classes', () => {
+  const classOf = (id: string) => byId(profile.classes, id);
+  const featureNames = (id: string, level: number) =>
+    classOf(id)
+      .features.filter((feature) => feature.level === level)
+      .map((feature) => feature.name);
+
+  it('has the twelve classes in Spanish', () => {
+    expect(profile.classes.map((c) => c.name.masculine)).toEqual([
+      'Bárbaro',
+      'Bardo',
+      'Clérigo',
+      'Druida',
+      'Guerrero',
+      'Monje',
+      'Paladín',
+      'Explorador',
+      'Pícaro',
+      'Hechicero',
+      'Brujo',
+      'Mago',
+    ]);
+  });
+
+  it('names every class and subclass in the three grammatical forms', () => {
+    const named = profile.classes.flatMap((c) => [c.name, ...c.subclasses.map((s) => s.name)]);
+    expect(named).toHaveLength(24);
+    for (const name of named) {
+      expect(Object.keys(name).sort()).toEqual(['feminine', 'masculine', 'neutral']);
+      for (const form of Object.values(name)) {
+        expect(form.trim().length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('has the feminine and neutral forms of the classes', () => {
+    expect(profile.classes.map((c) => [c.name.feminine, c.name.neutral])).toEqual([
+      ['Bárbara', 'Bárbare'],
+      ['Barda', 'Barde'],
+      ['Clériga', 'Clérigue'],
+      ['Druida', 'Druida'],
+      ['Guerrera', 'Guerrere'],
+      ['Monja', 'Monje'],
+      ['Paladina', 'Paladine'],
+      ['Exploradora', 'Exploradore'],
+      ['Pícara', 'Pícare'],
+      ['Hechicera', 'Hechicere'],
+      ['Bruja', 'Bruje'],
+      ['Maga', 'Mague'],
+    ]);
+  });
+
+  it('has the feminine and neutral forms of the subclasses', () => {
+    const subclasses = profile.classes.flatMap((c) => c.subclasses);
+    expect(subclasses.map((s) => [s.name.feminine, s.name.neutral])).toEqual([
+      ['Senda del berserker', 'Senda del berserker'],
+      ['Colegio del conocimiento', 'Colegio del conocimiento'],
+      ['Dominio de la vida', 'Dominio de la vida'],
+      ['Círculo de la tierra', 'Círculo de la tierra'],
+      ['Campeona', 'Campeone'],
+      ['Guerrera de la mano abierta', 'Guerrere de la mano abierta'],
+      ['Juramento de entrega', 'Juramento de entrega'],
+      ['Cazadora', 'Cazadore'],
+      ['Ladrona', 'Ladrone'],
+      ['Hechicería dracónica', 'Hechicería dracónica'],
+      ['Patrón infernal', 'Patrón infernal'],
+      ['Evocadora', 'Evocadore'],
+    ]);
+  });
+
+  it('has one subclass per class, in Spanish', () => {
+    expect(profile.classes.map((c) => c.subclasses.map((s) => s.name.masculine))).toEqual([
+      ['Senda del berserker'],
+      ['Colegio del conocimiento'],
+      ['Dominio de la vida'],
+      ['Círculo de la tierra'],
+      ['Campeón'],
+      ['Guerrero de la mano abierta'],
+      ['Juramento de entrega'],
+      ['Cazador'],
+      ['Ladrón'],
+      ['Hechicería dracónica'],
+      ['Patrón infernal'],
+      ['Evocador'],
+    ]);
+    expect(profile.classes.every((c) => c.subclassLevel === 3)).toBe(true);
+  });
+
+  it('has the tables over the twenty levels', () => {
+    for (const characterClass of profile.classes) {
+      expect(characterClass.weaponMasteryByLevel).toHaveLength(20);
+      for (const column of characterClass.progression) {
+        expect(column.values, `${characterClass.id} ${column.id}`).toHaveLength(20);
+      }
+      if (characterClass.spellcasting) {
+        expect(characterClass.spellcasting.cantripsKnown).toHaveLength(20);
+        expect(characterClass.spellcasting.spellsPrepared).toHaveLength(20);
+        expect(characterClass.spellcasting.spellSlots).toHaveLength(20);
+      }
+    }
+  });
+
+  it('has features at every level from 1 to 4, and at 5 for all but the warlock', () => {
+    for (const characterClass of profile.classes) {
+      const levels = new Set(characterClass.features.map((f) => f.level));
+      for (const level of [1, 2, 3, 4]) {
+        expect(levels.has(level), `${characterClass.id} level ${level}`).toBe(true);
+      }
+      expect(levels.has(5), `${characterClass.id} level 5`).toBe(characterClass.id !== 'warlock');
+    }
+  });
+
+  it('keeps the text of the features up to level 5 and only the name above', () => {
+    for (const characterClass of profile.classes) {
+      const all = [
+        ...characterClass.features,
+        ...characterClass.subclasses.flatMap((subclass) => subclass.features),
+      ];
+      for (const feature of all) {
+        expect(feature.description === '', `${feature.id} text`).toBe(feature.level > 5);
+      }
+    }
+  });
+
+  it('names the features as the Spanish SRD does', () => {
+    expect(featureNames('barbarian', 1)).toEqual([
+      'Furia',
+      'Defensa sin armadura',
+      'Maestría con armas',
+    ]);
+    expect(featureNames('rogue', 1)).toEqual([
+      'Pericia',
+      'Ataque furtivo',
+      'Jerga de ladrones',
+      'Maestría con armas',
+    ]);
+    expect(featureNames('fighter', 1)).toEqual([
+      'Estilo de combate',
+      'Tomar aliento',
+      'Maestría con armas',
+    ]);
+  });
+
+  it('gives the sneak attack of the rogue as d6 dice', () => {
+    expect(byId(classOf('rogue').progression, 'sneak-attack')).toEqual({
+      id: 'sneak-attack',
+      name: 'Ataque furtivo',
+      unit: 'd6',
+      values: [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10],
+    });
+  });
+
+  it('describes the barbarian', () => {
+    expect(classOf('barbarian')).toMatchObject({
+      hitDie: 12,
+      primaryAbilities: ['str'],
+      savingThrows: ['str', 'con'],
+      armorProficiencies: ['light', 'medium', 'shield'],
+      weaponProficiencies: { categories: ['simple', 'martial'], weaponIds: [] },
+      unarmoredDefense: ['con'],
+      spellcasting: null,
+      abilityScoreImprovementLevels: [4, 8, 12, 16],
+    });
+    expect(classOf('barbarian').skillChoices.count).toBe(2);
+    expect(byId(classOf('barbarian').progression, 'rages').values.slice(0, 3)).toEqual([2, 2, 3]);
+  });
+
+  it('gives the monk and the rogue the weapons the Spanish SRD expands to', () => {
+    const weaponsOf = (wanted: (properties: readonly string[]) => boolean) =>
+      profile.weapons
+        .filter((w) => w.category === 'martial' && wanted(w.properties))
+        .map((w) => w.id)
+        .sort();
+    expect(classOf('monk').weaponProficiencies.categories).toEqual(['simple']);
+    expect([...classOf('monk').weaponProficiencies.weaponIds].sort()).toEqual(
+      weaponsOf((p) => p.includes('light')),
+    );
+    expect(classOf('rogue').weaponProficiencies.categories).toEqual(['simple']);
+    expect([...classOf('rogue').weaponProficiencies.weaponIds].sort()).toEqual(
+      weaponsOf((p) => p.includes('finesse') || p.includes('light')),
+    );
+  });
+
+  it('gives the monk the unarmored movement in metres', () => {
+    const movement = byId(classOf('monk').progression, 'unarmored-movement');
+    expect(movement.unit).toBe('metres');
+    expect(movement.values.slice(0, 6)).toEqual([0, 3, 3, 3, 3, 4.5]);
+  });
+
+  it('lets the warlock recover its spell slots with a short rest', () => {
+    expect(classOf('warlock').spellcasting?.recoversOnShortRest).toBe(true);
+    expect(classOf('wizard').spellcasting?.recoversOnShortRest).toBe(false);
+    expect(classOf('fighter').spellcasting).toBeNull();
+  });
+
+  it('gives the weapon mastery counts the Spanish SRD lists', () => {
+    expect(classOf('fighter').weaponMasteryByLevel.slice(0, 4)).toEqual([3, 3, 3, 4]);
+    expect(classOf('barbarian').weaponMasteryByLevel.slice(0, 4)).toEqual([2, 2, 2, 3]);
+    expect(classOf('rogue').weaponMasteryByLevel.every((n) => n === 2)).toBe(true);
+    expect(classOf('wizard').weaponMasteryByLevel.every((n) => n === 0)).toBe(true);
+  });
+
+  it('has the starting equipment fixed against the Spanish SRD', () => {
+    expect(classOf('monk').startingEquipment[0]).toEqual({
+      id: 'a',
+      items: [
+        { itemId: 'spear', quantity: 1 },
+        { itemId: 'dagger', quantity: 5 },
+        { chosenTool: true, quantity: 1 },
+        { itemId: 'explorers-pack', quantity: 1 },
+      ],
+      money: { currencyId: 'gp', amount: 11 },
+    });
+    expect(classOf('wizard').startingEquipment[0]?.items[1]).toEqual({
+      itemId: 'quarterstaff',
+      quantity: 1,
+      note: 'canalizador arcano',
+    });
+    expect(classOf('fighter').startingEquipment.map((p) => p.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('models the picks of the features', () => {
+    const feature = (classId: string, id: string) => byId(classOf(classId).features, id);
+    expect(feature('cleric', 'cleric-divine-order').choices[0]).toMatchObject({
+      kind: 'options',
+      options: [{ name: 'Protector' }, { name: 'Taumaturgo' }],
+    });
+    expect(feature('warlock', 'warlock-eldritch-invocations').choices[0]).toMatchObject({
+      countProgressionId: 'eldritch-invocations',
+    });
+    expect(feature('rogue', 'rogue-expertise').choices).toHaveLength(1);
+  });
+
+  it('leaves the always prepared spells of the subclasses for the spells task', () => {
+    for (const characterClass of profile.classes) {
+      for (const subclass of characterClass.subclasses) {
+        expect(subclass.alwaysPreparedSpells).toEqual([]);
+      }
+    }
+  });
+
+  it('lists the levels of the features that recur', () => {
+    const levelsOf = (classId: string, id: string) => byId(classOf(classId).features, id).levels;
+    expect(levelsOf('rogue', 'rogue-expertise')).toEqual([1, 6]);
+    expect(levelsOf('sorcerer', 'sorcerer-metamagic')).toEqual([2, 10, 17]);
+    expect(levelsOf('fighter', 'fighter-ability-score-improvement')).toEqual([4, 6, 8, 12, 14, 16]);
+    expect(levelsOf('barbarian', 'barbarian-subclass')).toEqual([3, 6, 10, 14]);
+    for (const characterClass of profile.classes) {
+      for (const feature of characterClass.features) {
+        expect(feature.levels[0], feature.id).toBe(feature.level);
+        expect(
+          [...feature.levels].sort((a, b) => a - b),
+          feature.id,
+        ).toEqual(feature.levels);
+      }
+    }
+    expect(classOf('fighter').abilityScoreImprovementLevels).toEqual([4, 6, 8, 12, 14, 16]);
+    expect(classOf('rogue').abilityScoreImprovementLevels).toEqual([4, 8, 10, 12, 16]);
+  });
+
+  it('gives the orders of the cleric and the druid their proficiencies, as their text says', () => {
+    const orderOf = (classId: string, featureId: string) => {
+      const [choice] = byId(classOf(classId).features, featureId).choices;
+      return choice && 'options' in choice ? choice.options : [];
+    };
+    for (const option of [
+      ...orderOf('cleric', 'cleric-divine-order'),
+      ...orderOf('druid', 'druid-primal-order'),
+    ]) {
+      const heavy = /armaduras pesadas/.test(option.description);
+      const medium = /armaduras medias/.test(option.description);
+      expect(option.grants !== undefined, option.id).toBe(heavy || medium);
+      if (option.grants) {
+        expect(option.grants.armorCategories).toEqual([heavy ? 'heavy' : 'medium']);
+        expect(option.grants.weaponCategories).toEqual(['martial']);
+      }
+    }
+  });
+
+  it('gives each invocation the prerequisite its text states', () => {
+    const [choice] = byId(classOf('warlock').features, 'warlock-eldritch-invocations').choices;
+    const options = choice && 'options' in choice ? choice.options : [];
+    expect(options).toHaveLength(28);
+    const nameOf = (id: string) => byId(options, id).name;
+    for (const option of options) {
+      const line = option.description.split('\n').find((l) => l.startsWith('Requisitos:'));
+      const level = line?.match(/nivel (\d+)/)?.[1];
+      const required = line?.match(/invocación ([^,.]+)/)?.[1];
+      const prerequisite = option.prerequisite;
+      expect(prerequisite?.level, option.id).toBe(level === undefined ? undefined : Number(level));
+      expect(
+        prerequisite?.optionId === undefined ? undefined : nameOf(prerequisite.optionId),
+        option.id,
+      ).toBe(required);
+    }
+  });
+
+  it('lets the rogue pick the language besides thieves cant', () => {
+    expect(byId(classOf('rogue').features, 'rogue-thieves-cant').choices).toEqual([
+      { kind: 'language', id: 'language', count: 1 },
+    ]);
+  });
+
+  it('names the warlock book and the invocations column as the Spanish SRD does', () => {
+    expect(classOf('warlock').startingEquipment[0]?.items).toContainEqual({
+      itemId: 'book',
+      quantity: 1,
+      note: 'de conocimiento oculto',
+    });
+    expect(byId(classOf('warlock').progression, 'eldritch-invocations').name).toBe(
+      'Invocaciones sobrenaturales',
+    );
   });
 });

@@ -11,7 +11,13 @@ const source: SrdSource = {
   abilities: [{ index: 'str' }],
   skills: [{ index: 'athletics', ability_score: { index: 'str' } }],
   languages: [{ index: 'common' }],
-  levels: Array.from({ length: 20 }, (_, index) => ({ level: index + 1, prof_bonus: 2 })),
+  classes: [],
+  features: [],
+  levels: Array.from({ length: 20 }, (_, index) => ({
+    level: index + 1,
+    prof_bonus: 2,
+    class: { index: 'x' },
+  })),
   traits: [],
   species: [{ index: 'dwarf', size: 'Medium', speed: 30, traits: [{ index: 'darkvision-120' }] }],
   backgrounds: [],
@@ -41,6 +47,7 @@ describe('buildCoreContent', () => {
       'xp',
       'species',
       'backgrounds',
+      'classes',
       'feats',
       'equipment',
     ]);
@@ -73,6 +80,7 @@ describe('buildCoreContent', () => {
       },
     ]);
     expect(content.backgrounds).toEqual([]);
+    expect(content.classes).toEqual([]);
     expect(content.feats).toEqual([
       {
         id: 'alert',
@@ -146,6 +154,7 @@ describe('renderCoreFiles', () => {
       'xp.json',
       'species.json',
       'backgrounds.json',
+      'classes.json',
       'feats.json',
       'equipment.json',
     ]);

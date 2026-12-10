@@ -1,5 +1,16 @@
+import type { GenderedName } from '../../../domain/rules/RuleProfile.ts';
+
 export interface Named {
   readonly name: string;
+}
+
+/**
+ * Class and subclass names carry their grammatical-gender forms. The masculine is the official
+ * SRD text, the feminine the correct Spanish one. The neutral (-e) forms are provisional: they
+ * are not in the SRD and await review by native speakers.
+ */
+export interface GenderedNamed {
+  readonly name: GenderedName;
 }
 
 export interface Described extends Named {
@@ -21,6 +32,14 @@ export interface Glossary {
   readonly itemNotes: Readonly<Record<string, Named>>;
   readonly weaponProperties: Readonly<Record<string, Described>>;
   readonly weaponMasteries: Readonly<Record<string, Described>>;
+  readonly classes: Readonly<Record<string, GenderedNamed>>;
+  readonly subclasses: Readonly<Record<string, GenderedNamed>>;
+  /** By feature id; features of levels beyond the imported range have an empty description. */
+  readonly classFeatures: Readonly<Record<string, Described>>;
+  /** The options of a feature choice, by option id. */
+  readonly featureOptions: Readonly<Record<string, Described>>;
+  /** The names of the class table columns, by progression id. */
+  readonly progressions: Readonly<Record<string, Named>>;
 }
 
 export class MissingTranslationError extends Error {

@@ -10,8 +10,9 @@ const collection = <K extends keyof ProfileLayer>(key: K, module: Json): Pick<Pr
 
 /**
  * The SRD 5.2 base layer, in Spanish. The data is imported lazily so it stays
- * out of the initial bundle. Classes and spells arrive with their own tasks, so
- * the layer is not a resolvable profile on its own yet.
+ * out of the initial bundle, the classes in a chunk of their own. It resolves as
+ * a base profile on its own. Its spell list is empty until the spells task, and
+ * nothing refers to a spell before then.
  */
 export async function loadSrdLayer(): Promise<ProfileLayer> {
   const [
@@ -24,6 +25,7 @@ export async function loadSrdLayer(): Promise<ProfileLayer> {
     currencies,
     species,
     backgrounds,
+    classes,
     feats,
   ] = await Promise.all([
     import('./profile.json'),
@@ -35,6 +37,7 @@ export async function loadSrdLayer(): Promise<ProfileLayer> {
     import('./currencies.json'),
     import('./species.json'),
     import('./backgrounds.json'),
+    import('./classes.json'),
     import('./feats.json'),
   ]);
   return {
@@ -49,8 +52,8 @@ export async function loadSrdLayer(): Promise<ProfileLayer> {
     ...collection('currencies', currencies),
     ...collection('species', species),
     ...collection('backgrounds', backgrounds),
+    ...collection('classes', classes),
     ...collection('feats', feats),
-    classes: [],
     spells: [],
   };
 }
