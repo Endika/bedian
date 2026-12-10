@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/Endika/bedian/compare/v0.11.0...v0.12.0) (2026-12-10)
+
+
+### Features
+
+* import the srd 5.2 rules glossary and feats in spanish ([48430cb](https://github.com/Endika/bedian/commit/48430cb473b42a5516e9af77c16aba453e895fa9))
+
 ## [0.11.0](https://github.com/Endika/bedian/compare/v0.10.0...v0.11.0) (2026-12-10)
 
 
