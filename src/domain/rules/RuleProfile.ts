@@ -84,7 +84,12 @@ export interface Species {
 /** A specific item, or any one item of a category (a gaming set, a holy symbol). */
 export type ItemReference = { readonly itemId: string } | { readonly categoryId: string };
 
-export type ItemStack = ItemReference & {
+/** The tool the character picked for its tool proficiency, such as the one the monk starts with. */
+export interface ChosenToolReference {
+  readonly chosenTool: true;
+}
+
+export type ItemStack = (ItemReference | ChosenToolReference) & {
   readonly quantity: number;
   readonly note?: string;
 };
@@ -218,17 +223,91 @@ export interface Armor extends Item {
   readonly stealthDisadvantage: boolean;
 }
 
+/** Where a skill choice draws from: the class list, any skill, or skills the character already has. */
+export interface SkillPool {
+  readonly source: 'class-skills' | 'any' | 'proficient';
+  /** Narrows the pool to these skills; null leaves it as the source says. */
+  readonly skillIds: readonly string[] | null;
+}
+
+/** Proficiencies an option gives when it is picked. */
+export interface OptionGrants {
+  readonly weaponCategories: readonly WeaponCategory[];
+  readonly armorCategories: readonly ArmorCategory[];
+}
+
+/** What a character needs before it can pick an option. */
+export interface OptionPrerequisite {
+  readonly level?: number;
+  /** Another option of the same choice that must be picked first. */
+  readonly optionId?: string;
+}
+
+/** An option of a feature choice, such as a Metamagic option or an Eldritch Invocation. */
+export interface FeatureOption extends Trait {
+  readonly grants?: OptionGrants;
+  readonly prerequisite?: OptionPrerequisite;
+}
+
+/** A pick a character makes when it gains a feature. Ids are unique within their feature. */
+export type FeatureChoice =
+  | {
+      readonly kind: 'skill';
+      readonly id: string;
+      readonly count: number;
+      readonly pool: SkillPool;
+    }
+  | { readonly kind: 'language'; readonly id: string; readonly count: number }
+  | {
+      readonly kind: 'feat';
+      readonly id: string;
+      readonly category: FeatCategory;
+      /** What may be taken instead of a feat of the category, such as Druidic Warrior. */
+      readonly alternatives: readonly Trait[];
+    }
+  | {
+      readonly kind: 'options';
+      readonly id: string;
+      /** Picks made when the feature is gained. */
+      readonly count: number;
+      /** Class progression holding the total picks by level, when it grows with the class. */
+      readonly countProgressionId: string | null;
+      readonly options: readonly FeatureOption[];
+    };
+
+/** Features of levels beyond the imported range carry an empty description. */
 export interface ClassFeature {
   readonly id: string;
   readonly name: string;
+  /** The first class level that gives the feature. */
   readonly level: number;
+  /** Every class level that gives it; features that recur, such as Expertise, list each one. */
+  readonly levels: readonly number[];
   readonly description: string;
+  readonly choices: readonly FeatureChoice[];
+}
+
+/** Spells a subclass always has prepared from a class level on. */
+export interface AlwaysPreparedSpells {
+  readonly level: number;
+  /** The option of a subclass feature choice these spells belong to, such as a terrain. */
+  readonly optionId?: string;
+  readonly spellIds: readonly string[];
+}
+
+/** A name in the three grammatical forms the interface picks from, by the gender of the character. */
+export interface GenderedName {
+  readonly masculine: string;
+  readonly feminine: string;
+  readonly neutral: string;
 }
 
 export interface Subclass {
   readonly id: string;
-  readonly name: string;
+  readonly name: GenderedName;
   readonly features: readonly ClassFeature[];
+  /** Left empty until the spells exist in the profile. */
+  readonly alwaysPreparedSpells: readonly AlwaysPreparedSpells[];
 }
 
 export interface Spellcasting {
@@ -237,8 +316,10 @@ export interface Spellcasting {
   readonly cantripsKnown: readonly number[];
   /** Indexed by class level - 1. */
   readonly spellsPrepared: readonly number[];
-  /** Indexed by [class level - 1][spell level - 1]. */
+  /** Indexed by [class level - 1][spell level - 1]; nine entries per level. */
   readonly spellSlots: readonly (readonly number[])[];
+  /** Slots come back after a short rest too (Pact Magic). */
+  readonly recoversOnShortRest: boolean;
 }
 
 export interface SkillChoices {
@@ -253,15 +334,40 @@ export interface WeaponProficiencies {
   readonly weaponIds: readonly string[];
 }
 
-export interface CharacterClass {
+export interface ToolChoice {
+  readonly count: number;
+  readonly from: readonly ItemReference[];
+}
+
+export interface ToolProficiencies {
+  readonly granted: readonly ItemReference[];
+  readonly choices: readonly ToolChoice[];
+}
+
+/**
+ * What a table value counts: `count` of uses or points, `die` the faces of a die, `d6` a number
+ * of d6, `bonus` a flat bonus and `metres` a distance.
+ */
+export type ProgressionUnit = 'count' | 'die' | 'd6' | 'bonus' | 'metres';
+
+/** A column of the class features table, indexed by class level - 1. */
+export interface ProgressionColumn {
   readonly id: string;
   readonly name: string;
+  readonly unit: ProgressionUnit;
+  readonly values: readonly number[];
+}
+
+export interface CharacterClass {
+  readonly id: string;
+  readonly name: GenderedName;
   readonly hitDie: HitDie;
   readonly primaryAbilities: readonly AbilityId[];
   readonly savingThrows: readonly [AbilityId, AbilityId];
   readonly skillChoices: SkillChoices;
   readonly armorProficiencies: readonly ArmorCategory[];
   readonly weaponProficiencies: WeaponProficiencies;
+  readonly toolProficiencies: ToolProficiencies;
   readonly startingEquipment: readonly EquipmentPackage[];
   /** Abilities added to AC when no armor is worn (Barbarian, Monk). */
   readonly unarmoredDefense: readonly AbilityId[];
@@ -270,6 +376,8 @@ export interface CharacterClass {
   readonly weaponMasteryByLevel: readonly number[];
   readonly subclassLevel: number;
   readonly abilityScoreImprovementLevels: readonly number[];
+  /** Resource and damage columns of the class table, such as Rage or Sneak Attack. */
+  readonly progression: readonly ProgressionColumn[];
   readonly features: readonly ClassFeature[];
   readonly subclasses: readonly Subclass[];
 }

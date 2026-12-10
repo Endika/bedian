@@ -24,6 +24,47 @@ export interface RawLevel {
   readonly level: number;
   /** Missing on the levels of a subclass. */
   readonly prof_bonus?: number;
+  readonly class: RawRef;
+  /** Only on the levels of a subclass. */
+  readonly subclass?: RawRef;
+  readonly features?: readonly RawRef[];
+  readonly class_specific?: Readonly<
+    Record<string, number | { readonly dice_count: number; readonly dice_value: number }>
+  >;
+  readonly spellcasting?: Readonly<Record<string, number>>;
+}
+
+export interface RawFeature {
+  readonly index: string;
+  readonly class: RawRef;
+  /** Only on the features of a subclass. */
+  readonly subclass?: RawRef;
+  /** Its index ends with the class level, as in `barbarian-3`. */
+  readonly level: RawRef;
+}
+
+export interface RawClass {
+  readonly index: string;
+  readonly hit_die: number;
+  readonly primary_ability: {
+    readonly ability_scores?: readonly RawRef[];
+    /** The fighter: Strength or Dexterity. */
+    readonly ability_score_options?: {
+      readonly from: { readonly options: readonly { readonly item: RawRef }[] };
+    };
+  };
+  readonly proficiency_choices: readonly {
+    readonly choose: number;
+    /** A nested choice has no `item`. */
+    readonly from: { readonly options: readonly { readonly item?: RawRef }[] };
+  }[];
+  readonly proficiencies: readonly RawRef[];
+  readonly saving_throws: readonly RawRef[];
+  readonly starting_equipment_options: readonly {
+    readonly from: { readonly options: readonly RawEquipmentOption[] };
+  }[];
+  readonly spellcasting?: { readonly spellcasting_ability: RawRef };
+  readonly subclasses: readonly RawRef[];
 }
 
 export interface RawTrait {

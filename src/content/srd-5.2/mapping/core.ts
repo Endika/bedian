@@ -15,6 +15,9 @@ export const PROFILE_NAME = 'D&D · SRD 5.2';
 export const BASE_CURRENCY_ID = 'cp';
 export const MAX_LEVEL = 20;
 
+/** Prefix of the skill proficiencies in the source. */
+export const SKILL_PREFIX = 'skill-';
+
 /** Total XP needed to reach each level, from the "Character Advancement" table. */
 export const XP_BY_LEVEL: readonly number[] = [
   0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000,

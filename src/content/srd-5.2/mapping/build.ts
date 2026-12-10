@@ -1,4 +1,5 @@
 import { mapBackgrounds } from './backgrounds.ts';
+import { mapClasses } from './classes.ts';
 import {
   BASE_CURRENCY_ID,
   MAX_LEVEL,
@@ -20,8 +21,10 @@ import type { Glossary } from './glossary.ts';
 import type {
   RawAbility,
   RawBackground,
+  RawClass,
   RawEquipment,
   RawFeat,
+  RawFeature,
   RawLanguage,
   RawLevel,
   RawSkill,
@@ -35,7 +38,9 @@ export interface SrdSource {
   readonly abilities: readonly RawAbility[];
   readonly skills: readonly RawSkill[];
   readonly languages: readonly RawLanguage[];
+  readonly classes: readonly RawClass[];
   readonly levels: readonly RawLevel[];
+  readonly features: readonly RawFeature[];
   readonly traits: readonly RawTrait[];
   readonly species: readonly RawSpecies[];
   readonly backgrounds: readonly RawBackground[];
@@ -65,6 +70,7 @@ export function buildCoreContent(source: SrdSource, glossary: Glossary): Record<
     },
     species: mapSpecies(source.species, source.traits, glossary),
     backgrounds: mapBackgrounds(source.backgrounds, source.equipment, glossary),
+    classes: mapClasses(source, weapons, glossary),
     feats: mapFeats(source.feats, glossary),
     equipment: {
       items,

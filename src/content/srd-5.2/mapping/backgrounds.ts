@@ -1,53 +1,11 @@
-import type {
-  AbilityId,
-  Background,
-  EquipmentPackage,
-  ItemReference,
-  ItemStack,
-  Money,
-} from '../../../domain/rules/RuleProfile.ts';
+import type { AbilityId, Background, ItemReference } from '../../../domain/rules/RuleProfile.ts';
+import { SKILL_PREFIX } from './core.ts';
 import { type Glossary, translate } from './glossary.ts';
-import type { RawBackground, RawEquipment, RawEquipmentOption } from './raw.ts';
+import { mapPackages } from './packages.ts';
+import type { RawBackground, RawEquipment } from './raw.ts';
 
-const CATEGORY_URL = '/equipment-categories/';
 const TOOL_PREFIX = 'tool-';
-const SKILL_PREFIX = 'skill-';
 const GENERIC_TOOL_CATEGORY = 'tools';
-
-type SingleOption = Exclude<RawEquipmentOption, { option_type: 'multiple' }>;
-
-function mapStack(option: Exclude<SingleOption, { option_type: 'money' }>, glossary: Glossary) {
-  if (option.option_type === 'choice') {
-    return {
-      categoryId: option.choice.from.equipment_category.index,
-      quantity: option.choice.choose,
-    };
-  }
-  const { of, count } = option;
-  const reference: ItemReference = of.url?.includes(CATEGORY_URL)
-    ? { categoryId: of.index }
-    : { itemId: of.index };
-  const note =
-    of.note === undefined ? {} : { note: translate(glossary, 'itemNotes', of.note).name };
-  return { ...reference, quantity: count, ...note };
-}
-
-function mapPackage(option: RawEquipmentOption, id: string, glossary: Glossary): EquipmentPackage {
-  const parts = option.option_type === 'multiple' ? option.items : [option];
-  const items: ItemStack[] = [];
-  let money: Money | null = null;
-  for (const part of parts) {
-    if (part.option_type === 'multiple') {
-      throw new Error(`Background equipment package "${id}" nests a group inside a group`);
-    }
-    if (part.option_type === 'money') {
-      money = { currencyId: part.unit, amount: part.count };
-    } else {
-      items.push(mapStack(part, glossary));
-    }
-  }
-  return { id, items, money };
-}
 
 function mapToolProficiency(
   raw: RawBackground,
@@ -104,8 +62,6 @@ export function mapBackgrounds(
     originFeatOption: raw.feat.note === undefined ? null : raw.feat.note.toLowerCase(),
     skillProficiencies: mapSkills(raw),
     toolProficiency: mapToolProficiency(raw, equipment),
-    equipment: (raw.equipment_options[0]?.from.options ?? []).map((option, index) =>
-      mapPackage(option, String.fromCharCode(97 + index), glossary),
-    ),
+    equipment: mapPackages(raw.equipment_options[0]?.from.options ?? [], 'Background', glossary),
   }));
 }

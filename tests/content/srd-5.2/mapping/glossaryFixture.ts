@@ -1,6 +1,12 @@
 import type { Glossary } from '../../../../src/content/srd-5.2/mapping/glossary';
 
 /** A small Spanish glossary that covers the ids used by the mapping tests. */
+const gendered = (masculine: string, feminine = masculine, neutral = masculine) => ({
+  masculine,
+  feminine,
+  neutral,
+});
+
 export function makeGlossary(): Glossary {
   return {
     abilities: {
@@ -97,7 +103,12 @@ export function makeGlossary(): Glossary {
       weapons: { name: 'Armas' },
       'gaming-sets': { name: 'Juegos' },
     },
-    itemNotes: { Prayers: { name: 'de oraciones' } },
+    itemNotes: {
+      Prayers: { name: 'de oraciones' },
+      'Druidic Focus': { name: 'canalizador druídico' },
+      'Arcane Focus': { name: 'canalizador arcano' },
+      'Occult Lore': { name: 'de conocimiento oculto' },
+    },
     weaponProperties: {
       finesse: { name: 'Sutil', description: 'Fuerza o Destreza.' },
       light: { name: 'Ligera', description: 'Ataque extra.' },
@@ -105,6 +116,36 @@ export function makeGlossary(): Glossary {
     weaponMasteries: {
       sap: { name: 'Debilitar', description: 'Desventaja.' },
       vex: { name: 'Molestar', description: 'Ventaja.' },
+    },
+    classes: {
+      barbarian: { name: gendered('Bárbaro', 'Bárbara', 'Bárbare') },
+      bard: { name: gendered('Bardo', 'Barda', 'Barde') },
+      wizard: { name: gendered('Mago', 'Maga', 'Mague') },
+    },
+    subclasses: { 'path-of-the-berserker': { name: gendered('Senda del berserker') } },
+    classFeatures: {
+      'barbarian-rage': { name: 'Furia', description: 'Te enfureces.' },
+      'barbarian-subclass': { name: 'Subclase de bárbaro', description: 'Eliges subclase.' },
+      'barbarian-ability-score-improvement': {
+        name: 'Mejora de característica',
+        description: 'Una dote.',
+      },
+      'barbarian-brutal-strike': { name: 'Golpe brutal', description: '' },
+      'barbarian-unarmored-defense': {
+        name: 'Defensa sin armadura',
+        description: 'CA 10 + Des + Con.',
+      },
+      'berserker-frenzy': { name: 'Frenesí', description: 'Más daño.' },
+    },
+    featureOptions: {
+      protector: { name: 'Protector', description: 'Combate.' },
+      thaumaturge: { name: 'Taumaturgo', description: 'Truco.' },
+      'blessed-warrior': { name: 'Guerrero bendito', description: 'Dos trucos.' },
+    },
+    progressions: {
+      rages: { name: 'N.º de furias' },
+      'rage-damage': { name: 'Daño por furia' },
+      'eldritch-invocations': { name: 'Invocaciones' },
     },
   };
 }

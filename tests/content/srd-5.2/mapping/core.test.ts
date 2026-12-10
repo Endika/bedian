@@ -122,10 +122,12 @@ describe('mapCurrencies', () => {
 });
 
 describe('mapProficiencyBonuses', () => {
+  const cls = { index: 'x' };
   const bonusOf = (level: number) => 2 + Math.floor((level - 1) / 4);
   const full = Array.from({ length: 20 }, (_, index) => ({
     level: index + 1,
     prof_bonus: bonusOf(index + 1),
+    class: cls,
   }));
 
   it('reads one bonus per level', () => {
@@ -135,8 +137,12 @@ describe('mapProficiencyBonuses', () => {
   });
 
   it('ignores levels without a bonus, such as those of subclasses', () => {
-    expect(mapProficiencyBonuses([{ level: 3 }, ...full])).toEqual(mapProficiencyBonuses(full));
-    expect(mapProficiencyBonuses([...full, { level: 3 }])).toEqual(mapProficiencyBonuses(full));
+    expect(mapProficiencyBonuses([{ level: 3, class: cls }, ...full])).toEqual(
+      mapProficiencyBonuses(full),
+    );
+    expect(mapProficiencyBonuses([...full, { level: 3, class: cls }])).toEqual(
+      mapProficiencyBonuses(full),
+    );
   });
 
   it('accepts the same bonus given twice', () => {
@@ -144,11 +150,13 @@ describe('mapProficiencyBonuses', () => {
   });
 
   it('ignores levels above the cap', () => {
-    expect(mapProficiencyBonuses([...full, { level: 21, prof_bonus: 7 }])).toHaveLength(20);
+    expect(mapProficiencyBonuses([...full, { level: 21, prof_bonus: 7, class: cls }])).toHaveLength(
+      20,
+    );
   });
 
   it('fails when two classes disagree', () => {
-    expect(() => mapProficiencyBonuses([...full, { level: 3, prof_bonus: 9 }])).toThrow(
+    expect(() => mapProficiencyBonuses([...full, { level: 3, prof_bonus: 9, class: cls }])).toThrow(
       'The data gives two proficiency bonuses for level 3',
     );
   });

@@ -3,10 +3,13 @@ import type {
   Armor,
   Background,
   CharacterClass,
+  ClassFeature,
+  FeatureChoice,
   Item,
   Species,
   Spell,
   Spellcasting,
+  Subclass,
   Weapon,
 } from '../../../src/domain/rules/RuleProfile';
 import {
@@ -14,6 +17,8 @@ import {
   type ProfileLayer,
   resolveProfile,
 } from '../../../src/domain/rules/resolveProfile';
+
+const gendered = (name: string) => ({ masculine: name, feminine: name, neutral: name });
 
 const dwarf: Species = {
   id: 'dwarf',
@@ -83,13 +88,14 @@ const chainMail: Armor = {
 
 const fighter: CharacterClass = {
   id: 'fighter',
-  name: 'Fighter',
+  name: gendered('Fighter'),
   hitDie: 10,
   primaryAbilities: ['str', 'dex'],
   savingThrows: ['str', 'con'],
   skillChoices: { count: 2, options: ['athletics', 'perception'] },
   armorProficiencies: ['light', 'medium', 'heavy', 'shield'],
   weaponProficiencies: { categories: ['simple', 'martial'], weaponIds: ['longsword'] },
+  toolProficiencies: { granted: [], choices: [] },
   startingEquipment: [
     {
       id: 'a',
@@ -106,7 +112,17 @@ const fighter: CharacterClass = {
   weaponMasteryByLevel: [3, 3],
   subclassLevel: 3,
   abilityScoreImprovementLevels: [4],
-  features: [{ id: 'second-wind', name: 'Second Wind', level: 1, description: 'Heal.' }],
+  progression: [],
+  features: [
+    {
+      id: 'second-wind',
+      name: 'Second Wind',
+      level: 1,
+      levels: [1],
+      description: 'Heal.',
+      choices: [],
+    },
+  ],
   subclasses: [],
 };
 const wizardSpellcasting: Spellcasting = {
@@ -114,11 +130,12 @@ const wizardSpellcasting: Spellcasting = {
   cantripsKnown: [3, 3],
   spellsPrepared: [4, 5],
   spellSlots: [[2], [3]],
+  recoversOnShortRest: false,
 };
 const wizard: CharacterClass = {
   ...fighter,
   id: 'wizard',
-  name: 'Wizard',
+  name: gendered('Wizard'),
   hitDie: 6,
   spellcasting: wizardSpellcasting,
 };
@@ -489,10 +506,36 @@ describe('resolveProfile', () => {
       );
     });
 
+    it('rejects a progression column that does not cover every level', () => {
+      expectProfileError(
+        () =>
+          resolveProfile([
+            baseLayer,
+            {
+              classes: [
+                {
+                  ...fighter,
+                  progression: [{ id: 'rage', name: 'Rage', unit: 'count', values: [2] }],
+                },
+              ],
+            },
+          ]),
+        'class "fighter" progression "rage" needs at least 2 entries',
+      );
+    });
+
     it('accepts class tables longer than maxLevel', () => {
       const profile = resolveProfile([
         baseLayer,
-        { classes: [{ ...wizard, weaponMasteryByLevel: [3, 3, 3] }] },
+        {
+          classes: [
+            {
+              ...wizard,
+              weaponMasteryByLevel: [3, 3, 3],
+              progression: [{ id: 'rage', name: 'Rage', unit: 'count', values: [2, 2, 3] }],
+            },
+          ],
+        },
       ]);
       expect(profile.classes).toHaveLength(2);
     });
@@ -807,6 +850,215 @@ describe('resolveProfile', () => {
         },
       ]);
       expect(profile.items[0]?.cost).toBeNull();
+    });
+  });
+
+  describe('class content', () => {
+    const progression = [{ id: 'rage', name: 'Rage', unit: 'count' as const, values: [2, 2] }];
+    const feature = fighter.features[0] as ClassFeature;
+    const withChoice = (choice: FeatureChoice): ProfileLayer => ({
+      classes: [{ ...fighter, progression, features: [{ ...feature, choices: [choice] }] }],
+    });
+    const subclassOf = (overrides: Partial<Subclass>): ProfileLayer => ({
+      classes: [
+        {
+          ...fighter,
+          progression,
+          subclasses: [
+            {
+              id: 'champion',
+              name: gendered('Champion'),
+              features: [],
+              alwaysPreparedSpells: [],
+              ...overrides,
+            },
+          ],
+        },
+      ],
+    });
+    const options = (
+      countProgressionId: string | null,
+    ): Extract<FeatureChoice, { kind: 'options' }> => ({
+      kind: 'options',
+      id: 'order',
+      count: 1,
+      countProgressionId,
+      options: [{ id: 'a', name: 'A', description: 'A.' }],
+    });
+
+    it.each<[string, ProfileLayer, string]>([
+      [
+        'granted tool',
+        {
+          classes: [{ ...fighter, toolProficiencies: { granted: [{ itemId: 'x' }], choices: [] } }],
+        },
+        'class "fighter" references unknown item "x"',
+      ],
+      [
+        'tool choice category',
+        {
+          classes: [
+            {
+              ...fighter,
+              toolProficiencies: {
+                granted: [],
+                choices: [{ count: 1, from: [{ itemId: 'dice' }, { categoryId: 'x' }] }],
+              },
+            },
+          ],
+        },
+        'class "fighter" references unknown category "x"',
+      ],
+      [
+        'skill of an expertise choice',
+        withChoice({
+          kind: 'skill',
+          id: 'expertise',
+          count: 1,
+          pool: { source: 'proficient', skillIds: ['athletics', 'x'] },
+        }),
+        'class "fighter" feature "second-wind" references unknown skill "x"',
+      ],
+      [
+        'skill of a class skill pool',
+        withChoice({
+          kind: 'skill',
+          id: 'skill',
+          count: 1,
+          pool: { source: 'class-skills', skillIds: ['x'] },
+        }),
+        'class "fighter" feature "second-wind" references unknown skill "x"',
+      ],
+      [
+        'prerequisite option',
+        withChoice({
+          ...options(null),
+          options: [
+            { id: 'a', name: 'A', description: 'A.', prerequisite: { level: 5, optionId: 'x' } },
+          ],
+        }),
+        'class "fighter" feature "second-wind" references unknown option "x"',
+      ],
+      [
+        'terrain of always prepared spells',
+        subclassOf({
+          features: [{ ...feature, id: 'f', choices: [options(null)] }],
+          alwaysPreparedSpells: [{ level: 3, optionId: 'x', spellIds: [] }],
+        }),
+        'class "fighter" subclass "champion" references unknown option "x"',
+      ],
+      [
+        'progression of an options choice',
+        withChoice(options('x')),
+        'class "fighter" feature "second-wind" references unknown progression "x"',
+      ],
+      [
+        'progression of a subclass feature choice',
+        subclassOf({ features: [{ ...feature, id: 'f', choices: [options('x')] }] }),
+        'class "fighter" subclass "champion" feature "f" references unknown progression "x"',
+      ],
+      [
+        'always prepared spell',
+        subclassOf({ alwaysPreparedSpells: [{ level: 3, spellIds: ['guidance', 'x'] }] }),
+        'class "fighter" subclass "champion" references unknown spell "x"',
+      ],
+      [
+        'removed spell',
+        {
+          ...subclassOf({ alwaysPreparedSpells: [{ level: 3, spellIds: ['guidance'] }] }),
+          spells: [{ id: 'guidance', remove: true }],
+        },
+        'class "fighter" subclass "champion" references unknown spell "guidance"',
+      ],
+    ])('throws on a dangling reference: %s', (_name, layer, message) => {
+      expectProfileError(() => resolveProfile([baseLayer, layer]), message);
+    });
+
+    it('accepts the tool proficiencies and the tool of the starting equipment', () => {
+      const profile = resolveProfile([
+        baseLayer,
+        {
+          classes: [
+            {
+              ...fighter,
+              toolProficiencies: {
+                granted: [{ itemId: 'dice' }],
+                choices: [{ count: 1, from: [{ categoryId: 'gaming-sets' }, { itemId: 'rope' }] }],
+              },
+              startingEquipment: [
+                {
+                  id: 'a',
+                  items: [
+                    { chosenTool: true, quantity: 1 },
+                    { itemId: 'rope', quantity: 1 },
+                  ],
+                  money: null,
+                },
+              ],
+            },
+          ],
+        },
+      ]);
+      expect(profile.classes[0]?.startingEquipment[0]?.items[0]).toEqual({
+        chosenTool: true,
+        quantity: 1,
+      });
+    });
+
+    it('accepts the choices whose references exist, in every shape', () => {
+      const choices: FeatureChoice[] = [
+        { kind: 'skill', id: 's1', count: 1, pool: { source: 'class-skills', skillIds: null } },
+        { kind: 'skill', id: 's2', count: 1, pool: { source: 'any', skillIds: ['athletics'] } },
+        { kind: 'skill', id: 's3', count: 1, pool: { source: 'proficient', skillIds: null } },
+        {
+          kind: 'skill',
+          id: 's4',
+          count: 1,
+          pool: { source: 'proficient', skillIds: ['athletics'] },
+        },
+        { kind: 'language', id: 'l', count: 2 },
+        { kind: 'feat', id: 'f', category: 'fighting-style', alternatives: [] },
+        options(null),
+        options('rage'),
+        {
+          ...options(null),
+          id: 'chain',
+          options: [
+            { id: 'a', name: 'A', description: 'A.' },
+            {
+              id: 'b',
+              name: 'B',
+              description: 'B.',
+              grants: { weaponCategories: ['martial'], armorCategories: ['heavy'] },
+              prerequisite: { level: 5, optionId: 'a' },
+            },
+          ],
+        },
+      ];
+      const profile = resolveProfile([
+        baseLayer,
+        {
+          classes: [
+            {
+              ...fighter,
+              progression,
+              features: [{ ...feature, choices }],
+              subclasses: [
+                {
+                  id: 'champion',
+                  name: gendered('Champion'),
+                  features: [{ ...feature, id: 'f', choices }],
+                  alwaysPreparedSpells: [{ level: 3, optionId: 'a', spellIds: ['guidance'] }],
+                },
+              ],
+            },
+          ],
+        },
+      ]);
+      expect(profile.classes[0]?.features[0]?.choices).toHaveLength(9);
+      expect(profile.classes[0]?.subclasses[0]?.alwaysPreparedSpells).toEqual([
+        { level: 3, optionId: 'a', spellIds: ['guidance'] },
+      ]);
     });
   });
 

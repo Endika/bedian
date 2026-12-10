@@ -1,7 +1,9 @@
 import type {
   EquipmentPackage,
+  FeatureChoice,
   Item,
   ItemReference,
+  ItemStack,
   Money,
   ProfileCollections,
   ProfileScalars,
@@ -114,7 +116,7 @@ function assertConsistent(profile: RuleProfile): void {
     throw new ProfileError(`baseCurrencyId "${profile.baseCurrencyId}" is not a known currency`);
   }
   for (const characterClass of profile.classes) {
-    const tables = {
+    const tables: Record<string, readonly unknown[]> = {
       weaponMasteryByLevel: characterClass.weaponMasteryByLevel,
       ...(characterClass.spellcasting && {
         'spellcasting.cantripsKnown': characterClass.spellcasting.cantripsKnown,
@@ -122,6 +124,9 @@ function assertConsistent(profile: RuleProfile): void {
         'spellcasting.spellSlots': characterClass.spellcasting.spellSlots,
       }),
     };
+    for (const column of characterClass.progression) {
+      tables[`progression "${column.id}"`] = column.values;
+    }
     for (const [name, table] of Object.entries(tables)) {
       if (table.length < profile.maxLevel) {
         throw new ProfileError(
@@ -147,6 +152,7 @@ function assertReferences(profile: RuleProfile): void {
     weaponMastery: ids(profile.weaponMasteries),
     weapon: ids(profile.weapons),
     class: ids(profile.classes),
+    spell: ids(profile.spells),
   };
   const check = (owner: string, kind: keyof typeof known, id: string): void => {
     if (!known[kind].has(id)) {
@@ -165,11 +171,46 @@ function assertReferences(profile: RuleProfile): void {
       check(owner, 'category', reference.categoryId);
     }
   };
+  const checkStack = (owner: string, stack: ItemStack): void => {
+    if (!('chosenTool' in stack)) {
+      checkReference(owner, stack);
+    }
+  };
   const checkPackages = (owner: string, packages: readonly EquipmentPackage[]): void => {
     for (const equipmentPackage of packages) {
       checkMoney(owner, equipmentPackage.money);
       for (const stack of equipmentPackage.items) {
-        checkReference(owner, stack);
+        checkStack(owner, stack);
+      }
+    }
+  };
+  const checkChoices = (
+    owner: string,
+    choices: readonly FeatureChoice[],
+    progressionIds: ReadonlySet<string>,
+  ): void => {
+    for (const choice of choices) {
+      if (choice.kind === 'skill') {
+        for (const skillId of choice.pool.skillIds ?? []) {
+          check(owner, 'skill', skillId);
+        }
+      }
+      if (choice.kind === 'options') {
+        const optionIds = new Set(choice.options.map(({ id }) => id));
+        for (const { prerequisite } of choice.options) {
+          if (prerequisite?.optionId !== undefined && !optionIds.has(prerequisite.optionId)) {
+            throw new ProfileError(`${owner} references unknown option "${prerequisite.optionId}"`);
+          }
+        }
+      }
+      if (
+        choice.kind === 'options' &&
+        choice.countProgressionId !== null &&
+        !progressionIds.has(choice.countProgressionId)
+      ) {
+        throw new ProfileError(
+          `${owner} references unknown progression "${choice.countProgressionId}"`,
+        );
       }
     }
   };
@@ -250,6 +291,35 @@ function assertReferences(profile: RuleProfile): void {
       check(owner, 'weapon', weaponId);
     }
     checkPackages(owner, characterClass.startingEquipment);
+    const { granted, choices } = characterClass.toolProficiencies;
+    for (const reference of [...granted, ...choices.flatMap((choice) => choice.from)]) {
+      checkReference(owner, reference);
+    }
+    const progressionIds = new Set(characterClass.progression.map((column) => column.id));
+    for (const feature of characterClass.features) {
+      checkChoices(`${owner} feature "${feature.id}"`, feature.choices, progressionIds);
+    }
+    for (const subclass of characterClass.subclasses) {
+      const subclassOwner = `${owner} subclass "${subclass.id}"`;
+      for (const feature of subclass.features) {
+        checkChoices(`${subclassOwner} feature "${feature.id}"`, feature.choices, progressionIds);
+      }
+      const optionIds = new Set(
+        subclass.features
+          .flatMap(({ choices }) =>
+            choices.flatMap((choice) => (choice.kind === 'options' ? choice.options : [])),
+          )
+          .map(({ id }) => id),
+      );
+      for (const { optionId, spellIds } of subclass.alwaysPreparedSpells) {
+        if (optionId !== undefined && !optionIds.has(optionId)) {
+          throw new ProfileError(`${subclassOwner} references unknown option "${optionId}"`);
+        }
+        for (const spellId of spellIds) {
+          check(subclassOwner, 'spell', spellId);
+        }
+      }
+    }
   }
   for (const spell of profile.spells) {
     for (const classId of spell.classes) {
