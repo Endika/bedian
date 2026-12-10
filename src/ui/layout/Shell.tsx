@@ -9,6 +9,18 @@ import './shell.css';
 const SRD_URL = 'https://www.dndbeyond.com/srd';
 const LICENSE_URL = 'https://creativecommons.org/licenses/by/4.0/legalcode';
 
+function BrandMark() {
+  return (
+    <svg class="brand-mark" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+        <path stroke-width="4" d="M32 5 55.4 18.5v27L32 59 8.6 45.5v-27Z" />
+        <path stroke-width="3" d="M32 13 48.5 41.5h-33Z" />
+        <path stroke-width="2.5" d="M32 13V5M48.5 41.5l6.9 4M15.5 41.5l-6.9 4" />
+      </g>
+    </svg>
+  );
+}
+
 export function Shell({ children }: { children: ComponentChildren }) {
   const { path } = useLocation();
 
@@ -18,43 +30,48 @@ export function Shell({ children }: { children: ComponentChildren }) {
         Saltar al contenido
       </a>
       <header class="shell-header">
-        <a class="brand" href={withBase('/')}>
-          Bedian
-        </a>
-        <nav aria-label="Principal">
-          <ul>
-            {routes
-              .filter((route) => !route.fallback && route.inNav !== false)
-              .map((route) => (
-                <li key={route.path}>
-                  <a
-                    href={withBase(route.path)}
-                    aria-current={isCurrentPath(path, route.path) ? 'page' : undefined}
-                  >
-                    {route.title}
-                  </a>
-                </li>
-              ))}
-            <AccountNavItem />
-          </ul>
-        </nav>
-        <ThemeToggle />
+        <div class="shell-bar">
+          <a class="brand" href={withBase('/')}>
+            <BrandMark />
+            <span>Bedian</span>
+          </a>
+          <nav aria-label="Principal">
+            <ul>
+              {routes
+                .filter((route) => !route.fallback && route.inNav !== false)
+                .map((route) => (
+                  <li key={route.path}>
+                    <a
+                      href={withBase(route.path)}
+                      aria-current={isCurrentPath(path, route.path) ? 'page' : undefined}
+                    >
+                      {route.title}
+                    </a>
+                  </li>
+                ))}
+              <AccountNavItem />
+            </ul>
+          </nav>
+          <ThemeToggle />
+        </div>
       </header>
       <main id="main" tabIndex={-1}>
-        {children}
+        <div class="container">{children}</div>
       </main>
       <footer class="shell-footer">
-        <p class="attribution">
-          Esta obra incluye material procedente del documento de referencia del sistema 5.2.1 (“SRD
-          5.2.1”) de Wizards of the Coast LLC, disponible en <a href={SRD_URL}>{SRD_URL}</a>. La
-          licencia sobre el SRD 5.2.1 se concede de acuerdo con la licencia internacional de
-          atribución/reconocimiento 4.0 de Creative Commons, disponible en{' '}
-          <a href={LICENSE_URL}>{LICENSE_URL}</a>.
-        </p>
-        <p>
-          <a href={withBase('/privacidad')}>Privacidad</a>
-        </p>
-        <small class="version">v{__APP_VERSION__}</small>
+        <div class="container footer-inner">
+          <p class="footer-links">
+            <a href={withBase('/privacidad')}>Privacidad</a>
+            <small class="version">v{__APP_VERSION__}</small>
+          </p>
+          <p class="attribution">
+            Esta obra incluye material procedente del documento de referencia del sistema 5.2.1
+            (“SRD 5.2.1”) de Wizards of the Coast LLC, disponible en <a href={SRD_URL}>{SRD_URL}</a>
+            . La licencia sobre el SRD 5.2.1 se concede de acuerdo con la licencia internacional de
+            atribución/reconocimiento 4.0 de Creative Commons, disponible en{' '}
+            <a href={LICENSE_URL}>{LICENSE_URL}</a>.
+          </p>
+        </div>
       </footer>
     </div>
   );

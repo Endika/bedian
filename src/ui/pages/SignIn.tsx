@@ -14,6 +14,7 @@ import { withBase } from '../../application/navigation/paths';
 import { Field } from '../auth/Field';
 import { focusField } from '../auth/focusField';
 import { useSession } from '../auth/SessionProvider';
+import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
 
 type Mode = 'signin' | 'signup';
@@ -32,21 +33,23 @@ export function SignIn() {
 
   if (session) {
     return (
-      <>
-        <h1>Entrar</h1>
-        <p>
+      <div class="page-narrow">
+        <PageHeader title="Entrar" />
+        <p class="panel">
           Ya has entrado como {session.email}. <a href={withBase('/cuenta')}>Ir a tu cuenta</a>
         </p>
-      </>
+      </div>
     );
   }
 
   if (!features.accounts) {
     return (
-      <>
-        <h1>Entrar</h1>
-        <p role="status">{UNCONFIGURED_MESSAGE}</p>
-      </>
+      <div class="page-narrow">
+        <PageHeader title="Entrar" />
+        <p class="panel" role="status">
+          {UNCONFIGURED_MESSAGE}
+        </p>
+      </div>
     );
   }
 
@@ -89,51 +92,53 @@ export function SignIn() {
   };
 
   return (
-    <>
-      <h1>{signingUp ? 'Crear cuenta' : 'Entrar'}</h1>
-      <form class="form" noValidate onSubmit={submit}>
-        <Field
-          id="email"
-          label="Email"
-          type="email"
-          value={email}
-          autocomplete="email"
-          error={errors.email}
-          onInput={setEmail}
-        />
-        <Field
-          id="password"
-          label="Contraseña"
-          type="password"
-          value={password}
-          autocomplete={signingUp ? 'new-password' : 'current-password'}
-          error={errors.password}
-          onInput={setPassword}
-        />
-        {signingUp ? (
-          <p class="form-note">
-            Al crear la cuenta aceptas la{' '}
-            <a href={withBase('/privacidad')}>política de privacidad</a>.
+    <div class="page-narrow">
+      <PageHeader title={signingUp ? 'Crear cuenta' : 'Entrar'} />
+      <div class="panel">
+        <form class="form" noValidate onSubmit={submit}>
+          <Field
+            id="email"
+            label="Email"
+            type="email"
+            value={email}
+            autocomplete="email"
+            error={errors.email}
+            onInput={setEmail}
+          />
+          <Field
+            id="password"
+            label="Contraseña"
+            type="password"
+            value={password}
+            autocomplete={signingUp ? 'new-password' : 'current-password'}
+            error={errors.password}
+            onInput={setPassword}
+          />
+          {signingUp ? (
+            <p class="form-note">
+              Al crear la cuenta aceptas la{' '}
+              <a href={withBase('/privacidad')}>política de privacidad</a>.
+            </p>
+          ) : null}
+          <div role="alert">{formError ? <p class="form-error">{formError}</p> : null}</div>
+          <div role="status">{notice ? <p class="form-status">{notice}</p> : null}</div>
+          <button class="button" type="submit" disabled={pending}>
+            {signingUp ? 'Crear cuenta' : 'Entrar'}
+          </button>
+        </form>
+        {features.googleSignIn ? (
+          <p>
+            <button class="button button-quiet" type="button" onClick={google}>
+              Entrar con Google
+            </button>
           </p>
         ) : null}
-        <div role="alert">{formError ? <p class="form-error">{formError}</p> : null}</div>
-        <div role="status">{notice ? <p class="form-status">{notice}</p> : null}</div>
-        <button class="button" type="submit" disabled={pending}>
-          {signingUp ? 'Crear cuenta' : 'Entrar'}
-        </button>
-      </form>
-      {features.googleSignIn ? (
         <p>
-          <button class="button button-quiet" type="button" onClick={google}>
-            Entrar con Google
+          <button class="button button-quiet" type="button" onClick={switchMode}>
+            {signingUp ? '¿Ya tienes cuenta? Entra' : '¿Aún no tienes cuenta? Crea una'}
           </button>
         </p>
-      ) : null}
-      <p>
-        <button class="button button-quiet" type="button" onClick={switchMode}>
-          {signingUp ? '¿Ya tienes cuenta? Entra' : '¿Aún no tienes cuenta? Crea una'}
-        </button>
-      </p>
-    </>
+      </div>
+    </div>
   );
 }
