@@ -104,6 +104,15 @@
       "optionIds": ["colossus-slayer", "horde-breaker"]
     }
   ],
+  "land-circle-of-the-land-spells": [
+    {
+      "kind": "options",
+      "id": "terrain",
+      "count": 1,
+      "countProgressionId": null,
+      "optionIds": ["arid", "polar", "temperate", "tropical"]
+    }
+  ],
   "fighter-fighting-style": [
     {
       "kind": "feat",

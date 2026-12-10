@@ -1580,7 +1580,24 @@
     "subclassLevel": 3,
     "subclasses": [
       {
-        "alwaysPreparedSpells": [],
+        "alwaysPreparedSpells": [
+          {
+            "level": 3,
+            "spellIds": [
+              "aid",
+              "bless",
+              "cure-wounds",
+              "lesser-restoration"
+            ]
+          },
+          {
+            "level": 5,
+            "spellIds": [
+              "mass-healing-word",
+              "revivify"
+            ]
+          }
+        ],
         "features": [
           {
             "choices": [],
@@ -2224,10 +2241,104 @@
     "subclassLevel": 3,
     "subclasses": [
       {
-        "alwaysPreparedSpells": [],
+        "alwaysPreparedSpells": [
+          {
+            "level": 3,
+            "optionId": "arid",
+            "spellIds": [
+              "blur",
+              "fire-bolt",
+              "burning-hands"
+            ]
+          },
+          {
+            "level": 5,
+            "optionId": "arid",
+            "spellIds": [
+              "fireball"
+            ]
+          },
+          {
+            "level": 3,
+            "optionId": "polar",
+            "spellIds": [
+              "hold-person",
+              "fog-cloud",
+              "ray-of-frost"
+            ]
+          },
+          {
+            "level": 5,
+            "optionId": "polar",
+            "spellIds": [
+              "sleet-storm"
+            ]
+          },
+          {
+            "level": 3,
+            "optionId": "temperate",
+            "spellIds": [
+              "shocking-grasp",
+              "sleep",
+              "misty-step"
+            ]
+          },
+          {
+            "level": 5,
+            "optionId": "temperate",
+            "spellIds": [
+              "lightning-bolt"
+            ]
+          },
+          {
+            "level": 3,
+            "optionId": "tropical",
+            "spellIds": [
+              "ray-of-sickness",
+              "acid-splash",
+              "web"
+            ]
+          },
+          {
+            "level": 5,
+            "optionId": "tropical",
+            "spellIds": [
+              "stinking-cloud"
+            ]
+          }
+        ],
         "features": [
           {
-            "choices": [],
+            "choices": [
+              {
+                "count": 1,
+                "countProgressionId": null,
+                "id": "terrain",
+                "kind": "options",
+                "options": [
+                  {
+                    "description": "Nivel de druida 3: Contorno borroso, descarga de fuego, manos ardientes\nNivel de druida 5: Bola de fuego\nNivel de druida 7: Marchitar\nNivel de druida 9: Muro de piedra",
+                    "id": "arid",
+                    "name": "Terreno árido"
+                  },
+                  {
+                    "description": "Nivel de druida 3: Inmovilizar persona, nube de oscurecimiento, rayo de escarcha\nNivel de druida 5: Tormenta de aguanieve\nNivel de druida 7: Tormenta de hielo\nNivel de druida 9: Cono de frío",
+                    "id": "polar",
+                    "name": "Terreno polar"
+                  },
+                  {
+                    "description": "Nivel de druida 3: Agarre electrizante, dormir, paso brumoso\nNivel de druida 5: Relámpago\nNivel de druida 7: Libertad de movimiento\nNivel de druida 9: Paso arbóreo",
+                    "id": "temperate",
+                    "name": "Terreno templado"
+                  },
+                  {
+                    "description": "Nivel de druida 3: Rayo nauseabundo, salpicadura ácida, telaraña\nNivel de druida 5: Nube apestosa\nNivel de druida 7: Polimorfar\nNivel de druida 9: Plaga de insectos",
+                    "id": "tropical",
+                    "name": "Terreno tropical"
+                  }
+                ]
+              }
+            ],
             "description": "Tras finalizar un descanso largo, elige un tipo de terreno: árido, polar, templado o tropical. Consulta a continuación la tabla que se corresponda con el tipo elegido. Tendrás preparados los conjuros que se mencionan para tu nivel de druida e inferiores.\nTerreno árido\nNivel de druida 3: Contorno borroso, descarga de fuego, manos ardientes\nNivel de druida 5: Bola de fuego\nNivel de druida 7: Marchitar\nNivel de druida 9: Muro de piedra\nTerreno polar\nNivel de druida 3: Inmovilizar persona, nube de oscurecimiento, rayo de escarcha\nNivel de druida 5: Tormenta de aguanieve\nNivel de druida 7: Tormenta de hielo\nNivel de druida 9: Cono de frío\nTerreno templado\nNivel de druida 3: Agarre electrizante, dormir, paso brumoso\nNivel de druida 5: Relámpago\nNivel de druida 7: Libertad de movimiento\nNivel de druida 9: Paso arbóreo\nTerreno tropical\nNivel de druida 3: Rayo nauseabundo, salpicadura ácida, telaraña\nNivel de druida 5: Nube apestosa\nNivel de druida 7: Polimorfar\nNivel de druida 9: Plaga de insectos",
             "id": "land-circle-of-the-land-spells",
             "level": 3,
@@ -3815,7 +3926,29 @@
     "subclassLevel": 3,
     "subclasses": [
       {
-        "alwaysPreparedSpells": [],
+        "alwaysPreparedSpells": [
+          {
+            "level": 3,
+            "spellIds": [
+              "shield-of-faith",
+              "protection-from-evil-and-good"
+            ]
+          },
+          {
+            "level": 5,
+            "spellIds": [
+              "aid",
+              "zone-of-truth"
+            ]
+          },
+          {
+            "level": 9,
+            "spellIds": [
+              "dispel-magic",
+              "beacon-of-hope"
+            ]
+          }
+        ],
         "features": [
           {
             "choices": [],
@@ -5599,7 +5732,24 @@
     "subclassLevel": 3,
     "subclasses": [
       {
-        "alwaysPreparedSpells": [],
+        "alwaysPreparedSpells": [
+          {
+            "level": 3,
+            "spellIds": [
+              "dragons-breath",
+              "alter-self",
+              "chromatic-orb",
+              "command"
+            ]
+          },
+          {
+            "level": 5,
+            "spellIds": [
+              "fear",
+              "fly"
+            ]
+          }
+        ],
         "features": [
           {
             "choices": [],
@@ -6401,7 +6551,24 @@
     "subclassLevel": 3,
     "subclasses": [
       {
-        "alwaysPreparedSpells": [],
+        "alwaysPreparedSpells": [
+          {
+            "level": 3,
+            "spellIds": [
+              "burning-hands",
+              "command",
+              "scorching-ray",
+              "suggestion"
+            ]
+          },
+          {
+            "level": 5,
+            "spellIds": [
+              "fireball",
+              "stinking-cloud"
+            ]
+          }
+        ],
         "features": [
           {
             "choices": [],

@@ -30,10 +30,12 @@ import type {
   RawLevel,
   RawSkill,
   RawSpecies,
+  RawSpell,
   RawTerm,
   RawTrait,
 } from './raw.ts';
 import { mapSpecies } from './species.ts';
+import { mapSpellSchools, mapSpells } from './spells.ts';
 
 export interface SrdSource {
   readonly abilities: readonly RawAbility[];
@@ -49,6 +51,8 @@ export interface SrdSource {
   readonly equipment: readonly RawEquipment[];
   readonly weaponProperties: readonly RawTerm[];
   readonly weaponMasteries: readonly RawTerm[];
+  readonly spells: readonly RawSpell[];
+  readonly magicSchools: readonly RawTerm[];
 }
 
 /** One entry per JSON file under `src/content/srd-5.2`, keyed by file name without extension. */
@@ -73,10 +77,14 @@ export function buildCoreContent(
       xpByLevel: XP_BY_LEVEL,
       proficiencyBonusByLevel: mapProficiencyBonuses(source.levels),
     },
-    species: mapSpecies(source.species, source.traits, glossary),
+    species: mapSpecies(source.species, source.traits, glossary, fixes),
     backgrounds: mapBackgrounds(source.backgrounds, source.equipment, glossary),
     classes: mapClasses(source, weapons, glossary, fixes),
     feats: mapFeats(source.feats, glossary),
+    spells: {
+      spells: mapSpells(source.spells, glossary),
+      spellSchools: mapSpellSchools(source.magicSchools, glossary),
+    },
     equipment: {
       items,
       itemCategories: mapItemCategories(usedCategories(source.equipment), glossary),

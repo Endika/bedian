@@ -26,6 +26,7 @@ const dwarf: Species = {
   sizes: ['medium'],
   speed: 25,
   traits: [{ id: 'darkvision', name: 'Darkvision', description: '60 ft.' }],
+  spells: [],
   choices: [],
 };
 const elf: Species = { ...dwarf, id: 'elf', name: 'Elf', speed: 30, traits: [] };
@@ -168,6 +169,7 @@ const guidance: Spell = {
   concentration: true,
   ritual: false,
   description: 'Help.',
+  higherLevel: null,
 };
 
 const baseLayer: ProfileLayer = {
@@ -201,6 +203,7 @@ const baseLayer: ProfileLayer = {
     },
   ],
   spells: [guidance],
+  spellSchools: [{ id: 'divination', name: 'Divination' }],
   weapons: [longsword],
   armors: [chainMail],
   items: [rope, dice, arrows],
@@ -292,6 +295,7 @@ describe('resolveProfile', () => {
       sizes: ['small'],
       speed: 20,
       traits: [],
+      spells: [],
       choices: [],
     };
     const profile = resolveProfile([baseLayer, { species: [stub] }]);
@@ -737,6 +741,42 @@ describe('resolveProfile', () => {
         'spell "guidance" references unknown class "ghost"',
       ],
       [
+        'spell school',
+        { spells: [{ ...guidance, school: 'evocation' }] },
+        'spell "guidance" references unknown spellSchool "evocation"',
+      ],
+      [
+        'removed spell school',
+        { spellSchools: [{ id: 'divination', remove: true }] },
+        'spell "guidance" references unknown spellSchool "divination"',
+      ],
+      [
+        'species spell',
+        { species: [{ ...dwarf, spells: [{ level: 1, spellId: 'x' }] }] },
+        'species "dwarf" references unknown spell "x"',
+      ],
+      [
+        'lineage spell',
+        {
+          species: [
+            {
+              ...dwarf,
+              choices: [
+                {
+                  kind: 'lineage',
+                  id: 'l',
+                  name: 'L',
+                  options: [
+                    { id: 'o', name: 'O', description: 'O.', spells: [{ level: 3, spellId: 'x' }] },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        'species "dwarf" lineage "o" references unknown spell "x"',
+      ],
+      [
         'removed currency',
         { currencies: [{ id: 'gp', remove: true }] },
         'weapon "longsword" references unknown currency "gp"',
@@ -798,8 +838,21 @@ describe('resolveProfile', () => {
               choices: [
                 { kind: 'skill', id: 'c', name: 'C', skillIds: ['athletics'] },
                 { kind: 'feat', id: 'f', name: 'F', category: 'origin' },
-                { kind: 'lineage', id: 'l', name: 'L', options: [] },
+                {
+                  kind: 'lineage',
+                  id: 'l',
+                  name: 'L',
+                  options: [
+                    {
+                      id: 'o',
+                      name: 'O',
+                      description: 'O.',
+                      spells: [{ level: 3, spellId: 'guidance' }],
+                    },
+                  ],
+                },
               ],
+              spells: [{ level: 1, spellId: 'guidance' }],
             },
           ],
           classes: [wizard],

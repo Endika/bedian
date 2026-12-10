@@ -1,6 +1,8 @@
 import type {
+  AlwaysPreparedSpells,
   FeatCategory,
   FeatureChoice,
+  GrantedSpell,
   ItemStack,
   OptionGrants,
   OptionPrerequisite,
@@ -46,6 +48,12 @@ export interface ClassFixes {
   readonly weaponMastery: Readonly<Record<string, number>>;
   /** What the tool choices of a class pick from, by class: the source nests them. */
   readonly toolCategories: Readonly<Record<string, readonly string[]>>;
+  /** The spells each subclass always has prepared, with the spells of every level; the data has them only in text. */
+  readonly subclassSpells: Readonly<Record<string, readonly AlwaysPreparedSpells[]>>;
+  /** The spells each lineage gives, by lineage id; the data does not link them. */
+  readonly lineageSpells: Readonly<Record<string, readonly GrantedSpell[]>>;
+  /** The spells a species gives whatever its lineage, by species id. */
+  readonly speciesSpells: Readonly<Record<string, readonly GrantedSpell[]>>;
 }
 
 type Raw = Readonly<Record<keyof ClassFixes, unknown>>;
@@ -92,6 +100,21 @@ const isPrerequisite = (value: unknown): value is OptionPrerequisite =>
       (key === 'optionId' && typeof item === 'string'),
   );
 
+const isPreparedRow = (value: unknown): value is AlwaysPreparedSpells =>
+  isRecord(value) &&
+  typeof value.level === 'number' &&
+  isStringArray(value.spellIds) &&
+  Object.entries(value).every(
+    ([key, item]) =>
+      key === 'level' || key === 'spellIds' || (key === 'optionId' && typeof item === 'string'),
+  );
+
+const isGranted = (value: unknown): value is GrantedSpell =>
+  isRecord(value) &&
+  Object.keys(value).length === 2 &&
+  typeof value.level === 'number' &&
+  typeof value.spellId === 'string';
+
 const listOf =
   <V>(valid: (item: unknown) => item is V) =>
   (value: unknown): value is V[] =>
@@ -123,5 +146,8 @@ export function parseClassFixes(raw: Raw): ClassFixes {
     unarmoredDefense: table('unarmoredDefense', raw.unarmoredDefense, isStringArray),
     weaponMastery: table('weaponMastery', raw.weaponMastery, isNumber),
     toolCategories: table('toolCategories', raw.toolCategories, isStringArray),
+    subclassSpells: table('subclassSpells', raw.subclassSpells, listOf(isPreparedRow)),
+    lineageSpells: table('lineageSpells', raw.lineageSpells, listOf(isGranted)),
+    speciesSpells: table('speciesSpells', raw.speciesSpells, listOf(isGranted)),
   };
 }

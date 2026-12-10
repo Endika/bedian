@@ -62,6 +62,7 @@ const COLLECTION_KEYS = Object.keys({
   classes: 0,
   feats: 0,
   spells: 0,
+  spellSchools: 0,
   weapons: 0,
   armors: 0,
   items: 0,
@@ -153,6 +154,7 @@ function assertReferences(profile: RuleProfile): void {
     weapon: ids(profile.weapons),
     class: ids(profile.classes),
     spell: ids(profile.spells),
+    spellSchool: ids(profile.spellSchools),
   };
   const check = (owner: string, kind: keyof typeof known, id: string): void => {
     if (!known[kind].has(id)) {
@@ -244,10 +246,21 @@ function assertReferences(profile: RuleProfile): void {
     checkItem(`armor "${armor.id}"`, armor);
   }
   for (const species of profile.species) {
+    const owner = `species "${species.id}"`;
+    for (const { spellId } of species.spells) {
+      check(owner, 'spell', spellId);
+    }
     for (const choice of species.choices) {
       if (choice.kind === 'skill') {
         for (const skillId of choice.skillIds) {
-          check(`species "${species.id}"`, 'skill', skillId);
+          check(owner, 'skill', skillId);
+        }
+      }
+      if (choice.kind === 'lineage') {
+        for (const option of choice.options) {
+          for (const { spellId } of option.spells) {
+            check(`${owner} lineage "${option.id}"`, 'spell', spellId);
+          }
         }
       }
     }
@@ -325,6 +338,7 @@ function assertReferences(profile: RuleProfile): void {
     }
   }
   for (const spell of profile.spells) {
+    check(`spell "${spell.id}"`, 'spellSchool', spell.school);
     for (const classId of spell.classes) {
       check(`spell "${spell.id}"`, 'class', classId);
     }

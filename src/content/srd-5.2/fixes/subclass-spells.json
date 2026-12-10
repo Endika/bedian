@@ -1,0 +1,160 @@
+{
+  "life-domain": [
+    {
+      "level": 3,
+      "spellIds": ["aid", "bless", "cure-wounds", "lesser-restoration"]
+    },
+    {
+      "level": 5,
+      "spellIds": ["mass-healing-word", "revivify"]
+    },
+    {
+      "level": 7,
+      "spellIds": ["aura-of-life", "death-ward"]
+    },
+    {
+      "level": 9,
+      "spellIds": ["mass-cure-wounds", "greater-restoration"]
+    }
+  ],
+  "circle-of-the-land": [
+    {
+      "level": 3,
+      "optionId": "arid",
+      "spellIds": ["blur", "fire-bolt", "burning-hands"]
+    },
+    {
+      "level": 5,
+      "optionId": "arid",
+      "spellIds": ["fireball"]
+    },
+    {
+      "level": 7,
+      "optionId": "arid",
+      "spellIds": ["blight"]
+    },
+    {
+      "level": 9,
+      "optionId": "arid",
+      "spellIds": ["wall-of-stone"]
+    },
+    {
+      "level": 3,
+      "optionId": "polar",
+      "spellIds": ["hold-person", "fog-cloud", "ray-of-frost"]
+    },
+    {
+      "level": 5,
+      "optionId": "polar",
+      "spellIds": ["sleet-storm"]
+    },
+    {
+      "level": 7,
+      "optionId": "polar",
+      "spellIds": ["ice-storm"]
+    },
+    {
+      "level": 9,
+      "optionId": "polar",
+      "spellIds": ["cone-of-cold"]
+    },
+    {
+      "level": 3,
+      "optionId": "temperate",
+      "spellIds": ["shocking-grasp", "sleep", "misty-step"]
+    },
+    {
+      "level": 5,
+      "optionId": "temperate",
+      "spellIds": ["lightning-bolt"]
+    },
+    {
+      "level": 7,
+      "optionId": "temperate",
+      "spellIds": ["freedom-of-movement"]
+    },
+    {
+      "level": 9,
+      "optionId": "temperate",
+      "spellIds": ["tree-stride"]
+    },
+    {
+      "level": 3,
+      "optionId": "tropical",
+      "spellIds": ["ray-of-sickness", "acid-splash", "web"]
+    },
+    {
+      "level": 5,
+      "optionId": "tropical",
+      "spellIds": ["stinking-cloud"]
+    },
+    {
+      "level": 7,
+      "optionId": "tropical",
+      "spellIds": ["polymorph"]
+    },
+    {
+      "level": 9,
+      "optionId": "tropical",
+      "spellIds": ["insect-plague"]
+    }
+  ],
+  "oath-of-devotion": [
+    {
+      "level": 3,
+      "spellIds": ["shield-of-faith", "protection-from-evil-and-good"]
+    },
+    {
+      "level": 5,
+      "spellIds": ["aid", "zone-of-truth"]
+    },
+    {
+      "level": 9,
+      "spellIds": ["dispel-magic", "beacon-of-hope"]
+    },
+    {
+      "level": 13,
+      "spellIds": ["guardian-of-faith", "freedom-of-movement"]
+    },
+    {
+      "level": 17,
+      "spellIds": ["commune", "flame-strike"]
+    }
+  ],
+  "fiend-patron": [
+    {
+      "level": 3,
+      "spellIds": ["burning-hands", "command", "scorching-ray", "suggestion"]
+    },
+    {
+      "level": 5,
+      "spellIds": ["fireball", "stinking-cloud"]
+    },
+    {
+      "level": 7,
+      "spellIds": ["fire-shield", "wall-of-fire"]
+    },
+    {
+      "level": 9,
+      "spellIds": ["geas", "insect-plague"]
+    }
+  ],
+  "draconic-sorcery": [
+    {
+      "level": 3,
+      "spellIds": ["dragons-breath", "alter-self", "chromatic-orb", "command"]
+    },
+    {
+      "level": 5,
+      "spellIds": ["fear", "fly"]
+    },
+    {
+      "level": 7,
+      "spellIds": ["charm-monster", "arcane-eye"]
+    },
+    {
+      "level": 9,
+      "spellIds": ["legend-lore", "summon-dragon"]
+    }
+  ]
+}

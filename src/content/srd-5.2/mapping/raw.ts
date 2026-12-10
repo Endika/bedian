@@ -167,3 +167,16 @@ export interface RawEquipment {
 export interface RawTerm {
   readonly index: string;
 }
+
+export interface RawSpell {
+  readonly index: string;
+  readonly level: number;
+  readonly school: RawRef;
+  readonly classes: readonly RawRef[];
+  readonly casting_time: string;
+  readonly ritual: boolean;
+  readonly range: string;
+  readonly components: readonly string[];
+  readonly duration: string;
+  readonly concentration: boolean;
+}

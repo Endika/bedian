@@ -8,6 +8,7 @@ import type {
 import type { ChoiceSpec, ClassFixes } from './fixes.ts';
 import { type Glossary, translate } from './glossary.ts';
 import type { RawClass, RawFeature } from './raw.ts';
+import { mapAlwaysPrepared, type SpellIds } from './subclassSpells.ts';
 
 /** Features up to this class level carry their Spanish text; later ones only name and level. */
 const FULL_TEXT_MAX_LEVEL = 5;
@@ -17,7 +18,10 @@ export interface FeatureContext {
   /** The class levels that give each feature, by feature id. */
   readonly levelsOf: ReadonlyMap<string, readonly number[]>;
   readonly glossary: Glossary;
-  readonly fixes: Pick<ClassFixes, 'choices' | 'optionGrants' | 'optionPrerequisites'>;
+  readonly fixes: Pick<
+    ClassFixes,
+    'choices' | 'optionGrants' | 'optionPrerequisites' | 'subclassSpells'
+  >;
 }
 
 function traits(ids: readonly string[], glossary: Glossary): Trait[] {
@@ -95,12 +99,13 @@ export function mapSubclasses(
   raw: RawClass,
   features: readonly RawFeature[],
   context: FeatureContext,
+  spells: SpellIds,
 ): Subclass[] {
   return raw.subclasses.map(({ index }) => ({
     id: index,
     name: translate(context.glossary, 'subclasses', index).name,
     features: mapFeatures(features, raw.index, index, context),
-    alwaysPreparedSpells: [],
+    alwaysPreparedSpells: mapAlwaysPrepared(index, spells, context.fixes.subclassSpells),
   }));
 }
 

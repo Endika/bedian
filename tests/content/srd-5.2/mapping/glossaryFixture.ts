@@ -117,6 +117,36 @@ export function makeGlossary(): Glossary {
       sap: { name: 'Debilitar', description: 'Desventaja.' },
       vex: { name: 'Molestar', description: 'Ventaja.' },
     },
+    spellSchools: {
+      abjuration: { name: 'Abjuración' },
+      conjuration: { name: 'Conjuración' },
+      divination: { name: 'Adivinación' },
+      enchantment: { name: 'Encantamiento' },
+      evocation: { name: 'Evocación' },
+      illusion: { name: 'Ilusionismo' },
+      necromancy: { name: 'Nigromancia' },
+      transmutation: { name: 'Transmutación' },
+    },
+    spells: {
+      'fire-bolt': {
+        name: 'Descarga de fuego',
+        description: 'Lanzas fuego.\nOtro párrafo.',
+        higherLevel: 'Más daño.',
+      },
+      'magic-missile': { name: 'Proyectil mágico', description: 'Tres dardos.' },
+      shield: {
+        name: 'Escudo',
+        castingTime: 'Reacción, que llevas a cabo cuando te aciertan',
+        description: 'Una barrera.',
+      },
+      fireball: {
+        name: 'Bola de fuego',
+        material: 'una pelota de guano',
+        description: 'Una ráfaga.',
+        higherLevel: 'El daño aumenta.',
+      },
+      guidance: { name: 'Guía', description: 'Un toque.' },
+    },
     classes: {
       barbarian: { name: gendered('Bárbaro', 'Bárbara', 'Bárbare') },
       bard: { name: gendered('Bardo', 'Barda', 'Barde') },
