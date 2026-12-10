@@ -2,6 +2,8 @@ import type { ComponentType } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { LocationProvider, Route, Router } from 'preact-iso';
 import { documentTitle, withBase } from '../application/navigation/paths';
+import { ProfileProvider } from './auth/ProfileProvider';
+import { SessionProvider } from './auth/SessionProvider';
 import { Shell } from './layout/Shell';
 import { type AppRoute, routes } from './routes';
 
@@ -23,17 +25,21 @@ const titledRoutes = routes.map((route) => ({
 export function App() {
   return (
     <LocationProvider>
-      <Shell>
-        <Router>
-          {titledRoutes.map((route) =>
-            route.fallback ? (
-              <Route key={route.path} default component={route.component} />
-            ) : (
-              <Route key={route.path} path={route.path} component={route.component} />
-            ),
-          )}
-        </Router>
-      </Shell>
+      <SessionProvider>
+        <ProfileProvider>
+          <Shell>
+            <Router>
+              {titledRoutes.map((route) =>
+                route.fallback ? (
+                  <Route key={route.path} default component={route.component} />
+                ) : (
+                  <Route key={route.path} path={route.path} component={route.component} />
+                ),
+              )}
+            </Router>
+          </Shell>
+        </ProfileProvider>
+      </SessionProvider>
     </LocationProvider>
   );
 }

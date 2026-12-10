@@ -1,5 +1,7 @@
 import { render } from 'preact';
+import { createServices } from './bootstrap/container';
 import { App } from './ui/App';
+import { ServicesProvider } from './ui/services/ServicesProvider';
 import './ui/theme/fonts.css';
 import './ui/theme/tokens.css';
 import { applyThemeChoice, browserStorage, readThemeChoice } from './application/theme/theme';
@@ -7,4 +9,10 @@ import { applyThemeChoice, browserStorage, readThemeChoice } from './application
 const root = document.getElementById('app');
 if (!root) throw new Error('Missing #app element');
 applyThemeChoice(document.documentElement, readThemeChoice(browserStorage()));
-render(<App />, root);
+const services = createServices(import.meta.env, window.location.origin);
+render(
+  <ServicesProvider services={services}>
+    <App />
+  </ServicesProvider>,
+  root,
+);

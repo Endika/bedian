@@ -16,3 +16,16 @@ jobs:
       contents: read
       pull-requests: write
     uses: Endika/.github/.github/workflows/web-ci.yml@v1
+
+  db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+      - run: supabase db start
+      - run: supabase test db
