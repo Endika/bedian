@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/Endika/bedian/compare/v0.13.0...v0.14.0) (2026-12-10)
+
+
+### Features
+
+* add a searchable srd compendium ([95dd064](https://github.com/Endika/bedian/commit/95dd0641cfd03fbd010792df4e8df5fd03783cb1))
+
 ## [0.13.0](https://github.com/Endika/bedian/compare/v0.12.0...v0.13.0) (2026-12-10)
 
 
