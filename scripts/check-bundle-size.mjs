@@ -43,9 +43,10 @@ export function main(distDir, limitBytes = LIMIT_BYTES) {
 }
 
 /* v8 ignore start */
-// Stryker disable next-line all
+// Stryker disable all
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const distDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
   process.exit(main(distDir).exitCode);
 }
+// Stryker restore all
 /* v8 ignore stop */

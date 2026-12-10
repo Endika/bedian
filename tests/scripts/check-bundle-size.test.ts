@@ -130,6 +130,19 @@ test('main exits 0 when under the limit', () => {
 test('main exits 1 when no initial script is found', () => {
   writeFileSync(path.join(dist, 'index.html'), '<html></html>');
   const err = vi.spyOn(console, 'error').mockImplementation(() => {});
-  expect(main(dist).exitCode).toBe(1);
-  expect(err).toHaveBeenCalled();
+  const out = main(dist);
+  expect(out.exitCode).toBe(1);
+  expect(out.result).toEqual({ ok: false, totalBytes: 0 });
+  expect(err).toHaveBeenCalledWith(
+    'No initial JS found in index.html: refusing to report a 0 KB bundle',
+  );
+});
+
+test('strips only the leading slash from urls outside the base', () => {
+  mkdirSync(path.join(dist, 'other', 'assets'), { recursive: true });
+  writeFileSync(path.join(dist, 'other', 'assets', 'a.js'), 'x');
+  writeFileSync(path.join(dist, 'index.html'), '<script src="/other/assets/a.js"></script>');
+  expect(measureInitialScripts(dist, '/bedian/').map((file) => file.name)).toEqual([
+    'other/assets/a.js',
+  ]);
 });
