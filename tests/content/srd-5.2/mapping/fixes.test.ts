@@ -90,6 +90,11 @@ describe('parseClassFixes', () => {
     ['optionPrerequisites', 'a text level', { a: { level: '5' } }],
     ['optionPrerequisites', 'a numeric option', { a: { optionId: 5 } }],
     ['optionPrerequisites', 'an unknown key', { a: { levels: 5 } }],
+    [
+      'packages',
+      'one bad stack among good ones',
+      { a: [{ itemId: 'x', quantity: 1 }, { quantity: 1 }] },
+    ],
     ['unarmoredDefense', 'abilities that are not a list', { monk: 'wis' }],
     ['unarmoredDefense', 'abilities of numbers', { monk: [1] }],
     ['weaponMastery', 'a text number', { rogue: '2' }],
