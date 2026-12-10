@@ -1,7 +1,10 @@
 import choices from '../../../../src/content/srd-5.2/fixes/choices.json';
+import lineageSpells from '../../../../src/content/srd-5.2/fixes/lineage-spells.json';
 import optionGrants from '../../../../src/content/srd-5.2/fixes/option-grants.json';
 import optionPrerequisites from '../../../../src/content/srd-5.2/fixes/option-prerequisites.json';
 import packages from '../../../../src/content/srd-5.2/fixes/packages.json';
+import speciesSpells from '../../../../src/content/srd-5.2/fixes/species-spells.json';
+import subclassSpells from '../../../../src/content/srd-5.2/fixes/subclass-spells.json';
 import toolCategories from '../../../../src/content/srd-5.2/fixes/tool-categories.json';
 import unarmoredDefense from '../../../../src/content/srd-5.2/fixes/unarmored-defense.json';
 import weaponMastery from '../../../../src/content/srd-5.2/fixes/weapon-mastery.json';
@@ -16,6 +19,9 @@ export const realFixes: ClassFixes = parseClassFixes({
   unarmoredDefense,
   weaponMastery,
   toolCategories,
+  subclassSpells,
+  lineageSpells,
+  speciesSpells,
 });
 
 export const noFixes: ClassFixes = {
@@ -26,4 +32,7 @@ export const noFixes: ClassFixes = {
   unarmoredDefense: {},
   weaponMastery: {},
   toolCategories: {},
+  subclassSpells: {},
+  lineageSpells: {},
+  speciesSpells: {},
 };

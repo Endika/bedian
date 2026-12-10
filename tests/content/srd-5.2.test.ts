@@ -3,6 +3,7 @@ import { loadSrdLayer } from '../../src/content/srd-5.2';
 import glossary from '../../src/content/srd-5.2/glossary.es.json';
 import type { RuleProfile } from '../../src/domain/rules/RuleProfile';
 import { type ProfileLayer, resolveProfile } from '../../src/domain/rules/resolveProfile';
+import { realFixes } from './srd-5.2/mapping/realFixes';
 
 let layer: ProfileLayer;
 let profile: RuleProfile;
@@ -21,7 +22,7 @@ const byId = <T extends { readonly id: string }>(list: readonly T[], id: string)
 };
 
 describe('the SRD 5.2 layer', () => {
-  it('has exactly the content of the SRD so far and leaves spells empty', () => {
+  it('has exactly the content of the SRD up to level 3 spells', () => {
     expect(Object.keys(layer).sort()).toEqual([
       'abilities',
       'armors',
@@ -39,6 +40,7 @@ describe('the SRD 5.2 layer', () => {
       'proficiencyBonusByLevel',
       'skills',
       'species',
+      'spellSchools',
       'spells',
       'weaponMasteries',
       'weaponProperties',
@@ -46,15 +48,16 @@ describe('the SRD 5.2 layer', () => {
       'xpByLevel',
     ]);
     expect(layer.classes).toHaveLength(12);
-    expect(layer.spells).toEqual([]);
+    expect(layer.spells).toHaveLength(183);
   });
 
-  it('resolves into a profile on its own, with no spell yet', () => {
+  it('resolves into a full profile on its own, with every reference found', () => {
     expect(profile.id).toBe('srd-5.2');
     expect(profile.name).toBe('D&D · SRD 5.2');
     expect(profile.baseCurrencyId).toBe('cp');
     expect(profile.maxLevel).toBe(20);
-    expect(profile.spells).toEqual([]);
+    expect(profile.spells).toHaveLength(183);
+    expect(profile.spellSchools).toHaveLength(8);
   });
 });
 
@@ -451,6 +454,7 @@ describe('the Spanish text', () => {
     'languages.infernal',
     'languages.primordial',
     'species.tiefling',
+    'spells.shillelagh',
     'traits.trance',
   ]);
 
@@ -739,12 +743,71 @@ describe('classes', () => {
     expect(feature('rogue', 'rogue-expertise').choices).toHaveLength(1);
   });
 
-  it('leaves the always prepared spells of the subclasses for the spells task', () => {
-    for (const characterClass of profile.classes) {
-      for (const subclass of characterClass.subclasses) {
-        expect(subclass.alwaysPreparedSpells).toEqual([]);
-      }
+  it('gives the subclasses their always prepared spells, the ones up to level 3', () => {
+    const rows = (classId: string, subclassId: string) =>
+      byId(classOf(classId).subclasses, subclassId).alwaysPreparedSpells;
+    expect(rows('cleric', 'life-domain')).toEqual([
+      { level: 3, spellIds: ['aid', 'bless', 'cure-wounds', 'lesser-restoration'] },
+      { level: 5, spellIds: ['mass-healing-word', 'revivify'] },
+    ]);
+    expect(rows('paladin', 'oath-of-devotion')).toEqual([
+      { level: 3, spellIds: ['shield-of-faith', 'protection-from-evil-and-good'] },
+      { level: 5, spellIds: ['aid', 'zone-of-truth'] },
+      { level: 9, spellIds: ['dispel-magic', 'beacon-of-hope'] },
+    ]);
+    expect(rows('warlock', 'fiend-patron')).toEqual([
+      { level: 3, spellIds: ['burning-hands', 'command', 'scorching-ray', 'suggestion'] },
+      { level: 5, spellIds: ['fireball', 'stinking-cloud'] },
+    ]);
+    expect(rows('sorcerer', 'draconic-sorcery')).toEqual([
+      { level: 3, spellIds: ['dragons-breath', 'alter-self', 'chromatic-orb', 'command'] },
+      { level: 5, spellIds: ['fear', 'fly'] },
+    ]);
+    const others = profile.classes.flatMap((c) =>
+      c.subclasses.filter(
+        (s) =>
+          ![
+            'life-domain',
+            'circle-of-the-land',
+            'oath-of-devotion',
+            'fiend-patron',
+            'draconic-sorcery',
+          ].includes(s.id),
+      ),
+    );
+    expect(others).toHaveLength(7);
+    for (const subclass of others) {
+      expect(subclass.alwaysPreparedSpells).toEqual([]);
     }
+    const total = profile.classes
+      .flatMap((c) => c.subclasses)
+      .reduce((sum, subclass) => sum + subclass.alwaysPreparedSpells.length, 0);
+    expect(total).toBe(17);
+  });
+
+  it('gives the Circle of the Land one spell table per terrain', () => {
+    const land = byId(classOf('druid').subclasses, 'circle-of-the-land');
+    const feature = byId(land.features, 'land-circle-of-the-land-spells');
+    expect(feature.choices).toHaveLength(1);
+    const [choice] = feature.choices;
+    expect(choice?.kind).toBe('options');
+    const terrains = (choice?.kind === 'options' ? choice.options : []).map((option) => option.id);
+    expect(terrains).toEqual(['arid', 'polar', 'temperate', 'tropical']);
+    expect(land.alwaysPreparedSpells.map(({ level, optionId }) => `${optionId}:${level}`)).toEqual([
+      'arid:3',
+      'arid:5',
+      'polar:3',
+      'polar:5',
+      'temperate:3',
+      'temperate:5',
+      'tropical:3',
+      'tropical:5',
+    ]);
+    expect(
+      land.alwaysPreparedSpells.find((row) => row.optionId === 'polar' && row.level === 3)
+        ?.spellIds,
+    ).toEqual(['hold-person', 'fog-cloud', 'ray-of-frost']);
+    expect(byId(profile.spells, 'fog-cloud').name).toBe('Nube de oscurecimiento');
   });
 
   it('lists the levels of the features that recur', () => {
@@ -818,5 +881,328 @@ describe('classes', () => {
     expect(byId(classOf('warlock').progression, 'eldritch-invocations').name).toBe(
       'Invocaciones sobrenaturales',
     );
+  });
+});
+
+describe('the spell fix data', () => {
+  it('names only subclasses, lineages and species of the profile', () => {
+    const subclassIds = profile.classes.flatMap((c) => c.subclasses.map((sub) => sub.id));
+    const lineageIds = profile.species.flatMap((species) =>
+      species.choices.flatMap((choice) => (choice.kind === 'lineage' ? choice.options : [])),
+    );
+    expect(Object.keys(realFixes.subclassSpells).every((id) => subclassIds.includes(id))).toBe(
+      true,
+    );
+    expect(Object.keys(realFixes.lineageSpells).sort()).toEqual(
+      lineageIds
+        .filter((option) => option.spells.length > 0)
+        .map((option) => option.id)
+        .sort(),
+    );
+    expect(Object.keys(realFixes.speciesSpells)).toEqual(['tiefling']);
+  });
+});
+
+describe('spells', () => {
+  const spellOf = (id: string) => byId(profile.spells, id);
+  const ofLevel = (level: number) => profile.spells.filter((spell) => spell.level === level);
+  const spellsOf = (classId: string, level: number) =>
+    ofLevel(level).filter((spell) => spell.classes.includes(classId));
+
+  it('has the spells of levels 0 to 3 and none above', () => {
+    expect([0, 1, 2, 3].map((level) => ofLevel(level).length)).toEqual([27, 57, 57, 42]);
+    expect(profile.spells).toHaveLength(183);
+    expect(Math.max(...profile.spells.map((spell) => spell.level))).toBe(3);
+    expect(new Set(profile.spells.map((spell) => spell.id)).size).toBe(183);
+  });
+
+  it('has a Spanish text for each spell of the profile and for no other', () => {
+    expect(Object.keys(glossary.spells).sort()).toEqual(profile.spells.map((s) => s.id).sort());
+  });
+
+  it('names the schools in Spanish', () => {
+    expect(profile.spellSchools).toEqual([
+      { id: 'abjuration', name: 'Abjuración' },
+      { id: 'conjuration', name: 'Conjuración' },
+      { id: 'divination', name: 'Adivinación' },
+      { id: 'enchantment', name: 'Encantamiento' },
+      { id: 'evocation', name: 'Evocación' },
+      { id: 'illusion', name: 'Ilusionismo' },
+      { id: 'necromancy', name: 'Nigromancia' },
+      { id: 'transmutation', name: 'Transmutación' },
+    ]);
+  });
+
+  it('keeps the official Spanish names', () => {
+    expect(spellOf('magic-missile').name).toBe('Proyectil mágico');
+    expect(spellOf('fireball').name).toBe('Bola de fuego');
+    expect(spellOf('cure-wounds').name).toBe('Curar heridas');
+    expect(spellOf('mage-hand').name).toBe('Mano de mago');
+    expect(spellOf('ray-of-frost').name).toBe('Rayo de escarcha');
+    expect(spellOf('speak-with-animals').name).toBe('Hablar con los animales');
+    expect(spellOf('dispel-magic').name).toBe('Disipar magia');
+  });
+
+  it('describes a spell in full', () => {
+    expect(spellOf('fireball')).toEqual({
+      id: 'fireball',
+      name: 'Bola de fuego',
+      level: 3,
+      school: 'evocation',
+      classes: ['sorcerer', 'wizard'],
+      castingTime: 'Acción',
+      range: '45 m',
+      components: {
+        verbal: true,
+        somatic: true,
+        material: 'una pelota de guano de murciélago y azufre',
+      },
+      duration: 'Instantáneo',
+      concentration: false,
+      ritual: false,
+      description: expect.stringContaining('esfera de 6 m de radio'),
+      higherLevel: 'El daño aumenta en 1d6 por cada nivel por encima de 3 que tenga el espacio.',
+    });
+  });
+
+  it('gives each cantrip its upgrade and each other spell its slot text where the SRD does', () => {
+    expect(spellOf('fire-bolt').higherLevel).toContain('5 (2d10)');
+    expect(spellOf('mage-hand').higherLevel).toBeNull();
+    expect(spellOf('magic-missile').higherLevel).toBe(
+      'El conjuro crea un dardo adicional por cada nivel por encima de 1 que tenga el espacio.',
+    );
+    expect(ofLevel(0).filter((spell) => spell.higherLevel !== null)).toHaveLength(15);
+    expect(profile.spells.filter((spell) => spell.higherLevel !== null)).toHaveLength(
+      Object.values(glossary.spells).filter((text) => 'higherLevel' in text).length,
+    );
+  });
+
+  it('writes every description and every text in Spanish, none empty', () => {
+    for (const spell of profile.spells) {
+      expect(spell.description.length, spell.id).toBeGreaterThan(40);
+      expect(spell.name.length, spell.id).toBeGreaterThan(0);
+      expect(spell.description, spell.id).not.toMatch(/\b(the|you|your|and|feet|foot)\b/i);
+      expect(spell.description, spell.id).not.toMatch(/[\u00ad\t\u00a0]/);
+    }
+  });
+
+  it('converts the ranges to metres, as the Spanish SRD writes them', () => {
+    expect([...new Set(profile.spells.map((spell) => spell.range))].sort()).toEqual([
+      '1,5 km',
+      '18 m',
+      '27 m',
+      '3 m',
+      '36 m',
+      '4,5 m',
+      '45 m',
+      '9 m',
+      'Ilimitado',
+      'Lanzador',
+      'Toque',
+    ]);
+    expect(spellOf('magic-missile').range).toBe('36 m');
+    expect(spellOf('mage-hand').range).toBe('9 m');
+    expect(spellOf('cure-wounds').range).toBe('Toque');
+    expect(spellOf('shield').range).toBe('Lanzador');
+    expect(spellOf('fog-cloud').range).toBe('36 m');
+    expect(spellOf('sending').range).toBe('Ilimitado');
+    expect(spellOf('clairvoyance').range).toBe('1,5 km');
+    expect(spellOf('thunderwave').range).toBe('Lanzador');
+    expect(spellOf('thaumaturgy').range).toBe('9 m');
+  });
+
+  it('translates the durations and casting times', () => {
+    expect([...new Set(profile.spells.map((spell) => spell.duration))].sort()).toEqual([
+      '1 asalto',
+      '1 hora',
+      '1 minuto',
+      '10 días',
+      '10 minutos',
+      '24 horas',
+      '8 horas',
+      'Concentración, hasta 1 hora',
+      'Concentración, hasta 1 minuto',
+      'Concentración, hasta 10 minutos',
+      'Concentración, hasta 8 horas',
+      'Hasta 1 hora',
+      'Hasta 1 minuto',
+      'Hasta que sea disipado',
+      'Hasta que sea disipado o se active',
+      'Instantáneo',
+    ]);
+    expect([...new Set(profile.spells.map((spell) => spell.castingTime))].sort()).toEqual([
+      '1 hora',
+      '1 minuto',
+      '10 minutos',
+      'Acción',
+      'Acción (sobrecrecimiento) u 8 horas (fertilización)',
+      'Acción adicional',
+      'Acción adicional, que realizas de inmediato tras acertar a un objetivo con un arma cuerpo a cuerpo o un ataque sin armas',
+      'Acción adicional, que realizas de inmediato tras acertar a una criatura con un arma',
+      'Acción adicional, que realizas de inmediato tras acertar a una criatura con un arma cuerpo a cuerpo o un ataque sin armas',
+      'Reacción, que llevas a cabo cuando te acierta una tirada de ataque o eres el objetivo del conjuro proyectil mágico',
+      'Reacción, que llevas a cabo cuando tú o una criatura que puedas ver a 18 m o menos de ti caigáis',
+      'Reacción, que llevas a cabo cuando una criatura que puedas ver a 18 m o menos de ti lance un conjuro usando componentes verbales, somáticos o materiales',
+      'Reacción, que llevas a cabo en respuesta a recibir daño de una criatura que puedas ver a 18 m o menos de ti',
+    ]);
+    expect(spellOf('bless').duration).toBe('Concentración, hasta 1 minuto');
+    expect(spellOf('hex').castingTime).toBe('Acción adicional');
+  });
+
+  it('flags concentration and rituals', () => {
+    expect(profile.spells.filter((spell) => spell.concentration)).toHaveLength(68);
+    expect(profile.spells.filter((spell) => spell.ritual)).toHaveLength(22);
+    for (const spell of profile.spells.filter((s) => s.concentration)) {
+      expect(spell.duration, spell.id).toMatch(/^Concentración, hasta /);
+    }
+    for (const id of ['bless', 'haste', 'hold-person', 'fly', 'hex']) {
+      expect(spellOf(id).concentration, id).toBe(true);
+    }
+    for (const id of ['detect-magic', 'alarm', 'augury', 'identify']) {
+      expect(spellOf(id).ritual, id).toBe(true);
+    }
+    for (const id of ['fireball', 'magic-missile', 'cure-wounds', 'shield']) {
+      expect(spellOf(id).concentration, id).toBe(false);
+      expect(spellOf(id).ritual, id).toBe(false);
+    }
+    expect(spellOf('detect-magic').concentration).toBe(true);
+    expect(spellOf('detect-magic').duration).toBe('Concentración, hasta 10 minutos');
+    expect(spellOf('detect-magic').castingTime).toBe('Acción');
+  });
+
+  it('has a material text exactly where the spell has a material component', () => {
+    const texts: Record<string, object> = glossary.spells;
+    const withMaterial = profile.spells.filter((spell) => spell.components.material !== null);
+    expect(withMaterial).toHaveLength(97);
+    for (const spell of withMaterial) {
+      expect(Object.hasOwn(texts[spell.id] ?? {}, 'material'), spell.id).toBe(true);
+    }
+    // The Spanish SRD says V, S, M; we follow the English original (likely a translation erratum).
+    expect(spellOf('hypnotic-pattern').components).toEqual({
+      verbal: false,
+      somatic: true,
+      material: 'una pizca de confeti',
+    });
+    expect(spellOf('mage-hand').components).toEqual({
+      verbal: true,
+      somatic: true,
+      material: null,
+    });
+  });
+
+  it('keeps the stat block of Find Steed and the table of Augury readable', () => {
+    expect(spellOf('find-steed').description).toContain('Fue 18 (mod. +4, salv. +4)');
+    expect(spellOf('find-steed').higherLevel).toBe(
+      'Usa el nivel del espacio de conjuro para determinar el nivel del conjuro en el perfil.',
+    );
+    expect(spellOf('augury').description).toContain('Fortuna y desdicha: Buenos y malos');
+  });
+
+  it('has as many spells per class and level as the Spanish SRD class lists', () => {
+    const counts = (classId: string) => [0, 1, 2, 3].map((l) => spellsOf(classId, l).length);
+    // The SRD class tables leave out Phantasmal Force (bard, sorcerer, wizard) and Mind Spike
+    // (sorcerer), whose own descriptions list those classes; the counts here include them.
+    expect(counts('bard')).toEqual([10, 23, 23, 17]);
+    expect(counts('cleric')).toEqual([7, 15, 17, 19]);
+    expect(counts('druid')).toEqual([11, 18, 21, 13]);
+    expect(counts('paladin')).toEqual([0, 13, 11, 6]);
+    expect(counts('ranger')).toEqual([0, 13, 15, 12]);
+    expect(counts('sorcerer')).toEqual([16, 21, 27, 21]);
+    expect(counts('warlock')).toEqual([7, 12, 10, 11]);
+    expect(counts('wizard')).toEqual([15, 30, 36, 29]);
+    expect(spellOf('phantasmal-force').classes).toEqual(['bard', 'sorcerer', 'wizard']);
+    expect(spellOf('mind-spike').classes).toContain('sorcerer');
+  });
+
+  it('lists the wizard cantrips as the Spanish SRD does', () => {
+    const names = spellsOf('wizard', 0).map((spell) => spell.name);
+    expect(names.sort((a, b) => a.localeCompare(b, 'es'))).toEqual([
+      'Agarre electrizante',
+      'Descarga de fuego',
+      'Elementalismo',
+      'Ilusión menor',
+      'Impacto certero',
+      'Luces danzantes',
+      'Luz',
+      'Mano de mago',
+      'Mensaje',
+      'Prestidigitación',
+      'Rayo de escarcha',
+      'Reparar',
+      'Rociada venenosa',
+      'Salpicadura ácida',
+      'Toque helado',
+    ]);
+  });
+
+  it('puts each description under its own spell, with no text of the next page', () => {
+    expect(spellOf('detect-thoughts').description).toMatch(
+      /^Activas uno de los siguientes efectos/,
+    );
+    expect(spellOf('detect-thoughts').description).toContain('Leer pensamientos.');
+    expect(spellOf('find-traps').description).toMatch(/trampa que detectas\.$/);
+    expect(spellOf('find-traps').higherLevel).toBeNull();
+  });
+
+  it('gives every Magic Initiate list of the backgrounds cantrips and first-level spells', () => {
+    const lists = profile.backgrounds
+      .filter((background) => background.originFeat === 'magic-initiate')
+      .map((background) => background.originFeatOption);
+    expect(lists.sort()).toEqual(['cleric', 'wizard']);
+    for (const classId of ['cleric', 'druid', 'wizard']) {
+      expect(spellsOf(classId, 0).length, classId).toBeGreaterThanOrEqual(2);
+      expect(spellsOf(classId, 1).length, classId).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('gives the lineages and the tiefling their spells', () => {
+    const lineage = (speciesId: string, optionId: string) => {
+      const choice = byId(profile.species, speciesId).choices.find((c) => c.kind === 'lineage');
+      return choice?.kind === 'lineage' ? byId(choice.options, optionId).spells : [];
+    };
+    expect(lineage('elf', 'elven-lineage-drow')).toEqual([
+      { level: 1, spellId: 'dancing-lights' },
+      { level: 3, spellId: 'faerie-fire' },
+      { level: 5, spellId: 'darkness' },
+    ]);
+    expect(lineage('elf', 'elven-lineage-high-elf').map((s) => s.spellId)).toEqual([
+      'prestidigitation',
+      'detect-magic',
+      'misty-step',
+    ]);
+    expect(lineage('elf', 'elven-lineage-wood-elf').map((s) => s.spellId)).toEqual([
+      'druidcraft',
+      'longstrider',
+      'pass-without-trace',
+    ]);
+    expect(lineage('gnome', 'gnomish-lineage-forest-gnome').map((s) => s.spellId)).toEqual([
+      'minor-illusion',
+      'speak-with-animals',
+    ]);
+    expect(lineage('gnome', 'gnomish-lineage-rock-gnome').map((s) => s.spellId)).toEqual([
+      'mending',
+      'prestidigitation',
+    ]);
+    expect(lineage('tiefling', 'fiendish-legacy-abyssal').map((s) => s.spellId)).toEqual([
+      'poison-spray',
+      'ray-of-sickness',
+      'hold-person',
+    ]);
+    expect(lineage('tiefling', 'fiendish-legacy-chthonic').map((s) => s.spellId)).toEqual([
+      'chill-touch',
+      'false-life',
+      'ray-of-enfeeblement',
+    ]);
+    expect(lineage('tiefling', 'fiendish-legacy-infernal').map((s) => s.spellId)).toEqual([
+      'fire-bolt',
+      'hellish-rebuke',
+      'darkness',
+    ]);
+    expect(lineage('dragonborn', 'draconic-ancestor-red')).toEqual([]);
+    expect(byId(profile.species, 'tiefling').spells).toEqual([
+      { level: 1, spellId: 'thaumaturgy' },
+    ]);
+    const withSpells = profile.species.filter((species) => species.spells.length > 0);
+    expect(withSpells.map((species) => species.id)).toEqual(['tiefling']);
   });
 });

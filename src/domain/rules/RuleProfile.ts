@@ -50,13 +50,24 @@ export interface Trait {
 
 export type Size = 'small' | 'medium';
 
+/** A spell a species or lineage gives from a character level on; cantrips come at level 1. */
+export interface GrantedSpell {
+  readonly level: number;
+  readonly spellId: string;
+}
+
+/** A lineage, ancestry or legacy of a species; those that give spells list them. */
+export interface LineageOption extends Trait {
+  readonly spells: readonly GrantedSpell[];
+}
+
 /** A choice made when picking a species: a lineage or ancestry, a skill or a feat. */
 export type SpeciesChoice =
   | {
       readonly kind: 'lineage';
       readonly id: string;
       readonly name: string;
-      readonly options: readonly Trait[];
+      readonly options: readonly LineageOption[];
     }
   | {
       readonly kind: 'skill';
@@ -78,6 +89,8 @@ export interface Species {
   readonly sizes: readonly Size[];
   readonly speed: number;
   readonly traits: readonly Trait[];
+  /** Spells every character of the species has, whatever its lineage. */
+  readonly spells: readonly GrantedSpell[];
   readonly choices: readonly SpeciesChoice[];
 }
 
@@ -145,6 +158,11 @@ export type SpellSchool =
   | 'necromancy'
   | 'transmutation';
 
+export interface SpellSchoolInfo {
+  readonly id: SpellSchool;
+  readonly name: string;
+}
+
 export type SpellLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 export interface SpellComponents {
@@ -153,12 +171,14 @@ export interface SpellComponents {
   readonly material: string | null;
 }
 
+/** Times, ranges and durations are text in Spanish, with distances in metres. */
 export interface Spell {
   readonly id: string;
   readonly name: string;
   readonly level: SpellLevel;
   readonly school: SpellSchool;
   readonly classes: readonly string[];
+  /** Without the ritual option, which is the `ritual` flag. */
   readonly castingTime: string;
   readonly range: string;
   readonly components: SpellComponents;
@@ -166,6 +186,8 @@ export interface Spell {
   readonly concentration: boolean;
   readonly ritual: boolean;
   readonly description: string;
+  /** The cantrip upgrade or the effect of a higher-level slot; null when the spell has none. */
+  readonly higherLevel: string | null;
 }
 
 export type ArmorCategory = 'light' | 'medium' | 'heavy' | 'shield';
@@ -306,7 +328,6 @@ export interface Subclass {
   readonly id: string;
   readonly name: GenderedName;
   readonly features: readonly ClassFeature[];
-  /** Left empty until the spells exist in the profile. */
   readonly alwaysPreparedSpells: readonly AlwaysPreparedSpells[];
 }
 
@@ -391,6 +412,7 @@ export interface ProfileCollections {
   readonly classes: readonly CharacterClass[];
   readonly feats: readonly Feat[];
   readonly spells: readonly Spell[];
+  readonly spellSchools: readonly SpellSchoolInfo[];
   readonly weapons: readonly Weapon[];
   readonly armors: readonly Armor[];
   readonly items: readonly Item[];

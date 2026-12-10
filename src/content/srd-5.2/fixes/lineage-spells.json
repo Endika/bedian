@@ -1,0 +1,106 @@
+{
+  "elven-lineage-drow": [
+    {
+      "level": 1,
+      "spellId": "dancing-lights"
+    },
+    {
+      "level": 3,
+      "spellId": "faerie-fire"
+    },
+    {
+      "level": 5,
+      "spellId": "darkness"
+    }
+  ],
+  "elven-lineage-high-elf": [
+    {
+      "level": 1,
+      "spellId": "prestidigitation"
+    },
+    {
+      "level": 3,
+      "spellId": "detect-magic"
+    },
+    {
+      "level": 5,
+      "spellId": "misty-step"
+    }
+  ],
+  "elven-lineage-wood-elf": [
+    {
+      "level": 1,
+      "spellId": "druidcraft"
+    },
+    {
+      "level": 3,
+      "spellId": "longstrider"
+    },
+    {
+      "level": 5,
+      "spellId": "pass-without-trace"
+    }
+  ],
+  "gnomish-lineage-forest-gnome": [
+    {
+      "level": 1,
+      "spellId": "minor-illusion"
+    },
+    {
+      "level": 1,
+      "spellId": "speak-with-animals"
+    }
+  ],
+  "gnomish-lineage-rock-gnome": [
+    {
+      "level": 1,
+      "spellId": "mending"
+    },
+    {
+      "level": 1,
+      "spellId": "prestidigitation"
+    }
+  ],
+  "fiendish-legacy-abyssal": [
+    {
+      "level": 1,
+      "spellId": "poison-spray"
+    },
+    {
+      "level": 3,
+      "spellId": "ray-of-sickness"
+    },
+    {
+      "level": 5,
+      "spellId": "hold-person"
+    }
+  ],
+  "fiendish-legacy-chthonic": [
+    {
+      "level": 1,
+      "spellId": "chill-touch"
+    },
+    {
+      "level": 3,
+      "spellId": "false-life"
+    },
+    {
+      "level": 5,
+      "spellId": "ray-of-enfeeblement"
+    }
+  ],
+  "fiendish-legacy-infernal": [
+    {
+      "level": 1,
+      "spellId": "fire-bolt"
+    },
+    {
+      "level": 3,
+      "spellId": "hellish-rebuke"
+    },
+    {
+      "level": 5,
+      "spellId": "darkness"
+    }
+  ]
+}

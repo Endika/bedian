@@ -33,6 +33,33 @@ const source: SrdSource = {
   ],
   weaponProperties: [{ index: 'finesse' }],
   weaponMasteries: [{ index: 'sap' }],
+  spells: [
+    {
+      index: 'guidance',
+      level: 0,
+      school: { index: 'divination' },
+      classes: [{ index: 'cleric' }],
+      casting_time: 'Action',
+      ritual: false,
+      range: 'Touch',
+      components: ['V', 'S'],
+      duration: 'up to 1 minute',
+      concentration: true,
+    },
+    {
+      index: 'wish',
+      level: 9,
+      school: { index: 'conjuration' },
+      classes: [],
+      casting_time: 'Action',
+      ritual: false,
+      range: 'Self',
+      components: ['V'],
+      duration: 'Instantaneous',
+      concentration: false,
+    },
+  ],
+  magicSchools: [{ index: 'divination' }],
 };
 
 describe('buildCoreContent', () => {
@@ -50,6 +77,7 @@ describe('buildCoreContent', () => {
       'backgrounds',
       'classes',
       'feats',
+      'spells',
       'equipment',
     ]);
   });
@@ -77,6 +105,7 @@ describe('buildCoreContent', () => {
         traits: [
           { id: 'darkvision-120', name: 'Visión en la oscuridad', description: 'Hasta 36 m.' },
         ],
+        spells: [],
         choices: [],
       },
     ]);
@@ -92,6 +121,29 @@ describe('buildCoreContent', () => {
         repeatable: false,
       },
     ]);
+  });
+
+  it('keeps the spells up to level 3 with their schools in one file', () => {
+    expect(content.spells).toEqual({
+      spells: [
+        {
+          id: 'guidance',
+          name: 'Guía',
+          level: 0,
+          school: 'divination',
+          classes: ['cleric'],
+          castingTime: 'Acción',
+          range: 'Toque',
+          components: { verbal: true, somatic: true, material: null },
+          duration: 'Concentración, hasta 1 minuto',
+          concentration: true,
+          ritual: false,
+          description: 'Un toque.',
+          higherLevel: null,
+        },
+      ],
+      spellSchools: [{ id: 'divination', name: 'Adivinación' }],
+    });
   });
 
   it('keeps the experience and proficiency tables in one file', () => {
@@ -157,6 +209,7 @@ describe('renderCoreFiles', () => {
       'backgrounds.json',
       'classes.json',
       'feats.json',
+      'spells.json',
       'equipment.json',
     ]);
     expect(files['profile.json']).toBe(

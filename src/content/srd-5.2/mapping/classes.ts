@@ -19,7 +19,9 @@ import {
 import { assertChoicesUsed, type FeatureContext, mapFeatures, mapSubclasses } from './features.ts';
 import type { ClassFixes } from './fixes.ts';
 import { type Glossary, translate } from './glossary.ts';
-import type { RawClass, RawFeature, RawLevel } from './raw.ts';
+import type { RawClass, RawFeature, RawLevel, RawSpell } from './raw.ts';
+import { partitionSpells } from './spells.ts';
+import { assertSubclassSpellsUsed, type SpellIds } from './subclassSpells.ts';
 
 const HIT_DICE: readonly HitDie[] = [6, 8, 10, 12];
 
@@ -27,6 +29,7 @@ export interface ClassSource {
   readonly classes: readonly RawClass[];
   readonly levels: readonly RawLevel[];
   readonly features: readonly RawFeature[];
+  readonly spells: readonly RawSpell[];
 }
 
 function hitDie(raw: RawClass): HitDie {
@@ -56,11 +59,12 @@ interface Context {
   readonly weaponsByPlural: ReadonlyMap<string, string>;
   readonly glossary: Glossary;
   readonly fixes: ClassFixes;
+  readonly spellIds: SpellIds;
   readonly features: FeatureContext;
 }
 
 function mapClass(raw: RawClass, context: Context): CharacterClass {
-  const { source, featureIds, weaponsByPlural, glossary, fixes } = context;
+  const { source, featureIds, weaponsByPlural, glossary, fixes, spellIds } = context;
   const { levelsOf } = context.features;
   const feature = (name: string) => `${raw.index}-${name}`;
   const levelsFor = (name: string): readonly number[] => {
@@ -99,7 +103,7 @@ function mapClass(raw: RawClass, context: Context): CharacterClass {
     abilityScoreImprovementLevels: [...levelsFor('ability-score-improvement')],
     progression: mapProgression(raw.index, rows, glossary),
     features: mapFeatures(source.features, raw.index, undefined, context.features),
-    subclasses: mapSubclasses(raw, source.features, context.features),
+    subclasses: mapSubclasses(raw, source.features, context.features, spellIds),
   };
 }
 
@@ -111,6 +115,10 @@ export function assertClassTablesUsed(source: ClassSource, fixes: ClassFixes): v
   assertFixesUsed(source.classes, fixes.packages);
   assertToolCategoriesUsed(source.classes, fixes.toolCategories);
   assertChoicesUsed(new Set(source.features.map(({ index }) => index)), fixes);
+  assertSubclassSpellsUsed(
+    new Set(source.classes.flatMap(({ subclasses }) => subclasses.map(({ index }) => index))),
+    fixes.subclassSpells,
+  );
 }
 
 export function mapClasses(
@@ -127,6 +135,10 @@ export function mapClasses(
     weaponsByPlural: indexWeaponsByPlural(weapons),
     glossary,
     fixes,
+    spellIds: {
+      all: new Set(source.spells.map(({ index }) => index)),
+      kept: new Set(partitionSpells(source.spells).kept.map(({ index }) => index)),
+    },
     features: { levelsOf, glossary, fixes },
   };
   const classes = source.classes.map((raw) => mapClass(raw, context));

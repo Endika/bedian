@@ -17,6 +17,14 @@ const valid = {
   unarmoredDefense: { monk: ['wis'] },
   weaponMastery: { rogue: 2 },
   toolCategories: { bard: ['musical-instruments'] },
+  subclassSpells: {
+    'life-domain': [
+      { level: 3, spellIds: ['aid'] },
+      { level: 5, optionId: 'arid', spellIds: ['fireball'] },
+    ],
+  },
+  lineageSpells: { drow: [{ level: 1, spellId: 'dancing-lights' }] },
+  speciesSpells: { tiefling: [{ level: 1, spellId: 'thaumaturgy' }] },
 };
 
 describe('parseClassFixes', () => {
@@ -47,6 +55,9 @@ describe('parseClassFixes', () => {
     'unarmoredDefense',
     'weaponMastery',
     'toolCategories',
+    'subclassSpells',
+    'lineageSpells',
+    'speciesSpells',
   ])('refuses %s that is not an object', (name) => {
     for (const bad of [[], null, 'x', 3]) {
       expect(() => parseClassFixes({ ...valid, [name]: bad })).toThrow(
@@ -99,6 +110,21 @@ describe('parseClassFixes', () => {
     ['unarmoredDefense', 'abilities of numbers', { monk: [1] }],
     ['weaponMastery', 'a text number', { rogue: '2' }],
     ['toolCategories', 'categories of numbers', { bard: [1] }],
+    ['subclassSpells', 'a row that is not an object', { s: [3] }],
+    ['subclassSpells', 'a row that is not a list', { s: {} }],
+    ['subclassSpells', 'a row without level', { s: [{ spellIds: [] }] }],
+    ['subclassSpells', 'a text level', { s: [{ level: '3', spellIds: [] }] }],
+    ['subclassSpells', 'a row without spells', { s: [{ level: 3 }] }],
+    ['subclassSpells', 'spells of numbers', { s: [{ level: 3, spellIds: [1] }] }],
+    ['subclassSpells', 'a numeric option', { s: [{ level: 3, optionId: 1, spellIds: [] }] }],
+    ['subclassSpells', 'an unknown key', { s: [{ level: 3, spellIds: [], extra: 'x' }] }],
+    ['lineageSpells', 'a spell that is not an object', { l: [3] }],
+    ['lineageSpells', 'a spell without level', { l: [{ spellId: 'x' }] }],
+    ['lineageSpells', 'a text level', { l: [{ level: '1', spellId: 'x' }] }],
+    ['lineageSpells', 'a spell without id', { l: [{ level: 1 }] }],
+    ['lineageSpells', 'a numeric id', { l: [{ level: 1, spellId: 1 }] }],
+    ['lineageSpells', 'an unknown key', { l: [{ level: 1, spellId: 'x', extra: 1 }] }],
+    ['speciesSpells', 'a spell without id', { t: [{ level: 1 }] }],
   ])('refuses %s with %s', (name, _what, table) => {
     expect(() => parseClassFixes({ ...valid, [name]: table })).toThrow(
       `Fix table "${name}" has a malformed entry`,

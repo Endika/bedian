@@ -344,13 +344,15 @@ describe('mapFeatures', () => {
 });
 
 describe('mapSubclasses', () => {
-  it('names each subclass and leaves its always prepared spells for the spells task', () => {
+  const noSpells = { all: new Set<string>(), kept: new Set<string>() };
+
+  it('names each subclass and gives it no spell when the fix data has none', () => {
     const raw = {
       index: 'barbarian',
       subclasses: [{ index: 'path-of-the-berserker' }],
     } as unknown as RawClass;
     const all = [feature('berserker-frenzy', 'barbarian', 3, 'path-of-the-berserker')];
-    expect(mapSubclasses(raw, all, contextFor(all, makeGlossary()))).toEqual([
+    expect(mapSubclasses(raw, all, contextFor(all, makeGlossary()), noSpells)).toEqual([
       {
         id: 'path-of-the-berserker',
         name: {
@@ -370,6 +372,33 @@ describe('mapSubclasses', () => {
         ],
         alwaysPreparedSpells: [],
       },
+    ]);
+  });
+});
+
+describe('the always prepared spells of a subclass', () => {
+  it('are read from the fix data by subclass id', () => {
+    const raw = { index: 'cleric', subclasses: [{ index: 'life-domain' }] } as unknown as RawClass;
+    const name = 'Dominio de la vida';
+    const glossary = {
+      ...makeGlossary(),
+      subclasses: { 'life-domain': { name: { masculine: name, feminine: name, neutral: name } } },
+    };
+    const fixes = {
+      ...noFixes,
+      subclassSpells: {
+        'life-domain': [
+          { level: 3, spellIds: ['aid', 'bless'] },
+          { level: 7, spellIds: ['death-ward'] },
+        ],
+      },
+    };
+    const [subclass] = mapSubclasses(raw, [], contextFor([], glossary, fixes), {
+      all: new Set(['aid', 'bless', 'death-ward']),
+      kept: new Set(['aid', 'bless']),
+    });
+    expect(subclass?.alwaysPreparedSpells).toStrictEqual([
+      { level: 3, spellIds: ['aid', 'bless'] },
     ]);
   });
 });

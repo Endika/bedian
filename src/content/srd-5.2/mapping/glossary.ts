@@ -17,6 +17,16 @@ export interface Described extends Named {
   readonly description: string;
 }
 
+/**
+ * The Spanish text of a spell. The casting time is only given when it is more than the plain
+ * action, bonus action, reaction or span of the data, and the material only when the spell has one.
+ */
+export interface SpellText extends Described {
+  readonly castingTime?: string;
+  readonly material?: string;
+  readonly higherLevel?: string;
+}
+
 export interface Glossary {
   readonly abilities: Readonly<Record<string, Named & { readonly abbreviation: string }>>;
   readonly skills: Readonly<Record<string, Named>>;
@@ -32,6 +42,8 @@ export interface Glossary {
   readonly itemNotes: Readonly<Record<string, Named>>;
   readonly weaponProperties: Readonly<Record<string, Described>>;
   readonly weaponMasteries: Readonly<Record<string, Described>>;
+  readonly spellSchools: Readonly<Record<string, Named>>;
+  readonly spells: Readonly<Record<string, SpellText>>;
   readonly classes: Readonly<Record<string, GenderedNamed>>;
   readonly subclasses: Readonly<Record<string, GenderedNamed>>;
   /** By feature id; features of levels beyond the imported range have an empty description. */

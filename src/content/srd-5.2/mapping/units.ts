@@ -2,3 +2,9 @@
 export const feetToMeters = (feet: number): number => (feet * 3) / 10;
 
 export const poundsToKilograms = (pounds: number): number => pounds / 2;
+
+/** The Spanish SRD writes decimals with a comma. */
+export const formatDecimal = (value: number): string => String(value).replace('.', ',');
+
+/** The Spanish SRD counts a mile as 1.5 km. */
+export const milesToKilometers = (miles: number): number => (miles * 3) / 2;

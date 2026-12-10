@@ -4,7 +4,12 @@ import {
   type ClassSource,
   mapClasses,
 } from '../../../../src/content/srd-5.2/mapping/classes';
-import type { RawClass, RawFeature, RawLevel } from '../../../../src/content/srd-5.2/mapping/raw';
+import type {
+  RawClass,
+  RawFeature,
+  RawLevel,
+  RawSpell,
+} from '../../../../src/content/srd-5.2/mapping/raw';
 import { makeGlossary } from './glossaryFixture';
 import { noFixes } from './realFixes';
 
@@ -76,7 +81,7 @@ const levels = levelRows(features);
 
 const fixes = { ...noFixes, unarmoredDefense: { barbarian: ['con'] } };
 
-const source: ClassSource = { classes: [barbarian], levels, features };
+const source: ClassSource = { classes: [barbarian], levels, features, spells: [] };
 
 describe('mapClasses', () => {
   const [mapped] = mapClasses(source, [{ id: 'greataxe' }], makeGlossary(), fixes);
@@ -187,7 +192,12 @@ describe('mapClasses', () => {
     const bardLevels = levels.map((l) => ({ ...l, class: ref('bard') }));
     expect(() =>
       mapClasses(
-        { classes: [{ ...barbarian, index: 'bard' }], levels: bardLevels, features: bardFeatures },
+        {
+          classes: [{ ...barbarian, index: 'bard' }],
+          levels: bardLevels,
+          features: bardFeatures,
+          spells: [],
+        },
         [],
         withBard,
         fixes,
@@ -234,6 +244,53 @@ describe('weapon mastery', () => {
   });
 });
 
+describe('the spells of the subclasses', () => {
+  it('passes the spells of the data to the subclass rows', () => {
+    const lifeFeatures = [
+      ...features.filter((f) => f.index !== 'berserker-frenzy'),
+      feature('berserker-frenzy', 3, 'life-domain'),
+    ];
+    const rawSpell = (index: string, level: number): RawSpell => ({
+      index,
+      level,
+      school: ref('evocation'),
+      classes: [],
+      casting_time: 'Action',
+      ritual: false,
+      range: 'Self',
+      components: ['V'],
+      duration: 'Instantaneous',
+      concentration: false,
+    });
+    const name = 'Vida';
+    const [mapped] = mapClasses(
+      {
+        classes: [{ ...barbarian, subclasses: [ref('life-domain')] }],
+        levels,
+        features: lifeFeatures,
+        spells: [rawSpell('aid', 2), rawSpell('bless', 1), rawSpell('death-ward', 4)],
+      },
+      [],
+      {
+        ...makeGlossary(),
+        subclasses: { 'life-domain': { name: { masculine: name, feminine: name, neutral: name } } },
+      },
+      {
+        ...fixes,
+        subclassSpells: {
+          'life-domain': [
+            { level: 3, spellIds: ['aid', 'bless'] },
+            { level: 7, spellIds: ['death-ward'] },
+          ],
+        },
+      },
+    );
+    expect(mapped?.subclasses[0]?.alwaysPreparedSpells).toStrictEqual([
+      { level: 3, spellIds: ['aid', 'bless'] },
+    ]);
+  });
+});
+
 describe('assertClassTablesUsed', () => {
   const toolChoice = { choose: 1, from: { options: [{}] } };
   const classOf = (index: string): RawClass => ({
@@ -249,11 +306,16 @@ describe('assertClassTablesUsed', () => {
     packages: { 'wizard:a': [] },
     toolCategories: { bard: ['musical-instruments'] },
     choices: { 'bard-expertise': [] },
+    subclassSpells: { 'life-domain': [] },
   };
   const full: ClassSource = {
-    classes: ['bard', 'wizard'].map(classOf),
+    classes: ['bard', 'wizard'].map((id) => ({
+      ...classOf(id),
+      subclasses: id === 'bard' ? [ref('life-domain')] : [],
+    })),
     levels: [],
     features: [feature('bard-expertise', 2)],
+    spells: [],
   };
 
   it('accepts data that still needs every table', () => {
@@ -268,6 +330,11 @@ describe('assertClassTablesUsed', () => {
       'tool choice',
     ],
     ['the choices of a feature', { features: [] }, 'bard-expertise'],
+    [
+      'the spells of a subclass',
+      { classes: full.classes.map((c) => ({ ...c, subclasses: [] })) },
+      'The spells of subclass "life-domain" match no subclass',
+    ],
   ])('refuses a stale table: %s', (_name, patch, message) => {
     expect(() => assertClassTablesUsed({ ...full, ...patch }, used)).toThrow(message);
   });
