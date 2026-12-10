@@ -9,6 +9,7 @@ import {
   validateDisplayName,
 } from '../../application/account/rules';
 import { PASSWORD_CHANGED_MESSAGE, UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
+import { characterErrorMessage } from '../../application/character/messages';
 import { withBase } from '../../application/navigation/paths';
 import { downloadJson } from '../account/downloadJson';
 import { Field } from '../auth/Field';
@@ -23,7 +24,7 @@ const NAME_SAVED_MESSAGE = 'Tu nombre ya está en la crónica.';
 const DELETED_MESSAGE = 'Tu cuenta y tu perfil se han borrado.';
 
 export function Account() {
-  const { auth, account, features } = useServices();
+  const { auth, account, characters, features } = useServices();
   const { session, ready } = useSessionState();
   const { displayName, setDisplayName } = useProfile();
   const [name, setName] = useState(displayName ?? '');
@@ -99,9 +100,15 @@ export function Account() {
     setExportError(null);
     setExporting(true);
     const result = await account.exportOwnData();
+    if (!result.ok) {
+      setExporting(false);
+      setExportError(accountErrorMessage(result.error));
+      return;
+    }
+    const stored = await characters.exportAll();
     setExporting(false);
-    if (result.ok) downloadJson(EXPORT_FILE_NAME, serializeOwnData(result.data));
-    else setExportError(accountErrorMessage(result.error));
+    if (stored.ok) downloadJson(EXPORT_FILE_NAME, serializeOwnData(result.data, stored.value));
+    else setExportError(characterErrorMessage(stored.error));
   };
 
   const deleteAccount = async (event: Event) => {

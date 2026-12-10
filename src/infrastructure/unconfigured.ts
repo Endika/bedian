@@ -1,5 +1,6 @@
 import type { AccountGateway } from '../application/account/AccountGateway';
 import type { AuthGateway } from '../application/auth/AuthGateway';
+import type { CharacterRepository } from '../application/character/CharacterRepository';
 
 function noop(): void {}
 
@@ -26,5 +27,16 @@ export function createUnconfiguredAccount(): AccountGateway {
     updateDisplayName: async () => UNAVAILABLE,
     deleteOwnAccount: async () => UNAVAILABLE,
     exportOwnData: async () => UNAVAILABLE,
+  };
+}
+
+export function createUnconfiguredCharacters(): CharacterRepository {
+  return {
+    list: async () => UNAVAILABLE,
+    exportAll: async () => UNAVAILABLE,
+    get: async () => UNAVAILABLE,
+    create: async () => UNAVAILABLE,
+    update: async () => UNAVAILABLE,
+    delete: async () => UNAVAILABLE,
   };
 }

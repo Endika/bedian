@@ -20,8 +20,10 @@ export function Privacy() {
         contraseña solo se guarda cifrada de forma irreversible (un hash), nunca en claro. El
         proveedor de cuentas conserva registros de seguridad con tu IP y tu navegador cuando entras.
         La web se aloja en GitHub Pages, que también registra las IP de quien la visita. No usamos
-        analítica ni cookies de seguimiento. Tu navegador guarda la sesión para que no tengas que
-        entrar cada vez, y el tema que eliges.
+        analítica ni cookies de seguimiento. Si creas personajes, guardamos sus fichas, incluido el
+        texto libre y opcional de personalidad (rasgos, ideales, vínculos, defectos y relaciones):
+        están en nuestra base de datos, en la UE, y solo las ves tú. Tu navegador guarda la sesión
+        para que no tengas que entrar cada vez, y el tema que eliges.
       </p>
 
       <h2>Para qué los usamos</h2>
@@ -55,14 +57,15 @@ export function Privacy() {
 
       <h2>Cuánto tiempo los guardamos</h2>
       <p>
-        Mientras tengas la cuenta. Al borrarla se eliminan al instante tu cuenta y tu perfil; los
-        registros técnicos de seguridad del proveedor (IP y fecha de acceso) se borran solos pasado
-        un tiempo limitado.
+        Mientras tengas la cuenta. Al borrarla se eliminan al instante tu cuenta, tu perfil y tus
+        personajes; los registros técnicos de seguridad del proveedor (IP y fecha de acceso) se
+        borran solos pasado un tiempo limitado.
       </p>
 
       <h2>Tus derechos</h2>
       <p>
-        Puedes borrar y descargar tus datos desde «<a href={withBase('/cuenta')}>Mi cuenta</a>
+        Puedes borrar y descargar tus datos, personajes incluidos, desde «
+        <a href={withBase('/cuenta')}>Mi cuenta</a>
         », donde también cambias tu nombre visible. Para cualquier otra petición, como la limitación
         del tratamiento o la oposición a él, usa {CONTACT}. También puedes reclamar ante la Agencia
         Española de Protección de Datos (aepd.es).

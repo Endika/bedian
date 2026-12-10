@@ -1,11 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseAccountApi } from './supabaseAccount';
 import type { SupabaseAuthApi } from './supabaseAuth';
+import type { SupabaseCharactersApi } from './supabaseCharacters';
 
 export function createSupabaseApis(
   url: string,
   anonKey: string,
-): { auth: SupabaseAuthApi; account: SupabaseAccountApi } {
+): { auth: SupabaseAuthApi; account: SupabaseAccountApi; characters: SupabaseCharactersApi } {
   const client = createClient(url, anonKey);
   return {
     auth: client.auth,
@@ -14,6 +15,9 @@ export function createSupabaseApis(
       // The structural check against supabase-js's generic query builder exceeds the compiler depth limit.
       from: client.from.bind(client) as unknown as SupabaseAccountApi['from'],
       rpc: (fn) => client.rpc(fn),
+    },
+    characters: {
+      from: client.from.bind(client) as unknown as SupabaseCharactersApi['from'],
     },
   };
 }

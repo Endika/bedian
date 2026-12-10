@@ -3,6 +3,7 @@ import {
   isExistingAccountError,
   mapAccountError,
   mapAuthError,
+  mapCharacterError,
 } from '../../../src/infrastructure/supabase/errors';
 
 const retryable = { name: 'AuthRetryableFetchError', status: 0, message: 'fetch failed' };
@@ -66,6 +67,32 @@ describe('mapAccountError', () => {
   test('maps everything else, row level security included, to unknown', () => {
     expect(mapAccountError({ code: '42501', message: 'permission denied' })).toBe('unknown');
     expect(mapAccountError(null)).toBe('unknown');
+  });
+});
+
+describe('mapCharacterError', () => {
+  test('maps network failures', () => {
+    expect(mapCharacterError(new TypeError('x'))).toBe('network');
+    expect(mapCharacterError(postgrestFetch)).toBe('network');
+  });
+
+  test('maps a duplicated id to conflict', () => {
+    expect(mapCharacterError({ code: '23505', message: 'duplicate key' })).toBe('conflict');
+  });
+
+  test('maps the limit per person to too_many', () => {
+    expect(mapCharacterError({ code: '54000', message: 'character limit reached' })).toBe(
+      'too_many',
+    );
+  });
+
+  test('maps a broken check to invalid', () => {
+    expect(mapCharacterError({ code: '23514', message: 'check violation' })).toBe('invalid');
+  });
+
+  test('maps everything else, row level security included, to unknown', () => {
+    expect(mapCharacterError({ code: '42501', message: 'permission denied' })).toBe('unknown');
+    expect(mapCharacterError(null)).toBe('unknown');
   });
 });
 
