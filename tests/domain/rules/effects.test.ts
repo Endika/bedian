@@ -87,4 +87,18 @@ describe('the effects of a resolved profile', () => {
       'effects of "thaumaturge" references unknown skill "juggling"',
     );
   });
+
+  it('refuses an ability increase of an ability the profile lacks', () => {
+    const increase = (abilities: string[]) =>
+      ({ kind: 'ability-increase', abilities, value: 1, max: 20 }) as Effect;
+    expect(() => resolveWith('alert', [increase(['str'])])).not.toThrow();
+    expect(() => resolveWith('alert', [increase(['str', 'luck'])])).toThrow(
+      'effects of "alert" references unknown ability "luck"',
+    );
+  });
+
+  it('counts class levels only for the scope of a hit point effect', () => {
+    const speed = { kind: 'speed', addMetres: 1, unless: 'armor', scope: 'class' } as Effect;
+    expect(() => resolveWith('alert', [speed])).not.toThrow();
+  });
 });
