@@ -219,10 +219,7 @@ export function magicItemListing(book: MagicItemBook): Listing<MagicItemEntry> {
   };
 }
 
-export type EquipmentKind = 'weapon' | 'armor' | 'gear' | 'poison';
-
 export interface EquipmentEntry extends ListEntry {
-  readonly kind: EquipmentKind;
   readonly categories: readonly string[];
 }
 
@@ -234,7 +231,6 @@ export function equipmentListing(book: EquipmentBook): Listing<EquipmentEntry> {
   const weapons = book.weapons.map<EquipmentEntry>((weapon) => ({
     id: weapon.id,
     name: weapon.name,
-    kind: 'weapon',
     categories: weapon.categories,
     path: pathFor('equipment', weapon.id),
     summary: dotted([
@@ -246,7 +242,6 @@ export function equipmentListing(book: EquipmentBook): Listing<EquipmentEntry> {
   const armors = book.armors.map<EquipmentEntry>((armor) => ({
     id: armor.id,
     name: armor.name,
-    kind: 'armor',
     categories: armor.categories,
     path: pathFor('equipment', armor.id),
     summary: dotted([
@@ -258,7 +253,6 @@ export function equipmentListing(book: EquipmentBook): Listing<EquipmentEntry> {
   const gear = book.items.map<EquipmentEntry>((item) => ({
     id: item.id,
     name: item.name,
-    kind: 'gear',
     categories: item.categories,
     path: pathFor('equipment', item.id),
     summary: dotted([joinNames(book.categories, item.categories.slice(0, 1)), price(item.cost)]),
@@ -266,7 +260,6 @@ export function equipmentListing(book: EquipmentBook): Listing<EquipmentEntry> {
   const poisons = book.poisons.map<EquipmentEntry>((poison) => ({
     id: poison.id,
     name: poison.name,
-    kind: 'poison',
     categories: [POISONS_CATEGORY],
     path: pathFor('equipment', poison.id),
     summary: dotted([
