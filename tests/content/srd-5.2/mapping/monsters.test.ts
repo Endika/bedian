@@ -370,6 +370,13 @@ describe('abilities and skills', () => {
       ],
     }).abilities.map(({ save }) => save);
     expect(saves).toEqual([-1, 2, 5, 0, 7, -1]);
+    const all = map({
+      proficiencies: ['str', 'dex', 'con', 'int', 'wis', 'cha'].map((id, value) => ({
+        value: value + 20,
+        proficiency: { index: `saving-throw-${id}` },
+      })),
+    }).abilities.map(({ save }) => save);
+    expect(all).toEqual([20, 21, 22, 23, 24, 25]);
   });
 
   it('sorts the skills as their Spanish names sort', () => {
@@ -466,6 +473,8 @@ describe('languageIdsIn', () => {
 
   it('finds the languages in the order the text names them', () => {
     expect(languageIdsIn('Deep Speech; telepathy 120 ft.', ids)).toEqual(['deep-speech']);
+    expect(languageIdsIn('Common', ['common'])).toEqual(['common']);
+    expect(languageIdsIn('Undercommon, Commoner', ['common'])).toEqual([]);
     expect(languageIdsIn('Understands Infernal, Common and Abyssal but cannot speak', ids)).toEqual(
       ['infernal', 'common', 'abyssal'],
     );

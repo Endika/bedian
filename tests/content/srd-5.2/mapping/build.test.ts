@@ -137,6 +137,17 @@ describe('buildCoreContent', () => {
     ]);
   });
 
+  it('gathers the rules terms in one file', () => {
+    expect(Object.keys(content.terms as object)).toEqual([
+      'damageTypes',
+      'conditions',
+      'creatureTypes',
+      'creatureSizes',
+      'speedModes',
+      'senses',
+    ]);
+  });
+
   it('describes the profile', () => {
     expect(content.profile).toEqual({
       id: 'srd-5.2',
