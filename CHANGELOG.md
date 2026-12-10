@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/Endika/bedian/compare/v1.2.0...v1.3.0) (2026-12-10)
+
+
+### Features
+
+* add layered rule profile model ([5ffb9fb](https://github.com/Endika/bedian/commit/5ffb9fbec822ab1da2d3058215c7ea5aaee8608a))
+
 ## [1.2.0](https://github.com/Endika/bedian/compare/v1.1.0...v1.2.0) (2026-12-10)
 
 
