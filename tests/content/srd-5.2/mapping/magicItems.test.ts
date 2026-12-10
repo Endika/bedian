@@ -541,3 +541,9 @@ describe('assertMagicItemFixesUsed', () => {
     );
   });
 });
+
+describe('MagicItemDataError', () => {
+  it('names itself', () => {
+    expect(new MagicItemDataError('x', 'is odd').name).toBe('MagicItemDataError');
+  });
+});

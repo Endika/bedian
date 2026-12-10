@@ -89,3 +89,9 @@ describe('assertPoisonTextsUsed', () => {
     );
   });
 });
+
+describe('PoisonDataError', () => {
+  it('names itself', () => {
+    expect(new PoisonDataError('x', 'is odd').name).toBe('PoisonDataError');
+  });
+});
