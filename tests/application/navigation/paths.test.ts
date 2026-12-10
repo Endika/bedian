@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import {
+  appUrl,
   BASE_PATH,
   documentTitle,
   HOME_TITLE,
@@ -38,4 +39,8 @@ test('documentTitle appends the app name', () => {
 test('documentTitle for the home page is the full site title', () => {
   expect(documentTitle('Inicio', true)).toBe('Bedian · Crónicas de Eriodor');
   expect(HOME_TITLE).toBe('Bedian · Crónicas de Eriodor');
+});
+
+test('appUrl joins an origin with the app home', () => {
+  expect(appUrl('https://endika.github.io')).toBe('https://endika.github.io/bedian/');
 });

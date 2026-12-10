@@ -1,20 +1,21 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/preact';
+import { cleanup, screen, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, test } from 'vitest';
 import pkg from '../../package.json';
-import { App } from '../../src/ui/App';
 import { routes } from '../../src/ui/routes';
+import { renderApp } from './renderApp';
 
 afterEach(cleanup);
 
 function renderAt(path: string) {
-  history.replaceState(null, '', path);
-  render(<App />);
+  renderApp(path);
 }
 
 const HEADINGS: Record<string, string> = {
   '/': 'Bedian',
   '/catalogo': 'Catálogo',
   '/entrar': 'Entrar',
+  '/cuenta': 'Tu cuenta',
+  '/privacidad': 'Política de privacidad',
 };
 
 describe('renders each route', () => {
@@ -72,6 +73,13 @@ test('shows the theme toggle in the header', () => {
   expect(screen.getByRole('button', { name: /^Tema: / })).toBeTruthy();
 });
 
+test('footer links to the privacy policy', () => {
+  renderAt('/bedian/');
+  expect(screen.getByRole('link', { name: 'Privacidad' }).getAttribute('href')).toBe(
+    '/bedian/privacidad',
+  );
+});
+
 test('footer credits the SRD with a link to the license', () => {
   renderAt('/bedian/');
   expect(screen.getByText(/Incluye material del SRD 5\.2 de Wizards of the Coast,/)).toBeTruthy();
@@ -89,4 +97,18 @@ test('shows the app version', () => {
 test('any path outside the base also shows not found', () => {
   renderAt('/foo');
   expect(screen.getByRole('heading', { level: 1, name: 'No encontrado' })).toBeTruthy();
+});
+
+test('privacy page names the processors and points to the account page', () => {
+  renderAt('/bedian/privacidad');
+  expect(screen.getByText(/Supabase \(Unión Europea\)/)).toBeTruthy();
+  expect(screen.getByText(/Amazon Bedrock \(Unión Europea\)/)).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Mi cuenta' }).getAttribute('href')).toBe(
+    '/bedian/cuenta',
+  );
+  expect(screen.getByText(/contraseña solo se guarda cifrada/)).toBeTruthy();
+  expect(screen.getByText(/GitHub Pages/)).toBeTruthy();
+  expect(screen.getByText(/cláusulas contractuales tipo/)).toBeTruthy();
+  expect(screen.getByText(/registros técnicos de seguridad/)).toBeTruthy();
+  expect(screen.getByText(/el contacto que figure en el repositorio/)).toBeTruthy();
 });

@@ -1,0 +1,51 @@
+import type { AccountError } from '../../application/account/AccountGateway';
+import type { AuthError } from '../../application/auth/AuthGateway';
+
+type ErrorFields = { name?: unknown; code?: unknown; message?: unknown };
+
+function field(error: unknown, key: keyof ErrorFields): unknown {
+  return typeof error === 'object' && error !== null ? (error as ErrorFields)[key] : undefined;
+}
+
+function isNetworkError(error: unknown): boolean {
+  if (error instanceof TypeError) return true;
+  const message = field(error, 'message');
+  return (
+    field(error, 'name') === 'AuthRetryableFetchError' ||
+    (typeof message === 'string' && message.startsWith('TypeError:'))
+  );
+}
+
+export function mapAuthError(error: unknown): AuthError {
+  if (isNetworkError(error)) return 'network';
+  const code = field(error, 'code');
+  if (code === 'invalid_credentials') return 'invalid_credentials';
+  if (code === 'email_not_confirmed') return 'email_not_confirmed';
+  return 'unknown';
+}
+
+export function mapAccountError(error: unknown): AccountError {
+  return isNetworkError(error) ? 'network' : 'unknown';
+}
+
+export function isExistingAccountError(error: unknown): boolean {
+  const code = field(error, 'code');
+  return code === 'user_already_exists' || code === 'email_exists';
+}
+
+export type Failure<E> = { ok: false; error: E };
+
+export function failure<E>(error: unknown, map: (error: unknown) => E): Failure<E> {
+  return { ok: false, error: map(error) };
+}
+
+export async function attempt<T, E>(
+  run: () => Promise<T>,
+  map: (error: unknown) => E,
+): Promise<T | Failure<E>> {
+  try {
+    return await run();
+  } catch (error) {
+    return failure(error, map);
+  }
+}

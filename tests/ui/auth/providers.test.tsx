@@ -1,0 +1,91 @@
+import { cleanup, render, screen, waitFor } from '@testing-library/preact';
+import { afterEach, expect, test } from 'vitest';
+import type { Services } from '../../../src/application/services';
+import { ProfileProvider, useProfile } from '../../../src/ui/auth/ProfileProvider';
+import { SessionProvider, useSession } from '../../../src/ui/auth/SessionProvider';
+import { ServicesProvider, useServices } from '../../../src/ui/services/ServicesProvider';
+import { createFakeAccount } from '../../fakes/fakeAccount';
+import { createFakeAuth } from '../../fakes/fakeAuth';
+
+afterEach(cleanup);
+
+function Probe() {
+  const name = useProfile().displayName;
+  const session = useSession();
+  return (
+    <p>
+      {session?.email ?? 'nadie'}:{name ?? 'sin nombre'}
+    </p>
+  );
+}
+
+test('useServices fails loudly outside the provider', () => {
+  function Broken() {
+    useServices();
+    return null;
+  }
+  expect(() => render(<Broken />)).toThrow('ServicesProvider is missing');
+});
+
+test('the profile context is inert without its provider', () => {
+  function Setter() {
+    useProfile().setDisplayName('x');
+    return <p>{String(useProfile().displayName)}</p>;
+  }
+  render(<Setter />);
+  expect(screen.getByText('null')).toBeTruthy();
+});
+
+test('a profile answer that arrives after unmounting is ignored', async () => {
+  const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+  await auth.signIn('ana@example.com', 'secret123');
+  let answer = () => {};
+  const account = {
+    ...createFakeAccount(),
+    getProfile: () =>
+      new Promise<never>((resolve) => {
+        answer = () =>
+          resolve({ ok: true, profile: { displayName: 'tarde', createdAt: 'x' } } as never);
+      }),
+  };
+  const services: Services = {
+    auth,
+    account,
+    features: { accounts: true, googleSignIn: false },
+  };
+  const view = render(
+    <ServicesProvider services={services}>
+      <SessionProvider>
+        <ProfileProvider>
+          <Probe />
+        </ProfileProvider>
+      </SessionProvider>
+    </ServicesProvider>,
+  );
+  expect(screen.getByText('ana@example.com:sin nombre')).toBeTruthy();
+  view.unmount();
+  answer();
+  await waitFor(() => expect(document.body.textContent).toBe(''));
+});
+
+test('the profile is cleared when the session ends', async () => {
+  const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+  await auth.signIn('ana@example.com', 'secret123');
+  const services: Services = {
+    auth,
+    account: createFakeAccount(),
+    features: { accounts: true, googleSignIn: false },
+  };
+  render(
+    <ServicesProvider services={services}>
+      <SessionProvider>
+        <ProfileProvider>
+          <Probe />
+        </ProfileProvider>
+      </SessionProvider>
+    </ServicesProvider>,
+  );
+  await screen.findByText('ana@example.com:ana');
+  await auth.signOut();
+  await screen.findByText('nadie:sin nombre');
+});

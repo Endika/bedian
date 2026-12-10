@@ -1,0 +1,264 @@
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
+import { createFakeAccount } from '../../fakes/fakeAccount';
+import { createFakeAuth } from '../../fakes/fakeAuth';
+import { renderApp } from '../renderApp';
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+async function openAccount(accountOptions: Parameters<typeof createFakeAccount>[0] = {}) {
+  const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+  await auth.signIn('ana@example.com', 'secret123');
+  const account = createFakeAccount(accountOptions);
+  renderApp('/bedian/cuenta', { auth, account });
+  await waitFor(() =>
+    expect((screen.getByLabelText('Nombre visible') as HTMLInputElement).value).toBe(
+      accountOptions.displayName ?? 'ana',
+    ),
+  );
+  return { auth, account };
+}
+
+describe('access', () => {
+  test('without accounts configured only the closed tavern message shows', () => {
+    renderApp('/bedian/cuenta', { features: { accounts: false } });
+    expect(screen.getByText(UNCONFIGURED_MESSAGE)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'entra primero' })).toBeNull();
+    expect(screen.queryByText(/cuervos mensajeros/)).toBeNull();
+  });
+
+  test('a signed out visit is sent to sign in', () => {
+    renderApp('/bedian/cuenta');
+    expect(screen.getByRole('link', { name: 'entra primero' }).getAttribute('href')).toBe(
+      '/bedian/entrar',
+    );
+    expect(screen.queryByText('Descargar mis datos')).toBeNull();
+  });
+
+  test('shows only the heading until the session is known', () => {
+    const auth = { ...createFakeAuth({}), onSessionChange: () => () => {} };
+    renderApp('/bedian/cuenta', { auth: auth as never });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Tu cuenta');
+    expect(screen.queryByRole('link', { name: 'entra primero' })).toBeNull();
+  });
+
+  test('a signed in visit shows the email and the visible name in the header', async () => {
+    await openAccount();
+    expect(screen.getByText('Has entrado como ana@example.com.')).toBeTruthy();
+    const nav = screen.getByRole('navigation', { name: 'Principal' });
+    const link = [...nav.querySelectorAll('a')].find((a) => a.textContent === 'ana');
+    expect(link?.getAttribute('href')).toBe('/bedian/cuenta');
+    expect(link?.getAttribute('aria-current')).toBe('page');
+  });
+
+  test('the header falls back to the email when the profile cannot be read', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    renderApp('/bedian/entrar', { auth, account: createFakeAccount({ failWith: 'network' }) });
+    const nav = screen.getByRole('navigation', { name: 'Principal' });
+    await waitFor(() => expect(nav.textContent).toContain('ana@example.com'));
+  });
+
+  test('the header shows Entrar when nobody is signed in', () => {
+    renderApp('/bedian/');
+    const nav = screen.getByRole('navigation', { name: 'Principal' });
+    expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toContain('Entrar');
+  });
+});
+
+describe('display name', () => {
+  test('limits the input to 40 characters', async () => {
+    await openAccount();
+    expect(screen.getByLabelText('Nombre visible').getAttribute('maxlength')).toBe('40');
+  });
+
+  test('saves a valid name and shows it in the header', async () => {
+    const { account } = await openAccount();
+    fireEvent.input(screen.getByLabelText('Nombre visible'), {
+      target: { value: '  Ana la Fuerte ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar nombre' }));
+    expect(await screen.findByText('Tu nombre ya está en la crónica.')).toBeTruthy();
+    expect(account.displayName()).toBe('Ana la Fuerte');
+    const nav = screen.getByRole('navigation', { name: 'Principal' });
+    expect(nav.textContent).toContain('Ana la Fuerte');
+  });
+
+  test('rejects an empty name and a name over 40 characters', async () => {
+    const { account } = await openAccount();
+    const input = screen.getByLabelText('Nombre visible');
+    fireEvent.input(input, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar nombre' }));
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText(/escribe un nombre visible/)).toBeTruthy();
+    expect(document.activeElement).toBe(input);
+    fireEvent.input(input, { target: { value: 'x'.repeat(41) } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar nombre' }));
+    expect(screen.getByText(/usa 40 caracteres como máximo/)).toBeTruthy();
+    expect(account.calls.filter((c) => c.startsWith('updateDisplayName'))).toStrictEqual([]);
+  });
+
+  test('shows a Spanish message when saving fails', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const account = createFakeAccount();
+    const failing = {
+      ...account,
+      updateDisplayName: async () => ({ ok: false, error: 'unknown' }) as const,
+    };
+    renderApp('/bedian/cuenta', { auth, account: failing as never });
+    await waitFor(() =>
+      expect((screen.getByLabelText('Nombre visible') as HTMLInputElement).value).toBe('ana'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar nombre' }));
+    expect(await screen.findByText(/algo ha fallado/)).toBeTruthy();
+    expect(screen.queryByText('Tu nombre ya está en la crónica.')).toBeNull();
+  });
+
+  test('forgets the saved notice when saving again with an invalid name', async () => {
+    await openAccount();
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar nombre' }));
+    await screen.findByText('Tu nombre ya está en la crónica.');
+    fireEvent.input(screen.getByLabelText('Nombre visible'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar nombre' }));
+    expect(screen.queryByText('Tu nombre ya está en la crónica.')).toBeNull();
+  });
+});
+
+describe('download my data', () => {
+  const created: Blob[] = [];
+  const downloads: string[] = [];
+  const revoked: string[] = [];
+
+  beforeEach(() => {
+    created.length = 0;
+    downloads.length = 0;
+    revoked.length = 0;
+    Object.assign(URL, {
+      createObjectURL: (blob: Blob) => {
+        created.push(blob);
+        return 'blob:fake';
+      },
+      revokeObjectURL: (url: string) => {
+        revoked.push(url);
+      },
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloads.push(`${this.download}|${this.href}`);
+    });
+  });
+
+  test('downloads a JSON file with the email and the profile', async () => {
+    await openAccount();
+    fireEvent.click(screen.getByRole('button', { name: 'Descargar mis datos' }));
+    await waitFor(() => expect(downloads).toStrictEqual(['bedian-mis-datos.json|blob:fake']));
+    expect(created[0]?.type).toBe('application/json');
+    expect(JSON.parse((await created[0]?.text()) ?? '')).toStrictEqual({
+      userId: 'user-ana@example.com',
+      email: 'ana@example.com',
+      displayName: 'ana',
+      createdAt: '2026-12-11T10:00:00.000Z',
+    });
+    expect(revoked).toStrictEqual(['blob:fake']);
+  });
+
+  test('disables the button while the export is pending', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    let release = () => {};
+    const account = createFakeAccount();
+    const slow = {
+      ...account,
+      exportOwnData: async () => {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return account.exportOwnData();
+      },
+    };
+    renderApp('/bedian/cuenta', { auth, account: slow as never });
+    const button = screen.getByRole('button', { name: 'Descargar mis datos' }) as HTMLButtonElement;
+    fireEvent.click(button);
+    await waitFor(() => expect(button.disabled).toBe(true));
+    release();
+    await waitFor(() => expect(button.disabled).toBe(false));
+  });
+
+  test('shows a message when the export fails and clears it on success', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const account = createFakeAccount();
+    let failing = true;
+    const flaky = {
+      ...account,
+      exportOwnData: async () =>
+        failing ? ({ ok: false, error: 'network' } as const) : account.exportOwnData(),
+    };
+    renderApp('/bedian/cuenta', { auth, account: flaky as never });
+    fireEvent.click(screen.getByRole('button', { name: 'Descargar mis datos' }));
+    expect(await screen.findByText(/no hay conexión/)).toBeTruthy();
+    expect(downloads).toStrictEqual([]);
+    failing = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Descargar mis datos' }));
+    await waitFor(() => expect(downloads.length).toBe(1));
+    expect(screen.queryByText(/no hay conexión/)).toBeNull();
+  });
+});
+
+describe('delete my account', () => {
+  test('stays disabled until BORRAR is typed exactly', async () => {
+    await openAccount();
+    const button = screen.getByRole('button', { name: 'Borrar mi cuenta' }) as HTMLButtonElement;
+    const input = screen.getByLabelText('Escribe BORRAR para confirmar');
+    expect(button.disabled).toBe(true);
+    fireEvent.input(input, { target: { value: 'borrar' } });
+    expect(button.disabled).toBe(true);
+    fireEvent.input(input, { target: { value: 'BORRAR' } });
+    expect(button.disabled).toBe(false);
+  });
+
+  test('deletes the account and says so', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const account = createFakeAccount({ onDeleted: () => void auth.signOut() });
+    renderApp('/bedian/cuenta', { auth, account });
+    fireEvent.input(screen.getByLabelText('Escribe BORRAR para confirmar'), {
+      target: { value: 'BORRAR' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar mi cuenta' }));
+    expect((await screen.findByRole('status')).textContent).toBe(
+      'Tu cuenta y tu perfil se han borrado.',
+    );
+    expect(account.calls).toContain('deleteOwnAccount');
+    expect(screen.queryByLabelText('Nombre visible')).toBeNull();
+  });
+
+  test('keeps the account and shows a message when deleting fails', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const failing = {
+      ...createFakeAccount(),
+      deleteOwnAccount: async () => ({ ok: false, error: 'unknown' }) as const,
+    };
+    renderApp('/bedian/cuenta', { auth, account: failing as never });
+    fireEvent.input(screen.getByLabelText('Escribe BORRAR para confirmar'), {
+      target: { value: 'BORRAR' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar mi cuenta' }));
+    expect(await screen.findByText(/algo ha fallado/)).toBeTruthy();
+    expect(screen.getByLabelText('Nombre visible')).toBeTruthy();
+  });
+});
+
+test('signing out leaves the account page', async () => {
+  const { auth } = await openAccount();
+  fireEvent.click(screen.getByRole('button', { name: 'Salir' }));
+  expect(await screen.findByRole('link', { name: 'entra primero' })).toBeTruthy();
+  expect(auth.calls).toContain('signOut');
+});

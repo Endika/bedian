@@ -1,0 +1,175 @@
+import { useEffect, useState } from 'preact/hooks';
+import { serializeOwnData } from '../../application/account/exportFile';
+import { accountErrorMessage } from '../../application/account/messages';
+import {
+  DELETE_CONFIRMATION,
+  EXPORT_FILE_NAME,
+  isDeleteConfirmed,
+  MAX_DISPLAY_NAME_LENGTH,
+  validateDisplayName,
+} from '../../application/account/rules';
+import { UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
+import { withBase } from '../../application/navigation/paths';
+import { downloadJson } from '../account/downloadJson';
+import { Field } from '../auth/Field';
+import { focusField } from '../auth/focusField';
+import { useProfile } from '../auth/ProfileProvider';
+import { useSessionState } from '../auth/SessionProvider';
+import { useServices } from '../services/ServicesProvider';
+
+const NAME_SAVED_MESSAGE = 'Tu nombre ya está en la crónica.';
+const DELETED_MESSAGE = 'Tu cuenta y tu perfil se han borrado.';
+
+export function Account() {
+  const { auth, account, features } = useServices();
+  const { session, ready } = useSessionState();
+  const { displayName, setDisplayName } = useProfile();
+  const [name, setName] = useState(displayName ?? '');
+  const [nameError, setNameError] = useState<string | undefined>(undefined);
+  const [nameSaved, setNameSaved] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [typed, setTyped] = useState('');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleted, setDeleted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  useEffect(() => setName(displayName ?? ''), [displayName]);
+
+  if (deleted) {
+    return (
+      <>
+        <h1>Tu cuenta</h1>
+        <p role="status">{DELETED_MESSAGE}</p>
+      </>
+    );
+  }
+
+  if (!features.accounts) {
+    return (
+      <>
+        <h1>Tu cuenta</h1>
+        <p role="status">{UNCONFIGURED_MESSAGE}</p>
+      </>
+    );
+  }
+
+  if (!ready) return <h1>Tu cuenta</h1>;
+
+  if (!session) {
+    return (
+      <>
+        <h1>Tu cuenta</h1>
+        <p>
+          La puerta está cerrada: <a href={withBase('/entrar')}>entra primero</a> para ver tu
+          cuenta.
+        </p>
+      </>
+    );
+  }
+
+  const saveName = async (event: Event) => {
+    event.preventDefault();
+    setNameSaved(false);
+    const found = validateDisplayName(name);
+    setNameError(found);
+    if (found) {
+      focusField('display-name');
+      return;
+    }
+    const trimmed = name.trim();
+    setBusy(true);
+    const result = await account.updateDisplayName(session.userId, trimmed);
+    setBusy(false);
+    if (result.ok) {
+      setDisplayName(trimmed);
+      setNameSaved(true);
+    } else {
+      setNameError(accountErrorMessage(result.error));
+    }
+  };
+
+  const exportData = async () => {
+    setExportError(null);
+    setExporting(true);
+    const result = await account.exportOwnData();
+    setExporting(false);
+    if (result.ok) downloadJson(EXPORT_FILE_NAME, serializeOwnData(result.data));
+    else setExportError(accountErrorMessage(result.error));
+  };
+
+  const deleteAccount = async (event: Event) => {
+    event.preventDefault();
+    setDeleteError(null);
+    setBusy(true);
+    const result = await account.deleteOwnAccount();
+    setBusy(false);
+    if (result.ok) setDeleted(true);
+    else setDeleteError(accountErrorMessage(result.error));
+  };
+
+  return (
+    <>
+      <h1>Tu cuenta</h1>
+      <p>Has entrado como {session.email}.</p>
+
+      <section class="section" aria-labelledby="name-heading">
+        <h2 id="name-heading">Tu nombre en la mesa</h2>
+        <form class="form" noValidate onSubmit={saveName}>
+          <Field
+            id="display-name"
+            label="Nombre visible"
+            type="text"
+            value={name}
+            autocomplete="nickname"
+            error={nameError}
+            maxLength={MAX_DISPLAY_NAME_LENGTH}
+            onInput={setName}
+          />
+          <div role="status">
+            {nameSaved ? <p class="form-status">{NAME_SAVED_MESSAGE}</p> : null}
+          </div>
+          <button class="button" type="submit" disabled={busy}>
+            Guardar nombre
+          </button>
+        </form>
+      </section>
+
+      <section class="section" aria-labelledby="data-heading">
+        <h2 id="data-heading">Tus datos</h2>
+        <p>Descarga un archivo con tu email y tu perfil.</p>
+        <div role="alert">{exportError ? <p class="form-error">{exportError}</p> : null}</div>
+        <button class="button" type="button" disabled={exporting} onClick={exportData}>
+          Descargar mis datos
+        </button>
+      </section>
+
+      <section class="section" aria-labelledby="session-heading">
+        <h2 id="session-heading">Sesión</h2>
+        <button class="button button-quiet" type="button" onClick={() => auth.signOut()}>
+          Salir
+        </button>
+      </section>
+
+      <section class="section" aria-labelledby="delete-heading">
+        <h2 id="delete-heading">Borrar mi cuenta</h2>
+        <p>Se borran tu cuenta y tu perfil al instante. No se puede deshacer.</p>
+        <form class="form" onSubmit={deleteAccount}>
+          <Field
+            id="delete-confirmation"
+            label={`Escribe ${DELETE_CONFIRMATION} para confirmar`}
+            type="text"
+            value={typed}
+            autocomplete="off"
+            error={undefined}
+            onInput={setTyped}
+          />
+          <div role="alert">{deleteError ? <p class="form-error">{deleteError}</p> : null}</div>
+          <button class="button" type="submit" disabled={busy || !isDeleteConfirmed(typed)}>
+            Borrar mi cuenta
+          </button>
+        </form>
+      </section>
+    </>
+  );
+}

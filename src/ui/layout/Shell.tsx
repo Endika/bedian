@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLocation } from 'preact-iso';
 import { isCurrentPath, withBase } from '../../application/navigation/paths';
+import { AccountNavItem } from '../auth/AccountNavItem';
 import { routes } from '../routes';
 import { ThemeToggle } from '../theme/ThemeToggle';
 import './shell.css';
@@ -22,7 +23,7 @@ export function Shell({ children }: { children: ComponentChildren }) {
         <nav aria-label="Principal">
           <ul>
             {routes
-              .filter((route) => !route.fallback)
+              .filter((route) => !route.fallback && route.inNav !== false)
               .map((route) => (
                 <li key={route.path}>
                   <a
@@ -33,6 +34,7 @@ export function Shell({ children }: { children: ComponentChildren }) {
                   </a>
                 </li>
               ))}
+            <AccountNavItem />
           </ul>
         </nav>
         <ThemeToggle />
@@ -43,6 +45,9 @@ export function Shell({ children }: { children: ComponentChildren }) {
       <footer class="shell-footer">
         <p>
           Incluye material del SRD 5.2 de Wizards of the Coast, <a href={LICENSE_URL}>CC-BY-4.0</a>
+        </p>
+        <p>
+          <a href={withBase('/privacidad')}>Privacidad</a>
         </p>
         <small class="version">v{__APP_VERSION__}</small>
       </footer>

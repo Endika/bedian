@@ -19,3 +19,7 @@ export const HOME_TITLE = 'Bedian · Crónicas de Eriodor';
 export function documentTitle(pageTitle: string, isHome: boolean): string {
   return isHome ? HOME_TITLE : `${pageTitle} · ${APP_NAME}`;
 }
+
+export function appUrl(origin: string): string {
+  return `${origin}${withBase('/')}`;
+}

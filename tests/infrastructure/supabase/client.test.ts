@@ -1,0 +1,54 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import { createSupabaseApis } from '../../../src/infrastructure/supabase/client';
+
+type Request = { url: string; method: string; body: string | null };
+
+function stubFetch(): Request[] {
+  const requests: Request[] = [];
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    requests.push({ url: request.url, method: request.method, body: await request.text() });
+    return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
+  });
+  return requests;
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+const URL_BASE = 'http://localhost:54321';
+
+test('the auth api talks to the supabase auth endpoint', async () => {
+  const requests = stubFetch();
+  const { auth } = createSupabaseApis(URL_BASE, 'anon-key');
+  await auth.signInWithPassword({ email: 'a@b.c', password: 'secret123' });
+  expect(requests[0]?.url).toBe(`${URL_BASE}/auth/v1/token?grant_type=password`);
+  expect(requests[0]?.body).toContain('"email":"a@b.c"');
+});
+
+test('the account api reads profiles through the rest endpoint', async () => {
+  const requests = stubFetch();
+  const { account } = createSupabaseApis(URL_BASE, 'anon-key');
+  await account.from('profiles').select('display_name, created_at').eq('id', 'u1').maybeSingle();
+  expect(requests[0]?.url).toBe(
+    `${URL_BASE}/rest/v1/profiles?select=display_name%2Ccreated_at&id=eq.u1`,
+  );
+});
+
+test('the account api updates profiles and calls the delete function', async () => {
+  const requests = stubFetch();
+  const { account } = createSupabaseApis(URL_BASE, 'anon-key');
+  await account.from('profiles').update({ display_name: 'Ana' }).eq('id', 'u1');
+  await account.rpc('delete_own_account');
+  expect(requests.map((r) => [r.method, r.url])).toStrictEqual([
+    ['PATCH', `${URL_BASE}/rest/v1/profiles?id=eq.u1`],
+    ['POST', `${URL_BASE}/rest/v1/rpc/delete_own_account`],
+  ]);
+});
+
+test('the account api shares the auth client', async () => {
+  stubFetch();
+  const { account } = createSupabaseApis(URL_BASE, 'anon-key');
+  const { data } = await account.auth.getUser();
+  expect(data.user).toBeNull();
+  expect(await account.auth.signOut({ scope: 'local' })).toHaveProperty('error');
+});

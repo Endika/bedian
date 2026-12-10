@@ -1,0 +1,61 @@
+import { withBase } from '../../application/navigation/paths';
+
+const CONTACT = 'el contacto que figure en el repositorio de GitHub del proyecto';
+
+export function Privacy() {
+  return (
+    <div class="prose">
+      <h1>Política de privacidad</h1>
+
+      <h2>Quién se encarga de tus datos</h2>
+      <p>
+        Bedian es un proyecto personal de Endika, que es la persona responsable del tratamiento.
+      </p>
+
+      <h2>Qué datos tratamos</h2>
+      <p>
+        Tu email, tu nombre visible y la fecha en que creaste la cuenta. Al registrarte, el nombre
+        visible es la parte de tu email anterior a la arroba; puedes cambiarlo cuando quieras. La
+        contraseña solo se guarda cifrada de forma irreversible (un hash), nunca en claro. El
+        proveedor de cuentas conserva registros de seguridad con tu IP y tu navegador cuando entras.
+        La web se aloja en GitHub Pages, que también registra las IP de quien la visita. No usamos
+        analítica ni cookies de seguimiento. Tu navegador guarda la sesión para que no tengas que
+        entrar cada vez, y el tema que eliges.
+      </p>
+
+      <h2>Para qué los usamos</h2>
+      <p>Para crear tu cuenta, dejarte entrar y guardar tus partidas.</p>
+
+      <h2>Por qué podemos hacerlo</h2>
+      <p>
+        Porque necesitamos esos datos para darte el servicio que pides (artículo 6.1.b del RGPD).
+      </p>
+
+      <h2>Quién más interviene</h2>
+      <p>
+        Supabase (Unión Europea) aloja las cuentas y la base de datos en una región de la UE, con
+        cláusulas contractuales tipo para cualquier acceso desde fuera de la UE. Si entras con
+        Google, Google nos facilita tu email y aplica su propia política. Cuando llegue la
+        inteligencia artificial, Amazon Bedrock (Unión Europea) procesará los textos de las partidas
+        para generar la narración; solo recibirá lo imprescindible y lo avisaremos aquí antes de
+        activarla.
+      </p>
+
+      <h2>Cuánto tiempo los guardamos</h2>
+      <p>
+        Mientras tengas la cuenta. Al borrarla se eliminan al instante tu cuenta y tu perfil; los
+        registros técnicos de seguridad del proveedor (IP y fecha de acceso) se borran solos pasado
+        un tiempo limitado.
+      </p>
+
+      <h2>Tus derechos</h2>
+      <p>
+        Puedes borrar y descargar tus datos tú mismo desde «
+        <a href={withBase('/cuenta')}>Mi cuenta</a>
+        », donde también cambias tu nombre visible. Para cualquier otra petición, como la limitación
+        del tratamiento o la oposición a él, usa {CONTACT}. También puedes reclamar ante la Agencia
+        Española de Protección de Datos (aepd.es).
+      </p>
+    </div>
+  );
+}

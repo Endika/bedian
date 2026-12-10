@@ -1,3 +1,139 @@
+import { useState } from 'preact/hooks';
+import {
+  authErrorMessage,
+  CONFIRMATION_SENT_MESSAGE,
+  GOOGLE_FAILED_MESSAGE,
+  UNCONFIGURED_MESSAGE,
+} from '../../application/auth/messages';
+import {
+  type CredentialErrors,
+  hasErrors,
+  validateCredentials,
+} from '../../application/auth/validation';
+import { withBase } from '../../application/navigation/paths';
+import { Field } from '../auth/Field';
+import { focusField } from '../auth/focusField';
+import { useSession } from '../auth/SessionProvider';
+import { useServices } from '../services/ServicesProvider';
+
+type Mode = 'signin' | 'signup';
+
 export function SignIn() {
-  return <h1>Entrar</h1>;
+  const { auth, features } = useServices();
+  const session = useSession();
+  const [mode, setMode] = useState<Mode>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState<CredentialErrors>({});
+  const [pending, setPending] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const signingUp = mode === 'signup';
+
+  if (session) {
+    return (
+      <>
+        <h1>Entrar</h1>
+        <p>
+          Ya has entrado como {session.email}. <a href={withBase('/cuenta')}>Ir a tu cuenta</a>
+        </p>
+      </>
+    );
+  }
+
+  if (!features.accounts) {
+    return (
+      <>
+        <h1>Entrar</h1>
+        <p role="status">{UNCONFIGURED_MESSAGE}</p>
+      </>
+    );
+  }
+
+  const switchMode = () => {
+    setMode(signingUp ? 'signin' : 'signup');
+    setErrors({});
+    setFormError(null);
+    setNotice(null);
+  };
+
+  const submit = async (event: Event) => {
+    event.preventDefault();
+    const found = validateCredentials(email, password);
+    setErrors(found);
+    if (hasErrors(found)) {
+      focusField(found.email ? 'email' : 'password');
+      return;
+    }
+    setPending(true);
+    setFormError(null);
+    setNotice(null);
+    try {
+      const result = signingUp
+        ? await auth.signUp(email.trim(), password)
+        : await auth.signIn(email.trim(), password);
+      if (!result.ok) setFormError(authErrorMessage(result.error));
+      else if ('needsConfirmation' in result) setNotice(CONFIRMATION_SENT_MESSAGE);
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const google = async () => {
+    setFormError(null);
+    try {
+      await auth.signInWithGoogle();
+    } catch {
+      setFormError(GOOGLE_FAILED_MESSAGE);
+    }
+  };
+
+  return (
+    <>
+      <h1>{signingUp ? 'Crear cuenta' : 'Entrar'}</h1>
+      <form class="form" noValidate onSubmit={submit}>
+        <Field
+          id="email"
+          label="Email"
+          type="email"
+          value={email}
+          autocomplete="email"
+          error={errors.email}
+          onInput={setEmail}
+        />
+        <Field
+          id="password"
+          label="Contraseña"
+          type="password"
+          value={password}
+          autocomplete={signingUp ? 'new-password' : 'current-password'}
+          error={errors.password}
+          onInput={setPassword}
+        />
+        {signingUp ? (
+          <p class="form-note">
+            Al crear la cuenta aceptas la{' '}
+            <a href={withBase('/privacidad')}>política de privacidad</a>.
+          </p>
+        ) : null}
+        <div role="alert">{formError ? <p class="form-error">{formError}</p> : null}</div>
+        <div role="status">{notice ? <p class="form-status">{notice}</p> : null}</div>
+        <button class="button" type="submit" disabled={pending}>
+          {signingUp ? 'Crear cuenta' : 'Entrar'}
+        </button>
+      </form>
+      {features.googleSignIn ? (
+        <p>
+          <button class="button button-quiet" type="button" onClick={google}>
+            Entrar con Google
+          </button>
+        </p>
+      ) : null}
+      <p>
+        <button class="button button-quiet" type="button" onClick={switchMode}>
+          {signingUp ? '¿Ya tienes cuenta? Entra' : '¿Aún no tienes cuenta? Crea una'}
+        </button>
+      </p>
+    </>
+  );
 }
