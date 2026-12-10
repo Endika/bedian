@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/Endika/bedian/compare/v0.5.0...v0.6.0) (2026-12-10)
+
+
+### Features
+
+* polish layout and visual design ([54f665f](https://github.com/Endika/bedian/commit/54f665f355e5ca0bc5913490069a689b450b7b64))
+
 ## [0.5.0](https://github.com/Endika/bedian/compare/v0.4.0...v0.5.0) (2026-12-10)
 
 
