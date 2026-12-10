@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderCoreFiles } from '../../src/content/srd-5.2/mapping/build.ts';
 import { assertClassTablesUsed } from '../../src/content/srd-5.2/mapping/classes.ts';
+import { parseClassFixes } from '../../src/content/srd-5.2/mapping/fixes.ts';
 import { readSource } from './sources.mjs';
 
 /* v8 ignore start */
@@ -13,10 +14,20 @@ const contentDir = path.join(root, 'src/content/srd-5.2');
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf-8'));
 const glossary = readJson(path.join(contentDir, 'glossary.es.json'));
+const fixesDir = path.join(contentDir, 'fixes');
+const fixes = parseClassFixes({
+  packages: readJson(path.join(fixesDir, 'packages.json')),
+  choices: readJson(path.join(fixesDir, 'choices.json')),
+  optionGrants: readJson(path.join(fixesDir, 'option-grants.json')),
+  optionPrerequisites: readJson(path.join(fixesDir, 'option-prerequisites.json')),
+  unarmoredDefense: readJson(path.join(fixesDir, 'unarmored-defense.json')),
+  weaponMastery: readJson(path.join(fixesDir, 'weapon-mastery.json')),
+  toolCategories: readJson(path.join(fixesDir, 'tool-categories.json')),
+});
 const source = readSource((fileName) => readJson(path.join(cacheDir, fileName)));
 
-assertClassTablesUsed(source);
-const files = renderCoreFiles(source, glossary);
+assertClassTablesUsed(source, fixes);
+const files = renderCoreFiles(source, glossary, fixes);
 mkdirSync(contentDir, { recursive: true });
 for (const [fileName, text] of Object.entries(files)) {
   writeFileSync(path.join(contentDir, fileName), text);

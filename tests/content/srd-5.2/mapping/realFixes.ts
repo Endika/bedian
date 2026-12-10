@@ -1,0 +1,29 @@
+import choices from '../../../../src/content/srd-5.2/fixes/choices.json';
+import optionGrants from '../../../../src/content/srd-5.2/fixes/option-grants.json';
+import optionPrerequisites from '../../../../src/content/srd-5.2/fixes/option-prerequisites.json';
+import packages from '../../../../src/content/srd-5.2/fixes/packages.json';
+import toolCategories from '../../../../src/content/srd-5.2/fixes/tool-categories.json';
+import unarmoredDefense from '../../../../src/content/srd-5.2/fixes/unarmored-defense.json';
+import weaponMastery from '../../../../src/content/srd-5.2/fixes/weapon-mastery.json';
+import { type ClassFixes, parseClassFixes } from '../../../../src/content/srd-5.2/mapping/fixes';
+
+/** The fix data as it ships, checked by the parser. */
+export const realFixes: ClassFixes = parseClassFixes({
+  packages,
+  choices,
+  optionGrants,
+  optionPrerequisites,
+  unarmoredDefense,
+  weaponMastery,
+  toolCategories,
+});
+
+export const noFixes: ClassFixes = {
+  packages: {},
+  choices: {},
+  optionGrants: {},
+  optionPrerequisites: {},
+  unarmoredDefense: {},
+  weaponMastery: {},
+  toolCategories: {},
+};

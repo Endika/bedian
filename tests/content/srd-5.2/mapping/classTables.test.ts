@@ -174,6 +174,15 @@ describe('mapProgression', () => {
     );
   });
 
+  it('refuses a level row without any class table', () => {
+    const rows = levelsOf('cleric', (n) =>
+      n === 2 ? {} : { class_specific: { channel_divinity_charges: 2 } },
+    );
+    expect(() => mapProgression('cleric', rows, realGlossary)).toThrow(
+      'Class "cleric" level 2 has no "channel_divinity_charges" value',
+    );
+  });
+
   it('refuses a missing value', () => {
     const rows = rowsWith('cleric', (n) => (n === 4 ? {} : { channel_divinity_charges: 2 }));
     expect(() => mapProgression('cleric', rows, realGlossary)).toThrow(
@@ -201,12 +210,12 @@ describe('mapProgression', () => {
   });
 
   it.each([
-    ['dice other than d6', { dice_count: 1, dice_value: 8 }],
-    ['a plain number', 3],
-  ])('refuses a sneak attack of %s', (_name, value) => {
+    ['dice other than d6', { dice_count: 1, dice_value: 8 }, 'is not a number of d6'],
+    ['a plain number', 3, 'is not dice'],
+  ])('refuses a sneak attack of %s', (_name, value, message) => {
     const rows = rowsWith('rogue', () => ({ sneak_attack: value }));
     expect(() => mapProgression('rogue', rows, realGlossary)).toThrow(
-      'Class "rogue" level 1 "sneak_attack" is not a number of d6',
+      `Class "rogue" level 1 "sneak_attack" ${message}`,
     );
   });
 
@@ -219,46 +228,52 @@ describe('mapProgression', () => {
 });
 
 describe('mapWeaponMastery', () => {
+  const fixedMastery = { paladin: 2, ranger: 2, rogue: 2 };
+
   it('reads the column when the data has it', () => {
     const rows = rowsWith('fighter', (n) => ({ weapon_mastery: n < 4 ? 3 : 4 }));
-    expect(mapWeaponMastery('fighter', rows, true)).toEqual([
+    expect(mapWeaponMastery('fighter', rows, true, fixedMastery)).toEqual([
       3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
     ]);
   });
 
   it.each(['paladin', 'ranger', 'rogue'])('gives the %s two weapons from level 1', (classId) => {
-    expect(mapWeaponMastery(classId, levelsOf(classId), true)).toEqual(Array(20).fill(2));
+    expect(mapWeaponMastery(classId, levelsOf(classId), true, fixedMastery)).toEqual(
+      Array(20).fill(2),
+    );
   });
 
   it.each(['paladin', 'ranger', 'rogue'])(
     'refuses a fixed number of weapons for the %s once the data has the column',
     (classId) => {
       const rows = rowsWith(classId, () => ({ weapon_mastery: 2 }));
-      expect(() => mapWeaponMastery(classId, rows, true)).toThrow(
+      expect(() => mapWeaponMastery(classId, rows, true, fixedMastery)).toThrow(
         `Class "${classId}" now has a Weapon Mastery column; its fixed number of weapons must go`,
       );
     },
   );
 
   it('gives no weapons to a class without the feature', () => {
-    expect(mapWeaponMastery('wizard', levelsOf('wizard'), false)).toEqual(Array(20).fill(0));
+    expect(mapWeaponMastery('wizard', levelsOf('wizard'), false, fixedMastery)).toEqual(
+      Array(20).fill(0),
+    );
   });
 
   it('refuses a class that has the feature and no number of weapons', () => {
-    expect(() => mapWeaponMastery('bard', levelsOf('bard'), true)).toThrow(
+    expect(() => mapWeaponMastery('bard', levelsOf('bard'), true, fixedMastery)).toThrow(
       'Class "bard" has Weapon Mastery but no number of weapons',
     );
   });
 
   it('refuses a column with a gap or a value that is not a number', () => {
     const gap = rowsWith('fighter', (n) => (n === 2 ? {} : { weapon_mastery: 3 }));
-    expect(() => mapWeaponMastery('fighter', gap, true)).toThrow(
+    expect(() => mapWeaponMastery('fighter', gap, true, fixedMastery)).toThrow(
       'Class "fighter" level 2 has no "weapon_mastery" value',
     );
     const text = rowsWith('fighter', (n) => ({
       weapon_mastery: n === 3 ? { dice_count: 1, dice_value: 6 } : 3,
     }));
-    expect(() => mapWeaponMastery('fighter', text, true)).toThrow(
+    expect(() => mapWeaponMastery('fighter', text, true, fixedMastery)).toThrow(
       'Class "fighter" level 3 "weapon_mastery" is not a number',
     );
   });

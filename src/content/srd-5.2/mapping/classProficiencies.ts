@@ -9,6 +9,7 @@ import type {
   WeaponProficiencies,
 } from '../../../domain/rules/RuleProfile.ts';
 import { SKILL_PREFIX } from './core.ts';
+import type { ClassFixes } from './fixes.ts';
 import type { RawClass } from './raw.ts';
 
 const SAVING_THROW_PREFIX = 'saving-throw-';
@@ -30,16 +31,6 @@ const WEAPON_CATEGORIES: Readonly<Record<string, WeaponCategory>> = {
 const TOOL_ITEMS: Readonly<Record<string, string>> = {
   'herbalism-kit': 'herbalism-kit',
   'tool-thieves-tools': 'thieves-tools',
-};
-
-/**
- * What the tool choices of a class pick from. The source nests them in a way that
- * does not map to a category; these follow the Spanish SRD: three instruments for the
- * bard, one type of artisan's tools or one instrument for the monk.
- */
-const TOOL_CHOICE_CATEGORIES: Readonly<Record<string, readonly string[]>> = {
-  bard: ['musical-instruments'],
-  monk: ['artisans-tools', 'musical-instruments'],
 };
 
 export interface MappedProficiencies {
@@ -116,7 +107,7 @@ export function mapProficiencies(
 }
 
 const isSkillChoice = (choice: RawClass['proficiency_choices'][number]): boolean =>
-  choice.from.options[0]?.item?.index.startsWith(SKILL_PREFIX) === true;
+  choice.from.options.some(({ item }) => item?.index.startsWith(SKILL_PREFIX));
 
 export function mapSkillChoices(raw: RawClass): SkillChoices {
   const [choice, ...others] = raw.proficiency_choices.filter(isSkillChoice);
@@ -137,11 +128,12 @@ export function mapSkillChoices(raw: RawClass): SkillChoices {
 export function mapToolProficiencies(
   raw: RawClass,
   granted: readonly ItemReference[],
+  toolCategories: ClassFixes['toolCategories'],
 ): ToolProficiencies {
   const choices = raw.proficiency_choices
     .filter((choice) => !isSkillChoice(choice))
     .map((choice): ToolChoice => {
-      const categories = TOOL_CHOICE_CATEGORIES[raw.index];
+      const categories = toolCategories[raw.index];
       if (categories === undefined) {
         throw new Error(`Class "${raw.index}" has an unmapped tool choice`);
       }
@@ -151,8 +143,11 @@ export function mapToolProficiencies(
 }
 
 /** The tool choice categories of a class the data has no tool choice for: the data changed. */
-export function assertToolCategoriesUsed(classes: readonly RawClass[]): void {
-  for (const classId of Object.keys(TOOL_CHOICE_CATEGORIES)) {
+export function assertToolCategoriesUsed(
+  classes: readonly RawClass[],
+  toolCategories: ClassFixes['toolCategories'],
+): void {
+  for (const classId of Object.keys(toolCategories)) {
     const raw = classes.find(({ index }) => index === classId);
     if (raw === undefined || !raw.proficiency_choices.some((choice) => !isSkillChoice(choice))) {
       throw new Error(`The tool choice of class "${classId}" matches nothing in the data`);

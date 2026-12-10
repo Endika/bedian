@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   assertChoicesUsed,
+  type FeatureContext,
   featureLevel,
   mapFeature,
   mapFeatures,
   mapSubclasses,
+  optionIdsOf,
 } from '../../../../src/content/srd-5.2/mapping/features';
+import type { ClassFixes } from '../../../../src/content/srd-5.2/mapping/fixes';
 import type { Glossary } from '../../../../src/content/srd-5.2/mapping/glossary';
 import type { RawClass, RawFeature } from '../../../../src/content/srd-5.2/mapping/raw';
 import { makeGlossary } from './glossaryFixture';
+import { noFixes, realFixes } from './realFixes';
 import { realGlossary } from './realGlossary';
 
 const feature = (index: string, classId: string, level: number, subclass?: string): RawFeature => ({
@@ -20,7 +24,13 @@ const feature = (index: string, classId: string, level: number, subclass?: strin
 
 const levelsOf = (list: readonly RawFeature[]): Map<string, number[]> =>
   new Map(list.map((raw) => [raw.index, [featureLevel(raw)]]));
-const one = (raw: RawFeature, glossary: Glossary) => mapFeature(raw, levelsOf([raw]), glossary);
+const contextFor = (
+  list: readonly RawFeature[],
+  glossary: Glossary,
+  fixes: ClassFixes = realFixes,
+): FeatureContext => ({ levelsOf: levelsOf(list), glossary, fixes });
+const one = (raw: RawFeature, glossary: Glossary, fixes: ClassFixes = realFixes) =>
+  mapFeature(raw, contextFor([raw], glossary, fixes));
 
 describe('featureLevel', () => {
   it('reads the class level at the end of the level index', () => {
@@ -73,7 +83,11 @@ describe('mapFeature', () => {
   it('lists every level of a recurring feature and starts at the first', () => {
     const raw = feature('barbarian-rage', 'barbarian', 1);
     expect(
-      mapFeature(raw, new Map([['barbarian-rage', [1, 6, 14]]]), makeGlossary()),
+      mapFeature(raw, {
+        levelsOf: new Map([['barbarian-rage', [1, 6, 14]]]),
+        glossary: makeGlossary(),
+        fixes: noFixes,
+      }),
     ).toMatchObject({
       level: 1,
       levels: [1, 6, 14],
@@ -85,7 +99,11 @@ describe('mapFeature', () => {
     ['starts at another level', new Map([['barbarian-rage', [2, 6]]])],
   ])('refuses a feature that %s', (_name, levels) => {
     expect(() =>
-      mapFeature(feature('barbarian-rage', 'barbarian', 1), levels, makeGlossary()),
+      mapFeature(feature('barbarian-rage', 'barbarian', 1), {
+        levelsOf: levels,
+        glossary: makeGlossary(),
+        fixes: noFixes,
+      }),
     ).toThrow('Feature "barbarian-rage" is not in the level rows of its level');
   });
 
@@ -213,6 +231,31 @@ describe('mapFeature', () => {
     ]);
   });
 
+  it('leaves out the grants and the prerequisite an option does not have', () => {
+    const [order] = one(feature('cleric-divine-order', 'cleric', 1), realGlossary).choices;
+    const [, thaumaturge] = order && 'options' in order ? order.options : [];
+    expect(thaumaturge).toStrictEqual({
+      id: 'thaumaturge',
+      name: 'Taumaturgo',
+      description: expect.any(String),
+    });
+    const [invocations] = one(
+      feature('warlock-eldritch-invocations', 'warlock', 2),
+      realGlossary,
+    ).choices;
+    const chain = invocations && 'options' in invocations ? invocations.options : [];
+    expect(Object.keys(chain.find(({ id }) => id === 'pact-of-the-chain') ?? {}).sort()).toEqual([
+      'description',
+      'id',
+      'name',
+    ]);
+    expect(chain.find(({ id }) => id === 'eldritch-smite')?.prerequisite).toStrictEqual({
+      level: 5,
+      optionId: 'pact-of-the-blade',
+    });
+    expect(chain.find(({ id }) => id === 'devils-sight')?.prerequisite).toStrictEqual({ level: 2 });
+  });
+
   it('calls the choice of the hunter its prey', () => {
     const [choice] = one(
       feature('hunter-hunters-prey', 'ranger', 3, 'hunter'),
@@ -277,13 +320,13 @@ describe('mapFeatures', () => {
 
   it('keeps the features of the class, not of its subclasses, from the lowest level', () => {
     expect(
-      mapFeatures(all, 'barbarian', undefined, levelsOf(all), makeGlossary()).map((f) => f.id),
+      mapFeatures(all, 'barbarian', undefined, contextFor(all, makeGlossary())).map((f) => f.id),
     ).toEqual(['barbarian-rage', 'barbarian-subclass']);
   });
 
   it('keeps the features of one subclass', () => {
     expect(
-      mapFeatures(all, 'barbarian', 'path-of-the-berserker', levelsOf(all), makeGlossary()).map(
+      mapFeatures(all, 'barbarian', 'path-of-the-berserker', contextFor(all, makeGlossary())).map(
         (f) => f.id,
       ),
     ).toEqual(['berserker-frenzy']);
@@ -295,7 +338,7 @@ describe('mapFeatures', () => {
       feature('barbarian-rage', 'barbarian', 3),
     ];
     expect(
-      mapFeatures(same, 'barbarian', undefined, levelsOf(same), makeGlossary()).map((f) => f.id),
+      mapFeatures(same, 'barbarian', undefined, contextFor(same, makeGlossary())).map((f) => f.id),
     ).toEqual(['barbarian-subclass', 'barbarian-rage']);
   });
 });
@@ -307,7 +350,7 @@ describe('mapSubclasses', () => {
       subclasses: [{ index: 'path-of-the-berserker' }],
     } as unknown as RawClass;
     const all = [feature('berserker-frenzy', 'barbarian', 3, 'path-of-the-berserker')];
-    expect(mapSubclasses(raw, all, levelsOf(all), makeGlossary())).toEqual([
+    expect(mapSubclasses(raw, all, contextFor(all, makeGlossary()))).toEqual([
       {
         id: 'path-of-the-berserker',
         name: {
@@ -331,69 +374,58 @@ describe('mapSubclasses', () => {
   });
 });
 
+describe('optionIdsOf', () => {
+  it('lists the options of every choice that has them, and nothing else', () => {
+    expect(
+      optionIdsOf({
+        a: [
+          { kind: 'language', id: 'l', count: 1 },
+          { kind: 'options', id: 'o', count: 1, countProgressionId: null, optionIds: ['x', 'y'] },
+        ],
+        b: [
+          { kind: 'feat', id: 'f', category: 'fighting-style', alternativeIds: ['z'] },
+          { kind: 'options', id: 'p', count: 1, countProgressionId: null, optionIds: ['w'] },
+        ],
+      }),
+    ).toStrictEqual(['x', 'y', 'w']);
+  });
+});
+
 describe('assertChoicesUsed', () => {
-  const ids = (...extra: string[]) =>
-    new Set([
-      'barbarian-primal-knowledge',
-      'rogue-thieves-cant',
-      'bard-expertise',
-      'rogue-expertise',
-      'ranger-deft-explorer',
-      'wizard-scholar',
-      'lore-bonus-proficiencies',
-      'cleric-divine-order',
-      'druid-primal-order',
-      'hunter-hunters-prey',
-      'fighter-fighting-style',
-      'paladin-fighting-style',
-      'ranger-fighting-style',
-      'sorcerer-metamagic',
-      'warlock-eldritch-invocations',
-      ...extra,
-    ]);
-
-  it('accepts the features the data has', () => {
-    expect(() => assertChoicesUsed(ids())).not.toThrow();
-  });
-
-  it('refuses the choices of a feature the data lacks', () => {
-    const features = ids();
-    features.delete('bard-expertise');
-    expect(() => assertChoicesUsed(features)).toThrow(
-      'The choices of feature "bard-expertise" match no feature',
-    );
-  });
-
-  const tables = {
+  const fixes = {
     choices: {
       feature: [
+        { kind: 'language' as const, id: 'l', count: 1 },
         { kind: 'options' as const, id: 'o', count: 1, countProgressionId: null, optionIds: ['a'] },
       ],
     },
-    grants: { a: {} },
-    prerequisites: { a: {} },
+    optionGrants: { a: { weaponCategories: [], armorCategories: [] } },
+    optionPrerequisites: { a: { level: 3 } },
   };
+  const features = new Set(['feature']);
 
-  it('accepts options the choices have', () => {
-    expect(() => assertChoicesUsed(new Set(['feature']), tables)).not.toThrow();
+  it('accepts the real tables over the features they name', () => {
+    expect(() =>
+      assertChoicesUsed(new Set(Object.keys(realFixes.choices)), realFixes),
+    ).not.toThrow();
   });
 
-  it.each([
-    ['grants', { grants: { a: {}, ghost: {} } }, 'ghost'],
-    ['prerequisites', { prerequisites: { ghost: {} } }, 'ghost'],
-  ])('refuses %s of an option the choices lack', (_name, patch, id) => {
-    expect(() => assertChoicesUsed(new Set(['feature']), { ...tables, ...patch })).toThrow(
-      `The data of option "${id}" matches no option`,
+  it('accepts options the choices have', () => {
+    expect(() => assertChoicesUsed(features, fixes)).not.toThrow();
+  });
+
+  it('refuses the choices of a feature the data lacks', () => {
+    expect(() => assertChoicesUsed(new Set(['other']), fixes)).toThrow(
+      'The choices of feature "feature" match no feature',
     );
   });
 
-  it('ignores the choices that are not options when looking for options', () => {
-    const picks = {
-      ...tables,
-      choices: { feature: [{ kind: 'language' as const, id: 'l', count: 1 }] },
-    };
-    expect(() => assertChoicesUsed(new Set(['feature']), picks)).toThrow(
-      'The data of option "a" matches no option',
+  it.each([
+    ['grants', { optionGrants: { a: {}, ghost: {} } }],
+    ['prerequisites', { optionPrerequisites: { ghost: {} } }],
+  ])('refuses %s of an option the choices lack', (_name, patch) => {
+    expect(() => assertChoicesUsed(features, { ...fixes, ...patch } as never)).toThrow(
+      'The data of option "ghost" matches no option',
     );
   });
 });

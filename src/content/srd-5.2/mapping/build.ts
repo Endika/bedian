@@ -17,6 +17,7 @@ import {
 } from './core.ts';
 import { mapEquipment, usedCategories } from './equipment.ts';
 import { mapFeats } from './feats.ts';
+import type { ClassFixes } from './fixes.ts';
 import type { Glossary } from './glossary.ts';
 import type {
   RawAbility,
@@ -51,7 +52,11 @@ export interface SrdSource {
 }
 
 /** One entry per JSON file under `src/content/srd-5.2`, keyed by file name without extension. */
-export function buildCoreContent(source: SrdSource, glossary: Glossary): Record<string, unknown> {
+export function buildCoreContent(
+  source: SrdSource,
+  glossary: Glossary,
+  fixes: ClassFixes,
+): Record<string, unknown> {
   const { items, weapons, armors } = mapEquipment(source.equipment, glossary);
   return {
     profile: {
@@ -70,7 +75,7 @@ export function buildCoreContent(source: SrdSource, glossary: Glossary): Record<
     },
     species: mapSpecies(source.species, source.traits, glossary),
     backgrounds: mapBackgrounds(source.backgrounds, source.equipment, glossary),
-    classes: mapClasses(source, weapons, glossary),
+    classes: mapClasses(source, weapons, glossary, fixes),
     feats: mapFeats(source.feats, glossary),
     equipment: {
       items,
@@ -103,9 +108,13 @@ export function stringifySorted(value: unknown): string {
 }
 
 /** The text of every generated file, by file name. */
-export function renderCoreFiles(source: SrdSource, glossary: Glossary): Record<string, string> {
+export function renderCoreFiles(
+  source: SrdSource,
+  glossary: Glossary,
+  fixes: ClassFixes,
+): Record<string, string> {
   return Object.fromEntries(
-    Object.entries(buildCoreContent(source, glossary)).map(([name, content]) => [
+    Object.entries(buildCoreContent(source, glossary, fixes)).map(([name, content]) => [
       `${name}.json`,
       stringifySorted(content),
     ]),

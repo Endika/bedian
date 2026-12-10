@@ -6,6 +6,7 @@ import {
 } from '../../../../src/content/srd-5.2/mapping/classes';
 import type { RawClass, RawFeature, RawLevel } from '../../../../src/content/srd-5.2/mapping/raw';
 import { makeGlossary } from './glossaryFixture';
+import { noFixes } from './realFixes';
 
 const ref = (index: string) => ({ index });
 
@@ -61,20 +62,24 @@ const features: RawFeature[] = [
   feature('berserker-frenzy', 3, 'path-of-the-berserker'),
 ];
 
-const levels: RawLevel[] = Array.from({ length: 20 }, (_, i) => ({
-  level: i + 1,
-  prof_bonus: 2,
-  class: ref('barbarian'),
-  features: features
-    .filter((f) => f.level.index.endsWith(`-${i + 1}`))
-    .map(({ index }) => ref(index)),
-  class_specific: { rage_count: 2, rage_damage_bonus: 2 },
-}));
+const levelRows = (list: readonly RawFeature[]): RawLevel[] =>
+  Array.from({ length: 20 }, (_, i) => ({
+    level: i + 1,
+    prof_bonus: 2,
+    class: ref('barbarian'),
+    features: list
+      .filter((f) => f.level.index.endsWith(`-${i + 1}`))
+      .map(({ index }) => ref(index)),
+    class_specific: { rage_count: 2, rage_damage_bonus: 2 },
+  }));
+const levels = levelRows(features);
+
+const fixes = { ...noFixes, unarmoredDefense: { barbarian: ['con'] } };
 
 const source: ClassSource = { classes: [barbarian], levels, features };
 
 describe('mapClasses', () => {
-  const [mapped] = mapClasses(source, [{ id: 'greataxe' }], makeGlossary());
+  const [mapped] = mapClasses(source, [{ id: 'greataxe' }], makeGlossary(), fixes);
 
   it('describes the class in Spanish', () => {
     expect(mapped).toMatchObject({
@@ -119,14 +124,14 @@ describe('mapClasses', () => {
 
   it.each([6, 8, 10, 12])('accepts a hit die of d%s', (hit_die) => {
     expect(
-      mapClasses({ ...source, classes: [{ ...barbarian, hit_die }] }, [], makeGlossary())[0]
+      mapClasses({ ...source, classes: [{ ...barbarian, hit_die }] }, [], makeGlossary(), fixes)[0]
         ?.hitDie,
     ).toBe(hit_die);
   });
 
   it('refuses another hit die', () => {
     expect(() =>
-      mapClasses({ ...source, classes: [{ ...barbarian, hit_die: 7 }] }, [], makeGlossary()),
+      mapClasses({ ...source, classes: [{ ...barbarian, hit_die: 7 }] }, [], makeGlossary(), fixes),
     ).toThrow('Class "barbarian" has an unsupported hit die 7');
   });
 
@@ -143,6 +148,7 @@ describe('mapClasses', () => {
           { ...source, levels: without, features: features.filter((f) => f.index !== id) },
           [],
           makeGlossary(),
+          fixes,
         ),
       ).toThrow(`Class "barbarian" has no "${name}" levels`);
     },
@@ -152,7 +158,7 @@ describe('mapClasses', () => {
     const recurring = levels.map((row) =>
       row.level === 8 ? { ...row, features: [ref('barbarian-ability-score-improvement')] } : row,
     );
-    const [found] = mapClasses({ ...source, levels: recurring }, [], makeGlossary());
+    const [found] = mapClasses({ ...source, levels: recurring }, [], makeGlossary(), fixes);
     expect(found?.abilityScoreImprovementLevels).toEqual([4, 8]);
     expect(
       found?.features.find((f) => f.id === 'barbarian-ability-score-improvement')?.levels,
@@ -161,7 +167,7 @@ describe('mapClasses', () => {
 
   it('refuses Unarmored Defense out of step with the data, both ways', () => {
     const without = features.filter((f) => f.index !== 'barbarian-unarmored-defense');
-    expect(() => mapClasses({ ...source, features: without }, [], makeGlossary())).toThrow(
+    expect(() => mapClasses({ ...source, features: without }, [], makeGlossary(), fixes)).toThrow(
       'Class "barbarian" has Unarmored Defense out of step with the data',
     );
     const glossary = makeGlossary();
@@ -184,6 +190,7 @@ describe('mapClasses', () => {
         { classes: [{ ...barbarian, index: 'bard' }], levels: bardLevels, features: bardFeatures },
         [],
         withBard,
+        fixes,
       ),
     ).toThrow('Class "bard" has Unarmored Defense out of step with the data');
   });
@@ -197,8 +204,33 @@ describe('mapClasses', () => {
         },
         [],
         makeGlossary(),
+        fixes,
       ),
     ).toThrow('1 features of the data belong to no class or subclass');
+  });
+});
+
+describe('weapon mastery', () => {
+  const glossary = makeGlossary();
+  const text = { name: 'Maestría', description: 'Texto.' };
+  const withGlossary = {
+    ...glossary,
+    classFeatures: { ...glossary.classFeatures, 'barbarian-weapon-mastery': text },
+  };
+  const list = [...features, feature('barbarian-weapon-mastery', 1)];
+  const withMastery: ClassSource = { ...source, features: list, levels: levelRows(list) };
+
+  it('gives the number of weapons the fix table has to a class with the feature', () => {
+    const table = { ...fixes, weaponMastery: { barbarian: 2 } };
+    expect(mapClasses(withMastery, [], withGlossary, table)[0]?.weaponMasteryByLevel).toEqual(
+      Array(20).fill(2),
+    );
+  });
+
+  it('refuses a class with the feature and no number of weapons', () => {
+    expect(() => mapClasses(withMastery, [], withGlossary, fixes)).toThrow(
+      'Class "barbarian" has Weapon Mastery but no number of weapons',
+    );
   });
 });
 
@@ -212,50 +244,31 @@ describe('assertClassTablesUsed', () => {
       { from: { options: [{ option_type: 'money', count: 1, unit: 'gp' }] } },
     ],
   });
-  const featureIdsOf = [
-    'barbarian-primal-knowledge',
-    'rogue-thieves-cant',
-    'bard-expertise',
-    'rogue-expertise',
-    'ranger-deft-explorer',
-    'wizard-scholar',
-    'lore-bonus-proficiencies',
-    'cleric-divine-order',
-    'druid-primal-order',
-    'hunter-hunters-prey',
-    'fighter-fighting-style',
-    'paladin-fighting-style',
-    'ranger-fighting-style',
-    'sorcerer-metamagic',
-    'warlock-eldritch-invocations',
-  ];
+  const used = {
+    ...noFixes,
+    packages: { 'wizard:a': [] },
+    toolCategories: { bard: ['musical-instruments'] },
+    choices: { 'bard-expertise': [] },
+  };
   const full: ClassSource = {
-    classes: ['bard', 'druid', 'monk', 'warlock', 'wizard'].map(classOf),
+    classes: ['bard', 'wizard'].map(classOf),
     levels: [],
-    features: featureIdsOf.map((id) => feature(id, 1)),
+    features: [feature('bard-expertise', 2)],
   };
 
   it('accepts data that still needs every table', () => {
-    expect(() => assertClassTablesUsed(full)).not.toThrow();
+    expect(() => assertClassTablesUsed(full, used)).not.toThrow();
   });
 
   it.each([
-    [
-      'an equipment fix',
-      { classes: full.classes.filter((c) => c.index !== 'wizard') },
-      '"wizard:a"',
-    ],
+    ['an equipment fix', { classes: [classOf('bard')] }, '"wizard:a"'],
     [
       'a tool choice',
       { classes: full.classes.map((c) => ({ ...c, proficiency_choices: [] })) },
       'tool choice',
     ],
-    [
-      'the choices of a feature',
-      { features: full.features.slice(1) },
-      'barbarian-primal-knowledge',
-    ],
+    ['the choices of a feature', { features: [] }, 'bard-expertise'],
   ])('refuses a stale table: %s', (_name, patch, message) => {
-    expect(() => assertClassTablesUsed({ ...full, ...patch })).toThrow(message);
+    expect(() => assertClassTablesUsed({ ...full, ...patch }, used)).toThrow(message);
   });
 });

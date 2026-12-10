@@ -1,0 +1,77 @@
+{
+  "agonizing-blast": {
+    "level": 2
+  },
+  "ascendant-step": {
+    "level": 5
+  },
+  "devils-sight": {
+    "level": 2
+  },
+  "devouring-blade": {
+    "level": 12,
+    "optionId": "thirsting-blade"
+  },
+  "eldritch-smite": {
+    "level": 5,
+    "optionId": "pact-of-the-blade"
+  },
+  "eldritch-spear": {
+    "level": 2
+  },
+  "fiendish-vigor": {
+    "level": 2
+  },
+  "gaze-of-two-minds": {
+    "level": 5
+  },
+  "gift-of-the-depths": {
+    "level": 5
+  },
+  "gift-of-the-protectors": {
+    "level": 9,
+    "optionId": "pact-of-the-tome"
+  },
+  "investment-of-the-chain-master": {
+    "level": 5,
+    "optionId": "pact-of-the-chain"
+  },
+  "lessons-of-the-first-ones": {
+    "level": 2
+  },
+  "lifedrinker": {
+    "level": 9,
+    "optionId": "pact-of-the-blade"
+  },
+  "mask-of-many-faces": {
+    "level": 2
+  },
+  "master-of-myriad-forms": {
+    "level": 5
+  },
+  "misty-visions": {
+    "level": 2
+  },
+  "one-with-shadows": {
+    "level": 5
+  },
+  "otherworldly-leap": {
+    "level": 2
+  },
+  "repelling-blast": {
+    "level": 2
+  },
+  "thirsting-blade": {
+    "level": 5,
+    "optionId": "pact-of-the-blade"
+  },
+  "visions-of-distant-realms": {
+    "level": 9
+  },
+  "whispers-of-the-grave": {
+    "level": 7
+  },
+  "witch-sight": {
+    "level": 15
+  }
+}

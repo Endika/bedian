@@ -304,13 +304,16 @@ function assertReferences(profile: RuleProfile): void {
       for (const feature of subclass.features) {
         checkChoices(`${subclassOwner} feature "${feature.id}"`, feature.choices, progressionIds);
       }
-      const optionIds = new Set(
-        subclass.features
-          .flatMap(({ choices }) =>
-            choices.flatMap((choice) => (choice.kind === 'options' ? choice.options : [])),
-          )
-          .map(({ id }) => id),
-      );
+      const optionIds = new Set<string>();
+      for (const { choices } of subclass.features) {
+        for (const choice of choices) {
+          if (choice.kind === 'options') {
+            for (const { id } of choice.options) {
+              optionIds.add(id);
+            }
+          }
+        }
+      }
       for (const { optionId, spellIds } of subclass.alwaysPreparedSpells) {
         if (optionId !== undefined && !optionIds.has(optionId)) {
           throw new ProfileError(`${subclassOwner} references unknown option "${optionId}"`);
