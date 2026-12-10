@@ -37,6 +37,33 @@ export interface MagicItemText extends Described {
   readonly appliesTo?: string;
 }
 
+/** A trait, action or other entry of a stat block, with the name and text the Spanish SRD gives it. */
+export interface MonsterEntryText {
+  readonly name: string;
+  readonly description: string;
+}
+
+/**
+ * The Spanish text of a monster, as its stat block prints it: the alignment, the descriptive tags
+ * after the type, the equipment and the languages as they are written, and a remark on the senses
+ * when there is one. Every list is there even when empty.
+ */
+export interface MonsterText extends Named {
+  readonly alignment: string;
+  readonly tags: readonly string[];
+  readonly gear: readonly string[];
+  readonly sensesNote: string | null;
+  readonly languages: string;
+  readonly traits: readonly MonsterEntryText[];
+  readonly actions: readonly MonsterEntryText[];
+  readonly bonusActions: readonly MonsterEntryText[];
+  readonly reactions: readonly MonsterEntryText[];
+  readonly legendary: {
+    readonly description: string;
+    readonly actions: readonly MonsterEntryText[];
+  } | null;
+}
+
 export interface Glossary {
   readonly abilities: Readonly<Record<string, Named & { readonly abbreviation: string }>>;
   readonly skills: Readonly<Record<string, Named>>;
@@ -65,6 +92,15 @@ export interface Glossary {
   readonly magicItemRarities: Readonly<Record<string, Named>>;
   readonly poisons: Readonly<Record<string, Described>>;
   readonly poisonTypes: Readonly<Record<string, Named>>;
+  readonly damageTypes: Readonly<Record<string, Named>>;
+  readonly conditions: Readonly<Record<string, Named>>;
+  readonly creatureTypes: Readonly<Record<string, Named>>;
+  readonly creatureSizes: Readonly<Record<string, Named>>;
+  readonly speedModes: Readonly<Record<string, Named>>;
+  readonly senses: Readonly<Record<string, Named>>;
+  /** The notes of the damage lists and the condition immunities, by the English text of the data. */
+  readonly monsterNotes: Readonly<Record<string, Named>>;
+  readonly monsters: Readonly<Record<string, MonsterText>>;
   readonly classes: Readonly<Record<string, GenderedNamed>>;
   readonly subclasses: Readonly<Record<string, GenderedNamed>>;
   /** By feature id. */

@@ -10,6 +10,7 @@ import type {
   ProgressionUnit,
 } from '../../../domain/rules/RuleProfile.ts';
 import { CONCRETE_RARITIES } from './magicItems.ts';
+import type { RawMonster } from './raw.ts';
 
 /** A feature choice as the fix data writes it: options and alternatives are glossary ids. */
 export type ChoiceSpec =
@@ -63,6 +64,21 @@ export interface ClassFixes {
   readonly magicItemRestrictions: Readonly<Record<string, string>>;
   /** The versions of an item the data lacks but its table gives, by item id; their names are in the glossary. */
   readonly magicItemVariants: Readonly<Record<string, readonly VariantFix[]>>;
+  /** The initiative of every monster, by monster id: the modifier and the score the stat block prints. */
+  readonly monsterInitiatives: Readonly<Record<string, readonly [number, number]>>;
+  /** The speeds the Spanish SRD prints where the data gets them wrong or lacks the forms, by monster id. */
+  readonly monsterSpeeds: Readonly<Record<string, readonly MonsterSpeedFix[]>>;
+  /** Stat blocks the data lacks or splits by form, written as the data would, by monster id. */
+  readonly monsterRecords: Readonly<Record<string, RawMonster>>;
+  /** The forms of a monster the data lists on their own, by their data id; the value is the monster id. */
+  readonly monsterForms: Readonly<Record<string, string>>;
+}
+
+/** A speed as the fix data writes it: in metres, with the form it is only had in, in Spanish. */
+export interface MonsterSpeedFix {
+  readonly mode: string;
+  readonly metres: number;
+  readonly note: string | null;
 }
 
 /** A version of a magic item as the fix data writes it: its name is in the glossary. */
@@ -161,6 +177,19 @@ const isVariantFix = (value: unknown): value is VariantFix =>
   typeof value.id === 'string' &&
   (CONCRETE_RARITIES as readonly unknown[]).includes(value.rarity);
 
+const isInitiative = (value: unknown): value is [number, number] =>
+  Array.isArray(value) && value.length === 2 && isNumber(value[0]) && isNumber(value[1]);
+
+const isSpeedFix = (value: unknown): value is MonsterSpeedFix =>
+  isRecord(value) &&
+  Object.keys(value).length === 3 &&
+  typeof value.mode === 'string' &&
+  typeof value.metres === 'number' &&
+  (value.note === null || typeof value.note === 'string');
+
+const isRawMonster = (value: unknown): value is RawMonster =>
+  isRecord(value) && typeof value.index === 'string';
+
 const listOf =
   <V>(valid: (item: unknown) => item is V) =>
   (value: unknown): value is V[] =>
@@ -202,5 +231,9 @@ export function parseClassFixes(raw: Raw): ClassFixes {
     ),
     magicItemRestrictions: table('magicItemRestrictions', raw.magicItemRestrictions, isString),
     magicItemVariants: table('magicItemVariants', raw.magicItemVariants, listOf(isVariantFix)),
+    monsterInitiatives: table('monsterInitiatives', raw.monsterInitiatives, isInitiative),
+    monsterSpeeds: table('monsterSpeeds', raw.monsterSpeeds, listOf(isSpeedFix)),
+    monsterRecords: table('monsterRecords', raw.monsterRecords, isRawMonster),
+    monsterForms: table('monsterForms', raw.monsterForms, isString),
   };
 }

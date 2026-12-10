@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { loadSrdLayer } from '../../src/content/srd-5.2';
-import glossary from '../../src/content/srd-5.2/glossary.es.json';
+import { loadMonsterIndex, loadSrdLayer } from '../../src/content/srd-5.2';
+import glossaryTerms from '../../src/content/srd-5.2/glossary.es.json';
+import monsterTexts from '../../src/content/srd-5.2/glossary.monsters.es.json';
 import type { RuleProfile } from '../../src/domain/rules/RuleProfile';
 import { type ProfileLayer, resolveProfile } from '../../src/domain/rules/resolveProfile';
 import featureHeadings from './srd-5.2/featureHeadings.json';
@@ -30,7 +31,11 @@ describe('the SRD 5.2 layer', () => {
       'backgrounds',
       'baseCurrencyId',
       'classes',
+      'conditions',
+      'creatureSizes',
+      'creatureTypes',
       'currencies',
+      'damageTypes',
       'feats',
       'id',
       'itemCategories',
@@ -40,12 +45,15 @@ describe('the SRD 5.2 layer', () => {
       'magicItemRarities',
       'magicItems',
       'maxLevel',
+      'monsters',
       'name',
       'poisonTypes',
       'poisons',
       'proficiencyBonusByLevel',
+      'senses',
       'skills',
       'species',
+      'speedModes',
       'spellSchools',
       'spells',
       'weaponMasteries',
@@ -443,6 +451,8 @@ describe('currencies, experience and proficiency', () => {
   });
 });
 
+const glossary = { ...glossaryTerms, monsters: monsterTexts };
+
 describe('the Spanish text', () => {
   type Entry = { readonly name: string | Record<string, string>; readonly description?: string };
   const groups = Object.entries(glossary) as [string, Record<string, Entry>][];
@@ -452,9 +462,53 @@ describe('the Spanish text', () => {
   /** Names that are the same in both languages, or proper names. */
   const sameInSpanish = new Set([
     'backgrounds.criminal',
+    'conditions.invisible',
+    'creatureTypes.celestial',
+    'creatureTypes.elemental',
     'featureOptions.protector',
     'items.perfume',
     'items.vial',
+    'monsters.aboleth',
+    'monsters.ankheg',
+    'monsters.archelon',
+    'monsters.balor',
+    'monsters.behir',
+    'monsters.berserker',
+    'monsters.bulette',
+    'monsters.chuul',
+    'monsters.couatl',
+    'monsters.deva',
+    'monsters.doppelganger',
+    'monsters.dretch',
+    'monsters.ettercap',
+    'monsters.ettin',
+    'monsters.ghast',
+    'monsters.glabrezu',
+    'monsters.gorgon',
+    'monsters.grick',
+    'monsters.grimlock',
+    'monsters.hezrou',
+    'monsters.kraken',
+    'monsters.lamia',
+    'monsters.magmin',
+    'monsters.marilith',
+    'monsters.medusa',
+    'monsters.merrow',
+    'monsters.nalfeshnee',
+    'monsters.noble',
+    'monsters.oni',
+    'monsters.otyugh',
+    'monsters.planetar',
+    'monsters.pteranodon',
+    'monsters.quasit',
+    'monsters.rakshasa',
+    'monsters.remorhaz',
+    'monsters.roc',
+    'monsters.solar',
+    'monsters.triceratops',
+    'monsters.troll',
+    'monsters.vrock',
+    'monsters.xorn',
     'languages.celestial',
     'languages.goblin',
     'languages.infernal',
@@ -1599,5 +1653,160 @@ describe('poisons', () => {
 
   it('has a text for every poison', () => {
     expect(profile.poisons.filter(({ description }) => description.trim() === '')).toEqual([]);
+  });
+});
+
+describe('monsters', () => {
+  const monster = (id: string) => byId(profile.monsters, id);
+  const texts = (id: string) => {
+    const { traits, actions, bonusActions, reactions, legendaryActions } = monster(id);
+    return [
+      ...traits,
+      ...actions,
+      ...bonusActions,
+      ...reactions,
+      ...(legendaryActions?.actions ?? []),
+    ];
+  };
+
+  it('has the 330 stat blocks of the Spanish SRD, counted by their headings', () => {
+    expect(profile.monsters).toHaveLength(330);
+    expect(new Set(profile.monsters.map(({ id }) => id)).size).toBe(330);
+  });
+
+  it('has an index by id that matches the monsters', async () => {
+    const ids = profile.monsters.map(({ id }) => id).sort((a, b) => a.localeCompare(b, 'en'));
+    const index = await loadMonsterIndex();
+    expect(index.map(({ id }) => id)).toEqual(ids);
+    expect(index.find(({ id }) => id === 'adult-red-dragon')).toEqual({
+      id: 'adult-red-dragon',
+      name: 'Dragón rojo adulto',
+      challengeRating: 17,
+      type: 'dragon',
+      sizes: ['huge'],
+      swarmSize: null,
+    });
+    for (const entry of index) {
+      expect(entry.name).toBe(monster(entry.id).name);
+      expect(entry.challengeRating).toBe(monster(entry.id).challenge.rating);
+    }
+  });
+
+  it('names known monsters in Spanish', () => {
+    expect(monster('adult-red-dragon').name).toBe('Dragón rojo adulto');
+    expect(monster('ancient-gold-dragon').name).toBe('Dragón de oro anciano');
+    expect(monster('lich').name).toBe('Liche');
+    expect(monster('goblin-warrior').name).toBe('Guerrero goblin');
+    expect(monster('brown-bear').name).toBe('Oso pardo');
+    expect(monster('tarrasque').name).toBe('Tarasca');
+    expect(monster('octopus').name).toBe('Pulpo');
+    expect(monster('werewolf').name).toBe('Hombre lobo');
+  });
+
+  it('gives the challenge, the experience and the proficiency bonus of known monsters', () => {
+    expect(monster('adult-red-dragon').challenge).toEqual({
+      rating: 17,
+      xp: 18000,
+      xpInLair: 20000,
+    });
+    expect(monster('adult-red-dragon').proficiencyBonus).toBe(6);
+    expect(monster('tarrasque').challenge).toEqual({ rating: 30, xp: 155000, xpInLair: null });
+    expect(monster('goblin-warrior').challenge).toEqual({ rating: 0.25, xp: 50, xpInLair: null });
+    expect(monster('octopus').challenge.rating).toBe(0);
+  });
+
+  it('gives the stat block of a red dragon in metres', () => {
+    expect(monster('adult-red-dragon')).toMatchObject({
+      armorClass: 19,
+      initiative: { modifier: 12, score: 22 },
+      hitPoints: { average: 256, formula: '19d12 + 133' },
+      sizes: ['huge'],
+      type: 'dragon',
+      alignment: 'caótico malvado',
+      passivePerception: 23,
+    });
+    expect(monster('adult-red-dragon').speeds).toEqual([
+      { modeId: 'walk', metres: 12, hover: false, note: null },
+      { modeId: 'climb', metres: 12, hover: false, note: null },
+      { modeId: 'fly', metres: 24, hover: false, note: null },
+    ]);
+    expect(monster('adult-red-dragon').damageImmunities).toEqual([{ damageTypeId: 'fire' }]);
+  });
+
+  it('gives its legendary actions to every adult and ancient dragon and to no young one', () => {
+    const chromatic = ['black', 'blue', 'green', 'red', 'white'];
+    const metallic = ['brass', 'bronze', 'copper', 'gold', 'silver'];
+    for (const colour of [...chromatic, ...metallic]) {
+      for (const age of ['adult', 'ancient']) {
+        const legendary = monster(`${age}-${colour}-dragon`).legendaryActions;
+        expect(legendary?.actions).toHaveLength(3);
+        expect(legendary?.description).toContain(
+          'Usos de acciones legendarias: 3 (4 en la guarida)',
+        );
+      }
+      expect(monster(`young-${colour}-dragon`).legendaryActions).toBeNull();
+    }
+    expect(monster('tarrasque').legendaryActions?.actions).toHaveLength(2);
+  });
+
+  it('keeps the forms the data lists apart as one monster', () => {
+    for (const id of ['werewolf', 'wereboar', 'werebear', 'wererat', 'weretiger', 'vampire']) {
+      expect(monster(id).sizes).toEqual(['medium', 'small']);
+    }
+    expect(monster('werewolf').speeds).toEqual([
+      { modeId: 'walk', metres: 9, hover: false, note: null },
+      { modeId: 'walk', metres: 12, hover: false, note: 'solo en forma de lobo' },
+    ]);
+    expect(profile.monsters.some(({ id }) => id.startsWith('werewolf-'))).toBe(false);
+  });
+
+  it('has a text for every action of every monster', () => {
+    const empty = profile.monsters.flatMap(({ id }) =>
+      texts(id)
+        .filter(({ name, description }) => name.trim() === '' || description.trim() === '')
+        .map(() => id),
+    );
+    expect(empty).toEqual([]);
+  });
+
+  it('has no soft hyphen, no no-break space and no page number in any text', () => {
+    const offenders = profile.monsters.filter(
+      (entry) =>
+        /[\u00AD\u00A0]/.test(JSON.stringify(entry)) ||
+        [...texts(entry.id), { description: entry.legendaryActions?.description ?? '' }].some(
+          ({ description }) => /(^|\n)\d+(\n|$)/.test(description),
+        ),
+    );
+    expect(offenders.map(({ id }) => id)).toEqual([]);
+  });
+
+  it('has no text that starts with punctuation, no colon glued to what follows and no digit glued to a name', () => {
+    const entries = profile.monsters.flatMap(({ id, legendaryActions }) => [
+      ...texts(id).map((entry) => ({ id, ...entry })),
+      { id, name: '', description: legendaryActions?.description ?? '' },
+    ]);
+    expect(entries.filter(({ description }) => /^[\s.,;:]/.test(description))).toEqual([]);
+    expect(entries.filter(({ description }) => /:\S/.test(description))).toEqual([]);
+    expect(entries.filter(({ name }) => /\p{Ll}\d/u.test(name))).toEqual([]);
+  });
+
+  it('writes the texts in Spanish and metric units', () => {
+    const english = /\b(the|you|your|and|with|feet|foot|ft|lb|pounds)\b/i;
+    const offenders = profile.monsters.filter(({ id }) =>
+      texts(id).some(({ description }) => english.test(description)),
+    );
+    expect(offenders.map(({ id }) => id)).toEqual([]);
+  });
+
+  it('gives each monster six abilities and a modifier that follows its score', () => {
+    for (const { id, abilities } of profile.monsters) {
+      expect(
+        abilities.map(({ abilityId }) => abilityId),
+        id,
+      ).toEqual(['str', 'dex', 'con', 'int', 'wis', 'cha']);
+      for (const { score, modifier } of abilities) {
+        expect(modifier).toBe(Math.floor((score - 10) / 2));
+      }
+    }
   });
 });

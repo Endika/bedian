@@ -28,6 +28,10 @@ const valid = {
   progressionColumns: { sorcerer: [{ id: 'metamagic', unit: 'count', values: [0, 2] }] },
   magicItemRestrictions: { 'staff-of-the-woodlands': 'un druida' },
   magicItemVariants: { 'potions-of-healing': [{ id: 'potion-of-healing', rarity: 'common' }] },
+  monsterInitiatives: { goblin: [2, 12] },
+  monsterSpeeds: { wolf: [{ mode: 'walk', metres: 12, note: 'solo en forma de lobo' }] },
+  monsterRecords: { octopus: { index: 'octopus' } },
+  monsterForms: { 'werewolf-human': 'werewolf' },
 };
 
 describe('parseClassFixes', () => {
@@ -64,6 +68,10 @@ describe('parseClassFixes', () => {
     'progressionColumns',
     'magicItemRestrictions',
     'magicItemVariants',
+    'monsterInitiatives',
+    'monsterSpeeds',
+    'monsterRecords',
+    'monsterForms',
   ])('refuses %s that is not an object', (name) => {
     for (const bad of [[], null, 'x', 3]) {
       expect(() => parseClassFixes({ ...valid, [name]: bad })).toThrow(
@@ -164,6 +172,23 @@ describe('parseClassFixes', () => {
     ['magicItemVariants', 'an unknown rarity', { p: [{ id: 'x', rarity: 'toString' }] }],
     ['magicItemVariants', 'the variable rarity', { p: [{ id: 'x', rarity: 'varies' }] }],
     ['magicItemVariants', 'an unknown key', { p: [{ id: 'x', rarity: 'rare', extra: 1 }] }],
+    ['monsterInitiatives', 'one number', { g: [1] }],
+    ['monsterInitiatives', 'three numbers', { g: [1, 2, 3] }],
+    ['monsterInitiatives', 'a text modifier', { g: ['1', 2] }],
+    ['monsterInitiatives', 'a text score', { g: [1, '2'] }],
+    ['monsterInitiatives', 'no list', { g: null }],
+    ['monsterSpeeds', 'speeds that are not a list', { g: {} }],
+    ['monsterSpeeds', 'a speed that is not an object', { g: [null] }],
+    ['monsterSpeeds', 'a speed without mode', { g: [{ metres: 1, note: null, x: 1 }] }],
+    ['monsterSpeeds', 'a numeric mode', { g: [{ mode: 1, metres: 1, note: null }] }],
+    ['monsterSpeeds', 'a text distance', { g: [{ mode: 'walk', metres: '1', note: null }] }],
+    ['monsterSpeeds', 'a numeric note', { g: [{ mode: 'walk', metres: 1, note: 2 }] }],
+    ['monsterSpeeds', 'an extra key', { g: [{ mode: 'walk', metres: 1, note: null, x: 1 }] }],
+    ['monsterSpeeds', 'a missing key', { g: [{ mode: 'walk', metres: 1 }] }],
+    ['monsterRecords', 'a record that is not an object', { g: null }],
+    ['monsterRecords', 'a record without index', { g: {} }],
+    ['monsterRecords', 'a numeric index', { g: { index: 1 } }],
+    ['monsterForms', 'a numeric monster', { g: 1 }],
   ])('refuses %s with %s', (name, _what, table) => {
     expect(() => parseClassFixes({ ...valid, [name]: table })).toThrow(
       `Fix table "${name}" has a malformed entry`,

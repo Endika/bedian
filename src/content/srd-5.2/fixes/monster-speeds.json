@@ -1,0 +1,72 @@
+{
+  "werewolf": [
+    {
+      "mode": "walk",
+      "metres": 9,
+      "note": null
+    },
+    {
+      "mode": "walk",
+      "metres": 12,
+      "note": "solo en forma de lobo"
+    }
+  ],
+  "wereboar": [
+    {
+      "mode": "walk",
+      "metres": 9,
+      "note": null
+    },
+    {
+      "mode": "walk",
+      "metres": 12,
+      "note": "solo en forma de jabalí"
+    }
+  ],
+  "werebear": [
+    {
+      "mode": "walk",
+      "metres": 9,
+      "note": null
+    },
+    {
+      "mode": "walk",
+      "metres": 12,
+      "note": "solo en forma de oso"
+    },
+    {
+      "mode": "climb",
+      "metres": 9,
+      "note": "solo en forma de oso"
+    }
+  ],
+  "weretiger": [
+    {
+      "mode": "walk",
+      "metres": 9,
+      "note": null
+    },
+    {
+      "mode": "walk",
+      "metres": 12,
+      "note": "solo en forma de tigre"
+    }
+  ],
+  "swarm-of-insects": [
+    {
+      "mode": "walk",
+      "metres": 6,
+      "note": null
+    },
+    {
+      "mode": "climb",
+      "metres": 6,
+      "note": "a elección de cada GM"
+    },
+    {
+      "mode": "fly",
+      "metres": 6,
+      "note": "a elección de cada GM"
+    }
+  ]
+}

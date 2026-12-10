@@ -7,6 +7,7 @@ import type {
   FeatureChoice,
   Item,
   MagicItem,
+  Monster,
   Poison,
   Species,
   Spell,
@@ -58,6 +59,38 @@ const torpor: Poison = {
   type: 'ingested',
   cost: { currencyId: 'cp', amount: 5 },
   description: 'Poison.',
+};
+
+const wolf: Monster = {
+  id: 'wolf',
+  name: 'Wolf',
+  sizes: ['medium', 'small'],
+  type: 'beast',
+  swarmSize: null,
+  tags: [],
+  alignment: 'unaligned',
+  armorClass: 13,
+  initiative: { modifier: 2, score: 12 },
+  hitPoints: { average: 11, formula: '2d8 + 2' },
+  speeds: [{ modeId: 'walk', metres: 12, hover: false, note: null }],
+  abilities: [{ abilityId: 'str', score: 12, modifier: 1, save: 1 }],
+  skills: [{ skillId: 'perception', bonus: 3 }],
+  damageVulnerabilities: [{ damageTypeId: 'fire' }],
+  damageResistances: [{ note: 'something' }],
+  damageImmunities: [],
+  conditionImmunities: [{ conditionId: 'prone', note: null }],
+  gear: [],
+  senses: [{ senseId: 'darkvision', metres: 18 }],
+  sensesNote: null,
+  passivePerception: 13,
+  languages: { languageIds: ['common'], description: 'common' },
+  challenge: { rating: 0.25, xp: 50, xpInLair: null },
+  proficiencyBonus: 2,
+  traits: [],
+  actions: [],
+  bonusActions: [],
+  reactions: [],
+  legendaryActions: null,
 };
 
 const rope: Item = {
@@ -243,6 +276,17 @@ const baseLayer: ProfileLayer = {
     { id: 'legendary', name: 'Legendary' },
     { id: 'varies', name: 'Varies' },
   ],
+  damageTypes: [{ id: 'fire', name: 'Fire' }],
+  conditions: [{ id: 'prone', name: 'Prone' }],
+  creatureTypes: [{ id: 'beast', name: 'Beast' }],
+  creatureSizes: [
+    { id: 'tiny', name: 'Tiny' },
+    { id: 'small', name: 'Small' },
+    { id: 'medium', name: 'Medium' },
+  ],
+  speedModes: [{ id: 'walk', name: 'Walk' }],
+  senses: [{ id: 'darkvision', name: 'Darkvision' }],
+  monsters: [wolf],
   poisons: [torpor],
   poisonTypes: [{ id: 'ingested', name: 'Ingested' }],
   weapons: [longsword],
@@ -813,6 +857,77 @@ describe('resolveProfile', () => {
         'poison currency',
         { poisons: [{ ...torpor, cost: { currencyId: 'sp', amount: 1 } }] },
         'poison "torpor" references unknown currency "sp"',
+      ],
+      [
+        'monster size',
+        { monsters: [{ ...wolf, sizes: ['huge'] }] },
+        'monster "wolf" references unknown creatureSize "huge"',
+      ],
+      [
+        'monster swarm size',
+        { monsters: [{ ...wolf, swarmSize: 'huge' }] },
+        'monster "wolf" references unknown creatureSize "huge"',
+      ],
+      [
+        'monster type',
+        { monsters: [{ ...wolf, type: 'ooze' }] },
+        'monster "wolf" references unknown creatureType "ooze"',
+      ],
+      [
+        'monster speed',
+        {
+          monsters: [{ ...wolf, speeds: [{ modeId: 'fly', metres: 1, hover: false, note: null }] }],
+        },
+        'monster "wolf" references unknown speedMode "fly"',
+      ],
+      [
+        'monster ability',
+        {
+          monsters: [
+            {
+              ...wolf,
+              abilities: [{ abilityId: 'luck' as never, score: 1, modifier: 0, save: 0 }],
+            },
+          ],
+        },
+        'monster "wolf" references unknown ability "luck"',
+      ],
+      [
+        'monster skill',
+        { monsters: [{ ...wolf, skills: [{ skillId: 'juggling', bonus: 1 }] }] },
+        'monster "wolf" references unknown skill "juggling"',
+      ],
+      [
+        'monster vulnerability',
+        { monsters: [{ ...wolf, damageVulnerabilities: [{ damageTypeId: 'acid' }] }] },
+        'monster "wolf" references unknown damageType "acid"',
+      ],
+      [
+        'monster resistance',
+        { monsters: [{ ...wolf, damageResistances: [{ damageTypeId: 'acid' }] }] },
+        'monster "wolf" references unknown damageType "acid"',
+      ],
+      [
+        'monster immunity',
+        { monsters: [{ ...wolf, damageImmunities: [{ damageTypeId: 'acid' }] }] },
+        'monster "wolf" references unknown damageType "acid"',
+      ],
+      [
+        'monster condition',
+        { monsters: [{ ...wolf, conditionImmunities: [{ conditionId: 'bored', note: null }] }] },
+        'monster "wolf" references unknown condition "bored"',
+      ],
+      [
+        'monster sense',
+        { monsters: [{ ...wolf, senses: [{ senseId: 'xray', metres: 1 }] }] },
+        'monster "wolf" references unknown sense "xray"',
+      ],
+      [
+        'monster language',
+        {
+          monsters: [{ ...wolf, languages: { languageIds: ['elvish'], description: 'x' } }],
+        },
+        'monster "wolf" references unknown language "elvish"',
       ],
       [
         'spell class',

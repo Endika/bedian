@@ -30,6 +30,7 @@ it('lists the files the importer reads', () => {
     magicSchools: '5e-SRD-Magic-Schools.json',
     magicItems: '5e-SRD-Magic-Items.json',
     poisons: '5e-SRD-Poisons.json',
+    monsters: '5e-SRD-Monsters.json',
   });
 });
 

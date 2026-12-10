@@ -1,0 +1,242 @@
+{
+  "conditions": [
+    {
+      "id": "grappled",
+      "name": "Agarrado"
+    },
+    {
+      "id": "restrained",
+      "name": "Apresado"
+    },
+    {
+      "id": "frightened",
+      "name": "Asustado"
+    },
+    {
+      "id": "stunned",
+      "name": "Aturdido"
+    },
+    {
+      "id": "exhaustion",
+      "name": "Cansancio"
+    },
+    {
+      "id": "blinded",
+      "name": "Cegado"
+    },
+    {
+      "id": "prone",
+      "name": "Derribado"
+    },
+    {
+      "id": "deafened",
+      "name": "Ensordecido"
+    },
+    {
+      "id": "poisoned",
+      "name": "Envenenado"
+    },
+    {
+      "id": "charmed",
+      "name": "Hechizado"
+    },
+    {
+      "id": "incapacitated",
+      "name": "Incapacitado"
+    },
+    {
+      "id": "unconscious",
+      "name": "Inconsciente"
+    },
+    {
+      "id": "invisible",
+      "name": "Invisible"
+    },
+    {
+      "id": "paralyzed",
+      "name": "Paralizado"
+    },
+    {
+      "id": "petrified",
+      "name": "Petrificado"
+    }
+  ],
+  "creatureSizes": [
+    {
+      "id": "tiny",
+      "name": "Diminuto"
+    },
+    {
+      "id": "small",
+      "name": "Pequeño"
+    },
+    {
+      "id": "medium",
+      "name": "Mediano"
+    },
+    {
+      "id": "large",
+      "name": "Grande"
+    },
+    {
+      "id": "huge",
+      "name": "Enorme"
+    },
+    {
+      "id": "gargantuan",
+      "name": "Gargantuesco"
+    }
+  ],
+  "creatureTypes": [
+    {
+      "id": "aberration",
+      "name": "Aberración"
+    },
+    {
+      "id": "construct",
+      "name": "Autómata"
+    },
+    {
+      "id": "beast",
+      "name": "Bestia"
+    },
+    {
+      "id": "celestial",
+      "name": "Celestial"
+    },
+    {
+      "id": "ooze",
+      "name": "Cieno"
+    },
+    {
+      "id": "dragon",
+      "name": "Dragón"
+    },
+    {
+      "id": "elemental",
+      "name": "Elemental"
+    },
+    {
+      "id": "fey",
+      "name": "Feérico"
+    },
+    {
+      "id": "giant",
+      "name": "Gigante"
+    },
+    {
+      "id": "humanoid",
+      "name": "Humanoide"
+    },
+    {
+      "id": "fiend",
+      "name": "Infernal"
+    },
+    {
+      "id": "monstrosity",
+      "name": "Monstruosidad"
+    },
+    {
+      "id": "undead",
+      "name": "Muerto viviente"
+    },
+    {
+      "id": "plant",
+      "name": "Planta"
+    }
+  ],
+  "damageTypes": [
+    {
+      "id": "acid",
+      "name": "Ácido"
+    },
+    {
+      "id": "bludgeoning",
+      "name": "Contundente"
+    },
+    {
+      "id": "slashing",
+      "name": "Cortante"
+    },
+    {
+      "id": "cold",
+      "name": "Frío"
+    },
+    {
+      "id": "fire",
+      "name": "Fuego"
+    },
+    {
+      "id": "force",
+      "name": "Fuerza"
+    },
+    {
+      "id": "necrotic",
+      "name": "Necrótico"
+    },
+    {
+      "id": "piercing",
+      "name": "Perforante"
+    },
+    {
+      "id": "psychic",
+      "name": "Psíquico"
+    },
+    {
+      "id": "radiant",
+      "name": "Radiante"
+    },
+    {
+      "id": "lightning",
+      "name": "Relámpago"
+    },
+    {
+      "id": "thunder",
+      "name": "Trueno"
+    },
+    {
+      "id": "poison",
+      "name": "Veneno"
+    }
+  ],
+  "senses": [
+    {
+      "id": "tremorsense",
+      "name": "Sentir vibraciones"
+    },
+    {
+      "id": "blindsight",
+      "name": "Visión ciega"
+    },
+    {
+      "id": "darkvision",
+      "name": "Visión en la oscuridad"
+    },
+    {
+      "id": "truesight",
+      "name": "Visión verdadera"
+    }
+  ],
+  "speedModes": [
+    {
+      "id": "walk",
+      "name": ""
+    },
+    {
+      "id": "burrow",
+      "name": "Excavar"
+    },
+    {
+      "id": "swim",
+      "name": "Nadar"
+    },
+    {
+      "id": "climb",
+      "name": "Trepar"
+    },
+    {
+      "id": "fly",
+      "name": "Volar"
+    }
+  ]
+}

@@ -1,0 +1,351 @@
+{
+  "octopus": {
+    "index": "octopus",
+    "size": "Small",
+    "type": "beast",
+    "hit_points": 3,
+    "hit_points_roll": "1d6",
+    "armor_class": [
+      {
+        "value": 12
+      }
+    ],
+    "speed": {
+      "walk": "5 ft.",
+      "swim": "30 ft."
+    },
+    "strength": 4,
+    "dexterity": 15,
+    "constitution": 11,
+    "intelligence": 3,
+    "wisdom": 10,
+    "charisma": 4,
+    "proficiencies": [
+      {
+        "value": 2,
+        "proficiency": {
+          "index": "skill-perception"
+        }
+      },
+      {
+        "value": 6,
+        "proficiency": {
+          "index": "skill-stealth"
+        }
+      }
+    ],
+    "damage_vulnerabilities": [],
+    "damage_resistances": [],
+    "damage_immunities": [],
+    "condition_immunities": [],
+    "senses": {
+      "darkvision": "30 ft.",
+      "passive_perception": 12
+    },
+    "languages": "None",
+    "challenge_rating": 0,
+    "proficiency_bonus": 2,
+    "xp": 10
+  },
+  "vampire": {
+    "index": "vampire",
+    "size": "Medium or small",
+    "type": "undead",
+    "hit_points": 195,
+    "hit_points_roll": "23d8 + 92",
+    "armor_class": [
+      {
+        "value": 16
+      }
+    ],
+    "speed": {
+      "walk": "40 ft.",
+      "climb": "40 ft."
+    },
+    "strength": 18,
+    "dexterity": 18,
+    "constitution": 18,
+    "intelligence": 17,
+    "wisdom": 15,
+    "charisma": 18,
+    "proficiencies": [
+      {
+        "value": 9,
+        "proficiency": {
+          "index": "saving-throw-dex"
+        }
+      },
+      {
+        "value": 9,
+        "proficiency": {
+          "index": "saving-throw-con"
+        }
+      },
+      {
+        "value": 7,
+        "proficiency": {
+          "index": "saving-throw-wis"
+        }
+      },
+      {
+        "value": 9,
+        "proficiency": {
+          "index": "saving-throw-cha"
+        }
+      },
+      {
+        "value": 7,
+        "proficiency": {
+          "index": "skill-perception"
+        }
+      },
+      {
+        "value": 9,
+        "proficiency": {
+          "index": "skill-stealth"
+        }
+      }
+    ],
+    "damage_vulnerabilities": [],
+    "damage_resistances": ["necrotic"],
+    "damage_immunities": [],
+    "condition_immunities": [],
+    "senses": {
+      "darkvision": "120 ft.",
+      "passive_perception": 17
+    },
+    "languages": "Common plus two other languages",
+    "challenge_rating": 13,
+    "proficiency_bonus": 5,
+    "xp": 10000,
+    "xp_in_lair": 11500
+  },
+  "werebear": {
+    "index": "werebear",
+    "size": "Medium or small",
+    "type": "monstrosity",
+    "hit_points": 135,
+    "hit_points_roll": "18d8 + 54",
+    "armor_class": [
+      {
+        "value": 15
+      }
+    ],
+    "speed": {
+      "walk": "30 ft."
+    },
+    "strength": 19,
+    "dexterity": 10,
+    "constitution": 17,
+    "intelligence": 11,
+    "wisdom": 12,
+    "charisma": 12,
+    "proficiencies": [
+      {
+        "value": 7,
+        "proficiency": {
+          "index": "skill-perception"
+        }
+      }
+    ],
+    "damage_vulnerabilities": [],
+    "damage_resistances": [],
+    "damage_immunities": [],
+    "condition_immunities": [],
+    "senses": {
+      "darkvision": "60 ft.",
+      "passive_perception": 17
+    },
+    "languages": "Common (can’t speak in bear form)",
+    "challenge_rating": 5,
+    "proficiency_bonus": 3,
+    "xp": 1800,
+    "gear": "Handaxes (4)"
+  },
+  "wereboar": {
+    "index": "wereboar",
+    "size": "Medium or small",
+    "type": "monstrosity",
+    "hit_points": 97,
+    "hit_points_roll": "15d8 + 30",
+    "armor_class": [
+      {
+        "value": 15
+      }
+    ],
+    "speed": {
+      "walk": "30 ft."
+    },
+    "strength": 17,
+    "dexterity": 10,
+    "constitution": 15,
+    "intelligence": 10,
+    "wisdom": 11,
+    "charisma": 8,
+    "proficiencies": [
+      {
+        "value": 2,
+        "proficiency": {
+          "index": "skill-perception"
+        }
+      }
+    ],
+    "damage_vulnerabilities": [],
+    "damage_resistances": [],
+    "damage_immunities": [],
+    "condition_immunities": [],
+    "senses": {
+      "passive_perception": 12
+    },
+    "languages": "Common (can’t speak in boar form)",
+    "challenge_rating": 4,
+    "proficiency_bonus": 2,
+    "xp": 1100,
+    "gear": "Javelins (6)"
+  },
+  "wererat": {
+    "index": "wererat",
+    "size": "Medium or small",
+    "type": "monstrosity",
+    "hit_points": 60,
+    "hit_points_roll": "11d8 + 11",
+    "armor_class": [
+      {
+        "value": 13
+      }
+    ],
+    "speed": {
+      "walk": "30 ft.",
+      "climb": "30 ft."
+    },
+    "strength": 10,
+    "dexterity": 16,
+    "constitution": 12,
+    "intelligence": 11,
+    "wisdom": 10,
+    "charisma": 8,
+    "proficiencies": [
+      {
+        "value": 4,
+        "proficiency": {
+          "index": "skill-perception"
+        }
+      },
+      {
+        "value": 5,
+        "proficiency": {
+          "index": "skill-stealth"
+        }
+      }
+    ],
+    "damage_vulnerabilities": [],
+    "damage_resistances": [],
+    "damage_immunities": [],
+    "condition_immunities": [],
+    "senses": {
+      "darkvision": "60 ft.",
+      "passive_perception": 14
+    },
+    "languages": "Common (can’t speak in rat form)",
+    "challenge_rating": 2,
+    "proficiency_bonus": 2,
+    "xp": 450,
+    "gear": "Hand Crossbow"
+  },
+  "weretiger": {
+    "index": "weretiger",
+    "size": "Medium or small",
+    "type": "monstrosity",
+    "hit_points": 120,
+    "hit_points_roll": "16d8 + 48",
+    "armor_class": [
+      {
+        "value": 12
+      }
+    ],
+    "speed": {
+      "walk": "30 ft."
+    },
+    "strength": 17,
+    "dexterity": 15,
+    "constitution": 16,
+    "intelligence": 10,
+    "wisdom": 13,
+    "charisma": 11,
+    "proficiencies": [
+      {
+        "value": 5,
+        "proficiency": {
+          "index": "skill-perception"
+        }
+      },
+      {
+        "value": 4,
+        "proficiency": {
+          "index": "skill-stealth"
+        }
+      }
+    ],
+    "damage_vulnerabilities": [],
+    "damage_resistances": [],
+    "damage_immunities": [],
+    "condition_immunities": [],
+    "senses": {
+      "darkvision": "60 ft.",
+      "passive_perception": 15
+    },
+    "languages": "Common (can’t speak in tiger form)",
+    "challenge_rating": 4,
+    "proficiency_bonus": 2,
+    "xp": 1100,
+    "gear": "Longbow"
+  },
+  "werewolf": {
+    "index": "werewolf",
+    "size": "Medium or small",
+    "type": "monstrosity",
+    "hit_points": 71,
+    "hit_points_roll": "11d8 + 22",
+    "armor_class": [
+      {
+        "value": 15
+      }
+    ],
+    "speed": {
+      "walk": "30 ft."
+    },
+    "strength": 16,
+    "dexterity": 14,
+    "constitution": 14,
+    "intelligence": 10,
+    "wisdom": 11,
+    "charisma": 10,
+    "proficiencies": [
+      {
+        "value": 4,
+        "proficiency": {
+          "index": "skill-perception"
+        }
+      },
+      {
+        "value": 4,
+        "proficiency": {
+          "index": "skill-stealth"
+        }
+      }
+    ],
+    "damage_vulnerabilities": [],
+    "damage_resistances": [],
+    "damage_immunities": [],
+    "condition_immunities": [],
+    "senses": {
+      "darkvision": "60 ft.",
+      "passive_perception": 14
+    },
+    "languages": "Common (can’t speak in wolf form)",
+    "challenge_rating": 3,
+    "proficiency_bonus": 2,
+    "xp": 700,
+    "gear": "Longbow"
+  }
+}

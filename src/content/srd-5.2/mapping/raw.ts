@@ -200,3 +200,39 @@ export interface RawPoison {
   readonly cost: number;
   readonly type: string;
 }
+
+export interface RawMonster {
+  readonly index: string;
+  /** "Medium", or "Medium or small" for a monster that is one or the other. */
+  readonly size: string;
+  /** The creature type, or "swarm of tiny beasts" for a swarm. */
+  readonly type: string;
+  readonly armor_class: readonly { readonly value: number }[];
+  readonly hit_points: number;
+  readonly hit_points_roll: string;
+  /** Distances in feet, and `hover` for a flying speed. */
+  readonly speed: Readonly<Record<string, string | boolean>>;
+  readonly strength: number;
+  readonly dexterity: number;
+  readonly constitution: number;
+  readonly intelligence: number;
+  readonly wisdom: number;
+  readonly charisma: number;
+  /** The saving throws and skills, as the bonus the stat block gives. */
+  readonly proficiencies: readonly {
+    readonly value: number;
+    readonly proficiency: { readonly index: string };
+  }[];
+  readonly damage_vulnerabilities: readonly string[];
+  readonly damage_resistances: readonly string[];
+  readonly damage_immunities: readonly string[];
+  readonly condition_immunities: readonly { readonly index: string; readonly note?: string }[];
+  /** Distances in feet, and the passive Perception. */
+  readonly senses: Readonly<Record<string, string | number>>;
+  readonly languages: string;
+  readonly challenge_rating: number;
+  readonly proficiency_bonus: number;
+  readonly xp: number;
+  readonly xp_in_lair?: number;
+  readonly gear?: string;
+}

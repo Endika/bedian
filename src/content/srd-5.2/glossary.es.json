@@ -1055,6 +1055,117 @@
       }
     }
   },
+  "conditions": {
+    "grappled": {
+      "name": "Agarrado"
+    },
+    "restrained": {
+      "name": "Apresado"
+    },
+    "frightened": {
+      "name": "Asustado"
+    },
+    "stunned": {
+      "name": "Aturdido"
+    },
+    "exhaustion": {
+      "name": "Cansancio"
+    },
+    "blinded": {
+      "name": "Cegado"
+    },
+    "prone": {
+      "name": "Derribado"
+    },
+    "deafened": {
+      "name": "Ensordecido"
+    },
+    "poisoned": {
+      "name": "Envenenado"
+    },
+    "charmed": {
+      "name": "Hechizado"
+    },
+    "incapacitated": {
+      "name": "Incapacitado"
+    },
+    "unconscious": {
+      "name": "Inconsciente"
+    },
+    "invisible": {
+      "name": "Invisible"
+    },
+    "paralyzed": {
+      "name": "Paralizado"
+    },
+    "petrified": {
+      "name": "Petrificado"
+    }
+  },
+  "creatureSizes": {
+    "tiny": {
+      "name": "Diminuto"
+    },
+    "small": {
+      "name": "Pequeño"
+    },
+    "medium": {
+      "name": "Mediano"
+    },
+    "large": {
+      "name": "Grande"
+    },
+    "huge": {
+      "name": "Enorme"
+    },
+    "gargantuan": {
+      "name": "Gargantuesco"
+    }
+  },
+  "creatureTypes": {
+    "aberration": {
+      "name": "Aberración"
+    },
+    "construct": {
+      "name": "Autómata"
+    },
+    "beast": {
+      "name": "Bestia"
+    },
+    "celestial": {
+      "name": "Celestial"
+    },
+    "ooze": {
+      "name": "Cieno"
+    },
+    "dragon": {
+      "name": "Dragón"
+    },
+    "elemental": {
+      "name": "Elemental"
+    },
+    "fey": {
+      "name": "Feérico"
+    },
+    "giant": {
+      "name": "Gigante"
+    },
+    "humanoid": {
+      "name": "Humanoide"
+    },
+    "fiend": {
+      "name": "Infernal"
+    },
+    "monstrosity": {
+      "name": "Monstruosidad"
+    },
+    "undead": {
+      "name": "Muerto viviente"
+    },
+    "plant": {
+      "name": "Planta"
+    }
+  },
   "currencies": {
     "cp": {
       "abbreviation": "pc",
@@ -1075,6 +1186,47 @@
     "sp": {
       "abbreviation": "pp",
       "name": "Pieza de plata"
+    }
+  },
+  "damageTypes": {
+    "acid": {
+      "name": "Ácido"
+    },
+    "bludgeoning": {
+      "name": "Contundente"
+    },
+    "slashing": {
+      "name": "Cortante"
+    },
+    "cold": {
+      "name": "Frío"
+    },
+    "fire": {
+      "name": "Fuego"
+    },
+    "force": {
+      "name": "Fuerza"
+    },
+    "necrotic": {
+      "name": "Necrótico"
+    },
+    "piercing": {
+      "name": "Perforante"
+    },
+    "psychic": {
+      "name": "Psíquico"
+    },
+    "radiant": {
+      "name": "Radiante"
+    },
+    "lightning": {
+      "name": "Relámpago"
+    },
+    "thunder": {
+      "name": "Trueno"
+    },
+    "poison": {
+      "name": "Veneno"
     }
   },
   "feats": {
@@ -3368,6 +3520,20 @@
       "description": "Mientras lleves puesta esta capa, puedes emplear una acción de magia para convertirla en un par de alas que se colocan en tu espalda. Las alas durarán 1 hora o hasta que pongas fin al efecto antes de tiempo como acción de magia. Las alas te otorgan una velocidad volando de 18 m. Si estás en el aire cuando desaparezcan las alas, caerás. Cuando desaparezcan, no podrás usarlas de nuevo durante 1d12 horas."
     }
   },
+  "monsterNotes": {
+    "damage type chosen for the draconic origin trait below": {
+      "name": "tipo de daño elegido para el atributo Origen dracónico más adelante"
+    },
+    "except from its vampire master": {
+      "name": "salvo por parte de su amo vampiro"
+    },
+    "piercing damage from weapons wielded by creatures under the effect of a bless spell": {
+      "name": "daño perforante de armas empuñadas por criaturas bajo el efecto de un conjuro bendición"
+    },
+    "with Mind Blank": {
+      "name": "con mente en blanco"
+    }
+  },
   "poisonTypes": {
     "contact": {
       "name": "De contacto"
@@ -3484,6 +3650,20 @@
       "name": "Forma salvaje"
     }
   },
+  "senses": {
+    "tremorsense": {
+      "name": "Sentir vibraciones"
+    },
+    "blindsight": {
+      "name": "Visión ciega"
+    },
+    "darkvision": {
+      "name": "Visión en la oscuridad"
+    },
+    "truesight": {
+      "name": "Visión verdadera"
+    }
+  },
   "skills": {
     "acrobatics": {
       "name": "Acrobacias"
@@ -3567,6 +3747,20 @@
     },
     "tiefling": {
       "name": "Tiefling"
+    }
+  },
+  "speedModes": {
+    "burrow": {
+      "name": "Excavar"
+    },
+    "swim": {
+      "name": "Nadar"
+    },
+    "climb": {
+      "name": "Trepar"
+    },
+    "fly": {
+      "name": "Volar"
     }
   },
   "spellDurations": {
