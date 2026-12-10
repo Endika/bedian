@@ -41,6 +41,7 @@ test('unknown path shows not found with a link to Inicio', async () => {
   expect(screen.getByRole('heading', { level: 1, name: 'No encontrado' })).toBeTruthy();
   const link = screen.getByRole('link', { name: 'Volver a Inicio' });
   expect(link.getAttribute('href')).toBe('/bedian/');
+  expect(screen.getByText(/Esta sala no aparece en ningún mapa\./)).toBeTruthy();
   await waitFor(() => expect(document.title).toBe('No encontrado · Bedian'));
 });
 
@@ -111,4 +112,15 @@ test('privacy page names the processors and points to the account page', () => {
   expect(screen.getByText(/cláusulas contractuales tipo/)).toBeTruthy();
   expect(screen.getByText(/registros técnicos de seguridad/)).toBeTruthy();
   expect(screen.getByText(/el contacto que figure en el repositorio/)).toBeTruthy();
+});
+
+test('privacy page lists the AI processor', () => {
+  renderAt('/bedian/privacidad');
+  expect(screen.getByRole('heading', { level: 2, name: 'Inteligencia artificial' })).toBeTruthy();
+  expect(
+    screen.getByText(/Amazon Bedrock \(AWS\), en una región de la Unión Europea/),
+  ).toBeTruthy();
+  expect(screen.getByText(/no los datos de tu cuenta/)).toBeTruthy();
+  expect(screen.getByText(/Nunca enviamos tu email ni tu contraseña/)).toBeTruthy();
+  expect(screen.getByText(/Hoy no se envía nada/)).toBeTruthy();
 });

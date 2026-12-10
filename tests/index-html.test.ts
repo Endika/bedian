@@ -59,3 +59,21 @@ test('does not throw when getItem throws', () => {
   }));
   expect(dataset).toEqual({});
 });
+
+const doc = new DOMParser().parseFromString(html, 'text/html');
+
+test('declares the favicon and the touch icon', () => {
+  expect(doc.querySelector('link[rel="icon"]')?.getAttribute('type')).toBe('image/svg+xml');
+  expect(doc.querySelector('link[rel="icon"]')?.getAttribute('href')).toBe('/favicon.svg');
+  expect(doc.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href')).toBe(
+    '/apple-touch-icon.png',
+  );
+});
+
+test('declares a theme color for each scheme', () => {
+  const metas = [...doc.querySelectorAll('meta[name="theme-color"]')];
+  expect(metas.map((m) => m.getAttribute('media'))).toEqual([
+    '(prefers-color-scheme: light)',
+    '(prefers-color-scheme: dark)',
+  ]);
+});
