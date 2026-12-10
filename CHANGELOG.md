@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/Endika/bedian/compare/v0.6.0...v0.7.0) (2026-12-10)
+
+
+### Features
+
+* import srd 5.2 classes in spanish ([6a2a495](https://github.com/Endika/bedian/commit/6a2a495fec7707f89bdfece4af6c3c3e09c1a17e))
+
 ## [0.6.0](https://github.com/Endika/bedian/compare/v0.5.0...v0.6.0) (2026-12-10)
 
 
