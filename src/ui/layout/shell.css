@@ -91,7 +91,8 @@
   color: var(--color-text);
 }
 
-.shell-header nav a[aria-current='page'] {
+.shell-header nav a[aria-current='page'],
+.shell-header nav a[aria-current='true'] {
   color: var(--color-text);
   border-bottom-color: var(--color-gold);
   font-weight: 700;

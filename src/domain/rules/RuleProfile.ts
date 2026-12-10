@@ -635,6 +635,8 @@ export interface CharacterClass {
   readonly name: GenderedName;
   readonly hitDie: HitDie;
   readonly primaryAbilities: readonly AbilityId[];
+  /** Whether the class needs all its primary abilities (monk) or any one of them (fighter). */
+  readonly primaryAbilityMode: 'all' | 'any';
   readonly savingThrows: readonly [AbilityId, AbilityId];
   readonly skillChoices: SkillChoices;
   readonly armorProficiencies: readonly ArmorCategory[];

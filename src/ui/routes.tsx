@@ -1,4 +1,5 @@
 import type { ComponentType } from 'preact';
+import { lazy } from 'preact-iso';
 import { Account } from './pages/Account';
 import { Catalog } from './pages/Catalog';
 import { ForgotPassword } from './pages/ForgotPassword';
@@ -7,6 +8,16 @@ import { NotFound } from './pages/NotFound';
 import { Privacy } from './pages/Privacy';
 import { ResetPassword } from './pages/ResetPassword';
 import { SignIn } from './pages/SignIn';
+
+const CompendiumHub = lazy(() =>
+  import('./pages/compendium/CompendiumHub').then((module) => module.CompendiumHub),
+);
+const CompendiumCategoryPage = lazy(() =>
+  import('./pages/compendium/CompendiumPages').then((module) => module.CompendiumCategoryPage),
+);
+const CompendiumDetailPage = lazy(() =>
+  import('./pages/compendium/CompendiumPages').then((module) => module.CompendiumDetailPage),
+);
 
 export interface AppRoute {
   path: string;
@@ -19,6 +30,19 @@ export interface AppRoute {
 export const routes: AppRoute[] = [
   { path: '/', title: 'Inicio', component: Home },
   { path: '/catalogo', title: 'Catálogo', component: Catalog },
+  { path: '/compendio', title: 'Compendio', component: CompendiumHub },
+  {
+    path: '/compendio/:category',
+    title: 'Compendio',
+    component: CompendiumCategoryPage,
+    inNav: false,
+  },
+  {
+    path: '/compendio/:category/:id',
+    title: 'Compendio',
+    component: CompendiumDetailPage,
+    inNav: false,
+  },
   { path: '/entrar', title: 'Entrar', component: SignIn, inNav: false },
   { path: '/recuperar', title: 'Recuperar contraseña', component: ForgotPassword, inNav: false },
   { path: '/restablecer', title: 'Elegir contraseña', component: ResetPassword, inNav: false },

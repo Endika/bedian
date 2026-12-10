@@ -4,19 +4,23 @@ import { App } from '../../src/ui/App';
 import { ServicesProvider } from '../../src/ui/services/ServicesProvider';
 import { createFakeAccount, type FakeAccount } from '../fakes/fakeAccount';
 import { createFakeAuth, type FakeAuth } from '../fakes/fakeAuth';
+import { createFakeCompendium, type FakeCompendium } from '../fakes/fakeCompendium';
 
 type Setup = {
   auth?: FakeAuth;
   account?: FakeAccount;
+  compendium?: FakeCompendium;
   features?: Partial<Features>;
 };
 
 export function renderApp(path: string, setup: Setup = {}) {
   const auth = setup.auth ?? createFakeAuth({ 'ana@example.com': 'secret123' });
   const account = setup.account ?? createFakeAccount();
+  const compendium = setup.compendium ?? createFakeCompendium();
   const services: Services = {
     auth,
     account,
+    compendium,
     features: { accounts: true, googleSignIn: false, ...setup.features },
   };
   history.replaceState(null, '', path);
@@ -25,5 +29,5 @@ export function renderApp(path: string, setup: Setup = {}) {
       <App />
     </ServicesProvider>,
   );
-  return { auth, account, view };
+  return { auth, account, compendium, view };
 }
