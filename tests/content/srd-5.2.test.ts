@@ -871,6 +871,31 @@ describe('classes', () => {
     }
   });
 
+  it('does not cut a feature text short after a page break or a table', () => {
+    for (const characterClass of profile.classes) {
+      const all = [
+        ...characterClass.features,
+        ...characterClass.subclasses.flatMap((subclass) => subclass.features),
+      ];
+      for (const feature of all) {
+        const lastLine = feature.description.trimEnd().split('\n').at(-1) ?? '';
+        const endsInTableRow = /^[^.!?]{1,120}$/.test(lastLine) && /\d|: /.test(lastLine);
+        expect(/[.!?)]$/.test(lastLine) || endsInTableRow, `${feature.id} ends mid-sentence`).toBe(
+          true,
+        );
+      }
+    }
+    const spellcasting = byId(classOf('sorcerer').features, 'sorcerer-spellcasting');
+    expect(spellcasting.description).toContain('como conjuros de hechicero para ti.');
+    const fightingStyle = byId(classOf('fighter').features, 'fighter-fighting-style');
+    expect(fightingStyle.description).toContain(
+      'Cada vez que subas un nivel de guerrero, puedes sustituir la dote que hayas elegido por otra dote de estilo de combate.',
+    );
+    expect(byId(profile.spells, 'teleport').description).toContain(
+      'tabla “Resultado del teletransporte” y las explicaciones que la siguen.\nResultado',
+    );
+  });
+
   it('has the features of every class up to its level 20 capstone', () => {
     for (const characterClass of profile.classes) {
       const levels = characterClass.features.flatMap((feature) => feature.levels);
