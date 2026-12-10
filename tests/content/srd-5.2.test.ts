@@ -29,6 +29,7 @@ describe('the SRD 5.2 layer', () => {
       'abbreviations',
       'abilities',
       'abilityScoreGeneration',
+      'alignments',
       'armors',
       'backgrounds',
       'baseCurrencyId',
@@ -961,8 +962,10 @@ describe('classes', () => {
       'barbarian-primal-champion',
       'barbarian-unarmored-defense',
       'bard-jack-of-all-trades',
+      'blessed-warrior',
       'defense',
       'draconic-sorcery-draconic-resilience',
+      'druidic-warrior',
       'dwarven-toughness',
       'elven-lineage-wood-elf',
       'magician',
@@ -1018,9 +1021,17 @@ describe('classes', () => {
     ]);
     expect(effects('thaumaturge')).toEqual([
       { kind: 'skill-bonus', skillIds: ['arcana', 'religion'], ability: 'wis', minimum: 1 },
+      { kind: 'extra-cantrips', count: 1, listClassId: null },
+    ]);
+    expect(effects('blessed-warrior')).toEqual([
+      { kind: 'extra-cantrips', count: 2, listClassId: 'cleric' },
+    ]);
+    expect(effects('druidic-warrior')).toEqual([
+      { kind: 'extra-cantrips', count: 2, listClassId: 'druid' },
     ]);
     expect(effects('magician')).toEqual([
       { kind: 'skill-bonus', skillIds: ['arcana', 'nature'], ability: 'wis', minimum: 1 },
+      { kind: 'extra-cantrips', count: 1, listClassId: null },
     ]);
   });
 

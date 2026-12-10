@@ -1,0 +1,137 @@
+import type {
+  ClassAdvancementOption,
+  LevelUpOptions,
+  MulticlassGrant,
+} from '../../character/Advancement';
+import type { Character } from '../../character/Character';
+import type { AbilityId, CharacterClass, RuleProfile } from '../../rules/RuleProfile';
+import { finalAbilityScores } from './abilityScores';
+import { advanceClass } from './classAdvancement';
+import { activeEffects } from './effects';
+import { type FeatRequest, featProblems, heldFeatIds } from './featPicks';
+import { choiceRequests } from './featureRequests';
+import { meetsMulticlassPrerequisite, multiclassEntry } from './multiclass';
+import { proficientSkillIds } from './proficiencies';
+import {
+  featuresOf,
+  type ResolvedCharacter,
+  type ResolvedClass,
+  resolveCharacter,
+} from './resolveCharacter';
+import { spellLimits } from './spellRules';
+import { masteryOffer } from './weaponMasteries';
+
+/** The character a level in the class would make before any pick, which the spell limits are read from. */
+function afterLevel(character: Character, definition: CharacterClass, profile: RuleProfile) {
+  const fixed = profile.levelAdvancement.fixedHitPoints[definition.id] as number;
+  return {
+    ...character,
+    classes: advanceClass(character.classes, definition.id, null, fixed, fixed),
+  };
+}
+
+function multiclassGrant(resolved: ResolvedCharacter, definition: CharacterClass): MulticlassGrant {
+  const { profile } = resolved;
+  const { skills, toolChoices } = multiclassEntry(profile, definition.id).proficiencies;
+  const proficient = proficientSkillIds(resolved);
+  const classList = skills !== null && skills.pool === 'class';
+  const pool = (
+    classList ? definition.skillChoices.options : profile.skills.map(({ id }) => id)
+  ).filter((id) => !proficient.has(id));
+  return {
+    skills: skills === null ? { count: 0, skillIds: [] } : { count: skills.count, skillIds: pool },
+    tools:
+      toolChoices === null
+        ? { count: 0, toolIds: [] }
+        : {
+            count: toolChoices.count,
+            toolIds: [...profile.items, ...profile.weapons, ...profile.armors]
+              .filter(({ categories }) => categories.includes(toolChoices.categoryId))
+              .map(({ id }) => id),
+          },
+  };
+}
+
+function optionFor(
+  resolved: ResolvedCharacter,
+  scores: ReadonlyMap<AbilityId, number>,
+  definition: CharacterClass,
+): ClassAdvancementOption {
+  const { character, profile, totalLevel } = resolved;
+  const existing = resolved.classes.find(({ levels }) => levels.classId === definition.id);
+  const base: ResolvedClass = existing ?? {
+    levels: { classId: definition.id, subclassId: null, level: 0, hitPointRolls: [] },
+    definition,
+  };
+  const newLevel = base.levels.level + 1;
+  const eligible = (request: FeatRequest, featureId: string): string[] =>
+    profile.feats
+      .filter(
+        (feat) =>
+          featProblems(feat, request, {
+            resolved,
+            levelAfter: totalLevel + 1,
+            scores,
+            held: heldFeatIds(resolved),
+            gaining: featureId,
+          }).length === 0,
+      )
+      .map(({ id }) => id);
+  return {
+    classId: definition.id,
+    isNew: existing === undefined,
+    newLevel,
+    hitDie: definition.hitDie,
+    fixedHitPoints: profile.levelAdvancement.fixedHitPoints[definition.id] as number,
+    subclasses:
+      base.levels.subclassId === null && newLevel >= definition.subclassLevel
+        ? definition.subclasses.map(({ id, features }) => ({
+            subclassId: id,
+            featureChoices: choiceRequests(features, definition, newLevel, eligible),
+          }))
+        : [],
+    featureChoices: choiceRequests(featuresOf(base), definition, newLevel, eligible),
+    spells: spellLimits(resolveCharacter(afterLevel(character, definition, profile), profile)),
+    weaponMasteries: masteryOffer(profile, definition, newLevel),
+    multiclass: existing === undefined ? multiclassGrant(resolved, definition) : null,
+  };
+}
+
+/** Whether the character may take a level in the class: one it has, or a new one whose prerequisites it and its classes meet. */
+function canTake(
+  resolved: ResolvedCharacter,
+  scores: ReadonlyMap<AbilityId, number>,
+  definition: CharacterClass,
+): boolean {
+  return (
+    resolved.classes.some(({ levels }) => levels.classId === definition.id) ||
+    [definition.id, ...resolved.classes.map(({ levels }) => levels.classId)].every((classId) =>
+      meetsMulticlassPrerequisite(resolved.profile, classId, scores),
+    )
+  );
+}
+
+/**
+ * What the character can pick for its next level, in each class it may take it in. Nothing when it
+ * is at the maximum level of the profile or has not the XP of the next level.
+ */
+export function srdLevelUpOptions(character: Character, profile: RuleProfile): LevelUpOptions {
+  const resolved = resolveCharacter(character, profile);
+  const { totalLevel } = resolved;
+  if (totalLevel >= profile.maxLevel) {
+    return { totalLevel, xpRequired: null, blocked: 'max-level', classes: [] };
+  }
+  const xpRequired = profile.xpByLevel[totalLevel] as number;
+  if (character.xp < xpRequired) {
+    return { totalLevel, xpRequired, blocked: 'not-enough-xp', classes: [] };
+  }
+  const scores = finalAbilityScores(resolved, activeEffects(resolved));
+  return {
+    totalLevel,
+    xpRequired,
+    blocked: null,
+    classes: profile.classes
+      .filter((definition) => canTake(resolved, scores, definition))
+      .map((definition) => optionFor(resolved, scores, definition)),
+  };
+}

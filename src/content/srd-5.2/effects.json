@@ -185,6 +185,11 @@
           "arcana",
           "religion"
         ]
+      },
+      {
+        "count": 1,
+        "kind": "extra-cantrips",
+        "listClassId": null
       }
     ],
     "id": "thaumaturge"
@@ -199,8 +204,33 @@
           "arcana",
           "nature"
         ]
+      },
+      {
+        "count": 1,
+        "kind": "extra-cantrips",
+        "listClassId": null
       }
     ],
     "id": "magician"
+  },
+  {
+    "effects": [
+      {
+        "count": 2,
+        "kind": "extra-cantrips",
+        "listClassId": "cleric"
+      }
+    ],
+    "id": "blessed-warrior"
+  },
+  {
+    "effects": [
+      {
+        "count": 2,
+        "kind": "extra-cantrips",
+        "listClassId": "druid"
+      }
+    ],
+    "id": "druidic-warrior"
   }
 ]

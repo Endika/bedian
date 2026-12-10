@@ -3,7 +3,9 @@ import type {
   AlwaysPreparedSpells,
   Effect,
   EncounterXpBudget,
+  FeatAbilityIncrease,
   FeatCategory,
+  FeatChoiceSpec,
   FeatureChoice,
   GrantedSpell,
   ItemStack,
@@ -14,6 +16,8 @@ import type {
   OptionPrerequisite,
   ProgressionUnit,
   RandomScoreMethod,
+  ReplacementRule,
+  SpellbookSize,
   StartingBand,
   TrapSeverity,
   TravelPace,
@@ -57,6 +61,12 @@ export interface ClassFixes {
   readonly optionGrants: Readonly<Record<string, OptionGrants>>;
   /** The level and invocation an option needs, by option id. */
   readonly optionPrerequisites: Readonly<Record<string, OptionPrerequisite>>;
+  /** The ability scores a feat raises and by how much, by feat id; the data has it only in text. */
+  readonly featIncreases: Readonly<Record<string, FeatAbilityIncrease>>;
+  /** What a feat has its taker pick, by feat id; the data has it only in text. */
+  readonly featChoices: Readonly<Record<string, FeatChoiceSpec>>;
+  /** What a character may replace when it gains a level in a class, by class id. */
+  readonly replacementRules: Readonly<Record<string, ReplacementRule>>;
   /** What each source (class or subclass feature, species trait, lineage option, feat) does to the sheet, by source id; the data has it only in text. */
   readonly effects: Readonly<Record<string, readonly Effect[]>>;
   /** Weapons whose mastery can be used from level 1 to 20, for classes the source has no column for. */
@@ -109,6 +119,8 @@ export interface LevelAdvancementFix {
   readonly fixedHitPoints: Readonly<Record<string, number>>;
   /** The ids of the steps in order; their names and texts are in the glossary. */
   readonly stepIds: readonly string[];
+  readonly spellbooks: Readonly<Record<string, SpellbookSize>>;
+  readonly meleeMasteryClassIds: readonly string[];
 }
 
 export interface TravelFix {
@@ -159,7 +171,24 @@ const isStringArray = (value: unknown): value is string[] =>
 
 const isNumber = (value: unknown): value is number => typeof value === 'number';
 
+const isFeatIncrease = (value: unknown): value is FeatAbilityIncrease =>
+  isRecord(value) &&
+  Object.keys(value).length === 2 &&
+  isStringArray(value.abilityIds) &&
+  Array.isArray(value.shapes) &&
+  value.shapes.every((shape) => Array.isArray(shape) && shape.every(isNumber));
+
 const isString = (value: unknown): value is string => typeof value === 'string';
+
+const isReplacementRule = (value: unknown): value is ReplacementRule =>
+  isRecord(value) &&
+  Object.keys(value).length === 5 &&
+  isNumber(value.fightingStyles) &&
+  [value.cantrips, value.prepared, value.bonusCantrips].every(
+    (limit) => limit === null || isNumber(limit),
+  ) &&
+  isRecord(value.choices) &&
+  Object.values(value.choices).every(isNumber);
 
 const isStack = (value: unknown): value is ItemStack =>
   isRecord(value) &&
@@ -194,6 +223,44 @@ const oneOf =
   (value: unknown): boolean =>
     allowed.includes(value as string);
 
+const FEAT_CHOICE_KEYS: ReadonlyMap<
+  unknown,
+  Readonly<Record<string, (value: unknown) => boolean>>
+> = new Map([
+  [
+    'spells',
+    {
+      listClassIds: isStringArray,
+      abilityIds: isStringArray,
+      cantrips: isNumber,
+      spells: isNumber,
+      spellLevel: isNumber,
+      replacements: isNumber,
+    },
+  ],
+  [
+    'proficiencies',
+    {
+      count: isNumber,
+      skills: isBoolean,
+      toolCategoryId: (value: unknown) => value === null || isString(value),
+    },
+  ],
+]);
+
+const isFeatChoice = (value: unknown): value is FeatChoiceSpec => {
+  if (!isRecord(value)) {
+    return false;
+  }
+  const { kind, ...rest } = value;
+  const fields = FEAT_CHOICE_KEYS.get(kind);
+  return (
+    fields !== undefined &&
+    Object.keys(rest).length === Object.keys(fields).length &&
+    Object.entries(fields).every(([key, valid]) => valid(rest[key]))
+  );
+};
+
 /** The fields each kind of effect has besides its kind and the optional level it needs, and what they hold. */
 const EFFECT_FIELDS: ReadonlyMap<
   unknown,
@@ -207,6 +274,10 @@ const EFFECT_FIELDS: ReadonlyMap<
   ['unarmored-ac', { abilities: isStringArray, allowsShield: isBoolean }],
   ['initiative', { add: oneOf('proficiency', 'half-proficiency') }],
   ['half-proficiency-unskilled', {}],
+  [
+    'extra-cantrips',
+    { count: isNumber, listClassId: (value: unknown) => value === null || isString(value) },
+  ],
   ['ability-increase', { abilities: isStringArray, value: isNumber, max: isNumber }],
   ['save-proficiency', { abilities: (value: unknown) => value === 'all' || isStringArray(value) }],
   ['save-bonus', { ability: isString, minimum: isNumber }],
@@ -343,6 +414,9 @@ export function parseClassFixes(raw: Raw): ClassFixes {
     choices: table('choices', raw.choices, listOf(isChoice)),
     optionGrants: table('optionGrants', raw.optionGrants, isGrants),
     optionPrerequisites: table('optionPrerequisites', raw.optionPrerequisites, isPrerequisite),
+    featIncreases: table('featIncreases', raw.featIncreases, isFeatIncrease),
+    featChoices: table('featChoices', raw.featChoices, isFeatChoice),
+    replacementRules: table('replacementRules', raw.replacementRules, isReplacementRule),
     effects: table('effects', raw.effects, listOf(isEffect)),
     weaponMastery: table('weaponMastery', raw.weaponMastery, isNumber),
     toolCategories: table('toolCategories', raw.toolCategories, isStringArray),

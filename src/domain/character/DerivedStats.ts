@@ -44,6 +44,12 @@ export type InnateSpellcastingStats = Pick<
   'abilityId' | 'saveDc' | 'attackBonus'
 >;
 
+/** The spells a feat gave, with the ability they are cast with. */
+export interface FeatSpellcastingStats extends InnateSpellcastingStats {
+  readonly featId: string;
+  readonly listClassId: string;
+}
+
 /** The slots of Pact Magic: all of one level, and back after a short rest. */
 export interface PactMagicStats {
   readonly slotLevel: number;
@@ -72,4 +78,6 @@ export interface DerivedStats {
   readonly pactMagic: PactMagicStats | null;
   /** The spells of the species, when it picked the ability they use. */
   readonly innateSpellcasting: InnateSpellcastingStats | null;
+  /** One for each feat that gave spells (Magic Initiate), by the ability picked for it. */
+  readonly featSpellcasting: readonly FeatSpellcastingStats[];
 }

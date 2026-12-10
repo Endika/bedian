@@ -1,3 +1,4 @@
+import { byDescending } from '../shared/lists';
 import { ProfileError } from './ProfileError';
 import type { RuleProfile } from './RuleProfile';
 
@@ -5,8 +6,6 @@ type Ids = ReadonlySet<string>;
 
 const idSet = (entries: readonly { readonly id: string }[]): Ids =>
   new Set(entries.map((entry) => entry.id));
-
-const byDescending = (a: number, b: number): number => b - a;
 
 function known(owner: string, kind: string, ids: Ids, id: string): void {
   if (!ids.has(id)) {
@@ -56,6 +55,9 @@ function assertLanguageTables(profile: RuleProfile): void {
       throw new ProfileError(`${owner} lists the rare language "${languageId}"`);
     }
   };
+  if (!Number.isInteger(standard.chosenCount) || standard.chosenCount < 0) {
+    throw new ProfileError(`${owner} must have a whole, not negative, number of chosen languages`);
+  }
   notRare(standard.knownByAllId);
   let nextRoll = 1;
   for (const { minRoll, maxRoll, languageId } of standard.rows) {
@@ -86,6 +88,116 @@ function assertLevelAdvancement(profile: RuleProfile): void {
       if (!Number.isInteger(hitPoints) || hitPoints < 1) {
         throw new ProfileError(`${owner} needs positive whole hit points for "${classId}"`);
       }
+    }
+  }
+}
+
+function assertSpellbooks(profile: RuleProfile): void {
+  const classIds = idSet(profile.classes);
+  for (const [classId, { initial, perLevel }] of Object.entries(
+    profile.levelAdvancement.spellbooks,
+  )) {
+    known('levelAdvancement.spellbooks', 'class', classIds, classId);
+    if (!Number.isInteger(initial) || initial < 1 || !Number.isInteger(perLevel) || perLevel < 0) {
+      throw new ProfileError(`levelAdvancement.spellbooks needs whole sizes for "${classId}"`);
+    }
+  }
+}
+
+function assertFeatIncreases(profile: RuleProfile): void {
+  const abilityIds = idSet(profile.abilities);
+  for (const { id, abilityIncrease } of profile.feats) {
+    if (abilityIncrease === null) {
+      continue;
+    }
+    for (const abilityId of abilityIncrease.abilityIds) {
+      known(`feat "${id}" ability increase`, 'ability', abilityIds, abilityId);
+    }
+    const sound = abilityIncrease.shapes.every(
+      (shape) =>
+        shape.length > 0 &&
+        shape.length <= abilityIncrease.abilityIds.length &&
+        shape.every((value) => Number.isInteger(value) && value > 0) &&
+        shape.every((value, index) => index === 0 || (shape[index - 1] as number) >= value),
+    );
+    if (abilityIncrease.shapes.length === 0 || !sound) {
+      throw new ProfileError(
+        `feat "${id}" ability increase needs shapes of whole increases from the highest`,
+      );
+    }
+  }
+}
+
+const isCount = (value: number): boolean => Number.isInteger(value) && value > 0;
+
+function assertFeatChoices(profile: RuleProfile): void {
+  const abilityIds = idSet(profile.abilities);
+  const classIds = idSet(profile.classes);
+  for (const { id, choices } of profile.feats) {
+    if (choices === null) {
+      continue;
+    }
+    const owner = `feat "${id}" choices`;
+    if (choices.kind === 'spells') {
+      const sound =
+        choices.listClassIds.length > 0 &&
+        choices.abilityIds.length > 0 &&
+        Number.isInteger(choices.cantrips) &&
+        choices.cantrips >= 0 &&
+        Number.isInteger(choices.spells) &&
+        choices.spells >= 0 &&
+        choices.cantrips + choices.spells > 0 &&
+        Number.isInteger(choices.spellLevel) &&
+        choices.spellLevel >= 1 &&
+        choices.spellLevel <= 9 &&
+        Number.isInteger(choices.replacements) &&
+        choices.replacements >= 0;
+      if (!sound) {
+        throw new ProfileError(`${owner} need a list, abilities and whole numbers of spells`);
+      }
+      for (const classId of choices.listClassIds) {
+        known(owner, 'class', classIds, classId);
+      }
+      for (const abilityId of choices.abilityIds) {
+        known(owner, 'ability', abilityIds, abilityId);
+      }
+    } else {
+      if (!isCount(choices.count) || !(choices.skills || choices.toolCategoryId !== null)) {
+        throw new ProfileError(`${owner} need a positive whole count and a kind to pick`);
+      }
+      if (choices.toolCategoryId !== null) {
+        known(owner, 'item category', idSet(profile.itemCategories), choices.toolCategoryId);
+      }
+    }
+  }
+}
+
+function assertReplacements(profile: RuleProfile): void {
+  const { replacements, meleeMasteryClassIds } = profile.levelAdvancement;
+  const classIds = idSet(profile.classes);
+  for (const classId of Object.keys(replacements)) {
+    known('levelAdvancement.replacements', 'class', classIds, classId);
+  }
+  for (const classId of meleeMasteryClassIds) {
+    known('levelAdvancement.meleeMasteryClassIds', 'class', classIds, classId);
+  }
+  for (const { id, features } of profile.classes) {
+    const rule = replacements[id];
+    if (rule === undefined) {
+      throw new ProfileError(`levelAdvancement.replacements lacks the class "${id}"`);
+    }
+    const limits = [
+      rule.cantrips,
+      rule.prepared,
+      rule.bonusCantrips,
+      rule.fightingStyles,
+      ...Object.values(rule.choices),
+    ];
+    if (limits.some((limit) => limit !== null && !(Number.isInteger(limit) && limit >= 0))) {
+      throw new ProfileError(`levelAdvancement.replacements needs whole limits for "${id}"`);
+    }
+    for (const featureId of Object.keys(rule.choices)) {
+      known(`levelAdvancement.replacements of "${id}"`, 'feature', idSet(features), featureId);
     }
   }
 }
@@ -185,6 +297,10 @@ export function assertGameTables(profile: RuleProfile): void {
   assertScoreArrays(profile);
   assertLanguageTables(profile);
   assertLevelAdvancement(profile);
+  assertSpellbooks(profile);
+  assertFeatIncreases(profile);
+  assertFeatChoices(profile);
+  assertReplacements(profile);
   assertStartingBands(profile);
   assertMulticlassing(profile);
   assertTravel(profile);

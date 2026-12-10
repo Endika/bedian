@@ -14,6 +14,28 @@ const valid = {
   },
   optionGrants: { a: { weaponCategories: ['martial'], armorCategories: [] } },
   optionPrerequisites: { a: { level: 5, optionId: 'b' }, b: {}, c: { level: 2 } },
+  featIncreases: { grappler: { abilityIds: ['str', 'dex'], shapes: [[1]] } },
+  featChoices: {
+    skilled: { kind: 'proficiencies', count: 3, skills: true, toolCategoryId: null },
+    'magic-initiate': {
+      kind: 'spells',
+      listClassIds: ['wizard'],
+      abilityIds: ['int'],
+      cantrips: 2,
+      spells: 1,
+      spellLevel: 1,
+      replacements: 1,
+    },
+  },
+  replacementRules: {
+    bard: {
+      cantrips: 1,
+      prepared: null,
+      bonusCantrips: null,
+      fightingStyles: 0,
+      choices: { x: 1 },
+    },
+  },
   effects: {
     monk: [{ kind: 'unarmored-ac', abilities: ['wis'], allowsShield: false, minClassLevel: 2 }],
   },
@@ -74,6 +96,9 @@ describe('parseClassFixes', () => {
     'choices',
     'optionGrants',
     'optionPrerequisites',
+    'featIncreases',
+    'featChoices',
+    'replacementRules',
     'effects',
     'weaponMastery',
     'toolCategories',
@@ -142,6 +167,78 @@ describe('parseClassFixes', () => {
     ['optionGrants', 'grants without armor', { a: { weaponCategories: [] } }],
     ['optionGrants', 'grants without weapons', { a: { armorCategories: [] } }],
     ['optionGrants', 'grants of numbers', { a: { weaponCategories: [1], armorCategories: [] } }],
+    ['featIncreases', 'an increase that is not an object', { a: 3 }],
+    ['featIncreases', 'abilities that are not text', { a: { abilityIds: [1], shapes: [[1]] } }],
+    ['featIncreases', 'shapes that are not lists', { a: { abilityIds: ['str'], shapes: [1] } }],
+    ['featIncreases', 'shapes of text', { a: { abilityIds: ['str'], shapes: [['1']] } }],
+    ['featIncreases', 'no shapes', { a: { abilityIds: ['str'] } }],
+    ['featChoices', 'a choice that is not an object', { a: 3 }],
+    ['featChoices', 'a kind that is unknown', { a: { kind: 'pets' } }],
+    ['featChoices', 'spells without their list', { a: { kind: 'spells', cantrips: 1 } }],
+    [
+      'featChoices',
+      'a count of text',
+      { a: { kind: 'proficiencies', count: '3', skills: true, toolCategoryId: null } },
+    ],
+    [
+      'featChoices',
+      'an extra key',
+      { a: { kind: 'proficiencies', count: 3, skills: true, toolCategoryId: null, max: 1 } },
+    ],
+    [
+      'featChoices',
+      'replacements of text',
+      {
+        a: {
+          kind: 'spells',
+          listClassIds: ['wizard'],
+          abilityIds: ['int'],
+          cantrips: 2,
+          spells: 1,
+          spellLevel: 1,
+          replacements: '1',
+        },
+      },
+    ],
+    ['replacementRules', 'a rule that is not an object', { a: 3 }],
+    [
+      'replacementRules',
+      'a limit of text',
+      { a: { cantrips: '1', prepared: null, bonusCantrips: null, fightingStyles: 0, choices: {} } },
+    ],
+    [
+      'replacementRules',
+      'fighting styles of text',
+      { a: { cantrips: 1, prepared: null, bonusCantrips: null, fightingStyles: '1', choices: {} } },
+    ],
+    [
+      'replacementRules',
+      'choices that are not numbers',
+      {
+        a: {
+          cantrips: 1,
+          prepared: null,
+          bonusCantrips: null,
+          fightingStyles: 0,
+          choices: { x: 'a' },
+        },
+      },
+    ],
+    [
+      'replacementRules',
+      'an unknown key',
+      {
+        a: {
+          cantrips: 1,
+          prepared: null,
+          bonusCantrips: null,
+          fightingStyles: 0,
+          choices: {},
+          extra: 1,
+        },
+      },
+    ],
+    ['featIncreases', 'an unknown key', { a: { abilityIds: ['str'], shapes: [[1]], max: 3 } }],
     ['optionPrerequisites', 'a prerequisite that is not an object', { a: 3 }],
     ['optionPrerequisites', 'a text level', { a: { level: '5' } }],
     ['optionPrerequisites', 'a numeric option', { a: { optionId: 5 } }],
@@ -331,6 +428,8 @@ describe('the effects fix', () => {
     { kind: 'unarmored-ac', abilities: ['con'], allowsShield: true },
     { kind: 'initiative', add: 'proficiency' },
     { kind: 'half-proficiency-unskilled' },
+    { kind: 'extra-cantrips', count: 1, listClassId: null },
+    { kind: 'extra-cantrips', count: 2, listClassId: 'cleric' },
     { kind: 'ability-increase', abilities: ['str', 'con'], value: 4, max: 25 },
     { kind: 'save-proficiency', abilities: 'all' },
     { kind: 'save-proficiency', abilities: ['wis', 'cha'] },
@@ -364,10 +463,12 @@ describe('the effects fix', () => {
     }),
   ]);
 
-  it.each(broken.filter((effect) => effect.ability !== 'x' && effect.progressionId !== 'x'))(
-    'refuses %j',
-    (effect) => {
-      expect(() => parse(effect)).toThrow('Fix table "effects" has a malformed entry "source"');
-    },
-  );
+  it.each(
+    broken.filter(
+      (effect) =>
+        effect.ability !== 'x' && effect.progressionId !== 'x' && effect.listClassId !== 'x',
+    ),
+  )('refuses %j', (effect) => {
+    expect(() => parse(effect)).toThrow('Fix table "effects" has a malformed entry "source"');
+  });
 });

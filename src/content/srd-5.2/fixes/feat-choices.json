@@ -1,0 +1,17 @@
+{
+  "magic-initiate": {
+    "kind": "spells",
+    "listClassIds": ["cleric", "druid", "wizard"],
+    "abilityIds": ["int", "wis", "cha"],
+    "cantrips": 2,
+    "spells": 1,
+    "spellLevel": 1,
+    "replacements": 1
+  },
+  "skilled": {
+    "kind": "proficiencies",
+    "count": 3,
+    "skills": true,
+    "toolCategoryId": "tools"
+  }
+}

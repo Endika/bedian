@@ -285,6 +285,7 @@ describe('species traits', () => {
           skillIds: ['perception'],
           expertiseSkillIds: [],
           toolIds: [],
+          backgroundToolId: null,
           languageIds: [],
           weaponIds: [],
         },
@@ -340,6 +341,7 @@ describe('Bard: Jack of All Trades', () => {
         skillIds: ['persuasion'],
         expertiseSkillIds: ['deception'],
         toolIds: [],
+        backgroundToolId: null,
         languageIds: [],
         weaponIds: [],
       },
@@ -385,6 +387,7 @@ describe('Bard: Jack of All Trades', () => {
         skillIds: ['perception'],
         expertiseSkillIds: [],
         toolIds: [],
+        backgroundToolId: null,
         languageIds: [],
         weaponIds: [],
       },
@@ -608,7 +611,7 @@ describe('class feature options', () => {
     makeCharacter({
       classes: [classLevels('cleric', level)],
       baseAbilityScores: abilityScores(15, 10, 10, 14, wisdom, 10),
-      classFeatureChoices: order === null ? {} : { 'cleric-divine-order': { order } },
+      classFeatureChoices: order === null ? {} : { 'cleric-divine-order': { order: [order] } },
       equipment: gear.map(worn),
     });
 
@@ -644,7 +647,7 @@ describe('class feature options', () => {
         makeCharacter({
           classes: [classLevels('druid', 1)],
           baseAbilityScores: abilityScores(10, 10, 10, 14, 16, 10),
-          classFeatureChoices: { 'druid-primal-order': { order } },
+          classFeatureChoices: { 'druid-primal-order': { order: [order] } },
           equipment: gear.map(worn),
         }),
       );
@@ -661,7 +664,7 @@ describe('class feature options', () => {
   it('keeps an option of a feature the level has not reached out of the numbers', () => {
     const early = makeCharacter({
       classes: [classLevels('cleric', 5)],
-      classFeatureChoices: { 'cleric-blessed-strikes': { strikes: 'divine-strike' } },
+      classFeatureChoices: { 'cleric-blessed-strikes': { strikes: ['divine-strike'] } },
     });
     expect(resolveCharacter(early, profile).featureOptions).toEqual([]);
     const reached = { ...early, classes: [classLevels('cleric', 7)] };
@@ -727,38 +730,73 @@ describe('what the effects read from their fields', () => {
   });
 });
 
-describe('the origin feats in the list of feats', () => {
-  it('carries only the choices and increases of an origin feat, without a second effect', () => {
-    const criminal = makeCharacter({
-      backgroundId: 'criminal',
-      baseAbilityScores: abilityScores(10, 14, 10, 10, 10, 10),
-      feats: [feat('alert', { source: { kind: 'background' }, abilityIncreases: { dex: 1 } })],
+describe('what the feats the character took gave it', () => {
+  const skilled = (skillIds: string[]) =>
+    makeCharacter({
+      speciesChoices: { versatile: 'skilled' },
+      originFeats: {
+        background: null,
+        species: { kind: 'proficiencies', skillIds, toolIds: ['dice'] },
+      },
     });
-    expect(derive(criminal).initiative).toBe(2 + 0 + 2);
-    expect(scoresOf(criminal).dex).toBe(15);
-    const versatile = makeCharacter({
-      speciesChoices: { versatile: 'alert' },
-      feats: [feat('alert', { source: { kind: 'species' } })],
-    });
-    expect(derive(versatile).initiative).toBe(2);
+
+  it('are the skills of Skilled, as proficiencies', () => {
+    expect(skill(skilled(['stealth', 'history']), 'stealth')?.proficiency).toBe('proficient');
+    expect(skill(skilled(['stealth', 'history']), 'history')?.proficiency).toBe('proficient');
+    expect(skill(skilled(['stealth', 'history']), 'arcana')?.proficiency).toBe('none');
+    expect(skill(makeCharacter(), 'stealth')?.proficiency).toBe('none');
   });
 
-  it.each([
-    ['background', 'defense'],
-    ['background', 'alert'],
-    ['species', 'alert'],
-    ['species', 'defense'],
-  ] as const)('refuses a %s feat entry for %s that is not the origin feat', (kind, featId) => {
-    const character = makeCharacter({
-      feats: [feat(featId, { source: { kind } })],
-      speciesChoices: kind === 'species' && featId === 'defense' ? { versatile: 'alert' } : {},
+  it('are the skills of a feat taken with a level too', () => {
+    const taken = makeCharacter({
+      feats: [
+        feat('skilled', {
+          choices: { kind: 'proficiencies', skillIds: ['arcana'], toolIds: [] },
+        }),
+      ],
     });
-    expect(() => derive(character)).toThrow(CharacterRulesError);
-    try {
-      derive(character);
-    } catch (error) {
-      expect((error as CharacterRulesError).reason).toBe('wrong-feat-source');
-      expect((error as CharacterRulesError).reference).toBe(featId);
-    }
+    expect(skill(taken, 'arcana')?.proficiency).toBe('proficient');
+  });
+
+  it('are the spells of Magic Initiate, cast with the ability picked, by feat', () => {
+    const initiate = (abilityId: 'int' | 'wis' | 'cha') =>
+      makeCharacter({
+        backgroundId: 'sage',
+        baseAbilityScores: abilityScores(10, 10, 10, 16, 12, 8),
+        originFeats: {
+          background: {
+            kind: 'spells',
+            listClassId: 'wizard',
+            abilityId,
+            cantripIds: ['light', 'mage-hand'],
+            spellIds: ['shield'],
+          },
+          species: null,
+        },
+      });
+    expect(derive(initiate('int')).featSpellcasting).toStrictEqual([
+      {
+        featId: 'magic-initiate',
+        listClassId: 'wizard',
+        abilityId: 'int',
+        saveDc: 8 + 2 + 3,
+        attackBonus: 2 + 3,
+      },
+    ]);
+    expect(derive(initiate('cha')).featSpellcasting).toStrictEqual([
+      {
+        featId: 'magic-initiate',
+        listClassId: 'wizard',
+        abilityId: 'cha',
+        saveDc: 8 + 2 - 1,
+        attackBonus: 2 - 1,
+      },
+    ]);
+    expect(derive(makeCharacter()).featSpellcasting).toStrictEqual([]);
+  });
+
+  it('refuse a feat the profile lacks', () => {
+    const ghost = makeCharacter({ feats: [feat('ghost')] });
+    expect(() => derive(ghost)).toThrow(CharacterRulesError);
   });
 });

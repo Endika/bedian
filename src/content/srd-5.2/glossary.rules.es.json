@@ -2284,5 +2284,34 @@
     "99": {
       "description": "Una caja de madera con base de cerámica y que contiene un gusano vivo con una cabeza en cada extremo de su cuerpo"
     }
+  },
+  "alignments": {
+    "lawful-good": {
+      "name": "Legal bueno"
+    },
+    "neutral-good": {
+      "name": "Neutral bueno"
+    },
+    "chaotic-good": {
+      "name": "Caótico bueno"
+    },
+    "lawful-neutral": {
+      "name": "Legal neutral"
+    },
+    "neutral": {
+      "name": "Neutral"
+    },
+    "chaotic-neutral": {
+      "name": "Caótico neutral"
+    },
+    "lawful-evil": {
+      "name": "Legal malvado"
+    },
+    "neutral-evil": {
+      "name": "Neutral malvado"
+    },
+    "chaotic-evil": {
+      "name": "Caótico malvado"
+    }
   }
 }

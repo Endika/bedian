@@ -730,6 +730,8 @@ export const feats: Feat[] = [
     category: 'origin',
     prerequisite: null,
     repeatable: false,
+    abilityIncrease: null,
+    choices: null,
     description: 'Iniciativa mejorada.',
   },
   {
@@ -738,6 +740,8 @@ export const feats: Feat[] = [
     category: 'general',
     prerequisite: { minLevel: 4, abilityScore: null, featureId: null },
     repeatable: true,
+    abilityIncrease: null,
+    choices: null,
     description: 'Aumenta una característica.',
   },
   {
@@ -746,6 +750,8 @@ export const feats: Feat[] = [
     category: 'fighting-style',
     prerequisite: { minLevel: null, abilityScore: null, featureId: 'fighting-style' },
     repeatable: false,
+    abilityIncrease: null,
+    choices: null,
     description: 'Bonificador a distancia.',
   },
   {
@@ -758,6 +764,8 @@ export const feats: Feat[] = [
       featureId: 'other-feature',
     },
     repeatable: false,
+    abilityIncrease: null,
+    choices: null,
     description: 'Recuerdas conjuros.',
   },
 ];

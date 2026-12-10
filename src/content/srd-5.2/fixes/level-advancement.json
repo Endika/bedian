@@ -33,5 +33,12 @@
     "record-class-features",
     "adjust-proficiency-bonus",
     "adjust-ability-modifiers"
-  ]
+  ],
+  "spellbooks": {
+    "wizard": {
+      "initial": 6,
+      "perLevel": 2
+    }
+  },
+  "meleeMasteryClassIds": ["barbarian"]
 }

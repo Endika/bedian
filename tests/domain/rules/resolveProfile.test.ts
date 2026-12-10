@@ -8,9 +8,11 @@ import type {
   ClassFeature,
   ClassScoreArray,
   Effect,
+  Feat,
   FeatureChoice,
   Item,
   LanguageRoll,
+  LevelAdvancement,
   MagicItem,
   Monster,
   MulticlassClass,
@@ -277,6 +279,14 @@ const startingBand: StartingBand = {
   gold: { currencyId: 'gp', base: 500, dice: { count: 1, sides: 10, multiplier: 25 } },
   magicItems: [{ rarityId: 'uncommon', count: 1 }],
 };
+const free = {
+  cantrips: null,
+  prepared: null,
+  bonusCantrips: null,
+  fightingStyles: 0,
+  choices: {},
+};
+
 const gameTables = {
   abilityScoreGeneration: {
     standardArray: [15, 14, 13, 12, 10],
@@ -288,6 +298,7 @@ const gameTables = {
     standard: {
       sides: 2,
       knownByAllId: 'common',
+      chosenCount: 1,
       rows: [
         { minRoll: 1, maxRoll: 1, languageId: 'common' },
         { minRoll: 2, maxRoll: 2, languageId: 'common' },
@@ -298,6 +309,9 @@ const gameTables = {
     levelOneHitPoints: { fighter: 10 },
     fixedHitPoints: { fighter: 6 },
     steps: [{ id: 'choose', name: 'Choose', description: 'A class.' }],
+    spellbooks: {},
+    replacements: { fighter: free },
+    meleeMasteryClassIds: [],
   },
   startingAtHigherLevels: [startingBand],
   multiclassing: {
@@ -348,6 +362,7 @@ const gameTables = {
   ],
   abbreviations: [{ id: 'ac', abbreviation: 'CA', meaning: 'Armor class' }],
   trinkets: [{ id: '1', roll: 1, description: 'A stone.' }],
+  alignments: [{ id: 'neutral', name: 'Neutral' }],
   traps: [hiddenPit],
   effects: [],
 } satisfies ProfileLayer;
@@ -365,6 +380,7 @@ const wizardTables = {
     ...gameTables.levelAdvancement,
     levelOneHitPoints: { fighter: 10, wizard: 6 },
     fixedHitPoints: { fighter: 6, wizard: 4 },
+    replacements: { fighter: free, wizard: free },
   },
   multiclassing: {
     ...gameTables.multiclassing,
@@ -427,6 +443,8 @@ const baseLayer: ProfileLayer = {
       category: 'origin',
       prerequisite: null,
       repeatable: false,
+      abilityIncrease: null,
+      choices: null,
       description: 'HP.',
     },
   ],
@@ -938,6 +956,8 @@ describe('resolveProfile', () => {
                 featureId: null,
               },
               repeatable: false,
+              abilityIncrease: null,
+              choices: null,
               description: 'HP.',
             },
           ],
@@ -1286,6 +1306,8 @@ describe('resolveProfile', () => {
                 featureId: 'fighting-style',
               },
               repeatable: true,
+              abilityIncrease: null,
+              choices: null,
               description: 'HP.',
             },
           ],
@@ -1618,6 +1640,21 @@ describe('resolveProfile', () => {
         );
       });
 
+      it('refuses a number of chosen languages that is not whole or is negative', () => {
+        for (const chosenCount of [-1, 1.5, Number.NaN]) {
+          rejects(
+            { languageTables: { standard: { ...standard, chosenCount } } },
+            'languageTables.standard must have a whole, not negative, number of chosen languages',
+          );
+        }
+        expect(() =>
+          resolveProfile([
+            baseLayer,
+            { languageTables: { standard: { ...standard, chosenCount: 0 } } },
+          ]),
+        ).not.toThrow();
+      });
+
       it('refuses a rare language, known by all or rolled', () => {
         const abyssal = { id: 'abyssal', name: 'Abyssal', rare: true };
         rejects(
@@ -1686,6 +1723,226 @@ describe('resolveProfile', () => {
         rejects(
           levels({ fighter: 10 }, { fighter: 6, ghost: 5 }),
           'levelAdvancement.fixedHitPoints references unknown class "ghost"',
+        );
+      });
+    });
+
+    describe('feat ability increases', () => {
+      const increasing = (abilityIncrease: Feat['abilityIncrease']): ProfileLayer => ({
+        feats: [
+          {
+            id: 'tough',
+            name: 'Tough',
+            category: 'origin',
+            prerequisite: null,
+            repeatable: false,
+            abilityIncrease,
+            choices: null,
+            description: 'Resistente.',
+          },
+        ],
+      });
+      const message =
+        'feat "tough" ability increase needs shapes of whole increases from the highest';
+
+      it('accepts a feat with none, and shapes that fit the abilities it names', () => {
+        accepts(increasing(null));
+        accepts(increasing({ abilityIds: ['str', 'dex'], shapes: [[2], [1, 1]] }));
+      });
+
+      it('refuses an ability the profile lacks', () => {
+        rejects(
+          increasing({ abilityIds: ['str', 'luck' as never], shapes: [[1]] }),
+          'feat "tough" ability increase references unknown ability "luck"',
+        );
+      });
+
+      it('refuses shapes that are empty, not whole, not positive, not from the highest or wider than the abilities', () => {
+        for (const shapes of [[], [[]], [[1.5]], [[0]], [[-1]], [[1, 2]], [[1, 1, 1]]]) {
+          rejects(increasing({ abilityIds: ['str', 'dex'], shapes }), message);
+        }
+      });
+    });
+
+    describe('spellbooks', () => {
+      const books = (spellbooks: LevelAdvancement['spellbooks']): ProfileLayer => ({
+        levelAdvancement: { ...gameTables.levelAdvancement, spellbooks },
+      });
+
+      it('accepts whole sizes of a class that exists, with none added per level too', () => {
+        accepts(books({ fighter: { initial: 1, perLevel: 0 } }));
+        accepts(books({ fighter: { initial: 6, perLevel: 2 } }));
+      });
+
+      it('refuses sizes that are not whole, an initial size below one or a negative one per level', () => {
+        const message = 'levelAdvancement.spellbooks needs whole sizes for "fighter"';
+        for (const size of [
+          { initial: 0, perLevel: 2 },
+          { initial: 1.5, perLevel: 2 },
+          { initial: 6, perLevel: -1 },
+          { initial: 6, perLevel: 0.5 },
+        ]) {
+          rejects(books({ fighter: size }), message);
+        }
+      });
+
+      it('refuses a spellbook of an unknown class', () => {
+        rejects(
+          books({ ghost: { initial: 6, perLevel: 2 } }),
+          'levelAdvancement.spellbooks references unknown class "ghost"',
+        );
+      });
+    });
+
+    describe('feat choices', () => {
+      const picking = (choices: Feat['choices']): ProfileLayer => ({
+        feats: [
+          {
+            id: 'tough',
+            name: 'Tough',
+            category: 'origin',
+            prerequisite: null,
+            repeatable: false,
+            abilityIncrease: null,
+            choices,
+            description: 'Resistente.',
+          },
+        ],
+      });
+      const spells = {
+        kind: 'spells',
+        listClassIds: ['fighter'],
+        abilityIds: ['str'],
+        cantrips: 2,
+        spells: 1,
+        spellLevel: 1,
+        replacements: 1,
+      } as const;
+      const proficiencies = {
+        kind: 'proficiencies',
+        count: 3,
+        skills: true,
+        toolCategoryId: null,
+      } as const;
+
+      it('accepts a feat with none, spells of a list and proficiencies', () => {
+        accepts(picking(null));
+        accepts(picking(spells));
+        accepts(picking({ ...spells, cantrips: 0 }));
+        accepts(picking({ ...spells, spells: 0 }));
+        accepts(picking({ ...spells, replacements: 0 }));
+        accepts(picking({ ...spells, spellLevel: 9 }));
+        accepts(picking(proficiencies));
+        accepts(picking({ ...proficiencies, skills: false, toolCategoryId: 'gaming-sets' }));
+      });
+
+      it('refuses spells that have no list, no ability, no spell or a level out of the nine', () => {
+        const message = 'feat "tough" choices need a list, abilities and whole numbers of spells';
+        for (const bad of [
+          { ...spells, listClassIds: [] },
+          { ...spells, abilityIds: [] },
+          { ...spells, cantrips: 0, spells: 0 },
+          { ...spells, cantrips: -1 },
+          { ...spells, cantrips: 1.5 },
+          { ...spells, spells: -1 },
+          { ...spells, spells: 0.5 },
+          { ...spells, spellLevel: 0 },
+          { ...spells, spellLevel: 10 },
+          { ...spells, spellLevel: 1.5 },
+          { ...spells, replacements: -1 },
+          { ...spells, replacements: 0.5 },
+        ]) {
+          rejects(picking(bad), message);
+        }
+      });
+
+      it('refuses a list of a class or an ability the profile lacks', () => {
+        rejects(
+          picking({ ...spells, listClassIds: ['ghost'] }),
+          'feat "tough" choices references unknown class "ghost"',
+        );
+        rejects(
+          picking({ ...spells, abilityIds: ['luck' as never] }),
+          'feat "tough" choices references unknown ability "luck"',
+        );
+      });
+
+      it('refuses proficiencies with no whole positive count or nothing to pick', () => {
+        const message = 'feat "tough" choices need a positive whole count and a kind to pick';
+        for (const bad of [
+          { ...proficiencies, count: 0 },
+          { ...proficiencies, count: 1.5 },
+          { ...proficiencies, skills: false },
+        ]) {
+          rejects(picking(bad), message);
+        }
+      });
+
+      it('refuses a category of tools the profile lacks', () => {
+        rejects(
+          picking({ ...proficiencies, toolCategoryId: 'ghosts' }),
+          'feat "tough" choices references unknown item category "ghosts"',
+        );
+      });
+    });
+
+    describe('replacements', () => {
+      const replacing = (
+        replacements: LevelAdvancement['replacements'],
+        meleeMasteryClassIds: readonly string[] = [],
+      ): ProfileLayer => ({
+        levelAdvancement: { ...gameTables.levelAdvancement, replacements, meleeMasteryClassIds },
+      });
+
+      it('accepts a rule for each class, with limits or free', () => {
+        accepts(replacing({ fighter: free }));
+        accepts(
+          replacing(
+            {
+              fighter: {
+                cantrips: 0,
+                prepared: 1,
+                bonusCantrips: 2,
+                fightingStyles: 1,
+                choices: { 'second-wind': 1 },
+              },
+            },
+            ['fighter'],
+          ),
+        );
+      });
+
+      it('refuses a class without a rule, and a rule of a class that does not exist', () => {
+        rejects(replacing({}), 'levelAdvancement.replacements lacks the class "fighter"');
+        rejects(
+          replacing({ fighter: free, ghost: free }),
+          'levelAdvancement.replacements references unknown class "ghost"',
+        );
+        rejects(
+          replacing({ fighter: free }, ['ghost']),
+          'levelAdvancement.meleeMasteryClassIds references unknown class "ghost"',
+        );
+      });
+
+      it('refuses limits that are not whole or are negative', () => {
+        const message = 'levelAdvancement.replacements needs whole limits for "fighter"';
+        for (const bad of [
+          { ...free, cantrips: -1 },
+          { ...free, prepared: 1.5 },
+          { ...free, bonusCantrips: -1 },
+          { ...free, fightingStyles: -1 },
+          { ...free, fightingStyles: 0.5 },
+          { ...free, choices: { 'second-wind': -1 } },
+          { ...free, choices: { 'second-wind': 0.5 } },
+        ]) {
+          rejects(replacing({ fighter: bad }), message);
+        }
+      });
+
+      it('refuses a limit on a feature the class lacks', () => {
+        rejects(
+          replacing({ fighter: { ...free, choices: { ghost: 1 } } }),
+          'levelAdvancement.replacements of "fighter" references unknown feature "ghost"',
         );
       });
     });

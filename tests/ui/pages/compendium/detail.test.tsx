@@ -11,6 +11,13 @@ async function open(path: string, setup: Parameters<typeof renderApp>[1] = {}) {
   return view;
 }
 
+/** Lets what is already settling finish: promises first, then the render that follows. */
+const settle = async () => {
+  for (let turn = 0; turn < 3; turn += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+};
+
 const h = (level: number, name: string) => screen.findByRole('heading', { level, name });
 
 function row(label: string): { textContent: string } {
@@ -89,7 +96,7 @@ test('an answer that arrives after moving on is ignored', async () => {
   window.dispatchEvent(new PopStateEvent('popstate'));
   await h(1, 'Cuerda');
   release();
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await settle();
   expect(screen.getByRole('heading', { level: 1, name: 'Cuerda' })).toBeTruthy();
   expect(screen.queryByRole('heading', { name: 'Bola de fuego' })).toBeNull();
 });
@@ -569,7 +576,7 @@ test('a failure that arrives after moving on is ignored too', async () => {
   window.dispatchEvent(new PopStateEvent('popstate'));
   await h(1, 'Cuerda');
   release();
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await settle();
   expect(screen.queryByRole('alert')).toBeNull();
 });
 

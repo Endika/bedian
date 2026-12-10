@@ -1,12 +1,16 @@
 import { abilityModifier } from '../../rules/abilityModifier';
-import type { AbilityId } from '../../rules/RuleProfile';
+import type { AbilityId, Feat } from '../../rules/RuleProfile';
 import { type ActiveEffect, effectsOfKind } from './effects';
 import type { ResolvedCharacter } from './resolveCharacter';
 
 export type AbilityModifiers = Readonly<Record<AbilityId, number>>;
 
-const SCORE_MAX = 20;
+export const SCORE_MAX = 20;
 const EPIC_BOON_SCORE_MAX = 30;
+
+/** The score a feat may raise an ability to: 20, or 30 for an epic boon. */
+export const scoreMaximumOf = ({ category }: Pick<Feat, 'category'>): number =>
+  category === 'epic-boon' ? EPIC_BOON_SCORE_MAX : SCORE_MAX;
 
 /** Adds the increase without passing the maximum, and without taking anything from a score that is already above it. */
 const raise = (score: number, increase: number, max: number): number =>
@@ -30,11 +34,7 @@ export function finalAbilityScores(
       );
       const withFeats = featSelections.reduce(
         (score, { selection, feat }) =>
-          raise(
-            score,
-            selection.abilityIncreases[id] ?? 0,
-            feat.category === 'epic-boon' ? EPIC_BOON_SCORE_MAX : SCORE_MAX,
-          ),
+          raise(score, selection.abilityIncreases[id] ?? 0, scoreMaximumOf(feat)),
         background,
       );
       return [

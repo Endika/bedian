@@ -16,6 +16,7 @@ import {
   srdProfile,
   worn,
 } from '../../character/characterFixtures';
+import { spellsOf } from '../../character/spells';
 
 const profile: RuleProfile = await srdProfile();
 
@@ -110,13 +111,13 @@ describe('a character the profile cannot work out', () => {
     ],
     [
       'a feature the classes do not have',
-      { classFeatureChoices: { 'cleric-divine-order': { order: 'protector' } } },
+      { classFeatureChoices: { 'cleric-divine-order': { order: ['protector'] } } },
       'unknown-class-feature-choice',
       'cleric-divine-order',
     ],
     [
       'a feature that does not exist',
-      { classFeatureChoices: { 'fighter-ghost': { order: 'protector' } } },
+      { classFeatureChoices: { 'fighter-ghost': { order: ['protector'] } } },
       'unknown-class-feature-choice',
       'fighter-ghost',
     ],
@@ -124,7 +125,7 @@ describe('a character the profile cannot work out', () => {
       'a choice the feature does not have',
       {
         classes: [classLevels('cleric', 1)],
-        classFeatureChoices: { 'cleric-divine-order': { rank: 'protector' } },
+        classFeatureChoices: { 'cleric-divine-order': { rank: ['protector'] } },
       },
       'unknown-class-feature-choice',
       'cleric-divine-order.rank:protector',
@@ -133,7 +134,7 @@ describe('a character the profile cannot work out', () => {
       'an option the choice does not have',
       {
         classes: [classLevels('cleric', 1)],
-        classFeatureChoices: { 'cleric-divine-order': { order: 'warden' } },
+        classFeatureChoices: { 'cleric-divine-order': { order: ['warden'] } },
       },
       'unknown-class-feature-choice',
       'cleric-divine-order.order:warden',
@@ -142,16 +143,34 @@ describe('a character the profile cannot work out', () => {
       'a choice of a feature that does not pick options',
       {
         classes: [classLevels('fighter', 4)],
-        classFeatureChoices: { 'fighter-ability-score-improvement': { feat: 'alert' } },
+        classFeatureChoices: { 'fighter-ability-score-improvement': { feat: ['alert'] } },
       },
       'unknown-class-feature-choice',
       'fighter-ability-score-improvement.feat:alert',
     ],
     [
+      'a choice of skills picked as if it had options',
+      {
+        classes: [classLevels('rogue', 1)],
+        classFeatureChoices: { 'rogue-expertise': { expertise: ['stealth'] } },
+      },
+      'unknown-class-feature-choice',
+      'rogue-expertise.expertise:stealth',
+    ],
+    [
+      'an alternative the fighting style of the class lacks',
+      {
+        classes: [classLevels('fighter', 1)],
+        classFeatureChoices: { 'fighter-fighting-style': { style: ['blessed-warrior'] } },
+      },
+      'unknown-class-feature-choice',
+      'fighter-fighting-style.style:blessed-warrior',
+    ],
+    [
       'a feature of a subclass that was not picked',
       {
         classes: [classLevels('sorcerer', 3)],
-        classFeatureChoices: { 'draconic-sorcery-draconic-resilience': { x: 'y' } },
+        classFeatureChoices: { 'draconic-sorcery-draconic-resilience': { x: ['y'] } },
       },
       'unknown-class-feature-choice',
       'draconic-sorcery-draconic-resilience',
@@ -191,6 +210,29 @@ describe('a character the profile cannot work out', () => {
       'sonic-screwdriver',
     ],
     [
+      'an unknown background tool',
+      { proficiencies: proficiencies({ backgroundToolId: 'sonic-screwdriver' }) },
+      'unknown-item',
+      'sonic-screwdriver',
+    ],
+    [
+      'a coin of a currency the profile lacks',
+      { coins: { doubloon: 3 } },
+      'unknown-currency',
+      'doubloon',
+    ],
+    [
+      'a purchase of an item the profile lacks',
+      {
+        creation: {
+          ...makeCharacter().creation,
+          purchases: [{ itemId: 'lightsaber', quantity: 1 }],
+        },
+      },
+      'unknown-item',
+      'lightsaber',
+    ],
+    [
       'an unknown weapon proficiency',
       { proficiencies: proficiencies({ weaponIds: ['lightsaber'] }) },
       'unknown-item',
@@ -204,13 +246,13 @@ describe('a character the profile cannot work out', () => {
     ],
     [
       'an unknown known spell',
-      { spells: { knownSpellIds: ['fireball', 'wish-2'], preparedSpellIds: [] } },
+      { spells: spellsOf({ wizard: { cantripIds: ['wish-2'] } }) },
       'unknown-spell',
       'wish-2',
     ],
     [
       'an unknown prepared spell',
-      { spells: { knownSpellIds: [], preparedSpellIds: ['wish-2'] } },
+      { spells: spellsOf({ wizard: { preparedIds: ['wish-2'] } }) },
       'unknown-spell',
       'wish-2',
     ],
@@ -363,6 +405,24 @@ describe('resolveCharacter', () => {
     expect(resolved.background.id).toBe('soldier');
     expect(resolved.bodyArmor?.id).toBe('chain-mail');
     expect(resolved.shield?.id).toBe('shield');
+  });
+
+  it('takes every pick of a choice and the alternative to a fighting style as options', () => {
+    const resolved = resolveCharacter(
+      makeCharacter({
+        classes: [classLevels('paladin', 2), classLevels('sorcerer', 2)],
+        classFeatureChoices: {
+          'paladin-fighting-style': { style: ['blessed-warrior'] },
+          'sorcerer-metamagic': { metamagic: ['quickened-spell', 'seeking-spell'] },
+        },
+      }),
+      profile,
+    );
+    expect(resolved.featureOptions.map(({ option }) => option.id)).toEqual([
+      'blessed-warrior',
+      'quickened-spell',
+      'seeking-spell',
+    ]);
   });
 
   it('has no armor or shield when none is worn', () => {

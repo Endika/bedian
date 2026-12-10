@@ -1,6 +1,7 @@
 import type {
   Abbreviation,
   AbilityScoreGeneration,
+  Alignment,
   LevelAdvancement,
   Trap,
   Travel,
@@ -26,12 +27,16 @@ export function mapAbilityScoreGeneration(
 
 export function mapLevelAdvancement(
   glossary: Glossary,
-  { levelAdvancement }: ClassFixes,
+  { levelAdvancement, replacementRules }: ClassFixes,
 ): LevelAdvancement {
-  const { levelOneHitPoints, fixedHitPoints, stepIds } = levelAdvancement;
+  const { levelOneHitPoints, fixedHitPoints, stepIds, spellbooks, meleeMasteryClassIds } =
+    levelAdvancement;
   return {
     levelOneHitPoints,
     fixedHitPoints,
+    spellbooks,
+    replacements: replacementRules,
+    meleeMasteryClassIds,
     steps: stepIds.map((id) => ({ id, ...translate(glossary, 'levelAdvancementSteps', id) })),
   };
 }
@@ -63,6 +68,11 @@ export function mapTrinkets(glossary: Glossary): Trinket[] {
     roll: Number(id),
     description,
   }));
+}
+
+/** The alignments in the order of the glossary, which is that of the grid. */
+export function mapAlignments(glossary: Glossary): Alignment[] {
+  return Object.entries(glossary.alignments).map(([id, { name }]) => ({ id, name }));
 }
 
 export function mapTraps(glossary: Glossary, { trapSeverities }: ClassFixes): Trap[] {

@@ -354,6 +354,44 @@
       }
     ]
   },
+  "alignments": [
+    {
+      "id": "lawful-good",
+      "name": "Legal bueno"
+    },
+    {
+      "id": "neutral-good",
+      "name": "Neutral bueno"
+    },
+    {
+      "id": "chaotic-good",
+      "name": "Caótico bueno"
+    },
+    {
+      "id": "lawful-neutral",
+      "name": "Legal neutral"
+    },
+    {
+      "id": "neutral",
+      "name": "Neutral"
+    },
+    {
+      "id": "chaotic-neutral",
+      "name": "Caótico neutral"
+    },
+    {
+      "id": "lawful-evil",
+      "name": "Legal malvado"
+    },
+    {
+      "id": "neutral-evil",
+      "name": "Neutral malvado"
+    },
+    {
+      "id": "chaotic-evil",
+      "name": "Caótico malvado"
+    }
+  ],
   "encounterXpBudget": [
     {
       "high": 100,
@@ -458,6 +496,7 @@
   ],
   "languageTables": {
     "standard": {
+      "chosenCount": 2,
       "knownByAllId": "common",
       "rows": [
         {
@@ -537,6 +576,105 @@
       "sorcerer": 6,
       "warlock": 8,
       "wizard": 6
+    },
+    "meleeMasteryClassIds": [
+      "barbarian"
+    ],
+    "replacements": {
+      "barbarian": {
+        "bonusCantrips": null,
+        "cantrips": null,
+        "choices": {},
+        "fightingStyles": 0,
+        "prepared": null
+      },
+      "bard": {
+        "bonusCantrips": null,
+        "cantrips": 1,
+        "choices": {},
+        "fightingStyles": 0,
+        "prepared": 1
+      },
+      "cleric": {
+        "bonusCantrips": null,
+        "cantrips": 1,
+        "choices": {},
+        "fightingStyles": 0,
+        "prepared": null
+      },
+      "druid": {
+        "bonusCantrips": null,
+        "cantrips": 1,
+        "choices": {},
+        "fightingStyles": 0,
+        "prepared": null
+      },
+      "fighter": {
+        "bonusCantrips": null,
+        "cantrips": null,
+        "choices": {},
+        "fightingStyles": 1,
+        "prepared": null
+      },
+      "monk": {
+        "bonusCantrips": null,
+        "cantrips": null,
+        "choices": {},
+        "fightingStyles": 0,
+        "prepared": null
+      },
+      "paladin": {
+        "bonusCantrips": 1,
+        "cantrips": null,
+        "choices": {},
+        "fightingStyles": 0,
+        "prepared": null
+      },
+      "ranger": {
+        "bonusCantrips": 1,
+        "cantrips": null,
+        "choices": {},
+        "fightingStyles": 0,
+        "prepared": null
+      },
+      "rogue": {
+        "bonusCantrips": null,
+        "cantrips": null,
+        "choices": {},
+        "fightingStyles": 0,
+        "prepared": null
+      },
+      "sorcerer": {
+        "bonusCantrips": null,
+        "cantrips": 1,
+        "choices": {
+          "sorcerer-metamagic": 1
+        },
+        "fightingStyles": 0,
+        "prepared": 1
+      },
+      "warlock": {
+        "bonusCantrips": null,
+        "cantrips": 1,
+        "choices": {
+          "warlock-eldritch-invocations": 1
+        },
+        "fightingStyles": 0,
+        "prepared": 1
+      },
+      "wizard": {
+        "bonusCantrips": null,
+        "cantrips": null,
+        "choices": {},
+        "fightingStyles": 0,
+        "prepared": null
+      }
+    },
+    "spellbooks": {
+      "wizard": {
+        "initial": 6,
+        "perLevel": 2
+      }
     },
     "steps": [
       {

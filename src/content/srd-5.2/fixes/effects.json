@@ -118,6 +118,11 @@
       "skillIds": ["arcana", "religion"],
       "ability": "wis",
       "minimum": 1
+    },
+    {
+      "kind": "extra-cantrips",
+      "count": 1,
+      "listClassId": null
     }
   ],
   "magician": [
@@ -126,6 +131,25 @@
       "skillIds": ["arcana", "nature"],
       "ability": "wis",
       "minimum": 1
+    },
+    {
+      "kind": "extra-cantrips",
+      "count": 1,
+      "listClassId": null
+    }
+  ],
+  "blessed-warrior": [
+    {
+      "kind": "extra-cantrips",
+      "count": 2,
+      "listClassId": "cleric"
+    }
+  ],
+  "druidic-warrior": [
+    {
+      "kind": "extra-cantrips",
+      "count": 2,
+      "listClassId": "druid"
     }
   ]
 }

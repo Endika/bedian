@@ -2,6 +2,7 @@ import type { SavingThrowStats, SkillProficiency, SkillStats } from '../../chara
 import { MechanicsError } from '../MechanicsError';
 import type { AbilityModifiers } from './abilityScores';
 import { type ActiveEffect, effectsOfKind } from './effects';
+import { proficientSkillIds } from './proficiencies';
 import type { ResolvedCharacter } from './resolveCharacter';
 
 const PASSIVE_BASE = 10;
@@ -30,16 +31,13 @@ export function savingThrows(
 }
 
 export function skills(
-  { character, background, speciesPicks, profile }: ResolvedCharacter,
+  resolved: ResolvedCharacter,
   modifiers: AbilityModifiers,
   proficiencyBonus: number,
   effects: readonly ActiveEffect[],
 ): SkillStats[] {
-  const proficient = new Set([
-    ...background.skillProficiencies,
-    ...speciesPicks.skillIds,
-    ...character.proficiencies.skillIds,
-  ]);
+  const { character, profile } = resolved;
+  const proficient = proficientSkillIds(resolved);
   const expert = new Set(character.proficiencies.expertiseSkillIds);
   const half = effectsOfKind(effects, 'half-proficiency-unskilled').length > 0;
   const skillBonuses = effectsOfKind(effects, 'skill-bonus').map(({ effect }) => effect);
