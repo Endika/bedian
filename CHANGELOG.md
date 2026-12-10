@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/Endika/bedian/compare/v0.10.0...v0.11.0) (2026-12-10)
+
+
+### Features
+
+* import the srd 5.2 bestiary in spanish ([7a8757f](https://github.com/Endika/bedian/commit/7a8757fe81e97af92bfcb7d7eeafb35309295209))
+
 ## [0.10.0](https://github.com/Endika/bedian/compare/v0.9.0...v0.10.0) (2026-12-10)
 
 
