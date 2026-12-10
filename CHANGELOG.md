@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/Endika/bedian/compare/v0.12.0...v0.13.0) (2026-12-10)
+
+
+### Features
+
+* import srd 5.2 character creation and game tools in spanish ([c0bda63](https://github.com/Endika/bedian/commit/c0bda63f358237a68a0659c93516d8dd96e735d3))
+
 ## [0.12.0](https://github.com/Endika/bedian/compare/v0.11.0...v0.12.0) (2026-12-10)
 
 
