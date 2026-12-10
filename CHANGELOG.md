@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0](https://github.com/Endika/bedian/compare/v1.1.0...v1.2.0) (2026-12-10)
+
+
+### Features
+
+* add home, public catalog and privacy page ([7ce6ce4](https://github.com/Endika/bedian/commit/7ce6ce48e066ea011a5a03df2e1560b25c18b045))
+* add supabase auth with email and google sign-in ([c0d8273](https://github.com/Endika/bedian/commit/c0d8273869296d1d262e799e12f4ff9dfaedada8))
+
 ## [1.1.0](https://github.com/Endika/bedian/compare/v1.0.0...v1.1.0) (2026-12-10)
 
 
