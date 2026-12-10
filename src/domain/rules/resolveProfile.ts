@@ -1,3 +1,5 @@
+import { assertGameTables } from './assertGameTables';
+import { ProfileError } from './ProfileError';
 import type {
   EquipmentPackage,
   FeatureChoice,
@@ -9,13 +11,6 @@ import type {
   ProfileScalars,
   RuleProfile,
 } from './RuleProfile';
-
-export class ProfileError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'ProfileError';
-  }
-}
 
 interface RemoveOperation {
   readonly id: string;
@@ -51,6 +46,13 @@ const SCALAR_KEYS = Object.keys({
   maxLevel: 0,
   xpByLevel: 0,
   proficiencyBonusByLevel: 0,
+  abilityScoreGeneration: 0,
+  languageTables: 0,
+  levelAdvancement: 0,
+  startingAtHigherLevels: 0,
+  multiclassing: 0,
+  travel: 0,
+  encounterXpBudget: 0,
 } satisfies Record<keyof ProfileScalars, 0>) as (keyof ProfileScalars)[];
 
 const COLLECTION_KEYS = Object.keys({
@@ -84,6 +86,9 @@ const COLLECTION_KEYS = Object.keys({
   weaponProperties: 0,
   weaponMasteries: 0,
   currencies: 0,
+  abbreviations: 0,
+  trinkets: 0,
+  traps: 0,
 } satisfies Record<keyof ProfileCollections, 0>) as (keyof ProfileCollections)[];
 
 type Entries = Map<string, { readonly id: string }>;
@@ -477,5 +482,6 @@ export function resolveProfile(layers: readonly ProfileLayer[]): RuleProfile {
   } as unknown as RuleProfile;
   assertConsistent(profile);
   assertReferences(profile);
+  assertGameTables(profile);
   return profile;
 }

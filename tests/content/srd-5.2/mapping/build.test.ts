@@ -112,6 +112,34 @@ const fixes = { ...noFixes, monsterInitiatives: { goblin: [2, 12] as const } };
 describe('buildCoreContent', () => {
   const content = buildCoreContent(source, makeGlossary(), fixes);
 
+  it('builds the game tables from the fixes and the glossary', () => {
+    expect(content['game-tables']).toStrictEqual({
+      abilityScoreGeneration: {
+        standardArray: [],
+        random: { rolls: 6, dice: 4, sides: 6, keepHighest: 3, description: 'Tira 4d6.' },
+        pointBuy: { budget: 0, costs: [] },
+        standardArrayByClass: [],
+      },
+      languageTables: noFixes.languageTables,
+      levelAdvancement: { levelOneHitPoints: {}, fixedHitPoints: {}, steps: [] },
+      startingAtHigherLevels: [],
+      multiclassing: noFixes.multiclassing,
+      travel: { paces: [], terrains: [] },
+      encounterXpBudget: [],
+      abbreviations: [
+        { id: 'ac', abbreviation: 'CA', meaning: 'Clase de armadura' },
+        { id: 'cha', abbreviation: 'Car', meaning: 'Carisma' },
+        { id: 'xp', abbreviation: 'PX', meaning: 'Punto(s) de experiencia' },
+      ],
+      trinkets: [
+        { id: '1', roll: 1, description: 'Una piedra.' },
+        { id: '2', roll: 2, description: 'Una pluma.' },
+        { id: '10', roll: 10, description: 'Un botón.' },
+      ],
+      traps: [],
+    });
+  });
+
   it('has one entry per generated file', () => {
     expect(Object.keys(content)).toEqual([
       'profile',
@@ -129,6 +157,7 @@ describe('buildCoreContent', () => {
       'poisons',
       'terms',
       'rules',
+      'game-tables',
       'monsters-1',
       'monsters-2',
       'monsters-3',
@@ -367,6 +396,7 @@ describe('renderCoreFiles', () => {
       'poisons.json',
       'terms.json',
       'rules.json',
+      'game-tables.json',
       'monsters-1.json',
       'monsters-2.json',
       'monsters-3.json',

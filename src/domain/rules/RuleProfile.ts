@@ -654,6 +654,196 @@ export interface CharacterClass {
   readonly subclasses: readonly Subclass[];
 }
 
+/** A short form the rules use, such as "CA" for armor class, with what it stands for. */
+export interface Abbreviation {
+  readonly id: string;
+  readonly abbreviation: string;
+  readonly meaning: string;
+}
+
+/** The way to roll the six scores: the dice thrown, and how many of the highest are added up. */
+export interface RandomScoreMethod {
+  readonly rolls: number;
+  readonly dice: number;
+  readonly sides: number;
+  readonly keepHighest: number;
+  readonly description: string;
+}
+
+export interface PointBuyCost {
+  readonly score: number;
+  readonly cost: number;
+}
+
+export interface ClassScoreArray {
+  readonly classId: string;
+  readonly scores: Readonly<Record<AbilityId, number>>;
+}
+
+export interface AbilityScoreGeneration {
+  readonly standardArray: readonly number[];
+  readonly random: RandomScoreMethod;
+  readonly pointBuy: {
+    readonly budget: number;
+    readonly costs: readonly PointBuyCost[];
+  };
+  /** How to assign the standard array to each class. */
+  readonly standardArrayByClass: readonly ClassScoreArray[];
+}
+
+export interface LanguageRoll {
+  readonly minRoll: number;
+  readonly maxRoll: number;
+  readonly languageId: string;
+}
+
+export interface LanguageTables {
+  readonly standard: {
+    readonly sides: number;
+    /** The language every player character knows, which is not rolled. */
+    readonly knownByAllId: string;
+    readonly rows: readonly LanguageRoll[];
+  };
+}
+
+export interface LevelAdvancementStep {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+}
+
+export interface LevelAdvancement {
+  /** The hit points a character has at level 1 before the Constitution modifier, by class id. */
+  readonly levelOneHitPoints: Readonly<Record<string, number>>;
+  /** The fixed hit points gained per level above the first before the Constitution modifier, by class id. */
+  readonly fixedHitPoints: Readonly<Record<string, number>>;
+  readonly steps: readonly LevelAdvancementStep[];
+}
+
+export interface RarityCount {
+  readonly rarityId: string;
+  readonly count: number;
+}
+
+export interface StartingGold {
+  readonly currencyId: string;
+  readonly base: number;
+  readonly dice: { readonly count: number; readonly sides: number; readonly multiplier: number };
+}
+
+/** What a character starting at a level in the band has besides the standard equipment. */
+export interface StartingBand {
+  readonly minLevel: number;
+  readonly maxLevel: number;
+  readonly gold: StartingGold | null;
+  readonly magicItems: readonly RarityCount[];
+}
+
+export interface MulticlassPrerequisite {
+  /** Whether the character needs the minimum score in all the abilities or in any one of them. */
+  readonly match: 'all' | 'any';
+  readonly abilityIds: readonly AbilityId[];
+}
+
+export interface MulticlassProficiencies {
+  readonly weaponCategories: readonly WeaponCategory[];
+  readonly armorCategories: readonly ArmorCategory[];
+  /** The skills to choose: from every skill or from the skills of the class. */
+  readonly skills: { readonly count: number; readonly pool: 'any' | 'class' } | null;
+  readonly toolIds: readonly string[];
+  readonly toolChoices: { readonly count: number; readonly categoryId: string } | null;
+}
+
+export interface MulticlassClass {
+  readonly classId: string;
+  readonly prerequisite: MulticlassPrerequisite;
+  /** How the levels of the class count towards the spellcaster level; half the levels round up. */
+  readonly casterShare: 'full' | 'half' | null;
+  readonly proficiencies: MulticlassProficiencies;
+}
+
+export interface Multiclassing {
+  /** The score a character needs in the primary abilities of the new class and the current ones. */
+  readonly minimumScore: number;
+  readonly classes: readonly MulticlassClass[];
+  /** Spell slots by spellcaster level - 1 and then by spell level - 1; 0 where there are none. */
+  readonly casterSpellSlots: readonly (readonly number[])[];
+}
+
+export interface TravelPaceEffect {
+  readonly mode: 'advantage' | 'disadvantage';
+  readonly skillIds: readonly string[];
+}
+
+export interface TravelPace {
+  readonly id: string;
+  readonly name: string;
+  readonly metresPerMinute: number;
+  readonly kilometresPerHour: number;
+  readonly kilometresPerDay: number;
+  readonly effects: readonly TravelPaceEffect[];
+}
+
+export interface TravelTerrain {
+  readonly id: string;
+  readonly name: string;
+  /** The fastest pace the terrain allows; null where the vehicle sets it. */
+  readonly maxPaceId: string | null;
+  /** The distance of an encounter in metres: `count` dice of `sides` sides times `metresPerDie`. */
+  readonly encounterDistance: {
+    readonly count: number;
+    readonly sides: number;
+    readonly metresPerDie: number;
+  };
+  readonly foragingDc: number;
+  readonly navigationDc: number;
+  readonly searchDc: number;
+  readonly note: string | null;
+}
+
+export interface Travel {
+  readonly paces: readonly TravelPace[];
+  readonly terrains: readonly TravelTerrain[];
+}
+
+/** The XP an encounter may be worth for each character of the party. */
+export interface EncounterXpBudget {
+  readonly low: number;
+  readonly moderate: number;
+  readonly high: number;
+}
+
+export interface Trinket {
+  readonly id: string;
+  /** The result of the 1d100 roll that gives it; 100 stands for 00. */
+  readonly roll: number;
+  readonly description: string;
+}
+
+export interface TrapSeverity {
+  readonly severity: 'moderate' | 'deadly';
+  readonly minLevel: number;
+  readonly maxLevel: number;
+}
+
+export interface TrapLevelTable {
+  readonly columns: readonly string[];
+  readonly rows: readonly (readonly string[])[];
+}
+
+export interface Trap {
+  readonly id: string;
+  readonly name: string;
+  readonly severities: readonly TrapSeverity[];
+  readonly trigger: string;
+  readonly duration: string;
+  readonly description: string;
+  readonly countermeasures: string;
+  /** How to adapt the trap to higher levels; null where the trap has no rule for it. */
+  readonly scaling: string | null;
+  readonly levelTable: TrapLevelTable | null;
+}
+
 export interface ProfileCollections {
   readonly abilities: readonly Ability[];
   readonly skills: readonly Skill[];
@@ -685,6 +875,9 @@ export interface ProfileCollections {
   readonly weaponProperties: readonly RuleTerm[];
   readonly weaponMasteries: readonly RuleTerm[];
   readonly currencies: readonly Currency[];
+  readonly abbreviations: readonly Abbreviation[];
+  readonly trinkets: readonly Trinket[];
+  readonly traps: readonly Trap[];
 }
 
 export interface ProfileScalars {
@@ -696,6 +889,15 @@ export interface ProfileScalars {
   readonly xpByLevel: readonly number[];
   /** Proficiency bonus, indexed by level - 1. */
   readonly proficiencyBonusByLevel: readonly number[];
+  readonly abilityScoreGeneration: AbilityScoreGeneration;
+  readonly languageTables: LanguageTables;
+  readonly levelAdvancement: LevelAdvancement;
+  /** In the order of the levels, which together cover the levels from 2 to the maximum. */
+  readonly startingAtHigherLevels: readonly StartingBand[];
+  readonly multiclassing: Multiclassing;
+  readonly travel: Travel;
+  /** By level - 1. */
+  readonly encounterXpBudget: readonly EncounterXpBudget[];
 }
 
 export type RuleProfile = ProfileScalars & ProfileCollections;

@@ -1,0 +1,2120 @@
+{
+  "abbreviations": [
+    {
+      "abbreviation": "BC",
+      "id": "pb",
+      "meaning": "Bonificador por competencia"
+    },
+    {
+      "abbreviation": "C",
+      "id": "c",
+      "meaning": "Concentración"
+    },
+    {
+      "abbreviation": "CA",
+      "id": "ac",
+      "meaning": "Clase de armadura"
+    },
+    {
+      "abbreviation": "Car",
+      "id": "cha",
+      "meaning": "Carisma"
+    },
+    {
+      "abbreviation": "CB",
+      "id": "cg",
+      "meaning": "Caótico bueno"
+    },
+    {
+      "abbreviation": "CD",
+      "id": "dc",
+      "meaning": "Clase de dificultad"
+    },
+    {
+      "abbreviation": "CM",
+      "id": "ce",
+      "meaning": "Caótico malvado"
+    },
+    {
+      "abbreviation": "CN",
+      "id": "cn",
+      "meaning": "Caótico neutral"
+    },
+    {
+      "abbreviation": "Con",
+      "id": "con",
+      "meaning": "Constitución"
+    },
+    {
+      "abbreviation": "Des",
+      "id": "dex",
+      "meaning": "Destreza"
+    },
+    {
+      "abbreviation": "Fue",
+      "id": "str",
+      "meaning": "Fuerza"
+    },
+    {
+      "abbreviation": "GM",
+      "id": "gm",
+      "meaning": "Game Master"
+    },
+    {
+      "abbreviation": "Int",
+      "id": "int",
+      "meaning": "Inteligencia"
+    },
+    {
+      "abbreviation": "LB",
+      "id": "lg",
+      "meaning": "Legal bueno"
+    },
+    {
+      "abbreviation": "LM",
+      "id": "le",
+      "meaning": "Legal malvado"
+    },
+    {
+      "abbreviation": "LN",
+      "id": "ln",
+      "meaning": "Legal neutral"
+    },
+    {
+      "abbreviation": "M",
+      "id": "m",
+      "meaning": "Componente material"
+    },
+    {
+      "abbreviation": "N",
+      "id": "n",
+      "meaning": "Neutral"
+    },
+    {
+      "abbreviation": "NB",
+      "id": "ng",
+      "meaning": "Neutral bueno"
+    },
+    {
+      "abbreviation": "NM",
+      "id": "ne",
+      "meaning": "Neutral malvado"
+    },
+    {
+      "abbreviation": "pc",
+      "id": "cp",
+      "meaning": "Pieza(s) de cobre"
+    },
+    {
+      "abbreviation": "pe",
+      "id": "ep",
+      "meaning": "Pieza(s) de electro"
+    },
+    {
+      "abbreviation": "pg",
+      "id": "hp",
+      "meaning": "Punto(s) de golpe"
+    },
+    {
+      "abbreviation": "PNJ",
+      "id": "npc",
+      "meaning": "Personaje no jugador"
+    },
+    {
+      "abbreviation": "po",
+      "id": "gp",
+      "meaning": "Pieza(s) de oro"
+    },
+    {
+      "abbreviation": "pp",
+      "id": "sp",
+      "meaning": "Pieza(s) de plata"
+    },
+    {
+      "abbreviation": "ppt",
+      "id": "pp",
+      "meaning": "Pieza(s) de platino"
+    },
+    {
+      "abbreviation": "PX",
+      "id": "xp",
+      "meaning": "Punto(s) de experiencia"
+    },
+    {
+      "abbreviation": "R",
+      "id": "r",
+      "meaning": "Ritual"
+    },
+    {
+      "abbreviation": "S",
+      "id": "s",
+      "meaning": "Componente somático"
+    },
+    {
+      "abbreviation": "Sab",
+      "id": "wis",
+      "meaning": "Sabiduría"
+    },
+    {
+      "abbreviation": "V",
+      "id": "v",
+      "meaning": "Componente verbal"
+    },
+    {
+      "abbreviation": "VD",
+      "id": "cr",
+      "meaning": "Valor de desafío"
+    }
+  ],
+  "abilityScoreGeneration": {
+    "pointBuy": {
+      "budget": 27,
+      "costs": [
+        {
+          "cost": 0,
+          "score": 8
+        },
+        {
+          "cost": 1,
+          "score": 9
+        },
+        {
+          "cost": 2,
+          "score": 10
+        },
+        {
+          "cost": 3,
+          "score": 11
+        },
+        {
+          "cost": 4,
+          "score": 12
+        },
+        {
+          "cost": 5,
+          "score": 13
+        },
+        {
+          "cost": 7,
+          "score": 14
+        },
+        {
+          "cost": 9,
+          "score": 15
+        }
+      ]
+    },
+    "random": {
+      "description": "Tira 4d6 y apunta la suma de los tres dados más altos. Haz esto otras cinco veces para obtener seis números.",
+      "dice": 4,
+      "keepHighest": 3,
+      "rolls": 6,
+      "sides": 6
+    },
+    "standardArray": [
+      15,
+      14,
+      13,
+      12,
+      10,
+      8
+    ],
+    "standardArrayByClass": [
+      {
+        "classId": "barbarian",
+        "scores": {
+          "cha": 8,
+          "con": 14,
+          "dex": 13,
+          "int": 10,
+          "str": 15,
+          "wis": 12
+        }
+      },
+      {
+        "classId": "bard",
+        "scores": {
+          "cha": 15,
+          "con": 12,
+          "dex": 14,
+          "int": 13,
+          "str": 8,
+          "wis": 10
+        }
+      },
+      {
+        "classId": "warlock",
+        "scores": {
+          "cha": 15,
+          "con": 13,
+          "dex": 14,
+          "int": 12,
+          "str": 8,
+          "wis": 10
+        }
+      },
+      {
+        "classId": "cleric",
+        "scores": {
+          "cha": 12,
+          "con": 13,
+          "dex": 8,
+          "int": 10,
+          "str": 14,
+          "wis": 15
+        }
+      },
+      {
+        "classId": "druid",
+        "scores": {
+          "cha": 10,
+          "con": 14,
+          "dex": 12,
+          "int": 13,
+          "str": 8,
+          "wis": 15
+        }
+      },
+      {
+        "classId": "ranger",
+        "scores": {
+          "cha": 10,
+          "con": 13,
+          "dex": 15,
+          "int": 8,
+          "str": 12,
+          "wis": 14
+        }
+      },
+      {
+        "classId": "fighter",
+        "scores": {
+          "cha": 12,
+          "con": 13,
+          "dex": 14,
+          "int": 8,
+          "str": 15,
+          "wis": 10
+        }
+      },
+      {
+        "classId": "sorcerer",
+        "scores": {
+          "cha": 15,
+          "con": 14,
+          "dex": 13,
+          "int": 8,
+          "str": 10,
+          "wis": 12
+        }
+      },
+      {
+        "classId": "wizard",
+        "scores": {
+          "cha": 10,
+          "con": 13,
+          "dex": 12,
+          "int": 15,
+          "str": 8,
+          "wis": 14
+        }
+      },
+      {
+        "classId": "monk",
+        "scores": {
+          "cha": 8,
+          "con": 13,
+          "dex": 15,
+          "int": 10,
+          "str": 12,
+          "wis": 14
+        }
+      },
+      {
+        "classId": "paladin",
+        "scores": {
+          "cha": 14,
+          "con": 13,
+          "dex": 10,
+          "int": 8,
+          "str": 15,
+          "wis": 12
+        }
+      },
+      {
+        "classId": "rogue",
+        "scores": {
+          "cha": 8,
+          "con": 13,
+          "dex": 15,
+          "int": 14,
+          "str": 12,
+          "wis": 10
+        }
+      }
+    ]
+  },
+  "encounterXpBudget": [
+    {
+      "high": 100,
+      "low": 50,
+      "moderate": 75
+    },
+    {
+      "high": 200,
+      "low": 100,
+      "moderate": 150
+    },
+    {
+      "high": 400,
+      "low": 150,
+      "moderate": 225
+    },
+    {
+      "high": 500,
+      "low": 250,
+      "moderate": 375
+    },
+    {
+      "high": 1100,
+      "low": 500,
+      "moderate": 750
+    },
+    {
+      "high": 1400,
+      "low": 600,
+      "moderate": 1000
+    },
+    {
+      "high": 1700,
+      "low": 750,
+      "moderate": 1300
+    },
+    {
+      "high": 2100,
+      "low": 1000,
+      "moderate": 1700
+    },
+    {
+      "high": 2600,
+      "low": 1300,
+      "moderate": 2000
+    },
+    {
+      "high": 3100,
+      "low": 1600,
+      "moderate": 2300
+    },
+    {
+      "high": 4100,
+      "low": 1900,
+      "moderate": 2900
+    },
+    {
+      "high": 4700,
+      "low": 2200,
+      "moderate": 3700
+    },
+    {
+      "high": 5400,
+      "low": 2600,
+      "moderate": 4200
+    },
+    {
+      "high": 6200,
+      "low": 2900,
+      "moderate": 4900
+    },
+    {
+      "high": 7800,
+      "low": 3300,
+      "moderate": 5400
+    },
+    {
+      "high": 9800,
+      "low": 3800,
+      "moderate": 6100
+    },
+    {
+      "high": 11700,
+      "low": 4500,
+      "moderate": 7200
+    },
+    {
+      "high": 14200,
+      "low": 5000,
+      "moderate": 8700
+    },
+    {
+      "high": 17200,
+      "low": 5500,
+      "moderate": 10700
+    },
+    {
+      "high": 22000,
+      "low": 6400,
+      "moderate": 13200
+    }
+  ],
+  "languageTables": {
+    "standard": {
+      "knownByAllId": "common",
+      "rows": [
+        {
+          "languageId": "draconic",
+          "maxRoll": 1,
+          "minRoll": 1
+        },
+        {
+          "languageId": "elvish",
+          "maxRoll": 3,
+          "minRoll": 2
+        },
+        {
+          "languageId": "dwarvish",
+          "maxRoll": 5,
+          "minRoll": 4
+        },
+        {
+          "languageId": "giant",
+          "maxRoll": 6,
+          "minRoll": 6
+        },
+        {
+          "languageId": "gnomish",
+          "maxRoll": 7,
+          "minRoll": 7
+        },
+        {
+          "languageId": "goblin",
+          "maxRoll": 8,
+          "minRoll": 8
+        },
+        {
+          "languageId": "common-sign-language",
+          "maxRoll": 9,
+          "minRoll": 9
+        },
+        {
+          "languageId": "halfling",
+          "maxRoll": 11,
+          "minRoll": 10
+        },
+        {
+          "languageId": "orc",
+          "maxRoll": 12,
+          "minRoll": 12
+        }
+      ],
+      "sides": 12
+    }
+  },
+  "levelAdvancement": {
+    "fixedHitPoints": {
+      "barbarian": 7,
+      "bard": 5,
+      "cleric": 5,
+      "druid": 5,
+      "fighter": 6,
+      "monk": 5,
+      "paladin": 6,
+      "ranger": 6,
+      "rogue": 5,
+      "sorcerer": 4,
+      "warlock": 5,
+      "wizard": 4
+    },
+    "levelOneHitPoints": {
+      "barbarian": 12,
+      "bard": 8,
+      "cleric": 8,
+      "druid": 8,
+      "fighter": 10,
+      "monk": 8,
+      "paladin": 10,
+      "ranger": 10,
+      "rogue": 8,
+      "sorcerer": 6,
+      "warlock": 8,
+      "wizard": 6
+    },
+    "steps": [
+      {
+        "description": "La mayoría de personajes progresan en la misma clase. No obstante, quizá decidas subir de nivel en otra usando las reglas de la sección “Multiclase”.",
+        "id": "choose-a-class",
+        "name": "Elegir una clase"
+      },
+      {
+        "description": "Cada vez que subas un nivel, obtendrás un dado de golpe adicional. Tira ese dado, suma tu modificador por Constitución al resultado y añade el total (mínimo de 1) a tus puntos de golpe máximos. En vez de tirar, puedes utilizar el valor establecido que se muestra en la tabla “Puntos de golpe establecidos por clase”.",
+        "id": "adjust-hit-points",
+        "name": "Ajustar los puntos de golpe y los dados de golpe"
+      },
+      {
+        "description": "Consulta la tabla de rasgos de tu clase en el capítulo “Clases” y anota los que obtienes al alcanzar un nuevo nivel en ella. Toma las decisiones que te planteen los nuevos rasgos.",
+        "id": "record-class-features",
+        "name": "Apuntar los nuevos rasgos de clase"
+      },
+      {
+        "description": "El bonificador por competencia de un personaje aumenta en determinados niveles, como se muestra en la tabla “Progreso de los personajes” y en la tabla de rasgos de tu clase del capítulo “Clases”. Cuando tu bonificador por competencia mejore, aumenta todos los números de la hoja de personaje que incluyan tu bonificador por competencia.",
+        "id": "adjust-proficiency-bonus",
+        "name": "Ajustar el bonificador por competencia"
+      },
+      {
+        "description": "Si escoges una dote que aumente una o varias de tus puntuaciones de característica, tu modificador por característica también cambiará si la nueva puntuación es un número par. Cuando eso ocurra, ajusta todos los números de la hoja de personaje que utilicen ese modificador por característica. Cuando tu modificador por Constitución aumente en 1, tus puntos de golpe máximos también aumentarán en 1 por cada nivel que hayas alcanzado. Por ejemplo, si un personaje alcanza el nivel 8 y aumenta su puntuación de Constitución de 17 a 18, el modificador por Constitución pasará a ser de +4. Los puntos de golpe máximos del personaje aumentarán en 8, más los puntos de golpe obtenidos al alcanzar el nivel 8.",
+        "id": "adjust-ability-modifiers",
+        "name": "Ajustar los modificadores por característica"
+      }
+    ]
+  },
+  "multiclassing": {
+    "casterSpellSlots": [
+      [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        3,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        3,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        3,
+        3,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        3,
+        3,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        3,
+        3,
+        3,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        3,
+        3,
+        3,
+        2,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        3,
+        3,
+        3,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        3,
+        3,
+        3,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        3,
+        3,
+        3,
+        2,
+        1,
+        1,
+        0,
+        0
+      ],
+      [
+        4,
+        3,
+        3,
+        3,
+        2,
+        1,
+        1,
+        0,
+        0
+      ],
+      [
+        4,
+        3,
+        3,
+        3,
+        2,
+        1,
+        1,
+        1,
+        0
+      ],
+      [
+        4,
+        3,
+        3,
+        3,
+        2,
+        1,
+        1,
+        1,
+        0
+      ],
+      [
+        4,
+        3,
+        3,
+        3,
+        2,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        4,
+        3,
+        3,
+        3,
+        3,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        4,
+        3,
+        3,
+        3,
+        3,
+        2,
+        1,
+        1,
+        1
+      ],
+      [
+        4,
+        3,
+        3,
+        3,
+        3,
+        2,
+        2,
+        1,
+        1
+      ]
+    ],
+    "classes": [
+      {
+        "casterShare": null,
+        "classId": "barbarian",
+        "prerequisite": {
+          "abilityIds": [
+            "str"
+          ],
+          "match": "all"
+        },
+        "proficiencies": {
+          "armorCategories": [
+            "shield"
+          ],
+          "skills": null,
+          "toolChoices": null,
+          "toolIds": [],
+          "weaponCategories": [
+            "martial"
+          ]
+        }
+      },
+      {
+        "casterShare": "full",
+        "classId": "bard",
+        "prerequisite": {
+          "abilityIds": [
+            "cha"
+          ],
+          "match": "all"
+        },
+        "proficiencies": {
+          "armorCategories": [
+            "light"
+          ],
+          "skills": {
+            "count": 1,
+            "pool": "any"
+          },
+          "toolChoices": {
+            "categoryId": "musical-instruments",
+            "count": 1
+          },
+          "toolIds": [],
+          "weaponCategories": []
+        }
+      },
+      {
+        "casterShare": "full",
+        "classId": "cleric",
+        "prerequisite": {
+          "abilityIds": [
+            "wis"
+          ],
+          "match": "all"
+        },
+        "proficiencies": {
+          "armorCategories": [
+            "light",
+            "medium",
+            "shield"
+          ],
+          "skills": null,
+          "toolChoices": null,
+          "toolIds": [],
+          "weaponCategories": []
+        }
+      },
+      {
+        "casterShare": "full",
+        "classId": "druid",
+        "prerequisite": {
+          "abilityIds": [
+            "wis"
+          ],
+          "match": "all"
+        },
+        "proficiencies": {
+          "armorCategories": [
+            "light",
+            "shield"
+          ],
+          "skills": null,
+          "toolChoices": null,
+          "toolIds": [],
+          "weaponCategories": []
+        }
+      },
+      {
+        "casterShare": null,
+        "classId": "fighter",
+        "prerequisite": {
+          "abilityIds": [
+            "str",
+            "dex"
+          ],
+          "match": "any"
+        },
+        "proficiencies": {
+          "armorCategories": [
+            "light",
+            "medium",
+            "shield"
+          ],
+          "skills": null,
+          "toolChoices": null,
+          "toolIds": [],
+          "weaponCategories": [
+            "martial"
+          ]
+        }
+      },
+      {
+        "casterShare": null,
+        "classId": "monk",
+        "prerequisite": {
+          "abilityIds": [
+            "dex",
+            "wis"
+          ],
+          "match": "all"
+        },
+        "proficiencies": {
+          "armorCategories": [],
+          "skills": null,
+          "toolChoices": null,
+          "toolIds": [],
+          "weaponCategories": []
+        }
+      },
+      {
+        "casterShare": "half",
+        "classId": "paladin",
+        "prerequisite": {
+          "abilityIds": [
+            "str",
+            "cha"
+          ],
+          "match": "all"
+        },
+        "proficiencies": {
+          "armorCategories": [
+            "light",
+            "medium",
+            "shield"
+          ],
+          "skills": null,
+          "toolChoices": null,
+          "toolIds": [],
+          "weaponCategories": [
+            "martial"
+          ]
+        }
+      },
+      {
+        "casterShare": "half",
+        "classId": "ranger",
+        "prerequisite": {
+          "abilityIds": [
+            "dex",
+            "wis"
+          ],
+          "match": "all"
+        },
+        "proficiencies": {
+          "armorCategories": [
+            "light",
+            "medium",
+            "shield"
+          ],
+          "skills": {
+            "count": 1,
+            "pool": "class"
+          },
+          "toolChoices": null,
+          "toolIds": [],
+          "weaponCategories": [
+            "martial"
+          ]
+        }
+      },
+      {
+        "casterShare": null,
+        "classId": "rogue",
+        "prerequisite": {
+          "abilityIds": [
+            "dex"
+          ],
+          "match": "all"
+        },
+        "proficiencies": {
+          "armorCategories": [
+            "light"
+          ],
+          "skills": {
+            "count": 1,
+            "pool": "class"
+          },
+          "toolChoices": null,
+          "toolIds": [
+            "thieves-tools"
+          ],
+          "weaponCategories": []
+        }
+      },
+      {
+        "casterShare": "full",
+        "classId": "sorcerer",
+        "prerequisite": {
+          "abilityIds": [
+            "cha"
+          ],
+          "match": "all"
+        },
+        "proficiencies": {
+          "armorCategories": [],
+          "skills": null,
+          "toolChoices": null,
+          "toolIds": [],
+          "weaponCategories": []
+        }
+      },
+      {
+        "casterShare": null,
+        "classId": "warlock",
+        "prerequisite": {
+          "abilityIds": [
+            "cha"
+          ],
+          "match": "all"
+        },
+        "proficiencies": {
+          "armorCategories": [
+            "light"
+          ],
+          "skills": null,
+          "toolChoices": null,
+          "toolIds": [],
+          "weaponCategories": []
+        }
+      },
+      {
+        "casterShare": "full",
+        "classId": "wizard",
+        "prerequisite": {
+          "abilityIds": [
+            "int"
+          ],
+          "match": "all"
+        },
+        "proficiencies": {
+          "armorCategories": [],
+          "skills": null,
+          "toolChoices": null,
+          "toolIds": [],
+          "weaponCategories": []
+        }
+      }
+    ],
+    "minimumScore": 13
+  },
+  "startingAtHigherLevels": [
+    {
+      "gold": null,
+      "magicItems": [
+        {
+          "count": 1,
+          "rarityId": "common"
+        }
+      ],
+      "maxLevel": 4,
+      "minLevel": 2
+    },
+    {
+      "gold": {
+        "base": 500,
+        "currencyId": "gp",
+        "dice": {
+          "count": 1,
+          "multiplier": 25,
+          "sides": 10
+        }
+      },
+      "magicItems": [
+        {
+          "count": 1,
+          "rarityId": "common"
+        },
+        {
+          "count": 1,
+          "rarityId": "uncommon"
+        }
+      ],
+      "maxLevel": 10,
+      "minLevel": 5
+    },
+    {
+      "gold": {
+        "base": 5000,
+        "currencyId": "gp",
+        "dice": {
+          "count": 1,
+          "multiplier": 250,
+          "sides": 10
+        }
+      },
+      "magicItems": [
+        {
+          "count": 2,
+          "rarityId": "common"
+        },
+        {
+          "count": 3,
+          "rarityId": "uncommon"
+        },
+        {
+          "count": 1,
+          "rarityId": "rare"
+        }
+      ],
+      "maxLevel": 16,
+      "minLevel": 11
+    },
+    {
+      "gold": {
+        "base": 20000,
+        "currencyId": "gp",
+        "dice": {
+          "count": 1,
+          "multiplier": 250,
+          "sides": 10
+        }
+      },
+      "magicItems": [
+        {
+          "count": 2,
+          "rarityId": "common"
+        },
+        {
+          "count": 4,
+          "rarityId": "uncommon"
+        },
+        {
+          "count": 3,
+          "rarityId": "rare"
+        },
+        {
+          "count": 1,
+          "rarityId": "very-rare"
+        }
+      ],
+      "maxLevel": 20,
+      "minLevel": 17
+    }
+  ],
+  "traps": [
+    {
+      "countermeasures": "Evitar la trampa. La trampa no se activará si la cerradura se abre mediante un conjuro abrir u otro efecto mágico similar.\nDetectar y desarmar. Como acción de buscar, una criatura puede examinar la cerradura trampa y hacer una prueba de Sabiduría (Percepción) con CD 15. Si la supera, detectará la aguja. Una vez detectada la trampa, un personaje puede usar una acción para intentar desarmarla; lo logrará si supera una prueba de Destreza (Juego de manos) con CD 15. Si la falla, la criatura activará la trampa.",
+      "description": "Una cerradura esconde una aguja envenenada. Si una criatura la abre con cualquier objeto que no sea la llave correcta, la aguja saltará y pinchará a la criatura, que hará una tirada de salvación de Constitución con CD 11. Si la falla, la criatura sufre 5 (1d10) de daño de veneno y tendrá el estado de envenenada durante 1 hora. Si la supera, solo sufrirá la mitad de ese daño.",
+      "duration": "Instantánea",
+      "id": "poisoned-needle",
+      "levelTable": {
+        "columns": [
+          "Niveles",
+          "Daño de veneno",
+          "CD de salvación"
+        ],
+        "rows": [
+          [
+            "5–10",
+            "11 (2d10)",
+            "13"
+          ],
+          [
+            "11–16",
+            "22 (4d10)",
+            "15"
+          ],
+          [
+            "17–20",
+            "55 (10d10)",
+            "17"
+          ]
+        ]
+      },
+      "name": "Aguja envenenada",
+      "scaling": "A niveles superiores. Puedes adaptar la trampa a niveles superiores incrementando el daño y la CD de salvación, como se muestra en la siguiente tabla.",
+      "severities": [
+        {
+          "maxLevel": 4,
+          "minLevel": 1,
+          "severity": "moderate"
+        }
+      ],
+      "trigger": "Una criatura que no abra bien la cerradura de la trampa o no consiga desarmarla"
+    },
+    {
+      "countermeasures": "Detectar y desarmar. Como acción de buscar, una criatura puede examinar las paredes y hacer una prueba de Sabiduría (Percepción) con CD 15. Si la supera, detectará los orificios. Taponar los agujeros con cera, tela o residuos evitará que se disparen los dardos.\nComo acción de buscar, una criatura puede examinar la sección del suelo que conforma la placa de presión y hacer una prueba de Sabiduría (Percepción) con CD 15. Si la supera, detectará la placa. Si se introduce una punta de hierro o un objeto similar bajo la placa de presión, se impedirá que se active la trampa.",
+      "description": "Si una criatura pisa la placa de presión de la trampa por primera vez en un turno, unos dardos envenenados saldrán disparados de unos tubos incrustados en las paredes circundantes. Los orificios de los tubos están ocultos por el polvo y las telarañas o camuflados entre bajorrelieves, murales o frescos.\nTodas las criaturas en la trayectoria de los dardos deben superar una tirada de salvación de Destreza con CD 13 o serán alcanzados por 1d3 dardos y sufrirán 3 (1d6) de daño de veneno por cada uno.",
+      "duration": "Instantánea, y la trampa se reinicia al principio del siguiente turno si se ha activado menos de tres veces",
+      "id": "poisoned-darts",
+      "levelTable": null,
+      "name": "Dardos envenenados",
+      "scaling": "A niveles superiores. Puedes adaptar la trampa a niveles superiores incrementando el daño de veneno de los dardos de la siguiente forma: 7 (2d6) en los niveles 5–10, 14 (4d6) en los niveles 11–16 o 24 (7d6) en los niveles 17–20.",
+      "severities": [
+        {
+          "maxLevel": 4,
+          "minLevel": 1,
+          "severity": "deadly"
+        }
+      ],
+      "trigger": "Una criatura que pise una placa de presión"
+    },
+    {
+      "countermeasures": "Detectar y desarmar. Un conjuro detectar magia revelará un aura de magia de evocación alrededor de la estatua. Como acción de buscar, una criatura a 1,5 m o menos de la estatua puede examinarla y hacer una prueba de Sabiduría (Percepción) con CD 10. Si la supera, detectará un glifo diminuto en ella. Una vez encontrado el glifo, un personaje puede emplear una acción de estudiar para examinarlo y hacer una prueba de Inteligencia (Conocimiento arcano) con CD 15. Si la supera, descubrirá que el glifo significa “fuego”. Como acción, un personaje puede usar una herramienta afilada para rayar el glifo, lo que desarma la trampa.\nComo acción de buscar, una criatura puede examinar la sección del suelo que conforma la placa de presión y hacer una prueba de Sabiduría (Percepción) con CD 15. Si la supera, detectará la placa. Si se introduce una punta de hierro o un objeto similar bajo la placa de presión, se impedirá que se active la trampa.",
+      "description": "Cuando una criatura pise la placa de presión de la trampa por primera vez en un turno o empiece su turno allí, una estatua cercana descarga una llamarada mágica en un cono de 4,5 m. La estatua puede representar cualquier cosa, como un dragón o un mago. Todas las criaturas situadas en el cono deberán hacer una tirada de salvación de Destreza con CD 15; sufrirán 11 (2d10) de daño de fuego si la fallan o la mitad del daño si la superan.",
+      "duration": "Instantánea, y la trampa se reinicia al principio del siguiente turno",
+      "id": "fire-casting-statue",
+      "levelTable": {
+        "columns": [
+          "Niveles",
+          "Daño de fuego",
+          "Área de efecto"
+        ],
+        "rows": [
+          [
+            "5–10",
+            "22 (4d10)",
+            "Cono de 9 m"
+          ],
+          [
+            "11–16",
+            "55 (10d10)",
+            "Cono de 18 m"
+          ],
+          [
+            "17–20",
+            "99 (18d10)",
+            "Cono de 36 m"
+          ]
+        ]
+      },
+      "name": "Estatua que escupe fuego",
+      "scaling": "A niveles superiores. Puedes adaptar la trampa a niveles superiores incrementando el daño y el área de efecto, como se muestra en la siguiente tabla.",
+      "severities": [
+        {
+          "maxLevel": 4,
+          "minLevel": 1,
+          "severity": "deadly"
+        }
+      ],
+      "trigger": "Una criatura que pise una placa de presión"
+    },
+    {
+      "countermeasures": "Detectar y desarmar. Como acción de estudiar, una criatura puede examinar la sección del suelo que conforma la tapa del pozo y hacer una prueba de Inteligencia (Investigación) con CD 15. Si la supera, descubrirá el pozo. Una vez detectado, se puede introducir una punta de hierro o un objeto similar entre la tapa y el suelo de alrededor para impedir que se abra y poder cruzar sin peligro. La tapa también puede mantenerse cerrada usando un conjuro cerradura arcana u otro efecto mágico similar.\nEscapar. Para subir por las paredes lisas del pozo, una criatura necesita una velocidad trepando, equipo de escalada o efectos mágicos como el conjuro trepar cual arácnido. Puedes hacer que el pozo sea más fácil de escalar si añades grietas en las paredes lo bastante grandes como para que sirvan de apoyos para manos y pies.",
+      "description": "Un pozo de 3 m de profundidad tiene una tapa con bisagras hecha del mismo material que el suelo que la rodea. Si una criatura pisa la tapa, esta se abrirá como una trampilla, provocando que la criatura caiga a un pozo con afilados pinchos de madera o hierro en el fondo. Una vez activada, la tapa permanecerá abierta.\nUna criatura que caiga en el pozo aterrizará en el fondo y sufrirá 3 (1d6) de daño contundente por la caída más 9 (2d8) de daño perforante de los pinchos.",
+      "duration": "Instantánea",
+      "id": "spiked-pit",
+      "levelTable": {
+        "columns": [
+          "Niveles",
+          "Profundidad del pozo",
+          "Daño"
+        ],
+        "rows": [
+          [
+            "5–10",
+            "9 m",
+            "10 (3d6) contundente más 13 (3d8) perforante"
+          ],
+          [
+            "11–16",
+            "18 m",
+            "21 (6d6) contundente más 36 (8d8) perforante"
+          ],
+          [
+            "17–20",
+            "36 m",
+            "42 (12d6) contundente más 57 (13d8) perforante"
+          ]
+        ]
+      },
+      "name": "Pozo con pinchos",
+      "scaling": "A niveles superiores. Puedes adaptar la trampa a niveles superiores incrementando la profundidad del pozo y el daño, como se muestra en la siguiente tabla.",
+      "severities": [
+        {
+          "maxLevel": 4,
+          "minLevel": 1,
+          "severity": "deadly"
+        }
+      ],
+      "trigger": "Una criatura que pise la tapa del pozo"
+    },
+    {
+      "countermeasures": "Detectar y desarmar. Como acción de estudiar, una criatura puede examinar la sección del suelo que conforma la tapa del pozo y hacer una prueba de Inteligencia (Investigación) con CD 15. Si la supera, descubrirá el pozo. Una vez detectado, se puede introducir una punta de hierro o un objeto similar entre la tapa y el suelo de alrededor para impedir que se abra y poder cruzar sin peligro. La tapa también puede mantenerse cerrada usando un conjuro cerradura arcana u otro efecto mágico similar.\nEscapar. Para subir por las paredes lisas del pozo, una criatura necesita una velocidad trepando, equipo de escalada o efectos mágicos como el conjuro trepar cual arácnido. Puedes hacer que el pozo sea más fácil de escalar si añades grietas en las paredes lo bastante grandes como para que sirvan de apoyos para manos y pies.",
+      "description": "Este pozo de 3 m de profundidad tiene una tapa con bisagras hecha del mismo material que el suelo que la rodea. Si una criatura pisa la tapa, esta se abrirá como una trampilla, provocando que la criatura caiga al pozo. Una vez activada, la tapa permanecerá abierta.\nUna criatura que caiga en el pozo sufrirá 3 (1d6) de daño contundente por la caída.",
+      "duration": "Instantánea",
+      "id": "hidden-pit",
+      "levelTable": {
+        "columns": [
+          "Niveles",
+          "Profundidad del pozo",
+          "Daño contundente"
+        ],
+        "rows": [
+          [
+            "5–10",
+            "9 m",
+            "10 (3d6)"
+          ],
+          [
+            "11–16",
+            "18 m",
+            "21 (6d6)"
+          ],
+          [
+            "17–20",
+            "36 m",
+            "42 (12d6)"
+          ]
+        ]
+      },
+      "name": "Pozo escondido",
+      "scaling": "A niveles superiores. Puedes adaptar la trampa a niveles superiores incrementando la profundidad del pozo y el daño, como se muestra en la siguiente tabla.",
+      "severities": [
+        {
+          "maxLevel": 4,
+          "minLevel": 1,
+          "severity": "moderate"
+        }
+      ],
+      "trigger": "Una criatura que pise la tapa del pozo"
+    },
+    {
+      "countermeasures": "Detectar y desarmar. Como acción de buscar, una criatura puede examinar la zona de la trampa y hacer una prueba de Sabiduría (Percepción) con CD 11. Si la supera, detectará el cable trampa y la red suspendida. Una vez detectado, el cable trampa puede cortarse o esquivarse fácilmente (no requiere prueba de característica).\nDestruir la red. Reducir a 0 los puntos de golpe de la red liberará a cualquier criatura atrapada en ella (consulta el perfil de la red en “Equipo de aventureros”).\nTender la trampa. Una criatura que tenga herramientas de ladrón y todos los componentes de la trampa, incluida la red, puede intentar tender una. Para ello, deberá superar una prueba de Destreza (Juego de manos) con CD 13. Cada intento de tender la trampa requiere 10 minutos.",
+      "description": "Esta trampa usa un cable que, al tocarlo, suelta una red lastrada de 3 m de lado suspendida del techo. El cable trampa está a 7,5 cm del suelo y se extiende entre dos columnas o árboles.\nLa primera criatura que cruce el cable trampa hace que la red caiga sobre ella. El objetivo deberá superar una tirada de salvación de Destreza con CD 10 o tendrá el estado de apresado hasta que escape. El objetivo la superará automáticamente si es Enorme o más grande. Una criatura puede emplear una acción para hacer una prueba de Fuerza (Atletismo) con CD 10 para liberarse de la red o soltar a otra criatura que esté a su alcance si la supera.",
+      "duration": "Instantánea",
+      "id": "falling-net",
+      "levelTable": null,
+      "name": "Red que cae",
+      "scaling": "A niveles superiores. Puedes adaptar la trampa a niveles superiores incrementando el peso de la red, lo que aumenta la CD de salvación y la CD de la prueba de Fuerza (Atletismo): CD 12 en los niveles 5–10, CD 14 en los niveles 11–16 o CD 16 en los niveles 17–20.",
+      "severities": [
+        {
+          "maxLevel": 4,
+          "minLevel": 1,
+          "severity": "moderate"
+        }
+      ],
+      "trigger": "Una criatura que cruce un cable trampa"
+    },
+    {
+      "countermeasures": "Detectar y desarmar. Como acción de estudiar, una criatura puede examinar la sección del suelo que conforma la placa de presión y hacer una prueba de Inteligencia (Investigación) con CD 15. Si la supera, deducirá para qué sirve. Si se introduce una punta de hierro o un objeto similar bajo la placa de presión, se impedirá que se active la trampa.\nDestruir la roca. La roca es un objeto Grande con una CA de 17, 100 pg, un umbral de daño de 10 e inmunidad al daño psíquico y de veneno.\nRalentizar la roca. Como acción, una criatura puede intentar frenar la roca haciendo una prueba de Fuerza (Atletismo) con CD 20. Si la supera, reduce en 4,5 m la distancia que se mueve la roca en su turno. Si se reduce la distancia a 0, dejará de moverse y ya no supondrá ninguna amenaza.",
+      "description": "Cuando una criatura pise una placa de presión oculta, un orbe de 1,5 m de radio hecho de piedra sólida saldrá de un compartimento secreto y comenzará a rodar. La roca y todas las criaturas cercanas tiran iniciativa; la roca tiene un bonificador de +8 a esa tirada.\nEn su turno, la roca se mueve 18 m en una dirección y cambiará de rumbo si un obstáculo la desvía. La roca puede atravesar los espacios de las criaturas y estas pueden atravesar el de la roca tratándolo como terreno difícil. Cada vez que la roca entre en el espacio de una criatura por primera vez en un turno o una criatura entre en el de la roca mientras está rodando, esa criatura deberá superar una tirada de salvación de Destreza con CD 15 o sufrirá 55 (10d10) de daño contundente y tendrá el estado de derribada.\nLa roca se detiene al chocar contra una pared o una barrera similar. No puede doblar esquinas, pero si quienes construyeron la mazmorra eran gente creativa, podrían haber incorporado giros peraltados entre un pasadizo y otro que permitirán a la roca seguir rodando.",
+      "duration": "Hasta que la roca deje de rodar",
+      "id": "rolling-stone",
+      "levelTable": null,
+      "name": "Roca rodante",
+      "scaling": null,
+      "severities": [
+        {
+          "maxLevel": 16,
+          "minLevel": 11,
+          "severity": "deadly"
+        },
+        {
+          "maxLevel": 20,
+          "minLevel": 17,
+          "severity": "moderate"
+        }
+      ],
+      "trigger": "Una criatura que pise una placa de presión"
+    },
+    {
+      "countermeasures": "Detectar y desarmar. Como acción de buscar, una criatura puede examinar la zona de la trampa y hacer una prueba de Sabiduría (Percepción) con CD 11. Si la supera, detectará el cable trampa y la sección inestable del techo. Una vez detectado, el cable trampa puede cortarse o esquivarse fácilmente (no requiere prueba de característica).",
+      "description": "Esta trampa utiliza un cable que provoca el derrumbamiento de una sección inestable del techo. El cable se halla a una altura de 7,5 cm del suelo y está tendido entre dos soportes frágiles que se vienen abajo cuando se tira del cable.\nLa primera criatura que cruce el cable trampa hace que se derrumben los soportes y la sección inestable del techo. Todas las criaturas situadas bajo ella tendrán que realizar una tirada de salvación de Destreza con CD 13; sufrirán 11 (2d10) de daño contundente si la fallan o la mitad del daño si la superan. Los escombros del derrumbe convierten la zona de la trampa en terreno difícil.",
+      "duration": "Instantánea",
+      "id": "collapsing-roof",
+      "levelTable": {
+        "columns": [
+          "Niveles",
+          "Daño contundente",
+          "CD de salvación"
+        ],
+        "rows": [
+          [
+            "5–10",
+            "22 (4d10)",
+            "15"
+          ],
+          [
+            "11–16",
+            "55 (10d10)",
+            "17"
+          ],
+          [
+            "17–20",
+            "99 (18d10)",
+            "19"
+          ]
+        ]
+      },
+      "name": "Techo que se hunde",
+      "scaling": "A niveles superiores. Puedes adaptar la trampa a niveles superiores incrementando el daño y la CD de salvación, como se muestra en la siguiente tabla.",
+      "severities": [
+        {
+          "maxLevel": 4,
+          "minLevel": 1,
+          "severity": "deadly"
+        }
+      ],
+      "trigger": "Una criatura que cruce un cable trampa"
+    }
+  ],
+  "travel": {
+    "paces": [
+      {
+        "effects": [
+          {
+            "mode": "disadvantage",
+            "skillIds": [
+              "perception",
+              "survival"
+            ]
+          },
+          {
+            "mode": "disadvantage",
+            "skillIds": [
+              "stealth"
+            ]
+          }
+        ],
+        "id": "fast",
+        "kilometresPerDay": 45,
+        "kilometresPerHour": 6,
+        "metresPerMinute": 120,
+        "name": "Rápido"
+      },
+      {
+        "effects": [
+          {
+            "mode": "disadvantage",
+            "skillIds": [
+              "stealth"
+            ]
+          }
+        ],
+        "id": "normal",
+        "kilometresPerDay": 36,
+        "kilometresPerHour": 4.5,
+        "metresPerMinute": 90,
+        "name": "Normal"
+      },
+      {
+        "effects": [
+          {
+            "mode": "advantage",
+            "skillIds": [
+              "perception",
+              "survival"
+            ]
+          }
+        ],
+        "id": "slow",
+        "kilometresPerDay": 27,
+        "kilometresPerHour": 3,
+        "metresPerMinute": 60,
+        "name": "Lento"
+      }
+    ],
+    "terrains": [
+      {
+        "encounterDistance": {
+          "count": 6,
+          "metresPerDie": 3,
+          "sides": 6
+        },
+        "foragingDc": 15,
+        "id": "waterborne",
+        "maxPaceId": null,
+        "name": "Acuático",
+        "navigationDc": 10,
+        "note": "El ritmo de viaje de los personajes mientras se desplacen por el agua dependerá del vehículo en el que vayan; consulta “Vehículos”.",
+        "searchDc": 15
+      },
+      {
+        "encounterDistance": {
+          "count": 2,
+          "metresPerDie": 3,
+          "sides": 8
+        },
+        "foragingDc": 10,
+        "id": "forest",
+        "maxPaceId": "normal",
+        "name": "Bosque",
+        "navigationDc": 15,
+        "note": null,
+        "searchDc": 15
+      },
+      {
+        "encounterDistance": {
+          "count": 2,
+          "metresPerDie": 3,
+          "sides": 10
+        },
+        "foragingDc": 15,
+        "id": "hill",
+        "maxPaceId": "normal",
+        "name": "Colina",
+        "navigationDc": 10,
+        "note": null,
+        "searchDc": 15
+      },
+      {
+        "encounterDistance": {
+          "count": 2,
+          "metresPerDie": 3,
+          "sides": 10
+        },
+        "foragingDc": 10,
+        "id": "coastal",
+        "maxPaceId": "normal",
+        "name": "Costa",
+        "navigationDc": 5,
+        "note": null,
+        "searchDc": 15
+      },
+      {
+        "encounterDistance": {
+          "count": 6,
+          "metresPerDie": 3,
+          "sides": 6
+        },
+        "foragingDc": 20,
+        "id": "desert",
+        "maxPaceId": "normal",
+        "name": "Desierto",
+        "navigationDc": 10,
+        "note": null,
+        "searchDc": 10
+      },
+      {
+        "encounterDistance": {
+          "count": 6,
+          "metresPerDie": 3,
+          "sides": 6
+        },
+        "foragingDc": 20,
+        "id": "arctic",
+        "maxPaceId": "fast",
+        "name": "Glacial",
+        "navigationDc": 10,
+        "note": "Se necesita un equipo adecuado (como unos esquís) para mantener un ritmo rápido en el terreno glacial.",
+        "searchDc": 10
+      },
+      {
+        "encounterDistance": {
+          "count": 2,
+          "metresPerDie": 3,
+          "sides": 6
+        },
+        "foragingDc": 20,
+        "id": "underdark",
+        "maxPaceId": "normal",
+        "name": "Infraoscuridad",
+        "navigationDc": 10,
+        "note": null,
+        "searchDc": 20
+      },
+      {
+        "encounterDistance": {
+          "count": 2,
+          "metresPerDie": 3,
+          "sides": 6
+        },
+        "foragingDc": 20,
+        "id": "urban",
+        "maxPaceId": "normal",
+        "name": "Localidad",
+        "navigationDc": 15,
+        "note": null,
+        "searchDc": 15
+      },
+      {
+        "encounterDistance": {
+          "count": 4,
+          "metresPerDie": 3,
+          "sides": 10
+        },
+        "foragingDc": 20,
+        "id": "mountain",
+        "maxPaceId": "slow",
+        "name": "Montaña",
+        "navigationDc": 15,
+        "note": null,
+        "searchDc": 20
+      },
+      {
+        "encounterDistance": {
+          "count": 2,
+          "metresPerDie": 3,
+          "sides": 8
+        },
+        "foragingDc": 10,
+        "id": "swamp",
+        "maxPaceId": "slow",
+        "name": "Pantano",
+        "navigationDc": 15,
+        "note": null,
+        "searchDc": 20
+      },
+      {
+        "encounterDistance": {
+          "count": 6,
+          "metresPerDie": 3,
+          "sides": 6
+        },
+        "foragingDc": 15,
+        "id": "grassland",
+        "maxPaceId": "fast",
+        "name": "Pradera",
+        "navigationDc": 5,
+        "note": null,
+        "searchDc": 15
+      }
+    ]
+  },
+  "trinkets": [
+    {
+      "description": "La mano momificada de un goblin",
+      "id": "1",
+      "roll": 1
+    },
+    {
+      "description": "Un trozo de cristal que brilla débilmente a la luz de la luna",
+      "id": "2",
+      "roll": 2
+    },
+    {
+      "description": "Una moneda de oro acuñada en una tierra desconocida",
+      "id": "3",
+      "roll": 3
+    },
+    {
+      "description": "Un diario escrito en un idioma que desconoces",
+      "id": "4",
+      "roll": 4
+    },
+    {
+      "description": "Un anillo de latón que nunca pierde su lustre",
+      "id": "5",
+      "roll": 5
+    },
+    {
+      "description": "Una antigua pieza de ajedrez hecha de vidrio",
+      "id": "6",
+      "roll": 6
+    },
+    {
+      "description": "Un par de dados de hueso, ambos con una calavera en lugar del seis",
+      "id": "7",
+      "roll": 7
+    },
+    {
+      "description": "Un pequeño ídolo que representa una criatura horrible y te provoca sueños inquietantes cuando duermes cerca de él",
+      "id": "8",
+      "roll": 8
+    },
+    {
+      "description": "Un mechón de pelo de alguien",
+      "id": "9",
+      "roll": 9
+    },
+    {
+      "description": "La cédula de propiedad de un terreno situado en un reino que no conoces",
+      "id": "10",
+      "roll": 10
+    },
+    {
+      "description": "Un bloque de 30 g de un material desconocido",
+      "id": "11",
+      "roll": 11
+    },
+    {
+      "description": "Una pequeña muñeca de trapo atravesada por agujas",
+      "id": "12",
+      "roll": 12
+    },
+    {
+      "description": "Un diente de una bestia desconocida",
+      "id": "13",
+      "roll": 13
+    },
+    {
+      "description": "Una escama enorme, quizá de un dragón",
+      "id": "14",
+      "roll": 14
+    },
+    {
+      "description": "Una pluma de un color verde intenso",
+      "id": "15",
+      "roll": 15
+    },
+    {
+      "description": "Una antigua carta para adivinar el futuro que lleva tu efigie",
+      "id": "16",
+      "roll": 16
+    },
+    {
+      "description": "Un orbe de cristal lleno de humo serpenteante",
+      "id": "17",
+      "roll": 17
+    },
+    {
+      "description": "Un huevo con una cáscara de color rojo intenso que pesa 0,5 kg",
+      "id": "18",
+      "roll": 18
+    },
+    {
+      "description": "Una pipa que expulsa burbujas",
+      "id": "19",
+      "roll": 19
+    },
+    {
+      "description": "Un tarro de cristal que contiene un extraño trozo de carne encurtida",
+      "id": "20",
+      "roll": 20
+    },
+    {
+      "description": "Una cajita de música fabricada por gnomos que toca una canción que recuerdas vagamente de tu infancia",
+      "id": "21",
+      "roll": 21
+    },
+    {
+      "description": "Una estatuilla de madera que representa a un mediano engreído",
+      "id": "22",
+      "roll": 22
+    },
+    {
+      "description": "Un orbe de latón grabado con runas extrañas",
+      "id": "23",
+      "roll": 23
+    },
+    {
+      "description": "Un disco de piedra multicolor",
+      "id": "24",
+      "roll": 24
+    },
+    {
+      "description": "Un icono de plata de un cuervo",
+      "id": "25",
+      "roll": 25
+    },
+    {
+      "description": "Una bolsa que contiene cuarenta y siete dientes, uno de ellos podrido",
+      "id": "26",
+      "roll": 26
+    },
+    {
+      "description": "Una esquirla de obsidiana que siempre está caliente al tacto",
+      "id": "27",
+      "roll": 27
+    },
+    {
+      "description": "Una garra de dragón atada a un colgante de cuero",
+      "id": "28",
+      "roll": 28
+    },
+    {
+      "description": "Un par de calcetines viejos",
+      "id": "29",
+      "roll": 29
+    },
+    {
+      "description": "Un libro en blanco cuyas páginas no retienen la tinta, la tiza, el grafito u otras sustancias para escribir",
+      "id": "30",
+      "roll": 30
+    },
+    {
+      "description": "Un emblema de plata con la forma de una estrella de cinco puntas",
+      "id": "31",
+      "roll": 31
+    },
+    {
+      "description": "Un cuchillo que pertenecía a un familiar",
+      "id": "32",
+      "roll": 32
+    },
+    {
+      "description": "Un vial de cristal lleno de uñas cortadas",
+      "id": "33",
+      "roll": 33
+    },
+    {
+      "description": "Un artilugio metálico y rectangular con dos minúsculas copas de metal en uno de sus lados que lanza chispas cuando se moja",
+      "id": "34",
+      "roll": 34
+    },
+    {
+      "description": "Un guante blanco con lentejuelas de talla humana",
+      "id": "35",
+      "roll": 35
+    },
+    {
+      "description": "Un chaleco con cien bolsillos diminutos",
+      "id": "36",
+      "roll": 36
+    },
+    {
+      "description": "Una piedra que no pesa nada",
+      "id": "37",
+      "roll": 37
+    },
+    {
+      "description": "Un boceto de un goblin",
+      "id": "38",
+      "roll": 38
+    },
+    {
+      "description": "Un vial de cristal vacío que huele a perfume",
+      "id": "39",
+      "roll": 39
+    },
+    {
+      "description": "Una gema que parece un pedazo de carbón cuando la mira alguien que no seas tú",
+      "id": "40",
+      "roll": 40
+    },
+    {
+      "description": "Un jirón de tela de un estandarte antiguo",
+      "id": "41",
+      "roll": 41
+    },
+    {
+      "description": "Una insignia que indica el rango de un legionario perdido",
+      "id": "42",
+      "roll": 42
+    },
+    {
+      "description": "Una campana de plata sin el badajo",
+      "id": "43",
+      "roll": 43
+    },
+    {
+      "description": "Un canario mecánico dentro de una lámpara",
+      "id": "44",
+      "roll": 44
+    },
+    {
+      "description": "Un cofre en miniatura tallado para que parezca que tiene muchos pies en la base",
+      "id": "45",
+      "roll": 45
+    },
+    {
+      "description": "Un duende muerto dentro de una botella de cristal",
+      "id": "46",
+      "roll": 46
+    },
+    {
+      "description": "Una lata de metal que no tiene abertura, pero suena como si estuviera llena de líquido, arena, arañas o cristales rotos (a tu elección)",
+      "id": "47",
+      "roll": 47
+    },
+    {
+      "description": "Un orbe de cristal lleno de agua en el que nada un pez mecánico",
+      "id": "48",
+      "roll": 48
+    },
+    {
+      "description": "Una cuchara de plata con una “M” grabada en el mango",
+      "id": "49",
+      "roll": 49
+    },
+    {
+      "description": "Un silbato de madera dorada",
+      "id": "50",
+      "roll": 50
+    },
+    {
+      "description": "Un escarabajo muerto del tamaño de tu mano",
+      "id": "51",
+      "roll": 51
+    },
+    {
+      "description": "Dos soldados de juguete, a uno de los cuales le falta la cabeza",
+      "id": "52",
+      "roll": 52
+    },
+    {
+      "description": "Una cajita llena de botones de diferentes tamaños",
+      "id": "53",
+      "roll": 53
+    },
+    {
+      "description": "Una vela imposible de encender",
+      "id": "54",
+      "roll": 54
+    },
+    {
+      "description": "Una jaula en miniatura sin puerta",
+      "id": "55",
+      "roll": 55
+    },
+    {
+      "description": "Una llave vieja",
+      "id": "56",
+      "roll": 56
+    },
+    {
+      "description": "Un mapa del tesoro indescifrable",
+      "id": "57",
+      "roll": 57
+    },
+    {
+      "description": "La empuñadura de una espada rota",
+      "id": "58",
+      "roll": 58
+    },
+    {
+      "description": "Una pata de conejo",
+      "id": "59",
+      "roll": 59
+    },
+    {
+      "description": "Un ojo de cristal",
+      "id": "60",
+      "roll": 60
+    },
+    {
+      "description": "Un camafeo tallado con la efigie de una persona horrorosa",
+      "id": "61",
+      "roll": 61
+    },
+    {
+      "description": "Una calavera de plata del tamaño de una moneda",
+      "id": "62",
+      "roll": 62
+    },
+    {
+      "description": "Una máscara de alabastro",
+      "id": "63",
+      "roll": 63
+    },
+    {
+      "description": "Un cono de incienso negro y pegajoso que apesta",
+      "id": "64",
+      "roll": 64
+    },
+    {
+      "description": "Un gorro de dormir que te produce sueños agradables cuando lo llevas puesto",
+      "id": "65",
+      "roll": 65
+    },
+    {
+      "description": "Un único abrojo hecho de hueso",
+      "id": "66",
+      "roll": 66
+    },
+    {
+      "description": "Una montura de monóculo dorada y sin lente",
+      "id": "67",
+      "roll": 67
+    },
+    {
+      "description": "Un cubo de 2,5 cm que tiene cada lado pintado de un color distinto",
+      "id": "68",
+      "roll": 68
+    },
+    {
+      "description": "Un pomo hecho de cristal",
+      "id": "69",
+      "roll": 69
+    },
+    {
+      "description": "Un paquete lleno de polvo rosa",
+      "id": "70",
+      "roll": 70
+    },
+    {
+      "description": "Un fragmento de una bella canción, escrita en forma de notas musicales en dos trozos de pergamino",
+      "id": "71",
+      "roll": 71
+    },
+    {
+      "description": "Un pendiente de plata con forma de lágrima que contiene una lágrima de verdad",
+      "id": "72",
+      "roll": 72
+    },
+    {
+      "description": "Una cáscara de huevo pintada con escenas perturbadoras de miseria muy detalladas",
+      "id": "73",
+      "roll": 73
+    },
+    {
+      "description": "Un abanico que muestra un gato durmiendo al abrirlo",
+      "id": "74",
+      "roll": 74
+    },
+    {
+      "description": "Un juego de pipas de hueso",
+      "id": "75",
+      "roll": 75
+    },
+    {
+      "description": "Un trébol de cuatro hojas prensado en el interior de un libro que habla de modales y etiqueta",
+      "id": "76",
+      "roll": 76
+    },
+    {
+      "description": "Un pergamino en el que hay dibujado un artilugio mecánico",
+      "id": "77",
+      "roll": 77
+    },
+    {
+      "description": "Una vaina ornamentada que no sirve para ninguna espada que hayas encontrado",
+      "id": "78",
+      "roll": 78
+    },
+    {
+      "description": "Una invitación a una fiesta en la que tuvo lugar un asesinato",
+      "id": "79",
+      "roll": 79
+    },
+    {
+      "description": "Un pentáculo de bronce con la cabeza de una rata grabada en el centro",
+      "id": "80",
+      "roll": 80
+    },
+    {
+      "description": "Un pañuelo violeta que lleva bordado el nombre de una archimaga",
+      "id": "81",
+      "roll": 81
+    },
+    {
+      "description": "La mitad del plano de un templo, castillo u otro edificio",
+      "id": "82",
+      "roll": 82
+    },
+    {
+      "description": "Un trozo de tela doblado que se convierte en un elegante gorro al desplegarlo",
+      "id": "83",
+      "roll": 83
+    },
+    {
+      "description": "Un recibo de un ingreso en un banco de una ciudad remota",
+      "id": "84",
+      "roll": 84
+    },
+    {
+      "description": "Un diario al que le faltan siete páginas",
+      "id": "85",
+      "roll": 85
+    },
+    {
+      "description": "Una tabaquera de plata vacía con la palabra “sueños” inscrita en la tapa",
+      "id": "86",
+      "roll": 86
+    },
+    {
+      "description": "Un símbolo sagrado de hierro dedicado a un dios desconocido",
+      "id": "87",
+      "roll": 87
+    },
+    {
+      "description": "Un libro sobre el auge y caída de un héroe legendario al que le falta el último capítulo",
+      "id": "88",
+      "roll": 88
+    },
+    {
+      "description": "Un vial de sangre de dragón",
+      "id": "89",
+      "roll": 89
+    },
+    {
+      "description": "Una flecha antigua de diseño élfico",
+      "id": "90",
+      "roll": 90
+    },
+    {
+      "description": "Una aguja que nunca se dobla",
+      "id": "91",
+      "roll": 91
+    },
+    {
+      "description": "Un broche ornamentado de diseño enano",
+      "id": "92",
+      "roll": 92
+    },
+    {
+      "description": "Una botella de vino vacía con una bonita etiqueta que dice: “Bodega El Mago de los Vinos, Cosecha del Dragón Rojo, 331422-W”",
+      "id": "93",
+      "roll": 93
+    },
+    {
+      "description": "Una loseta de un mosaico cuya superficie está vidriada y es multicolor",
+      "id": "94",
+      "roll": 94
+    },
+    {
+      "description": "Un ratón petrificado",
+      "id": "95",
+      "roll": 95
+    },
+    {
+      "description": "Una bandera pirata negra y adornada con un cráneo de dragón y dos tibias",
+      "id": "96",
+      "roll": 96
+    },
+    {
+      "description": "Un diminuto cangrejo o araña mecánico que se mueve cuando nadie lo mira",
+      "id": "97",
+      "roll": 97
+    },
+    {
+      "description": "Un tarro de cristal lleno de manteca cuya etiqueta reza: “Grasa de grifo”",
+      "id": "98",
+      "roll": 98
+    },
+    {
+      "description": "Una caja de madera con base de cerámica y que contiene un gusano vivo con una cabeza en cada extremo de su cuerpo",
+      "id": "99",
+      "roll": 99
+    },
+    {
+      "description": "Una urna de metal que contiene las cenizas de un héroe",
+      "id": "100",
+      "roll": 100
+    }
+  ]
+}

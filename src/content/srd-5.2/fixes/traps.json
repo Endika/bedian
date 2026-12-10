@@ -1,0 +1,87 @@
+[
+  {
+    "id": "poisoned-needle",
+    "severities": [
+      {
+        "severity": "moderate",
+        "minLevel": 1,
+        "maxLevel": 4
+      }
+    ]
+  },
+  {
+    "id": "poisoned-darts",
+    "severities": [
+      {
+        "severity": "deadly",
+        "minLevel": 1,
+        "maxLevel": 4
+      }
+    ]
+  },
+  {
+    "id": "fire-casting-statue",
+    "severities": [
+      {
+        "severity": "deadly",
+        "minLevel": 1,
+        "maxLevel": 4
+      }
+    ]
+  },
+  {
+    "id": "spiked-pit",
+    "severities": [
+      {
+        "severity": "deadly",
+        "minLevel": 1,
+        "maxLevel": 4
+      }
+    ]
+  },
+  {
+    "id": "hidden-pit",
+    "severities": [
+      {
+        "severity": "moderate",
+        "minLevel": 1,
+        "maxLevel": 4
+      }
+    ]
+  },
+  {
+    "id": "falling-net",
+    "severities": [
+      {
+        "severity": "moderate",
+        "minLevel": 1,
+        "maxLevel": 4
+      }
+    ]
+  },
+  {
+    "id": "rolling-stone",
+    "severities": [
+      {
+        "severity": "deadly",
+        "minLevel": 11,
+        "maxLevel": 16
+      },
+      {
+        "severity": "moderate",
+        "minLevel": 17,
+        "maxLevel": 20
+      }
+    ]
+  },
+  {
+    "id": "collapsing-roof",
+    "severities": [
+      {
+        "severity": "deadly",
+        "minLevel": 1,
+        "maxLevel": 4
+      }
+    ]
+  }
+]

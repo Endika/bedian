@@ -1,0 +1,94 @@
+[
+  {
+    "minLevel": 2,
+    "maxLevel": 4,
+    "gold": null,
+    "magicItems": [
+      {
+        "rarityId": "common",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "minLevel": 5,
+    "maxLevel": 10,
+    "gold": {
+      "currencyId": "gp",
+      "base": 500,
+      "dice": {
+        "count": 1,
+        "sides": 10,
+        "multiplier": 25
+      }
+    },
+    "magicItems": [
+      {
+        "rarityId": "common",
+        "count": 1
+      },
+      {
+        "rarityId": "uncommon",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "minLevel": 11,
+    "maxLevel": 16,
+    "gold": {
+      "currencyId": "gp",
+      "base": 5000,
+      "dice": {
+        "count": 1,
+        "sides": 10,
+        "multiplier": 250
+      }
+    },
+    "magicItems": [
+      {
+        "rarityId": "common",
+        "count": 2
+      },
+      {
+        "rarityId": "uncommon",
+        "count": 3
+      },
+      {
+        "rarityId": "rare",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "minLevel": 17,
+    "maxLevel": 20,
+    "gold": {
+      "currencyId": "gp",
+      "base": 20000,
+      "dice": {
+        "count": 1,
+        "sides": 10,
+        "multiplier": 250
+      }
+    },
+    "magicItems": [
+      {
+        "rarityId": "common",
+        "count": 2
+      },
+      {
+        "rarityId": "uncommon",
+        "count": 4
+      },
+      {
+        "rarityId": "rare",
+        "count": 3
+      },
+      {
+        "rarityId": "very-rare",
+        "count": 1
+      }
+    ]
+  }
+]

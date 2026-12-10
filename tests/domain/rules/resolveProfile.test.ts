@@ -1,25 +1,33 @@
 import { describe, expect, it } from 'vitest';
+import { ProfileError } from '../../../src/domain/rules/ProfileError';
 import type {
+  AbilityId,
   Armor,
   Background,
   CharacterClass,
   ClassFeature,
+  ClassScoreArray,
   FeatureChoice,
   Item,
+  LanguageRoll,
   MagicItem,
   Monster,
+  MulticlassClass,
+  MulticlassProficiencies,
   Poison,
   Species,
   Spell,
   Spellcasting,
+  StartingBand,
+  StartingGold,
   Subclass,
+  Trap,
+  TravelPace,
+  TravelTerrain,
+  Trinket,
   Weapon,
 } from '../../../src/domain/rules/RuleProfile';
-import {
-  ProfileError,
-  type ProfileLayer,
-  resolveProfile,
-} from '../../../src/domain/rules/resolveProfile';
+import { type ProfileLayer, resolveProfile } from '../../../src/domain/rules/resolveProfile';
 
 const gendered = (name: string) => ({ masculine: name, feminine: name, neutral: name });
 
@@ -234,6 +242,152 @@ const guidance: Spell = {
   higherLevel: null,
 };
 
+/** The fixture has five abilities only, so its scores are not a full record. */
+const fighterScores = { str: 15, dex: 14, con: 13, int: 12, wis: 10 } as unknown as Record<
+  AbilityId,
+  number
+>;
+const fighterMulticlass: MulticlassClass = {
+  classId: 'fighter',
+  prerequisite: { match: 'any', abilityIds: ['str', 'dex'] },
+  casterShare: null,
+  proficiencies: {
+    weaponCategories: ['martial'],
+    armorCategories: ['shield'],
+    skills: { count: 1, pool: 'class' },
+    toolIds: ['dice'],
+    toolChoices: { count: 1, categoryId: 'gaming-sets' },
+  },
+};
+const hiddenPit: Trap = {
+  id: 'hidden-pit',
+  name: 'Hidden Pit',
+  severities: [{ severity: 'moderate', minLevel: 1, maxLevel: 2 }],
+  trigger: 'Step.',
+  duration: 'Instant.',
+  description: 'A pit.',
+  countermeasures: 'Detect.',
+  scaling: null,
+  levelTable: null,
+};
+const startingBand: StartingBand = {
+  minLevel: 2,
+  maxLevel: 2,
+  gold: { currencyId: 'gp', base: 500, dice: { count: 1, sides: 10, multiplier: 25 } },
+  magicItems: [{ rarityId: 'uncommon', count: 1 }],
+};
+const gameTables = {
+  abilityScoreGeneration: {
+    standardArray: [15, 14, 13, 12, 10],
+    random: { rolls: 5, dice: 4, sides: 6, keepHighest: 3, description: 'Roll.' },
+    pointBuy: { budget: 27, costs: [{ score: 8, cost: 0 }] },
+    standardArrayByClass: [{ classId: 'fighter', scores: fighterScores }],
+  },
+  languageTables: {
+    standard: {
+      sides: 2,
+      knownByAllId: 'common',
+      rows: [
+        { minRoll: 1, maxRoll: 1, languageId: 'common' },
+        { minRoll: 2, maxRoll: 2, languageId: 'common' },
+      ],
+    },
+  },
+  levelAdvancement: {
+    levelOneHitPoints: { fighter: 10 },
+    fixedHitPoints: { fighter: 6 },
+    steps: [{ id: 'choose', name: 'Choose', description: 'A class.' }],
+  },
+  startingAtHigherLevels: [startingBand],
+  multiclassing: {
+    minimumScore: 13,
+    classes: [fighterMulticlass],
+    casterSpellSlots: [
+      [2, 0, 0, 0, 0, 0, 0, 0, 0],
+      [3, 0, 0, 0, 0, 0, 0, 0, 0],
+    ],
+  },
+  travel: {
+    paces: [
+      {
+        id: 'normal',
+        name: 'Normal',
+        metresPerMinute: 90,
+        kilometresPerHour: 4.5,
+        kilometresPerDay: 36,
+        effects: [{ mode: 'disadvantage', skillIds: ['perception'] }],
+      },
+    ],
+    terrains: [
+      {
+        id: 'forest',
+        name: 'Forest',
+        maxPaceId: 'normal',
+        encounterDistance: { count: 2, sides: 8, metresPerDie: 3 },
+        foragingDc: 10,
+        navigationDc: 15,
+        searchDc: 15,
+        note: null,
+      },
+      {
+        id: 'sea',
+        name: 'Sea',
+        maxPaceId: null,
+        encounterDistance: { count: 6, sides: 6, metresPerDie: 3 },
+        foragingDc: 15,
+        navigationDc: 10,
+        searchDc: 15,
+        note: 'By vehicle.',
+      },
+    ],
+  },
+  encounterXpBudget: [
+    { low: 50, moderate: 75, high: 100 },
+    { low: 100, moderate: 150, high: 200 },
+  ],
+  abbreviations: [{ id: 'ac', abbreviation: 'CA', meaning: 'Armor class' }],
+  trinkets: [{ id: '1', roll: 1, description: 'A stone.' }],
+  traps: [hiddenPit],
+} satisfies ProfileLayer;
+
+/** The tables that list every class, for a layer that adds the wizard. */
+const wizardTables = {
+  abilityScoreGeneration: {
+    ...gameTables.abilityScoreGeneration,
+    standardArrayByClass: [
+      ...gameTables.abilityScoreGeneration.standardArrayByClass,
+      { classId: 'wizard', scores: fighterScores },
+    ],
+  },
+  levelAdvancement: {
+    ...gameTables.levelAdvancement,
+    levelOneHitPoints: { fighter: 10, wizard: 6 },
+    fixedHitPoints: { fighter: 6, wizard: 4 },
+  },
+  multiclassing: {
+    ...gameTables.multiclassing,
+    classes: [fighterMulticlass, { ...fighterMulticlass, classId: 'wizard' }],
+  },
+} satisfies ProfileLayer;
+
+/** The tables that have a row per level, for a layer that changes the maximum level. */
+const levelTables = (maxLevel: number) =>
+  ({
+    maxLevel,
+    xpByLevel: Array.from({ length: maxLevel }, (_, index) => index * 100),
+    proficiencyBonusByLevel: Array.from({ length: maxLevel }, () => 2),
+    startingAtHigherLevels: maxLevel === 1 ? [] : [{ ...startingBand, maxLevel }],
+    multiclassing: {
+      ...gameTables.multiclassing,
+      casterSpellSlots: Array.from({ length: maxLevel }, () => [2, 0, 0, 0, 0, 0, 0, 0, 0]),
+    },
+    encounterXpBudget: Array.from({ length: maxLevel }, () => ({
+      low: 50,
+      moderate: 75,
+      high: 100,
+    })),
+  }) satisfies ProfileLayer;
+
 const baseLayer: ProfileLayer = {
   id: 'fixture',
   name: 'Fixture',
@@ -241,6 +395,7 @@ const baseLayer: ProfileLayer = {
   maxLevel: 2,
   xpByLevel: [0, 300],
   proficiencyBonusByLevel: [2, 2],
+  ...gameTables,
   abilities: ['str', 'dex', 'con', 'int', 'wis'].map((id) => ({
     id: id as 'str',
     name: id,
@@ -383,7 +538,7 @@ describe('resolveProfile', () => {
   });
 
   it('adds a class after the existing ones', () => {
-    const profile = resolveProfile([baseLayer, { classes: [wizard] }]);
+    const profile = resolveProfile([baseLayer, { classes: [wizard], ...wizardTables }]);
     expect(profile.classes).toEqual([fighter, wizard]);
   });
 
@@ -422,9 +577,7 @@ describe('resolveProfile', () => {
   it('lets the later layer win', () => {
     const first: ProfileLayer = {
       name: 'First',
-      maxLevel: 3,
-      xpByLevel: [0, 1, 2],
-      proficiencyBonusByLevel: [2, 2, 2],
+      ...levelTables(3),
       classes: [{ ...fighter, weaponMasteryByLevel: [3, 3, 3] }],
     };
     const second: ProfileLayer = { name: 'Second' };
@@ -440,6 +593,7 @@ describe('resolveProfile', () => {
         name: 'House',
         species: [{ id: 'dwarf', remove: true }],
         classes: [wizard],
+        ...wizardTables,
       } satisfies ProfileLayer,
     ]);
     const snapshot = structuredClone(layers);
@@ -449,14 +603,7 @@ describe('resolveProfile', () => {
   });
 
   it('accepts a single-level profile', () => {
-    const profile = resolveProfile([
-      baseLayer,
-      {
-        maxLevel: 1,
-        xpByLevel: [0],
-        proficiencyBonusByLevel: [2],
-      },
-    ]);
+    const profile = resolveProfile([baseLayer, levelTables(1)]);
     expect(profile.maxLevel).toBe(1);
     expect(profile.xpByLevel).toEqual([0]);
   });
@@ -631,6 +778,7 @@ describe('resolveProfile', () => {
       const profile = resolveProfile([
         baseLayer,
         {
+          ...wizardTables,
           classes: [
             {
               ...wizard,
@@ -1063,7 +1211,11 @@ describe('resolveProfile', () => {
     it('accepts a class and its spell added in the same layer', () => {
       const profile = resolveProfile([
         baseLayer,
-        { classes: [wizard], spells: [{ ...guidance, id: 'light', classes: ['wizard'] }] },
+        {
+          classes: [wizard],
+          ...wizardTables,
+          spells: [{ ...guidance, id: 'light', classes: ['wizard'] }],
+        },
       ]);
       expect(profile.spells.map((s) => s.id)).toEqual(['guidance', 'light']);
     });
@@ -1072,6 +1224,7 @@ describe('resolveProfile', () => {
       const profile = resolveProfile([
         baseLayer,
         {
+          ...wizardTables,
           weapons: [{ ...longsword, ammunition: 'arrows' }],
           species: [
             {
@@ -1353,6 +1506,371 @@ describe('resolveProfile', () => {
       expect(profile.classes[0]?.subclasses[0]?.alwaysPreparedSpells).toEqual([
         { level: 3, optionId: 'a', spellIds: ['guidance'] },
       ]);
+    });
+  });
+
+  describe('game tables', () => {
+    const generation = gameTables.abilityScoreGeneration;
+    const asg = (standardArrayByClass: ClassScoreArray[]): ProfileLayer => ({
+      abilityScoreGeneration: { ...generation, standardArrayByClass },
+    });
+    const wizardAndFighter = (patch: ProfileLayer): ProfileLayer => ({
+      classes: [wizard],
+      ...wizardTables,
+      ...patch,
+    });
+    const rejects = (patch: ProfileLayer, message: string): void =>
+      expectProfileError(() => resolveProfile([baseLayer, patch]), message);
+    const accepts = (patch: ProfileLayer): void => {
+      expect(() => resolveProfile([baseLayer, patch])).not.toThrow();
+    };
+
+    describe('the standard array by class', () => {
+      const owner = 'abilityScoreGeneration.standardArrayByClass';
+      it('refuses an unknown class', () => {
+        rejects(
+          asg([{ classId: 'ghost', scores: fighterScores }]),
+          `${owner} references unknown class "ghost"`,
+        );
+      });
+
+      it('refuses a class listed twice, even when every class is there', () => {
+        rejects(
+          wizardAndFighter(
+            asg([
+              { classId: 'fighter', scores: fighterScores },
+              { classId: 'fighter', scores: fighterScores },
+            ]),
+          ),
+          `${owner} must list each class once`,
+        );
+      });
+
+      it('refuses a missing class', () => {
+        rejects(asg([]), `${owner} must list each class once`);
+      });
+
+      it('refuses an unknown ability', () => {
+        const scores = { ...fighterScores, cha: 8 };
+        rejects(
+          asg([{ classId: 'fighter', scores }]),
+          `${owner} "fighter" references unknown ability "cha"`,
+        );
+      });
+
+      it('refuses scores that are not the standard array', () => {
+        for (const scores of [
+          { ...fighterScores, str: 14 },
+          { ...fighterScores, wis: 11 },
+          { str: 15, dex: 14, con: 13, int: 12 },
+        ]) {
+          rejects(
+            asg([{ classId: 'fighter', scores: scores as typeof fighterScores }]),
+            `${owner} "fighter" must assign the standard array`,
+          );
+        }
+      });
+
+      it('accepts the scores in any order', () => {
+        const scores = { str: 10, dex: 12, con: 15, int: 13, wis: 14 } as typeof fighterScores;
+        accepts(asg([{ classId: 'fighter', scores }]));
+        accepts({
+          abilityScoreGeneration: { ...generation, standardArray: [10, 12, 13, 14, 15] },
+        });
+      });
+    });
+
+    describe('the language tables', () => {
+      const standard = gameTables.languageTables.standard;
+      const languages = (rows: LanguageRoll[], sides = standard.sides): ProfileLayer => ({
+        languageTables: { standard: { ...standard, sides, rows } },
+      });
+      const row = (minRoll: number, maxRoll: number): LanguageRoll => ({
+        minRoll,
+        maxRoll,
+        languageId: 'common',
+      });
+      const message = 'languageTables.standard must cover each roll once, in order';
+
+      it('refuses unknown languages', () => {
+        rejects(
+          {
+            languageTables: {
+              standard: { ...standard, knownByAllId: 'ghost' },
+            },
+          },
+          'languageTables.standard references unknown language "ghost"',
+        );
+        rejects(
+          languages([{ ...row(1, 1), languageId: 'ghost' }, row(2, 2)]),
+          'languageTables.standard references unknown language "ghost"',
+        );
+      });
+
+      it('refuses a rare language, known by all or rolled', () => {
+        const abyssal = { id: 'abyssal', name: 'Abyssal', rare: true };
+        rejects(
+          {
+            languages: [abyssal],
+            languageTables: { standard: { ...standard, knownByAllId: 'abyssal' } },
+          },
+          'languageTables.standard lists the rare language "abyssal"',
+        );
+        rejects(
+          {
+            languages: [abyssal],
+            ...languages([row(1, 1), { ...row(2, 2), languageId: 'abyssal' }]),
+          },
+          'languageTables.standard lists the rare language "abyssal"',
+        );
+        accepts({ languages: [abyssal] });
+      });
+
+      it('refuses rolls that are left out, repeated, out of order or backwards', () => {
+        rejects(languages([row(1, 1)]), message);
+        rejects(languages([row(2, 2)]), message);
+        rejects(languages([row(1, 2), row(2, 2)]), message);
+        rejects(languages([row(1, 0), row(1, 2)]), message);
+        rejects(languages([row(1, 2), row(3, 3)]), message);
+        rejects(languages([row(1, 1), row(2, 2)], 3), message);
+      });
+
+      it('accepts a range that covers several rolls and a range of one', () => {
+        accepts(languages([row(1, 2)]));
+        accepts(languages([row(1, 1), row(2, 2)]));
+      });
+    });
+
+    describe('level advancement', () => {
+      const levels = (
+        levelOneHitPoints: Record<string, number>,
+        fixedHitPoints: Record<string, number>,
+      ): ProfileLayer => ({
+        levelAdvancement: { ...gameTables.levelAdvancement, levelOneHitPoints, fixedHitPoints },
+      });
+
+      it.each([
+        [
+          'levelOneHitPoints',
+          (hitPoints: Record<string, number>) => levels(hitPoints, { fighter: 6 }),
+        ],
+        [
+          'fixedHitPoints',
+          (hitPoints: Record<string, number>) => levels({ fighter: 10 }, hitPoints),
+        ],
+      ])('refuses %s that a class lacks or that are not positive whole numbers', (table, build) => {
+        const message = `levelAdvancement.${table} needs positive whole hit points for "fighter"`;
+        for (const hitPoints of [{}, { fighter: 0 }, { fighter: -2 }, { fighter: 1.5 }]) {
+          rejects(build(hitPoints), message);
+        }
+        accepts(build({ fighter: 1 }));
+        accepts(build({ fighter: 8 }));
+      });
+
+      it('refuses hit points of an unknown class', () => {
+        rejects(
+          levels({ fighter: 10, ghost: 8 }, { fighter: 6 }),
+          'levelAdvancement.levelOneHitPoints references unknown class "ghost"',
+        );
+        rejects(
+          levels({ fighter: 10 }, { fighter: 6, ghost: 5 }),
+          'levelAdvancement.fixedHitPoints references unknown class "ghost"',
+        );
+      });
+    });
+
+    describe('starting at higher levels', () => {
+      const bands = (startingAtHigherLevels: StartingBand[]): ProfileLayer => ({
+        startingAtHigherLevels,
+      });
+      const message = 'startingAtHigherLevels must cover each level from 2 on, in order';
+
+      it('refuses bands that leave levels out, repeat them or run backwards', () => {
+        rejects(bands([]), message);
+        rejects(bands([{ ...startingBand, minLevel: 3, maxLevel: 3 }]), message);
+        rejects(bands([{ ...startingBand, minLevel: 2, maxLevel: 1 }]), message);
+        rejects(bands([{ ...startingBand, minLevel: 2, maxLevel: 1 }, startingBand]), message);
+        rejects(bands([{ ...startingBand, minLevel: 1, maxLevel: 2 }]), message);
+        rejects(bands([startingBand, startingBand]), message);
+      });
+
+      it('accepts several bands', () => {
+        accepts({
+          ...levelTables(4),
+          classes: [{ ...fighter, weaponMasteryByLevel: [3, 3, 3, 3] }],
+          startingAtHigherLevels: [
+            { ...startingBand, maxLevel: 3 },
+            { ...startingBand, minLevel: 4, maxLevel: 4, gold: null },
+          ],
+        });
+      });
+
+      it('refuses an unknown currency or rarity', () => {
+        const gold = { ...startingBand.gold, currencyId: 'ghost' } as StartingGold;
+        rejects(
+          bands([{ ...startingBand, gold }]),
+          'startingAtHigherLevels 2-2 references unknown currency "ghost"',
+        );
+        rejects(
+          bands([{ ...startingBand, magicItems: [{ rarityId: 'ghost', count: 1 }] }]),
+          'startingAtHigherLevels 2-2 references unknown magicItemRarity "ghost"',
+        );
+      });
+
+      it('accepts a band without gold or magic items', () => {
+        accepts(bands([{ ...startingBand, gold: null, magicItems: [] }]));
+      });
+    });
+
+    describe('multiclassing', () => {
+      const multiclass = (patch: Partial<MulticlassClass>): ProfileLayer => ({
+        multiclassing: {
+          ...gameTables.multiclassing,
+          classes: [{ ...fighterMulticlass, ...patch }],
+        },
+      });
+      const proficiencies = (patch: Partial<MulticlassProficiencies>): ProfileLayer =>
+        multiclass({ proficiencies: { ...fighterMulticlass.proficiencies, ...patch } });
+
+      it('refuses an unknown, repeated or missing class', () => {
+        rejects(multiclass({ classId: 'ghost' }), 'multiclassing references unknown class "ghost"');
+        rejects(
+          wizardAndFighter({
+            multiclassing: {
+              ...gameTables.multiclassing,
+              classes: [fighterMulticlass, fighterMulticlass],
+            },
+          }),
+          'multiclassing must list each class once',
+        );
+        rejects(
+          { multiclassing: { ...gameTables.multiclassing, classes: [] } },
+          'multiclassing must list each class once',
+        );
+      });
+
+      it('refuses an unknown ability in the prerequisite', () => {
+        rejects(
+          multiclass({ prerequisite: { match: 'all', abilityIds: ['str', 'cha'] } }),
+          'multiclassing "fighter" references unknown ability "cha"',
+        );
+      });
+
+      it('refuses that a class that casts no spells counts as a spellcaster', () => {
+        rejects(
+          multiclass({ casterShare: 'half' }),
+          'multiclassing "fighter" counts as a spellcaster but the class casts no spells',
+        );
+        rejects(
+          multiclass({ casterShare: 'full' }),
+          'multiclassing "fighter" counts as a spellcaster but the class casts no spells',
+        );
+      });
+
+      it('accepts a spellcaster and a class that has spells but does not count', () => {
+        const wizardMulticlass = { ...fighterMulticlass, classId: 'wizard' };
+        for (const casterShare of ['full', 'half', null] as const) {
+          accepts({
+            classes: [wizard],
+            ...wizardTables,
+            multiclassing: {
+              ...gameTables.multiclassing,
+              classes: [fighterMulticlass, { ...wizardMulticlass, casterShare }],
+            },
+          });
+        }
+      });
+
+      it('refuses an unknown tool or category of tools', () => {
+        rejects(
+          proficiencies({ toolIds: ['ghost'] }),
+          'multiclassing "fighter" references unknown item "ghost"',
+        );
+        rejects(
+          proficiencies({ toolChoices: { count: 1, categoryId: 'ghost' } }),
+          'multiclassing "fighter" references unknown category "ghost"',
+        );
+      });
+
+      it('accepts proficiencies without tools, skills or choices', () => {
+        accepts(proficiencies({ toolIds: [], toolChoices: null, skills: null }));
+        accepts(proficiencies({ toolIds: ['dice', 'rope'] }));
+      });
+
+      it('refuses spell slots that are not a row of 9 for each level', () => {
+        const message = 'multiclassing.casterSpellSlots needs a row of 9 per level';
+        const row = [2, 0, 0, 0, 0, 0, 0, 0, 0];
+        const slots = (casterSpellSlots: number[][]): ProfileLayer => ({
+          multiclassing: { ...gameTables.multiclassing, casterSpellSlots },
+        });
+        rejects(slots([row]), message);
+        rejects(slots([row, row, row]), message);
+        rejects(slots([row, row.slice(1)]), message);
+        rejects(slots([row.slice(1), row]), message);
+        rejects(slots([row, [...row, 0]]), message);
+      });
+    });
+
+    describe('travel', () => {
+      const pace = gameTables.travel.paces[0] as TravelPace;
+      const terrain = gameTables.travel.terrains[0] as TravelTerrain;
+
+      it('refuses an unknown skill in the effect of a pace', () => {
+        rejects(
+          {
+            travel: {
+              ...gameTables.travel,
+              paces: [
+                { ...pace, effects: [{ mode: 'advantage', skillIds: ['perception', 'ghost'] }] },
+              ],
+            },
+          },
+          'travel pace "normal" references unknown skill "ghost"',
+        );
+      });
+
+      it('refuses an unknown fastest pace and accepts none', () => {
+        rejects(
+          { travel: { ...gameTables.travel, terrains: [{ ...terrain, maxPaceId: 'ghost' }] } },
+          'travel terrain "forest" references unknown pace "ghost"',
+        );
+        accepts({ travel: { ...gameTables.travel, terrains: [{ ...terrain, maxPaceId: null }] } });
+      });
+
+      it('accepts a pace without effects', () => {
+        accepts({ travel: { ...gameTables.travel, paces: [{ ...pace, effects: [] }] } });
+      });
+    });
+
+    describe('the rest', () => {
+      it('refuses an XP budget that has no row for each level', () => {
+        const message = 'encounterXpBudget must have one entry per level (2)';
+        const row = { low: 1, moderate: 2, high: 3 };
+        rejects({ encounterXpBudget: [row] }, message);
+        rejects({ encounterXpBudget: [row, row, row] }, message);
+      });
+
+      it('refuses trinkets that skip a roll, repeat one or start late', () => {
+        const message = 'trinkets must cover each roll from 1 on, in order';
+        const trinket = (id: string, roll: number): Trinket => ({ id, roll, description: 'x' });
+        rejects({ trinkets: [trinket('1', 2)] }, message);
+        rejects({ trinkets: [trinket('3', 3)] }, message);
+        rejects({ trinkets: [trinket('again', 1)] }, message);
+        accepts({ trinkets: [trinket('2', 2)] });
+        accepts({ trinkets: [{ id: '1', remove: true }] });
+      });
+
+      it('refuses a trap with an invalid range of levels', () => {
+        const message = 'trap "hidden-pit" has an invalid range of levels';
+        const trap = (minLevel: number, maxLevel: number): ProfileLayer => ({
+          traps: [{ ...hiddenPit, severities: [{ severity: 'deadly', minLevel, maxLevel }] }],
+        });
+        rejects(trap(0, 2), message);
+        rejects(trap(2, 1), message);
+        accepts(trap(1, 1));
+        accepts(trap(1, 20));
+        accepts({ traps: [{ ...hiddenPit, severities: [] }] });
+      });
     });
   });
 

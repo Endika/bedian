@@ -26,7 +26,9 @@ const byId = <T extends { readonly id: string }>(list: readonly T[], id: string)
 describe('the SRD 5.2 layer', () => {
   it('has exactly the content of the SRD', () => {
     expect(Object.keys(layer).sort()).toEqual([
+      'abbreviations',
       'abilities',
+      'abilityScoreGeneration',
       'armors',
       'backgrounds',
       'baseCurrencyId',
@@ -36,16 +38,20 @@ describe('the SRD 5.2 layer', () => {
       'creatureTypes',
       'currencies',
       'damageTypes',
+      'encounterXpBudget',
       'feats',
       'id',
       'itemCategories',
       'items',
+      'languageTables',
       'languages',
+      'levelAdvancement',
       'magicItemCategories',
       'magicItemRarities',
       'magicItems',
       'maxLevel',
       'monsters',
+      'multiclassing',
       'name',
       'poisonTypes',
       'poisons',
@@ -58,6 +64,10 @@ describe('the SRD 5.2 layer', () => {
       'speedModes',
       'spellSchools',
       'spells',
+      'startingAtHigherLevels',
+      'traps',
+      'travel',
+      'trinkets',
       'weaponMasteries',
       'weaponProperties',
       'weapons',
@@ -296,10 +306,10 @@ describe('the rules glossary and the rules chapter', () => {
     ...profile.feats.map(({ id, description }) => ({ id, description })),
   ];
 
-  it('has the 155 entries of the glossary and the 104 headings and 8 sidebars of the rules chapter', () => {
+  it('has the 155 entries of the glossary and the 210 headings and 10 sidebars of the rules chapters', () => {
     expect(entries()).toHaveLength(155);
-    expect(sections().filter(({ sidebar }) => !sidebar)).toHaveLength(104);
-    expect(sections().filter(({ sidebar }) => sidebar)).toHaveLength(8);
+    expect(sections().filter(({ sidebar }) => !sidebar)).toHaveLength(210);
+    expect(sections().filter(({ sidebar }) => sidebar)).toHaveLength(10);
     expect(new Set(entries().map(({ name }) => name)).size).toBe(155);
   });
 
@@ -339,7 +349,14 @@ describe('the rules glossary and the rules chapter', () => {
         expect(ids.has(section.parentId), section.id).toBe(true);
       }
     }
-    expect(sections().filter(({ parentId }) => parentId === null).length).toBeGreaterThan(5);
+    expect(sections().filter(({ parentId }) => parentId === null)).toEqual([
+      expect.objectContaining({ id: 'playing-the-game', name: 'Cómo jugar' }),
+      expect.objectContaining({ id: 'character-creation', name: 'Creación de personajes' }),
+      expect.objectContaining({ id: 'rules-glossary', name: 'Glosario de reglas' }),
+      expect.objectContaining({ id: 'gameplay-toolbox', name: 'Herramientas del juego' }),
+    ]);
+    expect(byId(sections(), 'the-rhythm-of-play').parentId).toBe('playing-the-game');
+    expect(byId(sections(), 'travel-pace').parentId).toBe('gameplay-toolbox');
   });
 
   it('gives each damage type its examples', () => {
@@ -388,6 +405,8 @@ describe('the rules glossary and the rules chapter', () => {
       ['Atacantes y objetivos ocultos', 'combat-making-an-attack'],
       ['Descansar', 'damage-and-healing-healing'],
       ['Noquear a una criatura', 'damage-and-healing-dropping-to-0-hit-points'],
+      ['Criaturas sin alineamiento', 'create-your-character-step-4-alignment'],
+      ['Dotes adicionales en el nivel 20', 'level-advancement'],
     ]);
     const turn = byId(sections(), 'combat-the-order-of-combat-your-turn').description;
     expect(turn).toContain('Interactuar con cosas.');
@@ -395,9 +414,29 @@ describe('the rules glossary and the rules chapter', () => {
     expect(turn).not.toContain('Casillas.');
   });
 
+  it('leaves the text empty only where a part is no more than a heading of other parts', () => {
+    const empty = sections().filter(({ description }) => description === '');
+    expect(empty.map(({ id }) => id)).toEqual([
+      'playing-the-game',
+      'character-creation',
+      'rules-glossary',
+      'gameplay-toolbox',
+      'environmental-effects',
+    ]);
+    for (const { id } of empty) {
+      expect(
+        sections().some(({ parentId }) => parentId === id),
+        id,
+      ).toBe(true);
+    }
+  });
+
   it('has clean Spanish text everywhere', () => {
+    const containers = new Set(sections().map(({ parentId }) => parentId));
     for (const { id, description } of texts()) {
-      expect(description.length, id).toBeGreaterThan(0);
+      if (!containers.has(id)) {
+        expect(description.length, id).toBeGreaterThan(0);
+      }
       expect(description, id).not.toMatch(/[\u00AD\u00A0]/);
       expect(description, id).not.toMatch(/:\S/);
       expect(description, id).not.toMatch(/^[\s.,;:)\]•]/);
