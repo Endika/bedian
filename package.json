@@ -19,6 +19,9 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@fontsource/alegreya": "^5.3.1",
+    "@fontsource/atkinson-hyperlegible": "^5.3.1",
+    "@fontsource/cinzel": "^5.3.1",
     "preact": "^11.3.0"
   },
   "devDependencies": {

@@ -1,0 +1,67 @@
+:root {
+  color-scheme: light dark;
+
+  --font-display: 'Cinzel', 'Trajan Pro', serif;
+  --font-narrative: 'Alegreya', Georgia, serif;
+  --font-ui: 'Atkinson Hyperlegible', system-ui, sans-serif;
+
+  --color-table: light-dark(#f3e9d0, #1b1a1d);
+  --color-bar: light-dark(#e6d8b6, #121114);
+  --color-panel: light-dark(#faf3e0, #262429);
+  --color-text: light-dark(#2b2217, #efe4cc);
+  --color-text-muted: light-dark(#5f523e, #b5ab98);
+  --color-action: light-dark(#8a1717, #9e1b1b);
+  --color-on-action: light-dark(#fbf4e2, #f6ecd6);
+  --color-focus: light-dark(#7a5806, #c9a24a);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --radius: 0.375rem;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--color-table);
+  color: var(--color-text);
+  font-family: var(--font-narrative);
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+button {
+  font-family: var(--font-ui);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.theme-toggle {
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-focus);
+  border-radius: var(--radius);
+  background: var(--color-action);
+  color: var(--color-on-action);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
