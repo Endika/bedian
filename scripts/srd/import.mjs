@@ -5,7 +5,10 @@ import { renderCoreFiles } from '../../src/content/srd-5.2/mapping/build.ts';
 import { assertClassTablesUsed } from '../../src/content/srd-5.2/mapping/classes.ts';
 import { parseClassFixes } from '../../src/content/srd-5.2/mapping/fixes.ts';
 import { assertSpeciesSpellsUsed } from '../../src/content/srd-5.2/mapping/species.ts';
-import { assertSpellTextsUsed, partitionSpells } from '../../src/content/srd-5.2/mapping/spells.ts';
+import {
+  assertSpellTermsUsed,
+  assertSpellTextsUsed,
+} from '../../src/content/srd-5.2/mapping/spells.ts';
 import { readSource } from './sources.mjs';
 
 /* v8 ignore start */
@@ -28,13 +31,14 @@ const fixes = parseClassFixes({
   subclassSpells: readJson(path.join(fixesDir, 'subclass-spells.json')),
   lineageSpells: readJson(path.join(fixesDir, 'lineage-spells.json')),
   speciesSpells: readJson(path.join(fixesDir, 'species-spells.json')),
+  progressionColumns: readJson(path.join(fixesDir, 'progression-columns.json')),
 });
 const source = readSource((fileName) => readJson(path.join(cacheDir, fileName)));
 
 assertClassTablesUsed(source, fixes);
 assertSpeciesSpellsUsed(source.species, fixes);
 assertSpellTextsUsed(source.spells, glossary);
-console.log(`Skipped ${partitionSpells(source.spells).skipped.length} spells above level 3`);
+assertSpellTermsUsed(source.spells, glossary);
 const files = renderCoreFiles(source, glossary, fixes);
 mkdirSync(contentDir, { recursive: true });
 for (const [fileName, text] of Object.entries(files)) {

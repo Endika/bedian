@@ -60,24 +60,22 @@ describe('mapFeature', () => {
     expect(one(feature('barbarian-rage', 'barbarian', 5), makeGlossary()).level).toBe(5);
   });
 
-  it('keeps only the name above level 5', () => {
+  it('keeps the text of a feature of any level', () => {
     expect(one(feature('barbarian-brutal-strike', 'barbarian', 9), makeGlossary())).toEqual({
       id: 'barbarian-brutal-strike',
       name: 'Golpe brutal',
       level: 9,
       levels: [9],
-      description: '',
+      description: 'Daño adicional.',
       choices: [],
     });
   });
 
-  it('refuses a feature of level 5 or lower without text, but not of level 6', () => {
-    const glossary = makeGlossary();
-    const empty = { ...glossary, classFeatures: { x: { name: 'X', description: '' } } };
-    expect(() => one(feature('x', 'barbarian', 5), empty)).toThrow(
-      'Feature "x" is of level 5 and has no Spanish text',
+  it.each([1, 6, 20])('refuses a feature of level %i without text', (level) => {
+    const empty = { ...makeGlossary(), classFeatures: { x: { name: 'X', description: '' } } };
+    expect(() => one(feature('x', 'barbarian', level), empty)).toThrow(
+      'Feature "x" has no Spanish text',
     );
-    expect(one(feature('x', 'barbarian', 6), empty).description).toBe('');
   });
 
   it('lists every level of a recurring feature and starts at the first', () => {
@@ -209,6 +207,9 @@ describe('mapFeature', () => {
   it.each([
     ['druid-primal-order', ['magician', 'warden']],
     ['hunter-hunters-prey', ['colossus-slayer', 'horde-breaker']],
+    ['cleric-blessed-strikes', ['divine-strike', 'cleric-potent-spellcasting']],
+    ['druid-elemental-fury', ['primal-strike', 'druid-potent-spellcasting']],
+    ['hunter-defensive-tactics', ['multiattack-defense', 'escape-the-horde']],
   ])('offers the options of %s', (id, ids) => {
     const [choice] = one(feature(id, 'x', 1), realGlossary).choices;
     expect(choice && 'options' in choice && choice.options.map((o) => o.id)).toEqual(ids);
@@ -284,15 +285,30 @@ describe('mapFeature', () => {
     expect(options.filter(({ prerequisite: p }) => p !== undefined)).toHaveLength(23);
   });
 
-  it('gives the sorcerer two of ten metamagic options', () => {
+  it('gives the sorcerer two of ten metamagic options, counted by their own column', () => {
     const [choice] = one(feature('sorcerer-metamagic', 'sorcerer', 2), realGlossary).choices;
     expect(choice).toMatchObject({
       kind: 'options',
       id: 'metamagic',
-      count: 1 + 1,
-      countProgressionId: null,
+      count: 2,
+      countProgressionId: 'metamagic',
     });
     expect(choice && 'options' in choice && choice.options).toHaveLength(10);
+  });
+
+  it('gives the later picks of the ranger and the champion', () => {
+    expect(one(feature('ranger-expertise', 'ranger', 9), realGlossary).choices).toEqual([
+      {
+        kind: 'skill',
+        id: 'expertise',
+        count: 2,
+        pool: { source: 'proficient', skillIds: null },
+      },
+    ]);
+    expect(
+      one(feature('champion-additional-fighting-style', 'fighter', 7, 'champion'), realGlossary)
+        .choices,
+    ).toEqual([{ kind: 'feat', id: 'style', category: 'fighting-style', alternatives: [] }]);
   });
 
   it('gives the warlock 28 invocations counted by their own column', () => {
@@ -344,7 +360,7 @@ describe('mapFeatures', () => {
 });
 
 describe('mapSubclasses', () => {
-  const noSpells = { all: new Set<string>(), kept: new Set<string>() };
+  const noSpells = new Set<string>();
 
   it('names each subclass and gives it no spell when the fix data has none', () => {
     const raw = {
@@ -393,12 +409,15 @@ describe('the always prepared spells of a subclass', () => {
         ],
       },
     };
-    const [subclass] = mapSubclasses(raw, [], contextFor([], glossary, fixes), {
-      all: new Set(['aid', 'bless', 'death-ward']),
-      kept: new Set(['aid', 'bless']),
-    });
+    const [subclass] = mapSubclasses(
+      raw,
+      [],
+      contextFor([], glossary, fixes),
+      new Set(['aid', 'bless', 'death-ward']),
+    );
     expect(subclass?.alwaysPreparedSpells).toStrictEqual([
       { level: 3, spellIds: ['aid', 'bless'] },
+      { level: 7, spellIds: ['death-ward'] },
     ]);
   });
 });

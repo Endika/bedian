@@ -287,6 +287,27 @@ describe('the spells of the subclasses', () => {
     );
     expect(mapped?.subclasses[0]?.alwaysPreparedSpells).toStrictEqual([
       { level: 3, spellIds: ['aid', 'bless'] },
+      { level: 7, spellIds: ['death-ward'] },
+    ]);
+  });
+});
+
+describe('the extra table columns', () => {
+  it('adds the columns of the fix data to the class progression', () => {
+    const column = { id: 'rage-bonus', unit: 'count' as const, values: Array(20).fill(1) };
+    const glossary = makeGlossary();
+    const named = {
+      ...glossary,
+      progressions: { ...glossary.progressions, 'rage-bonus': { name: 'Bono de furia' } },
+    };
+    const [mapped] = mapClasses(source, [{ id: 'greataxe' }], named, {
+      ...fixes,
+      progressionColumns: { barbarian: [column] },
+    });
+    expect(mapped?.progression.map((entry) => entry.id)).toEqual([
+      'rages',
+      'rage-damage',
+      'rage-bonus',
     ]);
   });
 });
@@ -307,6 +328,7 @@ describe('assertClassTablesUsed', () => {
     toolCategories: { bard: ['musical-instruments'] },
     choices: { 'bard-expertise': [] },
     subclassSpells: { 'life-domain': [] },
+    progressionColumns: { wizard: [] },
   };
   const full: ClassSource = {
     classes: ['bard', 'wizard'].map((id) => ({
@@ -320,6 +342,13 @@ describe('assertClassTablesUsed', () => {
 
   it('accepts data that still needs every table', () => {
     expect(() => assertClassTablesUsed(full, used)).not.toThrow();
+  });
+
+  it('refuses the extra table columns of a class the data lacks', () => {
+    const stale = { ...used, progressionColumns: { wizard: [], ghost: [] } };
+    expect(() => assertClassTablesUsed(full, stale)).toThrow(
+      'The extra table columns of class "ghost" match no class',
+    );
   });
 
   it.each([

@@ -297,7 +297,7 @@ export type FeatureChoice =
       readonly options: readonly FeatureOption[];
     };
 
-/** Features of levels beyond the imported range carry an empty description. */
+/** A class or subclass feature, with its Spanish text. */
 export interface ClassFeature {
   readonly id: string;
   readonly name: string;

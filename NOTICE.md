@@ -2,6 +2,10 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 
 Esta obra incluye material procedente del documento de referencia del sistema 5.2.1 (“SRD 5.2.1”) de Wizards of the Coast LLC, disponible en https://www.dndbeyond.com/srd. La licencia sobre el SRD 5.2.1 se concede de acuerdo con la licencia internacional de atribución/reconocimiento 4.0 de Creative Commons, disponible en https://creativecommons.org/licenses/by/4.0/legalcode.
 
+The Spanish texts have been adapted for use as data: tables are rewritten as lines of text and a few typographical errata of the Spanish edition are corrected against the English original.
+
+Los textos en español se han adaptado para usarlos como datos: las tablas se reescriben como líneas de texto y se corrigen algunas erratas tipográficas de la edición española según el original en inglés.
+
 The structure and numeric values of the SRD content (ids, costs, weights, damage, armor and level tables) are taken from 5e-bits/5e-srd-api (https://github.com/5e-bits/5e-srd-api), distributed under the MIT License:
 
 MIT License

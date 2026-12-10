@@ -9,7 +9,7 @@ const collection = <K extends keyof ProfileLayer>(key: K, module: Json): Pick<Pr
   ({ [key]: module.default }) as Pick<ProfileLayer, K>;
 
 /**
- * The SRD 5.2 base layer, in Spanish, with the spells up to level 3. The data is
+ * The SRD 5.2 base layer, in Spanish, with all its spells. The data is
  * imported lazily so it stays out of the initial bundle, the classes and the spells
  * in chunks of their own. It resolves as a base profile on its own.
  */

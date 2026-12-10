@@ -4,7 +4,7 @@ import type {
   Spellcasting,
 } from '../../../domain/rules/RuleProfile.ts';
 import { MAX_LEVEL } from './core.ts';
-import type { ClassFixes } from './fixes.ts';
+import type { ClassFixes, ProgressionFix } from './fixes.ts';
 import { type Glossary, translate } from './glossary.ts';
 import type { RawClass, RawLevel } from './raw.ts';
 import { feetToMeters } from './units.ts';
@@ -129,13 +129,14 @@ export function mapProgression(
   classId: string,
   rows: readonly RawLevel[],
   glossary: Glossary,
+  extra: readonly ProgressionFix[],
 ): ProgressionColumn[] {
   const specs = PROGRESSIONS[classId];
   if (specs === undefined) {
     throw new Error(`No class table columns are defined for class "${classId}"`);
   }
   assertAllMapped(classId, specs, rows);
-  return specs.map(({ id, key, unit, read }) => ({
+  const columns = specs.map(({ id, key, unit, read }) => ({
     id,
     name: translate(glossary, 'progressions', id).name,
     unit,
@@ -143,6 +144,13 @@ export function mapProgression(
       read(value, `Class "${classId}" level ${index + 1} "${key}"`),
     ),
   }));
+  const added = extra.map(({ id, unit, values }) => {
+    if (values.length !== rows.length || columns.some((taken) => taken.id === id)) {
+      throw new Error(`Class "${classId}" cannot take the extra table column "${id}"`);
+    }
+    return { id, name: translate(glossary, 'progressions', id).name, unit, values };
+  });
+  return [...columns, ...added];
 }
 
 /** Weapons whose mastery property can be used, by class level. */

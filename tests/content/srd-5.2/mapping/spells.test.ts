@@ -2,12 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { MissingTranslationError } from '../../../../src/content/srd-5.2/mapping/glossary';
 import type { RawSpell } from '../../../../src/content/srd-5.2/mapping/raw';
 import {
+  assertSpellTermsUsed,
   assertSpellTextsUsed,
-  MAX_SPELL_LEVEL,
   mapSpell,
   mapSpellSchools,
   mapSpells,
-  partitionSpells,
   SpellDataError,
 } from '../../../../src/content/srd-5.2/mapping/spells';
 import { makeGlossary, without } from './glossaryFixture';
@@ -72,16 +71,6 @@ describe('mapSpellSchools', () => {
     expect(() =>
       mapSpellSchools([{ index: 'evocation' }], without(glossary, 'spellSchools', 'evocation')),
     ).toThrow(MissingTranslationError);
-  });
-});
-
-describe('partitionSpells', () => {
-  it('keeps the spells up to level 3 and counts the rest as skipped', () => {
-    const levels = [0, 1, 2, 3, 4, 5, 9];
-    const { kept, skipped } = partitionSpells(levels.map((level) => raw({ level })));
-    expect(MAX_SPELL_LEVEL).toBe(3);
-    expect(kept.map(({ level }) => level)).toEqual([0, 1, 2, 3]);
-    expect(skipped.map(({ level }) => level)).toEqual([4, 5, 9]);
   });
 });
 
@@ -242,19 +231,22 @@ describe('range', () => {
     ['Self', 'Lanzador'],
     ['Touch', 'Toque'],
     ['Unlimited', 'Ilimitado'],
+    ['Sight', 'Vista'],
+    ['Special', 'Especial'],
     ['10 feet', '3 m'],
     ['15 feet', '4,5 m'],
     ['30 feet', '9 m'],
     ['60 feet', '18 m'],
     ['120 feet', '36 m'],
     ['150 feet', '45 m'],
+    ['500 feet', '150 m'],
     ['1 mile', '1,5 km'],
     ['2 miles', '3 km'],
   ])('translates %s', (text, expected) => {
     expect(map({ range: text }).range).toBe(expected);
   });
 
-  it.each(['Sight', 'near', 'feet', '10 yards', '1 foot far', 'about 30 feet', '30 feet away'])(
+  it.each(['near', 'feet', '10 yards', '1 foot far', 'about 30 feet', '30 feet away'])(
     'refuses %s',
     (text) => {
       expect(() => map({ range: text })).toThrow(
@@ -267,6 +259,7 @@ describe('range', () => {
 describe('duration', () => {
   it.each([
     ['Instantaneous', 'Instantáneo'],
+    ['Special', 'Especial'],
     ['Until dispelled', 'Hasta que sea disipado'],
     ['Until dispelled or triggered', 'Hasta que sea disipado o se active'],
     ['1 round', '1 asalto'],
@@ -316,7 +309,7 @@ describe('duration', () => {
 });
 
 describe('mapSpells', () => {
-  it('leaves out the spells above level 3 and sorts by level then id', () => {
+  it('maps every spell, whatever its level, sorted by level then id', () => {
     const spells = mapSpells(
       [
         raw({
@@ -338,6 +331,7 @@ describe('mapSpells', () => {
       ['magic-missile', 1],
       ['shield', 1],
       ['fireball', 3],
+      ['wish', 9],
     ]);
   });
 });
@@ -349,17 +343,49 @@ describe('assertSpellTextsUsed', () => {
     spells: Object.fromEntries(ids.map((id) => [id, { name: id, description: id }])),
   });
 
-  it('accepts texts of the spells the profile has', () => {
-    expect(() => assertSpellTextsUsed(data, texts('guidance'))).not.toThrow();
+  it('accepts the texts of spells of the data, of any level', () => {
+    expect(() => assertSpellTextsUsed(data, texts('guidance', 'wish'))).not.toThrow();
     expect(() => assertSpellTextsUsed(data, texts())).not.toThrow();
   });
 
-  it('refuses a text of a spell above the cap or one the data lacks', () => {
-    expect(() => assertSpellTextsUsed(data, texts('guidance', 'wish'))).toThrow(
-      'The Spanish text of spell "wish" matches no spell up to level 3',
+  it('refuses a text of a spell the data lacks', () => {
+    expect(() => assertSpellTextsUsed(data, texts('guidance', 'ghost'))).toThrow(
+      'The Spanish text of spell "ghost" matches no spell',
     );
-    expect(() => assertSpellTextsUsed(data, texts('ghost'))).toThrow(
-      'The Spanish text of spell "ghost" matches no spell up to level 3',
+  });
+});
+
+describe('assertSpellTermsUsed', () => {
+  const data = [raw({ range: 'Self', duration: 'Special' })];
+  const terms = (ranges: string[], durations: string[]) => ({
+    ...glossary,
+    spellRanges: Object.fromEntries(ranges.map((id) => [id, { name: id }])),
+    spellDurations: Object.fromEntries(durations.map((id) => [id, { name: id }])),
+  });
+
+  it('accepts the terms of the data', () => {
+    expect(() => assertSpellTermsUsed(data, terms(['Self'], ['Special']))).not.toThrow();
+    expect(() => assertSpellTermsUsed(data, terms([], []))).not.toThrow();
+  });
+
+  it('refuses a range or a duration the data lacks', () => {
+    expect(() => assertSpellTermsUsed(data, terms(['Touch'], ['Special']))).toThrow(
+      'The Spanish text "Touch" of spellRanges matches no spell',
+    );
+    expect(() => assertSpellTermsUsed(data, terms(['Self'], ['Instantaneous']))).toThrow(
+      'The Spanish text "Instantaneous" of spellDurations matches no spell',
+    );
+  });
+});
+
+describe('terms without a glossary entry', () => {
+  it('are not special, so they are refused as unsupported', () => {
+    const bare = { ...glossary, spellRanges: {}, spellDurations: {} };
+    expect(() => mapSpell(raw({ range: 'Self' }), bare)).toThrow(
+      'Spell "magic-missile" has an unsupported range "Self"',
+    );
+    expect(() => mapSpell(raw({ duration: 'Special' }), bare)).toThrow(
+      'Spell "magic-missile" has an unsupported duration "Special"',
     );
   });
 });

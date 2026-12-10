@@ -8,10 +8,7 @@ import type {
 import type { ChoiceSpec, ClassFixes } from './fixes.ts';
 import { type Glossary, translate } from './glossary.ts';
 import type { RawClass, RawFeature } from './raw.ts';
-import { mapAlwaysPrepared, type SpellIds } from './subclassSpells.ts';
-
-/** Features up to this class level carry their Spanish text; later ones only name and level. */
-const FULL_TEXT_MAX_LEVEL = 5;
+import { mapAlwaysPrepared } from './subclassSpells.ts';
 
 /** What the features of every class are mapped with, built once. */
 export interface FeatureContext {
@@ -69,8 +66,8 @@ export function mapFeature(raw: RawFeature, context: FeatureContext): ClassFeatu
     throw new Error(`Feature "${raw.index}" is not in the level rows of its level`);
   }
   const { name, description } = translate(context.glossary, 'classFeatures', raw.index);
-  if (level <= FULL_TEXT_MAX_LEVEL && description === '') {
-    throw new Error(`Feature "${raw.index}" is of level ${level} and has no Spanish text`);
+  if (description === '') {
+    throw new Error(`Feature "${raw.index}" has no Spanish text`);
   }
   return {
     id: raw.index,
@@ -99,13 +96,13 @@ export function mapSubclasses(
   raw: RawClass,
   features: readonly RawFeature[],
   context: FeatureContext,
-  spells: SpellIds,
+  spellIds: ReadonlySet<string>,
 ): Subclass[] {
   return raw.subclasses.map(({ index }) => ({
     id: index,
     name: translate(context.glossary, 'subclasses', index).name,
     features: mapFeatures(features, raw.index, index, context),
-    alwaysPreparedSpells: mapAlwaysPrepared(index, spells, context.fixes.subclassSpells),
+    alwaysPreparedSpells: mapAlwaysPrepared(index, spellIds, context.fixes.subclassSpells),
   }));
 }
 

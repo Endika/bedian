@@ -28,6 +28,25 @@
       }
     }
   ],
+  "ranger-expertise": [
+    {
+      "kind": "skill",
+      "id": "expertise",
+      "count": 2,
+      "pool": {
+        "source": "proficient",
+        "skillIds": null
+      }
+    }
+  ],
+  "champion-additional-fighting-style": [
+    {
+      "kind": "feat",
+      "id": "style",
+      "category": "fighting-style",
+      "alternativeIds": []
+    }
+  ],
   "rogue-expertise": [
     {
       "kind": "skill",
@@ -104,6 +123,33 @@
       "optionIds": ["colossus-slayer", "horde-breaker"]
     }
   ],
+  "cleric-blessed-strikes": [
+    {
+      "kind": "options",
+      "id": "strikes",
+      "count": 1,
+      "countProgressionId": null,
+      "optionIds": ["divine-strike", "cleric-potent-spellcasting"]
+    }
+  ],
+  "druid-elemental-fury": [
+    {
+      "kind": "options",
+      "id": "fury",
+      "count": 1,
+      "countProgressionId": null,
+      "optionIds": ["primal-strike", "druid-potent-spellcasting"]
+    }
+  ],
+  "hunter-defensive-tactics": [
+    {
+      "kind": "options",
+      "id": "tactics",
+      "count": 1,
+      "countProgressionId": null,
+      "optionIds": ["multiattack-defense", "escape-the-horde"]
+    }
+  ],
   "land-circle-of-the-land-spells": [
     {
       "kind": "options",
@@ -142,7 +188,7 @@
       "kind": "options",
       "id": "metamagic",
       "count": 2,
-      "countProgressionId": null,
+      "countProgressionId": "metamagic",
       "optionIds": [
         "quickened-spell",
         "seeking-spell",

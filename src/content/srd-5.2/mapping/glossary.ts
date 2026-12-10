@@ -44,9 +44,13 @@ export interface Glossary {
   readonly weaponMasteries: Readonly<Record<string, Described>>;
   readonly spellSchools: Readonly<Record<string, Named>>;
   readonly spells: Readonly<Record<string, SpellText>>;
+  /** Ranges that are no distance, by the English text of the data. */
+  readonly spellRanges: Readonly<Record<string, Named>>;
+  /** Durations that are no span of time, by the English text of the data. */
+  readonly spellDurations: Readonly<Record<string, Named>>;
   readonly classes: Readonly<Record<string, GenderedNamed>>;
   readonly subclasses: Readonly<Record<string, GenderedNamed>>;
-  /** By feature id; features of levels beyond the imported range have an empty description. */
+  /** By feature id. */
   readonly classFeatures: Readonly<Record<string, Described>>;
   /** The options of a feature choice, by option id. */
   readonly featureOptions: Readonly<Record<string, Described>>;
