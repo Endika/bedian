@@ -36,8 +36,13 @@ describe('the SRD 5.2 layer', () => {
       'itemCategories',
       'items',
       'languages',
+      'magicItemCategories',
+      'magicItemRarities',
+      'magicItems',
       'maxLevel',
       'name',
+      'poisonTypes',
+      'poisons',
       'proficiencyBonusByLevel',
       'skills',
       'species',
@@ -1437,5 +1442,162 @@ describe('spells', () => {
     ]);
     const withSpells = profile.species.filter((species) => species.spells.length > 0);
     expect(withSpells.map((species) => species.id)).toEqual(['tiefling']);
+  });
+});
+
+describe('magic items', () => {
+  const item = (id: string) => byId(profile.magicItems, id);
+
+  it('has the 258 magic items of the SRD, with 9 categories and 7 rarities', () => {
+    expect(profile.magicItems).toHaveLength(258);
+    expect(profile.magicItemCategories).toHaveLength(9);
+    expect(profile.magicItemRarities.map(({ id }) => id)).toEqual([
+      'common',
+      'uncommon',
+      'rare',
+      'very-rare',
+      'legendary',
+      'artifact',
+      'varies',
+    ]);
+  });
+
+  it('names known items in Spanish', () => {
+    expect(item('bag-of-holding').name).toBe('Bolsa de contención');
+    expect(item('potions-of-healing').name).toBe('Pociones de curación');
+    expect(item('cloak-of-protection').name).toBe('Capa de protección');
+    expect(item('vorpal-sword').name).toBe('Espada vorpal');
+    expect(item('ring-of-invisibility').name).toBe('Anillo de invisibilidad');
+  });
+
+  it('has a name and a text for every item', () => {
+    expect(profile.magicItems.filter(({ name }) => name.trim() === '')).toEqual([]);
+    expect(profile.magicItems.filter(({ description }) => description.trim() === '')).toEqual([]);
+  });
+
+  it('counts the items by category', () => {
+    const count = (category: string) =>
+      profile.magicItems.filter((entry) => entry.category === category).length;
+    expect(count('wondrous-item')).toBe(127);
+    expect(count('weapon')).toBe(33);
+    expect(count('potion')).toBe(24);
+    expect(count('ring')).toBe(22);
+    expect(count('armor')).toBe(19);
+    expect(count('wand')).toBe(13);
+    expect(count('staff')).toBe(12);
+    expect(count('rod')).toBe(7);
+    expect(count('scroll')).toBe(1);
+  });
+
+  it('knows the rarity of known items', () => {
+    expect(item('bag-of-holding').rarity).toBe('uncommon');
+    expect(item('vorpal-sword').rarity).toBe('legendary');
+    expect(item('ring-of-invisibility').rarity).toBe('legendary');
+    expect(item('dwarven-thrower').rarity).toBe('very-rare');
+    expect(item('staff-of-the-woodlands').rarity).toBe('rare');
+    expect(item('spell-scroll').rarity).toBe('varies');
+  });
+
+  it('has 13 items of variable rarity, 9 of them with 33 versions', () => {
+    expect(profile.magicItems.filter(({ rarity }) => rarity === 'varies')).toHaveLength(13);
+    const versioned = profile.magicItems.filter(({ variants }) => variants.length > 0);
+    expect(versioned.map(({ id }) => id)).toEqual([
+      'ammunition',
+      'armor',
+      'belt-of-giant-strength',
+      'horn-of-valhalla',
+      'potion-of-giant-strength',
+      'potions-of-healing',
+      'shield',
+      'wand-of-the-war-mage',
+      'weapon',
+    ]);
+    expect(versioned.flatMap(({ variants }) => variants)).toHaveLength(33);
+  });
+
+  it('gives each version its own rarity', () => {
+    expect(item('weapon').variants).toEqual([
+      { id: 'weapon-1', name: 'Arma +1', rarity: 'uncommon' },
+      { id: 'weapon-2', name: 'Arma +2', rarity: 'rare' },
+      { id: 'weapon-3', name: 'Arma +3', rarity: 'very-rare' },
+    ]);
+    expect(item('potions-of-healing').variants.map(({ rarity }) => rarity)).toEqual([
+      'common',
+      'uncommon',
+      'rare',
+      'very-rare',
+    ]);
+  });
+
+  it('says whether it needs attunement and by whom', () => {
+    expect(item('bag-of-holding').attunement).toBeNull();
+    expect(item('cloak-of-protection').attunement).toEqual({ restriction: null });
+    expect(item('hat-of-many-spells').attunement).toEqual({ restriction: 'un mago' });
+    expect(item('holy-avenger').attunement).toEqual({ restriction: 'un paladín' });
+    expect(item('staff-of-the-woodlands').attunement).toEqual({ restriction: 'un druida' });
+    expect(item('staff-of-the-magi').attunement).toEqual({
+      restriction: 'un brujo, hechicero o mago',
+    });
+    expect(profile.magicItems.filter(({ attunement }) => attunement !== null)).toHaveLength(140);
+    expect(
+      profile.magicItems.filter(({ attunement }) => attunement?.restriction != null),
+    ).toHaveLength(21);
+  });
+
+  it('points to the item of the profile it is made from', () => {
+    expect(item('vorpal-sword').base).toEqual({
+      itemIds: ['glaive', 'greatsword', 'longsword', 'scimitar'],
+      description: null,
+    });
+    expect(item('weapon').base).toEqual({
+      itemIds: [],
+      description: 'cualquiera sencilla o marcial',
+    });
+    expect(item('bag-of-holding').base).toBeNull();
+  });
+
+  it('flattens the tables of the descriptions into lines', () => {
+    expect(item('hat-of-many-spells').description).toContain('\n(1d100: Efecto)\n01–50: ');
+    expect(item('hat-of-many-spells').description).toContain('\n61–65: ');
+    expect(item('apparatus-of-the-crab').description).toContain(
+      '\nPalancas del aparato del crustáceo (',
+    );
+    expect(item('figurine-of-wondrous-power').description).toContain(
+      '\nFue 14 (mod. +2, salv. +2)\nDes 13 (mod. +1, salv. +1)\n',
+    );
+    expect(item('mysterious-deck').description).toContain('\nCar 16 (mod. +3, salv. +3)\n');
+    expect(item('mysterious-deck').description).not.toContain('Característica: Puntuación');
+    expect(item('bag-of-beans').description).toContain('\n21–30: ');
+  });
+});
+
+describe('poisons', () => {
+  const poison = (id: string) => byId(profile.poisons, id);
+
+  it('has the 14 poisons of the SRD and 4 types', () => {
+    expect(profile.poisons).toHaveLength(14);
+    expect(profile.poisonTypes.map(({ name }) => name)).toEqual([
+      'De contacto',
+      'Ingerido',
+      'Inhalado',
+      'Por herida',
+    ]);
+  });
+
+  it('gives name, type and price in gold of known poisons', () => {
+    expect(poison('assassins-blood')).toMatchObject({
+      name: 'Sangre de asesino',
+      type: 'ingested',
+      cost: { currencyId: 'gp', amount: 150 },
+    });
+    expect(poison('purple-worm-poison')).toMatchObject({
+      name: 'Veneno de gusano púrpura',
+      type: 'injury',
+      cost: { currencyId: 'gp', amount: 2000 },
+    });
+  });
+
+  it('has a text for every poison', () => {
+    expect(profile.poisons.filter(({ description }) => description.trim() === '')).toEqual([]);
   });
 });

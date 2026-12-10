@@ -60,6 +60,25 @@ const source: SrdSource = {
     },
   ],
   magicSchools: [{ index: 'divination' }],
+  magicItems: [
+    {
+      index: 'bag-of-holding',
+      variant: false,
+      variants: [],
+      attunement: false,
+      rarity: { name: 'Uncommon' },
+      desc: ['Wondrous Item', 'This bag has an interior space considerably larger.'],
+    },
+    {
+      index: 'vorpal-sword',
+      variant: false,
+      variants: [],
+      attunement: false,
+      rarity: { name: 'Legendary' },
+      desc: ['Weapon (Rope)', 'A sword.'],
+    },
+  ],
+  poisons: [{ index: 'torpor', cost: 600, type: 'ingested' }],
 };
 
 describe('buildCoreContent', () => {
@@ -78,6 +97,8 @@ describe('buildCoreContent', () => {
       'classes',
       'feats',
       'spells',
+      'magic-items',
+      'poisons',
       'equipment',
     ]);
   });
@@ -161,6 +182,73 @@ describe('buildCoreContent', () => {
     });
   });
 
+  it('keeps the magic items with their categories and rarities in one file', () => {
+    expect(content['magic-items']).toStrictEqual({
+      magicItems: [
+        {
+          id: 'bag-of-holding',
+          name: 'Bolsa de contención',
+          category: 'wondrous-item',
+          rarity: 'uncommon',
+          variants: [],
+          attunement: null,
+          base: null,
+          description: 'Un espacio mayor.',
+        },
+        {
+          id: 'vorpal-sword',
+          name: 'Espada vorpal',
+          category: 'weapon',
+          rarity: 'legendary',
+          variants: [],
+          attunement: null,
+          base: { itemIds: ['rope'], description: null },
+          description: 'Una espada.',
+        },
+      ],
+      magicItemCategories: [
+        { id: 'armor', name: 'Armadura' },
+        { id: 'weapon', name: 'Arma' },
+        { id: 'potion', name: 'Poción' },
+        { id: 'ring', name: 'Anillo' },
+        { id: 'rod', name: 'Vara' },
+        { id: 'scroll', name: 'Pergamino' },
+        { id: 'staff', name: 'Bastón' },
+        { id: 'wand', name: 'Varita' },
+        { id: 'wondrous-item', name: 'Objeto maravilloso' },
+      ],
+      magicItemRarities: [
+        { id: 'common', name: 'Común' },
+        { id: 'uncommon', name: 'Infrecuente' },
+        { id: 'rare', name: 'Rara' },
+        { id: 'very-rare', name: 'Muy rara' },
+        { id: 'legendary', name: 'Legendaria' },
+        { id: 'artifact', name: 'Artefacto' },
+        { id: 'varies', name: 'Rareza variable' },
+      ],
+    });
+  });
+
+  it('keeps the poisons with their types in one file', () => {
+    expect(content.poisons).toEqual({
+      poisons: [
+        {
+          id: 'torpor',
+          name: 'Letargo',
+          type: 'ingested',
+          cost: { currencyId: 'gp', amount: 600 },
+          description: 'Otro veneno.',
+        },
+      ],
+      poisonTypes: [
+        { id: 'contact', name: 'De contacto' },
+        { id: 'ingested', name: 'Ingerido' },
+        { id: 'inhaled', name: 'Inhalado' },
+        { id: 'injury', name: 'Por herida' },
+      ],
+    });
+  });
+
   it('keeps the experience and proficiency tables in one file', () => {
     expect(content.xp).toEqual({
       xpByLevel: [
@@ -225,6 +313,8 @@ describe('renderCoreFiles', () => {
       'classes.json',
       'feats.json',
       'spells.json',
+      'magic-items.json',
+      'poisons.json',
       'equipment.json',
     ]);
     expect(files['profile.json']).toBe(

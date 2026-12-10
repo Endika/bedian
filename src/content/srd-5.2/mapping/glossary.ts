@@ -27,6 +27,16 @@ export interface SpellText extends Described {
   readonly higherLevel?: string;
 }
 
+/**
+ * The Spanish text of a magic item. The restriction is who may attune to it, only when the data
+ * says someone must; the base is the Spanish for an armor or weapon that is a whole category, such
+ * as "cualquiera sencilla o marcial".
+ */
+export interface MagicItemText extends Described {
+  readonly restriction?: string;
+  readonly appliesTo?: string;
+}
+
 export interface Glossary {
   readonly abilities: Readonly<Record<string, Named & { readonly abbreviation: string }>>;
   readonly skills: Readonly<Record<string, Named>>;
@@ -48,6 +58,13 @@ export interface Glossary {
   readonly spellRanges: Readonly<Record<string, Named>>;
   /** Durations that are no span of time, by the English text of the data. */
   readonly spellDurations: Readonly<Record<string, Named>>;
+  readonly magicItems: Readonly<Record<string, MagicItemText>>;
+  /** The versions of an item, by variant id. */
+  readonly magicItemVariants: Readonly<Record<string, Named>>;
+  readonly magicItemCategories: Readonly<Record<string, Named>>;
+  readonly magicItemRarities: Readonly<Record<string, Named>>;
+  readonly poisons: Readonly<Record<string, Described>>;
+  readonly poisonTypes: Readonly<Record<string, Named>>;
   readonly classes: Readonly<Record<string, GenderedNamed>>;
   readonly subclasses: Readonly<Record<string, GenderedNamed>>;
   /** By feature id. */

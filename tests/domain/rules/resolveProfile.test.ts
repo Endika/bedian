@@ -6,6 +6,8 @@ import type {
   ClassFeature,
   FeatureChoice,
   Item,
+  MagicItem,
+  Poison,
   Species,
   Spell,
   Spellcasting,
@@ -30,6 +32,33 @@ const dwarf: Species = {
   choices: [],
 };
 const elf: Species = { ...dwarf, id: 'elf', name: 'Elf', speed: 30, traits: [] };
+
+const bagOfHolding: MagicItem = {
+  id: 'bag-of-holding',
+  name: 'Bag of Holding',
+  category: 'wondrous-item',
+  rarity: 'uncommon',
+  variants: [],
+  attunement: null,
+  base: null,
+  description: 'A bag.',
+};
+const vorpalSword: MagicItem = {
+  ...bagOfHolding,
+  id: 'vorpal-sword',
+  name: 'Vorpal Sword',
+  category: 'weapon',
+  rarity: 'varies',
+  variants: [{ id: 'vorpal-sword-1', name: 'Vorpal Sword +1', rarity: 'legendary' }],
+  base: { itemIds: ['longsword'], description: null },
+};
+const torpor: Poison = {
+  id: 'torpor',
+  name: 'Torpor',
+  type: 'ingested',
+  cost: { currencyId: 'cp', amount: 5 },
+  description: 'Poison.',
+};
 
 const rope: Item = {
   id: 'rope',
@@ -204,6 +233,18 @@ const baseLayer: ProfileLayer = {
   ],
   spells: [guidance],
   spellSchools: [{ id: 'divination', name: 'Divination' }],
+  magicItems: [bagOfHolding, vorpalSword],
+  magicItemCategories: [
+    { id: 'wondrous-item', name: 'Wondrous item' },
+    { id: 'weapon', name: 'Weapon' },
+  ],
+  magicItemRarities: [
+    { id: 'uncommon', name: 'Uncommon' },
+    { id: 'legendary', name: 'Legendary' },
+    { id: 'varies', name: 'Varies' },
+  ],
+  poisons: [torpor],
+  poisonTypes: [{ id: 'ingested', name: 'Ingested' }],
   weapons: [longsword],
   armors: [chainMail],
   items: [rope, dice, arrows],
@@ -736,6 +777,44 @@ describe('resolveProfile', () => {
         'class "fighter" references unknown currency "sp"',
       ],
       [
+        'magic item category',
+        { magicItems: [{ ...bagOfHolding, category: 'ring' }] },
+        'magic item "bag-of-holding" references unknown magicItemCategory "ring"',
+      ],
+      [
+        'magic item rarity',
+        { magicItems: [{ ...bagOfHolding, rarity: 'rare' }] },
+        'magic item "bag-of-holding" references unknown magicItemRarity "rare"',
+      ],
+      [
+        'magic item variant rarity',
+        {
+          magicItems: [
+            { ...vorpalSword, variants: [{ id: 'v', name: 'V', rarity: 'artifact' as const }] },
+          ],
+        },
+        'magic item "vorpal-sword" variant "v" references unknown magicItemRarity "artifact"',
+      ],
+      [
+        'magic item base',
+        {
+          magicItems: [
+            { ...vorpalSword, base: { itemIds: ['longsword', 'lance'], description: null } },
+          ],
+        },
+        'magic item "vorpal-sword" references unknown item "lance"',
+      ],
+      [
+        'poison type',
+        { poisons: [{ ...torpor, type: 'inhaled' as const }] },
+        'poison "torpor" references unknown poisonType "inhaled"',
+      ],
+      [
+        'poison currency',
+        { poisons: [{ ...torpor, cost: { currencyId: 'sp', amount: 1 } }] },
+        'poison "torpor" references unknown currency "sp"',
+      ],
+      [
         'spell class',
         { spells: [{ ...guidance, classes: ['fighter', 'ghost'] }] },
         'spell "guidance" references unknown class "ghost"',
@@ -1128,6 +1207,7 @@ function baseWithoutCopperCosts(): ProfileLayer {
     ...baseLayer,
     baseCurrencyId: 'gp',
     items: [{ ...rope, cost: { currencyId: 'gp', amount: 1 } }, dice, arrows],
+    poisons: [{ ...torpor, cost: { currencyId: 'gp', amount: 1 } }],
     backgrounds: [
       {
         ...soldier,

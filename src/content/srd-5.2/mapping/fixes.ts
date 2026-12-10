@@ -4,10 +4,12 @@ import type {
   FeatureChoice,
   GrantedSpell,
   ItemStack,
+  MagicItemVariant,
   OptionGrants,
   OptionPrerequisite,
   ProgressionUnit,
 } from '../../../domain/rules/RuleProfile.ts';
+import { CONCRETE_RARITIES } from './magicItems.ts';
 
 /** A feature choice as the fix data writes it: options and alternatives are glossary ids. */
 export type ChoiceSpec =
@@ -57,6 +59,16 @@ export interface ClassFixes {
   readonly speciesSpells: Readonly<Record<string, readonly GrantedSpell[]>>;
   /** Class table columns the data lacks but the Spanish text states, by class id. */
   readonly progressionColumns: Readonly<Record<string, readonly ProgressionFix[]>>;
+  /** Who may attune to an item, in Spanish, where the English SRD says and the Spanish one forgot. */
+  readonly magicItemRestrictions: Readonly<Record<string, string>>;
+  /** The versions of an item the data lacks but its table gives, by item id; their names are in the glossary. */
+  readonly magicItemVariants: Readonly<Record<string, readonly VariantFix[]>>;
+}
+
+/** A version of a magic item as the fix data writes it: its name is in the glossary. */
+export interface VariantFix {
+  readonly id: string;
+  readonly rarity: MagicItemVariant['rarity'];
 }
 
 /** A class table column the data lacks, as the fix data writes it: its name is in the glossary. */
@@ -75,6 +87,8 @@ const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
 const isNumber = (value: unknown): value is number => typeof value === 'number';
+
+const isString = (value: unknown): value is string => typeof value === 'string';
 
 const isStack = (value: unknown): value is ItemStack =>
   isRecord(value) &&
@@ -141,6 +155,12 @@ const isProgressionFix = (value: unknown): value is ProgressionFix =>
   Array.isArray(value.values) &&
   value.values.every(isNumber);
 
+const isVariantFix = (value: unknown): value is VariantFix =>
+  isRecord(value) &&
+  Object.keys(value).length === 2 &&
+  typeof value.id === 'string' &&
+  (CONCRETE_RARITIES as readonly unknown[]).includes(value.rarity);
+
 const listOf =
   <V>(valid: (item: unknown) => item is V) =>
   (value: unknown): value is V[] =>
@@ -180,5 +200,7 @@ export function parseClassFixes(raw: Raw): ClassFixes {
       raw.progressionColumns,
       listOf(isProgressionFix),
     ),
+    magicItemRestrictions: table('magicItemRestrictions', raw.magicItemRestrictions, isString),
+    magicItemVariants: table('magicItemVariants', raw.magicItemVariants, listOf(isVariantFix)),
   };
 }

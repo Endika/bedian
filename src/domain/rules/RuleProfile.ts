@@ -190,6 +190,85 @@ export interface Spell {
   readonly higherLevel: string | null;
 }
 
+export type MagicItemCategoryId =
+  | 'armor'
+  | 'weapon'
+  | 'potion'
+  | 'ring'
+  | 'rod'
+  | 'scroll'
+  | 'staff'
+  | 'wand'
+  | 'wondrous-item';
+
+export interface MagicItemCategory {
+  readonly id: MagicItemCategoryId;
+  readonly name: string;
+}
+
+/** `varies` is an item that comes in several rarities, with `variants` or a table in its text. */
+export type MagicItemRarity =
+  | 'common'
+  | 'uncommon'
+  | 'rare'
+  | 'very-rare'
+  | 'legendary'
+  | 'artifact'
+  | 'varies';
+
+export interface MagicItemRarityInfo {
+  readonly id: MagicItemRarity;
+  readonly name: string;
+}
+
+/** One of the versions an item comes in, such as the +1 armor, with a rarity of its own. */
+export interface MagicItemVariant {
+  readonly id: string;
+  readonly name: string;
+  readonly rarity: Exclude<MagicItemRarity, 'varies'>;
+}
+
+/** The weapons or armor an item can be, as items of the profile or as a text such as "any sword". */
+export interface MagicItemBase {
+  /** Empty when the item can be a whole category, which `description` then says. */
+  readonly itemIds: readonly string[];
+  readonly description: string | null;
+}
+
+/** Attunement the item needs, and who may attune to it (such as "un mago"), if not anyone. */
+export interface Attunement {
+  readonly restriction: string | null;
+}
+
+export interface MagicItem {
+  readonly id: string;
+  readonly name: string;
+  readonly category: MagicItemCategoryId;
+  readonly rarity: MagicItemRarity;
+  readonly variants: readonly MagicItemVariant[];
+  readonly attunement: Attunement | null;
+  /** Only the armor and weapons, as the SRD gives it. */
+  readonly base: MagicItemBase | null;
+  /** The whole text, one paragraph or table row per line. */
+  readonly description: string;
+}
+
+export type PoisonTypeId = 'contact' | 'ingested' | 'inhaled' | 'injury';
+
+export interface PoisonType {
+  readonly id: PoisonTypeId;
+  readonly name: string;
+}
+
+/** The price is for a single dose. */
+export interface Poison {
+  readonly id: string;
+  readonly name: string;
+  readonly type: PoisonTypeId;
+  readonly cost: Money;
+  readonly description: string;
+}
+
 export type ArmorCategory = 'light' | 'medium' | 'heavy' | 'shield';
 export type WeaponCategory = 'simple' | 'martial';
 
@@ -413,6 +492,11 @@ export interface ProfileCollections {
   readonly feats: readonly Feat[];
   readonly spells: readonly Spell[];
   readonly spellSchools: readonly SpellSchoolInfo[];
+  readonly magicItems: readonly MagicItem[];
+  readonly magicItemCategories: readonly MagicItemCategory[];
+  readonly magicItemRarities: readonly MagicItemRarityInfo[];
+  readonly poisons: readonly Poison[];
+  readonly poisonTypes: readonly PoisonType[];
   readonly weapons: readonly Weapon[];
   readonly armors: readonly Armor[];
   readonly items: readonly Item[];

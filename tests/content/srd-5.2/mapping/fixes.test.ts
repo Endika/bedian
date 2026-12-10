@@ -26,6 +26,8 @@ const valid = {
   lineageSpells: { drow: [{ level: 1, spellId: 'dancing-lights' }] },
   speciesSpells: { tiefling: [{ level: 1, spellId: 'thaumaturgy' }] },
   progressionColumns: { sorcerer: [{ id: 'metamagic', unit: 'count', values: [0, 2] }] },
+  magicItemRestrictions: { 'staff-of-the-woodlands': 'un druida' },
+  magicItemVariants: { 'potions-of-healing': [{ id: 'potion-of-healing', rarity: 'common' }] },
 };
 
 describe('parseClassFixes', () => {
@@ -60,6 +62,8 @@ describe('parseClassFixes', () => {
     'lineageSpells',
     'speciesSpells',
     'progressionColumns',
+    'magicItemRestrictions',
+    'magicItemVariants',
   ])('refuses %s that is not an object', (name) => {
     for (const bad of [[], null, 'x', 3]) {
       expect(() => parseClassFixes({ ...valid, [name]: bad })).toThrow(
@@ -150,6 +154,16 @@ describe('parseClassFixes', () => {
       'an unknown key',
       { s: [{ id: 'x', unit: 'count', values: [1], extra: 1 }] },
     ],
+    ['magicItemRestrictions', 'a text that is a number', { 'staff-of-the-woodlands': 1 }],
+    ['magicItemRestrictions', 'a list of texts', { 'staff-of-the-woodlands': ['un druida'] }],
+    ['magicItemVariants', 'a version that is not an object', { p: [3] }],
+    ['magicItemVariants', 'versions that are not a list', { p: {} }],
+    ['magicItemVariants', 'a version without id', { p: [{ rarity: 'common' }] }],
+    ['magicItemVariants', 'a numeric id', { p: [{ id: 1, rarity: 'common' }] }],
+    ['magicItemVariants', 'a version without rarity', { p: [{ id: 'x' }] }],
+    ['magicItemVariants', 'an unknown rarity', { p: [{ id: 'x', rarity: 'toString' }] }],
+    ['magicItemVariants', 'the variable rarity', { p: [{ id: 'x', rarity: 'varies' }] }],
+    ['magicItemVariants', 'an unknown key', { p: [{ id: 'x', rarity: 'rare', extra: 1 }] }],
   ])('refuses %s with %s', (name, _what, table) => {
     expect(() => parseClassFixes({ ...valid, [name]: table })).toThrow(
       `Fix table "${name}" has a malformed entry`,
@@ -162,6 +176,16 @@ describe('parseClassFixes', () => {
       progressionColumns,
     );
   });
+
+  it.each(['common', 'uncommon', 'rare', 'very-rare', 'legendary', 'artifact'])(
+    'accepts the %s rarity of a version',
+    (rarity) => {
+      const magicItemVariants = { p: [{ id: 'x', rarity }] };
+      expect(parseClassFixes({ ...valid, magicItemVariants }).magicItemVariants).toStrictEqual(
+        magicItemVariants,
+      );
+    },
+  );
 
   it('names the entry that is malformed', () => {
     expect(() => parseClassFixes({ ...valid, weaponMastery: { rogue: 2, paladin: 'x' } })).toThrow(

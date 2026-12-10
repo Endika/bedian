@@ -1,0 +1,64 @@
+{
+  "potions-of-healing": [
+    {
+      "id": "potion-of-healing",
+      "rarity": "common"
+    },
+    {
+      "id": "potion-of-healing-greater",
+      "rarity": "uncommon"
+    },
+    {
+      "id": "potion-of-healing-superior",
+      "rarity": "rare"
+    },
+    {
+      "id": "potion-of-healing-supreme",
+      "rarity": "very-rare"
+    }
+  ],
+  "potion-of-giant-strength": [
+    {
+      "id": "potion-of-giant-strength-hill",
+      "rarity": "uncommon"
+    },
+    {
+      "id": "potion-of-giant-strength-frost-or-stone",
+      "rarity": "rare"
+    },
+    {
+      "id": "potion-of-giant-strength-fire",
+      "rarity": "rare"
+    },
+    {
+      "id": "potion-of-giant-strength-cloud",
+      "rarity": "very-rare"
+    },
+    {
+      "id": "potion-of-giant-strength-storm",
+      "rarity": "legendary"
+    }
+  ],
+  "belt-of-giant-strength": [
+    {
+      "id": "belt-of-giant-strength-hill",
+      "rarity": "rare"
+    },
+    {
+      "id": "belt-of-giant-strength-frost-or-stone",
+      "rarity": "very-rare"
+    },
+    {
+      "id": "belt-of-giant-strength-fire",
+      "rarity": "very-rare"
+    },
+    {
+      "id": "belt-of-giant-strength-cloud",
+      "rarity": "legendary"
+    },
+    {
+      "id": "belt-of-giant-strength-storm",
+      "rarity": "legendary"
+    }
+  ]
+}
