@@ -2630,7 +2630,7 @@
             "kind": "feat"
           }
         ],
-        "description": "Has pulido tu destreza marcial y obtienes una dote de estilo de combate de tu elección (consulta el capítulo “Dotes”). Se recomienda Defensa.",
+        "description": "Has pulido tu destreza marcial y obtienes una dote de estilo de combate de tu elección (consulta el capítulo “Dotes”). Se recomienda Defensa.\nCada vez que subas un nivel de guerrero, puedes sustituir la dote que hayas elegido por otra dote de estilo de combate.",
         "id": "fighter-fighting-style",
         "level": 1,
         "levels": [
