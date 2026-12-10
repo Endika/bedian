@@ -82,8 +82,8 @@ function assertLevelAdvancement(profile: RuleProfile): void {
       known(owner, 'class', classIds, classId);
     }
     for (const classId of classIds) {
-      const hitPoints = table[classId];
-      if (hitPoints === undefined || !Number.isInteger(hitPoints) || hitPoints < 1) {
+      const hitPoints = Number(table[classId]);
+      if (!Number.isInteger(hitPoints) || hitPoints < 1) {
         throw new ProfileError(`${owner} needs positive whole hit points for "${classId}"`);
       }
     }
