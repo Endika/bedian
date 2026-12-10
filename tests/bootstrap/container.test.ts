@@ -53,3 +53,11 @@ test('the supabase auth gateway is wired to the real client', () => {
   expect(typeof stop).toBe('function');
   stop();
 });
+
+test('the compendium reads the SRD content whether or not the accounts are configured', async () => {
+  for (const env of [{}, CONFIGURED]) {
+    const { compendium } = createServices(env, ORIGIN);
+    expect(compendium.counts().spells).toBe(339);
+    expect((await compendium.feats()).length).toBe(17);
+  }
+});

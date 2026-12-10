@@ -5,6 +5,7 @@ import {
   documentTitle,
   HOME_TITLE,
   isCurrentPath,
+  isInsidePath,
   recoveryUrl,
   withBase,
 } from '../../../src/application/navigation/paths';
@@ -50,4 +51,16 @@ test('recoveryUrl points at the reset page under the base', () => {
   expect(recoveryUrl('https://endika.github.io')).toBe(
     'https://endika.github.io/bedian/restablecer',
   );
+});
+
+test('a page inside a section is told apart from the section itself', () => {
+  expect(isInsidePath('/bedian/compendio/conjuros', '/compendio')).toBe(true);
+  expect(isInsidePath('/bedian/compendio/conjuros/', '/compendio')).toBe(true);
+  expect(isInsidePath('/bedian/compendio', '/compendio')).toBe(false);
+  expect(isInsidePath('/bedian/compendiox', '/compendio')).toBe(false);
+  expect(isInsidePath('/bedian/catalogo', '/compendio')).toBe(false);
+});
+
+test('the home page is never a section of the rest', () => {
+  expect(isInsidePath('/bedian/catalogo', '/')).toBe(false);
 });

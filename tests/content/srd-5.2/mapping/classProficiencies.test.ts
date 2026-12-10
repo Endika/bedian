@@ -3,6 +3,7 @@ import {
   assertToolCategoriesUsed,
   indexWeaponsByPlural,
   mapPrimaryAbilities,
+  mapPrimaryAbilityMode,
   mapProficiencies,
   mapSavingThrows,
   mapSkillChoices,
@@ -87,6 +88,22 @@ describe('mapSavingThrows', () => {
     expect(() => mapSavingThrows(rawClass('x', { saving_throws: abilities.map(ref) }))).toThrow(
       'Class "x" must have exactly two saving throws',
     );
+  });
+});
+
+describe('mapPrimaryAbilityMode', () => {
+  it('needs all the abilities that are listed', () => {
+    const raw = rawClass('x', { primary_ability: { ability_scores: [ref('dex'), ref('wis')] } });
+    expect(mapPrimaryAbilityMode(raw)).toBe('all');
+  });
+
+  it('needs any one of the options', () => {
+    const raw = rawClass('x', {
+      primary_ability: {
+        ability_score_options: { from: { options: [{ item: ref('str') }, { item: ref('dex') }] } },
+      },
+    });
+    expect(mapPrimaryAbilityMode(raw)).toBe('any');
   });
 });
 

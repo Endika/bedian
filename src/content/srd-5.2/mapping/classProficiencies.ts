@@ -55,6 +55,11 @@ export function mapPrimaryAbilities(raw: RawClass): AbilityId[] {
   return refs.map(({ index }) => index as AbilityId);
 }
 
+/** The monk needs both abilities, the fighter either one. */
+export function mapPrimaryAbilityMode(raw: RawClass): 'all' | 'any' {
+  return raw.primary_ability.ability_score_options === undefined ? 'all' : 'any';
+}
+
 /** The weapon ids by the plural the source uses to list them as proficiencies. */
 export function indexWeaponsByPlural(
   weapons: readonly { readonly id: string }[],

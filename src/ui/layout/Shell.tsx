@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useLocation } from 'preact-iso';
-import { isCurrentPath, withBase } from '../../application/navigation/paths';
+import { isCurrentPath, isInsidePath, withBase } from '../../application/navigation/paths';
 import { AccountNavItem } from '../auth/AccountNavItem';
 import { routes } from '../routes';
 import { ThemeToggle } from '../theme/ThemeToggle';
@@ -19,6 +19,11 @@ function BrandMark() {
       </g>
     </svg>
   );
+}
+
+function currentOf(path: string, routePath: string): 'page' | 'true' | undefined {
+  if (isCurrentPath(path, routePath)) return 'page';
+  return isInsidePath(path, routePath) ? 'true' : undefined;
 }
 
 export function Shell({ children }: { children: ComponentChildren }) {
@@ -41,10 +46,7 @@ export function Shell({ children }: { children: ComponentChildren }) {
                 .filter((route) => !route.fallback && route.inNav !== false)
                 .map((route) => (
                   <li key={route.path}>
-                    <a
-                      href={withBase(route.path)}
-                      aria-current={isCurrentPath(path, route.path) ? 'page' : undefined}
-                    >
+                    <a href={withBase(route.path)} aria-current={currentOf(path, route.path)}>
                       {route.title}
                     </a>
                   </li>

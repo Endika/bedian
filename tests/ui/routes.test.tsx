@@ -13,6 +13,7 @@ function renderAt(path: string) {
 const HEADINGS: Record<string, string> = {
   '/': 'Bedian',
   '/catalogo': 'Catálogo',
+  '/compendio': 'Compendio',
   '/entrar': 'Entrar',
   '/recuperar': 'Recuperar contraseña',
   '/restablecer': 'Elegir contraseña',
@@ -21,10 +22,12 @@ const HEADINGS: Record<string, string> = {
 };
 
 describe('renders each route', () => {
-  for (const route of routes.filter((r) => !r.fallback)) {
+  for (const route of routes.filter((r) => !r.fallback && !r.path.includes(':'))) {
     test(route.title, async () => {
       renderAt(`/bedian${route.path}`);
-      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(HEADINGS[route.path]);
+      expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(
+        HEADINGS[route.path],
+      );
       const expected =
         route.path === '/' ? 'Bedian · Crónicas de Eriodor' : `${route.title} · Bedian`;
       await waitFor(() => expect(document.title).toBe(expected));
@@ -55,10 +58,16 @@ test('shell has skip link, main landmark and main navigation', () => {
   expect(screen.getByRole('main').id).toBe('main');
   const nav = screen.getByRole('navigation', { name: 'Principal' });
   const links = nav.querySelectorAll('a');
-  expect([...links].map((a) => a.textContent)).toEqual(['Inicio', 'Catálogo', 'Entrar']);
+  expect([...links].map((a) => a.textContent)).toEqual([
+    'Inicio',
+    'Catálogo',
+    'Compendio',
+    'Entrar',
+  ]);
   expect([...links].map((a) => a.getAttribute('href'))).toEqual([
     '/bedian/',
     '/bedian/catalogo',
+    '/bedian/compendio',
     '/bedian/entrar',
   ]);
 });

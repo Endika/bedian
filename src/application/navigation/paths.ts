@@ -14,6 +14,13 @@ export function isCurrentPath(currentPath: string, routePath: string): boolean {
   return trimTrailingSlashes(currentPath) === trimTrailingSlashes(withBase(routePath));
 }
 
+export function isInsidePath(currentPath: string, routePath: string): boolean {
+  return (
+    routePath !== '/' &&
+    trimTrailingSlashes(currentPath).startsWith(`${trimTrailingSlashes(withBase(routePath))}/`)
+  );
+}
+
 export const HOME_TITLE = 'Bedian · Crónicas de Eriodor';
 
 export function documentTitle(pageTitle: string, isHome: boolean): string {

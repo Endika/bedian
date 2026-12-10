@@ -255,6 +255,7 @@
     "primaryAbilities": [
       "str"
     ],
+    "primaryAbilityMode": "all",
     "progression": [
       {
         "id": "rages",
@@ -623,6 +624,7 @@
     "primaryAbilities": [
       "cha"
     ],
+    "primaryAbilityMode": "all",
     "progression": [
       {
         "id": "bardic-inspiration-die",
@@ -1292,6 +1294,7 @@
     "primaryAbilities": [
       "wis"
     ],
+    "primaryAbilityMode": "all",
     "progression": [
       {
         "id": "channel-divinity",
@@ -1994,6 +1997,7 @@
     "primaryAbilities": [
       "wis"
     ],
+    "primaryAbilityMode": "all",
     "progression": [
       {
         "id": "wild-shape",
@@ -2820,6 +2824,7 @@
       "str",
       "dex"
     ],
+    "primaryAbilityMode": "any",
     "progression": [
       {
         "id": "second-wind",
@@ -3324,6 +3329,7 @@
       "dex",
       "wis"
     ],
+    "primaryAbilityMode": "all",
     "progression": [
       {
         "id": "martial-arts-die",
@@ -3796,6 +3802,7 @@
       "str",
       "cha"
     ],
+    "primaryAbilityMode": "all",
     "progression": [
       {
         "id": "channel-divinity",
@@ -4544,6 +4551,7 @@
       "dex",
       "wis"
     ],
+    "primaryAbilityMode": "all",
     "progression": [
       {
         "id": "favored-enemy",
@@ -5291,6 +5299,7 @@
     "primaryAbilities": [
       "dex"
     ],
+    "primaryAbilityMode": "all",
     "progression": [
       {
         "id": "sneak-attack",
@@ -5702,6 +5711,7 @@
     "primaryAbilities": [
       "cha"
     ],
+    "primaryAbilityMode": "all",
     "progression": [
       {
         "id": "sorcery-points",
@@ -6568,6 +6578,7 @@
     "primaryAbilities": [
       "cha"
     ],
+    "primaryAbilityMode": "all",
     "progression": [
       {
         "id": "eldritch-invocations",
@@ -7215,6 +7226,7 @@
     "primaryAbilities": [
       "int"
     ],
+    "primaryAbilityMode": "all",
     "progression": [],
     "savingThrows": [
       "int",

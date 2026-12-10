@@ -162,6 +162,7 @@ const fighter: CharacterClass = {
   name: gendered('Fighter'),
   hitDie: 10,
   primaryAbilities: ['str', 'dex'],
+  primaryAbilityMode: 'any',
   savingThrows: ['str', 'con'],
   skillChoices: { count: 2, options: ['athletics', 'perception'] },
   armorProficiencies: ['light', 'medium', 'heavy', 'shield'],
