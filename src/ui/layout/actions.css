@@ -1,0 +1,32 @@
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-focus);
+  border-radius: var(--radius);
+  background: var(--color-action);
+  color: var(--color-on-action);
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.cta-quiet {
+  background: transparent;
+  color: var(--color-text);
+}
+
+.cta:disabled {
+  background: var(--color-panel);
+  color: var(--color-text-muted);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.cta:hover:not(:disabled) {
+  background: var(--color-focus);
+  color: var(--color-table);
+}

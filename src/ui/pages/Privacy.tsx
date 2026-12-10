@@ -36,9 +36,20 @@ export function Privacy() {
         Supabase (Unión Europea) aloja las cuentas y la base de datos en una región de la UE, con
         cláusulas contractuales tipo para cualquier acceso desde fuera de la UE. Si entras con
         Google, Google nos facilita tu email y aplica su propia política. Cuando llegue la
-        inteligencia artificial, Amazon Bedrock (Unión Europea) procesará los textos de las partidas
-        para generar la narración; solo recibirá lo imprescindible y lo avisaremos aquí antes de
-        activarla.
+        inteligencia artificial, Amazon Bedrock (Unión Europea) procesará el texto de juego; el
+        detalle está en «Inteligencia artificial», más abajo.
+      </p>
+
+      <h2>Inteligencia artificial</h2>
+      <p>
+        Cuando llegue el máster de inteligencia artificial, el texto de juego (lo que escribes en la
+        partida, lo que narra el máster y tus fichas de personaje, no los datos de tu cuenta) se
+        enviará a Amazon Bedrock (AWS), en una región de la Unión Europea, que actuará como
+        encargado del tratamiento. Nunca enviamos tu email ni tu contraseña. Según las condiciones
+        de AWS, esos textos no se usan para entrenar modelos. Evita escribir datos personales, tuyos
+        o de otras personas, en el texto de juego. Hoy no se envía nada; lo avisaremos aquí antes de
+        activar el máster, y podrás borrar tu cuenta cuando quieras, como se explica en «Tus
+        derechos».
       </p>
 
       <h2>Cuánto tiempo los guardamos</h2>
@@ -50,8 +61,7 @@ export function Privacy() {
 
       <h2>Tus derechos</h2>
       <p>
-        Puedes borrar y descargar tus datos tú mismo desde «
-        <a href={withBase('/cuenta')}>Mi cuenta</a>
+        Puedes borrar y descargar tus datos desde «<a href={withBase('/cuenta')}>Mi cuenta</a>
         », donde también cambias tu nombre visible. Para cualquier otra petición, como la limitación
         del tratamiento o la oposición a él, usa {CONTACT}. También puedes reclamar ante la Agencia
         Española de Protección de Datos (aepd.es).

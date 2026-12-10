@@ -13,17 +13,17 @@ test('toggle cycles and persists', () => {
   render(<ThemeToggle />);
   const label = () => screen.getByRole('button').getAttribute('aria-label');
   expect(label()).toBe('Tema: sistema');
-  expect(screen.getByRole('button').textContent).toBe('sistema');
+  expect(screen.getByRole('button').getAttribute('title')).toBe('Tema: sistema');
 
   fireEvent.click(screen.getByRole('button'));
   expect(label()).toBe('Tema: claro');
-  expect(screen.getByRole('button').textContent).toBe('claro');
+  expect(screen.getByRole('button').getAttribute('title')).toBe('Tema: claro');
   expect(window.localStorage.getItem('bedian.theme')).toBe('light');
   expect(document.documentElement.dataset.theme).toBe('light');
 
   fireEvent.click(screen.getByRole('button'));
   expect(label()).toBe('Tema: oscuro');
-  expect(screen.getByRole('button').textContent).toBe('oscuro');
+  expect(screen.getByRole('button').getAttribute('title')).toBe('Tema: oscuro');
   expect(window.localStorage.getItem('bedian.theme')).toBe('dark');
   expect(document.documentElement.dataset.theme).toBe('dark');
 
@@ -37,6 +37,12 @@ test('starts from the stored choice', () => {
   window.localStorage.setItem('bedian.theme', 'dark');
   render(<ThemeToggle />);
   expect(screen.getByRole('button', { name: 'Tema: oscuro' })).toBeTruthy();
+});
+
+test('shows an icon and no visible text', () => {
+  render(<ThemeToggle />);
+  expect(screen.getByRole('button').textContent).toBe('');
+  expect(screen.getByRole('button').querySelector('svg')).toBeTruthy();
 });
 
 test('is a button that does not submit forms', () => {

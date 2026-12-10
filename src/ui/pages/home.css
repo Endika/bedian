@@ -1,0 +1,120 @@
+.home {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 48rem;
+}
+
+.home h1 {
+  margin: 0;
+  font-size: 2.5rem;
+  letter-spacing: 0.08em;
+}
+
+.home-tagline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--color-focus);
+}
+
+.home-lead {
+  margin: 0;
+  max-width: 40rem;
+}
+
+.home section:first-child {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.home-actions {
+  margin-top: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.home h2 {
+  margin: 0 0 var(--space-2);
+}
+
+.home-points {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.turn {
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--color-panel);
+  border: 1px solid var(--color-focus);
+  border-radius: var(--radius);
+}
+
+.turn-line {
+  margin: 0 0 var(--space-3);
+}
+
+.turn-who {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.turn-roll {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-family: var(--font-ui);
+}
+
+.d20 {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: var(--color-focus);
+}
+
+.d20-face {
+  display: grid;
+  place-items: center;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: var(--color-bar);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.turn figcaption {
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .d20 {
+    animation: d20-roll 0.9s ease-out;
+  }
+}
+
+@keyframes d20-roll {
+  from {
+    transform: rotate(-200deg) scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
