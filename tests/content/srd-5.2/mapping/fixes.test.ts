@@ -25,6 +25,7 @@ const valid = {
   },
   lineageSpells: { drow: [{ level: 1, spellId: 'dancing-lights' }] },
   speciesSpells: { tiefling: [{ level: 1, spellId: 'thaumaturgy' }] },
+  progressionColumns: { sorcerer: [{ id: 'metamagic', unit: 'count', values: [0, 2] }] },
 };
 
 describe('parseClassFixes', () => {
@@ -58,6 +59,7 @@ describe('parseClassFixes', () => {
     'subclassSpells',
     'lineageSpells',
     'speciesSpells',
+    'progressionColumns',
   ])('refuses %s that is not an object', (name) => {
     for (const bad of [[], null, 'x', 3]) {
       expect(() => parseClassFixes({ ...valid, [name]: bad })).toThrow(
@@ -125,9 +127,39 @@ describe('parseClassFixes', () => {
     ['lineageSpells', 'a numeric id', { l: [{ level: 1, spellId: 1 }] }],
     ['lineageSpells', 'an unknown key', { l: [{ level: 1, spellId: 'x', extra: 1 }] }],
     ['speciesSpells', 'a spell without id', { t: [{ level: 1 }] }],
+    ['progressionColumns', 'a column that is not an object', { s: [3] }],
+    ['progressionColumns', 'a column that is not a list', { s: {} }],
+    ['progressionColumns', 'a column without id', { s: [{ unit: 'count', values: [1] }] }],
+    ['progressionColumns', 'a numeric id', { s: [{ id: 1, unit: 'count', values: [1] }] }],
+    ['progressionColumns', 'a column without unit', { s: [{ id: 'x', values: [1] }] }],
+    ['progressionColumns', 'an unknown unit', { s: [{ id: 'x', unit: 'toString', values: [1] }] }],
+    ['progressionColumns', 'a column without values', { s: [{ id: 'x', unit: 'count' }] }],
+    [
+      'progressionColumns',
+      'values that are not a list',
+      { s: [{ id: 'x', unit: 'count', values: 1 }] },
+    ],
+    [
+      'progressionColumns',
+      'values with some text',
+      { s: [{ id: 'x', unit: 'count', values: [1, 'x'] }] },
+    ],
+    ['progressionColumns', 'values of text', { s: [{ id: 'x', unit: 'count', values: ['1'] }] }],
+    [
+      'progressionColumns',
+      'an unknown key',
+      { s: [{ id: 'x', unit: 'count', values: [1], extra: 1 }] },
+    ],
   ])('refuses %s with %s', (name, _what, table) => {
     expect(() => parseClassFixes({ ...valid, [name]: table })).toThrow(
       `Fix table "${name}" has a malformed entry`,
+    );
+  });
+
+  it.each(['count', 'die', 'd6', 'bonus', 'metres'])('accepts the %s unit of a column', (unit) => {
+    const progressionColumns = { s: [{ id: 'x', unit, values: [1] }] };
+    expect(parseClassFixes({ ...valid, progressionColumns }).progressionColumns).toStrictEqual(
+      progressionColumns,
     );
   });
 

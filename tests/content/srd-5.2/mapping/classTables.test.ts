@@ -6,6 +6,7 @@ import {
   mapSpellcasting,
   mapWeaponMastery,
 } from '../../../../src/content/srd-5.2/mapping/classTables';
+import { MissingTranslationError } from '../../../../src/content/srd-5.2/mapping/glossary';
 import type { RawClass, RawLevel } from '../../../../src/content/srd-5.2/mapping/raw';
 import { realGlossary } from './realGlossary';
 
@@ -124,7 +125,7 @@ describe('mapProgression', () => {
       monk: { martial_arts_die: 6, focus_points: 0, unarmored_movement_bonus: 0 },
     };
     const rows = rowsWith(classId, () => ({ ...siblings[classId], [key]: raw }));
-    const found = mapProgression(classId, rows, realGlossary).find((entry) => entry.id === id);
+    const found = mapProgression(classId, rows, realGlossary, []).find((entry) => entry.id === id);
     expect(found).toEqual({ id, name, unit, values: column(() => expected) });
   });
 
@@ -134,21 +135,20 @@ describe('mapProgression', () => {
       focus_points: 0,
       unarmored_movement_bonus: 0,
     }));
-    expect(mapProgression('monk', monk, realGlossary).map((entry) => entry.id)).toEqual([
+    expect(mapProgression('monk', monk, realGlossary, []).map((entry) => entry.id)).toEqual([
       'martial-arts-die',
       'focus-points',
       'unarmored-movement',
     ]);
     const barbarian = rowsWith('barbarian', () => ({ rage_count: 2, rage_damage_bonus: 2 }));
-    expect(mapProgression('barbarian', barbarian, realGlossary).map((entry) => entry.id)).toEqual([
-      'rages',
-      'rage-damage',
-    ]);
+    expect(
+      mapProgression('barbarian', barbarian, realGlossary, []).map((entry) => entry.id),
+    ).toEqual(['rages', 'rage-damage']);
   });
 
   it('keeps the values level by level', () => {
     const rows = rowsWith('cleric', (n) => ({ channel_divinity_charges: n }));
-    expect(mapProgression('cleric', rows, realGlossary)[0]?.values).toEqual(
+    expect(mapProgression('cleric', rows, realGlossary, [])[0]?.values).toEqual(
       Array.from({ length: 20 }, (_, i) => i + 1),
     );
   });
@@ -159,17 +159,17 @@ describe('mapProgression', () => {
       focus_points: 0,
       unarmored_movement_bonus: n === 2 ? 10 : n === 6 ? 15 : 0,
     }));
-    const movement = mapProgression('monk', rows, realGlossary)[2];
+    const movement = mapProgression('monk', rows, realGlossary, [])[2];
     expect(movement).toMatchObject({ id: 'unarmored-movement', unit: 'metres' });
     expect(movement?.values.slice(0, 7)).toEqual([0, 3, 0, 0, 0, 4.5, 0]);
   });
 
   it('has no columns for the wizard', () => {
-    expect(mapProgression('wizard', levelsOf('wizard'), realGlossary)).toEqual([]);
+    expect(mapProgression('wizard', levelsOf('wizard'), realGlossary, [])).toEqual([]);
   });
 
   it('refuses a class without defined columns', () => {
-    expect(() => mapProgression('artificer', levelsOf('artificer'), realGlossary)).toThrow(
+    expect(() => mapProgression('artificer', levelsOf('artificer'), realGlossary, [])).toThrow(
       'No class table columns are defined for class "artificer"',
     );
   });
@@ -178,14 +178,14 @@ describe('mapProgression', () => {
     const rows = levelsOf('cleric', (n) =>
       n === 2 ? {} : { class_specific: { channel_divinity_charges: 2 } },
     );
-    expect(() => mapProgression('cleric', rows, realGlossary)).toThrow(
+    expect(() => mapProgression('cleric', rows, realGlossary, [])).toThrow(
       'Class "cleric" level 2 has no "channel_divinity_charges" value',
     );
   });
 
   it('refuses a missing value', () => {
     const rows = rowsWith('cleric', (n) => (n === 4 ? {} : { channel_divinity_charges: 2 }));
-    expect(() => mapProgression('cleric', rows, realGlossary)).toThrow(
+    expect(() => mapProgression('cleric', rows, realGlossary, [])).toThrow(
       'Class "cleric" level 4 has no "channel_divinity_charges" value',
     );
   });
@@ -195,7 +195,7 @@ describe('mapProgression', () => {
       channel_divinity_charges: 2,
       ...(n === 9 ? { turn_undead: 1 } : {}),
     }));
-    expect(() => mapProgression('cleric', rows, realGlossary)).toThrow(
+    expect(() => mapProgression('cleric', rows, realGlossary, [])).toThrow(
       'Class "cleric" level 9 has unmapped data "turn_undead"',
     );
   });
@@ -204,7 +204,7 @@ describe('mapProgression', () => {
     const rows = rowsWith('cleric', (n) => ({
       channel_divinity_charges: n === 2 ? { dice_count: 1, dice_value: 6 } : 2,
     }));
-    expect(() => mapProgression('cleric', rows, realGlossary)).toThrow(
+    expect(() => mapProgression('cleric', rows, realGlossary, [])).toThrow(
       'Class "cleric" level 2 "channel_divinity_charges" is not a number',
     );
   });
@@ -214,14 +214,68 @@ describe('mapProgression', () => {
     ['a plain number', 3, 'is not dice'],
   ])('refuses a sneak attack of %s', (_name, value, message) => {
     const rows = rowsWith('rogue', () => ({ sneak_attack: value }));
-    expect(() => mapProgression('rogue', rows, realGlossary)).toThrow(
+    expect(() => mapProgression('rogue', rows, realGlossary, [])).toThrow(
       `Class "rogue" level 1 "sneak_attack" ${message}`,
     );
   });
 
+  describe('extra columns', () => {
+    const metamagic = {
+      id: 'metamagic',
+      unit: 'count' as const,
+      values: [0, 2, ...Array(18).fill(4)],
+    };
+    const sorcerer = () => rowsWith('sorcerer', () => ({ sorcery_points: 2 }));
+
+    it('adds the columns of the fix data after those of the table', () => {
+      expect(mapProgression('sorcerer', sorcerer(), realGlossary, [metamagic])).toEqual([
+        {
+          id: 'sorcery-points',
+          name: 'Puntos de hechicería',
+          unit: 'count',
+          values: column(() => 2),
+        },
+        { id: 'metamagic', name: 'Metamagia', unit: 'count', values: metamagic.values },
+      ]);
+    });
+
+    it('refuses a column that does not have a value for each level', () => {
+      const short = { ...metamagic, values: [0, 2] };
+      expect(() => mapProgression('sorcerer', sorcerer(), realGlossary, [short])).toThrow(
+        'Class "sorcerer" cannot take the extra table column "metamagic"',
+      );
+      const long = { ...metamagic, values: [...metamagic.values, 4] };
+      expect(() => mapProgression('sorcerer', sorcerer(), realGlossary, [long])).toThrow(
+        'Class "sorcerer" cannot take the extra table column "metamagic"',
+      );
+    });
+
+    it('refuses a column the table already has', () => {
+      const taken = { ...metamagic, id: 'sorcery-points' };
+      expect(() => mapProgression('sorcerer', sorcerer(), realGlossary, [taken])).toThrow(
+        'Class "sorcerer" cannot take the extra table column "sorcery-points"',
+      );
+    });
+
+    it('refuses a column the table has among several', () => {
+      const barbarian = rowsWith('barbarian', () => ({ rage_count: 2, rage_damage_bonus: 2 }));
+      const column = { id: 'rage-damage', unit: 'count' as const, values: Array(20).fill(1) };
+      expect(() => mapProgression('barbarian', barbarian, realGlossary, [column])).toThrow(
+        'Class "barbarian" cannot take the extra table column "rage-damage"',
+      );
+    });
+
+    it('refuses a column the glossary has no name for', () => {
+      const unnamed = { ...metamagic, id: 'unnamed' };
+      expect(() => mapProgression('sorcerer', sorcerer(), realGlossary, [unnamed])).toThrow(
+        MissingTranslationError,
+      );
+    });
+  });
+
   it('ignores the weapon mastery column, which has its own table', () => {
     const rows = rowsWith('fighter', () => ({ second_wind_uses: 2, weapon_mastery: 3 }));
-    expect(mapProgression('fighter', rows, realGlossary).map((entry) => entry.id)).toEqual([
+    expect(mapProgression('fighter', rows, realGlossary, []).map((entry) => entry.id)).toEqual([
       'second-wind',
     ]);
   });

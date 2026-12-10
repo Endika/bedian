@@ -123,7 +123,7 @@ describe('buildCoreContent', () => {
     ]);
   });
 
-  it('keeps the spells up to level 3 with their schools in one file', () => {
+  it('keeps every spell, whatever its level, with their schools in one file', () => {
     expect(content.spells).toEqual({
       spells: [
         {
@@ -139,6 +139,21 @@ describe('buildCoreContent', () => {
           concentration: true,
           ritual: false,
           description: 'Un toque.',
+          higherLevel: null,
+        },
+        {
+          id: 'wish',
+          name: 'Deseo',
+          level: 9,
+          school: 'conjuration',
+          classes: [],
+          castingTime: 'Acción',
+          range: 'Lanzador',
+          components: { verbal: true, somatic: false, material: null },
+          duration: 'Instantáneo',
+          concentration: false,
+          ritual: false,
+          description: 'Un deseo.',
           higherLevel: null,
         },
       ],

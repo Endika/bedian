@@ -6,6 +6,7 @@ import type {
   ItemStack,
   OptionGrants,
   OptionPrerequisite,
+  ProgressionUnit,
 } from '../../../domain/rules/RuleProfile.ts';
 
 /** A feature choice as the fix data writes it: options and alternatives are glossary ids. */
@@ -54,6 +55,15 @@ export interface ClassFixes {
   readonly lineageSpells: Readonly<Record<string, readonly GrantedSpell[]>>;
   /** The spells a species gives whatever its lineage, by species id. */
   readonly speciesSpells: Readonly<Record<string, readonly GrantedSpell[]>>;
+  /** Class table columns the data lacks but the Spanish text states, by class id. */
+  readonly progressionColumns: Readonly<Record<string, readonly ProgressionFix[]>>;
+}
+
+/** A class table column the data lacks, as the fix data writes it: its name is in the glossary. */
+export interface ProgressionFix {
+  readonly id: string;
+  readonly unit: ProgressionUnit;
+  readonly values: readonly number[];
 }
 
 type Raw = Readonly<Record<keyof ClassFixes, unknown>>;
@@ -115,6 +125,22 @@ const isGranted = (value: unknown): value is GrantedSpell =>
   typeof value.level === 'number' &&
   typeof value.spellId === 'string';
 
+const PROGRESSION_UNITS = [
+  'count',
+  'die',
+  'd6',
+  'bonus',
+  'metres',
+] as const satisfies readonly ProgressionUnit[];
+
+const isProgressionFix = (value: unknown): value is ProgressionFix =>
+  isRecord(value) &&
+  Object.keys(value).length === 3 &&
+  typeof value.id === 'string' &&
+  (PROGRESSION_UNITS as readonly unknown[]).includes(value.unit) &&
+  Array.isArray(value.values) &&
+  value.values.every(isNumber);
+
 const listOf =
   <V>(valid: (item: unknown) => item is V) =>
   (value: unknown): value is V[] =>
@@ -149,5 +175,10 @@ export function parseClassFixes(raw: Raw): ClassFixes {
     subclassSpells: table('subclassSpells', raw.subclassSpells, listOf(isPreparedRow)),
     lineageSpells: table('lineageSpells', raw.lineageSpells, listOf(isGranted)),
     speciesSpells: table('speciesSpells', raw.speciesSpells, listOf(isGranted)),
+    progressionColumns: table(
+      'progressionColumns',
+      raw.progressionColumns,
+      listOf(isProgressionFix),
+    ),
   };
 }

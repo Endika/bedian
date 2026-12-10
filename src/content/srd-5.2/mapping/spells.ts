@@ -8,9 +8,6 @@ import { type Glossary, translate } from './glossary.ts';
 import type { RawSpell, RawTerm } from './raw.ts';
 import { feetToMeters, formatDecimal, milesToKilometers } from './units.ts';
 
-/** Spells of a higher level are out of scope: a character reaches level 3 spells by class level 5. */
-export const MAX_SPELL_LEVEL = 3;
-
 const SPELL_LEVELS: readonly SpellLevel[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 const SCHOOLS: readonly SpellSchool[] = [
@@ -41,17 +38,6 @@ export function mapSpellSchools(raw: readonly RawTerm[], glossary: Glossary): Sp
     }
     return { id: index, name: translate(glossary, 'spellSchools', index).name };
   });
-}
-
-/** Splits the data into the spells the profile keeps and those above the level cap. */
-export function partitionSpells(raw: readonly RawSpell[]): {
-  readonly kept: readonly RawSpell[];
-  readonly skipped: readonly RawSpell[];
-} {
-  return {
-    kept: raw.filter(({ level }) => level <= MAX_SPELL_LEVEL),
-    skipped: raw.filter(({ level }) => level > MAX_SPELL_LEVEL),
-  };
 }
 
 function toLevel(raw: RawSpell): SpellLevel {
@@ -103,16 +89,9 @@ function castingTime(raw: RawSpell, override: string | undefined): string {
   return (plain ?? override) as string;
 }
 
-const SPECIAL_RANGES: Readonly<Record<string, string>> = {
-  Self: 'Lanzador',
-  Touch: 'Toque',
-  Unlimited: 'Ilimitado',
-};
-
-function range(raw: RawSpell): string {
-  const special = SPECIAL_RANGES[raw.range];
-  if (special !== undefined) {
-    return special;
+function range(raw: RawSpell, glossary: Glossary): string {
+  if (Object.hasOwn(glossary.spellRanges, raw.range)) {
+    return translate(glossary, 'spellRanges', raw.range).name;
   }
   const match = /^(\d+) (feet|mile)s?$/.exec(raw.range);
   if (match === null) {
@@ -124,16 +103,9 @@ function range(raw: RawSpell): string {
     : `${formatDecimal(milesToKilometers(amount))} km`;
 }
 
-const SPECIAL_DURATIONS: Readonly<Record<string, string>> = {
-  Instantaneous: 'Instantáneo',
-  'Until dispelled': 'Hasta que sea disipado',
-  'Until dispelled or triggered': 'Hasta que sea disipado o se active',
-};
-
-function duration(raw: RawSpell): string {
-  const special = SPECIAL_DURATIONS[raw.duration];
-  if (special !== undefined) {
-    return special;
+function duration(raw: RawSpell, glossary: Glossary): string {
+  if (Object.hasOwn(glossary.spellDurations, raw.duration)) {
+    return translate(glossary, 'spellDurations', raw.duration).name;
   }
   const limited = /^up to (.+)/i.exec(raw.duration);
   const span = translateSpan(limited?.[1] ?? raw.duration);
@@ -173,13 +145,13 @@ export function mapSpell(raw: RawSpell, glossary: Glossary): Spell {
     school,
     classes: raw.classes.map(({ index }) => index),
     castingTime: castingTime(raw, text.castingTime),
-    range: range(raw),
+    range: range(raw, glossary),
     components: {
       verbal: raw.components.includes('V'),
       somatic: raw.components.includes('S'),
       material: material(raw, text.material),
     },
-    duration: duration(raw),
+    duration: duration(raw, glossary),
     concentration: raw.concentration,
     ritual: raw.ritual,
     description: text.description,
@@ -187,22 +159,34 @@ export function mapSpell(raw: RawSpell, glossary: Glossary): Spell {
   };
 }
 
-/** The spells up to the level cap, by level and then id. */
+/** Every spell, by level and then id. */
 export function mapSpells(raw: readonly RawSpell[], glossary: Glossary): Spell[] {
-  return partitionSpells(raw)
-    .kept.map((spell) => mapSpell(spell, glossary))
+  return raw
+    .map((spell) => mapSpell(spell, glossary))
     .sort((a, b) => a.level - b.level || a.id.localeCompare(b.id, 'en'));
 }
 
-/**
- * Refuses a Spanish text of a spell the profile does not have: the data changed or the glossary
- * holds a spell of a level that is out of scope.
- */
+/** Refuses a Spanish text of a spell the data does not have: the data changed. */
 export function assertSpellTextsUsed(raw: readonly RawSpell[], glossary: Glossary): void {
-  const kept = new Set(partitionSpells(raw).kept.map(({ index }) => index));
+  const ids = new Set(raw.map(({ index }) => index));
   for (const id of Object.keys(glossary.spells)) {
-    if (!kept.has(id)) {
-      throw new Error(`The Spanish text of spell "${id}" matches no spell up to level 3`);
+    if (!ids.has(id)) {
+      throw new Error(`The Spanish text of spell "${id}" matches no spell`);
+    }
+  }
+}
+
+/** Refuses a Spanish range or duration the data does not use: the data changed. */
+export function assertSpellTermsUsed(raw: readonly RawSpell[], glossary: Glossary): void {
+  const used = {
+    spellRanges: new Set(raw.map((spell) => spell.range)),
+    spellDurations: new Set(raw.map((spell) => spell.duration)),
+  };
+  for (const group of ['spellRanges', 'spellDurations'] as const) {
+    for (const id of Object.keys(glossary[group])) {
+      if (!used[group].has(id)) {
+        throw new Error(`The Spanish text "${id}" of ${group} matches no spell`);
+      }
     }
   }
 }

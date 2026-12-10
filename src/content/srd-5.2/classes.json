@@ -130,7 +130,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Tus instintos están tan afinados que tienes ventaja en las tiradas de iniciativa.",
         "id": "barbarian-feral-instinct",
         "level": 7,
         "levels": [
@@ -140,7 +140,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Como parte de la acción adicional para dejarte llevar por la furia, puedes moverte hasta la mitad de tu velocidad.",
         "id": "barbarian-instinctive-pounce",
         "level": 7,
         "levels": [
@@ -150,7 +150,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Si utilizas Ataque temerario, puedes renunciar a cualquier ventaja en una tirada de ataque de tu elección basada en la Fuerza en tu turno. La tirada de ataque elegida no debe tener desventaja. Si la tirada de ataque elegida acierta, el objetivo sufre 1d10 de daño adicional del mismo tipo que inflija el arma o el ataque sin armas y puedes causar un efecto de Golpe brutal de tu elección. Tienes las siguientes opciones de efectos.\nGolpe enérgico. El objetivo es empujado 4,5 m respecto a ti en línea recta. Luego puedes moverte hasta la mitad de tu velocidad directamente hacia el objetivo sin provocar ataques de oportunidad.\nGolpe ralentizador. La velocidad del objetivo se reduce en 4,5 m hasta el principio de tu siguiente turno. Un objetivo solo puede sufrir un golpe ralentizador cada vez: el más reciente.",
         "id": "barbarian-brutal-strike",
         "level": 9,
         "levels": [
@@ -160,7 +160,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Tu furia te permite seguir luchando incluso tras sufrir heridas graves. Si tus puntos de golpe se reducen a 0 mientras estas enfurecido, pero no mueres inmediatamente, puedes hacer una tirada de salvación de Constitución con CD 10. Si la superas, tus puntos de golpe pasarán a ser una cantidad igual al doble de tu nivel de bárbaro.\nSiempre que uses este rasgo después de la primera vez, la CD aumenta en 5. Tras finalizar un descanso corto o largo, la CD vuelve a ser 10.",
         "id": "barbarian-relentless-rage",
         "level": 11,
         "levels": [
@@ -170,7 +170,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Has perfeccionado tus formas de atacar con fiereza. Entre las opciones de Golpe brutal se encuentran ahora los siguientes efectos:\nGolpe abrumador. El objetivo tiene desventaja en la siguiente tirada de salvación que haga y no puede llevar a cabo ataques de oportunidad hasta el principio de tu siguiente turno.\nGolpe desgarrador. Antes del principio de tu siguiente turno, la próxima tirada de ataque realizada por otra criatura contra el objetivo obtiene un bonificador de +5. Una tirada de ataque puede obtener solo un bonificador de un golpe desgarrador.",
         "id": "barbarian-improved-brutal-strike-1",
         "level": 13,
         "levels": [
@@ -180,7 +180,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Cuando tires iniciativa, puedes recuperar todos los usos gastados de la furia. Tras recuperar los usos de la furia de esta manera, no podrás volver a hacerlo hasta que finalices un descanso largo.\nAdemás, tu furia es tan intensa que ahora dura 10 minutos sin necesidad de hacer nada para prolongarla de un asalto a otro. Tu furia termina antes si recibes el estado de inconsciente (no solo el de incapacitado) o te pones una armadura pesada.",
         "id": "barbarian-persistent-rage",
         "level": 15,
         "levels": [
@@ -190,7 +190,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "El daño adicional de tu Golpe brutal aumenta a 2d10. Además, puedes utilizar dos efectos diferentes de Golpe brutal siempre que uses tu rasgo Golpe brutal.",
         "id": "barbarian-improved-brutal-strike-2",
         "level": 17,
         "levels": [
@@ -200,7 +200,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Si tu resultado en una prueba de Fuerza o una tirada de salvación de Fuerza es inferior a tu puntuación de Fuerza, puedes usar esa puntuación en lugar del resultado.",
         "id": "barbarian-indomitable-might",
         "level": 18,
         "levels": [
@@ -210,7 +210,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del ataque imparable.",
         "id": "barbarian-epic-boon",
         "level": 19,
         "levels": [
@@ -220,7 +220,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Encarnas un poder primigenio. Tus puntuaciones de Fuerza y Constitución aumentan en 4, hasta un máximo de 25.",
         "id": "barbarian-primal-champion",
         "level": 20,
         "levels": [
@@ -359,7 +359,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Tienes inmunidad a los estados de asustado y hechizado mientras estés enfurecido. Si estás asustado o hechizado cuando te dejes llevar por la furia, el estado terminará para ti.",
             "id": "berserker-mindless-rage",
             "level": 6,
             "levels": [
@@ -369,7 +369,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Cuando recibas daño de una criatura que esté a 1,5 m o menos de ti, puedes llevar a cabo una reacción para hacer un ataque cuerpo a cuerpo contra esa criatura usando un arma o un ataque sin armas.",
             "id": "berserker-retaliation",
             "level": 10,
             "levels": [
@@ -379,7 +379,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Como acción adicional, puedes sembrar el terror en los demás con tu mera presencia amenazadora y tu poder primigenio. Cuando lo hagas, todas las criaturas de tu elección situadas en una emanación de 9 m originada en ti deberán hacer una tirada de salvación de Sabiduría (CD 8 más tu modificador por Fuerza y tu bonificador por competencia). Si la fallan, tendrán el estado de asustadas durante 1 minuto. Al final de cada uno de sus turnos, las criaturas asustadas repiten la tirada de salvación y, si tienen éxito, se librarán del efecto.\nCuando uses este rasgo, no podrás volver a hacerlo hasta que finalices un descanso largo, a menos que gastes un uso de tu furia (no requiere acción) para restablecer su uso.",
             "id": "berserker-intimidating-presence",
             "level": 14,
             "levels": [
@@ -532,7 +532,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Puedes emplear notas musicales o palabras de poder para interrumpir los efectos que afectan a la mente. Si tú o una criatura que esté a 9 m o menos de ti falláis una tirada de salvación contra un efecto que aplique el estado de asustado o hechizado, puedes llevar a cabo una reacción para que se repita la tirada de salvación, y la nueva tirada tendrá ventaja.",
         "id": "bard-countercharm",
         "level": 7,
         "levels": [
@@ -542,7 +542,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Has aprendido secretos de diversas tradiciones mágicas. Cada vez que alcances un nivel de bardo (incluido este) y aumente la cantidad de conjuros preparados de la tabla “Rasgos de bardo”, podrás elegir cualquiera de los nuevos conjuros preparados de entre las listas de conjuros de bardo, clérigo, druida y mago. Los conjuros elegidos contarán como conjuros de bardo para ti (consulta las listas de conjuros en la sección de la clase correspondiente). Además, cuando sustituyas un conjuro preparado para esta clase, podrás hacerlo con un conjuro de esas listas.",
         "id": "bard-magical-secrets",
         "level": 10,
         "levels": [
@@ -552,7 +552,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Cuando tires iniciativa, recuperarás usos gastados de Inspiración bárdica hasta que tengas dos, si tuvieras menos de esta cifra.",
         "id": "bard-superior-inspiration",
         "level": 18,
         "levels": [
@@ -562,7 +562,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del recuerdo de conjuros.",
         "id": "bard-epic-boon",
         "level": 19,
         "levels": [
@@ -572,7 +572,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Ahora dominas dos de las palabras de creación: las palabras de la vida y de la muerte. Por tanto, siempre tienes preparados los conjuros palabra de poder: sanar y palabra de poder: matar. Cuando lances uno de estos conjuros, podrás hacer objetivo a una segunda criatura si esta se encuentra a 3 m o menos del primer objetivo.",
         "id": "bard-words-of-creation",
         "level": 20,
         "levels": [
@@ -989,7 +989,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Aprendes dos conjuros de tu elección. Estos conjuros pueden proceder de las listas de conjuros de clérigo, druida o mago, o de cualquier combinación de estas (consulta la lista de conjuros en la sección de la clase). Los conjuros que elijas deben ser trucos o conjuros para los que tengas espacios de conjuro, como se muestra en la tabla “Rasgos de bardo”.\nSiempre tienes preparados los conjuros elegidos y, cada vez que subas un nivel de bardo, podrás reemplazar uno de los conjuros por otro conjuro que cumpla estos requisitos.",
             "id": "lore-magical-discoveries",
             "level": 6,
             "levels": [
@@ -999,7 +999,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Cuando hagas una prueba de característica o una tirada de ataque y falles, podrás gastar un uso de Inspiración bárdica; tira el dado de Inspiración bárdica y suma el resultado al d20, lo que podría convertir un fallo en un éxito. Si fallas la tirada, la Inspiración bárdica no se gasta.",
             "id": "lore-peerless-skill",
             "level": 14,
             "levels": [
@@ -1165,8 +1165,27 @@
         "name": "Abrasar muertos vivientes"
       },
       {
-        "choices": [],
-        "description": "",
+        "choices": [
+          {
+            "count": 1,
+            "countProgressionId": null,
+            "id": "strikes",
+            "kind": "options",
+            "options": [
+              {
+                "description": "Una vez en cada uno de tus turnos, cuando aciertes a una criatura con una tirada de ataque usando un arma, podrás hacer que el objetivo sufra 1d8 de daño necrótico o radiante adicional (a tu elección).",
+                "id": "divine-strike",
+                "name": "Golpe divino"
+              },
+              {
+                "description": "Sumas tu modificador por Sabiduría al daño que causas con cualquier truco de clérigo.",
+                "id": "cleric-potent-spellcasting",
+                "name": "Lanzamiento potente"
+              }
+            ]
+          }
+        ],
+        "description": "Te imbuyes de poder divino en la batalla. Obtienes una de las siguientes opciones, a tu elección (si obtienes cualquiera de ellas por una subclase de clérigo de un libro antiguo, utiliza solo la opción que escojas para este rasgo).\nGolpe divino. Una vez en cada uno de tus turnos, cuando aciertes a una criatura con una tirada de ataque usando un arma, podrás hacer que el objetivo sufra 1d8 de daño necrótico o radiante adicional (a tu elección).\nLanzamiento potente. Sumas tu modificador por Sabiduría al daño que causas con cualquier truco de clérigo.",
         "id": "cleric-blessed-strikes",
         "level": 7,
         "levels": [
@@ -1176,7 +1195,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Puedes recurrir a tu deidad o panteón para que intervenga en tu nombre. Como acción de magia, elige cualquier conjuro de clérigo de nivel 5 o inferior que no requiera una reacción para lanzarlo. Como parte de la misma acción, lanzas ese conjuro sin gastar un espacio de conjuro o sin necesidad de componentes materiales. No podrás volver a utilizar este rasgo hasta que finalices un descanso largo.",
         "id": "cleric-divine-intervention",
         "level": 10,
         "levels": [
@@ -1186,7 +1205,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "La opción elegida para Golpes benditos se vuelve más poderosa.\nGolpe divino. El daño adicional de tu Golpe divino aumenta a 2d8.\nLanzamiento potente. Cuando lances un truco de clérigo y causes daño a una criatura con él, podrás transmitir vitalidad a ti o a otra criatura que esté a 18 m o menos de ti; se concederá una cantidad de puntos de golpe temporales igual al doble de tu modificador por Sabiduría.",
         "id": "cleric-improved-blessed-strikes",
         "level": 14,
         "levels": [
@@ -1196,7 +1215,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del destino.",
         "id": "cleric-epic-boon",
         "level": 19,
         "levels": [
@@ -1206,7 +1225,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Puedes solicitar una intercesión divina todavía más poderosa. Cuando uses tu rasgo Intercesión divina, puedes elegir deseo al seleccionar un conjuro. Si lo haces, no podrás volver a usar Intercesión divina hasta que finalices 2d4 descansos largos.",
         "id": "cleric-greater-divine-intervention",
         "level": 20,
         "levels": [
@@ -1596,6 +1615,20 @@
               "mass-healing-word",
               "revivify"
             ]
+          },
+          {
+            "level": 7,
+            "spellIds": [
+              "aura-of-life",
+              "death-ward"
+            ]
+          },
+          {
+            "level": 9,
+            "spellIds": [
+              "mass-cure-wounds",
+              "greater-restoration"
+            ]
           }
         ],
         "features": [
@@ -1631,7 +1664,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Los conjuros de curación que lances sobre otros también te sanan a ti. Inmediatamente después de usar un espacio de conjuro para lanzar un conjuro que haga recuperar puntos de golpe a una o varias criaturas que no seas tú, recuperarás una cantidad de puntos de golpe igual a 2 más el nivel del espacio de conjuro.",
             "id": "life-blessed-healer",
             "level": 6,
             "levels": [
@@ -1641,7 +1674,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "En vez de tirar uno o más dados para hacer que una criatura recupere puntos de golpe con un conjuro o con Canalizar divinidad, no tirarás estos dados para la curación, sino que utilizarás el número más alto de cada dado. Por ejemplo, en lugar de hacer que una criatura recupere 2d6 puntos de golpe, harás que recupere 12.",
             "id": "life-supreme-healing",
             "level": 17,
             "levels": [
@@ -1818,8 +1851,27 @@
         "name": "Resurgimiento salvaje"
       },
       {
-        "choices": [],
-        "description": "",
+        "choices": [
+          {
+            "count": 1,
+            "countProgressionId": null,
+            "id": "fury",
+            "kind": "options",
+            "options": [
+              {
+                "description": "Una vez en cada uno de tus turnos, cuando aciertes a una criatura con una tirada de ataque usando un arma o un ataque de una bestia en Forma salvaje, podrás hacer que el objetivo sufra 1d8 de daño de frío, fuego, relámpago o trueno adicional (elígelo cuando aciertes).",
+                "id": "primal-strike",
+                "name": "Golpe primordial"
+              },
+              {
+                "description": "Sumas tu modificador por Sabiduría al daño que causas con cualquier truco de druida.",
+                "id": "druid-potent-spellcasting",
+                "name": "Lanzamiento potente"
+              }
+            ]
+          }
+        ],
+        "description": "El poder de los elementos fluye por ti. Obtienes una de las siguientes opciones, a tu elección.\nGolpe primordial. Una vez en cada uno de tus turnos, cuando aciertes a una criatura con una tirada de ataque usando un arma o un ataque de una bestia en Forma salvaje, podrás hacer que el objetivo sufra 1d8 de daño de frío, fuego, relámpago o trueno adicional (elígelo cuando aciertes).\nLanzamiento potente. Sumas tu modificador por Sabiduría al daño que causas con cualquier truco de druida.",
         "id": "druid-elemental-fury",
         "level": 7,
         "levels": [
@@ -1829,7 +1881,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "La opción elegida para Furia elemental se vuelve más poderosa, como se detalla a continuación.\nGolpe primordial. El daño adicional de tu Golpe primordial aumenta a 2d8.\nLanzamiento potente. Cuando lances un truco de druida con un alcance de 3 m o más, el alcance del conjuro aumentará en 90 m.",
         "id": "druid-improved-elemental-fury",
         "level": 15,
         "levels": [
@@ -1839,7 +1891,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Mientras utilices Forma salvaje, podrás lanzar conjuros en forma de bestia, salvo cualquier conjuro que tenga un componente material que tenga un coste especificado o que se consuma como parte del conjuro.",
         "id": "druid-beast-spells",
         "level": 18,
         "levels": [
@@ -1849,7 +1901,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del viaje dimensional.",
         "id": "druid-epic-boon",
         "level": 19,
         "levels": [
@@ -1859,7 +1911,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "La vitalidad de la naturaleza florece en ti de manera constante, lo que te otorga los siguientes beneficios.\nForma salvaje perenne. Cuando tires iniciativa y no te queden usos de Forma salvaje, recuperas uno de los usos gastados.\nMago de la naturaleza. Puedes convertir los usos de Forma salvaje en un espacio de conjuro (no requiere acción). Elige una cantidad de usos no gastados de Forma salvaje para convertirlos en un único espacio de conjuro. Cada uso aporta 2 niveles de conjuro. Por ejemplo, si conviertes dos usos de Forma salvaje, produces un espacio de conjuro de nivel 4. Cuando uses este beneficio, no podrás volver a hacerlo hasta que finalices un descanso largo.\nLongevidad. La magia primigenia que dominas ralentiza tu envejecimiento. Por cada diez años que pasen, tu cuerpo envejece solo uno.",
         "id": "druid-archdruid",
         "level": 20,
         "levels": [
@@ -2259,6 +2311,20 @@
             ]
           },
           {
+            "level": 7,
+            "optionId": "arid",
+            "spellIds": [
+              "blight"
+            ]
+          },
+          {
+            "level": 9,
+            "optionId": "arid",
+            "spellIds": [
+              "wall-of-stone"
+            ]
+          },
+          {
             "level": 3,
             "optionId": "polar",
             "spellIds": [
@@ -2272,6 +2338,20 @@
             "optionId": "polar",
             "spellIds": [
               "sleet-storm"
+            ]
+          },
+          {
+            "level": 7,
+            "optionId": "polar",
+            "spellIds": [
+              "ice-storm"
+            ]
+          },
+          {
+            "level": 9,
+            "optionId": "polar",
+            "spellIds": [
+              "cone-of-cold"
             ]
           },
           {
@@ -2291,6 +2371,20 @@
             ]
           },
           {
+            "level": 7,
+            "optionId": "temperate",
+            "spellIds": [
+              "freedom-of-movement"
+            ]
+          },
+          {
+            "level": 9,
+            "optionId": "temperate",
+            "spellIds": [
+              "tree-stride"
+            ]
+          },
+          {
             "level": 3,
             "optionId": "tropical",
             "spellIds": [
@@ -2304,6 +2398,20 @@
             "optionId": "tropical",
             "spellIds": [
               "stinking-cloud"
+            ]
+          },
+          {
+            "level": 7,
+            "optionId": "tropical",
+            "spellIds": [
+              "polymorph"
+            ]
+          },
+          {
+            "level": 9,
+            "optionId": "tropical",
+            "spellIds": [
+              "insect-plague"
             ]
           }
         ],
@@ -2359,7 +2467,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Puedes lanzar un conjuro de nivel 1 o superior que tengas preparado por el rasgo Conjuros de círculo sin gastar un espacio de conjuro. Deberás finalizar un descanso largo antes de volver a hacerlo.\nAdemás, tras finalizar un descanso corto, puedes elegir espacios de conjuro gastados y recuperarlos. La suma de niveles de estos espacios de conjuro debe ser igual o inferior a la mitad de tu nivel de druida (redondeando hacia arriba) y ninguno de los espacios puede ser de nivel 6 o más. Por ejemplo, si eres une druida de nivel 6, puedes recuperar hasta tres niveles en espacios de conjuro: puedes recuperar un espacio de conjuro de nivel 3, un espacio de nivel 2 y otro de nivel 1 o tres espacios de nivel 1. Cuando recuperes espacios de conjuro con este rasgo, no podrás volver a hacerlo hasta que finalices un descanso largo.",
             "id": "land-natural-recovery",
             "level": 6,
             "levels": [
@@ -2369,7 +2477,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Eres inmune al estado de envenenado y tienes resistencia a un tipo de daño asociado con tu elección de terreno actual del rasgo Conjuros de círculo, como se muestra en la tabla “Protección de la naturaleza”.\nProtección de la naturaleza (tipo de terreno: resistencia)\nÁrido: Fuego\nPolar: Frío\nTemplado: Relámpago\nTropical: Veneno",
             "id": "land-natures-ward",
             "level": 10,
             "levels": [
@@ -2379,7 +2487,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Como acción de magia, puedes gastar un uso de tu rasgo Forma salvaje y hacer que aparezcan árboles y enredaderas espectrales en un cubo de 4,5 m de lado sobre el suelo a 36 m o menos de ti. Permanecerán ahí 1 minuto o hasta que tengas el estado de incapacitado o mueras. Tus aliados y tú tendréis cobertura media mientras estéis en esa zona y tus aliados obtendrán la resistencia actual de tu Protección de la naturaleza mientras estén ahí.\nComo acción adicional, puedes mover el cubo hasta 18 m a una parte del suelo que esté a 36 m o menos de ti.",
             "id": "land-natures-sanctuary",
             "level": 14,
             "levels": [
@@ -2559,7 +2667,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Si fallas una tirada de salvación, puedes repetirla con un bonificador igual a tu nivel de guerrero. Deberás quedarte con el nuevo resultado y no podrás volver a utilizar este rasgo hasta que finalices un descanso largo.\nPuedes usar este rasgo dos veces entre descansos largos a partir del nivel 13 y tres veces entre descansos largos a partir del nivel 17.",
         "id": "fighter-indomitable",
         "level": 9,
         "levels": [
@@ -2571,7 +2679,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Cuando ataques usando un arma con la que puedas utilizar su propiedad de maestría, puedes sustituir la propiedad para ese ataque por la de debilitar, empujar o ralentizar.",
         "id": "fighter-tactical-master",
         "level": 9,
         "levels": [
@@ -2581,7 +2689,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Cuando lleves a cabo la acción de atacar en tu turno, podrás hacer tres ataques en lugar de uno.",
         "id": "fighter-two-extra-attacks",
         "level": 11,
         "levels": [
@@ -2591,7 +2699,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Estudias a tus adversarios y aprendes con cada ataque que realizas. Si haces una tirada de ataque contra una criatura y fallas, tendrás ventaja en tu siguiente tirada de ataque contra esa criatura antes del final de tu siguiente turno.",
         "id": "fighter-studied-attacks",
         "level": 13,
         "levels": [
@@ -2601,7 +2709,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don de la pericia en combate.",
         "id": "fighter-epic-boon",
         "level": 19,
         "levels": [
@@ -2611,7 +2719,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Cuando lleves a cabo la acción de atacar en tu turno, podrás hacer cuatro ataques en lugar de uno.",
         "id": "fighter-three-extra-attacks",
         "level": 20,
         "levels": [
@@ -2781,8 +2889,15 @@
             "name": "Atleta sobresaliente"
           },
           {
-            "choices": [],
-            "description": "",
+            "choices": [
+              {
+                "alternatives": [],
+                "category": "fighting-style",
+                "id": "style",
+                "kind": "feat"
+              }
+            ],
+            "description": "Obtienes otra dote de estilo de combate de tu elección.",
             "id": "champion-additional-fighting-style",
             "level": 7,
             "levels": [
@@ -2792,7 +2907,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "La emoción de la batalla te empuja hacia la victoria. Durante un combate, puedes otorgarte inspiración heroica siempre que empieces tu turno sin ella.",
             "id": "champion-heroic-warrior",
             "level": 10,
             "levels": [
@@ -2802,7 +2917,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Tus tiradas de ataque con armas y tus ataques sin armas ahora pueden causar críticos con un resultado de 18 a 20 en el d20.",
             "id": "champion-superior-critical",
             "level": 15,
             "levels": [
@@ -2812,7 +2927,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Alcanzas la cumbre de la resistencia en batalla, lo que te otorga estos beneficios:\nDesafiar a la muerte. Tienes ventaja en las tiradas de salvación contra muerte. Asimismo, cuando saques de 18 a 20 en una tirada de salvación contra muerte, obtendrás el beneficio de sacar un 20 en ella.\nMejoría heroica. Al principio de cada uno de tus turnos, recuperas una cantidad de puntos de golpe igual a 5 más tu modificador por Constitución si estás maltrecho y tienes al menos 1 punto de golpe.",
             "id": "champion-survivor",
             "level": 18,
             "levels": [
@@ -2991,7 +3106,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Siempre que inflijas daño con tu ataque sin armas, puedes elegir entre causar daño de fuerza o su tipo de daño normal.",
         "id": "monk-empowered-strikes",
         "level": 6,
         "levels": [
@@ -3001,7 +3116,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Cuando sufras un efecto que te permita hacer una tirada de salvación de Destreza para sufrir solo la mitad de daño, no recibes daño alguno si la superas y solo sufres la mitad si la fallas.\nNo te beneficias de este rasgo si tienes el estado de incapacitado.",
         "id": "monk-evasion",
         "level": 7,
         "levels": [
@@ -3011,7 +3126,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Mientras no lleves armadura ni portes un escudo, obtienes la capacidad de moverte por superficies verticales y sobre líquidos sin caer durante el movimiento.",
         "id": "monk-acrobatic-movement",
         "level": 9,
         "levels": [
@@ -3021,7 +3136,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Tus rasgos Defensa paciente, Paso del viento y Ráfaga de golpes obtienen los siguientes beneficios:\nDefensa paciente. Cuando gastes un punto de concentración para usar Defensa paciente, obtienes una cantidad de puntos de golpe temporales igual al resultado de dos tiradas de tu dado de Artes marciales.\nPaso del viento. Cuando gastes un punto de concentración para usar Paso del viento, puedes elegir una criatura voluntaria Grande o más pequeña que esté a 1,5 m o menos de ti. Moverás a la criatura contigo hasta el final de tu turno. El movimiento de la criatura no provoca ataques de oportunidad.\nRáfaga de golpes. Puedes gastar 1 punto de concentración para usar Ráfaga de golpes y hacer tres ataques sin armas en lugar de dos.",
         "id": "monk-heightened-focus",
         "level": 10,
         "levels": [
@@ -3031,7 +3146,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Por pura fuerza de voluntad, puedes eliminar uno de los siguientes estados que te afecten al final de cada uno de tus turnos: asustado, envenenado o hechizado.\nAdemás, privarte de comida y bebida no te aplica niveles de cansancio.",
         "id": "monk-self-restoration",
         "level": 10,
         "levels": [
@@ -3041,7 +3156,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Ahora puedes usar tu rasgo Desviar ataques contra ataques que causen cualquier tipo de daño, no solo contundente, cortante o perforante.",
         "id": "monk-deflect-energy",
         "level": 13,
         "levels": [
@@ -3051,7 +3166,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Tu disciplina física y mental te otorga competencia en todas las tiradas de salvación.\nAdemás, cuando hagas una tirada de salvación y falles, puedes gastar 1 punto de concentración para repetirla, pero deberás utilizar el nuevo resultado.",
         "id": "monk-disciplined-survivor",
         "level": 14,
         "levels": [
@@ -3061,7 +3176,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Cuando tires iniciativa y no utilices Metabolismo asombroso, recuperas los puntos de concentración gastados hasta que tengas 4 si te quedan 3 o menos.",
         "id": "monk-perfect-focus",
         "level": 15,
         "levels": [
@@ -3071,7 +3186,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Al principio de tu turno, puedes gastar 3 puntos de concentración para protegerte del daño durante 1 minuto o hasta que tengas el estado de incapacitado. Durante ese tiempo, tendrás resistencia a todo el daño excepto al de fuerza.",
         "id": "monk-superior-defense",
         "level": 18,
         "levels": [
@@ -3081,7 +3196,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del ataque imparable.",
         "id": "monk-epic-boon",
         "level": 19,
         "levels": [
@@ -3091,7 +3206,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Has llevado tu cuerpo y mente a otro nivel. Tus puntuaciones de Destreza y Sabiduría aumentan en 4, hasta un máximo de 25.",
         "id": "monk-body-and-mind",
         "level": 20,
         "levels": [
@@ -3262,7 +3377,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Obtienes la capacidad de sanar tu propio cuerpo. Como acción adicional, puedes tirar tu dado de Artes marciales. Recuperas una cantidad de puntos de golpe igual al resultado más tu modificador por Sabiduría (recuperas 1 punto de golpe como mínimo).\nPuedes usar este rasgo una cantidad de veces igual a tu modificador por Sabiduría (mínimo una vez) y recuperas todos los usos tras finalizar un descanso largo.",
             "id": "open-hand-wholeness-of-body",
             "level": 6,
             "levels": [
@@ -3272,7 +3387,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Cuando utilices una acción adicional que no sea Paso del viento, podrás usar también Paso del viento inmediatamente después de esa acción adicional.",
             "id": "open-hand-fleet-step",
             "level": 11,
             "levels": [
@@ -3282,7 +3397,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Consigues la capacidad de transmitir vibraciones letales al cuerpo de un oponente. Cuando aciertes a una criatura con un ataque sin armas, puedes gastar 4 puntos de concentración para iniciar estas vibraciones imperceptibles, que durarán tantos días como tu nivel de monje. Las vibraciones son inofensivas, salvo si usas tu acción para hacer que terminen. Como alternativa, cuando lleves a cabo la acción de atacar en tu turno, puedes renunciar a uno de los ataques para poner fin a las vibraciones. Para ello, el objetivo y tú debéis estar en el mismo plano de existencia. Cuando les pongas fin, el objetivo deberá realizar una tirada de salvación de Constitución; sufrirá 10d12 de daño de fuerza si la falla o la mitad del daño si la supera.\nSolo puedes tener a una criatura bajo el efecto de este rasgo al mismo tiempo. Puedes poner fin a las vibraciones de forma inocua (no requiere acción).",
             "id": "open-hand-quivering-palm",
             "level": 17,
             "levels": [
@@ -3486,7 +3601,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Irradias un aura protectora e invisible en una emanación de 3 m que se origina de ti. El aura estará inactiva mientras tengas el estado de incapacitado.\nTus aliados dentro del aura y tú obtenéis un bonificador a las tiradas de salvación igual a tu modificador por Carisma (mínimo de +1).\nSi hay otro paladín presente, una criatura solo puede beneficiarse de un Aura de protección a la vez; esa criatura elegirá cuál de ellas mientras esté dentro de ambas.",
         "id": "paladin-aura-of-protection",
         "level": 6,
         "levels": [
@@ -3496,7 +3611,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Como acción de magia, puedes gastar uno de los usos de Canalizar divinidad de esta clase para sobrecoger a tus enemigos. Mientras muestras tu símbolo sagrado o arma, puedes hacer objetivo a una cantidad de criaturas que puedas ver a 18 m o menos de ti igual a tu modificador por Carisma (mínimo una criatura). Cada objetivo deberá superar una tirada de salvación de Sabiduría o tendrá el estado de asustado durante 1 minuto o hasta recibir daño. Mientras esté asustado de esta forma, un objetivo solo podrá hacer una de estas opciones en sus turnos: moverse, realizar una acción o realizar una acción adicional.",
         "id": "paladin-abjure-foes",
         "level": 9,
         "levels": [
@@ -3506,7 +3621,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Tus aliados y tú tenéis inmunidad al estado de asustados mientras estéis dentro de tu Aura de protección. Si un aliado asustado entra en el aura, ese estado no tendrá efecto en él mientras esté dentro.",
         "id": "paladin-aura-of-courage",
         "level": 10,
         "levels": [
@@ -3516,7 +3631,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Ahora, tus golpes tienen un poder sobrenatural. Cuando aciertes a un objetivo con una tirada de ataque usando un arma cuerpo a cuerpo o un ataque sin armas, el objetivo recibirá 1d8 de daño radiante adicional.",
         "id": "paladin-radiant-strikes",
         "level": 11,
         "levels": [
@@ -3526,7 +3641,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Cuando uses Imponer las manos sobre una criatura, también podrás eliminar uno o más de los siguientes estados que la afecten: asustado, aturdido, cegado, ensordecido, hechizado o paralizado. Deberás gastar 5 puntos de golpe de la reserva de curación de Imponer las manos por cada uno de los estados que elimines, pero esos puntos gastados no restaurarán puntos de golpe.",
         "id": "paladin-restoring-touch",
         "level": 14,
         "levels": [
@@ -3536,7 +3651,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Tu Aura de protección ahora es una emanación de 9 m.",
         "id": "paladin-aura-expansion",
         "level": 18,
         "levels": [
@@ -3546,7 +3661,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don de la visión verdadera.",
         "id": "paladin-epic-boon",
         "level": 19,
         "levels": [
@@ -3947,6 +4062,20 @@
               "dispel-magic",
               "beacon-of-hope"
             ]
+          },
+          {
+            "level": 13,
+            "spellIds": [
+              "guardian-of-faith",
+              "freedom-of-movement"
+            ]
+          },
+          {
+            "level": 17,
+            "spellIds": [
+              "commune",
+              "flame-strike"
+            ]
           }
         ],
         "features": [
@@ -3972,7 +4101,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Tus aliados y tú tenéis inmunidad al estado de hechizados mientras estéis dentro de tu Aura de protección. Si un aliado hechizado entra en el aura, ese estado no tendrá efecto en él mientras esté dentro.",
             "id": "devotion-aura-of-devotion",
             "level": 7,
             "levels": [
@@ -3982,7 +4111,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Tu castigo mágico ahora irradia energía protectora. Siempre que lances castigo divino, tus aliados y tú tenéis cobertura media mientras estéis dentro de tu Aura de protección. El aura tiene este beneficio hasta el principio de tu siguiente turno.",
             "id": "devotion-smite-of-protection",
             "level": 15,
             "levels": [
@@ -3992,7 +4121,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Como acción adicional, puedes imbuir de poder divino tu Aura de protección, lo que otorga los beneficios indicados a continuación durante 10 minutos o hasta que les pongas fin (no requiere acción). Cuando uses este rasgo, no podrás volver a hacerlo hasta que finalices un descanso largo. También puedes restablecer su uso gastando un espacio de conjuro de nivel 5 (no requiere acción).\nDaño radiante. Siempre que un enemigo comience su turno dentro del aura, esa criatura recibirá una cantidad de daño radiante igual a tu modificador por Carisma más tu bonificador por competencia.\nLuz solar. El aura está llena de luz brillante del sol.\nProtección sagrada. Tienes ventaja en las tiradas de salvación que te obliguen a hacer infernales o muertos vivientes.",
             "id": "devotion-holy-nimbus",
             "level": 20,
             "levels": [
@@ -4173,7 +4302,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Tu velocidad aumenta en 3 m si no llevas armadura pesada. También tienes una velocidad nadando y una velocidad trepando iguales a tu velocidad.",
         "id": "ranger-roving",
         "level": 6,
         "levels": [
@@ -4182,8 +4311,18 @@
         "name": "Errante"
       },
       {
-        "choices": [],
-        "description": "",
+        "choices": [
+          {
+            "count": 2,
+            "id": "expertise",
+            "kind": "skill",
+            "pool": {
+              "skillIds": null,
+              "source": "proficient"
+            }
+          }
+        ],
+        "description": "Escoge dos de tus competencias en habilidades con las que no tengas pericia. Ganas pericia en esas habilidades.",
         "id": "ranger-expertise",
         "level": 9,
         "levels": [
@@ -4193,7 +4332,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Las fuerzas primigenias te ayudan ahora en tus viajes, lo que te otorga los siguientes beneficios.\nPuntos de golpe temporales. Como acción de magia, puedes concederte una cantidad de puntos de golpe temporales igual a 1d8 más tu modificador por Sabiduría (mínimo de 1). Puedes usar esta acción una cantidad de veces igual a tu modificador por Sabiduría (mínimo una vez) y recuperas todos los usos tras finalizar un descanso largo.\nDisminuir cansancio. Tras finalizar un descanso corto, tu nivel de cansancio, si lo tienes, se reduce en 1.",
         "id": "ranger-tireless",
         "level": 10,
         "levels": [
@@ -4203,7 +4342,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Sufrir daño no rompe tu concentración de marca del cazador.",
         "id": "ranger-relentless-hunter",
         "level": 13,
         "levels": [
@@ -4213,7 +4352,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Invocas espíritus de la naturaleza para esconderte mágicamente. Como acción adicional, puedes otorgarte el estado de invisible hasta el final de tu siguiente turno.\nPuedes usar este rasgo una cantidad de veces igual a tu modificador por Sabiduría (mínimo una vez) y recuperas todos los usos tras finalizar un descanso largo.",
         "id": "ranger-natures-veil",
         "level": 14,
         "levels": [
@@ -4223,7 +4362,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Tienes ventaja en las tiradas de ataque contra la criatura que tenga tu marca del cazador sobre ella.",
         "id": "ranger-precise-hunter",
         "level": 17,
         "levels": [
@@ -4233,7 +4372,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Tu conexión con las fuerzas de la naturaleza te otorga visión ciega hasta 9 m.",
         "id": "ranger-feral-senses",
         "level": 18,
         "levels": [
@@ -4243,7 +4382,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del viaje dimensional.",
         "id": "ranger-epic-boon",
         "level": 19,
         "levels": [
@@ -4253,7 +4392,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "El dado de daño de tu marca del cazador es un d10 en lugar de un d6.",
         "id": "ranger-foe-slayer",
         "level": 20,
         "levels": [
@@ -4685,8 +4824,27 @@
             "name": "El cazador y la presa"
           },
           {
-            "choices": [],
-            "description": "",
+            "choices": [
+              {
+                "count": 1,
+                "countProgressionId": null,
+                "id": "tactics",
+                "kind": "options",
+                "options": [
+                  {
+                    "description": "Cuando una criatura te acierte con una tirada de ataque, esa criatura tendrá desventaja en todas las demás tiradas de ataque contra ti este turno.",
+                    "id": "multiattack-defense",
+                    "name": "Defensa contra ataques múltiples"
+                  },
+                  {
+                    "description": "Los ataques de oportunidad tienen desventaja contra ti.",
+                    "id": "escape-the-horde",
+                    "name": "Escapar de la horda"
+                  }
+                ]
+              }
+            ],
+            "description": "Obtienes una de las siguientes opciones de este rasgo, a tu elección. Tras finalizar un descanso corto o largo, puedes cambiar la opción elegida por la otra.\nDefensa contra ataques múltiples. Cuando una criatura te acierte con una tirada de ataque, esa criatura tendrá desventaja en todas las demás tiradas de ataque contra ti este turno.\nEscapar de la horda. Los ataques de oportunidad tienen desventaja contra ti.",
             "id": "hunter-defensive-tactics",
             "level": 7,
             "levels": [
@@ -4696,7 +4854,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Una vez por turno, cuando inflijas daño a una criatura que tenga tu marca del cazador, también puedes hacer el daño adicional del conjuro a una criatura distinta que puedas ver a 9 m o menos de la primera criatura.",
             "id": "hunter-superior-hunters-prey",
             "level": 11,
             "levels": [
@@ -4706,7 +4864,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Cuando recibes daño, puedes usar una reacción para concederte resistencia a ese daño y a cualquier otro daño del mismo tipo hasta el final de ese turno.",
             "id": "hunter-superior-hunters-defense",
             "level": 15,
             "levels": [
@@ -4896,7 +5054,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Puedes esquivar con agilidad ciertos peligros. Cuando sufras un efecto que te permita hacer una tirada de salvación de Destreza para sufrir solo la mitad de daño, no recibes daño alguno si la superas y solo sufres la mitad si la fallas. No puedes usar este rasgo si tienes el estado de incapacitado.",
         "id": "rogue-evasion",
         "level": 7,
         "levels": [
@@ -4906,7 +5064,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Cuando hagas una prueba de característica que utilice una de tus competencias en habilidades o con herramientas, puedes sustituir un resultado de 9 o menos en el d20 por un 10.",
         "id": "rogue-reliable-talent",
         "level": 7,
         "levels": [
@@ -4916,7 +5074,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Puedes usar hasta dos efectos de Golpe astuto cuando inflijas daño de Ataque furtivo pagando el coste en dados por cada efecto.",
         "id": "rogue-improved-cunning-strike",
         "level": 11,
         "levels": [
@@ -4926,7 +5084,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Has practicado nuevas formas de usar tu Ataque furtivo de forma artera. Entre las opciones de Golpe astuto se encuentran ahora los siguientes efectos.\nConfundir (coste: 2d6). El objetivo deberá superar una tirada de salvación de Constitución. Si no lo hace, en su próximo turno solo podrá moverse, realizar una acción o realizar una acción adicional.\nNoquear (coste: 6d6). El objetivo deberá superar una tirada de salvación de Constitución o tendrá el estado de inconsciente durante 1 minuto o hasta recibir daño. El objetivo inconsciente repetirá la tirada de salvación al final de cada uno de sus turnos y, si tiene éxito, se librará del efecto.\nOfuscar (coste: 3d6). El objetivo deberá superar una tirada de salvación de Destreza o tendrá el estado de cegado hasta el final de su siguiente turno.",
         "id": "rogue-devious-strikes",
         "level": 14,
         "levels": [
@@ -4936,7 +5094,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Tu mente astuta es excepcionalmente difícil de controlar. Ganas competencia en las tiradas de salvación de Sabiduría y Carisma.",
         "id": "rogue-slippery-mind",
         "level": 15,
         "levels": [
@@ -4946,7 +5104,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Eres tan escurridizo que será raro que un atacante pueda golpearte con facilidad. Ninguna tirada de ataque contra ti tendrá ventaja a menos que tengas el estado de incapacitado.",
         "id": "rogue-elusive",
         "level": 18,
         "levels": [
@@ -4956,7 +5114,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del espíritu de la noche.",
         "id": "rogue-epic-boon",
         "level": 19,
         "levels": [
@@ -4966,7 +5124,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Has desarrollado una capacidad asombrosa para tener éxito justo cuando lo necesitas. Si fallas una prueba con d20, puedes convertir el resultado de la tirada en un 20.\nCuando uses este rasgo, no podrás volver a hacerlo hasta que finalices un descanso corto o largo.",
         "id": "rogue-stroke-of-luck",
         "level": 20,
         "levels": [
@@ -5112,7 +5270,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Obtienes la siguiente opción de Golpe astuto.\nAtaque sigiloso (coste: 1d6). Si tienes el estado de invisible por una acción de esconderse, este ataque no pone fin a ese estado si terminas el turno tras una cobertura tres cuartos o cobertura completa.",
             "id": "thief-supreme-sneak",
             "level": 9,
             "levels": [
@@ -5122,7 +5280,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Has aprendido a sacarles el máximo provecho a los objetos mágicos, lo que te otorga los siguientes beneficios.\nCargas. Siempre que uses una propiedad de objeto mágico que gaste cargas, tira 1d6. Si sacas un 6, usa la propiedad sin gastar cargas.\nPergaminos. Puedes usar cualquier pergamino de conjuro empleando la Inteligencia como aptitud mágica para el conjuro. Si el conjuro es de nivel 1 o un truco, puedes lanzarlo de forma fiable. Si el pergamino contiene un conjuro de mayor nivel, primero deberás superar una prueba de Inteligencia (Conocimiento arcano) con CD 10 más el nivel conjuro. Si la superas, podrás lanzar el conjuro desde el pergamino. Si la fallas, el pergamino se desintegrará.\nSintonización. Puedes sintonizarte con hasta cuatro objetos mágicos a la vez.",
             "id": "thief-use-magic-device",
             "level": 13,
             "levels": [
@@ -5132,7 +5290,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Eres experto en tender emboscadas y escapar rápidamente del peligro. Puedes actuar dos turnos durante el primer asalto de cualquier combate. Llevarás a cabo tu primer turno según tu iniciativa normal y el segundo en tu iniciativa menos 10.",
             "id": "thief-thiefs-reflexes",
             "level": 17,
             "levels": [
@@ -5236,7 +5394,7 @@
         "choices": [
           {
             "count": 2,
-            "countProgressionId": null,
+            "countProgressionId": "metamagic",
             "id": "metamagic",
             "kind": "options",
             "options": [
@@ -5341,7 +5499,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Si no te quedan usos del rasgo Hechicería innata, puedes usarlo si gastas 2 puntos de hechicería cuando empleas la acción adicional para activarlo.\nAdemás, mientras tengas activo el rasgo Hechicería innata, puedes usar hasta dos de tus opciones de metamagia en cada conjuro que lances.",
         "id": "sorcerer-sorcery-incarnate",
         "level": 7,
         "levels": [
@@ -5351,7 +5509,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del viaje dimensional.",
         "id": "sorcerer-epic-boon",
         "level": 19,
         "levels": [
@@ -5361,7 +5519,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Mientras tengas activo el rasgo Hechicería innata, puedes usar una opción de metamagia en cada uno de tus turnos sin gastar puntos de hechicería.",
         "id": "sorcerer-arcane-apotheosis",
         "level": 20,
         "levels": [
@@ -5406,6 +5564,33 @@
           18,
           19,
           20
+        ]
+      },
+      {
+        "id": "metamagic",
+        "name": "Metamagia",
+        "unit": "count",
+        "values": [
+          0,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          6,
+          6,
+          6,
+          6
         ]
       }
     ],
@@ -5748,6 +5933,20 @@
               "fear",
               "fly"
             ]
+          },
+          {
+            "level": 7,
+            "spellIds": [
+              "charm-monster",
+              "arcane-eye"
+            ]
+          },
+          {
+            "level": 9,
+            "spellIds": [
+              "legend-lore",
+              "summon-dragon"
+            ]
           }
         ],
         "features": [
@@ -5773,7 +5972,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Tu magia dracónica tiene afinidad con un tipo de daño asociado a los dragones. Elige uno de estos tipos: ácido, frío, fuego, relámpago o veneno.\nTienes resistencia a ese tipo de daño. Además, cuando lances un conjuro que inflija daño de ese tipo, puedes sumar tu modificador por Carisma a una tirada de daño del conjuro.",
             "id": "draconic-sorcery-elemental-affinity",
             "level": 6,
             "levels": [
@@ -5783,7 +5982,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Como acción adicional, puedes hacer que te crezcan alas dracónicas de la espalda. Las alas permanecen 1 hora o hasta que las hagas desaparecer (no requiere acción). Mientras dure el efecto, tienes una velocidad volando de 18 m.\nCuando uses este rasgo, no podrás volver a hacerlo hasta que finalices un descanso largo, a menos que gastes 3 puntos de hechicería (no requiere acción) para restablecer su uso.",
             "id": "draconic-sorcery-dragon-wings",
             "level": 14,
             "levels": [
@@ -5793,7 +5992,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Puedes lanzar invocar dragón sin ningún componente material. También puedes lanzarlo una vez sin gastar un espacio de conjuro y recuperas la capacidad de hacerlo de esta forma tras finalizar un descanso largo.\nCuando empieces a lanzar el conjuro, puedes modificarlo para que no requiera concentración. Si lo haces, la duración del conjuro es de 1 minuto para ese lanzamiento.",
             "id": "draconic-sorcery-dragon-companion",
             "level": 18,
             "levels": [
@@ -6137,7 +6336,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Antes solías ponerte en contacto con tu patrón a través de intermediarios. Ahora puedes comunicarte directamente, ya que siempre tienes el conjuro contactar con otro plano preparado. Con este rasgo, puedes lanzar el conjuro sin gastar un espacio de conjuro para contactar con tu patrón y superas automáticamente la tirada de salvación del conjuro.\nCuando lances el conjuro con este rasgo, no podrás volver a hacerlo de esta forma hasta que finalices un descanso largo.",
         "id": "warlock-contact-patron",
         "level": 9,
         "levels": [
@@ -6147,7 +6346,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Tu patrón te recompensa con un secreto mágico denominado arcanum. Escoge uno de los conjuros de brujo de nivel 6 como este arcanum.\nPuedes lanzar tu conjuro de arcanum una vez sin gastar un espacio de conjuro y debes finalizar un descanso largo antes de poder volver a lanzarlo de este modo.\nObtendrás más conjuros de brujo de tu elección que podrás lanzar de esta forma cuando alcances los niveles 13 (conjuro de nivel 7), 15 (conjuro de nivel 8) y 17 (conjuro de nivel 9) de brujo, como se muestra en la tabla “Rasgos de brujo”. Recuperas todos los usos de tu Arcanum místico tras finalizar un descanso largo.\nSiempre que subas un nivel de brujo, puedes sustituir uno de tus conjuros de arcanum por otro conjuro de brujo del mismo nivel.",
         "id": "warlock-mystic-arcanum",
         "level": 11,
         "levels": [
@@ -6160,7 +6359,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del destino.",
         "id": "warlock-epic-boon",
         "level": 19,
         "levels": [
@@ -6170,7 +6369,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Cuando empleas tu rasgo Astucia mágica, recuperas todos los espacios de conjuro utilizados de Magia del pacto.",
         "id": "warlock-eldritch-master",
         "level": 20,
         "levels": [
@@ -6567,6 +6766,20 @@
               "fireball",
               "stinking-cloud"
             ]
+          },
+          {
+            "level": 7,
+            "spellIds": [
+              "fire-shield",
+              "wall-of-fire"
+            ]
+          },
+          {
+            "level": 9,
+            "spellIds": [
+              "geas",
+              "insect-plague"
+            ]
           }
         ],
         "features": [
@@ -6592,7 +6805,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Puedes invocar a tu patrón infernal para alterar el destino a tu favor. Cuando hagas una prueba de característica o una tirada de salvación, puedes utilizar este rasgo para sumar 1d10 a tu tirada. Puedes hacerlo después de ver el resultado de la tirada, pero antes de que ocurran sus efectos.\nPuedes usar este rasgo una cantidad de veces igual a tu modificador por Carisma (mínimo una vez), pero no más de una vez por tirada. Recuperas todos los usos tras finalizar un descanso largo.",
             "id": "fiend-patron-dark-ones-own-luck",
             "level": 6,
             "levels": [
@@ -6602,7 +6815,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Tras finalizar un descanso corto o largo, elige un tipo de daño que no sea el de fuerza. Tienes resistencia a ese tipo de daño hasta que elijas uno distinto con este rasgo.",
             "id": "fiend-patron-fiendish-resilience",
             "level": 10,
             "levels": [
@@ -6612,7 +6825,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Una vez por turno, cuando aciertas a una criatura con una tirada de ataque, puedes intentar teletransportar instantáneamente al objetivo a los Planos Inferiores. El objetivo deberá superar una tirada de salvación de Carisma contra tu CD de salvación de conjuros o desaparecerá y se precipitará a través de un paisaje de pesadilla. Si el objetivo no es un infernal, sufrirá 8d10 de daño psíquico y tendrá el estado de incapacitado hasta el final de tu siguiente turno, momento en el que volverá al espacio que ocupaba anteriormente o al espacio sin ocupar más cercano.\nCuando uses este rasgo, no podrás volver a hacerlo hasta que finalices un descanso largo, a menos que gastes un espacio de conjuro de Magia del pacto (no requiere acción) para restablecer su uso.",
             "id": "fiend-patron-hurl-through-hell",
             "level": 14,
             "levels": [
@@ -6767,7 +6980,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Has alcanzado tal maestría sobre ciertos conjuros que puedes lanzarlos a voluntad. Elige un conjuro de nivel 1 y otro de nivel 2 de tu libro de conjuros con un tiempo de lanzamiento de una acción. Siempre tienes esos conjuros preparados y puedes lanzarlos a su nivel más bajo sin gastar un espacio de conjuro. Para lanzar cualquiera de ellos a un nivel superior, deberás gastar un espacio de conjuro.\nTras finalizar un descanso largo, puedes estudiar tu libro de conjuros y sustituir uno de los conjuros por otro del libro del mismo nivel que cumpla los requisitos.",
         "id": "wizard-spell-mastery",
         "level": 18,
         "levels": [
@@ -6777,7 +6990,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Obtienes una dote de don épico (consulta el capítulo “Dotes”) u otra dote de tu elección para la que cumplas las condiciones. Se recomienda Don del recuerdo de conjuros.",
         "id": "wizard-epic-boon",
         "level": 19,
         "levels": [
@@ -6787,7 +7000,7 @@
       },
       {
         "choices": [],
-        "description": "",
+        "description": "Escoge dos conjuros de nivel 3 que figuren en tu libro de conjuros como conjuros característicos. Siempre tienes esos conjuros preparados y puedes lanzar cada uno de ellos una vez a nivel 3 sin gastar un espacio de conjuro. Una vez que los lances, no podrás volver a hacerlo de este modo hasta que finalices un descanso corto o largo. Para lanzar cualquiera de ellos a un nivel superior, deberás gastar un espacio de conjuro.",
         "id": "wizard-signature-spells",
         "level": 20,
         "levels": [
@@ -7160,7 +7373,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Puedes crear espacios de relativa seguridad en el interior de los efectos generados por tu magia de evocación. Cuando lances un conjuro de evocación que afecte a otras criaturas que puedas ver, puedes elegir una cantidad de ellas igual a 1 más el nivel del conjuro. Las criaturas elegidas tienen éxito automáticamente en sus tiradas de salvación contra el conjuro y no reciben daño alguno si normalmente recibirían la mitad de daño del mismo al superar una tirada de salvación.",
             "id": "evoker-sculpt-spells",
             "level": 6,
             "levels": [
@@ -7170,7 +7383,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Siempre que lances un conjuro de mago de la escuela de evocación, puedes sumar tu modificador por Inteligencia a una tirada de daño del conjuro.",
             "id": "evoker-empowered-evocation",
             "level": 10,
             "levels": [
@@ -7180,7 +7393,7 @@
           },
           {
             "choices": [],
-            "description": "",
+            "description": "Puedes aumentar el poder de tus conjuros. Cuando lances un conjuro de mago que cause daño usando un espacio de conjuro de niveles entre 1 y 5, puedes infligir el máximo daño posible con ese conjuro el turno en que lo lanzas.\nLa primera vez que hagas esto no sufrirás ningún efecto negativo, pero si usas este rasgo de nuevo sin haber finalizado un descanso largo antes, recibirás 2d12 de daño necrótico por cada nivel del espacio de conjuro inmediatamente después de lanzarlo. Este daño ignora cualquier resistencia e inmunidad.\nCada vez que vuelvas a utilizar este rasgo sin haber terminado un descanso largo, el daño necrótico por cada nivel del conjuro aumentará en 1d12.",
             "id": "evoker-overchannel",
             "level": 14,
             "levels": [

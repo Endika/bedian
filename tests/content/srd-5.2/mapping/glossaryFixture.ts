@@ -117,6 +117,19 @@ export function makeGlossary(): Glossary {
       sap: { name: 'Debilitar', description: 'Desventaja.' },
       vex: { name: 'Molestar', description: 'Ventaja.' },
     },
+    spellRanges: {
+      Self: { name: 'Lanzador' },
+      Sight: { name: 'Vista' },
+      Special: { name: 'Especial' },
+      Touch: { name: 'Toque' },
+      Unlimited: { name: 'Ilimitado' },
+    },
+    spellDurations: {
+      Instantaneous: { name: 'Instantáneo' },
+      Special: { name: 'Especial' },
+      'Until dispelled': { name: 'Hasta que sea disipado' },
+      'Until dispelled or triggered': { name: 'Hasta que sea disipado o se active' },
+    },
     spellSchools: {
       abjuration: { name: 'Abjuración' },
       conjuration: { name: 'Conjuración' },
@@ -146,6 +159,7 @@ export function makeGlossary(): Glossary {
         higherLevel: 'El daño aumenta.',
       },
       guidance: { name: 'Guía', description: 'Un toque.' },
+      wish: { name: 'Deseo', description: 'Un deseo.' },
     },
     classes: {
       barbarian: { name: gendered('Bárbaro', 'Bárbara', 'Bárbare') },
@@ -160,7 +174,7 @@ export function makeGlossary(): Glossary {
         name: 'Mejora de característica',
         description: 'Una dote.',
       },
-      'barbarian-brutal-strike': { name: 'Golpe brutal', description: '' },
+      'barbarian-brutal-strike': { name: 'Golpe brutal', description: 'Daño adicional.' },
       'barbarian-unarmored-defense': {
         name: 'Defensa sin armadura',
         description: 'CA 10 + Des + Con.',

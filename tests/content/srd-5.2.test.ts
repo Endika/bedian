@@ -3,6 +3,7 @@ import { loadSrdLayer } from '../../src/content/srd-5.2';
 import glossary from '../../src/content/srd-5.2/glossary.es.json';
 import type { RuleProfile } from '../../src/domain/rules/RuleProfile';
 import { type ProfileLayer, resolveProfile } from '../../src/domain/rules/resolveProfile';
+import featureHeadings from './srd-5.2/featureHeadings.json';
 import { realFixes } from './srd-5.2/mapping/realFixes';
 
 let layer: ProfileLayer;
@@ -22,7 +23,7 @@ const byId = <T extends { readonly id: string }>(list: readonly T[], id: string)
 };
 
 describe('the SRD 5.2 layer', () => {
-  it('has exactly the content of the SRD up to level 3 spells', () => {
+  it('has exactly the content of the SRD', () => {
     expect(Object.keys(layer).sort()).toEqual([
       'abilities',
       'armors',
@@ -48,7 +49,7 @@ describe('the SRD 5.2 layer', () => {
       'xpByLevel',
     ]);
     expect(layer.classes).toHaveLength(12);
-    expect(layer.spells).toHaveLength(183);
+    expect(layer.spells).toHaveLength(339);
   });
 
   it('resolves into a full profile on its own, with every reference found', () => {
@@ -56,7 +57,7 @@ describe('the SRD 5.2 layer', () => {
     expect(profile.name).toBe('D&D · SRD 5.2');
     expect(profile.baseCurrencyId).toBe('cp');
     expect(profile.maxLevel).toBe(20);
-    expect(profile.spells).toHaveLength(183);
+    expect(profile.spells).toHaveLength(339);
     expect(profile.spellSchools).toHaveLength(8);
   });
 });
@@ -454,7 +455,9 @@ describe('the Spanish text', () => {
     'languages.infernal',
     'languages.primordial',
     'species.tiefling',
+    'spells.geas',
     'spells.shillelagh',
+    'spells.tsunami',
     'traits.trance',
   ]);
 
@@ -622,16 +625,47 @@ describe('classes', () => {
     }
   });
 
-  it('keeps the text of the features up to level 5 and only the name above', () => {
+  it('keeps the Spanish text of every feature of every level up to 20', () => {
     for (const characterClass of profile.classes) {
       const all = [
         ...characterClass.features,
         ...characterClass.subclasses.flatMap((subclass) => subclass.features),
       ];
       for (const feature of all) {
-        expect(feature.description === '', `${feature.id} text`).toBe(feature.level > 5);
+        expect(feature.description.length, `${feature.id} text`).toBeGreaterThan(20);
+        expect(feature.level, feature.id).toBeGreaterThanOrEqual(1);
+        expect(feature.level, feature.id).toBeLessThanOrEqual(20);
       }
     }
+  });
+
+  it('has the features of every class up to its level 20 capstone', () => {
+    for (const characterClass of profile.classes) {
+      const levels = characterClass.features.flatMap((feature) => feature.levels);
+      expect(Math.max(...levels), characterClass.id).toBe(20);
+      expect(levels.includes(19), `${characterClass.id} epic boon`).toBe(true);
+      for (const subclass of characterClass.subclasses) {
+        expect(subclass.features.length, subclass.id).toBeGreaterThanOrEqual(4);
+      }
+    }
+  });
+
+  it('names every feature as its Nivel N heading of the Spanish SRD', () => {
+    const headings: Record<string, (string | number)[][]> = featureHeadings;
+    const headingsOf = (features: readonly { level: number; name: string }[]) =>
+      features
+        .map((f): [number, string] => [f.level, f.name])
+        .sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1], 'es'));
+    const found: Record<string, (string | number)[][]> = {};
+    for (const characterClass of profile.classes) {
+      found[characterClass.id] = headingsOf(characterClass.features);
+      for (const subclass of characterClass.subclasses) {
+        found[subclass.id] = headingsOf(subclass.features);
+      }
+    }
+    expect(Object.keys(found).sort()).toEqual(Object.keys(headings).sort());
+    expect(found).toEqual(headings);
+    expect(Object.values(found).flat()).toHaveLength(232);
   });
 
   it('names the features as the Spanish SRD does', () => {
@@ -741,27 +775,72 @@ describe('classes', () => {
       countProgressionId: 'eldritch-invocations',
     });
     expect(feature('rogue', 'rogue-expertise').choices).toHaveLength(1);
+    expect(feature('ranger', 'ranger-expertise').choices).toHaveLength(1);
+    expect(byId(classOf('fighter').subclasses, 'champion').features.map((f) => f.id)).toContain(
+      'champion-additional-fighting-style',
+    );
   });
 
-  it('gives the subclasses their always prepared spells, the ones up to level 3', () => {
+  it('counts the metamagic options of the sorcerer by level, 2 then 4 then 6', () => {
+    const metamagic = byId(classOf('sorcerer').progression, 'metamagic');
+    expect(metamagic).toEqual({
+      id: 'metamagic',
+      name: 'Metamagia',
+      unit: 'count',
+      values: [0, 2, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 6, 6, 6, 6],
+    });
+    const choice = byId(classOf('sorcerer').features, 'sorcerer-metamagic').choices[0];
+    expect(choice).toMatchObject({ countProgressionId: 'metamagic' });
+  });
+
+  it('writes the late class features in full', () => {
+    const text = (classId: string, id: string) => byId(classOf(classId).features, id).description;
+    expect(text('barbarian', 'barbarian-primal-champion')).toBe(
+      'Encarnas un poder primigenio. Tus puntuaciones de Fuerza y Constitución aumentan en 4, hasta un máximo de 25.',
+    );
+    expect(text('wizard', 'wizard-spell-mastery')).toContain('conjuro de nivel 1');
+    expect(text('rogue', 'rogue-reliable-talent')).toMatch(/por un 10\.$/);
+    expect(text('druid', 'druid-archdruid')).toContain('Longevidad.');
+    expect(text('druid', 'druid-archdruid')).not.toContain('Lista de conjuros');
+    expect(text('warlock', 'warlock-eldritch-master')).toBe(
+      'Cuando empleas tu rasgo Astucia mágica, recuperas todos los espacios de conjuro utilizados de Magia del pacto.',
+    );
+    expect(text('sorcerer', 'sorcerer-arcane-apotheosis')).toBe(
+      'Mientras tengas activo el rasgo Hechicería innata, puedes usar una opción de metamagia en cada uno de tus turnos sin gastar puntos de hechicería.',
+    );
+    const land = byId(classOf('druid').subclasses, 'circle-of-the-land');
+    expect(byId(land.features, 'land-natures-ward').description).toContain(
+      'Protección de la naturaleza (tipo de terreno: resistencia)\nÁrido: Fuego\nPolar: Frío\nTemplado: Relámpago\nTropical: Veneno',
+    );
+  });
+
+  it('gives the subclasses every always prepared spell row, whatever the spell level', () => {
     const rows = (classId: string, subclassId: string) =>
       byId(classOf(classId).subclasses, subclassId).alwaysPreparedSpells;
     expect(rows('cleric', 'life-domain')).toEqual([
       { level: 3, spellIds: ['aid', 'bless', 'cure-wounds', 'lesser-restoration'] },
       { level: 5, spellIds: ['mass-healing-word', 'revivify'] },
+      { level: 7, spellIds: ['aura-of-life', 'death-ward'] },
+      { level: 9, spellIds: ['mass-cure-wounds', 'greater-restoration'] },
     ]);
     expect(rows('paladin', 'oath-of-devotion')).toEqual([
       { level: 3, spellIds: ['shield-of-faith', 'protection-from-evil-and-good'] },
       { level: 5, spellIds: ['aid', 'zone-of-truth'] },
       { level: 9, spellIds: ['dispel-magic', 'beacon-of-hope'] },
+      { level: 13, spellIds: ['guardian-of-faith', 'freedom-of-movement'] },
+      { level: 17, spellIds: ['commune', 'flame-strike'] },
     ]);
     expect(rows('warlock', 'fiend-patron')).toEqual([
       { level: 3, spellIds: ['burning-hands', 'command', 'scorching-ray', 'suggestion'] },
       { level: 5, spellIds: ['fireball', 'stinking-cloud'] },
+      { level: 7, spellIds: ['fire-shield', 'wall-of-fire'] },
+      { level: 9, spellIds: ['geas', 'insect-plague'] },
     ]);
     expect(rows('sorcerer', 'draconic-sorcery')).toEqual([
       { level: 3, spellIds: ['dragons-breath', 'alter-self', 'chromatic-orb', 'command'] },
       { level: 5, spellIds: ['fear', 'fly'] },
+      { level: 7, spellIds: ['charm-monster', 'arcane-eye'] },
+      { level: 9, spellIds: ['legend-lore', 'summon-dragon'] },
     ]);
     const others = profile.classes.flatMap((c) =>
       c.subclasses.filter(
@@ -782,7 +861,23 @@ describe('classes', () => {
     const total = profile.classes
       .flatMap((c) => c.subclasses)
       .reduce((sum, subclass) => sum + subclass.alwaysPreparedSpells.length, 0);
-    expect(total).toBe(17);
+    expect(total).toBe(33);
+  });
+
+  it('keeps every row of the subclass spells of the fix data, each spell known to the profile', () => {
+    const spellIds = new Set(profile.spells.map((spell) => spell.id));
+    const kept = Object.fromEntries(
+      profile.classes
+        .flatMap((c) => c.subclasses)
+        .filter((subclass) => subclass.alwaysPreparedSpells.length > 0)
+        .map((subclass) => [subclass.id, subclass.alwaysPreparedSpells]),
+    );
+    expect(kept).toEqual(realFixes.subclassSpells);
+    for (const rows of Object.values(kept)) {
+      for (const id of rows.flatMap((row) => row.spellIds)) {
+        expect(spellIds.has(id), id).toBe(true);
+      }
+    }
   });
 
   it('gives the Circle of the Land one spell table per terrain', () => {
@@ -796,12 +891,20 @@ describe('classes', () => {
     expect(land.alwaysPreparedSpells.map(({ level, optionId }) => `${optionId}:${level}`)).toEqual([
       'arid:3',
       'arid:5',
+      'arid:7',
+      'arid:9',
       'polar:3',
       'polar:5',
+      'polar:7',
+      'polar:9',
       'temperate:3',
       'temperate:5',
+      'temperate:7',
+      'temperate:9',
       'tropical:3',
       'tropical:5',
+      'tropical:7',
+      'tropical:9',
     ]);
     expect(
       land.alwaysPreparedSpells.find((row) => row.optionId === 'polar' && row.level === 3)
@@ -909,11 +1012,58 @@ describe('spells', () => {
   const spellsOf = (classId: string, level: number) =>
     ofLevel(level).filter((spell) => spell.classes.includes(classId));
 
-  it('has the spells of levels 0 to 3 and none above', () => {
-    expect([0, 1, 2, 3].map((level) => ofLevel(level).length)).toEqual([27, 57, 57, 42]);
-    expect(profile.spells).toHaveLength(183);
-    expect(Math.max(...profile.spells.map((spell) => spell.level))).toBe(3);
-    expect(new Set(profile.spells.map((spell) => spell.id)).size).toBe(183);
+  it('has all the 339 spells of the SRD, with the count of each level', () => {
+    const levels = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+    expect(levels.map((level) => ofLevel(level).length)).toEqual([
+      27, 57, 57, 42, 34, 38, 31, 20, 17, 16,
+    ]);
+    expect(profile.spells).toHaveLength(339);
+    expect(new Set(profile.spells.map((spell) => spell.id)).size).toBe(339);
+  });
+
+  it('keeps the official Spanish names of the high-level spells', () => {
+    expect(spellOf('wall-of-fire').name).toBe('Muro de fuego');
+    expect(spellOf('wish').name).toBe('Deseo');
+    expect(spellOf('true-resurrection').name).toBe('Resurrección verdadera');
+    expect(spellOf('dimension-door').name).toBe('Puerta dimensional');
+    expect(spellOf('meteor-swarm').name).toBe('Tormenta de meteoritos');
+    expect(spellOf('power-word-kill').name).toBe('Palabra de poder: matar');
+    expect(spellOf('time-stop').name).toBe('Parar el tiempo');
+    expect(spellOf('geas').name).toBe('Geas');
+  });
+
+  it('keeps the casting data of the spells above level 3', () => {
+    expect(spellOf('wish')).toMatchObject({
+      level: 9,
+      school: 'conjuration',
+      classes: ['sorcerer', 'wizard'],
+      castingTime: 'Acción',
+      range: 'Lanzador',
+      duration: 'Instantáneo',
+    });
+    expect(spellOf('wall-of-fire')).toMatchObject({
+      level: 4,
+      range: '36 m',
+      duration: 'Concentración, hasta 1 minuto',
+      concentration: true,
+    });
+    expect(spellOf('true-resurrection')).toMatchObject({
+      level: 9,
+      castingTime: '1 hora',
+      range: 'Toque',
+      duration: 'Instantáneo',
+    });
+    expect(spellOf('teleport').range).toBe('3 m');
+    expect(spellOf('dimension-door').range).toBe('150 m');
+    expect(spellOf('contact-other-plane').ritual).toBe(true);
+    expect(spellOf('contact-other-plane').castingTime).toBe('1 minuto');
+    expect(spellOf('dream').range).toBe('Especial');
+    expect(spellOf('mirage-arcane').range).toBe('Vista');
+    expect(spellOf('word-of-recall').range).toBe('1,5 m');
+    expect(spellOf('plane-shift').range).toBe('Toque');
+    expect(spellOf('astral-projection').range).toBe('3 m');
+    expect(spellOf('meteor-swarm').range).toBe('1,5 km');
+    expect(spellOf('project-image').range).toBe('750 km');
   });
 
   it('has a Spanish text for each spell of the profile and for no other', () => {
@@ -989,16 +1139,23 @@ describe('spells', () => {
   it('converts the ranges to metres, as the Spanish SRD writes them', () => {
     expect([...new Set(profile.spells.map((spell) => spell.range))].sort()).toEqual([
       '1,5 km',
+      '1,5 m',
+      '150 m',
       '18 m',
       '27 m',
       '3 m',
+      '30 m',
       '36 m',
       '4,5 m',
       '45 m',
+      '750 km',
       '9 m',
+      '90 m',
+      'Especial',
       'Ilimitado',
       'Lanzador',
       'Toque',
+      'Vista',
     ]);
     expect(spellOf('magic-missile').range).toBe('36 m');
     expect(spellOf('mage-hand').range).toBe('9 m');
@@ -1014,18 +1171,26 @@ describe('spells', () => {
   it('translates the durations and casting times', () => {
     expect([...new Set(profile.spells.map((spell) => spell.duration))].sort()).toEqual([
       '1 asalto',
+      '1 día',
       '1 hora',
       '1 minuto',
       '10 días',
       '10 minutos',
       '24 horas',
+      '30 días',
+      '7 días',
       '8 horas',
+      'Concentración, hasta 1 día',
       'Concentración, hasta 1 hora',
       'Concentración, hasta 1 minuto',
       'Concentración, hasta 10 minutos',
+      'Concentración, hasta 2 horas',
+      'Concentración, hasta 6 asaltos',
       'Concentración, hasta 8 horas',
+      'Especial',
       'Hasta 1 hora',
       'Hasta 1 minuto',
+      'Hasta 8 horas',
       'Hasta que sea disipado',
       'Hasta que sea disipado o se active',
       'Instantáneo',
@@ -1034,6 +1199,9 @@ describe('spells', () => {
       '1 hora',
       '1 minuto',
       '10 minutos',
+      '12 horas',
+      '24 horas',
+      '8 horas',
       'Acción',
       'Acción (sobrecrecimiento) u 8 horas (fertilización)',
       'Acción adicional',
@@ -1050,8 +1218,8 @@ describe('spells', () => {
   });
 
   it('flags concentration and rituals', () => {
-    expect(profile.spells.filter((spell) => spell.concentration)).toHaveLength(68);
-    expect(profile.spells.filter((spell) => spell.ritual)).toHaveLength(22);
+    expect(profile.spells.filter((spell) => spell.concentration)).toHaveLength(133);
+    expect(profile.spells.filter((spell) => spell.ritual)).toHaveLength(29);
     for (const spell of profile.spells.filter((s) => s.concentration)) {
       expect(spell.duration, spell.id).toMatch(/^Concentración, hasta /);
     }
@@ -1073,7 +1241,7 @@ describe('spells', () => {
   it('has a material text exactly where the spell has a material component', () => {
     const texts: Record<string, object> = glossary.spells;
     const withMaterial = profile.spells.filter((spell) => spell.components.material !== null);
-    expect(withMaterial).toHaveLength(97);
+    expect(withMaterial).toHaveLength(189);
     for (const spell of withMaterial) {
       expect(Object.hasOwn(texts[spell.id] ?? {}, 'material'), spell.id).toBe(true);
     }
@@ -1099,17 +1267,18 @@ describe('spells', () => {
   });
 
   it('has as many spells per class and level as the Spanish SRD class lists', () => {
-    const counts = (classId: string) => [0, 1, 2, 3].map((l) => spellsOf(classId, l).length);
+    const counts = (classId: string) =>
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((l) => spellsOf(classId, l).length);
     // The SRD class tables leave out Phantasmal Force (bard, sorcerer, wizard) and Mind Spike
     // (sorcerer), whose own descriptions list those classes; the counts here include them.
-    expect(counts('bard')).toEqual([10, 23, 23, 17]);
-    expect(counts('cleric')).toEqual([7, 15, 17, 19]);
-    expect(counts('druid')).toEqual([11, 18, 21, 13]);
-    expect(counts('paladin')).toEqual([0, 13, 11, 6]);
-    expect(counts('ranger')).toEqual([0, 13, 15, 12]);
-    expect(counts('sorcerer')).toEqual([16, 21, 27, 21]);
-    expect(counts('warlock')).toEqual([7, 12, 10, 11]);
-    expect(counts('wizard')).toEqual([15, 30, 36, 29]);
+    expect(counts('bard')).toEqual([10, 23, 23, 17, 10, 17, 8, 11, 6, 5]);
+    expect(counts('cleric')).toEqual([7, 15, 17, 19, 9, 13, 11, 8, 5, 5]);
+    expect(counts('druid')).toEqual([11, 18, 21, 13, 18, 15, 10, 6, 8, 4]);
+    expect(counts('paladin')).toEqual([0, 13, 11, 6, 4, 4, 0, 0, 0, 0]);
+    expect(counts('ranger')).toEqual([0, 13, 15, 12, 5, 3, 0, 0, 0, 0]);
+    expect(counts('sorcerer')).toEqual([16, 21, 27, 21, 13, 12, 11, 8, 6, 5]);
+    expect(counts('warlock')).toEqual([7, 12, 10, 11, 5, 7, 4, 4, 5, 7]);
+    expect(counts('wizard')).toEqual([15, 30, 36, 29, 26, 24, 19, 15, 12, 12]);
     expect(spellOf('phantasmal-force').classes).toEqual(['bard', 'sorcerer', 'wizard']);
     expect(spellOf('mind-spike').classes).toContain('sorcerer');
   });
@@ -1133,6 +1302,70 @@ describe('spells', () => {
       'Salpicadura ácida',
       'Toque helado',
     ]);
+  });
+
+  it('keeps the tables and stat blocks of the high-level spells readable', () => {
+    expect(spellOf('confusion').description).toContain(
+      '1: El objetivo no usa ninguna acción y emplea todo su movimiento',
+    );
+    expect(spellOf('confusion').description).toContain(
+      '9–10: El objetivo elige su comportamiento.',
+    );
+    expect(spellOf('control-weather').description).toContain(
+      'Temperatura (nivel: estado)\n1: Ola de calor',
+    );
+    expect(spellOf('creation').description).toContain('Gemas: 10 minutos');
+    expect(spellOf('reincarnate').description).toContain('2: Dracónido');
+    expect(spellOf('reincarnate').description).toContain('3: Elfo');
+    expect(spellOf('reincarnate').description).toContain('8: Mediano');
+    expect(spellOf('reincarnate').description).toContain('10: Tiefling');
+    expect(spellOf('prismatic-wall').description).toContain(
+      'Capas prismáticas (orden: efectos)\n1: Roja.',
+    );
+    expect(spellOf('prismatic-wall').description).toContain('\n7: Violeta.');
+    expect(spellOf('prismatic-spray').description).toContain('8: Especial. Dos rayos');
+    expect(spellOf('prismatic-spray').description).toContain(
+      '7: Violeta. Si falla la tirada: El objetivo',
+    );
+    expect(spellOf('teleport').description).toContain(
+      'Resultado del teletransporte (familiaridad: resultado)\nCírculo permanente: en el objetivo 01–00',
+    );
+    expect(spellOf('teleport').description).toContain(
+      'Muy familiar: percance 01–05; área similar 06–13; lejos del objetivo 14–24; en el objetivo 25–00',
+    );
+    expect(spellOf('divine-word').description).toContain(
+      '41–50: El objetivo tiene el estado de ensordecido',
+    );
+    expect(spellOf('scrying').description).toContain(
+      'Parte del cuerpo, mechón de pelo o trozo de uña: −10',
+    );
+    for (const id of ['giant-insect', 'summon-dragon', 'animate-objects']) {
+      expect(spellOf(id).description, id).toContain('Fue ');
+      expect(spellOf(id).description, id).toMatch(/\nCar \d+ \(mod\. [+−]\d, salv\. [+−]\d\)\n/);
+      expect(spellOf(id).description, id).not.toContain('MOD. SALV.');
+    }
+    expect(spellOf('summon-dragon').higherLevel).toBe(
+      'Usa el nivel del espacio de conjuro para determinar el nivel del conjuro en el perfil.',
+    );
+    expect(spellOf('summon-dragon').description).toContain(
+      'Idiomas: dracónico, entiende los idiomas que conozcas\nVD:',
+    );
+  });
+
+  it('puts each description under its own spell, with no text of another page', () => {
+    expect(spellOf('banishment').description).toMatch(
+      /^Una criatura que puedas ver dentro del alcance deberá superar una tirada de salvación de Carisma o se teletransportará a un semiplano inofensivo/,
+    );
+    expect(spellOf('banishment').description).toMatch(/de criatura\.$/);
+    expect(spellOf('banishment').higherLevel).toBe(
+      'Puedes hacer objetivo a una criatura adicional por cada nivel por encima de 4 que tenga el espacio.',
+    );
+    for (const spell of profile.spells) {
+      for (const text of [spell.description, spell.higherLevel ?? 'Texto.']) {
+        expect(text, spell.id).toMatch(/^[A-ZÁÉÍÓÚÑ¿¡“«0-9•]/);
+        expect(text.split('\n').at(-1), spell.id).toMatch(/[.:)”\]!?]$|: [^.]+$/);
+      }
+    }
   });
 
   it('puts each description under its own spell, with no text of the next page', () => {
