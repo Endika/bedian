@@ -4,7 +4,7 @@ export function normalizeText(text: string): string {
 
 export function searchTokens(query: string): string[] {
   return normalizeText(query)
-    .split(/\s+/)
+    .split(/\s/)
     .filter((token) => token !== '');
 }
 

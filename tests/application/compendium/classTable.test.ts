@@ -113,3 +113,33 @@ test('a gap in the data is not hidden', () => {
     ),
   ).toThrow(RangeError);
 });
+
+test('the columns of every kind of class have their ids', () => {
+  const ids = (characterClass: CharacterClass) =>
+    buildClassTable(characterClass, bonuses).columns.map((column) => column.id);
+  expect(ids(wizard)).toEqual([
+    'level',
+    'proficiency',
+    'features',
+    'cantrips',
+    'prepared',
+    'slot-1',
+    'slot-2',
+  ]);
+  expect(ids(warlock)).toEqual([
+    'level',
+    'proficiency',
+    'features',
+    'prepared',
+    'slots',
+    'slot-level',
+  ]);
+  expect(ids(barbarian)).toEqual([
+    'level',
+    'proficiency',
+    'features',
+    'rages',
+    'rage-damage',
+    'mastery',
+  ]);
+});

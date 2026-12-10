@@ -305,3 +305,163 @@ test('rules filter by kind and family', () => {
   expect(facet(listing, 'familia').options).toEqual([{ value: 'condition', label: 'Estado' }]);
   expect(run(listing, { familia: 'condition' })).toEqual(['grappled', 'prone']);
 });
+
+function definitions<E extends ListEntry>(listing: Listing<E>) {
+  return listing.facets.map(({ key, label, options }) => ({ key, label, options }));
+}
+
+test('the spell filters are named and offer these options', () => {
+  expect(definitions(spellListing(spellBook))).toStrictEqual([
+    {
+      key: 'nivel',
+      label: 'Nivel',
+      options: [
+        { value: '0', label: 'Trucos' },
+        { value: '1', label: 'Nivel 1' },
+        { value: '2', label: 'Nivel 2' },
+        { value: '3', label: 'Nivel 3' },
+        { value: '4', label: 'Nivel 4' },
+        { value: '5', label: 'Nivel 5' },
+        { value: '6', label: 'Nivel 6' },
+        { value: '7', label: 'Nivel 7' },
+        { value: '8', label: 'Nivel 8' },
+        { value: '9', label: 'Nivel 9' },
+      ],
+    },
+    {
+      key: 'escuela',
+      label: 'Escuela',
+      options: [
+        { value: 'abjuration', label: 'Abjuración' },
+        { value: 'divination', label: 'Adivinación' },
+        { value: 'enchantment', label: 'Encantamiento' },
+        { value: 'evocation', label: 'Evocación' },
+        { value: 'transmutation', label: 'Transmutación' },
+      ],
+    },
+    {
+      key: 'clase',
+      label: 'Clase',
+      options: [
+        { value: 'bard', label: 'Bardo' },
+        { value: 'cleric', label: 'Clérigo' },
+        { value: 'sorcerer', label: 'Hechicero' },
+        { value: 'wizard', label: 'Mago' },
+      ],
+    },
+    { key: 'concentracion', label: 'Concentración', options: [] },
+    { key: 'ritual', label: 'Ritual', options: [] },
+  ]);
+});
+
+test('the monster filters are named and offer these options', () => {
+  const listing = monsterListing(monsterBook);
+  const ratings = facet(listing, 'vdmin').options;
+  expect(definitions(listing)).toStrictEqual([
+    { key: 'vdmin', label: 'VD desde', options: ratings },
+    { key: 'vdmax', label: 'VD hasta', options: ratings },
+    {
+      key: 'tipo',
+      label: 'Tipo',
+      options: [
+        { value: 'aberration', label: 'Aberración' },
+        { value: 'beast', label: 'Bestia' },
+        { value: 'dragon', label: 'Dragón' },
+        { value: 'humanoid', label: 'Humanoide' },
+      ],
+    },
+    {
+      key: 'tamano',
+      label: 'Tamaño',
+      options: [
+        { value: 'tiny', label: 'Diminuto' },
+        { value: 'small', label: 'Pequeño' },
+        { value: 'medium', label: 'Mediano' },
+        { value: 'large', label: 'Grande' },
+        { value: 'huge', label: 'Enorme' },
+      ],
+    },
+  ]);
+});
+
+test('the item filters are named and offer these options', () => {
+  expect(definitions(magicItemListing(magicItemBook))).toStrictEqual([
+    {
+      key: 'rareza',
+      label: 'Rareza',
+      options: [
+        { value: 'common', label: 'Común' },
+        { value: 'rare', label: 'Rara' },
+        { value: 'very-rare', label: 'Muy rara' },
+        { value: 'varies', label: 'Rareza variable' },
+      ],
+    },
+    {
+      key: 'categoria',
+      label: 'Categoría',
+      options: [
+        { value: 'weapon', label: 'Arma' },
+        { value: 'armor', label: 'Armadura' },
+        { value: 'wondrous-item', label: 'Objeto maravilloso' },
+        { value: 'wand', label: 'Varita' },
+      ],
+    },
+    {
+      key: 'sintonizacion',
+      label: 'Sintonización',
+      options: [
+        { value: 'si', label: 'La requieren' },
+        { value: 'no', label: 'No la requieren' },
+      ],
+    },
+  ]);
+});
+
+test('the eq filters are named and offer these options', () => {
+  expect(definitions(equipmentListing(equipmentBook))).toStrictEqual([
+    {
+      key: 'categoria',
+      label: 'Categoría',
+      options: [
+        { value: 'armor', label: 'Armaduras' },
+        { value: 'weapons', label: 'Armas' },
+        { value: 'simple-ranged-weapons', label: 'Armas a distancia sencillas' },
+        { value: 'martial-melee-weapons', label: 'Armas cuerpo a cuerpo marciales' },
+        { value: 'adventuring-gear', label: 'Equipo de aventureros' },
+        { value: 'shields', label: 'Escudos' },
+        { value: 'tools', label: 'Herramientas' },
+        { value: 'ammunition', label: 'Munición' },
+        { value: 'poisons', label: 'Venenos' },
+      ],
+    },
+  ]);
+});
+
+test('the feat filters are named and offer these options', () => {
+  expect(definitions(featListing(feats))).toStrictEqual([
+    {
+      key: 'categoria',
+      label: 'Categoría',
+      options: [
+        { value: 'origin', label: 'De origen' },
+        { value: 'general', label: 'General' },
+        { value: 'fighting-style', label: 'Estilo de combate' },
+        { value: 'epic-boon', label: 'Don épico' },
+      ],
+    },
+  ]);
+});
+
+test('the rule filters are named and offer these options', () => {
+  expect(definitions(ruleListing(ruleBook))).toStrictEqual([
+    {
+      key: 'tipo',
+      label: 'Tipo',
+      options: [
+        { value: 'glosario', label: 'Glosario' },
+        { value: 'capitulos', label: 'Capítulos' },
+      ],
+    },
+    { key: 'familia', label: 'Familia', options: [{ value: 'condition', label: 'Estado' }] },
+  ]);
+});

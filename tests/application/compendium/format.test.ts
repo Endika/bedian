@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import {
+  ARMOR_CATEGORY_NAMES,
   abilityAbbreviation,
   attunementText,
   damageModifiersText,
@@ -211,4 +212,22 @@ test('lists alternatives the Spanish way', () => {
   expect(orList(['A'])).toBe('A');
   expect(orList(['A', 'B'])).toBe('A o B');
   expect(orList(['A', 'B', 'C'])).toBe('A, B o C');
+});
+
+test('a monster with several tags lists them all', () => {
+  expect(
+    monsterTypeLine(
+      monster({ id: 't', name: 'T', type: 'humanoid', tags: ['elfo', 'goblinoide'] }),
+      lookups,
+    ),
+  ).toContain('(elfo, goblinoide)');
+});
+
+test('armor categories have their Spanish names', () => {
+  expect(ARMOR_CATEGORY_NAMES).toStrictEqual({
+    light: 'Ligera',
+    medium: 'Media',
+    heavy: 'Pesada',
+    shield: 'Escudo',
+  });
 });
