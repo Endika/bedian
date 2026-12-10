@@ -166,6 +166,19 @@ describe('mapSpecies', () => {
     expect(() => mapSpecies([elf], [], glossary)).toThrow(
       'Species "elf" has subspecies but no lineage trait',
     );
+    const keenElf: RawSpecies = {
+      ...dwarf,
+      index: 'elf',
+      traits: [ref('keen-senses')],
+      subspecies: [ref('elven-lineage-drow')],
+    };
+    const keenSenses: RawTrait = {
+      index: 'keen-senses',
+      proficiency_choices: { from: { options: [{ item: ref('insight') }] } },
+    };
+    expect(() => mapSpecies([keenElf], [keenSenses], glossary)).toThrow(
+      'Species "elf" has subspecies but no lineage trait',
+    );
   });
 
   it('adds the dragonborn breath weapon and resistance right after the ancestry', () => {

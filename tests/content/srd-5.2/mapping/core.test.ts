@@ -136,6 +136,7 @@ describe('mapProficiencyBonuses', () => {
 
   it('ignores levels without a bonus, such as those of subclasses', () => {
     expect(mapProficiencyBonuses([{ level: 3 }, ...full])).toEqual(mapProficiencyBonuses(full));
+    expect(mapProficiencyBonuses([...full, { level: 3 }])).toEqual(mapProficiencyBonuses(full));
   });
 
   it('accepts the same bonus given twice', () => {

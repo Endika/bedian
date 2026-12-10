@@ -177,6 +177,18 @@ describe('mapEquipment', () => {
     },
   );
 
+  it('files under tools an item with a tool category among others', () => {
+    const kit: RawEquipment = {
+      index: 'rope',
+      equipment_categories: categories('adventuring-gear', 'other-tools'),
+    };
+    expect(mapEquipment([kit], glossary).items[0]?.categories).toEqual([
+      'adventuring-gear',
+      'other-tools',
+      'tools',
+    ]);
+  });
+
   it('does not repeat tools and leaves other items alone', () => {
     const lute: RawEquipment = {
       index: 'rope',
