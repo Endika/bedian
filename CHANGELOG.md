@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/Endika/bedian/compare/v0.15.0...v0.15.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* complete the sorcerer spellcasting text cut by a page break ([ab4bd94](https://github.com/Endika/bedian/commit/ab4bd94df15c85f1744b49bf4856534285b31118))
+
 ## [0.15.0](https://github.com/Endika/bedian/compare/v0.14.0...v0.15.0) (2026-12-10)
 
 
