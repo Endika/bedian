@@ -3,7 +3,7 @@
   "testRunner": "vitest",
   "plugins": ["@stryker-mutator/vitest-runner", "./stryker/noise-ignorer.mjs"],
   "ignorers": ["noise"],
-  "reporters": ["clear-text"],
+  "reporters": ["clear-text", "progress-append-only"],
   "clearTextReporter": {
     "logTests": false
   },
@@ -15,5 +15,7 @@
   },
   "vitest": {
     "configFile": "stryker/vitest.config.ts"
-  }
+  },
+  "ignoreStatic": true,
+  "dryRunTimeoutMinutes": 20
 }
