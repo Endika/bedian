@@ -6,6 +6,7 @@ import type { CharacterRepository } from './character/CharacterRepository';
 import type { ProfileSource } from './character/wizard/ProfileSource';
 import type { RandomSource } from './character/wizard/RandomSource';
 import type { CompendiumRepository } from './compendium/CompendiumRepository';
+import type { DiceGateway } from './dice/DiceGateway';
 
 export type Features = { accounts: boolean; googleSignIn: boolean };
 
@@ -15,6 +16,7 @@ export type Services = {
   characters: CharacterRepository;
   campaigns: CampaignAccess;
   maps: MapRepository;
+  dice: DiceGateway;
   compendium: CompendiumRepository;
   profiles: ProfileSource;
   random: RandomSource;

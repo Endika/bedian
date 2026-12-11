@@ -8,12 +8,14 @@ import { createSupabaseAccount } from '../infrastructure/supabase/supabaseAccoun
 import { createSupabaseAuth } from '../infrastructure/supabase/supabaseAuth';
 import { createSupabaseCampaigns } from '../infrastructure/supabase/supabaseCampaigns';
 import { createSupabaseCharacters } from '../infrastructure/supabase/supabaseCharacters';
+import { createSupabaseDice } from '../infrastructure/supabase/supabaseDice';
 import { createSupabaseMaps } from '../infrastructure/supabase/supabaseMaps';
 import {
   createUnconfiguredAccount,
   createUnconfiguredAuth,
   createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
+  createUnconfiguredDice,
   createUnconfiguredMaps,
 } from '../infrastructure/unconfigured';
 
@@ -36,6 +38,7 @@ export function createServices(env: ServiceEnv, origin: string): Services {
       characters: createUnconfiguredCharacters(),
       campaigns: createUnconfiguredCampaigns(),
       maps: createUnconfiguredMaps(),
+      dice: createUnconfiguredDice(),
       compendium,
       profiles,
       random,
@@ -49,6 +52,7 @@ export function createServices(env: ServiceEnv, origin: string): Services {
     characters: createSupabaseCharacters(apis.characters),
     campaigns: createSupabaseCampaigns(apis.campaigns),
     maps: createSupabaseMaps(apis.maps),
+    dice: createSupabaseDice(apis.dice),
     compendium,
     profiles,
     random,

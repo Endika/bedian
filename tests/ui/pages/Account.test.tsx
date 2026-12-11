@@ -8,6 +8,7 @@ import { createFakeAccount } from '../../fakes/fakeAccount';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
+import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { renderApp } from '../renderApp';
 
@@ -173,6 +174,7 @@ describe('download my data', () => {
       characters: [],
       campaigns: [],
       maps: [],
+      rolls: [],
     });
     expect(revoked).toStrictEqual(['blob:fake']);
   });
@@ -293,6 +295,47 @@ describe('download my data', () => {
     renderApp('/bedian/cuenta', { auth, campaigns });
     fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
     expect(await screen.findByText(/estantería de campañas está llena/)).toBeTruthy();
+    expect(downloads).toStrictEqual([]);
+    expect(
+      (screen.getByRole('button', { name: 'Descargar mis datos' }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+  });
+
+  test('includes only the rolls the person made', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const store = createFakeDiceStore();
+    const campaignId = 'a0000000-0000-4000-8000-000000000001';
+    store.rolls.addMember(campaignId, 'ana');
+    store.rolls.addMember(campaignId, 'ben');
+    const roll = (userId: string, n: number) =>
+      store.as(userId).roll({
+        campaignId,
+        spec: '1d20',
+        purpose: 'Sigilo',
+        requestKey: `b0000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+      });
+    await roll('ana', 1);
+    await roll('ben', 2);
+    renderApp('/bedian/cuenta', { auth, dice: store.as('ana') });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    await waitFor(() => expect(downloads.length).toBe(1));
+    const file = JSON.parse((await created[0]?.text()) ?? '');
+    expect(
+      file.rolls.map((r: { actorId: string; purpose: string }) => [r.actorId, r.purpose]),
+    ).toStrictEqual([['ana', 'Sigilo']]);
+  });
+
+  test('does not download a partial file when the rolls cannot be read', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const dice = {
+      roll: async () => ({ ok: false, error: 'network' }),
+      exportMine: async () => ({ ok: false, error: 'network' }),
+    } as never;
+    renderApp('/bedian/cuenta', { auth, dice });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    expect(await screen.findByText(/no hay conexión/)).toBeTruthy();
     expect(downloads).toStrictEqual([]);
     expect(
       (screen.getByRole('button', { name: 'Descargar mis datos' }) as HTMLButtonElement).disabled,
