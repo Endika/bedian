@@ -81,6 +81,18 @@ describe('the base scores', () => {
 describe('the point buy', () => {
   test('goes up and down the table in order, and stops at both ends', () => {
     expect(nextPointBuyScore(profile, 7)).toBe(8);
+    const reversed = {
+      ...profile,
+      abilityScoreGeneration: {
+        ...profile.abilityScoreGeneration,
+        pointBuy: {
+          ...profile.abilityScoreGeneration.pointBuy,
+          costs: [...profile.abilityScoreGeneration.pointBuy.costs].reverse(),
+        },
+      },
+    };
+    expect(nextPointBuyScore(reversed, 8)).toBe(9);
+    expect(previousPointBuyScore(reversed, 9)).toBe(8);
     expect(nextPointBuyScore(profile, 8)).toBe(9);
     expect(nextPointBuyScore(profile, 13)).toBe(14);
     expect(nextPointBuyScore(profile, 14)).toBe(15);

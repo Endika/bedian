@@ -69,6 +69,8 @@ function featPickIssues(draft: WizardDraft, profile: RuleProfile): WizardIssue[]
 
 function speciesAbilityIssues(draft: WizardDraft, profile: RuleProfile): WizardIssue[] {
   const species = speciesOf(profile, draft.speciesId);
+  // speciesGivesSpells is false without a species; the check is here for the type of species.id.
+  // Stryker disable next-line ConditionalExpression: equivalent, see above
   return species !== null &&
     speciesGivesSpells(species, draft.speciesChoices) &&
     draft.speciesAbility === null
@@ -129,6 +131,8 @@ function unknownPackages(draft: WizardDraft, profile: RuleProfile): string[] {
     [
       'background',
       profile.backgrounds
+        // The background comes last, so an extra name here is never read: only the class can shift the order.
+        // Stryker disable next-line ArrowFunction,ConditionalExpression: equivalent, see above
         .filter(({ id }) => id === draft.backgroundId)
         .flatMap(({ equipment }) => equipment),
       draft.backgroundPackageId,
@@ -161,6 +165,8 @@ function located(
     if (found.code === 'equipment-package-unknown') {
       return { ...found, subject: unknown[packages.indexOf(found)] as string };
     }
+    // Only a redundant skill has a skill as its subject, so the code check only spares the lookup.
+    // Stryker disable next-line ConditionalExpression: equivalent, see above
     return found.code === 'skill-redundant' && repeatedBySpecies(draft, profile, found.subject)
       ? { ...found, step: 'origin' }
       : found;

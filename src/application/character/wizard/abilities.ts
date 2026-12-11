@@ -99,9 +99,8 @@ export interface DieView {
 
 /** The dice of one roll in the order they fell, with the ones that do not count marked. */
 export function diceView(dice: readonly number[], keepHighest: number): DieView[] {
-  const order = dice
-    .map((value, index) => ({ value, index }))
-    .sort((a, b) => a.value - b.value || a.index - b.index);
+  // The sort is stable, so among equal dice the earlier one is dropped first.
+  const order = dice.map((value, index) => ({ value, index })).sort((a, b) => a.value - b.value);
   const dropped = order.slice(0, dice.length - keepHighest).map(({ index }) => index);
   return dice.map((value, index) => ({ value, dropped: dropped.includes(index) }));
 }
