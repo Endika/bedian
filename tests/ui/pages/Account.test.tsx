@@ -341,6 +341,16 @@ describe('download my data', () => {
   });
 });
 
+const MINE = 'bedian.mapDraft.v1.user-ana@example.com.11111111-1111-4111-8111-111111111111';
+const THEIRS = 'bedian.mapDraft.v1.user-ben@example.com.11111111-1111-4111-8111-111111111111';
+
+beforeEach(() => {
+  localStorage.setItem(MINE, 'x');
+  localStorage.setItem(THEIRS, 'x');
+});
+
+afterEach(() => localStorage.clear());
+
 describe('delete my account', () => {
   test('stays disabled until BORRAR is typed exactly', async () => {
     await openAccount();
@@ -367,6 +377,8 @@ describe('delete my account', () => {
     );
     expect(account.calls).toContain('deleteOwnAccount');
     expect(screen.queryByLabelText('Nombre visible')).toBeNull();
+    expect(localStorage.getItem(MINE)).toBeNull();
+    expect(localStorage.getItem(THEIRS)).toBe('x');
   });
 
   test('keeps the account and shows a message when deleting fails', async () => {
@@ -383,6 +395,7 @@ describe('delete my account', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Borrar mi cuenta' }));
     expect(await screen.findByText(/algo ha fallado/)).toBeTruthy();
     expect(screen.getByLabelText('Nombre visible')).toBeTruthy();
+    expect(localStorage.getItem(MINE)).toBe('x');
   });
 });
 
@@ -391,6 +404,8 @@ test('signing out leaves the account page', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Salir' }));
   expect(await screen.findByRole('link', { name: 'entra primero' })).toBeTruthy();
   expect(auth.calls).toContain('signOut');
+  expect(localStorage.getItem(MINE)).toBeNull();
+  expect(localStorage.getItem(THEIRS)).toBe('x');
 });
 
 describe('change password', () => {

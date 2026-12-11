@@ -14,6 +14,7 @@ const HEADINGS: Record<string, string> = {
   '/': 'Bedian',
   '/catalogo': 'Catálogo',
   '/compendio': 'Compendio',
+  '/mapas': 'Tus mapas',
   '/entrar': 'Entrar',
   '/recuperar': 'Recuperar contraseña',
   '/restablecer': 'Elegir contraseña',
@@ -62,12 +63,14 @@ test('shell has skip link, main landmark and main navigation', () => {
     'Inicio',
     'Catálogo',
     'Compendio',
+    'Mapas',
     'Entrar',
   ]);
   expect([...links].map((a) => a.getAttribute('href'))).toEqual([
     '/bedian/',
     '/bedian/catalogo',
     '/bedian/compendio',
+    '/bedian/mapas',
     '/bedian/entrar',
   ]);
 });

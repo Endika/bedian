@@ -8,14 +8,6 @@ function isThemeChoice(value: string | null): value is ThemeChoice {
   return Object.hasOwn(NEXT, String(value));
 }
 
-export function browserStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
 export function readThemeChoice(storage: Pick<Storage, 'getItem'> | null): ThemeChoice {
   // Stryker disable next-line ConditionalExpression: without the guard, null storage throws into the catch and returns the same
   if (!storage) return 'system';

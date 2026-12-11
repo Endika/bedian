@@ -9,6 +9,7 @@ import {
   validateDisplayName,
 } from '../../application/account/rules';
 import { PASSWORD_CHANGED_MESSAGE, UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
+import { clearLocalData } from '../../application/board/editor/draftStore';
 import { mapErrorMessage } from '../../application/board/messages';
 import { campaignErrorMessage } from '../../application/campaign/messages';
 import { characterErrorMessage } from '../../application/character/messages';
@@ -131,14 +132,21 @@ export function Account() {
     }
   };
 
+  const signOut = () => {
+    clearLocalData(session.userId);
+    return auth.signOut();
+  };
+
   const deleteAccount = async (event: Event) => {
     event.preventDefault();
     setDeleteError(null);
     setBusy(true);
     const result = await account.deleteOwnAccount();
     setBusy(false);
-    if (result.ok) setDeleted(true);
-    else setDeleteError(accountErrorMessage(result.error));
+    if (result.ok) {
+      clearLocalData(session.userId);
+      setDeleted(true);
+    } else setDeleteError(accountErrorMessage(result.error));
   };
 
   return (
@@ -186,7 +194,7 @@ export function Account() {
 
       <section class="section" aria-labelledby="session-heading">
         <h2 id="session-heading">Sesión</h2>
-        <button class="button button-quiet" type="button" onClick={() => auth.signOut()}>
+        <button class="button button-quiet" type="button" onClick={signOut}>
           Salir
         </button>
       </section>

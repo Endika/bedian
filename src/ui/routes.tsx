@@ -19,6 +19,9 @@ const CompendiumDetailPage = lazy(() =>
   import('./pages/compendium/CompendiumPages').then((module) => module.CompendiumDetailPage),
 );
 
+const MapLibrary = lazy(() => import('./maps/MapLibrary').then((module) => module.MapLibrary));
+const MapEditor = lazy(() => import('./maps/MapEditor').then((module) => module.MapEditor));
+
 export interface AppRoute {
   path: string;
   title: string;
@@ -43,6 +46,8 @@ export const routes: AppRoute[] = [
     component: CompendiumDetailPage,
     inNav: false,
   },
+  { path: '/mapas', title: 'Mapas', component: MapLibrary },
+  { path: '/mapas/:id', title: 'Editor de mapas', component: MapEditor, inNav: false },
   { path: '/entrar', title: 'Entrar', component: SignIn, inNav: false },
   { path: '/recuperar', title: 'Recuperar contraseña', component: ForgotPassword, inNav: false },
   { path: '/restablecer', title: 'Elegir contraseña', component: ResetPassword, inNav: false },

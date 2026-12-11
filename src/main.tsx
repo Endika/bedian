@@ -4,7 +4,8 @@ import { App } from './ui/App';
 import { ServicesProvider } from './ui/services/ServicesProvider';
 import './ui/theme/fonts.css';
 import './ui/theme/tokens.css';
-import { applyThemeChoice, browserStorage, readThemeChoice } from './application/theme/theme';
+import { browserStorage } from './application/shared/storage';
+import { applyThemeChoice, readThemeChoice } from './application/theme/theme';
 
 const root = document.getElementById('app');
 if (!root) throw new Error('Missing #app element');
