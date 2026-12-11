@@ -7,6 +7,7 @@ import { createFakeAuth, type FakeAuth } from '../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../fakes/fakeCharacters';
 import { createFakeCompendium, type FakeCompendium } from '../fakes/fakeCompendium';
+import { createFakeMapStore } from '../fakes/fakeMaps';
 import { createFakeProfiles, createFakeRandom, type FakeProfiles } from '../fakes/fakeProfiles';
 
 type Setup = {
@@ -17,6 +18,7 @@ type Setup = {
   random?: Services['random'];
   characters?: Services['characters'];
   campaigns?: Services['campaigns'];
+  maps?: Services['maps'];
   features?: Partial<Features>;
 };
 
@@ -30,6 +32,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     account,
     characters: setup.characters ?? createFakeCharacterStore().as('ana'),
     campaigns: setup.campaigns ?? createFakeCampaignStore().as('ana'),
+    maps: setup.maps ?? createFakeMapStore().as('ana'),
     compendium,
     profiles,
     random: setup.random ?? createFakeRandom(),

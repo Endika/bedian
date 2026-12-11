@@ -107,6 +107,18 @@ test('the sandbox is requested through the ensure_sandbox function of the real c
   ]);
 });
 
+test('the maps are unavailable without the variables', async () => {
+  const { maps } = createServices({}, ORIGIN);
+  expect(await maps.list()).toStrictEqual({ ok: false, error: 'network' });
+});
+
+test('the maps are wired to the real client when configured', async () => {
+  vi.stubGlobal('fetch', async () => new Response('[]', { status: 200 }));
+  const { maps } = createServices(CONFIGURED, ORIGIN);
+  expect(await maps.list()).toStrictEqual({ ok: true, value: { maps: [], unreadableIds: [] } });
+  vi.unstubAllGlobals();
+});
+
 test('the compendium reads the SRD content whether or not the accounts are configured', async () => {
   for (const env of [{}, CONFIGURED]) {
     const { compendium } = createServices(env, ORIGIN);

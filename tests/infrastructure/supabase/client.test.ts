@@ -70,3 +70,21 @@ test('the characters api reads, writes and deletes through the rest endpoint', a
     ['DELETE', `${URL_BASE}/rest/v1/characters?id=eq.c1&select=id`],
   ]);
 });
+
+test('the maps api reads and deletes through the rest endpoint', async () => {
+  const requests = stubFetch();
+  const { maps } = createSupabaseApis(URL_BASE, 'anon-key');
+  await maps
+    .from('maps')
+    .select('id, name, schema_version, data, background_asset_id, created_at, updated_at')
+    .eq('id', 'm1')
+    .maybeSingle();
+  await maps.from('maps').delete().eq('id', 'm1').select('id');
+  expect(requests.map((r) => [r.method, r.url])).toStrictEqual([
+    [
+      'GET',
+      `${URL_BASE}/rest/v1/maps?select=id%2Cname%2Cschema_version%2Cdata%2Cbackground_asset_id%2Ccreated_at%2Cupdated_at&id=eq.m1`,
+    ],
+    ['DELETE', `${URL_BASE}/rest/v1/maps?id=eq.m1&select=id`],
+  ]);
+});

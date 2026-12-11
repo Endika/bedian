@@ -5,6 +5,7 @@ import {
   mapAuthError,
   mapCampaignError,
   mapCharacterError,
+  mapMapError,
 } from '../../../src/infrastructure/supabase/errors';
 
 const retryable = { name: 'AuthRetryableFetchError', status: 0, message: 'fetch failed' };
@@ -127,5 +128,16 @@ describe('isExistingAccountError', () => {
   test('rejects other errors', () => {
     expect(isExistingAccountError({ code: 'weak_password' })).toBe(false);
     expect(isExistingAccountError(null)).toBe(false);
+  });
+});
+
+describe('mapMapError', () => {
+  test('maps like the characters do', () => {
+    expect(mapMapError(new TypeError('x'))).toBe('network');
+    expect(mapMapError({ code: '23505' })).toBe('conflict');
+    expect(mapMapError({ code: '54000', message: 'map limit reached' })).toBe('too_many');
+    expect(mapMapError({ code: '23514' })).toBe('invalid');
+    expect(mapMapError({ code: '42501' })).toBe('unknown');
+    expect(mapMapError(null)).toBe('unknown');
   });
 });
