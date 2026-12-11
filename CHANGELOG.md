@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.1](https://github.com/Endika/bedian/compare/v0.19.0...v0.19.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* let a retried character create succeed at the limit ([c70ae61](https://github.com/Endika/bedian/commit/c70ae614de76a936676c85a11016ce3ae3b16be5))
+
 ## [0.19.0](https://github.com/Endika/bedian/compare/v0.18.0...v0.19.0) (2026-12-11)
 
 
