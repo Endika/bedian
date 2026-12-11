@@ -19,8 +19,8 @@
 .tool[aria-pressed='true'] {
   border-color: var(--color-gold);
   border-width: 2px;
-  background: var(--color-action);
-  color: var(--color-on-action);
+  background: color-mix(in srgb, var(--color-gold) 22%, var(--color-panel));
+  color: var(--color-text);
 }
 
 .tool[aria-pressed='true']::before {
@@ -111,8 +111,6 @@
 }
 
 .size-help[role='alert'] {
-  padding-left: var(--space-2);
-  border-left: 4px solid var(--color-action);
   color: var(--color-text);
 }
 
@@ -220,6 +218,15 @@ fieldset.tool-group {
   color: var(--color-text-muted);
 }
 
+/* Guardar with nothing to save: a quiet word in the bar, not a button asking to be pressed. */
+.tool-quiet,
+.tool-quiet[aria-disabled='true'] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
 
 .fog-switch {
   display: inline-flex;
@@ -277,9 +284,38 @@ fieldset.tool-group {
 }
 
 .map-notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
   margin: 0;
-  padding-left: var(--space-2);
-  border-left: 4px solid var(--color-action);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  border: 1px solid var(--color-action);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-action) 10%, var(--color-panel));
+}
+
+.map-notice::before {
+  content: '';
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: var(--color-action);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.map-notice[role='status'] {
+  border-color: var(--color-line);
+  background: var(--color-panel);
+}
+
+.map-notice[role='status']::before {
+  background: var(--color-gold);
+}
+
+.map-notice > p {
+  flex: 1 1 10rem;
+  margin: 0;
 }
 
 .field-inline {
@@ -376,7 +412,11 @@ fieldset.tool-group {
   gap: var(--space-2);
 }
 
-/* The editor takes the whole window under the app header: the plan is the page, and the controls float on it. */
+/* The editor takes the whole window: the plan is the page, the app header steps aside, and the controls float on the plan. */
+:root:has(.map-editor) .shell-header {
+  display: none;
+}
+
 :root:has(.map-editor) main {
   padding: 0;
 }
@@ -389,7 +429,8 @@ fieldset.tool-group {
 .map-editor {
   --float-gap: var(--space-3);
   --topbar-height: 3.75rem;
-  --float-surface: light-dark(rgb(250 243 224 / 0.94), rgb(30 28 33 / 0.94));
+  --float-surface: var(--color-panel);
+  --inspector-width: 21rem;
   --float-shadow: 0 1px 2px var(--color-shadow), 0 12px 28px -12px var(--color-shadow);
 
   font-family: var(--font-ui);
@@ -407,9 +448,7 @@ fieldset.tool-group {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse 85% 85% at 50% 50%, transparent 45%, rgb(0 0 0 / 0.3)),
-    light-dark(#cbb98f, #101012);
+  background: light-dark(#d3c29b, #121110);
 }
 
 .map-frame[data-grab='grab'] .map-canvas {
@@ -436,7 +475,7 @@ fieldset.tool-group {
   outline-offset: -3px;
 }
 
-/* Everything that floats on the plan shares one surface: parchment or slate, a gold hairline, a soft shadow. */
+/* Everything that floats on the plan shares one surface: opaque parchment or charcoal, a gold hairline, a soft shadow. */
 .map-topbar,
 .map-rail,
 .map-options,
@@ -449,26 +488,69 @@ fieldset.tool-group {
   border-radius: var(--radius-lg);
   background: var(--float-surface);
   box-shadow: var(--float-shadow);
-  backdrop-filter: blur(6px);
 }
 
+/* One row: where you are on the left, history and zoom in the middle, the panels and Guardar on the right. */
 .map-topbar {
   position: absolute;
   inset: var(--float-gap) var(--float-gap) auto;
   z-index: 7;
-  display: flex;
-  gap: var(--space-2) var(--space-3);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-3);
   align-items: center;
   min-height: var(--topbar-height);
-  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-2);
 }
 
 .map-title {
   display: flex;
-  flex: 1 1 auto;
   gap: var(--space-1) var(--space-3);
-  align-items: baseline;
+  align-items: center;
   min-width: 0;
+}
+
+.map-back {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-2) 0 var(--space-1);
+  border-right: 1px solid var(--color-line-faint);
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+main .map-back:not(.cta) {
+  color: var(--color-text);
+}
+
+.map-back:hover {
+  color: var(--color-focus);
+}
+
+.map-topbar-centre {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.map-topbar-end {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  justify-content: end;
+  min-width: 0;
+}
+
+.zoom-menu {
+  position: relative;
+}
+
+.icon-button.zoom-toggle {
+  display: none;
 }
 
 .map-title .page-header {
@@ -529,7 +611,9 @@ fieldset.tool-group {
   flex: none;
   gap: var(--space-2);
   align-items: center;
+  margin-left: var(--space-2);
   padding-left: var(--space-2);
+  border-left: 1px solid var(--color-line-faint);
 }
 
 .map-editor-save .tool {
@@ -630,8 +714,14 @@ fieldset.tool-group {
 }
 
 .rail-tool[data-tip]::after {
+  content: attr(data-tip) '\A' attr(data-hint);
   top: 50%;
   left: calc(100% + 0.6rem);
+  width: max-content;
+  max-width: 16rem;
+  font-weight: 400;
+  text-align: left;
+  white-space: pre-line;
   transform: translate(-0.25rem, -50%);
 }
 
@@ -642,28 +732,38 @@ fieldset.tool-group {
 
 .rail-tool[aria-pressed='true'] {
   border-color: var(--color-gold);
-  background: var(--color-action);
-  color: var(--color-on-action);
+  background: var(--color-gold);
+  color: light-dark(#faf3e0, #1b1a1d);
 }
 
 .rail-tool[aria-pressed='true']:hover {
-  background: var(--color-action);
+  background: var(--color-gold);
 }
 
+/* The options of the tool in hand fly out beside its button, from its row of the rail down. */
 .map-options {
+  --rail-top: calc(var(--float-gap) * 2 + var(--topbar-height));
+  --flyout-top: calc(var(--rail-top) + var(--space-1) + var(--tool-row, 0) * (2.75rem + 2px));
+
   position: absolute;
-  top: calc(var(--float-gap) * 2 + var(--topbar-height));
-  left: calc(var(--float-gap) * 2 + 3.25rem + 2px);
-  z-index: 1;
+  top: var(--flyout-top);
+  left: calc(var(--float-gap) + 3.25rem + 2px + var(--space-2));
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-3);
   align-items: end;
   width: max-content;
-  max-width: min(26rem, calc(100% - 25rem));
-  max-height: calc(100% - var(--topbar-height) - var(--float-gap) * 3);
+  max-width: min(24rem, calc(100% - 8rem));
+  max-height: calc(100% - var(--flyout-top) - var(--float-gap));
   padding: var(--space-2) var(--space-3) var(--space-3);
   overflow: auto;
+}
+
+/* Tall options climb back up the rail rather than run off the foot of the plan. */
+.map-options:has(.token-tool) {
+  top: var(--rail-top);
+  max-height: calc(100% - var(--rail-top) - var(--float-gap));
 }
 
 .map-options-title,
@@ -691,6 +791,28 @@ fieldset.tool-group {
 .map-options .tool-hint {
   max-width: 22rem;
   font-size: 0.9375rem;
+}
+
+/* What the tool in hand does, in one quiet line at the foot of the plan. */
+.map-status {
+  position: absolute;
+  bottom: var(--float-gap);
+  left: var(--float-gap);
+  z-index: 2;
+  max-width: min(30rem, calc(100% - 30rem));
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-line-faint);
+  border-radius: var(--radius);
+  background: var(--float-surface);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.map-status strong {
+  margin-right: var(--space-1);
+  color: var(--color-text);
 }
 
 .map-notices {
@@ -725,19 +847,38 @@ fieldset.tool-group {
   border: 2px solid var(--color-action);
 }
 
+/* The panels stand under the bar and never past the foot of the plan: the head stays, the body scrolls, with a shadow at an edge that has more. */
 .floating-panel {
   position: absolute;
   top: calc(var(--float-gap) * 2 + var(--topbar-height));
   right: var(--float-gap);
   z-index: 5;
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  width: min(24rem, calc(100% - 2 * var(--float-gap)));
+  max-height: calc(100% - var(--topbar-height) - var(--float-gap) * 3);
+  padding: var(--space-3) 0 0;
+  overflow: hidden;
+}
+
+.floating-panel-head {
+  padding: 0 var(--space-2) 0 var(--space-3);
+}
+
+.floating-panel-body {
+  display: grid;
   gap: var(--space-3);
   align-content: start;
-  width: min(24rem, calc(100% - 2 * var(--float-gap)));
-  max-height: calc(100% - var(--topbar-height) - var(--float-gap) * 4 - 9.5rem);
-  padding: var(--space-3);
+  padding: var(--space-1) var(--space-3) var(--space-3);
   overflow: auto;
-  background: var(--color-panel);
+  overscroll-behavior: contain;
+  background:
+    linear-gradient(var(--float-surface) 30%, transparent) top / 100% 2.5rem no-repeat local,
+    linear-gradient(transparent, var(--float-surface) 70%) bottom / 100% 2.5rem no-repeat local,
+    radial-gradient(farthest-side at 50% 0, var(--color-shadow), transparent) top / 100% 0.75rem no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, var(--color-shadow), transparent) bottom / 100% 0.75rem no-repeat scroll;
+  background-color: var(--float-surface);
 }
 
 .shortcuts-panel {
@@ -765,15 +906,59 @@ fieldset.tool-group {
   margin: 0;
 }
 
-.shortcut-list {
+.shortcut-groups {
   display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding-left: 1.25rem;
+  gap: var(--space-3);
 }
 
-.shortcut-list li::marker {
-  color: var(--color-gold);
+.shortcut-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.shortcut-table caption {
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-line-faint);
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.shortcut-table th,
+.shortcut-table td {
+  padding: var(--space-1) 0;
+  vertical-align: baseline;
+  text-align: left;
+}
+
+.shortcut-table th {
+  width: 1%;
+  padding-right: var(--space-4);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.shortcut-or {
+  color: var(--color-text-muted);
+}
+
+.shortcut-table kbd {
+  display: inline-block;
+  min-width: 1.5rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--color-line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--color-table);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
 }
 
 .minimap {
@@ -838,19 +1023,104 @@ fieldset.tool-group {
   padding: 0;
 }
 
+/* Docked down the right side at a fixed width; the plan is fitted and scrolled clear of it. */
 .inspector {
   position: absolute;
   top: calc(var(--float-gap) * 2 + var(--topbar-height));
   right: var(--float-gap);
+  bottom: var(--float-gap);
   z-index: 4;
   display: grid;
   gap: var(--space-3);
   align-content: start;
-  width: 21rem;
-  max-height: calc(100% - var(--topbar-height) - var(--float-gap) * 4 - 9.5rem);
+  width: var(--inspector-width);
   padding: var(--space-3);
   overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.map-stage:has(.inspector:not([data-empty='true'])) .minimap {
+  right: calc(var(--inspector-width) + var(--float-gap) * 2);
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 2px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-table);
+}
+
+.segmented legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-weight: 700;
+}
+
+.segmented button {
+  display: grid;
+  place-content: center;
+  min-height: 2.75rem;
+  padding: var(--space-1);
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+.segmented button:hover {
+  background: var(--color-hover);
+}
+
+.segmented button[aria-pressed='true'] {
+  border-color: var(--color-gold);
   background: var(--color-panel);
+  box-shadow: 0 1px 2px var(--color-shadow);
+  font-weight: 700;
+}
+
+.segmented-detail {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.token-preview {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: var(--preview-body);
+  box-shadow:
+    inset 0 0 0 3px var(--preview-ring),
+    0 0 0 1.5px var(--preview-edge),
+    0 2px 6px var(--color-shadow);
+  color: var(--preview-text);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.token-preview[data-side='ambient'] {
+  outline: 3px dashed var(--preview-ring);
+  outline-offset: -3px;
+  box-shadow:
+    0 0 0 1.5px var(--preview-edge),
+    0 2px 6px var(--color-shadow);
+}
+
+.token-preview[data-hidden='true'] {
+  opacity: 0.75;
 }
 
 .inspector[data-empty='true'] {
@@ -870,7 +1140,7 @@ fieldset.tool-group {
   display: none;
 }
 
-/* Tablets and phones: the bar wraps, the rail and the minimap shrink, and the inspector is a sheet from the bottom. */
+/* Tablets and phones: the rail and the minimap shrink, and the inspector is a sheet from the bottom. */
 @media (max-width: 63.99rem) {
   .map-editor {
     --float-gap: var(--space-2);
@@ -880,8 +1150,8 @@ fieldset.tool-group {
     font-size: 1.125rem;
   }
 
-  .map-options {
-    max-width: calc(100% - 3.25rem - var(--float-gap) * 4);
+  .map-status {
+    max-width: calc(100% - 16rem);
   }
 
   .map-heard {
@@ -889,7 +1159,10 @@ fieldset.tool-group {
   }
 
   .inspector {
-    inset: auto 0 0;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
     z-index: 6;
     width: auto;
     max-height: 45%;
@@ -909,7 +1182,7 @@ fieldset.tool-group {
     display: none;
   }
 
-  .map-stage:has(.inspector:not([data-empty='true'])) .minimap {
+  .map-stage:has(.inspector:not([data-empty='true'])) :is(.minimap, .map-status) {
     display: none;
   }
 }
@@ -922,37 +1195,67 @@ fieldset.tool-group {
 
   .inspector-body > .tool-hint,
   .inspector-body > .map-notice,
-  .inspector-body > .tool-group {
+  .inspector-body > .tool-group,
+  .inspector-body > .segmented,
+  .inspector-body > .token-preview {
     grid-column: 1 / -1;
   }
 }
 
-@media (max-width: 52rem) {
-  .map-editor {
-    --topbar-height: 6.5rem;
-  }
-
+/* From a tablet down, the zoom folds into a menu under one button. */
+@media (max-width: 48rem) {
   .map-topbar {
-    flex-wrap: wrap;
+    gap: var(--space-2);
   }
 
-  .map-title {
-    flex-basis: 100%;
+  .map-state {
+    display: none;
   }
 
-  .map-title + .bar-group {
-    padding-left: 0;
-    border-left: 0;
+  .icon-button.zoom-toggle {
+    display: inline-grid;
   }
 
-  .map-editor-save {
-    margin-left: auto;
+  .zoom-group {
+    position: absolute;
+    top: calc(100% + var(--space-2));
+    left: 50%;
+    z-index: 8;
+    display: none;
+    padding: var(--space-1);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-lg);
+    background: var(--float-surface);
+    box-shadow: var(--float-shadow);
+    transform: translateX(-50%);
+  }
+
+  .zoom-group[data-open='true'] {
+    display: flex;
+  }
+
+  .map-status {
+    display: none;
   }
 }
 
+/* Phones: the bar takes two rows, and the rail runs along the bottom. */
 @media (max-width: 36rem) {
   .map-editor {
-    --topbar-height: 9.5rem;
+    --topbar-height: 6.25rem;
+  }
+
+  .map-topbar {
+    grid-template-columns: auto 1fr;
+  }
+
+  .map-title {
+    grid-column: 1 / -1;
+  }
+
+  .map-topbar-centre > .bar-group:first-child {
+    padding-left: 0;
+    border-left: 0;
   }
 
   .map-rail {
@@ -963,8 +1266,13 @@ fieldset.tool-group {
     overflow-x: auto;
   }
 
-  .map-options {
+  .map-options,
+  .map-options:has(.token-tool) {
+    top: auto;
+    bottom: calc(var(--float-gap) * 2 + 3.25rem + 2px);
     left: var(--float-gap);
+    max-width: calc(100% - 2 * var(--float-gap));
+    max-height: calc(100% - var(--topbar-height) - 3.25rem - var(--float-gap) * 4);
   }
 
   .minimap {
@@ -974,6 +1282,7 @@ fieldset.tool-group {
 
 @media (prefers-reduced-motion: reduce) {
   [data-tip]::after,
+  .segmented button,
   .icon-button,
   .rail-tool {
     transition: none;

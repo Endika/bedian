@@ -578,9 +578,14 @@ describe('keyboard', () => {
     expect(help.getAttribute('aria-expanded')).toBe('true');
     expect(help.getAttribute('aria-controls')).toBe(panel.id);
     expect(document.activeElement).toBe(within(panel).getByRole('heading'));
-    expect(within(panel).getByText(/Mayús y una flecha ponen/)).toBeTruthy();
-    expect(within(panel).getByText(/Ctrl\+Z deshace/)).toBeTruthy();
-    expect(within(panel).getByText(/Espacio y arrastrar/)).toBeTruthy();
+    const table = (caption: string) => within(panel).getByRole('table', { name: caption });
+    expect(
+      within(table('Muros, puertas y ventanas')).getByText(/Pone la herramienta/),
+    ).toBeTruthy();
+    const undoRow = within(table('Historial')).getByRole('row', { name: /Deshace/ });
+    expect(undoRow.querySelectorAll('kbd')).toHaveLength(2);
+    expect(within(table('El plano')).getByText('arrastrar')).toBeTruthy();
+    expect(within(panel).getAllByRole('table')).toHaveLength(6);
     fireEvent.click(help);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(help);
@@ -736,6 +741,146 @@ describe('fog, size and zoom', () => {
     fireEvent.click(button('Acercar'));
     fireEvent.click(button('Ajustar'));
     expect(screen.getByRole('status', { name: 'Zoom' }).textContent).toBe(percent);
+  });
+
+  test('only the tools with options fly them out, beside their button; the status line says what the tool does', async () => {
+    await openEditor();
+    await canvasOf();
+    const options = () => document.querySelector('.map-options') as HTMLElement | null;
+    const status = () => document.getElementById('map-tool-hint') as HTMLElement;
+    for (const name of ['Elegir', 'Muro', 'Ventana', 'Goma']) {
+      fireEvent.click(button(name));
+      expect(options(), name).toBeNull();
+      expect(status().textContent).toMatch(new RegExp(`^${name} `));
+    }
+    for (const [name, row] of [
+      ['Puerta', '2'],
+      ['Terreno', '6'],
+      ['Zona', '7'],
+      ['Luz', '8'],
+      ['Ficha', '9'],
+    ] as const) {
+      fireEvent.click(button(name));
+      expect(options()?.getAttribute('aria-label')).toBe(`Opciones de ${name.toLowerCase()}`);
+      expect(options()?.style.getPropertyValue('--tool-row')).toBe(row);
+    }
+    const pressed = button('Ficha');
+    expect(pressed.getAttribute('aria-describedby')).toBe('map-tool-hint');
+    expect(pressed.getAttribute('data-hint')).toBe('Toca una casilla para poner la ficha.');
+    expect(button('Muro').getAttribute('aria-describedby')).toBeNull();
+  });
+
+  test('Guardar is a quiet word while everything is saved, and the button once there are changes', async () => {
+    await openEditor();
+    const canvas = await canvasOf();
+    expect(button('Guardar').className).toBe('tool tool-quiet');
+    drag(canvas, point(1, 0.5), point(1, 0.5));
+    expect(button('Guardar').className).toBe('tool tool-primary');
+  });
+
+  test('the back link leads to the list of maps', async () => {
+    await openEditor();
+    await canvasOf();
+    const bar = document.querySelector('.map-topbar') as HTMLElement;
+    expect(within(bar).getByRole('link', { name: 'Mapas' }).getAttribute('href')).toBe(
+      '/bedian/mapas',
+    );
+  });
+
+  test('below a tablet the zoom folds into a menu, which Escape or a press outside close', async () => {
+    await openEditor();
+    await canvasOf();
+    const toggle = button('Zoom');
+    const menu = screen.getByRole('group', { name: 'Zoom' });
+    expect(toggle.getAttribute('aria-controls')).toBe(menu.id);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.keyDown(button('Acercar'), { key: 'Escape' });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(menu.getAttribute('data-open')).toBe('true');
+    fireEvent.keyDown(button('Acercar'), { key: 'Enter' });
+    fireEvent.pointerDown(button('Acercar'));
+    expect(menu.getAttribute('data-open')).toBe('true');
+    fireEvent.keyDown(button('Acercar'), { key: 'Escape' });
+    expect(menu.getAttribute('data-open')).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+    fireEvent.click(toggle);
+    fireEvent.pointerDown(document.body);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  describe('the inspector and the fit', () => {
+    const roomy = (inspector: Partial<DOMRect>, status: Partial<DOMRect> = { height: 0 }) => {
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+      vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element,
+      ) {
+        const is = (name: string) => this.classList.contains(name);
+        if (is('map-topbar')) return { bottom: 60 } as DOMRect;
+        if (is('map-rail')) return { right: 60, top: 70, width: 50, height: 400 } as DOMRect;
+        if (is('map-status')) return status as DOMRect;
+        if (is('inspector')) {
+          return (this.hasAttribute('data-empty') ? { width: 0 } : inspector) as DOMRect;
+        }
+        return { top: 0, left: 0, bottom: 600, right: 1000, width: 1000, height: 600 } as DOMRect;
+      });
+    };
+    const withToken = placeToken(blankMap(30, 20), {
+      id: 't',
+      x: 0,
+      y: 0,
+      category: 'medium',
+      label: 'Orco',
+      kind: 'monster',
+      side: 'foe',
+      hidden: false,
+      monsterId: null,
+    });
+    const zoom = () => screen.getByRole('status', { name: 'Zoom' }).textContent;
+    const pick = (canvas: HTMLElement) => {
+      fireEvent.keyDown(canvas, { key: 'e' });
+      fireEvent.keyDown(canvas, { key: 'Enter' });
+    };
+
+    test.each([
+      ['docked on the right', { left: 700, top: 70, width: 300 }, '75 %', '59 %'],
+      ['as a sheet along the bottom', { left: 0, top: 400, width: 1000 }, '75 %', '44 %'],
+    ])(
+      'a fitted plan is fitted again when the inspector opens %s, and back when it closes',
+      async (_, rect, wide, narrow) => {
+        roomy(rect);
+        await openEditor({ map: withToken });
+        const canvas = await canvasOf();
+        await waitFor(() => expect(zoom()).toBe(wide));
+        pick(canvas);
+        expect(inspector().getAttribute('data-empty')).toBeNull();
+        expect(zoom()).toBe(narrow);
+        fireEvent.keyDown(canvas, { key: 'Escape' });
+        expect(zoom()).toBe(wide);
+      },
+    );
+
+    test('the status line, when it shows, is kept clear too', async () => {
+      roomy({ left: 700, top: 70, width: 300 }, { height: 40, top: 520 });
+      await openEditor({ map: withToken });
+      await canvasOf();
+      await waitFor(() => expect(zoom()).toBe('63 %'));
+    });
+
+    test('a plan that has been zoomed into stays as it is', async () => {
+      roomy({ left: 700, top: 70, width: 300 });
+      await openEditor({ map: withToken });
+      const canvas = await canvasOf();
+      await waitFor(() => expect(zoom()).toBe('75 %'));
+      fireEvent.click(button('Acercar'));
+      const zoomed = zoom();
+      pick(canvas);
+      expect(zoom()).toBe(zoomed);
+    });
   });
 
   test('the canvas redraws when the theme changes', async () => {
@@ -1155,6 +1300,11 @@ const tap = (canvas: HTMLElement, column: number, row: number) =>
   drag(canvas, cell(column, row), cell(column, row));
 const field = (name: string | RegExp) => screen.getByLabelText(name) as HTMLInputElement;
 const inspector = () => screen.getByRole('complementary', { name: 'Inspector' });
+const choices = (name: string) => within(inspector()).getByRole('group', { name });
+const choose = (group: string, name: string | RegExp) =>
+  fireEvent.click(within(choices(group)).getByRole('button', { name }));
+const chosen = (group: string) =>
+  within(choices(group)).getByRole('button', { pressed: true }).textContent;
 const stored = () => JSON.parse(storedDraft() as string).columns.data;
 
 describe('zones', () => {
@@ -1455,14 +1605,14 @@ describe('tokens', () => {
     generic('Guardia');
     tap(canvas, 7, 5);
     fireEvent.change(field('Nombre'), { target: { value: 'Capitán' } });
-    fireEvent.change(field('Bando'), { target: { value: 'ambient' } });
+    choose('Bando', 'Ambiente');
     fireEvent.click(within(inspector()).getByLabelText('Oculta para el grupo'));
     expect(stored().tokens[0]).toMatchObject({ label: 'Capitán', side: 'ambient', hidden: true });
-    expect(screen.queryByRole('option', { name: 'Grupo' })).toBeNull();
-    fireEvent.change(field('Tamaño'), { target: { value: 'large' } });
+    expect(within(choices('Bando')).queryByRole('button', { name: 'Grupo' })).toBeNull();
+    choose('Tamaño', /^Grande/);
     expect(screen.getByText('Ahí no cabe: se sale del plano.')).toBeTruthy();
     expect(stored().tokens[0].size).toBe(1);
-    fireEvent.change(field('Bando'), { target: { value: 'foe' } });
+    choose('Bando', 'Enemigo');
     expect(screen.queryByText('Ahí no cabe: se sale del plano.')).toBeNull();
     fireEvent.change(field('Nombre'), { target: { value: '' } });
     expect(screen.getByText('No puede quedarse vacío.')).toBeTruthy();
@@ -1649,7 +1799,9 @@ describe('the keyboard with things', () => {
     expect(stored().tokens[0]).toMatchObject({ x: 1, y: 0 });
     expect(heard()).toBe('«Rata» en la columna 2, fila 1.');
     fireEvent.click(button('Atajos de teclado'));
-    expect(screen.getByText(/E elegir, Z zona, L luz/)).toBeTruthy();
+    const tools = screen.getByRole('table', { name: 'Herramientas' });
+    expect(within(tools).getByRole('row', { name: 'E Elegir' })).toBeTruthy();
+    expect(within(tools).getByRole('row', { name: 'F Ficha' })).toBeTruthy();
   });
 });
 
@@ -1766,7 +1918,7 @@ describe('what the panels do not reach by pointer', () => {
     fireEvent.click(button('Ficha'));
     fireEvent.input(field('Nombre de la ficha'), { target: { value: 'Orco' } });
     tap(canvas, 2, 2);
-    fireEvent.change(field('Tamaño'), { target: { value: 'huge' } });
+    choose('Tamaño', /^Enorme/);
     expect(stored().tokens[0]).toMatchObject({ size: 3, category: 'huge' });
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -1847,11 +1999,12 @@ describe('a token of the party that came with the map', () => {
     const canvas = await canvasOf();
     fireEvent.click(button('Elegir'));
     tap(canvas, 0, 0);
-    expect(screen.getByRole('option', { name: 'Grupo' })).toBeTruthy();
-    expect(field('Bando').value).toBe('party');
-    fireEvent.change(field('Bando'), { target: { value: 'neutral' } });
+    expect(chosen('Bando')).toBe('Grupo');
+    choose('Bando', 'Neutral');
     expect(stored().tokens[0].side).toBe('neutral');
-    expect(screen.queryByRole('option', { name: 'Grupo' })).toBeNull();
+    expect(within(choices('Bando')).queryByRole('button', { name: 'Grupo' })).toBeNull();
+    choose('Bando', 'Neutral');
+    expect(stored().tokens[0].side).toBe('neutral');
   });
 });
 
@@ -2021,11 +2174,11 @@ describe('the panel and what is selected', () => {
     fireEvent.click(button('Ficha'));
     fireEvent.input(field('Nombre de la ficha'), { target: { value: 'Orco' } });
     tap(canvas, 7, 5);
-    fireEvent.change(field('Tamaño'), { target: { value: 'large' } });
+    choose('Tamaño', /^Grande/);
     expect(within(inspector()).getByRole('alert').textContent).toBe(
       'Ahí no cabe: se sale del plano.',
     );
-    expect(field('Tamaño').value).toBe('medium');
+    expect(chosen('Tamaño')).toMatch(/^Mediano/);
   });
 
   const carrying = () => ({

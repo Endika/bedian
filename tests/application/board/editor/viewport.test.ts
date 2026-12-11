@@ -4,6 +4,7 @@ import {
   clampCellPx,
   FIT_PADDING,
   fitView,
+  joinInsets,
   KEEP_IN_VIEW,
   keepInReach,
   MAX_CELL_PX,
@@ -17,6 +18,7 @@ import {
   toMap,
   visibleWindow,
   wheelFactor,
+  wholeInSight,
   ZOOM_STEP,
   zoomAround,
   zoomBy,
@@ -307,10 +309,64 @@ describe('revealCell', () => {
     expect(revealCell(at, { x: 2, y: 20 }, screen)).toEqual({ cellPx: 32, x: 0, y: -88 });
   });
 
+  test('keeps the cell clear of the chrome along each side', () => {
+    const inset = { top: 60, right: 300, bottom: 40, left: 50 };
+    expect(revealCell(at, { x: 0, y: 0 }, screen, inset)).toEqual({ cellPx: 32, x: 66, y: 76 });
+    expect(revealCell(at, { x: 15, y: 17 }, screen, inset)).toEqual({
+      cellPx: 32,
+      x: 800 - 300 - 16 - 16 * 32,
+      y: 600 - 40 - 16 - 18 * 32,
+    });
+    const clear = { cellPx: 32, x: 66, y: 76 };
+    expect(revealCell(clear, { x: 0, y: 0 }, screen, inset)).toBe(clear);
+  });
+
   test('exactly at the room on each side it does not move', () => {
     const near = { cellPx: 32, x: 16, y: 16 };
     expect(revealCell(near, { x: 0, y: 0 }, screen)).toBe(near);
     const far = { cellPx: 32, x: 0, y: 0 };
     expect(revealCell(far, { x: 24, y: 17 }, { width: 816, height: 592 })).toBe(far);
+  });
+});
+
+describe('joinInsets', () => {
+  const a = { top: 60, right: 0, bottom: 40, left: 50 };
+
+  test('takes the larger room along each side', () => {
+    expect(joinInsets(a, { top: 0, right: 300, bottom: 20, left: 0 })).toEqual({
+      top: 60,
+      right: 300,
+      bottom: 40,
+      left: 50,
+    });
+    expect(joinInsets(a, { top: 70, right: 0, bottom: 0, left: 60 })).toEqual({
+      top: 70,
+      right: 0,
+      bottom: 40,
+      left: 60,
+    });
+  });
+
+  test('is the first itself when the second takes no more room', () => {
+    expect(joinInsets(a, NO_INSET)).toBe(a);
+    expect(joinInsets(a, { ...a })).toBe(a);
+  });
+});
+
+describe('wholeInSight', () => {
+  const inset = { top: 60, right: 300, bottom: 40, left: 50 };
+  const size = { width: 10, height: 5 };
+
+  test('is true when every side of the map is inside the room left, give or take a pixel', () => {
+    expect(wholeInSight({ cellPx: 40, x: 50, y: 60 }, size, screen, inset)).toBe(true);
+    expect(wholeInSight({ cellPx: 40, x: 49, y: 59 }, size, screen, inset)).toBe(true);
+    expect(wholeInSight({ cellPx: 40, x: 101, y: 361 }, size, screen, inset)).toBe(true);
+  });
+
+  test('is false when any side of the map is under the chrome', () => {
+    expect(wholeInSight({ cellPx: 40, x: 48, y: 60 }, size, screen, inset)).toBe(false);
+    expect(wholeInSight({ cellPx: 40, x: 50, y: 58 }, size, screen, inset)).toBe(false);
+    expect(wholeInSight({ cellPx: 40, x: 102, y: 60 }, size, screen, inset)).toBe(false);
+    expect(wholeInSight({ cellPx: 40, x: 50, y: 362 }, size, screen, inset)).toBe(false);
   });
 });

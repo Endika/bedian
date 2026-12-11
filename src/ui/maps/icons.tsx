@@ -11,7 +11,8 @@ type EditorIconName =
   | 'properties'
   | 'help'
   | 'close'
-  | 'minimap';
+  | 'minimap'
+  | 'back';
 
 const DASHED = { 'stroke-dasharray': '3 2.6' };
 
@@ -82,6 +83,7 @@ const PATHS: Record<EditorIconName, ComponentChildren> = {
   ),
   close: <path d="M6 6l12 12M18 6 6 18" />,
   minimap: <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2ZM9 4v14M15 6v14" />,
+  back: <path d="m14.5 5.5-6.5 6.5 6.5 6.5" />,
 };
 
 /** The icons of the map editor, drawn on the same 24 px grid and stroke as the rest of the app. */

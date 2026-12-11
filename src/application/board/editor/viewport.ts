@@ -90,6 +90,29 @@ export type Inset = { top: number; right: number; bottom: number; left: number }
 
 export const NO_INSET: Inset = { top: 0, right: 0, bottom: 0, left: 0 };
 
+/** The room two things take together along each side, when they lie over each other; `a` itself when `b` takes no more. */
+export function joinInsets(a: Inset, b: Inset): Inset {
+  const joined = {
+    top: Math.max(a.top, b.top),
+    right: Math.max(a.right, b.right),
+    bottom: Math.max(a.bottom, b.bottom),
+    left: Math.max(a.left, b.left),
+  };
+  const same = (Object.keys(joined) as (keyof Inset)[]).every((side) => joined[side] === a[side]);
+  return same ? a : joined;
+}
+
+/** Whether the whole map shows on the screen clear of the chrome along its sides, give or take a pixel. */
+export function wholeInSight(view: View, map: Size, screen: Size, inset: Inset): boolean {
+  const SLACK = 1;
+  return (
+    view.x >= inset.left - SLACK &&
+    view.y >= inset.top - SLACK &&
+    view.x + map.width * view.cellPx <= screen.width - inset.right + SLACK &&
+    view.y + map.height * view.cellPx <= screen.height - inset.bottom + SLACK
+  );
+}
+
 /** The biggest whole cell that shows the whole map with some room around it, centred in what `inset` leaves free. */
 export function fitView(map: Size, screen: Size, inset: Inset = NO_INSET): View {
   const width = screen.width - inset.left - inset.right;
@@ -144,15 +167,23 @@ export function zoomKey(key: string): 'in' | 'out' | 'fit' | null {
 /** Room left between a revealed cell and the side of the screen. */
 export const REVEAL_MARGIN = 16;
 
-/** The view moved just enough to show a whole cell, with a little room, or left as it is when it shows already. */
-export function revealCell(view: View, cell: { x: number; y: number }, screen: Size): View {
-  const shift = (offset: number, at: number, size: number) => {
+/**
+ * The view moved just enough to show a whole cell, with a little room, clear of the chrome along the
+ * sides (`inset`), or left as it is when it shows already.
+ */
+export function revealCell(
+  view: View,
+  cell: { x: number; y: number },
+  screen: Size,
+  inset: Inset = NO_INSET,
+): View {
+  const shift = (offset: number, at: number, start: number, end: number) => {
     const near = offset + at * view.cellPx;
-    if (near < REVEAL_MARGIN) return offset + REVEAL_MARGIN - near;
+    if (near < start + REVEAL_MARGIN) return offset + start + REVEAL_MARGIN - near;
     const far = near + view.cellPx + REVEAL_MARGIN;
-    return offset - Math.max(0, far - size);
+    return offset - Math.max(0, far - end);
   };
-  const x = shift(view.x, cell.x, screen.width);
-  const y = shift(view.y, cell.y, screen.height);
+  const x = shift(view.x, cell.x, inset.left, screen.width - inset.right);
+  const y = shift(view.y, cell.y, inset.top, screen.height - inset.bottom);
   return x === view.x && y === view.y ? view : { cellPx: view.cellPx, x, y };
 }
