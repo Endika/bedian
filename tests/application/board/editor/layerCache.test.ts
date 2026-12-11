@@ -1,0 +1,223 @@
+import { describe, expect, test } from 'vitest';
+import { blankMap } from '../../../../src/application/board/editor/blankMap';
+import {
+  createZone,
+  paintEdge,
+  paintTerrain,
+  placeLight,
+  placeToken,
+  updateZone,
+} from '../../../../src/application/board/editor/EditorCommand';
+import {
+  CACHE_BUDGET,
+  CACHE_MAX_SIDE,
+  cachePlan,
+  changedCells,
+  type LayerInputs,
+  refreshOf,
+  staticLayerKey,
+} from '../../../../src/application/board/editor/layerCache';
+import { horizontalIndex, verticalIndex } from '../../../../src/domain/board/edges';
+import type { GridMap } from '../../../../src/domain/board/GridMap';
+
+describe('cachePlan', () => {
+  test('the limits are 8 million pixels and 4096 a side', () => {
+    expect([CACHE_BUDGET, CACHE_MAX_SIDE]).toEqual([8_000_000, 4096]);
+  });
+
+  test('the whole map while it fits the budget, the window past it', () => {
+    expect(cachePlan({ width: 60, height: 60 }, 16, 2)).toBe('map');
+    expect(cachePlan({ width: 50, height: 50 }, 40, 1)).toBe('map');
+    expect(cachePlan({ width: 60, height: 60 }, 48, 1)).toBe('window');
+    expect(cachePlan({ width: 60, height: 60 }, 40, 2)).toBe('window');
+  });
+
+  test('exactly the budget still fits', () => {
+    expect(cachePlan({ width: 2000, height: 4000 }, 1, 1)).toBe('map');
+    expect(cachePlan({ width: 2000, height: 4001 }, 1, 1)).toBe('window');
+  });
+
+  test('a side past 4096 is the window, however small the area', () => {
+    expect(cachePlan({ width: 4096, height: 1 }, 1, 1)).toBe('map');
+    expect(cachePlan({ width: 4097, height: 1 }, 1, 1)).toBe('window');
+    expect(cachePlan({ width: 1, height: 4097 }, 1, 1)).toBe('window');
+  });
+});
+
+const map = blankMap(10, 8);
+const inputs: LayerInputs = {
+  map,
+  view: { cellPx: 32, x: 10, y: 20 },
+  screen: { width: 800, height: 600 },
+  pixelRatio: 2,
+  theme: 0,
+};
+const key = (over: Partial<LayerInputs>, plan: 'map' | 'window' = 'map') =>
+  staticLayerKey({ ...inputs, ...over }, plan);
+const H = (x: number, y: number) =>
+  ({ axis: 'horizontal', index: horizontalIndex(10, x, y) }) as const;
+const V = (x: number, y: number) => ({ axis: 'vertical', index: verticalIndex(10, x, y) }) as const;
+const part = (column0: number, column1: number, row0: number, row1: number) => ({
+  kind: 'part',
+  cells: { column0, column1, row0, row1 },
+});
+
+describe('staticLayerKey', () => {
+  test('the frame is the plan, zoom, ratio and colours, and where the map sits for a window', () => {
+    expect(key({})).toEqual({ frame: ['map', 32, 2, 0], map });
+    expect(key({}, 'window')).toEqual({ frame: ['window', 32, 2, 0, 10, 20, 800, 600], map });
+  });
+});
+
+describe('refreshOf', () => {
+  test('nothing drawn yet needs everything', () => {
+    expect(refreshOf(null, key({}))).toEqual({ kind: 'all' });
+  });
+
+  test('the same map in the same frame needs nothing, even with other parts of the map changed', () => {
+    expect(refreshOf(key({}), key({}))).toEqual({ kind: 'none' });
+    expect(refreshOf(key({}), key({ map: { ...map, fog: false } }))).toEqual({ kind: 'none' });
+  });
+
+  test('a new frame needs everything', () => {
+    const changes: Partial<LayerInputs>[] = [
+      { view: { cellPx: 33, x: 10, y: 20 } },
+      { pixelRatio: 1 },
+      { theme: 1 },
+    ];
+    for (const change of changes) expect(refreshOf(key({}), key(change))).toEqual({ kind: 'all' });
+    expect(refreshOf(key({}), key({}, 'window'))).toEqual({ kind: 'all' });
+    expect(refreshOf({ frame: ['map', 1], map }, { frame: ['map', 2], map })).toEqual({
+      kind: 'all',
+    });
+  });
+
+  test('a pan or a resize needs nothing for a cache of the whole map, everything for one of the window', () => {
+    for (const change of [
+      { view: { cellPx: 32, x: 50, y: 20 } },
+      { view: { cellPx: 32, x: 10, y: 60 } },
+      { screen: { width: 900, height: 600 } },
+      { screen: { width: 800, height: 700 } },
+    ]) {
+      expect(refreshOf(key({}), key(change))).toEqual({ kind: 'none' });
+      expect(refreshOf(key({}, 'window'), key(change, 'window'))).toEqual({ kind: 'all' });
+    }
+  });
+
+  test('a new size needs everything', () => {
+    const wider = { ...blankMap(11, 8) };
+    expect(refreshOf(key({}), key({ map: wider }))).toEqual({ kind: 'all' });
+    const taller = { ...blankMap(10, 9) };
+    expect(refreshOf(key({}), key({ map: taller }))).toEqual({ kind: 'all' });
+  });
+
+  test('a painted cell needs its box, one cell wider on each side', () => {
+    const painted = paintTerrain(map, { x: 4, y: 3 }, 'water', 1);
+    expect(refreshOf(key({}), key({ map: painted }))).toEqual(part(3, 6, 2, 5));
+  });
+
+  test('the box is clipped to the map', () => {
+    const corner = paintTerrain(map, { x: 0, y: 0 }, 'water', 1);
+    expect(refreshOf(key({}), key({ map: corner }))).toEqual(part(0, 2, 0, 2));
+    const far = paintTerrain(map, { x: 9, y: 7 }, 'water', 1);
+    expect(refreshOf(key({}), key({ map: far }))).toEqual(part(8, 10, 6, 8));
+  });
+
+  test('a change that leaves every cell as it was needs nothing', () => {
+    const same = { ...map, terrain: [...map.terrain] };
+    expect(refreshOf(key({}), key({ map: same }))).toEqual({ kind: 'none' });
+  });
+});
+
+describe('changedCells', () => {
+  test('a different size cannot be compared', () => {
+    expect(changedCells(map, blankMap(11, 8))).toBeNull();
+    expect(changedCells(map, blankMap(10, 9))).toBeNull();
+  });
+
+  test('terrain: the cells painted', () => {
+    const painted = paintTerrain(map, { x: 2, y: 1 }, 'difficult', 1);
+    expect(changedCells(map, painted)).toEqual([{ x: 2, y: 1 }]);
+  });
+
+  test('a horizontal edge: the cells above and below it, or the one cell at the border', () => {
+    expect(changedCells(map, paintEdge(map, H(3, 2), { kind: 'wall' }))).toEqual([
+      { x: 3, y: 2 },
+      { x: 3, y: 1 },
+    ]);
+    expect(changedCells(map, paintEdge(map, H(3, 0), { kind: 'wall' }))).toEqual([
+      { x: 3, y: 0 },
+      { x: 3, y: 0 },
+    ]);
+    expect(changedCells(map, paintEdge(map, H(3, 8), { kind: 'wall' }))).toEqual([
+      { x: 3, y: 7 },
+      { x: 3, y: 7 },
+    ]);
+  });
+
+  test('a vertical edge: the cells left and right of it, or the one cell at the border', () => {
+    expect(changedCells(map, paintEdge(map, V(4, 5), { kind: 'wall' }))).toEqual([
+      { x: 4, y: 5 },
+      { x: 3, y: 5 },
+    ]);
+    expect(changedCells(map, paintEdge(map, V(0, 5), { kind: 'wall' }))).toEqual([
+      { x: 0, y: 5 },
+      { x: 0, y: 5 },
+    ]);
+    expect(changedCells(map, paintEdge(map, V(10, 5), { kind: 'wall' }))).toEqual([
+      { x: 9, y: 5 },
+      { x: 9, y: 5 },
+    ]);
+  });
+
+  const zoned = createZone(map, { id: 'a', kind: 'trap', name: 'A', cells: [12, 13] });
+  const twoZones = createZone(zoned, { id: 'b', kind: 'area', name: 'B', cells: [55] });
+
+  test('zones: the cells of the zones added, removed or changed, not of the others', () => {
+    expect(changedCells(map, zoned)).toEqual([
+      { x: 2, y: 1 },
+      { x: 3, y: 1 },
+    ]);
+    expect(changedCells(zoned, twoZones)).toEqual([{ x: 5, y: 5 }]);
+    expect(changedCells(twoZones, zoned)).toEqual([{ x: 5, y: 5 }]);
+    const renamed = updateZone(twoZones, 'a', { name: 'Otra' });
+    expect(changedCells(twoZones, renamed)).toEqual([
+      { x: 2, y: 1 },
+      { x: 3, y: 1 },
+      { x: 2, y: 1 },
+      { x: 3, y: 1 },
+    ]);
+  });
+
+  test('a token or a light moved can move a zone label: every zone is redrawn', () => {
+    const withToken = placeToken(twoZones, {
+      id: 't',
+      x: 0,
+      y: 0,
+      category: 'medium',
+      label: 'Orco',
+      kind: 'monster',
+      side: 'foe',
+      hidden: false,
+      monsterId: null,
+    });
+    const cells = [
+      { x: 2, y: 1 },
+      { x: 3, y: 1 },
+      { x: 5, y: 5 },
+    ];
+    expect(changedCells(twoZones, withToken)).toEqual([...cells, ...cells]);
+    const lit = placeLight(twoZones, {
+      id: 'l',
+      x: 0,
+      y: 0,
+      brightFeet: 5,
+      dimFeet: 5,
+      color: '#ffcc66',
+      flicker: 'none',
+    });
+    expect(changedCells(twoZones, lit)).toEqual([...cells, ...cells]);
+    const empty: GridMap = { ...map, tokens: [] };
+    expect(changedCells(map, empty)).toEqual([]);
+  });
+});
