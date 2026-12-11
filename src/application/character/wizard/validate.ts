@@ -120,6 +120,9 @@ const withExpected = (
 
 /** Which of the packages of the draft are not offered, in the order the rules report them: "class" and "background". */
 function unknownPackages(draft: WizardDraft, profile: RuleProfile): string[] {
+  // The background comes last, so an extra name here is never read: only the class can shift the order.
+  // Stryker disable next-line ArrowFunction,ConditionalExpression: equivalent, see above
+  const chosenBackgrounds = profile.backgrounds.filter(({ id }) => id === draft.backgroundId);
   const named: readonly (readonly [string, readonly { readonly id: string }[], string | null])[] = [
     [
       'class',
@@ -130,11 +133,7 @@ function unknownPackages(draft: WizardDraft, profile: RuleProfile): string[] {
     ],
     [
       'background',
-      profile.backgrounds
-        // The background comes last, so an extra name here is never read: only the class can shift the order.
-        // Stryker disable next-line ArrowFunction,ConditionalExpression: equivalent, see above
-        .filter(({ id }) => id === draft.backgroundId)
-        .flatMap(({ equipment }) => equipment),
+      chosenBackgrounds.flatMap(({ equipment }) => equipment),
       draft.backgroundPackageId,
     ],
   ];
