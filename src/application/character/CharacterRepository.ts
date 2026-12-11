@@ -1,4 +1,4 @@
-import type { Character } from '../../domain/character/Character';
+import type { Character, GrammaticalGender } from '../../domain/character/Character';
 
 /** At most this many characters per person; the database enforces the same figure. */
 export const CHARACTER_LIMIT = 200;
@@ -18,6 +18,9 @@ export type CharacterSummary = {
   name: string;
   profileId: string;
   classes: readonly { classId: string; level: number }[];
+  speciesId: string;
+  backgroundId: string;
+  grammaticalGender: GrammaticalGender;
   updatedAt: string;
 };
 

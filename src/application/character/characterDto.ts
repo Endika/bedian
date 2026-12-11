@@ -128,6 +128,7 @@ const parseCharacterDataV1: Parser<CharacterData> = shape({
       relationships: string,
     }),
   ),
+  notes: string,
   creation,
 });
 
@@ -138,7 +139,8 @@ const parseCharacterDataV1: Parser<CharacterData> = shape({
 export function migrateCharacterData(raw: unknown, schemaVersion: number): CharacterData | null {
   switch (schemaVersion) {
     case 1:
-      return readOrNull(parseCharacterDataV1, raw);
+      // Characters saved before the notes existed have none.
+      return readOrNull((value) => parseCharacterDataV1({ notes: '', ...(value as object) }), raw);
     default:
       return null;
   }
@@ -217,6 +219,9 @@ export function summarize({ character, profileId, updatedAt }: StoredCharacter):
     name: character.name,
     profileId,
     classes: character.classes.map(({ classId, level }) => ({ classId, level })),
+    speciesId: character.speciesId,
+    backgroundId: character.backgroundId,
+    grammaticalGender: character.grammaticalGender,
     updatedAt,
   };
 }

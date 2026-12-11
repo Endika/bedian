@@ -1,3 +1,4 @@
+import { backgroundToolIds, classToolIds, featureLanguageIds } from '../../../domain/rules/grants';
 import type { RuleProfile } from '../../../domain/rules/RuleProfile';
 import { andList, nameOf } from '../../compendium/format';
 import { classOf } from './catalogue';
@@ -18,18 +19,9 @@ export function summaryFacts(draft: WizardDraft, profile: RuleProfile, preview: 
   const named = (ids: readonly string[]): string =>
     andList(ids.map((id) => nameOfSubject(profile, id, null)));
   const feats = originFeats(draft, profile);
-  const grantedTools =
-    klass === null
-      ? []
-      : klass.toolProficiencies.granted.flatMap((reference) =>
-          'itemId' in reference ? [reference.itemId] : [],
-        );
+  const grantedTools = klass === null ? [] : classToolIds(klass);
   const backgroundTool =
-    background !== null && 'itemId' in background.toolProficiency
-      ? [background.toolProficiency.itemId]
-      : draft.backgroundToolId === null
-        ? []
-        : [draft.backgroundToolId];
+    background === null ? [] : backgroundToolIds(background, draft.backgroundToolId);
   const tools = [
     ...new Set([
       ...grantedTools,
@@ -57,11 +49,7 @@ export function summaryFacts(draft: WizardDraft, profile: RuleProfile, preview: 
   const equipment = equipmentLabels(draft, packages, profile);
   const languageIds = [
     profile.languageTables.standard.knownByAllId,
-    ...(klass === null
-      ? []
-      : klass.features
-          .filter(({ level }) => level === 1)
-          .flatMap(({ languageIds: given }) => given)),
+    ...(klass === null ? [] : featureLanguageIds(klass.features, 1)),
     ...draft.languageIds,
   ];
   const facts: [string, string][] = [

@@ -207,6 +207,18 @@ describe('migrateCharacterData', () => {
     expect(migrateCharacterData(dataOf(rich), 1)).toStrictEqual(toColumns(rich).data);
   });
 
+  test('reads the data saved before the notes existed, with no notes', () => {
+    const { notes: _dropped, ...older } = dataOf(rich) as Record<string, unknown>;
+    expect(older).not.toHaveProperty('notes');
+    expect(migrateCharacterData(older, 1)).toStrictEqual(dataOf(rich));
+  });
+
+  test('keeps the notes the data has', () => {
+    const noted = { ...rich, notes: 'Ojo con el posadero.' };
+    expect(migrateCharacterData(dataOf(noted), 1)).toStrictEqual(toColumns(noted).data);
+    expect(migrateCharacterData({ ...dataOf(rich), notes: 7 }, 1)).toBeNull();
+  });
+
   test('has nothing to read older or newer versions with', () => {
     expect(migrateCharacterData(dataOf(rich), 0)).toBeNull();
     expect(migrateCharacterData(dataOf(rich), 2)).toBeNull();
@@ -295,6 +307,9 @@ describe('summarize', () => {
         { classId: 'wizard', level: 3 },
         { classId: 'fighter', level: 1 },
       ],
+      speciesId: rich.speciesId,
+      backgroundId: rich.backgroundId,
+      grammaticalGender: rich.grammaticalGender,
       updatedAt: '2026-12-12T10:00:00+00:00',
     });
   });
