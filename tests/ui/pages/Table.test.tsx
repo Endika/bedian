@@ -1,0 +1,228 @@
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
+import type { CampaignAccess } from '../../../src/application/campaign/CampaignAccess';
+import type { DiceGateway } from '../../../src/application/dice/DiceGateway';
+import { createFakeAccount } from '../../fakes/fakeAccount';
+import { createFakeAuth } from '../../fakes/fakeAuth';
+import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
+import { createFakeDiceStore } from '../../fakes/fakeDice';
+import { isLocked } from '../dice/fixtures';
+import { renderApp } from '../renderApp';
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const USER = 'user-ana@example.com';
+
+async function seat() {
+  const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+  await auth.signIn('ana@example.com', 'secret123');
+  const campaignStore = createFakeCampaignStore();
+  const campaigns = campaignStore.as(USER);
+  const sandbox = await campaigns.ensureSandbox('srd-5.2');
+  if (!sandbox.ok) throw new Error('no sandbox');
+  const diceStore = createFakeDiceStore();
+  diceStore.rolls.addMember(sandbox.value.id, USER);
+  return {
+    auth,
+    campaigns,
+    campaignStore,
+    diceStore,
+    dice: diceStore.as(USER),
+    id: sandbox.value.id,
+  };
+}
+
+function reduceMotion() {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} })),
+  );
+}
+
+describe('access', () => {
+  test('without accounts configured only the closed tavern message shows', async () => {
+    renderApp('/bedian/mesa', { features: { accounts: false } });
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Mesa');
+    expect(screen.getByText(UNCONFIGURED_MESSAGE)).toBeTruthy();
+    expect(screen.queryByText('Bandeja de dados')).toBeNull();
+  });
+
+  test('shows only the heading until the session is known', async () => {
+    const auth = { ...createFakeAuth({}), onSessionChange: () => () => {} };
+    renderApp('/bedian/mesa', { auth: auth as never });
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Mesa');
+    expect(screen.queryByRole('link', { name: 'entra primero' })).toBeNull();
+    expect(screen.queryByText('Bandeja de dados')).toBeNull();
+  });
+
+  test('a signed out visit is sent to sign in', async () => {
+    renderApp('/bedian/mesa');
+    const link = await screen.findByRole('link', { name: 'entra primero' });
+    expect(link.getAttribute('href')).toBe('/bedian/entrar');
+    expect(link.parentElement?.textContent).toBe(
+      'La puerta está cerrada: entra primero para sentarte a la mesa.',
+    );
+    expect(screen.queryByText('Bandeja de dados')).toBeNull();
+  });
+});
+
+describe('the sandbox', () => {
+  test('is prepared first, and the tray opens once the campaign is known', async () => {
+    const { auth, campaigns, campaignStore } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns });
+    expect(await screen.findByText('Preparando la mesa…')).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Bandeja de dados' })).toBeTruthy();
+    expect(campaignStore.calls.filter((c) => c === `ensureSandbox:${USER}`).length).toBeGreaterThan(
+      1,
+    );
+  });
+
+  test('shows the lead of the page', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns });
+    expect(
+      await screen.findByText(
+        'Tira los dados y deja constancia: cada tirada la decide el servidor, no el dado de la pantalla.',
+      ),
+    ).toBeTruthy();
+  });
+
+  test('does not touch the page if it was left before the campaign came', async () => {
+    const { auth } = await seat();
+    let answer: (value: Awaited<ReturnType<CampaignAccess['ensureSandbox']>>) => void = () => {};
+    const campaigns: CampaignAccess = {
+      ensureSandbox: () => new Promise((resolve) => (answer = resolve)),
+      exportAll: async () => ({ ok: false, error: 'unknown' }),
+    };
+    const { view } = renderApp('/bedian/mesa', { auth, campaigns });
+    await screen.findByText('Preparando la mesa…');
+    act(() => view.unmount());
+    answer({ ok: false, error: 'network' });
+    await Promise.resolve();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  test.each([
+    ['too_many', /La estantería de campañas está llena/],
+    ['network', /Los cuervos mensajeros no llegan/],
+  ] as const)('a failure (%s) is told in an alert and shows no tray', async (error, message) => {
+    const { auth } = await seat();
+    const campaigns: CampaignAccess = {
+      ensureSandbox: async () => ({ ok: false, error }),
+      exportAll: async () => ({ ok: false, error }),
+    };
+    renderApp('/bedian/mesa', { auth, campaigns });
+    expect((await screen.findByRole('alert')).textContent).toMatch(message);
+    expect(screen.queryByText('Bandeja de dados')).toBeNull();
+  });
+});
+
+describe('a roll at the table', () => {
+  test('shakes while waiting, shows the die, then writes the card in the log', async () => {
+    reduceMotion();
+    const { auth, campaigns, diceStore, id } = await seat();
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const real = diceStore.as(USER);
+    const dice: DiceGateway = {
+      roll: async (request) => {
+        await held;
+        return real.roll(request);
+      },
+      exportMine: real.exportMine,
+    };
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    fireEvent.input(await screen.findByLabelText('¿Para qué es?'), { target: { value: 'Ataque' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar un d8' }));
+    await waitFor(() =>
+      expect(document.querySelector('.flat-die')?.getAttribute('data-waiting')).toBe('true'),
+    );
+    expect(document.querySelector('.flat-die-sides')?.textContent).toBe('d8');
+    expect(screen.queryByText('Aún no ha rodado ningún dado en esta sesión.')).toBeTruthy();
+    for (const button of screen.getAllByRole('button')) {
+      if (button.closest('.dice-tray')) expect(isLocked(button)).toBe(true);
+    }
+    release();
+    await waitFor(() => expect(document.querySelector('.flat-die-value')?.textContent).toBe('2'));
+    const log = screen.getByRole('log', { name: 'Tiradas' });
+    await waitFor(() => expect(within(log).getByText('Ataque')).toBeTruthy());
+    expect(within(log).getByText('ana')).toBeTruthy();
+    expect(log.querySelector('.roll-card-total')?.textContent).toBe('Total: 2');
+    expect(diceStore.rolls.rows[0]?.campaign_id).toBe(id);
+    expect(screen.queryByText('Aún no ha rodado ningún dado en esta sesión.')).toBeNull();
+    await waitFor(() =>
+      expect(isLocked(screen.getByRole('button', { name: 'Tirar' }))).toBe(false),
+    );
+  });
+
+  test('does not show the result in the log before the die has landed', async () => {
+    reduceMotion();
+    const { auth, campaigns, dice } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    fireEvent.click(await screen.findByRole('button', { name: 'Tirar un d6' }));
+    await waitFor(() => expect(document.querySelector('.flat-die-value')?.textContent).toBe('2'));
+    expect(document.querySelector('.roll-card')).toBeNull();
+    await waitFor(() => expect(document.querySelector('.roll-card')).not.toBeNull());
+  });
+
+  test('keeps the newest roll first in the log', async () => {
+    reduceMotion();
+    const { auth, campaigns, dice } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    for (const label of ['Tirar un d6', 'Tirar un d20']) {
+      fireEvent.click(await screen.findByRole('button', { name: label }));
+      await waitFor(() =>
+        expect(isLocked(screen.getByRole('button', { name: 'Tirar un d6' }))).toBe(false),
+      );
+    }
+    const specs = [...document.querySelectorAll('.roll-card code')].map((n) => n.textContent);
+    expect(specs).toEqual(['1d20', '1d6']);
+  });
+
+  test('says "Tú" when the profile has no name yet', async () => {
+    reduceMotion();
+    const { auth, campaigns, dice } = await seat();
+    const account = createFakeAccount({ failWith: 'network' });
+    renderApp('/bedian/mesa', { auth, campaigns, dice, account });
+    fireEvent.click(await screen.findByRole('button', { name: 'Tirar un d6' }));
+    await waitFor(() =>
+      expect(document.querySelector('.roll-card-head strong')?.textContent).toBe('Tú'),
+    );
+  });
+
+  test('a failed roll tells why, clears the die and lets the person try again', async () => {
+    reduceMotion();
+    const { auth, campaigns } = await seat();
+    const dice: DiceGateway = {
+      roll: async () => ({ ok: false, error: 'rate_limited' }),
+      exportMine: async () => ({ ok: true, value: [] }),
+    };
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    fireEvent.click(await screen.findByRole('button', { name: 'Tirar un d6' }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toBe(
+        'Has agitado el cubilete demasiado deprisa: espera un momento antes de volver a tirar.',
+      ),
+    );
+    expect(screen.getByText('La mesa espera tu tirada.')).toBeTruthy();
+    expect(isLocked(screen.getByRole('button', { name: 'Tirar' }))).toBe(false);
+    expect(document.querySelector('.roll-card')).toBeNull();
+  });
+
+  test('the same roll without WebGL (jsdom) lands on the flat die', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { auth, campaigns, dice } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    fireEvent.click(await screen.findByRole('button', { name: 'Tirar un d20' }));
+    await waitFor(() => expect(document.querySelector('.roll-card')).not.toBeNull(), {
+      timeout: 5000,
+    });
+    expect(document.querySelector('canvas')).toBeNull();
+    expect(document.querySelector('.flat-die-sides')?.textContent).toBe('d20');
+  });
+});

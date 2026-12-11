@@ -9,6 +9,7 @@ import { Privacy } from './pages/Privacy';
 import { ResetPassword } from './pages/ResetPassword';
 import { SignIn } from './pages/SignIn';
 
+const Table = lazy(() => import('./pages/Table').then((module) => module.Table));
 const CompendiumHub = lazy(() =>
   import('./pages/compendium/CompendiumHub').then((module) => module.CompendiumHub),
 );
@@ -43,6 +44,7 @@ export const routes: AppRoute[] = [
     component: CompendiumDetailPage,
     inNav: false,
   },
+  { path: '/mesa', title: 'Mesa', component: Table },
   { path: '/entrar', title: 'Entrar', component: SignIn, inNav: false },
   { path: '/recuperar', title: 'Recuperar contraseña', component: ForgotPassword, inNav: false },
   { path: '/restablecer', title: 'Elegir contraseña', component: ResetPassword, inNav: false },
