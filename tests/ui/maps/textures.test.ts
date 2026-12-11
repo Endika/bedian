@@ -49,43 +49,61 @@ describe('makeTextures', () => {
     expect(new Set(first.made.map((m) => JSON.stringify(m.calls.slice(1)))).size).toBe(4);
   });
 
-  test('the blots wrap around the tile, so it repeats without a seam', () => {
+  test('the parchment fibres wrap around the tile, so it repeats without a seam', () => {
     const { made, make } = surfaces();
     makeTextures(recordingContext(), make, PALETTE);
     const ground = made[0]?.calls ?? [];
-    const firstBlot = ground.filter((c) => c.name === 'arc').slice(0, 9);
-    const [x, y] = (firstBlot[4] as Call).args as [number, number];
-    expect(firstBlot.map((c) => [c.args[0], c.args[1]])).toEqual(
-      [-128, 0, 128].flatMap((dx) => [-128, 0, 128].map((dy) => [x + dx, y + dy])),
-    );
+    const firstFibre = ground.filter((c) => c.name === 'moveTo').slice(0, 9);
+    const [x, y] = (firstFibre[4] as Call).args as [number, number];
+    const shifts = [-128, 0, 128].flatMap((dx) => [-128, 0, 128].map((dy) => [dx, dy]));
+    firstFibre.forEach((c, at) => {
+      const [dx, dy] = shifts[at] as [number, number];
+      expect(c.args[0]).toBeCloseTo(x + dx, 9);
+      expect(c.args[1]).toBeCloseTo(y + dy, 9);
+    });
   });
 
-  test('the ground is mottled light and dark at a low alpha, then grained, and left opaque', () => {
+  test('parchment is faint fibres, mostly dark, then a light grain, and left opaque', () => {
     const { made, make } = surfaces();
     makeTextures(recordingContext(), make, PALETTE);
     const ground = made[0]?.calls ?? [];
-    const blots = ground.filter((c) => c.name === 'fill');
-    expect(blots).toHaveLength(36 * 3);
-    expect(blots.slice(0, 4).map((c) => c.fillStyle)).toEqual([
-      'groundLight',
-      'groundLight',
-      'groundLight',
-      'groundDark',
-    ]);
-    expect(blots.every((c) => c.alpha >= 0.02 && c.alpha < 0.045)).toBe(true);
-    const radii = ground
-      .filter((c) => c.name === 'arc')
-      .filter((_, at) => at % 9 === 4)
-      .slice(0, 3)
-      .map((c) => c.args[2] as number);
-    expect(radii[1]).toBeCloseTo((radii[0] as number) * 0.7, 9);
-    expect(radii[2]).toBeCloseTo((radii[0] as number) * 0.4, 9);
+    const fibres = ground.filter((c) => c.name === 'stroke');
+    expect(fibres).toHaveLength(110);
+    expect(fibres.slice(0, 2).map((c) => c.strokeStyle)).toEqual(['groundLight', 'groundDark']);
+    expect(fibres.every((c) => c.alpha >= 0.05 && c.alpha < 0.1 && c.lineWidth === 0.75)).toBe(
+      true,
+    );
     const grains = ground.filter((c) => c.name === 'fillRect').slice(1);
-    expect(grains).toHaveLength(260);
-    expect(grains.every((c) => c.alpha === 0.22 && c.args[2] === 1)).toBe(true);
+    expect(grains).toHaveLength(220);
+    expect(grains.every((c) => c.alpha === 0.12 && c.args[2] === 1)).toBe(true);
     expect(grains.every((c) => Number.isInteger(c.args[0]) && Number.isInteger(c.args[1]))).toBe(
       true,
     );
+    expect(ground.filter((c) => c.name === 'fillRect')[1]?.fillStyle).toBe('groundLight');
+  });
+
+  test('by night the ground is flagstones, one a cell, in dark joints, each a little lighter or darker', () => {
+    const { made, make } = surfaces();
+    makeTextures(recordingContext(), make, { ...PALETTE, ground: 'rgb(34, 31, 28)' });
+    const ground = made[0]?.calls ?? [];
+    expect(ground[0]).toMatchObject({ name: 'fillRect', fillStyle: 'groundDark' });
+    const stones = ground.filter((c) => c.name === 'closePath');
+    expect(stones).toHaveLength(16);
+    const fills = ground.filter((c) => c.name === 'fill');
+    expect(fills).toHaveLength(32);
+    expect(
+      fills.filter((_, at) => at % 2 === 0).every((c) => c.fillStyle === 'rgb(34, 31, 28)'),
+    ).toBe(true);
+    const tints = fills.filter((_, at) => at % 2 === 1);
+    expect(new Set(tints.map((c) => c.fillStyle))).toEqual(new Set(['groundLight', 'groundDark']));
+    expect(tints.every((c) => c.alpha >= 0.15 && c.alpha < 0.6)).toBe(true);
+    const corners = ground.filter((c) => c.name === 'moveTo').map((c) => c.args as number[]);
+    expect(corners[0]?.every((v) => Math.abs(v - 1.5) <= 1.2)).toBe(true);
+    expect(corners.some(([x]) => x !== 1.5)).toBe(true);
+    const pits = ground.filter((c) => c.name === 'fillRect').slice(1);
+    expect(pits).toHaveLength(48);
+    expect(pits.every((c) => c.alpha === 0.5 && c.fillStyle === 'groundDark')).toBe(true);
+    expect(ground.at(-1)?.name).toBe('fillRect');
   });
 
   test('rubble has stones with a lit side, water deep patches and ripples, rock blots and cracks', () => {

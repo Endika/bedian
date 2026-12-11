@@ -27,15 +27,17 @@ export type LayerInputs = {
   pixelRatio: number;
   /** Bumped each time the colours change. */
   theme: number;
+  /** Whether a wall tool is in hand, which brings the walls forward. */
+  edgeFocus: boolean;
 };
 
 /** What the still layers were drawn from: how (the frame) and what (the map). */
 export type LayerKey = { frame: readonly unknown[]; map: GridMap };
 
-/** The key of a cache: where the map sits only matters to a cache of the window. */
+/** The key of a cache: how it is drawn (plan, zoom, ratio, colours, the layer in hand) and, for a cache of the window only, where the map sits. */
 export function staticLayerKey(inputs: LayerInputs, plan: CachePlan): LayerKey {
-  const { map, view, screen, pixelRatio, theme } = inputs;
-  const frame = [plan, view.cellPx, pixelRatio, theme];
+  const { map, view, screen, pixelRatio, theme, edgeFocus } = inputs;
+  const frame = [plan, view.cellPx, pixelRatio, theme, edgeFocus];
   return {
     frame: plan === 'map' ? frame : [...frame, view.x, view.y, screen.width, screen.height],
     map,
@@ -53,7 +55,7 @@ const sameStill = (a: GridMap, b: GridMap): boolean =>
   a.lights === b.lights;
 
 /** Where the corner of the map sits in the key of a cache of the window. */
-const PLACE = { x: 4, y: 5 } as const;
+const PLACE = { x: 5, y: 6 } as const;
 
 /**
  * What a cache needs: nothing, everything, the cells of a part of the map, or, for a cache of the window

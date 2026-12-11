@@ -59,6 +59,7 @@ const inputs: LayerInputs = {
   screen: { width: 800, height: 600 },
   pixelRatio: 2,
   theme: 0,
+  edgeFocus: false,
 };
 const key = (over: Partial<LayerInputs>, plan: 'map' | 'window' = 'map') =>
   staticLayerKey({ ...inputs, ...over }, plan);
@@ -72,9 +73,9 @@ const part = (column0: number, column1: number, row0: number, row1: number) => (
 
 describe('staticLayerKey', () => {
   test('the frame is the plan, zoom, ratio and colours, and where the map sits for a window', () => {
-    expect(key({})).toEqual({ frame: ['map', 32, 2, 0], map });
+    expect(key({})).toEqual({ frame: ['map', 32, 2, 0, false], map });
     expect(key({}, 'window')).toEqual({
-      frame: ['window', 32, 2, 0, 10, 20, 800, 600],
+      frame: ['window', 32, 2, 0, false, 10, 20, 800, 600],
       map,
     });
   });
@@ -97,6 +98,7 @@ describe('refreshOf', () => {
       { view: { cellPx: 33, x: 10, y: 20 } },
       { pixelRatio: 1 },
       { theme: 1 },
+      { edgeFocus: true },
     ];
     for (const change of changes) expect(refreshOf(key({}), key(change))).toEqual({ kind: 'all' });
     expect(refreshOf(key({}), key({}, 'window'))).toEqual({ kind: 'all' });

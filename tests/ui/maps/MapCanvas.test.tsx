@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/preact';
 import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
-import { placeLight } from '../../../src/application/board/editor/EditorCommand';
+import { createZone, placeLight } from '../../../src/application/board/editor/EditorCommand';
 import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
 import { FIRST_VIEW, MapCanvas, type MapCanvasProps } from '../../../src/ui/maps/MapCanvas';
 import { type Call, recordingContext } from './fakeContext';
@@ -449,6 +449,40 @@ describe('the pointer', () => {
     fireEvent.pointerLeave(canvas(view));
     flush();
     expect(ctx.calls.find((c) => c.name === 'stroke' && c.alpha === 0.45)).toBeUndefined();
+  });
+
+  test('the mouse over a zone shows its whole name, until it leaves the zone or the map', () => {
+    const map = createZone(blankMap(10, 8), {
+      id: 'z',
+      kind: 'trap',
+      name: 'Trampa de dardos envenenados',
+      cells: [11, 12, 21],
+    });
+    const p = props({ map, view: { cellPx: 32, x: 0, y: 0 } });
+    const view = render(<MapCanvas {...p} />);
+    flush();
+    const named = () =>
+      ctx.calls.some((c) => c.name === 'fillText' && c.args[0] === 'Trampa de dardos envenenados');
+    for (const [x, y, shown] of [
+      [40, 40, true],
+      [5, 5, false],
+      [48, 72, true],
+      [-5, 40, false],
+      [40, -5, false],
+      [400, 40, false],
+      [40, 300, false],
+    ] as const) {
+      ctx.calls.length = 0;
+      fireEvent.pointerMove(canvas(view), { ...mouse, clientX: x, clientY: y });
+      flush();
+      expect(named(), `${x},${y}`).toBe(shown);
+    }
+    fireEvent.pointerMove(canvas(view), { ...mouse, clientX: 40, clientY: 40 });
+    flush();
+    ctx.calls.length = 0;
+    fireEvent.pointerLeave(canvas(view));
+    flush();
+    expect(named()).toBe(false);
   });
 
   test('a finger shows no hover edge', () => {

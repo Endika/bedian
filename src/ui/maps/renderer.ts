@@ -5,15 +5,16 @@ import {
   refreshOf,
   staticLayerKey,
 } from '../../application/board/editor/layerCache';
+import { isEdgeTool } from '../../application/board/editor/tools';
 import { type Size, type View, visibleWindow } from '../../application/board/editor/viewport';
 import type { GridMap } from '../../domain/board/GridMap';
-import { drawGlows, drawLightGlyphs, drawLightRings, drawTokens } from './drawEntities';
+import { drawGlows, drawLightGlyphs, drawLightRings, drawTokens, GLOW_CAP } from './drawEntities';
 import { type DrawContext, drawStill, type Frame, type Palette, type Textures } from './drawMap';
 import { drawOverlay, type Overlay } from './drawOverlay';
 import type { MakeSurface, Surface } from './textures';
 
-/** The glows are smooth, so they are drawn at a quarter of the size and stretched: a sixteenth of the pixels. */
-const GLOW_SCALE = 0.25;
+/** The glows are smooth, so they are drawn at half the size and stretched: a quarter of the pixels. */
+const GLOW_SCALE = 0.5;
 
 export type RenderInput = {
   map: GridMap;
@@ -70,7 +71,7 @@ export function createRenderer(make: MakeSurface): Renderer {
     ctx.scale(pixelRatio, pixelRatio);
     if (!glow) {
       ctx.translate(view.x, view.y);
-      drawGlows(ctx, map, frame, { time, dark, blend });
+      drawGlows(ctx, map, frame, { time, dark, blend, gain: 1 });
       ctx.restore();
       return;
     }
@@ -79,9 +80,10 @@ export function createRenderer(make: MakeSurface): Renderer {
     small.clearRect(0, 0, width, height);
     small.scale(GLOW_SCALE, GLOW_SCALE);
     small.translate(view.x, view.y);
-    drawGlows(small, map, frame, { time, dark, blend: 'lighter' });
+    drawGlows(small, map, frame, { time, dark, blend: 'screen', gain: 1 / GLOW_CAP });
     small.restore();
     ctx.globalCompositeOperation = blend;
+    ctx.globalAlpha = GLOW_CAP;
     ctx.drawImage(glow.canvas, 0, 0, screen.width, screen.height);
     ctx.restore();
   }
@@ -119,7 +121,8 @@ export function createRenderer(make: MakeSurface): Renderer {
         Math.ceil(still.width * pixelRatio),
         Math.ceil(still.height * pixelRatio),
       );
-      const next = staticLayerKey(input, plan);
+      const edgeFocus = isEdgeTool(input.overlay.tool);
+      const next = staticLayerKey({ ...input, edgeFocus }, plan);
       const refresh = cache === before ? refreshOf(key, next) : ({ kind: 'all' } as const);
       const far =
         refresh.kind === 'shift' &&
@@ -137,14 +140,14 @@ export function createRenderer(make: MakeSurface): Renderer {
         );
         surface.restore();
         for (const cells of exposedCells(view, screen, map, refresh.dx, refresh.dy)) {
-          drawStill(surface, map, still, palette, textures, cells);
+          drawStill(surface, map, still, palette, textures, { part: cells, edgeFocus });
         }
         stats.part++;
       } else if (cache && refresh.kind === 'part') {
-        drawStill(cache.ctx, map, still, palette, textures, refresh.cells);
+        drawStill(cache.ctx, map, still, palette, textures, { part: refresh.cells, edgeFocus });
         stats.part++;
       } else if (cache && refresh.kind !== 'none') {
-        drawStill(cache.ctx, map, still, palette, textures);
+        drawStill(cache.ctx, map, still, palette, textures, { edgeFocus });
         stats.whole++;
       }
       key = cache ? next : null;
@@ -162,7 +165,7 @@ export function createRenderer(make: MakeSurface): Renderer {
         );
         ctx.restore();
       } else {
-        drawStill(ctx, map, frame, palette, textures);
+        drawStill(ctx, map, frame, palette, textures, { edgeFocus });
         stats.whole++;
       }
 
@@ -173,8 +176,8 @@ export function createRenderer(make: MakeSurface): Renderer {
       ctx.translate(view.x, view.y);
       ctx.lineCap = 'round';
       drawLightRings(ctx, map, frame, palette, input.overlay.selection);
-      drawTokens(ctx, map, frame, palette);
-      drawLightGlyphs(ctx, map, frame, palette);
+      drawTokens(ctx, map, frame, palette, edgeFocus);
+      drawLightGlyphs(ctx, map, frame, palette, edgeFocus);
       drawOverlay(ctx, map, frame, palette, input.overlay);
       ctx.restore();
     },

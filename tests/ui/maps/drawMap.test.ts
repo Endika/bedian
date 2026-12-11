@@ -8,6 +8,7 @@ import {
 import type { Edge, GridMap } from '../../../src/domain/board/GridMap';
 import {
   backingRatio,
+  doorBadge,
   drawStill,
   type Frame,
   MAX_BACKING_PIXELS,
@@ -16,7 +17,7 @@ import {
 } from '../../../src/ui/maps/drawMap';
 import { type Call, PALETTE, recordingContext, TEXTURES } from './fakeContext';
 
-function draw(map: GridMap, over: Partial<Frame> = {}) {
+function draw(map: GridMap, over: Partial<Frame> = {}, edgeFocus = false) {
   const ctx = recordingContext();
   const frame: Frame = {
     cellPx: 40,
@@ -28,7 +29,7 @@ function draw(map: GridMap, over: Partial<Frame> = {}) {
     range: { column0: 0, column1: map.width, row0: 0, row1: map.height },
     ...over,
   };
-  drawStill(ctx, map, frame, PALETTE, TEXTURES);
+  drawStill(ctx, map, frame, PALETTE, TEXTURES, { edgeFocus });
   return ctx.calls;
 }
 
@@ -133,7 +134,7 @@ describe('walls', () => {
     ]);
   });
 
-  test('a closed door is two stubs and a wooden leaf crossed by a line', () => {
+  test('a door is two stubs and a round badge of chip colour in the gap, ringed in wood over a case', () => {
     const calls = edgeCalls({ kind: 'door', state: 'closed' });
     expect(lines(calls).slice(0, 4)).toEqual([
       [80, 40],
@@ -141,65 +142,56 @@ describe('walls', () => {
       [112, 40],
       [120, 40],
     ]);
-    expect(calls.find((c) => c.name === 'fillRect')).toMatchObject({
-      args: [88, 35.2, 24, 9.6],
-      fillStyle: 'door',
-    });
-    expect(calls.find((c) => c.name === 'strokeRect')).toMatchObject({
-      args: [88, 35.2, 24, 9.6],
-      strokeStyle: 'ink',
-      lineWidth: 2,
-    });
-    expect(lines(calls).slice(4)).toEqual([
-      [88, 40],
-      [112, 40],
+    const badge = calls.find((c) => c.name === 'arc');
+    expect(badge?.args).toEqual([100, 40, 8, 0, Math.PI * 2]);
+    const after = calls.slice(calls.indexOf(badge as Call));
+    expect(after.find((c) => c.name === 'fill')?.fillStyle).toBe('chip');
+    expect(strokes(after).slice(0, 2)).toMatchObject([
+      { strokeStyle: 'wallCase', lineWidth: 4 },
+      { strokeStyle: 'door', lineWidth: 2, dash: [] },
     ]);
-    expect(strokes(calls).at(-1)).toMatchObject({ strokeStyle: 'ink', lineWidth: 2 });
   });
 
-  test('a locked door has a solid ink leaf and no cross line', () => {
+  test('the badge is a fifth of a cell, between 7 and 13 px', () => {
+    expect(doorBadge(20)).toBe(7);
+    expect(doorBadge(50)).toBe(10);
+    expect(doorBadge(100)).toBe(13);
+  });
+
+  test('a closed door is an ink outline with a knob', () => {
+    const calls = edgeCalls({ kind: 'door', state: 'closed' });
+    expect(calls.find((c) => c.name === 'rect')?.args).toEqual([96, 34.72, 8, 10.56]);
+    expect(strokes(calls).at(-1)).toMatchObject({ strokeStyle: 'ink', lineWidth: 1.5 });
+    const knob = calls.filter((c) => c.name === 'arc').at(-1);
+    expect(knob?.args.slice(0, 3)).toEqual([101.8, 40.528, 1]);
+    expect(calls.filter((c) => c.name === 'fill').at(-1)?.fillStyle).toBe('ink');
+  });
+
+  test('a locked door is a filled ink door with a keyhole of chip colour', () => {
     const calls = edgeCalls({ kind: 'door', state: 'locked' });
-    expect(calls.find((c) => c.name === 'fillRect')?.fillStyle).toBe('ink');
-    expect(lines(calls)).toHaveLength(4);
+    const fills = calls.filter((c) => c.name === 'fill');
+    expect(fills.slice(-2).map((c) => c.fillStyle)).toEqual(['ink', 'chip']);
+    expect(calls.filter((c) => c.name === 'rect')).toHaveLength(2);
   });
 
-  test('an open door swings its leaf up on a horizontal edge, left on a vertical one', () => {
-    const up = edgeCalls({ kind: 'door', state: 'open' });
-    expect(up.filter((c) => c.name === 'strokeRect' || c.name === 'fillRect')).toHaveLength(0);
-    expect(lines(up).slice(-2)).toEqual([
-      [88, 40],
-      [88, 16],
-    ]);
-    expect(strokes(up).at(-1)).toMatchObject({ strokeStyle: 'ink', lineWidth: 3 });
-    const left = edgeCalls({ kind: 'door', state: 'open' }, 'vertical', 8);
-    expect(lines(left).slice(-2)).toEqual([
-      [80, 48],
-      [56, 48],
-    ]);
+  test('an open door is its frame with the leaf swung ajar and filled', () => {
+    const calls = edgeCalls({ kind: 'door', state: 'open' });
+    expect(calls.find((c) => c.name === 'rect')?.args).toEqual([96, 34.72, 8, 10.56]);
+    expect(calls.find((c) => c.name === 'closePath')).toBeDefined();
+    expect(calls.filter((c) => c.name === 'fill').at(-1)?.fillStyle).toBe('ink');
   });
 
-  test('a door on a vertical edge stands upright', () => {
+  test('a door on a vertical edge has its badge at the middle of the edge', () => {
     const calls = edgeCalls({ kind: 'door', state: 'closed' }, 'vertical', 8);
-    expect(calls.find((c) => c.name === 'strokeRect')?.args).toEqual([75.2, 48, 9.6, 24]);
+    expect(calls.find((c) => c.name === 'arc')?.args.slice(0, 2)).toEqual([80, 60]);
   });
 
-  test('the door leaf keeps a minimum thickness at small zoom', () => {
-    const map = paintEdge(
-      blankMap(5, 5),
-      { axis: 'horizontal', index: 7 },
-      { kind: 'door', state: 'closed' },
-    );
-    const rect = draw(map, { cellPx: 12 }).find((c) => c.name === 'strokeRect');
-    expect(rect?.args.slice(0, 2)).toEqual([12 * 2 + 2.4, 12 - 3]);
-    expect(rect?.args[2]).toBeCloseTo(7.2, 9);
-    expect(rect?.args[3]).toBe(6);
-  });
-
-  test('a secret door has dashed stubs, and the dash is cleared after', () => {
+  test('a secret door has dashed stubs and a dashed ring, and the dash is cleared after', () => {
     const secret = edgeCalls({ kind: 'secretDoor', state: 'closed' });
     const plain = edgeCalls({ kind: 'door', state: 'closed' });
     expect(strokes(secret)[0]?.dash).toEqual([6, 4]);
     expect(strokes(secret)[1]?.dash).toEqual([6, 4]);
+    expect(strokes(secret)[3]).toMatchObject({ strokeStyle: 'previewSecret', dash: [3, 2.5] });
     expect(strokes(secret).at(-1)?.dash).toEqual([]);
     expect(strokes(plain)[0]?.dash).toEqual([]);
   });
@@ -225,6 +217,64 @@ describe('walls', () => {
       { kind: 'secretDoor', state: 'closed' },
     ];
     expect(new Set(kinds.map(shape)).size).toBe(kinds.length);
+  });
+});
+
+describe('the layer in hand', () => {
+  const NODE = 40 * 0.07;
+  const room = () => {
+    let map = blankMap(5, 5);
+    for (const index of [6, 7]) {
+      map = paintEdge(map, { axis: 'horizontal', index }, { kind: 'wall' });
+    }
+    return paintEdge(map, { axis: 'vertical', index: 8 }, { kind: 'wall' });
+  };
+  const nodes = (calls: Call[]) => {
+    const fill = calls.find((c) => c.name === 'fill' && c.fillStyle === 'gold');
+    if (!fill) return [];
+    let start = calls.indexOf(fill);
+    while (calls[start]?.name !== 'beginPath') start--;
+    return calls
+      .slice(start, calls.indexOf(fill))
+      .filter((c) => c.name === 'arc')
+      .map((c) => c.args.slice(0, 3));
+  };
+
+  test('without a wall tool, the walls step back a little and have no nodes', () => {
+    const calls = afterGrid(draw(room()));
+    expect(strokes(calls).every((c) => c.alpha === 0.72)).toBe(true);
+    expect(nodes(calls)).toEqual([]);
+  });
+
+  test('with a wall tool, the walls are at full strength with a gold node at each end, turn and branch', () => {
+    const calls = afterGrid(draw(room(), {}, true));
+    expect(
+      strokes(calls)
+        .slice(0, 2)
+        .every((c) => c.alpha === 1),
+    ).toBe(true);
+    expect(nodes(calls)).toEqual([
+      [40, 40, NODE],
+      [80, 40, NODE],
+      [120, 40, NODE],
+      [80, 80, NODE],
+    ]);
+    expect(strokes(calls).at(-1)).toMatchObject({ strokeStyle: 'wallCase', lineWidth: 1.5 });
+  });
+
+  test('a straight run has no node where it passes, across or down', () => {
+    let down = blankMap(5, 5);
+    for (const index of [7, 13]) {
+      down = paintEdge(down, { axis: 'vertical', index }, { kind: 'window' });
+    }
+    expect(nodes(afterGrid(draw(down, {}, true)))).toEqual([
+      [40, 40, NODE],
+      [40, 120, NODE],
+    ]);
+  });
+
+  test('a node is at least 2.5 px', () => {
+    expect(nodes(afterGrid(draw(room(), { cellPx: 20 }, true)))[0]?.[2]).toBe(2.5);
   });
 });
 
@@ -368,7 +418,9 @@ describe('a part', () => {
       height: 400,
       range: { column0: 0, column1: 20, row0: 0, row1: 10 },
     };
-    drawStill(ctx, map, frame, PALETTE, TEXTURES, { column0: 7, column1: 10, row0: 1, row1: 4 });
+    drawStill(ctx, map, frame, PALETTE, TEXTURES, {
+      part: { column0: 7, column1: 10, row0: 1, row1: 4 },
+    });
     expect(ctx.calls.slice(0, 7).map((c) => [c.name, c.args])).toEqual([
       ['save', []],
       ['scale', [1, 1]],
@@ -396,7 +448,9 @@ describe('a part', () => {
         height: 400,
         range: { column0: 0, column1: 20, row0: 0, row1: 10 },
       };
-      drawStill(ctx, map, frame, PALETTE, TEXTURES, { column0, column1: 12, row0: 0, row1: 4 });
+      drawStill(ctx, map, frame, PALETTE, TEXTURES, {
+        part: { column0, column1: 12, row0: 0, row1: 4 },
+      });
       return ctx.calls.some((c) => c.name === 'rect' && c.args.join() === '120,40,40,40');
     };
     expect(zoneDrawn(7)).toBe(true);

@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
 import { paintEdge, placeLight } from '../../../src/application/board/editor/EditorCommand';
+import { flicker, seedOf } from '../../../src/application/board/flicker';
 import type { GridMap } from '../../../src/domain/board/GridMap';
+import { withAlpha } from '../../../src/ui/maps/drawEntities';
 import { createRenderer, type RenderInput } from '../../../src/ui/maps/renderer';
 import type { MakeSurface } from '../../../src/ui/maps/textures';
-import { type Call, PALETTE, recordingContext, TEXTURES } from './fakeContext';
+import { type Call, type FakeGradient, PALETTE, recordingContext, TEXTURES } from './fakeContext';
 
 function setup(make?: MakeSurface) {
   const made: { width: number; height: number; calls: Call[] }[] = [];
@@ -29,7 +31,7 @@ const input = (over: Partial<RenderInput> = {}): RenderInput => ({
   textures: TEXTURES,
   dark: false,
   time: null,
-  overlay: { selection: null, cursor: null, tool: 'select', hover: null, run: [] },
+  overlay: { selection: null, cursor: null, tool: 'select', hover: null, run: [], zone: null },
   ...over,
 });
 
@@ -83,6 +85,23 @@ describe('the cache of the still layers', () => {
     ]);
     renderer.render(ctx, input({ view: { cellPx: 40, x: 10, y: 20 }, theme: 1 }));
     expect(made).toHaveLength(2);
+    expect(renderer.stats()).toEqual({ whole: 3, part: 0 });
+  });
+
+  test('taking up or putting down a wall tool draws it again, with the walls brought forward', () => {
+    const { made, renderer } = setup();
+    const ctx = recordingContext();
+    const walled = paintEdge(map, { axis: 'vertical', index: 1 }, { kind: 'wall' });
+    const tool = (id: 'select' | 'wall' | 'door') =>
+      input({ map: walled, overlay: { ...input().overlay, tool: id } });
+    renderer.render(ctx, tool('select'));
+    renderer.render(ctx, tool('wall'));
+    renderer.render(ctx, tool('door'));
+    expect(renderer.stats()).toEqual({ whole: 2, part: 0 });
+    const golds = (calls: Call[]) =>
+      calls.filter((c) => c.name === 'fill' && c.fillStyle === 'gold');
+    expect(golds(made[0]?.calls ?? [])).toHaveLength(1);
+    renderer.render(ctx, tool('select'));
     expect(renderer.stats()).toEqual({ whole: 3, part: 0 });
   });
 
@@ -144,26 +163,31 @@ describe('the live layers', () => {
     flicker: 'torch',
   });
 
-  test('the glows are added up in a buffer a quarter of the screen, stretched over the copy as light on the dark table', () => {
+  test('the glows are added up in a buffer half the size of the screen, stretched over the copy as light on the dark table, capped', () => {
     const { made, renderer } = setup();
     const ctx = recordingContext();
     renderer.render(ctx, input({ map: lit, dark: true, time: 1 }));
     expect(made.map((m) => [m.width, m.height])).toEqual([
       [640, 512],
-      [200, 150],
+      [400, 300],
     ]);
     const buffer = made[1]?.calls ?? [];
     expect(buffer.slice(0, 4).map((c) => [c.name, c.args])).toEqual([
       ['save', []],
-      ['clearRect', [0, 0, 200, 150]],
-      ['scale', [0.25, 0.25]],
+      ['clearRect', [0, 0, 400, 300]],
+      ['scale', [0.5, 0.5]],
       ['translate', [10, 20]],
     ]);
-    expect(buffer.find((c) => c.name === 'fill')?.composite).toBe('lighter');
+    const glow = buffer.find((c) => c.name === 'fill') as Call;
+    expect(glow.composite).toBe('screen');
+    const [, core] = (glow.fillStyle as FakeGradient).stops[0] as [number, string];
+    const glow0 = flicker('torch', seedOf('l'), 1).intensity;
+    expect(core).toBe(withAlpha('#ffcc66', Math.min(1, (0.26 / 0.75) * glow0)));
     expect(named(buffer, 'createRadialGradient')[0]?.args[5]).not.toBe(128);
     const stretched = named(ctx.calls, 'drawImage')[1];
     expect(stretched?.args).toEqual([{ surface: 2 }, 0, 0, 800, 600]);
     expect(stretched?.composite).toBe('screen');
+    expect(stretched?.alpha).toBe(0.75);
     renderer.render(ctx, input({ map: lit, dark: true, time: 2 }));
     expect(made).toHaveLength(2);
   });

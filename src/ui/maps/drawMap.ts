@@ -132,18 +132,9 @@ export const TEXTURE_CELL_PX = 32;
 /** A wall is this share of a cell thick, never thinner than `MIN_WALL`. */
 const WALL_SHARE = 0.11;
 const MIN_WALL = 3;
-/** The least half-thickness of a door leaf, so that it still reads at small zoom. */
-const MIN_LEAF_HALF = 3;
 const DASH = [6, 4];
 
 export type Segment = { x1: number; y1: number; x2: number; y2: number };
-
-function strokeLine(ctx: DrawContext, { x1, y1, x2, y2 }: Segment): void {
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
-  ctx.stroke();
-}
 
 /** The point at `share` of the way along a segment. */
 const lerp = (s: Segment, share: number) => ({
@@ -160,33 +151,6 @@ function pathBetween(ctx: DrawContext, s: Segment, from: number, to: number): vo
 
 export const wallWidth = (cellPx: number): number => Math.max(MIN_WALL, cellPx * WALL_SHARE);
 
-/** The door leaf: a narrow rectangle laid along the middle of the segment. */
-function leaf(s: Segment, cellPx: number) {
-  const a = lerp(s, 0.2);
-  const b = lerp(s, 0.8);
-  const horizontal = s.y1 === s.y2;
-  const half = Math.max(cellPx * 0.12, MIN_LEAF_HALF);
-  return {
-    x: Math.min(a.x, b.x) - (horizontal ? 0 : half),
-    y: Math.min(a.y, b.y) - (horizontal ? half : 0),
-    width: horizontal ? Math.abs(b.x - a.x) : half * 2,
-    height: horizontal ? half * 2 : Math.abs(b.y - a.y),
-  };
-}
-
-/** An open door: the leaf swung a quarter turn about its hinge, at the start of the gap, to the upper or left side. */
-function swungLeaf(s: Segment, cellPx: number): Segment {
-  const hinge = lerp(s, 0.2);
-  const reach = cellPx * 0.6;
-  const horizontal = s.y1 === s.y2;
-  return {
-    x1: hinge.x,
-    y1: hinge.y,
-    x2: horizontal ? hinge.x : hinge.x - reach,
-    y2: horizontal ? hinge.y - reach : hinge.y,
-  };
-}
-
 /** Strokes the path twice, a wide case under a narrow core, so that the line reads on any ground. */
 function cased(ctx: DrawContext, width: number, palette: Palette, core: string) {
   ctx.strokeStyle = palette.wallCase;
@@ -197,11 +161,63 @@ function cased(ctx: DrawContext, width: number, palette: Palette, core: string) 
   ctx.stroke();
 }
 
+/** The radius of the badge of a door: a fifth of a cell, between 7 and 13 px. */
+export const doorBadge = (cellPx: number): number => Math.max(7, Math.min(cellPx * 0.2, 13));
+
+type DoorEdge = Extract<Edge, { kind: 'door' | 'secretDoor' }>;
+
+/**
+ * The glyph of a door inside its badge, in ink: a door with its knob when closed, filled with a light
+ * keyhole when locked, and standing ajar in its frame when open.
+ */
+function doorGlyph(
+  ctx: DrawContext,
+  state: DoorEdge['state'],
+  cx: number,
+  cy: number,
+  r: number,
+  palette: Palette,
+) {
+  const w = r * 0.5;
+  const h = r * 0.66;
+  ctx.strokeStyle = palette.ink;
+  ctx.fillStyle = palette.ink;
+  ctx.lineWidth = 1.5;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (state === 'open') {
+    ctx.rect(cx - w, cy - h, w * 2, h * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - w, cy - h);
+    ctx.lineTo(cx + w * 0.35, cy - h * 0.72);
+    ctx.lineTo(cx + w * 0.35, cy + h * 1.12);
+    ctx.lineTo(cx - w, cy + h);
+    ctx.closePath();
+    ctx.fill();
+    return;
+  }
+  ctx.rect(cx - w, cy - h, w * 2, h * 2);
+  if (state === 'locked') {
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx, cy - h * 0.12, r * 0.13, 0, Math.PI * 2);
+    ctx.rect(cx - r * 0.05, cy - h * 0.12, r * 0.1, h * 0.5);
+    ctx.fillStyle = palette.chip;
+    ctx.fill();
+    return;
+  }
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx + w * 0.45, cy + h * 0.1, Math.max(1, r * 0.09), 0, Math.PI * 2);
+  ctx.fill();
+}
+
 /**
  * The doorways, windows and secret doors (the walls go in one path elsewhere). Each kind has its own
  * shape, so they tell apart without colour: a window is two stubs of wall bridged by a thin pane; a door
- * is two stubs and a leaf, crossed by a line when closed, solid when locked and swung at right angles
- * when open; a secret door is the same with dashed stubs.
+ * is two stubs and a round badge in the gap with a door in it, closed, locked or ajar; a secret door is
+ * the same with dashed stubs and a dashed badge. The badge is drawn as paths, so it is sharp at any zoom.
  */
 function drawOpening(
   ctx: DrawContext,
@@ -211,7 +227,8 @@ function drawOpening(
   palette: Palette,
 ) {
   const width = wallWidth(cellPx);
-  ctx.setLineDash(edge.kind === 'secretDoor' ? DASH : []);
+  const secret = edge.kind === 'secretDoor';
+  ctx.setLineDash(secret ? DASH : []);
   ctx.beginPath();
   pathBetween(ctx, s, 0, 0.2);
   pathBetween(ctx, s, 0.8, 1);
@@ -223,22 +240,21 @@ function drawOpening(
     cased(ctx, 2, palette, palette.glass);
     return;
   }
-  ctx.strokeStyle = palette.ink;
-  if (edge.state === 'open') {
-    ctx.lineWidth = 3;
-    strokeLine(ctx, swungLeaf(s, cellPx));
-    return;
-  }
-  const { x, y, width: across, height } = leaf(s, cellPx);
-  ctx.fillStyle = edge.state === 'locked' ? palette.ink : palette.door;
-  ctx.fillRect(x, y, across, height);
+  const { x, y } = lerp(s, 0.5);
+  const r = doorBadge(cellPx);
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = palette.chip;
+  ctx.fill();
+  ctx.strokeStyle = palette.wallCase;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.setLineDash(secret ? [3, 2.5] : []);
+  ctx.strokeStyle = secret ? palette.previewSecret : palette.door;
   ctx.lineWidth = 2;
-  ctx.strokeRect(x, y, across, height);
-  if (edge.state === 'closed') {
-    ctx.beginPath();
-    pathBetween(ctx, s, 0.2, 0.8);
-    ctx.stroke();
-  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  doorGlyph(ctx, edge.state, x, y, r, palette);
 }
 
 const TERRAINS: readonly Exclude<Terrain, 'normal'>[] = ['difficult', 'water', 'impassable'];
@@ -373,10 +389,18 @@ function eachEdge(map: GridMap, frame: Frame, visit: (edge: Edge, s: Segment) =>
   }
 }
 
-/** All the walls in one cased path, so that runs join cleanly at corners, then the openings one by one. */
-function drawEdges(ctx: DrawContext, map: GridMap, frame: Frame, palette: Palette) {
+/** How much the walls step back while another layer is being worked on; they stay well over 3:1. */
+const QUIET_WALLS = 0.72;
+
+/**
+ * All the walls in one cased path, so that runs join cleanly at corners, then the openings one by one.
+ * With `focus` (a wall tool is in hand) they are at full strength and their joints and loose ends are
+ * marked with nodes, as Foundry shows them; otherwise they step back a little.
+ */
+function drawEdges(ctx: DrawContext, map: GridMap, frame: Frame, palette: Palette, focus: boolean) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+  ctx.globalAlpha = focus ? 1 : QUIET_WALLS;
   ctx.beginPath();
   let any = false;
   eachEdge(map, frame, (edge, s) => {
@@ -386,11 +410,48 @@ function drawEdges(ctx: DrawContext, map: GridMap, frame: Frame, palette: Palett
     ctx.lineTo(s.x2, s.y2);
   });
   if (any) cased(ctx, wallWidth(frame.cellPx), palette, palette.wall);
+  ctx.globalAlpha = 1;
   eachEdge(map, frame, (edge, s) => {
     if (edge.kind !== 'none' && edge.kind !== 'wall') {
       drawOpening(ctx, edge, s, frame.cellPx, palette);
     }
   });
+  if (focus) drawNodes(ctx, map, frame, palette);
+}
+
+/**
+ * The nodes of the walls in range: every point where an edge ends, turns or branches, not where a
+ * straight run just passes through.
+ */
+function drawNodes(ctx: DrawContext, map: GridMap, frame: Frame, palette: Palette) {
+  const { cellPx } = frame;
+  const across = new Map<string, number>();
+  const down = new Map<string, number>();
+  const count = (where: Map<string, number>, x: number, y: number) => {
+    const key = `${x},${y}`;
+    where.set(key, (where.get(key) ?? 0) + 1);
+  };
+  eachEdge(map, frame, (edge, s) => {
+    if (edge.kind === 'none') return;
+    const where = s.y1 === s.y2 ? across : down;
+    count(where, s.x1, s.y1);
+    count(where, s.x2, s.y2);
+  });
+  const radius = Math.max(2.5, cellPx * 0.07);
+  ctx.beginPath();
+  for (const key of new Set([...across.keys(), ...down.keys()])) {
+    const h = across.get(key) ?? 0;
+    const v = down.get(key) ?? 0;
+    if ((h === 2 && v === 0) || (h === 0 && v === 2)) continue;
+    const [x, y] = key.split(',').map(Number) as [number, number];
+    ctx.moveTo(x + radius, y);
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+  }
+  ctx.fillStyle = palette.gold;
+  ctx.fill();
+  ctx.strokeStyle = palette.wallCase;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
 }
 
 /** A zone label may start this many cells to the left of a part being redrawn and reach into it. */
@@ -399,8 +460,8 @@ const LABEL_REACH = 4;
 /**
  * The still layers of the map, for the cells of the frame: the textured ground, the terrain, the zones,
  * the grid and the walls with their doors and windows. It is drawn into a cache and only redrawn when
- * one of them, the zoom or the colours change; see `refreshOf`. With `part`, only those cells are
- * cleared and drawn again, clipped to them.
+ * one of them, the zoom, the colours or the layer in hand change; see `refreshOf`. With `part`, only
+ * those cells are cleared and drawn again, clipped to them. With `edgeFocus`, the walls come forward.
  */
 export function drawStill(
   ctx: DrawContext,
@@ -408,7 +469,7 @@ export function drawStill(
   whole: Frame,
   palette: Palette,
   textures: Textures,
-  part?: Window,
+  { part, edgeFocus = false }: { part?: Window; edgeFocus?: boolean } = {},
 ): void {
   const { cellPx } = whole;
   ctx.save();
@@ -439,6 +500,6 @@ export function drawStill(
   drawTerrain(ctx, map, frame, palette, textures);
   drawZones(ctx, map, frame, palette);
   drawGrid(ctx, frame, palette);
-  drawEdges(ctx, map, frame, palette);
+  drawEdges(ctx, map, frame, palette, edgeFocus);
   ctx.restore();
 }

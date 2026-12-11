@@ -18,7 +18,6 @@ import {
   selectionExists,
   selectionName,
   ZONE_KIND_LABELS,
-  ZONE_KIND_LETTERS,
   ZONE_KINDS,
 } from '../../../../src/application/board/editor/entities';
 import { SIZE_CATEGORIES, TOKEN_SIDES } from '../../../../src/domain/board/GridMap';
@@ -205,7 +204,6 @@ describe('the tables', () => {
       'Desencadenante',
       'Área',
     ]);
-    expect(Object.values(ZONE_KIND_LETTERS)).toEqual(['T', 'S', 'D', 'A']);
   });
   test('every side and size has a label, and the party is not placeable', () => {
     expect(Object.keys(SIDE_LABELS)).toEqual([...TOKEN_SIDES]);
