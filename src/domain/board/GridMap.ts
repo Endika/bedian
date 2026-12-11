@@ -1,0 +1,93 @@
+export const MIN_SIDE = 5;
+export const MAX_SIDE = 60;
+export const CELL_FEET = 5;
+export const MIN_CELL_PX = 8;
+export const MAX_CELL_PX = 512;
+export const MAX_TOKEN_SIZE = 4;
+export const MAX_LIGHT_FEET = 1000;
+export const MAX_ID_LENGTH = 64;
+export const MAX_LABEL_LENGTH = 40;
+export const MAX_ZONE_NAME_LENGTH = 80;
+export const MIN_DC = 1;
+export const MAX_DC = 30;
+
+export type DoorState = 'closed' | 'open' | 'locked';
+
+/** What lies on the border between two cells (or between a cell and the outside of the map). */
+export type Edge =
+  | { kind: 'none' }
+  | { kind: 'wall' }
+  | { kind: 'window' }
+  | { kind: 'door'; state: DoorState }
+  | { kind: 'secretDoor'; state: DoorState };
+
+/**
+ * The borders of the map, in two flat arrays (see `edges.ts` for the indexing). Horizontal edges are
+ * the tops and bottoms of cells, vertical edges their left and right sides.
+ */
+export type MapEdges = { horizontal: readonly Edge[]; vertical: readonly Edge[] };
+
+export type Terrain = 'normal' | 'difficult' | 'water' | 'impassable';
+
+export type ZoneKind = 'trap' | 'secret' | 'trigger' | 'area';
+
+/** A set of cells, as indices `y * width + x` without repeats, with what the game needs when someone crosses it. */
+export type Zone = {
+  id: string;
+  kind: ZoneKind;
+  name: string;
+  /** The difficulty class of the check the zone asks for, if any. */
+  dc: number | null;
+  /** The skill of the passive check the zone asks for, if any. */
+  skillId: string | null;
+  cells: readonly number[];
+};
+
+export type FlickerKind = 'none' | 'torch' | 'magic';
+
+/** A light on a cell. Both radii are in feet and `dimFeet` is the ring after the bright one. */
+export type Light = {
+  x: number;
+  y: number;
+  brightFeet: number;
+  dimFeet: number;
+  /** `#rrggbb`. */
+  color: string;
+  flicker: FlickerKind;
+  /** The token that carries the light, or null when it is fixed. */
+  tokenId: string | null;
+};
+
+export type TokenKind = 'player' | 'npc' | 'monster';
+
+/**
+ * A piece on the map, a square of `size` by `size` cells whose top left cell is (`x`, `y`).
+ * `ownerId` is the person who moves it, or null when the game master does.
+ */
+export type MapToken = {
+  id: string;
+  x: number;
+  y: number;
+  size: number;
+  label: string;
+  kind: TokenKind;
+  ownerId: string | null;
+};
+
+/** The picture under the grid, by the id of the stored file. */
+export type MapBackground = { assetId: string };
+
+export type GridMap = {
+  width: number;
+  height: number;
+  cellFeet: number;
+  /** Where the grid sits on the background: the size of a cell in pixels and the offset of the first one. */
+  grid: { cellPx: number; offsetX: number; offsetY: number };
+  edges: MapEdges;
+  /** One per cell, by `y * width + x`. */
+  terrain: readonly Terrain[];
+  zones: readonly Zone[];
+  lights: readonly Light[];
+  tokens: readonly MapToken[];
+  background: MapBackground | null;
+};

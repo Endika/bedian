@@ -12,10 +12,10 @@ import {
   integer,
   list,
   literal,
-  Mismatch,
   nullable,
   type Parser,
   partial,
+  readOrNull,
   shape,
   string,
   tagged,
@@ -141,15 +141,6 @@ export function migrateCharacterData(raw: unknown, schemaVersion: number): Chara
       return readOrNull(parseCharacterDataV1, raw);
     default:
       return null;
-  }
-}
-
-function readOrNull<T>(parse: Parser<T>, raw: unknown): T | null {
-  try {
-    return parse(raw);
-  } catch (error) {
-    if (error instanceof Mismatch) return null;
-    throw error;
   }
 }
 

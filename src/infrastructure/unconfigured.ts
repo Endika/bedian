@@ -1,5 +1,6 @@
 import type { AccountGateway } from '../application/account/AccountGateway';
 import type { AuthGateway } from '../application/auth/AuthGateway';
+import type { MapRepository } from '../application/board/MapRepository';
 import type { CampaignAccess } from '../application/campaign/CampaignAccess';
 import type { CharacterRepository } from '../application/character/CharacterRepository';
 
@@ -46,5 +47,16 @@ export function createUnconfiguredCampaigns(): CampaignAccess {
   return {
     ensureSandbox: async () => UNAVAILABLE,
     exportAll: async () => UNAVAILABLE,
+  };
+}
+
+export function createUnconfiguredMaps(): MapRepository {
+  return {
+    list: async () => UNAVAILABLE,
+    exportAll: async () => UNAVAILABLE,
+    get: async () => UNAVAILABLE,
+    create: async () => UNAVAILABLE,
+    update: async () => UNAVAILABLE,
+    delete: async () => UNAVAILABLE,
   };
 }

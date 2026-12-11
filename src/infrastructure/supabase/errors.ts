@@ -1,5 +1,6 @@
 import type { AccountError } from '../../application/account/AccountGateway';
 import type { AuthError } from '../../application/auth/AuthGateway';
+import type { MapStoreError } from '../../application/board/MapRepository';
 import type { CampaignStoreError } from '../../application/campaign/CampaignAccess';
 import type { CharacterStoreError } from '../../application/character/CharacterRepository';
 
@@ -60,7 +61,9 @@ export async function attempt<T, E>(
   }
 }
 
-export function mapCharacterError(error: unknown): CharacterStoreError {
+type StoreError = CharacterStoreError & MapStoreError;
+
+function mapStoreError(error: unknown): StoreError {
   if (isNetworkError(error)) return 'network';
   const code = field(error, 'code');
   if (code === '23505') return 'conflict';
@@ -76,3 +79,7 @@ export function mapCampaignError(error: unknown): CampaignStoreError {
   if (code === '23514') return 'invalid';
   return 'unknown';
 }
+
+export const mapCharacterError: (error: unknown) => CharacterStoreError = mapStoreError;
+
+export const mapMapError: (error: unknown) => MapStoreError = mapStoreError;

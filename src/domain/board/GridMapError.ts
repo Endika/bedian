@@ -1,0 +1,42 @@
+export type GridMapReason =
+  | 'width-out-of-range'
+  | 'height-out-of-range'
+  | 'cell-feet-invalid'
+  | 'grid-cell-size-invalid'
+  | 'grid-offset-invalid'
+  | 'edges-size-mismatch'
+  | 'terrain-size-mismatch'
+  | 'zone-id-invalid'
+  | 'zone-id-duplicate'
+  | 'text-invalid'
+  | 'zone-name-invalid'
+  | 'zone-dc-invalid'
+  | 'zone-skill-invalid'
+  | 'zone-empty'
+  | 'zone-cell-outside'
+  | 'zone-cell-duplicate'
+  | 'light-outside'
+  | 'light-radius-invalid'
+  | 'light-color-invalid'
+  | 'light-token-unknown'
+  | 'token-id-invalid'
+  | 'token-id-duplicate'
+  | 'token-size-invalid'
+  | 'token-outside'
+  | 'token-label-invalid'
+  | 'token-owner-invalid'
+  | 'token-overlap'
+  | 'background-invalid';
+
+/** A map that cannot be played as it is. `subject` names the part at fault (an id, an axis); the message is for logs only. */
+export class GridMapError extends Error {
+  readonly reason: GridMapReason;
+  readonly subject: string;
+
+  constructor(reason: GridMapReason, subject: string) {
+    super(`${reason}: "${subject}"`);
+    this.name = 'GridMapError';
+    this.reason = reason;
+    this.subject = subject;
+  }
+}

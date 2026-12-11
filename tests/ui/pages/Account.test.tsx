@@ -1,11 +1,13 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
+import { draftOf } from '../../application/board/MapRepository.contract';
 import { fighterCharacter } from '../../domain/character/creationFixtures';
 import { createFakeAccount } from '../../fakes/fakeAccount';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
+import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { renderApp } from '../renderApp';
 
 afterEach(() => {
@@ -169,6 +171,7 @@ describe('download my data', () => {
       createdAt: '2026-12-11T10:00:00.000Z',
       characters: [],
       campaigns: [],
+      maps: [],
     });
     expect(revoked).toStrictEqual(['blob:fake']);
   });
@@ -197,6 +200,40 @@ describe('download my data', () => {
     expect(mine.data.personality.traits).toBe('Terca');
     const broken = file.characters.find((c: { id: string }) => c.id !== aldara.id);
     expect(broken.data).toStrictEqual({ broken: true });
+  });
+
+  test('includes every map with its name, its times and its data, the unreadable ones raw', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const store = createFakeMapStore();
+    const ana = store.as('ana');
+    await ana.create(draftOf('11111111-1111-4111-8111-111111111111', { name: 'Cripta' }));
+    await ana.create(draftOf('22222222-2222-4222-8222-222222222222', { name: 'Torre' }));
+    store.overwrite('22222222-2222-4222-8222-222222222222', { broken: true });
+    renderApp('/bedian/cuenta', { auth, maps: ana });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    await waitFor(() => expect(downloads.length).toBe(1));
+    const file = JSON.parse((await created[0]?.text()) ?? '');
+    expect(file.maps.map((m: { name: string }) => m.name).sort()).toStrictEqual([
+      'Cripta',
+      'Torre',
+    ]);
+    const crypt = file.maps.find((m: { name: string }) => m.name === 'Cripta');
+    expect(crypt.data.width).toBe(10);
+    expect(crypt.createdAt).toBe(crypt.updatedAt);
+    expect(crypt.schemaVersion).toBe(1);
+    const broken = file.maps.find((m: { name: string }) => m.name === 'Torre');
+    expect(broken.data).toStrictEqual({ broken: true });
+  });
+
+  test('does not download a partial file when the maps cannot be read', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const maps = createFakeMapStore({ failWith: 'too_many' }).as('ana');
+    renderApp('/bedian/cuenta', { auth, maps });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    expect(await screen.findByText(/La mapoteca está llena/)).toBeTruthy();
+    expect(downloads).toStrictEqual([]);
   });
 
   test('does not download a partial file when the characters cannot be read', async () => {
