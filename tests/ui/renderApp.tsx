@@ -4,6 +4,7 @@ import { App } from '../../src/ui/App';
 import { ServicesProvider } from '../../src/ui/services/ServicesProvider';
 import { createFakeAccount, type FakeAccount } from '../fakes/fakeAccount';
 import { createFakeAuth, type FakeAuth } from '../fakes/fakeAuth';
+import { createFakeCampaignStore } from '../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../fakes/fakeCharacters';
 import { createFakeCompendium, type FakeCompendium } from '../fakes/fakeCompendium';
 
@@ -12,6 +13,7 @@ type Setup = {
   account?: FakeAccount;
   compendium?: FakeCompendium;
   characters?: Services['characters'];
+  campaigns?: Services['campaigns'];
   features?: Partial<Features>;
 };
 
@@ -23,6 +25,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     auth,
     account,
     characters: setup.characters ?? createFakeCharacterStore().as('ana'),
+    campaigns: setup.campaigns ?? createFakeCampaignStore().as('ana'),
     compendium,
     features: { accounts: true, googleSignIn: false, ...setup.features },
   };

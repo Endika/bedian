@@ -1,5 +1,6 @@
 import type { AccountError } from '../../application/account/AccountGateway';
 import type { AuthError } from '../../application/auth/AuthGateway';
+import type { CampaignStoreError } from '../../application/campaign/CampaignAccess';
 import type { CharacterStoreError } from '../../application/character/CharacterRepository';
 
 type ErrorFields = { name?: unknown; code?: unknown; message?: unknown };
@@ -63,6 +64,14 @@ export function mapCharacterError(error: unknown): CharacterStoreError {
   if (isNetworkError(error)) return 'network';
   const code = field(error, 'code');
   if (code === '23505') return 'conflict';
+  if (code === '54000') return 'too_many';
+  if (code === '23514') return 'invalid';
+  return 'unknown';
+}
+
+export function mapCampaignError(error: unknown): CampaignStoreError {
+  if (isNetworkError(error)) return 'network';
+  const code = field(error, 'code');
   if (code === '54000') return 'too_many';
   if (code === '23514') return 'invalid';
   return 'unknown';

@@ -1,6 +1,11 @@
 import type { SupabaseAccountApi } from '../../src/infrastructure/supabase/supabaseAccount';
 import type { SupabaseAuthApi } from '../../src/infrastructure/supabase/supabaseAuth';
 import type {
+  CampaignRow,
+  ExportedCampaignRow,
+  SupabaseCampaignsApi,
+} from '../../src/infrastructure/supabase/supabaseCampaigns';
+import type {
   CharacterRow,
   SupabaseCharactersApi,
 } from '../../src/infrastructure/supabase/supabaseCharacters';
@@ -235,4 +240,26 @@ export function createFakeCharactersApi(replies: CharacterReplies = {}): FakeCha
       };
     },
   };
+}
+
+type CampaignReplies = {
+  rows?: ExportedCampaignRow[] | null;
+  sandbox?: CampaignRow | null;
+  rpcError?: unknown;
+  rpcThrows?: unknown;
+};
+
+export type FakeCampaignsApi = SupabaseCampaignsApi & {
+  calls: { method: string; args: unknown }[];
+};
+
+export function createFakeCampaignsApi(replies: CampaignReplies = {}): FakeCampaignsApi {
+  const calls: { method: string; args: unknown }[] = [];
+  const rpc = async (fn: string, args?: unknown) => {
+    calls.push({ method: 'rpc', args: { fn, args } });
+    if (replies.rpcThrows) throw replies.rpcThrows;
+    const data = fn === 'ensure_sandbox' ? replies.sandbox : replies.rows;
+    return { data: data ?? null, error: replies.rpcError ?? null };
+  };
+  return { calls, rpc: rpc as SupabaseCampaignsApi['rpc'] };
 }

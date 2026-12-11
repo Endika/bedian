@@ -23,7 +23,11 @@ export function Privacy() {
         analítica ni cookies de seguimiento. Si creas personajes, guardamos sus fichas, incluido el
         texto libre y opcional de personalidad (rasgos, ideales, vínculos, defectos y relaciones):
         están en nuestra base de datos, en la UE, y solo las ves tú. Tu navegador guarda la sesión
-        para que no tengas que entrar cada vez, y el tema que eliges.
+        para que no tengas que entrar cada vez, y el tema que eliges. Si abres una mesa de pruebas o
+        una campaña, guardamos su título, el perfil de reglas y quién participa y con qué papel (de
+        momento, solo tú), en la misma base de datos, y solo ven la campaña quienes participan. Al
+        descargar tus datos ves tus campañas y cuántas personas participan en cada una, nunca sus
+        identificadores.
       </p>
 
       <h2>Para qué los usamos</h2>
@@ -57,14 +61,14 @@ export function Privacy() {
 
       <h2>Cuánto tiempo los guardamos</h2>
       <p>
-        Mientras tengas la cuenta. Al borrarla se eliminan al instante tu cuenta, tu perfil y tus
-        personajes; los registros técnicos de seguridad del proveedor (IP y fecha de acceso) se
-        borran solos pasado un tiempo limitado.
+        Mientras tengas la cuenta. Al borrarla se eliminan al instante tu cuenta, tu perfil, tus
+        personajes y tus campañas; los registros técnicos de seguridad del proveedor (IP y fecha de
+        acceso) se borran solos pasado un tiempo limitado.
       </p>
 
       <h2>Tus derechos</h2>
       <p>
-        Puedes borrar y descargar tus datos, personajes incluidos, desde «
+        Puedes borrar y descargar tus datos, personajes y campañas incluidos, desde «
         <a href={withBase('/cuenta')}>Mi cuenta</a>
         », donde también cambias tu nombre visible. Para cualquier otra petición, como la limitación
         del tratamiento o la oposición a él, escribe a <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.

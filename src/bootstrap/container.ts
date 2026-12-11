@@ -4,10 +4,12 @@ import { createSrdCompendium } from '../infrastructure/compendium/srdCompendium'
 import { createSupabaseApis } from '../infrastructure/supabase/client';
 import { createSupabaseAccount } from '../infrastructure/supabase/supabaseAccount';
 import { createSupabaseAuth } from '../infrastructure/supabase/supabaseAuth';
+import { createSupabaseCampaigns } from '../infrastructure/supabase/supabaseCampaigns';
 import { createSupabaseCharacters } from '../infrastructure/supabase/supabaseCharacters';
 import {
   createUnconfiguredAccount,
   createUnconfiguredAuth,
+  createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
 } from '../infrastructure/unconfigured';
 
@@ -26,6 +28,7 @@ export function createServices(env: ServiceEnv, origin: string): Services {
       auth: createUnconfiguredAuth(),
       account: createUnconfiguredAccount(),
       characters: createUnconfiguredCharacters(),
+      campaigns: createUnconfiguredCampaigns(),
       compendium,
       features: { accounts: false, googleSignIn: false },
     };
@@ -35,6 +38,7 @@ export function createServices(env: ServiceEnv, origin: string): Services {
     auth: createSupabaseAuth(apis.auth, appUrl(origin), recoveryUrl(origin)),
     account: createSupabaseAccount(apis.account),
     characters: createSupabaseCharacters(apis.characters),
+    campaigns: createSupabaseCampaigns(apis.campaigns),
     compendium,
     features: { accounts: true, googleSignIn: env.VITE_GOOGLE_AUTH === '1' },
   };

@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import {
   createUnconfiguredAccount,
   createUnconfiguredAuth,
+  createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
 } from '../../src/infrastructure/unconfigured';
 
@@ -39,4 +40,11 @@ test('the characters adapter answers network to everything', async () => {
   expect(await characters.create({} as never, 'p')).toStrictEqual(network);
   expect(await characters.update({} as never, 'v')).toStrictEqual(network);
   expect(await characters.delete('c')).toStrictEqual(network);
+});
+
+test('the campaigns adapter answers network to everything', async () => {
+  const campaigns = createUnconfiguredCampaigns();
+  const network = { ok: false, error: 'network' };
+  expect(await campaigns.ensureSandbox('p')).toStrictEqual(network);
+  expect(await campaigns.exportAll()).toStrictEqual(network);
 });
