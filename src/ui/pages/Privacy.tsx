@@ -1,7 +1,7 @@
 import { withBase } from '../../application/navigation/paths';
 import { PageHeader } from '../layout/PageHeader';
 
-const CONTACT = 'el contacto que figure en el repositorio de GitHub del proyecto';
+const CONTACT = 'endika2@gmail.com';
 
 export function Privacy() {
   return (
@@ -67,8 +67,8 @@ export function Privacy() {
         Puedes borrar y descargar tus datos, personajes incluidos, desde «
         <a href={withBase('/cuenta')}>Mi cuenta</a>
         », donde también cambias tu nombre visible. Para cualquier otra petición, como la limitación
-        del tratamiento o la oposición a él, usa {CONTACT}. También puedes reclamar ante la Agencia
-        Española de Protección de Datos (aepd.es).
+        del tratamiento o la oposición a él, escribe a <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+        También puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).
       </p>
     </div>
   );
