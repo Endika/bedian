@@ -35,7 +35,7 @@ jobs:
         run: supabase db push --remote --dry-run
       - name: Apply the pending migrations
         if: github.event_name != 'pull_request'
-        run: supabase db push --remote
+        run: supabase db push --remote --yes
       - name: Deploy the functions
         if: github.event_name != 'pull_request' && hashFiles('supabase/functions/*/index.ts') != ''
-        run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api
+        run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api --yes
