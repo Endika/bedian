@@ -102,10 +102,15 @@ test('the store records the owner and the calls', async () => {
 });
 
 describe('the order of the checks of the table', () => {
-  test('the limit comes before the duplicate id', async () => {
+  test('the duplicate id comes before the limit, so a retry at the limit still succeeds', async () => {
     const ana = createFakeCharacterStore({ limit: 1 }).as('ana');
-    await ana.create(character(1), 'srd-5.2');
-    expect(await ana.create(character(1), 'srd-5.2')).toStrictEqual({
+    const first = await ana.create(character(1), 'srd-5.2');
+    expect(await ana.create(character(1), 'srd-5.2')).toStrictEqual(first);
+    expect(await ana.create({ ...character(1), name: 'Other' }, 'srd-5.2')).toStrictEqual({
+      ok: false,
+      error: 'conflict',
+    });
+    expect(await ana.create(character(2), 'srd-5.2')).toStrictEqual({
       ok: false,
       error: 'too_many',
     });

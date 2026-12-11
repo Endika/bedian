@@ -114,7 +114,7 @@ export function createFakeCharacterStore(options: FakeCharactersOptions = {}): F
           const columns = isCharacterId(character.id) ? toValidColumns(character) : null;
           if (!columns) return { ok: false, error: 'invalid' };
           const owned = [...rows.values()].filter((row) => row.ownerId === userId).length;
-          if (owned >= limit) return { ok: false, error: 'too_many' };
+          if (!rows.has(character.id) && owned >= limit) return { ok: false, error: 'too_many' };
           if (!fitsTable(profileId, columns.data)) return { ok: false, error: 'invalid' };
           const existing = own(character.id);
           if (rows.has(character.id)) {

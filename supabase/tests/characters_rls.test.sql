@@ -1,5 +1,5 @@
 begin;
-select plan(37);
+select plan(38);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -214,6 +214,13 @@ select throws_ok(
   '54000',
   null,
   'A cannot create the 201st character'
+);
+select throws_ok(
+  $$ insert into public.characters (id, profile_id, schema_version, data)
+     select id, 'srd-5.2', 1, '{}' from public.characters order by id limit 1 $$,
+  '23505',
+  null,
+  'a retried create at the limit reaches the unique id, not the limit'
 );
 
 set local request.jwt.claims = '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}';
