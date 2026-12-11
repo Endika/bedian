@@ -3,9 +3,9 @@ name: Deploy Supabase
 on:
   push:
     branches: [main]
-    paths: ['supabase/**', '.github/workflows/deploy-supabase.yml']
+    paths: ["supabase/**", ".github/workflows/deploy-supabase.yml"]
   pull_request:
-    paths: ['supabase/**', '.github/workflows/deploy-supabase.yml']
+    paths: ["supabase/**", ".github/workflows/deploy-supabase.yml"]
   workflow_dispatch:
 
 permissions:
