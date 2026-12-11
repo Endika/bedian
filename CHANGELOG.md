@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/Endika/bedian/compare/v0.17.1...v0.18.0) (2026-12-11)
+
+
+### Features
+
+* parse and roll dice notation ([c2d28e4](https://github.com/Endika/bedian/commit/c2d28e41667f284fa0eea50ee53ed8c838e46134))
+
 ## [0.17.1](https://github.com/Endika/bedian/compare/v0.17.0...v0.17.1) (2026-12-11)
 
 
