@@ -10,6 +10,7 @@ import type { ValidationIssue } from '../../../src/domain/character/ValidationIs
 import type { AdvancementPolicy } from '../../../src/domain/mechanics/AdvancementPolicy';
 import { MechanicsRegistry } from '../../../src/domain/mechanics/MechanicsRegistry';
 import { srdDerivation } from '../../../src/domain/mechanics/srd/srdDerivation';
+import { srdSheetLayout } from '../../../src/domain/mechanics/srd/srdSheetLayout';
 import { seededRng } from '../../../src/domain/shared/seededRng';
 import { sequenceRng } from '../../fakes/sequenceRng';
 import { srdProfile } from './characterFixtures';
@@ -38,7 +39,7 @@ const advancement: AdvancementPolicy = {
   },
 };
 const registry = new MechanicsRegistry(
-  new Map([['srd-5.2', { derivation: srdDerivation, advancement }]]),
+  new Map([['srd-5.2', { derivation: srdDerivation, advancement, sheet: srdSheetLayout }]]),
 );
 
 describe('the advancement functions', () => {
