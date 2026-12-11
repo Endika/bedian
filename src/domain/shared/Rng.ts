@@ -10,3 +10,13 @@ export class RngRangeError extends Error {
     this.name = 'RngRangeError';
   }
 }
+
+export function assertRngRange(minInclusive: number, maxInclusive: number): void {
+  if (
+    !Number.isInteger(minInclusive) ||
+    !Number.isInteger(maxInclusive) ||
+    maxInclusive < minInclusive
+  ) {
+    throw new RngRangeError(minInclusive, maxInclusive);
+  }
+}

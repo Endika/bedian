@@ -1,4 +1,4 @@
-import { type Rng, RngRangeError } from './Rng';
+import { assertRngRange, type Rng } from './Rng';
 
 const UINT32 = 2 ** 32;
 
@@ -13,13 +13,7 @@ export function seededRng(seed: number): Rng {
   };
   return {
     nextInt(minInclusive, maxInclusive) {
-      if (
-        !Number.isInteger(minInclusive) ||
-        !Number.isInteger(maxInclusive) ||
-        maxInclusive < minInclusive
-      ) {
-        throw new RngRangeError(minInclusive, maxInclusive);
-      }
+      assertRngRange(minInclusive, maxInclusive);
       return minInclusive + Math.floor(next() * (maxInclusive - minInclusive + 1));
     },
   };
