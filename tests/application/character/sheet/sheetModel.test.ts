@@ -22,9 +22,10 @@ import { sharedProfile } from '../../../fakes/fakeProfiles';
 const profile = await sharedProfile();
 
 describe('the sheet of a fighter', () => {
-  const sheet = buildSheet(fighterAt(1, 0, { coins: { gp: 15 } }), profile);
+  const sheetOf = () => buildSheet(fighterAt(1, 0, { coins: { gp: 15 } }), profile);
 
   test('header', () => {
+    const sheet = sheetOf();
     expect(sheet.name).toBe('Aldara');
     expect(sheet.identity).toStrictEqual({ level: 1, line: 'Guerrera · Humana · Soldado' });
     expect(sheet.experience).toStrictEqual({ current: 0, next: 300 });
@@ -42,6 +43,7 @@ describe('the sheet of a fighter', () => {
   });
 
   test('abilities and saving throws', () => {
+    const sheet = sheetOf();
     expect(sheet.abilities).toStrictEqual([
       { id: 'str', name: 'Fuerza', abbreviation: 'Fue', score: 17, modifier: '+3' },
       { id: 'dex', name: 'Destreza', abbreviation: 'Des', score: 14, modifier: '+2' },
@@ -63,6 +65,7 @@ describe('the sheet of a fighter', () => {
   });
 
   test('skills', () => {
+    const sheet = sheetOf();
     expect(sheet.skills).toHaveLength(18);
     expect(sheet.skills.find(({ id }) => id === 'athletics')).toStrictEqual({
       id: 'athletics',
@@ -75,6 +78,7 @@ describe('the sheet of a fighter', () => {
   });
 
   test('combat', () => {
+    const sheet = sheetOf();
     expect(sheet.combat).toStrictEqual({
       maxHitPoints: 12,
       armorClass: 12,
@@ -90,6 +94,7 @@ describe('the sheet of a fighter', () => {
   });
 
   test('features by where they come from', () => {
+    const sheet = sheetOf();
     expect(
       sheet.features.map(({ id, title, features }) => [id, title, features.map((f) => f.name)]),
     ).toStrictEqual([
@@ -101,6 +106,7 @@ describe('the sheet of a fighter', () => {
   });
 
   test('training', () => {
+    const sheet = sheetOf();
     expect(sheet.proficiencies).toStrictEqual([
       {
         label: 'Armaduras',
@@ -113,6 +119,7 @@ describe('the sheet of a fighter', () => {
   });
 
   test('equipment and coins', () => {
+    const sheet = sheetOf();
     expect(sheet.equipment[0]).toStrictEqual({
       itemId: 'chain-mail',
       name: 'Cota de malla',
@@ -127,7 +134,27 @@ describe('the sheet of a fighter', () => {
       equipped: false,
       wearable: false,
     });
-    expect(sheet.equipment.find(({ itemId }) => itemId === 'javelin')?.quantity).toBe(8);
+    expect(sheet.equipment.find(({ itemId }) => itemId === 'javelin')).toStrictEqual({
+      itemId: 'javelin',
+      name: 'Jabalina',
+      quantity: 8,
+      equipped: false,
+      wearable: true,
+    });
+    expect(sheet.equipment.map(({ itemId, wearable }) => [itemId, wearable])).toStrictEqual([
+      ['chain-mail', true],
+      ['greatsword', true],
+      ['flail', true],
+      ['javelin', true],
+      ['dungeoneer-pack', false],
+      ['spear', true],
+      ['shortbow', true],
+      ['arrows', false],
+      ['dice', false],
+      ['healers-kit', false],
+      ['quiver', false],
+      ['clothes-travelers', false],
+    ]);
     expect(
       sheet.coins.map(({ currencyId, name, abbreviation, amount }) => [
         currencyId,
@@ -144,7 +171,24 @@ describe('the sheet of a fighter', () => {
     ]);
   });
 
+  test('only what the character holds is listed, with what it holds', () => {
+    const sheet = buildSheet(
+      fighterAt(1, 0, {
+        equipment: [
+          { itemId: 'dagger', quantity: 2, equipped: true },
+          { itemId: 'rope', quantity: 1, equipped: false },
+        ],
+      }),
+      profile,
+    );
+    expect(sheet.equipment).toStrictEqual([
+      { itemId: 'dagger', name: 'Daga', quantity: 2, equipped: true, wearable: true },
+      { itemId: 'rope', name: 'Cuerda', quantity: 1, equipped: false, wearable: false },
+    ]);
+  });
+
   test('personality is listed field by field, empty until written', () => {
+    const sheet = sheetOf();
     expect(sheet.personality.map(({ field, text }) => [field, text])).toStrictEqual([
       ['traits', ''],
       ['ideals', ''],
@@ -163,6 +207,7 @@ describe('the sheet of a fighter', () => {
   });
 
   test('a fighter with no spells has no spells block', () => {
+    const sheet = sheetOf();
     expect(sheet.blocks).not.toContain('spells');
     expect(sheet.spellcasting).toStrictEqual({ groups: [], slots: [], pact: null, blocked: false });
   });
@@ -182,6 +227,7 @@ describe('the sheet of a fighter', () => {
   });
 
   test('notes are on the sheet, and the personality fields do not take them', () => {
+    const sheet = sheetOf();
     expect(sheet.notes).toBe('');
     expect(buildSheet(fighterAt(1, 0, { notes: 'Debe una vuelta.' }), profile).notes).toBe(
       'Debe una vuelta.',
@@ -215,9 +261,10 @@ describe('progress', () => {
 });
 
 describe('the sheet of a wizard', () => {
-  const sheet = buildSheet(wizardAt(1, 0), profile);
+  const sheetOf = () => buildSheet(wizardAt(1, 0), profile);
 
   test('spells', () => {
+    const sheet = sheetOf();
     expect(sheet.blocks).toContain('spells');
     expect(sheet.spellcasting.slots).toStrictEqual([{ level: 1, count: 2 }]);
     expect(sheet.spellcasting.pact).toBeNull();
@@ -255,6 +302,13 @@ describe('the sheet of a wizard', () => {
       'Inteligencia',
       13,
       '+5',
+    ]);
+  });
+
+  test('slots are listed by level, only those the wizard has', () => {
+    expect(buildSheet(wizardAt(3, 900), profile).spellcasting.slots).toStrictEqual([
+      { level: 1, count: 4 },
+      { level: 2, count: 2 },
     ]);
   });
 
