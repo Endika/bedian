@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/Endika/bedian/compare/v0.20.0...v0.21.0) (2026-12-11)
+
+
+### Features
+
+* add notes and summary facts to a character ([4a4aa26](https://github.com/Endika/bedian/commit/4a4aa2668e09ef7c0cd195d7441676985b7ef80f))
+
 ## [0.20.0](https://github.com/Endika/bedian/compare/v0.19.1...v0.20.0) (2026-12-11)
 
 
