@@ -159,7 +159,9 @@ const MESSAGES: Readonly<Record<WizardIssueCode, Message>> = {
   ),
   'feat-source-mismatch': broken,
   'feat-increase-invalid': broken,
-  'feat-increase-wasted': broken,
+  'feat-increase-wasted': named(
+    (name) => `Ni los dioses pasan de 20: «${name}» se pasaría del máximo. Elige otro reparto.`,
+  ),
   'feat-increase-not-offered': broken,
   'fighting-style-swap-invalid': broken,
   'feat-choices-missing': named((name) => `La dote «${name}» espera tus decisiones: complétalas.`),

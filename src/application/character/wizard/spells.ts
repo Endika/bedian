@@ -30,7 +30,7 @@ export function resolveDraft(draft: WizardDraft, profile: RuleProfile): Resolved
   return character === null ? null : attempt(() => resolveCharacter(character, profile)).value;
 }
 
-const listOf = (profile: RuleProfile, classId: string): Spell[] =>
+export const listOf = (profile: RuleProfile, classId: string): Spell[] =>
   profile.spells.filter(({ classes }) => classes.includes(classId));
 
 /** What the first class lets the character pick as spells; null for a class that does not cast. */
