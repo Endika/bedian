@@ -83,6 +83,12 @@ describe('decoding what was encoded', () => {
     expect(fromRecord(record(map, { data: JSON.parse(text) }))?.map).toStrictEqual(map);
   });
 
+  test('keeps the fog switch, on or off', () => {
+    for (const fog of [true, false]) {
+      expect(fromRecord(record(simpleMap({ fog })))?.map.fog).toBe(fog);
+    }
+  });
+
   test('keeps the name, the id and the version of the record', () => {
     const stored = fromRecord(record(simpleMap(), { name: 'Otra', id: 'x', updatedAt: 'v9' }));
     expect(stored).toMatchObject({ id: 'x', name: 'Otra', updatedAt: 'v9' });
@@ -168,6 +174,8 @@ describe('the encoding', () => {
     expect(data.zones).toStrictEqual(map.zones);
     expect(data.lights).toStrictEqual(map.lights);
     expect(data.tokens).toStrictEqual(map.tokens);
+    expect(data.fog).toBe(true);
+    expect(packMap({ ...map, fog: false }).fog).toBe(false);
     expect(data.zones).not.toBe(map.zones);
     expect(Object.keys(data)).toStrictEqual([
       'width',
@@ -179,13 +187,14 @@ describe('the encoding', () => {
       'zones',
       'lights',
       'tokens',
+      'fog',
     ]);
   });
 
   test('a map of 40 by 30 weighs about 3.5 KB of JSON before its content', () => {
     const size = JSON.stringify(packMap(edges40())).length;
     expect(size).toBeGreaterThan(2400);
-    expect(size).toBeLessThan(2600);
+    expect(size).toBeLessThan(2650);
   });
 });
 
@@ -208,6 +217,8 @@ describe('a record that cannot be read', () => {
       { cellFeet: null },
       { grid: { cellPx: 70, offsetX: 0 } },
       { edges: 1 },
+      { fog: 'yes' },
+      { fog: null },
       { terrain: null },
       { zones: {} },
       { zones: [{ ...map.zones[0], kind: 'lair' }] },

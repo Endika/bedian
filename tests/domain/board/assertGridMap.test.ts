@@ -347,6 +347,16 @@ describe('the background', () => {
   });
 });
 
+describe('the fog switch', () => {
+  test('is on or off, nothing else', () => {
+    accepts(simpleMap({ fog: true }));
+    accepts(simpleMap({ fog: false }));
+    for (const fog of [undefined, null, 0, 1, 'true']) {
+      rejects(simpleMap({ fog: fog as unknown as boolean }), 'fog-invalid', 'fog');
+    }
+  });
+});
+
 test('reports the first problem in the order of the map', () => {
   rejects(
     simpleMap({ width: 4, cellFeet: 10, tokens: [token({ size: 9 })] }),
