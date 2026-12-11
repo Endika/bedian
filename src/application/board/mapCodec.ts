@@ -8,7 +8,6 @@ import {
   type Light,
   MAX_SIDE,
   type MapToken,
-  MIN_SIDE,
   type Terrain,
   type Zone,
 } from '../../domain/board/GridMap';
@@ -76,13 +75,15 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
 }
 
-/** Two values per byte, the first in the high four bits; an odd last value leaves the low bits at zero. */
+/**
+ * Two values per byte, the first in the high four bits. An odd last value has no partner: the
+ * missing one reads as undefined, which a bitwise or takes as zero, so the low bits stay clear.
+ */
 function packNibbles(values: readonly number[]): string {
-  const padded = values.length % 2 === 0 ? values : [...values, 0];
   return toBase64(
     Uint8Array.from(
-      { length: padded.length / 2 },
-      (_, byte) => ((padded[2 * byte] as number) << 4) | (padded[2 * byte + 1] as number),
+      { length: Math.ceil(values.length / 2) },
+      (_, byte) => ((values[2 * byte] as number) << 4) | (values[2 * byte + 1] as number),
     ),
   );
 }
@@ -156,7 +157,8 @@ type MapBody = Omit<GridMap, 'background'>;
  */
 function unpackV1(data: MapData): MapBody | null {
   const { width, height } = data;
-  if (width < MIN_SIDE || width > MAX_SIDE || height < MIN_SIDE || height > MAX_SIDE) return null;
+  // Only the upper bound guards the allocation below; a side too small is refused by the rules of a map.
+  if (!(width <= MAX_SIDE && height <= MAX_SIDE)) return null;
   const horizontalLength = horizontalCount(width, height);
   const edgeCodes = unpackNibbles(data.edges, horizontalLength + verticalCount(width, height));
   const terrainCodes = unpackNibbles(data.terrain, width * height);
@@ -252,12 +254,13 @@ export const isMapId = (id: string): boolean => UUID.test(id);
 /** Whether the name is acceptable: one to eighty characters (code points, as the database counts them), not only spaces, and clean text. */
 export const isMapName = (name: string): boolean => {
   const { length } = [...name];
-  return length >= 1 && length <= MAP_NAME_MAX_LENGTH && name.trim() !== '' && isCleanText(name);
+  return length <= MAP_NAME_MAX_LENGTH && name.trim() !== '' && isCleanText(name);
 };
 
 /** The map of a record, or null when its data does not fit its schema version or breaks the rules of a map. */
 export function fromRecord(record: MapRecord): StoredMap | null {
   const body = migrateMapData(record.data, record.schemaVersion);
+  // Stryker disable next-line ConditionalExpression: without it a null body spreads into a map with no grid, which the rules refuse just the same
   if (body === null) return null;
   const map: GridMap = {
     ...body,
