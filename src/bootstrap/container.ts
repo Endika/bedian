@@ -1,5 +1,7 @@
 import { appUrl, recoveryUrl } from '../application/navigation/paths';
 import type { Services } from '../application/services';
+import { createCryptoRandom } from '../infrastructure/character/cryptoRandom';
+import { createSrdProfileSource } from '../infrastructure/character/srdProfileSource';
 import { createSrdCompendium } from '../infrastructure/compendium/srdCompendium';
 import { createSupabaseApis } from '../infrastructure/supabase/client';
 import { createSupabaseAccount } from '../infrastructure/supabase/supabaseAccount';
@@ -21,6 +23,8 @@ export type ServiceEnv = {
 
 export function createServices(env: ServiceEnv, origin: string): Services {
   const compendium = createSrdCompendium();
+  const profiles = createSrdProfileSource();
+  const random = createCryptoRandom();
   const url = env.VITE_SUPABASE_URL;
   const anonKey = env.VITE_SUPABASE_ANON_KEY;
   if (!url || !anonKey) {
@@ -30,6 +34,8 @@ export function createServices(env: ServiceEnv, origin: string): Services {
       characters: createUnconfiguredCharacters(),
       campaigns: createUnconfiguredCampaigns(),
       compendium,
+      profiles,
+      random,
       features: { accounts: false, googleSignIn: false },
     };
   }
@@ -40,6 +46,8 @@ export function createServices(env: ServiceEnv, origin: string): Services {
     characters: createSupabaseCharacters(apis.characters),
     campaigns: createSupabaseCampaigns(apis.campaigns),
     compendium,
+    profiles,
+    random,
     features: { accounts: true, googleSignIn: env.VITE_GOOGLE_AUTH === '1' },
   };
 }

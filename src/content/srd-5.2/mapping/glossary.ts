@@ -13,6 +13,11 @@ export interface GenderedNamed {
   readonly name: GenderedName;
 }
 
+/** The name of a species or a background, with the forms the interface picks from by gender. */
+export interface NamedWithForms extends Named {
+  readonly forms: GenderedName;
+}
+
 export interface Described extends Named {
   readonly description: string;
 }
@@ -107,10 +112,10 @@ export interface Glossary {
   readonly skills: Readonly<Record<string, Named>>;
   readonly languages: Readonly<Record<string, Named>>;
   readonly currencies: Readonly<Record<string, Named & { readonly abbreviation: string }>>;
-  readonly species: Readonly<Record<string, Named>>;
+  readonly species: Readonly<Record<string, NamedWithForms>>;
   readonly traits: Readonly<Record<string, Described>>;
   readonly lineages: Readonly<Record<string, Described>>;
-  readonly backgrounds: Readonly<Record<string, Named>>;
+  readonly backgrounds: Readonly<Record<string, NamedWithForms>>;
   readonly feats: Readonly<Record<string, Described>>;
   readonly items: Readonly<Record<string, Named>>;
   readonly itemCategories: Readonly<Record<string, Named>>;

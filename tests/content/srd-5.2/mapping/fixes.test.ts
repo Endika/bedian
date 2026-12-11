@@ -41,6 +41,7 @@ const valid = {
   },
   weaponMastery: { rogue: 2 },
   toolCategories: { bard: ['musical-instruments'] },
+  featureLanguages: { f: ['thieves-cant'] },
   subclassSpells: {
     'life-domain': [
       { level: 3, spellIds: ['aid'] },
@@ -102,6 +103,7 @@ describe('parseClassFixes', () => {
     'effects',
     'weaponMastery',
     'toolCategories',
+    'featureLanguages',
     'subclassSpells',
     'lineageSpells',
     'speciesSpells',

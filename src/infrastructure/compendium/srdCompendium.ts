@@ -35,6 +35,7 @@ export interface SrdSources {
   /** The stat blocks in chunks by challenge rating, from the lowest to the highest. */
   readonly monsterChunks: readonly [Source, Source, Source, Source];
   readonly magicItems: Source;
+  readonly magicItemTables: Source;
   readonly equipment: Source;
   readonly poisons: Source;
   readonly currencies: Source;
@@ -60,6 +61,7 @@ export const SRD_SOURCES: SrdSources = {
     () => import('../../content/srd-5.2/monsters-4.json'),
   ],
   magicItems: () => import('../../content/srd-5.2/magic-items.json'),
+  magicItemTables: () => import('../../content/srd-5.2/magic-item-tables.json'),
   equipment: () => import('../../content/srd-5.2/equipment.json'),
   poisons: () => import('../../content/srd-5.2/poisons.json'),
   currencies: () => import('../../content/srd-5.2/currencies.json'),
@@ -139,15 +141,17 @@ export function createSrdCompendium(
   );
 
   const magicItems = remember<MagicItemBook>(async () => {
-    const book = await read<{
-      magicItems: MagicItemBook['items'];
-      magicItemCategories: MagicItemBook['categories'];
-      magicItemRarities: MagicItemBook['rarities'];
-    }>(sources.magicItems);
+    const [book, tables] = await Promise.all([
+      read<{ magicItems: MagicItemBook['items'] }>(sources.magicItems),
+      read<{
+        magicItemCategories: MagicItemBook['categories'];
+        magicItemRarities: MagicItemBook['rarities'];
+      }>(sources.magicItemTables),
+    ]);
     return {
       items: book.magicItems,
-      categories: book.magicItemCategories,
-      rarities: book.magicItemRarities,
+      categories: tables.magicItemCategories,
+      rarities: tables.magicItemRarities,
     };
   });
 

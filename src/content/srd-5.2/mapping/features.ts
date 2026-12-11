@@ -17,7 +17,7 @@ export interface FeatureContext {
   readonly glossary: Glossary;
   readonly fixes: Pick<
     ClassFixes,
-    'choices' | 'optionGrants' | 'optionPrerequisites' | 'subclassSpells'
+    'choices' | 'optionGrants' | 'optionPrerequisites' | 'subclassSpells' | 'featureLanguages'
   >;
 }
 
@@ -75,6 +75,7 @@ export function mapFeature(raw: RawFeature, context: FeatureContext): ClassFeatu
     level,
     levels,
     description,
+    languageIds: context.fixes.featureLanguages[raw.index] ?? [],
     choices: (context.fixes.choices[raw.index] ?? []).map((spec) => resolveChoice(spec, context)),
   };
 }
@@ -122,11 +123,16 @@ export function optionIdsOf(choices: ClassFixes['choices']): string[] {
 /** Picks, grants and prerequisites of features or options the data no longer has: the data changed. */
 export function assertChoicesUsed(
   featureIds: ReadonlySet<string>,
-  fixes: Pick<ClassFixes, 'choices' | 'optionGrants' | 'optionPrerequisites'>,
+  fixes: Pick<ClassFixes, 'choices' | 'optionGrants' | 'optionPrerequisites' | 'featureLanguages'>,
 ): void {
   for (const id of Object.keys(fixes.choices)) {
     if (!featureIds.has(id)) {
       throw new Error(`The choices of feature "${id}" match no feature`);
+    }
+  }
+  for (const id of Object.keys(fixes.featureLanguages)) {
+    if (!featureIds.has(id)) {
+      throw new Error(`The languages of feature "${id}" match no feature`);
     }
   }
   const optionIds = new Set(optionIdsOf(fixes.choices));

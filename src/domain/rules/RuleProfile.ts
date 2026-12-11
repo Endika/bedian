@@ -86,6 +86,8 @@ export type SpeciesChoice =
 export interface Species {
   readonly id: string;
   readonly name: string;
+  /** The name in the three grammatical forms; invariable names repeat themselves. */
+  readonly forms: GenderedName;
   readonly sizes: readonly Size[];
   readonly speed: number;
   readonly traits: readonly Trait[];
@@ -117,6 +119,7 @@ export interface EquipmentPackage {
 export interface Background {
   readonly id: string;
   readonly name: string;
+  readonly forms: GenderedName;
   readonly abilityOptions: readonly [AbilityId, AbilityId, AbilityId];
   readonly originFeat: string;
   /** Class whose spell list the origin feat uses (Magic Initiate), if it needs one. */
@@ -591,6 +594,8 @@ export interface ClassFeature {
   /** Every class level that gives it; features that recur, such as Expertise, list each one. */
   readonly levels: readonly number[];
   readonly description: string;
+  /** The languages it teaches on its own, such as Thieves' Cant; the ones it lets the person pick are in `choices`. */
+  readonly languageIds: readonly string[];
   readonly choices: readonly FeatureChoice[];
 }
 

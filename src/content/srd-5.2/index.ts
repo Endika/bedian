@@ -18,6 +18,15 @@ export async function loadMonsterIndex(): Promise<readonly MonsterIndexEntry[]> 
   return index.default as readonly MonsterIndexEntry[];
 }
 
+const NO_POISONS: Json = { default: { poisons: [], poisonTypes: [] } };
+const NO_MAGIC_ITEMS: Json = { default: { magicItems: [] } };
+const NO_RULES: Json = { default: { ruleEntries: [], ruleSections: [] } };
+
+export interface SrdLayerOptions {
+  /** Leaves out what making a character never reads (monsters, poisons, magic items and the rules glossary), so those chunks are not downloaded. */
+  readonly creationOnly?: boolean;
+}
+
 /**
  * The SRD 5.2 base layer, in Spanish, with all its spells, magic items, poisons, monsters, rules and game tables. The
  * data is imported lazily so it stays out of the initial bundle, the classes, the spells,
@@ -25,7 +34,9 @@ export async function loadMonsterIndex(): Promise<readonly MonsterIndexEntry[]> 
  * profile on its own. `monsters` is ordered by challenge rating band and then by id, not by id
  * alone: use the monster index for a list by id.
  */
-export async function loadSrdLayer(): Promise<ProfileLayer> {
+export async function loadSrdLayer({
+  creationOnly = false,
+}: SrdLayerOptions = {}): Promise<ProfileLayer> {
   const [
     profile,
     xp,
@@ -40,6 +51,7 @@ export async function loadSrdLayer(): Promise<ProfileLayer> {
     feats,
     spells,
     magicItems,
+    magicItemTables,
     poisons,
     terms,
     rules,
@@ -59,16 +71,21 @@ export async function loadSrdLayer(): Promise<ProfileLayer> {
     import('./classes.json'),
     import('./feats.json'),
     import('./spells.json'),
-    import('./magic-items.json'),
-    import('./poisons.json'),
+    creationOnly ? NO_MAGIC_ITEMS : import('./magic-items.json'),
+    import('./magic-item-tables.json'),
+    creationOnly ? NO_POISONS : import('./poisons.json'),
     import('./terms.json'),
-    import('./rules.json'),
+    creationOnly ? NO_RULES : import('./rules.json'),
     import('./game-tables.json'),
     import('./effects.json'),
-    import('./monsters-1.json'),
-    import('./monsters-2.json'),
-    import('./monsters-3.json'),
-    import('./monsters-4.json'),
+    ...(creationOnly
+      ? []
+      : [
+          import('./monsters-1.json'),
+          import('./monsters-2.json'),
+          import('./monsters-3.json'),
+          import('./monsters-4.json'),
+        ]),
   ]);
   return {
     ...part<'id' | 'name' | 'mechanicsId' | 'baseCurrencyId' | 'maxLevel'>(profile),
@@ -86,7 +103,8 @@ export async function loadSrdLayer(): Promise<ProfileLayer> {
     ...collection('feats', feats),
     ...collection('effects', effects),
     ...part<'spells' | 'spellSchools'>(spells),
-    ...part<'magicItems' | 'magicItemCategories' | 'magicItemRarities'>(magicItems),
+    ...part<'magicItems'>(magicItems),
+    ...part<'magicItemCategories' | 'magicItemRarities'>(magicItemTables),
     ...part<'poisons' | 'poisonTypes'>(poisons),
     ...part<
       'damageTypes' | 'conditions' | 'creatureTypes' | 'creatureSizes' | 'speedModes' | 'senses'

@@ -77,6 +77,7 @@ export type ValidationIssueCode =
   | 'cantrip-not-a-cantrip'
   | 'prepared-spell-is-cantrip'
   | 'spell-duplicate'
+  | 'cantrip-redundant'
   | 'spells-not-allowed'
   | 'hit-points-not-full'
   | 'hit-point-rolls-at-level-one'

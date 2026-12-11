@@ -37,6 +37,7 @@ const gendered = (name: string) => ({ masculine: name, feminine: name, neutral: 
 const dwarf: Species = {
   id: 'dwarf',
   name: 'Dwarf',
+  forms: { masculine: 'Dwarf', feminine: 'Dwarf', neutral: 'Dwarf' },
   sizes: ['medium'],
   speed: 25,
   traits: [{ id: 'darkvision', name: 'Darkvision', description: '60 ft.' }],
@@ -194,6 +195,7 @@ const fighter: CharacterClass = {
       level: 1,
       levels: [1],
       description: 'Heal.',
+      languageIds: [],
       choices: [],
     },
   ],
@@ -216,6 +218,7 @@ const wizard: CharacterClass = {
 const soldier: Background = {
   id: 'soldier',
   name: 'Soldier',
+  forms: { masculine: 'Soldier', feminine: 'Soldier', neutral: 'Soldier' },
   abilityOptions: ['str', 'dex', 'con'],
   originFeat: 'tough',
   originFeatOption: null,
@@ -575,6 +578,7 @@ describe('resolveProfile', () => {
     const stub: Species = {
       id: 'dwarf',
       name: 'Duergar',
+      forms: { masculine: 'Duergar', feminine: 'Duergar', neutral: 'Duergar' },
       sizes: ['small'],
       speed: 20,
       traits: [],

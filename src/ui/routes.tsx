@@ -19,6 +19,13 @@ const CompendiumDetailPage = lazy(() =>
   import('./pages/compendium/CompendiumPages').then((module) => module.CompendiumDetailPage),
 );
 
+const CharacterWizard = lazy(() =>
+  import('./pages/characters/CharacterWizard').then((module) => module.CharacterWizard),
+);
+const CharacterSaved = lazy(() =>
+  import('./pages/characters/CharacterSaved').then((module) => module.CharacterSaved),
+);
+
 export interface AppRoute {
   path: string;
   title: string;
@@ -43,6 +50,13 @@ export const routes: AppRoute[] = [
     component: CompendiumDetailPage,
     inNav: false,
   },
+  {
+    path: '/personajes/nuevo',
+    title: 'Nuevo personaje',
+    component: CharacterWizard,
+    inNav: false,
+  },
+  { path: '/personajes/:id', title: 'Personaje', component: CharacterSaved, inNav: false },
   { path: '/entrar', title: 'Entrar', component: SignIn, inNav: false },
   { path: '/recuperar', title: 'Recuperar contraseña', component: ForgotPassword, inNav: false },
   { path: '/restablecer', title: 'Elegir contraseña', component: ResetPassword, inNav: false },

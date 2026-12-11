@@ -48,6 +48,7 @@ describe('mapSpecies', () => {
       {
         id: 'dwarf',
         name: 'Enano',
+        forms: { masculine: 'Enano', feminine: 'Enano', neutral: 'Enano' },
         sizes: ['medium'],
         speed: 9,
         traits: [

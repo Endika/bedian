@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
+import { DRAFT_STORAGE_KEY } from '../../../src/application/character/wizard/draftStorage';
 import { fighterCharacter } from '../../domain/character/creationFixtures';
 import { createFakeAccount } from '../../fakes/fakeAccount';
 import { createFakeAuth } from '../../fakes/fakeAuth';
@@ -354,6 +355,39 @@ test('signing out leaves the account page', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Salir' }));
   expect(await screen.findByRole('link', { name: 'entra primero' })).toBeTruthy();
   expect(auth.calls).toContain('signOut');
+});
+
+describe('the draft of a character in the making', () => {
+  const stored = () => localStorage.getItem(DRAFT_STORAGE_KEY);
+
+  beforeEach(() => {
+    localStorage.setItem(DRAFT_STORAGE_KEY, '{"draft":true}');
+  });
+
+  test('is thrown away when the person signs out', async () => {
+    await openAccount();
+    fireEvent.click(screen.getByRole('button', { name: 'Salir' }));
+    await screen.findByRole('link', { name: 'entra primero' });
+    expect(stored()).toBeNull();
+  });
+
+  test('is thrown away when the account is deleted', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const account = createFakeAccount({ onDeleted: () => void auth.signOut() });
+    renderApp('/bedian/cuenta', { auth, account });
+    fireEvent.input(screen.getByLabelText('Escribe BORRAR para confirmar'), {
+      target: { value: 'BORRAR' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar mi cuenta' }));
+    await screen.findByText('Tu cuenta y tu perfil se han borrado.');
+    expect(stored()).toBeNull();
+  });
+
+  test('stays while the session is the same', async () => {
+    await openAccount();
+    expect(stored()).toBe('{"draft":true}');
+  });
 });
 
 describe('change password', () => {

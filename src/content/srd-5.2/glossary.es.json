@@ -27,16 +27,36 @@
   },
   "backgrounds": {
     "acolyte": {
-      "name": "Acólito"
+      "name": "Acólito",
+      "forms": {
+        "masculine": "Acólito",
+        "feminine": "Acólita",
+        "neutral": "Acólite"
+      }
     },
     "criminal": {
-      "name": "Criminal"
+      "name": "Criminal",
+      "forms": {
+        "masculine": "Criminal",
+        "feminine": "Criminal",
+        "neutral": "Criminal"
+      }
     },
     "sage": {
-      "name": "Erudito"
+      "name": "Erudito",
+      "forms": {
+        "masculine": "Erudito",
+        "feminine": "Erudita",
+        "neutral": "Erudite"
+      }
     },
     "soldier": {
-      "name": "Soldado"
+      "name": "Soldado",
+      "forms": {
+        "masculine": "Soldado",
+        "feminine": "Soldado",
+        "neutral": "Soldado"
+      }
     }
   },
   "classFeatures": {
@@ -3763,31 +3783,76 @@
   },
   "species": {
     "dragonborn": {
-      "name": "Dracónido"
+      "name": "Dracónido",
+      "forms": {
+        "masculine": "Dracónido",
+        "feminine": "Dracónida",
+        "neutral": "Dracónide"
+      }
     },
     "dwarf": {
-      "name": "Enano"
+      "name": "Enano",
+      "forms": {
+        "masculine": "Enano",
+        "feminine": "Enana",
+        "neutral": "Enane"
+      }
     },
     "elf": {
-      "name": "Elfo"
+      "name": "Elfo",
+      "forms": {
+        "masculine": "Elfo",
+        "feminine": "Elfa",
+        "neutral": "Elfe"
+      }
     },
     "gnome": {
-      "name": "Gnomo"
+      "name": "Gnomo",
+      "forms": {
+        "masculine": "Gnomo",
+        "feminine": "Gnoma",
+        "neutral": "Gnome"
+      }
     },
     "goliath": {
-      "name": "Goliat"
+      "name": "Goliat",
+      "forms": {
+        "masculine": "Goliat",
+        "feminine": "Goliat",
+        "neutral": "Goliat"
+      }
     },
     "halfling": {
-      "name": "Mediano"
+      "name": "Mediano",
+      "forms": {
+        "masculine": "Mediano",
+        "feminine": "Mediana",
+        "neutral": "Mediane"
+      }
     },
     "human": {
-      "name": "Humano"
+      "name": "Humano",
+      "forms": {
+        "masculine": "Humano",
+        "feminine": "Humana",
+        "neutral": "Humane"
+      }
     },
     "orc": {
-      "name": "Orco"
+      "name": "Orco",
+      "forms": {
+        "masculine": "Orco",
+        "feminine": "Orca",
+        "neutral": "Orque"
+      }
     },
     "tiefling": {
-      "name": "Tiefling"
+      "name": "Tiefling",
+      "forms": {
+        "masculine": "Tiefling",
+        "feminine": "Tiefling",
+        "neutral": "Tiefling"
+      }
     }
   },
   "speedModes": {

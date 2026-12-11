@@ -26,6 +26,8 @@ const CONDITION_NAMES: Readonly<Record<(typeof CONDITION_IDS)[number], string>> 
   petrified: 'Petrificado',
 };
 
+const invariable = (name: string) => ({ masculine: name, feminine: name, neutral: name });
+
 export function makeGlossary(): Glossary {
   return {
     abilities: {
@@ -60,14 +62,14 @@ export function makeGlossary(): Glossary {
       pp: { name: 'Pieza de platino', abbreviation: 'ppt' },
     },
     species: {
-      dwarf: { name: 'Enano' },
-      human: { name: 'Humano' },
-      dragonborn: { name: 'Dracónido' },
-      elf: { name: 'Elfo' },
-      gnome: { name: 'Gnomo' },
-      goliath: { name: 'Goliat' },
-      tiefling: { name: 'Tiefling' },
-      fae: { name: 'Fae' },
+      dwarf: { name: 'Enano', forms: invariable('Enano') },
+      human: { name: 'Humano', forms: invariable('Humano') },
+      dragonborn: { name: 'Dracónido', forms: invariable('Dracónido') },
+      elf: { name: 'Elfo', forms: invariable('Elfo') },
+      gnome: { name: 'Gnomo', forms: invariable('Gnomo') },
+      goliath: { name: 'Goliat', forms: invariable('Goliat') },
+      tiefling: { name: 'Tiefling', forms: invariable('Tiefling') },
+      fae: { name: 'Fae', forms: invariable('Fae') },
     },
     traits: {
       'darkvision-120': { name: 'Visión en la oscuridad', description: 'Hasta 36 m.' },
@@ -94,7 +96,10 @@ export function makeGlossary(): Glossary {
       'fiendish-legacy-abyssal': { name: 'Abisal', description: 'Veneno.' },
       'fae-lineage-dusk': { name: 'Crepúsculo', description: 'Sombra.' },
     },
-    backgrounds: { acolyte: { name: 'Acólito' }, soldier: { name: 'Soldado' } },
+    backgrounds: {
+      acolyte: { name: 'Acólito', forms: invariable('Acólito') },
+      soldier: { name: 'Soldado', forms: invariable('Soldado') },
+    },
     feats: {
       alert: { name: 'Alerta', description: 'Iniciativa.' },
       grappler: { name: 'Apresador', description: 'Presas.' },

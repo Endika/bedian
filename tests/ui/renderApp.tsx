@@ -7,11 +7,14 @@ import { createFakeAuth, type FakeAuth } from '../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../fakes/fakeCharacters';
 import { createFakeCompendium, type FakeCompendium } from '../fakes/fakeCompendium';
+import { createFakeProfiles, createFakeRandom, type FakeProfiles } from '../fakes/fakeProfiles';
 
 type Setup = {
   auth?: FakeAuth;
   account?: FakeAccount;
   compendium?: FakeCompendium;
+  profiles?: FakeProfiles;
+  random?: Services['random'];
   characters?: Services['characters'];
   campaigns?: Services['campaigns'];
   features?: Partial<Features>;
@@ -21,12 +24,15 @@ export function renderApp(path: string, setup: Setup = {}) {
   const auth = setup.auth ?? createFakeAuth({ 'ana@example.com': 'secret123' });
   const account = setup.account ?? createFakeAccount();
   const compendium = setup.compendium ?? createFakeCompendium();
+  const profiles = setup.profiles ?? createFakeProfiles();
   const services: Services = {
     auth,
     account,
     characters: setup.characters ?? createFakeCharacterStore().as('ana'),
     campaigns: setup.campaigns ?? createFakeCampaignStore().as('ana'),
     compendium,
+    profiles,
+    random: setup.random ?? createFakeRandom(),
     features: { accounts: true, googleSignIn: false, ...setup.features },
   };
   history.replaceState(null, '', path);
@@ -35,5 +41,5 @@ export function renderApp(path: string, setup: Setup = {}) {
       <App />
     </ServicesProvider>,
   );
-  return { auth, account, compendium, view };
+  return { auth, account, compendium, profiles, view };
 }

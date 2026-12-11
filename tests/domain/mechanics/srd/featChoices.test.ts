@@ -105,8 +105,8 @@ describe('the choices of a feat', () => {
 describe('the spells of a feat', () => {
   it('are of a list the feat offers, cast with an ability it offers', () => {
     expect(issuesOf(sage(initiate({ listClassId: 'cleric' })))).toStrictEqual([
-      ...only('spell-not-on-class-list', 'fire-bolt'),
-      ...only('spell-not-on-class-list', 'mage-hand'),
+      ...only('spell-not-on-class-list', 'acid-splash'),
+      ...only('spell-not-on-class-list', 'prestidigitation'),
       ...only('spell-not-on-class-list', 'shield'),
     ]);
     expect(

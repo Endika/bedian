@@ -55,7 +55,7 @@ export const wizardInitiate: FeatChoices = {
   kind: 'spells',
   listClassId: 'wizard',
   abilityId: 'int',
-  cantripIds: ['fire-bolt', 'mage-hand'],
+  cantripIds: ['acid-splash', 'prestidigitation'],
   spellIds: ['shield'],
 };
 
@@ -63,7 +63,7 @@ export const clericInitiate: FeatChoices = {
   kind: 'spells',
   listClassId: 'cleric',
   abilityId: 'wis',
-  cantripIds: ['guidance', 'thaumaturgy'],
+  cantripIds: ['spare-the-dying', 'thaumaturgy'],
   spellIds: ['cure-wounds'],
 };
 
