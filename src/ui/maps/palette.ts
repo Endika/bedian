@@ -2,18 +2,19 @@ import type { Palette } from './drawMap';
 
 /**
  * Each colour of the canvas as CSS: the design tokens where there is one, light-dark pairs where there is
- * not. By day the map is parchment, by night slate. Grid, walls, marks and rings are at least 3:1 against
- * the ground they sit on in both themes (WCAG 1.4.11), and the text of the chips 4.5:1.
+ * not. By day the map is parchment, by night warm charcoal flagstones. Grid, walls, marks and rings are at least 3:1 against
+ * the ground they sit on in both themes (WCAG 1.4.11), and the text of the chips 4.5:1. The edge of a
+ * token is light by night, so that a dark ring of blood red still stands 3:1 off the charcoal.
  */
 const SOURCES: Readonly<Record<keyof Palette, string>> = {
-  ground: 'light-dark(#ecdfbe, #2b2e34)',
-  groundLight: 'light-dark(#fff9e6, #454a53)',
-  groundDark: 'light-dark(#a48b5e, #15171b)',
-  grid: 'light-dark(#85734f, #777b84)',
+  ground: 'light-dark(#ecdfbe, #221f1c)',
+  groundLight: 'light-dark(#fff9e6, #2f2a25)',
+  groundDark: 'light-dark(#a48b5e, #14120f)',
+  grid: 'light-dark(#85734f, #857a6c)',
   ink: 'var(--color-text)',
-  paper: 'light-dark(#faf3e0, #1b1a1d)',
+  paper: 'light-dark(#faf3e0, #1c1916)',
   wall: 'light-dark(#241c13, #e6dcc7)',
-  wallCase: 'light-dark(#f7eed6, #0c0d10)',
+  wallCase: 'light-dark(#f7eed6, #0e0c0a)',
   door: 'light-dark(#7a4a1e, #b9874f)',
   glass: 'light-dark(#25627f, #8fc7e0)',
   accent: 'var(--color-focus)',
@@ -23,20 +24,20 @@ const SOURCES: Readonly<Record<keyof Palette, string>> = {
   water: 'light-dark(#a6c9d4, #20404d)',
   waterDeep: 'light-dark(#5b90a3, #0d222b)',
   waterDetail: 'light-dark(#1b4a5e, #a6d8ea)',
-  impassable: 'light-dark(#5a5046, #141416)',
+  impassable: 'light-dark(#5a5046, #110f0c)',
   impassableDetail: 'light-dark(#efe5cc, #9a9385)',
   zoneTrap: 'light-dark(#b3261e, #ff8a80)',
   zoneSecret: 'light-dark(#6a3fa0, #c9a7ff)',
   zoneTrigger: 'light-dark(#a55400, #ffb74d)',
   zoneArea: 'light-dark(#1f6f8b, #7fd0ea)',
-  chip: 'light-dark(#fbf6e6, #1d1b20)',
+  chip: 'light-dark(#fbf6e6, #1f1b17)',
   sideParty: 'light-dark(#4fae57, #73d27b)',
-  sideFoe: 'light-dark(#e2544e, #ff7d72)',
+  sideFoe: 'light-dark(#a51d16, #b3221a)',
   sideNeutral: 'light-dark(#bcb4a4, #d2cbbd)',
   sideAmbient: 'light-dark(#7aa5d9, #a2c3ec)',
-  tokenBody: 'light-dark(#2a221b, #141217)',
+  tokenBody: 'light-dark(#2a221b, #16130f)',
   tokenText: '#f6ecd6',
-  tokenEdge: 'light-dark(#1c1610, #050506)',
+  tokenEdge: 'light-dark(#1c1610, #ecdcc4)',
   shadow: 'light-dark(rgb(50 30 5 / 0.5), rgb(0 0 0 / 0.75))',
   previewWall: 'light-dark(#8a6508, #e3bb52)',
   previewDoor: 'light-dark(#9a4a12, #f29a5a)',

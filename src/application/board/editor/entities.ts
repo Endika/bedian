@@ -72,14 +72,6 @@ export const ZONE_KIND_LABELS: Readonly<Record<ZoneKind, string>> = {
   area: 'Área',
 };
 
-/** The letter that marks each kind of zone on the canvas, so that colour is not the only clue. */
-export const ZONE_KIND_LETTERS: Readonly<Record<ZoneKind, string>> = {
-  trap: 'T',
-  secret: 'S',
-  trigger: 'D',
-  area: 'A',
-};
-
 export const ZONE_KINDS = Object.keys(ZONE_KIND_LABELS) as ZoneKind[];
 
 export const SIDE_LABELS: Readonly<Record<TokenSide, string>> = {

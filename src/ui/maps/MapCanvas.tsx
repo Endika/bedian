@@ -72,6 +72,16 @@ const snapped = (view: View, ratio: number): View => ({
 });
 
 type Pan = { id: number; last: Point };
+
+/** The id of the topmost zone under a point in map pixels, if any. */
+function zoneAt(map: GridMap, at: Point, cellPx: number): string | null {
+  const x = Math.floor(at.x / cellPx);
+  const y = Math.floor(at.y / cellPx);
+  if (x < 0 || y < 0 || x >= map.width || y >= map.height) return null;
+  const index = y * map.width + x;
+  const under = map.zones.filter((zone) => zone.cells.includes(index));
+  return under.at(-1)?.id ?? null;
+}
 type Pinch = { view: View; from: [Point, Point] };
 
 /**
@@ -97,6 +107,7 @@ export function MapCanvas(props: MapCanvasProps) {
   const [measured, setMeasured] = useState<Size | null>(null);
   const [resized, setResized] = useState(0);
   const [hover, setHover] = useState<EdgeAddress | null>(null);
+  const [hoverZone, setHoverZone] = useState<string | null>(null);
   const [grabbing, setGrabbing] = useState(false);
   const [spaceDown, setSpaceDown] = useState(false);
   const theme = useThemeVersion();
@@ -143,7 +154,7 @@ export function MapCanvas(props: MapCanvasProps) {
         textures,
         dark: isDark(palette.ground),
         time: animate ? (now - started.current) / 1000 : null,
-        overlay: { selection, cursor, tool, hover, run },
+        overlay: { selection, cursor, tool, hover, run, zone: hoverZone },
       });
       if (animate) request = requestAnimationFrame(next);
     };
@@ -160,6 +171,7 @@ export function MapCanvas(props: MapCanvasProps) {
     selection,
     tool,
     hover,
+    hoverZone,
     run,
     pixelRatio,
     theme,
@@ -239,8 +251,10 @@ export function MapCanvas(props: MapCanvasProps) {
       return;
     }
     if (!pointers.current.has(event.pointerId)) {
-      if (event.pointerType !== 'touch')
-        setHover(hoverEdge(tool, toMapPoint(event), { ...map, cellPx: view.cellPx }));
+      if (event.pointerType === 'touch') return;
+      const at = toMapPoint(event);
+      setHover(hoverEdge(tool, at, { ...map, cellPx: view.cellPx }));
+      setHoverZone(zoneAt(map, at, view.cellPx));
       return;
     }
     pointers.current.set(event.pointerId, point);
@@ -320,7 +334,10 @@ export function MapCanvas(props: MapCanvasProps) {
         onPointerUp={(event) => release(event, true)}
         onPointerCancel={(event) => release(event, false)}
         onLostPointerCapture={(event) => release(event, false)}
-        onPointerLeave={() => setHover(null)}
+        onPointerLeave={() => {
+          setHover(null);
+          setHoverZone(null);
+        }}
         onKeyDown={onKeyDown}
         onKeyUp={onKeyUp}
         onFocus={props.onFocus}

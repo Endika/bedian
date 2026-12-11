@@ -4,7 +4,7 @@ import type { ToolId } from '../../application/board/editor/tools';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import type { GridMap, Light, MapToken, Zone } from '../../domain/board/GridMap';
 import { lightCell } from '../../domain/board/lights';
-import { circle, outlinePath } from './drawEntities';
+import { circle, drawZoneLabel, labelSpots, outlinePath } from './drawEntities';
 import { type DrawContext, type Frame, type Palette, wallWidth } from './drawMap';
 
 const HANDLE = 7;
@@ -201,11 +201,32 @@ export type Overlay = {
   hover: EdgeAddress | null;
   /** The edges of the stroke in progress. */
   run: readonly EdgeAddress[];
+  /** The zone under the pointer, whose whole name is shown. */
+  zone: string | null;
 };
 
 const isEdgeStyle = (tool: ToolId): tool is EdgeTool => tool in PREVIEW_STYLE;
 
-/** What sits over the map and changes with every move of the pointer: the selection, the run being drawn, the edge under the pointer and the keyboard cursor, last. */
+/** The whole name of a zone over its label, or over its first cell when it has no room for a label. */
+function drawFullName(
+  ctx: DrawContext,
+  map: GridMap,
+  id: string,
+  { cellPx }: Frame,
+  palette: Palette,
+) {
+  const zone = map.zones.find((z) => z.id === id);
+  if (!zone) return;
+  const first = zone.cells[0] as number;
+  const spot = labelSpots(map).get(id) ?? {
+    x: first % map.width,
+    y: Math.floor(first / map.width),
+    run: 1,
+  };
+  drawZoneLabel(ctx, map, zone, spot, cellPx, palette, true);
+}
+
+/** What sits over the map and changes with every move of the pointer: the selection, the whole name of the zone under the pointer or picked, the run being drawn, the edge under the pointer and the keyboard cursor, last. */
 export function drawOverlay(
   ctx: DrawContext,
   map: GridMap,
@@ -214,6 +235,8 @@ export function drawOverlay(
   overlay: Overlay,
 ) {
   if (overlay.selection) drawSelection(ctx, map, overlay.selection, frame, palette);
+  const named = overlay.zone ?? (overlay.selection?.type === 'zone' ? overlay.selection.id : null);
+  if (named) drawFullName(ctx, map, named, frame, palette);
   if (isEdgeStyle(overlay.tool)) {
     if (overlay.run.length > 0) drawRun(ctx, overlay.run, overlay.tool, map, frame, palette);
     else if (overlay.hover) drawHover(ctx, overlay.hover, overlay.tool, map, frame, palette);

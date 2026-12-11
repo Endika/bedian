@@ -7,7 +7,8 @@ import {
 } from '../../../src/application/board/editor/EditorCommand';
 import type { ToolId } from '../../../src/application/board/editor/tools';
 import { horizontalIndex, verticalIndex } from '../../../src/domain/board/edges';
-import type { GridMap } from '../../../src/domain/board/GridMap';
+import type { GridMap, MapToken, Zone } from '../../../src/domain/board/GridMap';
+import { labelSpots } from '../../../src/ui/maps/drawEntities';
 import type { Frame } from '../../../src/ui/maps/drawMap';
 import { drawOverlay, type Overlay, PREVIEW_STYLE } from '../../../src/ui/maps/drawOverlay';
 import { type Call, PALETTE, recordingContext } from './fakeContext';
@@ -48,6 +49,7 @@ function draw(over: Partial<Overlay>, on: GridMap = map) {
     tool: 'select',
     hover: null,
     run: [],
+    zone: null,
     ...over,
   });
   return ctx.calls;
@@ -93,17 +95,48 @@ describe('the selection', () => {
   test('a zone has its outline in gold over a halo, and handles on the corners of its box', () => {
     const calls = draw({ selection: { type: 'zone', id: 'z' } });
     const strokes = named(calls, 'stroke');
-    expect(strokes.map((c) => [c.strokeStyle, c.lineWidth])).toEqual([
+    expect(strokes.slice(0, 2).map((c) => [c.strokeStyle, c.lineWidth])).toEqual([
       ['wallCase', 6],
       ['gold', 3],
     ]);
-    expect(named(calls, 'moveTo')).toHaveLength(8);
-    expect(named(calls, 'fillRect').map((c) => c.args)).toEqual([
+    const handles = named(calls, 'fillRect');
+    expect(named(calls.slice(0, calls.indexOf(handles[0] as Call)), 'moveTo')).toHaveLength(8);
+    expect(handles.map((c) => c.args)).toEqual([
       [156.5, 36.5, 7, 7],
       [156.5, 116.5, 7, 7],
       [236.5, 36.5, 7, 7],
       [236.5, 116.5, 7, 7],
     ]);
+  });
+});
+
+describe('the whole name of a zone', () => {
+  const names = (calls: Call[]) => named(calls, 'fillText').map((c) => c.args[0]);
+
+  test('shows for the zone under the pointer and for the zone picked', () => {
+    expect(names(draw({ zone: 'z' }))).toEqual(['Dardos']);
+    expect(names(draw({ selection: { type: 'zone', id: 'z' } }))).toEqual(['Dardos']);
+    expect(names(draw({ selection: { type: 'token', id: 't' } }))).toEqual([]);
+    expect(names(draw({}))).toEqual([]);
+    expect(names(draw({ zone: 'gone' }))).toEqual([]);
+  });
+
+  test('sits on its label, or on the first cell when the zone has no room for one', () => {
+    const at = (calls: Call[]) =>
+      named(calls, 'quadraticCurveTo')
+        .slice(-1)
+        .map((c) => c.args.slice(0, 2));
+    const spot = labelSpots(map).get('z') as { x: number; y: number };
+    expect(at(draw({ zone: 'z' }))).toEqual([[spot.x * 40 + 3, spot.y * 40 + 3]]);
+    const crowded = {
+      ...map,
+      zones: [
+        { ...(map.zones[0] as Zone), id: 'q', kind: 'area' as const, name: 'Sala', cells: [9] },
+      ],
+      tokens: [{ ...(map.tokens[0] as MapToken), x: 1, y: 1 }],
+    };
+    expect(names(draw({ zone: 'q' }, crowded))).toEqual(['Sala']);
+    expect(at(draw({ zone: 'q' }, crowded))).toEqual([[43, 43]]);
   });
 });
 
@@ -152,6 +185,7 @@ describe('the edge under the pointer', () => {
       selection: null,
       cursor: null,
       tool: 'wall',
+      zone: null,
       hover: V(1, 1),
       run: [],
     });
@@ -203,6 +237,7 @@ describe('a run being drawn', () => {
       selection: null,
       cursor: null,
       tool: 'wall',
+      zone: null,
       hover: null,
       run: [H(1, 1)],
     });
