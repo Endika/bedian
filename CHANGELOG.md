@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/Endika/bedian/compare/v0.19.1...v0.20.0) (2026-12-11)
+
+
+### Features
+
+* add the character creation wizard ([6372f88](https://github.com/Endika/bedian/commit/6372f8866c37ef802195e19350bafed810222890))
+
 ## [0.19.1](https://github.com/Endika/bedian/compare/v0.19.0...v0.19.1) (2026-12-11)
 
 
