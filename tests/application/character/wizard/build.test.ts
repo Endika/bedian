@@ -66,6 +66,10 @@ describe('the character of a draft', () => {
     expect(built(draft)).toMatchObject({ name: '', grammaticalGender: 'neutral' });
   });
 
+  test('a new character starts with no notes', () => {
+    expect(built(play(start('fighter')).draft)?.notes).toBe('');
+  });
+
   test('the packages are the ones chosen, or empty while none is', () => {
     const draft = play(start('fighter')).draft;
     expect(built(draft).creation.startingEquipment).toEqual({
