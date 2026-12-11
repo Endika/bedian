@@ -102,6 +102,7 @@ export const STEP_OF_ISSUE: Readonly<Record<WizardIssueCode, StepId>> = {
   'name-too-long': 'identity',
   'gender-missing': 'identity',
   'personality-too-long': 'identity',
+  'notes-too-long': 'identity',
   'hit-points-not-full': 'identity',
   'hit-point-rolls-at-level-one': 'identity',
   'xp-out-of-level': 'identity',
