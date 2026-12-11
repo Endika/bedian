@@ -1,0 +1,274 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useLocation } from 'preact-iso';
+import { sameJson } from '../../../../application/character/characterDto';
+import {
+  editIssues,
+  parseCount,
+  renamed,
+  withExperience,
+} from '../../../../application/character/sheet/edits';
+import {
+  DELETE_BODY,
+  DELETE_FAILED,
+  DELETE_TITLE,
+  experienceMissing,
+  RELOAD_HINT,
+  RELOADED,
+  SAVED,
+  SAVING,
+  UNSAVED,
+} from '../../../../application/character/sheet/messages';
+import { saveCharacter } from '../../../../application/character/sheet/save';
+import { buildSheet } from '../../../../application/character/sheet/sheetModel';
+import { issueMessage } from '../../../../application/character/wizard/issueMessages';
+import { MAX_NAME_LENGTH } from '../../../../application/character/wizard/validate';
+import { formatNumber } from '../../../../application/compendium/format';
+import { withBase } from '../../../../application/navigation/paths';
+import type { SheetBlockId } from '../../../../domain/mechanics/SheetLayout';
+import { Field } from '../../../auth/Field';
+import { ConfirmDialog } from '../ConfirmDialog';
+import type { BlockProps } from './blocks';
+import { Combat } from './Combat';
+import { Features } from './Features';
+import { Equipment, Proficiencies } from './Gear';
+import type { Opened } from './LoadedCharacter';
+import { Personality } from './Personality';
+import { Abilities, Saves, Skills } from './Scores';
+import { Spells } from './Spells';
+import './sheet.css';
+
+const BLOCKS: Readonly<Record<SheetBlockId, (props: BlockProps) => preact.JSX.Element>> = {
+  abilities: Abilities,
+  saves: Saves,
+  skills: Skills,
+  combat: Combat,
+  features: Features,
+  proficiencies: Proficiencies,
+  equipment: Equipment,
+  spells: Spells,
+  personality: Personality,
+};
+
+type Status =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'saving' }
+  | { readonly kind: 'saved' }
+  | { readonly kind: 'conflict'; readonly message: string }
+  | { readonly kind: 'failed'; readonly message: string };
+
+function Progress({
+  model,
+  dirty,
+  onAdd,
+  id,
+}: {
+  readonly model: ReturnType<typeof buildSheet>;
+  readonly dirty: boolean;
+  readonly onAdd: (amount: number) => void;
+  readonly id: string;
+}) {
+  const [amount, setAmount] = useState('');
+  const { experience, progress } = model;
+  const parsed = parseCount(amount);
+  return (
+    <div class="sheet-progress">
+      <p>
+        Experiencia: <strong>{formatNumber(experience.current)}</strong>
+        {experience.next === null ? null : ` de ${formatNumber(experience.next)}`} PX
+      </p>
+      <div class="sheet-xp no-print">
+        <div class="sheet-number">
+          <label for="xp-gained">Experiencia ganada</label>
+          <input
+            id="xp-gained"
+            type="text"
+            inputMode="numeric"
+            autocomplete="off"
+            value={amount}
+            onInput={(event) => setAmount(event.currentTarget.value)}
+          />
+        </div>
+        <button
+          type="button"
+          class="button button-quiet"
+          disabled={parsed === null || parsed === 0}
+          onClick={() => {
+            onAdd(parsed as number);
+            setAmount('');
+          }}
+        >
+          Añadir experiencia
+        </button>
+      </div>
+      {progress.kind === 'ready' ? (
+        dirty ? (
+          <p class="no-print">Guarda los cambios para poder subir de nivel.</p>
+        ) : (
+          <a class="cta no-print" href={withBase(`/personajes/${id}/subir`)}>
+            Subir de nivel
+          </a>
+        )
+      ) : null}
+      {progress.kind === 'needs-experience' ? (
+        <p class="no-print">Te {experienceMissing(progress.missing)} para subir de nivel.</p>
+      ) : null}
+      {progress.kind === 'max-level' ? (
+        <p class="no-print">Has llegado al nivel máximo: no hay más peldaños que subir.</p>
+      ) : null}
+    </div>
+  );
+}
+
+export function SheetView({ profile, stored, repository, reload, reloaded }: Opened) {
+  const { route } = useLocation();
+  const [saved, setSaved] = useState(stored);
+  const [character, setCharacter] = useState(stored.character);
+  const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const [announcement, setAnnouncement] = useState('');
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [deleting, setDeleting] = useState<{ busy: boolean; error: string | null } | null>(null);
+  const model = useMemo(() => buildSheet(character, profile), [character, profile]);
+  const issues = useMemo(() => editIssues(character), [character]);
+  const dirty = !sameJson(character, saved.character);
+  useEffect(() => {
+    if (reloaded) {
+      (heading.current as HTMLHeadingElement).focus();
+      setAnnouncement(RELOADED);
+    }
+  }, [reloaded]);
+  const props = (change: BlockProps['change']): BlockProps => ({
+    model,
+    character,
+    profile,
+    change,
+  });
+  const change: BlockProps['change'] = (edit) => {
+    setCharacter(edit);
+    setStatus({ kind: 'idle' });
+    setAnnouncement('');
+  };
+
+  const save = async () => {
+    setStatus({ kind: 'saving' });
+    setAnnouncement('');
+    const outcome = await saveCharacter(repository, character, saved.updatedAt);
+    if (outcome.kind === 'saved') {
+      setSaved({ ...saved, character: outcome.character, updatedAt: outcome.updatedAt });
+      setCharacter(outcome.character);
+      setStatus({ kind: 'saved' });
+    } else {
+      setStatus(outcome);
+    }
+  };
+
+  const remove = async () => {
+    setDeleting({ busy: true, error: null });
+    const result = await repository.delete(character.id);
+    if (result.ok) route(withBase('/personajes'));
+    else setDeleting({ busy: false, error: DELETE_FAILED });
+  };
+
+  const nameIssue = issues.find(({ subject }) => subject === 'name');
+  const otherIssues = issues.filter(({ subject }) => subject !== 'name');
+
+  return (
+    <article class="sheet">
+      <header class="sheet-head">
+        <h1 tabIndex={-1} ref={heading}>
+          {model.name}
+        </h1>
+        <p class="sheet-identity">
+          {model.identity.line} · Nivel {model.identity.level}
+        </p>
+        <details class="sheet-rename no-print">
+          <summary>Cambiar el nombre</summary>
+          <Field
+            id="character-name"
+            label="Nombre del personaje"
+            type="text"
+            value={character.name}
+            autocomplete="off"
+            error={
+              nameIssue === undefined
+                ? undefined
+                : issueMessage(nameIssue, profile, character.grammaticalGender)
+            }
+            maxLength={MAX_NAME_LENGTH + 20}
+            onInput={(name) => change((found) => renamed(found, name))}
+          />
+        </details>
+        <Progress
+          model={model}
+          dirty={dirty}
+          id={character.id}
+          onAdd={(amount) => change((found) => withExperience(found, profile, amount))}
+        />
+        <div class="sheet-actions no-print">
+          <button
+            type="button"
+            class="button"
+            disabled={!dirty || issues.length > 0 || status.kind === 'saving'}
+            onClick={save}
+          >
+            {status.kind === 'saving' ? SAVING : 'Guardar cambios'}
+          </button>
+          <button type="button" class="button button-quiet" onClick={() => window.print()}>
+            Imprimir la ficha
+          </button>
+          <button
+            type="button"
+            class="button button-quiet"
+            onClick={() => setDeleting({ busy: false, error: null })}
+          >
+            Borrar el personaje
+          </button>
+          <a class="button button-quiet" href={withBase('/personajes')}>
+            Tus personajes
+          </a>
+        </div>
+        <div class="sheet-status no-print" role="status">
+          {announcement}
+          {status.kind === 'saved' ? SAVED : null}
+          {dirty && status.kind === 'idle' ? UNSAVED : null}
+        </div>
+        {otherIssues.map((found) => (
+          <p key={found.subject} class="form-error no-print" role="alert">
+            {issueMessage(found, profile, character.grammaticalGender)}
+          </p>
+        ))}
+        {status.kind === 'failed' ? (
+          <p class="form-error no-print" role="alert">
+            {status.message}
+          </p>
+        ) : null}
+        {status.kind === 'conflict' ? (
+          <div class="form-error no-print" role="alert">
+            <p>{status.message}</p>
+            <button type="button" class="button button-quiet" onClick={reload}>
+              {RELOAD_HINT}
+            </button>
+          </div>
+        ) : null}
+      </header>
+      <div class="sheet-grid">
+        {model.blocks.map((id) => {
+          const Block = BLOCKS[id];
+          return <Block key={id} {...props(change)} />;
+        })}
+      </div>
+      {deleting === null ? null : (
+        <ConfirmDialog
+          id="delete-character"
+          title={DELETE_TITLE}
+          body={DELETE_BODY}
+          confirmLabel="Borrar para siempre"
+          cancelLabel="Conservarlo"
+          busy={deleting.busy}
+          error={deleting.error}
+          onConfirm={remove}
+          onCancel={() => setDeleting(null)}
+        />
+      )}
+    </article>
+  );
+}

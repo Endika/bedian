@@ -239,7 +239,7 @@ describe('the whole way', () => {
       (screen.getByRole('button', { name: 'Guardar personaje' }) as HTMLButtonElement).disabled,
     ).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Guardar personaje' }));
-    await screen.findByRole('heading', { level: 1, name: 'Personaje guardado' });
+    await screen.findByRole('heading', { level: 1, name: 'Aldara' });
     expect(store.calls).toContain(`create:ana:${FAKE_CHARACTER_ID}`);
     expect(localStorage.getItem(DRAFT_STORAGE_KEY)).toBeNull();
     expect(location.pathname).toBe(`/bedian/personajes/${FAKE_CHARACTER_ID}`);
@@ -367,7 +367,7 @@ describe('saving', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Guardar personaje' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Guardar como personaje nuevo' }));
-    await screen.findByRole('heading', { level: 1, name: 'Personaje guardado' });
+    await screen.findByRole('heading', { level: 1, name: 'Aldara' });
     expect(store.calls.filter((call) => call.startsWith('create:'))).toEqual([
       `create:ana:${state.draft.characterId}`,
       `create:ana:${state.draft.characterId}`,
