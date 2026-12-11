@@ -4,6 +4,7 @@ import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
 import { fighterCharacter } from '../../domain/character/creationFixtures';
 import { createFakeAccount } from '../../fakes/fakeAccount';
 import { createFakeAuth } from '../../fakes/fakeAuth';
+import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
 import { renderApp } from '../renderApp';
 
@@ -167,6 +168,7 @@ describe('download my data', () => {
       displayName: 'ana',
       createdAt: '2026-12-11T10:00:00.000Z',
       characters: [],
+      campaigns: [],
     });
     expect(revoked).toStrictEqual(['blob:fake']);
   });
@@ -205,6 +207,58 @@ describe('download my data', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
     expect(await screen.findByText(/no hay conexión/)).toBeTruthy();
     expect(downloads).toStrictEqual([]);
+    expect(
+      (screen.getByRole('button', { name: 'Descargar mis datos' }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+  });
+
+  test('includes the campaigns with the own role and no ids of others', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const store = createFakeCampaignStore();
+    const sandbox = await store.as('ana').ensureSandbox('srd-5.2');
+    const joined = store.seedCampaign('ben', 'Lost Mine');
+    store.addPlayer(joined, 'ana');
+    store.seedCampaign('ben', 'Not for ana');
+    renderApp('/bedian/cuenta', { auth, campaigns: store.as('ana') });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    await waitFor(() => expect(downloads.length).toBe(1));
+    const file = JSON.parse((await created[0]?.text()) ?? '');
+    expect(file.campaigns).toStrictEqual([
+      {
+        id: sandbox.ok ? sandbox.value.id : '',
+        title: 'Mesa de pruebas',
+        profileId: 'srd-5.2',
+        kind: 'sandbox',
+        createdAt: '2026-12-13T10:00:00.000Z',
+        role: 'gm',
+        memberCount: 1,
+        ownedByYou: true,
+      },
+      {
+        id: joined,
+        title: 'Lost Mine',
+        profileId: 'srd-5.2',
+        kind: 'campaign',
+        createdAt: '2026-12-13T10:00:01.000Z',
+        role: 'player',
+        memberCount: 2,
+        ownedByYou: false,
+      },
+    ]);
+  });
+
+  test('does not download a partial file when the campaigns cannot be read', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const campaigns = createFakeCampaignStore({ failWith: 'too_many' }).as('ana');
+    renderApp('/bedian/cuenta', { auth, campaigns });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    expect(await screen.findByText(/estantería de campañas está llena/)).toBeTruthy();
+    expect(downloads).toStrictEqual([]);
+    expect(
+      (screen.getByRole('button', { name: 'Descargar mis datos' }) as HTMLButtonElement).disabled,
+    ).toBe(false);
   });
 
   test('disables the button while the export is pending', async () => {

@@ -69,6 +69,44 @@ test('the characters are wired to the real client when configured', async () => 
   vi.unstubAllGlobals();
 });
 
+test('the campaigns are unavailable without the variables', async () => {
+  const { campaigns } = createServices({}, ORIGIN);
+  expect(await campaigns.exportAll()).toStrictEqual({ ok: false, error: 'network' });
+});
+
+test('the campaigns export is requested through the export_campaigns function of the real client', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}`);
+    return new Response('[]', { status: 200 });
+  });
+  const { campaigns } = createServices(CONFIGURED, ORIGIN);
+  await campaigns.exportAll();
+  vi.unstubAllGlobals();
+  expect(requests).toStrictEqual(['POST:http://localhost:54321/rest/v1/rpc/export_campaigns']);
+});
+
+test('the campaigns are wired to the real client when configured', async () => {
+  vi.stubGlobal('fetch', async () => new Response('[]', { status: 200 }));
+  const { campaigns } = createServices(CONFIGURED, ORIGIN);
+  expect(await campaigns.exportAll()).toStrictEqual({ ok: true, value: [] });
+  vi.unstubAllGlobals();
+});
+
+test('the sandbox is requested through the ensure_sandbox function of the real client', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}:${init?.body}`);
+    return new Response('{}', { status: 400 });
+  });
+  const { campaigns } = createServices(CONFIGURED, ORIGIN);
+  await campaigns.ensureSandbox('srd-5.2');
+  vi.unstubAllGlobals();
+  expect(requests).toStrictEqual([
+    'POST:http://localhost:54321/rest/v1/rpc/ensure_sandbox:{"p_profile_id":"srd-5.2"}',
+  ]);
+});
+
 test('the compendium reads the SRD content whether or not the accounts are configured', async () => {
   for (const env of [{}, CONFIGURED]) {
     const { compendium } = createServices(env, ORIGIN);

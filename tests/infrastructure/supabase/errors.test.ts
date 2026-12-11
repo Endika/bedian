@@ -3,6 +3,7 @@ import {
   isExistingAccountError,
   mapAccountError,
   mapAuthError,
+  mapCampaignError,
   mapCharacterError,
 } from '../../../src/infrastructure/supabase/errors';
 
@@ -93,6 +94,27 @@ describe('mapCharacterError', () => {
   test('maps everything else, row level security included, to unknown', () => {
     expect(mapCharacterError({ code: '42501', message: 'permission denied' })).toBe('unknown');
     expect(mapCharacterError(null)).toBe('unknown');
+  });
+});
+
+describe('mapCampaignError', () => {
+  test('maps network failures', () => {
+    expect(mapCampaignError(new TypeError('x'))).toBe('network');
+    expect(mapCampaignError(postgrestFetch)).toBe('network');
+  });
+
+  test('maps the limit per person to too_many', () => {
+    expect(mapCampaignError({ code: '54000', message: 'campaign limit reached' })).toBe('too_many');
+  });
+
+  test('maps a broken check to invalid', () => {
+    expect(mapCampaignError({ code: '23514', message: 'check violation' })).toBe('invalid');
+  });
+
+  test('maps everything else, row level security included, to unknown', () => {
+    expect(mapCampaignError({ code: '42501', message: 'permission denied' })).toBe('unknown');
+    expect(mapCampaignError({ code: '23505', message: 'duplicate key' })).toBe('unknown');
+    expect(mapCampaignError(null)).toBe('unknown');
   });
 });
 

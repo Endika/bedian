@@ -2,7 +2,7 @@
 
 Postgres with versioned migrations in `supabase/migrations` and pgTAP tests in `supabase/tests`.
 The web app talks to it only through the ports in `src/application` (`AuthGateway`,
-`AccountGateway`); the Supabase adapters live in `src/infrastructure/supabase`.
+`AccountGateway`, `CharacterRepository`, `CampaignAccess`); the Supabase adapters live in `src/infrastructure/supabase`.
 
 ## What depends on Supabase
 
@@ -14,6 +14,24 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   visitors have no access to `profiles` and cannot run `delete_own_account()`.
 - Supabase Auth (GoTrue) for sign-up, sign-in, email confirmation and Google OAuth, and PostgREST
   for the table and function calls made from the browser.
+
+## Campaigns
+
+- `public.campaigns` and `public.campaign_members` (role `gm` or `player`). A trigger makes the
+  creator the `gm` member in the same transaction. Clients have no insert, update or delete on
+  `campaign_members` at all: nobody is added to a campaign without a flow that asks them first.
+- Policies read membership through `public.my_campaign_ids()` (a set, so Postgres evaluates it once
+  instead of once per row). `public.is_campaign_member(c)` and `public.is_campaign_gm(c)` are kept for
+  the tables that will need a per-row check. All three are `security definer`, `stable`, with an empty
+  `search_path`, and executable only by `authenticated`.
+- `public.export_campaigns()` gives the caller their campaigns with their own role, the number of
+  members and whether they own it: no ids of other people.
+- Clients cannot set `owner_id` or `created_at` and can change only the title. At most 20 campaigns
+  per person, enforced by a trigger that takes an advisory lock per owner.
+- `public.ensure_sandbox(p_profile_id)` creates the person's one `sandbox` campaign, "Mesa de
+  pruebas", or returns the one they have. It takes an advisory lock per person and a unique partial
+  index on `(owner_id) where kind = 'sandbox'` backs it, so concurrent calls give one sandbox. Clients
+  cannot insert `kind = 'sandbox'` by hand. Deleting an account deletes its campaigns and memberships.
 
 ## Running the tests
 

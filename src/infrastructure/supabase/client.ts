@@ -1,12 +1,18 @@
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseAccountApi } from './supabaseAccount';
 import type { SupabaseAuthApi } from './supabaseAuth';
+import type { SupabaseCampaignsApi } from './supabaseCampaigns';
 import type { SupabaseCharactersApi } from './supabaseCharacters';
 
 export function createSupabaseApis(
   url: string,
   anonKey: string,
-): { auth: SupabaseAuthApi; account: SupabaseAccountApi; characters: SupabaseCharactersApi } {
+): {
+  auth: SupabaseAuthApi;
+  account: SupabaseAccountApi;
+  characters: SupabaseCharactersApi;
+  campaigns: SupabaseCampaignsApi;
+} {
   const client = createClient(url, anonKey);
   return {
     auth: client.auth,
@@ -18,6 +24,9 @@ export function createSupabaseApis(
     },
     characters: {
       from: client.from.bind(client) as unknown as SupabaseCharactersApi['from'],
+    },
+    campaigns: {
+      rpc: client.rpc.bind(client) as unknown as SupabaseCampaignsApi['rpc'],
     },
   };
 }
