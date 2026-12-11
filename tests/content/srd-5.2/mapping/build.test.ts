@@ -110,9 +110,11 @@ const source: SrdSource = {
 const fixes = { ...noFixes, monsterInitiatives: { goblin: [2, 12] as const } };
 
 describe('buildCoreContent', () => {
-  const content = buildCoreContent(source, makeGlossary(), fixes);
+  // Built inside each test: what runs while the file loads belongs to no test, and no mutant is held to it.
+  const buildContent = () => buildCoreContent(source, makeGlossary(), fixes);
 
   it('builds the game tables from the fixes and the glossary', () => {
+    const content = buildContent();
     expect(content['game-tables']).toStrictEqual({
       alignments: [
         { id: 'lawful-good', name: 'Legal bueno' },
@@ -152,6 +154,7 @@ describe('buildCoreContent', () => {
   });
 
   it('has one entry per generated file', () => {
+    const content = buildContent();
     expect(Object.keys(content)).toEqual([
       'profile',
       'abilities',
@@ -181,6 +184,7 @@ describe('buildCoreContent', () => {
   });
 
   it('gathers the rules terms in one file', () => {
+    const content = buildContent();
     expect(Object.keys(content.terms as object)).toEqual([
       'damageTypes',
       'conditions',
@@ -192,10 +196,12 @@ describe('buildCoreContent', () => {
   });
 
   it('gathers the rules glossary and its chapters in one file', () => {
+    const content = buildContent();
     expect(Object.keys(content.rules as object)).toEqual(['ruleEntries', 'ruleSections']);
   });
 
   it('describes the profile', () => {
+    const content = buildContent();
     expect(content.profile).toEqual({
       id: 'srd-5.2',
       name: 'D&D · SRD 5.2',
@@ -206,6 +212,7 @@ describe('buildCoreContent', () => {
   });
 
   it('maps each source into its file', () => {
+    const content = buildContent();
     expect(content.abilities).toEqual([{ id: 'str', name: 'Fuerza', abbreviation: 'Fue' }]);
     expect(content.skills).toEqual([{ id: 'athletics', name: 'Atletismo', ability: 'str' }]);
     expect(content.languages).toEqual([{ id: 'common', name: 'Común', rare: false }]);
@@ -242,6 +249,7 @@ describe('buildCoreContent', () => {
   });
 
   it('keeps every spell, whatever its level, with their schools in one file', () => {
+    const content = buildContent();
     expect(content.spells).toEqual({
       spells: [
         {
@@ -280,6 +288,7 @@ describe('buildCoreContent', () => {
   });
 
   it('keeps the magic items apart from their categories and rarities, which every profile needs', () => {
+    const content = buildContent();
     expect(content['magic-items']).toStrictEqual({
       magicItems: [
         {
@@ -329,6 +338,7 @@ describe('buildCoreContent', () => {
   });
 
   it('keeps the poisons with their types in one file', () => {
+    const content = buildContent();
     expect(content.poisons).toEqual({
       poisons: [
         {
@@ -349,6 +359,7 @@ describe('buildCoreContent', () => {
   });
 
   it('keeps the experience and proficiency tables in one file', () => {
+    const content = buildContent();
     expect(content.xp).toEqual({
       xpByLevel: [
         0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000,
@@ -359,6 +370,7 @@ describe('buildCoreContent', () => {
   });
 
   it('keeps the equipment, its categories and weapon terms in one file', () => {
+    const content = buildContent();
     expect(content.equipment).toEqual({
       items: [
         {

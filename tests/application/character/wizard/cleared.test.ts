@@ -121,4 +121,36 @@ describe('what a change of class, background or species took away', () => {
       fields: ['habilidades'],
     });
   });
+
+  test.each([
+    ['nothing', { backgroundToolId: null }, { backgroundToolId: 'dice' }],
+    ['an empty list', { toolIds: [] }, { toolIds: ['dice'] }],
+    ['a map without picks', { featureChoices: {} }, { featureChoices: { a: { b: ['x'] } } }],
+    [
+      'a map of empty lists',
+      { featureChoices: { a: { b: [] } } },
+      { featureChoices: { a: { b: ['x'] } } },
+    ],
+    [
+      'a list of nothing',
+      { increasePlusTwo: null, increasePlusOne: null },
+      { increasePlusTwo: 'str' },
+    ],
+  ] as const)(
+    '%s before is not something that was lost, even if what comes after differs',
+    (_, was, now) => {
+      const cause = 'increasePlusTwo' in was ? 'background' : 'class';
+      expect(
+        clearedBy(cause, { ...empty, ...was } as WizardDraft, { ...empty, ...now } as WizardDraft),
+      ).toBeNull();
+    },
+  );
+
+  test('a map holding something counts as held, however deep', () => {
+    const before = { ...empty, featureChoices: { a: { b: ['x'] } } };
+    expect(clearedBy('class', before, empty)).toEqual({
+      cause: 'class',
+      fields: ['opciones de clase'],
+    });
+  });
 });

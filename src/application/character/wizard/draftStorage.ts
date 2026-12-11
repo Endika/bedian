@@ -87,9 +87,10 @@ type RemovableStorage = Pick<Storage, 'removeItem'>;
 export function readDraft(storage: ReadableStorage | null, userId: string): DraftRead {
   let raw: string | null | undefined;
   try {
+    // Stryker disable next-line OptionalChaining: with no storage the call throws and is caught as a refusal, which reads the same
     raw = storage?.getItem(DRAFT_STORAGE_KEY);
   } catch {
-    return { kind: 'none' };
+    // A browser that refuses the read has no draft to give; raw stays unset.
   }
   if (typeof raw !== 'string') return { kind: 'none' };
   try {
@@ -110,6 +111,7 @@ export function saveDraft(
 ): void {
   const { draft, step, visited } = state;
   try {
+    // Stryker disable next-line OptionalChaining: with no storage the call throws and is swallowed below, as a refusal is
     storage?.setItem(
       DRAFT_STORAGE_KEY,
       JSON.stringify({ version: DRAFT_VERSION, userId, draft, step, visited }),
@@ -121,6 +123,7 @@ export function saveDraft(
 
 export function clearDraft(storage: RemovableStorage | null): void {
   try {
+    // Stryker disable next-line OptionalChaining: with no storage the call throws and is swallowed below, as a refusal is
     storage?.removeItem(DRAFT_STORAGE_KEY);
   } catch {
     // Nothing to clean if the browser refuses.

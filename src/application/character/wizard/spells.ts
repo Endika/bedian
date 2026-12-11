@@ -69,13 +69,13 @@ export function speciesCantripIds(draft: WizardDraft, profile: RuleProfile): str
     .filter(({ id }) => id === draft.speciesId)
     .flatMap((species) => [
       ...species.spells,
-      ...species.choices.flatMap((choice) =>
-        choice.kind === 'lineage'
-          ? choice.options
-              .filter(({ id }) => id === draft.speciesChoices[choice.id])
-              .flatMap(({ spells }) => spells)
-          : [],
-      ),
+      ...species.choices
+        .filter((choice) => choice.kind === 'lineage')
+        .flatMap((choice) =>
+          choice.options
+            .filter(({ id }) => id === draft.speciesChoices[choice.id])
+            .flatMap(({ spells }) => spells),
+        ),
     ])
     .map(({ spellId }) => spellId);
   return spellIds.filter((id) =>

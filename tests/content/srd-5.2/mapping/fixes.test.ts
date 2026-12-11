@@ -82,6 +82,11 @@ describe('parseClassFixes', () => {
     expect(Object.values(realFixes).every((entries) => Object.keys(entries).length > 0)).toBe(true);
   });
 
+  it('accepts a speed without a note', () => {
+    const monsterSpeeds = { wolf: [{ mode: 'walk', metres: 12, note: null }] };
+    expect(parseClassFixes({ ...valid, monsterSpeeds }).monsterSpeeds).toStrictEqual(monsterSpeeds);
+  });
+
   it('accepts a stack of a category and a stack of the chosen tool', () => {
     const packages = {
       a: [
@@ -219,6 +224,19 @@ describe('parseClassFixes', () => {
       },
     ],
     ['replacementRules', 'a rule that is not an object', { a: 3 }],
+    [
+      'replacementRules',
+      'choices of which only some are numbers',
+      {
+        a: {
+          cantrips: 1,
+          prepared: null,
+          bonusCantrips: null,
+          fightingStyles: 0,
+          choices: { x: 1, y: 'a' },
+        },
+      },
+    ],
     [
       'replacementRules',
       'a limit of text',

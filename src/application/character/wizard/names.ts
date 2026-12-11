@@ -41,12 +41,12 @@ export function nameOfSubject(
     profile.classes.map((klass) => ({ id: klass.id, name: genderedName(klass.name, gender) })),
     profile.species.flatMap(({ choices }) => choices),
     profile.species.flatMap(({ choices }) =>
-      choices.flatMap((choice) => (choice.kind === 'lineage' ? choice.options : [])),
+      choices.filter((choice) => choice.kind === 'lineage').flatMap(({ options }) => options),
     ),
     profile.classes.flatMap(({ features }) => features),
     profile.classes.flatMap(({ features }) =>
       features.flatMap(({ choices }) =>
-        choices.flatMap((choice) => (choice.kind === 'options' ? choice.options : [])),
+        choices.filter((choice) => choice.kind === 'options').flatMap(({ options }) => options),
       ),
     ),
   ];

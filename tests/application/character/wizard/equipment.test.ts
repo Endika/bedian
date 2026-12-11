@@ -3,8 +3,13 @@ import { buildCharacter } from '../../../../src/application/character/wizard/bui
 import {
   budgetOf,
   bundlePrice,
+  categoryPicks,
   chosenPackages,
   coinsOf,
+  coinsText,
+  equipmentLabels,
+  equipmentOf,
+  packageCategories,
   packagesOf,
 } from '../../../../src/application/character/wizard/equipment';
 import type { EquipmentPackage, Item, RuleProfile } from '../../../../src/domain/rules/RuleProfile';
@@ -55,5 +60,120 @@ describe('the character of a draft that does not fit the profile', () => {
     expect(buildCharacter(draft, profile)?.hitPoints).toEqual({ current: 9, temporary: 0 });
     const odd = { ...draft, skillIds: ['no-such-skill'] };
     expect(buildCharacter(odd, profile)?.hitPoints).toEqual({ current: 1, temporary: 0 });
+  });
+});
+
+const packageOf = (klass: string, id: string): EquipmentPackage =>
+  profile.classes
+    .find((candidate) => candidate.id === klass)
+    ?.startingEquipment.find((candidate) => candidate.id === id) as EquipmentPackage;
+const backgroundPackage = (id: string): EquipmentPackage =>
+  soldier?.equipment.find((candidate) => candidate.id === id) as EquipmentPackage;
+
+const monkStart = [
+  { type: 'select-class', classId: 'monk' },
+  { type: 'select-species', speciesId: 'human' },
+  { type: 'select-background', backgroundId: 'acolyte' },
+] as const;
+
+describe('the coins left', () => {
+  test('use the currencies of the prices and of the money of the packages', () => {
+    const electrum: EquipmentPackage = {
+      id: 'x',
+      items: [],
+      money: { amount: 1, currencyId: 'ep' },
+    };
+    expect(coinsOf(250, [], profile)).toEqual({ gp: 2, sp: 5, cp: 0 });
+    expect(coinsOf(250, [electrum], profile)).toEqual({ gp: 2, ep: 1, sp: 0, cp: 0 });
+  });
+
+  test('are written with the coins that are held, and none when there are none', () => {
+    expect(coinsText({ gp: 18, sp: 5, cp: 0 }, profile.currencies)).toBe('5 pp 18 po');
+    expect(coinsText({ gp: 0, sp: 0 }, profile.currencies)).toBe('Sin monedas');
+    expect(coinsText({}, profile.currencies)).toBe('Sin monedas');
+  });
+});
+
+describe('the price of an item', () => {
+  test('is the value of one bundle in base units', () => {
+    const rope = profile.items.find(({ cost }) => cost !== null) as Item;
+    expect(bundlePrice(rope, profile)).toBe(
+      (rope.cost?.amount as number) *
+        (profile.currencies.find(({ id }) => id === rope.cost?.currencyId)?.valueInBase as number),
+    );
+  });
+});
+
+describe('the categories the packages ask for', () => {
+  const bgA = backgroundPackage('a');
+  const items = profile.items.filter(({ categories }) => categories.includes('gaming-sets'));
+
+  test('are listed once each, with the items that fit', () => {
+    expect(categoryPicks([bgA, bgA], profile)).toEqual([
+      { categoryId: 'gaming-sets', options: items },
+    ]);
+    expect(packageCategories([bgA, bgA, packageOf('fighter', 'a')])).toEqual(['gaming-sets']);
+  });
+
+  test('are none for packages of plain items', () => {
+    expect(categoryPicks([packageOf('fighter', 'a')], profile)).toEqual([]);
+    expect(packageCategories([packageOf('fighter', 'a'), noMoney])).toEqual([]);
+    expect(categoryPicks([], profile)).toEqual([]);
+  });
+});
+
+describe('the equipment of the character', () => {
+  test('only the tools the packages take are kept, in the order picked', () => {
+    const draft = {
+      ...play([...monkStart, { type: 'set-package', which: 'class', id: 'a' }]).draft,
+      toolIds: ['flute', 'lute'],
+    };
+    const packages = packagesOf(
+      chosenPackages(draft, profile.classes.find(({ id }) => id === 'monk') ?? null, null),
+    );
+    expect(draft.toolIds).toEqual(['flute', 'lute']);
+    const held = equipmentOf(draft, packages, profile).map(({ itemId }) => itemId);
+    expect(held).toContain('flute');
+    expect(held).not.toContain('lute');
+    const labels = equipmentLabels(draft, packages, profile);
+    expect(labels).toContain('Flauta');
+    expect(labels).not.toContain('Laúd');
+  });
+
+  test('what is bought is not worn, and joins what the package gave', () => {
+    const base = play([
+      { type: 'select-class', classId: 'fighter' },
+      { type: 'select-species', speciesId: 'human' },
+      { type: 'select-background', backgroundId: 'soldier' },
+      { type: 'set-package', which: 'class', id: 'a' },
+    ]).draft;
+    const packages = [packageOf('fighter', 'a')];
+    const draft = {
+      ...base,
+      purchases: [
+        { itemId: 'chain-mail', quantity: 1 },
+        { itemId: 'rope', quantity: 2 },
+      ],
+    };
+    const held = equipmentOf(draft, packages, profile);
+    expect(held.find(({ itemId }) => itemId === 'chain-mail')).toEqual({
+      itemId: 'chain-mail',
+      quantity: 2,
+      equipped: true,
+    });
+    expect(held.find(({ itemId }) => itemId === 'rope')).toEqual({
+      itemId: 'rope',
+      quantity: 2,
+      equipped: false,
+    });
+    expect(held.find(({ itemId }) => itemId === 'greatsword')).toEqual({
+      itemId: 'greatsword',
+      quantity: 1,
+      equipped: false,
+    });
+    expect(held.filter(({ itemId }) => itemId === 'chain-mail')).toHaveLength(1);
+    expect(
+      equipmentOf({ ...base, purchases: [{ itemId: 'chain-mail', quantity: 1 }] }, [], profile),
+    ).toEqual([{ itemId: 'chain-mail', quantity: 1, equipped: false }]);
   });
 });

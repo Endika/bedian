@@ -93,8 +93,8 @@ export function coinsOf(
   profile: RuleProfile,
 ): Record<string, number> {
   const used = new Set([
-    ...catalogueOf(profile).flatMap(({ cost }) => (cost === null ? [] : [cost.currencyId])),
-    ...packages.flatMap(({ money }) => (money === null ? [] : [money.currencyId])),
+    ...catalogueOf(profile).map(({ cost }) => cost?.currencyId),
+    ...packages.map(({ money }) => money?.currencyId),
   ]);
   const denominations = profile.currencies
     .filter(({ id }) => used.has(id))

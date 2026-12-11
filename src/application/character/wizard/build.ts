@@ -80,17 +80,16 @@ export function buildCharacter(draft: WizardDraft, profile: RuleProfile): Charac
   if (klass === null || species === null || background === null) return null;
 
   const picked = levelOneRequests(klass)
-    .flatMap((request) =>
-      request.choice.kind === 'options' || request.choice.kind === 'feat'
-        ? [{ request, choiceId: request.choice.id, ids: picksFor(draft.featureChoices, request) }]
-        : [],
-    )
+    .flatMap((request) => {
+      const { choice } = request;
+      return choice.kind === 'options' || choice.kind === 'feat'
+        ? [{ request, choice, ids: picksFor(draft.featureChoices, request) }]
+        : [];
+    })
     .filter(({ ids }) => ids.length > 0);
-  const isAlternative = ({ request, ids }: (typeof picked)[number]): boolean =>
-    request.choice.kind === 'feat' &&
-    request.choice.alternatives.some(({ id }) => ids.includes(id));
   const featPicks = picked.filter(
-    (entry) => entry.request.choice.kind === 'feat' && !isAlternative(entry),
+    ({ choice, ids }) =>
+      choice.kind === 'feat' && !choice.alternatives.some(({ id }) => ids.includes(id)),
   );
   const feats: FeatSelection[] = featPicks.flatMap(({ ids }) =>
     ids.map((featId) => ({
@@ -107,7 +106,7 @@ export function buildCharacter(draft: WizardDraft, profile: RuleProfile): Charac
       Object.fromEntries(
         optionPicks
           .filter(({ request }) => request.featureId === featureId)
-          .map(({ choiceId, ids }) => [choiceId, ids]),
+          .map(({ choice, ids }) => [choice.id, ids]),
       ),
     ]),
   );

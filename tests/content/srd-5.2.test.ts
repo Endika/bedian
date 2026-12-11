@@ -35,6 +35,12 @@ describe('the lean layer for creating characters', () => {
     expect(lean.ruleEntries).toEqual([]);
     expect(profile.monsters.length).toBeGreaterThan(0);
   });
+
+  it('the full layer keeps the monsters that the lean one leaves out', async () => {
+    const full = await loadSrdLayer();
+    expect(full.monsters?.length).toBeGreaterThan(0);
+    expect(full.monsters?.every((monster) => monster !== undefined)).toBe(true);
+  });
 });
 
 describe('the SRD 5.2 layer', () => {
