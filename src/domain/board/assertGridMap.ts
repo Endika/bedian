@@ -2,6 +2,7 @@ import { isCleanText } from './cleanText';
 import { horizontalCount, verticalCount } from './edges';
 import {
   CELL_FEET,
+  FOOTPRINT_OF,
   type GridMap,
   MAX_CELL_PX,
   MAX_DC,
@@ -63,6 +64,7 @@ function footprint(token: MapToken): string[] {
 function assertToken(token: MapToken, width: number, height: number): void {
   const { id } = token;
   ensure(inRange(token.size, 1, MAX_TOKEN_SIZE), 'token-size-invalid', id);
+  ensure(FOOTPRINT_OF[token.category] === token.size, 'token-category-invalid', id);
   ensure(
     isInteger(token.x) &&
       isInteger(token.y) &&

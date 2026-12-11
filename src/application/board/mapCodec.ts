@@ -8,6 +8,7 @@ import {
   type Light,
   MAX_SIDE,
   type MapToken,
+  SIZE_CATEGORIES,
   type Terrain,
   type Zone,
 } from '../../domain/board/GridMap';
@@ -141,6 +142,7 @@ const parseMapDataV1: Parser<MapData> = shape({
       x: integer,
       y: integer,
       size: integer,
+      category: literal(...SIZE_CATEGORIES),
       label: string,
       kind: literal('player', 'npc', 'monster'),
       ownerId: nullable(string),

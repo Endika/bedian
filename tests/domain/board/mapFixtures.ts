@@ -42,7 +42,18 @@ export function simpleMap(overrides: Partial<GridMap> = {}): GridMap {
         tokenId: 't1',
       },
     ],
-    tokens: [{ id: 't1', x: 1, y: 1, size: 1, label: 'Aldara', kind: 'player', ownerId: 'u1' }],
+    tokens: [
+      {
+        id: 't1',
+        x: 1,
+        y: 1,
+        size: 1,
+        category: 'medium',
+        label: 'Aldara',
+        kind: 'player',
+        ownerId: 'u1',
+      },
+    ],
     background: { assetId: ASSET_ID },
     ...overrides,
   };
@@ -85,6 +96,7 @@ export function randomMap(seed: number): GridMap {
       x,
       y,
       size,
+      category: size === 1 ? 'small' : 'large',
       label: `Ficha ${attempt}`,
       kind: (['player', 'npc', 'monster'] as const)[rng.nextInt(0, 2)] as MapToken['kind'],
       ownerId: rng.nextInt(0, 1) === 0 ? null : `user-${rng.nextInt(1, 3)}`,

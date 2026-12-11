@@ -217,6 +217,7 @@ describe('a record that cannot be read', () => {
       { lights: [{ ...map.lights[0], color: 5 }] },
       { tokens: [{ ...map.tokens[0], kind: 'dragon' }] },
       { tokens: [{ ...map.tokens[0], ownerId: 4 }] },
+      { tokens: [{ ...map.tokens[0], category: 'colossal' }] },
     ]) {
       expect(fromRecord(withData(map, changes)), JSON.stringify(changes)).toBeNull();
     }
