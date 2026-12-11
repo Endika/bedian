@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/Endika/bedian/compare/v0.18.0...v0.19.0) (2026-12-11)
+
+
+### Features
+
+* add the campaign core with members and a sandbox table ([d2caf54](https://github.com/Endika/bedian/commit/d2caf54ff317598b3d7985cd92ee2c1f7cff68d0))
+
 ## [0.18.0](https://github.com/Endika/bedian/compare/v0.17.1...v0.18.0) (2026-12-11)
 
 
