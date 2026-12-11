@@ -55,6 +55,7 @@ export function simpleMap(overrides: Partial<GridMap> = {}): GridMap {
       },
     ],
     background: { assetId: ASSET_ID },
+    fog: true,
     ...overrides,
   };
 }
@@ -141,5 +142,6 @@ export function randomMap(seed: number): GridMap {
       rng.nextInt(0, 1) === 0
         ? null
         : { assetId: `00000000-0000-4000-8000-${String(seed).padStart(12, '0')}` },
+    fog: rng.nextInt(0, 1) === 0,
   };
 }

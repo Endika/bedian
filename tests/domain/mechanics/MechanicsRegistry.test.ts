@@ -13,6 +13,7 @@ import { srdAdvancement } from '../../../src/domain/mechanics/srd/srdAdvancement
 import { srdDerivation } from '../../../src/domain/mechanics/srd/srdDerivation';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdSheetLayout } from '../../../src/domain/mechanics/srd/srdSheetLayout';
+import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import { classLevels, makeCharacter, srdProfile } from '../character/characterFixtures';
 
 const profile = await srdProfile();
@@ -24,6 +25,7 @@ describe('MechanicsRegistry', () => {
       advancement: srdAdvancement,
       sheet: srdSheetLayout,
       movement: srdMovement,
+      vision: srdVision,
     };
     const registry = new MechanicsRegistry(new Map([['house', policies]]));
     expect(registry.forProfile({ mechanicsId: 'house' })).toBe(policies);
@@ -44,6 +46,7 @@ describe('MechanicsRegistry', () => {
     expect(srdMechanics.advancement).toBe(srdAdvancement);
     expect(srdMechanics.sheet).toBe(srdSheetLayout);
     expect(srdMechanics.movement).toBe(srdMovement);
+    expect(srdMechanics.vision).toBe(srdVision);
   });
 });
 

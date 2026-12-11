@@ -64,6 +64,7 @@ export function openMap(width: number, height: number, tokens: readonly MapToken
     lights: [],
     tokens,
     background: null,
+    fog: true,
   };
 }
 

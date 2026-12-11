@@ -14,6 +14,7 @@ import {
 } from '../../domain/board/GridMap';
 import { GridMapError } from '../../domain/board/GridMapError';
 import {
+  boolean,
   integer,
   list,
   literal,
@@ -38,6 +39,7 @@ export type MapData = {
   zones: Zone[];
   lights: Light[];
   tokens: MapToken[];
+  fog: boolean;
 };
 
 /** A row as the store keeps it, before anything is read from `data`. */
@@ -148,6 +150,7 @@ const parseMapDataV1: Parser<MapData> = shape({
       ownerId: nullable(string),
     }),
   ),
+  fog: boolean,
 });
 
 type MapBody = Omit<GridMap, 'background'>;
@@ -181,6 +184,7 @@ function unpackV1(data: MapData): MapBody | null {
     zones: data.zones,
     lights: data.lights,
     tokens: data.tokens,
+    fog: data.fog,
   };
 }
 
@@ -215,6 +219,7 @@ export function packMap(map: GridMap): MapData {
     zones: [...map.zones],
     lights: [...map.lights],
     tokens: [...map.tokens],
+    fog: map.fog,
   };
 }
 

@@ -153,4 +153,5 @@ export function assertGridMap(map: GridMap): void {
     'background-invalid',
     'background',
   );
+  ensure(typeof map.fog === 'boolean', 'fog-invalid', 'fog');
 }
