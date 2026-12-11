@@ -9,6 +9,7 @@ import { applyLevelUp, levelUpOptions, rollHitPoints } from '../../../src/domain
 import type { ValidationIssue } from '../../../src/domain/character/ValidationIssue';
 import type { AdvancementPolicy } from '../../../src/domain/mechanics/AdvancementPolicy';
 import { MechanicsRegistry } from '../../../src/domain/mechanics/MechanicsRegistry';
+import { srdAdvancement } from '../../../src/domain/mechanics/srd/srdAdvancement';
 import { srdDerivation } from '../../../src/domain/mechanics/srd/srdDerivation';
 import { srdSheetLayout } from '../../../src/domain/mechanics/srd/srdSheetLayout';
 import { seededRng } from '../../../src/domain/shared/seededRng';
@@ -25,6 +26,7 @@ const result = { ok: false, issues } as LevelUpResult;
 
 const calls: unknown[][] = [];
 const advancement: AdvancementPolicy = {
+  ...srdAdvancement,
   validateCreation: (...args) => {
     calls.push(['validateCreation', ...args]);
     return issues;

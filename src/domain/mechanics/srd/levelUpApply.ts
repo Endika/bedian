@@ -28,6 +28,7 @@ import { srdLevelUpOptions } from './levelUpOptions';
 import { proficientSkillIds } from './proficiencies';
 import { replacementIssues } from './replacements';
 import { type ResolvedCharacter, resolveCharacter } from './resolveCharacter';
+import { offeredSkillIds } from './skillOffers';
 import { spellIssues, spellLimits } from './spellRules';
 import { srdDerivation } from './srdDerivation';
 import { weaponMasteryIssues } from './weaponMasteries';
@@ -58,17 +59,9 @@ function skillIssues(
   picks: readonly string[],
   { resolved, definition }: Context,
 ): ValidationIssue[] {
-  const { pool } = choice;
   const proficient = proficientSkillIds(resolved);
   const expertise = isExpertise(choice);
-  const sources = {
-    'class-skills': definition.skillChoices.options,
-    any: resolved.profile.skills.map(({ id }) => id),
-    proficient: [...proficient],
-  };
-  const offered = sources[pool.source].filter(
-    (id) => pool.skillIds === null || pool.skillIds.includes(id),
-  );
+  const offered = offeredSkillIds(choice, resolved, definition);
   const held = expertise ? resolved.character.proficiencies.expertiseSkillIds : [...proficient];
   return [
     ...wrongCount(request, picks),

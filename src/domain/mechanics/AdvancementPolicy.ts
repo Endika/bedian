@@ -1,7 +1,16 @@
 import type { LevelUpChoice, LevelUpOptions, LevelUpResult } from '../character/Advancement';
 import type { Character } from '../character/Character';
 import type { ValidationIssue } from '../character/ValidationIssue';
-import type { RuleProfile } from '../rules/RuleProfile';
+import type {
+  CharacterClass,
+  Feat,
+  FeatureChoice,
+  FeatureOption,
+  RuleProfile,
+} from '../rules/RuleProfile';
+
+/** A choice of skills a class feature asks for. */
+export type SkillChoice = Extract<FeatureChoice, { kind: 'skill' }>;
 
 /**
  * How a profile makes characters and lets them grow: what a valid new character is, what a level
@@ -16,4 +25,22 @@ export interface AdvancementPolicy {
   levelUpOptions(character: Character, profile: RuleProfile): LevelUpOptions;
   /** The character after the level, or what is wrong with the choice; the character is left untouched. */
   applyLevelUp(character: Character, choice: LevelUpChoice, profile: RuleProfile): LevelUpResult;
+  /** The skills a choice offers the character, before any the level up takes out. */
+  offeredSkillIds(
+    character: Character,
+    profile: RuleProfile,
+    choice: SkillChoice,
+    definition: CharacterClass,
+  ): string[];
+  /** Whether an option can be picked at the class level, given the options picked with it. */
+  optionMet(option: FeatureOption, classLevel: number, picks: readonly string[]): boolean;
+  /** The highest score the feat lets an ability reach. */
+  abilityScoreMaximum(feat: Pick<Feat, 'category'>): number;
+  /** The spells the subclass always has prepared at the class level, so that picking them again would be wasted. */
+  alwaysPreparedSpellIds(
+    definition: Pick<CharacterClass, 'subclasses'>,
+    subclassId: string | null,
+    classLevel: number,
+    pickedOptionIds: readonly string[],
+  ): string[];
 }
