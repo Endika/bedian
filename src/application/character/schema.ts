@@ -8,6 +8,16 @@ export class Mismatch extends Error {
 
 export type Parser<T> = (value: unknown) => T;
 
+/** The value the parser reads, or null when the data is not what it expects; any other failure is a bug and is thrown. */
+export function readOrNull<T>(parse: Parser<T>, raw: unknown): T | null {
+  try {
+    return parse(raw);
+  } catch (error) {
+    if (error instanceof Mismatch) return null;
+    throw error;
+  }
+}
+
 const fail = (): never => {
   throw new Mismatch();
 };

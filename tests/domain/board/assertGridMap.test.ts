@@ -1,0 +1,335 @@
+import { describe, expect, test } from 'vitest';
+import { assertGridMap } from '../../../src/domain/board/assertGridMap';
+import { emptyEdges } from '../../../src/domain/board/edges';
+import type { GridMap, MapToken, Zone } from '../../../src/domain/board/GridMap';
+import { GridMapError, type GridMapReason } from '../../../src/domain/board/GridMapError';
+import { ASSET_ID, randomMap, simpleMap } from './mapFixtures';
+
+const catching = (map: GridMap): GridMapError | undefined => {
+  try {
+    assertGridMap(map);
+  } catch (error) {
+    if (error instanceof GridMapError) return error;
+    throw error;
+  }
+  return undefined;
+};
+
+const rejects = (map: GridMap, reason: GridMapReason, subject: string) => {
+  const error = catching(map);
+  expect({ reason: error?.reason, subject: error?.subject }).toStrictEqual({ reason, subject });
+};
+
+const accepts = (map: GridMap) => expect(catching(map)).toBeUndefined();
+
+const sized = (width: number, height: number, extra: Partial<GridMap> = {}): GridMap => ({
+  ...simpleMap({ zones: [], lights: [], tokens: [], background: null }),
+  width,
+  height,
+  edges: emptyEdges(width, height),
+  terrain: Array.from({ length: width * height }, () => 'normal' as const),
+  ...extra,
+});
+
+const token = (overrides: Partial<MapToken> = {}): MapToken => ({
+  id: 't1',
+  x: 1,
+  y: 1,
+  size: 1,
+  label: 'Aldara',
+  kind: 'player',
+  ownerId: null,
+  ...overrides,
+});
+
+const zone = (overrides: Partial<Zone> = {}): Zone => ({
+  id: 'z1',
+  kind: 'area',
+  name: 'Sala',
+  dc: null,
+  skillId: null,
+  cells: [0],
+  ...overrides,
+});
+
+test('the error names the reason and the subject, and is for logs', () => {
+  const error = new GridMapError('zone-empty', 'z1');
+  expect(error.name).toBe('GridMapError');
+  expect(error.message).toBe('zone-empty: "z1"');
+  expect(error.reason).toBe('zone-empty');
+  expect(error.subject).toBe('z1');
+});
+
+test('the fixtures are valid maps', () => {
+  accepts(simpleMap());
+  for (let seed = 1; seed <= 40; seed++) accepts(randomMap(seed));
+});
+
+describe('the size', () => {
+  test('accepts 5 and 60 on each side', () => {
+    accepts(sized(5, 5));
+    accepts(sized(60, 60));
+  });
+
+  test('refuses 4 and 61 on each side', () => {
+    rejects(sized(4, 5), 'width-out-of-range', '4');
+    rejects(sized(61, 5), 'width-out-of-range', '61');
+    rejects(sized(5, 4), 'height-out-of-range', '4');
+    rejects(sized(5, 61), 'height-out-of-range', '61');
+  });
+
+  test('refuses a size that is not a whole number', () => {
+    rejects(sized(5.5, 5), 'width-out-of-range', '5.5');
+    rejects(sized(5, Number.NaN), 'height-out-of-range', 'NaN');
+  });
+
+  test('a cell is five feet', () => {
+    rejects(simpleMap({ cellFeet: 10 }), 'cell-feet-invalid', '10');
+    rejects(simpleMap({ cellFeet: 4 }), 'cell-feet-invalid', '4');
+  });
+});
+
+describe('the grid', () => {
+  const grid = (cellPx: number, offsetX: number, offsetY: number) =>
+    simpleMap({ grid: { cellPx, offsetX, offsetY } });
+
+  test('a cell is from 8 to 512 pixels', () => {
+    accepts(grid(8, 0, 0));
+    accepts(grid(512, 0, 0));
+    rejects(grid(7, 0, 0), 'grid-cell-size-invalid', '7');
+    rejects(grid(513, 0, 0), 'grid-cell-size-invalid', '513');
+    rejects(grid(70.5, 0, 0), 'grid-cell-size-invalid', '70.5');
+  });
+
+  test('the offset is inside the first cell', () => {
+    accepts(grid(70, 69, 69));
+    rejects(grid(70, 70, 0), 'grid-offset-invalid', 'x');
+    rejects(grid(70, -1, 0), 'grid-offset-invalid', 'x');
+    rejects(grid(70, 0, 70), 'grid-offset-invalid', 'y');
+    rejects(grid(70, 0, -1), 'grid-offset-invalid', 'y');
+    rejects(grid(70, 0.5, 0), 'grid-offset-invalid', 'x');
+  });
+});
+
+describe('the edges and the terrain', () => {
+  test('one edge short or long on either axis is refused', () => {
+    const map = simpleMap();
+    const { horizontal, vertical } = map.edges;
+    rejects(
+      simpleMap({ edges: { horizontal: horizontal.slice(1), vertical } }),
+      'edges-size-mismatch',
+      'horizontal',
+    );
+    rejects(
+      simpleMap({ edges: { horizontal: [...horizontal, { kind: 'wall' }], vertical } }),
+      'edges-size-mismatch',
+      'horizontal',
+    );
+    rejects(
+      simpleMap({ edges: { horizontal, vertical: vertical.slice(1) } }),
+      'edges-size-mismatch',
+      'vertical',
+    );
+    rejects(
+      simpleMap({ edges: { horizontal, vertical: [...vertical, { kind: 'wall' }] } }),
+      'edges-size-mismatch',
+      'vertical',
+    );
+  });
+
+  test('one cell short or long is refused', () => {
+    const { terrain } = simpleMap();
+    rejects(simpleMap({ terrain: terrain.slice(1) }), 'terrain-size-mismatch', 'terrain');
+    rejects(simpleMap({ terrain: [...terrain, 'normal'] }), 'terrain-size-mismatch', 'terrain');
+  });
+});
+
+describe('the zones', () => {
+  const withZones = (...zones: Zone[]) => simpleMap({ zones });
+
+  test('accept a name of 1 to 80 characters', () => {
+    accepts(withZones(zone({ name: 'a' })));
+    accepts(withZones(zone({ name: 'a'.repeat(80) })));
+    accepts(withZones(zone({ name: 'ñ'.repeat(80) })));
+    rejects(withZones(zone({ name: '' })), 'zone-name-invalid', 'z1');
+    rejects(withZones(zone({ name: '   ' })), 'zone-name-invalid', 'z1');
+    rejects(withZones(zone({ name: 'a'.repeat(81) })), 'zone-name-invalid', 'z1');
+  });
+
+  test('refuse control characters and lone surrogates in the name', () => {
+    for (const bad of ['a\u0000b', 'a\nb', 'a\tb', 'a\u007fb', 'a\ud800b', '\udc00']) {
+      rejects(withZones(zone({ name: bad })), 'text-invalid', 'z1');
+    }
+    accepts(withZones(zone({ name: 'Sala 😀' })));
+  });
+
+  test('accept a difficulty class of 1 to 30 or none', () => {
+    accepts(withZones(zone({ dc: 1 })));
+    accepts(withZones(zone({ dc: 30 })));
+    rejects(withZones(zone({ dc: 0 })), 'zone-dc-invalid', 'z1');
+    rejects(withZones(zone({ dc: 31 })), 'zone-dc-invalid', 'z1');
+    rejects(withZones(zone({ dc: 12.5 })), 'zone-dc-invalid', 'z1');
+  });
+
+  test('accept a skill of 1 to 64 characters or none', () => {
+    accepts(withZones(zone({ skillId: 'a'.repeat(64) })));
+    rejects(withZones(zone({ skillId: '' })), 'zone-skill-invalid', 'z1');
+    rejects(withZones(zone({ skillId: 'a\u0000' })), 'zone-skill-invalid', 'z1');
+    rejects(withZones(zone({ skillId: 'a'.repeat(65) })), 'zone-skill-invalid', 'z1');
+  });
+
+  test('refuse an empty zone', () => {
+    rejects(withZones(zone({ cells: [] })), 'zone-empty', 'z1');
+  });
+
+  test('refuse a cell outside the map, the first and the last inside it are fine', () => {
+    accepts(withZones(zone({ cells: [0, 79] })));
+    rejects(withZones(zone({ cells: [80] })), 'zone-cell-outside', 'z1');
+    rejects(withZones(zone({ cells: [-1] })), 'zone-cell-outside', 'z1');
+    rejects(withZones(zone({ cells: [1.5] })), 'zone-cell-outside', 'z1');
+  });
+
+  test('refuse a cell twice', () => {
+    rejects(withZones(zone({ cells: [3, 4, 3] })), 'zone-cell-duplicate', 'z1');
+  });
+
+  test('may share cells with another zone', () => {
+    accepts(withZones(zone(), zone({ id: 'z2' })));
+  });
+
+  test('need an id of 1 to 64 characters, not used by another zone', () => {
+    accepts(withZones(zone({ id: 'a'.repeat(64) })));
+    rejects(withZones(zone({ id: '' })), 'zone-id-invalid', '');
+    rejects(withZones(zone({ id: 'a\u0000' })), 'zone-id-invalid', 'a\u0000');
+    rejects(withZones(zone({ id: 'a'.repeat(65) })), 'zone-id-invalid', 'a'.repeat(65));
+    rejects(withZones(zone(), zone()), 'zone-id-duplicate', 'z1');
+  });
+});
+
+describe('the tokens', () => {
+  const withTokens = (...tokens: MapToken[]) => simpleMap({ tokens, lights: [] });
+
+  test('are from 1 to 4 cells wide', () => {
+    accepts(withTokens(token({ size: 4, x: 0, y: 0 })));
+    rejects(withTokens(token({ size: 0 })), 'token-size-invalid', 't1');
+    rejects(withTokens(token({ size: 5 })), 'token-size-invalid', 't1');
+    rejects(withTokens(token({ size: 1.5 })), 'token-size-invalid', 't1');
+  });
+
+  test('fit in the map, the corners included', () => {
+    accepts(withTokens(token({ x: 0, y: 0 })));
+    accepts(withTokens(token({ x: 9, y: 7 })));
+    accepts(withTokens(token({ x: 8, y: 6, size: 2 })));
+    rejects(withTokens(token({ x: -1 })), 'token-outside', 't1');
+    rejects(withTokens(token({ y: -1 })), 'token-outside', 't1');
+    rejects(withTokens(token({ x: 10 })), 'token-outside', 't1');
+    rejects(withTokens(token({ y: 8 })), 'token-outside', 't1');
+    rejects(withTokens(token({ x: 9, size: 2 })), 'token-outside', 't1');
+    rejects(withTokens(token({ y: 7, size: 2 })), 'token-outside', 't1');
+    rejects(withTokens(token({ x: 0.5 })), 'token-outside', 't1');
+    rejects(withTokens(token({ y: 0.5 })), 'token-outside', 't1');
+  });
+
+  test('have a label without control characters or lone surrogates', () => {
+    for (const bad of ['a\u0000b', 'a\nb', 'a\ud800b', '\udc00']) {
+      rejects(withTokens(token({ label: bad })), 'text-invalid', 't1');
+    }
+    accepts(withTokens(token({ label: 'Orco 😀' })));
+  });
+
+  test('have a label of 1 to 40 characters', () => {
+    accepts(withTokens(token({ label: 'a' })));
+    accepts(withTokens(token({ label: 'ñ'.repeat(40) })));
+    rejects(withTokens(token({ label: '' })), 'token-label-invalid', 't1');
+    rejects(withTokens(token({ label: 'a'.repeat(41) })), 'token-label-invalid', 't1');
+  });
+
+  test('have an owner of 1 to 64 characters or none', () => {
+    accepts(withTokens(token({ ownerId: 'a'.repeat(64) })));
+    rejects(withTokens(token({ ownerId: '' })), 'token-owner-invalid', 't1');
+    rejects(withTokens(token({ ownerId: 'a\u0000' })), 'token-owner-invalid', 't1');
+    rejects(withTokens(token({ ownerId: 'a'.repeat(65) })), 'token-owner-invalid', 't1');
+  });
+
+  test('cannot overlap, however big, but may touch', () => {
+    accepts(withTokens(token(), token({ id: 't2', x: 2 }), token({ id: 't3', y: 2 })));
+    rejects(withTokens(token(), token({ id: 't2' })), 'token-overlap', 't2');
+    rejects(withTokens(token({ size: 3 }), token({ id: 't2', x: 3, y: 3 })), 'token-overlap', 't2');
+    accepts(withTokens(token({ size: 3 }), token({ id: 't2', x: 4, y: 4 })));
+    rejects(
+      withTokens(token({ x: 2, y: 2 }), token({ id: 't2', x: 1, y: 1, size: 2 })),
+      'token-overlap',
+      't2',
+    );
+  });
+
+  test('need an id of 1 to 64 characters, not used by another token', () => {
+    accepts(withTokens(token({ id: 'a'.repeat(64) })));
+    rejects(withTokens(token({ id: '' })), 'token-id-invalid', '');
+    rejects(withTokens(token({ id: 'a\u0000' })), 'token-id-invalid', 'a\u0000');
+    rejects(withTokens(token({ id: 'a'.repeat(65) })), 'token-id-invalid', 'a'.repeat(65));
+    rejects(withTokens(token(), token({ x: 5 })), 'token-id-duplicate', 't1');
+  });
+});
+
+describe('the lights', () => {
+  const light = (overrides = {}) => ({ ...simpleMap().lights[0], ...overrides }) as never;
+  const withLight = (overrides = {}) => simpleMap({ lights: [light(overrides)] });
+
+  test('stand on a cell of the map', () => {
+    accepts(withLight({ x: 0, y: 0 }));
+    accepts(withLight({ x: 9, y: 7 }));
+    rejects(withLight({ x: -1 }), 'light-outside', '0');
+    rejects(withLight({ y: -1 }), 'light-outside', '0');
+    rejects(withLight({ x: 10 }), 'light-outside', '0');
+    rejects(withLight({ y: 8 }), 'light-outside', '0');
+    rejects(withLight({ x: 1.5 }), 'light-outside', '0');
+    rejects(withLight({ y: 1.5 }), 'light-outside', '0');
+  });
+
+  test('name the light by its position in the list', () => {
+    rejects(simpleMap({ lights: [light(), light({ x: 10 })] }), 'light-outside', '1');
+  });
+
+  test('have radii from 0 to 1000 feet and not both zero', () => {
+    accepts(withLight({ brightFeet: 0, dimFeet: 5 }));
+    accepts(withLight({ brightFeet: 5, dimFeet: 0 }));
+    accepts(withLight({ brightFeet: 1000, dimFeet: 1000 }));
+    rejects(withLight({ brightFeet: 0, dimFeet: 0 }), 'light-radius-invalid', '0');
+    rejects(withLight({ brightFeet: -1 }), 'light-radius-invalid', '0');
+    rejects(withLight({ dimFeet: -1 }), 'light-radius-invalid', '0');
+    rejects(withLight({ brightFeet: 1001 }), 'light-radius-invalid', '0');
+    rejects(withLight({ dimFeet: 1001 }), 'light-radius-invalid', '0');
+    rejects(withLight({ brightFeet: 2.5 }), 'light-radius-invalid', '0');
+  });
+
+  test('have a color of the form #rrggbb', () => {
+    accepts(withLight({ color: '#FFcc00' }));
+    for (const color of ['ffcc00', '#ffcc0', '#ffcc000', '#gggggg', '', '#ffcc00\n']) {
+      rejects(withLight({ color }), 'light-color-invalid', '0');
+    }
+  });
+
+  test('are carried only by a token of the map', () => {
+    accepts(withLight({ tokenId: null }));
+    rejects(withLight({ tokenId: 'nobody' }), 'light-token-unknown', '0');
+  });
+});
+
+describe('the background', () => {
+  test('is an asset id of the form of a uuid, or none', () => {
+    accepts(simpleMap({ background: null }));
+    accepts(simpleMap({ background: { assetId: ASSET_ID.toUpperCase() } }));
+    for (const assetId of ['', 'nope', `${ASSET_ID}0`, ` ${ASSET_ID}`, `${ASSET_ID}\n`]) {
+      rejects(simpleMap({ background: { assetId } }), 'background-invalid', 'background');
+    }
+  });
+});
+
+test('reports the first problem in the order of the map', () => {
+  rejects(
+    simpleMap({ width: 4, cellFeet: 10, tokens: [token({ size: 9 })] }),
+    'width-out-of-range',
+    '4',
+  );
+});

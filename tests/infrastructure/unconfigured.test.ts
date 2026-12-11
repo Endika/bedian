@@ -4,6 +4,7 @@ import {
   createUnconfiguredAuth,
   createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
+  createUnconfiguredMaps,
 } from '../../src/infrastructure/unconfigured';
 
 test('the auth adapter answers network and reports no session', async () => {
@@ -47,4 +48,15 @@ test('the campaigns adapter answers network to everything', async () => {
   const network = { ok: false, error: 'network' };
   expect(await campaigns.ensureSandbox('p')).toStrictEqual(network);
   expect(await campaigns.exportAll()).toStrictEqual(network);
+});
+
+test('the maps adapter answers network to everything', async () => {
+  const maps = createUnconfiguredMaps();
+  const network = { ok: false, error: 'network' };
+  expect(await maps.list()).toStrictEqual(network);
+  expect(await maps.exportAll()).toStrictEqual(network);
+  expect(await maps.get('m')).toStrictEqual(network);
+  expect(await maps.create({} as never)).toStrictEqual(network);
+  expect(await maps.update({} as never, 'v')).toStrictEqual(network);
+  expect(await maps.delete('m')).toStrictEqual(network);
 });

@@ -8,6 +8,7 @@ import {
   Mismatch,
   nullable,
   partial,
+  readOrNull,
   shape,
   string,
   tagged,
@@ -144,5 +145,19 @@ describe('tagged', () => {
 
   test('rejects an unknown, missing or inherited tag, a bad body and non-objects', () => {
     rejects(parse, { kind: 'c' }, {}, { kind: 1 }, { kind: 'toString' }, { kind: 'a' }, null, []);
+  });
+});
+
+describe('readOrNull', () => {
+  test('is the value when the parser reads it and null on a mismatch', () => {
+    expect(readOrNull(integer, 3)).toBe(3);
+    expect(readOrNull(integer, 'x')).toBeNull();
+  });
+
+  test('does not hide any other failure', () => {
+    const broken = () => {
+      throw new RangeError('bug');
+    };
+    expect(() => readOrNull(broken, 1)).toThrow(RangeError);
   });
 });

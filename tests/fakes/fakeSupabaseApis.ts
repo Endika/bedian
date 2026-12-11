@@ -9,6 +9,7 @@ import type {
   CharacterRow,
   SupabaseCharactersApi,
 } from '../../src/infrastructure/supabase/supabaseCharacters';
+import type { MapRow, SupabaseMapsApi } from '../../src/infrastructure/supabase/supabaseMaps';
 
 type AuthSession = { user: { id: string; email?: string | undefined } };
 type Reply = { data?: { session: AuthSession | null }; error?: unknown } | { throws: unknown };
@@ -262,4 +263,99 @@ export function createFakeCampaignsApi(replies: CampaignReplies = {}): FakeCampa
     return { data: data ?? null, error: replies.rpcError ?? null };
   };
   return { calls, rpc: rpc as SupabaseCampaignsApi['rpc'] };
+}
+
+type MapReplies = {
+  rows?: MapRow[] | null;
+  row?: MapRow | null;
+  selectError?: unknown;
+  selectThrows?: unknown;
+  inserted?: { updated_at: string } | null;
+  insertError?: unknown;
+  updated?: { updated_at: string }[] | null;
+  updateError?: unknown;
+  deleted?: { id: string }[] | null;
+  deleteError?: unknown;
+};
+
+export type FakeMapsApi = SupabaseMapsApi & {
+  calls: { method: string; args: unknown }[];
+};
+
+export function createFakeMapsApi(replies: MapReplies = {}): FakeMapsApi {
+  const calls: { method: string; args: unknown }[] = [];
+  const record = (method: string, args: unknown) => calls.push({ method, args });
+  return {
+    calls,
+    from(table) {
+      return {
+        select(columns) {
+          return {
+            async order(column, options) {
+              record('list', { table, columns, column, options });
+              if (replies.selectThrows) throw replies.selectThrows;
+              return { data: replies.rows ?? null, error: replies.selectError ?? null };
+            },
+            eq(column, value) {
+              return {
+                async maybeSingle() {
+                  record('get', { table, columns, column, value });
+                  if (replies.selectThrows) throw replies.selectThrows;
+                  return { data: replies.row ?? null, error: replies.selectError ?? null };
+                },
+              };
+            },
+          };
+        },
+        insert(values) {
+          return {
+            select(columns) {
+              return {
+                async single() {
+                  record('insert', { table, values, columns });
+                  return { data: replies.inserted ?? null, error: replies.insertError ?? null };
+                },
+              };
+            },
+          };
+        },
+        update(values) {
+          return {
+            eq(idColumn, id) {
+              return {
+                eq(versionColumn, version) {
+                  return {
+                    async select(columns) {
+                      record('update', {
+                        table,
+                        values,
+                        idColumn,
+                        id,
+                        versionColumn,
+                        version,
+                        columns,
+                      });
+                      return { data: replies.updated ?? null, error: replies.updateError ?? null };
+                    },
+                  };
+                },
+              };
+            },
+          };
+        },
+        delete() {
+          return {
+            eq(column, value) {
+              return {
+                async select(columns) {
+                  record('delete', { table, column, value, columns });
+                  return { data: replies.deleted ?? null, error: replies.deleteError ?? null };
+                },
+              };
+            },
+          };
+        },
+      };
+    },
+  };
 }
