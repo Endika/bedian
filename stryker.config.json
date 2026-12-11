@@ -8,7 +8,6 @@
     "logTests": false
   },
   "tsconfigFile": "",
-  "dryRunTimeoutMinutes": 20,
   "thresholds": {
     "high": 100,
     "low": 100,
