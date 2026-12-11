@@ -75,6 +75,7 @@ function optionFor(
       .map(({ id }) => id);
   const requests = (features: readonly ClassFeature[]): FeatureChoiceRequest[] =>
     choiceRequests(features, definition, newLevel).map((request) =>
+      // Stryker disable next-line ConditionalExpression: any other choice has no feat category, so every feat would be refused and the list would be the same empty one
       request.choice.kind === 'feat'
         ? {
             ...request,
