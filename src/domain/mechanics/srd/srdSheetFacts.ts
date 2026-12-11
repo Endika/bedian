@@ -13,8 +13,15 @@ const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
 
 const asTrait = ({ id, name, description }: Trait): Trait => ({ id, name, description });
 
+const pickedLineages = ({ species, speciesPicks }: ResolvedCharacter) =>
+  species.choices.flatMap((choice) =>
+    choice.kind === 'lineage'
+      ? choice.options.filter(({ id }) => speciesPicks.lineageOptionIds.includes(id))
+      : [],
+  );
+
 function featureGroups(resolved: ResolvedCharacter): SheetFeatureGroup[] {
-  const { species, speciesPicks, background, originFeats, featSelections } = resolved;
+  const { species, background, originFeats, featSelections } = resolved;
   const classGroups = resolved.classes.flatMap(({ levels, definition }) => [
     {
       id: `class-${definition.id}`,
@@ -34,11 +41,7 @@ function featureGroups(resolved: ResolvedCharacter): SheetFeatureGroup[] {
         features: subclass.features.filter(({ level }) => level <= levels.level).map(asTrait),
       })),
   ]);
-  const lineages = species.choices.flatMap((choice) =>
-    choice.kind === 'lineage'
-      ? choice.options.filter(({ id }) => speciesPicks.lineageOptionIds.includes(id))
-      : [],
-  );
+  const lineages = pickedLineages(resolved);
   const originOf = (source: 'background' | 'species'): Trait[] =>
     originFeats.filter((origin) => origin.source === source).map(({ feat }) => asTrait(feat));
   return [
@@ -133,14 +136,8 @@ function classSources(resolved: ResolvedCharacter, stats: DerivedStats): SheetSp
 }
 
 function speciesSources(resolved: ResolvedCharacter, stats: DerivedStats): SheetSpellSource[] {
-  const { species, speciesPicks, profile, totalLevel } = resolved;
-  const lineageSpells = species.choices.flatMap((choice) =>
-    choice.kind === 'lineage'
-      ? choice.options
-          .filter(({ id }) => speciesPicks.lineageOptionIds.includes(id))
-          .flatMap(({ spells }) => spells)
-      : [],
-  );
+  const { species, profile, totalLevel } = resolved;
+  const lineageSpells = pickedLineages(resolved).flatMap(({ spells }) => spells);
   const spells = existing(
     profile,
     [...species.spells, ...lineageSpells]

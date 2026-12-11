@@ -119,4 +119,16 @@ describe('srdSheetLayout', () => {
       }),
     ).toContain('spells');
   });
+
+  it('shows the spells for any one source of them alone', () => {
+    const base = deriveStats(fighterAt(1, 0), profile);
+    const casting = deriveStats(wizardAt(1, 0), profile).spellcasting;
+    const pact = deriveStats(
+      makeCharacter({ classes: [classLevels('warlock', 1)] }),
+      profile,
+    ).pactMagic;
+    expect(srdSheetLayout.blocks(base)).not.toContain('spells');
+    expect(srdSheetLayout.blocks({ ...base, spellcasting: casting })).toContain('spells');
+    expect(srdSheetLayout.blocks({ ...base, pactMagic: pact })).toContain('spells');
+  });
 });
