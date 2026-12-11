@@ -242,6 +242,7 @@ const MESSAGES: Readonly<Record<WizardIssueCode, Message>> = {
     'Falta saber cómo hablar de tu personaje: elige un tratamiento gramatical.',
   ),
   'personality-too-long': fixed('El diario se desborda: acorta ese texto de personalidad.'),
+  'notes-too-long': fixed('El cuaderno se desborda: acorta tus notas.'),
   'hit-points-not-full': broken,
   'hit-point-rolls-at-level-one': broken,
   'xp-out-of-level': broken,

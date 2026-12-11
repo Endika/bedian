@@ -27,6 +27,7 @@ import {
 
 export const MAX_NAME_LENGTH = 60;
 export const MAX_PERSONALITY_LENGTH = 600;
+export const MAX_NOTES_LENGTH = 4000;
 
 /** What the wizard itself asks for, besides what the rules of the profile ask. */
 export type WizardOwnCode =
@@ -34,6 +35,7 @@ export type WizardOwnCode =
   | 'name-too-long'
   | 'gender-missing'
   | 'personality-too-long'
+  | 'notes-too-long'
   | 'species-ability-missing'
   | 'feat-list-missing'
   | 'feat-ability-missing';

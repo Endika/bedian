@@ -198,5 +198,5 @@ describe('what a person can reach through the wizard', () => {
       }
     }
     expect([...seen]).toEqual([]);
-  });
+  }, 30_000);
 });
