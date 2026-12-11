@@ -305,7 +305,7 @@ describe('the lights', () => {
 
   test('have a color of the form #rrggbb', () => {
     accepts(withLight({ color: '#FFcc00' }));
-    for (const color of ['ffcc00', '#ffcc0', '#ffcc000', '#gggggg', '', '#ffcc00\n']) {
+    for (const color of ['ffcc00', '#ffcc0', '#ffcc000', '#gggggg', '', '#ffcc00\n', 'x#ffcc00']) {
       rejects(withLight({ color }), 'light-color-invalid', '0');
     }
   });
