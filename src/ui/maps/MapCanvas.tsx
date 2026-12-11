@@ -195,7 +195,7 @@ export function MapCanvas(props: MapCanvasProps) {
 
   const bringIn = (cell: Cell) => {
     if (!measured) return;
-    const next = revealCell(view, cell, measured);
+    const next = revealCell(view, cell, measured, props.fitInset());
     if (next !== view) props.onView(next);
   };
 

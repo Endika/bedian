@@ -46,6 +46,9 @@ const SOURCES: Readonly<Record<keyof Palette, string>> = {
   previewEraser: 'light-dark(#b3261e, #ff8a80)',
 };
 
+/** A colour of the canvas as CSS, for markup that shows the same thing, such as the token preview. */
+export const cssColour = (name: keyof Palette): string => SOURCES[name];
+
 /**
  * The colours the canvas draws with, as the page shows them now (so they follow the theme). A canvas does
  * not read CSS variables, so a probe element lets the browser resolve each one to a plain colour.

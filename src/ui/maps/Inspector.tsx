@@ -35,6 +35,8 @@ import { lightCell } from '../../domain/board/lights';
 import { useLoad } from '../pages/compendium/useLoad';
 import { useServices } from '../services/ServicesProvider';
 import { ConfirmBar } from './ConfirmBar';
+import { SIDE_COLOURS } from './drawEntities';
+import { cssColour } from './palette';
 
 type Props = {
   map: GridMap;
@@ -187,7 +189,10 @@ function SelectField<T extends string>({
         id={`${messageId}-input`}
         value={value}
         onChange={(event) => {
-          if (onCommit(event.currentTarget.value as T)) event.currentTarget.value = value;
+          // The select shows the map's value, not the one picked: the new render brings it in when
+          // the map takes it.
+          onCommit(event.currentTarget.value as T);
+          event.currentTarget.value = value;
         }}
       >
         {options.map((option) => (
@@ -196,6 +201,60 @@ function SelectField<T extends string>({
           </option>
         ))}
       </select>
+    </div>
+  );
+}
+
+/** A choice among a few options as a row of buttons, one pressed: quicker to read and to hit than a list. */
+function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  onCommit,
+}: FieldProps<T> & { options: readonly { value: T; label: string; detail?: string }[] }) {
+  return (
+    <fieldset class="segmented">
+      <legend>{label}</legend>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={option.value === value}
+          onClick={() => option.value !== value && onCommit(option.value)}
+        >
+          {option.label}
+          {option.detail ? <span class="segmented-detail"> {option.detail}</span> : null}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+/** The token as the plan shows it, in small: its body, its initial and the ring of its side. */
+function TokenPreview({
+  label,
+  side,
+  hidden,
+}: {
+  label: string;
+  side: TokenSide;
+  hidden: boolean;
+}) {
+  const style = {
+    '--preview-ring': cssColour(SIDE_COLOURS[side]),
+    '--preview-body': cssColour('tokenBody'),
+    '--preview-text': cssColour('tokenText'),
+    '--preview-edge': cssColour('tokenEdge'),
+  };
+  return (
+    <div
+      class="token-preview"
+      aria-hidden="true"
+      style={style}
+      data-side={side}
+      data-hidden={hidden ? 'true' : undefined}
+    >
+      {([...label][0] as string).toUpperCase()}
     </div>
   );
 }
@@ -410,24 +469,26 @@ function TokenForm({
   const sides = token.side === 'party' ? TOKEN_SIDES : TOKEN_SIDES.filter((s) => s !== 'party');
   return (
     <>
+      <TokenPreview label={token.label} side={token.side} hidden={token.hidden} />
       <TextField
         label="Nombre"
         value={token.label}
         max={MAX_LABEL_LENGTH}
         onCommit={(label) => apply({ label })}
       />
-      <SelectField<TokenSide>
+      <Segmented<TokenSide>
         label="Bando"
         value={token.side}
         options={sides.map((side) => ({ value: side, label: SIDE_LABELS[side] }))}
         onCommit={(side) => apply({ side })}
       />
-      <SelectField<SizeCategory>
+      <Segmented<SizeCategory>
         label="Tamaño"
         value={token.category}
         options={SIZE_CATEGORIES.map((category) => ({
           value: category,
-          label: `${CATEGORY_LABELS[category]} (${FOOTPRINT_OF[category]}×${FOOTPRINT_OF[category]})`,
+          label: CATEGORY_LABELS[category],
+          detail: `${FOOTPRINT_OF[category]}×${FOOTPRINT_OF[category]}`,
         }))}
         onCommit={resize}
       />

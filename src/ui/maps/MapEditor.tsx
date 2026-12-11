@@ -50,15 +50,19 @@ import {
 import {
   fitView,
   type Inset,
+  joinInsets,
   keepInReach,
   MAX_CELL_PX,
   MIN_CELL_PX,
+  NO_INSET,
   type Size,
   stepZoom,
   type View,
+  wholeInSight,
   zoomPercent,
 } from '../../application/board/editor/viewport';
 import { isMapId } from '../../application/board/mapCodec';
+import { withBase } from '../../application/navigation/paths';
 import { browserStorage } from '../../application/shared/storage';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import type { GridMap, Light, MapToken, Zone } from '../../domain/board/GridMap';
@@ -74,6 +78,7 @@ import { FIRST_VIEW, MapCanvas } from './MapCanvas';
 import { MapsGate } from './MapsGate';
 import { Minimap } from './Minimap';
 import { OrphanBar } from './OrphanBar';
+import { Shortcuts } from './Shortcuts';
 import { FogSwitch } from './tools/FogSwitch';
 import { HistoryBar } from './tools/HistoryBar';
 import { SizeForm } from './tools/SizeForm';
@@ -174,6 +179,16 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
   const propertiesButton = useRef<HTMLButtonElement>(null);
   const helpButton = useRef<HTMLButtonElement>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const zoomButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!zoomOpen) return;
+    const close = (event: PointerEvent) => {
+      if (!(event.target as Element).closest('.zoom-menu')) setZoomOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [zoomOpen]);
 
   useLayoutEffect(() => {
     const element = stage.current as HTMLDivElement;
@@ -504,20 +519,66 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
   const visibleCursor =
     cursorShown && cursor.x < shown.width && cursor.y < shown.height ? cursor : null;
 
-  /** The room the top bar and the tool rail take over the plan: across the top, and down the left side or, on a phone, along the bottom. */
-  const fitInset = (): Inset => {
-    const element = stage.current as HTMLDivElement;
-    const box = element.getBoundingClientRect();
-    const bar = (element.querySelector('.map-topbar') as HTMLElement).getBoundingClientRect();
-    const rail = (element.querySelector('.map-rail') as HTMLElement).getBoundingClientRect();
+  const rectOf = (selector: string) =>
+    (
+      (stage.current as HTMLDivElement).querySelector(selector) as HTMLElement
+    ).getBoundingClientRect();
+
+  /**
+   * The room the chrome takes over the plan: the top bar across the top; the tool rail down the left
+   * side or, on a phone, along the bottom; and the status line, when it shows, along the bottom.
+   */
+  const chromeInset = (): Inset => {
+    const box = (stage.current as HTMLDivElement).getBoundingClientRect();
+    const bar = rectOf('.map-topbar');
+    const rail = rectOf('.map-rail');
+    const status = rectOf('.map-status');
     const across = rail.width > rail.height;
     return {
       top: bar.bottom - box.top,
       right: 0,
-      bottom: across ? box.bottom - rail.top : 0,
+      bottom: Math.max(
+        across ? box.bottom - rail.top : 0,
+        status.height > 0 ? box.bottom - status.top : 0,
+      ),
       left: across ? 0 : rail.right - box.left,
     };
   };
+
+  /** The room the inspector takes, when it is open: down the right side or, as a sheet, along the bottom. */
+  const inspectorInset = (): Inset => {
+    const box = (stage.current as HTMLDivElement).getBoundingClientRect();
+    const inspector = rectOf('.inspector');
+    if (!(inspector.width > 0)) return NO_INSET;
+    const sheet = inspector.width > box.width / 2;
+    return {
+      top: 0,
+      right: sheet ? 0 : box.right - inspector.left,
+      bottom: sheet ? box.bottom - inspector.top : 0,
+      left: 0,
+    };
+  };
+
+  const fitInset = (): Inset => joinInsets(chromeInset(), inspectorInset());
+
+  // When the inspector opens or closes while the whole plan is in sight, the plan is fitted again to the
+  // room left, so that it never hides under the inspector and takes the room back when it closes; a
+  // stroke in progress is left alone, and the fit waits for it to end.
+  const inspectorOpen = selection !== null;
+  const wasOpen = useRef(inspectorOpen);
+  const inspectorRoom = useRef<Inset>(NO_INSET);
+  const stroking = stroke !== null;
+  useLayoutEffect(() => {
+    if (wasOpen.current === inspectorOpen || stroking) return;
+    wasOpen.current = inspectorOpen;
+    if (inspectorOpen) inspectorRoom.current = inspectorInset();
+    const chrome = chromeInset();
+    const room = joinInsets(chrome, inspectorRoom.current);
+    const [before, after] = inspectorOpen ? [chrome, room] : [room, chrome];
+    if (room !== chrome && wholeInSight(view, shown, screen, before)) {
+      setView(fitView(shown, screen, after));
+    }
+  }, [inspectorOpen, stroking]);
 
   const closePanel = () => {
     const trigger = panel === 'properties' ? propertiesButton : helpButton;
@@ -553,56 +614,85 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
 
         <div class="map-topbar">
           <div class="map-title">
+            <a class="map-back" href={withBase('/mapas')}>
+              <EditorIcon name="back" size={18} />
+              Mapas
+            </a>
             <PageHeader title={start.name} />
             <p class="map-state" role="status" data-dirty={dirty ? 'true' : undefined}>
               {dirty ? 'Cambios sin guardar' : 'Todo guardado'}
             </p>
           </div>
-          <HistoryBar
-            canUndo={canUndo(history)}
-            canRedo={canRedo(history)}
-            onUndo={doUndo}
-            onRedo={doRedo}
-          />
-          <fieldset class="bar-group">
-            <legend class="visually-hidden">Zoom</legend>
-            <button
-              type="button"
-              class="icon-button"
-              aria-label="Alejar"
-              aria-disabled={cellPx <= MIN_CELL_PX ? 'true' : undefined}
-              aria-keyshortcuts="-"
-              data-tip="Alejar · −"
-              onClick={() => cellPx > MIN_CELL_PX && zoomTo(stepZoom(view, -1, screen))}
-            >
-              <EditorIcon name="zoomOut" />
-            </button>
-            <output class="zoom-readout" aria-label="Zoom">
-              {zoomPercent(cellPx)} %
-            </output>
-            <button
-              type="button"
-              class="icon-button"
-              aria-label="Acercar"
-              aria-disabled={cellPx >= MAX_CELL_PX ? 'true' : undefined}
-              aria-keyshortcuts="+"
-              data-tip="Acercar · +"
-              onClick={() => cellPx < MAX_CELL_PX && zoomTo(stepZoom(view, 1, screen))}
-            >
-              <EditorIcon name="zoomIn" />
-            </button>
-            <button
-              type="button"
-              class="icon-button"
-              aria-label="Ajustar"
-              aria-keyshortcuts="0"
-              data-tip="Ver todo el plano · 0"
-              onClick={() => zoomTo(fitView(shown, screen, fitInset()))}
-            >
-              <EditorIcon name="fit" />
-            </button>
-          </fieldset>
-          <div class="bar-group">
+          <div class="map-topbar-centre">
+            <HistoryBar
+              canUndo={canUndo(history)}
+              canRedo={canRedo(history)}
+              onUndo={doUndo}
+              onRedo={doRedo}
+            />
+            <div class="zoom-menu">
+              <button
+                type="button"
+                class="icon-button zoom-toggle"
+                ref={zoomButton}
+                aria-label="Zoom"
+                aria-expanded={zoomOpen}
+                aria-controls="map-zoom"
+                onClick={() => setZoomOpen(!zoomOpen)}
+              >
+                <EditorIcon name="zoomIn" />
+              </button>
+              <fieldset
+                class="bar-group zoom-group"
+                id="map-zoom"
+                data-open={zoomOpen ? 'true' : undefined}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Escape' || !zoomOpen) return;
+                  event.preventDefault();
+                  setZoomOpen(false);
+                  (zoomButton.current as HTMLButtonElement).focus();
+                }}
+              >
+                <legend class="visually-hidden">Zoom</legend>
+                <button
+                  type="button"
+                  class="icon-button"
+                  aria-label="Alejar"
+                  aria-disabled={cellPx <= MIN_CELL_PX ? 'true' : undefined}
+                  aria-keyshortcuts="-"
+                  data-tip="Alejar · −"
+                  onClick={() => cellPx > MIN_CELL_PX && zoomTo(stepZoom(view, -1, screen))}
+                >
+                  <EditorIcon name="zoomOut" />
+                </button>
+                <output class="zoom-readout" aria-label="Zoom">
+                  {zoomPercent(cellPx)} %
+                </output>
+                <button
+                  type="button"
+                  class="icon-button"
+                  aria-label="Acercar"
+                  aria-disabled={cellPx >= MAX_CELL_PX ? 'true' : undefined}
+                  aria-keyshortcuts="+"
+                  data-tip="Acercar · +"
+                  onClick={() => cellPx < MAX_CELL_PX && zoomTo(stepZoom(view, 1, screen))}
+                >
+                  <EditorIcon name="zoomIn" />
+                </button>
+                <button
+                  type="button"
+                  class="icon-button"
+                  aria-label="Ajustar"
+                  aria-keyshortcuts="0"
+                  data-tip="Ver todo el plano · 0"
+                  onClick={() => zoomTo(fitView(shown, screen, fitInset()))}
+                >
+                  <EditorIcon name="fit" />
+                </button>
+              </fieldset>
+            </div>
+          </div>
+          <div class="map-topbar-end">
             <button
               type="button"
               class="icon-button"
@@ -628,21 +718,21 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
             >
               <EditorIcon name="help" />
             </button>
-          </div>
-          <div class="map-editor-save">
-            {dirty && saved !== null ? (
-              <button type="button" class="tool" onClick={() => setConfirmDiscard(true)}>
-                Descartar cambios
+            <div class="map-editor-save">
+              {dirty && saved !== null ? (
+                <button type="button" class="tool" onClick={() => setConfirmDiscard(true)}>
+                  Descartar cambios
+                </button>
+              ) : null}
+              <button
+                type="button"
+                class={dirty ? 'tool tool-primary' : 'tool tool-quiet'}
+                aria-disabled={!dirty || saving ? 'true' : undefined}
+                onClick={save}
+              >
+                Guardar
               </button>
-            ) : null}
-            <button
-              type="button"
-              class="tool tool-primary"
-              aria-disabled={!dirty || saving ? 'true' : undefined}
-              onClick={save}
-            >
-              Guardar
-            </button>
+            </div>
           </div>
         </div>
 
@@ -711,37 +801,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
             class="shortcuts-panel"
             onClose={closePanel}
           >
-            <ul class="shortcut-list">
-              <li>
-                Con el plano enfocado, las flechas mueven el cursor por las casillas y dicen qué hay
-                en ellas.
-              </li>
-              <li>
-                Mayús y una flecha ponen la herramienta de muros o puertas en ese lado de la casilla
-                del cursor: arriba es el norte, a la derecha el este, abajo el sur, a la izquierda
-                el oeste.
-              </li>
-              <li>Espacio o Intro pintan la casilla del cursor con el terreno elegido.</li>
-              <li>
-                Con Elegir, Zona, Luz o Ficha, Espacio o Intro eligen o ponen lo que toque en la
-                casilla del cursor; Mayús y una flecha mueven la ficha o la luz elegida; Supr la
-                borra y Escape suelta la elección.
-              </li>
-              <li>
-                M muro, P puerta, V ventana, S puerta secreta, G goma, T terreno, E elegir, Z zona,
-                L luz, F ficha; B cambia el pincel entre 1 y 3 casillas.
-              </li>
-              <li>Ctrl+Z deshace; Ctrl+Y o Ctrl+Mayús+Z rehacen.</li>
-              <li>
-                + y − acercan y alejan; 0 encaja el plano entero en la pantalla. La rueda del ratón
-                acerca y aleja donde esté el puntero.
-              </li>
-              <li>
-                Para mover el plano: Espacio y arrastrar, el botón central del ratón o dos dedos,
-                que también acercan y alejan al abrirlos o cerrarlos. Con un dedo o el ratón se
-                dibuja.
-              </li>
-            </ul>
+            <Shortcuts />
           </FloatingPanel>
         ) : null}
 

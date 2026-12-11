@@ -12,7 +12,8 @@ type Props = {
 
 /**
  * A panel that floats over the plan, as a non-modal dialog: it takes the focus when it opens, and
- * Escape or Cerrar close it. The button that opened it gets the focus back from its owner.
+ * Escape or Cerrar close it. The button that opened it gets the focus back from its owner. Its head
+ * stays put and its body scrolls when the plan is short.
  */
 export function FloatingPanel({ id, title, class: extra, onClose, children }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -37,7 +38,7 @@ export function FloatingPanel({ id, title, class: extra, onClose, children }: Pr
           <EditorIcon name="close" size={20} />
         </button>
       </div>
-      {children}
+      <div class="floating-panel-body">{children}</div>
     </section>
   );
 }
