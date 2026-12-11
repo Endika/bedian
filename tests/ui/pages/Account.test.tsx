@@ -171,6 +171,7 @@ describe('download my data', () => {
       characters: [],
       campaigns: [],
       rolls: [],
+      rollSecrets: [],
     });
     expect(revoked).toStrictEqual(['blob:fake']);
   });
@@ -263,6 +264,46 @@ describe('download my data', () => {
     ).toBe(false);
   });
 
+  test('includes the secrets of the hidden rolls the person made, and not those of anyone else', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const store = createFakeDiceStore();
+    const campaignId = 'a0000000-0000-4000-8000-000000000001';
+    store.rolls.addMember(campaignId, 'ana', 'player');
+    store.rolls.addMember(campaignId, 'gina', 'gm');
+    const roll = (userId: string, visibility: 'self' | 'gm', n: number) =>
+      store.as(userId).roll({
+        campaignId,
+        spec: '1d20',
+        purpose: '',
+        requestKey: `b0000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+        visibility,
+      });
+    await roll('ana', 'self', 1);
+    await roll('gina', 'gm', 2);
+    renderApp('/bedian/cuenta', { auth, dice: store.as('ana') });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    await waitFor(() => expect(downloads.length).toBe(1));
+    const file = JSON.parse((await created[0]?.text()) ?? '');
+    expect(file.rolls.map((r: { result: unknown }) => r.result)).toStrictEqual([null]);
+    expect(file.rollSecrets).toHaveLength(1);
+    expect(file.rollSecrets[0].rollId).toBe(file.rolls[0].id);
+    expect(file.rollSecrets[0].salt).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  test('says why the export failed when the secrets cannot be read', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const real = createFakeDiceStore().as('ana');
+    renderApp('/bedian/cuenta', {
+      auth,
+      dice: { ...real, exportSecretsMine: async () => ({ ok: false, error: 'network' }) },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    expect(await screen.findByText(/no hay conexión/)).toBeTruthy();
+    expect(downloads).toStrictEqual([]);
+  });
+
   test('includes only the rolls the person made', async () => {
     const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
     await auth.signIn('ana@example.com', 'secret123');
@@ -276,6 +317,7 @@ describe('download my data', () => {
         spec: '1d20',
         purpose: 'Sigilo',
         requestKey: `b0000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+        visibility: 'public',
       });
     await roll('ana', 1);
     await roll('ben', 2);

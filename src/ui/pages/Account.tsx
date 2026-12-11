@@ -120,14 +120,17 @@ export function Account() {
       return;
     }
     const rolled = await dice.exportMine();
+    const secret = rolled.ok ? await dice.exportSecretsMine() : rolled;
     setExporting(false);
-    if (rolled.ok) {
+    if (!rolled.ok) {
+      setExportError(diceErrorMessage(rolled.error));
+    } else if (!secret.ok) {
+      setExportError(diceErrorMessage(secret.error));
+    } else {
       downloadJson(
         EXPORT_FILE_NAME,
-        serializeOwnData(result.data, stored.value, joined.value, rolled.value),
+        serializeOwnData(result.data, stored.value, joined.value, rolled.value, secret.value),
       );
-    } else {
-      setExportError(diceErrorMessage(rolled.error));
     }
   };
 

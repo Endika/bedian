@@ -44,8 +44,9 @@ CI runs `deno check 'supabase/functions/**/index.ts'` in the `functions` job. To
 
 ## The `roll` function
 
-`POST /functions/v1/roll` with the person's JWT and `{ campaignId, spec, purpose, requestKey }`;
-anything else in the body (a `seed`, a result) is ignored. The body is at most 4 KiB (`413
+`POST /functions/v1/roll` with the person's JWT and `{ campaignId, spec, purpose, requestKey,
+visibility }`, where `visibility` is `public` (the default), `gm` or `self`; anything else in the body
+(a `seed`, a result) is ignored. The body is at most 4 KiB (`413
 payload_too_large`, checked on `Content-Length` and again while reading).
 
 `actorTokenId` is refused for now (`invalid_request` if it is not null) and the column stays null.
@@ -55,12 +56,63 @@ same campaign, and controlled by the person who rolls.
 1. The gateway checks the JWT (`verify_jwt` is on); the function asks Auth for the user of that token
    with an anon client and the caller's `Authorization` header (`src/server/auth.ts`). A 4xx from Auth
    is `401`; if Auth cannot answer it is `500 unavailable`.
-2. It checks the body, then that the person is a member of the campaign, then the notation (C1).
+2. It checks the body, then that the person is a member of the campaign (`not_member`), that a `gm`
+   roll comes from a gm (`forbidden`), then the notation (C1).
 3. If the `requestKey` was already used in that campaign it returns that roll and rolls nothing.
 4. Otherwise it rolls with `crypto.getRandomValues`, draws the 32 bit `animSeed` separately (so the
    seed says nothing about the result) and inserts the row with the service role.
 5. It answers with the row (`public.rolls`), which the client reads strictly (`rollMessageFromRow`).
    Every error is `{ "error": "<code>" }` with a short code and a status; nothing else leaves it.
+
+### Hidden rolls
+
+A `gm` roll (only a gm may make one) and a `self` roll (any member) are stored sealed. The public row
+has the notation, the purpose, the seed and a `commitment`, and no `outcome`, `total`, `success` or
+`salt`. The result and a 32 byte salt go to `public.roll_secrets` in the same transaction
+(`insert_hidden_roll`), so a sealed roll never exists without its secret. The salt is 32 draws of
+`rng.nextInt(0, 255)` from the same CSPRNG as the dice, as 64 lowercase hex characters, drawn after the
+dice and the seed. The id of the row is chosen by the function (`crypto.randomUUID()`) before hashing,
+because the commitment covers it.
+
+The animation seed stays public. It is drawn after the dice, as a separate 32 bit draw, so it is
+independent of the result (a test checks that two rolls with different results and the same draw have
+the same seed). The client never throws a sealed roll on the stage: the others see a sealed card with no
+die, and the person who may read the secret sees the result on the card, not an animation of it.
+
+**The commitment** is `sha256(preimage)`, in lowercase hex. The preimage is five fields in this order,
+each a 4 byte big-endian length followed by its UTF-8 bytes:
+
+1. the tag `bedian.roll.v1`;
+2. the roll id (lowercase UUID text);
+3. the notation, exactly as stored (`spec`);
+4. the canonical outcome, below;
+5. the salt (the 64 hex characters, as text).
+
+The canonical outcome is this text, with no spaces, the keys in this order and the dice in order:
+`{"dice":[{"term":T,"sides":S,"value":V,"discarded":B},...],"total":N,"success":X,"hit":H}` where the
+numbers are decimal integers, `B` is `true` or `false`, `X` is `null`, `true` or `false` and `H` is `null`
+or one of `"hits"`, `"hits-if-slow"`, `"miss"`. The lengths make the split between fields unambiguous.
+The code is `src/domain/dice/commitment.ts` (shared with the function); the browser recomputes the hash
+with `crypto.subtle.digest` (`verifyCommitment`), so the client does not need to trust the server once
+the commitment was published.
+
+### Revealing
+
+`POST /functions/v1/roll` with `{ "action": "reveal", "rollId": "<uuid>" }` (`src/server/dice/revealHandler.ts`).
+It calls `reveal_roll(roll, user)` with the service role, which checks again in the database that the
+person is a gm of the campaign and the roll is a `gm` roll, then copies `outcome`, `total`, `success` and
+`salt` from `roll_secrets` into the public row. The values are never taken from the request.
+
+- Only a gm, and only `gm` rolls. A `self` roll is never revealed, not even by its own roller: it is
+  private to them, so nobody but its roller can check it. (A strong reason to change this would be a
+  table rule that wants every roll checked; then the roller would reveal it, and `rolls_immutable` and
+  `reveal_roll` would admit `self`.) A roll that does not exist, a public roll, a `self` roll, a player
+  and a gm of another campaign all answer `forbidden`, so the answer says nothing about which.
+- Idempotent: revealing a revealed roll writes nothing and answers with the same row. Nothing can make
+  the values differ, the service role included: a secret exists only if it hashes (in SQL) to the
+  commitment, it cannot be deleted or replaced, the trigger refuses any reveal that is not exactly the
+  secret, and a revealed row never changes.
+- The commitment, the seed and every other column stay as they were.
 
 Environment (`src/server/env.ts`): `SUPABASE_URL`, `SUPABASE_ANON_KEY` (or, if absent, the first entry
 of the JSON in `SUPABASE_PUBLISHABLE_KEYS`) and `SUPABASE_SERVICE_ROLE_KEY` are provided to every

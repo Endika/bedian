@@ -1,6 +1,6 @@
 import type { ExportedCampaign } from '../campaign/CampaignAccess';
 import type { ExportedCharacter } from '../character/CharacterRepository';
-import type { RollMessage } from '../dice/RollMessage';
+import type { RollMessage, RollSecret } from '../dice/RollMessage';
 import type { OwnData } from './AccountGateway';
 
 export function serializeOwnData(
@@ -8,6 +8,7 @@ export function serializeOwnData(
   characters: readonly ExportedCharacter[],
   campaigns: readonly ExportedCampaign[],
   rolls: readonly RollMessage[],
+  rollSecrets: readonly RollSecret[],
 ): string {
-  return JSON.stringify({ ...data, characters, campaigns, rolls }, null, 2);
+  return JSON.stringify({ ...data, characters, campaigns, rolls, rollSecrets }, null, 2);
 }

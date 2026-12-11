@@ -5,9 +5,14 @@ import { createRollHttpHandler, MAX_BODY_BYTES } from '../../../src/server/dice/
 const JWT = 'aaa.bbb.ccc';
 const ORIGIN = 'https://endika.github.io';
 const ROW = { id: 'r1', total: 4 } as never;
+const REVEALED = { id: 'r2', total: 9 } as never;
 
-function setup(reply: RollReply | Error = { ok: true, roll: ROW }, user: string | null = 'ana') {
-  const seen: { jwt?: string; user?: string; body?: unknown } = {};
+function setup(
+  reply: RollReply | Error = { ok: true, roll: ROW },
+  user: string | null = 'ana',
+  reveal: RollReply = { ok: true, roll: REVEALED },
+) {
+  const seen: { jwt?: string; user?: string; body?: unknown; revealed?: unknown } = {};
   const handle = createRollHttpHandler({
     allowedOrigin: ORIGIN,
     async authenticate(jwt) {
@@ -19,6 +24,10 @@ function setup(reply: RollReply | Error = { ok: true, roll: ROW }, user: string 
       seen.body = body;
       if (reply instanceof Error) throw reply;
       return reply;
+    },
+    async reveal(userId, body) {
+      seen.revealed = { user: userId, body };
+      return reveal;
     },
   });
   const call = (init: RequestInit = {}) =>
@@ -60,6 +69,7 @@ describe('a roll request', () => {
     ['invalid_request', 400],
     ['invalid_spec', 400],
     ['not_member', 403],
+    ['forbidden', 403],
     ['conflict', 409],
     ['campaign_full', 409],
     ['rate_limited', 429],
@@ -116,12 +126,50 @@ describe('a roll request', () => {
         throw new Error('network down');
       },
       roll: async () => ({ ok: true, roll: ROW }),
+      reveal: async () => ({ ok: true, roll: ROW }),
     });
     const response = await handle(
       new Request('https://x', { method: 'POST', headers: { Authorization: `Bearer ${JWT}` } }),
     );
     expect(response.status).toBe(500);
     expect(await response.text()).toBe('{"error":"unavailable"}');
+  });
+});
+
+describe('a reveal request', () => {
+  const reveal = (body: unknown) => ({ body: JSON.stringify(body) });
+
+  test('goes to the reveal handler, with the person and the body, and not to the roll', async () => {
+    const { call, seen } = setup();
+    const response = await call(reveal({ action: 'reveal', rollId: 'r2' }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual(REVEALED);
+    expect(seen.revealed).toStrictEqual({
+      user: 'ana',
+      body: { action: 'reveal', rollId: 'r2' },
+    });
+    expect(seen.user).toBeUndefined();
+  });
+
+  test('is refused with its code, and without a session it is unauthorized', async () => {
+    const refused = setup(undefined, 'ana', { ok: false, error: 'forbidden' });
+    const response = await refused.call(reveal({ action: 'reveal', rollId: 'r2' }));
+    expect([response.status, await response.json()]).toStrictEqual([403, { error: 'forbidden' }]);
+    const anonymous = setup(undefined, null);
+    expect((await anonymous.call(reveal({ action: 'reveal' }))).status).toBe(401);
+    expect(anonymous.seen.revealed).toBeUndefined();
+  });
+
+  test('is only what says exactly reveal: anything else is a roll', async () => {
+    for (const action of ['Reveal', 'roll', 1, null]) {
+      const { call, seen } = setup();
+      await call(reveal({ action, spec: '1d6' }));
+      expect(seen.revealed).toBeUndefined();
+      expect(seen.user).toBe('ana');
+    }
+    const { call, seen } = setup();
+    await call(reveal(['reveal']));
+    expect(seen.revealed).toBeUndefined();
   });
 });
 

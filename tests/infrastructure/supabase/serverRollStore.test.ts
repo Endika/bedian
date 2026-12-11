@@ -1,10 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import {
   createServerMembership,
+  createServerRevealStore,
   createServerRollStore,
   type ServerRollsApi,
 } from '../../../src/infrastructure/supabase/serverRollStore';
-import type { NewRoll, RollRow } from '../../../src/server/dice/ports';
+import type {
+  NewHiddenRoll,
+  NewRoll,
+  RollRow,
+  RollSecretRow,
+} from '../../../src/server/dice/ports';
 
 const CAMPAIGN = 'a0000000-0000-4000-8000-000000000001';
 const KEY = 'b0000000-0000-4000-8000-000000000002';
@@ -33,6 +39,10 @@ function fakeApi(reply: Reply) {
   };
   const api = {
     from: (table: string) => record('from', table),
+    rpc: async (...args: unknown[]) => {
+      calls.push(['rpc', ...args]);
+      return reply;
+    },
   } as unknown as ServerRollsApi;
   return { api, calls };
 }
@@ -76,7 +86,8 @@ describe('insert', () => {
     ['23505', 'duplicate'],
     ['53400', 'rate_limited'],
     ['54000', 'campaign_full'],
-    ['42501', 'unavailable'],
+    ['42501', 'forbidden'],
+    ['XX000', 'unavailable'],
     [undefined, 'unavailable'],
   ])('maps the database code %s to %s', async (code, error) => {
     const { api } = fakeApi({ data: null, error: code === undefined ? {} : { code } });
@@ -92,23 +103,98 @@ describe('insert', () => {
   });
 });
 
+const HIDDEN = { ...NEW_ROLL, id: 'r2', commitment: 'c' } as NewHiddenRoll;
+const SECRET = { roll_id: 'r2', salt: 's' } as RollSecretRow;
+
+describe('insertHidden', () => {
+  test('stores the sealed roll and its secret in one call and gives back the row', async () => {
+    const { api, calls } = fakeApi({ data: ROW, error: null });
+    expect(await createServerRollStore(api).insertHidden(HIDDEN, SECRET)).toStrictEqual({
+      ok: true,
+      roll: ROW,
+    });
+    expect(calls).toStrictEqual([
+      ['rpc', 'insert_hidden_roll', { p_roll: HIDDEN, p_secret: SECRET }],
+    ]);
+  });
+
+  test.each([
+    ['23505', 'duplicate'],
+    ['53400', 'rate_limited'],
+    ['54000', 'campaign_full'],
+    ['42501', 'forbidden'],
+    ['XX000', 'unavailable'],
+    [undefined, 'unavailable'],
+  ])('maps the database code %s to %s', async (code, error) => {
+    const { api } = fakeApi({ data: null, error: code === undefined ? {} : { code } });
+    expect(await createServerRollStore(api).insertHidden(HIDDEN, SECRET)).toStrictEqual({
+      ok: false,
+      error,
+    });
+  });
+
+  test('is unavailable if there is neither a row nor an error', async () => {
+    const { api } = fakeApi({ data: null, error: null });
+    expect(await createServerRollStore(api).insertHidden(HIDDEN, SECRET)).toStrictEqual({
+      ok: false,
+      error: 'unavailable',
+    });
+  });
+});
+
+describe('reveal', () => {
+  test('asks the database to reveal the roll for that person and gives back the row', async () => {
+    const { api, calls } = fakeApi({ data: ROW, error: null });
+    expect(await createServerRevealStore(api).reveal('r1', 'ana')).toStrictEqual({
+      ok: true,
+      roll: ROW,
+    });
+    expect(calls).toStrictEqual([['rpc', 'reveal_roll', { p_roll_id: 'r1', p_user_id: 'ana' }]]);
+  });
+
+  test.each([
+    ['42501', 'forbidden'],
+    ['XX000', 'unavailable'],
+    [undefined, 'unavailable'],
+  ])('maps the database code %s to %s', async (code, error) => {
+    const { api } = fakeApi({ data: null, error: code === undefined ? {} : { code } });
+    expect(await createServerRevealStore(api).reveal('r1', 'ana')).toStrictEqual({
+      ok: false,
+      error,
+    });
+  });
+
+  test('is unavailable if there is neither a row nor an error', async () => {
+    const { api } = fakeApi({ data: null, error: null });
+    expect(await createServerRevealStore(api).reveal('r1', 'ana')).toStrictEqual({
+      ok: false,
+      error: 'unavailable',
+    });
+  });
+});
+
 describe('membership', () => {
-  test('is a row for that campaign and person', async () => {
-    const found = fakeApi({ data: { user_id: 'ana' }, error: null });
-    expect(await createServerMembership(found.api).isMember(CAMPAIGN, 'ana')).toBe(true);
+  test('is the role of the row for that campaign and person', async () => {
+    const found = fakeApi({ data: { role: 'gm' }, error: null });
+    expect(await createServerMembership(found.api).roleOf(CAMPAIGN, 'ana')).toBe('gm');
     expect(found.calls).toStrictEqual([
       ['from', 'campaign_members'],
-      ['select', 'user_id'],
+      ['select', 'role'],
       ['eq', 'campaign_id', CAMPAIGN],
       ['eq', 'user_id', 'ana'],
     ]);
+    const player = fakeApi({ data: { role: 'player' }, error: null });
+    expect(await createServerMembership(player.api).roleOf(CAMPAIGN, 'dan')).toBe('player');
+  });
+
+  test('is null when there is no row', async () => {
     const missing = fakeApi({ data: null, error: null });
-    expect(await createServerMembership(missing.api).isMember(CAMPAIGN, 'ben')).toBe(false);
+    expect(await createServerMembership(missing.api).roleOf(CAMPAIGN, 'ben')).toBeNull();
   });
 
   test('throws, without the database error, when the lookup fails', async () => {
     const { api } = fakeApi({ data: null, error: { code: 'XX000' } });
-    await expect(createServerMembership(api).isMember(CAMPAIGN, 'ana')).rejects.toThrow(
+    await expect(createServerMembership(api).roleOf(CAMPAIGN, 'ana')).rejects.toThrow(
       'membership lookup failed',
     );
   });

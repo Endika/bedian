@@ -26,6 +26,7 @@ const row = {
   anim_seed: 7,
   visibility: 'public',
   commitment: null,
+  salt: null,
   source: 'server',
   request_key: KEY,
   created_at: '2026-12-14T10:00:00+00:00',
@@ -33,7 +34,7 @@ const row = {
 
 type Reply = { data?: unknown; error?: unknown } | { throws: unknown };
 
-function fakeApi(invoke: Reply, rpc: Reply = { data: [] }) {
+function fakeApi(invoke: Reply, rpc: Reply = { data: [] }, table: Reply = { data: null }) {
   const calls: unknown[] = [];
   const settle = async (reply: Reply) => {
     if ('throws' in reply) throw reply.throws;
@@ -50,6 +51,18 @@ function fakeApi(invoke: Reply, rpc: Reply = { data: [] }) {
       calls.push({ rpc: fn });
       return settle(rpc);
     },
+    from(name) {
+      return {
+        select: (columns) => ({
+          eq: (column, value) => ({
+            maybeSingle() {
+              calls.push({ from: name, columns, column, value });
+              return settle(table);
+            },
+          }),
+        }),
+      };
+    },
   };
   return { api, calls };
 }
@@ -59,9 +72,25 @@ const httpError = (body: unknown, json = async () => body) => ({
   context: { json },
 });
 
-const request = { campaignId: CAMPAIGN, spec: '1d20', purpose: '', requestKey: KEY };
+const request = {
+  campaignId: CAMPAIGN,
+  spec: '1d20',
+  purpose: '',
+  requestKey: KEY,
+  visibility: 'public' as const,
+};
 
 describe('roll', () => {
+  test('asks for the visibility it was given, which the server then checks', async () => {
+    for (const visibility of ['public', 'gm', 'self'] as const) {
+      const { api, calls } = fakeApi({ data: row });
+      await createSupabaseDice(api).roll({ ...request, visibility });
+      expect(calls).toStrictEqual([
+        { name: 'roll', options: { body: { ...request, visibility } } },
+      ]);
+    }
+  });
+
   test('calls the roll function with the fields of the request and nothing else', async () => {
     const { api, calls } = fakeApi({ data: row });
     await createSupabaseDice(api).roll({
@@ -77,7 +106,7 @@ describe('roll', () => {
     const result = await createSupabaseDice(fakeApi({ data: row }).api).roll(request);
     expect(result).toMatchObject({
       ok: true,
-      value: { id: 'r1', total: 9, animSeed: 7, dice: [{ value: 9 }] },
+      value: { id: 'r1', animSeed: 7, result: { total: 9, dice: [{ value: 9 }] } },
     });
   });
 
@@ -94,6 +123,7 @@ describe('roll', () => {
     'invalid_request',
     'invalid_spec',
     'not_member',
+    'forbidden',
     'conflict',
     'rate_limited',
     'campaign_full',
@@ -188,5 +218,125 @@ describe('exportMine', () => {
       ok: false,
       error: 'network',
     });
+  });
+});
+
+const HASH = 'a'.repeat(64);
+const SALT = 'b'.repeat(64);
+const sealedRow = { ...row, visibility: 'gm', commitment: HASH, outcome: null, total: null };
+const secretRow = {
+  roll_id: 'r1',
+  outcome: row.outcome,
+  outcome_text:
+    '{"dice":[{"term":0,"sides":20,"value":9,"discarded":false}],"total":9,"success":null,"hit":null}',
+  total: 9,
+  success: null,
+  salt: SALT,
+  created_at: '2026-12-14T10:00:00+00:00',
+};
+
+describe('reveal', () => {
+  test('calls the roll function with the action and the id, and reads the revealed row', async () => {
+    const revealed = { ...sealedRow, outcome: row.outcome, total: 9, salt: SALT };
+    const { api, calls } = fakeApi({ data: revealed });
+    const result = await createSupabaseDice(api).reveal('r1');
+    expect(calls).toStrictEqual([
+      { name: 'roll', options: { body: { action: 'reveal', rollId: 'r1' } } },
+    ]);
+    expect(result).toMatchObject({
+      ok: true,
+      value: { id: 'r1', salt: SALT, result: { total: 9 } },
+    });
+  });
+
+  test('reads a sealed roll too, and refuses an answer that is not a roll', async () => {
+    const sealed = await createSupabaseDice(fakeApi({ data: sealedRow }).api).reveal('r1');
+    expect(sealed).toMatchObject({ ok: true, value: { result: null, commitment: HASH } });
+    expect(await createSupabaseDice(fakeApi({ data: { id: 'x' } }).api).reveal('r1')).toStrictEqual(
+      {
+        ok: false,
+        error: 'unknown',
+      },
+    );
+  });
+
+  test('maps the refusal of the function', async () => {
+    const forbidden = fakeApi({ error: httpError({ error: 'forbidden' }) });
+    expect(await createSupabaseDice(forbidden.api).reveal('r1')).toStrictEqual({
+      ok: false,
+      error: 'forbidden',
+    });
+    const offline = fakeApi({ throws: new TypeError('Failed to fetch') });
+    expect(await createSupabaseDice(offline.api).reveal('r1')).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+  });
+});
+
+describe('readSecret', () => {
+  test('reads the row of that roll from the table, which only lets through what the person may read', async () => {
+    const { api, calls } = fakeApi({}, undefined, { data: secretRow });
+    expect(await createSupabaseDice(api).readSecret('r1')).toStrictEqual({
+      ok: true,
+      value: { rollId: 'r1', result: row.outcome, salt: SALT },
+    });
+    expect(calls).toStrictEqual([
+      { from: 'roll_secrets', columns: '*', column: 'roll_id', value: 'r1' },
+    ]);
+  });
+
+  test('is null when the person may not read it, or there is none', async () => {
+    expect(
+      await createSupabaseDice(fakeApi({}, undefined, { data: null }).api).readSecret('r1'),
+    ).toStrictEqual({ ok: true, value: null });
+  });
+
+  test('refuses a row that is not a secret, and passes on a failure', async () => {
+    const odd = fakeApi({}, undefined, { data: { ...secretRow, total: 10 } });
+    expect(await createSupabaseDice(odd.api).readSecret('r1')).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    const failed = fakeApi({}, undefined, { error: { code: '42501' } });
+    expect(await createSupabaseDice(failed.api).readSecret('r1')).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    const offline = fakeApi({}, undefined, { throws: new TypeError('Failed to fetch') });
+    expect(await createSupabaseDice(offline.api).readSecret('r1')).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+  });
+});
+
+describe('exportSecretsMine', () => {
+  test('reads every secret the function returns', async () => {
+    const { api, calls } = fakeApi({}, { data: [secretRow, { ...secretRow, roll_id: 'r2' }] });
+    const result = await createSupabaseDice(api).exportSecretsMine();
+    expect(result.ok && result.value.map((secret) => secret.rollId)).toStrictEqual(['r1', 'r2']);
+    expect(calls).toStrictEqual([{ rpc: 'export_roll_secrets' }]);
+  });
+
+  test('refuses the whole export if one row cannot be read, and says unknown for no list', async () => {
+    const bad = fakeApi({}, { data: [secretRow, { ...secretRow, salt: 'x' }] });
+    expect(await createSupabaseDice(bad.api).exportSecretsMine()).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    const none = fakeApi({}, { data: null });
+    expect(await createSupabaseDice(none.api).exportSecretsMine()).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+  });
+});
+
+describe('exportMine with hidden rolls', () => {
+  test('reads sealed rows too', async () => {
+    const { api } = fakeApi({}, { data: [sealedRow] });
+    const result = await createSupabaseDice(api).exportMine();
+    expect(result.ok && result.value[0]?.result).toBeNull();
   });
 });

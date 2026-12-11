@@ -1,9 +1,15 @@
-import { cleanup, render, screen, within } from '@testing-library/preact';
-import { afterEach, expect, test } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { afterEach, expect, test, vi } from 'vitest';
+import type { RollResult } from '../../../src/application/dice/RollMessage';
+import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
+import { computeCommitment } from '../../../src/domain/dice/commitment';
 import { RollLog } from '../../../src/ui/dice/RollLog';
-import { rollMessage } from './fixtures';
+import { HASH, rollMessage, SALT, sealedMessage } from './fixtures';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const whoOf = (roll: { actorId: string }) => (roll.actorId === 'user-1' ? 'Ana' : 'Alguien');
 
@@ -147,3 +153,208 @@ test('shows both the success and the hit verdict', () => {
     'golpea',
   ]);
 });
+
+const SECRET_RESULT: RollResult = {
+  dice: [{ term: 0, sides: 20, value: 17, discarded: false }],
+  total: 17,
+  success: null,
+  hit: null,
+};
+
+async function committed(visibility: 'gm' | 'self' = 'gm') {
+  const commitment = await computeCommitment(
+    webCryptoSha256,
+    'roll-1',
+    '1d20',
+    SECRET_RESULT,
+    SALT,
+  );
+  return sealedMessage({ visibility, commitment });
+}
+
+test('a sealed roll is a card that says it is hidden and shows no result at all', () => {
+  const { container } = render(<RollLog rolls={[sealedMessage()]} whoOf={whoOf} />);
+  const card = cardOf(container);
+  expect(card.textContent).toContain('Tirada oculta');
+  expect(card.querySelector('.roll-card-dice')).toBeNull();
+  expect(card.querySelector('.roll-card-total')).toBeNull();
+  expect(card.getAttribute('data-sealed')).toBe('');
+  expect(card.querySelector('.roll-card-head strong')?.textContent).toBe('Ana');
+  expect(card.querySelector('code')?.textContent).toBe('1d20');
+});
+
+test('the live region announces a sealed roll as hidden and carries no number from it', () => {
+  render(<RollLog rolls={[sealedMessage({ purpose: 'Trampa' })]} whoOf={whoOf} />);
+  const log = screen.getByRole('log', { name: 'Tiradas' });
+  expect(log.textContent).toContain('Tirada oculta');
+  expect(log.textContent).not.toMatch(/\b(14|17)\b/);
+  expect(log.textContent).not.toContain('Total');
+  expect(log.textContent).not.toContain('(descartado)');
+});
+
+test('a sealed roll says «Sellada» with an icon and no result to check', async () => {
+  const { container } = render(<RollLog rolls={[sealedMessage()]} whoOf={whoOf} />);
+  const seal = await waitFor(() => {
+    const found = container.querySelector('.roll-seal');
+    expect(found?.textContent).toContain('Sellada');
+    return found as Element;
+  });
+  expect(seal.getAttribute('data-seal')).toBe('sealed');
+  expect(seal.querySelector('svg')).not.toBeNull();
+  expect(seal.textContent).not.toContain('comprobada');
+});
+
+test('the person who may read the secret sees the result and an «Oculta» badge, checked against the seal', async () => {
+  const roll = await committed();
+  const { container } = render(
+    <RollLog
+      rolls={[roll]}
+      whoOf={whoOf}
+      secrets={{ 'roll-1': { rollId: 'roll-1', result: SECRET_RESULT, salt: SALT } }}
+    />,
+  );
+  const card = cardOf(container);
+  expect(card.querySelector('.roll-card-total')?.textContent).toBe('Total: 17');
+  expect(card.textContent).not.toContain('Tirada oculta');
+  const badges = [...card.querySelectorAll('.roll-badge')].map((n) => n.textContent?.trim());
+  expect(badges).toContain('Oculta');
+  await waitFor(() =>
+    expect(card.querySelector('.roll-seal')?.getAttribute('data-seal')).toBe('verified'),
+  );
+  expect(card.querySelector('.roll-seal')?.textContent).toContain('Sellada y comprobada');
+});
+
+test('a secret that does not match the seal is shown as «Manipulada»', async () => {
+  const roll = await committed();
+  const { container } = render(
+    <RollLog
+      rolls={[roll]}
+      whoOf={whoOf}
+      secrets={{
+        'roll-1': { rollId: 'roll-1', result: { ...SECRET_RESULT, total: 18 }, salt: SALT },
+      }}
+    />,
+  );
+  await waitFor(() =>
+    expect(container.querySelector('.roll-seal')?.getAttribute('data-seal')).toBe('tampered'),
+  );
+  expect(container.querySelector('.roll-seal')?.textContent).toContain('Manipulada');
+  expect(container.querySelector('.roll-seal svg')).not.toBeNull();
+});
+
+test('a revealed roll shows its public result and is checked with its public salt', async () => {
+  const roll = { ...(await committed()), result: SECRET_RESULT, salt: SALT };
+  const { container } = render(<RollLog rolls={[roll]} whoOf={whoOf} />);
+  expect(cardOf(container).querySelector('.roll-card-total')?.textContent).toBe('Total: 17');
+  expect(
+    [...cardOf(container).querySelectorAll('.roll-badge')].map((n) => n.textContent?.trim()),
+  ).not.toContain('Oculta');
+  await waitFor(() =>
+    expect(container.querySelector('.roll-seal')?.textContent).toContain('Sellada y comprobada'),
+  );
+});
+
+test('a revealed roll that does not match its commitment is «Manipulada» for everyone', async () => {
+  const roll = { ...sealedMessage({ commitment: HASH }), result: SECRET_RESULT, salt: SALT };
+  const { container } = render(<RollLog rolls={[roll]} whoOf={whoOf} />);
+  await waitFor(() =>
+    expect(container.querySelector('.roll-seal')?.getAttribute('data-seal')).toBe('tampered'),
+  );
+});
+
+test('says it is checking until the hash is back', () => {
+  const roll = { ...sealedMessage(), result: SECRET_RESULT, salt: SALT };
+  const { container } = render(<RollLog rolls={[roll]} whoOf={whoOf} />);
+  expect(container.querySelector('.roll-seal')?.textContent).toBe('Comprobando…');
+});
+
+test('a public roll has no seal and no reveal button', () => {
+  const { container } = render(
+    <RollLog rolls={[rollMessage()]} whoOf={whoOf} isGm onReveal={() => {}} />,
+  );
+  expect(container.querySelector('.roll-seal')).toBeNull();
+  expect(screen.queryByRole('button', { name: /Revelar/ })).toBeNull();
+});
+
+test('the gm gets a «Revelar» button on a sealed gm roll, and pressing it asks to reveal that roll', () => {
+  const onReveal = vi.fn();
+  const roll = sealedMessage();
+  render(<RollLog rolls={[roll]} whoOf={whoOf} isGm onReveal={onReveal} />);
+  fireEvent.click(screen.getByRole('button', { name: /Revelar/ }));
+  expect(onReveal).toHaveBeenCalledWith(roll);
+});
+
+test('the button is not there for a player, for a self roll, or once revealed', async () => {
+  const revealed = { ...(await committed()), result: SECRET_RESULT, salt: SALT };
+  const view = render(<RollLog rolls={[sealedMessage()]} whoOf={whoOf} onReveal={() => {}} />);
+  expect(screen.queryByRole('button', { name: /Revelar/ })).toBeNull();
+  view.rerender(
+    <RollLog
+      rolls={[sealedMessage({ visibility: 'self' })]}
+      whoOf={whoOf}
+      isGm
+      onReveal={() => {}}
+    />,
+  );
+  expect(screen.queryByRole('button', { name: /Revelar/ })).toBeNull();
+  view.rerender(<RollLog rolls={[revealed]} whoOf={whoOf} isGm onReveal={() => {}} />);
+  expect(screen.queryByRole('button', { name: /Revelar/ })).toBeNull();
+});
+
+test('pressing «Revelar» without a handler does nothing and does not fail', () => {
+  render(<RollLog rolls={[sealedMessage()]} whoOf={whoOf} isGm />);
+  fireEvent.click(screen.getByRole('button', { name: /Revelar/ }));
+  expect(screen.getByText('Tirada oculta')).toBeTruthy();
+});
+
+test('a sealed card nobody can read has no «Oculta» badge: that is for whoever sees the secret', () => {
+  const { container } = render(<RollLog rolls={[sealedMessage()]} whoOf={whoOf} secrets={{}} />);
+  expect(
+    [...container.querySelectorAll('.roll-badge')].map((n) => n.textContent?.trim()),
+  ).not.toContain('Oculta');
+});
+
+test('a roll that changes under the same id is checked again at once, not shown with the old verdict', async () => {
+  const roll = { ...(await committed()), result: SECRET_RESULT, salt: SALT };
+  const view = render(<RollLog rolls={[roll]} whoOf={whoOf} />);
+  await waitFor(() =>
+    expect(view.container.querySelector('.roll-seal')?.getAttribute('data-seal')).toBe('verified'),
+  );
+  view.rerender(
+    <RollLog rolls={[{ ...roll, result: { ...SECRET_RESULT, total: 3 } }]} whoOf={whoOf} />,
+  );
+  expect(view.container.querySelector('.roll-seal')?.textContent).toBe('Comprobando…');
+  await waitFor(() =>
+    expect(view.container.querySelector('.roll-seal')?.getAttribute('data-seal')).toBe('tampered'),
+  );
+});
+
+test.each([
+  ['has no WebCrypto', () => vi.stubGlobal('crypto', {})],
+  [
+    'fails to hash',
+    () =>
+      vi.stubGlobal('crypto', {
+        subtle: {
+          digest: async () => {
+            throw new Error('no');
+          },
+        },
+      }),
+  ],
+])(
+  'a browser that %s says it cannot check, and does not call the roll tampered',
+  async (_name, break_) => {
+    const roll = { ...sealedMessage({ commitment: HASH }), result: SECRET_RESULT, salt: SALT };
+    break_();
+    const { container } = render(<RollLog rolls={[roll]} whoOf={whoOf} />);
+    await waitFor(() =>
+      expect(container.querySelector('.roll-seal')?.getAttribute('data-seal')).toBe('unavailable'),
+    );
+    const seal = container.querySelector('.roll-seal');
+    expect(seal?.textContent).toContain('No se puede comprobar aquí');
+    expect(seal?.querySelector('svg')).not.toBeNull();
+    expect(seal?.textContent).not.toContain('Manipulada');
+    vi.unstubAllGlobals();
+  },
+);

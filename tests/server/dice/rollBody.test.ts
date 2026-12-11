@@ -14,7 +14,15 @@ describe('a valid body', () => {
       spec: '1d20',
       purpose: 'Ataque',
       requestKey: KEY,
+      visibility: 'public',
     });
+  });
+
+  test('may be public, for the gm or for the person, and public when it says nothing', () => {
+    for (const visibility of ['public', 'gm', 'self'] as const) {
+      expect(parseRollBody({ ...valid, visibility })?.visibility).toBe(visibility);
+    }
+    expect(parseRollBody(valid)?.visibility).toBe('public');
   });
 
   test('may leave the token out or null, and the purpose empty', () => {
@@ -50,6 +58,7 @@ describe('a valid body', () => {
       'purpose',
       'requestKey',
       'spec',
+      'visibility',
     ]);
   });
 });
@@ -92,6 +101,10 @@ describe('a body that is refused', () => {
     ['a spec that is a number', { ...valid, spec: 20 }],
     ['no purpose', { ...valid, purpose: undefined }],
     ['a purpose that is a number', { ...valid, purpose: 1 }],
+    ['a visibility that is unknown', { ...valid, visibility: 'everyone' }],
+    ['a visibility in capitals', { ...valid, visibility: 'GM' }],
+    ['a visibility that is null', { ...valid, visibility: null }],
+    ['a visibility that is a number', { ...valid, visibility: 1 }],
   ];
   test.each(bad)('%s', (_name, body) => {
     expect(parseRollBody(body)).toBeNull();

@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'preact/hooks';
 import { UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
 import { campaignErrorMessage } from '../../application/campaign/messages';
+import { diceErrorMessage } from '../../application/dice/messages';
 import { firstSides } from '../../application/dice/quickRolls';
-import type { RollMessage } from '../../application/dice/RollMessage';
+import {
+  isOpen,
+  type OpenRoll,
+  type RollMessage,
+  type RollSecret,
+} from '../../application/dice/RollMessage';
 import { withBase } from '../../application/navigation/paths';
 import { SRD_MECHANICS_ID } from '../../domain/mechanics/mechanicsIds';
 import { useProfile } from '../auth/ProfileProvider';
@@ -18,18 +24,22 @@ const TITLE = 'Mesa';
 const LEAD =
   'Tira los dados y deja constancia: cada tirada la decide el servidor, no el dado de la pantalla.';
 const YOU = 'Tú';
+// The table is the person's own sandbox, where they are the gm; reading the role of a shared table comes with its screen.
+const IS_GM = true;
 
 type Phase = 'idle' | 'waiting' | 'animating';
 
 function Seat() {
-  const { campaigns } = useServices();
+  const { campaigns, dice } = useServices();
   const { displayName } = useProfile();
   const [campaignId, setCampaignId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>('idle');
   const [shakeSides, setShakeSides] = useState(20);
-  const [active, setActive] = useState<RollMessage | null>(null);
+  const [active, setActive] = useState<OpenRoll | null>(null);
   const [log, setLog] = useState<readonly RollMessage[]>([]);
+  const [secrets, setSecrets] = useState<Readonly<Record<string, RollSecret>>>({});
+  const [revealError, setRevealError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,6 +59,27 @@ function Seat() {
   const settle = (roll: RollMessage) => {
     setLog((rolls) => [roll, ...rolls.filter((known) => known.id !== roll.id)]);
     setPhase('idle');
+  };
+
+  // A sealed roll is never thrown on the stage, which would draw its real face: the roller reads
+  // the result from the secret, and everyone else only sees the sealed card.
+  const keepSealed = async (roll: RollMessage) => {
+    const secret = await dice.readSecret(roll.id);
+    if (secret.ok && secret.value) {
+      const kept = secret.value;
+      setSecrets((known) => ({ ...known, [roll.id]: kept }));
+    }
+    settle(roll);
+  };
+
+  const reveal = async (roll: RollMessage) => {
+    setRevealError(null);
+    const revealed = await dice.reveal(roll.id);
+    if (revealed.ok) {
+      setLog((rolls) => rolls.map((known) => (known.id === roll.id ? revealed.value : known)));
+    } else {
+      setRevealError(diceErrorMessage(revealed.error));
+    }
   };
 
   if (error) {
@@ -77,6 +108,7 @@ function Seat() {
         />
         <DiceTray
           campaignId={campaignId}
+          isGm={IS_GM}
           disabled={phase !== 'idle'}
           onStart={(spec) => {
             setActive(null);
@@ -84,8 +116,13 @@ function Seat() {
             setPhase('waiting');
           }}
           onResult={(roll) => {
-            setActive(roll);
-            setPhase('animating');
+            if (isOpen(roll)) {
+              setActive(roll);
+              setPhase('animating');
+            } else {
+              setActive(null);
+              keepSealed(roll);
+            }
           }}
           onFail={() => {
             setActive(null);
@@ -93,7 +130,14 @@ function Seat() {
           }}
         />
       </div>
-      <RollLog rolls={log} whoOf={whoOf} />
+      <div>
+        {revealError ? (
+          <p class="form-error" role="alert">
+            {revealError}
+          </p>
+        ) : null}
+        <RollLog rolls={log} whoOf={whoOf} secrets={secrets} isGm={IS_GM} onReveal={reveal} />
+      </div>
     </div>
   );
 }

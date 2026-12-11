@@ -110,7 +110,10 @@ test('the sandbox is requested through the ensure_sandbox function of the real c
 test('the dice are unavailable without the variables', async () => {
   const { dice } = createServices({}, ORIGIN);
   expect(await dice.roll({} as never)).toStrictEqual({ ok: false, error: 'network' });
+  expect(await dice.reveal('r')).toStrictEqual({ ok: false, error: 'network' });
+  expect(await dice.readSecret('r')).toStrictEqual({ ok: false, error: 'network' });
   expect(await dice.exportMine()).toStrictEqual({ ok: false, error: 'network' });
+  expect(await dice.exportSecretsMine()).toStrictEqual({ ok: false, error: 'network' });
 });
 
 test('a roll is requested through the roll function of the real client and its refusals are read', async () => {
@@ -120,10 +123,16 @@ test('a roll is requested through the roll function of the real client and its r
     return new Response('{"error":"not_member"}', { status: 403 });
   });
   const { dice } = createServices(CONFIGURED, ORIGIN);
-  const reply = await dice.roll({ campaignId: 'c', spec: '1d6', purpose: 'p', requestKey: 'k' });
+  const reply = await dice.roll({
+    campaignId: 'c',
+    spec: '1d6',
+    purpose: 'p',
+    requestKey: 'k',
+    visibility: 'self',
+  });
   vi.unstubAllGlobals();
   expect(requests).toStrictEqual([
-    'POST:http://localhost:54321/functions/v1/roll:{"campaignId":"c","spec":"1d6","purpose":"p","requestKey":"k"}',
+    'POST:http://localhost:54321/functions/v1/roll:{"campaignId":"c","spec":"1d6","purpose":"p","requestKey":"k","visibility":"self"}',
   ]);
   expect(reply).toStrictEqual({ ok: false, error: 'not_member' });
 });
@@ -133,7 +142,13 @@ test('a roll without a connection is a network error through the real client', a
     throw new TypeError('Failed to fetch');
   });
   const { dice } = createServices(CONFIGURED, ORIGIN);
-  const reply = await dice.roll({ campaignId: 'c', spec: '1d6', purpose: '', requestKey: 'k' });
+  const reply = await dice.roll({
+    campaignId: 'c',
+    spec: '1d6',
+    purpose: '',
+    requestKey: 'k',
+    visibility: 'public',
+  });
   vi.unstubAllGlobals();
   expect(reply).toStrictEqual({ ok: false, error: 'network' });
 });
@@ -148,6 +163,26 @@ test('the rolls export is requested through the export_rolls function of the rea
   expect(await dice.exportMine()).toStrictEqual({ ok: true, value: [] });
   vi.unstubAllGlobals();
   expect(requests).toStrictEqual(['POST:http://localhost:54321/rest/v1/rpc/export_rolls']);
+});
+
+test('a reveal goes to the roll function and a secret is read from its table, with the real client', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}:${init?.body ?? ''}`);
+    return new Response('{"error":"forbidden"}', { status: 403 });
+  });
+  const { dice } = createServices(CONFIGURED, ORIGIN);
+  expect(await dice.reveal('r1')).toStrictEqual({ ok: false, error: 'forbidden' });
+  await dice.readSecret('r1');
+  expect(await dice.exportSecretsMine()).toStrictEqual({ ok: false, error: 'unknown' });
+  vi.unstubAllGlobals();
+  expect(requests).toStrictEqual([
+    'POST:http://localhost:54321/functions/v1/roll:{"action":"reveal","rollId":"r1"}',
+    expect.stringMatching(
+      /^GET:http:\/\/localhost:54321\/rest\/v1\/roll_secrets\?select=\*&roll_id=eq\.r1:$/,
+    ),
+    'POST:http://localhost:54321/rest/v1/rpc/export_roll_secrets:{}',
+  ]);
 });
 
 test('the compendium reads the SRD content whether or not the accounts are configured', async () => {

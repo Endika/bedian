@@ -23,14 +23,21 @@ test('serializes the own data, the characters, the campaigns and the rolls as in
     ownedByYou: true,
   };
   const roll = { id: 'r1', total: 4 } as never;
-  expect(serializeOwnData(data, [character], [campaign], [roll])).toBe(
+  const secret = { rollId: 'r1', salt: 'ab' } as never;
+  expect(serializeOwnData(data, [character], [campaign], [roll], [secret])).toBe(
     JSON.stringify(
-      { ...data, characters: [character], campaigns: [campaign], rolls: [roll] },
+      {
+        ...data,
+        characters: [character],
+        campaigns: [campaign],
+        rolls: [roll],
+        rollSecrets: [secret],
+      },
       null,
       2,
     ),
   );
-  expect(serializeOwnData(data, [], [], [])).toBe(
-    '{\n  "userId": "u1",\n  "email": "a@b",\n  "displayName": "ana",\n  "createdAt": "2026-12-11",\n  "characters": [],\n  "campaigns": [],\n  "rolls": []\n}',
+  expect(serializeOwnData(data, [], [], [], [])).toBe(
+    '{\n  "userId": "u1",\n  "email": "a@b",\n  "displayName": "ana",\n  "createdAt": "2026-12-11",\n  "characters": [],\n  "campaigns": [],\n  "rolls": [],\n  "rollSecrets": []\n}',
   );
 });
