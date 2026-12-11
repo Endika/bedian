@@ -3,6 +3,7 @@ import type { AuthGateway } from '../application/auth/AuthGateway';
 import type { MapRepository } from '../application/board/MapRepository';
 import type { CampaignAccess } from '../application/campaign/CampaignAccess';
 import type { CharacterRepository } from '../application/character/CharacterRepository';
+import type { DiceGateway } from '../application/dice/DiceGateway';
 
 function noop(): void {}
 
@@ -58,5 +59,12 @@ export function createUnconfiguredMaps(): MapRepository {
     create: async () => UNAVAILABLE,
     update: async () => UNAVAILABLE,
     delete: async () => UNAVAILABLE,
+  };
+}
+
+export function createUnconfiguredDice(): DiceGateway {
+  return {
+    roll: async () => UNAVAILABLE,
+    exportMine: async () => UNAVAILABLE,
   };
 }

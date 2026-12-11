@@ -9,6 +9,7 @@ import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
 import { createFakeCompendium } from '../../fakes/fakeCompendium';
+import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { createFakeProfiles, createFakeRandom } from '../../fakes/fakeProfiles';
 
@@ -59,6 +60,7 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
     characters: createFakeCharacterStore().as('ana'),
     campaigns: createFakeCampaignStore().as('ana'),
     maps: createFakeMapStore().as('ana'),
+    dice: createFakeDiceStore().as('ana'),
     compendium: createFakeCompendium(),
     profiles: createFakeProfiles(),
     random: createFakeRandom(),
@@ -88,6 +90,7 @@ test('the profile is cleared when the session ends', async () => {
     characters: createFakeCharacterStore().as('ana'),
     campaigns: createFakeCampaignStore().as('ana'),
     maps: createFakeMapStore().as('ana'),
+    dice: createFakeDiceStore().as('ana'),
     compendium: createFakeCompendium(),
     profiles: createFakeProfiles(),
     random: createFakeRandom(),

@@ -4,6 +4,7 @@ import {
   createUnconfiguredAuth,
   createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
+  createUnconfiguredDice,
   createUnconfiguredMaps,
 } from '../../src/infrastructure/unconfigured';
 
@@ -59,4 +60,11 @@ test('the maps adapter answers network to everything', async () => {
   expect(await maps.create({} as never)).toStrictEqual(network);
   expect(await maps.update({} as never, 'v')).toStrictEqual(network);
   expect(await maps.delete('m')).toStrictEqual(network);
+});
+
+test('the dice adapter answers network to everything', async () => {
+  const dice = createUnconfiguredDice();
+  const network = { ok: false, error: 'network' };
+  expect(await dice.roll({} as never)).toStrictEqual(network);
+  expect(await dice.exportMine()).toStrictEqual(network);
 });

@@ -2,7 +2,7 @@
 
 Postgres with versioned migrations in `supabase/migrations` and pgTAP tests in `supabase/tests`.
 The web app talks to it only through the ports in `src/application` (`AuthGateway`,
-`AccountGateway`, `CharacterRepository`, `CampaignAccess`); the Supabase adapters live in `src/infrastructure/supabase`.
+`AccountGateway`, `CharacterRepository`, `CampaignAccess`, `DiceGateway`); the Supabase adapters live in `src/infrastructure/supabase`.
 
 ## What depends on Supabase
 
@@ -32,6 +32,24 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   pruebas", or returns the one they have. It takes an advisory lock per person and a unique partial
   index on `(owner_id) where kind = 'sandbox'` backs it, so concurrent calls give one sandbox. Clients
   cannot insert `kind = 'sandbox'` by hand. Deleting an account deletes its campaigns and memberships.
+
+## Rolls
+
+- `public.rolls` holds every roll: who made it, the notation, the purpose (at most 80 characters),
+  the outcome (`jsonb`), the total, the verdict, a 32 bit animation seed, the visibility and the
+  request key. `unique (campaign_id, request_key)` makes a retry return the same row.
+- Nobody writes to it from the browser: `authenticated` has `select` only. The `roll` Edge Function
+  (see `docs/functions.md`) inserts with the service role. Members of the campaign read the rolls
+  through `public.my_campaign_ids()`.
+- The trigger `rolls_immutable` refuses every `update`, for every role, the service role included.
+  A later task that must reveal a hidden roll adds an explicit whitelist to it.
+- The trigger `rolls_check_insert` runs on every insert, service role included, under an advisory
+  lock per person and per campaign: the author must be a member, at most 60 rolls a minute and 2 000 a day
+  per person (error `53400`) and 50 000 per campaign (error `54000`). It also sets `created_at` to
+  `now()`, so a client-supplied date is ignored.
+- Rolls are deleted with their campaign or their author's account.
+- `public.export_rolls()` returns the caller's own rolls as one `jsonb` array (no row limit of the API)
+  for the export of their data.
 
 ## Running the tests
 
