@@ -100,6 +100,17 @@ describe('fromRecord', () => {
     expect(fromRecord(record(dataOf(plain)))?.character).toStrictEqual(plain);
   });
 
+  test('reads every grammatical gender and every ability', () => {
+    for (const grammaticalGender of ['feminine', 'masculine', 'neutral'] as const) {
+      const character = wizardCharacter({ id: ID, grammaticalGender });
+      expect(fromRecord(record(dataOf(character)))?.character).toStrictEqual(character);
+    }
+    for (const speciesSpellcastingAbility of ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const) {
+      const character = wizardCharacter({ id: ID, speciesSpellcastingAbility });
+      expect(fromRecord(record(dataOf(character)))?.character).toStrictEqual(character);
+    }
+  });
+
   test('reads every kind of creation', () => {
     for (const abilityScoreMethod of [{ kind: 'standard-array' }, { kind: 'point-buy' }] as const) {
       const character = wizardCharacter({

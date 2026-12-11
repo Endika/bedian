@@ -18,7 +18,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 export const string: Parser<string> = (value) => (typeof value === 'string' ? value : fail());
 
 export const integer: Parser<number> = (value) =>
-  typeof value === 'number' && Number.isInteger(value) ? value : fail();
+  Number.isInteger(value) ? (value as number) : fail();
 
 export const boolean: Parser<boolean> = (value) => (typeof value === 'boolean' ? value : fail());
 
