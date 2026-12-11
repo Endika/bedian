@@ -58,10 +58,25 @@ export type Light = {
   tokenId: string | null;
 };
 
+/** The SRD size categories, from the smallest to the largest. */
+export const SIZE_CATEGORIES = ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'] as const;
+export type SizeCategory = (typeof SIZE_CATEGORIES)[number];
+
+/** The side of the square of cells that a creature of each category covers. */
+export const FOOTPRINT_OF: Readonly<Record<SizeCategory, number>> = {
+  tiny: 1,
+  small: 1,
+  medium: 1,
+  large: 2,
+  huge: 3,
+  gargantuan: 4,
+};
+
 export type TokenKind = 'player' | 'npc' | 'monster';
 
 /**
- * A piece on the map, a square of `size` by `size` cells whose top left cell is (`x`, `y`).
+ * A piece on the map, a square of `size` by `size` cells whose top left cell is (`x`, `y`);
+ * `category` is the size of the creature, which must agree with `size` (see `FOOTPRINT_OF`).
  * `ownerId` is the person who moves it, or null when the game master does.
  */
 export type MapToken = {
@@ -69,6 +84,7 @@ export type MapToken = {
   x: number;
   y: number;
   size: number;
+  category: SizeCategory;
   label: string;
   kind: TokenKind;
   ownerId: string | null;
