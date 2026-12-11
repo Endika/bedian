@@ -32,10 +32,10 @@ jobs:
       - run: supabase link --project-ref "$PROJECT_REF"
       - name: Show the pending migrations
         if: github.event_name == 'pull_request'
-        run: supabase db push --linked --dry-run
+        run: supabase db push --remote --dry-run
       - name: Apply the pending migrations
         if: github.event_name != 'pull_request'
-        run: supabase db push --linked
+        run: supabase db push --remote
       - name: Deploy the functions
         if: github.event_name != 'pull_request' && hashFiles('supabase/functions/*/index.ts') != ''
         run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api
