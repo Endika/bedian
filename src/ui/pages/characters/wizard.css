@@ -377,7 +377,8 @@
   padding: var(--space-1);
 }
 
-.wz-stepper output {
+.wz-stepper output,
+.wz-stepper strong {
   min-width: 2ch;
   text-align: center;
   font-weight: 700;

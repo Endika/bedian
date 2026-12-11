@@ -22,8 +22,14 @@ const CompendiumDetailPage = lazy(() =>
 const CharacterWizard = lazy(() =>
   import('./pages/characters/CharacterWizard').then((module) => module.CharacterWizard),
 );
-const CharacterSaved = lazy(() =>
-  import('./pages/characters/CharacterSaved').then((module) => module.CharacterSaved),
+const CharacterList = lazy(() =>
+  import('./pages/characters/CharacterList').then((module) => module.CharacterList),
+);
+const CharacterSheetPage = lazy(() =>
+  import('./pages/characters/CharacterSheetPage').then((module) => module.CharacterSheetPage),
+);
+const CharacterLevelUp = lazy(() =>
+  import('./pages/characters/sheet/LevelUp').then((module) => module.CharacterLevelUp),
 );
 
 export interface AppRoute {
@@ -32,6 +38,8 @@ export interface AppRoute {
   component: ComponentType;
   fallback?: true;
   inNav?: false;
+  /** Listed in the navigation only for someone who has signed in. */
+  signedIn?: true;
 }
 
 export const routes: AppRoute[] = [
@@ -50,13 +58,20 @@ export const routes: AppRoute[] = [
     component: CompendiumDetailPage,
     inNav: false,
   },
+  { path: '/personajes', title: 'Personajes', component: CharacterList, signedIn: true },
   {
     path: '/personajes/nuevo',
     title: 'Nuevo personaje',
     component: CharacterWizard,
     inNav: false,
   },
-  { path: '/personajes/:id', title: 'Personaje', component: CharacterSaved, inNav: false },
+  { path: '/personajes/:id', title: 'Personaje', component: CharacterSheetPage, inNav: false },
+  {
+    path: '/personajes/:id/subir',
+    title: 'Subir de nivel',
+    component: CharacterLevelUp,
+    inNav: false,
+  },
   { path: '/entrar', title: 'Entrar', component: SignIn, inNav: false },
   { path: '/recuperar', title: 'Recuperar contraseña', component: ForgotPassword, inNav: false },
   { path: '/restablecer', title: 'Elegir contraseña', component: ResetPassword, inNav: false },

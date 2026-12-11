@@ -173,7 +173,7 @@ describe('the last step', () => {
     const button = await screen.findByRole('button', { name: 'Guardar personaje' });
     fireEvent.click(button);
     fireEvent.click(button);
-    await screen.findByRole('heading', { level: 1, name: 'Personaje guardado' });
+    await screen.findByRole('heading', { level: 1, name: 'Aldara' });
     expect(store.calls.filter((call) => call.startsWith('create:'))).toHaveLength(1);
   });
 });

@@ -11,7 +11,7 @@ import { RichText } from '../compendium/RichText';
 import { type ChoiceOption, MultiChoice, Notice } from './controls';
 import { FEAT_SOURCES, type StepProps } from './stepProps';
 
-function spellOptions(
+export function spellOptions(
   spells: readonly Spell[],
   profile: RuleProfile,
   held: readonly string[],

@@ -19,3 +19,6 @@ export const PERSONALITY_FIELDS: readonly {
     hint: 'Lo que quieras contar: familia, amistades, a quién admira o teme.',
   },
 ];
+
+export const PERSONALITY_PRIVACY =
+  'Todo esto es opcional y privado: se guarda con tu personaje, solo lo ves tú y se usa únicamente para que el máster IA dé color a tus partidas. Escribe ficción, nunca datos de personas reales.';

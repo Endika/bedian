@@ -18,6 +18,7 @@ const HEADINGS: Record<string, string> = {
   '/recuperar': 'Recuperar contraseña',
   '/restablecer': 'Elegir contraseña',
   '/cuenta': 'Tu cuenta',
+  '/personajes': 'Tus personajes',
   '/personajes/nuevo': 'Nuevo personaje',
   '/privacidad': 'Política de privacidad',
 };

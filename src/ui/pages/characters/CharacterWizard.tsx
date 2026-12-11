@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { useLocation } from 'preact-iso';
-import { UNCONFIGURED_MESSAGE } from '../../../application/auth/messages';
 import { characterErrorMessage } from '../../../application/character/messages';
 import { withProfileCheck } from '../../../application/character/profileChecked';
 import { buildCharacter } from '../../../application/character/wizard/build';
@@ -30,7 +29,6 @@ import { withBase } from '../../../application/navigation/paths';
 import { browserStorage } from '../../../application/theme/theme';
 import type { Character } from '../../../domain/character/Character';
 import type { RuleProfile } from '../../../domain/rules/RuleProfile';
-import { useSessionState } from '../../auth/SessionProvider';
 import { PageHeader } from '../../layout/PageHeader';
 import { useServices } from '../../services/ServicesProvider';
 import { useLoad } from '../compendium/useLoad';
@@ -42,6 +40,7 @@ import { IssueList } from './IssueList';
 import { OriginStep } from './OriginStep';
 import { ProficienciesStep } from './ProficienciesStep';
 import { SheetPanel } from './SheetPanel';
+import { SignedIn } from './SignedIn';
 import { SpellsStep } from './SpellsStep';
 import { StepIndicator } from './StepIndicator';
 import type { StepProps } from './stepProps';
@@ -269,29 +268,9 @@ function ProfileGate({ userId }: { readonly userId: string }) {
 }
 
 export function CharacterWizard() {
-  const { features } = useServices();
-  const { session, ready } = useSessionState();
-  if (!features.accounts) {
-    return (
-      <div class="page-narrow">
-        <PageHeader title={TITLE} />
-        <p class="panel" role="status">
-          {UNCONFIGURED_MESSAGE}
-        </p>
-      </div>
-    );
-  }
-  if (!ready) return <PageHeader title={TITLE} />;
-  if (!session) {
-    return (
-      <div class="page-narrow">
-        <PageHeader title={TITLE} />
-        <p class="panel">
-          La puerta está cerrada: <a href={withBase('/entrar')}>entra primero</a> para crear tu
-          personaje.
-        </p>
-      </div>
-    );
-  }
-  return <ProfileGate userId={session.userId} />;
+  return (
+    <SignedIn title={TITLE} purpose="crear tu personaje">
+      {({ userId }) => <ProfileGate userId={userId} />}
+    </SignedIn>
+  );
 }

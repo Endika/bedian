@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useLocation } from 'preact-iso';
 import { isCurrentPath, isInsidePath, withBase } from '../../application/navigation/paths';
 import { AccountNavItem } from '../auth/AccountNavItem';
+import { useSession } from '../auth/SessionProvider';
 import { routes } from '../routes';
 import { ThemeToggle } from '../theme/ThemeToggle';
 import './shell.css';
@@ -28,6 +29,7 @@ function currentOf(path: string, routePath: string): 'page' | 'true' | undefined
 
 export function Shell({ children }: { children: ComponentChildren }) {
   const { path } = useLocation();
+  const signedIn = useSession() !== null;
 
   return (
     <div class="shell">
@@ -43,7 +45,12 @@ export function Shell({ children }: { children: ComponentChildren }) {
           <nav aria-label="Principal">
             <ul>
               {routes
-                .filter((route) => !route.fallback && route.inNav !== false)
+                .filter(
+                  (route) =>
+                    !route.fallback &&
+                    route.inNav !== false &&
+                    (route.signedIn !== true || signedIn),
+                )
                 .map((route) => (
                   <li key={route.path}>
                     <a href={withBase(route.path)} aria-current={currentOf(path, route.path)}>
