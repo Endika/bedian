@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/preact';
 import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
 import { placeLight } from '../../../src/application/board/editor/EditorCommand';
-import { fitView } from '../../../src/application/board/editor/viewport';
+import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
 import { FIRST_VIEW, MapCanvas, type MapCanvasProps } from '../../../src/ui/maps/MapCanvas';
 import { type Call, recordingContext } from './fakeContext';
 
@@ -21,6 +21,7 @@ const props = (over: Partial<MapCanvasProps> = {}): MapCanvasProps => ({
   view: FIRST_VIEW,
   onView: vi.fn(),
   onScreen: vi.fn(),
+  fitInset: () => NO_INSET,
   tool: 'select',
   run: [],
   cursor: null,

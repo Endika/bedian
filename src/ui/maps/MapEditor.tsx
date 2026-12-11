@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useRoute } from 'preact-iso';
 import { describeMap } from '../../application/board/editor/describeMap';
 import {
@@ -49,6 +49,7 @@ import {
 } from '../../application/board/editor/tools';
 import {
   fitView,
+  type Inset,
   keepInReach,
   MAX_CELL_PX,
   MIN_CELL_PX,
@@ -66,9 +67,12 @@ import { PageHeader } from '../layout/PageHeader';
 import { NotFound } from '../pages/NotFound';
 import { useServices } from '../services/ServicesProvider';
 import { ConfirmBar } from './ConfirmBar';
+import { FloatingPanel } from './FloatingPanel';
 import { Inspector } from './Inspector';
+import { EditorIcon } from './icons';
 import { FIRST_VIEW, MapCanvas } from './MapCanvas';
 import { MapsGate } from './MapsGate';
+import { Minimap } from './Minimap';
 import { OrphanBar } from './OrphanBar';
 import { FogSwitch } from './tools/FogSwitch';
 import { HistoryBar } from './tools/HistoryBar';
@@ -112,6 +116,9 @@ type Stroke = {
   /** The cell of a touch of the Elegir tool, so that a second touch on the same piece can go on to the one below it. */
   tapCell: Cell | null;
 };
+
+/** The panels that float over the plan from the buttons of the top bar. */
+type Panel = 'properties' | 'help';
 
 type MovableSelection = Selection & { type: 'token' | 'light' };
 
@@ -163,6 +170,22 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
   const [focusPanel, setFocusPanel] = useState(0);
   const live = useRef<Stroke | null>(null);
   const page = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const propertiesButton = useRef<HTMLButtonElement>(null);
+  const helpButton = useRef<HTMLButtonElement>(null);
+  const [panel, setPanel] = useState<Panel | null>(null);
+
+  useLayoutEffect(() => {
+    const element = stage.current as HTMLDivElement;
+    const place = () =>
+      element.style.setProperty(
+        '--stage-top',
+        `${element.getBoundingClientRect().top + window.scrollY}px`,
+      );
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, []);
 
   const present = history.present;
   const shown = stroke ?? present;
@@ -207,7 +230,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
 
   const closeInspector = () => {
     setPicked(null);
-    ((page.current as HTMLElement).querySelector('canvas') as HTMLCanvasElement).focus();
+    ((page.current as HTMLElement).querySelector('.map-canvas') as HTMLCanvasElement).focus();
   };
 
   const cancelStroke = () => {
@@ -413,6 +436,11 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === '?') {
+      event.preventDefault();
+      setPanel('help');
+      return;
+    }
     const outcome = pressKey(
       { map: present, cursor, settings, selection },
       { key: event.key, shift: event.shiftKey, ctrl: event.ctrlKey || event.metaKey },
@@ -476,186 +504,257 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
   const visibleCursor =
     cursorShown && cursor.x < shown.width && cursor.y < shown.height ? cursor : null;
 
+  /** The room the top bar and the tool rail take over the plan: across the top, and down the left side or, on a phone, along the bottom. */
+  const fitInset = (): Inset => {
+    const element = stage.current as HTMLDivElement;
+    const box = element.getBoundingClientRect();
+    const bar = (element.querySelector('.map-topbar') as HTMLElement).getBoundingClientRect();
+    const rail = (element.querySelector('.map-rail') as HTMLElement).getBoundingClientRect();
+    const across = rail.width > rail.height;
+    return {
+      top: bar.bottom - box.top,
+      right: 0,
+      bottom: across ? box.bottom - rail.top : 0,
+      left: across ? 0 : rail.right - box.left,
+    };
+  };
+
+  const closePanel = () => {
+    const trigger = panel === 'properties' ? propertiesButton : helpButton;
+    setPanel(null);
+    (trigger.current as HTMLButtonElement).focus();
+  };
+  const togglePanel = (which: Panel) => (panel === which ? closePanel() : setPanel(which));
+
   return (
     <div class="map-editor" ref={page}>
-      <header class="map-editor-head">
-        <PageHeader title={start.name} />
-        <div class="map-editor-save">
-          <p class="map-state" role="status">
-            {dirty ? 'Cambios sin guardar' : 'Todo guardado'}
-          </p>
-          <button
-            type="button"
-            class="tool tool-primary tool-big"
-            aria-disabled={!dirty || saving ? 'true' : undefined}
-            onClick={save}
-          >
-            Guardar
-          </button>
-          {dirty && saved !== null ? (
-            <button type="button" class="tool" onClick={() => setConfirmDiscard(true)}>
-              Descartar cambios
+      <div class="map-stage" ref={stage}>
+        <MapCanvas
+          map={shown}
+          view={view}
+          onView={setView}
+          onScreen={setScreen}
+          fitInset={fitInset}
+          tool={settings.tool}
+          run={run}
+          cursor={visibleCursor}
+          selection={selection}
+          reveal={selection && !stroke ? anchorOf(shown, selection) : null}
+          label={`Plano de ${start.name}, ${shown.width} por ${shown.height} casillas`}
+          describedBy={summaryId}
+          onStrokeStart={strokeStart}
+          onStrokeMove={strokeMove}
+          onStrokeEnd={strokeEnd}
+          onStrokeCancel={cancelStroke}
+          onKeyDown={onKeyDown}
+          onFocus={() => setCursorShown(true)}
+          onBlur={() => setCursorShown(false)}
+        />
+
+        <div class="map-topbar">
+          <div class="map-title">
+            <PageHeader title={start.name} />
+            <p class="map-state" role="status" data-dirty={dirty ? 'true' : undefined}>
+              {dirty ? 'Cambios sin guardar' : 'Todo guardado'}
+            </p>
+          </div>
+          <HistoryBar
+            canUndo={canUndo(history)}
+            canRedo={canRedo(history)}
+            onUndo={doUndo}
+            onRedo={doRedo}
+          />
+          <fieldset class="bar-group">
+            <legend class="visually-hidden">Zoom</legend>
+            <button
+              type="button"
+              class="icon-button"
+              aria-label="Alejar"
+              aria-disabled={cellPx <= MIN_CELL_PX ? 'true' : undefined}
+              aria-keyshortcuts="-"
+              data-tip="Alejar · −"
+              onClick={() => cellPx > MIN_CELL_PX && zoomTo(stepZoom(view, -1, screen))}
+            >
+              <EditorIcon name="zoomOut" />
             </button>
+            <output class="zoom-readout" aria-label="Zoom">
+              {zoomPercent(cellPx)} %
+            </output>
+            <button
+              type="button"
+              class="icon-button"
+              aria-label="Acercar"
+              aria-disabled={cellPx >= MAX_CELL_PX ? 'true' : undefined}
+              aria-keyshortcuts="+"
+              data-tip="Acercar · +"
+              onClick={() => cellPx < MAX_CELL_PX && zoomTo(stepZoom(view, 1, screen))}
+            >
+              <EditorIcon name="zoomIn" />
+            </button>
+            <button
+              type="button"
+              class="icon-button"
+              aria-label="Ajustar"
+              aria-keyshortcuts="0"
+              data-tip="Ver todo el plano · 0"
+              onClick={() => zoomTo(fitView(shown, screen, fitInset()))}
+            >
+              <EditorIcon name="fit" />
+            </button>
+          </fieldset>
+          <div class="bar-group">
+            <button
+              type="button"
+              class="icon-button"
+              ref={propertiesButton}
+              aria-label="Propiedades del mapa"
+              aria-expanded={panel === 'properties'}
+              aria-controls={panel === 'properties' ? 'map-properties' : undefined}
+              data-tip="Tamaño y niebla"
+              onClick={() => togglePanel('properties')}
+            >
+              <EditorIcon name="properties" />
+            </button>
+            <button
+              type="button"
+              class="icon-button"
+              ref={helpButton}
+              aria-label="Atajos de teclado"
+              aria-keyshortcuts="?"
+              aria-expanded={panel === 'help'}
+              aria-controls={panel === 'help' ? 'map-shortcuts' : undefined}
+              data-tip="Atajos · ?"
+              onClick={() => togglePanel('help')}
+            >
+              <EditorIcon name="help" />
+            </button>
+          </div>
+          <div class="map-editor-save">
+            {dirty && saved !== null ? (
+              <button type="button" class="tool" onClick={() => setConfirmDiscard(true)}>
+                Descartar cambios
+              </button>
+            ) : null}
+            <button
+              type="button"
+              class="tool tool-primary"
+              aria-disabled={!dirty || saving ? 'true' : undefined}
+              onClick={save}
+            >
+              Guardar
+            </button>
+          </div>
+        </div>
+
+        <ToolPalette
+          settings={settings}
+          activeZone={selection?.type === 'zone' ? selectionName(shown, selection) : null}
+          onChange={setSettings}
+          onNewZone={() => selection?.type === 'zone' && setPicked(null)}
+        />
+
+        <div class="map-notices">
+          {start.stale ? <p class="form-note">{STALE_MESSAGE}</p> : null}
+          {dirty && !draftKept ? (
+            <p class="form-error" role="alert">
+              {DRAFT_LOST_MESSAGE}
+            </p>
+          ) : null}
+          {confirmDiscard ? (
+            <ConfirmBar
+              question="¿Descartar los cambios sin guardar? Se vuelve al último plano guardado."
+              confirmLabel="Sí, descartar"
+              onConfirm={keepStored}
+              onCancel={() => setConfirmDiscard(false)}
+            />
+          ) : null}
+          {conflict ? (
+            <ConfirmBar
+              question="El mapa ha cambiado en otro sitio mientras lo editabas. ¿Qué versión se queda?"
+              confirmLabel="Sobrescribir con mi versión"
+              cancelLabel="Quedarme con la guardada"
+              onConfirm={overwrite}
+              onCancel={keepStored}
+            />
+          ) : null}
+          {orphaned ? (
+            <OrphanBar
+              id={id}
+              drafts={drafts}
+              draft={{ name: start.name, map: present, baseUpdatedAt: base }}
+            />
+          ) : null}
+          {problem ? (
+            <p class="form-error" role="alert">
+              {problem}
+            </p>
           ) : null}
         </div>
-      </header>
 
-      {start.stale ? <p class="form-note">{STALE_MESSAGE}</p> : null}
-      {dirty && !draftKept ? (
-        <p class="form-error" role="alert">
-          {DRAFT_LOST_MESSAGE}
-        </p>
-      ) : null}
+        {panel === 'properties' ? (
+          <FloatingPanel id="map-properties" title="Propiedades del mapa" onClose={closePanel}>
+            <p class="panel-lead">{summary}</p>
+            <SizeForm
+              key={`${present.width}x${present.height}`}
+              width={present.width}
+              height={present.height}
+              onResize={(width, height) => apply(resizeMap(present, width, height))}
+            />
+            <FogSwitch fog={present.fog} onToggle={() => apply(toggleFog(present))} />
+          </FloatingPanel>
+        ) : null}
 
-      {confirmDiscard ? (
-        <ConfirmBar
-          question="¿Descartar los cambios sin guardar? Se vuelve al último plano guardado."
-          confirmLabel="Sí, descartar"
-          onConfirm={keepStored}
-          onCancel={() => setConfirmDiscard(false)}
-        />
-      ) : null}
-
-      {conflict ? (
-        <ConfirmBar
-          question="El mapa ha cambiado en otro sitio mientras lo editabas. ¿Qué versión se queda?"
-          confirmLabel="Sobrescribir con mi versión"
-          cancelLabel="Quedarme con la guardada"
-          onConfirm={overwrite}
-          onCancel={keepStored}
-        />
-      ) : null}
-
-      {orphaned ? (
-        <OrphanBar
-          id={id}
-          drafts={drafts}
-          draft={{ name: start.name, map: present, baseUpdatedAt: base }}
-        />
-      ) : null}
-
-      {problem ? (
-        <p class="form-error" role="alert">
-          {problem}
-        </p>
-      ) : null}
-
-      <ToolPalette
-        settings={settings}
-        activeZone={selection?.type === 'zone' ? selectionName(shown, selection) : null}
-        onChange={setSettings}
-        onNewZone={() => selection?.type === 'zone' && setPicked(null)}
-      />
-
-      <div class="map-bar">
-        <HistoryBar
-          canUndo={canUndo(history)}
-          canRedo={canRedo(history)}
-          onUndo={doUndo}
-          onRedo={doRedo}
-        />
-        <fieldset class="tool-group zoom-group">
-          <legend class="visually-hidden">Zoom</legend>
-          <button
-            type="button"
-            class="tool"
-            aria-disabled={cellPx <= MIN_CELL_PX ? 'true' : undefined}
-            aria-keyshortcuts="-"
-            onClick={() => cellPx > MIN_CELL_PX && zoomTo(stepZoom(view, -1, screen))}
+        {panel === 'help' ? (
+          <FloatingPanel
+            id="map-shortcuts"
+            title="Atajos de teclado"
+            class="shortcuts-panel"
+            onClose={closePanel}
           >
-            Alejar
-          </button>
-          <output class="zoom-readout" aria-label="Zoom">
-            {zoomPercent(cellPx)} %
-          </output>
-          <button
-            type="button"
-            class="tool"
-            aria-disabled={cellPx >= MAX_CELL_PX ? 'true' : undefined}
-            aria-keyshortcuts="+"
-            onClick={() => cellPx < MAX_CELL_PX && zoomTo(stepZoom(view, 1, screen))}
-          >
-            Acercar
-          </button>
-          <button
-            type="button"
-            class="tool"
-            aria-keyshortcuts="0"
-            onClick={() => zoomTo(fitView(shown, screen))}
-          >
-            Ajustar
-          </button>
-        </fieldset>
-      </div>
+            <ul class="shortcut-list">
+              <li>
+                Con el plano enfocado, las flechas mueven el cursor por las casillas y dicen qué hay
+                en ellas.
+              </li>
+              <li>
+                Mayús y una flecha ponen la herramienta de muros o puertas en ese lado de la casilla
+                del cursor: arriba es el norte, a la derecha el este, abajo el sur, a la izquierda
+                el oeste.
+              </li>
+              <li>Espacio o Intro pintan la casilla del cursor con el terreno elegido.</li>
+              <li>
+                Con Elegir, Zona, Luz o Ficha, Espacio o Intro eligen o ponen lo que toque en la
+                casilla del cursor; Mayús y una flecha mueven la ficha o la luz elegida; Supr la
+                borra y Escape suelta la elección.
+              </li>
+              <li>
+                M muro, P puerta, V ventana, S puerta secreta, G goma, T terreno, E elegir, Z zona,
+                L luz, F ficha; B cambia el pincel entre 1 y 3 casillas.
+              </li>
+              <li>Ctrl+Z deshace; Ctrl+Y o Ctrl+Mayús+Z rehacen.</li>
+              <li>
+                + y − acercan y alejan; 0 encaja el plano entero en la pantalla. La rueda del ratón
+                acerca y aleja donde esté el puntero.
+              </li>
+              <li>
+                Para mover el plano: Espacio y arrastrar, el botón central del ratón o dos dedos,
+                que también acercan y alejan al abrirlos o cerrarlos. Con un dedo o el ratón se
+                dibuja.
+              </li>
+            </ul>
+          </FloatingPanel>
+        ) : null}
 
-      <div class="map-workspace" data-picked={selection ? 'true' : undefined}>
-        <div class="map-main">
-          <MapCanvas
-            map={shown}
-            view={view}
-            onView={setView}
-            onScreen={setScreen}
-            tool={settings.tool}
-            run={run}
-            cursor={visibleCursor}
-            selection={selection}
-            reveal={selection && !stroke ? anchorOf(shown, selection) : null}
-            label={`Plano de ${start.name}, ${shown.width} por ${shown.height} casillas`}
-            describedBy={summaryId}
-            onStrokeStart={strokeStart}
-            onStrokeMove={strokeMove}
-            onStrokeEnd={strokeEnd}
-            onStrokeCancel={cancelStroke}
-            onKeyDown={onKeyDown}
-            onFocus={() => setCursorShown(true)}
-            onBlur={() => setCursorShown(false)}
-          />
-          <p id={summaryId} class="map-summary">
-            {summary}
-          </p>
-          <p class="map-heard" role="status" aria-live="polite">
-            {heard.text}
-            {heard.count % 2 === 1 ? '\u200b' : ''}
-          </p>
-        </div>
         <Inspector map={present} selection={selection} onApply={apply} onClose={closeInspector} />
+        <Minimap map={shown} view={view} screen={screen} onView={setView} />
+        <p class="map-heard" role="status" aria-live="polite">
+          {heard.text}
+          {heard.count % 2 === 1 ? '\u200b' : ''}
+        </p>
       </div>
-
-      <div class="map-settings">
-        <SizeForm
-          key={`${present.width}x${present.height}`}
-          width={present.width}
-          height={present.height}
-          onResize={(width, height) => apply(resizeMap(present, width, height))}
-        />
-        <FogSwitch fog={present.fog} onToggle={() => apply(toggleFog(present))} />
-      </div>
-
-      <details class="map-help">
-        <summary>Atajos de teclado</summary>
-        <ul>
-          <li>
-            Con el plano enfocado, las flechas mueven el cursor por las casillas y dicen qué hay en
-            ellas.
-          </li>
-          <li>
-            Mayús y una flecha ponen la herramienta de muros o puertas en ese lado de la casilla del
-            cursor: arriba es el norte, a la derecha el este, abajo el sur, a la izquierda el oeste.
-          </li>
-          <li>Espacio o Intro pintan la casilla del cursor con el terreno elegido.</li>
-          <li>
-            Con Elegir, Zona, Luz o Ficha, Espacio o Intro eligen o ponen lo que toque en la casilla
-            del cursor; Mayús y una flecha mueven la ficha o la luz elegida; Supr la borra y Escape
-            suelta la elección.
-          </li>
-          <li>
-            M muro, P puerta, V ventana, S puerta secreta, G goma, T terreno, E elegir, Z zona, L
-            luz, F ficha; B cambia el pincel entre 1 y 3 casillas.
-          </li>
-          <li>Ctrl+Z deshace; Ctrl+Y o Ctrl+Mayús+Z rehacen.</li>
-          <li>Con dos dedos se desplaza el plano; con un dedo o el ratón se dibuja.</li>
-        </ul>
-      </details>
+      <p id={summaryId} class="visually-hidden">
+        {summary}
+      </p>
     </div>
   );
 }

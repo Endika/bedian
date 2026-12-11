@@ -1,0 +1,114 @@
+import { describe, expect, test } from 'vitest';
+import { blankMap } from '../../../src/application/board/editor/blankMap';
+import {
+  createZone,
+  paintEdge,
+  paintTerrain,
+  placeLight,
+  placeToken,
+} from '../../../src/application/board/editor/EditorCommand';
+import type { GridMap } from '../../../src/domain/board/GridMap';
+import { drawMinimap } from '../../../src/ui/maps/drawMinimap';
+import { type Call, PALETTE, recordingContext } from './fakeContext';
+
+const frame = { scale: 4, width: 40, height: 32 };
+const shown = { x: 2, y: 3, width: 20, height: 10 };
+
+function draw(map: GridMap) {
+  const ctx = recordingContext();
+  drawMinimap(ctx, map, frame, shown, PALETTE, 2);
+  return ctx.calls;
+}
+
+const named = (calls: Call[], name: string) => calls.filter((c) => c.name === name);
+
+describe('drawMinimap', () => {
+  test('scales for the pixel ratio, clears and lays the ground over the whole frame', () => {
+    const calls = draw(blankMap(10, 8));
+    expect(calls.slice(0, 4).map((c) => [c.name, c.args])).toEqual([
+      ['save', []],
+      ['scale', [2, 2]],
+      ['clearRect', [0, 0, 40, 32]],
+      ['fillRect', [0, 0, 40, 32]],
+    ]);
+    expect(calls[3]?.fillStyle).toBe('ground');
+    expect(calls.at(-1)?.name).toBe('restore');
+  });
+
+  test('terrain and zones are flat cells of their colour', () => {
+    let map = paintTerrain(blankMap(10, 8), { x: 2, y: 1 }, 'water', 1);
+    map = paintTerrain(map, { x: 3, y: 1 }, 'impassable', 1);
+    map = paintTerrain(map, { x: 4, y: 1 }, 'difficult', 1);
+    map = createZone(map, { id: 'z', kind: 'trap', name: 'T', cells: [25] });
+    const calls = draw(map);
+    const fillOf = (x: number) => {
+      const at = calls.findIndex((c) => c.name === 'rect' && c.args[0] === x && c.args[1] === 4);
+      return calls.slice(at).find((c) => c.name === 'fill')?.fillStyle;
+    };
+    expect(fillOf(8)).toBe('waterDeep');
+    expect(fillOf(12)).toBe('impassable');
+    expect(fillOf(16)).toBe('difficultDetail');
+    const zone = calls.findIndex((c) => c.name === 'rect' && c.args.join() === '20,8,4,4');
+    expect(calls.slice(zone).find((c) => c.name === 'fill')?.fillStyle).toMatch(/^rgb\(/);
+  });
+
+  test('every edge that is not empty is one line of the wall colour, at least 1 px wide', () => {
+    let map = paintEdge(blankMap(10, 8), { axis: 'horizontal', index: 12 }, { kind: 'wall' });
+    map = paintEdge(map, { axis: 'vertical', index: 13 }, { kind: 'window' });
+    const calls = draw(map);
+    const lines = calls
+      .filter((c) => c.name === 'moveTo' || c.name === 'lineTo')
+      .map((c) => c.args);
+    expect(lines).toEqual([
+      [8, 4],
+      [12, 4],
+      [8, 4],
+      [8, 8],
+    ]);
+    const wall = named(calls, 'stroke')[0];
+    expect(wall?.strokeStyle).toBe('wall');
+    expect(wall?.lineWidth).toBe(1.2);
+    const tiny = recordingContext();
+    drawMinimap(tiny, map, { scale: 1, width: 10, height: 8 }, shown, PALETTE, 1);
+    expect(named(tiny.calls, 'stroke')[0]?.lineWidth).toBe(1);
+  });
+
+  test('lights and tokens are dots, the tokens in the colour of their side', () => {
+    let map = placeLight(blankMap(10, 8), {
+      id: 'l',
+      x: 1,
+      y: 1,
+      brightFeet: 5,
+      dimFeet: 5,
+      color: '#ffcc66',
+      flicker: 'none',
+    });
+    map = placeToken(map, {
+      id: 't',
+      x: 4,
+      y: 2,
+      category: 'large',
+      label: 'Ogro',
+      kind: 'monster',
+      side: 'foe',
+      hidden: false,
+      monsterId: null,
+    });
+    const calls = draw(map);
+    const arcs = named(calls, 'arc').map((c) => c.args.slice(0, 3));
+    expect(arcs).toEqual([
+      [6, 6, 1.5],
+      [20, 12, 3.2],
+    ]);
+    const fills = named(calls, 'fill').map((c) => c.fillStyle);
+    expect(fills.slice(-2)).toEqual(['#ffcc66', 'sideFoe']);
+  });
+
+  test('the part on the screen is framed in gold over a halo', () => {
+    const calls = named(draw(blankMap(10, 8)), 'strokeRect');
+    expect(calls.map((c) => [c.strokeStyle, c.args])).toEqual([
+      ['wallCase', [2, 3, 20, 10]],
+      ['gold', [2, 3, 20, 10]],
+    ]);
+  });
+});

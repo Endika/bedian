@@ -28,14 +28,14 @@ const MARK_WIDTH = 1.5;
 export const TOKEN_FONT = "Cinzel, 'Trajan Pro', serif";
 export const LABEL_FONT = "'Atkinson Hyperlegible', system-ui, sans-serif";
 
-const ZONE_COLOURS: Readonly<Record<ZoneKind, keyof Palette>> = {
+export const ZONE_COLOURS: Readonly<Record<ZoneKind, keyof Palette>> = {
   trap: 'zoneTrap',
   secret: 'zoneSecret',
   trigger: 'zoneTrigger',
   area: 'zoneArea',
 };
 
-const SIDE_COLOURS: Readonly<Record<TokenSide, keyof Palette>> = {
+export const SIDE_COLOURS: Readonly<Record<TokenSide, keyof Palette>> = {
   party: 'sideParty',
   foe: 'sideFoe',
   neutral: 'sideNeutral',
@@ -213,6 +213,8 @@ const crowded = (map: GridMap, index: number): boolean => {
 export function drawZones(ctx: DrawContext, map: GridMap, frame: Frame, palette: Palette) {
   const { cellPx, range } = frame;
   const taken: number[] = [];
+  /** Drawn after every zone, so that a zone over another does not tint the label under it. */
+  const labels: (() => void)[] = [];
   for (const zone of map.zones) {
     const colour = palette[ZONE_COLOURS[zone.kind]];
     ctx.fillStyle = colour;
@@ -261,12 +263,24 @@ export function drawZones(ctx: DrawContext, map: GridMap, frame: Frame, palette:
     while (x + run < map.width && hasCell(zone.cells, spot + run) && free(spot + run)) run++;
     for (let n = 0; n < run; n++) taken.push(spot + n);
     if (x < range.column0 || x >= range.column1 || y < range.row0 || y >= range.row1) continue;
-    const size = labelFont(cellPx);
-    ctx.font = `700 ${size}px ${LABEL_FONT}`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    chip(ctx, labelText(zone, cellPx, run), x * cellPx + 3, y * cellPx + 3, size, colour, palette);
+    labels.push(() =>
+      chip(
+        ctx,
+        labelText(zone, cellPx, run),
+        x * cellPx + 3,
+        y * cellPx + 3,
+        size,
+        colour,
+        palette,
+      ),
+    );
   }
+  if (labels.length === 0) return;
+  const size = labelFont(cellPx);
+  ctx.font = `700 ${size}px ${LABEL_FONT}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  for (const label of labels) label();
 }
 
 /** Whether the circle of a light, `reach` cells from the middle of its cell, touches the cells in view. */
@@ -456,6 +470,8 @@ function slashedEye(ctx: DrawContext, cx: number, cy: number, r: number, palette
 }
 
 /** The ring of the side is this share of the radius, never thinner than 2.5 px. */
+/** Past this width the ring of a big creature would read as a target rather than a rim. */
+const RING_MAX = 6;
 const RING_SHARE = 0.16;
 
 function drawToken(ctx: DrawContext, token: MapToken, cellPx: number, palette: Palette) {
@@ -465,7 +481,7 @@ function drawToken(ctx: DrawContext, token: MapToken, cellPx: number, palette: P
   const cx = left + span / 2;
   const cy = top + span / 2;
   const radius = span / 2 - TOKEN_INSET;
-  const ring = Math.max(2.5, radius * RING_SHARE);
+  const ring = Math.min(RING_MAX, Math.max(2.5, radius * RING_SHARE));
   const marker = Math.max(4, Math.min(cellPx * 0.2, 9));
   const side = palette[SIDE_COLOURS[token.side]];
 

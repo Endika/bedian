@@ -35,8 +35,12 @@ const paintGround: Painter = (ctx, size, palette, next) => {
   ctx.fillRect(0, 0, size, size);
   for (let n = 0; n < 36; n++) {
     ctx.fillStyle = n % 2 === 0 ? palette.groundLight : palette.groundDark;
-    ctx.globalAlpha = 0.05 + next() * 0.06;
-    blot(ctx, size, next() * size, next() * size, 8 + next() * 22);
+    ctx.globalAlpha = 0.02 + next() * 0.025;
+    const x = next() * size;
+    const y = next() * size;
+    const r = 8 + next() * 22;
+    // Three nested discs, so that each stain fades out instead of ending in a hard rim.
+    for (const share of [1, 0.7, 0.4]) blot(ctx, size, x, y, r * share);
   }
   ctx.globalAlpha = 0.22;
   for (let n = 0; n < 260; n++) {
