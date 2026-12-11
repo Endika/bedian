@@ -24,6 +24,8 @@ describe('the committed copies of the shared code', () => {
       'src/domain/dice/DiceSpecError.ts',
       'src/domain/dice/RollOutcome.ts',
       'src/domain/dice/commitment.ts',
+      'src/domain/dice/evaluateSpec.ts',
+      'src/domain/dice/outcomeFromFaces.ts',
       'src/domain/dice/parseDiceSpec.ts',
       'src/domain/dice/rollDice.ts',
       'src/domain/shared/Rng.ts',

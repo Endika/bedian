@@ -29,6 +29,7 @@ export function createSupabaseApis(
     },
     campaigns: {
       rpc: client.rpc.bind(client) as unknown as SupabaseCampaignsApi['rpc'],
+      from: client.from.bind(client) as unknown as SupabaseCampaignsApi['from'],
     },
     dice: {
       functions: { invoke: (name, options) => client.functions.invoke(name, options) },

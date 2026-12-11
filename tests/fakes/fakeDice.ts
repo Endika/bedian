@@ -36,6 +36,7 @@ export function createFakeDiceStore(options: Options = {}): FakeDiceStore {
   const handle = createRollHandler({
     store: rolls,
     membership: rolls,
+    settings: rolls,
     rng: options.rng ?? countingRng(),
     sha256: webCryptoSha256,
     newId: nextId,
@@ -55,7 +56,11 @@ export function createFakeDiceStore(options: Options = {}): FakeDiceStore {
         return message ? { ok: true as const, value: message } : UNKNOWN;
       };
       return {
-        roll: async (request) => answer(await handle(userId, request)),
+        roll: async (request) => {
+          // The adapter names the source when there are faces; the fake does the same.
+          const body = request.faces ? { ...request, source: 'physical' } : request;
+          return answer(await handle(userId, body));
+        },
         reveal: async (rollId) => answer(await handleReveal(userId, { action: 'reveal', rollId })),
         async readSecret(rollId) {
           const roll = rolls.rows.find((row) => row.id === rollId);

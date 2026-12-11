@@ -7,7 +7,11 @@ import {
   type ExportedCampaign,
 } from '../../src/application/campaign/CampaignAccess';
 
-type Row = Campaign & { ownerId: string; members: Map<string, CampaignRole> };
+type Row = Campaign & {
+  ownerId: string;
+  members: Map<string, CampaignRole>;
+  allowPhysicalDice: boolean;
+};
 
 type FakeCampaignsOptions = { limit?: number; failWith?: CampaignStoreError };
 
@@ -48,11 +52,13 @@ export function createFakeCampaignStore(options: FakeCampaignsOptions = {}): Fak
       createdAt,
       ownerId,
       members: new Map([[ownerId, 'gm']]),
+      allowPhysicalDice: false,
     });
     return rows.get(id) as Row;
   };
 
-  const plain = ({ ownerId: _o, members: _m, ...campaign }: Row): Campaign => campaign;
+  const plain = ({ ownerId: _o, members: _m, allowPhysicalDice: _p, ...campaign }: Row): Campaign =>
+    campaign;
 
   return {
     calls,
@@ -74,6 +80,23 @@ export function createFakeCampaignStore(options: FakeCampaignsOptions = {}): Fak
           if (mine().length >= limit) return { ok: false, error: 'too_many' };
           if (!PROFILE_ID.test(profileId)) return { ok: false, error: 'invalid' };
           return { ok: true, value: plain(insert(userId, SANDBOX_TITLE, profileId, 'sandbox')) };
+        },
+
+        async getSettings(campaignId) {
+          calls.push(`getSettings:${userId}`);
+          if (failure) return failure;
+          const row = rows.get(campaignId);
+          if (!row?.members.has(userId)) return { ok: false, error: 'forbidden' };
+          return { ok: true, value: { allowPhysicalDice: row.allowPhysicalDice } };
+        },
+
+        async setPhysicalDice(campaignId, allowed) {
+          calls.push(`setPhysicalDice:${userId}`);
+          if (failure) return failure;
+          const row = rows.get(campaignId);
+          if (row?.members.get(userId) !== 'gm') return { ok: false, error: 'forbidden' };
+          row.allowPhysicalDice = allowed;
+          return { ok: true, value: { allowPhysicalDice: allowed } };
         },
 
         async exportAll() {

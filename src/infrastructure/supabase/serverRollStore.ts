@@ -1,6 +1,7 @@
 import type {
   CampaignMembership,
   CampaignRole,
+  CampaignSettings,
   InsertResult,
   NewHiddenRoll,
   NewRoll,
@@ -38,6 +39,11 @@ export type ServerRollsApi = {
       ): {
         eq(column: 'user_id', value: string): { maybeSingle(): Reply<{ role: CampaignRole }> };
       };
+    };
+  };
+  from(table: 'campaigns'): {
+    select(columns: 'allow_physical_dice'): {
+      eq(column: 'id', value: string): { maybeSingle(): Reply<{ allow_physical_dice: boolean }> };
     };
   };
   rpc(
@@ -113,6 +119,20 @@ export function createServerMembership(api: ServerRollsApi): CampaignMembership 
         .maybeSingle();
       if (error) throw new Error('membership lookup failed');
       return data?.role ?? null;
+    },
+  };
+}
+
+export function createServerSettings(api: ServerRollsApi): CampaignSettings {
+  return {
+    async allowsPhysicalDice(campaignId) {
+      const { data, error } = await api
+        .from('campaigns')
+        .select('allow_physical_dice')
+        .eq('id', campaignId)
+        .maybeSingle();
+      if (error) throw new Error('campaign lookup failed');
+      return data?.allow_physical_dice === true;
     },
   };
 }

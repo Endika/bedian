@@ -40,6 +40,9 @@ function Seat() {
   const [log, setLog] = useState<readonly RollMessage[]>([]);
   const [secrets, setSecrets] = useState<Readonly<Record<string, RollSecret>>>({});
   const [revealError, setRevealError] = useState<string | null>(null);
+  const [allowPhysical, setAllowPhysical] = useState(false);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [savingSettings, setSavingSettings] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,6 +55,29 @@ function Seat() {
       cancelled = true;
     };
   }, [campaigns]);
+
+  useEffect(() => {
+    if (!campaignId) return;
+    let cancelled = false;
+    campaigns.getSettings(campaignId).then((result) => {
+      if (cancelled) return;
+      if (result.ok) setAllowPhysical(result.value.allowPhysicalDice);
+      else setSettingsError(campaignErrorMessage(result.error));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [campaigns, campaignId]);
+
+  const togglePhysical = async (id: string, allowed: boolean) => {
+    if (savingSettings) return;
+    setSettingsError(null);
+    setSavingSettings(true);
+    const result = await campaigns.setPhysicalDice(id, allowed);
+    setSavingSettings(false);
+    if (result.ok) setAllowPhysical(result.value.allowPhysicalDice);
+    else setSettingsError(campaignErrorMessage(result.error));
+  };
 
   // The log holds only the rolls this person made in this session.
   const whoOf = () => displayName ?? YOU;
@@ -100,6 +126,22 @@ function Seat() {
   return (
     <div class="table-layout">
       <div class="table-main">
+        <div class="dice-settings">
+          <label>
+            <input
+              type="checkbox"
+              checked={allowPhysical}
+              aria-disabled={savingSettings ? 'true' : undefined}
+              onChange={(event) => togglePhysical(campaignId, event.currentTarget.checked)}
+            />{' '}
+            Permitir dados físicos en esta mesa
+          </label>
+          {settingsError ? (
+            <p class="form-error" role="alert">
+              {settingsError}
+            </p>
+          ) : null}
+        </div>
         <DieStage
           roll={phase === 'waiting' ? null : active}
           waiting={phase === 'waiting'}
@@ -109,6 +151,7 @@ function Seat() {
         <DiceTray
           campaignId={campaignId}
           isGm={IS_GM}
+          allowPhysical={allowPhysical}
           disabled={phase !== 'idle'}
           onStart={(spec) => {
             setActive(null);
@@ -116,7 +159,11 @@ function Seat() {
             setPhase('waiting');
           }}
           onResult={(roll) => {
-            if (isOpen(roll)) {
+            if (roll.source === 'physical') {
+              // Real dice have nothing to throw: the log card is the whole answer.
+              setActive(null);
+              settle(roll);
+            } else if (isOpen(roll)) {
               setActive(roll);
               setPhase('animating');
             } else {

@@ -31,7 +31,7 @@ function setup(values: readonly number[] = [14, 123456], options = {}) {
   store.addMember(CAMPAIGN, BEN);
   store.addMember(CAMPAIGN, GM, 'gm');
   const rng = sequenceRng(values);
-  const roll = createRollHandler({ store, membership: store, rng, ...crypto });
+  const roll = createRollHandler({ store, membership: store, settings: store, rng, ...crypto });
   return { store, rng, roll };
 }
 
@@ -167,7 +167,13 @@ describe('the same request key', () => {
     const real = createFakeRollStore();
     real.addMember(CAMPAIGN, ANA);
     const rng = sequenceRng([14, 5, 3, 4]);
-    const firstRoll = createRollHandler({ store: real, membership: real, rng, ...crypto });
+    const firstRoll = createRollHandler({
+      store: real,
+      membership: real,
+      settings: real,
+      rng,
+      ...crypto,
+    });
     let hide = true;
     const racing: RollStore = {
       findByKey: async (campaign, key) => (hide ? null : real.findByKey(campaign, key)),
@@ -178,7 +184,13 @@ describe('the same request key', () => {
         return real.insert(roll);
       },
     };
-    const second = createRollHandler({ store: racing, membership: real, rng, ...crypto });
+    const second = createRollHandler({
+      store: racing,
+      membership: real,
+      settings: real,
+      rng,
+      ...crypto,
+    });
     const reply = await second(ANA, body());
     expect(reply).toStrictEqual({ ok: true, roll: real.rows[0] });
     expect(real.rows).toHaveLength(1);
@@ -195,6 +207,7 @@ describe('the same request key', () => {
     const roll = createRollHandler({
       store,
       membership: real,
+      settings: real,
       rng: sequenceRng([1, 1]),
       ...crypto,
     });
@@ -214,6 +227,7 @@ describe('a request that is refused', () => {
           return 'player';
         },
       },
+      settings: store,
       rng: sequenceRng([]),
       ...crypto,
     });
@@ -274,6 +288,7 @@ describe('a request that is refused', () => {
     const broken = createRollHandler({
       store: down,
       membership: full.store,
+      settings: full.store,
       rng: sequenceRng([1, 1]),
       ...crypto,
     });
@@ -285,6 +300,7 @@ describe('a request that is refused', () => {
     const roll = createRollHandler({
       store,
       membership: store,
+      settings: store,
       rng: {
         nextInt() {
           throw new RangeError('boom');
@@ -420,5 +436,204 @@ describe('a hidden roll', () => {
     const { roll, store } = setup([1, 1, ...SALT_BYTES], { perMinute: 0 });
     expect(await roll(GM, hidden('gm'))).toStrictEqual({ ok: false, error: 'rate_limited' });
     expect(store.secrets).toStrictEqual([]);
+  });
+});
+
+describe('a physical roll', () => {
+  const physical = (extra: object = {}) =>
+    body({ spec: '2d6+3>=10', purpose: 'Espada', source: 'physical', faces: [4, 5], ...extra });
+
+  function table(allowed = true) {
+    const made = setup([]);
+    made.store.setPhysicalDice(CAMPAIGN, allowed);
+    return made;
+  }
+
+  test('is stored with the outcome computed from the faces, the physical source and a fixed seed', async () => {
+    const { roll, store, rng } = table();
+    const reply = await roll(ANA, physical());
+    expect(reply).toStrictEqual({
+      ok: true,
+      roll: {
+        id: '00000000-0000-4000-8000-000000000001',
+        campaign_id: CAMPAIGN,
+        actor_id: ANA,
+        actor_token_id: null,
+        spec: '2d6+3>=10',
+        purpose: 'Espada',
+        outcome: {
+          dice: [
+            { term: 0, sides: 6, value: 4, discarded: false },
+            { term: 0, sides: 6, value: 5, discarded: false },
+          ],
+          total: 12,
+          success: true,
+          hit: null,
+        },
+        total: 12,
+        success: true,
+        anim_seed: 0,
+        visibility: 'public',
+        commitment: null,
+        salt: null,
+        source: 'physical',
+        request_key: KEY,
+        created_at: '2026-12-14T10:00:00.000Z',
+      },
+    });
+    expect(store.rows).toHaveLength(1);
+    expect(rng.asked).toStrictEqual([]);
+  });
+
+  test('applies the keep rule and the hit verdict like a server roll', async () => {
+    const { roll } = table();
+    const kept = await roll(ANA, physical({ spec: '4d6kh3', faces: [2, 6, 3, 5] }));
+    expect(kept.ok && kept.roll.total).toBe(14);
+    const hit = await roll(
+      ANA,
+      physical({
+        spec: '1d6[6-5-4(3)]',
+        faces: [3],
+        requestKey: 'b0000000-0000-4000-8000-000000000009',
+      }),
+    );
+    expect(hit.ok && hit.roll.outcome?.hit).toBe('hits-if-slow');
+  });
+
+  test('can be made by a player and by the gm', async () => {
+    const { roll } = table();
+    expect((await roll(ANA, physical())).ok).toBe(true);
+    const second = await roll(GM, physical({ requestKey: 'b0000000-0000-4000-8000-000000000008' }));
+    expect(second.ok && second.roll.actor_id).toBe(GM);
+  });
+
+  test('is refused while the table has the option off, and nothing is stored', async () => {
+    const { roll, store } = table(false);
+    expect(await roll(ANA, physical())).toStrictEqual({ ok: false, error: 'physical_disabled' });
+    expect(store.rows).toHaveLength(0);
+  });
+
+  test('is accepted again when the option is turned back on, and the server dice never needed it', async () => {
+    const { roll, store } = setup([7, 5]);
+    expect(await roll(ANA, physical())).toStrictEqual({ ok: false, error: 'physical_disabled' });
+    expect((await roll(ANA, body({ spec: '1d20' }))).ok).toBe(true);
+    store.setPhysicalDice(CAMPAIGN, true);
+    expect((await roll(ANA, physical())).ok).toBe(true);
+  });
+
+  test('uses the option of its own campaign', async () => {
+    const { roll, store } = table();
+    store.addMember(OTHER_CAMPAIGN, ANA);
+    expect(await roll(ANA, physical({ campaignId: OTHER_CAMPAIGN }))).toStrictEqual({
+      ok: false,
+      error: 'physical_disabled',
+    });
+  });
+
+  test('is refused to someone who is not a member before the option is looked at', async () => {
+    const { roll } = table();
+    expect(await roll('99999999-9999-4999-8999-999999999999', physical())).toStrictEqual({
+      ok: false,
+      error: 'not_member',
+    });
+  });
+
+  test('is refused if the table turns the option off just before it is stored', async () => {
+    const { store } = table();
+    const racing: RollStore = {
+      findByKey: store.findByKey,
+      insertHidden: store.insertHidden,
+      insert: async () => ({ ok: false, error: 'forbidden' }),
+    };
+    const roll = createRollHandler({
+      store: racing,
+      membership: store,
+      settings: store,
+      rng: sequenceRng([]),
+      ...crypto,
+    });
+    expect(await roll(ANA, physical())).toStrictEqual({ ok: false, error: 'physical_disabled' });
+    const server = await roll(ANA, body());
+    expect(server).toStrictEqual({ ok: false, error: 'forbidden' });
+  });
+
+  test('checks the option before it looks at the faces or the notation', async () => {
+    const { roll } = table(false);
+    const disabled = { ok: false, error: 'physical_disabled' };
+    expect(await roll(ANA, physical({ faces: [4] }))).toStrictEqual(disabled);
+    expect(await roll(ANA, physical({ spec: 'banana' }))).toStrictEqual(disabled);
+    expect(await roll(ANA, physical({ faces: [9, 9] }))).toStrictEqual(disabled);
+  });
+
+  test('is refused with a face outside its die, at both ends of every die', async () => {
+    const { roll, store } = table();
+    const refused = { ok: false, error: 'face_out_of_range' };
+    expect(await roll(ANA, physical({ spec: '1d6', faces: [0] }))).toStrictEqual(refused);
+    expect(await roll(ANA, physical({ spec: '1d6', faces: [7] }))).toStrictEqual(refused);
+    expect(await roll(ANA, physical({ spec: '1d100', faces: [101] }))).toStrictEqual(refused);
+    expect(await roll(ANA, physical({ spec: '1d4+1d20', faces: [5, 20] }))).toStrictEqual(refused);
+    expect(store.rows).toHaveLength(0);
+    const edges = [
+      ['1d6', 1],
+      ['1d6', 6],
+      ['1d100', 100],
+    ] as const;
+    for (const [n, [spec, face]] of edges.entries()) {
+      const key = `b0000000-0000-4000-8000-00000000010${n}`;
+      expect((await roll(ANA, physical({ spec, faces: [face], requestKey: key }))).ok).toBe(true);
+    }
+  });
+
+  test('is refused when the number of faces is not the number of dice', async () => {
+    const { roll, store } = table();
+    const refused = { ok: false, error: 'wrong_dice_count' };
+    expect(await roll(ANA, physical({ faces: [4] }))).toStrictEqual(refused);
+    expect(await roll(ANA, physical({ faces: [4, 5, 6] }))).toStrictEqual(refused);
+    expect(await roll(ANA, physical({ faces: [] }))).toStrictEqual(refused);
+    expect(await roll(ANA, physical({ spec: '4d6kh3', faces: [1, 2, 3] }))).toStrictEqual(refused);
+    expect(store.rows).toHaveLength(0);
+  });
+
+  test('is refused with a notation that does not exist', async () => {
+    const { roll } = table();
+    expect(await roll(ANA, physical({ spec: 'banana', faces: [1] }))).toStrictEqual({
+      ok: false,
+      error: 'invalid_spec',
+    });
+  });
+
+  test('never trusts a total or an outcome of the body', async () => {
+    const { roll } = table();
+    const reply = await roll(
+      ANA,
+      physical({ total: 99, success: false, outcome: { total: 1 }, anim_seed: 5 }),
+    );
+    expect(reply.ok && [reply.roll.total, reply.roll.anim_seed]).toStrictEqual([12, 0]);
+  });
+
+  test('is never hidden: a hidden physical roll is an invalid request', async () => {
+    const { roll, store } = table();
+    for (const visibility of ['gm', 'self']) {
+      expect(await roll(GM, physical({ visibility }))).toStrictEqual({
+        ok: false,
+        error: 'invalid_request',
+      });
+    }
+    expect(store.rows).toHaveLength(0);
+  });
+
+  test('with the same key gives back the first roll, even if the option is off by then', async () => {
+    const { roll, store } = table();
+    const first = await roll(ANA, physical());
+    store.setPhysicalDice(CAMPAIGN, false);
+    expect(await roll(ANA, physical())).toStrictEqual(first);
+    expect(store.rows).toHaveLength(1);
+  });
+
+  test('a replay with other faces still gives the first roll', async () => {
+    const { roll, store } = table();
+    const first = await roll(ANA, physical());
+    expect(await roll(ANA, physical({ faces: [1, 1] }))).toStrictEqual(first);
+    expect(store.rows).toHaveLength(1);
   });
 });

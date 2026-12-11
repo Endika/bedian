@@ -26,6 +26,7 @@ const UNUSED: Omit<DiceGateway, 'roll'> = {
 function setup(
   replies: DiceResult<RollMessage>[] = [{ ok: true, value: rollMessage() }],
   isGm = false,
+  allowPhysical = false,
 ) {
   const requests: RollRequest[] = [];
   const queue = [...replies];
@@ -39,11 +40,12 @@ function setup(
   const handlers = { onStart: vi.fn(), onResult: vi.fn(), onFail: vi.fn() };
   let counter = 0;
   const newKey = vi.fn(() => `key-${++counter}`);
-  const view = (disabled = false) => (
+  const view = (disabled = false, allow = allowPhysical) => (
     <ServicesProvider services={{ dice } as unknown as Services}>
       <DiceTray
         campaignId={CAMPAIGN}
         isGm={isGm}
+        allowPhysical={allow}
         disabled={disabled}
         newKey={newKey}
         {...handlers}
@@ -285,6 +287,7 @@ describe('the request key', () => {
         <DiceTray
           campaignId={CAMPAIGN}
           isGm={false}
+          allowPhysical={false}
           disabled={false}
           onStart={() => {}}
           onResult={() => {}}
@@ -312,6 +315,7 @@ describe('while a roll is on its way or in the air', () => {
         <DiceTray
           campaignId={CAMPAIGN}
           isGm={false}
+          allowPhysical={false}
           disabled={false}
           onStart={() => {}}
           onResult={() => {}}
@@ -352,7 +356,13 @@ describe('focus and status', () => {
     const handlers = { onStart: vi.fn(), onResult: vi.fn(), onFail: vi.fn() };
     const view = render(
       <ServicesProvider services={{ dice } as unknown as Services}>
-        <DiceTray campaignId={CAMPAIGN} isGm={false} disabled={false} {...handlers} />
+        <DiceTray
+          campaignId={CAMPAIGN}
+          isGm={false}
+          allowPhysical={false}
+          disabled={false}
+          {...handlers}
+        />
       </ServicesProvider>,
     );
     return { requests, release: (v: DiceResult<RollMessage>) => release(v), view, ...handlers };
@@ -425,6 +435,7 @@ describe('focus and status', () => {
         <DiceTray
           campaignId={CAMPAIGN}
           isGm={false}
+          allowPhysical={false}
           disabled={false}
           onStart={() => {}}
           onResult={() => {}}
@@ -520,5 +531,246 @@ describe('the visibility of a roll', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tirar un d6' }));
     await waitFor(() => expect(requests).toHaveLength(3));
     expect(requests.map((request) => request.requestKey)).toEqual(['key-1', 'key-1', 'key-2']);
+  });
+});
+
+describe('physical dice', () => {
+  const faceBox = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+  const setupPhysical = (replies?: DiceResult<RollMessage>[]) => setup(replies, false, true);
+
+  test('are not offered when the table does not allow them', () => {
+    setup();
+    expect(screen.queryByLabelText(/Dado físico/)).toBeNull();
+    expect(screen.queryByRole('group', { name: '¿Qué ha salido en cada dado?' })).toBeNull();
+  });
+
+  test('are offered as a switch when it does, off at first with the usual form', () => {
+    setupPhysical();
+    const box = screen.getByRole('checkbox', { name: /Dado físico/ }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect(screen.getByRole('group', { name: '¿Quién ve el resultado?' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Tirar' })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: '¿Qué ha salido en cada dado?' })).toBeNull();
+  });
+
+  test('ask for one number for each die once the notation is written, labelled by kind and place', () => {
+    setupPhysical();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Dado físico/ }));
+    expect(screen.queryByRole('group', { name: '¿Qué ha salido en cada dado?' })).toBeNull();
+    type('Notación', '2d6+1d8');
+    const group = screen.getByRole('group', { name: '¿Qué ha salido en cada dado?' });
+    expect([...group.querySelectorAll('label')].map((label) => label.textContent)).toEqual([
+      'd6 n.º 1',
+      'd6 n.º 2',
+      'd8 n.º 1',
+    ]);
+    expect(faceBox('d6 n.º 1').inputMode).toBe('numeric');
+    expect(screen.queryByRole('group', { name: '¿Quién ve el resultado?' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Anotar tirada' })).toBeTruthy();
+    type('Notación', '1d20');
+    expect(screen.queryByLabelText('d6 n.º 1')).toBeNull();
+    expect(faceBox('d20 n.º 1')).toBeTruthy();
+  });
+
+  test('send the faces, a public roll, and never shake a die', async () => {
+    const { requests, onStart, onResult } = setupPhysical([
+      { ok: true, value: rollMessage({ source: 'physical', animSeed: 0 }) },
+    ]);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Dado físico/ }));
+    type('Notación', '2d6+3');
+    type('¿Para qué es?', 'Daño');
+    type('d6 n.º 1', '4');
+    type('d6 n.º 2', ' 5 ');
+    fireEvent.click(screen.getByRole('button', { name: 'Anotar tirada' }));
+    await waitFor(() => expect(onResult).toHaveBeenCalledTimes(1));
+    expect(requests).toEqual([
+      {
+        campaignId: CAMPAIGN,
+        spec: '2d6+3',
+        purpose: 'Daño',
+        requestKey: 'key-1',
+        visibility: 'public',
+        faces: [4, 5],
+      },
+    ]);
+    expect(onStart).not.toHaveBeenCalled();
+    expect(faceBox('d6 n.º 1').value).toBe('');
+  });
+
+  test('send a public roll even if another visibility was chosen before', async () => {
+    const { requests } = setup(undefined, true, true);
+    fireEvent.click(screen.getByRole('radio', { name: 'Para el máster' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Dado físico/ }));
+    type('Notación', '1d6');
+    type('d6 n.º 1', '3');
+    fireEvent.click(screen.getByRole('button', { name: 'Anotar tirada' }));
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0]?.visibility).toBe('public');
+    fireEvent.click(screen.getByRole('checkbox', { name: /Dado físico/ }));
+    expect(
+      (screen.getByRole('radio', { name: 'Para el máster' }) as HTMLInputElement).checked,
+    ).toBe(true);
+  });
+
+  test('refuse a face the die does not have without calling the server, and put the cursor on it', () => {
+    const { requests, onFail } = setupPhysical();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Dado físico/ }));
+    type('Notación', '1d6+1d20');
+    type('d6 n.º 1', '7');
+    type('d20 n.º 1', '20');
+    fireEvent.click(screen.getByRole('button', { name: 'Anotar tirada' }));
+    expect(screen.getByText('Este dado no tiene esa cara: un d6 va del 1 al 6.')).toBeTruthy();
+    expect(faceBox('d6 n.º 1').getAttribute('aria-invalid')).toBe('true');
+    expect(faceBox('d6 n.º 1').getAttribute('aria-describedby')).toBe('dice-face-0-error');
+    expect(faceBox('d20 n.º 1').getAttribute('aria-invalid')).toBeNull();
+    expect(faceBox('d20 n.º 1').getAttribute('aria-describedby')).toBeNull();
+    expect(document.activeElement).toBe(faceBox('d6 n.º 1'));
+    expect(requests).toEqual([]);
+    expect(onFail).not.toHaveBeenCalled();
+    type('d6 n.º 1', '6');
+    expect(screen.queryByText(/Este dado no tiene esa cara/)).toBeNull();
+  });
+
+  test('ask for the dice that are still empty, and focus the first of them', () => {
+    const { requests } = setupPhysical();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Dado físico/ }));
+    type('Notación', '2d6');
+    type('d6 n.º 1', '3');
+    fireEvent.click(screen.getByRole('button', { name: 'Anotar tirada' }));
+    expect(screen.getByText('Anota lo que ha salido en este dado: un número entero.')).toBeTruthy();
+    expect(document.activeElement).toBe(faceBox('d6 n.º 2'));
+    expect(requests).toEqual([]);
+  });
+
+  test('refuse a notation that is not one, and an empty one', () => {
+    const { requests } = setupPhysical();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Dado físico/ }));
+    for (const notation of ['', 'banana']) {
+      type('Notación', notation);
+      fireEvent.click(screen.getByRole('button', { name: 'Anotar tirada' }));
+      expect(screen.getByRole('alert').textContent).toContain('Esos dados no existen');
+      expect(document.activeElement).toBe(screen.getByLabelText('Notación'));
+    }
+    expect(requests).toEqual([]);
+  });
+
+  test('the quick buttons write the notation instead of rolling', () => {
+    const { requests, onStart } = setupPhysical();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Dado físico/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar un d12' }));
+    expect((screen.getByLabelText('Notación') as HTMLInputElement).value).toBe('1d12');
+    expect(faceBox('d12 n.º 1')).toBeTruthy();
+    expect(requests).toEqual([]);
+    expect(onStart).not.toHaveBeenCalled();
+  });
+
+  test('tell the answer of the server, and keep what was typed to try again with the same key', async () => {
+    const { requests, onFail } = setupPhysical([
+      { ok: false, error: 'physical_disabled' },
+      { ok: false, error: 'face_out_of_range' },
+      { ok: false, error: 'wrong_dice_count' },
+    ]);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Dado físico/ }));
+    type('Notación', '1d6');
+    type('d6 n.º 1', '3');
+    const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Anotar tirada' }));
+    submit();
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toBe(
+        'En esta mesa solo cuentan los dados del servidor.',
+      ),
+    );
+    await waitFor(() =>
+      expect(isLocked(screen.getByRole('button', { name: 'Anotar tirada' }))).toBe(false),
+    );
+    submit();
+    await waitFor(() => expect(requests).toHaveLength(2));
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toContain('Este dado no tiene esa cara'),
+    );
+    await waitFor(() =>
+      expect(isLocked(screen.getByRole('button', { name: 'Anotar tirada' }))).toBe(false),
+    );
+    type('d6 n.º 1', '4');
+    submit();
+    await waitFor(() => expect(requests).toHaveLength(3));
+    expect(requests.map((request) => request.requestKey)).toEqual(['key-1', 'key-1', 'key-2']);
+    expect(faceBox('d6 n.º 1').value).toBe('4');
+    expect(onFail).not.toHaveBeenCalled();
+  });
+
+  test('say that the roll is being written down while the server answers', async () => {
+    let answer: (value: DiceResult<RollMessage>) => void = () => {};
+    const dice: DiceGateway = {
+      roll: () => new Promise((resolve) => (answer = resolve)),
+      ...UNUSED,
+    };
+    render(
+      <ServicesProvider services={{ dice } as unknown as Services}>
+        <DiceTray
+          campaignId={CAMPAIGN}
+          isGm={false}
+          allowPhysical
+          disabled={false}
+          onStart={() => {}}
+          onResult={() => {}}
+          onFail={() => {}}
+        />
+      </ServicesProvider>,
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: /Dado físico/ }));
+    type('Notación', '1d6');
+    type('d6 n.º 1', '3');
+    fireEvent.click(screen.getByRole('button', { name: 'Anotar tirada' }));
+    expect((await screen.findByRole('status')).textContent).toBe('Anotando…');
+    answer({ ok: true, value: rollMessage() });
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(''));
+  });
+
+  test('an unexpected failure is the fallen dice, without shaking a die', async () => {
+    const dice: DiceGateway = {
+      roll: async () => {
+        throw new Error('boom');
+      },
+      ...UNUSED,
+    };
+    const onFail = vi.fn();
+    render(
+      <ServicesProvider services={{ dice } as unknown as Services}>
+        <DiceTray
+          campaignId={CAMPAIGN}
+          isGm={false}
+          allowPhysical
+          disabled={false}
+          onStart={() => {}}
+          onResult={() => {}}
+          onFail={onFail}
+        />
+      </ServicesProvider>,
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: /Dado físico/ }));
+    type('Notación', '1d6');
+    type('d6 n.º 1', '3');
+    fireEvent.click(screen.getByRole('button', { name: 'Anotar tirada' }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('caído'));
+    expect(onFail).not.toHaveBeenCalled();
+  });
+
+  test('go back to the normal form when the table turns the option off', () => {
+    const { view, rendered } = setupPhysical();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Dado físico/ }));
+    type('Notación', '1d6');
+    expect(screen.getByRole('button', { name: 'Anotar tirada' })).toBeTruthy();
+    rendered.rerender(view(false, false));
+    expect(screen.queryByRole('checkbox', { name: /Dado físico/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Tirar' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: '¿Quién ve el resultado?' })).toBeTruthy();
+  });
+
+  test('a roll that is not physical still shakes and reports its failure', async () => {
+    const { onStart, onFail } = setup([{ ok: false, error: 'network' }], false, true);
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar un d6' }));
+    await waitFor(() => expect(onFail).toHaveBeenCalledTimes(1));
+    expect(onStart).toHaveBeenCalledWith('1d6');
   });
 });

@@ -161,3 +161,103 @@ describe('exportAll', () => {
     expect(await createSupabaseCampaigns(api).exportAll()).toStrictEqual(failed('unknown'));
   });
 });
+
+describe('getSettings', () => {
+  test('reads the option of that campaign', async () => {
+    const api = createFakeCampaignsApi({ settings: { allow_physical_dice: true } });
+    expect(await createSupabaseCampaigns(api).getSettings(ID)).toStrictEqual({
+      ok: true,
+      value: { allowPhysicalDice: true },
+    });
+    expect(api.calls).toStrictEqual([
+      {
+        method: 'select',
+        args: { table: 'campaigns', columns: 'allow_physical_dice', column: 'id', value: ID },
+      },
+    ]);
+    const off = createFakeCampaignsApi({ settings: { allow_physical_dice: false } });
+    expect(await createSupabaseCampaigns(off).getSettings(ID)).toStrictEqual({
+      ok: true,
+      value: { allowPhysicalDice: false },
+    });
+  });
+
+  test('a campaign the person cannot see is forbidden, the same as one that does not exist', async () => {
+    expect(
+      await createSupabaseCampaigns(createFakeCampaignsApi({ settings: null })).getSettings(ID),
+    ).toStrictEqual(failed('forbidden'));
+  });
+
+  test('a returned error and a thrown one fail with their reason, and the error wins', async () => {
+    const returned = createFakeCampaignsApi({
+      selectError: { message: 'TypeError: Failed to fetch', code: '' },
+      settings: { allow_physical_dice: true },
+    });
+    expect(await createSupabaseCampaigns(returned).getSettings(ID)).toStrictEqual(
+      failed('network'),
+    );
+    const thrown = createFakeCampaignsApi({ selectThrows: new TypeError('x') });
+    expect(await createSupabaseCampaigns(thrown).getSettings(ID)).toStrictEqual(failed('network'));
+    const other = createFakeCampaignsApi({ selectError: { code: 'XX000' } });
+    expect(await createSupabaseCampaigns(other).getSettings(ID)).toStrictEqual(failed('unknown'));
+  });
+});
+
+describe('setPhysicalDice', () => {
+  test('calls the function with the campaign and the choice, and returns what the database says', async () => {
+    const api = createFakeCampaignsApi({ physical: true });
+    expect(await createSupabaseCampaigns(api).setPhysicalDice(ID, true)).toStrictEqual({
+      ok: true,
+      value: { allowPhysicalDice: true },
+    });
+    expect(api.calls).toStrictEqual([
+      {
+        method: 'rpc',
+        args: { fn: 'set_physical_dice', args: { p_campaign: ID, p_enabled: true } },
+      },
+    ]);
+    const off = createFakeCampaignsApi({ physical: false });
+    expect(await createSupabaseCampaigns(off).setPhysicalDice(ID, false)).toStrictEqual({
+      ok: true,
+      value: { allowPhysicalDice: false },
+    });
+  });
+
+  test('a refusal of the database is forbidden, and other failures keep their reason', async () => {
+    const refused = createFakeCampaignsApi({ rpcError: { code: '42501', message: 'x' } });
+    expect(await createSupabaseCampaigns(refused).setPhysicalDice(ID, true)).toStrictEqual(
+      failed('forbidden'),
+    );
+    const down = createFakeCampaignsApi({
+      rpcError: { message: 'TypeError: Failed to fetch', code: '' },
+    });
+    expect(await createSupabaseCampaigns(down).setPhysicalDice(ID, true)).toStrictEqual(
+      failed('network'),
+    );
+    const broken = createFakeCampaignsApi({ rpcError: { code: 'XX000' } });
+    expect(await createSupabaseCampaigns(broken).setPhysicalDice(ID, true)).toStrictEqual(
+      failed('unknown'),
+    );
+    const thrown = createFakeCampaignsApi({ rpcThrows: new TypeError('x') });
+    expect(await createSupabaseCampaigns(thrown).setPhysicalDice(ID, true)).toStrictEqual(
+      failed('network'),
+    );
+  });
+
+  test('an answer that is text or an object is unknown, not a value', async () => {
+    for (const physical of ['true', {}, 1] as never[]) {
+      expect(
+        await createSupabaseCampaigns(createFakeCampaignsApi({ physical })).setPhysicalDice(
+          ID,
+          true,
+        ),
+      ).toStrictEqual(failed('unknown'));
+    }
+  });
+
+  test('an answer that is not true or false is unknown', async () => {
+    expect(
+      await createSupabaseCampaigns(createFakeCampaignsApi()).setPhysicalDice(ID, true),
+    ).toStrictEqual(failed('unknown'));
+  });
+});

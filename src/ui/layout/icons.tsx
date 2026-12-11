@@ -10,7 +10,8 @@ type IconName =
   | 'sealed'
   | 'sealed-checked'
   | 'tampered'
-  | 'unchecked';
+  | 'unchecked'
+  | 'hand';
 
 const PATHS: Record<IconName, ComponentChildren> = {
   d20: (
@@ -62,6 +63,12 @@ const PATHS: Record<IconName, ComponentChildren> = {
     <>
       <rect x="5" y="11" width="14" height="9" rx="1.5" />
       <path d="M8 11V8a4 4 0 0 1 8 0v3M12 14.5v.01M10 17.5h4" />
+    </>
+  ),
+  hand: (
+    <>
+      <path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4a1.5 1.5 0 0 1 3 0v6M14 10V5.5a1.5 1.5 0 0 1 3 0V13" />
+      <path d="M17 9.5a1.5 1.5 0 0 1 3 0V15c0 3.5-2.5 6-6 6h-1.5c-2 0-3.3-.9-4.5-2.5L4.4 13.7a1.5 1.5 0 0 1 2.3-1.9L8 13" />
     </>
   ),
   tampered: (

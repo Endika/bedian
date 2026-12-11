@@ -10,7 +10,7 @@ type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
 export type SupabaseDiceApi = {
   functions: {
-    invoke(name: 'roll', options: { body: Record<string, string> }): Reply<unknown>;
+    invoke(name: 'roll', options: { body: Record<string, unknown> }): Reply<unknown>;
   };
   rpc(fn: 'export_rolls' | 'export_roll_secrets'): Reply<unknown>;
   /** Row level security decides which secrets come back. */
@@ -24,6 +24,9 @@ export type SupabaseDiceApi = {
 const CODES: readonly DiceError[] = [
   'invalid_request',
   'invalid_spec',
+  'physical_disabled',
+  'wrong_dice_count',
+  'face_out_of_range',
   'not_member',
   'forbidden',
   'conflict',
@@ -61,7 +64,7 @@ export function createSupabaseDice(api: SupabaseDiceApi): DiceGateway {
     }
   };
 
-  const callFunction = (body: Record<string, string>) =>
+  const callFunction = (body: Record<string, unknown>) =>
     guarded<RollMessage>(async () => {
       const { data, error } = await api.functions.invoke('roll', { body });
       if (error) return failure(error);
@@ -83,8 +86,15 @@ export function createSupabaseDice(api: SupabaseDiceApi): DiceGateway {
     });
 
   return {
-    roll: ({ campaignId, spec, purpose, requestKey, visibility }) =>
-      callFunction({ campaignId, spec, purpose, requestKey, visibility }),
+    roll: ({ campaignId, spec, purpose, requestKey, visibility, faces }) =>
+      callFunction({
+        campaignId,
+        spec,
+        purpose,
+        requestKey,
+        visibility,
+        ...(faces === undefined ? {} : { source: 'physical', faces }),
+      }),
 
     reveal: (rollId) => callFunction({ action: 'reveal', rollId }),
 

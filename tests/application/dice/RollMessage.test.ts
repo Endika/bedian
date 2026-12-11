@@ -84,6 +84,14 @@ describe('a row of rolls', () => {
     expect(message).toMatchObject({ actorTokenId: 't1', source: 'ai', animSeed: 0 });
   });
 
+  test('reads a physical roll, which is public and has no seed', () => {
+    expect(rollMessageFromRow({ ...row(), source: 'physical', anim_seed: 0 })).toMatchObject({
+      source: 'physical',
+      animSeed: 0,
+      visibility: 'public',
+    });
+  });
+
   test('takes the verdicts of a spec without comparison and with a hit', () => {
     const open = {
       ...row(),
@@ -124,6 +132,12 @@ describe('a row of rolls', () => {
     ['a result without its salt', { ...revealed(), salt: null }],
     ['a salt that is not hex', { ...revealed(), salt: 'xyz' }],
     ['a revealed roll without a total', { ...revealed(), total: null }],
+    ['a physical roll with a seed', { ...row(), source: 'physical', anim_seed: 1 }],
+    ['a physical roll for the gm', { ...sealed(), source: 'physical', anim_seed: 0 }],
+    [
+      'a physical roll for oneself',
+      { ...sealed(), source: 'physical', visibility: 'self', anim_seed: 0 },
+    ],
     ['a source that is unknown', { ...row(), source: 'client' }],
     ['an outcome that is not an object', { ...row(), outcome: 'x' }],
     ['an outcome with an extra key', { ...row(), outcome: { ...row().outcome, seed: 1 } }],

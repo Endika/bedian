@@ -4,6 +4,7 @@ import {
   createServerMembership,
   createServerRevealStore,
   createServerRollStore,
+  createServerSettings,
   type ServerRollsApi,
 } from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
@@ -37,6 +38,7 @@ Deno.serve(
     roll: createRollHandler({
       store: createServerRollStore(admin),
       membership: createServerMembership(admin),
+      settings: createServerSettings(admin),
       rng: cryptoRng((array) => crypto.getRandomValues(array)),
       sha256: async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data)),
       newId: () => crypto.randomUUID(),
