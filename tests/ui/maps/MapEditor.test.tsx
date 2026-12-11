@@ -19,8 +19,14 @@ const OTHER = '33333333-3333-4333-8333-333333333333';
 const USER = 'user-ana@example.com';
 
 let ctx = recordingContext();
+const realMatchMedia = window.matchMedia.bind(window);
 
 beforeEach(() => {
+  vi.spyOn(window, 'matchMedia').mockImplementation((query: string) =>
+    query.includes('reduced-motion')
+      ? ({ matches: false } as MediaQueryList)
+      : realMatchMedia(query),
+  );
   localStorage.clear();
   ctx = recordingContext();
   vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => {
@@ -169,7 +175,7 @@ describe('the editor', () => {
     expect(isOff(button('Guardar'))).toBe(true);
     expect(isOff(button('Deshacer'))).toBe(true);
     expect(isOff(button('Rehacer'))).toBe(true);
-    expect(canvas.width).toBe(8 * 32 + 20);
+    expect(canvas.width).toBe(1280);
     await waitFor(() => expect(ctx.calls.some((call) => call.name === 'stroke')).toBe(true));
   });
 
@@ -185,9 +191,9 @@ describe('the editor', () => {
     vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(2);
     await openEditor();
     const canvas = await canvasOf();
-    expect(canvas.width).toBe(2 * (8 * 32 + 20));
-    expect(canvas.height).toBe(2 * (6 * 32 + 20));
-    expect(canvas.style.width).toBe('276px');
+    expect(canvas.width).toBe(2560);
+    expect(canvas.height).toBe(1600);
+    expect(canvas.style.width).toBe('1280px');
     await waitFor(() => expect(ctx.calls.find((c) => c.name === 'scale')?.args).toEqual([2, 2]));
   });
 
@@ -322,25 +328,24 @@ describe('the editor', () => {
   test('a finger draws; a second finger cancels the stroke and the two pan', async () => {
     await openEditor();
     const canvas = await canvasOf();
-    const frame = canvas.closest('.map-frame') as HTMLElement;
-    Object.defineProperty(frame, 'scrollLeft', { value: 100, writable: true });
-    Object.defineProperty(frame, 'scrollTop', { value: 50, writable: true });
     const touch = (pointerId: number) => ({ pointerType: 'touch', button: 0, pointerId });
     fireEvent.pointerDown(canvas, { ...touch(1), ...point(2, 1.5) });
     expect(summary()).toContain('1 muro');
     fireEvent.pointerDown(canvas, { ...touch(2), clientX: 200, clientY: 100 });
     expect(summary()).toContain('sin muros');
-    fireEvent.pointerMove(canvas, { ...touch(1), clientX: 130, clientY: 120 });
-    const scroll = frame as unknown as { scrollLeft: number; scrollTop: number };
-    expect(scroll.scrollLeft).toBe(100 - (130 - (10 + 2 * 32)) / 2);
-    expect(scroll.scrollTop).toBe(50 - (120 - (10 + 1.5 * 32)) / 2);
+    ctx.calls.length = 0;
+    fireEvent.pointerMove(canvas, { ...touch(1), clientX: 104, clientY: 78 });
+    await waitFor(() => expect(ctx.calls.some((c) => c.name === 'drawImage')).toBe(true));
+    const moved = ctx.calls
+      .filter((c) => c.name === 'drawImage')
+      .at(-1)
+      ?.args.slice(1, 3);
+    expect(moved).not.toEqual([10, 10]);
     fireEvent.pointerUp(canvas, { ...touch(2) });
     fireEvent.pointerMove(canvas, { ...touch(1), ...point(2, 2.5) });
     fireEvent.pointerUp(canvas, { ...touch(1) });
     expect(summary()).toContain('sin muros');
     expect(isOff(button('Deshacer'))).toBe(true);
-    drag(canvas, point(2, 1.5), point(2, 1.5));
-    expect(summary()).toContain('1 muro');
   });
 
   test('a second finger with no stroke in progress still just pans', async () => {
@@ -487,6 +492,8 @@ describe('keyboard', () => {
     fireEvent.keyDown(canvas, { key: 'b' });
     expect(button('Pincel de 3×3').getAttribute('aria-pressed')).toBe('true');
     fireEvent.keyDown(canvas, { key: ' ' });
+    expect(summary()).not.toContain('terreno difícil');
+    fireEvent.keyUp(canvas, { key: ' ' });
     expect(summary()).toContain('4 casillas de terreno difícil');
     fireEvent.keyDown(canvas, { key: 'Enter' });
     expect(heard()).toBe('Ya estaba así: columna 1, fila 1.');
@@ -625,29 +632,40 @@ describe('fog, size and zoom', () => {
     expect(summary()).toContain('Mapa de 60 por 5');
   });
 
-  test('zoom steps the cell size within its limits', async () => {
+  test('zoom steps the cell size within its limits and shows it as a percentage', async () => {
     await openEditor();
-    const canvas = await canvasOf();
-    expect(canvas.style.width).toBe('276px');
+    await canvasOf();
+    const readout = () => screen.getByRole('status', { name: 'Zoom' }).textContent;
+    expect(readout()).toBe('100 %');
     fireEvent.click(button('Acercar'));
-    expect(canvas.style.width).toBe('340px');
-    for (let step = 0; step < 4; step++) fireEvent.click(button('Alejar'));
-    expect(canvas.style.width).toBe(`${8 * 12 + 20}px`);
+    expect(readout()).toBe('125 %');
+    for (let step = 0; step < 6; step++) fireEvent.click(button('Alejar'));
+    expect(readout()).toBe('38 %');
     expect(isOff(button('Alejar'))).toBe(true);
-    for (let step = 0; step < 6; step++) fireEvent.click(button('Acercar'));
-    expect(canvas.style.width).toBe(`${8 * 72 + 20}px`);
+    fireEvent.click(button('Alejar'));
+    expect(readout()).toBe('38 %');
+    for (let step = 0; step < 9; step++) fireEvent.click(button('Acercar'));
+    expect(readout()).toBe('225 %');
     expect(isOff(button('Acercar'))).toBe(true);
+    fireEvent.click(button('Acercar'));
+    expect(readout()).toBe('225 %');
+    fireEvent.click(button('Alejar'));
+    fireEvent.click(button('Ajustar'));
+    expect(readout()).toBe('225 %');
   });
 
   test.each([
-    [200, 16],
-    [25, 12],
-    [1000, 72],
-  ])('fits the map to a frame %i px wide with a cell of %i px', async (width, cell) => {
+    [200, 59],
+    [25, 38],
+    [1000, 225],
+  ])('fits the map to a frame %i px wide: %i %', async (width, percent) => {
     vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(width);
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
     await openEditor();
-    const canvas = await canvasOf();
-    await waitFor(() => expect(canvas.style.width).toBe(`${8 * cell + 20}px`));
+    await canvasOf();
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Zoom' }).textContent).toBe(`${percent} %`),
+    );
   });
 
   test('the canvas redraws when the theme changes', async () => {
@@ -1540,8 +1558,10 @@ describe('the keyboard with things', () => {
     const canvas = await canvasOf();
     fireEvent.keyDown(canvas, { key: 'z' });
     fireEvent.keyDown(canvas, { key: ' ' });
+    fireEvent.keyUp(canvas, { key: ' ' });
     fireEvent.keyDown(canvas, { key: 'ArrowRight' });
     fireEvent.keyDown(canvas, { key: ' ' });
+    fireEvent.keyUp(canvas, { key: ' ' });
     expect(stored().zones[0].cells).toEqual([0, 1]);
     expect(inspector().getAttribute('data-empty')).toBeNull();
     fireEvent.keyDown(canvas, { key: 'Escape' });

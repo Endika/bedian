@@ -1,17 +1,22 @@
 import { ZONE_KIND_LETTERS } from '../../application/board/editor/entities';
+import type { Window } from '../../application/board/editor/viewport';
+import { flicker, STEADY, seedOf } from '../../application/board/flicker';
 import type { Cell } from '../../domain/board/edges';
-import type { GridMap, MapToken, TokenSide, Zone, ZoneKind } from '../../domain/board/GridMap';
+import type {
+  GridMap,
+  Light,
+  MapToken,
+  TokenSide,
+  Zone,
+  ZoneKind,
+} from '../../domain/board/GridMap';
 import { lightCell } from '../../domain/board/lights';
-import type { DrawContext, Palette, View } from './drawMap';
-
-/** The cells of the map in view, as half-open ranges of columns and rows. */
-export type Window = { column0: number; column1: number; row0: number; row1: number };
+import type { DrawContext, Frame, Palette } from './drawMap';
 
 const FULL = Math.PI * 2;
-const ZONE_FILL_ALPHA = 0.28;
-/** A hidden token's fill lets the terrain through, no more than this much: its letter stays 3:1 on it. */
+const ZONE_FILL_ALPHA = 0.24;
+/** A hidden token's body lets the ground through, no more than this much: its letter stays 3:1 on it. */
 const HIDDEN_FILL_ALPHA = 0.75;
-const LIGHT_AREA_ALPHA = 0.16;
 const TOKEN_INSET = 3;
 const BORDER_DASH = [5, 3];
 /** The zone name is only written when a cell is big enough to hold a few letters. */
@@ -19,6 +24,9 @@ const NAME_MIN_CELL = 40;
 /** The marks of a zone are ink over a halo of paper this wide, which holds them apart from any terrain. */
 const MARK_HALO = 3.5;
 const MARK_WIDTH = 1.5;
+/** The display serif of the page, for the initials on the tokens. */
+export const TOKEN_FONT = "Cinzel, 'Trajan Pro', serif";
+export const LABEL_FONT = "'Atkinson Hyperlegible', system-ui, sans-serif";
 
 const ZONE_COLOURS: Readonly<Record<ZoneKind, keyof Palette>> = {
   trap: 'zoneTrap',
@@ -32,13 +40,6 @@ const SIDE_COLOURS: Readonly<Record<TokenSide, keyof Palette>> = {
   foe: 'sideFoe',
   neutral: 'sideNeutral',
   ambient: 'sideAmbient',
-};
-
-const line = (ctx: DrawContext, x1: number, y1: number, x2: number, y2: number) => {
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
-  ctx.stroke();
 };
 
 /** The first position in the sorted `cells` that is not before `value`. */
@@ -102,7 +103,13 @@ function patternPath(
 }
 
 /** The sides of the zone's cells that have no cell of the zone beyond them, as one path. */
-function outlinePath(ctx: DrawContext, zone: Zone, map: GridMap, cellPx: number, range: Window) {
+export function outlinePath(
+  ctx: DrawContext,
+  zone: Zone,
+  map: GridMap,
+  cellPx: number,
+  range: Window,
+) {
   const { width, height } = map;
   const { cells } = zone;
   const segment = (x1: number, y1: number, x2: number, y2: number) => {
@@ -124,18 +131,31 @@ function outlinePath(ctx: DrawContext, zone: Zone, map: GridMap, cellPx: number,
   });
 }
 
-/** Text with a halo of the paper colour around it, so that it reads on any tint. */
-function label(ctx: DrawContext, text: string, x: number, y: number, palette: Palette) {
-  ctx.strokeStyle = palette.paper;
-  ctx.lineWidth = 3;
-  ctx.strokeText(text, x, y);
-  ctx.fillStyle = palette.ink;
-  ctx.fillText(text, x, y);
+/** A rectangle with rounded corners, added to the current path. */
+function roundedRect(
+  ctx: DrawContext,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number,
+) {
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + width - radius, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+  ctx.lineTo(x + width, y + height - radius);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  ctx.lineTo(x + radius, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
 }
 
 /** Below this a letter is a smudge and the labels are left out. */
 const LABEL_MIN_CELL = 16;
 const LABEL_FONT_MAX = 13;
+const CHIP_PAD = 4;
 
 const labelFont = (cellPx: number): number => Math.max(10, Math.min(LABEL_FONT_MAX, cellPx / 3));
 
@@ -143,10 +163,33 @@ const labelFont = (cellPx: number): number => Math.max(10, Math.min(LABEL_FONT_M
 function labelText(zone: Zone, cellPx: number, run: number): string {
   const letter = ZONE_KIND_LETTERS[zone.kind];
   if (cellPx < NAME_MIN_CELL) return letter;
-  const room = Math.floor((run * cellPx - 6) / (labelFont(cellPx) * 0.6)) - 2;
+  const room = Math.floor((run * cellPx - 6 - 2 * CHIP_PAD) / (labelFont(cellPx) * 0.6)) - 2;
   const name = [...zone.name];
   if (name.length <= room) return `${letter} ${zone.name}`;
   return room < 3 ? letter : `${letter} ${name.slice(0, room - 1).join('')}…`;
+}
+
+/** The label of a zone: a chip of paper edged in the zone's colour, with the text in ink. */
+function chip(
+  ctx: DrawContext,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  edge: string,
+  palette: Palette,
+) {
+  const width = ctx.measureText(text).width + 2 * CHIP_PAD;
+  const height = size + CHIP_PAD;
+  ctx.beginPath();
+  roundedRect(ctx, x, y, width, height, height / 2);
+  ctx.fillStyle = palette.chip;
+  ctx.fill();
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = palette.ink;
+  ctx.fillText(text, x + CHIP_PAD, y + CHIP_PAD / 2 + 1);
 }
 
 /** Whether a token or a light stands on the cell. */
@@ -163,21 +206,16 @@ const crowded = (map: GridMap, index: number): boolean => {
 };
 
 /**
- * Every zone as a tint, a mark per kind and a dashed outline, both in ink over a halo of paper so that
- * they read on every terrain, and one label (letter and name, as much of it as fits) on its first cell that
- * nothing else stands on and that no other label has taken.
+ * Every zone as a soft tint, a mark per kind and a dashed outline, both in ink over a halo of paper so
+ * that they read on every terrain, and one label chip (letter and name, as much of it as fits) on its
+ * first cell that nothing else stands on and that no other label has taken.
  */
-export function drawZones(
-  ctx: DrawContext,
-  map: GridMap,
-  view: View,
-  palette: Palette,
-  range: Window,
-) {
-  const { cellPx, selection } = view;
+export function drawZones(ctx: DrawContext, map: GridMap, frame: Frame, palette: Palette) {
+  const { cellPx, range } = frame;
   const taken: number[] = [];
   for (const zone of map.zones) {
-    ctx.fillStyle = palette[ZONE_COLOURS[zone.kind]];
+    const colour = palette[ZONE_COLOURS[zone.kind]];
+    ctx.fillStyle = colour;
     ctx.beginPath();
     eachVisible(zone.cells, map.width, range, (x, y) =>
       ctx.rect(x * cellPx, y * cellPx, cellPx, cellPx),
@@ -202,21 +240,15 @@ export function drawZones(
       if (kind === 'secret') ctx.fill();
     }
 
-    const picked = selection?.type === 'zone' && selection.id === zone.id;
     ctx.beginPath();
     outlinePath(ctx, zone, map, cellPx, range);
     ctx.strokeStyle = palette.paper;
-    ctx.lineWidth = picked ? 7 : 4.5;
+    ctx.lineWidth = 4.5;
     ctx.stroke();
-    ctx.strokeStyle = palette.ink;
-    ctx.lineWidth = picked ? 4.5 : 2;
-    ctx.setLineDash(picked ? [] : BORDER_DASH);
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = 2;
+    ctx.setLineDash(BORDER_DASH);
     ctx.stroke();
-    if (picked) {
-      ctx.strokeStyle = palette.accent;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
     ctx.setLineDash([]);
 
     if (cellPx < LABEL_MIN_CELL) continue;
@@ -229,10 +261,11 @@ export function drawZones(
     while (x + run < map.width && hasCell(zone.cells, spot + run) && free(spot + run)) run++;
     for (let n = 0; n < run; n++) taken.push(spot + n);
     if (x < range.column0 || x >= range.column1 || y < range.row0 || y >= range.row1) continue;
-    ctx.font = `700 ${labelFont(cellPx)}px sans-serif`;
+    const size = labelFont(cellPx);
+    ctx.font = `700 ${size}px ${LABEL_FONT}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    label(ctx, labelText(zone, cellPx, run), x * cellPx + 3, y * cellPx + 3, palette);
+    chip(ctx, labelText(zone, cellPx, run), x * cellPx + 3, y * cellPx + 3, size, colour, palette);
   }
 }
 
@@ -243,65 +276,113 @@ const reaches = (at: Cell, reach: number, range: Window): boolean =>
   at.y + 0.5 + reach > range.row0 &&
   at.y + 0.5 - reach < range.row1;
 
-function circle(ctx: DrawContext, x: number, y: number, radius: number) {
+export function circle(ctx: DrawContext, x: number, y: number, radius: number) {
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, FULL);
 }
 
-/** The reach of each light: a tinted disc out to the dim radius with a solid ring at the bright one and a dashed one at the dim one. */
-export function drawLightAreas(
+/** `#rrggbb` with an alpha, as CSS. */
+export function withAlpha(hex: string, alpha: number): string {
+  const value = Number.parseInt(hex.slice(1), 16);
+  return `rgb(${value >> 16} ${(value >> 8) & 255} ${value & 255} / ${alpha.toFixed(3)})`;
+}
+
+/** How strong a glow is at its middle; dark ground takes more, since it is added as light. */
+const GLOW_CORE = { light: 0.42, dark: 0.34 } as const;
+
+export type GlowOptions = {
+  /** Seconds, for the flicker; null keeps every light steady. */
+  time: number | null;
+  dark: boolean;
+  /** How each glow is laid over what is under it. */
+  blend: GlobalCompositeOperation;
+};
+
+/**
+ * The light of each lamp as a real glow: a radial gradient in its colour, strong to the bright radius,
+ * fading to the dim one and gone past it. A light that flickers moves within ±5 % while `time` runs.
+ * The renderer draws them into a small buffer, added together ('lighter'), and lays the buffer over the
+ * map as light on the dark table ('screen') or as a wash on the parchment ('multiply').
+ */
+export function drawGlows(
   ctx: DrawContext,
   map: GridMap,
-  { cellPx }: View,
-  palette: Palette,
-  range: Window,
+  frame: Frame,
+  { time, dark, blend }: GlowOptions,
 ) {
+  const { cellPx, range } = frame;
+  ctx.save();
+  ctx.globalCompositeOperation = blend;
+  const core = dark ? GLOW_CORE.dark : GLOW_CORE.light;
   for (const light of map.lights) {
     const bright = (light.brightFeet / map.cellFeet) * cellPx;
     const outer = ((light.brightFeet + light.dimFeet) / map.cellFeet) * cellPx;
     const at = lightCell(map, light);
-    if (!reaches(at, outer / cellPx, range)) continue;
+    if (outer <= 0 || !reaches(at, (outer * 1.05) / cellPx, range)) continue;
+    const glow = time === null ? STEADY : flicker(light.flicker, seedOf(light.id), time);
+    const radius = outer * glow.radius;
     const cx = (at.x + 0.5) * cellPx;
     const cy = (at.y + 0.5) * cellPx;
-    ctx.fillStyle = light.color;
-    ctx.globalAlpha = LIGHT_AREA_ALPHA;
-    circle(ctx, cx, cy, outer);
+    const strength = core * glow.intensity;
+    const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+    gradient.addColorStop(0, withAlpha(light.color, strength));
+    gradient.addColorStop(bright / outer, withAlpha(light.color, strength * 0.7));
+    gradient.addColorStop(1, withAlpha(light.color, 0));
+    ctx.fillStyle = gradient as CanvasGradient;
+    circle(ctx, cx, cy, radius);
     ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = palette.ink;
-    ctx.lineWidth = 1.5;
-    if (light.dimFeet > 0) {
-      ctx.setLineDash(BORDER_DASH);
-      circle(ctx, cx, cy, outer);
-      ctx.stroke();
-    }
-    if (light.brightFeet > 0) {
-      ctx.setLineDash([]);
-      circle(ctx, cx, cy, bright);
-      ctx.stroke();
-    }
+  }
+  ctx.restore();
+}
+
+/** The two radii of the selected light, in gold: bright solid, dim dashed. */
+export function drawLightRings(
+  ctx: DrawContext,
+  map: GridMap,
+  frame: Frame,
+  palette: Palette,
+  selection: { type: string; id: string } | null,
+) {
+  if (selection?.type !== 'light') return;
+  const light = map.lights.find((l) => l.id === selection.id);
+  if (light) lightRings(ctx, map, light, frame.cellPx, palette);
+}
+
+function lightRings(
+  ctx: DrawContext,
+  map: GridMap,
+  light: Light,
+  cellPx: number,
+  palette: Palette,
+) {
+  const at = lightCell(map, light);
+  const cx = (at.x + 0.5) * cellPx;
+  const cy = (at.y + 0.5) * cellPx;
+  const bright = (light.brightFeet / map.cellFeet) * cellPx;
+  const outer = ((light.brightFeet + light.dimFeet) / map.cellFeet) * cellPx;
+  ctx.strokeStyle = palette.gold;
+  ctx.lineWidth = 1.5;
+  if (light.dimFeet > 0) {
+    ctx.setLineDash(BORDER_DASH);
+    circle(ctx, cx, cy, outer);
+    ctx.stroke();
+  }
+  if (light.brightFeet > 0) {
+    ctx.setLineDash([]);
+    circle(ctx, cx, cy, bright);
+    ctx.stroke();
   }
   ctx.setLineDash([]);
 }
 
 function ray(ctx: DrawContext, cx: number, cy: number, angle: number, from: number, to: number) {
-  line(
-    ctx,
-    cx + Math.cos(angle) * from,
-    cy + Math.sin(angle) * from,
-    cx + Math.cos(angle) * to,
-    cy + Math.sin(angle) * to,
-  );
+  ctx.moveTo(cx + Math.cos(angle) * from, cy + Math.sin(angle) * from);
+  ctx.lineTo(cx + Math.cos(angle) * to, cy + Math.sin(angle) * to);
 }
 
-/** Each light's mark: a disc in its colour with eight rays, ringed in accent when it is the selection. */
-export function drawLightGlyphs(
-  ctx: DrawContext,
-  map: GridMap,
-  { cellPx, selection }: View,
-  palette: Palette,
-  range: Window,
-) {
+/** Each light's mark: a disc of its colour with eight rays, in ink over a halo of paper. */
+export function drawLightGlyphs(ctx: DrawContext, map: GridMap, frame: Frame, palette: Palette) {
+  const { cellPx, range } = frame;
   for (const light of map.lights) {
     const at = lightCell(map, light);
     if (at.x < range.column0 || at.x >= range.column1) continue;
@@ -309,19 +390,18 @@ export function drawLightGlyphs(
     const cx = (at.x + 0.5) * cellPx;
     const cy = (at.y + 0.5) * cellPx;
     const core = cellPx * 0.16;
+    ctx.beginPath();
+    for (let n = 0; n < 8; n++) ray(ctx, cx, cy, (n * FULL) / 8, core + 2, core + cellPx * 0.14);
+    ctx.strokeStyle = palette.paper;
+    ctx.lineWidth = 4;
+    ctx.stroke();
     ctx.strokeStyle = palette.ink;
     ctx.lineWidth = 2;
-    for (let n = 0; n < 8; n++) ray(ctx, cx, cy, (n * FULL) / 8, core + 2, core + cellPx * 0.14);
+    ctx.stroke();
     circle(ctx, cx, cy, core);
     ctx.fillStyle = light.color;
     ctx.fill();
     ctx.stroke();
-    if (selection?.type === 'light' && selection.id === light.id) {
-      ctx.strokeStyle = palette.accent;
-      ctx.lineWidth = 3;
-      circle(ctx, cx, cy, cellPx * 0.42);
-      ctx.stroke();
-    }
   }
 }
 
@@ -368,37 +448,56 @@ function slashedEye(ctx: DrawContext, cx: number, cy: number, r: number, palette
     ctx.stroke();
     circle(ctx, cx, cy, r * 0.3);
     ctx.stroke();
-    line(ctx, cx - r, cy + r * 0.8, cx + r, cy - r * 0.8);
+    ctx.beginPath();
+    ctx.moveTo(cx - r, cy + r * 0.8);
+    ctx.lineTo(cx + r, cy - r * 0.8);
+    ctx.stroke();
   }
 }
 
-function drawToken(ctx: DrawContext, token: MapToken, view: View, palette: Palette) {
-  const { cellPx, selection } = view;
+/** The ring of the side is this share of the radius, never thinner than 2.5 px. */
+const RING_SHARE = 0.16;
+
+function drawToken(ctx: DrawContext, token: MapToken, cellPx: number, palette: Palette) {
   const span = token.size * cellPx;
   const left = token.x * cellPx;
   const top = token.y * cellPx;
   const cx = left + span / 2;
   const cy = top + span / 2;
   const radius = span / 2 - TOKEN_INSET;
+  const ring = Math.max(2.5, radius * RING_SHARE);
   const marker = Math.max(4, Math.min(cellPx * 0.2, 9));
+  const side = palette[SIDE_COLOURS[token.side]];
 
-  ctx.fillStyle = palette[SIDE_COLOURS[token.side]];
-  ctx.strokeStyle = palette.ink;
-  ctx.lineWidth = 2;
-  ctx.setLineDash(token.side === 'ambient' ? BORDER_DASH : []);
+  ctx.save();
+  ctx.shadowColor = palette.shadow;
+  ctx.shadowBlur = Math.max(3, radius * 0.35);
+  ctx.shadowOffsetY = Math.max(1.5, radius * 0.12);
   circle(ctx, cx, cy, radius);
+  ctx.fillStyle = palette.tokenBody;
   ctx.globalAlpha = token.hidden ? HIDDEN_FILL_ALPHA : 1;
   ctx.fill();
-  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  ctx.setLineDash(token.side === 'ambient' ? BORDER_DASH : []);
+  circle(ctx, cx, cy, radius - ring / 2);
+  ctx.strokeStyle = side;
+  ctx.lineWidth = ring;
   ctx.stroke();
   ctx.setLineDash([]);
+  circle(ctx, cx, cy, radius);
+  ctx.strokeStyle = palette.tokenEdge;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
 
-  ctx.fillStyle = palette.paper;
-  ctx.font = `700 ${Math.round(Math.min(radius * 1.1, 28))}px sans-serif`;
+  ctx.fillStyle = palette.tokenText;
+  ctx.font = `600 ${Math.round(Math.min(radius * 1.05, 34))}px ${TOKEN_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(([...token.label][0] as string).toUpperCase(), cx, cy);
+  ctx.fillText(([...token.label][0] as string).toUpperCase(), cx, cy + radius * 0.06);
 
+  ctx.fillStyle = side;
+  ctx.strokeStyle = palette.tokenEdge;
   ctx.lineWidth = 1.5;
   sideMarker(
     ctx,
@@ -417,30 +516,17 @@ function drawToken(ctx: DrawContext, token: MapToken, view: View, palette: Palet
       palette,
     );
   }
-  if (selection?.type === 'token' && selection.id === token.id) {
-    ctx.strokeStyle = palette.accent;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(left + 1, top + 1, span - 2, span - 2);
-    ctx.strokeStyle = palette.paper;
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(left + 4, top + 4, span - 8, span - 8);
-  }
 }
 
-/** The tokens in view: discs the size of their space with the initial, a marker of the side by shape, translucent and crossed out when hidden. */
-export function drawTokens(
-  ctx: DrawContext,
-  map: GridMap,
-  view: View,
-  palette: Palette,
-  range: Window,
-) {
+/** The tokens in view: discs the size of their space with a ring of their side, a drop shadow and the initial, a marker of the side by shape, translucent and crossed out when hidden. */
+export function drawTokens(ctx: DrawContext, map: GridMap, frame: Frame, palette: Palette) {
+  const { range, cellPx } = frame;
   for (const token of map.tokens) {
     const outside =
       token.x >= range.column1 ||
       token.x + token.size <= range.column0 ||
       token.y >= range.row1 ||
       token.y + token.size <= range.row0;
-    if (!outside) drawToken(ctx, token, view, palette);
+    if (!outside) drawToken(ctx, token, cellPx, palette);
   }
 }

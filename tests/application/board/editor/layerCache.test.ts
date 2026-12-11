@@ -13,6 +13,7 @@ import {
   CACHE_MAX_SIDE,
   cachePlan,
   changedCells,
+  exposedCells,
   type LayerInputs,
   refreshOf,
   staticLayerKey,
@@ -99,7 +100,7 @@ describe('refreshOf', () => {
     });
   });
 
-  test('a pan or a resize needs nothing for a cache of the whole map, everything for one of the window', () => {
+  test('a pan or a resize needs nothing for a cache of the whole map', () => {
     for (const change of [
       { view: { cellPx: 32, x: 50, y: 20 } },
       { view: { cellPx: 32, x: 10, y: 60 } },
@@ -107,7 +108,6 @@ describe('refreshOf', () => {
       { screen: { width: 800, height: 700 } },
     ]) {
       expect(refreshOf(key({}), key(change))).toEqual({ kind: 'none' });
-      expect(refreshOf(key({}, 'window'), key(change, 'window'))).toEqual({ kind: 'all' });
     }
   });
 
@@ -151,6 +151,33 @@ describe('refreshOf', () => {
     expect(refreshOf(key({}), key({ map: apart }))).toEqual(part(1, 8, 1, 7));
   });
 
+  test('a pan moves a cache of the window; a resize, or a pan with the map changed, needs everything', () => {
+    const window = (over: Partial<LayerInputs>) => key(over, 'window');
+    expect(refreshOf(window({}), window({ view: { cellPx: 32, x: 50, y: 20 } }))).toEqual({
+      kind: 'shift',
+      dx: 40,
+      dy: 0,
+    });
+    expect(refreshOf(window({}), window({ view: { cellPx: 32, x: 4, y: -5 } }))).toEqual({
+      kind: 'shift',
+      dx: -6,
+      dy: -25,
+    });
+    expect(refreshOf(window({}), window({ screen: { width: 900, height: 600 } }))).toEqual({
+      kind: 'all',
+    });
+    expect(refreshOf(window({}), window({ screen: { width: 800, height: 700 } }))).toEqual({
+      kind: 'all',
+    });
+    const painted = paintTerrain(map, { x: 4, y: 3 }, 'water', 1);
+    expect(
+      refreshOf(window({}), window({ map: painted, view: { cellPx: 32, x: 50, y: 20 } })),
+    ).toEqual({ kind: 'all' });
+    expect(refreshOf(window({}), window({ view: { cellPx: 32, x: 50, y: 20 }, theme: 1 }))).toEqual(
+      { kind: 'all' },
+    );
+  });
+
   test('a new size needs everything', () => {
     const wider = { ...blankMap(11, 8) };
     expect(refreshOf(key({}), key({ map: wider }))).toEqual({ kind: 'all' });
@@ -173,6 +200,38 @@ describe('refreshOf', () => {
   test('a change that leaves every cell as it was needs nothing', () => {
     const same = { ...map, terrain: [...map.terrain] };
     expect(refreshOf(key({}), key({ map: same }))).toEqual({ kind: 'none' });
+  });
+});
+
+describe('exposedCells', () => {
+  const view = { cellPx: 10, x: -100, y: -50 };
+  const screen = { width: 200, height: 100 };
+  const big = { width: 100, height: 100 };
+
+  test('a pan to the right shows a column on the left; to the left, one on the right', () => {
+    expect(exposedCells(view, screen, big, 15, 0)).toEqual([
+      { column0: 10, column1: 12, row0: 5, row1: 15 },
+    ]);
+    expect(exposedCells(view, screen, big, -15, 0)).toEqual([
+      { column0: 28, column1: 30, row0: 5, row1: 15 },
+    ]);
+  });
+
+  test('a pan down shows a row at the top; up, one at the bottom; both at once, both strips', () => {
+    expect(exposedCells(view, screen, big, 0, 5)).toEqual([
+      { column0: 10, column1: 30, row0: 5, row1: 6 },
+    ]);
+    expect(exposedCells(view, screen, big, 0, -5)).toEqual([
+      { column0: 10, column1: 30, row0: 14, row1: 15 },
+    ]);
+    expect(exposedCells(view, screen, big, 15, -5)).toHaveLength(2);
+  });
+
+  test('strips off the map are left out', () => {
+    const corner = { cellPx: 10, x: 30, y: 30 };
+    expect(exposedCells(corner, screen, big, 20, 20)).toEqual([]);
+    expect(exposedCells(view, screen, { width: 20, height: 100 }, -15, 0)).toEqual([]);
+    expect(exposedCells(view, screen, { width: 100, height: 10 }, 0, -5)).toEqual([]);
   });
 });
 

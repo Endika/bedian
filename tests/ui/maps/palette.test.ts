@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { readPalette } from '../../../src/ui/maps/palette';
+import { isDark, readPalette } from '../../../src/ui/maps/palette';
+import { PALETTE } from './fakeContext';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -8,24 +9,8 @@ describe('readPalette', () => {
     const host = document.createElement('div');
     document.body.append(host);
     const palette = readPalette(host);
-    expect(palette.paper).toBe('rgb(0, 0, 0)');
-    expect(Object.keys(palette).sort()).toEqual([
-      'accent',
-      'difficult',
-      'grid',
-      'impassable',
-      'ink',
-      'paper',
-      'sideAmbient',
-      'sideFoe',
-      'sideNeutral',
-      'sideParty',
-      'water',
-      'zoneArea',
-      'zoneSecret',
-      'zoneTrap',
-      'zoneTrigger',
-    ]);
+    expect(palette.paper).toBe('rgb(250, 243, 224)');
+    expect(Object.keys(palette).sort()).toEqual(Object.keys(PALETTE).sort());
     expect(host.children).toHaveLength(0);
     host.remove();
   });
@@ -51,5 +36,22 @@ describe('readPalette', () => {
     readPalette(host);
     expect(asked.some((css) => css.includes('--color-text'))).toBe(true);
     host.remove();
+  });
+});
+
+describe('isDark', () => {
+  test('reads the brightness of an rgb colour against the middle', () => {
+    expect(isDark('rgb(43, 46, 52)')).toBe(true);
+    expect(isDark('rgb(236, 223, 190)')).toBe(false);
+    expect(isDark('rgb(110, 110, 110)')).toBe(false);
+    expect(isDark('rgb(109, 110, 110)')).toBe(true);
+    expect(isDark('rgb(0 0 255)')).toBe(true);
+    expect(isDark('rgb(0 255 0)')).toBe(false);
+    expect(isDark('rgb(255 0 0)')).toBe(true);
+  });
+
+  test('a colour it cannot read counts as light', () => {
+    expect(isDark('')).toBe(false);
+    expect(isDark('rgb(10)')).toBe(false);
   });
 });

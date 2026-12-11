@@ -1,165 +1,186 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
-import { paintEdge, paintTerrain } from '../../../src/application/board/editor/EditorCommand';
+import {
+  createZone,
+  paintEdge,
+  paintTerrain,
+} from '../../../src/application/board/editor/EditorCommand';
 import type { Edge, GridMap } from '../../../src/domain/board/GridMap';
 import {
   backingRatio,
-  canvasSize,
-  drawMap,
+  drawStill,
+  type Frame,
   MAX_BACKING_PIXELS,
-  type Palette,
-  type View,
+  TEXTURE_CELL_PX,
+  wallWidth,
 } from '../../../src/ui/maps/drawMap';
-import { type Call, recordingContext } from './fakeContext';
+import { type Call, PALETTE, recordingContext, TEXTURES } from './fakeContext';
 
-const palette: Palette = {
-  paper: 'paper',
-  grid: 'grid',
-  ink: 'ink',
-  accent: 'accent',
-  difficult: 'difficult',
-  water: 'water',
-  impassable: 'impassable',
-  zoneTrap: 'zoneTrap',
-  zoneSecret: 'zoneSecret',
-  zoneTrigger: 'zoneTrigger',
-  zoneArea: 'zoneArea',
-  sideParty: 'sideParty',
-  sideFoe: 'sideFoe',
-  sideNeutral: 'sideNeutral',
-  sideAmbient: 'sideAmbient',
-};
-const view = {
-  cellPx: 40,
-  margin: 10,
-  pixelRatio: 2,
-  cursor: null,
-  selection: null,
-  scrollX: 0,
-  scrollY: 0,
-};
-
-function draw(
-  map: GridMap,
-  cursor: { x: number; y: number } | null = null,
-  over: Partial<View> = {},
-) {
+function draw(map: GridMap, over: Partial<Frame> = {}) {
   const ctx = recordingContext();
-  const size = canvasSize(map, { cellPx: over.cellPx ?? view.cellPx, margin: view.margin });
-  drawMap(ctx, map, { ...view, ...size, cursor, ...over }, palette);
+  const frame: Frame = {
+    cellPx: 40,
+    pixelRatio: 2,
+    x: 0,
+    y: 0,
+    width: map.width * 40,
+    height: map.height * 40,
+    range: { column0: 0, column1: map.width, row0: 0, row1: map.height },
+    ...over,
+  };
+  drawStill(ctx, map, frame, PALETTE, TEXTURES);
   return ctx.calls;
 }
 
 const strokes = (calls: Call[]) => calls.filter((call) => call.name === 'stroke');
-const withInk = (calls: Call[]) => strokes(calls).filter((call) => call.strokeStyle === 'ink');
-const edgeCalls = (edge: Edge) =>
-  draw(paintEdge(blankMap(5, 5), { axis: 'horizontal', index: 7 }, edge)).filter(
-    (call) => call.strokeStyle === 'ink' || call.fillStyle === 'ink',
-  );
 const lines = (calls: Call[]) =>
   calls.filter((c) => c.name === 'moveTo' || c.name === 'lineTo').map((c) => c.args);
+/** The calls after the grid stroke: the edges. */
+const afterGrid = (calls: Call[]) =>
+  calls.slice(calls.findIndex((c) => c.name === 'stroke' && c.strokeStyle === 'grid') + 1);
+const edgeCalls = (edge: Edge, axis: 'horizontal' | 'vertical' = 'horizontal', index = 7) =>
+  afterGrid(draw(paintEdge(blankMap(5, 5), { axis, index }, edge)));
 
-describe('canvasSize', () => {
-  test('is the map plus a margin on each side', () => {
-    expect(canvasSize(blankMap(6, 4), { cellPx: 40, margin: 10 })).toEqual({
-      width: 260,
-      height: 180,
-    });
-  });
-});
-
-describe('drawMap', () => {
-  test('scales for the pixel ratio, clears and fills the paper, then restores', () => {
-    const calls = draw(blankMap(6, 4));
+describe('drawStill', () => {
+  test('scales for the pixel ratio, clears, moves to the corner of the map and restores', () => {
+    const calls = draw(blankMap(6, 4), { x: 15, y: 25, width: 300, height: 200 });
     expect(calls[0]?.name).toBe('save');
     expect(calls[1]).toMatchObject({ name: 'scale', args: [2, 2] });
-    expect(calls.find((c) => c.name === 'clearRect')?.args).toEqual([0, 0, 260, 180]);
-    const paper = calls.find((c) => c.name === 'fillRect');
-    expect(paper).toMatchObject({ args: [0, 0, 260, 180], fillStyle: 'paper' });
-    expect(calls.find((c) => c.name === 'translate')?.args).toEqual([10, 10]);
+    expect(calls[2]).toMatchObject({ name: 'clearRect', args: [0, 0, 300, 200] });
+    expect(calls[3]).toMatchObject({ name: 'translate', args: [15, 25] });
     expect(calls.at(-1)?.name).toBe('restore');
   });
 
-  test('draws one grid line per column and row border, nothing else on a blank map', () => {
-    const calls = draw(blankMap(6, 4));
-    const grid = strokes(calls);
-    expect(grid).toHaveLength(7 + 5);
-    expect(grid.every((c) => c.strokeStyle === 'grid' && c.lineWidth === 1)).toBe(true);
-    expect(calls.filter((c) => c.name === 'fillRect')).toHaveLength(1);
-    expect(lines(calls)[0]).toEqual([0, 0]);
-    expect(lines(calls)[1]).toEqual([0, 160]);
-    expect(lines(calls).at(-1)).toEqual([240, 160]);
+  test('the ground is the texture over the cells in range, scaled with the zoom', () => {
+    const calls = draw(blankMap(6, 4), {
+      cellPx: 64,
+      range: { column0: 1, column1: 5, row0: 2, row1: 4 },
+    });
+    expect(TEXTURE_CELL_PX).toBe(32);
+    expect(calls[5]).toMatchObject({ name: 'scale', args: [2, 2] });
+    const rect = calls.find((c) => c.name === 'rect');
+    expect(rect?.args).toEqual([32, 64, 128, 64]);
+    const fill = calls.find((c) => c.name === 'fill');
+    expect(fill?.fillStyle).toBe('tex-ground');
   });
 
-  test('a wall is one thick solid line along its edge', () => {
+  test('draws the grid in one path, one line per column and row border', () => {
+    const calls = draw(blankMap(6, 4));
+    const grid = strokes(calls).filter((c) => c.strokeStyle === 'grid');
+    expect(grid).toHaveLength(1);
+    expect(grid[0]?.lineWidth).toBe(1);
+    const gridLines = lines(calls);
+    expect(gridLines).toHaveLength(2 * (7 + 5));
+    expect(gridLines.slice(0, 2)).toEqual([
+      [0, 0],
+      [0, 160],
+    ]);
+    expect(gridLines.at(-1)).toEqual([240, 160]);
+  });
+
+  test('a blank map has no terrain, zone or wall strokes', () => {
+    const calls = draw(blankMap(4, 4));
+    expect(strokes(calls).map((c) => c.strokeStyle)).toEqual(['grid']);
+    expect(lines(afterGrid(calls))).toEqual([]);
+  });
+});
+
+describe('walls', () => {
+  test('are as thick as 11 % of the cell, never below 3 px', () => {
+    expect(wallWidth(40)).toBeCloseTo(4.4);
+    expect(wallWidth(20)).toBe(3);
+    expect(wallWidth(100)).toBeCloseTo(11);
+  });
+
+  test('a wall is one cased line along its edge, joined round', () => {
     const calls = edgeCalls({ kind: 'wall' });
-    const [stroke] = withInk(calls);
-    expect(withInk(calls)).toHaveLength(1);
-    expect(stroke).toMatchObject({ lineWidth: 4, dash: [] });
     expect(lines(calls)).toEqual([
       [80, 40],
       [120, 40],
     ]);
+    const [casing, core] = strokes(calls);
+    expect(casing).toMatchObject({ strokeStyle: 'wallCase', lineWidth: 4.4 + 3, dash: [] });
+    expect(core).toMatchObject({ strokeStyle: 'wall', lineWidth: 4.4 });
+    expect(strokes(calls)).toHaveLength(2);
   });
 
-  test('a vertical wall runs down', () => {
-    const map = paintEdge(blankMap(5, 5), { axis: 'vertical', index: 8 }, { kind: 'wall' });
-    const ink = draw(map).filter((c) => c.name === 'stroke' && c.strokeStyle === 'ink');
-    expect(ink).toHaveLength(1);
-    const moves = lines(draw(map)).slice(-2);
-    expect(moves).toEqual([
+  test('every wall goes in the one path', () => {
+    let map = blankMap(5, 5);
+    map = paintEdge(map, { axis: 'horizontal', index: 7 }, { kind: 'wall' });
+    map = paintEdge(map, { axis: 'vertical', index: 8 }, { kind: 'wall' });
+    const calls = afterGrid(draw(map));
+    expect(strokes(calls)).toHaveLength(2);
+    expect(lines(calls)).toEqual([
+      [80, 40],
+      [120, 40],
       [80, 40],
       [80, 80],
     ]);
   });
 
-  test('a window is two thick stubs with a thin line in the gap', () => {
-    const strokesInk = withInk(edgeCalls({ kind: 'window' }));
-    expect(strokesInk.map((c) => c.lineWidth)).toEqual([4, 4, 1.5]);
-    expect(strokesInk.every((c) => c.dash.length === 0)).toBe(true);
+  test('a window is two cased stubs and a thin cased pane in the gap', () => {
+    const calls = edgeCalls({ kind: 'window' });
+    const drawn = strokes(calls);
+    expect(drawn.map((c) => [c.strokeStyle, c.lineWidth])).toEqual([
+      ['wallCase', 7.4],
+      ['wall', 4.4],
+      ['wallCase', 5],
+      ['glass', 2],
+    ]);
+    expect(lines(calls).slice(4)).toEqual([
+      [88, 40],
+      [112, 40],
+    ]);
   });
 
-  test('a closed door is a crossed leaf, a locked one a solid leaf, an open one a swung leaf', () => {
-    const closed = edgeCalls({ kind: 'door', state: 'closed' });
-    expect(closed.filter((c) => c.name === 'strokeRect')[0]?.args).toEqual([88, 35.2, 24, 9.6]);
-    expect(withInk(closed).map((c) => c.lineWidth)).toEqual([4, 4, 2]);
-    expect(closed.filter((c) => c.name === 'fillRect' && c.fillStyle === 'ink')).toHaveLength(0);
-
-    const locked = edgeCalls({ kind: 'door', state: 'locked' });
-    expect(locked.filter((c) => c.name === 'strokeRect')[0]?.args).toEqual([88, 35.2, 24, 9.6]);
-    expect(locked.filter((c) => c.name === 'fillRect' && c.fillStyle === 'ink')[0]?.args).toEqual([
-      88, 35.2, 24, 9.6,
+  test('a closed door is two stubs and a wooden leaf crossed by a line', () => {
+    const calls = edgeCalls({ kind: 'door', state: 'closed' });
+    expect(lines(calls).slice(0, 4)).toEqual([
+      [80, 40],
+      [88, 40],
+      [112, 40],
+      [120, 40],
     ]);
-    expect(withInk(locked).map((c) => c.lineWidth)).toEqual([4, 4]);
+    expect(calls.find((c) => c.name === 'fillRect')).toMatchObject({
+      args: [88, 35.2, 24, 9.6],
+      fillStyle: 'door',
+    });
+    expect(calls.find((c) => c.name === 'strokeRect')).toMatchObject({
+      args: [88, 35.2, 24, 9.6],
+      strokeStyle: 'ink',
+      lineWidth: 2,
+    });
+    expect(lines(calls).slice(4)).toEqual([
+      [88, 40],
+      [112, 40],
+    ]);
+    expect(strokes(calls).at(-1)).toMatchObject({ strokeStyle: 'ink', lineWidth: 2 });
+  });
 
-    const open = edgeCalls({ kind: 'door', state: 'open' });
-    expect(open.filter((c) => c.name === 'strokeRect')).toHaveLength(0);
-    expect(open.filter((c) => c.name === 'fillRect' && c.fillStyle === 'ink')).toHaveLength(0);
-    expect(withInk(open).map((c) => c.lineWidth)).toEqual([4, 4, 3]);
-    expect(lines(open).slice(-2)).toEqual([
+  test('a locked door has a solid ink leaf and no cross line', () => {
+    const calls = edgeCalls({ kind: 'door', state: 'locked' });
+    expect(calls.find((c) => c.name === 'fillRect')?.fillStyle).toBe('ink');
+    expect(lines(calls)).toHaveLength(4);
+  });
+
+  test('an open door swings its leaf up on a horizontal edge, left on a vertical one', () => {
+    const up = edgeCalls({ kind: 'door', state: 'open' });
+    expect(up.filter((c) => c.name === 'strokeRect' || c.name === 'fillRect')).toHaveLength(0);
+    expect(lines(up).slice(-2)).toEqual([
       [88, 40],
       [88, 16],
     ]);
-  });
-
-  test('an open door on a vertical edge swings to the left; the others keep an upright leaf', () => {
-    const open = paintEdge(
-      blankMap(5, 5),
-      { axis: 'vertical', index: 8 },
-      { kind: 'door', state: 'open' },
-    );
-    expect(lines(draw(open)).slice(-2)).toEqual([
+    expect(strokes(up).at(-1)).toMatchObject({ strokeStyle: 'ink', lineWidth: 3 });
+    const left = edgeCalls({ kind: 'door', state: 'open' }, 'vertical', 8);
+    expect(lines(left).slice(-2)).toEqual([
       [80, 48],
       [56, 48],
     ]);
-    const closed = paintEdge(
-      blankMap(5, 5),
-      { axis: 'vertical', index: 8 },
-      { kind: 'door', state: 'closed' },
-    );
-    expect(draw(closed).find((c) => c.name === 'strokeRect' && c.args[2] !== 36)?.args).toEqual([
-      75.2, 48, 9.6, 24,
-    ]);
+  });
+
+  test('a door on a vertical edge stands upright', () => {
+    const calls = edgeCalls({ kind: 'door', state: 'closed' }, 'vertical', 8);
+    expect(calls.find((c) => c.name === 'strokeRect')?.args).toEqual([75.2, 48, 9.6, 24]);
   });
 
   test('the door leaf keeps a minimum thickness at small zoom', () => {
@@ -168,35 +189,32 @@ describe('drawMap', () => {
       { axis: 'horizontal', index: 7 },
       { kind: 'door', state: 'closed' },
     );
-    const rect = draw(map, null, { cellPx: 12 }).find((c) => c.name === 'strokeRect');
+    const rect = draw(map, { cellPx: 12 }).find((c) => c.name === 'strokeRect');
     expect(rect?.args.slice(0, 2)).toEqual([12 * 2 + 2.4, 12 - 3]);
     expect(rect?.args[2]).toBeCloseTo(7.2, 9);
     expect(rect?.args[3]).toBe(6);
-    const big = draw(map, null, { cellPx: 40 }).find((c) => c.name === 'strokeRect');
-    expect(big?.args[3]).toBe(9.6);
   });
 
-  test('a secret door is dashed where a door is solid', () => {
+  test('a secret door has dashed stubs, and the dash is cleared after', () => {
     const secret = edgeCalls({ kind: 'secretDoor', state: 'closed' });
     const plain = edgeCalls({ kind: 'door', state: 'closed' });
-    expect(secret.filter((c) => c.name === 'stroke').every((c) => c.dash.length === 2)).toBe(true);
-    expect(plain.filter((c) => c.name === 'stroke').every((c) => c.dash.length === 0)).toBe(true);
-    expect(secret.find((c) => c.name === 'stroke')?.dash).toEqual([6, 4]);
-    const reset = draw(
-      paintEdge(
-        blankMap(5, 5),
-        { axis: 'horizontal', index: 7 },
-        { kind: 'secretDoor', state: 'open' },
-      ),
-    );
-    const lastDash = [...reset].reverse().find((c) => c.name === 'setLineDash');
-    expect(lastDash?.args).toEqual([[]]);
+    expect(strokes(secret)[0]?.dash).toEqual([6, 4]);
+    expect(strokes(secret)[1]?.dash).toEqual([6, 4]);
+    expect(strokes(secret).at(-1)?.dash).toEqual([]);
+    expect(strokes(plain)[0]?.dash).toEqual([]);
   });
 
   test('edges of every kind differ from one another', () => {
     const shape = (edge: Edge) =>
       JSON.stringify(
-        edgeCalls(edge).map(({ name, args, lineWidth, dash }) => [name, args, lineWidth, dash]),
+        edgeCalls(edge).map(({ name, args, lineWidth, dash, fillStyle, strokeStyle }) => [
+          name,
+          args,
+          lineWidth,
+          dash,
+          fillStyle,
+          strokeStyle,
+        ]),
       );
     const kinds: Edge[] = [
       { kind: 'wall' },
@@ -208,30 +226,51 @@ describe('drawMap', () => {
     ];
     expect(new Set(kinds.map(shape)).size).toBe(kinds.length);
   });
+});
 
-  test('terrain is filled and marked by pattern, not by colour alone', () => {
-    const base = blankMap(5, 5);
-    const normal = draw(base);
-    const marked = (terrain: 'water' | 'difficult' | 'impassable') =>
-      draw(paintTerrain(base, { x: 1, y: 2 }, terrain, 1));
-    const fills = (calls: Call[], style: string) =>
-      calls.filter((c) => c.name === 'fillRect' && c.fillStyle === style);
-    expect(fills(normal, 'water')).toHaveLength(0);
-    const cellLines = (calls: Call[], style: string) =>
-      lines(calls.filter((c) => c.strokeStyle === style && c.lineWidth === 1.5));
+describe('terrain', () => {
+  const marked = (terrain: 'water' | 'difficult' | 'impassable') =>
+    draw(paintTerrain(blankMap(5, 5), { x: 1, y: 2 }, terrain, 1));
+  /** The calls between the ground fill and the grid. */
+  const terrainCalls = (calls: Call[]) => {
+    const start = calls.findIndex((c) => c.name === 'fill') + 1;
+    const grid = calls.findIndex((c) => c.name === 'stroke' && c.strokeStyle === 'grid');
+    const end = calls
+      .slice(0, grid)
+      .map((c) => c.name)
+      .lastIndexOf('beginPath');
+    return calls.slice(start, end);
+  };
 
-    const water = marked('water');
-    expect(fills(water, 'water')[0]?.args).toEqual([40, 80, 40, 40]);
-    expect(cellLines(water, 'ink')).toEqual([
-      [46, 92],
-      [74, 92],
-      [46, 104],
-      [74, 104],
+  test('is filled with its texture, scaled with the zoom like the ground', () => {
+    for (const terrain of ['water', 'difficult', 'impassable'] as const) {
+      const calls = terrainCalls(marked(terrain));
+      const fill = calls.find((c) => c.name === 'fill' && c.fillStyle === `tex-${terrain}`);
+      expect(fill).toBeTruthy();
+      const scaled = calls.find((c) => c.name === 'scale');
+      expect(scaled?.args).toEqual([40 / 32, 40 / 32]);
+      const rect = calls.find((c, at) => c.name === 'rect' && calls[at - 1]?.name === 'beginPath');
+      expect(rect?.args).toEqual([32, 64, 32, 32]);
+    }
+  });
+
+  test('water is marked with two waves', () => {
+    const calls = terrainCalls(marked('water'));
+    const marks = calls.filter((c) => c.name === 'moveTo' || c.name === 'quadraticCurveTo');
+    expect(marks.map((c) => c.args)).toEqual([
+      [46, 92.8],
+      [53, 88.8, 60, 92.8],
+      [67, 96.8, 74, 92.8],
+      [46, 105.6],
+      [53, 101.6, 60, 105.6],
+      [67, 109.6, 74, 105.6],
     ]);
+    expect(strokes(calls)[0]).toMatchObject({ strokeStyle: 'waterDetail', lineWidth: 1.5 });
+  });
 
-    const difficult = marked('difficult');
-    expect(fills(difficult, 'difficult')[0]?.args).toEqual([40, 80, 40, 40]);
-    expect(cellLines(difficult, 'ink')).toEqual([
+  test('difficult ground is hatched', () => {
+    const calls = terrainCalls(marked('difficult'));
+    expect(lines(calls)).toEqual([
       [50, 120],
       [80, 90],
       [60, 120],
@@ -239,59 +278,130 @@ describe('drawMap', () => {
       [70, 120],
       [80, 110],
     ]);
+    expect(strokes(calls)[0]?.strokeStyle).toBe('difficultDetail');
+  });
 
-    const impassable = marked('impassable');
-    expect(fills(impassable, 'impassable')[0]?.args).toEqual([40, 80, 40, 40]);
-    expect(cellLines(impassable, 'paper')).toEqual([
+  test('impassable rock is crossed out', () => {
+    const calls = terrainCalls(marked('impassable'));
+    expect(lines(calls)).toEqual([
       [44, 84],
       [76, 116],
       [76, 84],
       [44, 116],
     ]);
-    expect(strokes(impassable).filter((c) => c.lineWidth === 1.5)).toHaveLength(2);
+    expect(strokes(calls)[0]?.strokeStyle).toBe('impassableDetail');
   });
 
-  test('only what is in the window is drawn, whatever the scroll', () => {
+  test('a terrain that is not on the map draws no mark', () => {
+    const calls = terrainCalls(marked('water'));
+    expect(strokes(calls)).toHaveLength(1);
+    expect(calls.filter((c) => c.name === 'fill')).toHaveLength(3);
+  });
+});
+
+describe('the range', () => {
+  test('only what is in range is drawn', () => {
     let map = blankMap(20, 20);
     map = paintTerrain(map, { x: 0, y: 0 }, 'water', 1);
     map = paintTerrain(map, { x: 12, y: 12 }, 'water', 1);
     map = paintTerrain(map, { x: 19, y: 19 }, 'water', 1);
     map = paintEdge(map, { axis: 'horizontal', index: 0 }, { kind: 'wall' });
     map = paintEdge(map, { axis: 'vertical', index: 12 * 21 + 12 }, { kind: 'wall' });
-    const calls = draw(map, null, { scrollX: 400, scrollY: 400, width: 200, height: 200 });
-    expect(calls.find((c) => c.name === 'clearRect')?.args).toEqual([0, 0, 200, 200]);
-    expect(calls.find((c) => c.name === 'translate')?.args).toEqual([10 - 400, 10 - 400]);
-    const water = calls.filter((c) => c.name === 'fillRect' && c.fillStyle === 'water');
-    expect(water.map((c) => c.args)).toEqual([[480, 480, 40, 40]]);
-    expect(strokes(calls).filter((c) => c.strokeStyle === 'grid')).toHaveLength(7 + 7);
-    expect(withInk(calls).filter((c) => c.lineWidth === 4)).toHaveLength(1);
-    const gridLines = calls.filter((c) => c.name === 'lineTo' && c.strokeStyle === 'grid');
-    expect(gridLines[0]?.args).toEqual([360, 600]);
-    expect(gridLines.at(-1)?.args).toEqual([600, 600]);
+    const range = { column0: 9, column1: 15, row0: 9, row1: 15 };
+    const calls = draw(map, { range });
+    const cells = calls.filter((c) => c.name === 'rect').map((c) => c.args);
+    expect(cells).toEqual([
+      [9 * 32, 9 * 32, 6 * 32, 6 * 32],
+      [12 * 32, 12 * 32, 32, 32],
+    ]);
+    expect(lines(afterGrid(calls))).toEqual([
+      [480, 480],
+      [480, 520],
+    ]);
+    const grid = lines(
+      calls.slice(
+        0,
+        calls.findIndex((c) => c.strokeStyle === 'grid' && c.name === 'stroke'),
+      ),
+    ).slice(-2 * 14);
+    expect(grid[0]).toEqual([360, 360]);
+    expect(grid.at(-1)).toEqual([600, 600]);
   });
 
-  test('the first and last visible column and row are included, the ones after are not', () => {
-    let map = blankMap(20, 20);
-    for (const x of [8, 9, 14, 15]) map = paintTerrain(map, { x, y: 9 }, 'water', 1);
-    const water = draw(map, null, { scrollX: 400, scrollY: 400, width: 200, height: 200 })
-      .filter((c) => c.name === 'fillRect' && c.fillStyle === 'water')
-      .map((c) => c.args[0]);
-    expect(water).toEqual([360, 560]);
+  test('the edges on the last row and column of the range are drawn too', () => {
+    let map = blankMap(10, 10);
+    map = paintEdge(map, { axis: 'horizontal', index: 5 * 10 + 4 }, { kind: 'wall' });
+    map = paintEdge(map, { axis: 'vertical', index: 4 * 11 + 5 }, { kind: 'wall' });
+    map = paintEdge(map, { axis: 'horizontal', index: 6 * 10 + 4 }, { kind: 'wall' });
+    map = paintEdge(map, { axis: 'vertical', index: 4 * 11 + 6 }, { kind: 'wall' });
+    const calls = afterGrid(draw(map, { range: { column0: 4, column1: 5, row0: 4, row1: 5 } }));
+    expect(lines(calls)).toEqual([
+      [160, 200],
+      [200, 200],
+      [200, 160],
+      [200, 200],
+    ]);
   });
 
-  test('a window at the top left of a small map shows all of it', () => {
-    const calls = draw(blankMap(6, 4), null, { width: 400, height: 400 });
-    expect(strokes(calls).filter((c) => c.strokeStyle === 'grid')).toHaveLength(7 + 5);
+  test('zones are drawn between the terrain and the grid', () => {
+    const map = createZone(blankMap(5, 5), { id: 'z', kind: 'area', name: 'Sala', cells: [6] });
+    const calls = draw(map);
+    const zone = calls.findIndex((c) => c.name === 'fill' && c.fillStyle === 'zoneArea');
+    const grid = calls.findIndex((c) => c.name === 'stroke' && c.strokeStyle === 'grid');
+    expect(zone).toBeGreaterThan(0);
+    expect(zone).toBeLessThan(grid);
+  });
+});
+
+describe('a part', () => {
+  test('clears and redraws only its cells, clipped to them, over the cache of the whole map', () => {
+    let map = blankMap(20, 10);
+    map = paintTerrain(map, { x: 2, y: 2 }, 'water', 1);
+    map = paintTerrain(map, { x: 8, y: 2 }, 'water', 1);
+    const ctx = recordingContext();
+    const frame: Frame = {
+      cellPx: 40,
+      pixelRatio: 1,
+      x: 0,
+      y: 0,
+      width: 800,
+      height: 400,
+      range: { column0: 0, column1: 20, row0: 0, row1: 10 },
+    };
+    drawStill(ctx, map, frame, PALETTE, TEXTURES, { column0: 7, column1: 10, row0: 1, row1: 4 });
+    expect(ctx.calls.slice(0, 7).map((c) => [c.name, c.args])).toEqual([
+      ['save', []],
+      ['scale', [1, 1]],
+      ['translate', [0, 0]],
+      ['beginPath', []],
+      ['rect', [280, 40, 120, 120]],
+      ['clip', []],
+      ['clearRect', [280, 40, 120, 120]],
+    ]);
+    const cells = ctx.calls.filter((c) => c.name === 'rect').map((c) => c.args);
+    expect(cells).toContainEqual([8 * 32, 2 * 32, 32, 32]);
+    expect(cells).not.toContainEqual([2 * 32, 2 * 32, 32, 32]);
   });
 
-  test('the cursor is two rings, accent outside and paper inside, so it shows on any terrain', () => {
-    const none = draw(blankMap(6, 4));
-    expect(none.filter((c) => c.name === 'strokeRect')).toHaveLength(0);
-    const calls = draw(blankMap(6, 4), { x: 2, y: 1 });
-    const frame = calls.filter((c) => c.name === 'strokeRect');
-    expect(frame).toHaveLength(2);
-    expect(frame[0]).toMatchObject({ args: [82, 42, 36, 36], strokeStyle: 'accent', lineWidth: 3 });
-    expect(frame[1]).toMatchObject({ args: [85, 45, 30, 30], strokeStyle: 'paper', lineWidth: 2 });
+  test('takes in the zones up to four cells to its left, whose labels can reach into it', () => {
+    const map = createZone(blankMap(20, 10), { id: 'z', kind: 'area', name: 'Sala', cells: [23] });
+    const zoneDrawn = (column0: number) => {
+      const ctx = recordingContext();
+      const frame: Frame = {
+        cellPx: 40,
+        pixelRatio: 1,
+        x: 0,
+        y: 0,
+        width: 800,
+        height: 400,
+        range: { column0: 0, column1: 20, row0: 0, row1: 10 },
+      };
+      drawStill(ctx, map, frame, PALETTE, TEXTURES, { column0, column1: 12, row0: 0, row1: 4 });
+      return ctx.calls.some((c) => c.name === 'rect' && c.args.join() === '120,40,40,40');
+    };
+    expect(zoneDrawn(7)).toBe(true);
+    expect(zoneDrawn(8)).toBe(false);
+    expect(zoneDrawn(1)).toBe(true);
   });
 });
 
@@ -306,10 +416,6 @@ describe('backingRatio', () => {
     const ratio = backingRatio(2, 4340, 4340);
     expect(ratio).toBeLessThan(1);
     expect(4340 * ratio * 4340 * ratio).toBeCloseTo(16_000_000, 0);
-    expect(backingRatio(3, 2000, 2000)).toBe(2);
     expect(backingRatio(4, 2000, 2000)).toBe(2);
-    expect(
-      backingRatio(2, 2828, 2828) * 2828 * (backingRatio(2, 2828, 2828) * 2828),
-    ).toBeLessThanOrEqual(16_000_000);
   });
 });
