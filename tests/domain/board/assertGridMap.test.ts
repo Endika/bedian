@@ -31,11 +31,14 @@ const sized = (width: number, height: number, extra: Partial<GridMap> = {}): Gri
   ...extra,
 });
 
+const CATEGORY_OF_SIZE = ['medium', 'medium', 'large', 'huge', 'gargantuan'] as const;
+
 const token = (overrides: Partial<MapToken> = {}): MapToken => ({
   id: 't1',
   x: 1,
   y: 1,
   size: 1,
+  category: CATEGORY_OF_SIZE[overrides.size ?? 1] ?? 'medium',
   label: 'Aldara',
   kind: 'player',
   ownerId: null,
@@ -208,6 +211,24 @@ describe('the zones', () => {
 
 describe('the tokens', () => {
   const withTokens = (...tokens: MapToken[]) => simpleMap({ tokens, lights: [] });
+
+  test('have a size category that agrees with their footprint', () => {
+    for (const [category, size] of [
+      ['tiny', 1],
+      ['small', 1],
+      ['medium', 1],
+      ['large', 2],
+      ['huge', 3],
+      ['gargantuan', 4],
+    ] as const) {
+      accepts(withTokens(token({ category, size, x: 0, y: 0 })));
+    }
+    rejects(withTokens(token({ category: 'large', size: 1 })), 'token-category-invalid', 't1');
+    rejects(withTokens(token({ category: 'tiny', size: 2 })), 'token-category-invalid', 't1');
+    rejects(withTokens(token({ category: 'huge', size: 2 })), 'token-category-invalid', 't1');
+    rejects(withTokens(token({ category: 'medium', size: 4 })), 'token-category-invalid', 't1');
+    rejects(withTokens(token({ category: 'dragon' as never })), 'token-category-invalid', 't1');
+  });
 
   test('are from 1 to 4 cells wide', () => {
     accepts(withTokens(token({ size: 4, x: 0, y: 0 })));

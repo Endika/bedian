@@ -22,6 +22,7 @@ export type GridMapReason =
   | 'token-id-invalid'
   | 'token-id-duplicate'
   | 'token-size-invalid'
+  | 'token-category-invalid'
   | 'token-outside'
   | 'token-label-invalid'
   | 'token-owner-invalid'
