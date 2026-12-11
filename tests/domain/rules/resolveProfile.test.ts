@@ -1758,7 +1758,19 @@ describe('resolveProfile', () => {
       });
 
       it('refuses shapes that are empty, not whole, not positive, not from the highest or wider than the abilities', () => {
-        for (const shapes of [[], [[]], [[1.5]], [[0]], [[-1]], [[1, 2]], [[1, 1, 1]]]) {
+        for (const shapes of [
+          [],
+          [[]],
+          [[1.5]],
+          [[0]],
+          [[-1]],
+          [[1, 2]],
+          [[1, 1, 1]],
+          [[2, 0]],
+          [[2, 1.5]],
+          [[1], [1, 2]],
+          [[1], [0]],
+        ]) {
           rejects(increasing({ abilityIds: ['str', 'dex'], shapes }), message);
         }
       });
@@ -1843,6 +1855,7 @@ describe('resolveProfile', () => {
           { ...spells, abilityIds: [] },
           { ...spells, cantrips: 0, spells: 0 },
           { ...spells, cantrips: -1 },
+          { ...spells, cantrips: -1, spells: 2 },
           { ...spells, cantrips: 1.5 },
           { ...spells, spells: -1 },
           { ...spells, spells: 0.5 },

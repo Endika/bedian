@@ -185,13 +185,19 @@ function assertEffects(profile: RuleProfile, check: Check): void {
     ];
     for (const feature of features) {
       classFeatures.set(feature.id, characterClass);
-      for (const option of feature.choices.flatMap((choice) =>
-        choice.kind === 'options'
-          ? choice.options
-          : choice.kind === 'feat'
-            ? choice.alternatives
-            : [],
-      )) {
+      for (const option of [
+        ...feature.choices
+          .filter(
+            (choice): choice is Extract<FeatureChoice, { kind: 'options' }> =>
+              choice.kind === 'options',
+          )
+          .flatMap((choice) => choice.options),
+        ...feature.choices
+          .filter(
+            (choice): choice is Extract<FeatureChoice, { kind: 'feat' }> => choice.kind === 'feat',
+          )
+          .flatMap((choice) => choice.alternatives),
+      ]) {
         classFeatures.set(option.id, characterClass);
       }
     }

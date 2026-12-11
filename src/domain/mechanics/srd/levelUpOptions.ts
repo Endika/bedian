@@ -1,10 +1,11 @@
 import type {
   ClassAdvancementOption,
+  FeatureChoiceRequest,
   LevelUpOptions,
   MulticlassGrant,
 } from '../../character/Advancement';
 import type { Character } from '../../character/Character';
-import type { AbilityId, CharacterClass, RuleProfile } from '../../rules/RuleProfile';
+import type { AbilityId, CharacterClass, ClassFeature, RuleProfile } from '../../rules/RuleProfile';
 import { finalAbilityScores } from './abilityScores';
 import { advanceClass } from './classAdvancement';
 import { activeEffects } from './effects';
@@ -12,12 +13,7 @@ import { type FeatRequest, featProblems, heldFeatIds } from './featPicks';
 import { choiceRequests } from './featureRequests';
 import { meetsMulticlassPrerequisite, multiclassEntry } from './multiclass';
 import { proficientSkillIds } from './proficiencies';
-import {
-  featuresOf,
-  type ResolvedCharacter,
-  type ResolvedClass,
-  resolveCharacter,
-} from './resolveCharacter';
+import { featuresOf, type ResolvedCharacter, resolveCharacter } from './resolveCharacter';
 import { spellLimits } from './spellRules';
 import { masteryOffer } from './weaponMasteries';
 
@@ -34,12 +30,16 @@ function multiclassGrant(resolved: ResolvedCharacter, definition: CharacterClass
   const { profile } = resolved;
   const { skills, toolChoices } = multiclassEntry(profile, definition.id).proficiencies;
   const proficient = proficientSkillIds(resolved);
-  const classList = skills !== null && skills.pool === 'class';
-  const pool = (
-    classList ? definition.skillChoices.options : profile.skills.map(({ id }) => id)
-  ).filter((id) => !proficient.has(id));
+  const pool = (skillPool: 'class' | 'any'): string[] =>
+    (skillPool === 'class'
+      ? definition.skillChoices.options
+      : profile.skills.map(({ id }) => id)
+    ).filter((id) => !proficient.has(id));
   return {
-    skills: skills === null ? { count: 0, skillIds: [] } : { count: skills.count, skillIds: pool },
+    skills:
+      skills === null
+        ? { count: 0, skillIds: [] }
+        : { count: skills.count, skillIds: pool(skills.pool) },
     tools:
       toolChoices === null
         ? { count: 0, toolIds: [] }
@@ -59,11 +59,7 @@ function optionFor(
 ): ClassAdvancementOption {
   const { character, profile, totalLevel } = resolved;
   const existing = resolved.classes.find(({ levels }) => levels.classId === definition.id);
-  const base: ResolvedClass = existing ?? {
-    levels: { classId: definition.id, subclassId: null, level: 0, hitPointRolls: [] },
-    definition,
-  };
-  const newLevel = base.levels.level + 1;
+  const newLevel = (existing?.levels.level ?? 0) + 1;
   const eligible = (request: FeatRequest, featureId: string): string[] =>
     profile.feats
       .filter(
@@ -77,6 +73,15 @@ function optionFor(
           }).length === 0,
       )
       .map(({ id }) => id);
+  const requests = (features: readonly ClassFeature[]): FeatureChoiceRequest[] =>
+    choiceRequests(features, definition, newLevel).map((request) =>
+      request.choice.kind === 'feat'
+        ? {
+            ...request,
+            eligibleFeatIds: eligible(request.choice, request.featureId),
+          }
+        : request,
+    );
   return {
     classId: definition.id,
     isNew: existing === undefined,
@@ -84,13 +89,13 @@ function optionFor(
     hitDie: definition.hitDie,
     fixedHitPoints: profile.levelAdvancement.fixedHitPoints[definition.id] as number,
     subclasses:
-      base.levels.subclassId === null && newLevel >= definition.subclassLevel
+      (existing?.levels.subclassId ?? null) === null && newLevel >= definition.subclassLevel
         ? definition.subclasses.map(({ id, features }) => ({
             subclassId: id,
-            featureChoices: choiceRequests(features, definition, newLevel, eligible),
+            featureChoices: requests(features),
           }))
         : [],
-    featureChoices: choiceRequests(featuresOf(base), definition, newLevel, eligible),
+    featureChoices: requests(existing === undefined ? definition.features : featuresOf(existing)),
     spells: spellLimits(resolveCharacter(afterLevel(character, definition, profile), profile)),
     weaponMasteries: masteryOffer(profile, definition, newLevel),
     multiclass: existing === undefined ? multiclassGrant(resolved, definition) : null,

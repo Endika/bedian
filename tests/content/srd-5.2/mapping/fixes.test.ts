@@ -173,6 +173,22 @@ describe('parseClassFixes', () => {
     ['featIncreases', 'shapes of text', { a: { abilityIds: ['str'], shapes: [['1']] } }],
     ['featIncreases', 'no shapes', { a: { abilityIds: ['str'] } }],
     ['featChoices', 'a choice that is not an object', { a: 3 }],
+    ['featChoices', 'a choice that is null', { a: null }],
+    [
+      'featChoices',
+      'a tool category that is a number',
+      { a: { kind: 'proficiencies', count: 3, skills: true, toolCategoryId: 3 } },
+    ],
+    [
+      'featIncreases',
+      'shapes with a list of text after a good one',
+      { a: { abilityIds: ['str'], shapes: [[1], ['1']] } },
+    ],
+    [
+      'featIncreases',
+      'a shape with text after a number',
+      { a: { abilityIds: ['str'], shapes: [[1, '1']] } },
+    ],
     ['featChoices', 'a kind that is unknown', { a: { kind: 'pets' } }],
     ['featChoices', 'spells without their list', { a: { kind: 'spells', cantrips: 1 } }],
     [

@@ -52,9 +52,9 @@ export function listProblems(
   { listClassId, maxLevel, cantrips }: ListRules,
   profile: Pick<RuleProfile, 'spells'>,
 ): ValidationIssue[] {
-  const listed: Spell[] = ids
-    .filter((id, index) => ids.indexOf(id) === index)
-    .flatMap((id) => profile.spells.filter((spell) => spell.id === id));
+  const listed: Spell[] = [...new Set(ids)].flatMap((id) =>
+    profile.spells.filter((spell) => spell.id === id),
+  );
   return [
     ...repeated(ids).map((id) => issue('spell-duplicate', id)),
     ...listed
@@ -128,8 +128,9 @@ export function spellIssues(
       .filter((sourceId) => !sources.includes(sourceId))
       .map((sourceId) => issue('spells-not-allowed', sourceId)),
     ...limits.bonusCantrips.flatMap(({ sourceId, listClassId, count }) => {
-      const given = spells.bonusCantripIds[sourceId];
-      const ids = given === undefined ? [] : given;
+      const ids = Object.entries(spells.bonusCantripIds)
+        .filter(([key]) => key === sourceId)
+        .flatMap(([, given]) => given);
       return [
         ...listProblems(ids, { listClassId, maxLevel: 0, cantrips: true }, profile),
         ...issueIf(ids.length !== count, 'bonus-cantrip-count-mismatch', sourceId, count),

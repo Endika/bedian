@@ -111,13 +111,11 @@ function redundantIssues(resolved: ResolvedCharacter, taken: readonly Taken[]): 
     ...speciesPicks.skillIds,
     ...character.proficiencies.skillIds,
   ];
-  const tools = [
-    ...character.proficiencies.toolIds,
-    ...('itemId' in background.toolProficiency ? [background.toolProficiency.itemId] : []),
-    ...(character.proficiencies.backgroundToolId === null
-      ? []
-      : [character.proficiencies.backgroundToolId]),
-  ];
+  const backgroundTool =
+    'itemId' in background.toolProficiency
+      ? background.toolProficiency.itemId
+      : character.proficiencies.backgroundToolId;
+  const tools: (string | null)[] = [...character.proficiencies.toolIds, backgroundTool];
   return proficienciesOf(taken).flatMap(({ skillIds, toolIds }) => {
     const found = [
       ...[...repeated(skillIds), ...skillIds.filter((id) => skills.includes(id))].map((id) =>
@@ -156,18 +154,15 @@ function choiceIssues(
 
 /** A feat that is taken again for another list of spells, not for the same one. */
 function repeatedListIssues(taken: readonly Taken[]): ValidationIssue[] {
-  const featIds = taken.map(({ feat }) => feat.id);
-  return featIds
-    .filter((id, index) => featIds.indexOf(id) === index)
-    .flatMap((featId) =>
-      repeated(
-        taken.flatMap(({ feat, choices }) =>
-          feat.id === featId && choices !== null && choices.kind === 'spells'
-            ? [choices.listClassId]
-            : [],
-        ),
-      ).map((listClassId) => issue('feat-choice-repeated', listClassId)),
-    );
+  return [...new Set(taken.map(({ feat }) => feat.id))].flatMap((featId) =>
+    repeated(
+      taken.flatMap(({ feat, choices }) =>
+        feat.id === featId && choices !== null && choices.kind === 'spells'
+          ? [choices.listClassId]
+          : [],
+      ),
+    ).map((listClassId) => issue('feat-choice-repeated', listClassId)),
+  );
 }
 
 /**

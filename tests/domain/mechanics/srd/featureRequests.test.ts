@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { optionMet } from '../../../../src/domain/mechanics/srd/featureRequests';
+import {
+  choiceRequests,
+  optionMet,
+  picksFor,
+} from '../../../../src/domain/mechanics/srd/featureRequests';
+import type { CharacterClass } from '../../../../src/domain/rules/RuleProfile';
+import { srdProfile } from '../../character/characterFixtures';
+
+const profile = await srdProfile();
+const classOf = (id: string) => profile.classes.find((entry) => entry.id === id) as CharacterClass;
+const requestsOf = (classId: string, level: number) =>
+  choiceRequests(classOf(classId).features, classOf(classId), level).map(
+    ({ featureId, choice, count, eligibleFeatIds }) => [
+      featureId,
+      choice.kind,
+      choice.id,
+      count,
+      eligibleFeatIds,
+    ],
+  );
 
 const option = (prerequisite?: { level?: number; optionId?: string }) => ({
   id: 'o',
@@ -28,5 +47,39 @@ describe('optionMet', () => {
     expect(optionMet(both, 2, ['x'])).toBe(false);
     expect(optionMet(both, 3, [])).toBe(false);
     expect(optionMet(both, 3, ['x'])).toBe(true);
+  });
+});
+
+describe('choiceRequests', () => {
+  it('asks a feat of a fighter at level 1, with the eligible feats left to the caller', () => {
+    expect(requestsOf('fighter', 1)).toStrictEqual([
+      ['fighter-fighting-style', 'feat', 'style', 1, []],
+    ]);
+  });
+
+  it('asks the options of a cleric at level 1, and the skills and languages of a rogue', () => {
+    expect(requestsOf('cleric', 1)).toStrictEqual([
+      ['cleric-divine-order', 'options', 'order', 1, []],
+    ]);
+    expect(requestsOf('rogue', 1)).toStrictEqual([
+      ['rogue-expertise', 'skill', 'expertise', 2, []],
+      ['rogue-thieves-cant', 'language', 'language', 1, []],
+    ]);
+  });
+
+  it('asks nothing at a level where the features do not', () => {
+    expect(requestsOf('fighter', 2)).toStrictEqual([]);
+    expect(requestsOf('cleric', 2)).toStrictEqual([]);
+  });
+});
+
+describe('picksFor', () => {
+  const request = { featureId: 'f', choice: { id: 'c' } } as never;
+
+  it('is what was picked for the feature and the choice, and nothing else', () => {
+    const picks = { f: { c: ['a', 'b'], d: ['x'] }, g: { c: ['y'] } };
+    expect(picksFor(picks, request)).toStrictEqual(['a', 'b']);
+    expect(picksFor({ g: { c: ['y'] } }, request)).toStrictEqual([]);
+    expect(picksFor({ f: { d: ['x'] } }, request)).toStrictEqual([]);
   });
 });

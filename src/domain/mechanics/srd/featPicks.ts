@@ -20,8 +20,7 @@ export function heldFeatIds(resolved: ResolvedCharacter): string[] {
   ];
 }
 
-const namedBy = (id: string, featureId: string): boolean =>
-  id === featureId || id.endsWith(`-${featureId}`);
+const namedBy = (id: string, featureId: string): boolean => id.endsWith(`-${featureId}`);
 
 /** Whether a feature of a class of the character, named by its id without the class, has been gained or is the one being gained. */
 function hasFeature(
@@ -58,7 +57,7 @@ function prerequisiteMet(feat: Feat, moment: FeatMoment): boolean {
   }
   const { minLevel, abilityScore, featureId } = prerequisite;
   return (
-    (minLevel === null || levelAfter >= minLevel) &&
+    levelAfter >= (minLevel ?? 0) &&
     (abilityScore === null ||
       abilityScore.abilities.some(
         (abilityId) => (scores.get(abilityId) as number) >= abilityScore.minimum,
@@ -73,7 +72,7 @@ function prerequisiteMet(feat: Feat, moment: FeatMoment): boolean {
  */
 export function featProblems(
   feat: Feat,
-  request: FeatRequest,
+  request: Pick<FeatRequest, 'category' | 'anyFeat'>,
   moment: FeatMoment,
 ): ValidationIssueCode[] {
   if (feat.category !== request.category && !request.anyFeat) {
@@ -97,7 +96,10 @@ export function featIncreaseIssues(
   scores: ReadonlyMap<AbilityId, number>,
 ): ValidationIssue[] {
   const entries = Object.entries(increases) as [AbilityId, number][];
-  const { abilityIds, shapes } = feat.abilityIncrease ?? { abilityIds: [], shapes: [[]] };
+  if (feat.abilityIncrease === null) {
+    return entries.length === 0 ? [] : [issue('feat-increase-invalid', feat.id)];
+  }
+  const { abilityIds, shapes } = feat.abilityIncrease;
   const shape = entries
     .map(([, value]) => value)
     .sort(byDescending)

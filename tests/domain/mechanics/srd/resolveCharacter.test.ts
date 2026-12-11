@@ -266,6 +266,132 @@ describe('a character the profile cannot work out', () => {
     expectRefusal(makeCharacter(overrides), reason, reference);
   });
 
+  it.each<[string, Partial<Character>, CharacterRulesReason, string]>([
+    [
+      'a skill picked for the feat of the species',
+      {
+        speciesChoices: { skillful: 'stealth', versatile: 'skilled' },
+        originFeats: {
+          background: null,
+          species: { kind: 'proficiencies', skillIds: ['juggling'], toolIds: [] },
+        },
+      },
+      'unknown-skill',
+      'juggling',
+    ],
+    [
+      'a tool picked for the feat of the species',
+      {
+        speciesChoices: { skillful: 'stealth', versatile: 'skilled' },
+        originFeats: {
+          background: null,
+          species: { kind: 'proficiencies', skillIds: [], toolIds: ['sonic-screwdriver'] },
+        },
+      },
+      'unknown-item',
+      'sonic-screwdriver',
+    ],
+    [
+      'a spell picked for the feat of the background',
+      {
+        originFeats: {
+          background: {
+            kind: 'spells',
+            listClassId: 'wizard',
+            abilityId: 'int',
+            cantripIds: ['wish-2'],
+            spellIds: [],
+          },
+          species: null,
+        },
+      },
+      'unknown-spell',
+      'wish-2',
+    ],
+    [
+      'a spell of a feat taken with a level',
+      {
+        feats: [
+          feat('magic-initiate', {
+            choices: {
+              kind: 'spells',
+              listClassId: 'wizard',
+              abilityId: 'int',
+              cantripIds: [],
+              spellIds: ['wish-3'],
+            },
+          }),
+        ],
+      },
+      'unknown-spell',
+      'wish-3',
+    ],
+    [
+      'a skill of a feat taken with a level',
+      {
+        feats: [
+          feat('skilled', {
+            choices: { kind: 'proficiencies', skillIds: ['juggling'], toolIds: [] },
+          }),
+        ],
+      },
+      'unknown-skill',
+      'juggling',
+    ],
+    [
+      'a pick under a choice the feature has not, even for an option it has elsewhere',
+      {
+        classes: [classLevels('cleric', 1)],
+        classFeatureChoices: { 'cleric-divine-order': { other: ['protector'] } },
+      },
+      'unknown-class-feature-choice',
+      'cleric-divine-order.other:protector',
+    ],
+  ])('is refused for %s', (_name, overrides, reason, reference) => {
+    expectRefusal(makeCharacter(overrides), reason, reference);
+  });
+
+  it('gets the feat of the species once, the first it was given', () => {
+    const twoFeats: RuleProfile = {
+      ...profile,
+      species: profile.species.map((entry) =>
+        entry.id === 'human'
+          ? {
+              ...entry,
+              choices: [
+                ...entry.choices,
+                ...entry.choices
+                  .filter(({ kind }) => kind === 'feat')
+                  .map((choice) => ({ ...choice, id: 'second' })),
+              ],
+            }
+          : entry,
+      ),
+    } as never;
+    const resolved = resolveCharacter(
+      makeCharacter({
+        speciesChoices: { skillful: 'stealth', versatile: 'alert', second: 'skilled' },
+      }),
+      twoFeats,
+    );
+    expect(resolved.originFeats.map(({ source, feat: found }) => [source, found.id])).toStrictEqual(
+      [
+        ['background', 'savage-attacker'],
+        ['species', 'alert'],
+      ],
+    );
+  });
+
+  it('is refused for an origin feat that the profile lacks', () => {
+    const ghost: RuleProfile = {
+      ...profile,
+      backgrounds: profile.backgrounds.map((entry) =>
+        entry.id === 'soldier' ? { ...entry, originFeat: 'ghost' } : entry,
+      ),
+    };
+    expectRefusal(makeCharacter(), 'unknown-feat', 'ghost', ghost);
+  });
+
   it('is refused for two shields worn at once', () => {
     const twoShields = {
       ...profile,

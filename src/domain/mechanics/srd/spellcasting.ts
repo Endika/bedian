@@ -1,5 +1,5 @@
 import type { PactMagicStats, SpellcastingStats } from '../../character/DerivedStats';
-import type { Spellcasting } from '../../rules/RuleProfile';
+import type { Effect, Spellcasting } from '../../rules/RuleProfile';
 import { sum } from '../../shared/lists';
 import type { AbilityModifiers } from './abilityScores';
 import { multiclassEntry } from './multiclass';
@@ -52,18 +52,16 @@ export function cantripGrants({ featureOptions, profile }: ResolvedCharacter): C
       .filter(({ id }) => id === option.id)
       .flatMap(({ effects }) => effects)
       .filter(({ minClassLevel }) => minClassLevel === undefined || classLevel >= minClassLevel)
-      .flatMap((effect) =>
-        effect.kind === 'extra-cantrips'
-          ? [
-              {
-                sourceId: option.id,
-                classId,
-                listClassId: effect.listClassId ?? classId,
-                count: effect.count,
-              },
-            ]
-          : [],
-      ),
+      .filter(
+        (effect): effect is Extract<Effect, { kind: 'extra-cantrips' }> =>
+          effect.kind === 'extra-cantrips',
+      )
+      .map((effect) => ({
+        sourceId: option.id,
+        classId,
+        listClassId: effect.listClassId ?? classId,
+        count: effect.count,
+      })),
   );
 }
 

@@ -25,6 +25,27 @@ const warlock = makeCharacter({
 });
 
 describe('the cantrips and the prepared spells replaced', () => {
+  it('are not counted for a feat that had nothing picked', () => {
+    const skilled = makeCharacter({ feats: [feat('skilled')] });
+    expect(
+      check(
+        skilled,
+        {
+          feats: [
+            feat('skilled', {
+              choices: {
+                kind: 'proficiencies',
+                skillIds: ['arcana', 'nature', 'religion'],
+                toolIds: [],
+              },
+            }),
+          ],
+        },
+        'fighter',
+      ),
+    ).toStrictEqual([]);
+  });
+
   it('are none when nothing is dropped, however much is added', () => {
     expect(check(warlock, {}, 'warlock')).toStrictEqual([]);
     expect(
@@ -203,6 +224,31 @@ describe('the cantrips an option gives from another list', () => {
         'fighter',
       ),
     ).toStrictEqual(only('replacement-limit-exceeded', 'light', 0));
+  });
+
+  it('are limited by the class of the option that gave them, among those of several', () => {
+    const both = makeCharacter({
+      classes: [classLevels('paladin', 2), classLevels('ranger', 2)],
+      classFeatureChoices: {
+        'paladin-fighting-style': { style: ['blessed-warrior'] },
+        'ranger-fighting-style': { style: ['druidic-warrior'] },
+      },
+      spells: spellsOf(
+        {},
+        {
+          'blessed-warrior': ['guidance', 'light'],
+          'druidic-warrior': ['druidcraft', 'message'],
+        },
+      ),
+    });
+    const swapped = spellsOf(
+      {},
+      { 'blessed-warrior': ['guidance', 'light'], 'druidic-warrior': ['druidcraft', 'shillelagh'] },
+    );
+    expect(check(both, { spells: swapped }, 'ranger')).toStrictEqual([]);
+    expect(check(both, { spells: swapped }, 'paladin')).toStrictEqual(
+      only('replacement-limit-exceeded', 'message', 0),
+    );
   });
 
   it('are none to replace when the option that gave them is gone', () => {

@@ -440,6 +440,21 @@ describe('what joining a class gives', () => {
     levelUpOptions(character, profile).classes.find((option) => option.classId === classId);
   const bard = fighterAt(1, 300, { baseAbilityScores: abilityScores(8, 13, 13, 8, 8, 14) });
 
+  it('is a skill of any kind, whatever the skills the class lists', () => {
+    const narrow: RuleProfile = {
+      ...profile,
+      classes: profile.classes.map((definition) =>
+        definition.id === 'bard'
+          ? { ...definition, skillChoices: { count: 3, options: ['arcana'] } }
+          : definition,
+      ),
+    };
+    const grant = levelUpOptions(bard, narrow).classes.find(
+      ({ classId }) => classId === 'bard',
+    )?.multiclass;
+    expect(grant?.skills.skillIds).toHaveLength(profile.skills.length - 5);
+  });
+
   it('is a skill of any, and a tool of a category, for a bard', () => {
     const grant = optionOf(bard, 'bard')?.multiclass;
     expect(grant?.skills.count).toBe(1);
