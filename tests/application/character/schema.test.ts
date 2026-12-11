@@ -138,6 +138,10 @@ describe('tagged', () => {
     expect(parse({ kind: 'b' })).toStrictEqual({ kind: 'b' });
   });
 
+  test('rejects a tag that is not a string, even when its text names a case', () => {
+    rejects(tagged<unknown>('kind', { '1': (value) => value }), { kind: 1 });
+  });
+
   test('rejects an unknown, missing or inherited tag, a bad body and non-objects', () => {
     rejects(parse, { kind: 'c' }, {}, { kind: 1 }, { kind: 'toString' }, { kind: 'a' }, null, []);
   });

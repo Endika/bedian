@@ -170,6 +170,14 @@ describe('get', () => {
     }
   });
 
+  test('reports a refused look-up as it is', async () => {
+    expect(
+      await createSupabaseCharacters(
+        createFakeCharactersApi({ selectError: { code: '42501' } }),
+      ).get(ID),
+    ).toStrictEqual(failed('unknown'));
+  });
+
   test('maps errors even when a row comes back', async () => {
     expect(
       await createSupabaseCharacters(
@@ -363,6 +371,13 @@ describe('a retried create', () => {
     expect(await create({ row: row({ schema_version: 2 }) })).toStrictEqual(failed('conflict'));
     expect(await create({ row: null })).toStrictEqual(failed('conflict'));
     expect(await create({ row: row() }, 'house')).toStrictEqual(failed('conflict'));
+  });
+
+  test('reports a refused look-up as it is', async () => {
+    const api = createFakeCharactersApi({ insertError: conflict, selectError: { code: '42501' } });
+    expect(await createSupabaseCharacters(api).create(fighter, 'srd-5.2')).toStrictEqual(
+      failed('unknown'),
+    );
   });
 
   test('reports a failing look-up', async () => {
