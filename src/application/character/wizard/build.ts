@@ -159,6 +159,7 @@ export function buildCharacter(draft: WizardDraft, profile: RuleProfile): Charac
     hitPoints: { current: 1, temporary: 0 },
     xp: profile.xpByLevel[0] as number,
     personality: personalityOf(draft),
+    notes: '',
     creation: {
       abilityScoreMethod: methodOf(draft, profile),
       startingEquipment: {

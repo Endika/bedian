@@ -92,6 +92,7 @@ export function makeCharacter(overrides: Partial<Character> = {}): Character {
     hitPoints: { current: 1, temporary: 0 },
     xp: 0,
     personality: null,
+    notes: '',
     creation: {
       abilityScoreMethod: { kind: 'standard-array' },
       startingEquipment: { classPackageId: 'a', backgroundPackageId: 'a' },

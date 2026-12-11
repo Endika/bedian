@@ -201,5 +201,7 @@ export interface Character {
   readonly hitPoints: CharacterHitPoints;
   readonly xp: number;
   readonly personality: Personality | null;
+  /** Free notes of the player for the table and the narrator, like the personality; no rule ever reads them. */
+  readonly notes: string;
   readonly creation: CharacterCreation;
 }
