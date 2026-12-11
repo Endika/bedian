@@ -21,6 +21,7 @@
     "test:watch": "vitest",
     "srd:fetch": "node scripts/srd/fetch.mjs",
     "srd:import": "node scripts/srd/import.mjs",
+    "bench:visibility": "node scripts/bench-visibility.mjs",
     "prepare": "husky"
   },
   "dependencies": {

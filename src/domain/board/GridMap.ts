@@ -106,4 +106,6 @@ export type GridMap = {
   lights: readonly Light[];
   tokens: readonly MapToken[];
   background: MapBackground | null;
+  /** Whether sight is computed and the unseen is hidden; without fog the whole map shows from the start. */
+  fog: boolean;
 };

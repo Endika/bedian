@@ -7,12 +7,15 @@ import { SRD_MECHANICS_ID } from './mechanicsIds';
 import { srdAdvancement } from './srd/srdAdvancement';
 import { srdDerivation } from './srd/srdDerivation';
 import { srdMovement } from './srd/srdMovement';
+import { srdVision } from './srd/srdVision';
+import type { VisionPolicy } from './VisionPolicy';
 
 /** The mechanics a profile plays by; a house profile reuses the policies that do not change and swaps those that do. */
 export interface MechanicsPolicies {
   readonly derivation: DerivationPolicy;
   readonly advancement: AdvancementPolicy;
   readonly movement: MovementPolicy;
+  readonly vision: VisionPolicy;
 }
 
 export class MechanicsRegistry {
@@ -35,6 +38,7 @@ export const srdMechanics: MechanicsPolicies = {
   derivation: srdDerivation,
   advancement: srdAdvancement,
   movement: srdMovement,
+  vision: srdVision,
 };
 
 export const standardMechanics = new MechanicsRegistry(new Map([[SRD_MECHANICS_ID, srdMechanics]]));

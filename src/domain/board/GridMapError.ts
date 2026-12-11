@@ -27,7 +27,8 @@ export type GridMapReason =
   | 'token-label-invalid'
   | 'token-owner-invalid'
   | 'token-overlap'
-  | 'background-invalid';
+  | 'background-invalid'
+  | 'fog-invalid';
 
 /** A map that cannot be played as it is. `subject` names the part at fault (an id, an axis); the message is for logs only. */
 export class GridMapError extends Error {
