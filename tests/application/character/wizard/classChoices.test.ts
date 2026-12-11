@@ -8,7 +8,11 @@ import {
   skillSelection,
 } from '../../../../src/application/character/wizard/classChoices';
 import { emptyDraft } from '../../../../src/application/character/wizard/draft';
-import type { CharacterClass, FeatureChoice } from '../../../../src/domain/rules/RuleProfile';
+import type {
+  CharacterClass,
+  FeatureChoice,
+  RuleProfile,
+} from '../../../../src/domain/rules/RuleProfile';
 import { CHARACTER_ID, profile, SEED } from './wizardHarness';
 
 const klass = (id: string): CharacterClass =>
@@ -128,6 +132,21 @@ describe('the languages', () => {
       table: rows,
       offered: rows,
     });
+  });
+
+  test('the language everyone knows stays out of the table even when the table lists it', () => {
+    const standard = profile.languageTables.standard;
+    const listed = {
+      ...profile,
+      languageTables: {
+        ...profile.languageTables,
+        standard: {
+          ...standard,
+          rows: [{ ...standard.rows[0], languageId: 'common' }, ...standard.rows],
+        },
+      },
+    } as RuleProfile;
+    expect(languageSelection(null, listed).table).toEqual(rows);
   });
 
   test('a class that adds a language offers every language but the one everyone knows', () => {

@@ -40,7 +40,6 @@ const GROUPS: Readonly<Record<RootChoice, readonly Group[]>> = {
 
 const isEmpty = (value: unknown): boolean => {
   if (value === null) return true;
-  if (Array.isArray(value)) return value.every(isEmpty);
   return typeof value === 'object' ? Object.values(value).every(isEmpty) : false;
 };
 
