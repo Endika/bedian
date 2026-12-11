@@ -5,6 +5,7 @@ import type { Point } from '../../application/board/editor/snapToEdge';
 import type { ToolId } from '../../application/board/editor/tools';
 import {
   fitView,
+  type Inset,
   keepInReach,
   panBy,
   pinchView,
@@ -23,6 +24,7 @@ import { backingRatio, type DrawContext, type Palette, type Textures } from './d
 import { isDark, readPalette } from './palette';
 import { createRenderer } from './renderer';
 import { browserSurface, makeTextures } from './textures';
+import { useThemeVersion } from './useThemeVersion';
 
 /** Where the map sits until the frame has been measured: 32 px cells, 10 px in from the corner. */
 export const FIRST_VIEW: View = { cellPx: 32, x: 10, y: 10 };
@@ -37,6 +39,8 @@ export type MapCanvasProps = {
   onView(view: View): void;
   /** The size of the canvas on the screen, once measured and each time it changes. */
   onScreen(size: Size): void;
+  /** What floats over the edges of the canvas, so that fitting the map leaves it clear. */
+  fitInset(): Inset;
   tool: ToolId;
   /** The edges of the stroke in progress, shown as a preview with nodes at its ends. */
   run: readonly EdgeAddress[];
@@ -55,28 +59,6 @@ export type MapCanvasProps = {
   onFocus(): void;
   onBlur(): void;
 };
-
-function useThemeVersion(): number {
-  const [version, setVersion] = useState(0);
-  useEffect(() => {
-    const bump = () => setVersion((count) => count + 1);
-    const observer = new MutationObserver(bump);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme'],
-    });
-    const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-    scheme.addEventListener('change', bump);
-    let open = true;
-    document.fonts?.ready.then(() => open && bump());
-    return () => {
-      open = false;
-      observer.disconnect();
-      scheme.removeEventListener('change', bump);
-    };
-  }, []);
-  return version;
-}
 
 /** Whether the lights may flicker: only when the person has not asked for less motion. */
 const motionAllowed = (): boolean =>
@@ -129,7 +111,7 @@ export function MapCanvas(props: MapCanvasProps) {
     const size = { width: clientWidth, height: clientHeight };
     setMeasured(size);
     props.onScreen(size);
-    props.onView(measured ? keepInReach(view, map, size) : fitView(map, size));
+    props.onView(measured ? keepInReach(view, map, size) : fitView(map, size, props.fitInset()));
   });
 
   useEffect(() => {
@@ -299,7 +281,7 @@ export function MapCanvas(props: MapCanvasProps) {
       event.preventDefault();
       props.onView(
         zoom === 'fit'
-          ? fitView(map, screen)
+          ? fitView(map, screen, props.fitInset())
           : keepInReach(stepZoom(view, zoom === 'in' ? 1 : -1, screen), map, screen),
       );
       return;

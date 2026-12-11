@@ -8,6 +8,7 @@ import {
   keepInReach,
   MAX_CELL_PX,
   MIN_CELL_PX,
+  NO_INSET,
   panBy,
   pinchView,
   REVEAL_MARGIN,
@@ -152,6 +153,18 @@ describe('keepInReach and panBy', () => {
 describe('fitView', () => {
   test('takes the biggest whole cell that leaves 24 px around, and centres', () => {
     expect(fitView(map, screen)).toEqual({ cellPx: 37, x: 30, y: 115 });
+  });
+
+  test('fits and centres in what the inset leaves free', () => {
+    const inset = { top: 100, right: 20, bottom: 30, left: 60 };
+    const free = { width: screen.width - 80, height: screen.height - 130 };
+    const plain = fitView(map, free);
+    expect(fitView(map, screen, inset)).toEqual({
+      cellPx: plain.cellPx,
+      x: plain.x + 60,
+      y: plain.y + 100,
+    });
+    expect(fitView(map, screen, NO_INSET)).toEqual(fitView(map, screen));
   });
 
   test('the tighter side decides', () => {

@@ -1,0 +1,105 @@
+import type { ComponentChildren } from 'preact';
+import type { ToolId } from '../../application/board/editor/tools';
+
+type EditorIconName =
+  | ToolId
+  | 'undo'
+  | 'redo'
+  | 'zoomIn'
+  | 'zoomOut'
+  | 'fit'
+  | 'properties'
+  | 'help'
+  | 'close'
+  | 'minimap';
+
+const DASHED = { 'stroke-dasharray': '3 2.6' };
+
+const PATHS: Record<EditorIconName, ComponentChildren> = {
+  select: <path d="M5.5 3.5 18.5 11l-5.6 1.6-2.4 5.9Z" />,
+  wall: <path d="M3 5.5h18v13H3ZM3 12h18M9 5.5V12M15 12v6.5" />,
+  door: (
+    <>
+      <path d="M6.5 20.5v-17h11v17M3.5 20.5h17" />
+      <path d="M14.5 12.5h.01" stroke-width="2.6" />
+    </>
+  ),
+  window: <path d="M5 4h14v16H5ZM12 4v16M5 12h14" />,
+  secretDoor: (
+    <>
+      <path d="M6.5 20.5v-17h11v17" {...DASHED} />
+      <path d="M3.5 20.5h17" />
+    </>
+  ),
+  eraser: <path d="m15 4 5.5 5.5L11 19H6l-3-3ZM8.5 10.5l6 6M11 19h10" />,
+  terrain: <path d="m2.5 19 6.5-10 4 5.5 2.5-3 6 7.5ZM7 19l3-4.5M14.5 19l2-2.6" />,
+  zone: (
+    <>
+      <path d="M4 4h16v16H4Z" {...DASHED} />
+      <path d="M8 14.5 14.5 8M9.5 18 18 9.5" />
+    </>
+  ),
+  light: (
+    <>
+      <circle cx="12" cy="12" r="3.5" />
+      <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" />
+    </>
+  ),
+  token: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="9.5" r="2.5" />
+      <path d="M7.5 17c.9-2 2.5-3 4.5-3s3.6 1 4.5 3" />
+    </>
+  ),
+  undo: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
+  redo: <path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />,
+  zoomIn: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m20 20-4.8-4.8M7.5 10.5h6M10.5 7.5v6" />
+    </>
+  ),
+  zoomOut: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m20 20-4.8-4.8M7.5 10.5h6" />
+    </>
+  ),
+  fit: <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9Z" />,
+  properties: (
+    <>
+      <path d="M4 7h9M18 7h2M4 17h2M11 17h9" />
+      <circle cx="15.5" cy="7" r="2.3" />
+      <circle cx="8.5" cy="17" r="2.3" />
+    </>
+  ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.7.3-1 .8-1 1.5v.4M12 17h.01" />
+    </>
+  ),
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+  minimap: <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2ZM9 4v14M15 6v14" />,
+};
+
+/** The icons of the map editor, drawn on the same 24 px grid and stroke as the rest of the app. */
+export function EditorIcon({ name, size = 22 }: { name: EditorIconName; size?: number }) {
+  return (
+    <svg
+      class="icon"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      {PATHS[name]}
+    </svg>
+  );
+}

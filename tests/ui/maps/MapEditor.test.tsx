@@ -99,6 +99,15 @@ const heard = () =>
   (document.querySelector('[aria-live="polite"]')?.textContent ?? '').replace(/\u200b/g, '');
 const isOff = (element: HTMLElement) => element.getAttribute('aria-disabled') === 'true';
 const summary = () => document.getElementById('map-summary')?.textContent ?? '';
+/** A field of the map's properties, opening their panel first if it is closed. */
+const property = (name: string) => {
+  if (!document.getElementById('map-properties')) {
+    fireEvent.click(screen.getByRole('button', { name: 'Propiedades del mapa' }));
+  }
+  return name === 'Niebla'
+    ? screen.getByRole('switch', { name })
+    : (screen.getByLabelText(name) as HTMLInputElement);
+};
 const storedDraft = () => localStorage.getItem(draftKey(USER, ID));
 
 describe('access', () => {
@@ -430,7 +439,7 @@ describe('history', () => {
 
   test('the shortcuts do not steal Ctrl+Z from a text field', async () => {
     await withTwoWalls();
-    const field = screen.getByLabelText('Ancho');
+    const field = property('Ancho');
     fireEvent.keyDown(field, { key: 'z', ctrlKey: true });
     expect(summary()).toContain('2 muros');
   });
@@ -550,20 +559,60 @@ describe('keyboard', () => {
     await openEditor();
     const canvas = await canvasOf();
     for (let step = 0; step < 7; step++) fireEvent.keyDown(canvas, { key: 'ArrowRight' });
-    fireEvent.change(screen.getByLabelText('Ancho'), { target: { value: '5' } });
-    fireEvent.input(screen.getByLabelText('Ancho'), { target: { value: '5' } });
+    fireEvent.change(property('Ancho'), { target: { value: '5' } });
+    fireEvent.input(property('Ancho'), { target: { value: '5' } });
     fireEvent.click(button('Cambiar tamaño'));
     ctx.calls.length = 0;
     fireEvent.click(button('Acercar'));
     expect(ctx.calls.filter((c) => c.name === 'strokeRect' && c.lineWidth === 3)).toHaveLength(0);
   });
 
-  test('the shortcuts are documented on the page', async () => {
+  test('the shortcuts are in a panel opened from the bar or with ?, which gives the focus back on closing', async () => {
+    await openEditor();
+    const canvas = await canvasOf();
+    const help = button('Atajos de teclado');
+    expect(help.getAttribute('aria-expanded')).toBe('false');
+    expect(help.getAttribute('aria-controls')).toBeNull();
+    fireEvent.click(help);
+    const panel = screen.getByRole('dialog', { name: 'Atajos de teclado' });
+    expect(help.getAttribute('aria-expanded')).toBe('true');
+    expect(help.getAttribute('aria-controls')).toBe(panel.id);
+    expect(document.activeElement).toBe(within(panel).getByRole('heading'));
+    expect(within(panel).getByText(/Mayús y una flecha ponen/)).toBeTruthy();
+    expect(within(panel).getByText(/Ctrl\+Z deshace/)).toBeTruthy();
+    expect(within(panel).getByText(/Espacio y arrastrar/)).toBeTruthy();
+    fireEvent.click(help);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(help);
+
+    fireEvent.keyDown(canvas, { key: '?' });
+    const again = screen.getByRole('dialog', { name: 'Atajos de teclado' });
+    fireEvent.keyDown(within(again).getByRole('heading'), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(help);
+  });
+
+  test('the properties panel shows the summary, and Cerrar closes it', async () => {
     await openEditor();
     await canvasOf();
-    expect(screen.getByText('Atajos de teclado')).toBeTruthy();
-    expect(screen.getByText(/Mayús y una flecha ponen/)).toBeTruthy();
-    expect(screen.getByText(/Ctrl\+Z deshace/)).toBeTruthy();
+    const open = button('Propiedades del mapa');
+    fireEvent.click(open);
+    const panel = screen.getByRole('dialog', { name: 'Propiedades del mapa' });
+    expect(within(panel).getByText(/Mapa de 8 por 6 casillas/)).toBeTruthy();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(open);
+  });
+
+  test('Escape handled inside a panel is left alone', async () => {
+    await openEditor();
+    await canvasOf();
+    fireEvent.click(button('Propiedades del mapa'));
+    const heading = within(screen.getByRole('dialog')).getByRole('heading');
+    heading.addEventListener('keydown', (event) => event.preventDefault());
+    fireEvent.keyDown(heading, { key: 'Escape' });
+    fireEvent.keyDown(heading, { key: 'a' });
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 });
 
@@ -571,12 +620,10 @@ describe('fog, size and zoom', () => {
   test('the fog switch flips, reads its state and can be undone', async () => {
     await openEditor();
     await canvasOf();
-    const fog = screen.getByRole('switch', { name: 'Niebla' });
+    const fog = property('Niebla');
     expect(fog.getAttribute('aria-checked')).toBe('true');
     fireEvent.click(fog);
-    expect(screen.getByRole('switch', { name: 'Niebla' }).getAttribute('aria-checked')).toBe(
-      'false',
-    );
+    expect(property('Niebla').getAttribute('aria-checked')).toBe('false');
     expect(summary()).toContain('Niebla desactivada');
     fireEvent.click(button('Deshacer'));
     expect(summary()).toContain('Niebla activada');
@@ -586,15 +633,15 @@ describe('fog, size and zoom', () => {
     await openEditor();
     const canvas = await canvasOf();
     drag(canvas, point(1, 0.5), point(1, 0.5));
-    fireEvent.input(screen.getByLabelText('Ancho'), { target: { value: '10' } });
-    fireEvent.input(screen.getByLabelText('Alto'), { target: { value: '5' } });
+    fireEvent.input(property('Ancho'), { target: { value: '10' } });
+    fireEvent.input(property('Alto'), { target: { value: '5' } });
     fireEvent.click(button('Cambiar tamaño'));
     expect(summary()).toContain('Mapa de 10 por 5 casillas: 1 muro');
     expect(canvas.getAttribute('aria-label')).toBe('Plano de Cripta, 10 por 5 casillas');
     fireEvent.click(button('Deshacer'));
     expect(summary()).toContain('Mapa de 8 por 6 casillas: 1 muro');
-    expect((screen.getByLabelText('Ancho') as HTMLInputElement).value).toBe('8');
-    expect((screen.getByLabelText('Alto') as HTMLInputElement).value).toBe('6');
+    expect((property('Ancho') as HTMLInputElement).value).toBe('8');
+    expect((property('Alto') as HTMLInputElement).value).toBe('6');
   });
 
   test.each([
@@ -607,27 +654,27 @@ describe('fog, size and zoom', () => {
   ])('a size of %s by %s is refused with a message', async (width, height) => {
     await openEditor();
     await canvasOf();
-    fireEvent.input(screen.getByLabelText('Ancho'), { target: { value: width } });
-    fireEvent.input(screen.getByLabelText('Alto'), { target: { value: height } });
+    fireEvent.input(property('Ancho'), { target: { value: width } });
+    fireEvent.input(property('Alto'), { target: { value: height } });
     fireEvent.click(button('Cambiar tamaño'));
     expect(screen.getByRole('alert').textContent).toMatch(/de 5 a 60 casillas/);
     expect(summary()).toContain('Mapa de 8 por 6');
-    expect(screen.getByLabelText('Ancho').getAttribute('aria-invalid')).toBe('true');
+    expect(property('Ancho').getAttribute('aria-invalid')).toBe('true');
   });
 
   test('the limits 5 and 60 are accepted, and a good size clears the message', async () => {
     await openEditor();
     await canvasOf();
-    fireEvent.input(screen.getByLabelText('Ancho'), { target: { value: '4' } });
+    fireEvent.input(property('Ancho'), { target: { value: '4' } });
     fireEvent.click(button('Cambiar tamaño'));
     expect(screen.getByRole('alert')).toBeTruthy();
-    fireEvent.input(screen.getByLabelText('Ancho'), { target: { value: '5' } });
-    fireEvent.input(screen.getByLabelText('Alto'), { target: { value: '60' } });
+    fireEvent.input(property('Ancho'), { target: { value: '5' } });
+    fireEvent.input(property('Alto'), { target: { value: '60' } });
     fireEvent.click(button('Cambiar tamaño'));
     expect(screen.queryByRole('alert')).toBeNull();
     expect(summary()).toContain('Mapa de 5 por 60');
-    fireEvent.input(screen.getByLabelText('Ancho'), { target: { value: '60' } });
-    fireEvent.input(screen.getByLabelText('Alto'), { target: { value: '5' } });
+    fireEvent.input(property('Ancho'), { target: { value: '60' } });
+    fireEvent.input(property('Alto'), { target: { value: '5' } });
     fireEvent.click(button('Cambiar tamaño'));
     expect(summary()).toContain('Mapa de 60 por 5');
   });
@@ -666,6 +713,29 @@ describe('fog, size and zoom', () => {
     await waitFor(() =>
       expect(screen.getByRole('status', { name: 'Zoom' }).textContent).toBe(`${percent} %`),
     );
+  });
+
+  test.each([
+    ['down the left', { right: 80, top: 100, width: 60, height: 180 }, '78 %'],
+    ['along the bottom', { right: 300, top: 250, width: 300, height: 50 }, '53 %'],
+  ])('fitting leaves clear the top bar and the rail %s', async (_, rail, percent) => {
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(400);
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(300);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      if (this.classList.contains('map-topbar')) return { bottom: 100 } as DOMRect;
+      if (this.classList.contains('map-rail')) return rail as DOMRect;
+      return { top: 0, left: 0, bottom: 300, right: 400 } as DOMRect;
+    });
+    await openEditor();
+    await canvasOf();
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'Zoom' }).textContent).toBe(percent),
+    );
+    fireEvent.click(button('Acercar'));
+    fireEvent.click(button('Ajustar'));
+    expect(screen.getByRole('status', { name: 'Zoom' }).textContent).toBe(percent);
   });
 
   test('the canvas redraws when the theme changes', async () => {
@@ -1578,6 +1648,7 @@ describe('the keyboard with things', () => {
     fireEvent.keyDown(canvas, { key: 'ArrowRight', shiftKey: true });
     expect(stored().tokens[0]).toMatchObject({ x: 1, y: 0 });
     expect(heard()).toBe('«Rata» en la columna 2, fila 1.');
+    fireEvent.click(button('Atajos de teclado'));
     expect(screen.getByText(/E elegir, Z zona, L luz/)).toBeTruthy();
   });
 });
@@ -1630,7 +1701,9 @@ describe('the palette keeps its other tools', () => {
     const tools = within(screen.getByRole('group', { name: 'Herramientas' })).getAllByRole(
       'button',
     );
-    expect(tools.map((tool) => tool.textContent)).toEqual(labels);
+    expect(tools.map((tool) => tool.getAttribute('aria-label'))).toEqual(labels);
+    expect(tools.map((tool) => tool.getAttribute('aria-keyshortcuts')).join('')).toBe('EMPVSGTZLF');
+    expect(tools[1]?.dataset.tip).toBe('Muro · M');
     fireEvent.click(button('Elegir'));
     expect(screen.getByText(/Toca una zona, una luz o una ficha/)).toBeTruthy();
   });
@@ -1860,11 +1933,11 @@ describe('the panel and what is selected', () => {
   test('shrinking the map closes the panel of what fell outside, and keeps the one that did not', async () => {
     const canvas = await twoLights();
     tap(canvas, 5, 4);
-    fireEvent.input(screen.getByLabelText('Ancho'), { target: { value: '5' } });
+    fireEvent.input(property('Ancho'), { target: { value: '5' } });
     fireEvent.click(button('Cambiar tamaño'));
     expect(inspector().getAttribute('data-empty')).toBe('true');
     tap(canvas, 1, 1);
-    fireEvent.input(screen.getByLabelText('Alto'), { target: { value: '5' } });
+    fireEvent.input(property('Alto'), { target: { value: '5' } });
     fireEvent.click(button('Cambiar tamaño'));
     expect(inspector().getAttribute('data-empty')).toBeNull();
   });

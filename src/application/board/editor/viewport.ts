@@ -85,16 +85,23 @@ export function keepInReach(view: View, map: Size, screen: Size): View {
 export const panBy = (view: View, dx: number, dy: number, map: Size, screen: Size): View =>
   keepInReach({ cellPx: view.cellPx, x: view.x + dx, y: view.y + dy }, map, screen);
 
-/** The biggest whole cell that shows the whole map with some room around it, centred. */
-export function fitView(map: Size, screen: Size): View {
+/** Room taken on each side of the screen by what floats over it, in screen pixels. */
+export type Inset = { top: number; right: number; bottom: number; left: number };
+
+export const NO_INSET: Inset = { top: 0, right: 0, bottom: 0, left: 0 };
+
+/** The biggest whole cell that shows the whole map with some room around it, centred in what `inset` leaves free. */
+export function fitView(map: Size, screen: Size, inset: Inset = NO_INSET): View {
+  const width = screen.width - inset.left - inset.right;
+  const height = screen.height - inset.top - inset.bottom;
   const room = (size: number, cells: number) => (size - 2 * FIT_PADDING) / cells;
   const cellPx = clampCellPx(
-    Math.floor(Math.min(room(screen.width, map.width), room(screen.height, map.height))),
+    Math.floor(Math.min(room(width, map.width), room(height, map.height))),
   );
   return {
     cellPx,
-    x: Math.round((screen.width - map.width * cellPx) / 2),
-    y: Math.round((screen.height - map.height * cellPx) / 2),
+    x: Math.round(inset.left + (width - map.width * cellPx) / 2),
+    y: Math.round(inset.top + (height - map.height * cellPx) / 2),
   };
 }
 

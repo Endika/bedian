@@ -65,10 +65,21 @@ describe('makeTextures', () => {
     makeTextures(recordingContext(), make, PALETTE);
     const ground = made[0]?.calls ?? [];
     const blots = ground.filter((c) => c.name === 'fill');
-    expect(blots).toHaveLength(36);
-    expect(blots[0]?.fillStyle).toBe('groundLight');
-    expect(blots[1]?.fillStyle).toBe('groundDark');
-    expect(blots.every((c) => c.alpha >= 0.05 && c.alpha < 0.11)).toBe(true);
+    expect(blots).toHaveLength(36 * 3);
+    expect(blots.slice(0, 4).map((c) => c.fillStyle)).toEqual([
+      'groundLight',
+      'groundLight',
+      'groundLight',
+      'groundDark',
+    ]);
+    expect(blots.every((c) => c.alpha >= 0.02 && c.alpha < 0.045)).toBe(true);
+    const radii = ground
+      .filter((c) => c.name === 'arc')
+      .filter((_, at) => at % 9 === 4)
+      .slice(0, 3)
+      .map((c) => c.args[2] as number);
+    expect(radii[1]).toBeCloseTo((radii[0] as number) * 0.7, 9);
+    expect(radii[2]).toBeCloseTo((radii[0] as number) * 0.4, 9);
     const grains = ground.filter((c) => c.name === 'fillRect').slice(1);
     expect(grains).toHaveLength(260);
     expect(grains.every((c) => c.alpha === 0.22 && c.args[2] === 1)).toBe(true);

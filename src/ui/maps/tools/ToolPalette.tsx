@@ -1,15 +1,21 @@
+import { TOOL_KEYS } from '../../../application/board/editor/keyboard';
 import {
   DOOR_STATE_LABELS,
   TERRAIN_LABELS,
   TOOL_LABELS,
   TOOL_ORDER,
+  type ToolId,
   type ToolSettings,
 } from '../../../application/board/editor/tools';
 import type { DoorState, Terrain } from '../../../domain/board/GridMap';
+import { EditorIcon } from '../icons';
 
 import { LightTool } from './LightTool';
 import { TokenTool } from './TokenTool';
 import { ZoneTool } from './ZoneTool';
+
+const EDGE_HINT =
+  'Arrastra sobre las líneas de la cuadrícula; el trazo sigue la primera dirección que tome.';
 
 type Props = {
   settings: ToolSettings;
@@ -21,6 +27,9 @@ type Props = {
 
 const DOOR_STATES = Object.keys(DOOR_STATE_LABELS) as DoorState[];
 const TERRAINS = Object.keys(TERRAIN_LABELS) as Terrain[];
+const KEY_OF = Object.fromEntries(
+  Object.entries(TOOL_KEYS).map(([letter, tool]) => [tool, letter.toUpperCase()]),
+) as Record<ToolId, string>;
 
 function Choice({ label, pressed, onPick }: { label: string; pressed: boolean; onPick(): void }) {
   return (
@@ -30,79 +39,95 @@ function Choice({ label, pressed, onPick }: { label: string; pressed: boolean; o
   );
 }
 
+/**
+ * The tools as a rail of icons down the side of the plan, each with its name and key in a tooltip, and
+ * beside it a panel with the options of the chosen tool, when it has any.
+ */
 export function ToolPalette({ settings, activeZone, onChange, onNewZone }: Props) {
   const { tool } = settings;
   const isDoor = tool === 'door' || tool === 'secretDoor';
   return (
-    <div class="tool-groups">
-      <fieldset class="tool-group">
+    <>
+      <fieldset class="map-rail">
         <legend class="visually-hidden">Herramientas</legend>
         {TOOL_ORDER.map((id) => (
-          <Choice
+          <button
             key={id}
-            label={TOOL_LABELS[id]}
-            pressed={tool === id}
-            onPick={() => onChange({ ...settings, tool: id })}
-          />
+            type="button"
+            class="rail-tool"
+            aria-label={TOOL_LABELS[id]}
+            aria-pressed={tool === id}
+            aria-keyshortcuts={KEY_OF[id]}
+            data-tip={`${TOOL_LABELS[id]} · ${KEY_OF[id]}`}
+            onClick={() => onChange({ ...settings, tool: id })}
+          >
+            <EditorIcon name={id} />
+          </button>
         ))}
       </fieldset>
-      {isDoor ? (
-        <fieldset class="tool-group">
-          <legend class="visually-hidden">Estado de la puerta</legend>
-          {DOOR_STATES.map((state) => (
-            <Choice
-              key={state}
-              label={DOOR_STATE_LABELS[state]}
-              pressed={settings.doorState === state}
-              onPick={() => onChange({ ...settings, doorState: state })}
-            />
-          ))}
-        </fieldset>
-      ) : null}
-      {tool === 'terrain' ? (
-        <>
+      <section class="map-options" aria-label={`Opciones de ${TOOL_LABELS[tool].toLowerCase()}`}>
+        <p class="map-options-title">{TOOL_LABELS[tool]}</p>
+        {isDoor ? (
           <fieldset class="tool-group">
-            <legend class="visually-hidden">Tipo de terreno</legend>
-            {TERRAINS.map((terrain) => (
+            <legend class="visually-hidden">Estado de la puerta</legend>
+            {DOOR_STATES.map((state) => (
               <Choice
-                key={terrain}
-                label={TERRAIN_LABELS[terrain]}
-                pressed={settings.terrain === terrain}
-                onPick={() => onChange({ ...settings, terrain })}
+                key={state}
+                label={DOOR_STATE_LABELS[state]}
+                pressed={settings.doorState === state}
+                onPick={() => onChange({ ...settings, doorState: state })}
               />
             ))}
           </fieldset>
-          <fieldset class="tool-group">
-            <legend class="visually-hidden">Pincel</legend>
-            <Choice
-              label="Pincel de 1 casilla"
-              pressed={settings.brush === 1}
-              onPick={() => onChange({ ...settings, brush: 1 })}
-            />
-            <Choice
-              label="Pincel de 3×3"
-              pressed={settings.brush === 3}
-              onPick={() => onChange({ ...settings, brush: 3 })}
-            />
-          </fieldset>
-        </>
-      ) : null}
-      {tool === 'zone' ? (
-        <ZoneTool
-          settings={settings}
-          active={activeZone}
-          onChange={onChange}
-          onNewZone={onNewZone}
-        />
-      ) : null}
-      {tool === 'light' ? <LightTool settings={settings} onChange={onChange} /> : null}
-      {tool === 'token' ? <TokenTool settings={settings} onChange={onChange} /> : null}
-      {tool === 'select' ? (
-        <p class="tool-hint">
-          Toca una zona, una luz o una ficha para elegirla y editarla; arrastra una ficha o una luz
-          para moverla.
-        </p>
-      ) : null}
-    </div>
+        ) : null}
+        {tool === 'terrain' ? (
+          <>
+            <fieldset class="tool-group">
+              <legend class="visually-hidden">Tipo de terreno</legend>
+              {TERRAINS.map((terrain) => (
+                <Choice
+                  key={terrain}
+                  label={TERRAIN_LABELS[terrain]}
+                  pressed={settings.terrain === terrain}
+                  onPick={() => onChange({ ...settings, terrain })}
+                />
+              ))}
+            </fieldset>
+            <fieldset class="tool-group">
+              <legend class="visually-hidden">Pincel</legend>
+              <Choice
+                label="Pincel de 1 casilla"
+                pressed={settings.brush === 1}
+                onPick={() => onChange({ ...settings, brush: 1 })}
+              />
+              <Choice
+                label="Pincel de 3×3"
+                pressed={settings.brush === 3}
+                onPick={() => onChange({ ...settings, brush: 3 })}
+              />
+            </fieldset>
+          </>
+        ) : null}
+        {tool === 'zone' ? (
+          <ZoneTool
+            settings={settings}
+            active={activeZone}
+            onChange={onChange}
+            onNewZone={onNewZone}
+          />
+        ) : null}
+        {tool === 'light' ? <LightTool settings={settings} onChange={onChange} /> : null}
+        {tool === 'token' ? <TokenTool settings={settings} onChange={onChange} /> : null}
+        {tool === 'select' ? (
+          <p class="tool-hint">
+            Toca una zona, una luz o una ficha para elegirla y editarla; arrastra una ficha o una
+            luz para moverla.
+          </p>
+        ) : null}
+        {tool === 'wall' || tool === 'window' || tool === 'eraser' ? (
+          <p class="tool-hint">{EDGE_HINT}</p>
+        ) : null}
+      </section>
+    </>
   );
 }
