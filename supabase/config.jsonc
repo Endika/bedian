@@ -1,5 +1,6 @@
 {
   "$schema": "https://supabase.com/schemas/config/v1.json",
   "project_id": "bedian",
-  "db": { "major_version": 17 }
+  "db": { "major_version": 17 },
+  "functions": { "roll": { "verify_jwt": true } }
 }

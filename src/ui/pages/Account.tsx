@@ -11,6 +11,7 @@ import {
 import { PASSWORD_CHANGED_MESSAGE, UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
 import { campaignErrorMessage } from '../../application/campaign/messages';
 import { characterErrorMessage } from '../../application/character/messages';
+import { diceErrorMessage } from '../../application/dice/messages';
 import { withBase } from '../../application/navigation/paths';
 import { downloadJson } from '../account/downloadJson';
 import { Field } from '../auth/Field';
@@ -25,7 +26,7 @@ const NAME_SAVED_MESSAGE = 'Tu nombre ya está en la crónica.';
 const DELETED_MESSAGE = 'Tu cuenta y tu perfil se han borrado.';
 
 export function Account() {
-  const { auth, account, characters, campaigns, features } = useServices();
+  const { auth, account, characters, campaigns, dice, features } = useServices();
   const { session, ready } = useSessionState();
   const { displayName, setDisplayName } = useProfile();
   const [name, setName] = useState(displayName ?? '');
@@ -113,11 +114,20 @@ export function Account() {
       return;
     }
     const joined = await campaigns.exportAll();
-    setExporting(false);
-    if (joined.ok) {
-      downloadJson(EXPORT_FILE_NAME, serializeOwnData(result.data, stored.value, joined.value));
-    } else {
+    if (!joined.ok) {
+      setExporting(false);
       setExportError(campaignErrorMessage(joined.error));
+      return;
+    }
+    const rolled = await dice.exportMine();
+    setExporting(false);
+    if (rolled.ok) {
+      downloadJson(
+        EXPORT_FILE_NAME,
+        serializeOwnData(result.data, stored.value, joined.value, rolled.value),
+      );
+    } else {
+      setExportError(diceErrorMessage(rolled.error));
     }
   };
 

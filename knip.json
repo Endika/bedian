@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": ["stryker/**", "scripts/**/*.d.mts"],
+  "ignore": ["stryker/**", "scripts/**/*.d.mts", "supabase/functions/**"],
   "ignoreExportsUsedInFile": { "interface": true, "type": true },
   "ignoreDependencies": ["@fontsource/.*"]
 }

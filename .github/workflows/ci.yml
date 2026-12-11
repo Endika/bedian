@@ -29,3 +29,15 @@ jobs:
           version: 3.6.0
       - run: supabase db start
       - run: supabase test db
+
+  functions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check 'supabase/functions/**/index.ts'

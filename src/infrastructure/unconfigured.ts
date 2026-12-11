@@ -2,6 +2,7 @@ import type { AccountGateway } from '../application/account/AccountGateway';
 import type { AuthGateway } from '../application/auth/AuthGateway';
 import type { CampaignAccess } from '../application/campaign/CampaignAccess';
 import type { CharacterRepository } from '../application/character/CharacterRepository';
+import type { DiceGateway } from '../application/dice/DiceGateway';
 
 function noop(): void {}
 
@@ -46,5 +47,12 @@ export function createUnconfiguredCampaigns(): CampaignAccess {
   return {
     ensureSandbox: async () => UNAVAILABLE,
     exportAll: async () => UNAVAILABLE,
+  };
+}
+
+export function createUnconfiguredDice(): DiceGateway {
+  return {
+    roll: async () => UNAVAILABLE,
+    exportMine: async () => UNAVAILABLE,
   };
 }

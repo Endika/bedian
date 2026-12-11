@@ -1,0 +1,41 @@
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { cryptoRng } from '../_shared/src/infrastructure/random/cryptoRng.ts';
+import {
+  createServerMembership,
+  createServerRollStore,
+  type ServerRollsApi,
+} from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
+import { createAuthenticator } from '../_shared/src/server/auth.ts';
+import { createRollHandler } from '../_shared/src/server/dice/rollHandler.ts';
+import { createRollHttpHandler } from '../_shared/src/server/dice/rollHttp.ts';
+import { readFunctionEnv } from '../_shared/src/server/env.ts';
+
+let env: ReturnType<typeof readFunctionEnv>;
+try {
+  env = readFunctionEnv((name) => Deno.env.get(name));
+} catch {
+  console.error('roll: the function is not configured');
+  throw new Error('roll: the function is not configured');
+}
+
+const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
+// The structural check of supabase-js's generic query builder is too deep, as in the web client.
+const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerRollsApi;
+
+Deno.serve(
+  createRollHttpHandler({
+    allowedOrigin: env.allowedOrigin,
+    authenticate: (jwt) =>
+      createAuthenticator(
+        createClient(env.url, env.anonKey, {
+          ...noSession,
+          global: { headers: { Authorization: `Bearer ${jwt}` } },
+        }).auth,
+      )(jwt),
+    roll: createRollHandler({
+      store: createServerRollStore(admin),
+      membership: createServerMembership(admin),
+      rng: cryptoRng((array) => crypto.getRandomValues(array)),
+    }),
+  }),
+);

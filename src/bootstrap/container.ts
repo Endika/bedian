@@ -6,11 +6,13 @@ import { createSupabaseAccount } from '../infrastructure/supabase/supabaseAccoun
 import { createSupabaseAuth } from '../infrastructure/supabase/supabaseAuth';
 import { createSupabaseCampaigns } from '../infrastructure/supabase/supabaseCampaigns';
 import { createSupabaseCharacters } from '../infrastructure/supabase/supabaseCharacters';
+import { createSupabaseDice } from '../infrastructure/supabase/supabaseDice';
 import {
   createUnconfiguredAccount,
   createUnconfiguredAuth,
   createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
+  createUnconfiguredDice,
 } from '../infrastructure/unconfigured';
 
 export type ServiceEnv = {
@@ -29,6 +31,7 @@ export function createServices(env: ServiceEnv, origin: string): Services {
       account: createUnconfiguredAccount(),
       characters: createUnconfiguredCharacters(),
       campaigns: createUnconfiguredCampaigns(),
+      dice: createUnconfiguredDice(),
       compendium,
       features: { accounts: false, googleSignIn: false },
     };
@@ -39,6 +42,7 @@ export function createServices(env: ServiceEnv, origin: string): Services {
     account: createSupabaseAccount(apis.account),
     characters: createSupabaseCharacters(apis.characters),
     campaigns: createSupabaseCampaigns(apis.campaigns),
+    dice: createSupabaseDice(apis.dice),
     compendium,
     features: { accounts: true, googleSignIn: env.VITE_GOOGLE_AUTH === '1' },
   };

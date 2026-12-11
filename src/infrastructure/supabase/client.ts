@@ -3,6 +3,7 @@ import type { SupabaseAccountApi } from './supabaseAccount';
 import type { SupabaseAuthApi } from './supabaseAuth';
 import type { SupabaseCampaignsApi } from './supabaseCampaigns';
 import type { SupabaseCharactersApi } from './supabaseCharacters';
+import type { SupabaseDiceApi } from './supabaseDice';
 
 export function createSupabaseApis(
   url: string,
@@ -12,6 +13,7 @@ export function createSupabaseApis(
   account: SupabaseAccountApi;
   characters: SupabaseCharactersApi;
   campaigns: SupabaseCampaignsApi;
+  dice: SupabaseDiceApi;
 } {
   const client = createClient(url, anonKey);
   return {
@@ -27,6 +29,10 @@ export function createSupabaseApis(
     },
     campaigns: {
       rpc: client.rpc.bind(client) as unknown as SupabaseCampaignsApi['rpc'],
+    },
+    dice: {
+      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
+      rpc: (fn) => client.rpc(fn),
     },
   };
 }

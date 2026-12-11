@@ -7,6 +7,7 @@ import { createFakeAuth, type FakeAuth } from '../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../fakes/fakeCharacters';
 import { createFakeCompendium, type FakeCompendium } from '../fakes/fakeCompendium';
+import { createFakeDiceStore } from '../fakes/fakeDice';
 
 type Setup = {
   auth?: FakeAuth;
@@ -14,6 +15,7 @@ type Setup = {
   compendium?: FakeCompendium;
   characters?: Services['characters'];
   campaigns?: Services['campaigns'];
+  dice?: Services['dice'];
   features?: Partial<Features>;
 };
 
@@ -26,6 +28,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     account,
     characters: setup.characters ?? createFakeCharacterStore().as('ana'),
     campaigns: setup.campaigns ?? createFakeCampaignStore().as('ana'),
+    dice: setup.dice ?? createFakeDiceStore().as('ana'),
     compendium,
     features: { accounts: true, googleSignIn: false, ...setup.features },
   };

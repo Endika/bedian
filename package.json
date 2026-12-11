@@ -21,7 +21,8 @@
     "test:watch": "vitest",
     "srd:fetch": "node scripts/srd/fetch.mjs",
     "srd:import": "node scripts/srd/import.mjs",
-    "prepare": "husky"
+    "prepare": "husky",
+    "functions:sync": "node scripts/sync-functions-shared.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^5.3.1",

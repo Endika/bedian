@@ -107,6 +107,49 @@ test('the sandbox is requested through the ensure_sandbox function of the real c
   ]);
 });
 
+test('the dice are unavailable without the variables', async () => {
+  const { dice } = createServices({}, ORIGIN);
+  expect(await dice.roll({} as never)).toStrictEqual({ ok: false, error: 'network' });
+  expect(await dice.exportMine()).toStrictEqual({ ok: false, error: 'network' });
+});
+
+test('a roll is requested through the roll function of the real client and its refusals are read', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}:${init?.body}`);
+    return new Response('{"error":"not_member"}', { status: 403 });
+  });
+  const { dice } = createServices(CONFIGURED, ORIGIN);
+  const reply = await dice.roll({ campaignId: 'c', spec: '1d6', purpose: 'p', requestKey: 'k' });
+  vi.unstubAllGlobals();
+  expect(requests).toStrictEqual([
+    'POST:http://localhost:54321/functions/v1/roll:{"campaignId":"c","spec":"1d6","purpose":"p","requestKey":"k"}',
+  ]);
+  expect(reply).toStrictEqual({ ok: false, error: 'not_member' });
+});
+
+test('a roll without a connection is a network error through the real client', async () => {
+  vi.stubGlobal('fetch', async () => {
+    throw new TypeError('Failed to fetch');
+  });
+  const { dice } = createServices(CONFIGURED, ORIGIN);
+  const reply = await dice.roll({ campaignId: 'c', spec: '1d6', purpose: '', requestKey: 'k' });
+  vi.unstubAllGlobals();
+  expect(reply).toStrictEqual({ ok: false, error: 'network' });
+});
+
+test('the rolls export is requested through the export_rolls function of the real client', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}`);
+    return new Response('[]', { status: 200 });
+  });
+  const { dice } = createServices(CONFIGURED, ORIGIN);
+  expect(await dice.exportMine()).toStrictEqual({ ok: true, value: [] });
+  vi.unstubAllGlobals();
+  expect(requests).toStrictEqual(['POST:http://localhost:54321/rest/v1/rpc/export_rolls']);
+});
+
 test('the compendium reads the SRD content whether or not the accounts are configured', async () => {
   for (const env of [{}, CONFIGURED]) {
     const { compendium } = createServices(env, ORIGIN);

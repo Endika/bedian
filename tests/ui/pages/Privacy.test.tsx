@@ -11,13 +11,19 @@ test('says what is kept about characters, where, who sees it and how it goes', (
   expect(text).toContain('texto libre y opcional de personalidad');
   expect(text).toContain('en la UE, y solo las ves tú');
   expect(text).toContain(
-    'se eliminan al instante tu cuenta, tu perfil, tus personajes y tus campañas',
+    'se eliminan al instante tu cuenta, tu perfil, tus personajes, tus campañas y tus tiradas',
   );
   expect(text).toContain(
     'guardamos su título, el perfil de reglas y quién participa y con qué papel (de momento, solo tú)',
   );
   expect(text).toContain('solo ven la campaña quienes participan');
   expect(text).toContain('cuántas personas participan en cada una, nunca sus identificadores');
-  expect(text).toContain('Puedes borrar y descargar tus datos, personajes y campañas incluidos');
+  expect(text).toContain(
+    'Puedes borrar y descargar tus datos, personajes, campañas y tiradas incluidos',
+  );
+  expect(text).toContain(
+    'Cada tirada de dados se hace en nuestro servidor y se guarda con quién la hizo, la notación, el motivo que escribas (hasta 80 caracteres), el resultado y la fecha',
+  );
+  expect(text).toContain('la ven quienes participan en la campaña y se incluye en tu descarga');
   expect(screen.getByRole('heading', { name: 'Política de privacidad' })).toBeTruthy();
 });

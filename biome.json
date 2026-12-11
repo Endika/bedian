@@ -11,6 +11,7 @@
       "!dist",
       "!node_modules",
       "!coverage",
+      "!supabase/functions/_shared",
       "!package-lock.json",
       "!.release-please-manifest.json",
       "!CHANGELOG.md",
