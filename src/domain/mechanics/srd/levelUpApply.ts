@@ -22,7 +22,7 @@ import { attempt } from './attempt';
 import { advanceClass } from './classAdvancement';
 import { activeEffects } from './effects';
 import { featChoiceIssues } from './featChoices';
-import { type FeatRequest, featIncreaseIssues, featProblems, heldFeatIds } from './featPicks';
+import { featIncreaseIssues, featProblems, heldFeatIds } from './featPicks';
 import { type ChoiceOf, optionMet, picksFor } from './featureRequests';
 import { srdLevelUpOptions } from './levelUpOptions';
 import { proficientSkillIds } from './proficiencies';
@@ -50,17 +50,17 @@ interface Context {
 const wrongCount = (request: FeatureChoiceRequest, picks: readonly string[]): ValidationIssue[] =>
   issueIf(picks.length !== request.count, 'feature-choice-count-mismatch', where(request));
 
-const isExpertise = ({ choice }: FeatureChoiceRequest): boolean =>
-  choice.kind === 'skill' && choice.pool.source === 'proficient';
+const isExpertise = ({ pool }: ChoiceOf<'skill'>): boolean => pool.source === 'proficient';
 
 function skillIssues(
   request: FeatureChoiceRequest,
-  { pool }: ChoiceOf<'skill'>,
+  choice: ChoiceOf<'skill'>,
   picks: readonly string[],
   { resolved, definition }: Context,
 ): ValidationIssue[] {
+  const { pool } = choice;
   const proficient = proficientSkillIds(resolved);
-  const expertise = isExpertise(request);
+  const expertise = isExpertise(choice);
   const sources = {
     'class-skills': definition.skillChoices.options,
     any: resolved.profile.skills.map(({ id }) => id),
@@ -139,22 +139,21 @@ function featIssues(
   if (picks.length !== 1 || isAlternative(choice, pick)) {
     return wrongCount(request, picks);
   }
-  const feat = resolved.profile.feats.find(({ id }) => id === pick);
-  if (feat === undefined) {
-    return [issue('unknown-feat', pick as string)];
-  }
-  return [
-    ...featProblems(feat, choice, {
-      resolved,
-      levelAfter: resolved.totalLevel + 1,
-      scores,
-      held: heldFeatIds(resolved),
-      gaining: request.featureId,
-    }).map((code) => issue(code, feat.id)),
-    ...featIncreaseIssues(feat, detailsOf(levelUp.featDetails, feat.id).abilityIncreases, scores),
-  ];
+  return resolved.profile.feats
+    .filter(({ id }) => id === pick)
+    .flatMap((feat) => [
+      ...featProblems(feat, choice, {
+        resolved,
+        levelAfter: resolved.totalLevel + 1,
+        scores,
+        held: heldFeatIds(resolved),
+        gaining: request.featureId,
+      }).map((code) => issue(code, feat.id)),
+      ...featIncreaseIssues(feat, detailsOf(levelUp.featDetails, feat.id).abilityIncreases, scores),
+    ]);
 }
 
+/** What stops a fighting style feat being replaced by another feat of the category; a feat the profile lacks is reported when the character is resolved. */
 function swapIssues(
   { from, to }: FightingStyleSwap,
   { resolved, scores }: Context,
@@ -162,30 +161,24 @@ function swapIssues(
   const held = resolved.featSelections.some(
     ({ feat }) => feat.id === from && feat.category === 'fighting-style',
   );
-  const feat = resolved.profile.feats.find(({ id }) => id === to);
-  if (!held) {
-    return [issue('fighting-style-swap-invalid', from)];
-  }
-  if (feat === undefined) {
-    return [issue('unknown-feat', to)];
-  }
-  return featProblems(
-    feat,
-    {
-      kind: 'feat',
-      id: 'fighting-style-swap',
-      category: 'fighting-style',
-      alternatives: [],
-      anyFeat: false,
-    } satisfies FeatRequest,
-    {
-      resolved,
-      levelAfter: resolved.totalLevel + 1,
-      scores,
-      held: heldFeatIds(resolved),
-      gaining: null,
-    },
-  ).map((code) => issue(code, to));
+  return [
+    ...issueIf(!held, 'fighting-style-swap-invalid', from),
+    ...resolved.profile.feats
+      .filter(({ id }) => id === to)
+      .flatMap((feat) =>
+        featProblems(
+          feat,
+          { category: 'fighting-style', anyFeat: false },
+          {
+            resolved,
+            levelAfter: resolved.totalLevel + 1,
+            scores,
+            held: heldFeatIds(resolved),
+            gaining: null,
+          },
+        ).map((code) => issue(code, to)),
+      ),
+  ];
 }
 
 function requestIssues(request: FeatureChoiceRequest, context: Context): ValidationIssue[] {
@@ -229,14 +222,7 @@ function subclassIssues(
   if (subclasses.length === 0) {
     return subclassId === null ? [] : [issue('subclass-not-offered', subclassId)];
   }
-  if (subclassId === null) {
-    return [issue('subclass-required', classId)];
-  }
-  return issueIf(
-    !subclasses.some((subclass) => subclass.subclassId === subclassId),
-    'unknown-subclass',
-    subclassId,
-  );
+  return issueIf(subclassId === null, 'subclass-required', classId);
 }
 
 function pickGroupIssues(
@@ -347,7 +333,7 @@ function withPicks(
     pickedBy(
       requests,
       choice,
-      (request) => request.choice.kind === 'skill' && isExpertise(request) === expertise,
+      (request) => request.choice.kind === 'skill' && isExpertise(request.choice) === expertise,
     );
   const { proficiencies } = character;
   return {

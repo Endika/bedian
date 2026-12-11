@@ -301,6 +301,25 @@ const skills = (...skillIds: string[]): FeatChoices => ({
   toolIds: [],
 });
 
+describe('a feat picked that the profile lacks', () => {
+  it('is reported as an unknown feat', () => {
+    const base = fighterAt(3, 2700, {
+      classes: [classLevels('fighter', 3, { subclassId: 'champion' })],
+    });
+    expect(
+      issuesOf(
+        apply(
+          base,
+          plainChoice('fighter', {
+            picks: { 'fighter-ability-score-improvement': { feat: ['ghost'] } },
+            weaponMasteries: masteredAt('fighter', 4),
+          }),
+        ),
+      ),
+    ).toStrictEqual(one('unknown-feat', 'ghost'));
+  });
+});
+
 describe('the feats, other than an Ability Score Improvement', () => {
   const champion = (level: number, xp: number, overrides: Partial<Character> = {}) =>
     fighterAt(level, xp, {
@@ -888,6 +907,53 @@ describe('replacing a fighting style', () => {
     expect(issuesOf(swapped)).toStrictEqual(one('feat-prerequisite', 'archery'));
   });
 
+  it('replaces the style asked and no other', () => {
+    const result = characterOf(
+      apply(
+        fighter(['defense', 'archery']),
+        swapping([{ from: 'archery', to: 'great-weapon-fighting' }]),
+      ),
+    );
+    expect(result.feats.map(({ featId }) => featId)).toStrictEqual([
+      'defense',
+      'great-weapon-fighting',
+      'ability-score-improvement',
+    ]);
+  });
+
+  it('is not of a feat that is not a fighting style', () => {
+    const base = fighter(['defense', 'ability-score-improvement']);
+    expect(
+      issuesOf(apply(base, swapping([{ from: 'ability-score-improvement', to: 'archery' }]))),
+    ).toStrictEqual(one('fighting-style-swap-invalid', 'ability-score-improvement'));
+  });
+
+  it('is to a feat whose prerequisite is met at the level reached', () => {
+    const leveled = (minLevel: number): RuleProfile => ({
+      ...profile,
+      feats: profile.feats.map((entry) =>
+        entry.id === 'archery'
+          ? {
+              ...entry,
+              prerequisite: { minLevel, abilityScore: null, featureId: 'fighting-style' },
+            }
+          : entry,
+      ),
+    });
+    const base = fighter(['defense']);
+    const swap = swapping([{ from: 'defense', to: 'archery' }]);
+    expect(apply(base, swap, leveled(4)).ok).toBe(true);
+    expect(issuesOf(apply(base, swap, leveled(5)))).toStrictEqual(
+      one('feat-prerequisite', 'archery'),
+    );
+  });
+
+  it('is to a feat the profile has', () => {
+    expect(
+      issuesOf(apply(fighter(['defense']), swapping([{ from: 'defense', to: 'ghost' }]))),
+    ).toStrictEqual(one('unknown-feat', 'ghost'));
+  });
+
   it('is to another style the character lacks, from a style it has', () => {
     const base = fighter(['defense', 'archery']);
     expect(issuesOf(apply(base, swapping([{ from: 'defense', to: 'alert' }])))).toStrictEqual(
@@ -899,9 +965,6 @@ describe('replacing a fighting style', () => {
     expect(
       issuesOf(apply(base, swapping([{ from: 'alert', to: 'great-weapon-fighting' }]))),
     ).toStrictEqual(one('fighting-style-swap-invalid', 'alert'));
-    expect(issuesOf(apply(base, swapping([{ from: 'defense', to: 'ghost' }])))).toStrictEqual(
-      one('unknown-feat', 'ghost'),
-    );
   });
 });
 

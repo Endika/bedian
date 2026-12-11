@@ -26,9 +26,9 @@ export function skillIssues(
   const extra = skillRequests(requests, false);
   const offered = [
     ...firstClass.definition.skillChoices.options,
-    ...extra.flatMap(({ choice }) =>
-      choice.pool.source === 'any' ? profile.skills.map(({ id }) => id) : [],
-    ),
+    ...extra
+      .filter(({ choice }) => choice.pool.source === 'any')
+      .flatMap(() => profile.skills.map(({ id }) => id)),
   ];
   const taken = [...background.skillProficiencies, ...speciesPicks.skillIds];
   return [
@@ -86,10 +86,9 @@ export function toolIssues(resolved: ResolvedCharacter): ValidationIssue[] {
   const categories = 'categoryId' in background.toolProficiency ? [background.toolProficiency] : [];
   const catalogue = [...profile.items, ...profile.weapons, ...profile.armors];
   const offeredBy = (id: string, sources: readonly ItemReference[]): boolean =>
-    catalogue
-      .filter((item) => item.id === id)
-      .some((item) => sources.some((reference) => refersTo(reference, item)));
-  const backgroundPick = backgroundToolId === null ? [] : [backgroundToolId];
+    catalogue.some(
+      (item) => item.id === id && sources.some((reference) => refersTo(reference, item)),
+    );
   return [
     ...issueIf(
       toolIds.length !== sum(choices.map(({ count }) => count)),
@@ -106,7 +105,7 @@ export function toolIssues(resolved: ResolvedCharacter): ValidationIssue[] {
           ),
       )
       .map((id) => issue('tool-not-offered', id)),
-    ...[...repeated(toolIds), ...toolIds.filter((id) => backgroundPick.includes(id))].map((id) =>
+    ...[...repeated(toolIds), ...toolIds.filter((id) => id === backgroundToolId)].map((id) =>
       warning('tool-redundant', id),
     ),
     ...categories.flatMap((reference) =>

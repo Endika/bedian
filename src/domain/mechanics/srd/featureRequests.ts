@@ -6,7 +6,6 @@ import type {
   FeatureOption,
   ProgressionColumn,
 } from '../../rules/RuleProfile';
-import type { FeatRequest } from './featPicks';
 
 /** The picks of an options choice held at a class level: those of the progression it follows, or its count from the level of the feature. */
 function optionsHeldAt(
@@ -32,7 +31,6 @@ function requestOf(
   choice: FeatureChoice,
   definition: CharacterClass,
   level: number,
-  eligibleFeatIds: (choice: FeatRequest, featureId: string) => readonly string[],
 ): FeatureChoiceRequest[] {
   if (choice.kind === 'options') {
     const held = optionsHeldAt(feature, choice, definition, level);
@@ -44,14 +42,7 @@ function requestOf(
     return [];
   }
   if (choice.kind === 'feat') {
-    return [
-      {
-        featureId: feature.id,
-        choice,
-        count: 1,
-        eligibleFeatIds: eligibleFeatIds(choice, feature.id),
-      },
-    ];
+    return [{ featureId: feature.id, choice, count: 1, eligibleFeatIds: [] }];
   }
   return [{ featureId: feature.id, choice, count: choice.count, eligibleFeatIds: [] }];
 }
@@ -63,12 +54,9 @@ export function choiceRequests(
   features: readonly ClassFeature[],
   definition: CharacterClass,
   level: number,
-  eligibleFeatIds: (choice: FeatRequest, featureId: string) => readonly string[],
 ): FeatureChoiceRequest[] {
   return features.flatMap((feature) =>
-    feature.choices.flatMap((choice) =>
-      requestOf(feature, choice, definition, level, eligibleFeatIds),
-    ),
+    feature.choices.flatMap((choice) => requestOf(feature, choice, definition, level)),
   );
 }
 

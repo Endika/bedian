@@ -29,13 +29,13 @@ export function abilityScoreMethodIssues(
         'base',
       );
     case 'point-buy': {
-      const total = pointBuyCost(scores, generation);
+      const costs = entries.map(([id, score]) => ({ id, cost: pointBuyCost([score], generation) }));
+      const unpriced = costs.filter(({ cost }) => cost === null);
+      const total = costs.reduce((sum, { cost }) => sum + Number(cost), 0);
       return [
-        ...entries
-          .filter(([, score]) => pointBuyCost([score], generation) === null)
-          .map(([id]) => issue('point-buy-score-out-of-range', id)),
+        ...unpriced.map(({ id }) => issue('point-buy-score-out-of-range', id)),
         ...issueIf(
-          total !== null && total > generation.pointBuy.budget,
+          unpriced.length === 0 && total > generation.pointBuy.budget,
           'point-buy-over-budget',
           String(total),
           generation.pointBuy.budget,

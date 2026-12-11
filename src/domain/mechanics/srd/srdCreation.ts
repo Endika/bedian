@@ -31,7 +31,7 @@ export function srdValidateCreation(character: Character, profile: RuleProfile):
     return [issue('not-level-one', character.id, 1)];
   }
   const { firstClass } = resolved;
-  const requests = choiceRequests(featuresOf(firstClass), firstClass.definition, 1, () => []);
+  const requests = choiceRequests(featuresOf(firstClass), firstClass.definition, 1);
   const scores = finalAbilityScores(resolved, activeEffects(resolved));
   const maxHitPoints = srdDerivation.derive(character, profile).maxHitPoints;
   return [

@@ -228,6 +228,83 @@ describe('the options of a feature', () => {
   });
 });
 
+describe('the features of the subclass chosen', () => {
+  const twoCircles = {
+    ...profile,
+    classes: profile.classes.map((definition) =>
+      definition.id === 'druid'
+        ? {
+            ...definition,
+            subclasses: [
+              ...definition.subclasses,
+              {
+                ...definition.subclasses[0],
+                id: 'circle-of-the-moon',
+                features: (definition.subclasses[0]?.features ?? []).map((feature) => ({
+                  ...feature,
+                  id: feature.id.replace('land-', 'moon-'),
+                })),
+              },
+            ],
+          }
+        : definition,
+    ),
+  } as never;
+  const druid = caster('druid', 2, {
+    classFeatureChoices: { 'druid-primal-order': { order: ['warden'] } },
+    spells: listFor('druid', 2, 4),
+  });
+  const joining = (subclassId: string, spells: CharacterSpells): LevelUpChoice =>
+    plainChoice('druid', {
+      subclassId,
+      picks: {
+        [`${subclassId === 'circle-of-the-moon' ? 'moon' : 'land'}-circle-of-the-land-spells`]: {
+          terrain: ['arid'],
+        },
+      },
+      spells,
+    });
+
+  it('are asked of that subclass alone', () => {
+    const spells = listFor('druid', 2, 6);
+    const result = applyLevelUp(druid, joining('circle-of-the-moon', spells), twoCircles);
+    expect(result.ok).toBe(true);
+    expect(applyLevelUp(druid, joining('circle-of-the-land', spells), twoCircles).ok).toBe(true);
+  });
+});
+
+describe('the choices of other classes', () => {
+  it('are kept as they were when another class records its own', () => {
+    const both = (sorcererPrepared: number) =>
+      spellsOf({
+        sorcerer: {
+          cantripIds: pick('sorcerer', 0, 4),
+          preparedIds: pick('sorcerer', 1, sorcererPrepared),
+        },
+        cleric: { cantripIds: pick('cleric', 0, 3), preparedIds: pick('cleric', 1, 4) },
+      });
+    const character = caster('sorcerer', 1, {
+      classes: [classLevels('sorcerer', 1), classLevels('cleric', 1)],
+      xp: 900,
+      classFeatureChoices: { 'cleric-divine-order': { order: ['protector'] } },
+      spells: both(2),
+    });
+    const result = characterOf(
+      apply(
+        character,
+        plainChoice('sorcerer', {
+          picks: { 'sorcerer-metamagic': { metamagic: ['quickened-spell', 'careful-spell'] } },
+          spells: both(4),
+        }),
+      ),
+    );
+    expect(result.classFeatureChoices).toStrictEqual({
+      'cleric-divine-order': { order: ['protector'] },
+      'sorcerer-metamagic': { metamagic: ['quickened-spell', 'careful-spell'] },
+    });
+  });
+});
+
 describe('the alternative to a fighting style', () => {
   const paladin = caster('paladin', 1, {
     baseAbilityScores: abilityScores(14, 8, 13, 8, 10, 15),

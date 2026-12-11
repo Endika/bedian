@@ -147,19 +147,22 @@ function resolveSpeciesChoices(
   };
 }
 
-/** The options a choice offers by id: its options, or the alternatives to the feat of a choice of feat. */
-function optionsOfChoice(choice: FeatureChoice, choiceId: string): readonly FeatureOption[] {
-  if (choice.id !== choiceId) {
-    return [];
-  }
-  switch (choice.kind) {
-    case 'options':
-      return choice.options;
-    case 'feat':
-      return choice.alternatives;
-    default:
-      return [];
-  }
+/** The options the choices of a feature with the id offer: their options, or the alternatives to the feat of a choice of feat. */
+function optionsOfChoice(feature: ClassFeature, choiceId: string): FeatureOption[] {
+  const asked = feature.choices.filter(({ id }) => id === choiceId);
+  return [
+    ...asked
+      .filter(
+        (choice): choice is Extract<FeatureChoice, { kind: 'options' }> =>
+          choice.kind === 'options',
+      )
+      .flatMap((choice) => choice.options),
+    ...asked
+      .filter(
+        (choice): choice is Extract<FeatureChoice, { kind: 'feat' }> => choice.kind === 'feat',
+      )
+      .flatMap((choice) => choice.alternatives),
+  ];
 }
 
 function resolveFeatureOptions(
@@ -177,9 +180,7 @@ function resolveFeatureOptions(
     const classLevel = owner.levels.level;
     return Object.entries(picks).flatMap(([choiceId, optionIds]) =>
       optionIds.flatMap((optionId) => {
-        const option = feature.choices
-          .flatMap((choice) => optionsOfChoice(choice, choiceId))
-          .find(({ id }) => id === optionId);
+        const option = optionsOfChoice(feature, choiceId).find(({ id }) => id === optionId);
         if (option === undefined) {
           throw new CharacterRulesError(
             'unknown-class-feature-choice',
@@ -197,24 +198,24 @@ function resolveFeatureOptions(
 /** What the feats had their takers pick, whoever took them. */
 function featChoicesOf(character: Character): FeatChoices[] {
   const { background, species } = character.originFeats;
-  return [
-    ...[background, species].flatMap((choices) => (choices === null ? [] : [choices])),
-    ...character.feats.flatMap(({ choices }) => (choices === null ? [] : [choices])),
-  ];
+  return [background, species, ...character.feats.map(({ choices }) => choices)].filter(
+    (choices): choices is FeatChoices => choices !== null,
+  );
 }
 
 function assertReferences(character: Character, profile: RuleProfile): void {
   const { proficiencies } = character;
   const picked = featChoicesOf(character);
-  const featSkills = picked.flatMap((choices) =>
-    choices.kind === 'proficiencies' ? choices.skillIds : [],
+  const proficiencyPicks = picked.filter(
+    (choices): choices is Extract<FeatChoices, { kind: 'proficiencies' }> =>
+      choices.kind === 'proficiencies',
   );
-  const featTools = picked.flatMap((choices) =>
-    choices.kind === 'proficiencies' ? choices.toolIds : [],
+  const spellPicks = picked.filter(
+    (choices): choices is Extract<FeatChoices, { kind: 'spells' }> => choices.kind === 'spells',
   );
-  const featSpells = picked.flatMap((choices) =>
-    choices.kind === 'spells' ? [...choices.cantripIds, ...choices.spellIds] : [],
-  );
+  const featSkills = proficiencyPicks.flatMap(({ skillIds }) => skillIds);
+  const featTools = proficiencyPicks.flatMap(({ toolIds }) => toolIds);
+  const featSpells = spellPicks.flatMap(({ cantripIds, spellIds }) => [...cantripIds, ...spellIds]);
   for (const skillId of [
     ...proficiencies.skillIds,
     ...proficiencies.expertiseSkillIds,

@@ -259,6 +259,24 @@ describe('the proficiencies of a feat', () => {
   });
 });
 
+describe('the tools of the feats', () => {
+  const two = ['animal-handling', 'medicine'];
+
+  it('are redundant with the tool of a category the background gave', () => {
+    expect(issuesOf(skilled(skills(two, ['dice'])))).toStrictEqual(only('tool-redundant', 'dice'));
+    expect(issuesOf(skilled(skills(two, ['playing-cards'])))).toStrictEqual([]);
+  });
+
+  it('are redundant with those another feat picked', () => {
+    const twice = fighterCharacter({
+      speciesChoices: { skillful: 'stealth', versatile: 'skilled' },
+      originFeats: { background: null, species: skills(two, ['thieves-tools']) },
+      feats: [feat('skilled', { choices: skills(['arcana', 'nature'], ['thieves-tools']) })],
+    });
+    expect(issuesOf(twice)).toStrictEqual(only('tool-redundant', 'thieves-tools'));
+  });
+});
+
 describe('what the feats gave', () => {
   const character = skilled(skills(['animal-handling', 'medicine'], ['dice']), {
     feats: [feat('magic-initiate', { choices: initiate({ listClassId: 'druid' }) })],
