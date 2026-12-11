@@ -130,7 +130,9 @@ test('privacy page names the processors and points to the account page', () => {
   expect(screen.getByText(/GitHub Pages/)).toBeTruthy();
   expect(screen.getByText(/cláusulas contractuales tipo/)).toBeTruthy();
   expect(screen.getByText(/registros técnicos de seguridad/)).toBeTruthy();
-  expect(screen.getByText(/el contacto que figure en el repositorio/)).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'endika2@gmail.com' }).getAttribute('href')).toBe(
+    'mailto:endika2@gmail.com',
+  );
 });
 
 test('privacy page lists the AI processor', () => {
