@@ -1,22 +1,48 @@
 import type { Palette } from './drawMap';
 
-/** Each colour of the canvas as CSS: the design tokens where there is one, light-dark pairs where there is not (the grid lines are 3:1 against the paper in both themes, WCAG 1.4.11). */
+/**
+ * Each colour of the canvas as CSS: the design tokens where there is one, light-dark pairs where there is
+ * not. By day the map is parchment, by night slate. Grid, walls, marks and rings are at least 3:1 against
+ * the ground they sit on in both themes (WCAG 1.4.11), and the text of the chips 4.5:1.
+ */
 const SOURCES: Readonly<Record<keyof Palette, string>> = {
-  paper: 'var(--color-panel)',
-  grid: 'light-dark(#8a7a58, #807768)',
+  ground: 'light-dark(#ecdfbe, #2b2e34)',
+  groundLight: 'light-dark(#fff9e6, #454a53)',
+  groundDark: 'light-dark(#a48b5e, #15171b)',
+  grid: 'light-dark(#85734f, #777b84)',
   ink: 'var(--color-text)',
+  paper: 'light-dark(#faf3e0, #1b1a1d)',
+  wall: 'light-dark(#241c13, #e6dcc7)',
+  wallCase: 'light-dark(#f7eed6, #0c0d10)',
+  door: 'light-dark(#7a4a1e, #b9874f)',
+  glass: 'light-dark(#25627f, #8fc7e0)',
   accent: 'var(--color-focus)',
-  difficult: 'light-dark(#e3d3a0, #4d4533)',
-  water: 'light-dark(#b9d4dc, #2b4a58)',
-  impassable: 'light-dark(#7a6e58, #8a7f69)',
+  gold: 'light-dark(#8a6508, #e3bb52)',
+  difficult: 'light-dark(#dcc996, #4a4434)',
+  difficultDetail: 'light-dark(#5e4e2c, #c1b087)',
+  water: 'light-dark(#a6c9d4, #20404d)',
+  waterDeep: 'light-dark(#5b90a3, #0d222b)',
+  waterDetail: 'light-dark(#1b4a5e, #a6d8ea)',
+  impassable: 'light-dark(#5a5046, #141416)',
+  impassableDetail: 'light-dark(#efe5cc, #9a9385)',
   zoneTrap: 'light-dark(#b3261e, #ff8a80)',
   zoneSecret: 'light-dark(#6a3fa0, #c9a7ff)',
-  zoneTrigger: 'light-dark(#b25e00, #ffb74d)',
+  zoneTrigger: 'light-dark(#a55400, #ffb74d)',
   zoneArea: 'light-dark(#1f6f8b, #7fd0ea)',
-  sideParty: 'light-dark(#2e6b34, #8fd18f)',
-  sideFoe: 'light-dark(#9c2b2b, #ff9c9c)',
-  sideNeutral: 'light-dark(#5b5b5b, #c8c8c8)',
-  sideAmbient: 'light-dark(#3d5a80, #a9c4e8)',
+  chip: 'light-dark(#fbf6e6, #1d1b20)',
+  sideParty: 'light-dark(#4fae57, #73d27b)',
+  sideFoe: 'light-dark(#e2544e, #ff7d72)',
+  sideNeutral: 'light-dark(#bcb4a4, #d2cbbd)',
+  sideAmbient: 'light-dark(#7aa5d9, #a2c3ec)',
+  tokenBody: 'light-dark(#2a221b, #141217)',
+  tokenText: '#f6ecd6',
+  tokenEdge: 'light-dark(#1c1610, #050506)',
+  shadow: 'light-dark(rgb(50 30 5 / 0.5), rgb(0 0 0 / 0.75))',
+  previewWall: 'light-dark(#8a6508, #e3bb52)',
+  previewDoor: 'light-dark(#9a4a12, #f29a5a)',
+  previewWindow: 'light-dark(#1f6f8b, #7fd0ea)',
+  previewSecret: 'light-dark(#6a3fa0, #c9a7ff)',
+  previewEraser: 'light-dark(#b3261e, #ff8a80)',
 };
 
 /**
@@ -34,4 +60,10 @@ export function readPalette(host: HTMLElement): Palette {
   }
   probe.remove();
   return palette;
+}
+
+/** Whether a resolved `rgb(…)` colour is dark: the glows are added as light on a dark ground and laid as a wash on a light one. */
+export function isDark(colour: string): boolean {
+  const [r = 255, g = 255, b = 255] = (colour.match(/\d+(\.\d+)?/g) ?? []).map(Number);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 110;
 }

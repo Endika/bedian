@@ -42,8 +42,28 @@ export function staticLayerKey(inputs: LayerInputs, plan: CachePlan): LayerKey {
   };
 }
 
-/** What a cache needs: nothing, everything, or the cells of a part of the map. */
-export type Refresh = { kind: 'none' } | { kind: 'all' } | { kind: 'part'; cells: Window };
+/** Whether the parts of the map the still layers show are the same objects, which the editor commands keep for what they do not touch. */
+const sameStill = (a: GridMap, b: GridMap): boolean =>
+  a.width === b.width &&
+  a.height === b.height &&
+  a.terrain === b.terrain &&
+  a.edges === b.edges &&
+  a.zones === b.zones &&
+  a.tokens === b.tokens &&
+  a.lights === b.lights;
+
+/** Where the corner of the map sits in the key of a cache of the window. */
+const PLACE = { x: 4, y: 5 } as const;
+
+/**
+ * What a cache needs: nothing, everything, the cells of a part of the map, or, for a cache of the window
+ * after a pan, to move what it has by `dx`, `dy` screen pixels and draw the strips that came into view.
+ */
+export type Refresh =
+  | { kind: 'none' }
+  | { kind: 'all' }
+  | { kind: 'part'; cells: Window }
+  | { kind: 'shift'; dx: number; dy: number };
 
 const NOTHING: Refresh = { kind: 'none' };
 const EVERYTHING: Refresh = { kind: 'all' };
@@ -55,12 +75,17 @@ const EVERYTHING: Refresh = { kind: 'all' };
  * spill over their line.
  */
 export function refreshOf(before: LayerKey | null, after: LayerKey): Refresh {
-  if (
-    before === null ||
-    before.frame.length !== after.frame.length ||
-    before.frame.some((part, at) => !Object.is(part, after.frame[at]))
-  ) {
-    return EVERYTHING;
+  if (before === null || before.frame.length !== after.frame.length) return EVERYTHING;
+  const moved = before.frame.flatMap((part, at) => (Object.is(part, after.frame[at]) ? [] : [at]));
+  if (moved.length > 0) {
+    const panned = moved.every((at) => at === PLACE.x || at === PLACE.y);
+    if (!panned || !sameStill(before.map, after.map)) return EVERYTHING;
+    const at = (key: LayerKey, index: number) => key.frame[index] as number;
+    return {
+      kind: 'shift',
+      dx: at(after, PLACE.x) - at(before, PLACE.x),
+      dy: at(after, PLACE.y) - at(before, PLACE.y),
+    };
   }
   const cells = changedCells(before.map, after.map);
   return cells === null ? EVERYTHING : boxOf(cells, after.map);
@@ -119,4 +144,30 @@ export function changedCells(before: GridMap, after: GridMap): Cell[] | null {
     }
   }
   return cells;
+}
+
+/**
+ * The cells under the strips of the screen a pan by `dx`, `dy` brought into view: a column of the screen
+ * on the side the map moved away from, and a row likewise. Strips outside the map are left out.
+ */
+export function exposedCells(
+  view: View,
+  screen: Size,
+  map: Size,
+  dx: number,
+  dy: number,
+): Window[] {
+  const { cellPx } = view;
+  const cells = (x0: number, x1: number, y0: number, y1: number): Window => ({
+    column0: Math.max(0, Math.floor((x0 - view.x) / cellPx)),
+    column1: Math.min(map.width, Math.ceil((x1 - view.x) / cellPx)),
+    row0: Math.max(0, Math.floor((y0 - view.y) / cellPx)),
+    row1: Math.min(map.height, Math.ceil((y1 - view.y) / cellPx)),
+  });
+  const strips: Window[] = [];
+  if (dx > 0) strips.push(cells(0, dx, 0, screen.height));
+  if (dx < 0) strips.push(cells(screen.width + dx, screen.width, 0, screen.height));
+  if (dy > 0) strips.push(cells(0, screen.width, 0, dy));
+  if (dy < 0) strips.push(cells(0, screen.width, screen.height + dy, screen.height));
+  return strips.filter((w) => w.column0 < w.column1 && w.row0 < w.row1);
 }

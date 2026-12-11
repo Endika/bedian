@@ -1,0 +1,182 @@
+import {
+  cachePlan,
+  exposedCells,
+  type LayerKey,
+  refreshOf,
+  staticLayerKey,
+} from '../../application/board/editor/layerCache';
+import { type Size, type View, visibleWindow } from '../../application/board/editor/viewport';
+import type { GridMap } from '../../domain/board/GridMap';
+import { drawGlows, drawLightGlyphs, drawLightRings, drawTokens } from './drawEntities';
+import { type DrawContext, drawStill, type Frame, type Palette, type Textures } from './drawMap';
+import { drawOverlay, type Overlay } from './drawOverlay';
+import type { MakeSurface, Surface } from './textures';
+
+/** The glows are smooth, so they are drawn at a quarter of the size and stretched: a sixteenth of the pixels. */
+const GLOW_SCALE = 0.25;
+
+export type RenderInput = {
+  map: GridMap;
+  view: View;
+  screen: Size;
+  pixelRatio: number;
+  /** Bumped when the colours change, so the cache is drawn again. */
+  theme: number;
+  palette: Palette;
+  textures: Textures;
+  dark: boolean;
+  /** Seconds since the editor opened, for flickering lights; null when they stay still. */
+  time: number | null;
+  overlay: Overlay;
+};
+
+/** How many times the still layers were drawn whole and in part, for tests and benchmarks. */
+export type RenderStats = { whole: number; part: number };
+
+export type Renderer = {
+  render(ctx: DrawContext, input: RenderInput): void;
+  stats(): RenderStats;
+};
+
+type Sized = Surface & { width: number; height: number };
+
+/** A surface of the size asked for: the one there is when it fits, a new one otherwise. */
+function sized(make: MakeSurface, current: Sized | null, width: number, height: number) {
+  if (current?.width === width && current.height === height) return current;
+  const surface = make(width, height);
+  return surface && { ...surface, width, height };
+}
+
+/**
+ * Draws a frame in layers. The still ones (ground, terrain, zones, grid, walls) go to an offscreen cache:
+ * the whole map while it is small enough, so that a pan only moves it, or the window otherwise. The
+ * cache is drawn again only as `refreshOf` says: nothing, the cells that changed, or all of it. Every
+ * frame, over the copy: the glows (drawn small and stretched), the tokens, the light marks and the
+ * overlay. The canvas is transparent around the map; the page paints the table under it.
+ */
+export function createRenderer(make: MakeSurface): Renderer {
+  let cache: Sized | null = null;
+  let glow: Sized | null = null;
+  let key: LayerKey | null = null;
+  const stats: RenderStats = { whole: 0, part: 0 };
+
+  function drawGlowLayer(ctx: DrawContext, input: RenderInput, frame: Frame) {
+    const { map, view, screen, pixelRatio, dark, time } = input;
+    const blend = dark ? 'screen' : 'multiply';
+    const width = Math.ceil(screen.width * GLOW_SCALE);
+    const height = Math.ceil(screen.height * GLOW_SCALE);
+    glow = sized(make, glow, width, height);
+    ctx.save();
+    ctx.scale(pixelRatio, pixelRatio);
+    if (!glow) {
+      ctx.translate(view.x, view.y);
+      drawGlows(ctx, map, frame, { time, dark, blend });
+      ctx.restore();
+      return;
+    }
+    const small = glow.ctx;
+    small.save();
+    small.clearRect(0, 0, width, height);
+    small.scale(GLOW_SCALE, GLOW_SCALE);
+    small.translate(view.x, view.y);
+    drawGlows(small, map, frame, { time, dark, blend: 'lighter' });
+    small.restore();
+    ctx.globalCompositeOperation = blend;
+    ctx.drawImage(glow.canvas, 0, 0, screen.width, screen.height);
+    ctx.restore();
+  }
+
+  return {
+    stats: () => ({ ...stats }),
+    render(ctx, input) {
+      const { map, view, screen, pixelRatio, palette, textures } = input;
+      const plan = cachePlan(map, view.cellPx, pixelRatio);
+      const whole = plan === 'map';
+      const range = visibleWindow(view, map, screen);
+      const frame: Frame = {
+        cellPx: view.cellPx,
+        pixelRatio,
+        x: view.x,
+        y: view.y,
+        ...screen,
+        range,
+      };
+      const still: Frame = whole
+        ? {
+            cellPx: view.cellPx,
+            pixelRatio,
+            x: 0,
+            y: 0,
+            width: map.width * view.cellPx,
+            height: map.height * view.cellPx,
+            range: { column0: 0, column1: map.width, row0: 0, row1: map.height },
+          }
+        : frame;
+      const before = cache;
+      cache = sized(
+        make,
+        cache,
+        Math.ceil(still.width * pixelRatio),
+        Math.ceil(still.height * pixelRatio),
+      );
+      const next = staticLayerKey(input, plan);
+      const refresh = cache === before ? refreshOf(key, next) : ({ kind: 'all' } as const);
+      const far =
+        refresh.kind === 'shift' &&
+        (Math.abs(refresh.dx) >= screen.width || Math.abs(refresh.dy) >= screen.height);
+      if (cache && refresh.kind === 'shift' && !far) {
+        const surface = cache.ctx;
+        surface.save();
+        surface.globalCompositeOperation = 'copy';
+        surface.drawImage(
+          cache.canvas,
+          refresh.dx * pixelRatio,
+          refresh.dy * pixelRatio,
+          cache.width,
+          cache.height,
+        );
+        surface.restore();
+        for (const cells of exposedCells(view, screen, map, refresh.dx, refresh.dy)) {
+          drawStill(surface, map, still, palette, textures, cells);
+        }
+        stats.part++;
+      } else if (cache && refresh.kind === 'part') {
+        drawStill(cache.ctx, map, still, palette, textures, refresh.cells);
+        stats.part++;
+      } else if (cache && refresh.kind !== 'none') {
+        drawStill(cache.ctx, map, still, palette, textures);
+        stats.whole++;
+      }
+      key = cache ? next : null;
+
+      if (cache) {
+        ctx.save();
+        ctx.scale(pixelRatio, pixelRatio);
+        ctx.clearRect(0, 0, screen.width, screen.height);
+        ctx.drawImage(
+          cache.canvas,
+          whole ? view.x : 0,
+          whole ? view.y : 0,
+          still.width,
+          still.height,
+        );
+        ctx.restore();
+      } else {
+        drawStill(ctx, map, frame, palette, textures);
+        stats.whole++;
+      }
+
+      if (map.lights.length > 0) drawGlowLayer(ctx, input, frame);
+
+      ctx.save();
+      ctx.scale(pixelRatio, pixelRatio);
+      ctx.translate(view.x, view.y);
+      ctx.lineCap = 'round';
+      drawLightRings(ctx, map, frame, palette, input.overlay.selection);
+      drawTokens(ctx, map, frame, palette);
+      drawLightGlyphs(ctx, map, frame, palette);
+      drawOverlay(ctx, map, frame, palette, input.overlay);
+      ctx.restore();
+    },
+  };
+}

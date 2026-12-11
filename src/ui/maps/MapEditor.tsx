@@ -47,6 +47,16 @@ import {
   paintTerrainWith,
   type ToolSettings,
 } from '../../application/board/editor/tools';
+import {
+  fitView,
+  keepInReach,
+  MAX_CELL_PX,
+  MIN_CELL_PX,
+  type Size,
+  stepZoom,
+  type View,
+  zoomPercent,
+} from '../../application/board/editor/viewport';
 import { isMapId } from '../../application/board/mapCodec';
 import { browserStorage } from '../../application/shared/storage';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
@@ -57,7 +67,7 @@ import { NotFound } from '../pages/NotFound';
 import { useServices } from '../services/ServicesProvider';
 import { ConfirmBar } from './ConfirmBar';
 import { Inspector } from './Inspector';
-import { CANVAS_MARGIN, MapCanvas } from './MapCanvas';
+import { FIRST_VIEW, MapCanvas } from './MapCanvas';
 import { MapsGate } from './MapsGate';
 import { OrphanBar } from './OrphanBar';
 import { FogSwitch } from './tools/FogSwitch';
@@ -66,8 +76,6 @@ import { SizeForm } from './tools/SizeForm';
 import { ToolPalette } from './tools/ToolPalette';
 import './maps.css';
 
-const ZOOM_STEPS = [12, 16, 24, 32, 40, 56, 72] as const;
-const DEFAULT_ZOOM = 3;
 /** How far, in cells, a stroke must go before its direction is read. */
 const AXIS_LOCK_CELLS = 0.5;
 
@@ -91,6 +99,8 @@ type Stroke = {
   origin: Point;
   last: Point;
   axis: EdgeAddress['axis'] | null;
+  /** The edges a wall tool has taken so far, for the preview. */
+  run: EdgeAddress[];
   selection: Selection | null;
   /** How far inside the piece the grab was, in cells, when a token or a light is being dragged. */
   grab: { dx: number; dy: number } | null;
@@ -138,7 +148,9 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
   const [settings, setSettings] = useState<ToolSettings>(DEFAULT_SETTINGS);
   const [cursor, setCursor] = useState<Cell>({ x: 0, y: 0 });
   const [cursorShown, setCursorShown] = useState(false);
-  const [zoom, setZoom] = useState(DEFAULT_ZOOM);
+  const [view, setView] = useState<View>(FIRST_VIEW);
+  const [screen, setScreen] = useState<Size>({ width: 1280, height: 800 });
+  const [run, setRun] = useState<EdgeAddress[]>([]);
   const [stroke, setStroke] = useState<GridMap | null>(null);
   const [picked, setPicked] = useState<Selection | null>(null);
   const [heard, setHeard] = useState({ text: '', count: 0 });
@@ -155,9 +167,11 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
   const present = history.present;
   const shown = stroke ?? present;
   const selection = picked && selectionExists(shown, picked) ? picked : null;
-  const cellPx = ZOOM_STEPS[zoom] as number;
+  const { cellPx } = view;
   const dirty = present !== saved;
   const layout: Layout = { width: shown.width, height: shown.height, cellPx };
+
+  const zoomTo = (next: View) => setView(keepInReach(next, shown, screen));
 
   const say = (text: string) => setHeard((now) => ({ text, count: now.count + 1 }));
 
@@ -180,14 +194,6 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  useEffect(() => {
-    const frame = (page.current as HTMLElement).querySelector('.map-frame') as HTMLElement;
-    const room = frame.clientWidth - 2 * CANVAS_MARGIN;
-    if (room <= 0) return;
-    const fit = ZOOM_STEPS.filter((step) => step * present.width <= room).length - 1;
-    setZoom(Math.max(fit, 0));
-  }, []);
-
   const apply = (map: GridMap) => setHistory((current) => commit(current, map));
 
   useEffect(() => {
@@ -207,6 +213,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
   const cancelStroke = () => {
     live.current = null;
     setStroke(null);
+    setRun([]);
   };
   const doUndo = () => {
     cancelStroke();
@@ -230,6 +237,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
       event.preventDefault();
       live.current = null;
       setStroke(null);
+      setRun([]);
       setPicked(null);
       setHistory(shortcut === 'undo' ? undo : redo);
     };
@@ -237,11 +245,18 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const paintRun = (map: GridMap, from: Point, to: Point, axis: EdgeAddress['axis']): GridMap =>
-    edgesAlong(from, to, layout, snapTolerance(cellPx), axis).reduce(
-      (current, edge) => paintEdgeWith(current, settings, edge),
-      map,
+  const paintRun = (current: Stroke, from: Point, to: Point, map: GridMap): GridMap => {
+    const edges = edgesAlong(
+      from,
+      to,
+      layout,
+      snapTolerance(cellPx),
+      current.axis as EdgeAddress['axis'],
     );
+    current.run.push(...edges);
+    setRun([...current.run]);
+    return edges.reduce((painted, edge) => paintEdgeWith(painted, settings, edge), map);
+  };
 
   const cellOf = (point: Point): Cell | null => cellsAlong(point, point, layout)[0] ?? null;
 
@@ -262,6 +277,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
       origin: point,
       last: point,
       axis: null,
+      run: [],
       selection: outcome.selection,
       grab: origin ? { dx: cell.x - origin.x, dy: cell.y - origin.y } : null,
       message: outcome.message,
@@ -308,9 +324,13 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
       return;
     }
     let map = present;
+    const taken: EdgeAddress[] = [];
     if (isEdgeTool(settings.tool)) {
       const edge = snapToEdge(point, layout, snapTolerance(cellPx));
-      if (edge) map = paintEdgeWith(map, settings, edge);
+      if (edge) {
+        map = paintEdgeWith(map, settings, edge);
+        taken.push(edge);
+      }
     } else {
       map = cellsAlong(point, point, layout).reduce(
         (current, cell) => paintTerrainWith(current, settings, cell),
@@ -323,6 +343,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
       origin: point,
       last: point,
       axis: null,
+      run: taken,
       selection: null,
       grab: null,
       message: null,
@@ -331,6 +352,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
       tapCell: null,
     };
     setStroke(map);
+    setRun(taken);
   };
 
   const strokeMove = (point: Point) => {
@@ -349,9 +371,10 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
           return;
         }
         current.axis = axis;
-        current.map = paintRun(current.base, current.origin, point, axis);
+        current.run = [];
+        current.map = paintRun(current, current.origin, point, current.base);
       } else {
-        current.map = paintRun(current.map, current.last, point, current.axis);
+        current.map = paintRun(current, current.last, point, current.map);
       }
     } else {
       current.map = cellsAlong(current.last, point, layout).reduce(
@@ -367,6 +390,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
     const current = live.current;
     live.current = null;
     setStroke(null);
+    setRun([]);
     if (!current) return;
     apply(current.map);
     const { tapCell } = current;
@@ -530,23 +554,36 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
           onUndo={doUndo}
           onRedo={doRedo}
         />
-        <fieldset class="tool-group">
+        <fieldset class="tool-group zoom-group">
           <legend class="visually-hidden">Zoom</legend>
           <button
             type="button"
             class="tool"
-            aria-disabled={zoom === 0 ? 'true' : undefined}
-            onClick={() => zoom > 0 && setZoom(zoom - 1)}
+            aria-disabled={cellPx <= MIN_CELL_PX ? 'true' : undefined}
+            aria-keyshortcuts="-"
+            onClick={() => cellPx > MIN_CELL_PX && zoomTo(stepZoom(view, -1, screen))}
           >
             Alejar
+          </button>
+          <output class="zoom-readout" aria-label="Zoom">
+            {zoomPercent(cellPx)} %
+          </output>
+          <button
+            type="button"
+            class="tool"
+            aria-disabled={cellPx >= MAX_CELL_PX ? 'true' : undefined}
+            aria-keyshortcuts="+"
+            onClick={() => cellPx < MAX_CELL_PX && zoomTo(stepZoom(view, 1, screen))}
+          >
+            Acercar
           </button>
           <button
             type="button"
             class="tool"
-            aria-disabled={zoom === ZOOM_STEPS.length - 1 ? 'true' : undefined}
-            onClick={() => zoom < ZOOM_STEPS.length - 1 && setZoom(zoom + 1)}
+            aria-keyshortcuts="0"
+            onClick={() => zoomTo(fitView(shown, screen))}
           >
-            Acercar
+            Ajustar
           </button>
         </fieldset>
       </div>
@@ -555,7 +592,11 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
         <div class="map-main">
           <MapCanvas
             map={shown}
-            cellPx={cellPx}
+            view={view}
+            onView={setView}
+            onScreen={setScreen}
+            tool={settings.tool}
+            run={run}
             cursor={visibleCursor}
             selection={selection}
             reveal={selection && !stroke ? anchorOf(shown, selection) : null}

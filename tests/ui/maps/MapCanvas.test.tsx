@@ -1,22 +1,28 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/preact';
 import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
-import { MapCanvas, type MapCanvasProps } from '../../../src/ui/maps/MapCanvas';
+import { placeLight } from '../../../src/application/board/editor/EditorCommand';
+import { fitView } from '../../../src/application/board/editor/viewport';
+import { FIRST_VIEW, MapCanvas, type MapCanvasProps } from '../../../src/ui/maps/MapCanvas';
 import { type Call, recordingContext } from './fakeContext';
 
 let frames: Map<number, FrameRequestCallback>;
 let nextFrame: number;
 let ctx: ReturnType<typeof recordingContext>;
 
-const flush = () => {
+const flush = (now = 0) => {
   const due = [...frames.values()];
   frames.clear();
-  for (const run of due) run(0);
+  for (const run of due) run(now);
 };
 
 const props = (over: Partial<MapCanvasProps> = {}): MapCanvasProps => ({
   map: blankMap(10, 8),
-  cellPx: 32,
+  view: FIRST_VIEW,
+  onView: vi.fn(),
+  onScreen: vi.fn(),
+  tool: 'select',
+  run: [],
   cursor: null,
   selection: null,
   reveal: null,
@@ -32,32 +38,27 @@ const props = (over: Partial<MapCanvasProps> = {}): MapCanvasProps => ({
   ...over,
 });
 
-const clears = (calls: Call[]) => calls.filter((call) => call.name === 'clearRect');
+/** The copy of the cached layers: one per frame drawn. */
+const copies = (calls: Call[]) =>
+  calls.filter((call) => call.name === 'drawImage' && call.composite === 'source-over');
 const canvas = (view: ReturnType<typeof render>) =>
   view.getByRole('application') as HTMLCanvasElement;
 const frame = (view: ReturnType<typeof render>) =>
   canvas(view).closest('.map-frame') as HTMLElement;
+const lastView = (p: MapCanvasProps) => (p.onView as ReturnType<typeof vi.fn>).mock.lastCall?.[0];
 
 function size(width: number, height: number) {
   vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(width);
   vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(height);
 }
 
-function scrollable(element: HTMLElement) {
-  let left = 0;
-  let top = 0;
-  Object.defineProperty(element, 'scrollLeft', {
-    get: () => left,
-    set: (v) => {
-      left = v;
-    },
-  });
-  Object.defineProperty(element, 'scrollTop', {
-    get: () => top,
-    set: (v) => {
-      top = v;
-    },
-  });
+const realMatchMedia = window.matchMedia.bind(window);
+
+function motion(allowed: boolean) {
+  const real = realMatchMedia;
+  vi.spyOn(window, 'matchMedia').mockImplementation((query: string) =>
+    query.includes('reduced-motion') ? ({ matches: allowed } as MediaQueryList) : real(query),
+  );
 }
 
 beforeEach(() => {
@@ -71,6 +72,7 @@ beforeEach(() => {
   });
   vi.stubGlobal('cancelAnimationFrame', (id: number) => void frames.delete(id));
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
+  vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
 });
 
 /** Preact's own frame timer runs up to 100 ms later and needs the stubbed frame functions to still be there. */
@@ -80,6 +82,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.stubGlobal('devicePixelRatio', 1);
+  Reflect.deleteProperty(document, 'fonts');
 });
 
 describe('redraws', () => {
@@ -88,12 +91,25 @@ describe('redraws', () => {
     flush();
     ctx.calls.length = 0;
     for (let x = 0; x < 5; x++) view.rerender(<MapCanvas {...props({ cursor: { x, y: 0 } })} />);
-    expect(clears(ctx.calls)).toHaveLength(0);
+    expect(copies(ctx.calls)).toHaveLength(0);
     expect(frames.size).toBe(1);
     flush();
-    expect(clears(ctx.calls)).toHaveLength(1);
+    expect(copies(ctx.calls)).toHaveLength(1);
     flush();
-    expect(clears(ctx.calls)).toHaveLength(1);
+    expect(copies(ctx.calls)).toHaveLength(1);
+  });
+
+  test('draw the map where the view puts it', () => {
+    render(<MapCanvas {...props({ view: { cellPx: 20, x: 33, y: 44 } })} />);
+    flush();
+    expect(copies(ctx.calls)[0]?.args.slice(1)).toEqual([33, 44, 200, 160]);
+  });
+
+  test('put the map on whole device pixels, so the copy is sharp', () => {
+    vi.stubGlobal('devicePixelRatio', 2);
+    render(<MapCanvas {...props({ view: { cellPx: 20, x: 33.3, y: 44.8 } })} />);
+    flush();
+    expect(copies(ctx.calls)[0]?.args.slice(1, 3)).toEqual([33.5, 45]);
   });
 
   test('a canvas that cannot draw is left alone', () => {
@@ -108,47 +124,102 @@ describe('redraws', () => {
     expect(frames.size).toBe(0);
   });
 
-  test('follow the scroll, drawing from where the frame is', () => {
-    const view = render(<MapCanvas {...props()} />);
-    scrollable(frame(view));
-    flush();
-    ctx.calls.length = 0;
-    const scroller = frame(view);
-    scroller.scrollLeft = 70;
-    scroller.scrollTop = 30;
-    fireEvent.scroll(scroller);
-    flush();
-    expect(ctx.calls.find((call) => call.name === 'translate')?.args).toEqual([10 - 70, 10 - 30]);
-  });
-
   test('follow a resize of the window', () => {
     render(<MapCanvas {...props()} />);
     flush();
     ctx.calls.length = 0;
     act(() => void window.dispatchEvent(new Event('resize')));
     flush();
-    expect(clears(ctx.calls)).toHaveLength(1);
+    expect(copies(ctx.calls)).toHaveLength(1);
   });
 
-  test('draw again with the new colours when the theme changes', async () => {
+  test('draw again with the new colours when the theme changes, and make the textures again', async () => {
     render(<MapCanvas {...props()} />);
     flush();
+    const patterns = ctx.calls.filter((c) => c.name === 'createPattern').length;
+    expect(patterns).toBe(4);
     ctx.calls.length = 0;
     document.documentElement.setAttribute('data-theme', 'dark');
     await act(async () => {
       await Promise.resolve();
     });
     flush();
-    expect(clears(ctx.calls)).toHaveLength(1);
+    expect(copies(ctx.calls)).toHaveLength(1);
+    expect(ctx.calls.filter((c) => c.name === 'createPattern')).toHaveLength(4);
     document.documentElement.removeAttribute('data-theme');
+  });
+
+  test('draw again once the fonts have loaded, unless the canvas is gone', async () => {
+    let loaded: () => void = () => {};
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { ready: new Promise<void>((resolve) => (loaded = resolve)) },
+    });
+    render(<MapCanvas {...props()} />);
+    flush();
+    ctx.calls.length = 0;
+    await act(async () => loaded());
+    flush();
+    expect(copies(ctx.calls)).toHaveLength(1);
+
+    let late: () => void = () => {};
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { ready: new Promise<void>((resolve) => (late = resolve)) },
+    });
+    cleanup();
+    const gone = render(<MapCanvas {...props()} />);
+    await act(async () => gone.unmount());
+    ctx.calls.length = 0;
+    await act(async () => late());
+    flush();
+    expect(copies(ctx.calls)).toHaveLength(0);
   });
 });
 
-describe('the backing store', () => {
+describe('flickering lights', () => {
+  const torch = placeLight(blankMap(10, 8), {
+    id: 'l',
+    x: 2,
+    y: 2,
+    brightFeet: 10,
+    dimFeet: 10,
+    color: '#ffcc66',
+    flicker: 'torch',
+  });
+
+  test('keep drawing at most 30 times a second while motion is allowed', () => {
+    motion(true);
+    render(<MapCanvas {...props({ map: torch })} />);
+    flush(1000);
+    expect(copies(ctx.calls)).toHaveLength(1);
+    expect(frames.size).toBe(1);
+    flush(1010);
+    expect(copies(ctx.calls)).toHaveLength(1);
+    expect(frames.size).toBe(1);
+    flush(1034);
+    expect(copies(ctx.calls)).toHaveLength(2);
+    expect(frames.size).toBe(1);
+  });
+
+  test('stay still when less motion is asked for, or when no light flickers', () => {
+    motion(false);
+    render(<MapCanvas {...props({ map: torch })} />);
+    flush(1000);
+    expect(frames.size).toBe(0);
+    cleanup();
+    motion(true);
+    render(<MapCanvas {...props()} />);
+    flush(1000);
+    expect(frames.size).toBe(0);
+  });
+});
+
+describe('the canvas size', () => {
   test('is the frame times the pixel ratio, however big the map is', () => {
     vi.stubGlobal('devicePixelRatio', 2);
     size(600, 400);
-    const view = render(<MapCanvas {...props({ map: blankMap(60, 60), cellPx: 72 })} />);
+    const view = render(<MapCanvas {...props({ map: blankMap(60, 60) })} />);
     expect(canvas(view).width).toBe(1200);
     expect(canvas(view).height).toBe(800);
     expect(canvas(view).style.width).toBe('600px');
@@ -157,86 +228,77 @@ describe('the backing store', () => {
   test('is capped at 16 million pixels on a huge screen', () => {
     vi.stubGlobal('devicePixelRatio', 2);
     size(4340, 4340);
-    const view = render(<MapCanvas {...props({ map: blankMap(60, 60), cellPx: 72 })} />);
+    const view = render(<MapCanvas {...props({ map: blankMap(60, 60) })} />);
     const pixels = canvas(view).width * canvas(view).height;
     expect(pixels).toBeLessThanOrEqual(16_000_000);
     expect(pixels).toBeGreaterThan(15_900_000);
-    expect(canvas(view).style.width).toBe('4340px');
   });
 
-  test('never exceeds the map itself', () => {
-    vi.stubGlobal('devicePixelRatio', 1);
-    size(2000, 2000);
-    const view = render(<MapCanvas {...props({ map: blankMap(5, 5) })} />);
-    expect(canvas(view).style.width).toBe('180px');
-    expect(canvas(view).width).toBe(180);
+  test('before the frame is measured it is 1280 by 800', () => {
+    const view = render(<MapCanvas {...props()} />);
+    expect(canvas(view).style.width).toBe('1280px');
+    expect(canvas(view).style.height).toBe('800px');
   });
 
-  test('changes with the frame when it is resized', () => {
-    vi.stubGlobal('devicePixelRatio', 1);
+  test('the first measure is reported and fits the map; a later one keeps the map in reach', () => {
     size(500, 300);
-    const view = render(<MapCanvas {...props({ map: blankMap(60, 60) })} />);
-    expect(canvas(view).width).toBe(500);
-    size(500, 350);
-    view.rerender(<MapCanvas {...props({ map: blankMap(60, 60) })} />);
-    expect(canvas(view).height).toBe(350);
+    const map = blankMap(60, 60);
+    const p = props({ map, view: { cellPx: 40, x: -5000, y: 0 } });
+    const view = render(<MapCanvas {...p} />);
+    expect(p.onScreen).toHaveBeenCalledWith({ width: 500, height: 300 });
+    expect(lastView(p)).toEqual(fitView(map, { width: 500, height: 300 }));
     size(480, 350);
-    view.rerender(<MapCanvas {...props({ map: blankMap(60, 60) })} />);
-    expect(canvas(view).width).toBe(480);
+    view.rerender(<MapCanvas {...p} />);
+    expect(canvas(view).height).toBe(350);
+    expect(p.onScreen).toHaveBeenLastCalledWith({ width: 480, height: 350 });
+    expect(lastView(p)).toEqual({ cellPx: 40, x: 48 - 2400, y: 0 });
+    const calls = (p.onScreen as ReturnType<typeof vi.fn>).mock.calls.length;
+    view.rerender(<MapCanvas {...p} />);
+    expect((p.onScreen as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(calls);
   });
 });
 
-describe('the cursor stays in view', () => {
-  test('the frame scrolls to a cursor beyond its right and bottom edges, and back', () => {
+describe('the cursor and what was picked stay in view', () => {
+  test('a cursor out of view moves the view to it; one in view leaves it', () => {
     size(200, 150);
     const map = blankMap(30, 30);
-    const view = render(<MapCanvas {...props({ map })} />);
-    const scroller = frame(view);
-    scrollable(scroller);
-    view.rerender(<MapCanvas {...props({ map, cursor: { x: 20, y: 20 } })} />);
-    expect(scroller.scrollLeft).toBe(10 + 20 * 32 + 32 + 10 - 200);
-    expect(scroller.scrollTop).toBe(10 + 20 * 32 + 32 + 10 - 150);
-    view.rerender(<MapCanvas {...props({ map, cursor: { x: 0, y: 0 } })} />);
-    expect(scroller.scrollLeft).toBe(0);
-    expect(scroller.scrollTop).toBe(0);
-    view.rerender(<MapCanvas {...props({ map, cursor: { x: 1, y: 1 } })} />);
-    expect(scroller.scrollLeft).toBe(0);
-    expect(scroller.scrollTop).toBe(0);
+    const p = props({ map, view: { cellPx: 32, x: 0, y: 0 } });
+    const view = render(<MapCanvas {...p} />);
+    (p.onView as ReturnType<typeof vi.fn>).mockClear();
+    view.rerender(<MapCanvas {...p} cursor={{ x: 20, y: 20 }} />);
+    expect(lastView(p)).toEqual({ cellPx: 32, x: 200 - 16 - 21 * 32, y: 150 - 16 - 21 * 32 });
+    (p.onView as ReturnType<typeof vi.fn>).mockClear();
+    view.rerender(<MapCanvas {...p} cursor={{ x: 1, y: 1 }} />);
+    expect(p.onView).not.toHaveBeenCalled();
   });
-});
 
-describe('what was just picked is brought into view', () => {
-  test('the frame scrolls to it from any side, and the page scrolls the frame into view', () => {
+  test('before the frame is measured nothing moves', () => {
+    const p = props({ map: blankMap(60, 60) });
+    const view = render(<MapCanvas {...p} />);
+    view.rerender(<MapCanvas {...p} cursor={{ x: 50, y: 50 }} reveal={{ x: 50, y: 50 }} />);
+    expect(p.onView).not.toHaveBeenCalled();
+  });
+
+  test('what was picked is brought into view, and the page scrolls the frame into view', () => {
     size(200, 150);
     const map = blankMap(30, 30);
-    const view = render(<MapCanvas {...props({ map })} />);
-    const scroller = frame(view);
-    scrollable(scroller);
-    const into = vi.spyOn(scroller, 'scrollIntoView');
-    view.rerender(<MapCanvas {...props({ map, reveal: { x: 20, y: 20 } })} />);
-    expect(scroller.scrollLeft).toBe(10 + 20 * 32 + 32 + 10 - 200);
-    expect(scroller.scrollTop).toBe(10 + 20 * 32 + 32 + 10 - 150);
+    const p = props({ map, view: { cellPx: 32, x: 0, y: 0 } });
+    const view = render(<MapCanvas {...p} />);
+    const into = vi.spyOn(frame(view), 'scrollIntoView');
+    (p.onView as ReturnType<typeof vi.fn>).mockClear();
+    view.rerender(<MapCanvas {...p} reveal={{ x: 20, y: 20 }} />);
+    expect(lastView(p)).toEqual({ cellPx: 32, x: 200 - 16 - 21 * 32, y: 150 - 16 - 21 * 32 });
     expect(into).toHaveBeenCalledWith({ block: 'nearest' });
-    view.rerender(<MapCanvas {...props({ map, reveal: { x: 0, y: 0 } })} />);
-    expect(scroller.scrollLeft).toBe(0);
-    expect(scroller.scrollTop).toBe(0);
-    view.rerender(<MapCanvas {...props({ map, reveal: { x: 1, y: 1 } })} />);
-    expect(scroller.scrollLeft).toBe(0);
-    expect(into).toHaveBeenCalledTimes(3);
-    view.rerender(<MapCanvas {...props({ map, reveal: null })} />);
-    expect(into).toHaveBeenCalledTimes(3);
+    view.rerender(<MapCanvas {...p} reveal={null} />);
+    expect(into).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('the pointer', () => {
   const mouse = { pointerType: 'mouse', button: 0, pointerId: 1 };
 
-  beforeEach(() => {
-    vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
-  });
-
   test('a stroke starts, moves and ends in map pixels', () => {
-    const p = props();
+    const p = props({ view: { cellPx: 32, x: 10, y: 10 } });
     const view = render(<MapCanvas {...p} />);
     const target = canvas(view);
     fireEvent.pointerDown(target, { ...mouse, clientX: 50, clientY: 60 });
@@ -258,23 +320,190 @@ describe('the pointer', () => {
     expect(p.onStrokeEnd).not.toHaveBeenCalled();
   });
 
-  test('a button other than the main one, as the pen barrel sends, draws nothing', () => {
+  test('a button other than the main and middle ones, as the pen barrel sends, does nothing', () => {
     const p = props();
     const view = render(<MapCanvas {...p} />);
     fireEvent.pointerDown(canvas(view), { ...mouse, pointerType: 'pen', button: 5, clientX: 50 });
-    fireEvent.pointerMove(canvas(view), { ...mouse, pointerType: 'pen', clientX: 90 });
     fireEvent.pointerUp(canvas(view), { ...mouse, pointerType: 'pen', clientX: 90 });
     expect(p.onStrokeStart).not.toHaveBeenCalled();
+    expect(p.onStrokeEnd).not.toHaveBeenCalled();
+    expect(p.onView).not.toHaveBeenCalled();
+  });
+
+  test('the middle button pans, keeping the map in reach, and draws nothing', () => {
+    const p = props({ view: { cellPx: 32, x: 10, y: 10 } });
+    const view = render(<MapCanvas {...p} />);
+    const target = canvas(view);
+    fireEvent.pointerDown(target, { ...mouse, button: 1, clientX: 100, clientY: 100 });
+    expect(frame(view).dataset.grab).toBe('grabbing');
+    fireEvent.pointerMove(target, { ...mouse, clientX: 130, clientY: 80 });
+    expect(lastView(p)).toEqual({ cellPx: 32, x: 40, y: -10 });
+    fireEvent.pointerUp(target, { ...mouse, clientX: 130, clientY: 80 });
+    expect(frame(view).dataset.grab).toBeUndefined();
+    expect(p.onStrokeStart).not.toHaveBeenCalled();
+    expect(p.onStrokeEnd).not.toHaveBeenCalled();
+  });
+
+  test('Space held with a drag pans; let go without a drag, it reaches the editor as a key', () => {
+    const p = props({ view: { cellPx: 32, x: 10, y: 10 } });
+    const view = render(<MapCanvas {...p} />);
+    const target = canvas(view);
+    fireEvent.keyDown(target, { key: ' ' });
+    fireEvent.keyDown(target, { key: ' ', repeat: true });
+    expect(frame(view).dataset.grab).toBe('grab');
+    fireEvent.pointerDown(target, { ...mouse, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(target, { ...mouse, clientX: 90, clientY: 100 });
+    expect(lastView(p)).toEqual({ cellPx: 32, x: 0, y: 10 });
+    fireEvent.pointerUp(target, { ...mouse });
+    fireEvent.keyUp(target, { key: ' ' });
+    expect(p.onKeyDown).not.toHaveBeenCalled();
+    expect(p.onStrokeStart).not.toHaveBeenCalled();
+    expect(frame(view).dataset.grab).toBeUndefined();
+
+    fireEvent.keyDown(target, { key: ' ' });
+    fireEvent.keyUp(target, { key: ' ' });
+    expect(p.onKeyDown).toHaveBeenCalledTimes(1);
+    expect((p.onKeyDown as ReturnType<typeof vi.fn>).mock.calls[0]?.[0].key).toBe(' ');
+    fireEvent.keyUp(target, { key: ' ' });
+    fireEvent.keyUp(target, { key: 'a' });
+    expect(p.onKeyDown).toHaveBeenCalledTimes(1);
+  });
+
+  test('losing the focus lets go of Space', () => {
+    const p = props();
+    const view = render(<MapCanvas {...p} />);
+    const target = canvas(view);
+    fireEvent.keyDown(target, { key: ' ' });
+    fireEvent.blur(target);
+    expect(frame(view).dataset.grab).toBeUndefined();
+    fireEvent.keyUp(target, { key: ' ' });
+    expect(p.onKeyDown).not.toHaveBeenCalled();
+    fireEvent.pointerDown(target, { ...mouse, clientX: 50, clientY: 60 });
+    expect(p.onStrokeStart).toHaveBeenCalled();
+  });
+
+  test('the wheel zooms around the pointer and keeps the page from scrolling', () => {
+    const p = props({ view: { cellPx: 32, x: 0, y: 0 } });
+    const view = render(<MapCanvas {...p} />);
+    const wheel = new WheelEvent('wheel', {
+      deltaY: -350,
+      clientX: 100,
+      clientY: 50,
+      cancelable: true,
+    });
+    canvas(view).dispatchEvent(wheel);
+    expect(wheel.defaultPrevented).toBe(true);
+    expect(lastView(p)).toEqual({ cellPx: 64, x: -100, y: -50 });
+    view.unmount();
+    const after = new WheelEvent('wheel', { deltaY: -350, cancelable: true });
+    canvas(render(<MapCanvas {...props()} />)).dispatchEvent(after);
+    expect(after.defaultPrevented).toBe(true);
+  });
+
+  test('a finger draws; a second one cancels the stroke and the two pinch and pan', () => {
+    const p = props({ view: { cellPx: 32, x: 0, y: 0 } });
+    const view = render(<MapCanvas {...p} />);
+    const target = canvas(view);
+    const touch = (pointerId: number) => ({ pointerType: 'touch', button: 0, pointerId });
+    fireEvent.pointerDown(target, { ...touch(1), clientX: 100, clientY: 100 });
+    expect(p.onStrokeStart).toHaveBeenCalledTimes(1);
+    fireEvent.pointerDown(target, { ...touch(2), clientX: 200, clientY: 100 });
+    expect(p.onStrokeCancel).toHaveBeenCalledTimes(1);
+    fireEvent.pointerMove(target, { ...touch(2), clientX: 300, clientY: 100 });
+    expect(lastView(p)).toEqual({ cellPx: 64, x: -150 + 50, y: -100 });
+    fireEvent.pointerUp(target, { ...touch(2) });
+    fireEvent.pointerMove(target, { ...touch(1), clientX: 120, clientY: 100 });
+    fireEvent.pointerUp(target, { ...touch(1) });
     expect(p.onStrokeMove).not.toHaveBeenCalled();
     expect(p.onStrokeEnd).not.toHaveBeenCalled();
   });
 
-  test('focus and blur are reported, and the canvas does not select or call out', () => {
+  test('a third finger stops the pinch until the fingers are two again', () => {
+    const p = props();
+    const view = render(<MapCanvas {...p} />);
+    const target = canvas(view);
+    const touch = (pointerId: number) => ({ pointerType: 'touch', button: 0, pointerId });
+    fireEvent.pointerDown(target, { ...touch(1), clientX: 0, clientY: 0 });
+    fireEvent.pointerDown(target, { ...touch(2), clientX: 10, clientY: 0 });
+    fireEvent.pointerDown(target, { ...touch(3), clientX: 20, clientY: 0 });
+    (p.onView as ReturnType<typeof vi.fn>).mockClear();
+    fireEvent.pointerMove(target, { ...touch(3), clientX: 40, clientY: 0 });
+    expect(p.onView).not.toHaveBeenCalled();
+    fireEvent.pointerUp(target, { ...touch(3) });
+    fireEvent.pointerMove(target, { ...touch(2), clientX: 40, clientY: 0 });
+    expect(p.onView).not.toHaveBeenCalled();
+    expect(p.onStrokeCancel).toHaveBeenCalledTimes(1);
+  });
+
+  test('with a wall tool, the mouse over a grid line asks for the hover edge to be drawn', () => {
+    const p = props({ tool: 'wall', view: { cellPx: 32, x: 0, y: 0 } });
+    const view = render(<MapCanvas {...p} />);
+    flush();
+    ctx.calls.length = 0;
+    fireEvent.pointerMove(canvas(view), { ...mouse, clientX: 48, clientY: 33 });
+    flush();
+    const band = ctx.calls.find((c) => c.name === 'stroke' && c.alpha === 0.45);
+    expect(band).toBeDefined();
+    ctx.calls.length = 0;
+    fireEvent.pointerLeave(canvas(view));
+    flush();
+    expect(ctx.calls.find((c) => c.name === 'stroke' && c.alpha === 0.45)).toBeUndefined();
+  });
+
+  test('a finger shows no hover edge', () => {
+    const p = props({ tool: 'wall', view: { cellPx: 32, x: 0, y: 0 } });
+    const view = render(<MapCanvas {...p} />);
+    flush();
+    ctx.calls.length = 0;
+    fireEvent.pointerMove(canvas(view), {
+      pointerType: 'touch',
+      pointerId: 4,
+      clientX: 48,
+      clientY: 33,
+    });
+    flush();
+    expect(ctx.calls).toHaveLength(0);
+  });
+
+  test('focus and blur are reported', () => {
     const p = props();
     const view = render(<MapCanvas {...p} />);
     fireEvent.focus(canvas(view));
     fireEvent.blur(canvas(view));
     expect(p.onFocus).toHaveBeenCalledTimes(1);
     expect(p.onBlur).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the zoom keys', () => {
+  test('+ and - step around the middle of the screen, 0 fits the map', () => {
+    size(800, 600);
+    const map = blankMap(20, 10);
+    const p = props({ map, view: { cellPx: 32, x: 0, y: 0 } });
+    const view = render(<MapCanvas {...p} />);
+    fireEvent.keyDown(canvas(view), { key: '+' });
+    expect(lastView(p)).toEqual({ cellPx: 40, x: -100, y: -75 });
+    fireEvent.keyDown(canvas(view), { key: '-' });
+    expect(lastView(p)).toEqual({ cellPx: 25.6, x: 80, y: 60 });
+    fireEvent.keyDown(canvas(view), { key: '0' });
+    expect(lastView(p)).toEqual(fitView(map, { width: 800, height: 600 }));
+    expect(p.onKeyDown).not.toHaveBeenCalled();
+  });
+
+  test('with Ctrl, Cmd or Alt they are left to the browser', () => {
+    const p = props();
+    const view = render(<MapCanvas {...p} />);
+    for (const modifier of ['ctrlKey', 'metaKey', 'altKey']) {
+      fireEvent.keyDown(canvas(view), { key: '+', [modifier]: true });
+    }
+    expect(p.onView).not.toHaveBeenCalled();
+    expect(p.onKeyDown).toHaveBeenCalledTimes(3);
+  });
+
+  test('other keys go to the editor', () => {
+    const p = props();
+    const view = render(<MapCanvas {...p} />);
+    fireEvent.keyDown(canvas(view), { key: 'ArrowUp' });
+    expect(p.onKeyDown).toHaveBeenCalledTimes(1);
   });
 });
