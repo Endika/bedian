@@ -16,6 +16,8 @@ jobs:
       contents: read
       pull-requests: write
     uses: Endika/.github/.github/workflows/web-ci.yml@v1
+    with:
+      mutation-timeout: 330
 
   db:
     runs-on: ubuntu-latest
