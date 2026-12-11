@@ -436,7 +436,7 @@ describe('the choices of the species', () => {
           originFeats: { background: wizardInitiate, species: clericInitiate },
         }),
       ),
-    ).toStrictEqual([]);
+    ).toStrictEqual([{ code: 'skill-redundant', subject: 'history', severity: 'warning' }]);
   });
 });
 
@@ -1309,7 +1309,7 @@ describe('the spells', () => {
     expect(found(wizard({ cantripIds: ['light', 'mage-hand'] }))).toStrictEqual(
       mismatch('cantrip-count-mismatch', 'wizard', 3),
     );
-    expect(found(wizard({ cantripIds: [...lists.cantripIds, 'acid-splash'] }))).toStrictEqual(
+    expect(found(wizard({ cantripIds: [...lists.cantripIds, 'true-strike'] }))).toStrictEqual(
       mismatch('cantrip-count-mismatch', 'wizard', 3),
     );
     expect(found(wizard({ preparedIds: lists.preparedIds.slice(1) }))).toStrictEqual(

@@ -2,6 +2,8 @@ import type { AccountGateway } from './account/AccountGateway';
 import type { AuthGateway } from './auth/AuthGateway';
 import type { CampaignAccess } from './campaign/CampaignAccess';
 import type { CharacterRepository } from './character/CharacterRepository';
+import type { ProfileSource } from './character/wizard/ProfileSource';
+import type { RandomSource } from './character/wizard/RandomSource';
 import type { CompendiumRepository } from './compendium/CompendiumRepository';
 
 export type Features = { accounts: boolean; googleSignIn: boolean };
@@ -12,5 +14,7 @@ export type Services = {
   characters: CharacterRepository;
   campaigns: CampaignAccess;
   compendium: CompendiumRepository;
+  profiles: ProfileSource;
+  random: RandomSource;
   features: Features;
 };

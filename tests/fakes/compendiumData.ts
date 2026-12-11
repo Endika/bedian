@@ -504,6 +504,7 @@ const feature = (
   level: 1,
   levels: [1],
   description: 'Un rasgo.',
+  languageIds: [],
   choices: [],
   ...overrides,
 });
@@ -642,6 +643,7 @@ export const species: Species[] = [
   {
     id: 'tiefling',
     name: 'Tiefling',
+    forms: { masculine: 'Tiefling', feminine: 'Tiefling', neutral: 'Tiefling' },
     sizes: ['medium', 'small'],
     speed: 9,
     traits: [
@@ -672,6 +674,7 @@ export const species: Species[] = [
   {
     id: 'human',
     name: 'Humano',
+    forms: { masculine: 'Humano', feminine: 'Humano', neutral: 'Humano' },
     sizes: ['medium'],
     speed: 9,
     traits: [],
@@ -684,6 +687,7 @@ export const backgrounds: Background[] = [
   {
     id: 'acolyte',
     name: 'Acólito',
+    forms: { masculine: 'Acólito', feminine: 'Acólito', neutral: 'Acólito' },
     abilityOptions: ['int', 'wis', 'cha'],
     originFeat: 'alert',
     originFeatOption: 'cleric',
@@ -704,6 +708,7 @@ export const backgrounds: Background[] = [
   {
     id: 'sage',
     name: 'Sabio',
+    forms: { masculine: 'Sabio', feminine: 'Sabio', neutral: 'Sabio' },
     abilityOptions: ['con', 'int', 'wis'],
     originFeat: 'missing-feat',
     originFeatOption: null,
@@ -714,6 +719,7 @@ export const backgrounds: Background[] = [
   {
     id: 'hermit',
     name: 'Ermitaño',
+    forms: { masculine: 'Ermitaño', feminine: 'Ermitaño', neutral: 'Ermitaño' },
     abilityOptions: ['con', 'wis', 'cha'],
     originFeat: 'alert',
     originFeatOption: null,

@@ -23,6 +23,20 @@ const byId = <T extends { readonly id: string }>(list: readonly T[], id: string)
   return found;
 };
 
+describe('the lean layer for creating characters', () => {
+  it('resolves, keeps what a character reads and skips monsters, poisons, magic items and rules', async () => {
+    const lean = resolveProfile([await loadSrdLayer({ creationOnly: true })]);
+    expect(lean.classes).toEqual(profile.classes);
+    expect(lean.monsters).toEqual([]);
+    expect(lean.poisons).toEqual([]);
+    expect(lean.magicItems).toEqual([]);
+    expect(lean.magicItemRarities).toEqual(profile.magicItemRarities);
+    expect(lean.magicItemCategories).toEqual(profile.magicItemCategories);
+    expect(lean.ruleEntries).toEqual([]);
+    expect(profile.monsters.length).toBeGreaterThan(0);
+  });
+});
+
 describe('the SRD 5.2 layer', () => {
   it('has exactly the content of the SRD', () => {
     expect(Object.keys(layer).sort()).toEqual([
@@ -260,6 +274,7 @@ describe('backgrounds', () => {
     expect(byId(profile.backgrounds, 'soldier')).toEqual({
       id: 'soldier',
       name: 'Soldado',
+      forms: { masculine: 'Soldado', feminine: 'Soldado', neutral: 'Soldado' },
       abilityOptions: ['str', 'dex', 'con'],
       originFeat: 'savage-attacker',
       originFeatOption: null,

@@ -4,6 +4,7 @@ import effects from '../../../../src/content/srd-5.2/fixes/effects.json';
 import encounterXpBudget from '../../../../src/content/srd-5.2/fixes/encounter-xp-budget.json';
 import featChoices from '../../../../src/content/srd-5.2/fixes/feat-choices.json';
 import featIncreases from '../../../../src/content/srd-5.2/fixes/feat-increases.json';
+import featureLanguages from '../../../../src/content/srd-5.2/fixes/feature-languages.json';
 import languageTables from '../../../../src/content/srd-5.2/fixes/language-tables.json';
 import levelAdvancement from '../../../../src/content/srd-5.2/fixes/level-advancement.json';
 import lineageSpells from '../../../../src/content/srd-5.2/fixes/lineage-spells.json';
@@ -42,6 +43,7 @@ export const realFixes: ClassFixes = parseClassFixes({
   effects,
   weaponMastery,
   toolCategories,
+  featureLanguages,
   subclassSpells,
   lineageSpells,
   speciesSpells,
@@ -75,6 +77,7 @@ export const noFixes: ClassFixes = {
   effects: {},
   weaponMastery: {},
   toolCategories: {},
+  featureLanguages: {},
   subclassSpells: {},
   lineageSpells: {},
   speciesSpells: {},

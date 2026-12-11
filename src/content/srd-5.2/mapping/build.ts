@@ -128,6 +128,8 @@ export function buildCoreContent(
     },
     'magic-items': {
       magicItems: mapMagicItems(source.magicItems, itemIds, glossary, fixes),
+    },
+    'magic-item-tables': {
       magicItemCategories: mapMagicItemCategories(glossary),
       magicItemRarities: mapMagicItemRarities(glossary),
     },

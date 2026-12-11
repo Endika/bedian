@@ -57,6 +57,7 @@ export function mapBackgrounds(
   return rawBackgrounds.map((raw) => ({
     id: raw.index,
     name: translate(glossary, 'backgrounds', raw.index).name,
+    forms: translate(glossary, 'backgrounds', raw.index).forms,
     abilityOptions: mapAbilities(raw),
     originFeat: raw.feat.index,
     originFeatOption: raw.feat.note === undefined ? null : raw.feat.note.toLowerCase(),

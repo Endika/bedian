@@ -69,6 +69,11 @@
         ]
       }
     ],
+    "forms": {
+      "feminine": "Dracónida",
+      "masculine": "Dracónido",
+      "neutral": "Dracónide"
+    },
     "id": "dragonborn",
     "name": "Dracónido",
     "sizes": [
@@ -106,6 +111,11 @@
   },
   {
     "choices": [],
+    "forms": {
+      "feminine": "Enana",
+      "masculine": "Enano",
+      "neutral": "Enane"
+    },
     "id": "dwarf",
     "name": "Enano",
     "sizes": [
@@ -213,6 +223,11 @@
         ]
       }
     ],
+    "forms": {
+      "feminine": "Elfa",
+      "masculine": "Elfo",
+      "neutral": "Elfe"
+    },
     "id": "elf",
     "name": "Elfo",
     "sizes": [
@@ -288,6 +303,11 @@
         ]
       }
     ],
+    "forms": {
+      "feminine": "Gnoma",
+      "masculine": "Gnomo",
+      "neutral": "Gnome"
+    },
     "id": "gnome",
     "name": "Gnomo",
     "sizes": [
@@ -359,6 +379,11 @@
         ]
       }
     ],
+    "forms": {
+      "feminine": "Goliat",
+      "masculine": "Goliat",
+      "neutral": "Goliat"
+    },
     "id": "goliath",
     "name": "Goliat",
     "sizes": [
@@ -386,6 +411,11 @@
   },
   {
     "choices": [],
+    "forms": {
+      "feminine": "Mediana",
+      "masculine": "Mediano",
+      "neutral": "Mediane"
+    },
     "id": "halfling",
     "name": "Mediano",
     "sizes": [
@@ -450,6 +480,11 @@
         "name": "Versátil"
       }
     ],
+    "forms": {
+      "feminine": "Humana",
+      "masculine": "Humano",
+      "neutral": "Humane"
+    },
     "id": "human",
     "name": "Humano",
     "sizes": [
@@ -478,6 +513,11 @@
   },
   {
     "choices": [],
+    "forms": {
+      "feminine": "Orca",
+      "masculine": "Orco",
+      "neutral": "Orque"
+    },
     "id": "orc",
     "name": "Orco",
     "sizes": [
@@ -570,6 +610,11 @@
         ]
       }
     ],
+    "forms": {
+      "feminine": "Tiefling",
+      "masculine": "Tiefling",
+      "neutral": "Tiefling"
+    },
     "id": "tiefling",
     "name": "Tiefling",
     "sizes": [

@@ -39,9 +39,11 @@ export function skillIssues(
       firstClass.definition.id,
     ),
     ...picks.filter((id) => !offered.includes(id)).map((id) => issue('skill-not-offered', id)),
-    ...[...repeated(picks), ...picks.filter((id) => taken.includes(id))].map((id) =>
-      warning('skill-redundant', id),
-    ),
+    ...[
+      ...repeated(picks),
+      ...picks.filter((id) => taken.includes(id)),
+      ...speciesPicks.skillIds.filter((id) => background.skillProficiencies.includes(id)),
+    ].map((id) => warning('skill-redundant', id)),
   ];
 }
 

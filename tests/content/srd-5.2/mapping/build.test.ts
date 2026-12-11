@@ -166,6 +166,7 @@ describe('buildCoreContent', () => {
       'effects',
       'spells',
       'magic-items',
+      'magic-item-tables',
       'poisons',
       'terms',
       'rules',
@@ -213,6 +214,7 @@ describe('buildCoreContent', () => {
       {
         id: 'dwarf',
         name: 'Enano',
+        forms: { masculine: 'Enano', feminine: 'Enano', neutral: 'Enano' },
         sizes: ['medium'],
         speed: 9,
         traits: [
@@ -277,7 +279,7 @@ describe('buildCoreContent', () => {
     });
   });
 
-  it('keeps the magic items with their categories and rarities in one file', () => {
+  it('keeps the magic items apart from their categories and rarities, which every profile needs', () => {
     expect(content['magic-items']).toStrictEqual({
       magicItems: [
         {
@@ -301,6 +303,8 @@ describe('buildCoreContent', () => {
           description: 'Una espada.',
         },
       ],
+    });
+    expect(content['magic-item-tables']).toStrictEqual({
       magicItemCategories: [
         { id: 'armor', name: 'Armadura' },
         { id: 'weapon', name: 'Arma' },
@@ -410,6 +414,7 @@ describe('renderCoreFiles', () => {
       'effects.json',
       'spells.json',
       'magic-items.json',
+      'magic-item-tables.json',
       'poisons.json',
       'terms.json',
       'rules.json',

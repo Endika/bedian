@@ -7,6 +7,7 @@ import { abilityScoreMethodIssues, backgroundIncreaseIssues } from './creationAb
 import { featIssues, featureOptionIssues, speciesChoiceIssues } from './creationChoices';
 import { equipmentIssues } from './creationEquipment';
 import { expertiseIssues, languageIssues, skillIssues, toolIssues } from './creationProficiencies';
+import { cantripRedundancyIssues } from './creationRedundancy';
 import { activeEffects } from './effects';
 import { featChoiceIssues } from './featChoices';
 import { choiceRequests } from './featureRequests';
@@ -59,6 +60,7 @@ export function srdValidateCreation(character: Character, profile: RuleProfile):
     ...weaponMasteryIssues(resolved),
     ...equipmentIssues(resolved),
     ...spellIssues(character.spells, spellLimits(resolved), profile),
+    ...cantripRedundancyIssues(resolved),
     ...issueIf(
       firstClass.levels.hitPointRolls.length > 0,
       'hit-point-rolls-at-level-one',

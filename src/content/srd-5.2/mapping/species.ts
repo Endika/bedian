@@ -112,6 +112,7 @@ export function mapSpecies(
     return {
       id: species.index,
       name: translate(glossary, 'species', species.index).name,
+      forms: translate(glossary, 'species', species.index).forms,
       sizes: mapSizes(species),
       speed: feetToMeters(species.speed),
       traits: ids.map((id) => ({ id, ...translate(glossary, 'traits', id) })),

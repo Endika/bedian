@@ -45,6 +45,11 @@
         }
       }
     ],
+    "forms": {
+      "feminine": "Acólita",
+      "masculine": "Acólito",
+      "neutral": "Acólite"
+    },
     "id": "acolyte",
     "name": "Acólito",
     "originFeat": "magic-initiate",
@@ -102,6 +107,11 @@
         }
       }
     ],
+    "forms": {
+      "feminine": "Criminal",
+      "masculine": "Criminal",
+      "neutral": "Criminal"
+    },
     "id": "criminal",
     "name": "Criminal",
     "originFeat": "alert",
@@ -160,6 +170,11 @@
         }
       }
     ],
+    "forms": {
+      "feminine": "Erudita",
+      "masculine": "Erudito",
+      "neutral": "Erudite"
+    },
     "id": "sage",
     "name": "Erudito",
     "originFeat": "magic-initiate",
@@ -225,6 +240,11 @@
         }
       }
     ],
+    "forms": {
+      "feminine": "Soldado",
+      "masculine": "Soldado",
+      "neutral": "Soldado"
+    },
     "id": "soldier",
     "name": "Soldado",
     "originFeat": "savage-attacker",

@@ -55,6 +55,7 @@ describe('mapFeature', () => {
       level: 1,
       levels: [1],
       description: 'Te enfureces.',
+      languageIds: [],
       choices: [],
     });
     expect(one(feature('barbarian-rage', 'barbarian', 5), makeGlossary()).level).toBe(5);
@@ -67,6 +68,7 @@ describe('mapFeature', () => {
       level: 9,
       levels: [9],
       description: 'Daño adicional.',
+      languageIds: [],
       choices: [],
     });
   });
@@ -393,6 +395,7 @@ describe('mapSubclasses', () => {
             level: 3,
             levels: [3],
             description: 'Más daño.',
+            languageIds: [],
             choices: [],
           },
         ],
@@ -465,17 +468,27 @@ describe('assertChoicesUsed', () => {
     },
     optionGrants: { a: { weaponCategories: [], armorCategories: [] } },
     optionPrerequisites: { a: { level: 3 } },
+    featureLanguages: { feature: ['thieves-cant'] },
   };
   const features = new Set(['feature']);
 
   it('accepts the real tables over the features they name', () => {
     expect(() =>
-      assertChoicesUsed(new Set(Object.keys(realFixes.choices)), realFixes),
+      assertChoicesUsed(
+        new Set([...Object.keys(realFixes.choices), ...Object.keys(realFixes.featureLanguages)]),
+        realFixes,
+      ),
     ).not.toThrow();
   });
 
   it('accepts options the choices have', () => {
     expect(() => assertChoicesUsed(features, fixes)).not.toThrow();
+  });
+
+  it('refuses the languages of a feature the data lacks', () => {
+    expect(() =>
+      assertChoicesUsed(new Set(['feature']), { ...fixes, featureLanguages: { ghost: ['x'] } }),
+    ).toThrow('The languages of feature "ghost" match no feature');
   });
 
   it('refuses the choices of a feature the data lacks', () => {

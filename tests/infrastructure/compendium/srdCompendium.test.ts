@@ -78,8 +78,8 @@ function fakeSources(overrides: Partial<Record<string, unknown>> = {}) {
       source('chunk3', [{ id: 'owlbear', name: 'Osolechuza' }]),
       source('chunk4', []),
     ],
-    magicItems: source('magicItems', {
-      magicItems: [{ id: 'm' }],
+    magicItems: source('magicItems', { magicItems: [{ id: 'm' }] }),
+    magicItemTables: source('magicItemTables', {
       magicItemCategories: [{ id: 'ring', name: 'Anillo' }],
       magicItemRarities: [{ id: 'rare', name: 'Rara' }],
     }),

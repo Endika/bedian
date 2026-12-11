@@ -78,6 +78,8 @@ export interface ClassFixes {
   /** The spells each lineage gives, by lineage id; the data does not link them. */
   readonly lineageSpells: Readonly<Record<string, readonly GrantedSpell[]>>;
   /** The spells a species gives whatever its lineage, by species id. */
+  /** The languages a feature teaches without a choice, by feature id. */
+  readonly featureLanguages: Readonly<Record<string, readonly string[]>>;
   readonly speciesSpells: Readonly<Record<string, readonly GrantedSpell[]>>;
   /** Class table columns the data lacks but the Spanish text states, by class id. */
   readonly progressionColumns: Readonly<Record<string, readonly ProgressionFix[]>>;
@@ -420,6 +422,7 @@ export function parseClassFixes(raw: Raw): ClassFixes {
     effects: table('effects', raw.effects, listOf(isEffect)),
     weaponMastery: table('weaponMastery', raw.weaponMastery, isNumber),
     toolCategories: table('toolCategories', raw.toolCategories, isStringArray),
+    featureLanguages: table('featureLanguages', raw.featureLanguages, isStringArray),
     subclassSpells: table('subclassSpells', raw.subclassSpells, listOf(isPreparedRow)),
     lineageSpells: table('lineageSpells', raw.lineageSpells, listOf(isGranted)),
     speciesSpells: table('speciesSpells', raw.speciesSpells, listOf(isGranted)),

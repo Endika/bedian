@@ -97,6 +97,7 @@ describe('mapBackgrounds', () => {
       {
         id: 'acolyte',
         name: 'Acólito',
+        forms: { masculine: 'Acólito', feminine: 'Acólito', neutral: 'Acólito' },
         abilityOptions: ['int', 'wis', 'cha'],
         originFeat: 'magic-initiate',
         originFeatOption: 'cleric',

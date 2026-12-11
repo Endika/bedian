@@ -61,6 +61,13 @@ export function orList(items: readonly string[]): string {
   return ALTERNATIVES.format(items);
 }
 
+const CONJUNCTION = new Intl.ListFormat('es', { type: 'conjunction' });
+
+/** Spanish enumeration: "A y B", "A, B y C". */
+export function andList(items: readonly string[]): string {
+  return CONJUNCTION.format(items);
+}
+
 export function joinNames(
   table: readonly { id: string; name: string }[],
   ids: readonly string[],
