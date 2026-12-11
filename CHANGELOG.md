@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/Endika/bedian/compare/v0.16.0...v0.17.0) (2026-12-11)
+
+
+### Features
+
+* store characters per person ([d6f4d64](https://github.com/Endika/bedian/commit/d6f4d64a4321a45496697e4c94a0083496fbfc68))
+
 ## [0.16.0](https://github.com/Endika/bedian/compare/v0.15.2...v0.16.0) (2026-12-11)
 
 
