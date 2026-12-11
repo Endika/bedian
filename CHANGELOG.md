@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/Endika/bedian/compare/v0.15.2...v0.16.0) (2026-12-11)
+
+
+### Features
+
+* validate character creation and level advancement ([d402c91](https://github.com/Endika/bedian/commit/d402c9117ea230259e18e769851fa774cea76614))
+
 ## [0.15.2](https://github.com/Endika/bedian/compare/v0.15.1...v0.15.2) (2026-12-10)
 
 
