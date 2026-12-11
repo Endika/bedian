@@ -212,6 +212,41 @@ describe('what a level in a class gives to pick', () => {
     expect(land?.featureChoices[0]?.choice).toMatchObject({ kind: 'options', id: 'terrain' });
   });
 
+  it('has the picks of the features of the subclass the character has, at the level they come', () => {
+    const champion = fighterAt(6, 23000, {
+      classes: [classLevels('fighter', 6, { subclassId: 'champion' })],
+    });
+    expect(
+      optionOf(champion, 'fighter')?.featureChoices.map(({ featureId, count, eligibleFeatIds }) => [
+        featureId,
+        count,
+        eligibleFeatIds,
+      ]),
+    ).toEqual([
+      [
+        'champion-additional-fighting-style',
+        1,
+        ['defense', 'great-weapon-fighting', 'two-weapon-fighting'],
+      ],
+    ]);
+  });
+
+  it('has no feats to take for a pick that is not a feat', () => {
+    const hunter = fighterCharacter({
+      classes: [classLevels('ranger', 6, { subclassId: 'hunter' })],
+      xp: 23000,
+      baseAbilityScores: abilityScores(8, 15, 13, 10, 14, 8),
+      feats: [],
+    });
+    expect(
+      optionOf(hunter, 'ranger')?.featureChoices.map(({ featureId, count, eligibleFeatIds }) => [
+        featureId,
+        count,
+        eligibleFeatIds,
+      ]),
+    ).toEqual([['hunter-defensive-tactics', 1, []]]);
+  });
+
   it('has the picks of the features of the new level: feat and the feats it can take', () => {
     const [request] = optionOf(fighterAt(3, 2700), 'fighter')?.featureChoices ?? [];
     expect(request?.featureId).toBe('fighter-ability-score-improvement');
