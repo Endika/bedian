@@ -17,7 +17,7 @@ import { DiceSpecError } from './DiceSpecError';
 
 const TERM = /([+-]?)(?:(\d*)d(%|\d+)(?:k([hl])(\d+))?(?:\[([^\]]*)\])?|(\d+))/y;
 const COMPARISON = /^(>=|<=|>|<|=)([+-]?\d+)$/;
-const HIT_FACES = /^(\d+(?:-\d+)*)(?:\((\d+)\))?$/;
+const HIT_FACES = /^(\d(?:-\d)*)(?:\((\d)\))?$/;
 
 /** Reads a notation such as `2d20kh1+5>=15` or `1d6[6-5-4(3)]`; throws a `DiceSpecError` if it does not fit. */
 export function parseDiceSpec(notation: string): DiceSpec {
@@ -73,7 +73,6 @@ function parseGroup(match: RegExpExecArray, sign: 1 | -1, notation: string): Dic
   const count = match[2] === '' ? 1 : Number(match[2]);
   const sides = match[3] === '%' ? 100 : Number(match[3]);
   if (count === 0) throw new DiceSpecError('no_dice', notation);
-  if (count > MAX_DICE) throw new DiceSpecError('too_many_dice', notation);
   if (sides < MIN_SIDES || sides > MAX_SIDES) throw new DiceSpecError('bad_sides', notation);
   const keep =
     match[4] === undefined

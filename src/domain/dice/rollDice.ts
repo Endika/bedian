@@ -37,7 +37,8 @@ function keptIndices(values: readonly number[], group: DiceGroup): ReadonlySet<n
   const positions = values.map((_, position) => position);
   if (group.keep === null) return new Set(positions);
   const direction = group.keep.mode === 'high' ? -1 : 1;
-  positions.sort((a, b) => direction * ((values[a] as number) - (values[b] as number)) || a - b);
+  // The sort is stable, so among equal values the earlier die is kept.
+  positions.sort((a, b) => direction * ((values[a] as number) - (values[b] as number)));
   return new Set(positions.slice(0, group.keep.count));
 }
 
