@@ -5,14 +5,18 @@ import {
   rolledOf,
 } from '../../../../src/application/character/wizard/abilities';
 import { classOf } from '../../../../src/application/character/wizard/catalogue';
-import { emptyDraft } from '../../../../src/application/character/wizard/draft';
+import { emptyDraft, type WizardDraft } from '../../../../src/application/character/wizard/draft';
 import {
   chosenPackages,
   packagesOf,
   remainingOf,
 } from '../../../../src/application/character/wizard/equipment';
 import { backgroundOf } from '../../../../src/application/character/wizard/origin';
-import { createWizardReducer } from '../../../../src/application/character/wizard/reducer';
+import {
+  createWizardReducer,
+  type WizardAction,
+} from '../../../../src/application/character/wizard/reducer';
+import type { Item, RuleProfile } from '../../../../src/domain/rules/RuleProfile';
 import {
   CHARACTER_ID,
   fighterActions,
@@ -848,5 +852,400 @@ describe('the id of the character', () => {
       characterId: '7a6f3d6e-6a0b-4a6e-9f55-0b6f1d6f3c11',
     });
     expect(after.cleared).toBeNull();
+  });
+});
+
+describe('what a pick keeps and what it takes away', () => {
+  const reduce = createWizardReducer(profile);
+  const stateOf = (draft: WizardDraft, actions: Parameters<typeof play>[0] = []) =>
+    play(actions, { ...freshState(), draft });
+  const base = draftAfter(
+    { type: 'select-class', classId: 'cleric' },
+    { type: 'select-species', speciesId: 'human' },
+    { type: 'select-background', backgroundId: 'acolyte' },
+  );
+
+  test('taking one pick off a list leaves the others', () => {
+    const state = play([
+      { type: 'select-class', classId: 'fighter' },
+      { type: 'toggle', field: 'skillIds', id: 'acrobatics' },
+      { type: 'toggle', field: 'skillIds', id: 'history' },
+      { type: 'toggle', field: 'skillIds', id: 'acrobatics' },
+    ]);
+    expect(state.draft.skillIds).toEqual(['history']);
+  });
+
+  test('taking a tool off does not touch the expertise that shares its id', () => {
+    const monk = play([{ type: 'select-class', classId: 'monk' }]).draft;
+    const state = play([{ type: 'toggle', field: 'toolIds', id: 'flute' }], {
+      ...freshState(),
+      draft: { ...monk, toolIds: ['flute'], expertiseSkillIds: ['flute'] },
+    });
+    expect(state.draft.toolIds).toEqual([]);
+    expect(state.draft.expertiseSkillIds).toEqual(['flute']);
+  });
+
+  describe('the items picked from a category when the class changes', () => {
+    const items = {
+      'holy-symbols': 'amulet',
+      'musical-instruments': 'lute',
+      'gaming-sets': 'dice',
+    };
+
+    test('stay when the background still asks for the category, and when no class asked for it', () => {
+      const draft = { ...base, categoryItems: items };
+      const state = stateOf(draft, [{ type: 'select-class', classId: 'fighter' }]);
+      expect(state.draft.categoryItems).toEqual(items);
+    });
+
+    test('go when only the class asked for the category', () => {
+      const soldier = draftAfter(
+        { type: 'select-class', classId: 'cleric' },
+        { type: 'select-species', speciesId: 'human' },
+        { type: 'select-background', backgroundId: 'soldier' },
+      );
+      const state = stateOf({ ...soldier, categoryItems: items }, [
+        { type: 'select-class', classId: 'fighter' },
+      ]);
+      expect(state.draft.categoryItems).toEqual({
+        'musical-instruments': 'lute',
+        'gaming-sets': 'dice',
+      });
+    });
+
+    test('go with the background when only it asked for the category', () => {
+      const soldier = draftAfter(
+        { type: 'select-class', classId: 'fighter' },
+        { type: 'select-species', speciesId: 'human' },
+        { type: 'select-background', backgroundId: 'soldier' },
+      );
+      const state = stateOf({ ...soldier, categoryItems: items }, [
+        { type: 'select-background', backgroundId: 'criminal' },
+      ]);
+      expect(state.draft.categoryItems).toEqual({
+        'holy-symbols': 'amulet',
+        'musical-instruments': 'lute',
+      });
+    });
+  });
+
+  test('picking the species it already has changes nothing', () => {
+    const draft = draftAfter(
+      { type: 'select-species', speciesId: 'human' },
+      { type: 'set-species-choice', choiceId: 'skillful', optionId: 'stealth' },
+    );
+    expect(reduce(stateOf(draft), { type: 'select-species', speciesId: 'human' }).draft).toBe(
+      draft,
+    );
+  });
+
+  test('the ability of the species spells is set only by a species that gives spells and to an ability it may use', () => {
+    const set = (speciesId: string, abilityId: 'str' | 'int' | 'wis') =>
+      draftAfter({ type: 'select-species', speciesId }, { type: 'set-species-ability', abilityId })
+        .speciesAbility;
+    expect(set('human', 'int')).toBeNull();
+    expect(set('tiefling', 'str')).toBeNull();
+    expect(set('tiefling', 'wis')).toBe('wis');
+  });
+
+  test('a +1 stays while a +2 is set on another ability, and goes when it is the same', () => {
+    const draft = draftAfter(
+      { type: 'set-increase', which: 'plus-one', abilityId: 'con' },
+      { type: 'set-increase', which: 'plus-two', abilityId: 'str' },
+    );
+    expect(draft.increasePlusOne).toBe('con');
+    expect(draft.increasePlusTwo).toBe('str');
+    const same = reduce(stateOf(draft), {
+      type: 'set-increase',
+      which: 'plus-two',
+      abilityId: 'con',
+    }).draft;
+    expect(same.increasePlusOne).toBeNull();
+    expect(same.increasePlusTwo).toBe('con');
+  });
+
+  test('a tool of the background is set without a category pick when it is cleared', () => {
+    const soldier = draftAfter(
+      { type: 'select-class', classId: 'fighter' },
+      { type: 'select-background', backgroundId: 'soldier' },
+    );
+    const cleared = reduce(stateOf(soldier), { type: 'set-background-tool', itemId: null }).draft;
+    expect(cleared.categoryItems).toEqual({});
+    expect(cleared.backgroundToolId).toBeNull();
+    const given = reduce(stateOf(soldier), { type: 'set-background-tool', itemId: 'dice' }).draft;
+    expect(given.categoryItems).toEqual({ 'gaming-sets': 'dice' });
+  });
+});
+
+describe('the feature choices that name the wrong thing', () => {
+  const fighter = draftAfter({ type: 'select-class', classId: 'fighter' });
+  const pick = (featureId: string, choiceId: string) =>
+    play([{ type: 'pick-feature-option', featureId, choiceId, optionId: 'archery' }], {
+      ...freshState(),
+      draft: fighter,
+    }).draft;
+
+  test('are ignored when the feature or the choice is not one of the class', () => {
+    expect(pick('other-feature', 'style')).toBe(fighter);
+    expect(pick('fighter-fighting-style', 'other-choice')).toBe(fighter);
+    expect(pick('other-feature', 'other-choice')).toBe(fighter);
+  });
+
+  test('a choice of one replaces the pick it had', () => {
+    const state = play([
+      { type: 'select-class', classId: 'cleric' },
+      {
+        type: 'pick-feature-option',
+        featureId: 'cleric-divine-order',
+        choiceId: 'order',
+        optionId: 'protector',
+      },
+      {
+        type: 'pick-feature-option',
+        featureId: 'cleric-divine-order',
+        choiceId: 'order',
+        optionId: 'thaumaturge',
+      },
+    ]);
+    expect(state.draft.featureChoices).toEqual({
+      'cleric-divine-order': { order: ['thaumaturge'] },
+    });
+  });
+});
+
+describe('the picks of the origin feats', () => {
+  const reduce = createWizardReducer(profile);
+  const skilled = draftAfter(
+    { type: 'select-class', classId: 'fighter' },
+    { type: 'select-species', speciesId: 'human' },
+    { type: 'select-background', backgroundId: 'sage' },
+    { type: 'set-species-choice', choiceId: 'versatile', optionId: 'skilled' },
+  );
+  const run = (draft: WizardDraft, action: WizardAction) =>
+    reduce({ ...freshState(), draft }, action).draft;
+  const tools = profile.items
+    .filter(({ categories }) => categories.includes('tools'))
+    .map(({ id }) => id);
+
+  test('go to the feat of the source they name', () => {
+    const draft = run(skilled, {
+      type: 'toggle-feat-pick',
+      source: 'species',
+      field: 'skillIds',
+      id: 'arcana',
+    });
+    expect(draft.speciesFeat.skillIds).toEqual(['arcana']);
+    expect(draft.backgroundFeat.skillIds).toEqual([]);
+  });
+
+  test('a skill, or a tool of the category, is offered; a tool is not a skill', () => {
+    const pick = (field: 'skillIds' | 'toolIds' | 'cantripIds', id: string) =>
+      run(skilled, { type: 'toggle-feat-pick', source: 'species', field, id }).speciesFeat;
+    expect(pick('toolIds', tools[0] as string).toolIds).toEqual([tools[0]]);
+    expect(pick('toolIds', 'arcana').toolIds).toEqual([]);
+    expect(pick('skillIds', tools[0] as string).skillIds).toEqual([]);
+    expect(pick('cantripIds', tools[0] as string).cantripIds).toEqual([]);
+    expect(pick('cantripIds', 'arcana').cantripIds).toEqual([]);
+  });
+
+  test('a skill is not offered by a feat that allows none', () => {
+    const noSkills: RuleProfile = {
+      ...profile,
+      feats: profile.feats.map((feat) =>
+        feat.id === 'skilled' && feat.choices?.kind === 'proficiencies'
+          ? { ...feat, choices: { ...feat.choices, skills: false } }
+          : feat,
+      ),
+    };
+    const draft = createWizardReducer(noSkills)(
+      { ...freshState(), draft: skilled },
+      { type: 'toggle-feat-pick', source: 'species', field: 'skillIds', id: 'arcana' },
+    ).draft;
+    expect(draft.speciesFeat.skillIds).toEqual([]);
+  });
+
+  test('a feat that picks skills ignores the fields of spells for its list', () => {
+    expect(
+      run(skilled, {
+        type: 'set-feat-field',
+        source: 'species',
+        field: 'abilityId',
+        value: 'int',
+      }),
+    ).toBe(skilled);
+    expect(
+      run(skilled, {
+        type: 'set-feat-field',
+        source: 'species',
+        field: 'listClassId',
+        value: 'wizard',
+      }),
+    ).toBe(skilled);
+  });
+
+  describe('of spells', () => {
+    const sage = draftAfter(
+      { type: 'select-class', classId: 'fighter' },
+      { type: 'select-species', speciesId: 'human' },
+      { type: 'select-background', backgroundId: 'sage' },
+    );
+    const pick = (draft: WizardDraft, field: 'cantripIds' | 'spellIds' | 'skillIds', id: string) =>
+      run(draft, { type: 'toggle-feat-pick', source: 'background', field, id }).backgroundFeat;
+
+    test('wait for the list before offering anything', () => {
+      const unlisted = { ...sage, backgroundFeat: { ...sage.backgroundFeat, listClassId: null } };
+      expect(pick(unlisted, 'cantripIds', 'fire-bolt').cantripIds).toEqual([]);
+      expect(pick(unlisted, 'spellIds', 'shield').spellIds).toEqual([]);
+    });
+
+    test('offer cantrips for the cantrips and spells for the spells, and nothing for the rest', () => {
+      expect(pick(sage, 'cantripIds', 'fire-bolt').cantripIds).toEqual(['fire-bolt']);
+      expect(pick(sage, 'cantripIds', 'shield').cantripIds).toEqual([]);
+      expect(pick(sage, 'spellIds', 'shield').spellIds).toEqual(['shield']);
+      expect(pick(sage, 'spellIds', 'fire-bolt').spellIds).toEqual([]);
+      expect(pick(sage, 'skillIds', 'shield').skillIds).toEqual([]);
+      expect(pick(sage, 'skillIds', 'arcana').skillIds).toEqual([]);
+    });
+
+    test('changing the list takes the cantrips and the spells away', () => {
+      const initiate = draftAfter(
+        { type: 'select-class', classId: 'fighter' },
+        { type: 'select-species', speciesId: 'human' },
+        { type: 'select-background', backgroundId: 'soldier' },
+        { type: 'set-species-choice', choiceId: 'versatile', optionId: 'magic-initiate' },
+        { type: 'set-feat-field', source: 'species', field: 'listClassId', value: 'cleric' },
+      );
+      const picked = {
+        ...initiate,
+        speciesFeat: { ...initiate.speciesFeat, cantripIds: ['light'], spellIds: ['bless'] },
+      };
+      const change = (value: string) =>
+        run(picked, { type: 'set-feat-field', source: 'species', field: 'listClassId', value });
+      expect(change('wizard').speciesFeat).toEqual({
+        ...picked.speciesFeat,
+        listClassId: 'wizard',
+        cantripIds: [],
+        spellIds: [],
+      });
+      expect(change('cleric')).toBe(picked);
+      expect(change('bard')).toBe(picked);
+    });
+  });
+});
+
+describe('purchases and spells that are not what they seem', () => {
+  const reduce = createWizardReducer(profile);
+  const run = (draft: WizardDraft, action: WizardAction, on: RuleProfile = profile) =>
+    createWizardReducer(on)({ ...freshState(), draft }, action).draft;
+  const rich = draftAfter(
+    { type: 'select-class', classId: 'fighter' },
+    { type: 'select-species', speciesId: 'human' },
+    { type: 'select-background', backgroundId: 'soldier' },
+    { type: 'set-package', which: 'class', id: 'c' },
+  );
+
+  test('buying one more of an item leaves the other purchases alone', () => {
+    const bought = ['rope', 'torch', 'rope'].reduce(
+      (state, itemId) => reduce(state, { type: 'buy', itemId }),
+      { ...freshState(), draft: rich },
+    );
+    const quantities = Object.fromEntries(
+      bought.draft.purchases.map(({ itemId, quantity }) => [itemId, quantity]),
+    );
+    const rope = profile.items.find(({ id }) => id === 'rope');
+    const torch = profile.items.find(({ id }) => id === 'torch');
+    expect(quantities).toEqual({
+      rope: (rope?.bundleSize as number) * 2,
+      torch: torch?.bundleSize,
+    });
+  });
+
+  test('an item that is not sold cannot be bought', () => {
+    const free: Item = { ...(profile.items[0] as Item), id: 'free-thing', cost: null };
+    const withFree: RuleProfile = { ...profile, items: [...profile.items, free] };
+    expect(run(rich, { type: 'buy', itemId: 'free-thing' }, withFree)).toBe(rich);
+    expect(run(rich, { type: 'buy', itemId: 'nothing' })).toBe(rich);
+  });
+
+  test('giving back an item the profile does not know changes nothing', () => {
+    const odd = { ...rich, purchases: [{ itemId: 'ghost', quantity: 1 }] };
+    expect(run(odd, { type: 'return', itemId: 'ghost' })).toBe(odd);
+  });
+
+  test('taking a cantrip off leaves the prepared spell with the same id', () => {
+    const wizard = draftAfter(...wizardActions.slice(0, 3));
+    const odd = {
+      ...wizard,
+      spells: { cantripIds: ['shield'], preparedIds: ['shield'], spellbookIds: [] },
+    };
+    expect(run(odd, { type: 'toggle-spell', list: 'cantripIds', id: 'shield' }).spells).toEqual({
+      cantripIds: [],
+      preparedIds: ['shield'],
+      spellbookIds: [],
+    });
+    expect(run(odd, { type: 'toggle-spell', list: 'preparedIds', id: 'shield' }).spells).toEqual({
+      cantripIds: ['shield'],
+      preparedIds: [],
+      spellbookIds: [],
+    });
+  });
+
+  test('a list that the class does not keep takes none', () => {
+    const cleric = draftAfter(
+      { type: 'select-class', classId: 'cleric' },
+      { type: 'select-species', speciesId: 'human' },
+      { type: 'select-background', backgroundId: 'soldier' },
+    );
+    expect(run(cleric, { type: 'toggle-spell', list: 'spellbookIds', id: 'bless' })).toBe(cleric);
+    expect(run(cleric, { type: 'toggle-spell', list: 'preparedIds', id: 'bless' }).spells).toEqual({
+      cantripIds: [],
+      preparedIds: ['bless'],
+      spellbookIds: [],
+    });
+  });
+});
+
+describe('a choice of several options', () => {
+  const warlockProfile: RuleProfile = {
+    ...profile,
+    classes: profile.classes.map((klass) =>
+      klass.id === 'warlock'
+        ? {
+            ...klass,
+            features: klass.features.map((feature) =>
+              feature.id === 'warlock-eldritch-invocations'
+                ? {
+                    ...feature,
+                    choices: feature.choices.map((choice) =>
+                      choice.kind === 'options'
+                        ? { ...choice, count: 2, countProgressionId: null }
+                        : choice,
+                    ),
+                  }
+                : feature,
+            ),
+          }
+        : klass,
+    ),
+  };
+
+  test('keeps the picks in the order they came, without anything else', () => {
+    const pick = (optionId: string): WizardAction => ({
+      type: 'pick-feature-option',
+      featureId: 'warlock-eldritch-invocations',
+      choiceId: 'invocations',
+      optionId,
+    });
+    const state = [
+      pick('pact-of-the-chain'),
+      pick('pact-of-the-blade'),
+      pick('pact-of-the-tome'),
+    ].reduce(
+      createWizardReducer(warlockProfile),
+      play([{ type: 'select-class', classId: 'warlock' }]),
+    );
+    expect(state.draft.featureChoices).toEqual({
+      'warlock-eldritch-invocations': { invocations: ['pact-of-the-chain', 'pact-of-the-blade'] },
+    });
   });
 });

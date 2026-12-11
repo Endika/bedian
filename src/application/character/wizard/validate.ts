@@ -20,6 +20,7 @@ import {
   listClassesOf,
   originFeats,
   proficientSkills,
+  skillOfSpecies,
   speciesGivesSpells,
   speciesOf,
 } from './origin';
@@ -109,12 +110,10 @@ const withExpected = (
   found: WizardIssue,
   draft: WizardDraft,
   profile: RuleProfile,
+  klass: Class,
 ): WizardIssue => {
-  const klass = classOf(profile, draft.classId);
-  const count = klass === null ? undefined : EXPECTED[found.code];
-  const expected =
-    count === undefined ? undefined : count(klass as Class, draft, profile, found.subject);
-  return found.expected !== undefined || expected === undefined ? found : { ...found, expected };
+  const expected = EXPECTED[found.code]?.(klass, draft, profile, found.subject);
+  return expected === undefined ? found : { ...found, expected };
 };
 
 /** Which of the packages of the draft are not offered, in the order the rules report them: "class" and "background". */
@@ -142,10 +141,7 @@ function unknownPackages(draft: WizardDraft, profile: RuleProfile): string[] {
 
 /** Whether the skill is repeated by the pick of the species alone, which is made in the origin step. */
 function repeatedBySpecies(draft: WizardDraft, profile: RuleProfile, skillId: string): boolean {
-  const picked = profile.species
-    .filter(({ id }) => id === draft.speciesId)
-    .flatMap(({ choices }) => choices.filter(({ kind }) => kind === 'skill'))
-    .map(({ id }) => draft.speciesChoices[id]);
+  const picked = skillOfSpecies(speciesOf(profile, draft.speciesId), draft);
   const elsewhere = [
     ...draft.skillIds,
     ...originFeats(draft, profile).flatMap(({ draft: picks }) => picks.skillIds),
@@ -174,8 +170,9 @@ function located(
 /** Everything that keeps the draft from being a valid new character, errors and warnings, by the rules of the profile. */
 export function validateDraft(draft: WizardDraft, profile: RuleProfile): WizardIssue[] {
   const character = buildCharacter(draft, profile);
+  const klass = classOf(profile, draft.classId);
   const missing: ValidationIssue[] = [
-    ...issueIf(classOf(profile, draft.classId) === null, 'no-class', 'class'),
+    ...issueIf(klass === null, 'no-class', 'class'),
     ...issueIf(speciesOf(profile, draft.speciesId) === null, 'unknown-species', 'species'),
     ...issueIf(
       backgroundOf(profile, draft.backgroundId) === null,
@@ -186,7 +183,7 @@ export function validateDraft(draft: WizardDraft, profile: RuleProfile): WizardI
   return [
     ...located(
       (character === null ? missing : validateCreation(character, profile)).map((found) =>
-        withExpected(found, draft, profile),
+        withExpected(found, draft, profile, klass as Class),
       ),
       draft,
       profile,

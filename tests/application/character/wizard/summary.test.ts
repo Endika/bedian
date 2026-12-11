@@ -301,3 +301,29 @@ describe('the cantrips a character has from the other sources', () => {
     expect(cantripsFromOthers(elf, profile, 'class')).toEqual(['prestidigitation']);
   });
 });
+
+describe('the facts the picks of a rogue and of a feat add', () => {
+  test('the skills held with expertise are marked, and the others are not', () => {
+    const facts = factsOf([
+      { type: 'select-class', classId: 'rogue' },
+      { type: 'select-species', speciesId: 'human' },
+      { type: 'select-background', backgroundId: 'criminal' },
+      { type: 'toggle', field: 'expertiseSkillIds', id: 'stealth' },
+    ]);
+    expect(facts.find(([label]) => label === 'Habilidades')?.[1]).toBe(
+      'Juego de manos y Sigilo (pericia)',
+    );
+  });
+
+  test('a feat with as many cantrips as spells still tells its spells', () => {
+    const { draft } = play(wizardStart);
+    const picked = {
+      ...draft,
+      backgroundFeat: { ...draft.backgroundFeat, cantripIds: ['light'], spellIds: ['shield'] },
+    };
+    const facts = summaryFacts(picked, profile, previewDraft(picked, profile));
+    expect(facts.find(([label]) => label === 'Conjuros')?.[1]).toBe(
+      'Iniciado en la magia: Luz y Escudo',
+    );
+  });
+});

@@ -333,13 +333,14 @@ function setFeatField(
     : setFeat(draft, source, { ...current, listClassId: value, cantripIds: [], spellIds: [] });
 }
 
-/** What a pick of an origin feat may be: the spells of its list, or the skills and tools it allows. */
-function featPicksOffered(
+/** Whether the feat offers this id for the field: a spell of its list, or a skill or a tool it allows. */
+function featOffers(
   feat: OriginFeat,
   spec: FeatChoiceSpec,
   field: FeatPickField,
+  id: string,
   profile: RuleProfile,
-): string[] {
+): boolean {
   if (spec.kind === 'spells') {
     const options = featSpellOptions(feat, profile);
     const offered =
@@ -348,12 +349,15 @@ function featPicksOffered(
         : field === 'spellIds'
           ? options?.spells
           : undefined;
-    return offered === undefined ? [] : offered.map(({ id }) => id);
+    return offered?.some((spell) => spell.id === id) ?? false;
   }
-  if (field === 'skillIds') return spec.skills ? profile.skills.map(({ id }) => id) : [];
-  return field === 'toolIds' && spec.toolCategoryId !== null
-    ? itemsOfReference(profile, { categoryId: spec.toolCategoryId }).map(({ id }) => id)
-    : [];
+  if (field === 'skillIds') return spec.skills && profile.skills.some((skill) => skill.id === id);
+  return (
+    field === 'toolIds' &&
+    // Stryker disable next-line ConditionalExpression: with no category, no item belongs to it and nothing is offered either
+    spec.toolCategoryId !== null &&
+    itemsOfReference(profile, { categoryId: spec.toolCategoryId }).some((item) => item.id === id)
+  );
 }
 
 function toggleFeatPick(
@@ -374,7 +378,7 @@ function toggleFeatPick(
     spec.kind === 'proficiencies'
       ? current.skillIds.length + current.toolIds.length >= spec.count
       : current[field].length >= (field === 'cantripIds' ? spec.cantrips : spec.spells);
-  return full || !featPicksOffered(feat, spec, field, profile).includes(id)
+  return full || !featOffers(feat, spec, field, id, profile)
     ? draft
     : setFeat(draft, source, { ...current, [field]: [...current[field], id] });
 }
@@ -488,18 +492,19 @@ function toggleSpell(
           : spells,
     };
   }
-  const max = {
-    cantripIds: limits.cantrips,
-    preparedIds: limits.prepared,
-    spellbookIds: limits.spellbook,
-  }[list];
+  const max =
+    {
+      cantripIds: limits.cantrips,
+      preparedIds: limits.prepared,
+      spellbookIds: limits.spellbook,
+    }[list] ?? 0;
   const offered =
     list === 'cantripIds'
       ? options.cantrips
       : limits.spellbook !== null && list === 'preparedIds'
         ? options.spells.filter(({ id: spellId }) => draft.spells.spellbookIds.includes(spellId))
         : options.spells;
-  if (max === null || held.length >= max || !offered.some((spell) => spell.id === id)) return draft;
+  if (held.length >= max || !offered.some((spell) => spell.id === id)) return draft;
   return { ...draft, spells: { ...draft.spells, [list]: [...held, id] } };
 }
 
