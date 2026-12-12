@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.51.0](https://github.com/Endika/bedian/compare/v0.50.0...v0.51.0) (2026-12-12)
+
+
+### Features
+
+* serve the assets function with its HTTP layer ([4a19d9f](https://github.com/Endika/bedian/commit/4a19d9fcaa85317d3bb9c047ae1680a2abdc60fa))
+
 ## [0.50.0](https://github.com/Endika/bedian/compare/v0.49.0...v0.50.0) (2026-12-12)
 
 
