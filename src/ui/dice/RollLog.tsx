@@ -1,5 +1,6 @@
 import { DEFAULT_PURPOSE_LABEL } from '../../application/dice/quickRolls';
 import type { RollMessage, RollResult, RollSecret } from '../../application/dice/RollMessage';
+import { Icon } from '../layout/icons';
 import { CommitmentBadge } from './CommitmentBadge';
 import { FAILURE_LABEL, HIT_LABELS, SUCCESS_LABEL } from './verdicts';
 
@@ -67,7 +68,12 @@ function RollCard({ roll, who, secret, canReveal, onReveal }: CardProps) {
   const salt = roll.salt ?? secret?.salt ?? null;
   const secretOnly = roll.result === null && result !== null;
   return (
-    <li class="roll-card" data-hit={result?.hit ?? undefined} data-sealed={result ? undefined : ''}>
+    <li
+      class="roll-card"
+      data-source={roll.source === 'physical' ? 'physical' : undefined}
+      data-hit={result?.hit ?? undefined}
+      data-sealed={result ? undefined : ''}
+    >
       <p class="roll-card-head">
         <strong>{who}</strong>
         <span>{roll.purpose === '' ? DEFAULT_PURPOSE_LABEL : roll.purpose}</span>
@@ -75,6 +81,13 @@ function RollCard({ roll, who, secret, canReveal, onReveal }: CardProps) {
       <p class="roll-card-spec">
         <code>{roll.spec}</code>
       </p>
+      {roll.source === 'physical' ? (
+        <p class="roll-card-verdicts">
+          <span class="roll-badge roll-physical">
+            <Icon name="hand" size={16} /> dado físico
+          </span>
+        </p>
+      ) : null}
       {result ? <Result result={result} /> : <p class="roll-card-sealed">Tirada oculta</p>}
       {hidden ? (
         <p class="roll-card-verdicts">

@@ -68,6 +68,9 @@ describe('a roll request', () => {
   test.each([
     ['invalid_request', 400],
     ['invalid_spec', 400],
+    ['wrong_dice_count', 400],
+    ['face_out_of_range', 400],
+    ['physical_disabled', 403],
     ['not_member', 403],
     ['forbidden', 403],
     ['conflict', 409],

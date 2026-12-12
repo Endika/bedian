@@ -35,7 +35,9 @@ export function Privacy() {
         solo un sello, una huella que no revela el resultado; el resultado y una clave aleatoria se
         guardan aparte, solo los lee quien puede (tú, o quienes hacen de máster en las tiradas para
         el máster) y salen al público únicamente cuando el máster las revela. Tu descarga incluye
-        los resultados ocultos de tus propias tiradas, nunca los de tiradas ajenas.
+        los resultados ocultos de tus propias tiradas, nunca los de tiradas ajenas. Si el máster
+        activa los dados físicos, puedes anotar lo que salió en dados de verdad: se guarda y se
+        descarga como cualquier otra tirada, marcada como «dado físico», y es siempre pública.
       </p>
 
       <h2>Para qué los usamos</h2>

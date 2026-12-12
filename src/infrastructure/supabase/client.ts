@@ -31,6 +31,7 @@ export function createSupabaseApis(
     },
     campaigns: {
       rpc: client.rpc.bind(client) as unknown as SupabaseCampaignsApi['rpc'],
+      from: client.from.bind(client) as unknown as SupabaseCampaignsApi['from'],
     },
     maps: {
       from: client.from.bind(client) as unknown as SupabaseMapsApi['from'],

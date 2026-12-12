@@ -245,6 +245,12 @@ export function createFakeCharactersApi(replies: CharacterReplies = {}): FakeCha
 
 type CampaignReplies = {
   rows?: ExportedCampaignRow[] | null;
+  /** The answer to the settings read; null is a table the person cannot see. */
+  settings?: { allow_physical_dice: boolean } | null;
+  /** What `set_physical_dice` answers with. */
+  physical?: boolean | null;
+  selectError?: unknown;
+  selectThrows?: unknown;
   sandbox?: CampaignRow | null;
   rpcError?: unknown;
   rpcThrows?: unknown;
@@ -259,10 +265,30 @@ export function createFakeCampaignsApi(replies: CampaignReplies = {}): FakeCampa
   const rpc = async (fn: string, args?: unknown) => {
     calls.push({ method: 'rpc', args: { fn, args } });
     if (replies.rpcThrows) throw replies.rpcThrows;
-    const data = fn === 'ensure_sandbox' ? replies.sandbox : replies.rows;
+    const data =
+      fn === 'ensure_sandbox'
+        ? replies.sandbox
+        : fn === 'set_physical_dice'
+          ? replies.physical
+          : replies.rows;
     return { data: data ?? null, error: replies.rpcError ?? null };
   };
-  return { calls, rpc: rpc as SupabaseCampaignsApi['rpc'] };
+  const from = (table: string) => ({
+    select: (columns: string) => ({
+      eq: (column: string, value: string) => ({
+        async maybeSingle() {
+          calls.push({ method: 'select', args: { table, columns, column, value } });
+          if (replies.selectThrows) throw replies.selectThrows;
+          return { data: replies.settings ?? null, error: replies.selectError ?? null };
+        },
+      }),
+    }),
+  });
+  return {
+    calls,
+    rpc: rpc as SupabaseCampaignsApi['rpc'],
+    from: from as unknown as SupabaseCampaignsApi['from'],
+  };
 }
 
 type MapReplies = {

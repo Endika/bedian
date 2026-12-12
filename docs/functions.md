@@ -46,7 +46,8 @@ CI runs `deno check 'supabase/functions/**/index.ts'` in the `functions` job. To
 
 `POST /functions/v1/roll` with the person's JWT and `{ campaignId, spec, purpose, requestKey,
 visibility }`, where `visibility` is `public` (the default), `gm` or `self`; anything else in the body
-(a `seed`, a result) is ignored. The body is at most 4 KiB (`413
+(a `seed`, a result) is ignored. A roll made with real dice adds `source: 'physical'` and `faces`
+(see Physical dice below). The body is at most 4 KiB (`413
 payload_too_large`, checked on `Content-Length` and again while reading).
 
 `actorTokenId` is refused for now (`invalid_request` if it is not null) and the column stays null.
@@ -63,6 +64,29 @@ same campaign, and controlled by the person who rolls.
    seed says nothing about the result) and inserts the row with the service role.
 5. It answers with the row (`public.rolls`), which the client reads strictly (`rollMessageFromRow`).
    Every error is `{ "error": "<code>" }` with a short code and a status; nothing else leaves it.
+
+### Physical dice
+
+If the table has `campaigns.allow_physical_dice` on (off by default; only a gm turns it on, with the
+`set_physical_dice` function, which re-checks `is_campaign_gm`), any member may write down real dice:
+`{ ..., source: 'physical', faces: [4, 5] }`, one integer per die in the order of the notation
+(`2d6+1d8` takes two d6 faces, then the d8's; `4d6kh3` takes four). The function:
+
+- refuses `faces` without `source: 'physical'`, `source: 'physical'` without `faces`, more than 100 faces,
+  any face that is not an integer, and a hidden physical roll, all as `invalid_request` (a value that
+  was already typed cannot be committed to);
+- answers `physical_disabled` (403) if the table has the option off, `wrong_dice_count` (400) if the
+  number of faces is not the number of dice, and `face_out_of_range` (400) if a face is not in `1..sides`
+  of its die (a d100 is 1..100);
+- never trusts a total: it works the outcome out with `outcomeFromFaces`, which shares its evaluator
+  with `rollDice` (keep rules, total, comparison, hit verdict);
+- stores a public row with `source = 'physical'` and `anim_seed = 0`, and no random draw is made.
+
+The database repeats the rules that do not depend on the function: `rolls_check_insert` refuses a
+physical roll with the option off or a die that shows a face it does not have, and `rolls_physical_check`
+refuses a hidden one or one with a seed. The option is read under a share lock, so a roll cannot slip in after a running `set_physical_dice` has turned it off, and at most 100 dice are accepted.
+
+Today the gm's switch lives on `/mesa`, which is the person's own sandbox. When real tables exist (E) it moves to the campaign settings and becomes role-aware: only a gm sees it. Turning the option off never touches the rolls already made.
 
 ### Hidden rolls
 

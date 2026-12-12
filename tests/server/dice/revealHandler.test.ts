@@ -26,6 +26,7 @@ async function setup() {
   const roll = createRollHandler({
     store,
     membership: store,
+    settings: store,
     rng: sequenceRng([14, 5, ...SALT_BYTES, 7, 6, ...SALT_BYTES]),
     sha256: webCryptoSha256,
     newId: () => ids.shift() as string,

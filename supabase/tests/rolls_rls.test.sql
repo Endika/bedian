@@ -135,7 +135,7 @@ select throws_ok(
      values ('a0000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '1d20', '{}', 1, 1, gen_random_uuid(), 'client') $$,
   '23514',
   null,
-  'the source is server or ai'
+  'the source is server, ai or physical'
 );
 
 reset role;

@@ -15,6 +15,8 @@ describe('a valid body', () => {
       purpose: 'Ataque',
       requestKey: KEY,
       visibility: 'public',
+      source: 'server',
+      faces: null,
     });
   });
 
@@ -55,11 +57,65 @@ describe('a valid body', () => {
     expect(body).toStrictEqual(parseRollBody(valid));
     expect(Object.keys(body ?? {}).sort()).toStrictEqual([
       'campaignId',
+      'faces',
       'purpose',
       'requestKey',
+      'source',
       'spec',
       'visibility',
     ]);
+  });
+});
+
+describe('a physical body', () => {
+  const physical = { ...valid, spec: '2d6', source: 'physical', faces: [3, 4] };
+
+  test('carries its faces as they came and is public', () => {
+    expect(parseRollBody(physical)).toMatchObject({
+      source: 'physical',
+      faces: [3, 4],
+      visibility: 'public',
+    });
+    expect(parseRollBody({ ...physical, visibility: 'public' })).not.toBeNull();
+  });
+
+  test('leaves the judging of the faces to the handler', () => {
+    expect(parseRollBody({ ...physical, faces: [0, 99] })?.faces).toStrictEqual([0, 99]);
+    expect(parseRollBody({ ...physical, faces: [] })?.faces).toStrictEqual([]);
+  });
+
+  test('accepts at most 100 faces, as many as a notation can roll', () => {
+    expect(parseRollBody({ ...physical, faces: Array(100).fill(1) })).not.toBeNull();
+    expect(parseRollBody({ ...physical, faces: Array(101).fill(1) })).toBeNull();
+  });
+
+  test('says the server source plainly and takes no faces with it', () => {
+    expect(parseRollBody({ ...valid, source: 'server' })).toMatchObject({
+      source: 'server',
+      faces: null,
+    });
+  });
+
+  const bad: [string, unknown][] = [
+    ['an unknown source', { ...physical, source: 'ai' }],
+    ['a source that is null', { ...physical, source: null }],
+    ['physical without faces', { ...physical, faces: undefined }],
+    ['physical with faces that are null', { ...physical, faces: null }],
+    ['faces that are not a list', { ...physical, faces: '34' }],
+    ['faces that are an object', { ...physical, faces: { 0: 3, 1: 4, length: 2 } }],
+    ['a face that is a fraction', { ...physical, faces: [3, 4.5] }],
+    ['a face that is text', { ...physical, faces: [3, '4'] }],
+    ['a face that is not a number', { ...physical, faces: [3, Number.NaN] }],
+    ['a face that is null', { ...physical, faces: [3, null] }],
+    ['a face that is a boolean', { ...physical, faces: [3, true] }],
+    ['faces with no source', { ...valid, faces: [3] }],
+    ['faces with the server source', { ...valid, source: 'server', faces: [3] }],
+    ['faces that are null with no source', { ...valid, faces: null }],
+    ['a hidden physical roll for the gm', { ...physical, visibility: 'gm' }],
+    ['a hidden physical roll for oneself', { ...physical, visibility: 'self' }],
+  ];
+  test.each(bad)('is refused with %s', (_name, body) => {
+    expect(parseRollBody(body)).toBeNull();
   });
 });
 

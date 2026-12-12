@@ -17,6 +17,7 @@ describeDiceGateway('the in-memory fake', () => {
   return {
     as: store.as,
     join: (campaign, user, role) => store.rolls.addMember(campaign, user, role),
+    allowPhysical: (campaign, allowed) => store.rolls.setPhysicalDice(campaign, allowed),
   };
 });
 

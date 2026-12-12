@@ -358,3 +358,32 @@ test.each([
     vi.unstubAllGlobals();
   },
 );
+
+test('a physical roll says «dado físico» in words with a hand icon, and a server roll does not', () => {
+  const { container } = render(
+    <RollLog
+      rolls={[
+        rollMessage({ id: 'p', source: 'physical', animSeed: 0, spec: '2d6', total: 9 }),
+        rollMessage({ id: 's', spec: '1d20' }),
+      ]}
+      whoOf={whoOf}
+    />,
+  );
+  const [physical, server] = [...container.querySelectorAll('.roll-card')] as HTMLElement[];
+  const badge = physical?.querySelector('.roll-physical') as HTMLElement;
+  expect(badge.textContent?.trim()).toBe('dado físico');
+  expect(badge.querySelector('svg.icon')?.getAttribute('aria-hidden')).toBe('true');
+  expect(physical?.getAttribute('data-source')).toBe('physical');
+  expect(physical?.querySelector('.roll-card-total')?.textContent).toBe('Total: 9');
+  expect(server?.querySelector('.roll-physical')).toBeNull();
+  expect(server?.getAttribute('data-source')).toBeNull();
+  expect(within(server as HTMLElement).queryByText(/dado físico/)).toBeNull();
+});
+
+test('a physical roll is a public card: no seal, no reveal button, and it is announced in the log', () => {
+  render(<RollLog rolls={[rollMessage({ source: 'physical', animSeed: 0 })]} whoOf={whoOf} isGm />);
+  const log = screen.getByRole('log', { name: 'Tiradas' });
+  expect(within(log).getByText('dado físico')).toBeTruthy();
+  expect(within(log).queryByRole('button')).toBeNull();
+  expect(log.textContent).not.toContain('Sellada');
+});

@@ -5,6 +5,8 @@ export type DiceFactory = () => {
   as(userId: string): DiceGateway;
   /** Makes the person a member of a campaign that exists. */
   join(campaignId: string, userId: string, role?: 'gm' | 'player'): void;
+  /** What the gm's switch does: lets the table's members write down real dice, or stops them. */
+  allowPhysical(campaignId: string, allowed: boolean): void;
 };
 
 const CAMPAIGN = 'a0000000-0000-4000-8000-000000000001';
@@ -84,6 +86,63 @@ export function describeDiceGateway(name: string, makeStore: DiceFactory): void 
           error: 'invalid_spec',
         });
       }
+    });
+
+    test('a physical roll is refused while the table does not allow it, and accepted after', async () => {
+      const store = makeStore();
+      store.join(CAMPAIGN, ANA);
+      const physical = request({ spec: '2d6+3', faces: [4, 5] });
+      expect(await store.as(ANA).roll(physical)).toStrictEqual({
+        ok: false,
+        error: 'physical_disabled',
+      });
+      store.allowPhysical(CAMPAIGN, true);
+      const reply = await store.as(ANA).roll(physical);
+      expect(reply.ok && reply.value).toMatchObject({
+        source: 'physical',
+        animSeed: 0,
+        visibility: 'public',
+        result: { total: 12, dice: [{ value: 4 }, { value: 5 }] },
+      });
+    });
+
+    test('a physical roll with a face a die does not have, or the wrong count, is refused', async () => {
+      const store = makeStore();
+      store.join(CAMPAIGN, ANA);
+      store.allowPhysical(CAMPAIGN, true);
+      const ana = store.as(ANA);
+      const faces = (spec: string, list: number[]) => ana.roll(request({ spec, faces: list }));
+      expect(await faces('1d6', [7])).toStrictEqual({ ok: false, error: 'face_out_of_range' });
+      expect(await faces('1d6', [0])).toStrictEqual({ ok: false, error: 'face_out_of_range' });
+      expect(await faces('1d100', [101])).toStrictEqual({ ok: false, error: 'face_out_of_range' });
+      expect(await faces('2d6', [3])).toStrictEqual({ ok: false, error: 'wrong_dice_count' });
+      expect(await faces('1d6', [])).toStrictEqual({ ok: false, error: 'wrong_dice_count' });
+      expect((await faces('1d100', [100])).ok).toBe(true);
+    });
+
+    test('a physical roll is always public: a hidden one is not a valid request', async () => {
+      const store = makeStore();
+      store.join(CAMPAIGN, GM, 'gm');
+      store.allowPhysical(CAMPAIGN, true);
+      for (const visibility of ['gm', 'self'] as const) {
+        expect(await store.as(GM).roll(request({ faces: [3, 4], visibility }))).toStrictEqual({
+          ok: false,
+          error: 'invalid_request',
+        });
+      }
+    });
+
+    test('physical rolls are in the export of the person, marked as such', async () => {
+      const store = makeStore();
+      store.join(CAMPAIGN, ANA);
+      store.allowPhysical(CAMPAIGN, true);
+      await store.as(ANA).roll(request({ faces: [3, 4] }));
+      await store.as(ANA).roll(request({ requestKey: 'b0000000-0000-4000-8000-000000000003' }));
+      const exported = await store.as(ANA).exportMine();
+      expect(exported.ok && exported.value.map((roll) => roll.source).sort()).toStrictEqual([
+        'physical',
+        'server',
+      ]);
     });
 
     test('a request that is not well formed is an invalid request', async () => {

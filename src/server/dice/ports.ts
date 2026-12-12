@@ -2,6 +2,9 @@ import type { RollOutcome } from '../../domain/dice/RollOutcome';
 
 export type RollVisibility = 'public' | 'gm' | 'self';
 
+/** Where the dice came from: the server's generator, or a person reading real dice. */
+export type RollSource = 'server' | 'physical';
+
 /**
  * A row of `public.rolls`, which is also what the function answers with. A hidden roll is sealed
  * (no result, no salt) until a gm reveals it; a public one always has its result.
@@ -20,7 +23,7 @@ export type RollRow = {
   visibility: RollVisibility;
   commitment: string | null;
   salt: string | null;
-  source: 'server';
+  source: RollSource;
   request_key: string;
   created_at: string;
 };
@@ -68,6 +71,11 @@ export type RevealStore = {
 };
 
 export type CampaignRole = 'gm' | 'player';
+
+export type CampaignSettings = {
+  /** Whether the table lets its members write down what real dice showed. */
+  allowsPhysicalDice(campaignId: string): Promise<boolean>;
+};
 
 export type CampaignMembership = {
   /** The person's role in the campaign, or null if they are not a member. */
