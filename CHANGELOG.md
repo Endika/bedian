@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.45.0](https://github.com/Endika/bedian/compare/v0.44.0...v0.45.0) (2026-12-12)
+
+
+### Features
+
+* add the board gateway and its Supabase adapter with role-play messages ([d5f55c1](https://github.com/Endika/bedian/commit/d5f55c1c72f4377ea1f9d5cfc0465a011c4c75ed))
+
 ## [0.44.0](https://github.com/Endika/bedian/compare/v0.43.0...v0.44.0) (2026-12-12)
 
 
