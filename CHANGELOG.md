@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.0](https://github.com/Endika/bedian/compare/v0.25.0...v0.26.0) (2026-12-12)
+
+
+### Features
+
+* store grid maps as data ([ddbf2a8](https://github.com/Endika/bedian/commit/ddbf2a80d16b11fd6e97626c79111af5056e5c55))
+
 ## [0.25.0](https://github.com/Endika/bedian/compare/v0.24.0...v0.25.0) (2026-12-12)
 
 
