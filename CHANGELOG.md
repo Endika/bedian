@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.56.0](https://github.com/Endika/bedian/compare/v0.55.1...v0.56.0) (2026-12-12)
+
+
+### Features
+
+* calibrate the grid over a background picture ([614aaa3](https://github.com/Endika/bedian/commit/614aaa31dc26b4a92ef86b1f73bdcb97dedf6b92))
+
 ## [0.55.1](https://github.com/Endika/bedian/compare/v0.55.0...v0.55.1) (2026-12-12)
 
 
