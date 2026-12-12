@@ -14,6 +14,7 @@ import { createFakeCompendium } from '../../fakes/fakeCompendium';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { createFakeProfiles, createFakeRandom } from '../../fakes/fakeProfiles';
+import { createFakeUploads } from '../../fakes/fakeUploads';
 import { board } from '../../server/board/boardFixtures';
 
 afterEach(cleanup);
@@ -57,6 +58,7 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
           resolve({ ok: true, profile: { displayName: 'tarde', createdAt: 'x' } } as never);
       }),
   };
+  const files = createFakeAssetGatewayStore();
   const services: Services = {
     auth,
     account,
@@ -65,7 +67,8 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
     maps: createFakeMapStore().as('ana'),
     dice: createFakeDiceStore().as('ana'),
     board: createFakeBoard(board()).as('ana'),
-    assets: createFakeAssetGatewayStore().as('ana'),
+    assets: files.as('ana'),
+    uploads: createFakeUploads(files, 'ana'),
     compendium: createFakeCompendium(),
     profiles: createFakeProfiles(),
     random: createFakeRandom(),
@@ -89,6 +92,7 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
 test('the profile is cleared when the session ends', async () => {
   const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
   await auth.signIn('ana@example.com', 'secret123');
+  const files = createFakeAssetGatewayStore();
   const services: Services = {
     auth,
     account: createFakeAccount(),
@@ -97,7 +101,8 @@ test('the profile is cleared when the session ends', async () => {
     maps: createFakeMapStore().as('ana'),
     dice: createFakeDiceStore().as('ana'),
     board: createFakeBoard(board()).as('ana'),
-    assets: createFakeAssetGatewayStore().as('ana'),
+    assets: files.as('ana'),
+    uploads: createFakeUploads(files, 'ana'),
     compendium: createFakeCompendium(),
     profiles: createFakeProfiles(),
     random: createFakeRandom(),

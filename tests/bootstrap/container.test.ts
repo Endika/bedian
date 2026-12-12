@@ -281,3 +281,11 @@ test('the compendium reads the SRD content whether or not the accounts are confi
     expect((await compendium.feats()).length).toBe(17);
   }
 });
+
+test('the browser tools for uploads are there with and without the variables', () => {
+  for (const env of [{}, CONFIGURED]) {
+    const { uploads } = createServices(env, ORIGIN);
+    expect(typeof uploads.encoder.decode).toBe('function');
+    expect(typeof uploads.put).toBe('function');
+  }
+});
