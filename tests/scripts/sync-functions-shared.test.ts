@@ -33,6 +33,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/board/doors.ts',
       'src/domain/board/edges.ts',
       'src/domain/board/findPath.ts',
+      'src/domain/board/fog/FogMemory.ts',
       'src/domain/board/footprint.ts',
       'src/domain/board/gridLine.ts',
       'src/domain/board/lights.ts',
