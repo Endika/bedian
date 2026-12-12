@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.38.0](https://github.com/Endika/bedian/compare/v0.37.0...v0.38.0) (2026-12-12)
+
+
+### Features
+
+* roll dice on the server ([226d5c7](https://github.com/Endika/bedian/commit/226d5c7e4a5221386faefe72bc94e1808b1db282))
+
 ## [0.37.0](https://github.com/Endika/bedian/compare/v0.36.0...v0.37.0) (2026-12-12)
 
 
