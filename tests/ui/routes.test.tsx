@@ -23,6 +23,7 @@ const HEADINGS: Record<string, string> = {
   '/personajes': 'Tus personajes',
   '/personajes/nuevo': 'Nuevo personaje',
   '/privacidad': 'Política de privacidad',
+  '/creditos': 'Créditos',
 };
 
 describe('renders each route', () => {

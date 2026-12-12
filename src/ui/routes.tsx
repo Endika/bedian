@@ -9,6 +9,7 @@ import { Privacy } from './pages/Privacy';
 import { ResetPassword } from './pages/ResetPassword';
 import { SignIn } from './pages/SignIn';
 
+const Credits = lazy(() => import('./pages/Credits').then((module) => module.Credits));
 const Table = lazy(() => import('./pages/Table').then((module) => module.Table));
 const CompendiumHub = lazy(() =>
   import('./pages/compendium/CompendiumHub').then((module) => module.CompendiumHub),
@@ -83,5 +84,6 @@ export const routes: AppRoute[] = [
   { path: '/restablecer', title: 'Elegir contraseña', component: ResetPassword, inNav: false },
   { path: '/cuenta', title: 'Cuenta', component: Account, inNav: false },
   { path: '/privacidad', title: 'Privacidad', component: Privacy, inNav: false },
+  { path: '/creditos', title: 'Créditos', component: Credits, inNav: false },
   { path: '/*', title: 'No encontrado', component: NotFound, fallback: true },
 ];
