@@ -98,16 +98,16 @@ select ok(
   'the game master may move a token'
 );
 select ok(
-  not has_function_privilege('authenticated', 'public.board_apply_move(uuid, uuid, int, int, int)', 'execute'),
+  not has_function_privilege('authenticated', 'public.board_apply_move(uuid, uuid, int, int, int, text, uuid[])', 'execute'),
   'authenticated cannot apply a move'
 );
 select ok(
-  not has_function_privilege('anon', 'public.board_apply_door(uuid, int, int, jsonb, jsonb)', 'execute'),
+  not has_function_privilege('anon', 'public.board_apply_door(uuid, int, int, jsonb, jsonb, text, uuid[])', 'execute'),
   'anon cannot apply a door'
 );
 select ok(
-  has_function_privilege('service_role', 'public.board_apply_move(uuid, uuid, int, int, int)', 'execute')
-    and has_function_privilege('service_role', 'public.board_apply_door(uuid, int, int, jsonb, jsonb)', 'execute'),
+  has_function_privilege('service_role', 'public.board_apply_move(uuid, uuid, int, int, int, text, uuid[])', 'execute')
+    and has_function_privilege('service_role', 'public.board_apply_door(uuid, int, int, jsonb, jsonb, text, uuid[])', 'execute'),
   'the service role can apply both'
 );
 
@@ -353,7 +353,7 @@ select throws_ok(
 select is(public.tmp_affected($$ update public.board_secrets set data = '{}' where board_id = '0a000000-0000-0000-0000-000000000001' $$), 0, 'nor update them');
 select is(public.tmp_affected($$ delete from public.board_secrets where board_id = '0a000000-0000-0000-0000-000000000001' $$), 0, 'nor delete them');
 select throws_ok(
-  $$ select public.board_apply_move('0a000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000001', 9, 9, 1) $$,
+  $$ select public.board_apply_move('0a000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000001', 9, 9, 1, 'AA==', '{}') $$,
   '42501', null, 'a player cannot call the move function directly'
 );
 
@@ -382,7 +382,8 @@ select is((select version from public.boards where id = '0a000000-0000-0000-0000
 set local role service_role;
 
 select is(
-  (select public.board_apply_move('0a000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000001', 2, 2, s.v) - s.v
+  (select public.board_apply_move('0a000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000001', 2, 2, s.v, 'AA==',
+       array['f0000000-0000-0000-0000-000000000003', 'f0000000-0000-0000-0000-000000000004', 'f0000000-0000-0000-0000-000000000007']::uuid[]) - s.v
      from (select version as v from public.boards where id = '0a000000-0000-0000-0000-000000000001') s),
   1,
   'a move answers the next version'
@@ -393,26 +394,27 @@ select is(
   'and the token is there'
 );
 select throws_ok(
-  $$ select public.board_apply_move('0a000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000001', 3, 3, 1) $$,
+  $$ select public.board_apply_move('0a000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000001', 3, 3, 1, 'AA==', '{}') $$,
   '40001', null, 'an old version is refused'
 );
 select throws_ok(
   $$ select public.board_apply_move('0a000000-0000-0000-0000-000000000001', gen_random_uuid(), 3, 3,
-       (select version from public.boards where id = '0a000000-0000-0000-0000-000000000001')) $$,
+       (select version from public.boards where id = '0a000000-0000-0000-0000-000000000001'), 'AA==', '{}') $$,
   'P0002', null, 'a token that does not exist is refused'
 );
 select throws_ok(
   $$ select public.board_apply_move('0a000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-0000000000b1', 3, 3,
-       (select version from public.boards where id = '0a000000-0000-0000-0000-000000000001')) $$,
+       (select version from public.boards where id = '0a000000-0000-0000-0000-000000000001'), 'AA==', '{}') $$,
   'P0002', null, 'a token of another board is refused'
 );
 select throws_ok(
-  $$ select public.board_apply_move(gen_random_uuid(), 'f0000000-0000-0000-0000-000000000001', 3, 3, 1) $$,
+  $$ select public.board_apply_move(gen_random_uuid(), 'f0000000-0000-0000-0000-000000000001', 3, 3, 1, 'AA==', '{}') $$,
   'P0002', null, 'a board that does not exist is refused'
 );
 select is(
   (select public.board_apply_door('0a000000-0000-0000-0000-000000000001', s.v, 1,
-       '{"edges":"VQ==","zones":[],"tokens":[]}', '{"edges":"YA==","zones":[],"tokens":[],"marker":"new"}') - s.v
+       '{"edges":"VQ==","zones":[],"tokens":[]}', '{"edges":"YA==","zones":[],"tokens":[],"marker":"new"}', 'AA==',
+       array['f0000000-0000-0000-0000-000000000003', 'f0000000-0000-0000-0000-000000000004', 'f0000000-0000-0000-0000-000000000007']::uuid[]) - s.v
      from (select version as v from public.boards where id = '0a000000-0000-0000-0000-000000000001') s),
   1,
   'a door answers the next version'
@@ -428,23 +430,23 @@ select is(
   'and so is the snapshot'
 );
 select throws_ok(
-  $$ select public.board_apply_door('0a000000-0000-0000-0000-000000000001', 1, 1, '{"edges":"EQ==","zones":[],"tokens":[]}', '{}') $$,
+  $$ select public.board_apply_door('0a000000-0000-0000-0000-000000000001', 1, 1, '{"edges":"EQ==","zones":[],"tokens":[]}', '{}', 'AA==', '{}') $$,
   '40001', null, 'a door with an old version is refused'
 );
 select throws_ok(
   $$ select public.board_apply_door('0a000000-0000-0000-0000-000000000001',
        (select version from public.boards where id = '0a000000-0000-0000-0000-000000000001'), 1,
-       '{"edges":"YA==","zones":[],"tokens":[]}', '{}') $$,
+       '{"edges":"YA==","zones":[],"tokens":[]}', '{}', 'AA==', '{}') $$,
   '23514', null, 'a snapshot with a secret door is refused even from the function'
 );
 select throws_ok(
-  $$ select public.board_apply_door(gen_random_uuid(), 1, 1, '{"edges":"EQ==","zones":[],"tokens":[]}', '{}') $$,
+  $$ select public.board_apply_door(gen_random_uuid(), 1, 1, '{"edges":"EQ==","zones":[],"tokens":[]}', '{}', 'AA==', '{}') $$,
   'P0002', null, 'a door of a board that does not exist is refused'
 );
 select throws_ok(
   $$ select public.board_apply_door('0b000000-0000-0000-0000-000000000002',
        (select version from public.boards where id = '0b000000-0000-0000-0000-000000000002'), 1,
-       '{"edges":"EQ==","zones":[],"tokens":[]}', '{}') $$,
+       '{"edges":"EQ==","zones":[],"tokens":[]}', '{}', 'AA==', '{}') $$,
   'P0002', null, 'a board without secrets is refused'
 );
 select is(
