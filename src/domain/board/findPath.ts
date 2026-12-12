@@ -1,7 +1,8 @@
 import type { MovementPolicy } from '../mechanics/MovementPolicy';
 import type { Cell } from './edges';
+import { fitsAt } from './footprint';
 import type { GridMap, MapToken } from './GridMap';
-import { buildWorld, canStopAt, checkStep, fitsAt, type MoveContext } from './moveStep';
+import { buildWorld, canStopAt, checkStep, type MoveContext } from './moveStep';
 
 export type Route = { path: Cell[]; cost: number };
 

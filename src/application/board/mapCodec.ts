@@ -10,6 +10,7 @@ import {
   type MapToken,
   SIZE_CATEGORIES,
   type Terrain,
+  TOKEN_SIDES,
   type Zone,
 } from '../../domain/board/GridMap';
 import { GridMapError } from '../../domain/board/GridMapError';
@@ -110,6 +111,36 @@ function unpackNibbles(text: string, count: number): number[] | null {
   return packNibbles(values) === text ? values : null;
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const withDefaults = (
+  items: unknown,
+  fill: (item: Record<string, unknown>, index: number) => object,
+) =>
+  Array.isArray(items)
+    ? items.map((item, index) => (isRecord(item) ? fill(item, index) : item))
+    : items;
+
+/**
+ * Data written before tokens had a side, a hidden flag or a monster, and before lights had an id: the
+ * side comes from the kind (a player is of the party, anything else a foe), nothing is hidden, the
+ * monster is none and the id of a light is its place in the list. What is there is left as it is.
+ */
+function fillOlderFields(raw: unknown): unknown {
+  if (!isRecord(raw)) return raw;
+  return {
+    ...raw,
+    tokens: withDefaults(raw.tokens, (token) => ({
+      side: token.kind === 'player' ? 'party' : 'foe',
+      hidden: false,
+      monsterId: null,
+      ...token,
+    })),
+    lights: withDefaults(raw.lights, (light, index) => ({ id: `l${index}`, ...light })),
+  };
+}
+
 const parseMapDataV1: Parser<MapData> = shape({
   width: integer,
   height: integer,
@@ -129,6 +160,7 @@ const parseMapDataV1: Parser<MapData> = shape({
   ),
   lights: list(
     shape({
+      id: string,
       x: integer,
       y: integer,
       brightFeet: integer,
@@ -147,6 +179,9 @@ const parseMapDataV1: Parser<MapData> = shape({
       category: literal(...SIZE_CATEGORIES),
       label: string,
       kind: literal('player', 'npc', 'monster'),
+      side: literal(...TOKEN_SIDES),
+      hidden: boolean,
+      monsterId: nullable(string),
       ownerId: nullable(string),
     }),
   ),
@@ -195,7 +230,7 @@ function unpackV1(data: MapData): MapBody | null {
 export function migrateMapData(raw: unknown, schemaVersion: number): MapBody | null {
   switch (schemaVersion) {
     case 1: {
-      const data = readOrNull(parseMapDataV1, raw);
+      const data = readOrNull(parseMapDataV1, fillOlderFields(raw));
       return data && unpackV1(data);
     }
     default:

@@ -1,3 +1,4 @@
+import { assertGridMap } from '../../../domain/board/assertGridMap';
 import {
   type EdgeAddress,
   emptyEdges,
@@ -5,14 +6,24 @@ import {
   NO_EDGE,
   verticalIndex,
 } from '../../../domain/board/edges';
+import { fitsAt } from '../../../domain/board/footprint';
 import {
   type Edge,
+  type FlickerKind,
+  FOOTPRINT_OF,
   type GridMap,
+  type Light,
   MAX_SIDE,
+  type MapToken,
   MIN_SIDE,
+  type SizeCategory,
   type Terrain,
+  type TokenKind,
+  type TokenSide,
   type Zone,
+  type ZoneKind,
 } from '../../../domain/board/GridMap';
+import { PLACEABLE_SIDES, type PlaceableSide } from './entities';
 
 export type Brush = 1 | 3;
 
@@ -126,3 +137,215 @@ export function resizeMap(map: GridMap, width: number, height: number): GridMap 
 }
 
 export const toggleFog = (map: GridMap): GridMap => ({ ...map, fog: !map.fog });
+
+/** The map when it is one the rules of the board accept, and the map it came from when it is not. */
+function accepted(next: GridMap, from: GridMap): GridMap {
+  try {
+    assertGridMap(next);
+    return next;
+  } catch {
+    return from;
+  }
+}
+
+export type ZoneDraft = { id: string; kind: ZoneKind; name: string; cells: readonly number[] };
+
+/** A zone of the painted cells, with no check and no skill; the same map when it would not be valid (no cells, a repeated id…). */
+export function createZone(map: GridMap, draft: ZoneDraft): GridMap {
+  const zone: Zone = {
+    id: draft.id,
+    kind: draft.kind,
+    name: draft.name,
+    dc: null,
+    skillId: null,
+    cells: [...new Set(draft.cells)].sort((a, b) => a - b),
+  };
+  return accepted({ ...map, zones: [...map.zones, zone] }, map);
+}
+
+function withZone(map: GridMap, id: string, change: (zone: Zone) => Zone | null): GridMap {
+  const at = map.zones.findIndex((zone) => zone.id === id);
+  if (at === -1) return map;
+  const current = map.zones[at] as Zone;
+  const changed = change(current);
+  if (changed === current) return map;
+  const zones = map.zones.slice();
+  if (changed === null) zones.splice(at, 1);
+  else zones[at] = changed;
+  return accepted({ ...map, zones }, map);
+}
+
+/** Adds the cells to the zone; the same map when they are all in it already or the zone does not exist. */
+export function addZoneCells(map: GridMap, id: string, cells: readonly number[]): GridMap {
+  return withZone(map, id, (zone) => {
+    const fresh = [...new Set(cells)].filter((cell) => !zone.cells.includes(cell));
+    return fresh.length === 0
+      ? zone
+      : { ...zone, cells: [...zone.cells, ...fresh].sort((a, b) => a - b) };
+  });
+}
+
+/** Takes the cells out of the zone; a zone left with none is deleted. */
+export function removeZoneCells(map: GridMap, id: string, cells: readonly number[]): GridMap {
+  return withZone(map, id, (zone) => {
+    const gone = new Set(cells);
+    if (!zone.cells.some((cell) => gone.has(cell))) return zone;
+    const left = zone.cells.filter((cell) => !gone.has(cell));
+    return left.length === 0 ? null : { ...zone, cells: left };
+  });
+}
+
+export type ZonePatch = Partial<Pick<Zone, 'kind' | 'name' | 'dc' | 'skillId'>>;
+
+const unchanged = <T extends object>(current: T, patch: Partial<T>): boolean =>
+  (Object.keys(patch) as (keyof T)[]).every((key) => patch[key] === current[key]);
+
+/** Changes the type, name, check or skill of a zone; the same map when nothing differs or the result would not be valid. */
+export function updateZone(map: GridMap, id: string, patch: ZonePatch): GridMap {
+  const current = map.zones.find((zone) => zone.id === id);
+  if (!current || unchanged(current, patch)) return map;
+  return withZone(map, id, (zone) => ({ ...zone, ...patch }));
+}
+
+export function deleteZone(map: GridMap, id: string): GridMap {
+  return withZone(map, id, () => null);
+}
+
+export type LightDraft = {
+  id: string;
+  x: number;
+  y: number;
+  brightFeet: number;
+  dimFeet: number;
+  color: string;
+  flicker: FlickerKind;
+};
+
+const lightAt = (map: GridMap, x: number, y: number): boolean =>
+  map.lights.some((light) => light.x === x && light.y === y);
+
+/** A fixed light on the cell; the same map when the cell already has one, is outside, or the radii or colour are not valid. */
+export function placeLight(map: GridMap, draft: LightDraft): GridMap {
+  if (lightAt(map, draft.x, draft.y)) return map;
+  const light: Light = { ...draft, tokenId: null };
+  return accepted({ ...map, lights: [...map.lights, light] }, map);
+}
+
+function withLight(map: GridMap, id: string, change: (light: Light) => Light | null): GridMap {
+  const current = map.lights.find((light) => light.id === id);
+  if (!current) return map;
+  const changed = change(current);
+  if (changed === current) return map;
+  const lights = map.lights.flatMap((light) =>
+    light !== current ? [light] : changed ? [changed] : [],
+  );
+  return accepted({ ...map, lights }, map);
+}
+
+/** Moves a fixed light; a light a token carries goes where its token goes, so it stays put. */
+export function moveLight(map: GridMap, id: string, to: { x: number; y: number }): GridMap {
+  const current = map.lights.find((light) => light.id === id);
+  if (!current || current.tokenId !== null) return map;
+  if (map.lights.some((light) => light.id !== id && light.x === to.x && light.y === to.y))
+    return map;
+  return withLight(map, id, (light) =>
+    light.x === to.x && light.y === to.y ? light : { ...light, x: to.x, y: to.y },
+  );
+}
+
+export type LightPatch = Partial<Pick<Light, 'brightFeet' | 'dimFeet' | 'color' | 'flicker'>>;
+
+export function updateLight(map: GridMap, id: string, patch: LightPatch): GridMap {
+  const current = map.lights.find((light) => light.id === id);
+  if (!current || unchanged(current, patch)) return map;
+  return withLight(map, id, (light) => ({ ...light, ...patch }));
+}
+
+export const deleteLight = (map: GridMap, id: string): GridMap => withLight(map, id, () => null);
+
+export type PlacementProblem = 'outside' | 'overlap';
+
+/** Why a square of `size` cells with its top left cell at (`x`, `y`) cannot be there, ignoring the token `except`; null when it can. For the screens: the commands themselves answer with the same map. */
+export function placementProblem(
+  map: GridMap,
+  { x, y }: { x: number; y: number },
+  size: number,
+  except: string | null = null,
+): PlacementProblem | null {
+  if (!fitsAt(map, size, { x, y })) return 'outside';
+  const crowded = map.tokens.some(
+    (token) =>
+      token.id !== except &&
+      x < token.x + token.size &&
+      token.x < x + size &&
+      y < token.y + token.size &&
+      token.y < y + size,
+  );
+  return crowded ? 'overlap' : null;
+}
+
+export type TokenDraft = {
+  id: string;
+  x: number;
+  y: number;
+  category: SizeCategory;
+  label: string;
+  kind: Exclude<TokenKind, 'player'>;
+  side: PlaceableSide;
+  hidden: boolean;
+  monsterId: string | null;
+};
+
+/** A token at its top left cell; the same map when it would be outside, on another token, of the party, or not valid. */
+export function placeToken(map: GridMap, draft: TokenDraft): GridMap {
+  if (!PLACEABLE_SIDES.includes(draft.side)) return map;
+  const token: MapToken = { ...draft, size: FOOTPRINT_OF[draft.category], ownerId: null };
+  return accepted({ ...map, tokens: [...map.tokens, token] }, map);
+}
+
+/** Moves a token, and the light it carries with it. */
+export function moveToken(map: GridMap, id: string, to: { x: number; y: number }): GridMap {
+  const current = map.tokens.find((token) => token.id === id);
+  if (!current || (current.x === to.x && current.y === to.y)) return map;
+  return accepted(carry(map, current, { ...current, ...to }), map);
+}
+
+/** The map with `current` replaced by `changed`, and the lights it carries standing on its cell. */
+const carry = (map: GridMap, current: MapToken, changed: MapToken): GridMap => ({
+  ...map,
+  tokens: map.tokens.map((token) => (token === current ? changed : token)),
+  lights: map.lights.map((light) =>
+    light.tokenId === current.id ? { ...light, x: changed.x, y: changed.y } : light,
+  ),
+});
+
+export type TokenPatch = {
+  label?: string;
+  side?: TokenSide;
+  hidden?: boolean;
+  category?: SizeCategory;
+};
+
+/** Renames a token, changes its side (never to the party), hides or shows it, or resizes it from its top left cell; the same map when nothing differs or the result would not fit. */
+export function updateToken(map: GridMap, id: string, patch: TokenPatch): GridMap {
+  const current = map.tokens.find((token) => token.id === id);
+  if (!current || unchanged(current, patch) || patch.side === 'party') return map;
+  const size = patch.category === undefined ? current.size : FOOTPRINT_OF[patch.category];
+  return accepted(carry(map, current, { ...current, ...patch, size }), map);
+}
+
+/** Takes the token off the map; a light it carried stays at the token's cell as a fixed light. */
+export function deleteToken(map: GridMap, id: string): GridMap {
+  const current = map.tokens.find((token) => token.id === id);
+  if (!current) return map;
+  return accepted(
+    {
+      ...map,
+      tokens: map.tokens.filter((token) => token !== current),
+      lights: map.lights.map((light) =>
+        light.tokenId === id ? { ...light, x: current.x, y: current.y, tokenId: null } : light,
+      ),
+    },
+    map,
+  );
+}

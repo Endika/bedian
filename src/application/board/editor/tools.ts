@@ -1,14 +1,77 @@
 import { type EdgeAddress, NO_EDGE } from '../../../domain/board/edges';
-import type { DoorState, Edge, GridMap, Terrain } from '../../../domain/board/GridMap';
-import { type Brush, paintEdge, paintTerrain } from './EditorCommand';
+import { fitsAt } from '../../../domain/board/footprint';
+import {
+  type DoorState,
+  type Edge,
+  FOOTPRINT_OF,
+  type GridMap,
+  type Light,
+  type MapToken,
+  type SizeCategory,
+  type Terrain,
+  type ZoneKind,
+} from '../../../domain/board/GridMap';
+import {
+  addZoneCells,
+  type Brush,
+  createZone,
+  deleteLight,
+  deleteToken,
+  deleteZone,
+  moveLight,
+  moveToken,
+  paintEdge,
+  paintTerrain,
+  placeLight,
+  placementProblem,
+  placeToken,
+  removeZoneCells,
+} from './EditorCommand';
+import {
+  CATEGORY_LABELS,
+  entitiesAt,
+  LIGHT_PRESETS,
+  nextZoneName,
+  type PickMode,
+  type PlaceableSide,
+  pickAt,
+  pickedMessage,
+  type Selection,
+} from './entities';
 
-export type ToolId = 'wall' | 'door' | 'window' | 'secretDoor' | 'eraser' | 'terrain';
+export type ToolId =
+  | 'select'
+  | 'wall'
+  | 'door'
+  | 'window'
+  | 'secretDoor'
+  | 'eraser'
+  | 'terrain'
+  | 'zone'
+  | 'light'
+  | 'token';
+
+/** Where the next token comes from: a monster of the compendium or a generic piece with a name of the person's choosing. */
+export type TokenSettings = {
+  source: 'generic' | 'compendium';
+  name: string;
+  category: SizeCategory;
+  side: PlaceableSide;
+  hidden: boolean;
+  /** The monster picked from the compendium; null for a generic piece. */
+  monsterId: string | null;
+};
 
 export type ToolSettings = {
   tool: ToolId;
   doorState: DoorState;
   terrain: Terrain;
   brush: Brush;
+  zoneKind: ZoneKind;
+  /** Whether the zone tool adds cells to the selected zone or takes them away. */
+  zoneMode: 'paint' | 'erase';
+  presetId: string;
+  token: TokenSettings;
 };
 
 export const DEFAULT_SETTINGS: ToolSettings = {
@@ -16,24 +79,43 @@ export const DEFAULT_SETTINGS: ToolSettings = {
   doorState: 'closed',
   terrain: 'difficult',
   brush: 1,
+  zoneKind: 'trap',
+  zoneMode: 'paint',
+  presetId: 'torch',
+  token: {
+    source: 'generic',
+    name: '',
+    category: 'medium',
+    side: 'foe',
+    hidden: false,
+    monsterId: null,
+  },
 };
 
 export const TOOL_LABELS: Readonly<Record<ToolId, string>> = {
+  select: 'Elegir',
   wall: 'Muro',
   door: 'Puerta',
   window: 'Ventana',
   secretDoor: 'Puerta secreta',
   eraser: 'Goma',
   terrain: 'Terreno',
+  zone: 'Zona',
+  light: 'Luz',
+  token: 'Ficha',
 };
 
 export const TOOL_ORDER: readonly ToolId[] = [
+  'select',
   'wall',
   'door',
   'window',
   'secretDoor',
   'eraser',
   'terrain',
+  'zone',
+  'light',
+  'token',
 ];
 
 export const DOOR_STATE_LABELS: Readonly<Record<DoorState, string>> = {
@@ -49,7 +131,12 @@ export const TERRAIN_LABELS: Readonly<Record<Terrain, string>> = {
   impassable: 'Intransitable',
 };
 
-export const isEdgeTool = (tool: ToolId): boolean => tool !== 'terrain';
+const EDGE_TOOLS: readonly ToolId[] = ['wall', 'door', 'window', 'secretDoor', 'eraser'];
+
+export const isEdgeTool = (tool: ToolId): boolean => EDGE_TOOLS.includes(tool);
+
+/** The tools that work on whole things instead of on edges or terrain. */
+export const isEntityTool = (tool: ToolId): boolean => tool !== 'terrain' && !isEdgeTool(tool);
 
 /** The edge an edge tool lays down (nothing, for the eraser). */
 export function edgeOfTool({ tool, doorState }: ToolSettings): Edge {
@@ -75,3 +162,160 @@ export const paintTerrainWith = (
   settings: ToolSettings,
   cell: { x: number; y: number },
 ): GridMap => paintTerrain(map, cell, settings.terrain, settings.brush);
+
+export type ToolOutcome = { map: GridMap; selection: Selection | null; message: string };
+
+const SIZE_OF_CATEGORY = (category: SizeCategory): string =>
+  CATEGORY_LABELS[category].toLowerCase();
+
+const PROBLEM_WORDS = {
+  outside: 'se sale del plano',
+  overlap: 'ya hay otra ficha',
+} as const;
+
+/** The reason, for people, why a token cannot go where it was asked to. */
+export const placementMessage = (problem: keyof typeof PROBLEM_WORDS): string =>
+  `Ahí no cabe: ${PROBLEM_WORDS[problem]}.`;
+
+export const NAMELESS_TOKEN_MESSAGE =
+  'Elige un monstruo del bestiario o escribe el nombre de una ficha genérica.';
+
+function placeZoneCell(
+  map: GridMap,
+  settings: ToolSettings,
+  cell: { x: number; y: number },
+  selection: Selection | null,
+  newId: () => string,
+): ToolOutcome {
+  const index = cell.y * map.width + cell.x;
+  const zone =
+    selection?.type === 'zone' ? map.zones.find((z) => z.id === selection.id) : undefined;
+  if (settings.zoneMode === 'erase') {
+    if (!zone) {
+      return { map, selection, message: 'Elige una zona para quitarle casillas.' };
+    }
+    const next = removeZoneCells(map, zone.id, [index]);
+    const gone = !next.zones.some((z) => z.id === zone.id);
+    return {
+      map: next,
+      selection: gone ? null : selection,
+      message: gone
+        ? `Se ha borrado la zona «${zone.name}»: se quedó sin casillas.`
+        : `Casilla quitada de «${zone.name}».`,
+    };
+  }
+  if (zone) {
+    const next = addZoneCells(map, zone.id, [index]);
+    return { map: next, selection, message: `Casilla añadida a «${zone.name}».` };
+  }
+  const name = nextZoneName(map, settings.zoneKind);
+  const id = newId();
+  const next = createZone(map, { id, kind: settings.zoneKind, name, cells: [index] });
+  return { map: next, selection: { type: 'zone', id }, message: `Zona «${name}» creada.` };
+}
+
+/**
+ * What one touch of the cell does with the active tool: the selection tool picks what is there; the
+ * zone tool paints or erases the selected zone, starting a new one when none is selected; the light
+ * and token tools pick what is there or, on an empty cell, place their piece and pick it.
+ */
+export function applyToolAt(
+  map: GridMap,
+  settings: ToolSettings,
+  cell: { x: number; y: number },
+  selection: Selection | null,
+  newId: () => string,
+  mode: PickMode = 'next',
+): ToolOutcome {
+  const { tool } = settings;
+  if (tool === 'select') {
+    const picked = pickAt(map, cell, selection, mode);
+    return {
+      map,
+      selection: picked,
+      message: picked ? pickedMessage(map, picked) : 'No hay nada en esa casilla.',
+    };
+  }
+  if (tool === 'zone') return placeZoneCell(map, settings, cell, selection, newId);
+
+  const here = entitiesAt(map, cell);
+  if (tool === 'light') {
+    const light = here.find((entity) => entity.type === 'light');
+    if (light) return { map, selection: light, message: 'Luz elegida.' };
+    const preset = LIGHT_PRESETS.find((p) => p.id === settings.presetId) ?? LIGHT_PRESETS[0];
+    const { id: _id, label, ...shape } = preset as (typeof LIGHT_PRESETS)[number];
+    const id = newId();
+    const next = placeLight(map, { id, ...cell, ...shape });
+    return {
+      map: next,
+      selection: { type: 'light', id },
+      message: `Se ha puesto «${label}» en la casilla.`,
+    };
+  }
+
+  const token = here.find((entity) => entity.type === 'token');
+  if (token) return { map, selection: token, message: 'Ficha elegida.' };
+  const { name, category, side, hidden, source, monsterId } = settings.token;
+  if (name.trim() === '') return { map, selection, message: NAMELESS_TOKEN_MESSAGE };
+  const problem = placementProblem(map, cell, FOOTPRINT_OF[category]);
+  if (problem) return { map, selection, message: placementMessage(problem) };
+  const id = newId();
+  const next = placeToken(map, {
+    id,
+    ...cell,
+    category,
+    label: name,
+    kind: source === 'compendium' ? 'monster' : 'npc',
+    side,
+    hidden,
+    monsterId: source === 'compendium' ? monsterId : null,
+  });
+  if (next === map) {
+    return { map, selection, message: 'Esa ficha no es válida: revisa su nombre.' };
+  }
+  return {
+    map: next,
+    selection: { type: 'token', id },
+    message: `Se ha puesto «${name}», ${SIZE_OF_CATEGORY(category)}, en la casilla.`,
+  };
+}
+
+/** The map without what is selected. */
+export function removeSelection(map: GridMap, selection: Selection): GridMap {
+  switch (selection.type) {
+    case 'zone':
+      return deleteZone(map, selection.id);
+    case 'light':
+      return deleteLight(map, selection.id);
+    default:
+      return deleteToken(map, selection.id);
+  }
+}
+
+/** The selection moved so that its top left cell is `to`; zones do not move, and a token that does not fit stays. */
+export function moveSelection(
+  map: GridMap,
+  selection: Selection,
+  to: { x: number; y: number },
+): GridMap {
+  if (selection.type === 'token') return moveToken(map, selection.id, to);
+  if (selection.type === 'light') return moveLight(map, selection.id, to);
+  return map;
+}
+
+/** Why the selection cannot be where it was asked to go, for the person who tried. */
+export function moveBlockedMessage(
+  map: GridMap,
+  selection: Selection,
+  to: { x: number; y: number },
+): string {
+  if (selection.type === 'token') {
+    const token = map.tokens.find((t) => t.id === selection.id) as MapToken;
+    const problem = placementProblem(map, to, token.size, token.id);
+    return problem ? placementMessage(problem) : '';
+  }
+  const light = map.lights.find((l) => l.id === selection.id) as Light;
+  if (light.x === to.x && light.y === to.y) return '';
+  if (light.tokenId !== null) return 'Esa luz va con su ficha: mueve la ficha.';
+  return fitsAt(map, 1, to) ? 'Ahí ya hay otra luz.' : placementMessage('outside');
+}

@@ -1,8 +1,9 @@
 import type { MovementPolicy } from '../mechanics/MovementPolicy';
 import type { Cell } from './edges';
+import { fitsAt } from './footprint';
 import type { GridMap, MapToken } from './GridMap';
 import { type MoveError, moveError } from './MoveError';
-import { buildWorld, checkStep, fitsAt, type MoveContext } from './moveStep';
+import { buildWorld, checkStep, type MoveContext } from './moveStep';
 
 export type MoveResult = { ok: true; cost: number; end: Cell } | { ok: false; error: MoveError };
 

@@ -2,8 +2,11 @@ import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../../src/application/board/editor/blankMap';
 import { describeCell, describeMap } from '../../../../src/application/board/editor/describeMap';
 import {
+  createZone,
   paintEdge,
   paintTerrain,
+  placeLight,
+  placeToken,
   toggleFog,
 } from '../../../../src/application/board/editor/EditorCommand';
 import { horizontalIndex, verticalIndex } from '../../../../src/domain/board/edges';
@@ -108,5 +111,87 @@ describe('describeCell', () => {
     expect(describeCell(drawn, { x: 4, y: 4 })).toBe(
       'columna 5, fila 5: terreno normal; muro al este',
     );
+  });
+});
+
+describe('what lies on the map and on a cell', () => {
+  const crowded = () => {
+    let map = blankMap(8, 8);
+    map = createZone(map, { id: 'a', kind: 'trap', name: 'Dardos', cells: [9, 10] });
+    map = createZone(map, { id: 'b', kind: 'secret', name: 'Sala oculta', cells: [9] });
+    map = placeLight(map, {
+      id: 'l0',
+      x: 1,
+      y: 1,
+      brightFeet: 20,
+      dimFeet: 10,
+      color: '#ffffff',
+      flicker: 'none',
+    });
+    map = placeToken(map, {
+      id: 't',
+      x: 1,
+      y: 1,
+      category: 'large',
+      label: 'Ogro',
+      kind: 'monster',
+      side: 'foe',
+      hidden: true,
+      monsterId: null,
+    });
+    return map;
+  };
+
+  test('describeMap counts zones, lights and tokens', () => {
+    expect(describeMap(crowded())).toBe(
+      'Mapa de 8 por 8 casillas: 2 zonas, 1 luz, 1 ficha. Niebla activada.',
+    );
+    const one = createZone(blankMap(5, 5), { id: 'a', kind: 'area', name: 'S', cells: [0] });
+    expect(describeMap(one)).toContain('1 zona.');
+    const lights = placeLight(
+      placeLight(blankMap(5, 5), {
+        id: 'l0',
+        x: 0,
+        y: 0,
+        brightFeet: 5,
+        dimFeet: 5,
+        color: '#ffffff',
+        flicker: 'none',
+      }),
+      { id: 'l1', x: 1, y: 0, brightFeet: 5, dimFeet: 5, color: '#ffffff', flicker: 'none' },
+    );
+    expect(describeMap(lights)).toContain('2 luces.');
+  });
+
+  test('describeCell names the token, light and zones on the cell, in that order', () => {
+    expect(describeCell(crowded(), { x: 1, y: 1 })).toBe(
+      'columna 2, fila 2: terreno normal; sin bordes; ficha «Ogro» (enemigo, grande, oculta); luz de 20 pies brillante y 10 tenue; zona de trampa «Dardos»; zona de secreto «Sala oculta»',
+    );
+  });
+
+  test('a large token is named on each of its cells and a visible one is not called hidden', () => {
+    const map = placeToken(blankMap(5, 5), {
+      id: 't',
+      x: 2,
+      y: 2,
+      category: 'large',
+      label: 'Troll',
+      kind: 'monster',
+      side: 'ambient',
+      hidden: false,
+      monsterId: null,
+    });
+    expect(describeCell(map, { x: 3, y: 3 })).toBe(
+      'columna 4, fila 4: terreno normal; sin bordes; ficha «Troll» (ambiente, grande)',
+    );
+    expect(describeCell(map, { x: 4, y: 3 })).toBe('columna 5, fila 4: terreno normal; sin bordes');
+    expect(describeCell(map, { x: 1, y: 2 })).toBe('columna 2, fila 3: terreno normal; sin bordes');
+    expect(describeCell(map, { x: 2, y: 4 })).toBe('columna 3, fila 5: terreno normal; sin bordes');
+    expect(describeCell(map, { x: 2, y: 1 })).toBe('columna 3, fila 2: terreno normal; sin bordes');
+  });
+
+  test('a zone is named only on its own cells', () => {
+    expect(describeCell(crowded(), { x: 2, y: 1 })).toContain('zona de trampa «Dardos»');
+    expect(describeCell(crowded(), { x: 3, y: 1 })).not.toContain('zona');
   });
 });

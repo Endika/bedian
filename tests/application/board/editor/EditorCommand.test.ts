@@ -1,12 +1,27 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../../src/application/board/editor/blankMap';
 import {
+  addZoneCells,
+  createZone,
+  deleteLight,
+  deleteToken,
+  deleteZone,
   eraseEdge,
+  moveLight,
+  moveToken,
   paintEdge,
   paintTerrain,
+  placeLight,
+  placementProblem,
+  placeToken,
+  removeZoneCells,
   resizeMap,
   sameEdge,
+  type TokenDraft,
   toggleFog,
+  updateLight,
+  updateToken,
+  updateZone,
 } from '../../../../src/application/board/editor/EditorCommand';
 import { assertGridMap } from '../../../../src/domain/board/assertGridMap';
 import {
@@ -340,9 +355,13 @@ describe('resizeMap', () => {
       category: size === 1 ? ('medium' as const) : ('large' as const),
       label: id,
       kind: 'npc' as const,
+      side: 'neutral' as const,
+      hidden: false,
+      monsterId: null,
       ownerId: null,
     });
-    const light = (x: number, y: number, tokenId: string | null) => ({
+    const light = (id: string, x: number, y: number, tokenId: string | null) => ({
+      id,
       x,
       y,
       brightFeet: 10,
@@ -360,16 +379,16 @@ describe('resizeMap', () => {
         token('out', 6, 6, 1),
       ],
       lights: [
-        light(0, 0, 'in'),
-        light(4, 4, 'big'),
-        light(5, 2, null),
-        light(2, 5, null),
-        light(1, 1, 'out'),
+        light('a', 0, 0, 'in'),
+        light('b', 4, 4, 'big'),
+        light('c', 5, 2, null),
+        light('d', 2, 5, null),
+        light('e', 6, 6, 'out'),
       ],
     } satisfies GridMap;
     const next = resizeMap(base, 5, 5);
     expect(next.tokens.map((t) => t.id)).toEqual(['in', 'edge']);
-    expect(next.lights).toEqual([light(0, 0, 'in'), light(4, 4, null), light(1, 1, null)]);
+    expect(next.lights).toEqual([light('a', 0, 0, 'in'), light('b', 4, 4, null)]);
     expect(() => assertGridMap(next)).not.toThrow();
   });
 
@@ -383,6 +402,9 @@ describe('resizeMap', () => {
       label: id,
       kind: 'npc' as const,
       ownerId: null,
+      side: 'neutral' as const,
+      hidden: false,
+      monsterId: null,
     });
     const base = {
       ...blankMap(8, 8),
@@ -400,5 +422,481 @@ describe('resizeMap', () => {
       expect(next.fog).toBe(map.fog);
       expect(next.background).toEqual(map.background);
     }
+  });
+});
+
+const valid = (map: GridMap): GridMap => {
+  assertGridMap(map);
+  return map;
+};
+
+describe('zones', () => {
+  const base = blankMap(8, 6);
+  const draft = { id: 'z1', kind: 'trap' as const, name: 'Dardos', cells: [9, 1, 9, 17] };
+  const withZone = () => valid(createZone(base, draft));
+
+  test('createZone adds a zone of the painted cells, sorted and without repeats, with no check or skill', () => {
+    const next = valid(createZone(base, draft));
+    expect(next.zones).toStrictEqual([
+      { id: 'z1', kind: 'trap', name: 'Dardos', dc: null, skillId: null, cells: [1, 9, 17] },
+    ]);
+    expect(base.zones).toHaveLength(0);
+  });
+
+  test('createZone takes the first and the last cell of the map', () => {
+    expect(createZone(base, { ...draft, cells: [0, 47] }).zones[0]?.cells).toEqual([0, 47]);
+  });
+
+  test('createZone refuses what the board would not accept, returning the same map', () => {
+    expect(createZone(base, { ...draft, cells: [] })).toBe(base);
+    expect(createZone(base, { ...draft, cells: [48] })).toBe(base);
+    expect(createZone(base, { ...draft, cells: [-1] })).toBe(base);
+    expect(createZone(base, { ...draft, cells: [1.5] })).toBe(base);
+    expect(createZone(base, { ...draft, name: '' })).toBe(base);
+    expect(createZone(base, { ...draft, name: '  ' })).toBe(base);
+    expect(createZone(base, { ...draft, name: 'a'.repeat(81) })).toBe(base);
+    expect(createZone(base, { ...draft, name: 'a'.repeat(80) }).zones).toHaveLength(1);
+    const one = withZone();
+    expect(createZone(one, draft)).toBe(one);
+  });
+
+  test('createZone refuses an id that is already used', () => {
+    const one = withZone();
+    expect(createZone(one, { ...draft, cells: [3] })).toBe(one);
+    expect(createZone(one, { ...draft, id: 'z2', cells: [3] }).zones).toHaveLength(2);
+  });
+
+  test('addZoneCells adds the new cells in order', () => {
+    const next = valid(addZoneCells(withZone(), 'z1', [5, 9, 40, 5]));
+    expect(next.zones[0]?.cells).toEqual([1, 5, 9, 17, 40]);
+  });
+
+  test('addZoneCells is a no-op when everything is there, the zone is unknown or a cell is outside', () => {
+    const one = withZone();
+    expect(addZoneCells(one, 'z1', [1, 9])).toBe(one);
+    expect(addZoneCells(one, 'z1', [])).toBe(one);
+    expect(addZoneCells(one, 'nope', [2])).toBe(one);
+    expect(addZoneCells(one, 'z1', [48])).toBe(one);
+    expect(addZoneCells(one, 'z1', [47]).zones[0]?.cells).toEqual([1, 9, 17, 47]);
+  });
+
+  test('removeZoneCells takes cells out and deletes the zone left with none', () => {
+    const one = withZone();
+    expect(removeZoneCells(one, 'z1', [9, 99]).zones[0]?.cells).toEqual([1, 17]);
+    expect(removeZoneCells(one, 'z1', [1, 9, 17]).zones).toEqual([]);
+    expect(removeZoneCells(one, 'z1', [1, 9]).zones[0]?.cells).toEqual([17]);
+  });
+
+  test('removeZoneCells is a no-op when none of the cells is in the zone or the zone is unknown', () => {
+    const one = withZone();
+    expect(removeZoneCells(one, 'z1', [2])).toBe(one);
+    expect(removeZoneCells(one, 'z1', [])).toBe(one);
+    expect(removeZoneCells(one, 'nope', [1])).toBe(one);
+  });
+
+  test('updateZone changes the kind, name, check and skill, one at a time', () => {
+    const one = withZone();
+    expect(updateZone(one, 'z1', { kind: 'secret' }).zones[0]?.kind).toBe('secret');
+    expect(updateZone(one, 'z1', { name: 'Pozo' }).zones[0]?.name).toBe('Pozo');
+    expect(updateZone(one, 'z1', { dc: 15 }).zones[0]?.dc).toBe(15);
+    expect(updateZone(one, 'z1', { skillId: 'perception' }).zones[0]?.skillId).toBe('perception');
+    const full = updateZone(one, 'z1', { kind: 'area', name: 'Sala', dc: 12, skillId: 'insight' });
+    expect(full.zones[0]).toStrictEqual({
+      id: 'z1',
+      kind: 'area',
+      name: 'Sala',
+      dc: 12,
+      skillId: 'insight',
+      cells: [1, 9, 17],
+    });
+  });
+
+  test('updateZone accepts the check from 1 to 30 and none, and refuses the rest', () => {
+    const one = withZone();
+    expect(updateZone(one, 'z1', { dc: 1 }).zones[0]?.dc).toBe(1);
+    expect(updateZone(one, 'z1', { dc: 30 }).zones[0]?.dc).toBe(30);
+    expect(updateZone(one, 'z1', { dc: 0 })).toBe(one);
+    expect(updateZone(one, 'z1', { dc: 31 })).toBe(one);
+    expect(updateZone(one, 'z1', { dc: 12.5 })).toBe(one);
+    const checked = updateZone(one, 'z1', { dc: 10 });
+    expect(updateZone(checked, 'z1', { dc: null }).zones[0]?.dc).toBeNull();
+  });
+
+  test('updateZone refuses a bad name or skill and does nothing for what is already so', () => {
+    const one = withZone();
+    expect(updateZone(one, 'z1', { name: '' })).toBe(one);
+    expect(updateZone(one, 'z1', { name: 'a'.repeat(81) })).toBe(one);
+    expect(updateZone(one, 'z1', { skillId: '' })).toBe(one);
+    expect(updateZone(one, 'z1', { kind: 'trap' })).toBe(one);
+    expect(updateZone(one, 'z1', { name: 'Dardos', dc: null })).toBe(one);
+    expect(updateZone(one, 'z1', {})).toBe(one);
+    expect(updateZone(one, 'nope', { name: 'X' })).toBe(one);
+  });
+
+  test('deleteZone removes it, or does nothing for an unknown id', () => {
+    const one = withZone();
+    expect(deleteZone(one, 'z1').zones).toEqual([]);
+    expect(deleteZone(one, 'nope')).toBe(one);
+  });
+});
+
+describe('lights', () => {
+  const base = blankMap(8, 6);
+  const torch = {
+    id: 'l1',
+    x: 2,
+    y: 3,
+    brightFeet: 20,
+    dimFeet: 20,
+    color: '#ffb347',
+    flicker: 'torch' as const,
+  };
+  const lit = () => valid(placeLight(base, torch));
+  const other = { ...torch, id: 'l2', x: 5, y: 5 };
+
+  test('placeLight adds a fixed light', () => {
+    expect(lit().lights).toStrictEqual([{ ...torch, tokenId: null }]);
+  });
+
+  test('placeLight takes the corners of the map and refuses what is past them', () => {
+    expect(placeLight(base, { ...torch, x: 0, y: 0 }).lights).toHaveLength(1);
+    expect(placeLight(base, { ...torch, x: 7, y: 5 }).lights).toHaveLength(1);
+    expect(placeLight(base, { ...torch, x: 8 })).toBe(base);
+    expect(placeLight(base, { ...torch, y: 6 })).toBe(base);
+    expect(placeLight(base, { ...torch, x: -1 })).toBe(base);
+    expect(placeLight(base, { ...torch, y: -1 })).toBe(base);
+  });
+
+  test('placeLight refuses a cell that already has a light and a repeated id', () => {
+    const one = lit();
+    expect(placeLight(one, { ...torch, id: 'l9', brightFeet: 5 })).toBe(one);
+    expect(placeLight(one, { ...torch, id: 'l9', x: 3 }).lights).toHaveLength(2);
+    expect(placeLight(one, { ...torch, id: 'l9', y: 4 }).lights).toHaveLength(2);
+    expect(placeLight(one, { ...torch, x: 3 })).toBe(one);
+    expect(placeLight(base, { ...torch, id: '' })).toBe(base);
+  });
+
+  test('placeLight accepts a radius of 0 on one side only, up to 1000 feet', () => {
+    expect(placeLight(base, { ...torch, brightFeet: 0 }).lights).toHaveLength(1);
+    expect(placeLight(base, { ...torch, dimFeet: 0 }).lights).toHaveLength(1);
+    expect(placeLight(base, { ...torch, brightFeet: 0, dimFeet: 0 })).toBe(base);
+    expect(placeLight(base, { ...torch, brightFeet: -5 })).toBe(base);
+    expect(placeLight(base, { ...torch, dimFeet: -1 })).toBe(base);
+    expect(placeLight(base, { ...torch, brightFeet: 1000 }).lights).toHaveLength(1);
+    expect(placeLight(base, { ...torch, brightFeet: 1001 })).toBe(base);
+    expect(placeLight(base, { ...torch, dimFeet: 1001 })).toBe(base);
+    expect(placeLight(base, { ...torch, dimFeet: 2.5 })).toBe(base);
+  });
+
+  test('placeLight refuses a colour that is not #rrggbb', () => {
+    expect(placeLight(base, { ...torch, color: 'red' })).toBe(base);
+    expect(placeLight(base, { ...torch, color: '#fff' })).toBe(base);
+  });
+
+  test('moveLight moves it, or does nothing when it stays, is blocked or outside', () => {
+    const two = placeLight(lit(), other);
+    expect(moveLight(two, 'l1', { x: 0, y: 0 }).lights[0]).toMatchObject({ x: 0, y: 0 });
+    expect(moveLight(two, 'l1', { x: 7, y: 5 }).lights[0]).toMatchObject({ x: 7, y: 5 });
+    expect(moveLight(two, 'l1', { x: 2, y: 3 })).toBe(two);
+    expect(moveLight(two, 'l1', { x: 5, y: 5 })).toBe(two);
+    expect(moveLight(two, 'l1', { x: 8, y: 5 })).toBe(two);
+    expect(moveLight(two, 'l1', { x: 0, y: 6 })).toBe(two);
+    expect(moveLight(two, 'nope', { x: 0, y: 0 })).toBe(two);
+    expect(valid(moveLight(two, 'l2', { x: 1, y: 1 })).lights[1]).toMatchObject({ x: 1, y: 1 });
+  });
+
+  test('updateLight sets radii, colour and flicker', () => {
+    const one = lit();
+    expect(updateLight(one, 'l1', { brightFeet: 30 }).lights[0]?.brightFeet).toBe(30);
+    expect(updateLight(one, 'l1', { dimFeet: 0 }).lights[0]?.dimFeet).toBe(0);
+    expect(updateLight(one, 'l1', { color: '#00ff00' }).lights[0]?.color).toBe('#00ff00');
+    expect(updateLight(one, 'l1', { flicker: 'magic' }).lights[0]?.flicker).toBe('magic');
+  });
+
+  test('updateLight refuses a negative radius, no radius at all and a bad colour', () => {
+    const one = lit();
+    expect(updateLight(one, 'l1', { brightFeet: -1 })).toBe(one);
+    expect(updateLight(one, 'l1', { brightFeet: 0, dimFeet: 0 })).toBe(one);
+    expect(updateLight(one, 'l1', { brightFeet: 0 }).lights[0]?.brightFeet).toBe(0);
+    expect(updateLight(one, 'l1', { color: 'blue' })).toBe(one);
+  });
+
+  test('updateLight does nothing for what is already so or an unknown light', () => {
+    const one = lit();
+    expect(updateLight(one, 'l1', { brightFeet: 20, flicker: 'torch' })).toBe(one);
+    expect(updateLight(one, 'l1', {})).toBe(one);
+    expect(updateLight(one, 'nope', { brightFeet: 5 })).toBe(one);
+  });
+
+  test('deleteLight removes the light with that id, whatever its place in the list', () => {
+    const two = placeLight(lit(), other);
+    expect(deleteLight(two, 'l1').lights).toEqual([two.lights[1]]);
+    expect(deleteLight(two, 'l2').lights).toEqual([two.lights[0]]);
+    expect(deleteLight(two, 'nope')).toBe(two);
+  });
+
+  test('a light is the same light after another one is deleted', () => {
+    const two = placeLight(lit(), other);
+    const left = deleteLight(two, 'l1');
+    expect(updateLight(left, 'l2', { brightFeet: 5 }).lights).toEqual([
+      { ...other, tokenId: null, brightFeet: 5 },
+    ]);
+  });
+
+  test('a light a token carries is not moved by itself', () => {
+    const carried = {
+      ...placeToken(base, goblinAt(1, 1)),
+      lights: [{ ...torch, x: 1, y: 1, tokenId: 'g1' }],
+    };
+    expect(moveLight(carried, 'l1', { x: 4, y: 4 })).toBe(carried);
+  });
+});
+
+const goblinAt = (x: number, y: number): TokenDraft => ({
+  id: 'g1',
+  x,
+  y,
+  category: 'small',
+  label: 'Goblin',
+  kind: 'monster',
+  side: 'foe',
+  hidden: false,
+  monsterId: null,
+});
+
+describe('tokens', () => {
+  const base = blankMap(10, 8);
+  const goblin: TokenDraft = {
+    id: 'g1',
+    x: 2,
+    y: 2,
+    category: 'small',
+    label: 'Goblin',
+    kind: 'monster',
+    side: 'foe',
+    hidden: false,
+    monsterId: null,
+  };
+  const withGoblin = () => valid(placeToken(base, goblin));
+
+  test('placeToken adds a token with the footprint of its size', () => {
+    expect(withGoblin().tokens).toStrictEqual([
+      {
+        id: 'g1',
+        x: 2,
+        y: 2,
+        size: 1,
+        category: 'small',
+        label: 'Goblin',
+        kind: 'monster',
+        side: 'foe',
+        hidden: false,
+        monsterId: null,
+        ownerId: null,
+      },
+    ]);
+    const sizes = (['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'] as const).map(
+      (category) => placeToken(base, { ...goblin, category }).tokens[0]?.size,
+    );
+    expect(sizes).toEqual([1, 1, 1, 2, 3, 4]);
+  });
+
+  test('placeToken keeps the hidden flag and the side', () => {
+    const hidden = placeToken(base, { ...goblin, hidden: true, side: 'ambient' }).tokens[0];
+    expect(hidden).toMatchObject({ hidden: true, side: 'ambient' });
+    expect(placeToken(base, { ...goblin, side: 'neutral' }).tokens[0]?.side).toBe('neutral');
+  });
+
+  test('the party is not placed from the editor', () => {
+    expect(placeToken(base, { ...goblin, side: 'party' as never })).toBe(base);
+  });
+
+  test('placeToken at the edges: a token fits when its last cell is the last of the map', () => {
+    const placed = (category: TokenDraft['category'], x: number, y: number) =>
+      placeToken(base, { ...goblin, category, x, y }) !== base;
+    expect(placed('medium', 0, 0)).toBe(true);
+    expect(placed('medium', 9, 7)).toBe(true);
+    expect(placed('medium', 10, 7)).toBe(false);
+    expect(placed('medium', 9, 8)).toBe(false);
+    expect(placed('medium', -1, 0)).toBe(false);
+    expect(placed('medium', 0, -1)).toBe(false);
+    expect(placed('large', 8, 6)).toBe(true);
+    expect(placed('large', 9, 6)).toBe(false);
+    expect(placed('large', 8, 7)).toBe(false);
+    expect(placed('huge', 7, 5)).toBe(true);
+    expect(placed('huge', 8, 5)).toBe(false);
+    expect(placed('huge', 7, 6)).toBe(false);
+    expect(placed('gargantuan', 6, 4)).toBe(true);
+    expect(placed('gargantuan', 7, 4)).toBe(false);
+    expect(placed('gargantuan', 6, 5)).toBe(false);
+    expect(placed('medium', 1.5, 1)).toBe(false);
+    expect(placed('medium', 1, 1.5)).toBe(false);
+  });
+
+  test('placeToken refuses an overlap with any cell of another token', () => {
+    const one = placeToken(base, { ...goblin, id: 'big', category: 'large', x: 4, y: 4 });
+    const tries = (x: number, y: number, category: TokenDraft['category'] = 'medium') =>
+      placeToken(one, { ...goblin, category, x, y }) !== one;
+    expect(tries(4, 4)).toBe(false);
+    expect(tries(5, 5)).toBe(false);
+    expect(tries(3, 4)).toBe(true);
+    expect(tries(6, 4)).toBe(true);
+    expect(tries(4, 3)).toBe(true);
+    expect(tries(4, 6)).toBe(true);
+    expect(tries(3, 3, 'large')).toBe(false);
+    expect(tries(2, 2, 'large')).toBe(true);
+    expect(tries(6, 6, 'large')).toBe(true);
+  });
+
+  test('placeToken refuses a repeated id, a blank label and a label of 41 characters', () => {
+    const one = withGoblin();
+    expect(placeToken(one, { ...goblin, x: 6 })).toBe(one);
+    expect(placeToken(base, { ...goblin, label: '' })).toBe(base);
+    expect(placeToken(base, { ...goblin, label: '   ' })).toBe(base);
+    expect(placeToken(base, { ...goblin, label: 'a'.repeat(41) })).toBe(base);
+    expect(placeToken(base, { ...goblin, label: 'a'.repeat(40) }).tokens).toHaveLength(1);
+  });
+
+  test('placementProblem says outside before overlap, and ignores the token that is moving', () => {
+    const one = withGoblin();
+    expect(placementProblem(one, { x: 2, y: 2 }, 1)).toBe('overlap');
+    expect(placementProblem(one, { x: 2, y: 2 }, 1, 'g1')).toBeNull();
+    expect(placementProblem(one, { x: 3, y: 2 }, 1)).toBeNull();
+    expect(placementProblem(one, { x: 10, y: 2 }, 1)).toBe('outside');
+    expect(placementProblem(one, { x: 9, y: 2 }, 2)).toBe('outside');
+    expect(placementProblem(one, { x: 1, y: 1 }, 2)).toBe('overlap');
+    expect(placementProblem(one, { x: 0, y: 0 }, 2)).toBeNull();
+  });
+
+  test('moveToken moves it, even onto cells it already covers', () => {
+    const big = valid(placeToken(base, { ...goblin, category: 'large', x: 4, y: 4 }));
+    expect(moveToken(big, 'g1', { x: 5, y: 5 }).tokens[0]).toMatchObject({ x: 5, y: 5, size: 2 });
+    expect(moveToken(big, 'g1', { x: 8, y: 6 }).tokens[0]).toMatchObject({ x: 8, y: 6 });
+    expect(moveToken(big, 'g1', { x: 0, y: 0 }).tokens[0]).toMatchObject({ x: 0, y: 0 });
+  });
+
+  test('moveToken does nothing when it stays, is outside, is blocked or unknown', () => {
+    const big = valid(placeToken(base, { ...goblin, category: 'large', x: 4, y: 4 }));
+    const two = placeToken(big, { ...goblin, id: 'g2', x: 0, y: 0 });
+    expect(moveToken(two, 'g1', { x: 4, y: 4 })).toBe(two);
+    expect(moveToken(two, 'g1', { x: 9, y: 6 })).toBe(two);
+    expect(moveToken(two, 'g1', { x: 8, y: 7 })).toBe(two);
+    expect(moveToken(two, 'g1', { x: -1, y: 0 })).toBe(two);
+    expect(moveToken(two, 'g1', { x: 0, y: 0 })).toBe(two);
+    expect(moveToken(two, 'g1', { x: 1, y: 0 }).tokens[0]).toMatchObject({ x: 1, y: 0 });
+    expect(moveToken(two, 'g1', { x: 0, y: 1 }).tokens[0]).toMatchObject({ x: 0, y: 1 });
+    expect(moveToken(two, 'g2', { x: 4, y: 3 }).tokens[1]).toMatchObject({ x: 4, y: 3 });
+    expect(moveToken(two, 'nope', { x: 3, y: 3 })).toBe(two);
+  });
+
+  test('updateToken renames, changes side and hides or shows', () => {
+    const one = withGoblin();
+    expect(updateToken(one, 'g1', { label: 'Jefe' }).tokens[0]?.label).toBe('Jefe');
+    expect(updateToken(one, 'g1', { side: 'neutral' }).tokens[0]?.side).toBe('neutral');
+    const hidden = updateToken(one, 'g1', { hidden: true });
+    expect(hidden.tokens[0]?.hidden).toBe(true);
+    expect(updateToken(hidden, 'g1', { hidden: false }).tokens[0]?.hidden).toBe(false);
+  });
+
+  test('updateToken resizes from the top left cell when there is room', () => {
+    const one = withGoblin();
+    const huge = updateToken(one, 'g1', { category: 'huge' });
+    expect(huge.tokens[0]).toMatchObject({ x: 2, y: 2, size: 3, category: 'huge' });
+    const small = updateToken(huge, 'g1', { category: 'tiny' });
+    expect(small.tokens[0]).toMatchObject({ size: 1, category: 'tiny' });
+  });
+
+  test('updateToken refuses a size that runs off the map or onto another token', () => {
+    const edge = valid(placeToken(base, { ...goblin, x: 9, y: 7 }));
+    expect(updateToken(edge, 'g1', { category: 'large' })).toBe(edge);
+    const corner = valid(placeToken(base, { ...goblin, x: 8, y: 6 }));
+    expect(updateToken(corner, 'g1', { category: 'large' }).tokens[0]?.size).toBe(2);
+    expect(updateToken(corner, 'g1', { category: 'huge' })).toBe(corner);
+    const near = placeToken(corner, { ...goblin, id: 'g2', x: 6, y: 6 });
+    expect(updateToken(near, 'g1', { category: 'large' }).tokens[0]?.size).toBe(2);
+    const touching = placeToken(corner, { ...goblin, id: 'g2', x: 9, y: 7 });
+    expect(updateToken(touching, 'g1', { category: 'large' })).toBe(touching);
+  });
+
+  test('updateToken does nothing for what is already so, a bad label or an unknown token', () => {
+    const one = withGoblin();
+    expect(updateToken(one, 'g1', { label: 'Goblin', side: 'foe', hidden: false })).toBe(one);
+    expect(updateToken(one, 'g1', {})).toBe(one);
+    expect(updateToken(one, 'g1', { label: '' })).toBe(one);
+    expect(updateToken(one, 'g1', { label: '  ' })).toBe(one);
+    expect(updateToken(one, 'nope', { label: 'X' })).toBe(one);
+  });
+
+  const carrier = () => {
+    const two = placeToken(withGoblin(), { ...goblin, id: 'g2', x: 6, y: 6 });
+    const light = (id: string, token: { id: string; x: number; y: number } | null, x = 0) => ({
+      id,
+      x: token?.x ?? x,
+      y: token?.y ?? 0,
+      brightFeet: 20,
+      dimFeet: 20,
+      color: '#ffffff',
+      flicker: 'none' as const,
+      tokenId: token?.id ?? null,
+    });
+    return valid({
+      ...two,
+      lights: [
+        light('la', { id: 'g1', x: 2, y: 2 }),
+        light('lb', { id: 'g2', x: 6, y: 6 }),
+        light('lc', null, 1),
+      ],
+    });
+  };
+
+  test('deleteToken removes the token and leaves the light it carried where the token was', () => {
+    const lit = carrier();
+    const next = valid(deleteToken(lit, 'g1'));
+    expect(next.tokens.map((t) => t.id)).toEqual(['g2']);
+    expect(next.lights.map((l) => [l.id, l.x, l.y, l.tokenId])).toEqual([
+      ['la', 2, 2, null],
+      ['lb', 6, 6, 'g2'],
+      ['lc', 1, 0, null],
+    ]);
+    expect(deleteToken(lit, 'nope')).toBe(lit);
+  });
+
+  test('moveToken takes the light it carries along, and only that one', () => {
+    const next = valid(moveToken(carrier(), 'g1', { x: 4, y: 1 }));
+    expect(next.lights.map((l) => [l.id, l.x, l.y])).toEqual([
+      ['la', 4, 1],
+      ['lb', 6, 6],
+      ['lc', 1, 0],
+    ]);
+  });
+
+  test('updateToken takes the carried light along when it resizes, and refuses the party', () => {
+    const lit = carrier();
+    expect(updateToken(lit, 'g1', { side: 'party' })).toBe(lit);
+    const next = valid(updateToken(lit, 'g1', { category: 'large' }));
+    expect(next.tokens[0]).toMatchObject({ x: 2, y: 2, size: 2 });
+    expect(next.lights[0]).toMatchObject({ x: 2, y: 2, tokenId: 'g1' });
+  });
+
+  test('every command leaves a valid map', () => {
+    let map = base;
+    map = createZone(map, { id: 'z', kind: 'secret', name: 'Puerta', cells: [3, 4] });
+    map = placeLight(map, {
+      id: 'l1',
+      x: 1,
+      y: 1,
+      brightFeet: 5,
+      dimFeet: 5,
+      color: '#ffe08a',
+      flicker: 'none',
+    });
+    map = placeToken(map, goblin);
+    map = moveToken(map, 'g1', { x: 9, y: 7 });
+    map = updateToken(map, 'g1', { hidden: true });
+    map = resizeMap(map, 5, 5);
+    expect(() => assertGridMap(map)).not.toThrow();
+    expect(map.tokens).toHaveLength(0);
+    expect(map.zones[0]?.cells).toEqual([3, 4]);
+    expect(map.lights).toHaveLength(1);
   });
 });

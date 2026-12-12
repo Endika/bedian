@@ -84,6 +84,9 @@ export function drawMap(rows: readonly string[], overrides: Partial<GridMap> = {
       category: CATEGORY_OF_SIZE[size] as SizeCategory,
       label: id,
       kind: 'player',
+      side: 'party',
+      hidden: false,
+      monsterId: null,
       ownerId: null,
     };
   });
@@ -91,6 +94,7 @@ export function drawMap(rows: readonly string[], overrides: Partial<GridMap> = {
 }
 
 export const torch = (x: number, y: number, brightFeet = 20, dimFeet = 20): Light => ({
+  id: `light-${x}-${y}`,
   x,
   y,
   brightFeet,

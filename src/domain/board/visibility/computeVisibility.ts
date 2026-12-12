@@ -1,6 +1,6 @@
 import type { Senses, VisionPolicy } from '../../mechanics/VisionPolicy';
+import { footprintCells } from '../footprint';
 import type { GridMap, Light } from '../GridMap';
-import { footprintCells } from './footprint';
 import { LIGHT_LEVELS, type LightLevel, lightLevels } from './lightLevels';
 import { buildOpacity, SIGHT_SCALE } from './opacity';
 import { shadowcast } from './shadowcast';

@@ -31,6 +31,9 @@ export const mover = (
   category,
   label: 'Aldara',
   kind: 'player',
+  side: 'party',
+  hidden: false,
+  monsterId: null,
   ownerId: 'u1',
 });
 
@@ -48,6 +51,9 @@ export const pawn = (
   category,
   label: id,
   kind: 'monster',
+  side: 'foe',
+  hidden: false,
+  monsterId: null,
   ownerId: null,
 });
 
