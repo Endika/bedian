@@ -1,4 +1,5 @@
 import type { AccountGateway } from '../application/account/AccountGateway';
+import type { AssetGateway } from '../application/assets/AssetGateway';
 import type { AuthGateway } from '../application/auth/AuthGateway';
 import type { BoardGateway } from '../application/board/BoardGateway';
 import type { MapRepository } from '../application/board/MapRepository';
@@ -79,5 +80,15 @@ export function createUnconfiguredBoard(): BoardGateway {
   return {
     move: async () => UNAVAILABLE,
     door: async () => UNAVAILABLE,
+  };
+}
+
+export function createUnconfiguredAssets(): AssetGateway {
+  return {
+    requestUpload: async () => UNAVAILABLE,
+    confirmUpload: async () => UNAVAILABLE,
+    signUrls: async () => UNAVAILABLE,
+    purgeMine: async () => UNAVAILABLE,
+    exportMine: async () => UNAVAILABLE,
   };
 }

@@ -3,6 +3,7 @@ import type { Features, Services } from '../../src/application/services';
 import { App } from '../../src/ui/App';
 import { ServicesProvider } from '../../src/ui/services/ServicesProvider';
 import { createFakeAccount, type FakeAccount } from '../fakes/fakeAccount';
+import { createFakeAssetGatewayStore } from '../fakes/fakeAssetGateway';
 import { createFakeAuth, type FakeAuth } from '../fakes/fakeAuth';
 import { createFakeBoard } from '../fakes/fakeBoard';
 import { createFakeCampaignStore } from '../fakes/fakeCampaigns';
@@ -24,6 +25,7 @@ type Setup = {
   maps?: Services['maps'];
   dice?: Services['dice'];
   board?: Services['board'];
+  assets?: Services['assets'];
   features?: Partial<Features>;
 };
 
@@ -40,6 +42,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     maps: setup.maps ?? createFakeMapStore().as('ana'),
     dice: setup.dice ?? createFakeDiceStore().as('ana'),
     board: setup.board ?? createFakeBoard(board()).as('ana'),
+    assets: setup.assets ?? createFakeAssetGatewayStore().as('ana'),
     compendium,
     profiles,
     random: setup.random ?? createFakeRandom(),

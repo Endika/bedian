@@ -235,6 +235,45 @@ test('a move and a door are requested through the board function of the real cli
   expect(door).toStrictEqual({ ok: false, error: 'door_locked' });
 });
 
+test('the assets are unavailable without the variables', async () => {
+  const { assets } = createServices({}, ORIGIN);
+  expect(await assets.requestUpload({} as never)).toStrictEqual({ ok: false, error: 'network' });
+  expect(await assets.exportMine()).toStrictEqual({ ok: false, error: 'network' });
+});
+
+test('an upload is requested through the assets function of the real client and its refusals are read', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}:${init?.body}`);
+    return new Response('{"error":"quota_exceeded"}', { status: 409 });
+  });
+  const { assets } = createServices(CONFIGURED, ORIGIN);
+  const reply = await assets.requestUpload({
+    kind: 'image',
+    type: 'image/webp',
+    bytes: 5,
+    width: 2,
+    height: 3,
+  });
+  vi.unstubAllGlobals();
+  expect(requests).toStrictEqual([
+    'POST:http://localhost:54321/functions/v1/assets/upload-url:{"kind":"image","type":"image/webp","bytes":5,"width":2,"height":3}',
+  ]);
+  expect(reply).toStrictEqual({ ok: false, error: 'quota_exceeded' });
+});
+
+test('the files export is requested through the export_assets function of the real client', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}`);
+    return new Response('[]', { status: 200 });
+  });
+  const { assets } = createServices(CONFIGURED, ORIGIN);
+  expect(await assets.exportMine()).toStrictEqual({ ok: true, value: [] });
+  vi.unstubAllGlobals();
+  expect(requests).toStrictEqual(['POST:http://localhost:54321/rest/v1/rpc/export_assets']);
+});
+
 test('the compendium reads the SRD content whether or not the accounts are configured', async () => {
   for (const env of [{}, CONFIGURED]) {
     const { compendium } = createServices(env, ORIGIN);
