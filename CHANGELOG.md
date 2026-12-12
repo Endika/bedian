@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.48.0](https://github.com/Endika/bedian/compare/v0.47.0...v0.48.0) (2026-12-12)
+
+
+### Features
+
+* store the uploaded files in the database ([de7807e](https://github.com/Endika/bedian/commit/de7807ee00f48548f923fbfc1a4124ae7e3d0c4f))
+
 ## [0.47.0](https://github.com/Endika/bedian/compare/v0.46.0...v0.47.0) (2026-12-12)
 
 
