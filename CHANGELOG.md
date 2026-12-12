@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/Endika/bedian/compare/v0.22.0...v0.23.0) (2026-12-12)
+
+
+### Features
+
+* save edits to a character ([997da10](https://github.com/Endika/bedian/commit/997da10fe0ced2d709c6c60a439c80e4101f0c8b))
+
 ## [0.22.0](https://github.com/Endika/bedian/compare/v0.21.0...v0.22.0) (2026-12-12)
 
 
