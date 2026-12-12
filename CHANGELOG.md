@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/Endika/bedian/compare/v0.23.0...v0.24.0) (2026-12-12)
+
+
+### Features
+
+* level up a character ([91fa319](https://github.com/Endika/bedian/commit/91fa31907f1215794f17f9ea3e100b07af544edc))
+
 ## [0.23.0](https://github.com/Endika/bedian/compare/v0.22.0...v0.23.0) (2026-12-12)
 
 
