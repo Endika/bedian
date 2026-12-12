@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/Endika/bedian/compare/v0.21.0...v0.22.0) (2026-12-12)
+
+
+### Features
+
+* build the character sheet view from the rules ([3c4c440](https://github.com/Endika/bedian/commit/3c4c44058cf7ae71fbfa124a4741b0a83c0bb9f4))
+
 ## [0.21.0](https://github.com/Endika/bedian/compare/v0.20.0...v0.21.0) (2026-12-11)
 
 
