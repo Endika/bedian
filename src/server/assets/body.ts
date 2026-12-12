@@ -3,10 +3,8 @@ import { type AssetKind, MAX_BYTES, MAX_SIDE, STORED_TYPES, type StoredType } fr
 
 export const MAX_SIGN_IDS = 50;
 
-const record = (body: unknown): Record<string, unknown> | null =>
-  typeof body === 'object' && body !== null && !Array.isArray(body)
-    ? (body as Record<string, unknown>)
-    : null;
+/** Any field read off a body that is not an object is simply missing. */
+const record = (body: unknown): Record<string, unknown> => (body ?? {}) as Record<string, unknown>;
 
 export type UploadRequest = {
   kind: AssetKind;
@@ -28,10 +26,8 @@ const isSide = (value: unknown): value is number =>
  * status sent by the caller never reaches the row.
  */
 export function parseUploadBody(body: unknown): UploadParse {
-  const fields = record(body);
   const invalid = { ok: false, error: 'invalid_request' } as const;
-  if (!fields) return invalid;
-  const { kind, type, bytes, width, height } = fields;
+  const { kind, type, bytes, width, height } = record(body);
   if (kind !== 'image' && kind !== 'portrait') return invalid;
   if (typeof type !== 'string') return invalid;
   if (!Number.isInteger(bytes) || (bytes as number) < 1) return invalid;
@@ -44,13 +40,13 @@ export function parseUploadBody(body: unknown): UploadParse {
 
 /** The id of the file to confirm, or null. */
 export function parseConfirmBody(body: unknown): string | null {
-  const id = record(body)?.assetId;
+  const id = record(body).assetId;
   return isUuid(id) ? id.toLowerCase() : null;
 }
 
 /** The distinct ids to sign, or null if there are none, too many, or one is not an id. */
 export function parseSignBody(body: unknown): string[] | null {
-  const ids = record(body)?.assetIds;
+  const ids = record(body).assetIds;
   if (!Array.isArray(ids) || ids.length < 1 || ids.length > MAX_SIGN_IDS) return null;
   if (!ids.every(isUuid)) return null;
   return [...new Set(ids.map((id) => id.toLowerCase()))];
