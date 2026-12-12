@@ -17,6 +17,7 @@ export type MoveError =
   | 'not_your_token'
   | 'stale_version'
   | 'move_refused'
+  | 'move_blocked'
   | 'unavailable';
 
 export type MoveReply =
@@ -44,6 +45,10 @@ const WRITE_ERRORS = {
  * decides alone: nothing about the path, the cost or the place of the token is taken from the client
  * but the cells it wants to walk. A player moves only their own token, and one they are shown.
  *
+ * A player's move is first judged with only the tokens they are shown, so that no reason to refuse
+ * it can come from one they cannot see. If the path is free that way but not with every token, the
+ * answer is `move_blocked`, with no reason and no step, and nothing says what is in the way.
+ *
  * After the move the party's sight is worked out again and saved with it, and the answer holds
  * the tokens the person is shown after it.
  */
@@ -67,23 +72,26 @@ export function createMoveHandler({ store, roles, movementFor, visionFor }: Move
     const vision = visionFor(board.profileId);
     if (!policy || !vision) return { ok: false, error: 'unavailable' };
 
-    const checked = validateMove(
-      { ...board.map, tokens: board.tokens.map(toMapToken) },
-      toMapToken(token),
-      request.path,
-      policy,
-      {
-        remainingFeet: token.speedFeet,
-        allegiance: allegianceOf(token.side),
-        occupants: new Map<string, Allegiance>(
-          board.tokens.map((other) => [other.id, allegianceOf(other.side)]),
-        ),
-      },
-    );
+    const check = (tokens: readonly BoardToken[]) =>
+      validateMove(
+        { ...board.map, tokens: tokens.map(toMapToken) },
+        toMapToken(token),
+        request.path,
+        policy,
+        {
+          remainingFeet: token.speedFeet,
+          allegiance: allegianceOf(token.side),
+          occupants: new Map<string, Allegiance>(
+            tokens.map((other) => [other.id, allegianceOf(other.side)]),
+          ),
+        },
+      );
+    const checked = check(tokensFor(role, board.tokens));
     if (!checked.ok) {
       const { reason, step } = checked.error;
       return { ok: false, error: 'move_refused', reason, step };
     }
+    if (!check(board.tokens).ok) return { ok: false, error: 'move_blocked' };
 
     const moved = board.tokens.map((other) =>
       other.id === token.id ? { ...other, ...checked.end } : other,

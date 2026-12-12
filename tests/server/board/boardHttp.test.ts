@@ -108,6 +108,7 @@ describe('a move or door request', () => {
     ['token_not_found', 404],
     ['not_your_token', 403],
     ['stale_version', 409],
+    ['move_blocked', 422],
     ['unavailable', 500],
   ] as const)('a refused move %s is a %i with only its code', async (error, status) => {
     const response = await setup({ move: { ok: false, error } }).call();

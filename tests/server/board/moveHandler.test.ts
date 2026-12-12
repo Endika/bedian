@@ -553,3 +553,110 @@ describe('sight after a move', () => {
     expect(Array.from(store.fog.bits)).toStrictEqual([0, 0]);
   });
 });
+
+describe('tokens a player does not see', () => {
+  const UNSEEN = 'a0000000-0000-4000-8000-0000000000c1';
+  const BLOCKED = { ok: false, error: 'move_blocked' };
+
+  /** Ana (u1) at (1,1) and, on the board, a token she is not shown at `at`. */
+  function withUnseen(extra: Partial<Parameters<typeof boardToken>[0]>, at: [number, number]) {
+    return setup(
+      table({
+        tokens: [
+          boardToken({ id: T1, ownerId: 'u1', x: 1, y: 1 }),
+          boardToken({
+            id: UNSEEN,
+            side: 'foe',
+            ownerId: null,
+            x: at[0],
+            y: at[1],
+            visibleToParty: false,
+            ...extra,
+          }),
+        ],
+      }),
+    );
+  }
+
+  test('a move that ends on one is refused with no reason and no step, and writes nothing', async () => {
+    const { store, move } = withUnseen({}, [3, 1]);
+    const reply = await move('u1', T1, [
+      [2, 1],
+      [3, 1],
+    ]);
+    expect(reply).toStrictEqual(BLOCKED);
+    expect(store.moves).toStrictEqual([]);
+    expect(store.board.version).toBe(7);
+  });
+
+  test('so is one that would cross a foe it does not see', async () => {
+    const { reply } = await withUnseen({}, [3, 1])
+      .move('u1', T1, [
+        [2, 1],
+        [3, 1],
+        [4, 1],
+      ])
+      .then((result) => ({ reply: result }));
+    expect(reply).toStrictEqual(BLOCKED);
+  });
+
+  test('and a friend on the last cell, which would be `occupied` if it were seen', async () => {
+    const { move } = withUnseen({ side: 'neutral' }, [2, 1]);
+    expect(await move('u1', T1, [[2, 1]])).toStrictEqual(BLOCKED);
+  });
+
+  test('and a hidden foe that the party sees but the player is not shown', async () => {
+    const { move } = withUnseen({ hidden: true, visibleToParty: true }, [2, 1]);
+    expect(await move('u1', T1, [[2, 1]])).toStrictEqual(BLOCKED);
+  });
+
+  test('the answer is the same wherever on the path the token stands', async () => {
+    const path: [number, number][] = [
+      [2, 1],
+      [3, 1],
+      [4, 1],
+    ];
+    const answers = await Promise.all(
+      [2, 3, 4].map((x) => withUnseen({}, [x, 1]).move('u1', T1, path)),
+    );
+    expect(answers).toStrictEqual([BLOCKED, BLOCKED, BLOCKED]);
+  });
+
+  test('the game master, who sees every token, is told why', async () => {
+    const { move, store } = withUnseen({}, [2, 1]);
+    expect(await move('gm', T1, [[2, 1]])).toStrictEqual(refused('occupied', 0));
+    expect(store.moves).toStrictEqual([]);
+  });
+
+  test('a friend it does not see can be walked through, at the cost of the visible board', async () => {
+    const { store, move } = withUnseen({ side: 'neutral' }, [2, 1]);
+    expect(
+      await move('u1', T1, [
+        [2, 1],
+        [3, 1],
+      ]),
+    ).toMatchObject({ ok: true, cost: 10 });
+    expect(store.moves).toHaveLength(1);
+  });
+
+  test('a rule broken in plain sight is reported as it is, whatever hides further on', async () => {
+    const { store, move } = withUnseen({}, [3, 1]);
+    store.board.map = withWall(store.board.map, { x: 1, y: 1 }, { x: 2, y: 1 });
+    expect(
+      await move('u1', T1, [
+        [2, 1],
+        [3, 1],
+      ]),
+    ).toStrictEqual(refused('blocked_by_wall', 0));
+  });
+
+  test('a token it does see keeps being a reason', async () => {
+    const { move } = withUnseen({ visibleToParty: true }, [2, 1]);
+    expect(await move('u1', T1, [[2, 1]])).toStrictEqual(refused('occupied', 0));
+  });
+
+  test('a token that stands nowhere near the path changes nothing', async () => {
+    const { move } = withUnseen({}, [6, 6]);
+    expect(await move('u1', T1, [[2, 1]])).toMatchObject({ ok: true, cost: 5 });
+  });
+});
