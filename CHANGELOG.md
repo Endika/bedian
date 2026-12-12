@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.0](https://github.com/Endika/bedian/compare/v0.28.0...v0.29.0) (2026-12-12)
+
+
+### Features
+
+* add the map editor state, commands and drafts ([9e063fa](https://github.com/Endika/bedian/commit/9e063fa217da1990be7089b2cbb4791f7c639c43))
+
 ## [0.28.0](https://github.com/Endika/bedian/compare/v0.27.0...v0.28.0) (2026-12-12)
 
 
