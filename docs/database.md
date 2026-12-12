@@ -112,6 +112,22 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
 - Boards belong to the campaign and go with it, so they are not part of the export of a person's data:
   the only link to a person is `tokens.owner_id`, which is a campaign role, not a record about them.
 
+## Assets
+
+- `public.assets` has one row per file in R2: owner, key (`u/<owner>/<id>.webp` or `.jpg`, enforced by a
+  check), kind (`image` at most 600 KB, `portrait` at most 60 KB), size, width, height, and a status
+  that is `pending` until the `assets` function has checked the uploaded object, then `ready`.
+- Nobody writes from the browser: `authenticated` can only select, and not the `key` column. The
+  function writes with the service role. The only update a row accepts is `pending` to `ready`
+  (trigger `assets_guard_update`).
+- `assets_check_insert` runs on every insert under an advisory lock per person: at most 300 files and
+  100 MB (error `54000`), the status starts `pending` and the date is the server's.
+- `public.assets_visible(user, ids)` (service role only) lists the ready files a person may see: their own,
+  and the background of a board of a campaign they are in when whoever uploaded it is a game master of
+  that campaign, so naming someone else's file as a background shows nothing.
+- `public.export_assets()` lists the caller's files without keys for the export of their data.
+- Rows are deleted with their owner's account; the objects in R2 are deleted first, by the `purge` route.
+
 ## Running the tests
 
 ```sh

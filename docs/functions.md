@@ -189,6 +189,42 @@ Errors carry a short code and nothing else: no message, table or provider name. 
 nowhere with data in them. Rate limits are the platform's; a board has at most 300 tokens and a campaign
 20 boards. Tokens that are hidden still block a cell, so a player who probes cells could learn that
 something is there: the fog and sight work of C13 is where that closes.
+## The `assets` function
+
+Files go to a private Cloudflare R2 bucket (EU jurisdiction), never through Supabase. The function
+speaks to R2's S3 API with URLs it signs itself (`src/server/assets/s3Presign.ts`, AWS Signature
+Version 4 with `crypto.subtle`, no SDK; region `auto`, service `s3`). The route is the last part of the
+path and every route is a `POST` with the person's JWT:
+
+- `upload-url { kind, type, bytes, width, height }` checks the type (WebP or JPEG only), the size
+  (image at most 600 KB, portrait at most 60 KB) and the quota (300 files and 100 MB), forgets the
+  person's uploads older than an hour that nobody confirmed, writes a `pending` row with the key
+  `u/<owner>/<id>.webp` (or `.jpg`) and answers a `PUT` URL of five minutes. `Content-Type`,
+  `Content-Length` and `Cache-Control` are signed, so R2 refuses a body that does not match. The key
+  is never taken from the request.
+- `confirm-upload { assetId }` does a `HEAD` and reads the first 16 bytes of the object. If the size,
+  the type or the magic bytes do not match what was announced, it deletes the object and the row.
+  Otherwise the row becomes `ready`.
+- `sign { assetIds }` (at most 50) answers a read URL for each ready file the person may see and says
+  nothing about the others. The URLs are signed at the start of the hour for two hours, so they are
+  the same all that hour (the browser cache works) and always have at least an hour left.
+- `purge` deletes every object under `u/<owner>/` and then the rows. Deleting an account calls it
+  first; if it fails the account is not deleted.
+
+On each cold start the function makes one real request to the bucket (a list of one key), off the
+request path, and logs one line with `console.error`: `R2 check: ok`, `R2 check: <VARIABLE_NAME>`
+(`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` or `R2_BUCKET`) or `R2 check: unknown`.
+Nothing else is logged (no values, URLs or request data), nobody can trigger it, and it never changes
+an answer. Read it in the function logs on every deploy.
+
+Secrets (Edge Functions, Secrets): `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID` and
+`R2_BUCKET`. The endpoint is `https://<R2_ACCOUNT_ID>.eu.r2.cloudflarestorage.com`. If one is missing
+the function fails at startup and logs `missing <NAME>`; no value is ever logged or answered.
+
+The size and the type the browser says are never trusted: the server decides the key, the limits and
+the quota, the database repeats the quota in a trigger, and the object is checked after it is
+uploaded. `width` and `height` are the browser's own figures (bounded to 1..2560) and are only used
+to place the picture.
 
 ## Deploying
 

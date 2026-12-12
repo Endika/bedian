@@ -18,3 +18,21 @@ function problemOf(status: number | null, code: string | null): StorageProblem {
   if (code === 'NoSuchBucket') return 'R2_BUCKET';
   return 'unknown';
 }
+
+/**
+ * Runs the probe once and says what it found in one line: `R2 check: ok`, or the name of the
+ * variable that is wrong, or `unknown`. It never throws and the line never holds more than that.
+ */
+export async function runStorageCheck(
+  probe: () => Promise<ProbeResult>,
+  log: (line: string) => void,
+): Promise<void> {
+  let line: string;
+  try {
+    const result = await probe();
+    line = `R2 check: ${result.ok ? 'ok' : result.problem}`;
+  } catch {
+    line = 'R2 check: unknown';
+  }
+  log(line);
+}
