@@ -60,6 +60,7 @@ describe('the committed copies of the shared code', () => {
       'src/infrastructure/random/cryptoRng.ts',
       'src/infrastructure/supabase/serverBoardStore.ts',
       'src/infrastructure/supabase/serverRollStore.ts',
+      'src/server/assets/s3Presign.ts',
       'src/server/auth.ts',
       'src/server/board/boardBody.ts',
       'src/server/board/boardHttp.ts',
