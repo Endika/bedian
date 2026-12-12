@@ -1,3 +1,4 @@
+import type { OwnAsset } from '../assets/AssetGateway';
 import type { ExportedMap } from '../board/MapRepository';
 import type { ExportedCampaign } from '../campaign/CampaignAccess';
 import type { ExportedCharacter } from '../character/CharacterRepository';
@@ -11,6 +12,11 @@ export function serializeOwnData(
   maps: readonly ExportedMap[],
   rolls: readonly RollMessage[],
   rollSecrets: readonly RollSecret[],
+  assets: readonly OwnAsset[],
 ): string {
-  return JSON.stringify({ ...data, characters, campaigns, maps, rolls, rollSecrets }, null, 2);
+  return JSON.stringify(
+    { ...data, characters, campaigns, maps, rolls, rollSecrets, assets },
+    null,
+    2,
+  );
 }

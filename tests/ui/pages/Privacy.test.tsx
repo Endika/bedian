@@ -31,5 +31,13 @@ test('says what is kept about characters, where, who sees it and how it goes', (
   expect(text).toContain(
     'puedes anotar lo que salió en dados de verdad: se guarda y se descarga como cualquier otra tirada, marcada como «dado físico», y es siempre pública',
   );
+  expect(text).toContain(
+    'Si subes imágenes, como el fondo de un mapa, tu navegador las recodifica antes de enviarlas (así no llevan los datos de la cámara ni la ubicación) y se guardan como ficheros privados',
+  );
+  expect(text).toContain('La lista de tus ficheros se incluye en tu descarga.');
+  expect(text).toContain(
+    'Cloudflare (R2, con jurisdicción de la Unión Europea) guarda los ficheros que subes y actúa como encargado del tratamiento.',
+  );
+  expect(text).toContain('Tus ficheros se borran del almacén antes que la cuenta.');
   expect(screen.getByRole('heading', { name: 'Política de privacidad' })).toBeTruthy();
 });

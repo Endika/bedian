@@ -5,6 +5,7 @@ import { DRAFT_STORAGE_KEY } from '../../../src/application/character/wizard/dra
 import { draftOf } from '../../application/board/MapRepository.contract';
 import { fighterCharacter } from '../../domain/character/creationFixtures';
 import { createFakeAccount } from '../../fakes/fakeAccount';
+import { createFakeAssetGatewayStore } from '../../fakes/fakeAssetGateway';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
@@ -176,6 +177,7 @@ describe('download my data', () => {
       maps: [],
       rolls: [],
       rollSecrets: [],
+      assets: [],
     });
     expect(revoked).toStrictEqual(['blob:fake']);
   });
@@ -368,6 +370,49 @@ describe('download my data', () => {
     ).toStrictEqual([['ana', 'Sigilo']]);
   });
 
+  test('lists the files the person has and nobody else’s', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const store = createFakeAssetGatewayStore();
+    store.store.seed({ id: 'f1', owner_id: 'ana', bytes: 700, key: 'u/ana/f1.webp' });
+    store.store.seed({ id: 'f2', owner_id: 'ben' });
+    renderApp('/bedian/cuenta', { auth, assets: store.as('ana') });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    await waitFor(() => expect(downloads.length).toBe(1));
+    const file = JSON.parse((await created[0]?.text()) ?? '');
+    expect(file.assets).toStrictEqual([
+      {
+        id: 'f1',
+        kind: 'image',
+        bytes: 700,
+        width: 10,
+        height: 10,
+        status: 'ready',
+        createdAt: '2026-12-21T10:00:00.000Z',
+      },
+    ]);
+    expect(JSON.stringify(file)).not.toContain('u/ana');
+  });
+
+  test.each([
+    ['network', /no hay conexión/],
+    ['unknown', /algo ha fallado/],
+  ] as const)(
+    'does not download a partial file when the files cannot be read (%s)',
+    async (error, message) => {
+      const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+      await auth.signIn('ana@example.com', 'secret123');
+      const assets = { exportMine: async () => ({ ok: false, error }) } as never;
+      renderApp('/bedian/cuenta', { auth, assets });
+      fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+      expect(await screen.findByText(message)).toBeTruthy();
+      expect(downloads).toStrictEqual([]);
+      expect(
+        (screen.getByRole('button', { name: 'Descargar mis datos' }) as HTMLButtonElement).disabled,
+      ).toBe(false);
+    },
+  );
+
   test('does not download a partial file when the rolls cannot be read', async () => {
     const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
     await auth.signIn('ana@example.com', 'secret123');
@@ -465,6 +510,47 @@ describe('delete my account', () => {
     expect(screen.queryByLabelText('Nombre visible')).toBeNull();
     expect(localStorage.getItem(MINE)).toBeNull();
     expect(localStorage.getItem(THEIRS)).toBe('x');
+  });
+
+  test('purges the files before it deletes the account', async () => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const order: string[] = [];
+    const account = createFakeAccount({ onDeleted: () => order.push('account') });
+    const assets = {
+      purgeMine: async () => {
+        order.push('purge');
+        return { ok: true, value: null };
+      },
+    } as never;
+    renderApp('/bedian/cuenta', { auth, account, assets });
+    fireEvent.input(screen.getByLabelText('Escribe BORRAR para confirmar'), {
+      target: { value: 'BORRAR' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar mi cuenta' }));
+    await screen.findByText('Tu cuenta y tu perfil se han borrado.');
+    expect(order).toStrictEqual(['purge', 'account']);
+  });
+
+  test.each([
+    ['network', /no hay conexión/],
+    ['unknown', /algo ha fallado/],
+  ] as const)('keeps the account when the files cannot be purged (%s)', async (error, message) => {
+    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+    await auth.signIn('ana@example.com', 'secret123');
+    const account = createFakeAccount();
+    const assets = { purgeMine: async () => ({ ok: false, error }) } as never;
+    renderApp('/bedian/cuenta', { auth, account, assets });
+    fireEvent.input(screen.getByLabelText('Escribe BORRAR para confirmar'), {
+      target: { value: 'BORRAR' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar mi cuenta' }));
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(account.calls).not.toContain('deleteOwnAccount');
+    expect(screen.getByLabelText('Nombre visible')).toBeTruthy();
+    expect(
+      (screen.getByRole('button', { name: 'Borrar mi cuenta' }) as HTMLButtonElement).disabled,
+    ).toBe(false);
   });
 
   test('keeps the account and shows a message when deleting fails', async () => {
