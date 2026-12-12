@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.44.0](https://github.com/Endika/bedian/compare/v0.43.0...v0.44.0) (2026-12-12)
+
+
+### Features
+
+* move tokens and work doors on the server ([1d5db1e](https://github.com/Endika/bedian/commit/1d5db1e1a8360b516b6900e2ac2e0075517a1769))
+
 ## [0.43.0](https://github.com/Endika/bedian/compare/v0.42.0...v0.43.0) (2026-12-12)
 
 
