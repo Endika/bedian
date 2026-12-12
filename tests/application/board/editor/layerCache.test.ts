@@ -341,6 +341,9 @@ describe('changedCells', () => {
   test('a different size cannot be compared', () => {
     expect(changedCells(map, blankMap(11, 8))).toBeNull();
     expect(changedCells(map, blankMap(10, 9))).toBeNull();
+    const same = { grid: map.grid, background: map.background };
+    expect(changedCells(map, { ...blankMap(11, 8), ...same })).toBeNull();
+    expect(changedCells(map, { ...blankMap(10, 9), ...same })).toBeNull();
   });
 
   test('a new grid or background touches every cell, so the cells cannot be listed', () => {
