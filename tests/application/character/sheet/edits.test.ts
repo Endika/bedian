@@ -155,6 +155,18 @@ describe('equipment and coins', () => {
     ).toStrictEqual([true, false, true, true]);
   });
 
+  test('taking off one of two armors worn together leaves the other on', () => {
+    const both = fighterAt(1, 0, {
+      equipment: [
+        { itemId: 'chain-mail', quantity: 1, equipped: true },
+        { itemId: 'plate-armor', quantity: 1, equipped: true },
+      ],
+    });
+    expect(
+      withEquipped(both, profile, 'chain-mail', false).equipment.map((e) => e.equipped),
+    ).toStrictEqual([false, true]);
+  });
+
   test('coins are held between zero and the maximum', () => {
     const coins = fighterAt(1, 0, { coins: { gp: 5 } });
     expect(withCoins(coins, 'sp', 7).coins).toStrictEqual({ gp: 5, sp: 7 });
@@ -193,6 +205,17 @@ describe('texts', () => {
       flaws: '',
       relationships: '',
     });
+    const padded = (['traits', 'ideals', 'bonds', 'flaws', 'relationships'] as const).reduce(
+      (character, field) => withPersonality(character, field, ` ${field} `),
+      fighterAt(1, 0),
+    );
+    expect(tidied(padded).personality).toStrictEqual({
+      traits: 'traits',
+      ideals: 'ideals',
+      bonds: 'bonds',
+      flaws: 'flaws',
+      relationships: 'relationships',
+    });
     expect(tidied(withPersonality(fighterAt(1, 0), 'traits', '   ')).personality).toBeNull();
     expect(tidied(fighterAt(1, 0)).personality).toBeNull();
   });
@@ -205,6 +228,7 @@ describe('texts', () => {
 
   test('notes that are too long cannot be saved', () => {
     expect(editIssues(withNotes(fighterAt(1, 0), 'x'.repeat(4000)))).toStrictEqual([]);
+    expect(editIssues(withNotes(fighterAt(1, 0), ` ${'x'.repeat(4000)} `))).toStrictEqual([]);
     expect(editIssues(withNotes(fighterAt(1, 0), 'x'.repeat(4001)))).toStrictEqual([
       { code: 'notes-too-long', subject: 'notes', severity: 'error' },
     ]);
