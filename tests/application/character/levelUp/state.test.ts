@@ -235,6 +235,7 @@ describe('the level up reducer', () => {
     expect(cantrip.spells.byClass.wizard?.cantripIds).toStrictEqual(
       own.cantripIds.filter((id) => id !== 'light'),
     );
+    expect(cantrip.spells.byClass.wizard?.preparedIds).toStrictEqual(own.preparedIds);
   });
 
   test('spells of a class that holds none start a list', () => {

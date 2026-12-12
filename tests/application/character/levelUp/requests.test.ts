@@ -78,6 +78,30 @@ describe('requests', () => {
     });
     expect(standingPicks([], picks)).toStrictEqual({});
   });
+
+  test('the picks of each feature stay with it', () => {
+    const second = { ...request, featureId: 'second', choice: { ...request.choice, id: 'other' } };
+    const picks = {
+      [request.featureId]: { [request.choice.id]: ['tough'] },
+      second: { other: ['x'] },
+    };
+    expect(standingPicks([request, second], picks)).toStrictEqual(picks);
+  });
+
+  test('only the options the character holds for each request are kept, and none for a feat', () => {
+    const cleric = optionFor(wizardAt(1, 300), 'cleric');
+    const held = wizardAt(1, 300, {
+      classFeatureChoices: {
+        'cleric-divine-order': { order: ['protector'], other: ['x'] },
+        'other-feature': { order: ['y'] },
+      },
+    });
+    expect(heldPicks(held, cleric)).toStrictEqual({
+      'cleric-divine-order': { order: ['protector'] },
+    });
+    const feat = { [request.featureId]: { [request.choice.id]: ['tough'] } };
+    expect(heldPicks(wizardAt(1, 300, { classFeatureChoices: feat }), option)).toStrictEqual({});
+  });
 });
 
 describe('what each kind of request offers', () => {
@@ -148,6 +172,48 @@ describe('what each kind of request offers', () => {
             !rogue.proficiencies.languageIds.includes(id),
         ),
     );
+  });
+});
+
+describe('the skills of a request that the character is expert in', () => {
+  const registry = new MechanicsRegistry(
+    new Map([
+      [
+        'srd-5.2',
+        {
+          ...srdMechanics,
+          advancement: {
+            ...srdMechanics.advancement,
+            offeredSkillIds: () => ['stealth', 'insight'],
+          },
+        },
+      ],
+    ]),
+  );
+  const offered = (source: 'proficient' | 'class-skills' | 'any') => {
+    const rogue = fighterAt(1, 300, {
+      proficiencies: { ...fighterAt(1, 300).proficiencies, expertiseSkillIds: ['stealth'] },
+    });
+    const option = optionFor(rogue, 'rogue');
+    const found = option.featureChoices.find(
+      ({ choice }) => choice.kind === 'skill',
+    ) as FeatureChoiceRequest;
+    if (found.choice.kind !== 'skill') throw new Error('not a skill request');
+    const request = {
+      ...found,
+      choice: { ...found.choice, pool: { ...found.choice.pool, source } },
+    };
+    const view = requestView(request, option, rogue, profile, {}, registry);
+    return view.kind === 'skill' ? view.offered : [];
+  };
+
+  test('are left out when the pick is among the proficient ones', () => {
+    expect(offered('proficient')).toStrictEqual(['insight']);
+  });
+
+  test('are offered all the same from any other pool', () => {
+    expect(offered('class-skills')).toStrictEqual(['stealth', 'insight']);
+    expect(offered('any')).toStrictEqual(['stealth', 'insight']);
   });
 });
 

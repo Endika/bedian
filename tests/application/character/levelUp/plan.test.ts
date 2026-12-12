@@ -130,6 +130,97 @@ describe('what asks for spells', () => {
   });
 });
 
+describe('what asks for a step, by the option of the class', () => {
+  const stepsOf = (
+    character: Character,
+    classId: string,
+    change: (option: ClassAdvancementOption) => Partial<ClassAdvancementOption>,
+  ) => {
+    const options = levelUpOptions(character, profile);
+    const patched = {
+      ...options,
+      classes: options.classes.map((option) =>
+        option.classId === classId ? { ...option, ...change(option) } : option,
+      ),
+    };
+    const state = { ...initialLevelUpState(character), classId };
+    return planOf(patched, state, character).steps;
+  };
+  const noSpellLimits = (classId: string, spellbook: number | null) => ({
+    classId,
+    cantrips: 0,
+    prepared: 0,
+    spellbook,
+    maxSpellLevel: 0,
+  });
+
+  test('spells of another class do not count', () => {
+    const steps = stepsOf(fighterAt(1, 300), 'fighter', (option) => ({
+      spells: {
+        ...option.spells,
+        classes: [
+          { ...noSpellLimits('wizard', null), cantrips: 3 },
+          noSpellLimits('fighter', null),
+        ],
+      },
+    }));
+    expect(steps).not.toContain('spells');
+  });
+
+  test('a class that gives no spells asks for none, held or not', () => {
+    const limits = (option: ClassAdvancementOption) => ({
+      spells: { ...option.spells, classes: [noSpellLimits(option.classId, null)] },
+    });
+    expect(stepsOf(fighterAt(1, 300), 'fighter', limits)).not.toContain('spells');
+  });
+
+  test('a class without a spellbook does not ask for spells over the size of one', () => {
+    const wizard = wizardAt(1, 300);
+    const own = wizard.spells.byClass.wizard as NonNullable<Character['spells']['byClass'][string]>;
+    const steps = stepsOf(wizard, 'wizard', (option) => ({
+      spells: {
+        ...option.spells,
+        classes: [
+          {
+            classId: 'wizard',
+            cantrips: own.cantripIds.length,
+            prepared: own.preparedIds.length,
+            spellbook: null,
+            maxSpellLevel: 1,
+          },
+        ],
+      },
+    }));
+    expect(steps).not.toContain('spells');
+  });
+
+  test('weapon masteries are asked only when the class lets the character master some', () => {
+    const none = { weaponMasteries: { count: 0, weaponIds: [] } } as never;
+    expect(stepsOf(fighterAt(1, 300), 'fighter', () => none)).not.toContain('masteries');
+    expect(stepsOf(wizardAt(1, 300, { weaponMasteryIds: {} }), 'wizard', () => none)).not.toContain(
+      'masteries',
+    );
+  });
+
+  test('the training of a new class is asked when it gives skills or tools, and not otherwise', () => {
+    const grant = (skills: number, tools: number) => () => ({
+      featureChoices: [],
+      multiclass: {
+        skills: { count: skills, skillIds: [] },
+        tools: { count: tools, toolIds: [] },
+      },
+    });
+    const fighter = fighterAt(1, 300);
+    expect(stepsOf(fighter, 'rogue', grant(1, 1))).toContain('features');
+    expect(stepsOf(fighter, 'rogue', grant(1, 0))).toContain('features');
+    expect(stepsOf(fighter, 'rogue', grant(0, 1))).toContain('features');
+    expect(stepsOf(fighter, 'rogue', grant(0, 0))).not.toContain('features');
+    expect(
+      stepsOf(fighter, 'rogue', () => ({ featureChoices: [], multiclass: null })),
+    ).not.toContain('features');
+  });
+});
+
 describe('choiceOf and previewLevelUp', () => {
   test('a fighter taking the fixed hit points and no more', () => {
     const fighter = fighterAt(1, 300);
@@ -222,6 +313,39 @@ describe('choiceOf and previewLevelUp', () => {
   });
 });
 
+describe('which feat details are kept', () => {
+  const details = { choices: null, abilityIncreases: {} };
+
+  test('not those of a pick that is no feat', () => {
+    const rogue = setup(fighterAt(1, 300), {
+      classId: 'rogue',
+      picks: { 'rogue-expertise': { expertise: ['stealth', 'acrobatics'] } },
+      featDetails: { stealth: details },
+    });
+    expect(choiceOf(rogue.state, rogue.plan).featDetails).toStrictEqual({});
+  });
+
+  test('not those of an alternative, whatever else the level asks for', () => {
+    const paladin = makeCharacter({
+      xp: 300,
+      classes: [classLevels('paladin', 1)],
+      baseAbilityScores: abilityScores(15, 10, 14, 8, 10, 14),
+    });
+    const { plan, state } = setup(paladin, {
+      classId: 'paladin',
+      picks: { 'paladin-fighting-style': { style: ['blessed-warrior'] } },
+      featDetails: { 'blessed-warrior': details },
+    });
+    const other = setup(fighterAt(1, 300), { classId: 'rogue' }).plan.requests;
+    for (const requests of [
+      [...plan.requests, ...other],
+      [...other, ...plan.requests],
+    ]) {
+      expect(choiceOf(state, { ...plan, requests }).featDetails).toStrictEqual({});
+    }
+  });
+});
+
 describe('stepReady', () => {
   const ready = (
     character: Character,
@@ -300,6 +424,30 @@ describe('stepReady', () => {
         'features',
       ),
     ).toBe(false);
+  });
+
+  test('every request of the features needs its picks, not just one', () => {
+    const picks = { 'rogue-expertise': { expertise: ['stealth', 'acrobatics'] } };
+    const multiclass = { skillIds: ['stealth'], toolIds: [] };
+    expect(ready(fighterAt(1, 300), { classId: 'rogue', picks, multiclass }, 'features')).toBe(
+      false,
+    );
+  });
+
+  test('a new class needs the tools it asks for as well as the skills', () => {
+    const picks = {
+      'rogue-expertise': { expertise: ['stealth', 'acrobatics'] },
+      'rogue-thieves-cant': { language: ['elvish'] },
+    };
+    const multiclass = { skillIds: ['stealth'], toolIds: ['dice', 'cards'] };
+    expect(ready(fighterAt(1, 300), { classId: 'rogue', picks, multiclass }, 'features')).toBe(
+      false,
+    );
+  });
+
+  test('a class the character holds no spells of is not ready to pick them', () => {
+    const wizard = wizardAt(1, 300);
+    expect(ready(wizard, { classId: 'cleric' }, 'spells')).toBe(false);
   });
 
   test('spells need as many as the limits', () => {
@@ -405,6 +553,15 @@ describe('what a subclass gives for free', () => {
   test('a class the character has no levels in grants nothing', () => {
     const { state, plan } = setup(wizardAt(1, 300), { classId: 'cleric' });
     expect(grantedOf(wizardAt(1, 300), state, plan)).toStrictEqual([]);
+  });
+
+  test('the subclass of the class being levelled is the one that counts, not that of another', () => {
+    const cleric = clericCharacter({
+      classes: [classLevels('fighter', 1), classLevels('cleric', 3, { subclassId: 'life-domain' })],
+      xp: 6500,
+    });
+    const { state, plan } = setup(cleric, { classId: 'cleric', subclassId: null });
+    expect(grantedOf(cleric, state, plan)).toStrictEqual(domain);
   });
 
   test('the options the character picked decide which spells of a subclass count', () => {
