@@ -16,6 +16,7 @@ const CODES = [
   'token_not_found',
   'not_your_token',
   'stale_version',
+  'move_blocked',
   'too_far_from_door',
   'not_a_door',
   'door_locked',

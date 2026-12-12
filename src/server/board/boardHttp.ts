@@ -28,6 +28,7 @@ const STATUS: Record<
   stale_version: 409,
   payload_too_large: 413,
   move_refused: 422,
+  move_blocked: 422,
   not_a_door: 422,
   door_locked: 422,
   unavailable: 500,
