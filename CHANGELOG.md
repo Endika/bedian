@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.47.0](https://github.com/Endika/bedian/compare/v0.46.0...v0.47.0) (2026-12-12)
+
+
+### Features
+
+* sign S3 URLs for R2 without the AWS SDK ([eda72e9](https://github.com/Endika/bedian/commit/eda72e9bc780572f1c08c9f115564cfc9c6a5134))
+
 ## [0.46.0](https://github.com/Endika/bedian/compare/v0.45.0...v0.46.0) (2026-12-12)
 
 
