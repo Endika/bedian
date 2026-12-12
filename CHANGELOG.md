@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.0](https://github.com/Endika/bedian/compare/v0.26.0...v0.27.0) (2026-12-12)
+
+
+### Features
+
+* validate token moves on the grid ([79128c0](https://github.com/Endika/bedian/commit/79128c0218d0a5dfa890aead9c71a546137a95a8))
+
 ## [0.26.0](https://github.com/Endika/bedian/compare/v0.25.0...v0.26.0) (2026-12-12)
 
 
