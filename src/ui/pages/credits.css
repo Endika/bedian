@@ -1,0 +1,17 @@
+.credits-list {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.credits-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.credits-list img {
+  flex: none;
+  border-radius: var(--radius);
+}

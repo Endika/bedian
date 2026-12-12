@@ -71,6 +71,7 @@ export function Shell({ children }: { children: ComponentChildren }) {
         <div class="container footer-inner">
           <p class="footer-links">
             <a href={withBase('/privacidad')}>Privacidad</a>
+            <a href={withBase('/creditos')}>Créditos</a>
             <small class="version">v{__APP_VERSION__}</small>
           </p>
           <p class="attribution">

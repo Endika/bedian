@@ -17,3 +17,23 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+The creature icons come from game-icons.net (https://game-icons.net) and are licensed under the Creative Commons Attribution 3.0 Unported License (CC BY 3.0, https://creativecommons.org/licenses/by/3.0/). They may be shown tinted in another colour; their shape is not changed. The credits are also listed in the app, on the page "Créditos".
+
+Los iconos de criaturas proceden de game-icons.net (https://game-icons.net) y se licencian bajo la licencia Creative Commons Atribución 3.0 (CC BY 3.0, https://creativecommons.org/licenses/by/3.0/). Pueden mostrarse teñidos de otro color; su forma no se modifica. Los créditos también aparecen en la aplicación, en la página «Créditos».
+
+- Aberración / aberration: "brain-tentacle" by Delapouite (https://delapouite.com), https://game-icons.net/1x1/delapouite/brain-tentacle.html
+- Bestia / beast: "paw-print" by Lorc (https://lorcblog.blogspot.com), https://game-icons.net/1x1/lorc/paw-print.html
+- Celestial / celestial: "angel-wings" by Lorc (https://lorcblog.blogspot.com), https://game-icons.net/1x1/lorc/angel-wings.html
+- Constructo / construct: "golem-head" by Delapouite (https://delapouite.com), https://game-icons.net/1x1/delapouite/golem-head.html
+- Dragón / dragon: "dragon-head" by Lorc (https://lorcblog.blogspot.com), https://game-icons.net/1x1/lorc/dragon-head.html
+- Elemental / elemental: "fire-ring" by Lorc (https://lorcblog.blogspot.com), https://game-icons.net/1x1/lorc/fire-ring.html
+- Feérico / fey: "fairy" by Lorc (https://lorcblog.blogspot.com), https://game-icons.net/1x1/lorc/fairy.html
+- Infernal / fiend: "imp" by Lorc (https://lorcblog.blogspot.com), https://game-icons.net/1x1/lorc/imp.html
+- Gigante / giant: "giant" by Delapouite (https://delapouite.com), https://game-icons.net/1x1/delapouite/giant.html
+- Humanoide / humanoid: "person" by Delapouite (https://delapouite.com), https://game-icons.net/1x1/delapouite/person.html
+- Monstruosidad / monstrosity: "hydra" by Lorc (https://lorcblog.blogspot.com), https://game-icons.net/1x1/lorc/hydra.html
+- Cieno / ooze: "slime" by Delapouite (https://delapouite.com), https://game-icons.net/1x1/delapouite/slime.html
+- Planta / plant: "carnivorous-plant" by Delapouite (https://delapouite.com), https://game-icons.net/1x1/delapouite/carnivorous-plant.html
+- Muerto viviente / undead: "dread-skull" by Lorc (https://lorcblog.blogspot.com), https://game-icons.net/1x1/lorc/dread-skull.html
+- Otras criaturas / generic: "help" by sbed (https://opengameart.org/content/95-game-icons), https://game-icons.net/1x1/sbed/help.html
