@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.0](https://github.com/Endika/bedian/compare/v0.31.0...v0.32.0) (2026-12-12)
+
+
+### Features
+
+* add zones, lights and starting tokens to the map editor ([7fb1a31](https://github.com/Endika/bedian/commit/7fb1a3174a0997ea12a348b20b1bf565523fdd48))
+
 ## [0.31.0](https://github.com/Endika/bedian/compare/v0.30.0...v0.31.0) (2026-12-12)
 
 
