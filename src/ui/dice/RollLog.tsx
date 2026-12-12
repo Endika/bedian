@@ -1,6 +1,6 @@
 import { DEFAULT_PURPOSE_LABEL } from '../../application/dice/quickRolls';
 import type { RollMessage } from '../../application/dice/RollMessage';
-import { FAILURE_LABEL, HIT_LABELS, SUCCESS_LABEL } from '../../application/dice/verdicts';
+import { FAILURE_LABEL, HIT_LABELS, SUCCESS_LABEL } from './verdicts';
 
 type RollLogProps = {
   /** Newest first. */
