@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.41.0](https://github.com/Endika/bedian/compare/v0.40.0...v0.41.0) (2026-12-12)
+
+
+### Features
+
+* seal hidden rolls with a commitment ([5fa4faa](https://github.com/Endika/bedian/commit/5fa4faab2bca35b3671e696fe8125a82c4adc9dd))
+
 ## [0.40.0](https://github.com/Endika/bedian/compare/v0.39.0...v0.40.0) (2026-12-12)
 
 
