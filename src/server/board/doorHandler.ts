@@ -1,0 +1,70 @@
+import { toMapToken } from '../../domain/board/BoardToken';
+import {
+  type DoorAction,
+  edgeAt,
+  touchesEdge,
+  withEdgeAt,
+  workDoor,
+} from '../../domain/board/doors';
+import type { EdgeAddress } from '../../domain/board/edges';
+import { parseDoorBody } from './boardBody';
+import { projectMapForPlayers } from './playerView';
+import type { BoardStore, CampaignRoles, WriteFailure } from './ports';
+
+export type DoorError =
+  | 'invalid_request'
+  | 'board_not_found'
+  | 'too_far_from_door'
+  | 'not_a_door'
+  | 'door_locked'
+  | 'stale_version'
+  | 'unavailable';
+
+export type DoorReply =
+  | { ok: true; version: number; edge: EdgeAddress; state: 'open' | 'closed' }
+  | { ok: false; error: DoorError };
+
+export type DoorHandlerDeps = { store: BoardStore; roles: CampaignRoles };
+
+const WRITE_ERRORS = {
+  stale: 'stale_version',
+  not_found: 'board_not_found',
+  unavailable: 'unavailable',
+} as const satisfies Record<WriteFailure, DoorError>;
+
+const STATES: Record<DoorAction, 'open' | 'closed'> = { open: 'open', close: 'closed' };
+
+/**
+ * Opens or closes a door for a signed-in person: a player needs a token of their own against it, and
+ * nobody works a door that is locked. A secret door answers as the wall that players see, and
+ * only once the person stands next to it, so asking from afar tells nothing about the map.
+ */
+export function createDoorHandler({ store, roles }: DoorHandlerDeps) {
+  return async (userId: string, body: unknown): Promise<DoorReply> => {
+    const request = parseDoorBody(body);
+    if (!request) return { ok: false, error: 'invalid_request' };
+    const board = await store.load(request.boardId);
+    const role = board ? await roles.roleOf(board.campaignId, userId) : null;
+    if (!board || !role) return { ok: false, error: 'board_not_found' };
+
+    const edge = edgeAt(board.map, request.edge);
+    if (!edge) return { ok: false, error: 'invalid_request' };
+    const standsBeside = board.tokens.some(
+      (token) =>
+        token.ownerId === userId && touchesEdge(board.map, toMapToken(token), request.edge),
+    );
+    if (role === 'player' && !standsBeside) return { ok: false, error: 'too_far_from_door' };
+
+    const worked = workDoor(edge, request.action);
+    if (!worked.ok)
+      return { ok: false, error: worked.reason === 'locked' ? 'door_locked' : 'not_a_door' };
+    const state = STATES[request.action];
+    if (!worked.changed) return { ok: true, version: board.version, edge: request.edge, state };
+
+    const whole = withEdgeAt(board.map, request.edge, worked.edge);
+    const saved = await store.saveMap(board.id, whole, projectMapForPlayers(whole), board.version);
+    return saved.ok
+      ? { ok: true, version: saved.version, edge: request.edge, state }
+      : { ok: false, error: WRITE_ERRORS[saved.error] };
+  };
+}

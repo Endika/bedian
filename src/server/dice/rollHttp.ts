@@ -1,3 +1,4 @@
+import { bearerJwt, createResponder, parseJson, readLimited } from '../http';
 import type { RollError, RollReply } from './rollHandler';
 
 export type RollHttpDeps = {
@@ -32,65 +33,22 @@ const STATUS: Record<
   unavailable: 500,
 };
 
-/** The text of the body, or null if it is longer than the limit; it stops reading at the limit. */
-async function readLimited(request: Request): Promise<string | null> {
-  const declared = Number(request.headers.get('Content-Length') ?? 0);
-  if (declared > MAX_BODY_BYTES) return null;
-  const reader = (
-    request.body ?? new ReadableStream<Uint8Array>({ start: (c) => c.close() })
-  ).getReader();
-  const decoder = new TextDecoder();
-  let text = '';
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > MAX_BODY_BYTES) {
-      await reader.cancel();
-      return null;
-    }
-    text += decoder.decode(value, { stream: true });
-  }
-  return text + decoder.decode();
-}
-
-const BEARER = /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/;
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
-
 const isReveal = (body: unknown): boolean =>
   body !== null && (body as { action?: unknown }).action === 'reveal';
 
 /** Turns a request into a response. No error ever carries more than a short code. */
 export function createRollHttpHandler(deps: RollHttpDeps) {
-  const headers = {
-    'Access-Control-Allow-Origin': deps.allowedOrigin,
-    'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    Vary: 'Origin',
-  };
-  const json = (status: number, body: unknown) =>
-    new Response(JSON.stringify(body), {
-      status,
-      headers: { ...headers, 'Content-Type': 'application/json' },
-    });
+  const { preflight, json } = createResponder(deps.allowedOrigin);
   const fail = (error: keyof typeof STATUS) => json(STATUS[error], { error });
 
   return async (request: Request): Promise<Response> => {
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    if (request.method === 'OPTIONS') return preflight();
     if (request.method !== 'POST') return fail('method_not_allowed');
     try {
-      const jwt = request.headers.get('Authorization')?.match(BEARER)?.[1];
+      const jwt = bearerJwt(request);
       const userId = jwt ? await deps.authenticate(jwt) : null;
       if (!userId) return fail('unauthorized');
-      const text = await readLimited(request);
+      const text = await readLimited(request, MAX_BODY_BYTES);
       if (text === null) return fail('payload_too_large');
       const body = parseJson(text);
       const reply = await (isReveal(body) ? deps.reveal(userId, body) : deps.roll(userId, body));

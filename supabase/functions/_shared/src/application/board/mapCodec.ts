@@ -1,0 +1,319 @@
+// Generated from src/application/board/mapCodec.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { assertGridMap } from '../../domain/board/assertGridMap.ts';
+import { isCleanText } from '../../domain/board/cleanText.ts';
+import { horizontalCount, verticalCount } from '../../domain/board/edges.ts';
+import {
+  type DoorState,
+  type Edge,
+  type GridMap,
+  type Light,
+  MAX_SIDE,
+  type MapToken,
+  SIZE_CATEGORIES,
+  type Terrain,
+  TOKEN_SIDES,
+  type Zone,
+} from '../../domain/board/GridMap.ts';
+import { GridMapError } from '../../domain/board/GridMapError.ts';
+import {
+  boolean,
+  integer,
+  list,
+  literal,
+  nullable,
+  type Parser,
+  readOrNull,
+  shape,
+  string,
+} from '../character/schema.ts';
+import { MAP_NAME_MAX_LENGTH, type MapSummary, type StoredMap } from './MapRepository.ts';
+
+export const MAP_SCHEMA_VERSION = 1;
+
+/** The map without what has a column of its own, as `data` keeps it: edges and terrain packed in base64. */
+export type MapData = {
+  width: number;
+  height: number;
+  cellFeet: number;
+  grid: GridMap['grid'];
+  edges: string;
+  terrain: string;
+  zones: Zone[];
+  lights: Light[];
+  tokens: MapToken[];
+  fog: boolean;
+};
+
+/** A row as the store keeps it, before anything is read from `data`. */
+export type MapRecord = {
+  id: string;
+  name: string;
+  schemaVersion: number;
+  data: unknown;
+  backgroundAssetId: string | null;
+  updatedAt: string;
+};
+
+export type MapColumns = Pick<MapRecord, 'schemaVersion' | 'data' | 'backgroundAssetId'>;
+
+const DOOR_STATES: readonly DoorState[] = ['closed', 'open', 'locked'];
+
+/** The value of each edge in its four bits: its position in this list. */
+const EDGE_VALUES: readonly Edge[] = [
+  { kind: 'none' },
+  { kind: 'wall' },
+  { kind: 'window' },
+  ...DOOR_STATES.map((state): Edge => ({ kind: 'door', state })),
+  ...DOOR_STATES.map((state): Edge => ({ kind: 'secretDoor', state })),
+];
+
+/** The value of each kind of terrain in its four bits: its position in this list. */
+const TERRAIN_VALUES: readonly Terrain[] = ['normal', 'difficult', 'water', 'impassable'];
+
+const edgeKey = (edge: Edge): string =>
+  'state' in edge ? `${edge.kind}:${edge.state}` : edge.kind;
+
+const EDGE_CODES = new Map(EDGE_VALUES.map((edge, code) => [edgeKey(edge), code]));
+const TERRAIN_CODES = new Map(TERRAIN_VALUES.map((terrain, code) => [terrain, code]));
+
+function toBase64(bytes: Uint8Array): string {
+  return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
+}
+
+/**
+ * Two values per byte, the first in the high four bits. An odd last value has no partner: the
+ * missing one reads as undefined, which a bitwise or takes as zero, so the low bits stay clear.
+ */
+function packNibbles(values: readonly number[]): string {
+  return toBase64(
+    Uint8Array.from(
+      { length: Math.ceil(values.length / 2) },
+      (_, byte) => ((values[2 * byte] as number) << 4) | (values[2 * byte + 1] as number),
+    ),
+  );
+}
+
+/**
+ * The `count` values packed in the text, or null when it is not exactly what `packNibbles` writes
+ * for that many. The count must already be small: it comes from a checked size, never from the data.
+ */
+function unpackNibbles(text: string, count: number): number[] | null {
+  let binary: string;
+  try {
+    binary = atob(text);
+  } catch {
+    return null;
+  }
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  const values = Array.from({ length: count }, (_, index) => {
+    const byte = bytes[index >> 1] as number;
+    return index % 2 === 0 ? byte >> 4 : byte & 15;
+  });
+  return packNibbles(values) === text ? values : null;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const withDefaults = (
+  items: unknown,
+  fill: (item: Record<string, unknown>, index: number) => object,
+) =>
+  Array.isArray(items)
+    ? items.map((item, index) => (isRecord(item) ? fill(item, index) : item))
+    : items;
+
+/**
+ * Data written before tokens had a side, a hidden flag or a monster, and before lights had an id: the
+ * side comes from the kind (a player is of the party, anything else a foe), nothing is hidden, the
+ * monster is none and the id of a light is its place in the list. What is there is left as it is.
+ */
+function fillOlderFields(raw: unknown): unknown {
+  if (!isRecord(raw)) return raw;
+  return {
+    ...raw,
+    tokens: withDefaults(raw.tokens, (token) => ({
+      side: token.kind === 'player' ? 'party' : 'foe',
+      hidden: false,
+      monsterId: null,
+      ...token,
+    })),
+    lights: withDefaults(raw.lights, (light, index) => ({ id: `l${index}`, ...light })),
+  };
+}
+
+const parseMapDataV1: Parser<MapData> = shape({
+  width: integer,
+  height: integer,
+  cellFeet: integer,
+  grid: shape({ cellPx: integer, offsetX: integer, offsetY: integer }),
+  edges: string,
+  terrain: string,
+  zones: list(
+    shape({
+      id: string,
+      kind: literal('trap', 'secret', 'trigger', 'area'),
+      name: string,
+      dc: nullable(integer),
+      skillId: nullable(string),
+      cells: list(integer),
+    }),
+  ),
+  lights: list(
+    shape({
+      id: string,
+      x: integer,
+      y: integer,
+      brightFeet: integer,
+      dimFeet: integer,
+      color: string,
+      flicker: literal('none', 'torch', 'magic'),
+      tokenId: nullable(string),
+    }),
+  ),
+  tokens: list(
+    shape({
+      id: string,
+      x: integer,
+      y: integer,
+      size: integer,
+      category: literal(...SIZE_CATEGORIES),
+      label: string,
+      kind: literal('player', 'npc', 'monster'),
+      side: literal(...TOKEN_SIDES),
+      hidden: boolean,
+      monsterId: nullable(string),
+      ownerId: nullable(string),
+    }),
+  ),
+  fog: boolean,
+});
+
+type MapBody = Omit<GridMap, 'background'>;
+
+/**
+ * Version 1 in the shape of the current map. The edges are the horizontal ones followed by the
+ * vertical ones, in one run of four-bit values; the sizes are known from the map, so the text must
+ * be exactly as long as they say. Null when the data does not unpack.
+ */
+function unpackV1(data: MapData): MapBody | null {
+  const { width, height } = data;
+  // Only the upper bound guards the allocation below; a side too small is refused by the rules of a map.
+  if (!(width <= MAX_SIDE && height <= MAX_SIDE)) return null;
+  const horizontalLength = horizontalCount(width, height);
+  const edgeCodes = unpackNibbles(data.edges, horizontalLength + verticalCount(width, height));
+  const terrainCodes = unpackNibbles(data.terrain, width * height);
+  if (!edgeCodes || !terrainCodes) return null;
+  const edges: (Edge | undefined)[] = edgeCodes.map((code) => EDGE_VALUES[code]);
+  const terrain: (Terrain | undefined)[] = terrainCodes.map((code) => TERRAIN_VALUES[code]);
+  if (edges.includes(undefined) || terrain.includes(undefined)) return null;
+  return {
+    width,
+    height,
+    cellFeet: data.cellFeet,
+    grid: data.grid,
+    edges: {
+      horizontal: edges.slice(0, horizontalLength) as Edge[],
+      vertical: edges.slice(horizontalLength) as Edge[],
+    },
+    terrain: terrain as Terrain[],
+    zones: data.zones,
+    lights: data.lights,
+    tokens: data.tokens,
+    fog: data.fog,
+  };
+}
+
+/**
+ * The stored data of a schema version, in the shape of the current one; null when it cannot be read.
+ * A new version of the map adds its case here, upgrading what the older cases read.
+ */
+export function migrateMapData(raw: unknown, schemaVersion: number): MapBody | null {
+  switch (schemaVersion) {
+    case 1: {
+      const data = readOrNull(parseMapDataV1, fillOlderFields(raw));
+      return data && unpackV1(data);
+    }
+    default:
+      return null;
+  }
+}
+
+/** The data of the map as the column keeps it: its edges and terrain packed, without the background. */
+export function packMap(map: GridMap): MapData {
+  return {
+    width: map.width,
+    height: map.height,
+    cellFeet: map.cellFeet,
+    grid: map.grid,
+    edges: packNibbles(
+      [...map.edges.horizontal, ...map.edges.vertical].map(
+        (edge) => EDGE_CODES.get(edgeKey(edge)) as number,
+      ),
+    ),
+    terrain: packNibbles(map.terrain.map((terrain) => TERRAIN_CODES.get(terrain) as number)),
+    zones: [...map.zones],
+    lights: [...map.lights],
+    tokens: [...map.tokens],
+    fog: map.fog,
+  };
+}
+
+/** The map as a list of columns: the data, what version of the data it is, and the background, which has a column. */
+export function toColumns(map: GridMap): MapColumns {
+  return {
+    schemaVersion: MAP_SCHEMA_VERSION,
+    data: packMap(map),
+    backgroundAssetId: map.background?.assetId ?? null,
+  };
+}
+
+function isPlayable(map: GridMap): boolean {
+  try {
+    assertGridMap(map);
+    return true;
+  } catch (error) {
+    if (error instanceof GridMapError) return false;
+    throw error;
+  }
+}
+
+/**
+ * The columns to write for a map, or null when it is not a map the rules accept. The data is what
+ * JSON will carry, read back with the strict parser: what would not read back is not stored.
+ */
+export function toValidColumns(map: GridMap): MapColumns | null {
+  if (!isPlayable(map)) return null;
+  const columns = toColumns(map);
+  const data: unknown = JSON.parse(JSON.stringify(columns.data));
+  return migrateMapData(data, columns.schemaVersion) ? { ...columns, data } : null;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Whether the text can be the id of a map; anything else cannot exist, so it is never asked of the store. */
+export const isMapId = (id: string): boolean => UUID.test(id);
+
+/** Whether the name is acceptable: one to eighty characters (code points, as the database counts them), not only spaces, and clean text. */
+export const isMapName = (name: string): boolean => {
+  const { length } = [...name];
+  return length <= MAP_NAME_MAX_LENGTH && name.trim() !== '' && isCleanText(name);
+};
+
+/** The map of a record, or null when its data does not fit its schema version or breaks the rules of a map. */
+export function fromRecord(record: MapRecord): StoredMap | null {
+  const body = migrateMapData(record.data, record.schemaVersion);
+  // Stryker disable next-line ConditionalExpression: without it a null body spreads into a map with no grid, which the rules refuse just the same
+  if (body === null) return null;
+  const map: GridMap = {
+    ...body,
+    background: record.backgroundAssetId === null ? null : { assetId: record.backgroundAssetId },
+  };
+  return isPlayable(map)
+    ? { id: record.id, name: record.name, map, updatedAt: record.updatedAt }
+    : null;
+}
+
+export function summarize({ id, name, map, updatedAt }: StoredMap): MapSummary {
+  return { id, name, width: map.width, height: map.height, updatedAt };
+}

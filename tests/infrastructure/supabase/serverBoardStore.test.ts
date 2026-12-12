@@ -1,0 +1,273 @@
+import { describe, expect, test } from 'vitest';
+import { packMap } from '../../../src/application/board/mapCodec';
+import {
+  type BoardRow,
+  createServerBoardStore,
+  createServerRoles,
+  type ServerBoardApi,
+  type TokenRow,
+} from '../../../src/infrastructure/supabase/serverBoardStore';
+import { openMap, withEdge } from '../../domain/board/moveFixtures';
+
+const BOARD = 'b0000000-0000-4000-8000-000000000001';
+type Error = { code?: string | undefined } | null;
+
+const secretMap = withEdge(
+  openMap(6, 5),
+  { x: 1, y: 1 },
+  { x: 2, y: 1 },
+  { kind: 'secretDoor', state: 'locked' },
+);
+
+const ROW: BoardRow = {
+  id: BOARD,
+  campaign_id: 'c1',
+  version: 4,
+  schema_version: 1,
+  background_asset_id: null,
+  board_secrets: { data: JSON.parse(JSON.stringify(packMap(secretMap))) },
+  campaigns: { profile_id: 'srd-5.2' },
+};
+
+const TOKEN: TokenRow = {
+  id: 't1',
+  side: 'foe',
+  owner_id: null,
+  character_id: 'ch1',
+  x: 3,
+  y: 2,
+  size: 2,
+  category: 'large',
+  label: 'Ogro',
+  speed_feet: 40,
+  light: { brightFeet: 10 },
+  visible_to_party: true,
+  hidden: false,
+};
+
+type Replies = {
+  board?: { data: BoardRow | null; error: Error };
+  tokens?: { data: TokenRow[] | null; error: Error };
+  member?: { data: { role: string } | null; error: Error };
+  rpc?: { data: unknown; error: Error };
+};
+
+function fakeApi(replies: Replies) {
+  const calls: unknown[][] = [];
+  const reply = (key: keyof Replies) => async () =>
+    replies[key] ?? { data: null, error: { code: 'XX000' } };
+  const chain = (key: keyof Replies, terminal: 'maybeSingle' | 'eq') => {
+    const query: Record<string, unknown> = {
+      select: (...args: unknown[]) => {
+        calls.push(['select', ...args]);
+        return query;
+      },
+      eq: (...args: unknown[]) => {
+        calls.push(['eq', ...args]);
+        return terminal === 'eq' && args[0] === 'board_id' ? reply(key)() : query;
+      },
+      maybeSingle: reply(key),
+    };
+    return query;
+  };
+  const api = {
+    from(table: string) {
+      calls.push(['from', table]);
+      if (table === 'boards') return chain('board', 'maybeSingle');
+      if (table === 'tokens') return chain('tokens', 'eq');
+      return chain('member', 'maybeSingle');
+    },
+    rpc: async (fn: string, args: unknown) => {
+      calls.push(['rpc', fn, args]);
+      return replies.rpc ?? { data: null, error: { code: 'XX000' } };
+    },
+  } as unknown as ServerBoardApi;
+  return { api, calls };
+}
+
+const loaded = (extra: Replies = {}) =>
+  fakeApi({
+    board: { data: ROW, error: null },
+    tokens: { data: [TOKEN], error: null },
+    ...extra,
+  });
+
+describe('load', () => {
+  test('reads the board with its real map, its tokens and the profile of its campaign', async () => {
+    const { api, calls } = loaded();
+    const board = await createServerBoardStore(api).load(BOARD);
+    expect(board).toMatchObject({ id: BOARD, campaignId: 'c1', profileId: 'srd-5.2', version: 4 });
+    expect(board?.map.edges.vertical.some((edge) => edge.kind === 'secretDoor')).toBe(true);
+    expect(board?.map.tokens).toStrictEqual([]);
+    expect(board?.map.background).toBeNull();
+    expect(board?.tokens).toStrictEqual([
+      {
+        id: 't1',
+        side: 'foe',
+        ownerId: null,
+        characterId: 'ch1',
+        x: 3,
+        y: 2,
+        size: 2,
+        category: 'large',
+        label: 'Ogro',
+        speedFeet: 40,
+        light: { brightFeet: 10 },
+        visibleToParty: true,
+        hidden: false,
+      },
+    ]);
+    expect(calls).toContainEqual([
+      'select',
+      'id, campaign_id, version, schema_version, background_asset_id, board_secrets(data), campaigns(profile_id)',
+    ]);
+    expect(calls).toContainEqual(['eq', 'id', BOARD]);
+    expect(calls).toContainEqual(['eq', 'board_id', BOARD]);
+  });
+
+  test('puts the background of the board on the map', async () => {
+    const { api } = fakeApi({
+      board: { data: { ...ROW, background_asset_id: 'asset1' }, error: null },
+      tokens: { data: [], error: null },
+    });
+    expect((await createServerBoardStore(api).load(BOARD))?.map.background).toStrictEqual({
+      assetId: 'asset1',
+    });
+  });
+
+  test('is null when there is no such board', async () => {
+    const { api } = fakeApi({ board: { data: null, error: null } });
+    expect(await createServerBoardStore(api).load(BOARD)).toBeNull();
+  });
+
+  test.each([
+    ['a lookup error', { board: { data: null, error: { code: '42P01' } } }],
+    ['a tokens error', { tokens: { data: null, error: { code: '42P01' } } }],
+    ['no tokens answer', { tokens: { data: null, error: null } }],
+    ['no campaign', { board: { data: { ...ROW, campaigns: null }, error: null } }],
+    ['no secrets', { board: { data: { ...ROW, board_secrets: null }, error: null } }],
+    [
+      'secrets that do not read',
+      { board: { data: { ...ROW, board_secrets: { data: { width: 1 } } }, error: null } },
+    ],
+    [
+      'a schema that is not known',
+      { board: { data: { ...ROW, schema_version: 99 }, error: null } },
+    ],
+  ] as [string, Replies][])('fails on %s, without a detail', async (_, replies) => {
+    const { api } = loaded(replies);
+    await expect(createServerBoardStore(api).load(BOARD)).rejects.toThrow(
+      /^board (lookup failed|map unreadable)$/,
+    );
+  });
+});
+
+describe('moveToken', () => {
+  test('applies the move through the database function and answers the new version', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: 5, error: null } });
+    expect(
+      await createServerBoardStore(api).moveToken(BOARD, 't1', { x: 3, y: 4 }, 4),
+    ).toStrictEqual({
+      ok: true,
+      version: 5,
+    });
+    expect(calls).toStrictEqual([
+      [
+        'rpc',
+        'board_apply_move',
+        { p_board_id: BOARD, p_token_id: 't1', p_x: 3, p_y: 4, p_version: 4 },
+      ],
+    ]);
+  });
+
+  test.each([
+    ['40001', 'stale'],
+    ['P0002', 'not_found'],
+    ['XX000', 'unavailable'],
+    [undefined, 'unavailable'],
+  ] as const)('the error %s is %s', async (code, error) => {
+    const { api } = fakeApi({ rpc: { data: null, error: { code } } });
+    expect(
+      await createServerBoardStore(api).moveToken(BOARD, 't1', { x: 0, y: 0 }, 1),
+    ).toStrictEqual({
+      ok: false,
+      error,
+    });
+  });
+
+  test('an answer that is no version is unavailable', async () => {
+    const { api } = fakeApi({ rpc: { data: 'x', error: null } });
+    expect(
+      await createServerBoardStore(api).moveToken(BOARD, 't1', { x: 0, y: 0 }, 1),
+    ).toStrictEqual({
+      ok: false,
+      error: 'unavailable',
+    });
+  });
+});
+
+describe('saveMap', () => {
+  test('writes the packed map for players and the packed whole one, with the schema version', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: 9, error: null } });
+    const shown = openMap(6, 5);
+    const result = await createServerBoardStore(api).saveMap(BOARD, secretMap, shown, 8);
+    expect(result).toStrictEqual({ ok: true, version: 9 });
+    expect(calls).toStrictEqual([
+      [
+        'rpc',
+        'board_apply_door',
+        {
+          p_board_id: BOARD,
+          p_version: 8,
+          p_schema_version: 1,
+          p_snapshot: packMap(shown),
+          p_secret: packMap(secretMap),
+        },
+      ],
+    ]);
+  });
+
+  test('maps a stale version and a missing board', async () => {
+    const stale = fakeApi({ rpc: { data: null, error: { code: '40001' } } });
+    expect(
+      await createServerBoardStore(stale.api).saveMap(BOARD, secretMap, secretMap, 1),
+    ).toStrictEqual({
+      ok: false,
+      error: 'stale',
+    });
+    const gone = fakeApi({ rpc: { data: null, error: { code: 'P0002' } } });
+    expect(
+      await createServerBoardStore(gone.api).saveMap(BOARD, secretMap, secretMap, 1),
+    ).toStrictEqual({
+      ok: false,
+      error: 'not_found',
+    });
+  });
+});
+
+describe('roleOf', () => {
+  const role = async (replies: Replies) => {
+    const { api, calls } = fakeApi(replies);
+    return { role: await createServerRoles(api).roleOf('c1', 'u1'), calls };
+  };
+
+  test.each(['gm', 'player'] as const)('is %s for a member of that role', async (value) => {
+    const { role: found, calls } = await role({ member: { data: { role: value }, error: null } });
+    expect(found).toBe(value);
+    expect(calls).toContainEqual(['select', 'role']);
+    expect(calls).toContainEqual(['eq', 'campaign_id', 'c1']);
+    expect(calls).toContainEqual(['eq', 'user_id', 'u1']);
+  });
+
+  test('is null for someone who is not a member or has a role it does not know', async () => {
+    expect((await role({ member: { data: null, error: null } })).role).toBeNull();
+    expect((await role({ member: { data: { role: 'spectator' }, error: null } })).role).toBeNull();
+  });
+
+  test('fails without a detail when the lookup does', async () => {
+    const { api } = fakeApi({ member: { data: null, error: { code: 'XX000' } } });
+    await expect(createServerRoles(api).roleOf('c1', 'u1')).rejects.toThrow(
+      'membership lookup failed',
+    );
+  });
+});

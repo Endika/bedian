@@ -1,0 +1,44 @@
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { srdMovement } from '../_shared/src/domain/mechanics/srd/srdMovement.ts';
+import {
+  createServerBoardStore,
+  createServerRoles,
+  type ServerBoardApi,
+} from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
+import { createAuthenticator } from '../_shared/src/server/auth.ts';
+import { createBoardHttpHandler } from '../_shared/src/server/board/boardHttp.ts';
+import { createDoorHandler } from '../_shared/src/server/board/doorHandler.ts';
+import { createMoveHandler } from '../_shared/src/server/board/moveHandler.ts';
+import { readFunctionEnv } from '../_shared/src/server/env.ts';
+
+let env: ReturnType<typeof readFunctionEnv>;
+try {
+  env = readFunctionEnv((name) => Deno.env.get(name));
+} catch {
+  console.error('board: the function is not configured');
+  throw new Error('board: the function is not configured');
+}
+
+const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
+// The structural check of supabase-js's generic query builder is too deep, as in the web client.
+const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi;
+const store = createServerBoardStore(admin);
+const roles = createServerRoles(admin);
+
+// The only rule profile there is plays by the SRD; a profile with house movement adds its case here.
+const movementFor = (profileId: string) => (profileId === 'srd-5.2' ? srdMovement : null);
+
+Deno.serve(
+  createBoardHttpHandler({
+    allowedOrigin: env.allowedOrigin,
+    authenticate: (jwt) =>
+      createAuthenticator(
+        createClient(env.url, env.anonKey, {
+          ...noSession,
+          global: { headers: { Authorization: `Bearer ${jwt}` } },
+        }).auth,
+      )(jwt),
+    move: createMoveHandler({ store, roles, movementFor }),
+    door: createDoorHandler({ store, roles }),
+  }),
+);

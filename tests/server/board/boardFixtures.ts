@@ -1,7 +1,18 @@
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
+import type { GridMap } from '../../../src/domain/board/GridMap';
+import type { LoadedBoard } from '../../../src/server/board/ports';
+import { openMap } from '../../domain/board/moveFixtures';
+import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
+
+export const BOARD = 'b0000000-0000-4000-8000-000000000001';
+const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
+export const T1 = 'a0000000-0000-4000-8000-000000000001';
+export const T2 = 'a0000000-0000-4000-8000-000000000002';
+export const FOE = 'a0000000-0000-4000-8000-000000000003';
+export const HIDDEN_FOE = 'a0000000-0000-4000-8000-000000000004';
 
 export const boardToken = (overrides: Partial<BoardToken> = {}): BoardToken => ({
-  id: 't1',
+  id: T1,
   side: 'party',
   ownerId: 'u1',
   characterId: null,
@@ -16,3 +27,47 @@ export const boardToken = (overrides: Partial<BoardToken> = {}): BoardToken => (
   hidden: false,
   ...overrides,
 });
+
+/** An 8 by 8 board: Ana (u1) at (1,1), Ben (u2) at (6,6), a foe the party sees and one it does not. */
+export function board(overrides: Partial<LoadedBoard> = {}, map?: GridMap): LoadedBoard {
+  return {
+    id: BOARD,
+    campaignId: CAMPAIGN,
+    profileId: 'srd-5.2',
+    version: 7,
+    map: map ?? openMap(8, 8),
+    tokens: [
+      boardToken({ id: T1, ownerId: 'u1', x: 1, y: 1 }),
+      boardToken({ id: T2, ownerId: 'u2', x: 6, y: 6, label: 'Bran' }),
+      boardToken({
+        id: FOE,
+        side: 'foe',
+        ownerId: null,
+        x: 4,
+        y: 4,
+        label: 'Orco',
+        visibleToParty: true,
+      }),
+      boardToken({
+        id: HIDDEN_FOE,
+        side: 'foe',
+        ownerId: null,
+        x: 4,
+        y: 6,
+        label: 'Sombra',
+        hidden: true,
+        visibleToParty: true,
+      }),
+    ],
+    ...overrides,
+  };
+}
+
+/** A store of that board where Ana and Ben are players and `gm` runs the table. */
+export function table(overrides: Partial<LoadedBoard> = {}, map?: GridMap) {
+  const store = createFakeBoardStore(board(overrides, map));
+  store.setRole('u1', 'player');
+  store.setRole('u2', 'player');
+  store.setRole('gm', 'gm');
+  return store;
+}

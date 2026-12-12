@@ -1,7 +1,7 @@
 import { MAX_DICE } from '../../domain/dice/DiceSpec';
+import { isUuid } from '../ids';
 import type { RollSource, RollVisibility } from './ports';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CONTROL = /\p{C}/u;
 
 export const MAX_PURPOSE_LENGTH = 80;
@@ -23,8 +23,6 @@ const isVisibility = (value: unknown): value is RollVisibility => VISIBILITIES.i
 
 const isFaces = (value: unknown): value is number[] =>
   Array.isArray(value) && value.length <= MAX_DICE && value.every(Number.isInteger);
-
-const isUuid = (value: unknown): value is string => typeof value === 'string' && UUID.test(value);
 
 /**
  * Reads the body of a roll request, or returns null. Only the known fields are read: anything else
