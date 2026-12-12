@@ -557,6 +557,24 @@ describe('a physical roll', () => {
     expect(server).toStrictEqual({ ok: false, error: 'forbidden' });
   });
 
+  test('passes on any other refusal of the store as it is', async () => {
+    const { store } = table();
+    store.setPhysicalDice(CAMPAIGN, true);
+    const limited: RollStore = {
+      findByKey: store.findByKey,
+      insertHidden: store.insertHidden,
+      insert: async () => ({ ok: false, error: 'rate_limited' }),
+    };
+    const roll = createRollHandler({
+      store: limited,
+      membership: store,
+      settings: store,
+      rng: sequenceRng([]),
+      ...crypto,
+    });
+    expect(await roll(ANA, physical())).toStrictEqual({ ok: false, error: 'rate_limited' });
+  });
+
   test('checks the option before it looks at the faces or the notation', async () => {
     const { roll } = table(false);
     const disabled = { ok: false, error: 'physical_disabled' };

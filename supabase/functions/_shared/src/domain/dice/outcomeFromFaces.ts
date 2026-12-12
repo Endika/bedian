@@ -11,6 +11,8 @@ export type FacesProblem = 'wrong_count' | 'face_out_of_range';
 export type FacesResult = { ok: true; outcome: RollOutcome } | { ok: false; problem: FacesProblem };
 
 const groupsOf = (spec: DiceSpec): { group: DiceGroup; term: number }[] =>
+  // A constant has no count, so letting it through would still add no die.
+  // Stryker disable next-line ConditionalExpression: equivalent, see above
   spec.terms.flatMap((group, term) => (group.kind === 'dice' ? [{ group, term }] : []));
 
 /** The dice a notation needs, one slot for every die, in the order of the notation. */

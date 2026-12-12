@@ -39,7 +39,7 @@ const WHOLE_NUMBER = /^[0-9]{1,4}$/;
 /** Reads what was typed for each die; a face is a whole number from 1 to the sides of its die. */
 export function checkFaces(slots: readonly FaceSlot[], typed: readonly string[]): FacesCheck {
   const faces = slots.map((_, index) => {
-    const text = (typed[index] ?? '').trim();
+    const text = String(typed[index]).trim();
     return WHOLE_NUMBER.test(text) ? Number(text) : null;
   });
   const problems = slots.map(({ sides }, index) => {

@@ -98,6 +98,7 @@ describe('a physical body', () => {
 
   const bad: [string, unknown][] = [
     ['an unknown source', { ...physical, source: 'ai' }],
+    ['an unknown source without faces', { ...valid, source: 'ai' }],
     ['a source that is null', { ...physical, source: null }],
     ['physical without faces', { ...physical, faces: undefined }],
     ['physical with faces that are null', { ...physical, faces: null }],

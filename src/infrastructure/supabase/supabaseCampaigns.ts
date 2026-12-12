@@ -52,11 +52,12 @@ const attempt = <T>(run: () => Promise<T>) => attemptOf(run, mapCampaignError);
 
 const NOT_ALLOWED = { ok: false, error: 'forbidden' } as const;
 
-/** Like the other calls, but a refusal by the database says the person may not, not that something broke. */
+/**
+ * Like the other calls, but a refusal by the database says the person may not, not that something
+ * broke. Only called with an error that is there.
+ */
 const settingsFailure = (error: unknown): Failure<CampaignStoreError> =>
-  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === '42501'
-    ? NOT_ALLOWED
-    : failure(error);
+  (error as { code?: unknown }).code === '42501' ? NOT_ALLOWED : failure(error);
 
 const toCampaign = (row: CampaignRow): Campaign => ({
   id: row.id,
