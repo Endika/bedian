@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.57.0](https://github.com/Endika/bedian/compare/v0.56.0...v0.57.0) (2026-12-12)
+
+
+### Features
+
+* shrink a picked image in the browser and upload it through the gateway ([ffde011](https://github.com/Endika/bedian/commit/ffde011e783658ed39f65e0a2094bf6cb2e0532f))
+
 ## [0.56.0](https://github.com/Endika/bedian/compare/v0.55.1...v0.56.0) (2026-12-12)
 
 
