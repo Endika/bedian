@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { diagnoseProbe } from '../../../src/server/assets/probe';
+import { diagnoseProbe, runStorageCheck } from '../../../src/server/assets/probe';
 
 describe('diagnoseProbe', () => {
   test.each([200, 204, 299])('a %i is fine', (status) => {
@@ -30,5 +30,34 @@ describe('diagnoseProbe', () => {
         problem: 'unknown',
       });
     }
+  });
+});
+
+describe('runStorageCheck', () => {
+  const run = async (probe: () => Promise<never>) => {
+    const lines: string[] = [];
+    await runStorageCheck(probe, (line) => lines.push(line));
+    return lines;
+  };
+
+  test('says ok once when the bucket answers', async () => {
+    expect(await run(async () => ({ ok: true }) as never)).toStrictEqual(['R2 check: ok']);
+  });
+
+  test.each(['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET', 'unknown'])(
+    'says only %s when that is what is wrong',
+    async (problem) => {
+      expect(await run(async () => ({ ok: false, problem }) as never)).toStrictEqual([
+        `R2 check: ${problem}`,
+      ]);
+    },
+  );
+
+  test('says unknown, and nothing of the error, when the probe throws', async () => {
+    expect(
+      await run(async () => {
+        throw new Error('https://acct.r2.cloudflarestorage.com secret');
+      }),
+    ).toStrictEqual(['R2 check: unknown']);
   });
 });

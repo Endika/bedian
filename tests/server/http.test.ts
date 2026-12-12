@@ -61,6 +61,20 @@ describe('createResponder', () => {
   });
 });
 
+describe('createResponder with extra headers', () => {
+  test('puts them on the answers and not on the preflight', () => {
+    const { preflight, json } = createResponder('https://o', { 'Cache-Control': 'no-store' });
+    expect(json(200, {}).headers.get('Cache-Control')).toBe('no-store');
+    expect(preflight().headers.get('Cache-Control')).toBeNull();
+    expect(createResponder('https://o').json(200, {}).headers.get('Cache-Control')).toBeNull();
+  });
+
+  test('cannot replace the type of the answer', () => {
+    const { json } = createResponder('https://o', { 'Content-Type': 'text/html' });
+    expect(json(200, {}).headers.get('Content-Type')).toBe('application/json');
+  });
+});
+
 describe('isUuid', () => {
   test('accepts a uuid of any case and nothing else', () => {
     expect(isUuid('a0000000-0000-4000-8000-00000000000A')).toBe(true);

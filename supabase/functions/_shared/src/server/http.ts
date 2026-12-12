@@ -36,8 +36,11 @@ export function parseJson(text: string): unknown {
   }
 }
 
-/** The answers of a function that only the web app may call from a browser. */
-export function createResponder(allowedOrigin: string) {
+/**
+ * The answers of a function that only the web app may call from a browser. `extraHeaders` go on
+ * every JSON answer, for the functions whose answers must not be cached.
+ */
+export function createResponder(allowedOrigin: string, extraHeaders: Record<string, string> = {}) {
   const headers = {
     'Access-Control-Allow-Origin': allowedOrigin,
     'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
@@ -49,7 +52,7 @@ export function createResponder(allowedOrigin: string) {
     json: (status: number, body: unknown) =>
       new Response(JSON.stringify(body), {
         status,
-        headers: { ...headers, 'Content-Type': 'application/json' },
+        headers: { ...headers, ...extraHeaders, 'Content-Type': 'application/json' },
       }),
   };
 }

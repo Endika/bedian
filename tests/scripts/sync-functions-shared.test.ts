@@ -63,6 +63,7 @@ describe('the committed copies of the shared code', () => {
       'src/infrastructure/supabase/serverAssetStore.ts',
       'src/infrastructure/supabase/serverBoardStore.ts',
       'src/infrastructure/supabase/serverRollStore.ts',
+      'src/server/assets/assetsHttp.ts',
       'src/server/assets/body.ts',
       'src/server/assets/cleanup.ts',
       'src/server/assets/confirmUploadHandler.ts',
