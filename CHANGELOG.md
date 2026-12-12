@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.0](https://github.com/Endika/bedian/compare/v0.35.0...v0.36.0) (2026-12-12)
+
+
+### Features
+
+* draw flagstones, capped glows, door badges and clearer tokens and zone labels ([025eac0](https://github.com/Endika/bedian/commit/025eac06efcecbbdccc1eaa0c4fb470c25efa7ed))
+
 ## [0.35.0](https://github.com/Endika/bedian/compare/v0.34.0...v0.35.0) (2026-12-12)
 
 
