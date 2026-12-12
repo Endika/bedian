@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { Selection } from '../../application/board/editor/entities';
 import type { Point } from '../../application/board/editor/snapToEdge';
 import type { Cell } from '../../domain/board/edges';
 import type { GridMap } from '../../domain/board/GridMap';
@@ -14,6 +15,9 @@ export type MapCanvasProps = {
   map: GridMap;
   cellPx: number;
   cursor: Cell | null;
+  selection: Selection | null;
+  /** A cell to bring into view when it changes, such as the one just picked. */
+  reveal: Cell | null;
   label: string;
   describedBy: string;
   /** Points are in map pixels: the origin is the top left corner of the map. */
@@ -52,7 +56,7 @@ function useThemeVersion(): number {
  * asked for freely and done once a frame.
  */
 export function MapCanvas(props: MapCanvasProps) {
-  const { map, cellPx, cursor, label, describedBy } = props;
+  const { map, cellPx, cursor, selection, reveal, label, describedBy } = props;
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const touches = useRef(new Map<number, Point>());
@@ -99,6 +103,7 @@ export function MapCanvas(props: MapCanvasProps) {
           margin: CANVAS_MARGIN,
           pixelRatio,
           cursor,
+          selection,
           scrollX: scroller.scrollLeft,
           scrollY: scroller.scrollTop,
           width: viewport.width,
@@ -108,22 +113,42 @@ export function MapCanvas(props: MapCanvasProps) {
       );
     });
     return () => cancelAnimationFrame(request);
-  }, [map, cellPx, cursor, pixelRatio, theme, scrolled, viewport.width, viewport.height]);
+  }, [
+    map,
+    cellPx,
+    cursor,
+    selection,
+    pixelRatio,
+    theme,
+    scrolled,
+    viewport.width,
+    viewport.height,
+  ]);
 
-  useEffect(() => {
-    if (!cursor || !measured) return;
+  const bringIn = (cell: Cell) => {
     const scroller = frame.current as HTMLDivElement;
-    const near = CANVAS_MARGIN + cursor.x * cellPx;
-    const top = CANVAS_MARGIN + cursor.y * cellPx;
+    const { width, height } = measured as { width: number; height: number };
+    const near = CANVAS_MARGIN + cell.x * cellPx;
+    const top = CANVAS_MARGIN + cell.y * cellPx;
     if (near < scroller.scrollLeft) scroller.scrollLeft = near - CANVAS_MARGIN;
-    else if (near + cellPx > scroller.scrollLeft + measured.width) {
-      scroller.scrollLeft = near + cellPx + CANVAS_MARGIN - measured.width;
+    else if (near + cellPx > scroller.scrollLeft + width) {
+      scroller.scrollLeft = near + cellPx + CANVAS_MARGIN - width;
     }
     if (top < scroller.scrollTop) scroller.scrollTop = top - CANVAS_MARGIN;
-    else if (top + cellPx > scroller.scrollTop + measured.height) {
-      scroller.scrollTop = top + cellPx + CANVAS_MARGIN - measured.height;
+    else if (top + cellPx > scroller.scrollTop + height) {
+      scroller.scrollTop = top + cellPx + CANVAS_MARGIN - height;
     }
+  };
+
+  useEffect(() => {
+    if (cursor && measured) bringIn(cursor);
   }, [cursor, cellPx, measured]);
+
+  useEffect(() => {
+    if (!reveal || !measured) return;
+    bringIn(reveal);
+    (frame.current as HTMLDivElement).scrollIntoView({ block: 'nearest' });
+  }, [reveal?.x, reveal?.y, cellPx, measured]);
 
   const toMapPoint = (event: PointerEvent): Point => {
     const rect = (canvas.current as HTMLCanvasElement).getBoundingClientRect();

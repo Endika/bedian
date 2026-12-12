@@ -1,5 +1,7 @@
+import type { Selection } from '../../application/board/editor/entities';
 import { type Cell, horizontalIndex, verticalIndex } from '../../domain/board/edges';
 import type { Edge, GridMap, Terrain } from '../../domain/board/GridMap';
+import { drawLightAreas, drawLightGlyphs, drawTokens, drawZones } from './drawEntities';
 
 /** The part of a 2D canvas context the editor draws with; a fake that records the calls stands in for it in tests. */
 export type DrawContext = {
@@ -7,13 +9,24 @@ export type DrawContext = {
   strokeStyle: string;
   lineWidth: number;
   lineCap: 'butt' | 'round' | 'square';
+  globalAlpha: number;
+  font: string;
+  textAlign: 'left' | 'center' | 'right';
+  textBaseline: 'top' | 'middle' | 'alphabetic';
   clearRect(x: number, y: number, width: number, height: number): void;
   fillRect(x: number, y: number, width: number, height: number): void;
+  rect(x: number, y: number, width: number, height: number): void;
   strokeRect(x: number, y: number, width: number, height: number): void;
   beginPath(): void;
   moveTo(x: number, y: number): void;
   lineTo(x: number, y: number): void;
   stroke(): void;
+  fill(): void;
+  closePath(): void;
+  arc(x: number, y: number, radius: number, start: number, end: number): void;
+  quadraticCurveTo(cx: number, cy: number, x: number, y: number): void;
+  fillText(text: string, x: number, y: number, maxWidth?: number): void;
+  strokeText(text: string, x: number, y: number, maxWidth?: number): void;
   setLineDash(segments: number[]): void;
   save(): void;
   restore(): void;
@@ -29,6 +42,14 @@ export type Palette = {
   difficult: string;
   water: string;
   impassable: string;
+  zoneTrap: string;
+  zoneSecret: string;
+  zoneTrigger: string;
+  zoneArea: string;
+  sideParty: string;
+  sideFoe: string;
+  sideNeutral: string;
+  sideAmbient: string;
 };
 
 /** What is on screen: the map seen through a window of `width` by `height` CSS pixels scrolled by (`scrollX`, `scrollY`). */
@@ -39,6 +60,7 @@ export type View = {
   /** Device pixels per CSS pixel: the canvas is bigger than it looks so that lines stay sharp. */
   pixelRatio: number;
   cursor: Cell | null;
+  selection: Selection | null;
   scrollX: number;
   scrollY: number;
   width: number;
@@ -210,7 +232,8 @@ function visibleRange(map: GridMap, view: View) {
 /** Paints the editing surface as seen through the window: terrain, grid, edges and the keyboard cursor, only for what shows. */
 export function drawMap(ctx: DrawContext, map: GridMap, view: View, palette: Palette): void {
   const { cellPx, margin } = view;
-  const { column0, column1, row0, row1 } = visibleRange(map, view);
+  const range = visibleRange(map, view);
+  const { column0, column1, row0, row1 } = range;
   ctx.save();
   ctx.scale(view.pixelRatio, view.pixelRatio);
   ctx.setLineDash([]);
@@ -226,6 +249,9 @@ export function drawMap(ctx: DrawContext, map: GridMap, view: View, palette: Pal
       drawTerrain(ctx, terrain, x * cellPx, y * cellPx, cellPx, palette);
     }
   }
+
+  drawZones(ctx, map, view, palette, range);
+  drawLightAreas(ctx, map, view, palette, range);
 
   ctx.strokeStyle = palette.grid;
   ctx.lineWidth = 1;
@@ -270,6 +296,9 @@ export function drawMap(ctx: DrawContext, map: GridMap, view: View, palette: Pal
       );
     }
   }
+
+  drawTokens(ctx, map, view, palette, range);
+  drawLightGlyphs(ctx, map, view, palette, range);
 
   if (view.cursor) {
     const x = view.cursor.x * cellPx;

@@ -9,6 +9,14 @@ const SOURCES: Readonly<Record<keyof Palette, string>> = {
   difficult: 'light-dark(#e3d3a0, #4d4533)',
   water: 'light-dark(#b9d4dc, #2b4a58)',
   impassable: 'light-dark(#7a6e58, #8a7f69)',
+  zoneTrap: 'light-dark(#b3261e, #ff8a80)',
+  zoneSecret: 'light-dark(#6a3fa0, #c9a7ff)',
+  zoneTrigger: 'light-dark(#b25e00, #ffb74d)',
+  zoneArea: 'light-dark(#1f6f8b, #7fd0ea)',
+  sideParty: 'light-dark(#2e6b34, #8fd18f)',
+  sideFoe: 'light-dark(#9c2b2b, #ff9c9c)',
+  sideNeutral: 'light-dark(#5b5b5b, #c8c8c8)',
+  sideAmbient: 'light-dark(#3d5a80, #a9c4e8)',
 };
 
 /**

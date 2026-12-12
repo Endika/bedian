@@ -18,6 +18,8 @@ const props = (over: Partial<MapCanvasProps> = {}): MapCanvasProps => ({
   map: blankMap(10, 8),
   cellPx: 32,
   cursor: null,
+  selection: null,
+  reveal: null,
   label: 'Plano',
   describedBy: 'summary',
   onStrokeStart: vi.fn(),
@@ -200,6 +202,29 @@ describe('the cursor stays in view', () => {
     view.rerender(<MapCanvas {...props({ map, cursor: { x: 1, y: 1 } })} />);
     expect(scroller.scrollLeft).toBe(0);
     expect(scroller.scrollTop).toBe(0);
+  });
+});
+
+describe('what was just picked is brought into view', () => {
+  test('the frame scrolls to it from any side, and the page scrolls the frame into view', () => {
+    size(200, 150);
+    const map = blankMap(30, 30);
+    const view = render(<MapCanvas {...props({ map })} />);
+    const scroller = frame(view);
+    scrollable(scroller);
+    const into = vi.spyOn(scroller, 'scrollIntoView');
+    view.rerender(<MapCanvas {...props({ map, reveal: { x: 20, y: 20 } })} />);
+    expect(scroller.scrollLeft).toBe(10 + 20 * 32 + 32 + 10 - 200);
+    expect(scroller.scrollTop).toBe(10 + 20 * 32 + 32 + 10 - 150);
+    expect(into).toHaveBeenCalledWith({ block: 'nearest' });
+    view.rerender(<MapCanvas {...props({ map, reveal: { x: 0, y: 0 } })} />);
+    expect(scroller.scrollLeft).toBe(0);
+    expect(scroller.scrollTop).toBe(0);
+    view.rerender(<MapCanvas {...props({ map, reveal: { x: 1, y: 1 } })} />);
+    expect(scroller.scrollLeft).toBe(0);
+    expect(into).toHaveBeenCalledTimes(3);
+    view.rerender(<MapCanvas {...props({ map, reveal: null })} />);
+    expect(into).toHaveBeenCalledTimes(3);
   });
 });
 

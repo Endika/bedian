@@ -16,7 +16,15 @@ describe('readPalette', () => {
       'impassable',
       'ink',
       'paper',
+      'sideAmbient',
+      'sideFoe',
+      'sideNeutral',
+      'sideParty',
       'water',
+      'zoneArea',
+      'zoneSecret',
+      'zoneTrap',
+      'zoneTrigger',
     ]);
     expect(host.children).toHaveLength(0);
     host.remove();

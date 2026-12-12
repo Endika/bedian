@@ -4,12 +4,18 @@ import {
   horizontalIndex,
   verticalIndex,
 } from '../../../domain/board/edges';
-import type { GridMap } from '../../../domain/board/GridMap';
+import type { GridMap, Light, MapToken } from '../../../domain/board/GridMap';
 import { describeCell } from './describeMap';
+import { type Selection, selectionExists, selectionName } from './entities';
 import {
+  applyToolAt,
   isEdgeTool,
+  isEntityTool,
+  moveBlockedMessage,
+  moveSelection,
   paintEdgeWith,
   paintTerrainWith,
+  removeSelection,
   TERRAIN_LABELS,
   TOOL_LABELS,
   type ToolId,
@@ -18,7 +24,12 @@ import {
 
 export type KeyInput = { key: string; shift: boolean; ctrl: boolean };
 
-export type EditorState = { map: GridMap; cursor: Cell; settings: ToolSettings };
+export type EditorState = {
+  map: GridMap;
+  cursor: Cell;
+  settings: ToolSettings;
+  selection: Selection | null;
+};
 
 /**
  * `handled` says whether the key meant something to the editor, so the browser must not act on it too;
@@ -45,6 +56,10 @@ const SIDE_NAMES: Readonly<Record<Side, string>> = {
 
 /** Letters that choose a tool, as the page documents them. */
 export const TOOL_KEYS: Readonly<Record<string, ToolId>> = {
+  e: 'select',
+  z: 'zone',
+  l: 'light',
+  f: 'token',
   m: 'wall',
   p: 'door',
   v: 'window',
@@ -83,18 +98,22 @@ export function shortcutOf({ key, shift, ctrl }: KeyInput): Shortcut | null {
 
 /**
  * What a key does on the canvas: arrows move the cursor cell, Shift+arrow puts the active edge tool on
- * that side of the cursor cell, Space or Enter paints the cursor cell with the terrain tool, the letters of
+ * that side of the cursor cell (or moves the selected token or light one cell), Space or Enter uses the
+ * active tool on the cursor cell, Delete removes the selection and Escape drops it, the letters of
  * `TOOL_KEYS` choose a tool and B switches the terrain brush between 1 and 3 cells.
  */
-export function pressKey(state: EditorState, input: KeyInput): KeyOutcome {
+export function pressKey(state: EditorState, input: KeyInput, newId: () => string): KeyOutcome {
   const { map, settings } = state;
   const cursor = {
     x: Math.min(state.cursor.x, map.width - 1),
     y: Math.min(state.cursor.y, map.height - 1),
   };
+  const selection =
+    state.selection && selectionExists(map, state.selection) ? state.selection : null;
   const idle: EditorState & { handled: false; message: null } = {
     ...state,
     cursor,
+    selection,
     message: null,
     handled: false,
   };
@@ -110,9 +129,10 @@ export function pressKey(state: EditorState, input: KeyInput): KeyOutcome {
   }
 
   if (arrow) {
-    if (!isEdgeTool(settings.tool)) {
+    if (settings.tool === 'terrain') {
       return { ...idle, handled: true, message: 'Con el terreno, pinta con Espacio o Intro.' };
     }
+    if (isEntityTool(settings.tool)) return nudge(idle, arrow);
     const next = paintEdgeWith(map, settings, sideAddress(map.width, cursor, arrow.side));
     const side = SIDE_NAMES[arrow.side];
     const target = `${side} de la ${place(cursor)}`;
@@ -133,6 +153,10 @@ export function pressKey(state: EditorState, input: KeyInput): KeyOutcome {
         message: 'Con muros y puertas, usa Mayús y una flecha para elegir el lado.',
       };
     }
+    if (isEntityTool(settings.tool)) {
+      const outcome = applyToolAt(map, settings, cursor, selection, newId);
+      return { ...idle, ...outcome, handled: true };
+    }
     const next = paintTerrainWith(map, settings, cursor);
     const label = TERRAIN_LABELS[settings.terrain].toLowerCase();
     return {
@@ -144,6 +168,22 @@ export function pressKey(state: EditorState, input: KeyInput): KeyOutcome {
           ? `Ya estaba así: ${place(cursor)}.`
           : `Terreno ${label} en la ${place(cursor)}.`,
     };
+  }
+
+  if (input.key === 'Delete' || input.key === 'Backspace') {
+    if (!selection) return { ...idle, handled: true, message: 'No hay nada elegido que borrar.' };
+    const name = selectionName(map, selection);
+    return {
+      ...idle,
+      map: removeSelection(map, selection),
+      selection: null,
+      handled: true,
+      message: `Se ha borrado «${name}»; Ctrl+Z lo devuelve.`,
+    };
+  }
+
+  if (input.key === 'Escape') {
+    return selection ? { ...idle, selection: null, handled: true, message: 'Nada elegido.' } : idle;
   }
 
   const letter = input.key.toLowerCase();
@@ -166,4 +206,37 @@ export function pressKey(state: EditorState, input: KeyInput): KeyOutcome {
     };
   }
   return idle;
+}
+
+/** Shift+arrow with a tool that works on things: moves the selected token or light one cell and takes the cursor along. */
+function nudge(
+  idle: EditorState & { handled: false; message: null },
+  arrow: { dx: number; dy: number },
+): KeyOutcome {
+  const { map, selection } = idle;
+  if (selection?.type !== 'token' && selection?.type !== 'light') {
+    return {
+      ...idle,
+      handled: true,
+      message: 'Elige una ficha o una luz para moverla con Mayús y las flechas.',
+    };
+  }
+  const token =
+    selection.type === 'token' ? map.tokens.find((t) => t.id === selection.id) : undefined;
+  const from =
+    selection.type === 'token'
+      ? (token as MapToken)
+      : (map.lights.find((l) => l.id === selection.id) as Light);
+  const to = { x: from.x + arrow.dx, y: from.y + arrow.dy };
+  const next = moveSelection(map, selection, to);
+  if (next === map) {
+    return { ...idle, handled: true, message: moveBlockedMessage(map, selection, to) };
+  }
+  return {
+    ...idle,
+    map: next,
+    cursor: to,
+    handled: true,
+    message: `«${selectionName(map, selection)}» en la ${place(to)}.`,
+  };
 }

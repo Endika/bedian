@@ -102,6 +102,12 @@ export const CATEGORY_LABELS: Readonly<Record<SizeCategory, string>> = {
   gargantuan: 'Gargantuesco',
 };
 
+export const FLICKER_LABELS: Readonly<Record<FlickerKind, string>> = {
+  none: 'Fija',
+  torch: 'Antorcha',
+  magic: 'Mágica',
+};
+
 export type LightPreset = {
   id: string;
   label: string;

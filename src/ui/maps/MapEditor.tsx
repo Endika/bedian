@@ -17,6 +17,14 @@ import {
   startHistory,
   undo,
 } from '../../application/board/editor/EditorHistory';
+import {
+  pickAt,
+  pickedMessage,
+  type Selection,
+  sameSelection,
+  selectionExists,
+  selectionName,
+} from '../../application/board/editor/entities';
 import { pressKey, shortcutOf } from '../../application/board/editor/keyboard';
 import { type EditorStart, loadEditor } from '../../application/board/editor/loadEditor';
 import {
@@ -29,8 +37,12 @@ import {
   snapTolerance,
 } from '../../application/board/editor/snapToEdge';
 import {
+  applyToolAt,
   DEFAULT_SETTINGS,
   isEdgeTool,
+  isEntityTool,
+  moveBlockedMessage,
+  moveSelection,
   paintEdgeWith,
   paintTerrainWith,
   type ToolSettings,
@@ -38,11 +50,13 @@ import {
 import { isMapId } from '../../application/board/mapCodec';
 import { browserStorage } from '../../application/shared/storage';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
-import type { GridMap } from '../../domain/board/GridMap';
+import type { GridMap, Light, MapToken, Zone } from '../../domain/board/GridMap';
+import { lightCell } from '../../domain/board/lights';
 import { PageHeader } from '../layout/PageHeader';
 import { NotFound } from '../pages/NotFound';
 import { useServices } from '../services/ServicesProvider';
 import { ConfirmBar } from './ConfirmBar';
+import { Inspector } from './Inspector';
 import { CANVAS_MARGIN, MapCanvas } from './MapCanvas';
 import { MapsGate } from './MapsGate';
 import { OrphanBar } from './OrphanBar';
@@ -77,7 +91,23 @@ type Stroke = {
   origin: Point;
   last: Point;
   axis: EdgeAddress['axis'] | null;
+  selection: Selection | null;
+  /** How far inside the piece the grab was, in cells, when a token or a light is being dragged. */
+  grab: { dx: number; dy: number } | null;
+  message: string | null;
+  /** What was said when the stroke began, for a drag that ends where it started. */
+  pickMessage: string | null;
+  /** What was picked when the stroke began. */
+  before: Selection | null;
+  /** The cell of a touch of the Elegir tool, so that a second touch on the same piece can go on to the one below it. */
+  tapCell: Cell | null;
 };
+
+type MovableSelection = Selection & { type: 'token' | 'light' };
+
+const sameCell = (a: Cell | null, b: Cell): boolean => a !== null && a.x === b.x && a.y === b.y;
+
+const newId = (): string => crypto.randomUUID();
 
 type Props = {
   id: string;
@@ -85,6 +115,19 @@ type Props = {
   userId: string;
   onDiscard(): void;
 };
+
+/** A cell of what is selected that is worth bringing into view: the piece's own, or the first of a zone. */
+function anchorOf(map: GridMap, selection: Selection): Cell {
+  if (selection.type === 'token') {
+    const token = map.tokens.find((t) => t.id === selection.id) as MapToken;
+    return { x: token.x, y: token.y };
+  }
+  if (selection.type === 'light') {
+    return lightCell(map, map.lights.find((l) => l.id === selection.id) as Light);
+  }
+  const first = (map.zones.find((z) => z.id === selection.id) as Zone).cells[0] as number;
+  return { x: first % map.width, y: Math.floor(first / map.width) };
+}
 
 function Workbench({ id, start, userId, onDiscard }: Props) {
   const { maps } = useServices();
@@ -97,6 +140,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
   const [cursorShown, setCursorShown] = useState(false);
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [stroke, setStroke] = useState<GridMap | null>(null);
+  const [picked, setPicked] = useState<Selection | null>(null);
   const [heard, setHeard] = useState({ text: '', count: 0 });
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -104,11 +148,13 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
   const [orphaned, setOrphaned] = useState(false);
   const [draftKept, setDraftKept] = useState(true);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [focusPanel, setFocusPanel] = useState(0);
   const live = useRef<Stroke | null>(null);
   const page = useRef<HTMLDivElement>(null);
 
   const present = history.present;
   const shown = stroke ?? present;
+  const selection = picked && selectionExists(shown, picked) ? picked : null;
   const cellPx = ZOOM_STEPS[zoom] as number;
   const dirty = present !== saved;
   const layout: Layout = { width: shown.width, height: shown.height, cellPx };
@@ -144,16 +190,32 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
 
   const apply = (map: GridMap) => setHistory((current) => commit(current, map));
 
+  useEffect(() => {
+    if (picked && !selectionExists(shown, picked)) setPicked(null);
+  }, [shown, picked]);
+
+  useEffect(() => {
+    if (focusPanel > 0)
+      ((page.current as HTMLElement).querySelector('.inspector h2') as HTMLElement).focus();
+  }, [focusPanel]);
+
+  const closeInspector = () => {
+    setPicked(null);
+    ((page.current as HTMLElement).querySelector('canvas') as HTMLCanvasElement).focus();
+  };
+
   const cancelStroke = () => {
     live.current = null;
     setStroke(null);
   };
   const doUndo = () => {
     cancelStroke();
+    setPicked(null);
     setHistory(undo);
   };
   const doRedo = () => {
     cancelStroke();
+    setPicked(null);
     setHistory(redo);
   };
 
@@ -168,6 +230,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
       event.preventDefault();
       live.current = null;
       setStroke(null);
+      setPicked(null);
       setHistory(shortcut === 'undo' ? undo : redo);
     };
     window.addEventListener('keydown', onKey);
@@ -180,7 +243,70 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
       map,
     );
 
+  const cellOf = (point: Point): Cell | null => cellsAlong(point, point, layout)[0] ?? null;
+
+  const entityStart = (point: Point) => {
+    const cell = cellOf(point);
+    if (!cell) return;
+    const outcome = applyToolAt(present, settings, cell, selection, newId, 'keep');
+    const piece = settings.tool === 'select' ? outcome.selection : null;
+    const origin =
+      piece?.type === 'token'
+        ? present.tokens.find((token) => token.id === piece.id)
+        : piece?.type === 'light'
+          ? present.lights.find((light) => light.id === piece.id)
+          : undefined;
+    live.current = {
+      base: present,
+      map: outcome.map,
+      origin: point,
+      last: point,
+      axis: null,
+      selection: outcome.selection,
+      grab: origin ? { dx: cell.x - origin.x, dy: cell.y - origin.y } : null,
+      message: outcome.message,
+      pickMessage: outcome.message,
+      before: selection,
+      tapCell: settings.tool === 'select' ? cell : null,
+    };
+    setPicked(outcome.selection);
+    setStroke(outcome.map);
+  };
+
+  const entityMove = (current: Stroke, point: Point) => {
+    if (settings.tool === 'zone') {
+      const from = cellOf(current.last);
+      const fresh = cellsAlong(current.last, point, layout).filter(
+        (cell) => cell.x !== from?.x || cell.y !== from?.y,
+      );
+      for (const cell of fresh) {
+        const outcome = applyToolAt(current.map, settings, cell, current.selection, newId);
+        current.map = outcome.map;
+        current.selection = outcome.selection;
+        current.message = outcome.message;
+      }
+    } else if (current.grab && current.selection) {
+      const cell = cellOf(point);
+      if (cell) {
+        const to = { x: cell.x - current.grab.dx, y: cell.y - current.grab.dy };
+        current.map = moveSelection(current.base, current.selection, to);
+        current.message =
+          current.map === current.base
+            ? moveBlockedMessage(current.base, current.selection as MovableSelection, to) ||
+              current.pickMessage
+            : `«${selectionName(current.map, current.selection)}» movido.`;
+      }
+    }
+    current.last = point;
+    setPicked(current.selection);
+    setStroke(current.map);
+  };
+
   const strokeStart = (point: Point) => {
+    if (isEntityTool(settings.tool)) {
+      entityStart(point);
+      return;
+    }
     let map = present;
     if (isEdgeTool(settings.tool)) {
       const edge = snapToEdge(point, layout, snapTolerance(cellPx));
@@ -191,13 +317,29 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
         map,
       );
     }
-    live.current = { base: present, map, origin: point, last: point, axis: null };
+    live.current = {
+      base: present,
+      map,
+      origin: point,
+      last: point,
+      axis: null,
+      selection: null,
+      grab: null,
+      message: null,
+      pickMessage: null,
+      before: null,
+      tapCell: null,
+    };
     setStroke(map);
   };
 
   const strokeMove = (point: Point) => {
     const current = live.current;
     if (!current) return;
+    if (isEntityTool(settings.tool)) {
+      entityMove(current, point);
+      return;
+    }
     if (isEdgeTool(settings.tool)) {
       if (current.axis === null) {
         const far = Math.hypot(point.x - current.origin.x, point.y - current.origin.y);
@@ -225,19 +367,39 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
     const current = live.current;
     live.current = null;
     setStroke(null);
-    if (current) apply(current.map);
+    if (!current) return;
+    apply(current.map);
+    const { tapCell } = current;
+    const again =
+      tapCell !== null &&
+      current.selection !== null &&
+      current.map === current.base &&
+      sameSelection(current.before, current.selection) &&
+      sameCell(cellOf(current.last), tapCell);
+    const final = again
+      ? pickAt(present, tapCell as Cell, current.selection, 'next')
+      : current.selection;
+    if (again) {
+      setPicked(final);
+      say(pickedMessage(present, final as Selection));
+    } else if (current.message) say(current.message);
+    if (isEntityTool(settings.tool) && final && !sameSelection(final, current.before)) {
+      setFocusPanel((count) => count + 1);
+    }
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
     const outcome = pressKey(
-      { map: present, cursor, settings },
+      { map: present, cursor, settings, selection },
       { key: event.key, shift: event.shiftKey, ctrl: event.ctrlKey || event.metaKey },
+      newId,
     );
     if (!outcome.handled) return;
     event.preventDefault();
     setCursor(outcome.cursor);
     setCursorShown(true);
     setSettings(outcome.settings);
+    setPicked(outcome.selection);
     if (outcome.map !== present) apply(outcome.map);
     say(outcome.message);
   };
@@ -354,7 +516,12 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
         </p>
       ) : null}
 
-      <ToolPalette settings={settings} onChange={setSettings} />
+      <ToolPalette
+        settings={settings}
+        activeZone={selection?.type === 'zone' ? selectionName(shown, selection) : null}
+        onChange={setSettings}
+        onNewZone={() => selection?.type === 'zone' && setPicked(null)}
+      />
 
       <div class="map-bar">
         <HistoryBar
@@ -384,27 +551,34 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
         </fieldset>
       </div>
 
-      <MapCanvas
-        map={shown}
-        cellPx={cellPx}
-        cursor={visibleCursor}
-        label={`Plano de ${start.name}, ${shown.width} por ${shown.height} casillas`}
-        describedBy={summaryId}
-        onStrokeStart={strokeStart}
-        onStrokeMove={strokeMove}
-        onStrokeEnd={strokeEnd}
-        onStrokeCancel={cancelStroke}
-        onKeyDown={onKeyDown}
-        onFocus={() => setCursorShown(true)}
-        onBlur={() => setCursorShown(false)}
-      />
-      <p id={summaryId} class="map-summary">
-        {summary}
-      </p>
-      <p class="visually-hidden" role="status" aria-live="polite">
-        {heard.text}
-        {heard.count % 2 === 1 ? '\u200b' : ''}
-      </p>
+      <div class="map-workspace" data-picked={selection ? 'true' : undefined}>
+        <div class="map-main">
+          <MapCanvas
+            map={shown}
+            cellPx={cellPx}
+            cursor={visibleCursor}
+            selection={selection}
+            reveal={selection && !stroke ? anchorOf(shown, selection) : null}
+            label={`Plano de ${start.name}, ${shown.width} por ${shown.height} casillas`}
+            describedBy={summaryId}
+            onStrokeStart={strokeStart}
+            onStrokeMove={strokeMove}
+            onStrokeEnd={strokeEnd}
+            onStrokeCancel={cancelStroke}
+            onKeyDown={onKeyDown}
+            onFocus={() => setCursorShown(true)}
+            onBlur={() => setCursorShown(false)}
+          />
+          <p id={summaryId} class="map-summary">
+            {summary}
+          </p>
+          <p class="map-heard" role="status" aria-live="polite">
+            {heard.text}
+            {heard.count % 2 === 1 ? '\u200b' : ''}
+          </p>
+        </div>
+        <Inspector map={present} selection={selection} onApply={apply} onClose={closeInspector} />
+      </div>
 
       <div class="map-settings">
         <SizeForm
@@ -429,8 +603,13 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
           </li>
           <li>Espacio o Intro pintan la casilla del cursor con el terreno elegido.</li>
           <li>
-            M muro, P puerta, V ventana, S puerta secreta, G goma, T terreno; B cambia el pincel
-            entre 1 y 3 casillas.
+            Con Elegir, Zona, Luz o Ficha, Espacio o Intro eligen o ponen lo que toque en la casilla
+            del cursor; Mayús y una flecha mueven la ficha o la luz elegida; Supr la borra y Escape
+            suelta la elección.
+          </li>
+          <li>
+            M muro, P puerta, V ventana, S puerta secreta, G goma, T terreno, E elegir, Z zona, L
+            luz, F ficha; B cambia el pincel entre 1 y 3 casillas.
           </li>
           <li>Ctrl+Z deshace; Ctrl+Y o Ctrl+Mayús+Z rehacen.</li>
           <li>Con dos dedos se desplaza el plano; con un dedo o el ratón se dibuja.</li>
