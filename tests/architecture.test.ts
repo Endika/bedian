@@ -96,10 +96,9 @@ describe('the layers', () => {
     expect(offenders).toStrictEqual([]);
   });
 
-  test('nothing in src imports the service role stores: only the Edge Functions do', () => {
-    const offenders = importsUnder('.').filter(
-      ([, specifier]) =>
-        specifier.includes('serverRollStore') || specifier.includes('serverBoardStore'),
+  test('nothing in src imports the service role stores or the R2 client: only the Edge Functions do', () => {
+    const offenders = importsUnder('.').filter(([, specifier]) =>
+      /serverRollStore|serverBoardStore|serverAssetStore|r2ObjectStorage/.test(specifier),
     );
     expect(offenders).toStrictEqual([]);
   });
