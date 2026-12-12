@@ -166,6 +166,26 @@ describe('readImageSize of a JPEG', () => {
     ).toStrictEqual({ width: 90, height: 80 });
   });
 
+  test('is null when a segment does not start with a marker', () => {
+    expect(
+      readImageSize(bytes([0xff, 0xd8, 0x00], frame(0xc0, 12, 34).slice(1)), 'image/jpeg'),
+    ).toBeNull();
+  });
+
+  test('is null at the end of the picture even if a frame follows', () => {
+    const data = jpeg([0xff, 0xd9, 0x00, 0x04, 0x00, 0x00], frame(0xc0, 12, 34));
+    expect(readImageSize(data, 'image/jpeg')).toBeNull();
+  });
+
+  test('is null when a segment declares a length too short to hold itself', () => {
+    expect(
+      readImageSize(jpeg([0xff, 0xe0, 0x00, 0x00], frame(0xc0, 12, 34)), 'image/jpeg'),
+    ).toBeNull();
+    expect(
+      readImageSize(jpeg([0xff, 0xe0, 0x00, 0x01, 0x00], frame(0xc0, 12, 34)), 'image/jpeg'),
+    ).toBeNull();
+  });
+
   test('skips fill bytes between segments', () => {
     const data = jpeg([0xff, 0xff, 0xff], segment(0xe0, zeros(5)), [0xff], frame(0xc0, 12, 34));
     expect(readImageSize(data, 'image/jpeg')).toStrictEqual({ width: 12, height: 34 });

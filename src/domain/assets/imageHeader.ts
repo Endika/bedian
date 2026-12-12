@@ -7,8 +7,9 @@ const JPEG_SIGNATURE = [0xff, 0xd8, 0xff];
 
 const ascii = (text: string): number[] => [...text].map((char) => char.charCodeAt(0));
 
+/** A byte past the end reads as undefined, which matches nothing. */
 const hasBytesAt = (bytes: Uint8Array, offset: number, expected: readonly number[]): boolean =>
-  bytes.length >= offset + expected.length && expected.every((b, i) => bytes[offset + i] === b);
+  expected.every((b, i) => bytes[offset + i] === b);
 
 const viewOf = (bytes: Uint8Array): DataView =>
   new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -47,8 +48,8 @@ function jpegSize(bytes: Uint8Array): ImageSize | null {
       continue;
     }
     if (marker === 0xd9 || marker === 0xda) return null;
+    // A length under two lands the next read on its own zero byte, which is not a marker.
     const length = view.getUint16(at + 2);
-    if (length < 2) return null;
     if (isStartOfFrame(marker)) {
       return positive(view.getUint16(at + 7), view.getUint16(at + 5));
     }

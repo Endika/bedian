@@ -52,7 +52,7 @@ export function fitWithin(size: { width: number; height: number }, maxSide: numb
   return { width: scaled(size.width, factor), height: scaled(size.height, factor) };
 }
 
-type Search = { type: OutputType; encoded: EncodedImage } | 'encoder_failed' | null;
+type Search = { type: OutputType; encoded: EncodedImage } | null;
 
 /** The best quality in the range that fits, found by bisection; null if even the lowest is too heavy. */
 async function searchQuality(image: DecodedImage, targetBytes: number): Promise<Search> {
@@ -61,7 +61,8 @@ async function searchQuality(image: DecodedImage, targetBytes: number): Promise<
   if (best.type !== type) {
     type = 'image/jpeg';
     best = await image.encode(type, QUALITY_MAX);
-    if (best.type !== type) return 'encoder_failed';
+    // Caught below as a failed encoder, like an encoder that throws.
+    if (best.type !== type) throw new Error('no encoder for WebP or JPEG');
   }
   if (best.bytes.length <= targetBytes) return { type, encoded: best };
 
@@ -116,7 +117,6 @@ export async function compressImage(
     }
     try {
       const found = await searchQuality(image, targetBytes);
-      if (found === 'encoder_failed') return fail('encoder_failed');
       if (found) {
         const { type: outputType, encoded } = found;
         return {

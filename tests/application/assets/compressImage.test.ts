@@ -275,6 +275,17 @@ describe('compressImage output', () => {
     expect(result.ok && result.value.bytes.length).toBe(487_900);
   });
 
+  test('a quality in the search that lands exactly on the target is kept', async () => {
+    const { source, encoder, calls } = setup(pngHeader(100, 100), {
+      size: (_type, quality) => (quality === 0.675 ? 500_000 : quality > 0.675 ? 600_000 : 400_000),
+    });
+    const result = await compressImage(source, encoder);
+    expect(calls.encode.map((call) => call.quality)).toStrictEqual([
+      0.85, 0.5, 0.675, 0.763, 0.719, 0.697,
+    ]);
+    expect(result.ok && result.value.bytes.length).toBe(500_000);
+  });
+
   test('a lowest quality that just fits is used, and one byte over is not', async () => {
     const lowest = (extra: number) =>
       setup(pngHeader(100, 100), {
