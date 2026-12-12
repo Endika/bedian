@@ -411,6 +411,16 @@ describe('what it refuses to read', () => {
     expect(await move('u1', T1, [[2, 1]])).toStrictEqual({ ok: false, error: 'unavailable' });
   });
 
+  test.each([
+    ['how it moves', { movementFor: () => null, visionFor }],
+    ['how it sees', { movementFor, visionFor: () => null }],
+  ])('a profile the server does not know %s cannot be played', async (_, policies) => {
+    const store = table();
+    const handle = createMoveHandler({ store, roles: store, ...policies });
+    expect(await handle('u1', good)).toStrictEqual({ ok: false, error: 'unavailable' });
+    expect(store.moves).toStrictEqual([]);
+  });
+
   test('a store that fails is not hidden', async () => {
     const store = createFakeBoardStore(board());
     store.load = async () => {
