@@ -58,9 +58,6 @@ export function snapToEdge(
   };
 }
 
-const sameAddress = (a: EdgeAddress | null, b: EdgeAddress | null): boolean =>
-  a === b || (a !== null && b !== null && a.axis === b.axis && a.index === b.index);
-
 /** Points on the segment from `from` to `to`, at most a quarter of a cell apart, both ends included. */
 function along(from: Point, to: Point, cellPx: number): Point[] {
   const steps = Math.max(1, Math.ceil((Math.hypot(to.x - from.x, to.y - from.y) / cellPx) * 4));
@@ -96,15 +93,12 @@ export function edgesAlong(
 ): EdgeAddress[] {
   const still = from.x === to.x && from.y === to.y;
   const only = axis ?? (still ? undefined : dominantAxis(from, to));
+  // Stryker disable next-line ConditionalExpression: equivalent, with no axis the loop below matches no edge anyway
   if (only === null) return [];
   const run: EdgeAddress[] = [];
   for (const point of along(from, to, layout.cellPx)) {
     const edge = snapToEdge(point, layout, tolerance, only);
-    if (
-      edge &&
-      (only === undefined || edge.axis === only) &&
-      !sameAddress(edge, run.at(-1) ?? null)
-    ) {
+    if (edge && (only === undefined || edge.axis === only) && edge.index !== run.at(-1)?.index) {
       run.push(edge);
     }
   }

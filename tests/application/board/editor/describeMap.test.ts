@@ -38,6 +38,18 @@ describe('describeMap', () => {
     expect(describeMap(map)).toContain('1 muro, 1 puerta, 1 puerta secreta.');
   });
 
+  test('pluralizes windows and the terrain cells', () => {
+    let map = blankMap(5, 5);
+    map = paintEdge(map, { axis: 'vertical', index: 0 }, { kind: 'window' });
+    map = paintEdge(map, { axis: 'vertical', index: 1 }, { kind: 'window' });
+    map = paintTerrain(map, { x: 0, y: 0 }, 'water', 1);
+    map = paintTerrain(map, { x: 3, y: 3 }, 'impassable', 1);
+    map = paintTerrain(map, { x: 4, y: 4 }, 'impassable', 1);
+    expect(describeMap(map)).toBe(
+      'Mapa de 5 por 5 casillas: 2 ventanas, 1 casilla de agua, 2 casillas intransitables. Niebla activada.',
+    );
+  });
+
   test('counts terrain and reports the fog', () => {
     let map = blankMap(5, 5);
     map = paintTerrain(map, { x: 0, y: 0 }, 'difficult', 1);

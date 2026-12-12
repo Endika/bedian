@@ -221,6 +221,16 @@ describe('resizeMap', () => {
     expect(() => assertGridMap(next)).not.toThrow();
   });
 
+  test('new cells are normal terrain and never borrow from the next row', () => {
+    const base = { ...blankMap(5, 5), terrain: Array.from({ length: 25 }, (): Terrain => 'water') };
+    const next = resizeMap(base, 7, 7);
+    for (let y = 0; y < 7; y++) {
+      for (let x = 0; x < 7; x++) {
+        expect(next.terrain[y * 7 + x]).toBe(x < 5 && y < 5 ? 'water' : 'normal');
+      }
+    }
+  });
+
   test('keeps the vertical edges where they were', () => {
     const base = paintEdge(
       blankMap(5, 5),
@@ -361,6 +371,25 @@ describe('resizeMap', () => {
     expect(next.tokens.map((t) => t.id)).toEqual(['in', 'edge']);
     expect(next.lights).toEqual([light(0, 0, 'in'), light(4, 4, null), light(1, 1, null)]);
     expect(() => assertGridMap(next)).not.toThrow();
+  });
+
+  test('a token that sticks out only below or only to the right is dropped', () => {
+    const token = (id: string, x: number, y: number) => ({
+      id,
+      x,
+      y,
+      size: 2,
+      category: 'large' as const,
+      label: id,
+      kind: 'npc' as const,
+      ownerId: null,
+    });
+    const base = {
+      ...blankMap(8, 8),
+      tokens: [token('below', 0, 4), token('right', 4, 0), token('fits', 3, 3)],
+    } satisfies GridMap;
+    expect(resizeMap(base, 5, 5).tokens.map((t) => t.id)).toEqual(['fits']);
+    expect(resizeMap(base, 8, 5).tokens.map((t) => t.id)).toEqual(['right', 'fits']);
   });
 
   test('keeps everything else of a random map valid', () => {

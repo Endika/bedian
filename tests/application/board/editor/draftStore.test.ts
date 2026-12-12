@@ -72,7 +72,7 @@ describe('draftStore', () => {
     createDraftStore(storage, 'ben').save(ID, draft());
     storage.items.set(draftKey('ana', ID), storage.items.get(draftKey('ben', ID)) as string);
     expect(createDraftStore(storage, 'ana').load(ID)).toBeNull();
-    storage.items.set(draftKey('ana', OTHER), storage.items.get(draftKey('ben', ID)) as string);
+    storage.items.set(draftKey('ben', OTHER), storage.items.get(draftKey('ben', ID)) as string);
     expect(createDraftStore(storage, 'ben').load(OTHER)).toBeNull();
   });
 
@@ -306,6 +306,19 @@ describe('clearLocalData', () => {
     expect(localStorage.getItem(draftKey('ana', ID))).toBeNull();
     expect(localStorage.getItem(draftKey('ben', ID))).toBe('b');
     localStorage.clear();
+  });
+
+  test('skips the slots that read as empty', () => {
+    const keys: (string | null)[] = [null, draftKey('ana', ID)];
+    const removed: string[] = [];
+    const sparse = {
+      getItem: () => null,
+      removeItem: (key: string) => void removed.push(key),
+      key: (index: number) => keys[index] ?? null,
+      length: keys.length,
+    };
+    clearLocalData('ana', sparse);
+    expect(removed).toEqual([draftKey('ana', ID)]);
   });
 
   test('is quiet without storage or with one that throws', () => {
