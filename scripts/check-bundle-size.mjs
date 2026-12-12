@@ -50,7 +50,7 @@ export function findThreeLeaks(distDir) {
   if (!existsSync(assets)) return [];
   return readdirSync(assets)
     .filter((name) => name.endsWith('.js') && !DICE_CHUNK.test(name))
-    .filter((name) => readFileSync(path.join(assets, name), 'utf-8').includes(THREE_MARKER))
+    .filter((name) => readFileSync(path.join(assets, name)).includes(THREE_MARKER))
     .map((name) => `assets/${name}`);
 }
 

@@ -199,9 +199,10 @@ describe('findThreeLeaks', () => {
     expect(findThreeLeaks(dist)).toEqual([]);
   });
 
-  test('makes main fail and name the chunk', () => {
+  test('makes main fail and name every chunk', () => {
     writeDist('<script type="module" src="/bedian/assets/a.js"></script>', {
       'a.js': 'window.__THREE__=1',
+      'b.js': 'self.__THREE__=1',
       'createThreeDie-abc123.js': 'y',
     });
     vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -209,7 +210,11 @@ describe('findThreeLeaks', () => {
     const out = main(dist);
     expect(out.exitCode).toBe(1);
     expect(out.dice?.ok).toBe(false);
-    expect(err).toHaveBeenCalledWith('Three.js leaked outside the dice chunk: assets/a.js');
+    expect(err).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /^Three\.js leaked outside the dice chunk: assets\/[ab]\.js, assets\/[ab]\.js$/,
+      ),
+    );
   });
 });
 
