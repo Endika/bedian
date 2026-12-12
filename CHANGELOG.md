@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.55.0](https://github.com/Endika/bedian/compare/v0.54.0...v0.55.0) (2026-12-12)
+
+
+### Features
+
+* store the fog the party has explored and write it with each move and door ([0ce3489](https://github.com/Endika/bedian/commit/0ce34899c6301c64b7ac2a770698cdd05e7d4c7d))
+* update the fog and who the party sees after every move and door ([eff5a85](https://github.com/Endika/bedian/commit/eff5a85f95ea9279fd2fc16947f8b995ff128e5c))
+
 ## [0.54.0](https://github.com/Endika/bedian/compare/v0.53.0...v0.54.0) (2026-12-12)
 
 
