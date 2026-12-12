@@ -296,6 +296,7 @@ describe('letters', () => {
     const three = pressKey(state(), key('b'));
     expect(three.settings.brush).toBe(3);
     expect(three.message).toBe('Pincel de 3 por 3.');
+    expect(three.handled).toBe(true);
     const one = pressKey(state(undefined, { brush: 3 }), key('B'));
     expect(one.settings.brush).toBe(1);
     expect(one.message).toBe('Pincel de 1 por 1.');

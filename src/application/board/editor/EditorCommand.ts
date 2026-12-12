@@ -108,12 +108,10 @@ export function resizeMap(map: GridMap, width: number, height: number): GridMap 
   const tokens = map.tokens.filter(
     (token) => token.x + token.size <= width && token.y + token.size <= height,
   );
-  const tokenIds = new Set(tokens.map((token) => token.id));
+  const tokenIds = new Set<string | null>(tokens.map((token) => token.id));
   const lights = map.lights
     .filter((light) => light.x < width && light.y < height)
-    .map((light) =>
-      light.tokenId === null || tokenIds.has(light.tokenId) ? light : { ...light, tokenId: null },
-    );
+    .map((light) => (tokenIds.has(light.tokenId) ? light : { ...light, tokenId: null }));
 
   return {
     ...map,

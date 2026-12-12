@@ -94,6 +94,24 @@ describe('snapToEdge', () => {
     expect(snapToEdge({ x: 20, y: 170.5 }, layout, tolerance)).toBeNull();
     expect(snapToEdge({ x: 500, y: 500 }, layout, tolerance)).toBeNull();
   });
+
+  test('is null far outside the map even right on a grid line', () => {
+    expect(snapToEdge({ x: -400, y: 20 }, layout, tolerance)).toBeNull();
+    expect(snapToEdge({ x: 800, y: 20 }, layout, tolerance)).toBeNull();
+    expect(snapToEdge({ x: 20, y: -400 }, layout, tolerance)).toBeNull();
+    expect(snapToEdge({ x: 20, y: 800 }, layout, tolerance)).toBeNull();
+  });
+
+  test('the tolerance past the border is inclusive on every side', () => {
+    expect(snapToEdge({ x: 250, y: 20 }, layout, tolerance)).toEqual(V(6, 0));
+    expect(snapToEdge({ x: 20, y: 170 }, layout, tolerance)).toEqual(H(0, 4));
+    expect(snapToEdge({ x: 20, y: -10 }, layout, tolerance)).toEqual(H(0, 0));
+  });
+
+  test('past the last cell a line still belongs to the last cell', () => {
+    expect(snapToEdge({ x: 245, y: 160 }, layout, tolerance)).toEqual(H(5, 4));
+    expect(snapToEdge({ x: 80, y: 165 }, layout, tolerance)).toEqual(V(2, 3));
+  });
 });
 
 describe('edgesAlong', () => {
@@ -133,6 +151,13 @@ describe('edgesAlong', () => {
       V(4, 1),
     ]);
     expect(edgesAlong(across, end, layout, tolerance, 'horizontal')).toEqual([]);
+  });
+
+  test('a stroke that starts far outside is sampled along its whole length', () => {
+    const run = edgesAlong({ x: -115, y: 40 }, { x: 115, y: 40 }, layout, tolerance);
+    expect(run).toEqual([H(0, 1), H(1, 1), H(2, 1)]);
+    const down = edgesAlong({ x: 80, y: -115 }, { x: 80, y: 115 }, layout, tolerance);
+    expect(down).toEqual([V(2, 0), V(2, 1), V(2, 2)]);
   });
 
   test('an exact diagonal grabs no staircase of loose edges', () => {
@@ -175,6 +200,16 @@ describe('cellsAlong', () => {
     expect(cellsAlong({ x: 5, y: 5 }, { x: 5, y: 5 }, layout)).toEqual([{ x: 0, y: 0 }]);
     expect(cellsAlong({ x: -50, y: 5 }, { x: -50, y: 5 }, layout)).toEqual([]);
     expect(cellsAlong({ x: 200, y: 5 }, { x: 300, y: 5 }, layout)).toEqual([{ x: 5, y: 0 }]);
+  });
+
+  test('a stroke is sampled finely whatever the size of the cell', () => {
+    const tiny = { width: 6, height: 4, cellPx: 0.2 };
+    const cells = cellsAlong({ x: 0.05, y: 0.05 }, { x: 1.15, y: 0.05 }, tiny);
+    expect(cells.map((cell) => cell.x)).toEqual([0, 1, 2, 3, 4, 5]);
+    const far = cellsAlong({ x: -115, y: 5 }, { x: 115, y: 5 }, layout);
+    expect(far.map((cell) => cell.x)).toEqual([0, 1, 2]);
+    const down = cellsAlong({ x: 5, y: -115 }, { x: 5, y: 115 }, layout);
+    expect(down.map((cell) => cell.y)).toEqual([0, 1, 2]);
   });
 
   test('a change in y alone also counts as a new cell', () => {
