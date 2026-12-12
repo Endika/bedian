@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.40.0](https://github.com/Endika/bedian/compare/v0.39.0...v0.40.0) (2026-12-12)
+
+
+### Features
+
+* add the dice tray, roll log and animated die ([5ffe65d](https://github.com/Endika/bedian/commit/5ffe65def504fa8ce3267e992fde13c34726db23))
+
 ## [0.39.0](https://github.com/Endika/bedian/compare/v0.38.0...v0.39.0) (2026-12-12)
 
 
