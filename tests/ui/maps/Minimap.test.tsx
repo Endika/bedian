@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
 import { jumpTo, minimapFrame } from '../../../src/application/board/editor/minimap';
 import { keepInReach } from '../../../src/application/board/editor/viewport';
@@ -37,6 +37,9 @@ beforeEach(() => {
     top: 50,
   } as DOMRect);
 });
+
+/** Preact's own frame timer runs up to 100 ms later and needs the stubbed frame functions to still be there. */
+afterAll(() => new Promise((resolve) => setTimeout(resolve, 150)));
 
 afterEach(() => {
   cleanup();
