@@ -123,6 +123,8 @@ describe('load', () => {
     ]);
     expect(calls).toContainEqual(['eq', 'id', BOARD]);
     expect(calls).toContainEqual(['eq', 'board_id', BOARD]);
+    expect(calls).toContainEqual(['from', 'tokens']);
+    expect(calls).toContainEqual(['select', '*']);
   });
 
   test('puts the background of the board on the map', async () => {
@@ -254,6 +256,7 @@ describe('roleOf', () => {
   test.each(['gm', 'player'] as const)('is %s for a member of that role', async (value) => {
     const { role: found, calls } = await role({ member: { data: { role: value }, error: null } });
     expect(found).toBe(value);
+    expect(calls).toContainEqual(['from', 'campaign_members']);
     expect(calls).toContainEqual(['select', 'role']);
     expect(calls).toContainEqual(['eq', 'campaign_id', 'c1']);
     expect(calls).toContainEqual(['eq', 'user_id', 'u1']);
