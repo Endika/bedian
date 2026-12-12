@@ -28,7 +28,7 @@ const NAME_SAVED_MESSAGE = 'Tu nombre ya está en la crónica.';
 const DELETED_MESSAGE = 'Tu cuenta y tu perfil se han borrado.';
 
 export function Account() {
-  const { auth, account, characters, campaigns, maps, dice, features } = useServices();
+  const { auth, account, characters, campaigns, maps, dice, assets, features } = useServices();
   const { session, ready } = useSessionState();
   const { displayName, setDisplayName } = useProfile();
   const [name, setName] = useState(displayName ?? '');
@@ -129,11 +129,14 @@ export function Account() {
     }
     const rolled = await dice.exportMine();
     const secret = rolled.ok ? await dice.exportSecretsMine() : rolled;
+    const files = secret.ok ? await assets.exportMine() : secret;
     setExporting(false);
     if (!rolled.ok) {
       setExportError(diceErrorMessage(rolled.error));
     } else if (!secret.ok) {
       setExportError(diceErrorMessage(secret.error));
+    } else if (!files.ok) {
+      setExportError(accountErrorMessage(files.error === 'network' ? 'network' : 'unknown'));
     } else {
       downloadJson(
         EXPORT_FILE_NAME,
@@ -144,6 +147,7 @@ export function Account() {
           library.value,
           rolled.value,
           secret.value,
+          files.value,
         ),
       );
     }
@@ -158,6 +162,12 @@ export function Account() {
     event.preventDefault();
     setDeleteError(null);
     setBusy(true);
+    const purged = await assets.purgeMine();
+    if (!purged.ok) {
+      setBusy(false);
+      setDeleteError(accountErrorMessage(purged.error === 'network' ? 'network' : 'unknown'));
+      return;
+    }
     const result = await account.deleteOwnAccount();
     setBusy(false);
     if (result.ok) {

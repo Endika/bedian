@@ -37,7 +37,11 @@ export function Privacy() {
         el máster) y salen al público únicamente cuando el máster las revela. Tu descarga incluye
         los resultados ocultos de tus propias tiradas, nunca los de tiradas ajenas. Si el máster
         activa los dados físicos, puedes anotar lo que salió en dados de verdad: se guarda y se
-        descarga como cualquier otra tirada, marcada como «dado físico», y es siempre pública.
+        descarga como cualquier otra tirada, marcada como «dado físico», y es siempre pública. Si
+        subes imágenes, como el fondo de un mapa, tu navegador las recodifica antes de enviarlas
+        (así no llevan los datos de la cámara ni la ubicación) y se guardan como ficheros privados:
+        los ves tú y, si los usas en una mesa, quienes participan en ella. La lista de tus ficheros
+        se incluye en tu descarga.
       </p>
 
       <h2>Para qué los usamos</h2>
@@ -54,7 +58,8 @@ export function Privacy() {
         cláusulas contractuales tipo para cualquier acceso desde fuera de la UE. Si entras con
         Google, Google nos facilita tu email y aplica su propia política. Cuando llegue la
         inteligencia artificial, Amazon Bedrock (Unión Europea) procesará el texto de juego; el
-        detalle está en «Inteligencia artificial», más abajo.
+        detalle está en «Inteligencia artificial», más abajo. Cloudflare (R2, con jurisdicción de la
+        Unión Europea) guarda los ficheros que subes y actúa como encargado del tratamiento.
       </p>
 
       <h2>Inteligencia artificial</h2>
@@ -73,7 +78,8 @@ export function Privacy() {
       <p>
         Mientras tengas la cuenta. Al borrarla se eliminan al instante tu cuenta, tu perfil, tus
         personajes, tus mapas, tus campañas y tus tiradas; los registros técnicos de seguridad del
-        proveedor (IP y fecha de acceso) se borran solos pasado un tiempo limitado.
+        proveedor (IP y fecha de acceso) se borran solos pasado un tiempo limitado. Tus ficheros se
+        borran del almacén antes que la cuenta.
       </p>
 
       <h2>Tus derechos</h2>

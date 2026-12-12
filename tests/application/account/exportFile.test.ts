@@ -3,7 +3,7 @@ import { serializeOwnData } from '../../../src/application/account/exportFile';
 
 const data = { userId: 'u1', email: 'a@b', displayName: 'ana', createdAt: '2026-12-11' };
 
-test('serializes the own data, the characters, the campaigns, the maps and the rolls as indented JSON', () => {
+test('serializes the own data, the characters, the campaigns, the maps, the rolls and the files as indented JSON', () => {
   const character = {
     id: 'c1',
     profileId: 'srd-5.2',
@@ -33,7 +33,16 @@ test('serializes the own data, the characters, the campaigns, the maps and the r
   };
   const roll = { id: 'r1', total: 4 } as never;
   const secret = { rollId: 'r1', salt: 'ab' } as never;
-  expect(serializeOwnData(data, [character], [campaign], [map], [roll], [secret])).toBe(
+  const file = {
+    id: 'f1',
+    kind: 'image',
+    bytes: 10,
+    width: 1,
+    height: 2,
+    status: 'ready',
+    createdAt: '2026-12-21',
+  } as const;
+  expect(serializeOwnData(data, [character], [campaign], [map], [roll], [secret], [file])).toBe(
     JSON.stringify(
       {
         ...data,
@@ -42,12 +51,13 @@ test('serializes the own data, the characters, the campaigns, the maps and the r
         maps: [map],
         rolls: [roll],
         rollSecrets: [secret],
+        assets: [file],
       },
       null,
       2,
     ),
   );
-  expect(serializeOwnData(data, [], [], [], [], [])).toBe(
-    '{\n  "userId": "u1",\n  "email": "a@b",\n  "displayName": "ana",\n  "createdAt": "2026-12-11",\n  "characters": [],\n  "campaigns": [],\n  "maps": [],\n  "rolls": [],\n  "rollSecrets": []\n}',
+  expect(serializeOwnData(data, [], [], [], [], [], [])).toBe(
+    '{\n  "userId": "u1",\n  "email": "a@b",\n  "displayName": "ana",\n  "createdAt": "2026-12-11",\n  "characters": [],\n  "campaigns": [],\n  "maps": [],\n  "rolls": [],\n  "rollSecrets": [],\n  "assets": []\n}',
   );
 });
