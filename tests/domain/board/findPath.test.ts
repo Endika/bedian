@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Cell } from '../../../src/domain/board/edges';
 import { emptyEdges } from '../../../src/domain/board/edges';
-import { findPath } from '../../../src/domain/board/findPath';
+import { type Entry, Frontier, findPath } from '../../../src/domain/board/findPath';
 import type {
   Edge,
   GridMap,
@@ -26,6 +26,11 @@ describe('findPath', () => {
     expect(find(openMap(6, 6), mover(2, 2), { x: 2, y: 2 })).toEqual({ path: [], cost: 0 });
   });
 
+  it('stays put at no cost even on ground that cannot be crossed', () => {
+    const map = withTerrain(openMap(6, 6), { x: 2, y: 2 }, 'impassable');
+    expect(find(map, mover(2, 2), { x: 2, y: 2 })).toEqual({ path: [], cost: 0 });
+  });
+
   it('crosses open ground in king moves, 5 feet a square', () => {
     const route = find(openMap(8, 8), mover(0, 0), { x: 5, y: 3 });
     expect(route?.cost).toBe(25);
@@ -39,6 +44,16 @@ describe('findPath', () => {
     expect(find(map, mover(0, 0), { x: 2, y: 1 })).toEqual(route);
     expect(flat(find(map, mover(0, 0), { x: 0, y: 2 })?.path ?? [])).toBe('0,1 0,2');
     expect(flat(find(map, mover(3, 3), { x: 1, y: 1 })?.path ?? [])).toBe('2,2 1,1');
+  });
+
+  it('tries the neighbours in a fixed order, so equal routes always resolve the same way', () => {
+    const map = withTerrain(openMap(4, 4), { x: 1, y: 1 }, 'difficult');
+    expect(flat(find(map, mover(1, 0), { x: 1, y: 2 })?.path ?? [])).toBe('2,1 1,2');
+    expect(flat(find(map, mover(0, 1), { x: 3, y: 0 })?.path ?? [])).toBe('1,0 2,0 3,0');
+  });
+
+  it('moves a large token one cell over its own footprint', () => {
+    expect(find(openMap(6, 6), mover(1, 1, 2), { x: 2, y: 1 })?.cost).toBe(5);
   });
 
   it('walks around a wall', () => {
@@ -423,5 +438,32 @@ describe('findPath against an independent search', () => {
     }
     expect(found).toBeGreaterThan(100);
     expect(missing).toBeGreaterThan(10);
+  });
+});
+
+describe('Frontier', () => {
+  const entry = (f: number, h: number, index: number): Entry => ({ f, h, g: f - h, index });
+
+  it('is empty to begin with', () => {
+    expect(new Frontier().size).toBe(0);
+  });
+
+  it('hands out the entries by lowest f, then lowest h, whatever the order they came in', () => {
+    const frontier = new Frontier();
+    const entries = [
+      entry(7, 2, 0),
+      entry(3, 3, 1),
+      entry(9, 1, 2),
+      entry(3, 1, 3),
+      entry(5, 5, 4),
+      entry(1, 1, 5),
+      entry(3, 2, 6),
+    ];
+    for (const item of entries) frontier.push(item);
+    expect(frontier.size).toBe(7);
+    const order: number[] = [];
+    while (frontier.size > 0) order.push(frontier.pop().index);
+    expect(order).toEqual([5, 3, 6, 1, 4, 0, 2]);
+    expect(frontier.size).toBe(0);
   });
 });

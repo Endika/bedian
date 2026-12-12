@@ -16,12 +16,12 @@ const DIRECTIONS: readonly Cell[] = [
   { x: -1, y: -1 },
 ];
 
-type Entry = { f: number; h: number; g: number; index: number };
+export type Entry = { f: number; h: number; g: number; index: number };
 
 const before = (a: Entry, b: Entry): boolean => a.f < b.f || (a.f === b.f && a.h < b.h);
 
 /** A binary min-heap ordered by `before`. */
-class Frontier {
+export class Frontier {
   private readonly items: Entry[] = [];
 
   get size(): number {
@@ -114,7 +114,8 @@ export function findPath(
       return { path: routeTo(parent, index, map.width), cost: g };
     for (const { x: dx, y: dy } of DIRECTIONS) {
       const to = { x: at.x + dx, y: at.y + dy };
-      const step = checkStep(world, at, to, to.x === goal.x && to.y === goal.y);
+      // canStopAt has cleared the goal, so no step ends on somebody
+      const step = checkStep(world, at, to, false);
       if (!step.ok) continue;
       const next = indexOf(to.x, to.y);
       const total = g + step.feet;

@@ -73,6 +73,9 @@ const blocks = (edge: Edge): boolean =>
   edge.kind === 'secretDoor' ||
   (edge.kind === 'door' && edge.state !== 'open');
 
+/** Whether a one cell shift along one axis goes towards higher coordinates; `dx + dy` is 1 or -1. */
+const isForward = (dx: number, dy: number): boolean => dx + dy === 1;
+
 const blockedAt = (edges: readonly Edge[], index: number): boolean => blocks(edges[index] as Edge);
 
 /**
@@ -83,14 +86,16 @@ const blockedAt = (edges: readonly Edge[], index: number): boolean => blocks(edg
 function shiftsFreely(world: MoveWorld, from: Cell, dx: number, dy: number): boolean {
   const { map, token } = world;
   const { size } = token;
-  const direction = dy === 0 ? (dx > 0 ? 0 : 1) : dy > 0 ? 2 : 3;
+  const forward = isForward(dx, dy);
+  // Stryker disable next-line EqualityOperator: equivalent, the four directions only need four different slots
+  const direction = dy === 0 ? (forward ? 0 : 1) : forward ? 2 : 3;
   const slot = (from.y * map.width + from.x) * 4 + direction;
   const known = world.shifts[slot] as number;
   if (known !== 0) return known === 1;
   let free = true;
   if (dy === 0) {
-    const strip = dx > 0 ? from.x + size : from.x - 1;
-    const crossed = dx > 0 ? strip : from.x;
+    const strip = forward ? from.x + size : from.x - 1;
+    const crossed = forward ? strip : from.x;
     for (let lane = 0; lane < size && free; lane++) {
       const y = from.y + lane;
       free =
@@ -98,8 +103,8 @@ function shiftsFreely(world: MoveWorld, from: Cell, dx: number, dy: number): boo
         (lane === 0 || !blockedAt(map.edges.horizontal, horizontalIndex(map.width, strip, y)));
     }
   } else {
-    const strip = dy > 0 ? from.y + size : from.y - 1;
-    const crossed = dy > 0 ? strip : from.y;
+    const strip = forward ? from.y + size : from.y - 1;
+    const crossed = forward ? strip : from.y;
     for (let lane = 0; lane < size && free; lane++) {
       const x = from.x + lane;
       free =
@@ -129,9 +134,10 @@ function isOpen(world: MoveWorld, x: number, y: number): boolean {
  */
 function stripIsOpen(world: MoveWorld, from: Cell, dx: number, dy: number, to: Cell): boolean {
   const { size } = world.token;
+  const forward = isForward(dx, dy);
   for (let lane = 0; lane < size; lane++) {
-    const x = dy === 0 ? (dx > 0 ? from.x + size : from.x - 1) : from.x + lane;
-    const y = dy === 0 ? from.y + lane : dy > 0 ? from.y + size : from.y - 1;
+    const x = dy === 0 ? (forward ? from.x + size : from.x - 1) : from.x + lane;
+    const y = dy === 0 ? from.y + lane : forward ? from.y + size : from.y - 1;
     const inDestination = x >= to.x && x < to.x + size && y >= to.y && y < to.y + size;
     if (!inDestination && !isOpen(world, x, y)) return false;
   }
