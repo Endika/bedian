@@ -1,0 +1,526 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import {
+  placementProblem,
+  updateLight,
+  updateToken,
+  updateZone,
+} from '../../application/board/editor/EditorCommand';
+import {
+  CATEGORY_LABELS,
+  FLICKER_LABELS,
+  LIGHT_PRESETS,
+  type Selection,
+  SIDE_LABELS,
+  ZONE_KIND_LABELS,
+  ZONE_KINDS,
+} from '../../application/board/editor/entities';
+import { placementMessage, removeSelection } from '../../application/board/editor/tools';
+import { LOAD_ERROR } from '../../application/compendium/messages';
+import {
+  type FlickerKind,
+  FOOTPRINT_OF,
+  type GridMap,
+  MAX_DC,
+  MAX_LABEL_LENGTH,
+  MAX_LIGHT_FEET,
+  MAX_ZONE_NAME_LENGTH,
+  MIN_DC,
+  SIZE_CATEGORIES,
+  type SizeCategory,
+  TOKEN_SIDES,
+  type TokenSide,
+  type ZoneKind,
+} from '../../domain/board/GridMap';
+import { lightCell } from '../../domain/board/lights';
+import { useLoad } from '../pages/compendium/useLoad';
+import { useServices } from '../services/ServicesProvider';
+import { ConfirmBar } from './ConfirmBar';
+
+type Props = {
+  map: GridMap;
+  selection: Selection | null;
+  onApply(map: GridMap): void;
+  onClose(): void;
+};
+
+let fieldCount = 0;
+/** A stable id for the message of a field, so that the input can point at it. */
+const useMessageId = (): string => useRef(`field-message-${++fieldCount}`).current;
+
+/** What a field hands over when the person is done: nothing when the map took it, or why it did not. */
+type Refusal = string | null;
+
+type FieldProps<T> = { label: string; value: T; onCommit(value: T): Refusal };
+
+/** Applies a patch with `update`, and answers with `refusal` when the map would not take what was asked. */
+function attempt<Patch extends object>(
+  map: GridMap,
+  current: Patch,
+  patch: Partial<Patch>,
+  update: (map: GridMap, patch: Partial<Patch>) => GridMap,
+  onApply: (map: GridMap) => void,
+  refusal: string,
+): Refusal {
+  const next = update(map, patch);
+  if (next !== map) {
+    onApply(next);
+    return null;
+  }
+  const changes = (Object.keys(patch) as (keyof Patch)[]).some(
+    (key) => current[key] !== patch[key],
+  );
+  return changes ? refusal : null;
+}
+
+const ZONE_REFUSAL = 'La zona no acepta eso y sigue como estaba.';
+const LIGHT_REFUSAL = 'Así la luz no alumbraría: deja al menos un radio.';
+const TOKEN_REFUSAL = 'La ficha no se queda así y sigue como estaba.';
+
+/** A text field that commits when the person is done with it (change), not on every key, and says why it refuses what it refuses. */
+function TextField({ label, value, max, onCommit }: FieldProps<string> & { max: number }) {
+  const [text, setText] = useState(value);
+  const [error, setError] = useState<string | null>(null);
+  const messageId = useMessageId();
+  useEffect(() => setText(value), [value]);
+  return (
+    <div class="field-inline">
+      <label for={`${messageId}-input`}>{label}</label>
+      <input
+        id={`${messageId}-input`}
+        type="text"
+        value={text}
+        maxLength={max}
+        autocomplete="off"
+        aria-invalid={error ? 'true' : undefined}
+        aria-describedby={error ? messageId : undefined}
+        onInput={(event) => setText(event.currentTarget.value)}
+        onChange={(event) => {
+          const next = event.currentTarget.value;
+          if (next.trim() === '') {
+            setError('No puede quedarse vacío.');
+            return;
+          }
+          setError(null);
+          if (onCommit(next)) setText(value);
+        }}
+      />
+      {error ? (
+        <span id={messageId} role="alert">
+          {error}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+const show = (value: number | null): string => (value === null ? '' : String(value));
+
+/** A whole-number field with a range; empty means «none» when `optional`. */
+function NumberField({
+  label,
+  value,
+  min,
+  max,
+  step,
+  optional,
+  onCommit,
+}: FieldProps<number | null> & {
+  min: number;
+  max: number;
+  step?: number;
+  optional?: boolean;
+}) {
+  const [text, setText] = useState(show(value));
+  const [error, setError] = useState<string | null>(null);
+  const messageId = useMessageId();
+  useEffect(() => setText(show(value)), [value]);
+  return (
+    <div class="field-inline">
+      <label for={`${messageId}-input`}>{label}</label>
+      <input
+        id={`${messageId}-input`}
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        step={step}
+        value={text}
+        aria-invalid={error ? 'true' : undefined}
+        aria-describedby={error ? messageId : undefined}
+        onInput={(event) => setText(event.currentTarget.value)}
+        onChange={(event) => {
+          const raw = event.currentTarget.value.trim();
+          if (optional && raw === '') {
+            setError(null);
+            onCommit(null);
+            return;
+          }
+          const number = Number(raw);
+          if (raw === '' || !Number.isInteger(number) || number < min || number > max) {
+            setError(`Un número entero de ${min} a ${max}.`);
+            return;
+          }
+          setError(null);
+          if (onCommit(number)) setText(show(value));
+        }}
+      />
+      {error ? (
+        <span id={messageId} role="alert">
+          {error}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function SelectField<T extends string>({
+  label,
+  value,
+  options,
+  onCommit,
+}: FieldProps<T> & { options: readonly { value: T; label: string }[] }) {
+  const messageId = useMessageId();
+  return (
+    <div class="field-inline">
+      <label for={`${messageId}-input`}>{label}</label>
+      <select
+        id={`${messageId}-input`}
+        value={value}
+        onChange={(event) => {
+          if (onCommit(event.currentTarget.value as T)) event.currentTarget.value = value;
+        }}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+const place = (x: number, y: number): string => `columna ${x + 1}, fila ${y + 1}`;
+
+function ZoneForm({ map, id, onApply }: { map: GridMap; id: string; onApply(map: GridMap): void }) {
+  const { compendium } = useServices();
+  // The compendium serves the skills of the rules in force (the SRD 5.2 for now), so a house-rules
+  // profile only has to be what the compendium reads from; the zone keeps the skill's id, not its name.
+  const { state, retry } = useLoad(() => compendium.skills(), [compendium]);
+  const [notice, setNotice] = useState<Refusal>(null);
+  useEffect(() => setNotice(null), [id]);
+  const zone = map.zones.find((z) => z.id === id);
+  if (!zone) return null;
+  const skills = state.status === 'ready' ? state.data : [];
+  const skillOptions = [
+    { value: '', label: 'Ninguna' },
+    ...skills.map((skill) => ({ value: skill.id, label: skill.name })),
+  ];
+  if (zone.skillId !== null && !skills.some((skill) => skill.id === zone.skillId)) {
+    skillOptions.push({ value: zone.skillId, label: zone.skillId });
+  }
+  const apply = (patch: Parameters<typeof updateZone>[2]): Refusal => {
+    const refusal = attempt(
+      map,
+      zone,
+      patch,
+      (m, p) => updateZone(m, id, p),
+      onApply,
+      ZONE_REFUSAL,
+    );
+    setNotice(refusal);
+    return refusal;
+  };
+  return (
+    <>
+      <SelectField<ZoneKind>
+        label="Tipo"
+        value={zone.kind}
+        options={ZONE_KINDS.map((kind) => ({ value: kind, label: ZONE_KIND_LABELS[kind] }))}
+        onCommit={(kind) => apply({ kind })}
+      />
+      <TextField
+        label="Nombre"
+        value={zone.name}
+        max={MAX_ZONE_NAME_LENGTH}
+        onCommit={(name) => apply({ name })}
+      />
+      <NumberField
+        label="CD (vacío si no pide tirada)"
+        value={zone.dc}
+        min={MIN_DC}
+        max={MAX_DC}
+        optional
+        onCommit={(dc) => apply({ dc })}
+      />
+      <SelectField<string>
+        label="Habilidad pasiva"
+        value={zone.skillId ?? ''}
+        options={skillOptions}
+        onCommit={(skillId) => apply({ skillId: skillId === '' ? null : skillId })}
+      />
+      {state.status === 'failed' ? (
+        <p class="map-notice" role="alert">
+          {LOAD_ERROR}{' '}
+          <button type="button" class="tool" onClick={retry}>
+            Reintentar
+          </button>
+        </p>
+      ) : null}
+      {notice ? (
+        <p class="map-notice" role="alert">
+          {notice}
+        </p>
+      ) : null}
+      <p class="tool-hint">
+        {zone.cells.length} {zone.cells.length === 1 ? 'casilla' : 'casillas'}. Con la herramienta
+        Zona se añaden o se quitan.
+      </p>
+    </>
+  );
+}
+
+function LightForm({
+  map,
+  id,
+  onApply,
+}: {
+  map: GridMap;
+  id: string;
+  onApply(map: GridMap): void;
+}) {
+  const [notice, setNotice] = useState<Refusal>(null);
+  useEffect(() => setNotice(null), [id]);
+  const light = map.lights.find((l) => l.id === id);
+  if (!light) return null;
+  const at = lightCell(map, light);
+  const apply = (patch: Parameters<typeof updateLight>[2]): Refusal => {
+    const refusal = attempt(
+      map,
+      light,
+      patch,
+      (m, p) => updateLight(m, id, p),
+      onApply,
+      LIGHT_REFUSAL,
+    );
+    setNotice(refusal);
+    return refusal;
+  };
+  return (
+    <>
+      <fieldset class="tool-group">
+        <legend>Valores de la regla</legend>
+        {LIGHT_PRESETS.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            class="tool"
+            onClick={() =>
+              apply({
+                brightFeet: preset.brightFeet,
+                dimFeet: preset.dimFeet,
+                color: preset.color,
+                flicker: preset.flicker,
+              })
+            }
+          >
+            {preset.label} {preset.brightFeet}/{preset.dimFeet}
+          </button>
+        ))}
+      </fieldset>
+      <NumberField
+        label="Luz brillante (pies)"
+        value={light.brightFeet}
+        min={0}
+        max={MAX_LIGHT_FEET}
+        step={5}
+        onCommit={(brightFeet) => apply({ brightFeet: brightFeet as number })}
+      />
+      <NumberField
+        label="Luz tenue (pies)"
+        value={light.dimFeet}
+        min={0}
+        max={MAX_LIGHT_FEET}
+        step={5}
+        onCommit={(dimFeet) => apply({ dimFeet: dimFeet as number })}
+      />
+      <label class="field-inline">
+        Color
+        <input
+          type="color"
+          value={light.color}
+          onChange={(event) => apply({ color: event.currentTarget.value })}
+        />
+      </label>
+      <SelectField<FlickerKind>
+        label="Parpadeo"
+        value={light.flicker}
+        options={(Object.keys(FLICKER_LABELS) as FlickerKind[]).map((flicker) => ({
+          value: flicker,
+          label: FLICKER_LABELS[flicker],
+        }))}
+        onCommit={(flicker) => apply({ flicker })}
+      />
+      {notice ? (
+        <p class="map-notice" role="alert">
+          {notice}
+        </p>
+      ) : null}
+      <p class="tool-hint">
+        {place(at.x, at.y)}
+        {light.tokenId === null ? '' : ', con su ficha'}. Una luz sin radio no alumbra: pon al menos
+        uno.
+      </p>
+    </>
+  );
+}
+
+function TokenForm({
+  map,
+  id,
+  onApply,
+}: {
+  map: GridMap;
+  id: string;
+  onApply(map: GridMap): void;
+}) {
+  const [notice, setNotice] = useState<Refusal>(null);
+  const token = map.tokens.find((t) => t.id === id);
+  useEffect(() => setNotice(null), [id]);
+  if (!token) return null;
+  const apply = (patch: Parameters<typeof updateToken>[2]): Refusal => {
+    const refusal = attempt(
+      map,
+      token,
+      patch,
+      (m, p) => updateToken(m, id, p),
+      onApply,
+      TOKEN_REFUSAL,
+    );
+    setNotice(refusal);
+    return refusal;
+  };
+  const resize = (category: SizeCategory): Refusal => {
+    const problem = placementProblem(map, token, FOOTPRINT_OF[category], id);
+    if (!problem) return apply({ category });
+    const refusal = placementMessage(problem);
+    setNotice(refusal);
+    return refusal;
+  };
+  const sides = token.side === 'party' ? TOKEN_SIDES : TOKEN_SIDES.filter((s) => s !== 'party');
+  return (
+    <>
+      <TextField
+        label="Nombre"
+        value={token.label}
+        max={MAX_LABEL_LENGTH}
+        onCommit={(label) => apply({ label })}
+      />
+      <SelectField<TokenSide>
+        label="Bando"
+        value={token.side}
+        options={sides.map((side) => ({ value: side, label: SIDE_LABELS[side] }))}
+        onCommit={(side) => apply({ side })}
+      />
+      <SelectField<SizeCategory>
+        label="Tamaño"
+        value={token.category}
+        options={SIZE_CATEGORIES.map((category) => ({
+          value: category,
+          label: `${CATEGORY_LABELS[category]} (${FOOTPRINT_OF[category]}×${FOOTPRINT_OF[category]})`,
+        }))}
+        onCommit={resize}
+      />
+      <label class="check-inline">
+        <input
+          type="checkbox"
+          checked={token.hidden}
+          onChange={(event) => apply({ hidden: event.currentTarget.checked })}
+        />
+        Oculta para el grupo
+      </label>
+      {notice ? (
+        <p class="map-notice" role="alert">
+          {notice}
+        </p>
+      ) : null}
+      <p class="tool-hint">{place(token.x, token.y)}. Arrástrala con la herramienta Elegir.</p>
+    </>
+  );
+}
+
+const TITLES = { zone: 'Zona', light: 'Luz', token: 'Ficha' } as const;
+
+/**
+ * The panel of what is selected: a column beside the map on wide screens and a sheet over its bottom
+ * edge on small ones. Every field is a real, labelled control; deleting asks first.
+ */
+export function Inspector({ map, selection, onApply, onClose }: Props) {
+  const [confirming, setConfirming] = useState(false);
+  const [folded, setFolded] = useState(false);
+  const picked = selection ? `${selection.type}:${selection.id}` : null;
+  useEffect(() => {
+    setConfirming(false);
+    setFolded(false);
+  }, [picked]);
+  const remove = (target: Selection) => {
+    onApply(removeSelection(map, target));
+    onClose();
+  };
+  return (
+    <aside
+      class="inspector"
+      aria-label="Inspector"
+      data-empty={selection ? undefined : 'true'}
+      data-folded={folded ? 'true' : undefined}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && selection && !event.defaultPrevented) {
+          event.preventDefault();
+          onClose();
+        }
+      }}
+    >
+      {selection ? (
+        <>
+          <div class="inspector-head">
+            <h2 tabIndex={-1}>{TITLES[selection.type]}</h2>
+            <button
+              type="button"
+              class="tool inspector-fold"
+              aria-expanded={!folded}
+              onClick={() => setFolded(!folded)}
+            >
+              {folded ? 'Desplegar' : 'Plegar'}
+            </button>
+            <button type="button" class="tool" onClick={onClose}>
+              Cerrar
+            </button>
+          </div>
+          <div class="inspector-body">
+            {selection.type === 'zone' ? (
+              <ZoneForm map={map} id={selection.id} onApply={onApply} />
+            ) : selection.type === 'light' ? (
+              <LightForm map={map} id={selection.id} onApply={onApply} />
+            ) : (
+              <TokenForm map={map} id={selection.id} onApply={onApply} />
+            )}
+          </div>
+          {confirming ? (
+            <ConfirmBar
+              question={`¿Borrar esta ${TITLES[selection.type].toLowerCase()}? Se puede deshacer.`}
+              confirmLabel="Sí, borrar"
+              onConfirm={() => remove(selection)}
+              onCancel={() => setConfirming(false)}
+            />
+          ) : (
+            <button type="button" class="tool tool-danger" onClick={() => setConfirming(true)}>
+              Borrar
+            </button>
+          )}
+        </>
+      ) : (
+        <p class="tool-hint">Elige una zona, una luz o una ficha en el plano para editarla aquí.</p>
+      )}
+    </aside>
+  );
+}

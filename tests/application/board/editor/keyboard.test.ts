@@ -1,10 +1,17 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../../src/application/board/editor/blankMap';
-import { paintEdge, paintTerrain } from '../../../../src/application/board/editor/EditorCommand';
+import {
+  createZone,
+  paintEdge,
+  paintTerrain,
+  placeLight,
+  placeToken,
+} from '../../../../src/application/board/editor/EditorCommand';
 import {
   BRUSH_KEY,
   type EditorState,
-  pressKey,
+  type KeyInput,
+  pressKey as pressKeyWith,
   shortcutOf,
   sideAddress,
   TOOL_KEYS,
@@ -25,11 +32,22 @@ const key = (name: string, extra: Partial<{ shift: boolean; ctrl: boolean }> = {
 
 const BLANK = blankMap(6, 5);
 
+const idSequence = () => {
+  let next = 0;
+  return () => `id-${++next}`;
+};
+const pressKey = (from: EditorState, input: KeyInput) => pressKeyWith(from, input, idSequence());
+
 const state = (
   cursor = { x: 2, y: 2 },
   settings: Partial<ToolSettings> = {},
   map = BLANK,
-): EditorState => ({ map, cursor, settings: { ...DEFAULT_SETTINGS, ...settings } });
+): EditorState => ({
+  map,
+  cursor,
+  settings: { ...DEFAULT_SETTINGS, ...settings },
+  selection: null,
+});
 
 describe('shortcutOf', () => {
   test('Ctrl+Z undoes, Ctrl+Y and Ctrl+Shift+Z redo', () => {
@@ -273,6 +291,10 @@ describe('Space and Enter paint terrain', () => {
 describe('letters', () => {
   test('choose a tool, in either case', () => {
     expect(TOOL_KEYS).toEqual({
+      e: 'select',
+      z: 'zone',
+      l: 'light',
+      f: 'token',
       m: 'wall',
       p: 'door',
       v: 'window',
@@ -314,5 +336,225 @@ describe('letters', () => {
       expect(pressKey(state(), key(name, { ctrl: true })).handled).toBe(false);
     }
     expect(pressKey(state(), key('ArrowUp', { ctrl: true, shift: true })).handled).toBe(false);
+  });
+});
+
+describe('the tools for things', () => {
+  const pick = (
+    settings: Partial<ToolSettings>,
+    map = BLANK,
+    selection: EditorState['selection'] = null,
+    cursor = { x: 2, y: 2 },
+  ): EditorState => ({
+    ...state(cursor, settings, map),
+    selection,
+  });
+  const goblin = (map = BLANK, x = 2, y = 2) =>
+    placeToken(map, {
+      id: 't',
+      x,
+      y,
+      category: 'medium',
+      label: 'Goblin',
+      kind: 'monster',
+      side: 'foe',
+      hidden: false,
+      monsterId: null,
+    });
+
+  test('Enter and Space use the tool on the cursor cell', () => {
+    for (const name of ['Enter', ' ']) {
+      const out = pressKey(pick({ tool: 'zone', zoneKind: 'trigger' }), key(name));
+      expect(out.handled).toBe(true);
+      expect(out.map.zones[0]).toMatchObject({ id: 'id-1', kind: 'trigger', cells: [2 * 6 + 2] });
+      expect(out.selection).toEqual({ type: 'zone', id: 'id-1' });
+      expect(out.message).toBe('Zona «Desencadenante 1» creada.');
+    }
+  });
+
+  test('Enter places a light, then picks it', () => {
+    const out = pressKey(pick({ tool: 'light' }), key('Enter'));
+    expect(out.map.lights).toHaveLength(1);
+    expect(out.selection).toEqual({ type: 'light', id: 'id-1' });
+  });
+
+  test('Enter places a token from the draft, or says what is missing', () => {
+    const ready = pressKey(
+      pick({ tool: 'token', token: { ...DEFAULT_SETTINGS.token, name: 'Orco' } }),
+      key('Enter'),
+    );
+    expect(ready.map.tokens[0]).toMatchObject({ label: 'Orco', x: 2, y: 2 });
+    expect(ready.selection).toEqual({ type: 'token', id: 'id-1' });
+    const nameless = pressKey(pick({ tool: 'token' }), key('Enter'));
+    expect(nameless.map).toBe(BLANK);
+    expect(nameless.message).toBe(
+      'Elige un monstruo del bestiario o escribe el nombre de una ficha genérica.',
+    );
+  });
+
+  test('Enter with the select tool cycles through what is on the cell', () => {
+    const map = createZone(goblin(), { id: 'z', kind: 'area', name: 'Sala', cells: [14] });
+    const first = pressKey(pick({ tool: 'select' }, map), key('Enter'));
+    expect(first.selection).toEqual({ type: 'token', id: 't' });
+    const second = pressKey(pick({ tool: 'select' }, map, first.selection), key('Enter'));
+    expect(second.selection).toEqual({ type: 'zone', id: 'z' });
+  });
+
+  test('Delete and Backspace remove the selection and say how to get it back', () => {
+    for (const name of ['Delete', 'Backspace']) {
+      const out = pressKey(
+        pick({ tool: 'select' }, goblin(), { type: 'token', id: 't' }),
+        key(name),
+      );
+      expect(out.handled).toBe(true);
+      expect(out.map.tokens).toEqual([]);
+      expect(out.selection).toBeNull();
+      expect(out.message).toBe('Se ha borrado «Goblin»; Ctrl+Z lo devuelve.');
+    }
+  });
+
+  test('Delete with nothing selected says so', () => {
+    const out = pressKey(pick({ tool: 'select' }), key('Delete'));
+    expect(out.handled).toBe(true);
+    expect(out.map).toBe(BLANK);
+    expect(out.message).toBe('No hay nada elegido que borrar.');
+  });
+
+  test('a selection that is no longer on the map is dropped', () => {
+    const out = pressKey(
+      pick({ tool: 'select' }, BLANK, { type: 'token', id: 'gone' }),
+      key('Delete'),
+    );
+    expect(out.message).toBe('No hay nada elegido que borrar.');
+    expect(out.selection).toBeNull();
+    const idle = pressKey(pick({ tool: 'select' }, BLANK, { type: 'zone', id: 'gone' }), key('q'));
+    expect(idle.selection).toBeNull();
+  });
+
+  test('Escape drops the selection; without one it is not handled', () => {
+    const out = pressKey(
+      pick({ tool: 'select' }, goblin(), { type: 'token', id: 't' }),
+      key('Escape'),
+    );
+    expect(out).toMatchObject({ handled: true, selection: null, message: 'Nada elegido.' });
+    expect(pressKey(pick({ tool: 'select' }), key('Escape')).handled).toBe(false);
+  });
+
+  test('Shift+arrow moves the selected token and takes the cursor along', () => {
+    const out = pressKey(
+      pick({ tool: 'select' }, goblin(), { type: 'token', id: 't' }),
+      key('ArrowRight', { shift: true }),
+    );
+    expect(out.map.tokens[0]).toMatchObject({ x: 3, y: 2 });
+    expect(out.cursor).toEqual({ x: 3, y: 2 });
+    expect(out.message).toBe('«Goblin» en la columna 4, fila 3.');
+    const up = pressKey(
+      pick({ tool: 'token' }, goblin(), { type: 'token', id: 't' }),
+      key('ArrowUp', { shift: true }),
+    );
+    expect(up.map.tokens[0]).toMatchObject({ x: 2, y: 1 });
+    const left = pressKey(
+      pick({ tool: 'zone' }, goblin(), { type: 'token', id: 't' }),
+      key('ArrowLeft', { shift: true }),
+    );
+    expect(left.map.tokens[0]).toMatchObject({ x: 1, y: 2 });
+    const down = pressKey(
+      pick({ tool: 'light' }, goblin(), { type: 'token', id: 't' }),
+      key('ArrowDown', { shift: true }),
+    );
+    expect(down.map.tokens[0]).toMatchObject({ x: 2, y: 3 });
+  });
+
+  test('Shift+arrow moves a selected light', () => {
+    const map = placeLight(BLANK, {
+      id: 'l0',
+      x: 2,
+      y: 2,
+      brightFeet: 5,
+      dimFeet: 5,
+      color: '#ffffff',
+      flicker: 'none',
+    });
+    const out = pressKey(
+      pick({ tool: 'select' }, map, { type: 'light', id: 'l0' }),
+      key('ArrowDown', { shift: true }),
+    );
+    expect(out.map.lights[0]).toMatchObject({ x: 2, y: 3 });
+    expect(out.message).toBe('«Luz» en la columna 3, fila 4.');
+  });
+
+  test('a move that does not fit says why and changes nothing', () => {
+    const edge = goblin(BLANK, 5, 2);
+    const off = pressKey(
+      pick({ tool: 'select' }, edge, { type: 'token', id: 't' }),
+      key('ArrowRight', { shift: true }),
+    );
+    expect(off.map).toBe(edge);
+    expect(off.message).toBe('Ahí no cabe: se sale del plano.');
+    const crowded = placeToken(goblin(BLANK, 4, 2), {
+      id: 'u',
+      x: 3,
+      y: 2,
+      category: 'medium',
+      label: 'U',
+      kind: 'npc',
+      side: 'foe',
+      hidden: false,
+      monsterId: null,
+    });
+    const blocked = pressKey(
+      pick({ tool: 'select' }, crowded, { type: 'token', id: 't' }),
+      key('ArrowLeft', { shift: true }),
+    );
+    expect(blocked.message).toBe('Ahí no cabe: ya hay otra ficha.');
+    const light = placeLight(BLANK, {
+      id: 'l0',
+      x: 0,
+      y: 0,
+      brightFeet: 5,
+      dimFeet: 5,
+      color: '#ffffff',
+      flicker: 'none',
+    });
+    const lost = pressKey(
+      pick({ tool: 'select' }, light, { type: 'light', id: 'l0' }),
+      key('ArrowUp', { shift: true }),
+    );
+    expect(lost.message).toBe('Ahí no cabe: se sale del plano.');
+    const twin = placeLight(light, {
+      id: 'l1',
+      x: 1,
+      y: 0,
+      brightFeet: 5,
+      dimFeet: 5,
+      color: '#ffffff',
+      flicker: 'none',
+    });
+    const taken = pressKey(
+      pick({ tool: 'select' }, twin, { type: 'light', id: 'l0' }),
+      key('ArrowRight', { shift: true }),
+    );
+    expect(taken.message).toBe('Ahí ya hay otra luz.');
+  });
+
+  test('Shift+arrow with nothing movable selected explains', () => {
+    const zone = createZone(BLANK, { id: 'z', kind: 'area', name: 'S', cells: [0] });
+    for (const selection of [null, { type: 'zone', id: 'z' } as const]) {
+      const out = pressKey(
+        pick({ tool: 'select' }, zone, selection),
+        key('ArrowUp', { shift: true }),
+      );
+      expect(out.handled).toBe(true);
+      expect(out.map).toBe(zone);
+      expect(out.message).toBe('Elige una ficha o una luz para moverla con Mayús y las flechas.');
+    }
+  });
+
+  test('plain arrows announce the things on the cell', () => {
+    const map = goblin(BLANK, 3, 2);
+    const out = pressKey(pick({ tool: 'select' }, map), key('ArrowRight'));
+    expect(out.message).toBe(
+      'columna 4, fila 3: terreno normal; sin bordes; ficha «Goblin» (enemigo, mediano)',
+    );
   });
 });

@@ -20,8 +20,24 @@ const palette: Palette = {
   difficult: 'difficult',
   water: 'water',
   impassable: 'impassable',
+  zoneTrap: 'zoneTrap',
+  zoneSecret: 'zoneSecret',
+  zoneTrigger: 'zoneTrigger',
+  zoneArea: 'zoneArea',
+  sideParty: 'sideParty',
+  sideFoe: 'sideFoe',
+  sideNeutral: 'sideNeutral',
+  sideAmbient: 'sideAmbient',
 };
-const view = { cellPx: 40, margin: 10, pixelRatio: 2, cursor: null, scrollX: 0, scrollY: 0 };
+const view = {
+  cellPx: 40,
+  margin: 10,
+  pixelRatio: 2,
+  cursor: null,
+  selection: null,
+  scrollX: 0,
+  scrollY: 0,
+};
 
 function draw(
   map: GridMap,

@@ -7,9 +7,16 @@ import {
 } from '../../../application/board/editor/tools';
 import type { DoorState, Terrain } from '../../../domain/board/GridMap';
 
+import { LightTool } from './LightTool';
+import { TokenTool } from './TokenTool';
+import { ZoneTool } from './ZoneTool';
+
 type Props = {
   settings: ToolSettings;
+  /** The name of the zone the zone tool is painting on, if any. */
+  activeZone: string | null;
   onChange(settings: ToolSettings): void;
+  onNewZone(): void;
 };
 
 const DOOR_STATES = Object.keys(DOOR_STATE_LABELS) as DoorState[];
@@ -23,7 +30,7 @@ function Choice({ label, pressed, onPick }: { label: string; pressed: boolean; o
   );
 }
 
-export function ToolPalette({ settings, onChange }: Props) {
+export function ToolPalette({ settings, activeZone, onChange, onNewZone }: Props) {
   const { tool } = settings;
   const isDoor = tool === 'door' || tool === 'secretDoor';
   return (
@@ -79,6 +86,22 @@ export function ToolPalette({ settings, onChange }: Props) {
             />
           </fieldset>
         </>
+      ) : null}
+      {tool === 'zone' ? (
+        <ZoneTool
+          settings={settings}
+          active={activeZone}
+          onChange={onChange}
+          onNewZone={onNewZone}
+        />
+      ) : null}
+      {tool === 'light' ? <LightTool settings={settings} onChange={onChange} /> : null}
+      {tool === 'token' ? <TokenTool settings={settings} onChange={onChange} /> : null}
+      {tool === 'select' ? (
+        <p class="tool-hint">
+          Toca una zona, una luz o una ficha para elegirla y editarla; arrastra una ficha o una luz
+          para moverla.
+        </p>
       ) : null}
     </div>
   );

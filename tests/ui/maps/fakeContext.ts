@@ -6,6 +6,8 @@ export type Call = {
   fillStyle: string;
   strokeStyle: string;
   lineWidth: number;
+  alpha: number;
+  font: string;
   dash: number[];
 };
 
@@ -18,6 +20,10 @@ export function recordingContext(): DrawContext & { calls: Call[] } {
     strokeStyle: '',
     lineWidth: 1,
     lineCap: 'butt' as 'butt' | 'round' | 'square',
+    globalAlpha: 1,
+    font: '',
+    textAlign: 'left' as 'left' | 'center' | 'right',
+    textBaseline: 'alphabetic' as 'top' | 'middle' | 'alphabetic',
     calls,
     setLineDash(segments: number[]) {
       dash = segments;
@@ -30,16 +36,25 @@ export function recordingContext(): DrawContext & { calls: Call[] } {
     fillStyle: ctx.fillStyle,
     strokeStyle: ctx.strokeStyle,
     lineWidth: ctx.lineWidth,
+    alpha: ctx.globalAlpha,
+    font: ctx.font,
     dash,
   });
   for (const name of [
     'clearRect',
     'fillRect',
+    'rect',
     'strokeRect',
     'beginPath',
     'moveTo',
     'lineTo',
     'stroke',
+    'fill',
+    'closePath',
+    'arc',
+    'quadraticCurveTo',
+    'fillText',
+    'strokeText',
     'save',
     'restore',
     'translate',
