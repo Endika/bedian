@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.53.0](https://github.com/Endika/bedian/compare/v0.52.0...v0.53.0) (2026-12-12)
+
+
+### Features
+
+* add creature type icons and an icons budget ([ccedff9](https://github.com/Endika/bedian/commit/ccedff99f5499a7b09980473042b7e4e0668d4c6))
+* list the files in the export and purge them before deleting an account ([7e8323e](https://github.com/Endika/bedian/commit/7e8323efbde475b136ed816b6b12dd2f0833b349))
+* plan the circular portrait crop ([51d375b](https://github.com/Endika/bedian/commit/51d375bcf097e6dc01b6afd7ea91d913da64878a))
+
 ## [0.52.0](https://github.com/Endika/bedian/compare/v0.51.0...v0.52.0) (2026-12-12)
 
 
