@@ -7,7 +7,7 @@ import {
   playShake,
   stageDiceFor,
 } from '../../application/dice/dieScene';
-import type { RollMessage } from '../../application/dice/RollMessage';
+import type { OpenRoll } from '../../application/dice/RollMessage';
 import { FlatDie } from './FlatDie';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion';
 
@@ -24,8 +24,8 @@ const browserLoop: FrameLoop = {
 };
 
 type DieStageProps = {
-  /** The roll to play, or null while there is none. */
-  roll: RollMessage | null;
+  /** The roll to play, or null while there is none. A sealed roll is never played: its face is not known to others. */
+  roll: OpenRoll | null;
   /** The server has not answered yet: the die shakes. */
   waiting: boolean;
   /** The sides of the die that shakes while waiting. */
@@ -55,7 +55,7 @@ export function DieStage({
   const settled = useRef(onSettled);
   settled.current = onSettled;
 
-  const dice = useMemo(() => (roll ? stageDiceFor(roll.dice, roll.animSeed) : []), [roll]);
+  const dice = useMemo(() => (roll ? stageDiceFor(roll.result.dice, roll.animSeed) : []), [roll]);
   const shakeSides: DieSides | null = isDieSides(waitingSides) ? waitingSides : null;
   const noCanvas = reduced || failed;
   const flat = noCanvas || (roll !== null && dice.length === 0) || (waiting && shakeSides === null);
@@ -119,8 +119,8 @@ export function DieStage({
     if (waiting && shakeSides !== null) return playShake(current, shakeSides, loop);
   }, [ready, flat, roll, dice, waiting, shakeSides, loop]);
 
-  const main = roll?.dice.find((die) => !die.discarded) ?? roll?.dice[0];
-  const label = roll ? String(main?.value ?? roll.total) : null;
+  const main = roll?.result.dice.find((die) => !die.discarded) ?? roll?.result.dice[0];
+  const label = roll ? String(main?.value ?? roll.result.total) : null;
 
   return (
     <div class="stage">

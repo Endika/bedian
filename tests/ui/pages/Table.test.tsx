@@ -26,7 +26,7 @@ async function seat() {
   const sandbox = await campaigns.ensureSandbox('srd-5.2');
   if (!sandbox.ok) throw new Error('no sandbox');
   const diceStore = createFakeDiceStore();
-  diceStore.rolls.addMember(sandbox.value.id, USER);
+  diceStore.rolls.addMember(sandbox.value.id, USER, 'gm');
   return {
     auth,
     campaigns,
@@ -144,7 +144,10 @@ describe('a roll at the table', () => {
         await held;
         return real.roll(request);
       },
+      reveal: real.reveal,
+      readSecret: real.readSecret,
       exportMine: real.exportMine,
+      exportSecretsMine: real.exportSecretsMine,
     };
     renderApp('/bedian/mesa', { auth, campaigns, dice });
     fireEvent.input(await screen.findByLabelText('¿Para qué es?'), { target: { value: 'Ataque' } });
@@ -207,10 +210,10 @@ describe('a roll at the table', () => {
 
   test('a failed roll tells why, clears the die and lets the person try again', async () => {
     reduceMotion();
-    const { auth, campaigns } = await seat();
+    const { auth, campaigns, diceStore } = await seat();
     const dice: DiceGateway = {
+      ...diceStore.as(USER),
       roll: async () => ({ ok: false, error: 'rate_limited' }),
-      exportMine: async () => ({ ok: true, value: [] }),
     };
     renderApp('/bedian/mesa', { auth, campaigns, dice });
     fireEvent.click(await screen.findByRole('button', { name: 'Tirar un d6' }));
@@ -234,5 +237,127 @@ describe('a roll at the table', () => {
     });
     expect(document.querySelector('canvas')).toBeNull();
     expect(document.querySelector('.flat-die-sides')?.textContent).toBe('d20');
+  });
+});
+
+describe('a hidden roll at the table', () => {
+  const choose = async (label: string, die = 'Tirar un d6') => {
+    fireEvent.click(await screen.findByRole('radio', { name: label }));
+    fireEvent.click(screen.getByRole('button', { name: die }));
+  };
+
+  test('is never thrown on the stage: the roller gets a card with the secret, an «Oculta» badge and the seal', async () => {
+    reduceMotion();
+    const { auth, campaigns, dice, diceStore } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    await choose('Para el máster');
+    const log = screen.getByRole('log', { name: 'Tiradas' });
+    await waitFor(() => expect(log.querySelector('.roll-card')).not.toBeNull());
+    expect(document.querySelector('.flat-die-value')).toBeNull();
+    expect(log.querySelector('.roll-card-total')?.textContent).toBe('Total: 2');
+    expect([...log.querySelectorAll('.roll-badge')].map((n) => n.textContent?.trim())).toContain(
+      'Oculta',
+    );
+    expect(diceStore.rolls.rows[0]?.total).toBeNull();
+    expect(isLocked(screen.getByRole('button', { name: 'Tirar' }))).toBe(false);
+    await waitFor(() =>
+      expect(log.querySelector('.roll-seal')?.getAttribute('data-seal')).toBe('verified'),
+    );
+  });
+
+  test('a roll for oneself has no «Revelar» button, a gm roll has', async () => {
+    reduceMotion();
+    const { auth, campaigns, dice } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    await choose('Solo para mí');
+    await waitFor(() => expect(document.querySelector('.roll-card')).not.toBeNull());
+    expect(screen.queryByRole('button', { name: /Revelar/ })).toBeNull();
+    await waitFor(() =>
+      expect(isLocked(screen.getByRole('button', { name: 'Tirar un d6' }))).toBe(false),
+    );
+    await choose('Para el máster', 'Tirar un d8');
+    await waitFor(() => expect(screen.getByRole('button', { name: /Revelar/ })).toBeTruthy());
+    expect(screen.getAllByRole('button', { name: /Revelar/ })).toHaveLength(1);
+  });
+
+  test('is revealed with the button: the card keeps its seal, loses «Oculta» and shows the public result', async () => {
+    reduceMotion();
+    const { auth, campaigns, dice, diceStore } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    await choose('Para el máster');
+    fireEvent.click(await screen.findByRole('button', { name: /Revelar/ }));
+    await waitFor(() => expect(diceStore.rolls.rows[0]?.total).toBe(2));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Revelar/ })).toBeNull());
+    const card = document.querySelector('.roll-card') as Element;
+    expect(card.querySelector('.roll-card-total')?.textContent).toBe('Total: 2');
+    expect(
+      [...card.querySelectorAll('.roll-badge')].map((n) => n.textContent?.trim()),
+    ).not.toContain('Oculta');
+    await waitFor(() =>
+      expect(card.querySelector('.roll-seal')?.textContent).toContain('Sellada y comprobada'),
+    );
+    expect(document.querySelector('.form-error')).toBeNull();
+  });
+
+  test('revealing one roll leaves the other cards as they were', async () => {
+    reduceMotion();
+    const { auth, campaigns, dice } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    await choose('Para el máster');
+    await waitFor(() => expect(document.querySelectorAll('.roll-card')).toHaveLength(1));
+    await waitFor(() =>
+      expect(isLocked(screen.getByRole('button', { name: 'Tirar un d6' }))).toBe(false),
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'Pública' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar un d6' }));
+    await waitFor(() => expect(document.querySelectorAll('.roll-card')).toHaveLength(2));
+    fireEvent.click(screen.getByRole('button', { name: /Revelar/ }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Revelar/ })).toBeNull());
+    expect(document.querySelectorAll('.roll-card')).toHaveLength(2);
+    expect(document.querySelectorAll('.roll-seal')).toHaveLength(1);
+  });
+
+  test('a reveal that fails says why and leaves the card sealed', async () => {
+    reduceMotion();
+    const { auth, campaigns, diceStore } = await seat();
+    const dice: DiceGateway = {
+      ...diceStore.as(USER),
+      reveal: async () => ({ ok: false, error: 'forbidden' }),
+    };
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    await choose('Para el máster');
+    fireEvent.click(await screen.findByRole('button', { name: /Revelar/ }));
+    await waitFor(() =>
+      expect(document.querySelector('.form-error')?.textContent).toMatch(/Ese secreto no es tuyo/),
+    );
+    expect(document.querySelector('.form-error')?.getAttribute('role')).toBe('alert');
+    expect(screen.getByRole('button', { name: /Revelar/ })).toBeTruthy();
+  });
+
+  test('a secret that cannot be read leaves a sealed card with no result', async () => {
+    reduceMotion();
+    const { auth, campaigns, diceStore } = await seat();
+    const dice: DiceGateway = {
+      ...diceStore.as(USER),
+      readSecret: async () => ({ ok: false, error: 'network' }),
+    };
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    await choose('Solo para mí');
+    await waitFor(() => expect(document.querySelector('.roll-card')).not.toBeNull());
+    expect(document.querySelector('.roll-card')?.textContent).toContain('Tirada oculta');
+    expect(document.querySelector('.roll-card-total')).toBeNull();
+  });
+
+  test('a roll with nothing to read leaves a sealed card too', async () => {
+    reduceMotion();
+    const { auth, campaigns, diceStore } = await seat();
+    const dice: DiceGateway = {
+      ...diceStore.as(USER),
+      readSecret: async () => ({ ok: true, value: null }),
+    };
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    await choose('Solo para mí');
+    await waitFor(() => expect(document.querySelector('.roll-card')).not.toBeNull());
+    expect(document.querySelector('.roll-card')?.textContent).toContain('Tirada oculta');
   });
 });

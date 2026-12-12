@@ -31,7 +31,11 @@ export function Privacy() {
         participan en cada una, nunca sus identificadores. Cada tirada de dados se hace en nuestro
         servidor y se guarda con quién la hizo, la notación, el motivo que escribas (hasta 80
         caracteres), el resultado y la fecha; la ven quienes participan en la campaña y se incluye
-        en tu descarga.
+        en tu descarga. Si eliges una tirada oculta (solo para ti o para el máster), el grupo ve
+        solo un sello, una huella que no revela el resultado; el resultado y una clave aleatoria se
+        guardan aparte, solo los lee quien puede (tú, o quienes hacen de máster en las tiradas para
+        el máster) y salen al público únicamente cuando el máster las revela. Tu descarga incluye
+        los resultados ocultos de tus propias tiradas, nunca los de tiradas ajenas.
       </p>
 
       <h2>Para qué los usamos</h2>

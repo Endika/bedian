@@ -16,7 +16,17 @@ afterEach(cleanup);
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 
-function setup(replies: DiceResult<RollMessage>[] = [{ ok: true, value: rollMessage() }]) {
+const UNUSED: Omit<DiceGateway, 'roll'> = {
+  reveal: async () => ({ ok: false, error: 'unknown' }),
+  readSecret: async () => ({ ok: true, value: null }),
+  exportMine: async () => ({ ok: true, value: [] }),
+  exportSecretsMine: async () => ({ ok: true, value: [] }),
+};
+
+function setup(
+  replies: DiceResult<RollMessage>[] = [{ ok: true, value: rollMessage() }],
+  isGm = false,
+) {
   const requests: RollRequest[] = [];
   const queue = [...replies];
   const dice: DiceGateway = {
@@ -24,14 +34,20 @@ function setup(replies: DiceResult<RollMessage>[] = [{ ok: true, value: rollMess
       requests.push(request);
       return queue.shift() ?? { ok: true, value: rollMessage() };
     },
-    exportMine: async () => ({ ok: true, value: [] }),
+    ...UNUSED,
   };
   const handlers = { onStart: vi.fn(), onResult: vi.fn(), onFail: vi.fn() };
   let counter = 0;
   const newKey = vi.fn(() => `key-${++counter}`);
   const view = (disabled = false) => (
     <ServicesProvider services={{ dice } as unknown as Services}>
-      <DiceTray campaignId={CAMPAIGN} disabled={disabled} newKey={newKey} {...handlers} />
+      <DiceTray
+        campaignId={CAMPAIGN}
+        isGm={isGm}
+        disabled={disabled}
+        newKey={newKey}
+        {...handlers}
+      />
     </ServicesProvider>
   );
   const rendered = render(view());
@@ -51,6 +67,7 @@ describe('quick buttons', () => {
       spec: `1d${sides}`,
       purpose: '',
       requestKey: 'key-1',
+      visibility: 'public',
     });
     expect(onStart).toHaveBeenCalledWith(`1d${sides}`);
   });
@@ -100,6 +117,7 @@ describe('the notation form', () => {
         spec: '2d20kh1+5>=15',
         purpose: 'Ataque con la maza',
         requestKey: 'key-1',
+        visibility: 'public',
       },
     ]);
   });
@@ -260,12 +278,13 @@ describe('the request key', () => {
         requests.push(request);
         return { ok: true, value: rollMessage() };
       },
-      exportMine: async () => ({ ok: true, value: [] }),
+      ...UNUSED,
     };
     render(
       <ServicesProvider services={{ dice } as unknown as Services}>
         <DiceTray
           campaignId={CAMPAIGN}
+          isGm={false}
           disabled={false}
           onStart={() => {}}
           onResult={() => {}}
@@ -286,12 +305,13 @@ describe('while a roll is on its way or in the air', () => {
     let release: (value: DiceResult<RollMessage>) => void = () => {};
     const dice: DiceGateway = {
       roll: () => new Promise((resolve) => (release = resolve)),
-      exportMine: async () => ({ ok: true, value: [] }),
+      ...UNUSED,
     };
     render(
       <ServicesProvider services={{ dice } as unknown as Services}>
         <DiceTray
           campaignId={CAMPAIGN}
+          isGm={false}
           disabled={false}
           onStart={() => {}}
           onResult={() => {}}
@@ -327,12 +347,12 @@ describe('focus and status', () => {
           release = resolve;
         });
       },
-      exportMine: async () => ({ ok: true, value: [] }),
+      ...UNUSED,
     };
     const handlers = { onStart: vi.fn(), onResult: vi.fn(), onFail: vi.fn() };
     const view = render(
       <ServicesProvider services={{ dice } as unknown as Services}>
-        <DiceTray campaignId={CAMPAIGN} disabled={false} {...handlers} />
+        <DiceTray campaignId={CAMPAIGN} isGm={false} disabled={false} {...handlers} />
       </ServicesProvider>,
     );
     return { requests, release: (v: DiceResult<RollMessage>) => release(v), view, ...handlers };
@@ -397,13 +417,14 @@ describe('focus and status', () => {
       roll: async () => {
         throw new Error('boom');
       },
-      exportMine: async () => ({ ok: true, value: [] }),
+      ...UNUSED,
     };
     const onFail = vi.fn();
     render(
       <ServicesProvider services={{ dice } as unknown as Services}>
         <DiceTray
           campaignId={CAMPAIGN}
+          isGm={false}
           disabled={false}
           onStart={() => {}}
           onResult={() => {}}
@@ -428,5 +449,76 @@ describe('focus and status', () => {
     act(() => view.unmount());
     release({ ok: true, value: rollMessage() });
     await Promise.resolve();
+  });
+});
+
+describe('the visibility of a roll', () => {
+  const choices = () =>
+    screen
+      .getAllByRole('radio')
+      .map((radio) => [
+        radio.parentElement?.textContent?.trim(),
+        (radio as HTMLInputElement).checked,
+      ]);
+
+  test('is public unless said otherwise, and a player may roll public or for themself only', () => {
+    setup();
+    expect(screen.getByRole('group', { name: '¿Quién ve el resultado?' })).toBeTruthy();
+    expect(choices()).toStrictEqual([
+      ['Pública', true],
+      ['Solo para mí', false],
+    ]);
+  });
+
+  test('offers the gm a third choice, for the gm', () => {
+    setup(undefined, true);
+    expect(choices()).toStrictEqual([
+      ['Pública', true],
+      ['Solo para mí', false],
+      ['Para el máster', false],
+    ]);
+  });
+
+  test.each([
+    ['Solo para mí', 'self'],
+    ['Para el máster', 'gm'],
+  ])('%s sends visibility %s with the roll', async (label, visibility) => {
+    const { requests } = setup(undefined, true);
+    fireEvent.click(screen.getByRole('radio', { name: label }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar un d6' }));
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0]).toMatchObject({ visibility });
+    expect((screen.getByRole('radio', { name: label }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  test('goes back to public by choosing it again', async () => {
+    const { requests } = setup(undefined, true);
+    fireEvent.click(screen.getByRole('radio', { name: 'Solo para mí' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Pública' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar un d6' }));
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0]?.visibility).toBe('public');
+  });
+
+  test('a retry keeps its key, but another visibility is another roll', async () => {
+    const { requests } = setup(
+      [
+        { ok: false, error: 'network' },
+        { ok: false, error: 'network' },
+      ],
+      true,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar un d6' }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).not.toBe(''));
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar un d6' }));
+    await waitFor(() => expect(requests).toHaveLength(2));
+    await waitFor(() =>
+      expect(isLocked(screen.getByRole('button', { name: 'Tirar un d6' }))).toBe(false),
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'Para el máster' }));
+    await waitFor(() => expect(requests).toHaveLength(2));
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar un d6' }));
+    await waitFor(() => expect(requests).toHaveLength(3));
+    expect(requests.map((request) => request.requestKey)).toEqual(['key-1', 'key-1', 'key-2']);
   });
 });

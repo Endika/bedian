@@ -1,9 +1,10 @@
-import type { RollMessage } from './RollMessage';
+import type { RollMessage, RollSecret, RollVisibility } from './RollMessage';
 
 export type DiceError =
   | 'invalid_request'
   | 'invalid_spec'
   | 'not_member'
+  | 'forbidden'
   | 'conflict'
   | 'rate_limited'
   | 'campaign_full'
@@ -19,6 +20,8 @@ export type RollRequest = {
   purpose: string;
   /** Made when the button is pressed and reused in every retry: the same key never rolls twice. */
   requestKey: string;
+  /** `gm` is only for a gm; `self` is for any member. A hidden roll comes back sealed. */
+  visibility: RollVisibility;
 };
 
 /**
@@ -27,6 +30,12 @@ export type RollRequest = {
  */
 export type DiceGateway = {
   roll(request: RollRequest): Promise<DiceResult<RollMessage>>;
+  /** A gm reveals a gm roll: its result and salt become public. Revealing again changes nothing. */
+  reveal(rollId: string): Promise<DiceResult<RollMessage>>;
+  /** The secret of a hidden roll, if this person may read it (the gm for a gm roll, the roller for a self roll). */
+  readSecret(rollId: string): Promise<DiceResult<RollSecret | null>>;
   /** Every roll the person made, for the export of their data. */
   exportMine(): Promise<DiceResult<readonly RollMessage[]>>;
+  /** The secrets of the hidden rolls the person made, for the export of their data. */
+  exportSecretsMine(): Promise<DiceResult<readonly RollSecret[]>>;
 };

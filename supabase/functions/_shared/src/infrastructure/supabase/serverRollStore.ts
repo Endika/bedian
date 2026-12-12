@@ -1,9 +1,14 @@
 // Generated from src/infrastructure/supabase/serverRollStore.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type {
   CampaignMembership,
+  CampaignRole,
   InsertResult,
+  NewHiddenRoll,
   NewRoll,
+  RevealResult,
+  RevealStore,
   RollRow,
+  RollSecretRow,
   RollStore,
   StoreFailure,
 } from '../../server/dice/ports.ts';
@@ -27,21 +32,30 @@ export type ServerRollsApi = {
     insert(row: NewRoll): { select(): { single(): Reply<RollRow> } };
   };
   from(table: 'campaign_members'): {
-    select(columns: 'user_id'): {
+    select(columns: 'role'): {
       eq(
         column: 'campaign_id',
         value: string,
       ): {
-        eq(column: 'user_id', value: string): { maybeSingle(): Reply<{ user_id: string }> };
+        eq(column: 'user_id', value: string): { maybeSingle(): Reply<{ role: CampaignRole }> };
       };
     };
   };
+  rpc(
+    fn: 'insert_hidden_roll',
+    args: { p_roll: NewHiddenRoll; p_secret: RollSecretRow },
+  ): PromiseLike<{ data: RollRow | null; error: { code?: string } | null }>;
+  rpc(
+    fn: 'reveal_roll',
+    args: { p_roll_id: string; p_user_id: string },
+  ): PromiseLike<{ data: RollRow | null; error: { code?: string } | null }>;
 };
 
 const FAILURES = new Map<string | undefined, StoreFailure>([
   ['23505', 'duplicate'],
   ['53400', 'rate_limited'],
   ['54000', 'campaign_full'],
+  ['42501', 'forbidden'],
 ]);
 
 export function createServerRollStore(api: ServerRollsApi): RollStore {
@@ -62,20 +76,44 @@ export function createServerRollStore(api: ServerRollsApi): RollStore {
       if (error || !data) return { ok: false, error: FAILURES.get(error?.code) ?? 'unavailable' };
       return { ok: true, roll: data };
     },
+
+    async insertHidden(roll, secret): Promise<InsertResult> {
+      const { data, error } = await api.rpc('insert_hidden_roll', {
+        p_roll: roll,
+        p_secret: secret,
+      });
+      if (error || !data) return { ok: false, error: FAILURES.get(error?.code) ?? 'unavailable' };
+      return { ok: true, roll: data };
+    },
+  };
+}
+
+export function createServerRevealStore(api: ServerRollsApi): RevealStore {
+  return {
+    async reveal(rollId, userId): Promise<RevealResult> {
+      const { data, error } = await api.rpc('reveal_roll', {
+        p_roll_id: rollId,
+        p_user_id: userId,
+      });
+      if (error || !data) {
+        return { ok: false, error: error?.code === '42501' ? 'forbidden' : 'unavailable' };
+      }
+      return { ok: true, roll: data };
+    },
   };
 }
 
 export function createServerMembership(api: ServerRollsApi): CampaignMembership {
   return {
-    async isMember(campaignId, userId) {
+    async roleOf(campaignId, userId) {
       const { data, error } = await api
         .from('campaign_members')
-        .select('user_id')
+        .select('role')
         .eq('campaign_id', campaignId)
         .eq('user_id', userId)
         .maybeSingle();
       if (error) throw new Error('membership lookup failed');
-      return data !== null;
+      return data?.role ?? null;
     },
   };
 }

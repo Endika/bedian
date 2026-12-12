@@ -9,11 +9,15 @@ const request = (n: number) => ({
   spec: '1d20',
   purpose: '',
   requestKey: `b0000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+  visibility: 'public' as const,
 });
 
 describeDiceGateway('the in-memory fake', () => {
   const store = createFakeDiceStore();
-  return { as: store.as, join: (campaign, user) => store.rolls.addMember(campaign, user) };
+  return {
+    as: store.as,
+    join: (campaign, user, role) => store.rolls.addMember(campaign, user, role),
+  };
 });
 
 describe('the in-memory fake', () => {
@@ -21,7 +25,7 @@ describe('the in-memory fake', () => {
     const store = createFakeDiceStore({ rng: sequenceRng([17, 42]) });
     store.rolls.addMember(CAMPAIGN, 'ana');
     const reply = await store.as('ana').roll(request(1));
-    expect(reply.ok && [reply.value.total, reply.value.animSeed]).toStrictEqual([17, 42]);
+    expect(reply.ok && [reply.value.result?.total, reply.value.animSeed]).toStrictEqual([17, 42]);
   });
 
   test('turns the limits of the store into errors of the gateway', async () => {

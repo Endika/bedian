@@ -38,6 +38,7 @@ export function createSupabaseApis(
     dice: {
       functions: { invoke: (name, options) => client.functions.invoke(name, options) },
       rpc: (fn) => client.rpc(fn),
+      from: client.from.bind(client) as unknown as SupabaseDiceApi['from'],
     },
   };
 }

@@ -65,6 +65,9 @@ export function createUnconfiguredMaps(): MapRepository {
 export function createUnconfiguredDice(): DiceGateway {
   return {
     roll: async () => UNAVAILABLE,
+    reveal: async () => UNAVAILABLE,
+    readSecret: async () => UNAVAILABLE,
     exportMine: async () => UNAVAILABLE,
+    exportSecretsMine: async () => UNAVAILABLE,
   };
 }
