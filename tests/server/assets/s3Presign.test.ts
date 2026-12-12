@@ -1,5 +1,9 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { type PresignRequest, presignUrl } from '../../../src/server/assets/s3Presign';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const credentials = {
   accessKeyId: 'AKIAIOSFODNN7EXAMPLE',
@@ -131,6 +135,13 @@ describe('presignUrl, the shape of the URL', () => {
     expect(url.startsWith('http://localhost:9000/test.txt?')).toBe(true);
     expect(url).toMatch(/&X-Amz-Signature=[0-9a-f]{64}$/);
     expect(parse(url).params.get('X-Amz-SignedHeaders')).toBe('host');
+  });
+
+  test('never makes the signing keys readable back out of Web Crypto', async () => {
+    const importKey = vi.spyOn(crypto.subtle, 'importKey');
+    await presignUrl(base());
+    expect(importKey).toHaveBeenCalled();
+    expect(importKey.mock.calls.every((call) => call[3] === false)).toBe(true);
   });
 
   test('is the same for the same request, every time', async () => {
