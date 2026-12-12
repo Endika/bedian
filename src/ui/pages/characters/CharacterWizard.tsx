@@ -26,7 +26,7 @@ import {
 import { isError, validateDraft } from '../../../application/character/wizard/validate';
 import { required } from '../../../application/compendium/required';
 import { withBase } from '../../../application/navigation/paths';
-import { browserStorage } from '../../../application/theme/theme';
+import { browserStorage } from '../../../application/shared/storage';
 import type { Character } from '../../../domain/character/Character';
 import type { RuleProfile } from '../../../domain/rules/RuleProfile';
 import { PageHeader } from '../../layout/PageHeader';

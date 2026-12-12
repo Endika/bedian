@@ -1,0 +1,24 @@
+import { afterEach, describe, expect, test } from 'vitest';
+import { browserStorage } from '../../../src/application/shared/storage';
+
+describe('browserStorage', () => {
+  const original = Object.getOwnPropertyDescriptor(window, 'localStorage');
+
+  afterEach(() => {
+    if (original) Object.defineProperty(window, 'localStorage', original);
+  });
+
+  test('returns window.localStorage', () => {
+    expect(browserStorage()).toBe(window.localStorage);
+  });
+
+  test('returns null when access is denied', () => {
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get: () => {
+        throw new Error('SecurityError');
+      },
+    });
+    expect(browserStorage()).toBeNull();
+  });
+});

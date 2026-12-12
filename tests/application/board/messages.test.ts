@@ -7,7 +7,7 @@ test('every store error has a message in Spanish that says what happened', () =>
     'Este mapa no está en el archivo: no hemos encontrado ese plano.',
   );
   expect(mapErrorMessage('conflict')).toBe(
-    'Dos manos han trazado el mismo plano a la vez: el mapa ha cambiado en otro sitio. Vuelve a abrirlo y repite el cambio.',
+    'Dos manos han trazado el mismo plano a la vez: el mapa ha cambiado en otro sitio mientras lo tenías abierto.',
   );
   expect(mapErrorMessage('too_many')).toBe(
     'La mapoteca está llena: has llegado al máximo de 100 mapas. Borra alguno para crear otro.',

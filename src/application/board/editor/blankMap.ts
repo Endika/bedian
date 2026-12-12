@@ -1,0 +1,21 @@
+import { emptyEdges } from '../../../domain/board/edges';
+import { CELL_FEET, type GridMap } from '../../../domain/board/GridMap';
+
+const DEFAULT_CELL_PX = 64;
+
+/** A plain map on a smooth grid: no walls, normal terrain, nothing on it, with fog. */
+export function blankMap(width: number, height: number): GridMap {
+  return {
+    width,
+    height,
+    cellFeet: CELL_FEET,
+    grid: { cellPx: DEFAULT_CELL_PX, offsetX: 0, offsetY: 0 },
+    edges: emptyEdges(width, height),
+    terrain: Array.from({ length: width * height }, () => 'normal'),
+    zones: [],
+    lights: [],
+    tokens: [],
+    background: null,
+    fog: true,
+  };
+}
