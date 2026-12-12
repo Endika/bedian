@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.39.0](https://github.com/Endika/bedian/compare/v0.38.0...v0.39.0) (2026-12-12)
+
+
+### Features
+
+* add the dice roll model, log and animation math ([768f92c](https://github.com/Endika/bedian/commit/768f92c3ef66bbdac38d3d585c64b0dff90b25c9))
+
 ## [0.38.0](https://github.com/Endika/bedian/compare/v0.37.0...v0.38.0) (2026-12-12)
 
 
