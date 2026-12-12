@@ -14,7 +14,8 @@ import {
 const REAL_ROOT = path.resolve(import.meta.dirname, '../..');
 
 describe('the committed copies of the shared code', () => {
-  test('are exactly what the sync would write', () => {
+  // Mutation instruments the sources in its sandbox, so only the real tree can be compared.
+  test.skipIf(process.env.MUTATION_RUN)('are exactly what the sync would write', () => {
     expect(outOfDate(REAL_ROOT)).toStrictEqual([]);
   });
 
