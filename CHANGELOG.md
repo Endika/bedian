@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.54.0](https://github.com/Endika/bedian/compare/v0.53.0...v0.54.0) (2026-12-12)
+
+
+### Features
+
+* credit the creature icons on a page and in NOTICE ([869a854](https://github.com/Endika/bedian/commit/869a8546f6c3929cf4a74164973dd39c3eba7890))
+
 ## [0.53.0](https://github.com/Endika/bedian/compare/v0.52.0...v0.53.0) (2026-12-12)
 
 
