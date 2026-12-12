@@ -108,7 +108,17 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   updates or deletes. At most 300 per board. A token outlives the account of its owner (`owner_id` goes to null).
 - Players move only through `board_apply_move` and `board_apply_door`, executable by the service role
   alone. Each locks the board, refuses a version other than the one the caller saw (error `40001`) and
-  answers the new one; an unknown board or token is `P0002`.
+  answers the new one; an unknown board or token is `P0002`. Both also take what the party sees after the
+  change (`p_explored`, a base64 bitset, and `p_seen`, the foes and neutrals in sight) and hand it to
+  `board_apply_sight`, in the same transaction.
+- `public.fog(board_id, group_key, explored, updated_at)` is what a group of the table has ever seen of a
+  board: one bit per cell by `y * width + x`, in base64 (150 bytes for 40 by 30; at most 600 characters).
+  The whole party shares one group, `'party'`; a table that splits its sight adds another key. Members of
+  the campaign read the group `party`, the game master every group; **nobody writes the table**: the only
+  writer is `board_apply_sight`, called by the two functions above, which merges with `fog_union` (the
+  bitwise union, so a stale write cannot make the party forget; a memory of another length, from a map that
+  changed size, gives way to the new one) and sets `visible_to_party` of the foes and neutrals the party
+  sees and clears the rest. Scenery and party tokens are not touched. The memory goes with its board.
 - Boards belong to the campaign and go with it, so they are not part of the export of a person's data:
   the only link to a person is `tokens.owner_id`, which is a campaign role, not a record about them.
 
