@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.0](https://github.com/Endika/bedian/compare/v0.36.0...v0.37.0) (2026-12-12)
+
+
+### Features
+
+* dock the map editor chrome around the plan instead of over it ([de54c73](https://github.com/Endika/bedian/commit/de54c730a9838fbf48a3dab7e8e858cea7ae6f1d))
+
 ## [0.36.0](https://github.com/Endika/bedian/compare/v0.35.0...v0.36.0) (2026-12-12)
 
 
