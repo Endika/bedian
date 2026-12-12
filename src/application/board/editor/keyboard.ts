@@ -221,11 +221,9 @@ function nudge(
       message: 'Elige una ficha o una luz para moverla con Mayús y las flechas.',
     };
   }
-  const token =
-    selection.type === 'token' ? map.tokens.find((t) => t.id === selection.id) : undefined;
   const from =
     selection.type === 'token'
-      ? (token as MapToken)
+      ? (map.tokens.find((t) => t.id === selection.id) as MapToken)
       : (map.lights.find((l) => l.id === selection.id) as Light);
   const to = { x: from.x + arrow.dx, y: from.y + arrow.dy };
   const next = moveSelection(map, selection, to);
