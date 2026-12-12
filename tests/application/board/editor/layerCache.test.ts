@@ -73,7 +73,10 @@ const part = (column0: number, column1: number, row0: number, row1: number) => (
 describe('staticLayerKey', () => {
   test('the frame is the plan, zoom, ratio and colours, and where the map sits for a window', () => {
     expect(key({})).toEqual({ frame: ['map', 32, 2, 0], map });
-    expect(key({}, 'window')).toEqual({ frame: ['window', 32, 2, 0, 10, 20, 800, 600], map });
+    expect(key({}, 'window')).toEqual({
+      frame: ['window', 32, 2, 0, 10, 20, 800, 600],
+      map,
+    });
   });
 });
 
@@ -84,7 +87,9 @@ describe('refreshOf', () => {
 
   test('the same map in the same frame needs nothing, even with other parts of the map changed', () => {
     expect(refreshOf(key({}), key({}))).toEqual({ kind: 'none' });
-    expect(refreshOf(key({}), key({ map: { ...map, fog: false } }))).toEqual({ kind: 'none' });
+    expect(refreshOf(key({}), key({ map: { ...map, fog: false } }))).toEqual({
+      kind: 'none',
+    });
   });
 
   test('a new frame needs everything', () => {
@@ -178,6 +183,30 @@ describe('refreshOf', () => {
     );
   });
 
+  test('a pan with any still part of the map changed needs everything', () => {
+    const window = (over: Partial<LayerInputs>) => key(over, 'window');
+    const panned = { cellPx: 32, x: 50, y: 20 };
+    const changes: Record<string, GridMap> = {
+      width: { ...map, width: 11 },
+      height: { ...map, height: 9 },
+      terrain: { ...map, terrain: [...map.terrain] },
+      edges: { ...map, edges: { ...map.edges } },
+      zones: { ...map, zones: [...map.zones] },
+      tokens: { ...map, tokens: [...map.tokens] },
+      lights: { ...map, lights: [...map.lights] },
+    };
+    for (const changed of Object.values(changes)) {
+      expect(refreshOf(window({}), window({ map: changed, view: panned }))).toEqual({
+        kind: 'all',
+      });
+    }
+    expect(refreshOf(window({}), window({ map: { ...map }, view: panned }))).toEqual({
+      kind: 'shift',
+      dx: 40,
+      dy: 0,
+    });
+  });
+
   test('a new size needs everything', () => {
     const wider = { ...blankMap(11, 8) };
     expect(refreshOf(key({}), key({ map: wider }))).toEqual({ kind: 'all' });
@@ -225,6 +254,34 @@ describe('exposedCells', () => {
       { column0: 10, column1: 30, row0: 14, row1: 15 },
     ]);
     expect(exposedCells(view, screen, big, 15, -5)).toHaveLength(2);
+  });
+
+  test('a pan of a few pixels, over a view that sits off the cell grid, shows only its own strip', () => {
+    const off = { cellPx: 10, x: -105, y: -55 };
+    expect(exposedCells(off, screen, big, 0, 0)).toEqual([]);
+    expect(exposedCells(off, screen, big, 3, 0)).toEqual([
+      { column0: 10, column1: 11, row0: 5, row1: 16 },
+    ]);
+    expect(exposedCells(off, screen, big, -3, 0)).toEqual([
+      { column0: 30, column1: 31, row0: 5, row1: 16 },
+    ]);
+    expect(exposedCells(off, screen, big, 0, 3)).toEqual([
+      { column0: 10, column1: 31, row0: 5, row1: 6 },
+    ]);
+    expect(exposedCells(off, screen, big, 0, -3)).toEqual([
+      { column0: 10, column1: 31, row0: 15, row1: 16 },
+    ]);
+  });
+
+  test('a strip that ends where the map starts, or starts where it ends, is left out', () => {
+    expect(exposedCells({ cellPx: 10, x: 25, y: 0 }, screen, big, 20, 0)).toEqual([]);
+    expect(exposedCells({ cellPx: 10, x: 0, y: 25 }, screen, big, 0, 20)).toEqual([]);
+    expect(
+      exposedCells({ cellPx: 10, x: -85, y: 0 }, screen, { width: 27, height: 100 }, -15, 0),
+    ).toEqual([]);
+    expect(
+      exposedCells({ cellPx: 10, x: 0, y: -85 }, screen, { width: 100, height: 17 }, 0, -15),
+    ).toEqual([]);
   });
 
   test('strips off the map are left out', () => {
@@ -276,8 +333,18 @@ describe('changedCells', () => {
     ]);
   });
 
-  const zoned = createZone(map, { id: 'a', kind: 'trap', name: 'A', cells: [12, 13] });
-  const twoZones = createZone(zoned, { id: 'b', kind: 'area', name: 'B', cells: [55] });
+  const zoned = createZone(map, {
+    id: 'a',
+    kind: 'trap',
+    name: 'A',
+    cells: [12, 13],
+  });
+  const twoZones = createZone(zoned, {
+    id: 'b',
+    kind: 'area',
+    name: 'B',
+    cells: [55],
+  });
 
   test('zones: the cells of the zones added, removed or changed, not of the others', () => {
     expect(changedCells(map, zoned)).toEqual([
