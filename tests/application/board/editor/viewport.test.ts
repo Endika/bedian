@@ -309,6 +309,16 @@ describe('revealCell', () => {
     expect(revealCell(at, { x: 2, y: 20 }, screen)).toEqual({ cellPx: 32, x: 0, y: -88 });
   });
 
+  test('a cell right at the edge of the chrome still gets its room', () => {
+    const inset = { top: 60, right: 300, bottom: 40, left: 50 };
+    const touching = { cellPx: 32, x: 50, y: 60 };
+    expect(revealCell(touching, { x: 0, y: 0 }, screen, inset)).toEqual({
+      cellPx: 32,
+      x: 66,
+      y: 76,
+    });
+  });
+
   test('keeps the cell clear of the chrome along each side', () => {
     const inset = { top: 60, right: 300, bottom: 40, left: 50 };
     expect(revealCell(at, { x: 0, y: 0 }, screen, inset)).toEqual({ cellPx: 32, x: 66, y: 76 });
