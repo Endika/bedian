@@ -7,6 +7,7 @@ export type Call = {
   strokeStyle: unknown;
   lineWidth: number;
   alpha: number;
+  smoothing: string;
   composite: string;
   shadow: string;
   font: string;
@@ -21,6 +22,7 @@ const STATE = [
   'lineCap',
   'lineJoin',
   'globalAlpha',
+  'imageSmoothingQuality',
   'globalCompositeOperation',
   'shadowColor',
   'shadowBlur',
@@ -47,6 +49,7 @@ export function recordingContext(
     lineCap: 'butt',
     lineJoin: 'miter',
     globalAlpha: 1,
+    imageSmoothingQuality: 'low',
     globalCompositeOperation: 'source-over',
     shadowColor: '',
     shadowBlur: 0,
@@ -95,6 +98,7 @@ export function recordingContext(
     strokeStyle: ctx.strokeStyle,
     lineWidth: ctx.lineWidth,
     alpha: ctx.globalAlpha,
+    smoothing: ctx.imageSmoothingQuality,
     composite: ctx.globalCompositeOperation,
     shadow: ctx.shadowColor,
     font: ctx.font,

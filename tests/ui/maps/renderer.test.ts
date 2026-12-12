@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
-import { paintEdge, placeLight } from '../../../src/application/board/editor/EditorCommand';
+import {
+  paintEdge,
+  paintTerrain,
+  placeLight,
+} from '../../../src/application/board/editor/EditorCommand';
 import { flicker, seedOf } from '../../../src/application/board/flicker';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import { withAlpha } from '../../../src/ui/maps/drawEntities';
@@ -32,6 +36,7 @@ const input = (over: Partial<RenderInput> = {}): RenderInput => ({
   dark: false,
   time: null,
   overlay: { selection: null, cursor: null, tool: 'select', hover: null, run: [], zone: null },
+  background: null,
   ...over,
 });
 
@@ -149,6 +154,84 @@ describe('the cache of the still layers', () => {
       [10, 20],
       [10, 20],
     ]);
+  });
+});
+
+describe('the picture under the grid', () => {
+  const layer = {
+    source: { name: 'picture' } as unknown as CanvasImageSource,
+    width: 640,
+    height: 512,
+  };
+  const drawn = (calls: Call[]) =>
+    calls.filter((c) => c.name === 'drawImage' && c.args[0] === layer.source);
+
+  test('is drawn into the cache of the still layers, once, and not again while it is the same one', () => {
+    const { made, renderer } = setup();
+    const ctx = recordingContext();
+    renderer.render(ctx, input({ background: layer }));
+    renderer.render(ctx, input({ background: layer, view: { cellPx: 32, x: 40, y: 20 } }));
+    expect(renderer.stats()).toEqual({ whole: 1, part: 0 });
+    expect(drawn(made[0]?.calls ?? [])).toHaveLength(1);
+    expect(drawn(ctx.calls)).toHaveLength(0);
+  });
+
+  test('draws the cache again when the picture arrives or goes', () => {
+    const { renderer } = setup();
+    const ctx = recordingContext();
+    renderer.render(ctx, input());
+    renderer.render(ctx, input({ background: layer }));
+    expect(renderer.stats()).toEqual({ whole: 2, part: 0 });
+    renderer.render(ctx, input());
+    expect(renderer.stats()).toEqual({ whole: 3, part: 0 });
+  });
+
+  test('draws the cache again when the grid is placed on it anew', () => {
+    const { renderer } = setup();
+    const ctx = recordingContext();
+    renderer.render(ctx, input({ background: layer }));
+    renderer.render(
+      ctx,
+      input({ background: layer, map: { ...map, grid: { ...map.grid, offsetX: 5 } } }),
+    );
+    expect(renderer.stats()).toEqual({ whole: 2, part: 0 });
+  });
+
+  test('is drawn again with the cells that are painted over it', () => {
+    const { made, renderer } = setup();
+    const ctx = recordingContext();
+    renderer.render(ctx, input({ background: layer }));
+    made[0]?.calls.splice(0);
+    renderer.render(
+      ctx,
+      input({ background: layer, map: paintTerrain(map, { x: 2, y: 2 }, 'water', 1) }),
+    );
+    expect(renderer.stats()).toEqual({ whole: 1, part: 1 });
+    expect(drawn(made[0]?.calls ?? [])).toHaveLength(1);
+  });
+
+  test('is drawn in the window cache of a big map, for each strip that comes into view', () => {
+    const { made, renderer } = setup();
+    const ctx = recordingContext();
+    const big: GridMap = blankMap(60, 60);
+    renderer.render(
+      ctx,
+      input({ map: big, background: layer, view: { cellPx: 72, x: -100, y: -50 } }),
+    );
+    expect(drawn(made[0]?.calls ?? [])).toHaveLength(1);
+    made[0]?.calls.splice(0);
+    renderer.render(
+      ctx,
+      input({ map: big, background: layer, view: { cellPx: 72, x: -90, y: -50 } }),
+    );
+    expect(drawn(made[0]?.calls ?? [])).toHaveLength(1);
+  });
+
+  test('is drawn straight on the screen when there is no offscreen canvas', () => {
+    const { renderer } = setup(() => null);
+    const ctx = recordingContext();
+    renderer.render(ctx, input({ background: layer }));
+    expect(drawn(ctx.calls)).toHaveLength(1);
   });
 });
 

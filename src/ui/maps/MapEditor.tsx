@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useRoute } from 'preact-iso';
+import type { StoredAsset } from '../../application/assets/AssetGateway';
+import { defaultGrid, type Grid } from '../../application/board/editor/calibration';
 import { describeMap } from '../../application/board/editor/describeMap';
 import {
   createDraftStore,
@@ -8,7 +10,13 @@ import {
   type SaveOutcome,
   saveMap,
 } from '../../application/board/editor/draftStore';
-import { resizeMap, toggleFog } from '../../application/board/editor/EditorCommand';
+import {
+  clearBackground,
+  resizeMap,
+  setBackground,
+  setGrid,
+  toggleFog,
+} from '../../application/board/editor/EditorCommand';
 import {
   canRedo,
   canUndo,
@@ -72,6 +80,7 @@ import { NotFound } from '../pages/NotFound';
 import { useServices } from '../services/ServicesProvider';
 import { ConfirmBar } from './ConfirmBar';
 import { FloatingPanel } from './FloatingPanel';
+import { GridCalibrator } from './GridCalibrator';
 import { Inspector } from './Inspector';
 import { EditorIcon } from './icons';
 import { FIRST_VIEW, MapCanvas } from './MapCanvas';
@@ -79,10 +88,12 @@ import { MapsGate } from './MapsGate';
 import { Minimap } from './Minimap';
 import { OrphanBar } from './OrphanBar';
 import { Shortcuts } from './Shortcuts';
+import { BackgroundTool } from './tools/BackgroundTool';
 import { FogSwitch } from './tools/FogSwitch';
 import { HistoryBar } from './tools/HistoryBar';
 import { SizeForm } from './tools/SizeForm';
 import { ToolPalette } from './tools/ToolPalette';
+import { useBackgroundImage } from './useBackgroundImage';
 import './maps.css';
 
 /** How far, in cells, a stroke must go before its direction is read. */
@@ -180,6 +191,8 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
   const helpButton = useRef<HTMLButtonElement>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [zoomOpen, setZoomOpen] = useState(false);
+  const [calibrating, setCalibrating] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const zoomButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!zoomOpen) return;
@@ -203,6 +216,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
   }, []);
 
   const present = history.present;
+  const picture = useBackgroundImage(present.background?.assetId ?? null, attempt);
   const shown = stroke ?? present;
   const selection = picked && selectionExists(shown, picked) ? picked : null;
   const { cellPx } = view;
@@ -585,6 +599,26 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
     setPanel(null);
     (trigger.current as HTMLButtonElement).focus();
   };
+
+  const uploaded = (asset: StoredAsset) => {
+    apply(setBackground(present, asset.id, defaultGrid(present, asset)));
+    setCalibrating(true);
+    say('Imagen de fondo subida. Calibra la rejilla sobre el dibujo.');
+  };
+  const calibrated = (grid: Grid) => {
+    setCalibrating(false);
+    apply(setGrid(present, grid));
+    say('Rejilla calibrada sobre el fondo.');
+    closePanel();
+  };
+  const cancelCalibration = () => {
+    setCalibrating(false);
+    (propertiesButton.current as HTMLButtonElement).focus();
+  };
+  const removeBackground = () => {
+    apply(clearBackground(present));
+    say('Fondo quitado.');
+  };
   const togglePanel = (which: Panel) => (panel === which ? closePanel() : setPanel(which));
 
   return (
@@ -592,6 +626,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
       <div class="map-stage" ref={stage}>
         <MapCanvas
           map={shown}
+          background={picture.status === 'ready' ? picture.image : null}
           view={view}
           onView={setView}
           onScreen={setScreen}
@@ -700,7 +735,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
               aria-label="Propiedades del mapa"
               aria-expanded={panel === 'properties'}
               aria-controls={panel === 'properties' ? 'map-properties' : undefined}
-              data-tip="Tamaño y niebla"
+              data-tip="Tamaño, niebla y fondo"
               onClick={() => togglePanel('properties')}
             >
               <EditorIcon name="properties" />
@@ -791,6 +826,17 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
               onResize={(width, height) => apply(resizeMap(present, width, height))}
             />
             <FogSwitch fog={present.fog} onToggle={() => apply(toggleFog(present))} />
+            <section class="panel-section" aria-labelledby="map-background-title">
+              <h3 id="map-background-title">Imagen de fondo</h3>
+              <BackgroundTool
+                map={present}
+                background={picture}
+                onUploaded={uploaded}
+                onCalibrate={() => setCalibrating(true)}
+                onRemove={removeBackground}
+                onRetry={() => setAttempt(attempt + 1)}
+              />
+            </section>
           </FloatingPanel>
         ) : null}
 
@@ -803,6 +849,16 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
           >
             <Shortcuts />
           </FloatingPanel>
+        ) : null}
+
+        {calibrating && picture.status === 'ready' ? (
+          <GridCalibrator
+            image={picture.image}
+            map={present}
+            grid={present.grid}
+            onApply={calibrated}
+            onCancel={cancelCalibration}
+          />
         ) : null}
 
         <Inspector map={present} selection={selection} onApply={apply} onClose={closeInspector} />

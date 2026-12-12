@@ -29,18 +29,21 @@ export type LayerInputs = {
   theme: number;
   /** Whether a wall tool is in hand, which brings the walls forward. */
   edgeFocus: boolean;
+  /** The picture under the grid, as the screen holds it, or null: only whether it is the same one matters. */
+  background: unknown;
 };
 
 /** What the still layers were drawn from: how (the frame) and what (the map). */
-export type LayerKey = { frame: readonly unknown[]; map: GridMap };
+export type LayerKey = { frame: readonly unknown[]; map: GridMap; background: unknown };
 
 /** The key of a cache: how it is drawn (plan, zoom, ratio, colours, the layer in hand) and, for a cache of the window only, where the map sits. */
 export function staticLayerKey(inputs: LayerInputs, plan: CachePlan): LayerKey {
-  const { map, view, screen, pixelRatio, theme, edgeFocus } = inputs;
+  const { map, view, screen, pixelRatio, theme, edgeFocus, background } = inputs;
   const frame = [plan, view.cellPx, pixelRatio, theme, edgeFocus];
   return {
     frame: plan === 'map' ? frame : [...frame, view.x, view.y, screen.width, screen.height],
     map,
+    background,
   };
 }
 
@@ -52,7 +55,9 @@ const sameStill = (a: GridMap, b: GridMap): boolean =>
   a.edges === b.edges &&
   a.zones === b.zones &&
   a.tokens === b.tokens &&
-  a.lights === b.lights;
+  a.lights === b.lights &&
+  a.grid === b.grid &&
+  a.background === b.background;
 
 /** Where the corner of the map sits in the key of a cache of the window. */
 const PLACE = { x: 5, y: 6 } as const;
@@ -78,6 +83,7 @@ const EVERYTHING: Refresh = { kind: 'all' };
  */
 export function refreshOf(before: LayerKey | null, after: LayerKey): Refresh {
   if (before === null || before.frame.length !== after.frame.length) return EVERYTHING;
+  if (before.background !== after.background) return EVERYTHING;
   const moved = before.frame.flatMap((part, at) => (Object.is(part, after.frame[at]) ? [] : [at]));
   if (moved.length > 0) {
     const panned = moved.every((at) => at === PLACE.x || at === PLACE.y);
@@ -113,10 +119,11 @@ const cellOf = (index: number, width: number): Cell => ({
   y: Math.floor(index / width),
 });
 
-/** The cells whose look changed between two maps of the same size, or null when the size changed. */
+/** The cells whose look changed between two maps of the same size, or null when the size, the grid or the background changed, which touch every cell. */
 export function changedCells(before: GridMap, after: GridMap): Cell[] | null {
   const { width, height } = after;
   if (before.width !== width || before.height !== height) return null;
+  if (before.grid !== after.grid || before.background !== after.background) return null;
   const cells: Cell[] = [];
   if (before.terrain !== after.terrain) {
     after.terrain.forEach((terrain, index) => {

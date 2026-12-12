@@ -1,3 +1,4 @@
+import { placeBackground } from '../../application/board/editor/calibration';
 import type { Window } from '../../application/board/editor/viewport';
 import { horizontalIndex, verticalIndex } from '../../domain/board/edges';
 import type { Edge, GridMap, Terrain } from '../../domain/board/GridMap';
@@ -17,6 +18,7 @@ export type DrawContext = {
   lineCap: 'butt' | 'round' | 'square';
   lineJoin: 'bevel' | 'round' | 'miter';
   globalAlpha: number;
+  imageSmoothingQuality: 'low' | 'medium' | 'high';
   globalCompositeOperation: GlobalCompositeOperation;
   shadowColor: string;
   shadowBlur: number;
@@ -98,6 +100,9 @@ export type Palette = {
   previewSecret: string;
   previewEraser: string;
 };
+
+/** The picture under the grid, as the browser has it: what to draw and its size in its own pixels. */
+export type BackgroundLayer = { source: CanvasImageSource; width: number; height: number };
 
 /** The fills each kind of ground is painted with: textures when the browser can make them, plain colours otherwise. */
 export type Textures = {
@@ -324,17 +329,20 @@ function drawTerrain(
   frame: Frame,
   palette: Palette,
   textures: Textures,
+  fillAlpha: number,
 ) {
   const { cellPx, range } = frame;
   const scale = cellPx / TEXTURE_CELL_PX;
   for (const terrain of TERRAINS) {
     let any = false;
+    ctx.globalAlpha = fillAlpha;
     fillScaled(ctx, textures[terrain], scale, (c, k) =>
       eachOf(map, range, terrain, (x, y) => {
         any = true;
         c.rect(x * cellPx * k, y * cellPx * k, cellPx * k, cellPx * k);
       }),
     );
+    ctx.globalAlpha = 1;
     if (!any) continue;
     ctx.beginPath();
     eachOf(map, range, terrain, (x, y) =>
@@ -346,7 +354,27 @@ function drawTerrain(
   }
 }
 
-function drawGrid(ctx: DrawContext, frame: Frame, palette: Palette) {
+/** How much of the texture of a terrain shows over a picture: enough to read it, not enough to hide the drawing. */
+const TERRAIN_OVER_PICTURE = 0.55;
+/** With a picture under it the grid gets a light case so that it reads on dark and on light drawings alike. */
+const GRID_CASE_WIDTH = 3;
+const GRID_CASE_ALPHA = 0.4;
+
+/** Draws the picture over the cells of the range, scaled so that its grid lines are the lines of the map. */
+function drawBackground(ctx: DrawContext, map: GridMap, frame: Frame, layer: BackgroundLayer) {
+  const { cellPx } = frame;
+  const { column0, column1, row0, row1 } = frame.range;
+  const place = placeBackground(map.grid, cellPx, layer);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(column0 * cellPx, row0 * cellPx, (column1 - column0) * cellPx, (row1 - row0) * cellPx);
+  ctx.clip();
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(layer.source, place.x, place.y, place.width, place.height);
+  ctx.restore();
+}
+
+function drawGrid(ctx: DrawContext, frame: Frame, palette: Palette, cased: boolean) {
   const { cellPx } = frame;
   const { column0, column1, row0, row1 } = frame.range;
   ctx.beginPath();
@@ -357,6 +385,14 @@ function drawGrid(ctx: DrawContext, frame: Frame, palette: Palette) {
   for (let row = row0; row <= row1; row++) {
     ctx.moveTo(column0 * cellPx, row * cellPx);
     ctx.lineTo(column1 * cellPx, row * cellPx);
+  }
+  if (cased) {
+    ctx.save();
+    ctx.globalAlpha = GRID_CASE_ALPHA;
+    ctx.strokeStyle = palette.paper;
+    ctx.lineWidth = GRID_CASE_WIDTH;
+    ctx.stroke();
+    ctx.restore();
   }
   ctx.strokeStyle = palette.grid;
   ctx.lineWidth = 1;
@@ -459,7 +495,7 @@ const LABEL_REACH = 4;
 
 /**
  * The still layers of the map, for the cells of the frame: the textured ground, the terrain, the zones,
- * the grid and the walls with their doors and windows. It is drawn into a cache and only redrawn when
+ * the picture under the grid when the map has one, the grid and the walls with their doors and windows. It is drawn into a cache and only redrawn when
  * one of them, the zoom, the colours or the layer in hand change; see `refreshOf`. With `part`, only
  * those cells are cleared and drawn again, clipped to them. With `edgeFocus`, the walls come forward.
  */
@@ -469,7 +505,11 @@ export function drawStill(
   whole: Frame,
   palette: Palette,
   textures: Textures,
-  { part, edgeFocus = false }: { part?: Window; edgeFocus?: boolean } = {},
+  {
+    part,
+    edgeFocus = false,
+    background = null,
+  }: { part?: Window; edgeFocus?: boolean; background?: BackgroundLayer | null } = {},
 ): void {
   const { cellPx } = whole;
   ctx.save();
@@ -497,9 +537,10 @@ export function drawStill(
       (range.row1 - range.row0) * cellPx * k,
     ),
   );
-  drawTerrain(ctx, map, frame, palette, textures);
+  if (background) drawBackground(ctx, map, frame, background);
+  drawTerrain(ctx, map, frame, palette, textures, background ? TERRAIN_OVER_PICTURE : 1);
   drawZones(ctx, map, frame, palette);
-  drawGrid(ctx, frame, palette);
+  drawGrid(ctx, frame, palette, background !== null);
   drawEdges(ctx, map, frame, palette, edgeFocus);
   ctx.restore();
 }

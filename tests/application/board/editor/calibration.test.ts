@@ -3,6 +3,8 @@ import {
   CALIBRATION_CELLS,
   CALIBRATION_MESSAGES,
   defaultGrid,
+  describeGrid,
+  describeMissing,
   gridFromRect,
   missingCells,
   nudgeOffset,
@@ -403,5 +405,38 @@ describe('placeBackground', () => {
       width: 2000,
       height: 1600,
     });
+  });
+});
+
+describe('describeGrid', () => {
+  test('says the size of the cell and where the first lines are', () => {
+    expect(describeGrid({ cellPx: 70, offsetX: 12, offsetY: 5 })).toBe(
+      'Casillas de 70 píxeles; la primera línea está a 12 píxeles del borde izquierdo y a 5 del superior.',
+    );
+  });
+});
+
+describe('describeMissing', () => {
+  test('is null when nothing is missing', () => {
+    expect(describeMissing({ columns: 0, rows: 0 })).toBeNull();
+  });
+
+  test('names the columns, the rows or both, in singular and plural', () => {
+    const tail = 'de dibujo: esas casillas se verán sin imagen.';
+    expect(describeMissing({ columns: 1, rows: 0 })).toBe(
+      `Con esta rejilla al mapa le faltan 1 columna ${tail}`,
+    );
+    expect(describeMissing({ columns: 2, rows: 0 })).toBe(
+      `Con esta rejilla al mapa le faltan 2 columnas ${tail}`,
+    );
+    expect(describeMissing({ columns: 0, rows: 1 })).toBe(
+      `Con esta rejilla al mapa le faltan 1 fila ${tail}`,
+    );
+    expect(describeMissing({ columns: 0, rows: 3 })).toBe(
+      `Con esta rejilla al mapa le faltan 3 filas ${tail}`,
+    );
+    expect(describeMissing({ columns: 2, rows: 1 })).toBe(
+      `Con esta rejilla al mapa le faltan 2 columnas y 1 fila ${tail}`,
+    );
   });
 });

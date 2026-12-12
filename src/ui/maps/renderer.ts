@@ -9,7 +9,14 @@ import { isEdgeTool } from '../../application/board/editor/tools';
 import { type Size, type View, visibleWindow } from '../../application/board/editor/viewport';
 import type { GridMap } from '../../domain/board/GridMap';
 import { drawGlows, drawLightGlyphs, drawLightRings, drawTokens, GLOW_CAP } from './drawEntities';
-import { type DrawContext, drawStill, type Frame, type Palette, type Textures } from './drawMap';
+import {
+  type BackgroundLayer,
+  type DrawContext,
+  drawStill,
+  type Frame,
+  type Palette,
+  type Textures,
+} from './drawMap';
 import { drawOverlay, type Overlay } from './drawOverlay';
 import type { MakeSurface, Surface } from './textures';
 
@@ -29,6 +36,8 @@ export type RenderInput = {
   /** Seconds since the editor opened, for flickering lights; null when they stay still. */
   time: number | null;
   overlay: Overlay;
+  /** The picture under the grid once it has loaded, or null. */
+  background: BackgroundLayer | null;
 };
 
 /** How many times the still layers were drawn whole and in part, for tests and benchmarks. */
@@ -91,7 +100,7 @@ export function createRenderer(make: MakeSurface): Renderer {
   return {
     stats: () => ({ ...stats }),
     render(ctx, input) {
-      const { map, view, screen, pixelRatio, palette, textures } = input;
+      const { map, view, screen, pixelRatio, palette, textures, background } = input;
       const plan = cachePlan(map, view.cellPx, pixelRatio);
       const whole = plan === 'map';
       const range = visibleWindow(view, map, screen);
@@ -140,14 +149,18 @@ export function createRenderer(make: MakeSurface): Renderer {
         );
         surface.restore();
         for (const cells of exposedCells(view, screen, map, refresh.dx, refresh.dy)) {
-          drawStill(surface, map, still, palette, textures, { part: cells, edgeFocus });
+          drawStill(surface, map, still, palette, textures, { part: cells, edgeFocus, background });
         }
         stats.part++;
       } else if (cache && refresh.kind === 'part') {
-        drawStill(cache.ctx, map, still, palette, textures, { part: refresh.cells, edgeFocus });
+        drawStill(cache.ctx, map, still, palette, textures, {
+          part: refresh.cells,
+          edgeFocus,
+          background,
+        });
         stats.part++;
       } else if (cache && refresh.kind !== 'none') {
-        drawStill(cache.ctx, map, still, palette, textures, { edgeFocus });
+        drawStill(cache.ctx, map, still, palette, textures, { edgeFocus, background });
         stats.whole++;
       }
       key = cache ? next : null;
@@ -165,7 +178,7 @@ export function createRenderer(make: MakeSurface): Renderer {
         );
         ctx.restore();
       } else {
-        drawStill(ctx, map, frame, palette, textures, { edgeFocus });
+        drawStill(ctx, map, frame, palette, textures, { edgeFocus, background });
         stats.whole++;
       }
 

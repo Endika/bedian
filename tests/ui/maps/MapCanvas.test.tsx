@@ -18,6 +18,7 @@ const flush = (now = 0) => {
 
 const props = (over: Partial<MapCanvasProps> = {}): MapCanvasProps => ({
   map: blankMap(10, 8),
+  background: null,
   view: FIRST_VIEW,
   onView: vi.fn(),
   onScreen: vi.fn(),
