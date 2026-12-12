@@ -41,6 +41,9 @@ const token = (overrides: Partial<MapToken> = {}): MapToken => ({
   category: CATEGORY_OF_SIZE[overrides.size ?? 1] ?? 'medium',
   label: 'Aldara',
   kind: 'player',
+  side: 'party',
+  hidden: false,
+  monsterId: null,
   ownerId: null,
   ...overrides,
 });
@@ -192,8 +195,12 @@ describe('the zones', () => {
     rejects(withZones(zone({ cells: [1.5] })), 'zone-cell-outside', 'z1');
   });
 
-  test('refuse a cell twice', () => {
-    rejects(withZones(zone({ cells: [3, 4, 3] })), 'zone-cell-duplicate', 'z1');
+  test('refuse a cell twice, and cells out of order', () => {
+    rejects(withZones(zone({ cells: [3, 4, 4] })), 'zone-cell-duplicate', 'z1');
+    rejects(withZones(zone({ cells: [3, 3] })), 'zone-cell-duplicate', 'z1');
+    rejects(withZones(zone({ cells: [4, 3] })), 'zone-cells-unsorted', 'z1');
+    rejects(withZones(zone({ cells: [3, 4, 3] })), 'zone-cells-unsorted', 'z1');
+    accepts(withZones(zone({ cells: [0, 3, 4] })));
   });
 
   test('may share cells with another zone', () => {
@@ -272,6 +279,32 @@ describe('the tokens', () => {
     rejects(withTokens(token({ ownerId: 'a'.repeat(65) })), 'token-owner-invalid', 't1');
   });
 
+  test('have one of the four sides', () => {
+    for (const side of ['party', 'foe', 'neutral', 'ambient'] as const) {
+      accepts(withTokens(token({ side })));
+    }
+    rejects(withTokens(token({ side: 'enemy' as never })), 'token-side-invalid', 't1');
+    rejects(withTokens(token({ side: undefined as never })), 'token-side-invalid', 't1');
+  });
+
+  test('are hidden or not, nothing else', () => {
+    accepts(withTokens(token({ hidden: true })));
+    accepts(withTokens(token({ hidden: false })));
+    rejects(withTokens(token({ hidden: 1 as never })), 'token-hidden-invalid', 't1');
+    rejects(withTokens(token({ hidden: undefined as never })), 'token-hidden-invalid', 't1');
+  });
+
+  test('a large token that runs off the map is refused, wherever it runs off', () => {
+    rejects(withTokens(token({ x: 9, y: 0, size: 2, category: 'large' })), 'token-outside', 't1');
+    rejects(withTokens(token({ x: 0, y: 7, size: 2, category: 'large' })), 'token-outside', 't1');
+    rejects(
+      withTokens(token({ x: 8, y: 5, size: 4, category: 'gargantuan' })),
+      'token-outside',
+      't1',
+    );
+    accepts(withTokens(token({ x: 6, y: 4, size: 4, category: 'gargantuan' })));
+  });
+
   test('cannot overlap, however big, but may touch', () => {
     accepts(withTokens(token(), token({ id: 't2', x: 2 }), token({ id: 't3', y: 2 })));
     rejects(withTokens(token(), token({ id: 't2' })), 'token-overlap', 't2');
@@ -309,7 +342,15 @@ describe('the lights', () => {
   });
 
   test('name the light by its position in the list', () => {
-    rejects(simpleMap({ lights: [light(), light({ x: 10 })] }), 'light-outside', '1');
+    rejects(simpleMap({ lights: [light(), light({ id: 'l2', x: 10 })] }), 'light-outside', '1');
+  });
+
+  test('have an id of their own, not shared with another light', () => {
+    accepts(simpleMap({ lights: [light(), light({ id: 'l2' })] }));
+    rejects(withLight({ id: '' }), 'light-id-invalid', '0');
+    rejects(withLight({ id: 'a'.repeat(65) }), 'light-id-invalid', '0');
+    accepts(withLight({ id: 'a'.repeat(64) }));
+    rejects(simpleMap({ lights: [light(), light()] }), 'light-id-duplicate', '1');
   });
 
   test('have radii from 0 to 1000 feet and not both zero', () => {

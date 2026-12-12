@@ -1,5 +1,6 @@
 import type { Allegiance, MovementPolicy } from '../mechanics/MovementPolicy';
 import { type Cell, horizontalIndex, verticalIndex } from './edges';
+import { fitsAt } from './footprint';
 import type { Edge, GridMap, MapToken, Terrain } from './GridMap';
 import type { MoveReason } from './MoveError';
 
@@ -31,15 +32,6 @@ export type MoveWorld = {
   /** Whether a footprint can shift one cell in each direction from each cell: 0 until asked, 1 when it can, 2 when it cannot. */
   shifts: Uint8Array;
 };
-
-/** Whether a square of `size` with its top left cell at `at` lies inside the map. */
-export const fitsAt = (map: GridMap, size: number, at: Cell): boolean =>
-  Number.isInteger(at.x) &&
-  Number.isInteger(at.y) &&
-  at.x >= 0 &&
-  at.y >= 0 &&
-  at.x + size <= map.width &&
-  at.y + size <= map.height;
 
 export function buildWorld(
   map: GridMap,

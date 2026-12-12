@@ -33,6 +33,7 @@ export function simpleMap(overrides: Partial<GridMap> = {}): GridMap {
     ],
     lights: [
       {
+        id: 'l1',
         x: 2,
         y: 2,
         brightFeet: 20,
@@ -51,6 +52,9 @@ export function simpleMap(overrides: Partial<GridMap> = {}): GridMap {
         category: 'medium',
         label: 'Aldara',
         kind: 'player',
+        side: 'party',
+        hidden: false,
+        monsterId: null,
         ownerId: 'u1',
       },
     ],
@@ -100,6 +104,11 @@ export function randomMap(seed: number): GridMap {
       category: size === 1 ? 'small' : 'large',
       label: `Ficha ${attempt}`,
       kind: (['player', 'npc', 'monster'] as const)[rng.nextInt(0, 2)] as MapToken['kind'],
+      side: (['party', 'foe', 'neutral', 'ambient'] as const)[
+        rng.nextInt(0, 3)
+      ] as MapToken['side'],
+      hidden: rng.nextInt(0, 1) === 0,
+      monsterId: attempt % 2 === 0 ? null : 'goblin',
       ownerId: rng.nextInt(0, 1) === 0 ? null : `user-${rng.nextInt(1, 3)}`,
     });
   }
@@ -112,10 +121,11 @@ export function randomMap(seed: number): GridMap {
       name: `Zona ${index}`,
       dc: rng.nextInt(0, 1) === 0 ? null : rng.nextInt(1, 30),
       skillId: rng.nextInt(0, 1) === 0 ? null : 'perception',
-      cells: [...cells],
+      cells: [...cells].sort((a, b) => a - b),
     };
   });
-  const lights: Light[] = Array.from({ length: rng.nextInt(0, 4) }, () => ({
+  const lights: Light[] = Array.from({ length: rng.nextInt(0, 4) }, (_, index) => ({
+    id: `light-${index}`,
     x: rng.nextInt(0, width - 1),
     y: rng.nextInt(0, height - 1),
     brightFeet: rng.nextInt(0, 60),

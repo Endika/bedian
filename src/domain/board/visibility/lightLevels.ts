@@ -1,7 +1,7 @@
 import type { VisionPolicy } from '../../mechanics/VisionPolicy';
 import type { Cell } from '../edges';
+import { footprintCells } from '../footprint';
 import type { GridMap, Light } from '../GridMap';
-import { footprintCells } from './footprint';
 import type { Opacity } from './opacity';
 import { shadowcast } from './shadowcast';
 

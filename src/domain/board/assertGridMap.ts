@@ -1,5 +1,6 @@
 import { isCleanText } from './cleanText';
 import { horizontalCount, verticalCount } from './edges';
+import { footprintCells } from './footprint';
 import {
   CELL_FEET,
   FOOTPRINT_OF,
@@ -16,6 +17,7 @@ import {
   MIN_CELL_PX,
   MIN_DC,
   MIN_SIDE,
+  TOKEN_SIDES,
   type Zone,
 } from './GridMap';
 import { GridMapError, type GridMapReason } from './GridMapError';
@@ -45,20 +47,13 @@ function assertZone(zone: Zone, cellCount: number): void {
   ensure(zone.dc === null || inRange(zone.dc, MIN_DC, MAX_DC), 'zone-dc-invalid', id);
   ensure(zone.skillId === null || isId(zone.skillId), 'zone-skill-invalid', id);
   ensure(zone.cells.length > 0, 'zone-empty', id);
-  const seen = new Set<number>();
+  let before = -1;
   for (const cell of zone.cells) {
     ensure(inRange(cell, 0, cellCount - 1), 'zone-cell-outside', id);
-    ensure(!seen.has(cell), 'zone-cell-duplicate', id);
-    seen.add(cell);
+    ensure(cell !== before, 'zone-cell-duplicate', id);
+    ensure(cell > before, 'zone-cells-unsorted', id);
+    before = cell;
   }
-}
-
-function footprint(token: MapToken): string[] {
-  const cells: string[] = [];
-  for (let dy = 0; dy < token.size; dy++) {
-    for (let dx = 0; dx < token.size; dx++) cells.push(`${token.x + dx},${token.y + dy}`);
-  }
-  return cells;
 }
 
 function assertToken(token: MapToken, width: number, height: number): void {
@@ -75,8 +70,15 @@ function assertToken(token: MapToken, width: number, height: number): void {
     'token-outside',
     id,
   );
-  ensure(inRange(lengthOf(token.label), 1, MAX_LABEL_LENGTH), 'token-label-invalid', id);
+  ensure(
+    inRange(lengthOf(token.label), 1, MAX_LABEL_LENGTH) && token.label.trim() !== '',
+    'token-label-invalid',
+    id,
+  );
   ensure(isCleanText(token.label), 'text-invalid', id);
+  ensure(TOKEN_SIDES.includes(token.side), 'token-side-invalid', id);
+  ensure(typeof token.hidden === 'boolean', 'token-hidden-invalid', id);
+  ensure(token.monsterId === null || isId(token.monsterId), 'token-monster-invalid', id);
   ensure(token.ownerId === null || isId(token.ownerId), 'token-owner-invalid', id);
 }
 
@@ -119,14 +121,18 @@ export function assertGridMap(map: GridMap): void {
     ensure(!tokenIds.has(token.id), 'token-id-duplicate', token.id);
     tokenIds.add(token.id);
     assertToken(token, width, height);
-    for (const cell of footprint(token)) {
-      ensure(!occupied.has(cell), 'token-overlap', token.id);
-      occupied.add(cell);
+    for (const { x, y } of footprintCells(token)) {
+      ensure(!occupied.has(`${x},${y}`), 'token-overlap', token.id);
+      occupied.add(`${x},${y}`);
     }
   }
 
+  const lightIds = new Set<string>();
   map.lights.forEach((light, index) => {
     const subject = String(index);
+    ensure(isId(light.id), 'light-id-invalid', subject);
+    ensure(!lightIds.has(light.id), 'light-id-duplicate', subject);
+    lightIds.add(light.id);
     ensure(
       isInteger(light.x) &&
         isInteger(light.y) &&

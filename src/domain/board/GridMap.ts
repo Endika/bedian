@@ -47,6 +47,8 @@ export type FlickerKind = 'none' | 'torch' | 'magic';
 
 /** A light on a cell. Both radii are in feet and `dimFeet` is the ring after the bright one. */
 export type Light = {
+  /** Stable among the lights of the map, so that a selection survives edits to the list. */
+  id: string;
   x: number;
   y: number;
   brightFeet: number;
@@ -74,10 +76,15 @@ export const FOOTPRINT_OF: Readonly<Record<SizeCategory, number>> = {
 
 export type TokenKind = 'player' | 'npc' | 'monster';
 
+/** Whose side a token is on; the party is placed when the game starts, the rest by whoever draws the map. */
+export const TOKEN_SIDES = ['party', 'foe', 'neutral', 'ambient'] as const;
+export type TokenSide = (typeof TOKEN_SIDES)[number];
+
 /**
  * A piece on the map, a square of `size` by `size` cells whose top left cell is (`x`, `y`);
  * `category` is the size of the creature, which must agree with `size` (see `FOOTPRINT_OF`).
- * `ownerId` is the person who moves it, or null when the game master does.
+ * `ownerId` is the person who moves it, or null when the game master does. A hidden token is one the
+ * players do not see until the game master reveals it.
  */
 export type MapToken = {
   id: string;
@@ -87,6 +94,10 @@ export type MapToken = {
   category: SizeCategory;
   label: string;
   kind: TokenKind;
+  side: TokenSide;
+  hidden: boolean;
+  /** The compendium monster it was made from, or null for a generic token. */
+  monsterId: string | null;
   ownerId: string | null;
 };
 

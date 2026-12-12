@@ -198,6 +198,84 @@ describe('the encoding', () => {
   });
 });
 
+describe('a record written before tokens had a side and lights an id', () => {
+  const older = (changes: (data: Record<string, unknown>) => void) => {
+    const map = simpleMap({
+      tokens: [
+        { ...simpleMap().tokens[0], id: 'p', kind: 'player', side: 'party' },
+        {
+          ...simpleMap().tokens[0],
+          id: 'm',
+          x: 5,
+          y: 5,
+          kind: 'monster',
+          side: 'foe',
+          ownerId: null,
+        },
+        { ...simpleMap().tokens[0], id: 'n', x: 7, y: 5, kind: 'npc', side: 'foe', ownerId: null },
+      ] as never,
+      lights: [
+        { ...simpleMap().lights[0], id: 'a', tokenId: null },
+        { ...simpleMap().lights[0], id: 'b', x: 3, tokenId: null },
+      ] as never,
+    });
+    const data = dataOf(map);
+    changes(data);
+    return fromRecord(record(map, { data }))?.map;
+  };
+
+  test('takes the side from the kind, nothing hidden, no monster, and the id of a light from its place', () => {
+    const map = older((data) => {
+      for (const token of data.tokens as Record<string, unknown>[]) {
+        delete token.side;
+        delete token.hidden;
+        delete token.monsterId;
+      }
+      for (const light of data.lights as Record<string, unknown>[]) {
+        delete light.id;
+      }
+    });
+    expect(map?.tokens.map((t) => [t.id, t.side, t.hidden, t.monsterId])).toEqual([
+      ['p', 'party', false, null],
+      ['m', 'foe', false, null],
+      ['n', 'foe', false, null],
+    ]);
+    expect(map?.lights.map((l) => l.id)).toEqual(['l0', 'l1']);
+  });
+
+  test('keeps what is written', () => {
+    const map = older((data) => {
+      for (const token of data.tokens as Record<string, unknown>[]) {
+        token.side = 'ambient';
+        token.hidden = true;
+        token.monsterId = 'goblin';
+      }
+    });
+    expect(map?.tokens.map((t) => [t.side, t.hidden, t.monsterId])).toEqual([
+      ['ambient', true, 'goblin'],
+      ['ambient', true, 'goblin'],
+      ['ambient', true, 'goblin'],
+    ]);
+    expect(map?.lights.map((l) => l.id)).toEqual(['a', 'b']);
+  });
+
+  test('is still null when what is there is not a token or a light, or the lists are not lists', () => {
+    expect(older((data) => (data.tokens = [7]))).toBeUndefined();
+    expect(older((data) => (data.lights = ['x']))).toBeUndefined();
+    expect(older((data) => (data.tokens = 'none'))).toBeUndefined();
+    expect(older((data) => (data.lights = null))).toBeUndefined();
+  });
+
+  test('refuses a monster id that is not a short text', () => {
+    expect(
+      older((data) => ((data.tokens as Record<string, unknown>[])[0]!.monsterId = 5)),
+    ).toBeUndefined();
+    expect(
+      older((data) => ((data.tokens as Record<string, unknown>[])[0]!.monsterId = '')),
+    ).toBeUndefined();
+  });
+});
+
 describe('a record that cannot be read', () => {
   const map = simpleMap();
 
@@ -227,6 +305,10 @@ describe('a record that cannot be read', () => {
       { lights: [{ ...map.lights[0], flicker: 'strobe' }] },
       { lights: [{ ...map.lights[0], color: 5 }] },
       { tokens: [{ ...map.tokens[0], kind: 'dragon' }] },
+      { tokens: [{ ...map.tokens[0], side: 'enemy' }] },
+      { tokens: [{ ...map.tokens[0], side: undefined }] },
+      { tokens: [{ ...map.tokens[0], hidden: 'yes' }] },
+      { tokens: [{ ...map.tokens[0], hidden: undefined }] },
       { tokens: [{ ...map.tokens[0], ownerId: 4 }] },
       { tokens: [{ ...map.tokens[0], category: 'colossal' }] },
     ]) {

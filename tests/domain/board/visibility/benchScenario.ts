@@ -14,6 +14,9 @@ const token = (id: string, x: number, y: number): MapToken => ({
   category: 'medium',
   label: id,
   kind: 'player',
+  side: 'party',
+  hidden: false,
+  monsterId: null,
   ownerId: null,
 });
 
@@ -45,6 +48,7 @@ export function benchScenario(): Scenario {
   }
   const tokens = [token('a', 2, 2), token('b', 14, 4), token('c', 25, 15), token('d', 35, 25)];
   const light = (x: number, y: number, tokenId: string | null): Light => ({
+    id: `light-${x}-${y}-${tokenId}`,
     x,
     y,
     brightFeet: 20,
@@ -64,6 +68,7 @@ export function benchScenario(): Scenario {
 export function bigScenario(): Scenario {
   const tokens = Array.from({ length: 6 }, (_, n) => token(`v${n}`, 5 + 9 * n, 10 + 7 * (n % 3)));
   const light = (n: number): Light => ({
+    id: `light-${n}`,
     x: 4 + 6 * n,
     y: 6 + 5 * n,
     brightFeet: 20,
