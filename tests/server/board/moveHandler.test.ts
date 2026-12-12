@@ -60,6 +60,12 @@ describe('a good move', () => {
     expect(await move('gm', FOE, [[4, 2]], 8)).toMatchObject({ ok: true, version: 9 });
   });
 
+  test('lets the game master move a hidden foe too', async () => {
+    const { store, move } = setup();
+    expect(await move('gm', HIDDEN_FOE, [[4, 5]])).toMatchObject({ ok: true });
+    expect(store.moves).toHaveLength(1);
+  });
+
   test('ignores a place, a cost or an owner sent along with the path', async () => {
     const { store, handle } = setup();
     const reply = await handle('u1', {
