@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.49.0](https://github.com/Endika/bedian/compare/v0.48.0...v0.49.0) (2026-12-12)
+
+
+### Features
+
+* handle asset uploads, reads and purges on the server ([58baf24](https://github.com/Endika/bedian/commit/58baf24ba77f49571d454c6a00c918e560dc31e9))
+
 ## [0.48.0](https://github.com/Endika/bedian/compare/v0.47.0...v0.48.0) (2026-12-12)
 
 
