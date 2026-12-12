@@ -201,19 +201,13 @@ const BUILDERS: Record<DieSides, () => DieShape> = {
   20: d20,
 };
 
-const cache = new Map<number, DieShape>();
-
 export function isDieSides(sides: number): sides is DieSides {
   return (DIE_SIDES as readonly number[]).includes(sides);
 }
 
-/** The geometry of a polyhedral die; the shapes are built once. */
+/** The geometry of a polyhedral die, built afresh: it takes microseconds and happens once a throw. */
 export function dieShape(sides: DieSides): DieShape {
-  const known = cache.get(sides);
-  if (known) return known;
-  const built = BUILDERS[sides]();
-  cache.set(sides, built);
-  return built;
+  return BUILDERS[sides]();
 }
 
 export function faceOf(shape: DieShape, value: number): DieFace | undefined {
