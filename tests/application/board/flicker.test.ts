@@ -83,4 +83,62 @@ describe('flicker', () => {
     expect(flicker('torch', 0.4, 2)).toEqual(flicker('torch', 0.4, 2));
     expect(flicker('torch', 0.4, 2)).not.toEqual(flicker('torch', 0.6, 2));
   });
+
+  const seeds = Array.from({ length: 50 }, (_, n) => seedOf(`light-${n}`));
+  const KINDS = ['torch', 'magic'] as const;
+
+  test('is deterministic for every seed, time and kind', () => {
+    for (const kind of KINDS) {
+      for (const seed of seeds) {
+        for (const t of times.slice(0, 40)) {
+          expect(flicker(kind, seed, t)).toEqual(flicker(kind, seed, t));
+        }
+      }
+    }
+  });
+
+  test('stays within its bounds for many seeds over a long time', () => {
+    for (const seed of seeds) {
+      for (let t = 0; t < 120; t += 0.37) {
+        const torch = flicker('torch', seed, t);
+        expect(Math.abs(torch.radius - 1)).toBeLessThanOrEqual(0.05);
+        expect(torch.intensity).toBeGreaterThanOrEqual(0.85);
+        expect(torch.intensity).toBeLessThanOrEqual(1);
+        const magic = flicker('magic', seed, t);
+        expect(Math.abs(magic.radius - 1)).toBeLessThanOrEqual(0.025);
+        expect(magic.intensity).toBeGreaterThanOrEqual(0.925);
+        expect(magic.intensity).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  test('moves smoothly: at 30 frames a second no step is bigger than the speed allows', () => {
+    const step = 1 / 30;
+    const speed = {
+      torch: { radius: 0.71, intensity: 1.54 },
+      magic: { radius: 0.06, intensity: 0.09 },
+    };
+    for (const kind of KINDS) {
+      for (const seed of seeds) {
+        for (let t = 0; t < 30; t += 0.05) {
+          const before = flicker(kind, seed, t);
+          const after = flicker(kind, seed, t + step);
+          expect(Math.abs(after.radius - before.radius)).toBeLessThanOrEqual(
+            speed[kind].radius * step,
+          );
+          expect(Math.abs(after.intensity - before.intensity)).toBeLessThanOrEqual(
+            speed[kind].intensity * step,
+          );
+        }
+      }
+    }
+  });
+
+  test('two seeds do not flicker in step', () => {
+    const differ = seeds.filter(
+      (seed) =>
+        flicker('torch', seed, 1.7).radius !== flicker('torch', seeds[0] as number, 1.7).radius,
+    );
+    expect(differ.length).toBeGreaterThanOrEqual(seeds.length - 1);
+  });
 });
