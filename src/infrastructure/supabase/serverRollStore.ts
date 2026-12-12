@@ -37,11 +37,11 @@ export type ServerRollsApi = {
   };
 };
 
-const FAILURES: Record<string, StoreFailure> = {
-  '23505': 'duplicate',
-  '53400': 'rate_limited',
-  '54000': 'campaign_full',
-};
+const FAILURES = new Map<string | undefined, StoreFailure>([
+  ['23505', 'duplicate'],
+  ['53400', 'rate_limited'],
+  ['54000', 'campaign_full'],
+]);
 
 export function createServerRollStore(api: ServerRollsApi): RollStore {
   return {
@@ -58,7 +58,7 @@ export function createServerRollStore(api: ServerRollsApi): RollStore {
 
     async insert(roll): Promise<InsertResult> {
       const { data, error } = await api.from('rolls').insert(roll).select().single();
-      if (error || !data) return { ok: false, error: FAILURES[error?.code ?? ''] ?? 'unavailable' };
+      if (error || !data) return { ok: false, error: FAILURES.get(error?.code) ?? 'unavailable' };
       return { ok: true, roll: data };
     },
   };

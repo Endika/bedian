@@ -81,6 +81,8 @@ describe('a body that is refused', () => {
     ['a campaign with a prefix', { ...valid, campaignId: `x${CAMPAIGN}` }],
     ['a campaign with a trailing newline', { ...valid, campaignId: `${CAMPAIGN}\n` }],
     ['a campaign that is a number', { ...valid, campaignId: 5 }],
+    ['a campaign that is a list with a uuid', { ...valid, campaignId: [CAMPAIGN] }],
+    ['a key that is a list with a uuid', { ...valid, requestKey: [KEY] }],
     ['no key', { ...valid, requestKey: undefined }],
     ['a key that is not a uuid', { ...valid, requestKey: 'abc' }],
     ['a key with a trailing newline', { ...valid, requestKey: `${KEY}\n` }],

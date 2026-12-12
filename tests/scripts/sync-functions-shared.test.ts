@@ -84,6 +84,31 @@ describe('withExtensions', () => {
     ).toBe("import './x.ts';\nconst m = await import('./y.ts');\nawait import('npm:z');");
   });
 
+  test('leaves alone what only looks like an import in the middle of a line', () => {
+    const source = [
+      "// see import { a } from './a'",
+      "// see export { d } from './d'",
+      "// see import './x'",
+    ].join('\n');
+    expect(withExtensions(source)).toBe(source);
+  });
+
+  test('copes with any spacing after from, import and import(', () => {
+    expect(
+      withExtensions("export { a } from  './a';\nimport  './x';\nconst m = import(\n  './y');"),
+    ).toBe("export { a } from  './a.ts';\nimport  './x.ts';\nconst m = import(\n  './y.ts');");
+  });
+
+  test('rewrites parent folders and names of any length in every kind of import', () => {
+    expect(
+      withExtensions(
+        "import { a } from '../abc';\nimport '../xyz';\nconst m = import('../yz');\nconst n = import('./yz');\nimport './xyz';",
+      ),
+    ).toBe(
+      "import { a } from '../abc.ts';\nimport '../xyz.ts';\nconst m = import('../yz.ts');\nconst n = import('./yz.ts');\nimport './xyz.ts';",
+    );
+  });
+
   test('handles imports that span several lines', () => {
     expect(withExtensions("import {\n  a,\n  b,\n} from './x';")).toBe(
       "import {\n  a,\n  b,\n} from './x.ts';",

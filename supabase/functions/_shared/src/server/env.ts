@@ -10,13 +10,13 @@ const DEFAULT_ORIGIN = 'https://endika.github.io';
 
 /** The first key of `SUPABASE_PUBLISHABLE_KEYS`, a JSON object or list; undefined if it is not usable. */
 function firstPublishableKey(json: string | undefined): string | undefined {
+  let first: unknown;
   try {
-    const parsed: unknown = JSON.parse(json ?? '');
-    const first = Object.values(parsed as object)[0];
-    return typeof first === 'string' && first !== '' ? first : undefined;
+    first = Object.values(JSON.parse(String(json)) as object)[0];
   } catch {
-    return undefined;
+    // Not JSON, or not an object or list: there is no key.
   }
+  return typeof first === 'string' ? first : undefined;
 }
 
 /** Reads what the function needs from the environment, or throws a message without any value in it. */

@@ -31,8 +31,9 @@ const STATUS: Record<
 async function readLimited(request: Request): Promise<string | null> {
   const declared = Number(request.headers.get('Content-Length') ?? 0);
   if (declared > MAX_BODY_BYTES) return null;
-  const reader = request.body?.getReader();
-  if (!reader) return '';
+  const reader = (
+    request.body ?? new ReadableStream<Uint8Array>({ start: (c) => c.close() })
+  ).getReader();
   const decoder = new TextDecoder();
   let text = '';
   let size = 0;
@@ -78,7 +79,7 @@ export function createRollHttpHandler(deps: RollHttpDeps) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     if (request.method !== 'POST') return fail('method_not_allowed');
     try {
-      const jwt = BEARER.exec(request.headers.get('Authorization') ?? '')?.[1];
+      const jwt = request.headers.get('Authorization')?.match(BEARER)?.[1];
       const userId = jwt ? await deps.authenticate(jwt) : null;
       if (!userId) return fail('unauthorized');
       const text = await readLimited(request);
