@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/Endika/bedian/compare/v0.24.0...v0.25.0) (2026-12-12)
+
+
+### Features
+
+* add the character sheet and list pages ([eaa6c4a](https://github.com/Endika/bedian/commit/eaa6c4aecd4bbd17e2ef7f6e4ef38da1bbd97c43))
+
 ## [0.24.0](https://github.com/Endika/bedian/compare/v0.23.0...v0.24.0) (2026-12-12)
 
 
