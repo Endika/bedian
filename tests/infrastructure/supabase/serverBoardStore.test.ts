@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { packMap } from '../../../src/application/board/mapCodec';
+import { fogFromBytes } from '../../../src/domain/board/fog/FogMemory';
 import {
   type BoardRow,
   createServerBoardStore,
@@ -7,6 +8,7 @@ import {
   type ServerBoardApi,
   type TokenRow,
 } from '../../../src/infrastructure/supabase/serverBoardStore';
+import type { Sight } from '../../../src/server/board/ports';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
 
 const BOARD = 'b0000000-0000-4000-8000-000000000001';
@@ -27,6 +29,11 @@ const ROW: BoardRow = {
   background_asset_id: null,
   board_secrets: { data: JSON.parse(JSON.stringify(packMap(secretMap))) },
   campaigns: { profile_id: 'srd-5.2' },
+};
+
+const SIGHT: Sight = {
+  explored: fogFromBytes(8, 1, Uint8Array.of(5)) as NonNullable<ReturnType<typeof fogFromBytes>>,
+  seen: ['f1', 'f2'],
 };
 
 const TOKEN: TokenRow = {
@@ -168,7 +175,7 @@ describe('moveToken', () => {
   test('applies the move through the database function and answers the new version', async () => {
     const { api, calls } = fakeApi({ rpc: { data: 5, error: null } });
     expect(
-      await createServerBoardStore(api).moveToken(BOARD, 't1', { x: 3, y: 4 }, 4),
+      await createServerBoardStore(api).moveToken(BOARD, 't1', { x: 3, y: 4 }, 4, SIGHT),
     ).toStrictEqual({
       ok: true,
       version: 5,
@@ -177,7 +184,15 @@ describe('moveToken', () => {
       [
         'rpc',
         'board_apply_move',
-        { p_board_id: BOARD, p_token_id: 't1', p_x: 3, p_y: 4, p_version: 4 },
+        {
+          p_board_id: BOARD,
+          p_token_id: 't1',
+          p_x: 3,
+          p_y: 4,
+          p_version: 4,
+          p_explored: 'BQ==',
+          p_seen: ['f1', 'f2'],
+        },
       ],
     ]);
   });
@@ -190,7 +205,7 @@ describe('moveToken', () => {
   ] as const)('the error %s is %s', async (code, error) => {
     const { api } = fakeApi({ rpc: { data: null, error: { code } } });
     expect(
-      await createServerBoardStore(api).moveToken(BOARD, 't1', { x: 0, y: 0 }, 1),
+      await createServerBoardStore(api).moveToken(BOARD, 't1', { x: 0, y: 0 }, 1, SIGHT),
     ).toStrictEqual({
       ok: false,
       error,
@@ -200,7 +215,7 @@ describe('moveToken', () => {
   test('an answer that is no version is unavailable', async () => {
     const { api } = fakeApi({ rpc: { data: 'x', error: null } });
     expect(
-      await createServerBoardStore(api).moveToken(BOARD, 't1', { x: 0, y: 0 }, 1),
+      await createServerBoardStore(api).moveToken(BOARD, 't1', { x: 0, y: 0 }, 1, SIGHT),
     ).toStrictEqual({
       ok: false,
       error: 'unavailable',
@@ -212,7 +227,7 @@ describe('saveMap', () => {
   test('writes the packed map for players and the packed whole one, with the schema version', async () => {
     const { api, calls } = fakeApi({ rpc: { data: 9, error: null } });
     const shown = openMap(6, 5);
-    const result = await createServerBoardStore(api).saveMap(BOARD, secretMap, shown, 8);
+    const result = await createServerBoardStore(api).saveMap(BOARD, secretMap, shown, 8, SIGHT);
     expect(result).toStrictEqual({ ok: true, version: 9 });
     expect(calls).toStrictEqual([
       [
@@ -224,6 +239,8 @@ describe('saveMap', () => {
           p_schema_version: 1,
           p_snapshot: packMap(shown),
           p_secret: packMap(secretMap),
+          p_explored: 'BQ==',
+          p_seen: ['f1', 'f2'],
         },
       ],
     ]);
@@ -232,14 +249,14 @@ describe('saveMap', () => {
   test('maps a stale version and a missing board', async () => {
     const stale = fakeApi({ rpc: { data: null, error: { code: '40001' } } });
     expect(
-      await createServerBoardStore(stale.api).saveMap(BOARD, secretMap, secretMap, 1),
+      await createServerBoardStore(stale.api).saveMap(BOARD, secretMap, secretMap, 1, SIGHT),
     ).toStrictEqual({
       ok: false,
       error: 'stale',
     });
     const gone = fakeApi({ rpc: { data: null, error: { code: 'P0002' } } });
     expect(
-      await createServerBoardStore(gone.api).saveMap(BOARD, secretMap, secretMap, 1),
+      await createServerBoardStore(gone.api).saveMap(BOARD, secretMap, secretMap, 1, SIGHT),
     ).toStrictEqual({
       ok: false,
       error: 'not_found',

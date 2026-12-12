@@ -1,3 +1,4 @@
+import { encodeFog } from '../../application/board/fogCodec';
 import { MAP_SCHEMA_VERSION, migrateMapData, packMap } from '../../application/board/mapCodec';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { GridMap, SizeCategory, TokenSide } from '../../domain/board/GridMap';
@@ -66,7 +67,15 @@ export type ServerBoardApi = {
   };
   rpc(
     fn: 'board_apply_move',
-    args: { p_board_id: string; p_token_id: string; p_x: number; p_y: number; p_version: number },
+    args: {
+      p_board_id: string;
+      p_token_id: string;
+      p_x: number;
+      p_y: number;
+      p_version: number;
+      p_explored: string;
+      p_seen: readonly string[];
+    },
   ): Reply<number>;
   rpc(
     fn: 'board_apply_door',
@@ -76,6 +85,8 @@ export type ServerBoardApi = {
       p_schema_version: number;
       p_snapshot: unknown;
       p_secret: unknown;
+      p_explored: string;
+      p_seen: readonly string[];
     },
   ): Reply<number>;
 };
@@ -141,7 +152,7 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
       };
     },
 
-    async moveToken(boardId, tokenId, to, version) {
+    async moveToken(boardId, tokenId, to, version, sight) {
       return written(
         await api.rpc('board_apply_move', {
           p_board_id: boardId,
@@ -149,11 +160,13 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
           p_x: to.x,
           p_y: to.y,
           p_version: version,
+          p_explored: encodeFog(sight.explored),
+          p_seen: sight.seen,
         }),
       );
     },
 
-    async saveMap(boardId, whole, shown, version) {
+    async saveMap(boardId, whole, shown, version, sight) {
       return written(
         await api.rpc('board_apply_door', {
           p_board_id: boardId,
@@ -161,6 +174,8 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
           p_schema_version: MAP_SCHEMA_VERSION,
           p_snapshot: packMap(shown),
           p_secret: packMap(whole),
+          p_explored: encodeFog(sight.explored),
+          p_seen: sight.seen,
         }),
       );
     },

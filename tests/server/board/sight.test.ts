@@ -1,0 +1,120 @@
+import { describe, expect, test } from 'vitest';
+import type { BoardToken } from '../../../src/domain/board/BoardToken';
+import type { GridMap, Light } from '../../../src/domain/board/GridMap';
+import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
+import { observe } from '../../../src/server/board/sight';
+import { openMap, withEdge } from '../../domain/board/moveFixtures';
+import { boardToken, FOE, T1, T2 } from './boardFixtures';
+
+const NEUTRAL = 'a0000000-0000-4000-8000-0000000000a1';
+const SCENERY = 'a0000000-0000-4000-8000-0000000000a2';
+
+const torch = (tokenId: string | null, x = 0, brightFeet = 10): Light => ({
+  id: `torch-${tokenId ?? 'fixed'}`,
+  x,
+  y: 0,
+  brightFeet,
+  dimFeet: 0,
+  color: '#ffffff',
+  flicker: 'none',
+  tokenId,
+});
+
+/** A corridor of 16 cells in which Ana carries a torch that lights two cells around her. */
+const corridor = (overrides: Partial<GridMap> = {}): GridMap => ({
+  ...openMap(16, 1),
+  lights: [torch(T1)],
+  ...overrides,
+});
+
+const at = (x: number, overrides: Partial<BoardToken>): BoardToken =>
+  boardToken({ x, y: 0, ownerId: null, ...overrides });
+
+const bytesOf = (tokens: BoardToken[], map = corridor()) =>
+  Array.from(observe(map, tokens, srdVision).sight.explored.bits);
+
+describe('what the party explores', () => {
+  test('the cells its torch reaches, from where the token stands', () => {
+    expect(bytesOf([at(2, { id: T1, side: 'party' })])).toStrictEqual([0b00011111, 0]);
+    expect(bytesOf([at(13, { id: T1, side: 'party' })])).toStrictEqual([0, 0b11111000]);
+  });
+
+  test('the sight of every token of the party is pooled', () => {
+    const tokens = [at(1, { id: T1, side: 'party' }), at(14, { id: T2, side: 'party' })];
+    const map = corridor({ lights: [torch(T1), torch(T2)] });
+    expect(bytesOf(tokens, map)).toStrictEqual([0b00001111, 0b11110000]);
+  });
+
+  test('a token that is not of the party never looks, whatever light it stands in', () => {
+    const tokens = [
+      at(1, { id: T1, side: 'party' }),
+      at(12, { id: FOE, side: 'foe' }),
+      at(12, { id: NEUTRAL, side: 'neutral' }),
+      at(12, { id: SCENERY, side: 'ambient' }),
+    ];
+    const map = corridor({ lights: [torch(T1), torch(null, 12)] });
+    const wall = withEdge(map, { x: 7, y: 0 }, { x: 8, y: 0 }, { kind: 'wall' });
+    expect(bytesOf(tokens, wall)).toStrictEqual([0b00001111, 0]);
+  });
+
+  test('a map without fog explores what is lit and nothing else', () => {
+    const tokens = [at(1, { id: T1, side: 'party' })];
+    expect(bytesOf(tokens, corridor({ fog: false }))).toStrictEqual([0b00001111, 0]);
+  });
+
+  test('a party that is not on the map explores nothing', () => {
+    expect(bytesOf([at(2, { id: FOE, side: 'foe' })])).toStrictEqual([0, 0]);
+  });
+
+  test('is the size of the map', () => {
+    const { explored } = observe(corridor(), [at(2, { id: T1, side: 'party' })], srdVision).sight;
+    expect([explored.width, explored.height]).toStrictEqual([16, 1]);
+  });
+});
+
+describe('who the party sees', () => {
+  const party = at(1, { id: T1, side: 'party' });
+
+  test('a foe or a neutral in the light of the party is seen, and the one outside it is not', () => {
+    const tokens = [
+      party,
+      at(3, { id: FOE, side: 'foe', visibleToParty: false }),
+      at(2, { id: NEUTRAL, side: 'neutral', visibleToParty: false }),
+      at(9, { id: 'a0000000-0000-4000-8000-0000000000a3', side: 'foe', visibleToParty: true }),
+    ];
+    const { tokens: after, sight } = observe(corridor(), tokens, srdVision);
+    expect(after.map((token) => token.visibleToParty)).toStrictEqual([false, true, true, false]);
+    expect(sight.seen).toStrictEqual([FOE, NEUTRAL]);
+  });
+
+  test('the party and the scenery keep the flag they had, in light or not', () => {
+    const tokens = [
+      { ...party, visibleToParty: true },
+      at(14, { id: SCENERY, side: 'ambient', visibleToParty: true }),
+      at(2, { id: T2, side: 'ambient', visibleToParty: false }),
+    ];
+    const { tokens: after, sight } = observe(corridor(), tokens, srdVision);
+    expect(after.map((token) => token.visibleToParty)).toStrictEqual([true, true, false]);
+    expect(sight.seen).toStrictEqual([]);
+  });
+
+  test('a hidden foe is still seen by the party: hiding is another matter', () => {
+    const tokens = [party, at(3, { id: FOE, side: 'foe', hidden: true })];
+    const { tokens: after, sight } = observe(corridor(), tokens, srdVision);
+    expect(after[1]?.visibleToParty).toBe(true);
+    expect(sight.seen).toStrictEqual([FOE]);
+  });
+
+  test('a wall hides what is behind it, and without fog everything is seen', () => {
+    const tokens = [party, at(3, { id: FOE, side: 'foe' })];
+    const walled = withEdge(corridor(), { x: 1, y: 0 }, { x: 2, y: 0 }, { kind: 'wall' });
+    expect(observe(walled, tokens, srdVision).sight.seen).toStrictEqual([]);
+    expect(observe({ ...walled, fog: false }, tokens, srdVision).sight.seen).toStrictEqual([FOE]);
+  });
+
+  test('does not change the tokens it is given', () => {
+    const tokens = [party, at(3, { id: FOE, side: 'foe', visibleToParty: false })];
+    observe(corridor(), tokens, srdVision);
+    expect(tokens[1]?.visibleToParty).toBe(false);
+  });
+});
