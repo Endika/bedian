@@ -1,5 +1,10 @@
-import type { DiceError, DiceGateway } from '../../application/dice/DiceGateway';
-import { type RollMessage, rollMessageFromRow } from '../../application/dice/RollMessage';
+import type { DiceError, DiceGateway, DiceResult } from '../../application/dice/DiceGateway';
+import {
+  type RollMessage,
+  type RollSecret,
+  rollMessageFromRow,
+  rollSecretFromRow,
+} from '../../application/dice/RollMessage';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -7,13 +12,20 @@ export type SupabaseDiceApi = {
   functions: {
     invoke(name: 'roll', options: { body: Record<string, string> }): Reply<unknown>;
   };
-  rpc(fn: 'export_rolls'): Reply<unknown>;
+  rpc(fn: 'export_rolls' | 'export_roll_secrets'): Reply<unknown>;
+  /** Row level security decides which secrets come back. */
+  from(table: 'roll_secrets'): {
+    select(columns: '*'): {
+      eq(column: 'roll_id', value: string): { maybeSingle(): Reply<unknown> };
+    };
+  };
 };
 
 const CODES: readonly DiceError[] = [
   'invalid_request',
   'invalid_spec',
   'not_member',
+  'forbidden',
   'conflict',
   'rate_limited',
   'campaign_full',
@@ -46,7 +58,7 @@ const failure = async (error: unknown): Promise<Failure> => ({
 const UNKNOWN: Failure = { ok: false, error: 'unknown' };
 
 export function createSupabaseDice(api: SupabaseDiceApi): DiceGateway {
-  const guarded = async <T>(run: () => Promise<T | Failure>) => {
+  const guarded = async <T>(run: () => Promise<DiceResult<T> | Failure>) => {
     try {
       return await run();
     } catch (error) {
@@ -54,25 +66,48 @@ export function createSupabaseDice(api: SupabaseDiceApi): DiceGateway {
     }
   };
 
+  const callFunction = (body: Record<string, string>) =>
+    guarded<RollMessage>(async () => {
+      const { data, error } = await api.functions.invoke('roll', { body });
+      if (error) return failure(error);
+      const message = rollMessageFromRow(data);
+      return message ? { ok: true as const, value: message } : UNKNOWN;
+    });
+
+  const exportAll = <T>(
+    fn: 'export_rolls' | 'export_roll_secrets',
+    read: (row: unknown) => T | null,
+  ) =>
+    guarded<readonly T[]>(async () => {
+      const { data, error } = await api.rpc(fn);
+      if (error || !Array.isArray(data)) return failure(error);
+      const items = data.map(read);
+      return items.every((item): item is T => item !== null)
+        ? { ok: true as const, value: items }
+        : UNKNOWN;
+    });
+
   return {
-    roll: (request) =>
-      guarded(async () => {
-        const { campaignId, spec, purpose, requestKey } = request;
-        const body = { campaignId, spec, purpose, requestKey };
-        const { data, error } = await api.functions.invoke('roll', { body });
+    roll: ({ campaignId, spec, purpose, requestKey, visibility }) =>
+      callFunction({ campaignId, spec, purpose, requestKey, visibility }),
+
+    reveal: (rollId) => callFunction({ action: 'reveal', rollId }),
+
+    readSecret: (rollId) =>
+      guarded<RollSecret | null>(async () => {
+        const { data, error } = await api
+          .from('roll_secrets')
+          .select('*')
+          .eq('roll_id', rollId)
+          .maybeSingle();
         if (error) return failure(error);
-        const message = rollMessageFromRow(data);
-        return message ? { ok: true as const, value: message } : UNKNOWN;
+        if (data === null) return { ok: true as const, value: null };
+        const secret = rollSecretFromRow(data);
+        return secret ? { ok: true as const, value: secret } : UNKNOWN;
       }),
 
-    exportMine: () =>
-      guarded(async () => {
-        const { data, error } = await api.rpc('export_rolls');
-        if (error || !Array.isArray(data)) return failure(error);
-        const messages = data.map(rollMessageFromRow);
-        return messages.every((message): message is RollMessage => message !== null)
-          ? { ok: true as const, value: messages }
-          : UNKNOWN;
-      }),
+    exportMine: () => exportAll('export_rolls', rollMessageFromRow),
+
+    exportSecretsMine: () => exportAll('export_roll_secrets', rollSecretFromRow),
   };
 }

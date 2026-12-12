@@ -41,8 +41,8 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
 - Nobody writes to it from the browser: `authenticated` has `select` only. The `roll` Edge Function
   (see `docs/functions.md`) inserts with the service role. Members of the campaign read the rolls
   through `public.my_campaign_ids()`.
-- The trigger `rolls_immutable` refuses every `update`, for every role, the service role included.
-  A later task that must reveal a hidden roll adds an explicit whitelist to it.
+- The trigger `rolls_immutable` refuses every `update`, for every role, the service role included,
+  with one exception (see Hidden rolls): the reveal of a sealed `gm` roll.
 - The trigger `rolls_check_insert` runs on every insert, service role included, under an advisory
   lock per person and per campaign: the author must be a member, at most 60 rolls a minute and 2 000 a day
   per person (error `53400`) and 50 000 per campaign (error `54000`). It also sets `created_at` to
@@ -55,8 +55,40 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   A later task adds the port, backed by the `select` policy above, together with realtime.
 - Known gap: a roll that is still animating when the person leaves `/mesa` is saved on the server
   but never reaches the log of that session; it appears again with the list above.
-- Known gap: the roll cards do not show `visibility` or `source` yet; hidden rolls (C5) and the
-  AI master (D) will need them.
+- Known gap: the roll cards do not show `source` yet; the AI master (D) will need it.
+
+### Hidden rolls
+
+- `visibility` is `public`, `gm` or `self`. A hidden roll is born sealed: `commitment` is a 64 hex
+  character hash and `outcome`, `total`, `success` and `salt` are null. A check (`rolls_shape_check`)
+  allows only two shapes for a hidden row (sealed, or revealed with result and salt together) and one
+  for a public row (result, no commitment, no salt). The hash is defined in `docs/functions.md`.
+- `public.roll_secrets (roll_id, outcome, outcome_text, total, success, salt, created_at)` holds the result and the
+  32 byte salt of every hidden roll, deleted with its roll. RLS: `authenticated` has `select` only,
+  and a row is readable by a gm of the campaign if the roll is a `gm` roll, and by the person who made
+  it if it is a `self` roll. Nobody else reads it, anonymous least; nobody writes it from the client.
+  A demoted gm stops reading gm secrets at once, because the policy asks for the role now.
+- Writes go through two functions that only `service_role` can run: `insert_hidden_roll(roll, secret)`
+  stores both rows or none, and `reveal_roll(roll_id, user_id)` copies the secret into the public row.
+  Every check below holds for the service role too, which is what the AI gm will write with.
+- A secret is accepted only for a sealed hidden roll and only if `sha256` of its canonical preimage,
+  built in SQL (`roll_commitment`, length-prefixed fields) from the roll id, the notation, `outcome_text`
+  and the salt, equals the roll's `commitment`. So the only result a roll can ever have is the one it
+  committed to. Checks tie `outcome_text` to `outcome` and `total`/`success` to the outcome. A secret
+  cannot be updated or deleted on its own (it goes with its roll), and `delete` and `truncate` on the
+  table are revoked from every role; `truncate` of either table also fails in a trigger.
+- `rolls_immutable` admits exactly one transition: a sealed `gm` row whose `outcome`, `total`,
+  `success` and `salt` become what `roll_secrets` holds, with every other column equal. A hidden row that
+  already has its result admits only the identical write (a no-op); a public row admits no update. A
+  `self` row is never revealed. Anything else is `42501`.
+- A roll cannot be deleted on its own, only as the cascade of its campaign or its author's account
+  (the trigger checks that the parent is gone).
+- `rolls_check_insert` also refuses a `gm` roll from someone who is not a gm of the campaign.
+- `public.export_roll_secrets()` returns the secrets of the rolls the caller made (never those of
+  someone else's gm roll) for the export of their data, together with `export_rolls()`. A demoted gm
+  still gets the secrets of their own rolls: it is their data.
+- Known gap: on `/mesa` the person is always a gm (it is their sandbox); reading the role of a shared
+  table, and the log of other people's rolls, come with the campaign screens and realtime.
 
 ## Running the tests
 

@@ -1,11 +1,13 @@
-import type { DiceGateway } from '../../src/application/dice/DiceGateway';
-import { rollMessageFromRow } from '../../src/application/dice/RollMessage';
+import type { DiceError, DiceGateway } from '../../src/application/dice/DiceGateway';
+import { rollMessageFromRow, rollSecretFromRow } from '../../src/application/dice/RollMessage';
+import { webCryptoSha256 } from '../../src/application/dice/verifyCommitment';
 import type { Rng } from '../../src/domain/shared/Rng';
+import { createRevealHandler } from '../../src/server/dice/revealHandler';
 import { createRollHandler } from '../../src/server/dice/rollHandler';
 import { createFakeRollStore, type FakeRollStore } from './fakeRollStore';
 
 export type FakeDiceStore = {
-  /** The gateway as one person sees it: the same handler the function runs, over an in-memory store. */
+  /** The gateway as one person sees it: the same handlers the function runs, over an in-memory store. */
   as(userId: string): DiceGateway;
   rolls: FakeRollStore;
 };
@@ -22,31 +24,68 @@ const countingRng = (): Rng => {
   };
 };
 
+const UNKNOWN = { ok: false, error: 'unknown' } as const;
+
 export function createFakeDiceStore(options: Options = {}): FakeDiceStore {
   const rolls = createFakeRollStore(options);
+  let ids = 0;
+  const nextId = () => {
+    ids += 1;
+    return `10000000-0000-4000-8000-${String(ids).padStart(12, '0')}`;
+  };
   const handle = createRollHandler({
     store: rolls,
     membership: rolls,
     rng: options.rng ?? countingRng(),
+    sha256: webCryptoSha256,
+    newId: nextId,
   });
+  const handleReveal = createRevealHandler({ store: rolls });
+  const toError = (error: string): { ok: false; error: DiceError } => ({
+    ok: false,
+    error: error === 'unavailable' ? 'unknown' : (error as DiceError),
+  });
+
   return {
     rolls,
-    as: (userId) => ({
-      async roll(request) {
-        const reply = await handle(userId, request);
-        if (!reply.ok) {
-          return { ok: false, error: reply.error === 'unavailable' ? 'unknown' : reply.error };
-        }
+    as: (userId) => {
+      const answer = (reply: Awaited<ReturnType<typeof handle>>) => {
+        if (!reply.ok) return toError(reply.error);
         const message = rollMessageFromRow(reply.roll);
-        return message ? { ok: true, value: message } : { ok: false, error: 'unknown' };
-      },
-      async exportMine() {
-        const mine = rolls.rows.filter((row) => row.actor_id === userId);
-        return {
-          ok: true,
-          value: mine.flatMap((row) => rollMessageFromRow(row) ?? []),
-        };
-      },
-    }),
+        return message ? { ok: true as const, value: message } : UNKNOWN;
+      };
+      return {
+        roll: async (request) => answer(await handle(userId, request)),
+        reveal: async (rollId) => answer(await handleReveal(userId, { action: 'reveal', rollId })),
+        async readSecret(rollId) {
+          const roll = rolls.rows.find((row) => row.id === rollId);
+          const secret = rolls.secrets.find((item) => item.roll_id === rollId);
+          if (!roll || !secret) return { ok: true, value: null };
+          // What row level security lets through: a gm reads gm rolls, the roller reads their own self rolls.
+          const mayRead =
+            roll.visibility === 'gm'
+              ? (await rolls.roleOf(roll.campaign_id, userId)) === 'gm'
+              : roll.visibility === 'self' && roll.actor_id === userId;
+          const read = mayRead ? rollSecretFromRow({ ...secret, created_at: 'now' }) : null;
+          return mayRead && !read ? UNKNOWN : { ok: true, value: read };
+        },
+        async exportMine() {
+          const mine = rolls.rows.filter((row) => row.actor_id === userId);
+          return { ok: true, value: mine.flatMap((row) => rollMessageFromRow(row) ?? []) };
+        },
+        async exportSecretsMine() {
+          const mine = new Set(
+            rolls.rows.filter((row) => row.actor_id === userId).map((row) => row.id),
+          );
+          const own = rolls.secrets.filter((secret) => mine.has(secret.roll_id));
+          return {
+            ok: true,
+            value: own.flatMap(
+              (secret) => rollSecretFromRow({ ...secret, created_at: 'now' }) ?? [],
+            ),
+          };
+        },
+      };
+    },
   };
 }

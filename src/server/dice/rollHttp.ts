@@ -4,6 +4,8 @@ export type RollHttpDeps = {
   /** The id of the person a JWT belongs to, or null if it is not a valid session. */
   authenticate(jwt: string): Promise<string | null>;
   roll(userId: string, body: unknown): Promise<RollReply>;
+  /** Called instead of `roll` when the body says `{ action: 'reveal' }`. */
+  reveal(userId: string, body: unknown): Promise<RollReply>;
   /** The one web origin allowed to call the function from a browser. */
   allowedOrigin: string;
 };
@@ -18,6 +20,7 @@ const STATUS: Record<
   invalid_spec: 400,
   unauthorized: 401,
   not_member: 403,
+  forbidden: 403,
   method_not_allowed: 405,
   payload_too_large: 413,
   conflict: 409,
@@ -59,6 +62,9 @@ function parseJson(text: string): unknown {
   }
 }
 
+const isReveal = (body: unknown): boolean =>
+  typeof body === 'object' && body !== null && (body as { action?: unknown }).action === 'reveal';
+
 /** Turns a request into a response. No error ever carries more than a short code. */
 export function createRollHttpHandler(deps: RollHttpDeps) {
   const headers = {
@@ -83,7 +89,8 @@ export function createRollHttpHandler(deps: RollHttpDeps) {
       if (!userId) return fail('unauthorized');
       const text = await readLimited(request);
       if (text === null) return fail('payload_too_large');
-      const reply = await deps.roll(userId, parseJson(text));
+      const body = parseJson(text);
+      const reply = await (isReveal(body) ? deps.reveal(userId, body) : deps.roll(userId, body));
       return reply.ok ? json(200, reply.roll) : fail(reply.error);
     } catch {
       return fail('unavailable');

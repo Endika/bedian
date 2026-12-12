@@ -2,10 +2,12 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { cryptoRng } from '../_shared/src/infrastructure/random/cryptoRng.ts';
 import {
   createServerMembership,
+  createServerRevealStore,
   createServerRollStore,
   type ServerRollsApi,
 } from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
+import { createRevealHandler } from '../_shared/src/server/dice/revealHandler.ts';
 import { createRollHandler } from '../_shared/src/server/dice/rollHandler.ts';
 import { createRollHttpHandler } from '../_shared/src/server/dice/rollHttp.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
@@ -36,6 +38,9 @@ Deno.serve(
       store: createServerRollStore(admin),
       membership: createServerMembership(admin),
       rng: cryptoRng((array) => crypto.getRandomValues(array)),
+      sha256: async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data)),
+      newId: () => crypto.randomUUID(),
     }),
+    reveal: createRevealHandler({ store: createServerRevealStore(admin) }),
   }),
 );

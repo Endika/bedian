@@ -285,3 +285,42 @@
   min-height: 1.5em;
   color: var(--color-text-muted);
 }
+
+.dice-visibility {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dice-visibility legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+
+.roll-card-sealed {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--color-text-muted);
+}
+
+.roll-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.roll-seal[data-seal='tampered'] {
+  border-color: var(--color-danger-line);
+  box-shadow: inset 3px 0 0 var(--color-action);
+}
+
+.roll-seal[data-seal='verified'] {
+  border-color: var(--color-gold);
+  box-shadow: inset 3px 0 0 var(--color-gold);
+}

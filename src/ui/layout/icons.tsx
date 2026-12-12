@@ -1,6 +1,16 @@
 import type { ComponentChildren } from 'preact';
 
-type IconName = 'd20' | 'master' | 'rules' | 'group' | 'levels' | 'clock';
+type IconName =
+  | 'd20'
+  | 'master'
+  | 'rules'
+  | 'group'
+  | 'levels'
+  | 'clock'
+  | 'sealed'
+  | 'sealed-checked'
+  | 'tampered'
+  | 'unchecked';
 
 const PATHS: Record<IconName, ComponentChildren> = {
   d20: (
@@ -34,6 +44,30 @@ const PATHS: Record<IconName, ComponentChildren> = {
     <>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7v5l3 2" />
+    </>
+  ),
+  sealed: (
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="1.5" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+  'sealed-checked': (
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="1.5" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3M9 15.5l2 2 4-4" />
+    </>
+  ),
+  unchecked: (
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="1.5" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3M12 14.5v.01M10 17.5h4" />
+    </>
+  ),
+  tampered: (
+    <>
+      <path d="M12 3 22 20H2Z" />
+      <path d="M12 10v4.5M12 17.5v.01" />
     </>
   ),
 };
