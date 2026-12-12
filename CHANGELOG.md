@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.35.0](https://github.com/Endika/bedian/compare/v0.34.0...v0.35.0) (2026-12-12)
+
+
+### Features
+
+* give the map editor a full-screen layout with a tool rail ([4155961](https://github.com/Endika/bedian/commit/4155961ad4bd04503c5cc2535a3a985cecdb9f44))
+
 ## [0.34.0](https://github.com/Endika/bedian/compare/v0.33.0...v0.34.0) (2026-12-12)
 
 
