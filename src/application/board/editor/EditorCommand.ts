@@ -235,9 +235,8 @@ function withLight(map: GridMap, id: string, change: (light: Light) => Light | n
   const current = map.lights.find((light) => light.id === id);
   if (!current) return map;
   const changed = change(current);
-  if (changed === current) return map;
   const lights = map.lights.flatMap((light) =>
-    light !== current ? [light] : changed ? [changed] : [],
+    light !== current ? [light] : changed === null ? [] : [changed],
   );
   return accepted({ ...map, lights }, map);
 }
@@ -246,11 +245,8 @@ function withLight(map: GridMap, id: string, change: (light: Light) => Light | n
 export function moveLight(map: GridMap, id: string, to: { x: number; y: number }): GridMap {
   const current = map.lights.find((light) => light.id === id);
   if (!current || current.tokenId !== null) return map;
-  if (map.lights.some((light) => light.id !== id && light.x === to.x && light.y === to.y))
-    return map;
-  return withLight(map, id, (light) =>
-    light.x === to.x && light.y === to.y ? light : { ...light, x: to.x, y: to.y },
-  );
+  if (lightAt(map, to.x, to.y)) return map;
+  return withLight(map, id, (light) => ({ ...light, x: to.x, y: to.y }));
 }
 
 export type LightPatch = Partial<Pick<Light, 'brightFeet' | 'dimFeet' | 'color' | 'flicker'>>;

@@ -163,6 +163,45 @@ describe('what lies on the map and on a cell', () => {
     expect(describeMap(lights)).toContain('2 luces.');
   });
 
+  test('describeMap pluralizes the tokens', () => {
+    const draft = {
+      x: 0,
+      y: 0,
+      category: 'medium' as const,
+      label: 'Ogro',
+      kind: 'monster' as const,
+      side: 'foe' as const,
+      hidden: false,
+      monsterId: null,
+    };
+    const map = placeToken(placeToken(blankMap(5, 5), { ...draft, id: 'a' }), {
+      ...draft,
+      id: 'b',
+      x: 2,
+    });
+    expect(describeMap(map)).toContain('2 fichas.');
+  });
+
+  test('describeCell names a light only on its own cell', () => {
+    const map = placeLight(blankMap(5, 5), {
+      id: 'l0',
+      x: 1,
+      y: 2,
+      brightFeet: 20,
+      dimFeet: 10,
+      color: '#ffffff',
+      flicker: 'none',
+    });
+    expect(describeCell(map, { x: 1, y: 2 })).toContain('luz de 20 pies');
+    for (const [x, y] of [
+      [1, 0],
+      [0, 2],
+      [3, 3],
+    ] as const) {
+      expect(describeCell(map, { x, y })).not.toContain('luz');
+    }
+  });
+
   test('describeCell names the token, light and zones on the cell, in that order', () => {
     expect(describeCell(crowded(), { x: 1, y: 1 })).toBe(
       'columna 2, fila 2: terreno normal; sin bordes; ficha «Ogro» (enemigo, grande, oculta); luz de 20 pies brillante y 10 tenue; zona de trampa «Dardos»; zona de secreto «Sala oculta»',

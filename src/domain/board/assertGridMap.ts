@@ -50,8 +50,8 @@ function assertZone(zone: Zone, cellCount: number): void {
   let before = -1;
   for (const cell of zone.cells) {
     ensure(inRange(cell, 0, cellCount - 1), 'zone-cell-outside', id);
+    ensure(cell >= before, 'zone-cells-unsorted', id);
     ensure(cell !== before, 'zone-cell-duplicate', id);
-    ensure(cell > before, 'zone-cells-unsorted', id);
     before = cell;
   }
 }

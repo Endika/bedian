@@ -13,7 +13,6 @@ export const isZoneVisibleToPlayers = (zone: Pick<Zone, 'kind'>): boolean =>
 
 /** A light is as hidden as the token that carries it; a fixed light is not hidden by itself. */
 export function isLightHidden(map: GridMap, light: Light): boolean {
-  const carrier =
-    light.tokenId === null ? undefined : map.tokens.find((t) => t.id === light.tokenId);
+  const carrier = map.tokens.find((t) => t.id === light.tokenId);
   return carrier?.hidden === true;
 }

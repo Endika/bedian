@@ -533,6 +533,12 @@ describe('zones', () => {
     expect(updateZone(one, 'nope', { name: 'X' })).toBe(one);
   });
 
+  test('updateZone changes the zone with that id, whatever its place in the list', () => {
+    const two = createZone(withZone(), { id: 'z2', kind: 'area', name: 'Sala', cells: [20] });
+    expect(updateZone(two, 'z2', { kind: 'trap' }).zones[1]?.kind).toBe('trap');
+    expect(updateZone(two, 'z2', { kind: 'trap' }).zones[0]).toBe(two.zones[0]);
+  });
+
   test('deleteZone removes it, or does nothing for an unknown id', () => {
     const one = withZone();
     expect(deleteZone(one, 'z1').zones).toEqual([]);
@@ -641,6 +647,23 @@ describe('lights', () => {
     expect(updateLight(left, 'l2', { brightFeet: 5 }).lights).toEqual([
       { ...other, tokenId: null, brightFeet: 5 },
     ]);
+  });
+
+  test('updateLight changes the light with that id, whatever its place in the list', () => {
+    const two = placeLight(lit(), { ...other, brightFeet: 30 });
+    expect(updateLight(two, 'l2', { brightFeet: 20 }).lights[1]?.brightFeet).toBe(20);
+  });
+
+  test('moveLight leaves a carried light where it is even when another one is fixed', () => {
+    const carried = {
+      ...placeToken(base, goblinAt(1, 1)),
+      lights: [
+        { ...torch, tokenId: null },
+        { ...other, x: 1, y: 1, tokenId: 'g1' },
+      ],
+    };
+    expect(moveLight(carried, 'l2', { x: 4, y: 4 })).toBe(carried);
+    expect(moveLight(carried, 'l1', { x: 4, y: 4 }).lights[0]).toMatchObject({ x: 4, y: 4 });
   });
 
   test('a light a token carries is not moved by itself', () => {
@@ -766,6 +789,43 @@ describe('tokens', () => {
     expect(placementProblem(one, { x: 9, y: 2 }, 2)).toBe('outside');
     expect(placementProblem(one, { x: 1, y: 1 }, 2)).toBe('overlap');
     expect(placementProblem(one, { x: 0, y: 0 }, 2)).toBeNull();
+  });
+
+  test('placementProblem lets a token touch another one on every side', () => {
+    const map = placeToken(base, { ...goblin, id: 'big', category: 'large', x: 3, y: 3 });
+    for (const [x, y] of [
+      [2, 3],
+      [5, 3],
+      [3, 2],
+      [3, 5],
+      [2, 2],
+      [5, 5],
+    ] as const) {
+      expect(placementProblem(map, { x, y }, 1)).toBeNull();
+    }
+    for (const [x, y] of [
+      [3, 3],
+      [4, 4],
+      [4, 3],
+      [3, 4],
+    ] as const) {
+      expect(placementProblem(map, { x, y }, 1)).toBe('overlap');
+    }
+    expect(placementProblem(map, { x: 1, y: 3 }, 2)).toBeNull();
+    expect(placementProblem(map, { x: 2, y: 3 }, 2)).toBe('overlap');
+  });
+
+  test('moveToken moves it along one axis only', () => {
+    const moved = (to: { x: number; y: number }) =>
+      moveToken(withGoblin(), 'g1', to).tokens[0] as { x: number; y: number };
+    expect(moved({ x: 2, y: 5 })).toMatchObject({ x: 2, y: 5 });
+    expect(moved({ x: 6, y: 2 })).toMatchObject({ x: 6, y: 2 });
+  });
+
+  test('deleteToken removes the token with that id, whatever its place in the list', () => {
+    const two = valid(placeToken(withGoblin(), { ...goblin, id: 'g2', x: 6, y: 6 }));
+    expect(deleteToken(two, 'g2').tokens).toEqual([two.tokens[0]]);
+    expect(deleteToken(two, 'g1').tokens).toEqual([two.tokens[1]]);
   });
 
   test('moveToken moves it, even onto cells it already covers', () => {
