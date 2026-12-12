@@ -1,0 +1,54 @@
+import type { BoardFailure, BoardGateway } from '../../src/application/board/BoardGateway';
+import type { MoveReason } from '../../src/domain/board/MoveError';
+import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
+import { createDoorHandler } from '../../src/server/board/doorHandler';
+import { createMoveHandler } from '../../src/server/board/moveHandler';
+import type { LoadedBoard } from '../../src/server/board/ports';
+import { createFakeBoardStore, type FakeBoardStore } from './fakeBoardStore';
+
+export type FakeBoard = {
+  /** The gateway as one person sees it: the same handlers the function runs, over an in-memory board. */
+  as(userId: string): BoardGateway;
+  store: FakeBoardStore;
+};
+
+/** What the function would answer, as the gateway reads it: a failure of the server is just unknown. */
+function failure(reply: { error: string; reason?: MoveReason; step?: number }): BoardFailure {
+  if (reply.reason !== undefined) {
+    return { ok: false, error: 'move_refused', reason: reply.reason, step: reply.step as number };
+  }
+  return { ok: false, error: (reply.error === 'unavailable' ? 'unknown' : reply.error) as never };
+}
+
+const movementFor = (profileId: string) => (profileId === 'srd-5.2' ? srdMovement : null);
+
+export function createFakeBoard(initial: LoadedBoard): FakeBoard {
+  const store = createFakeBoardStore(initial);
+  const move = createMoveHandler({ store, roles: store, movementFor });
+  const door = createDoorHandler({ store, roles: store });
+  return {
+    store,
+    as: (userId) => ({
+      async move(request) {
+        const reply = await move(userId, request);
+        if (reply.ok) {
+          return {
+            ok: true,
+            value: { version: reply.version, cost: reply.cost, tokens: reply.tokens },
+          };
+        }
+        return failure(reply);
+      },
+      async door(request) {
+        const reply = await door(userId, request);
+        if (reply.ok) {
+          return {
+            ok: true,
+            value: { version: reply.version, edge: reply.edge, state: reply.state },
+          };
+        }
+        return failure(reply);
+      },
+    }),
+  };
+}

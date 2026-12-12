@@ -1,5 +1,6 @@
 import type { AccountGateway } from './account/AccountGateway';
 import type { AuthGateway } from './auth/AuthGateway';
+import type { BoardGateway } from './board/BoardGateway';
 import type { MapRepository } from './board/MapRepository';
 import type { CampaignAccess } from './campaign/CampaignAccess';
 import type { CharacterRepository } from './character/CharacterRepository';
@@ -17,6 +18,7 @@ export type Services = {
   campaigns: CampaignAccess;
   maps: MapRepository;
   dice: DiceGateway;
+  board: BoardGateway;
   compendium: CompendiumRepository;
   profiles: ProfileSource;
   random: RandomSource;

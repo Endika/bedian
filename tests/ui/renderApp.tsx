@@ -4,12 +4,14 @@ import { App } from '../../src/ui/App';
 import { ServicesProvider } from '../../src/ui/services/ServicesProvider';
 import { createFakeAccount, type FakeAccount } from '../fakes/fakeAccount';
 import { createFakeAuth, type FakeAuth } from '../fakes/fakeAuth';
+import { createFakeBoard } from '../fakes/fakeBoard';
 import { createFakeCampaignStore } from '../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../fakes/fakeCharacters';
 import { createFakeCompendium, type FakeCompendium } from '../fakes/fakeCompendium';
 import { createFakeDiceStore } from '../fakes/fakeDice';
 import { createFakeMapStore } from '../fakes/fakeMaps';
 import { createFakeProfiles, createFakeRandom, type FakeProfiles } from '../fakes/fakeProfiles';
+import { board } from '../server/board/boardFixtures';
 
 type Setup = {
   auth?: FakeAuth;
@@ -21,6 +23,7 @@ type Setup = {
   campaigns?: Services['campaigns'];
   maps?: Services['maps'];
   dice?: Services['dice'];
+  board?: Services['board'];
   features?: Partial<Features>;
 };
 
@@ -36,6 +39,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     campaigns: setup.campaigns ?? createFakeCampaignStore().as('ana'),
     maps: setup.maps ?? createFakeMapStore().as('ana'),
     dice: setup.dice ?? createFakeDiceStore().as('ana'),
+    board: setup.board ?? createFakeBoard(board()).as('ana'),
     compendium,
     profiles,
     random: setup.random ?? createFakeRandom(),

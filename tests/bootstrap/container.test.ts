@@ -197,6 +197,44 @@ test('a reveal goes to the roll function and a secret is read from its table, wi
   ]);
 });
 
+test('the board is unavailable without the variables', async () => {
+  const { board } = createServices({}, ORIGIN);
+  expect(await board.move({} as never)).toStrictEqual({ ok: false, error: 'network' });
+  expect(await board.door({} as never)).toStrictEqual({ ok: false, error: 'network' });
+});
+
+test('a move and a door are requested through the board function of the real client', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}:${init?.body}`);
+    return new Response(
+      requests.length === 1
+        ? '{"error":"move_refused","reason":"corner_cut","step":1}'
+        : '{"error":"door_locked"}',
+      { status: 422 },
+    );
+  });
+  const { board } = createServices(CONFIGURED, ORIGIN);
+  const moved = await board.move({
+    boardId: 'b',
+    tokenId: 't',
+    path: [{ x: 1, y: 2 }],
+    version: 3,
+  });
+  const door = await board.door({
+    boardId: 'b',
+    edge: { axis: 'vertical', index: 4 },
+    action: 'open',
+  });
+  vi.unstubAllGlobals();
+  expect(requests).toStrictEqual([
+    'POST:http://localhost:54321/functions/v1/board/move:{"boardId":"b","tokenId":"t","path":[{"x":1,"y":2}],"version":3}',
+    'POST:http://localhost:54321/functions/v1/board/door:{"boardId":"b","edge":{"axis":"vertical","index":4},"action":"open"}',
+  ]);
+  expect(moved).toStrictEqual({ ok: false, error: 'move_refused', reason: 'corner_cut', step: 1 });
+  expect(door).toStrictEqual({ ok: false, error: 'door_locked' });
+});
+
 test('the compendium reads the SRD content whether or not the accounts are configured', async () => {
   for (const env of [{}, CONFIGURED]) {
     const { compendium } = createServices(env, ORIGIN);
