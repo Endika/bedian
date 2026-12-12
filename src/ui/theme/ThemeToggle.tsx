@@ -1,8 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
+import { browserStorage } from '../../application/shared/storage';
 import {
   applyThemeChoice,
-  browserStorage,
   nextThemeChoice,
   readThemeChoice,
   saveThemeChoice,

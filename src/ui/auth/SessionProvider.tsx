@@ -2,7 +2,7 @@ import { type ComponentChildren, createContext } from 'preact';
 import { useContext, useEffect, useState } from 'preact/hooks';
 import type { Session } from '../../application/auth/AuthGateway';
 import { clearDraft } from '../../application/character/wizard/draftStorage';
-import { browserStorage } from '../../application/theme/theme';
+import { browserStorage } from '../../application/shared/storage';
 import { useServices } from '../services/ServicesProvider';
 
 type SessionState = { session: Session | null; ready: boolean };
