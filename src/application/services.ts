@@ -1,5 +1,7 @@
 import type { AccountGateway } from './account/AccountGateway';
 import type { AssetGateway } from './assets/AssetGateway';
+import type { ImageEncoder } from './assets/ImageEncoder';
+import type { PutObject } from './assets/uploadImage';
 import type { AuthGateway } from './auth/AuthGateway';
 import type { BoardGateway } from './board/BoardGateway';
 import type { MapRepository } from './board/MapRepository';
@@ -21,6 +23,8 @@ export type Services = {
   dice: DiceGateway;
   board: BoardGateway;
   assets: AssetGateway;
+  /** What the browser does to a file on its way to the bucket: shrinking it and sending it. */
+  uploads: { encoder: ImageEncoder; put: PutObject };
   compendium: CompendiumRepository;
   profiles: ProfileSource;
   random: RandomSource;

@@ -12,6 +12,7 @@ import { createFakeCompendium, type FakeCompendium } from '../fakes/fakeCompendi
 import { createFakeDiceStore } from '../fakes/fakeDice';
 import { createFakeMapStore } from '../fakes/fakeMaps';
 import { createFakeProfiles, createFakeRandom, type FakeProfiles } from '../fakes/fakeProfiles';
+import { createFakeUploads } from '../fakes/fakeUploads';
 import { board } from '../server/board/boardFixtures';
 
 type Setup = {
@@ -26,6 +27,7 @@ type Setup = {
   dice?: Services['dice'];
   board?: Services['board'];
   assets?: Services['assets'];
+  uploads?: Services['uploads'];
   features?: Partial<Features>;
 };
 
@@ -34,6 +36,7 @@ export function renderApp(path: string, setup: Setup = {}) {
   const account = setup.account ?? createFakeAccount();
   const compendium = setup.compendium ?? createFakeCompendium();
   const profiles = setup.profiles ?? createFakeProfiles();
+  const files = createFakeAssetGatewayStore();
   const services: Services = {
     auth,
     account,
@@ -42,7 +45,8 @@ export function renderApp(path: string, setup: Setup = {}) {
     maps: setup.maps ?? createFakeMapStore().as('ana'),
     dice: setup.dice ?? createFakeDiceStore().as('ana'),
     board: setup.board ?? createFakeBoard(board()).as('ana'),
-    assets: setup.assets ?? createFakeAssetGatewayStore().as('ana'),
+    assets: setup.assets ?? files.as('ana'),
+    uploads: setup.uploads ?? createFakeUploads(files, 'ana'),
     compendium,
     profiles,
     random: setup.random ?? createFakeRandom(),
@@ -54,5 +58,5 @@ export function renderApp(path: string, setup: Setup = {}) {
       <App />
     </ServicesProvider>,
   );
-  return { auth, account, compendium, profiles, view };
+  return { auth, account, compendium, profiles, files, view };
 }

@@ -3,6 +3,8 @@ import type { Services } from '../application/services';
 import { createCryptoRandom } from '../infrastructure/character/cryptoRandom';
 import { createSrdProfileSource } from '../infrastructure/character/srdProfileSource';
 import { createSrdCompendium } from '../infrastructure/compendium/srdCompendium';
+import { fetchPut } from '../infrastructure/http/putObject';
+import { browserEncoder } from '../infrastructure/image/canvasEncoder';
 import { createSupabaseApis } from '../infrastructure/supabase/client';
 import { createSupabaseAccount } from '../infrastructure/supabase/supabaseAccount';
 import { createSupabaseAssets } from '../infrastructure/supabase/supabaseAssets';
@@ -33,6 +35,7 @@ export function createServices(env: ServiceEnv, origin: string): Services {
   const compendium = createSrdCompendium();
   const profiles = createSrdProfileSource();
   const random = createCryptoRandom();
+  const uploads = { encoder: browserEncoder(), put: fetchPut() };
   const url = env.VITE_SUPABASE_URL;
   const anonKey = env.VITE_SUPABASE_ANON_KEY;
   if (!url || !anonKey) {
@@ -45,6 +48,7 @@ export function createServices(env: ServiceEnv, origin: string): Services {
       dice: createUnconfiguredDice(),
       board: createUnconfiguredBoard(),
       assets: createUnconfiguredAssets(),
+      uploads,
       compendium,
       profiles,
       random,
@@ -61,6 +65,7 @@ export function createServices(env: ServiceEnv, origin: string): Services {
     dice: createSupabaseDice(apis.dice),
     board: createSupabaseBoard(apis.board),
     assets: createSupabaseAssets(apis.assets),
+    uploads,
     compendium,
     profiles,
     random,
