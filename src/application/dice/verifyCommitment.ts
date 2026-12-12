@@ -22,7 +22,6 @@ export async function verifyCommitment(
   sha256: Sha256 = webCryptoSha256,
 ): Promise<CommitmentStatus> {
   if (result === null || salt === null) return 'sealed';
-  if (roll.commitment === null) return 'tampered';
   const expected = await computeCommitment(sha256, roll.id, roll.spec, result, salt);
   return expected === roll.commitment ? 'verified' : 'tampered';
 }

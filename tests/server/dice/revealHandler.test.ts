@@ -111,6 +111,7 @@ describe('a reveal that is refused', () => {
     ['a string', ROLL],
     ['no id', { action: 'reveal' }],
     ['an id that is a number', ask(5)],
+    ['an id inside a list', ask([ROLL])],
     ['an id that is not a uuid', ask('r1')],
     ['an id with a trailing newline', ask(`${ROLL}\n`)],
   ])('with %s is an invalid request and looks at nothing', async (_name, body) => {
