@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.0](https://github.com/Endika/bedian/compare/v0.32.0...v0.33.0) (2026-12-12)
+
+
+### Features
+
+* add zoom, pan and minimap math for the map editor ([572bd11](https://github.com/Endika/bedian/commit/572bd11cf5ed2b6da79696aa483681b53544281f))
+
 ## [0.32.0](https://github.com/Endika/bedian/compare/v0.31.0...v0.32.0) (2026-12-12)
 
 
