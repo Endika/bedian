@@ -114,6 +114,16 @@ describe('lightLevels', () => {
   it('shines from nowhere when the token that carries it is not on the map', () => {
     const lost: Light = { ...torch(1, 1, 20, 20), tokenId: 'gone' };
     expect(lit(openMap(3, 3), [lost])).toEqual(['...', '...', '...']);
+    const other = drawMap([
+      '       ',
+      ' . . . ',
+      '       ',
+      ' . A . ',
+      '       ',
+      ' . . . ',
+      '       ',
+    ]);
+    expect(lit(other, [lost])).toEqual(['...', '...', '...']);
   });
 
   it('measures distance as the policy does', () => {
