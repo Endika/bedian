@@ -52,6 +52,7 @@ export function gridFromRect(rect: Rect): Calibration {
     return { ok: false, problem: 'not_square' };
   }
   const first = (start: number, side: number) =>
+    // Stryker disable next-line ArithmeticOperator: equivalent, three whole cells more or less wrap to the same line
     wrap(Math.round(start + side / 2 - (CALIBRATION_CELLS * cellPx) / 2), cellPx);
   return {
     ok: true,
@@ -83,7 +84,7 @@ export function resizeCell(grid: Grid, cellPx: number, anchor: ImagePoint): Grid
   if (cellPx === grid.cellPx) return grid;
   const keep = (offset: number, at: number) => {
     const line = Math.round((at - offset) / grid.cellPx);
-    return wrap(offset + line * grid.cellPx - line * cellPx, cellPx);
+    return wrap(offset + line * grid.cellPx, cellPx);
   };
   return {
     cellPx,
