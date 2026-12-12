@@ -1,0 +1,287 @@
+.table-layout {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (min-width: 48rem) {
+  .table-layout {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+
+.table-main {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-panel);
+  background-image:
+    var(--grain),
+    radial-gradient(ellipse 90% 80% at 50% 45%, var(--color-glow), transparent),
+    radial-gradient(ellipse 120% 110% at 50% 50%, transparent 55%, var(--color-vignette));
+  box-shadow:
+    inset 0 0 0 4px var(--color-panel),
+    inset 0 0 0 5px var(--color-line-faint),
+    var(--shadow-card);
+  font-family: var(--font-ui);
+}
+
+.stage-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.stage-canvas[hidden] {
+  display: none;
+}
+
+.stage-idle {
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.stage-readout {
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--space-3);
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  line-height: 1;
+  color: var(--color-text);
+  text-shadow: 0 1px 0 var(--color-panel);
+}
+
+.flat-die {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: clamp(6rem, 28%, 9rem);
+  aspect-ratio: 1;
+  border: 2px solid var(--color-gold);
+  border-radius: var(--radius-lg);
+  background: var(--color-table);
+  box-shadow: inset 0 0 0 3px var(--color-panel), var(--shadow-card);
+  color: var(--color-text);
+  animation: die-fade 0.3s var(--ease-out) both;
+}
+
+.flat-die[data-waiting='true'] {
+  color: var(--color-text-muted);
+  border-style: dashed;
+}
+
+.flat-die-sides {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  letter-spacing: 0.08em;
+}
+
+.flat-die-value {
+  font-family: var(--font-display);
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+@keyframes die-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes die-shake {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+  25% {
+    transform: translate(-3px, 2px) rotate(-6deg);
+  }
+  50% {
+    transform: translate(3px, -2px) rotate(5deg);
+  }
+  75% {
+    transform: translate(-2px, -3px) rotate(-4deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flat-die[data-waiting='true'] {
+    animation: die-shake 0.25s linear infinite;
+  }
+}
+
+.dice-tray .dice-quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dice-quick-row legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+
+.dice-tray .dice-quick {
+  min-width: 3.5rem;
+}
+
+.dice-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.roll-log ol {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roll-log-empty {
+  color: var(--color-text-muted);
+}
+
+.roll-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-left: 4px solid var(--color-gold);
+  border-radius: var(--radius);
+  background: var(--color-table);
+}
+
+.roll-card p {
+  margin: 0;
+}
+
+.roll-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  justify-content: space-between;
+}
+
+.roll-card-head span,
+.roll-card-spec {
+  color: var(--color-text-muted);
+}
+
+.roll-card-dice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roll-card-dice li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+  font-weight: 700;
+}
+
+.roll-card-dice s {
+  color: var(--color-text-muted);
+  text-decoration-thickness: 2px;
+}
+
+.roll-card-dice small {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.roll-card-total {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.roll-card-verdicts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.roll-card-verdicts:empty {
+  display: none;
+}
+
+.roll-badge {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+
+.roll-badge::first-letter {
+  text-transform: uppercase;
+}
+
+.roll-badge[data-ok='true'],
+.roll-badge[data-hit='hits'] {
+  border-color: var(--color-gold);
+  box-shadow: inset 3px 0 0 var(--color-gold);
+}
+
+.roll-badge[data-ok='false'],
+.roll-badge[data-hit='miss'] {
+  border-color: var(--color-danger-line);
+  box-shadow: inset 3px 0 0 var(--color-action);
+}
+
+.roll-badge[data-hit='hits-if-slow'] {
+  border-style: dashed;
+}
+
+.dice-tray [aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dice-tray [aria-disabled='true']:hover {
+  background-color: inherit;
+}
+
+.dice-status {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--color-text-muted);
+}

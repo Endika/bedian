@@ -2,11 +2,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   checkBundleSize,
   findInitialScripts,
+  findThreeLeaks,
   main,
+  measureDiceChunk,
   measureInitialScripts,
 } from '../../scripts/check-bundle-size.mjs';
 
@@ -111,20 +113,135 @@ test('resolves urls with and without the base and gzips each file', () => {
 
 test('main exits 1 and reports the measured size when over the limit', () => {
   const body = noise(5000);
-  writeDist('<script type="module" src="/bedian/assets/a.js"></script>', { 'a.js': body });
+  writeDist('<script type="module" src="/bedian/assets/a.js"></script>', {
+    'a.js': body,
+    'createThreeDie-abc123.js': 'x',
+  });
   const log = vi.spyOn(console, 'log').mockImplementation(() => {});
   const gz = gzipSync(body).length;
   const out = main(dist, 1024);
-  expect(out).toEqual({ result: { ok: false, totalBytes: gz }, exitCode: 1 });
+  expect(out.result).toEqual({ ok: false, totalBytes: gz });
+  expect(out.exitCode).toBe(1);
   expect(log).toHaveBeenCalledWith(`Initial JS: ${(gz / 1024).toFixed(1)} KB gzip (limit 1 KB)`);
 });
 
-test('main exits 0 when under the limit', () => {
-  writeDist('<script type="module" src="/bedian/assets/a.js"></script>', { 'a.js': 'x' });
-  vi.spyOn(console, 'log').mockImplementation(() => {});
+test('main exits 0 when both the initial JS and the dice chunk are under their limits', () => {
+  writeDist('<script type="module" src="/bedian/assets/a.js"></script>', {
+    'a.js': 'x',
+    'createThreeDie-abc123.js': 'y',
+  });
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {});
   const out = main(dist);
   expect(out.exitCode).toBe(0);
   expect(out.result.ok).toBe(true);
+  expect(out.dice).toEqual({
+    name: 'assets/createThreeDie-abc123.js',
+    gzipBytes: gzipSync('y').length,
+    ok: true,
+  });
+  expect(log).toHaveBeenCalledWith(
+    `Dice chunk: ${(gzipSync('y').length / 1024).toFixed(1)} KB gzip (limit 160 KB)`,
+  );
+});
+
+test('main exits 1 when the dice chunk is over its own limit', () => {
+  const body = noise(5000);
+  writeDist('<script type="module" src="/bedian/assets/a.js"></script>', {
+    'a.js': 'x',
+    'createThreeDie-abc123.js': body,
+  });
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+  const gz = gzipSync(body).length;
+  const out = main(dist, LIMIT, 1024);
+  expect(out.result.ok).toBe(true);
+  expect(out.dice?.ok).toBe(false);
+  expect(out.exitCode).toBe(1);
+  expect(log).toHaveBeenCalledWith(`Dice chunk: ${(gz / 1024).toFixed(1)} KB gzip (limit 1 KB)`);
+});
+
+test('main passes when the dice chunk is exactly at its limit', () => {
+  const body = noise(5000);
+  writeDist('<script type="module" src="/bedian/assets/a.js"></script>', {
+    'a.js': 'x',
+    'createThreeDie-abc123.js': body,
+  });
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  expect(main(dist, LIMIT, gzipSync(body).length).exitCode).toBe(0);
+});
+
+test('main exits 1 when the build has no dice chunk to measure', () => {
+  writeDist('<script type="module" src="/bedian/assets/a.js"></script>', { 'a.js': 'x' });
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const out = main(dist);
+  expect(out.exitCode).toBe(1);
+  expect(out.dice).toBeNull();
+  expect(err).toHaveBeenCalledWith(
+    'No dice chunk found in assets: refusing to skip the lazy 3D budget',
+  );
+});
+
+describe('findThreeLeaks', () => {
+  test('lists the chunks, other than the dice one, that carry Three.js', () => {
+    writeDist('', {
+      'createThreeDie-a.js': 'window.__THREE__=1',
+      'index-b.js': 'x;window.__THREE__=1',
+      'Table-c.js': 'nothing',
+      'style.css': '__THREE__',
+    });
+    expect(findThreeLeaks(dist)).toEqual(['assets/index-b.js']);
+  });
+
+  test('is empty when only the dice chunk has it, or there are no assets', () => {
+    writeDist('', { 'createThreeDie-a.js': '__THREE__', 'index-b.js': 'x' });
+    expect(findThreeLeaks(dist)).toEqual([]);
+    rmSync(path.join(dist, 'assets'), { recursive: true });
+    expect(findThreeLeaks(dist)).toEqual([]);
+  });
+
+  test('makes main fail and name the chunk', () => {
+    writeDist('<script type="module" src="/bedian/assets/a.js"></script>', {
+      'a.js': 'window.__THREE__=1',
+      'createThreeDie-abc123.js': 'y',
+    });
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const out = main(dist);
+    expect(out.exitCode).toBe(1);
+    expect(out.dice?.ok).toBe(false);
+    expect(err).toHaveBeenCalledWith('Three.js leaked outside the dice chunk: assets/a.js');
+  });
+});
+
+describe('measureDiceChunk', () => {
+  test('does not take a name with nothing between the dash and the extension', () => {
+    writeDist('', { 'createThreeDie-.js': 'a' });
+    expect(measureDiceChunk(dist)).toBeNull();
+  });
+
+  test('finds the chunk by name and gzips it', () => {
+    writeDist('', { 'createThreeDie-Dh3k_x.js': noise(300), 'other-abc.js': 'z' });
+    expect(measureDiceChunk(dist)).toEqual({
+      name: 'assets/createThreeDie-Dh3k_x.js',
+      gzipBytes: gzipSync(noise(300)).length,
+    });
+  });
+
+  test('is null without an assets folder', () => {
+    expect(measureDiceChunk(dist)).toBeNull();
+  });
+
+  test('is null when no chunk matches, or when more than one does', () => {
+    writeDist('', {
+      'createThreeDie.js': 'a',
+      'xcreateThreeDie-abc.js': 'a',
+      'createThreeDie-abc.css': 'a',
+    });
+    expect(measureDiceChunk(dist)).toBeNull();
+    writeFileSync(path.join(dist, 'assets', 'createThreeDie-1.js'), 'a');
+    writeFileSync(path.join(dist, 'assets', 'createThreeDie-2.js'), 'a');
+    expect(measureDiceChunk(dist)).toBeNull();
+  });
 });
 
 test('main exits 1 when no initial script is found', () => {

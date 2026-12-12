@@ -14,7 +14,16 @@ export function findInitialScripts(html: string): string[];
 
 export function measureInitialScripts(distDir: string, base: string): BundleFile[];
 
+export function measureDiceChunk(distDir: string): BundleFile | null;
+
+export function findThreeLeaks(distDir: string): string[];
+
 export function main(
   distDir: string,
   limitBytes?: number,
-): { result: BundleCheck; exitCode: number };
+  diceLimitBytes?: number,
+): {
+  result: BundleCheck;
+  dice?: (BundleFile & { ok: boolean }) | null;
+  exitCode: number;
+};
