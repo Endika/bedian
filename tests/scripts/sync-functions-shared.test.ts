@@ -24,6 +24,7 @@ describe('the committed copies of the shared code', () => {
       'src/application/board/MapRepository.ts',
       'src/application/board/mapCodec.ts',
       'src/application/character/schema.ts',
+      'src/domain/assets/imageHeader.ts',
       'src/domain/board/BoardToken.ts',
       'src/domain/board/GridMap.ts',
       'src/domain/board/GridMapError.ts',
@@ -60,7 +61,17 @@ describe('the committed copies of the shared code', () => {
       'src/infrastructure/random/cryptoRng.ts',
       'src/infrastructure/supabase/serverBoardStore.ts',
       'src/infrastructure/supabase/serverRollStore.ts',
+      'src/server/assets/body.ts',
+      'src/server/assets/cleanup.ts',
+      'src/server/assets/confirmUploadHandler.ts',
+      'src/server/assets/env.ts',
+      'src/server/assets/ports.ts',
+      'src/server/assets/probe.ts',
+      'src/server/assets/purgeAssetsHandler.ts',
+      'src/server/assets/rules.ts',
       'src/server/assets/s3Presign.ts',
+      'src/server/assets/signUrlsHandler.ts',
+      'src/server/assets/uploadUrlHandler.ts',
       'src/server/auth.ts',
       'src/server/board/boardBody.ts',
       'src/server/board/boardHttp.ts',
@@ -175,6 +186,7 @@ describe('syncShared', () => {
     write('src/domain/mechanics/VisionPolicy.ts', 'export type V = 1;\n');
     write('src/domain/mechanics/srd/srdMovement.ts', 'export const m = 1;\n');
     write('src/domain/mechanics/Other.ts', 'export const o = 1;\n');
+    write('src/domain/assets/h.ts', 'export const h = 1;\n');
     write('src/domain/dice/a.ts', "import { b } from './b';\n");
     write('src/domain/dice/deep/b.ts', 'export const b = 1;\n');
     write('src/domain/shared/Rng.ts', 'export type Rng = 1;\n');
@@ -193,7 +205,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(15);
+    expect(changed).toHaveLength(16);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -216,7 +228,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(15);
+    expect(outOfDate(root)).toHaveLength(16);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -228,7 +240,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(15);
-    expect(syncShared(root)).toHaveLength(15);
+    expect(outOfDate(root)).toHaveLength(16);
+    expect(syncShared(root)).toHaveLength(16);
   });
 });
