@@ -46,6 +46,29 @@ describe('increaseRule', () => {
   });
 });
 
+describe('the most one score may take', () => {
+  const shapes = (...list: number[][]) =>
+    increaseRule(
+      {
+        ...feat('ability-score-improvement'),
+        abilityIncrease: { abilityIds: ['str', 'dex'], shapes: list },
+      },
+      profile,
+    ) as IncreaseRule;
+
+  test('is the largest first value of the shapes', () => {
+    expect(shapes([2], [1, 1]).perAbility).toBe(2);
+    expect(shapes([1, 1], [2]).perAbility).toBe(2);
+  });
+
+  test('stops a score at it even when the total would allow more', () => {
+    const rule = shapes([1, 1]);
+    expect(bumped({}, rule, 'str', 1, SCORES)).toStrictEqual({ str: 1 });
+    expect(bumped({ str: 1 }, rule, 'str', 1, SCORES)).toStrictEqual({ str: 1 });
+    expect(bumped({ str: 1 }, rule, 'dex', 1, SCORES)).toStrictEqual({ str: 1, dex: 1 });
+  });
+});
+
 describe('spentOf', () => {
   test('adds the points', () => {
     expect(spentOf({})).toBe(0);
