@@ -274,6 +274,7 @@ describe('the tokens', () => {
 
   test('have an owner of 1 to 64 characters or none', () => {
     accepts(withTokens(token({ ownerId: 'a'.repeat(64) })));
+    rejects(withTokens(token({ monsterId: '' })), 'token-monster-invalid', 't1');
     rejects(withTokens(token({ ownerId: '' })), 'token-owner-invalid', 't1');
     rejects(withTokens(token({ ownerId: 'a\u0000' })), 'token-owner-invalid', 't1');
     rejects(withTokens(token({ ownerId: 'a'.repeat(65) })), 'token-owner-invalid', 't1');

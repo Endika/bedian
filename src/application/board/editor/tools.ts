@@ -225,7 +225,7 @@ export function applyToolAt(
   cell: { x: number; y: number },
   selection: Selection | null,
   newId: () => string,
-  mode: PickMode = 'next',
+  mode?: PickMode,
 ): ToolOutcome {
   const { tool } = settings;
   if (tool === 'select') {

@@ -57,7 +57,7 @@ export function pickAt(
   map: GridMap,
   cell: Cell,
   current: Selection | null,
-  mode: PickMode,
+  mode?: PickMode,
 ): Selection | null {
   const found = entitiesAt(map, cell);
   const at = found.findIndex((entity) => sameSelection(entity, current));

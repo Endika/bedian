@@ -118,6 +118,28 @@ describe('the zone tool', () => {
     expect(out.selection).toEqual({ type: 'zone', id: 'new-1' });
   });
 
+  test('works on the picked zone whatever its place in the list', () => {
+    const two = createZone(
+      createZone(blankMap(6, 6), { id: 'a', kind: 'area', name: 'Sala', cells: [0] }),
+      { id: 'b', kind: 'trap', name: 'Foso', cells: [7] },
+    );
+    const pick = { type: 'zone', id: 'b' } as const;
+    const added = applyToolAt(two, settings, { x: 2, y: 0 }, pick, ids());
+    expect(added.map.zones.map((z) => z.cells)).toEqual([[0], [2, 7]]);
+    const erase = using({ tool: 'zone', zoneMode: 'erase' });
+    const gone = applyToolAt(two, erase, { x: 1, y: 1 }, pick, ids());
+    expect(gone.map.zones.map((z) => z.id)).toEqual(['a']);
+    expect(gone.selection).toBeNull();
+    expect(gone.message).toBe('Se ha borrado la zona «Foso»: se quedó sin casillas.');
+  });
+
+  test('a light that shares its id with a zone is not that zone', () => {
+    const map = createZone(blankMap(6, 6), { id: 'z', kind: 'area', name: 'Sala', cells: [0] });
+    const out = applyToolAt(map, settings, { x: 1, y: 0 }, { type: 'light', id: 'z' }, ids());
+    expect(out.map.zones).toHaveLength(2);
+    expect(out.map.zones[0]?.cells).toEqual([0]);
+  });
+
   test('in erase mode takes the cell from the picked zone and drops the pick when it is gone', () => {
     const erase = using({ tool: 'zone', zoneMode: 'erase' });
     let map = createZone(blankMap(6, 6), { id: 'z', kind: 'area', name: 'Sala', cells: [0, 1] });
@@ -196,6 +218,29 @@ describe('the light tool', () => {
     expect(again.message).toBe('Luz elegida.');
   });
 
+  test('places a light on a cell that only has a token or a zone', () => {
+    let map = createZone(blankMap(6, 6), { id: 'z', kind: 'area', name: 'S', cells: [0] });
+    map = placeToken(map, {
+      id: 't',
+      x: 3,
+      y: 3,
+      category: 'medium',
+      label: 'X',
+      kind: 'npc',
+      side: 'foe',
+      hidden: false,
+      monsterId: null,
+    });
+    for (const cell of [
+      { x: 0, y: 0 },
+      { x: 3, y: 3 },
+    ]) {
+      const out = applyToolAt(map, settings, cell, null, ids());
+      expect(out.map.lights).toHaveLength(1);
+      expect(out.selection).toEqual({ type: 'light', id: 'new-1' });
+    }
+  });
+
   test('falls back to the first preset when the chosen one is unknown', () => {
     const out = applyToolAt(
       blankMap(6, 6),
@@ -248,6 +293,40 @@ describe('the token tool', () => {
       ids(),
     );
     expect(out.map.tokens[0]?.kind).toBe('monster');
+  });
+
+  test('places a token on a cell that only has a light or a zone', () => {
+    let map = createZone(blankMap(6, 6), { id: 'z', kind: 'area', name: 'S', cells: [0] });
+    map = placeLight(map, {
+      id: 'l0',
+      x: 2,
+      y: 2,
+      brightFeet: 5,
+      dimFeet: 5,
+      color: '#ffffff',
+      flicker: 'none',
+    });
+    for (const cell of [
+      { x: 0, y: 0 },
+      { x: 2, y: 2 },
+    ]) {
+      const out = applyToolAt(map, settings('Guardia'), cell, null, ids());
+      expect(out.map.tokens).toHaveLength(1);
+      expect(out.selection).toEqual({ type: 'token', id: 'new-1' });
+    }
+  });
+
+  test('keeps the monster of the compendium and drops it for a generic token', () => {
+    const place = (source: 'compendium' | 'generic') =>
+      applyToolAt(
+        blankMap(6, 6),
+        settings('Goblin', { source, monsterId: 'goblin' }),
+        { x: 0, y: 0 },
+        null,
+        ids(),
+      ).map.tokens[0];
+    expect(place('compendium')).toMatchObject({ kind: 'monster', monsterId: 'goblin' });
+    expect(place('generic')).toMatchObject({ kind: 'npc', monsterId: null });
   });
 
   test('picks the token that is there instead of placing another', () => {
@@ -371,6 +450,7 @@ describe('removeSelection and moveSelection', () => {
       moveSelection(base, { type: 'light', id: 'l0' }, { x: 2, y: 2 }).lights[0],
     ).toMatchObject({ x: 2, y: 2 });
     expect(moveSelection(base, { type: 'zone', id: 'z' }, { x: 2, y: 2 })).toBe(base);
+    expect(moveSelection(base, { type: 'zone', id: 'l0' }, { x: 2, y: 2 })).toBe(base);
   });
 
   test('moveBlockedMessage says why', () => {
@@ -382,6 +462,8 @@ describe('removeSelection and moveSelection', () => {
       'Ahí no cabe: se sale del plano.',
     );
     expect(moveBlockedMessage(base, light, { x: 1, y: 1 })).toBe('');
+    expect(moveBlockedMessage(base, light, { x: 1, y: 9 })).toBe('Ahí no cabe: se sale del plano.');
+    expect(moveBlockedMessage(base, light, { x: 9, y: 1 })).toBe('Ahí no cabe: se sale del plano.');
     const twin = placeLight(base, {
       id: 'l1',
       x: 2,

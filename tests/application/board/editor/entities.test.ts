@@ -72,6 +72,21 @@ describe('selectionExists', () => {
     expect(selectionExists(map, { type: 'token', id: 't' })).toBe(true);
     expect(selectionExists(map, { type: 'light', id: 'l0' })).toBe(true);
   });
+  test('looks through every light and token', () => {
+    const light = { brightFeet: 5, dimFeet: 5, color: '#ffffff', flicker: 'none' as const };
+    const token = {
+      category: 'medium' as const,
+      label: 'Ogro',
+      kind: 'monster' as const,
+      side: 'foe' as const,
+      hidden: false,
+      monsterId: null,
+    };
+    let many = placeLight(map, { ...light, id: 'l2', x: 5, y: 5 });
+    many = placeToken(many, { ...token, id: 't2', x: 6, y: 4 });
+    for (const id of ['l0', 'l2']) expect(selectionExists(many, { type: 'light', id })).toBe(true);
+    for (const id of ['t', 't2']) expect(selectionExists(many, { type: 'token', id })).toBe(true);
+  });
   test('is false for what is not', () => {
     expect(selectionExists(map, { type: 'zone', id: 'z' })).toBe(false);
     expect(selectionExists(map, { type: 'token', id: 'z' })).toBe(false);
