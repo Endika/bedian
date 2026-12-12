@@ -203,9 +203,11 @@ describe('removePrefix', () => {
       new Error('storage unavailable'),
     );
     const noToken = '<ListBucketResult><IsTruncated>true</IsTruncated></ListBucketResult>';
-    await expect(setup(() => reply(200, noToken)).storage.removePrefix('p')).rejects.toStrictEqual(
+    const lost = setup(() => reply(200, noToken));
+    await expect(lost.storage.removePrefix('p')).rejects.toStrictEqual(
       new Error('storage unavailable'),
     );
+    expect(lost.seen).toHaveLength(1);
   });
 
   test('a service that never stops listing is stopped after a hundred pages', async () => {
