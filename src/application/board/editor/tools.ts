@@ -36,12 +36,6 @@ export const TOOL_ORDER: readonly ToolId[] = [
   'terrain',
 ];
 
-export const DOOR_STATE_LABELS: Readonly<Record<DoorState, string>> = {
-  closed: 'Cerrada',
-  open: 'Abierta',
-  locked: 'Con llave',
-};
-
 export const TERRAIN_LABELS: Readonly<Record<Terrain, string>> = {
   normal: 'Normal',
   difficult: 'Difícil',

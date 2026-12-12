@@ -18,8 +18,3 @@ export function mapErrorMessage(error: MapStoreError): string {
 
 export const DRAFT_KEPT_MESSAGE =
   'El escriba no encuentra la biblioteca: tu mapa sigue aquí, guárdalo cuando vuelva la conexión.';
-
-export const MAP_NAME_MESSAGE =
-  'Ponle un nombre al plano: de 1 a 80 caracteres, sin florituras raras.';
-export const MAP_SIZE_MESSAGE =
-  'El plano mide de 5 a 60 casillas por lado: ni un cuarto de siesta ni un reino entero.';
