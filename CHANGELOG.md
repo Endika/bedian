@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.43.0](https://github.com/Endika/bedian/compare/v0.42.0...v0.43.0) (2026-12-12)
+
+
+### Features
+
+* store boards and tokens with row level security and a player projection ([b280fe9](https://github.com/Endika/bedian/commit/b280fe9736a57de0bd9719208104b7065009a8a9))
+
+
+### Bug Fixes
+
+* let a token change move the version of its board ([914aa07](https://github.com/Endika/bedian/commit/914aa079c1ce370bcca85e381b94b6e1774c0331))
+
 ## [0.42.0](https://github.com/Endika/bedian/compare/v0.41.0...v0.42.0) (2026-12-12)
 
 
