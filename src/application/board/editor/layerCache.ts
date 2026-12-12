@@ -164,10 +164,11 @@ export function exposedCells(
     row0: Math.max(0, Math.floor((y0 - view.y) / cellPx)),
     row1: Math.min(map.height, Math.ceil((y1 - view.y) / cellPx)),
   });
-  const strips: Window[] = [];
-  if (dx > 0) strips.push(cells(0, dx, 0, screen.height));
-  if (dx < 0) strips.push(cells(screen.width + dx, screen.width, 0, screen.height));
-  if (dy > 0) strips.push(cells(0, screen.width, 0, dy));
-  if (dy < 0) strips.push(cells(0, screen.width, screen.height + dy, screen.height));
-  return strips.filter((w) => w.column0 < w.column1 && w.row0 < w.row1);
+  const strips = [
+    dx > 0 ? cells(0, dx, 0, screen.height) : null,
+    dx < 0 ? cells(screen.width + dx, screen.width, 0, screen.height) : null,
+    dy > 0 ? cells(0, screen.width, 0, dy) : null,
+    dy < 0 ? cells(0, screen.width, screen.height + dy, screen.height) : null,
+  ];
+  return strips.filter((w): w is Window => w !== null && w.column0 < w.column1 && w.row0 < w.row1);
 }
