@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { blobSource } from '../../../src/infrastructure/image/blobSource';
+import { blobSource } from '../../../src/application/assets/blobSource';
 
 const blob = new Blob([new Uint8Array([10, 20, 30, 40, 50])]);
 

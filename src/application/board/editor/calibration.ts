@@ -119,3 +119,21 @@ export function placeBackground(grid: Grid, cellPx: number, image: ImageSize): R
     height: image.height * scale,
   };
 }
+
+const plural = (count: number, one: string, many: string): string =>
+  `${count} ${count === 1 ? one : many}`;
+
+/** The grid in words, for whoever cannot see the lines. */
+export const describeGrid = (grid: Grid): string =>
+  `Casillas de ${grid.cellPx} píxeles; la primera línea está a ${grid.offsetX} píxeles del borde izquierdo y a ${grid.offsetY} del superior.`;
+
+/** What a map that goes past the picture loses, in words; null when the picture covers the whole map. */
+export function describeMissing(missing: { columns: number; rows: number }): string | null {
+  const parts = [
+    missing.columns > 0 ? plural(missing.columns, 'columna', 'columnas') : null,
+    missing.rows > 0 ? plural(missing.rows, 'fila', 'filas') : null,
+  ].filter((part) => part !== null);
+  return parts.length === 0
+    ? null
+    : `Con esta rejilla al mapa le faltan ${parts.join(' y ')} de dibujo: esas casillas se verán sin imagen.`;
+}

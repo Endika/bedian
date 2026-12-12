@@ -7,6 +7,7 @@ import {
   paintTerrain,
   placeLight,
   placeToken,
+  setBackground,
   toggleFog,
 } from '../../../../src/application/board/editor/EditorCommand';
 import { horizontalIndex, verticalIndex } from '../../../../src/domain/board/edges';
@@ -15,6 +16,20 @@ describe('describeMap', () => {
   test('an empty map', () => {
     expect(describeMap(blankMap(12, 8))).toBe(
       'Mapa de 12 por 8 casillas: sin muros, puertas ni terreno todavía. Niebla activada.',
+    );
+  });
+
+  test('says when there is a picture under the grid, before the fog', () => {
+    const map = setBackground(blankMap(12, 8), '0b3f8e1c-5a7d-4c26-9e41-7d2a6f10b3c8', {
+      cellPx: 64,
+      offsetX: 0,
+      offsetY: 0,
+    });
+    expect(describeMap(map)).toBe(
+      'Mapa de 12 por 8 casillas: sin muros, puertas ni terreno todavía. Con imagen de fondo. Niebla activada.',
+    );
+    expect(describeMap(toggleFog(map))).toBe(
+      'Mapa de 12 por 8 casillas: sin muros, puertas ni terreno todavía. Con imagen de fondo. Niebla desactivada.',
     );
   });
 

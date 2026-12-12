@@ -473,3 +473,85 @@ describe('backingRatio', () => {
     expect(backingRatio(4, 2000, 2000)).toBe(2);
   });
 });
+
+describe('drawStill with a picture under the grid', () => {
+  const picture = {
+    source: { name: 'picture' } as unknown as CanvasImageSource,
+    width: 1000,
+    height: 800,
+  };
+  const gridded = (map: GridMap): GridMap => ({
+    ...map,
+    grid: { cellPx: 100, offsetX: 30, offsetY: 20 },
+  });
+
+  function drawWith(map: GridMap, over: Partial<Frame> = {}) {
+    const ctx = recordingContext();
+    const frame: Frame = {
+      cellPx: 50,
+      pixelRatio: 1,
+      x: 0,
+      y: 0,
+      width: map.width * 50,
+      height: map.height * 50,
+      range: { column0: 0, column1: map.width, row0: 0, row1: map.height },
+      ...over,
+    };
+    drawStill(ctx, map, frame, PALETTE, TEXTURES, { background: picture });
+    return ctx;
+  }
+
+  test('draws the picture scaled so that a cell of its grid is a cell of the map, from its first line', () => {
+    const { calls } = drawWith(gridded(blankMap(6, 4)));
+    const images = calls.filter((c) => c.name === 'drawImage');
+    expect(images).toHaveLength(1);
+    expect(images[0]?.args).toEqual([picture.source, -15, -10, 500, 400]);
+  });
+
+  test('clips the picture to the cells in range and draws it between the ground and the terrain', () => {
+    const { calls } = drawWith(gridded(paintTerrain(blankMap(6, 4), { x: 1, y: 1 }, 'water', 1)), {
+      range: { column0: 1, column1: 5, row0: 2, row1: 4 },
+    });
+    const clip = calls.findIndex((c) => c.name === 'clip');
+    const rect = calls.findIndex((c) => c.name === 'rect' && c.args.join() === '50,100,200,100');
+    const image = calls.findIndex((c) => c.name === 'drawImage');
+    expect(rect).toBeGreaterThan(-1);
+    expect(clip).toBe(rect + 1);
+    expect(image).toBe(clip + 1);
+    expect(calls[image - 4]?.name).toBe('save');
+    expect(calls[image + 1]?.name).toBe('restore');
+    const ground = calls.findIndex((c) => c.name === 'fill' && c.fillStyle === 'tex-ground');
+    expect(ground).toBeLessThan(image);
+  });
+
+  test('asks for the best resampling only while the picture is drawn', () => {
+    const ctx = drawWith(gridded(blankMap(6, 4)));
+    expect(ctx.calls.find((c) => c.name === 'drawImage')?.smoothing).toBe('high');
+    expect(ctx.imageSmoothingQuality).toBe('low');
+  });
+
+  test('lets a picture show through the texture of a terrain but keeps its marks at full strength', () => {
+    const { calls } = drawWith(gridded(paintTerrain(blankMap(6, 4), { x: 1, y: 1 }, 'water', 1)));
+    const water = calls.find((c) => c.name === 'fill' && c.fillStyle === 'tex-water');
+    expect(water?.alpha).toBe(0.55);
+    const mark = calls.find((c) => c.name === 'stroke' && c.strokeStyle === 'waterDetail');
+    expect(mark?.alpha).toBe(1);
+  });
+
+  test('draws the grid with a light case under it', () => {
+    const { calls } = drawWith(gridded(blankMap(6, 4)));
+    const cased = calls.find((c) => c.name === 'stroke' && c.strokeStyle === 'paper');
+    expect(cased).toMatchObject({ lineWidth: 3, alpha: 0.4 });
+    const line = calls.find((c) => c.name === 'stroke' && c.strokeStyle === 'grid');
+    expect(line).toMatchObject({ lineWidth: 1, alpha: 1 });
+    expect(calls.indexOf(cased as Call)).toBeLessThan(calls.indexOf(line as Call));
+  });
+
+  test('draws nothing of the kind without a picture, and the terrain at full strength', () => {
+    const map = paintTerrain(blankMap(6, 4), { x: 1, y: 1 }, 'water', 1);
+    const calls = draw(map);
+    expect(calls.some((c) => c.name === 'drawImage')).toBe(false);
+    expect(calls.some((c) => c.name === 'stroke' && c.strokeStyle === 'paper')).toBe(false);
+    expect(calls.find((c) => c.name === 'fill' && c.fillStyle === 'tex-water')?.alpha).toBe(1);
+  });
+});

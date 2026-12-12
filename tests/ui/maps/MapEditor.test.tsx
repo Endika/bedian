@@ -613,7 +613,7 @@ describe('keyboard', () => {
     await openEditor();
     await canvasOf();
     fireEvent.click(button('Propiedades del mapa'));
-    const heading = within(screen.getByRole('dialog')).getByRole('heading');
+    const heading = within(screen.getByRole('dialog')).getByRole('heading', { level: 2 });
     heading.addEventListener('keydown', (event) => event.preventDefault());
     fireEvent.keyDown(heading, { key: 'Escape' });
     fireEvent.keyDown(heading, { key: 'a' });

@@ -38,7 +38,8 @@ export function describeMap(map: GridMap): string {
 
   const size = `Mapa de ${map.width} por ${map.height} casillas`;
   const content = parts.length > 0 ? parts.join(', ') : 'sin muros, puertas ni terreno todavía';
-  return `${size}: ${content}. Niebla ${map.fog ? 'activada' : 'desactivada'}.`;
+  const fog = `Niebla ${map.fog ? 'activada' : 'desactivada'}.`;
+  return `${size}: ${content}. ${map.background ? `Con imagen de fondo. ${fog}` : fog}`;
 }
 
 const TERRAIN_WORDS: Readonly<Record<Terrain, string>> = {

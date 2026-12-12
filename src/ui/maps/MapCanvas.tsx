@@ -20,7 +20,13 @@ import {
 } from '../../application/board/editor/viewport';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import type { GridMap } from '../../domain/board/GridMap';
-import { backingRatio, type DrawContext, type Palette, type Textures } from './drawMap';
+import {
+  type BackgroundLayer,
+  backingRatio,
+  type DrawContext,
+  type Palette,
+  type Textures,
+} from './drawMap';
 import { isDark, readPalette } from './palette';
 import { createRenderer } from './renderer';
 import { browserSurface, makeTextures } from './textures';
@@ -35,6 +41,8 @@ const FLICKER_FRAME_MS = 1000 / 30;
 
 export type MapCanvasProps = {
   map: GridMap;
+  /** The picture under the grid once it has loaded, or null. */
+  background: BackgroundLayer | null;
   view: View;
   onView(view: View): void;
   /** The size of the canvas on the screen, once measured and each time it changes. */
@@ -91,7 +99,7 @@ type Pinch = { view: View; from: [Point, Point] };
  * once a frame; see `createRenderer` for what is cached.
  */
 export function MapCanvas(props: MapCanvasProps) {
-  const { map, view, cursor, selection, reveal, label, describedBy, tool, run } = props;
+  const { map, background, view, cursor, selection, reveal, label, describedBy, tool, run } = props;
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pointers = useRef(new Map<number, Point>());
@@ -155,6 +163,7 @@ export function MapCanvas(props: MapCanvasProps) {
         dark: isDark(palette.ground),
         time: animate ? (now - started.current) / 1000 : null,
         overlay: { selection, cursor, tool, hover, run, zone: hoverZone },
+        background,
       });
       if (animate) request = requestAnimationFrame(next);
     };
@@ -166,6 +175,7 @@ export function MapCanvas(props: MapCanvasProps) {
     return () => cancelAnimationFrame(request);
   }, [
     map,
+    background,
     view,
     cursor,
     selection,

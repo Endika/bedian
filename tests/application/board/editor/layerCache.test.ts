@@ -52,6 +52,7 @@ describe('cachePlan', () => {
   });
 });
 
+const ASSET = '0b3f8e1c-5a7d-4c26-9e41-7d2a6f10b3c8';
 const map = blankMap(10, 8);
 const inputs: LayerInputs = {
   map,
@@ -60,6 +61,7 @@ const inputs: LayerInputs = {
   pixelRatio: 2,
   theme: 0,
   edgeFocus: false,
+  background: null,
 };
 const key = (over: Partial<LayerInputs>, plan: 'map' | 'window' = 'map') =>
   staticLayerKey({ ...inputs, ...over }, plan);
@@ -73,11 +75,17 @@ const part = (column0: number, column1: number, row0: number, row1: number) => (
 
 describe('staticLayerKey', () => {
   test('the frame is the plan, zoom, ratio and colours, and where the map sits for a window', () => {
-    expect(key({})).toEqual({ frame: ['map', 32, 2, 0, false], map });
+    expect(key({})).toEqual({ frame: ['map', 32, 2, 0, false], map, background: null });
     expect(key({}, 'window')).toEqual({
       frame: ['window', 32, 2, 0, false, 10, 20, 800, 600],
       map,
+      background: null,
     });
+  });
+
+  test('keeps the picture it was given', () => {
+    const picture = { name: 'picture' };
+    expect(key({ background: picture }).background).toBe(picture);
   });
 });
 
@@ -102,7 +110,12 @@ describe('refreshOf', () => {
     ];
     for (const change of changes) expect(refreshOf(key({}), key(change))).toEqual({ kind: 'all' });
     expect(refreshOf(key({}), key({}, 'window'))).toEqual({ kind: 'all' });
-    expect(refreshOf({ frame: ['map', 1], map }, { frame: ['map', 2], map })).toEqual({
+    expect(
+      refreshOf(
+        { frame: ['map', 1], map, background: null },
+        { frame: ['map', 2], map, background: null },
+      ),
+    ).toEqual({
       kind: 'all',
     });
   });
@@ -119,7 +132,12 @@ describe('refreshOf', () => {
   });
 
   test('a frame that only grew needs everything', () => {
-    expect(refreshOf({ frame: ['map', 1], map }, { frame: ['map', 1, 2], map })).toEqual({
+    expect(
+      refreshOf(
+        { frame: ['map', 1], map, background: null },
+        { frame: ['map', 1, 2], map, background: null },
+      ),
+    ).toEqual({
       kind: 'all',
     });
   });
@@ -185,6 +203,29 @@ describe('refreshOf', () => {
     );
   });
 
+  test('another picture needs everything, even with nothing else changed', () => {
+    const first = { name: 'first' };
+    expect(refreshOf(key({ background: first }), key({ background: first }))).toEqual({
+      kind: 'none',
+    });
+    expect(refreshOf(key({ background: null }), key({ background: first }))).toEqual({
+      kind: 'all',
+    });
+    expect(refreshOf(key({ background: first }), key({ background: null }))).toEqual({
+      kind: 'all',
+    });
+    expect(refreshOf(key({ background: first }), key({ background: { name: 'first' } }))).toEqual({
+      kind: 'all',
+    });
+  });
+
+  test('a grid or a background of the map that changed needs everything, not the cells of the rest', () => {
+    const grid = { ...map, grid: { ...map.grid, offsetX: 3 } };
+    expect(refreshOf(key({}), key({ map: grid }))).toEqual({ kind: 'all' });
+    const picture = { ...map, background: { assetId: ASSET } };
+    expect(refreshOf(key({}), key({ map: picture }))).toEqual({ kind: 'all' });
+  });
+
   test('a pan with any still part of the map changed needs everything', () => {
     const window = (over: Partial<LayerInputs>) => key(over, 'window');
     const panned = { cellPx: 32, x: 50, y: 20 };
@@ -196,6 +237,8 @@ describe('refreshOf', () => {
       zones: { ...map, zones: [...map.zones] },
       tokens: { ...map, tokens: [...map.tokens] },
       lights: { ...map, lights: [...map.lights] },
+      grid: { ...map, grid: { ...map.grid } },
+      background: { ...map, background: { assetId: ASSET } },
     };
     for (const changed of Object.values(changes)) {
       expect(refreshOf(window({}), window({ map: changed, view: panned }))).toEqual({
@@ -298,6 +341,12 @@ describe('changedCells', () => {
   test('a different size cannot be compared', () => {
     expect(changedCells(map, blankMap(11, 8))).toBeNull();
     expect(changedCells(map, blankMap(10, 9))).toBeNull();
+  });
+
+  test('a new grid or background touches every cell, so the cells cannot be listed', () => {
+    expect(changedCells(map, { ...map, grid: { ...map.grid, cellPx: 65 } })).toBeNull();
+    expect(changedCells(map, { ...map, background: { assetId: ASSET } })).toBeNull();
+    expect(changedCells(map, { ...map, grid: map.grid, background: map.background })).toEqual([]);
   });
 
   test('terrain: the cells painted', () => {

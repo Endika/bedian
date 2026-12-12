@@ -1288,3 +1288,278 @@ main .map-back:not(.cta) {
     transition: none;
   }
 }
+
+.panel-section {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-line-faint);
+}
+
+.panel-section h3 {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.background-tool {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.background-tool p {
+  margin: 0;
+}
+
+.background-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.background-actions .tool {
+  flex: 1 1 auto;
+  min-height: 3rem;
+}
+
+.background-progress {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.background-progress progress {
+  width: 100%;
+}
+
+/* The calibrator covers the plan: the picture on the left, the controls on the right or, on a tablet held upright, below. The actions stay in view at the foot of the controls. */
+.calibrator {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--color-panel);
+}
+
+.calibrator-head {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--color-line-faint);
+}
+
+.calibrator-head h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.calibrator-head h2:focus {
+  outline: none;
+}
+
+.calibrator-stage {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.calibrator-frame {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: light-dark(#d3c29b, #121110);
+}
+
+.calibrator-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.calibrator-canvas[data-mode='move'] {
+  cursor: grab;
+}
+
+.calibrator-canvas:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.calibrator-view {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-line-faint);
+  background: var(--color-panel);
+}
+
+.calibrator-view .bar-group:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.calibrator-view .icon-button {
+  border-color: var(--color-line);
+  background: var(--color-table);
+}
+
+.calibrator-view .icon-button:hover:not([aria-disabled='true']) {
+  background: var(--color-hover);
+}
+
+.calibrator-side {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-left: 1px solid var(--color-line-faint);
+}
+
+.calibrator-fields {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-3);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.calibrator-fields p {
+  margin: 0;
+}
+
+.calibrator-group {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-1) var(--space-3) var(--space-3);
+  border: 1px solid var(--color-line-faint);
+  border-radius: var(--radius);
+}
+
+.calibrator-group legend {
+  padding: 0 var(--space-1);
+  font-weight: 700;
+}
+
+.calibrator-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.calibrator-row label {
+  display: grid;
+  flex: 1 1 0;
+  gap: var(--space-1);
+  min-width: 0;
+  font-weight: 700;
+}
+
+.calibrator-row input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 2.75rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-table);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1.125rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  text-align: center;
+}
+
+.calibrator-row input:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.calibrator-row .tool,
+.calibrator-pad .tool {
+  min-height: 2.75rem;
+  font-size: 1.25rem;
+}
+
+.calibrator-pad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.calibrator-group > .bar-group {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.calibrator-group .bar-group .tool {
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+
+.calibrator-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-line);
+  background: var(--color-panel);
+}
+
+.calibrator-actions .tool {
+  flex: 1 1 auto;
+  min-height: 2.75rem;
+}
+
+.calibrator-actions .tool-primary {
+  flex-grow: 2;
+}
+
+.calibrator-summary {
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 63.99rem) {
+  .calibrator {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(8rem, 1fr) auto;
+  }
+
+  .calibrator-side {
+    max-height: min(24rem, 45dvh);
+    border-top: 1px solid var(--color-line-faint);
+    border-left: 0;
+  }
+}
