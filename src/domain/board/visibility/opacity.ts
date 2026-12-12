@@ -44,6 +44,8 @@ export function buildOpacity(map: GridMap, scale: number): Opacity {
   const opaque = new Uint8Array(stride * (rows + 2 * pad)).fill(1);
   const at = (x: number, y: number): number => (y + pad) * stride + x + pad;
   for (let y = 1; y < rows - 1; y++) opaque.fill(0, at(1, y), at(columns - 1, y));
+  // The edge of the map is opaque already, so its last row and column of edges change nothing.
+  // Stryker disable next-line EqualityOperator: equivalent, see above
   for (let y = 0; y <= height; y++) {
     for (let x = 0; x < width; x++) {
       if (blocksSight(map.edges.horizontal[horizontalIndex(width, x, y)] as Edge)) {
@@ -52,6 +54,7 @@ export function buildOpacity(map: GridMap, scale: number): Opacity {
     }
   }
   for (let y = 0; y < height; y++) {
+    // Stryker disable next-line EqualityOperator: equivalent, the edge of the map is opaque already
     for (let x = 0; x <= width; x++) {
       if (blocksSight(map.edges.vertical[verticalIndex(width, x, y)] as Edge)) {
         for (let tile = 0; tile <= scale; tile++) opaque[at(scale * x, scale * y + tile)] = 1;

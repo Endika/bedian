@@ -16,8 +16,7 @@ export const LIGHT_LEVELS: readonly LightLevel[] = ['dark', 'dim', 'bright'];
  */
 function lightOrigins(map: GridMap, light: Light): Cell[] {
   if (light.tokenId === null) return [{ x: light.x, y: light.y }];
-  const carrier = map.tokens.find((token) => token.id === light.tokenId);
-  return carrier ? footprintCells(carrier) : [];
+  return map.tokens.filter((token) => token.id === light.tokenId).flatMap(footprintCells);
 }
 
 /**
