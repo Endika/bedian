@@ -1,10 +1,12 @@
 import type { Cell } from '../../src/domain/board/edges';
+import { emptyFog, type FogMemory } from '../../src/domain/board/fog/FogMemory';
 import type { GridMap } from '../../src/domain/board/GridMap';
 import type { BoardRole } from '../../src/server/board/playerView';
 import type {
   BoardStore,
   CampaignRoles,
   LoadedBoard,
+  Sight,
   WriteFailure,
 } from '../../src/server/board/ports';
 
@@ -14,6 +16,8 @@ export type FakeBoardStore = BoardStore &
     /** What players were last shown of the map, as saved. */
     shown: GridMap | null;
     moves: { tokenId: string; to: Cell; version: number }[];
+    /** What the party remembers of the board: the union of every sight saved so far. */
+    fog: FogMemory;
     saves: number;
     /** The next write fails as if someone else had got in first, or in any other way. */
     failNextWrite(error: WriteFailure): void;
@@ -29,10 +33,22 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
     failure = null;
     return taken;
   };
+  const record = (sight: Sight) => {
+    store.fog = {
+      ...store.fog,
+      bits: store.fog.bits.map((byte, index) => byte | (sight.explored.bits[index] as number)),
+    };
+    for (const token of store.board.tokens) {
+      if (token.side === 'foe' || token.side === 'neutral') {
+        token.visibleToParty = sight.seen.includes(token.id);
+      }
+    }
+  };
   const store: FakeBoardStore = {
     board: structuredClone(initial),
     shown: null,
     moves: [],
+    fog: emptyFog(initial.map.width, initial.map.height),
     saves: 0,
     failNextWrite: (error) => {
       failure = error;
@@ -41,7 +57,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
     roleOf: async (campaignId, userId) =>
       campaignId === store.board.campaignId ? (roles.get(userId) ?? null) : null,
     load: async (boardId) => (boardId === store.board.id ? structuredClone(store.board) : null),
-    async moveToken(boardId, tokenId, to, version) {
+    async moveToken(boardId, tokenId, to, version, sight) {
       const error = takeFailure();
       if (error) return { ok: false, error };
       const token = store.board.tokens.find((candidate) => candidate.id === tokenId);
@@ -50,10 +66,11 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       store.moves.push({ tokenId, to, version });
       token.x = to.x;
       token.y = to.y;
+      record(sight);
       store.board.version += 1;
       return { ok: true, version: store.board.version };
     },
-    async saveMap(boardId, whole, shown, version) {
+    async saveMap(boardId, whole, shown, version, sight) {
       const error = takeFailure();
       if (error) return { ok: false, error };
       if (boardId !== store.board.id) return { ok: false, error: 'not_found' };
@@ -61,6 +78,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       store.board.map = structuredClone(whole);
       store.shown = structuredClone(shown);
       store.saves += 1;
+      record(sight);
       store.board.version += 1;
       return { ok: true, version: store.board.version };
     },

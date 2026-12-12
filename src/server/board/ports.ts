@@ -1,5 +1,6 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { Cell } from '../../domain/board/edges';
+import type { FogMemory } from '../../domain/board/fog/FogMemory';
 import type { GridMap } from '../../domain/board/GridMap';
 import type { BoardRole } from './playerView';
 
@@ -22,12 +23,37 @@ export type WriteFailure = 'stale' | 'not_found' | 'unavailable';
 
 export type WriteResult = { ok: true; version: number } | { ok: false; error: WriteFailure };
 
+/**
+ * What the party makes out after a change: the cells in view now, which the store adds to what the
+ * party remembers (it never takes a cell away), and the ids of the foes and neutrals in view, which
+ * are the only ones of those sides that count as seen.
+ */
+export type Sight = { explored: FogMemory; seen: readonly string[] };
+
 export type BoardStore = {
   load(boardId: string): Promise<LoadedBoard | null>;
-  /** Puts a token on a cell, only if the board is still at `version`; answers the new version. */
-  moveToken(boardId: string, tokenId: string, to: Cell, version: number): Promise<WriteResult>;
-  /** Replaces the whole map and what players are shown of it, only if the board is still at `version`. */
-  saveMap(boardId: string, whole: GridMap, shown: GridMap, version: number): Promise<WriteResult>;
+  /**
+   * Puts a token on a cell and records what the party sees from there, in one step and only if the
+   * board is still at `version`; answers the new version.
+   */
+  moveToken(
+    boardId: string,
+    tokenId: string,
+    to: Cell,
+    version: number,
+    sight: Sight,
+  ): Promise<WriteResult>;
+  /**
+   * Replaces the whole map and what players are shown of it, and records what the party sees with
+   * the doors as they are now, in one step and only if the board is still at `version`.
+   */
+  saveMap(
+    boardId: string,
+    whole: GridMap,
+    shown: GridMap,
+    version: number,
+    sight: Sight,
+  ): Promise<WriteResult>;
 };
 
 export type CampaignRoles = {

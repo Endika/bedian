@@ -6,13 +6,23 @@ import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
 import { openMap, withEdge, withTerrain, withWall } from '../../domain/board/moveFixtures';
 import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
-import { BOARD, board, boardToken, FOE, HIDDEN_FOE, T1, T2, table } from './boardFixtures';
+import {
+  BOARD,
+  board,
+  boardToken,
+  FOE,
+  HIDDEN_FOE,
+  T1,
+  T2,
+  table,
+  visionFor,
+} from './boardFixtures';
 
 const movementFor = (profileId: string): MovementPolicy | null =>
   profileId === 'srd-5.2' ? srdMovement : null;
 
 function setup(store = table()) {
-  const handle = createMoveHandler({ store, roles: store, movementFor });
+  const handle = createMoveHandler({ store, roles: store, movementFor, visionFor });
   const move = (user: string, tokenId: string, path: [number, number][], version = 7) =>
     handle(user, { boardId: BOARD, tokenId, path: path.map(([x, y]) => ({ x, y })), version });
   return { store, move, handle };
@@ -233,6 +243,7 @@ describe('every error of the movement rules comes from the server, with the whol
             ownerId: null,
             x: 2,
             y: 1,
+            visibleToParty: true,
           }),
         );
       },
@@ -406,7 +417,129 @@ describe('what it refuses to read', () => {
       throw new Error('boom');
     };
     await expect(
-      createMoveHandler({ store, roles: store, movementFor })('u1', good),
+      createMoveHandler({ store, roles: store, movementFor, visionFor })('u1', good),
     ).rejects.toThrow('boom');
+  });
+});
+
+describe('sight after a move', () => {
+  const NEUTRAL = 'a0000000-0000-4000-8000-0000000000a1';
+  const SCENERY = 'a0000000-0000-4000-8000-0000000000a2';
+
+  /** A corridor of 16 cells with Ana (u1) in it, carrying a torch that lights two cells around her. */
+  function corridor(tokens = [boardToken({ id: T1, ownerId: 'u1', x: 2, y: 0, speedFeet: 100 })]) {
+    const map = {
+      ...openMap(16, 1),
+      lights: [
+        {
+          id: 'torch',
+          x: 0,
+          y: 0,
+          brightFeet: 10,
+          dimFeet: 0,
+          color: '#ffffff',
+          flicker: 'none' as const,
+          tokenId: T1,
+        },
+      ],
+    };
+    return setup(table({ tokens }, map));
+  }
+  const foeAt = (x: number, visibleToParty: boolean, extra = {}) =>
+    boardToken({
+      id: FOE,
+      side: 'foe',
+      ownerId: null,
+      x,
+      y: 0,
+      visibleToParty,
+      label: 'Orco',
+      ...extra,
+    });
+  const ana = boardToken({ id: T1, ownerId: 'u1', x: 2, y: 0, speedFeet: 100 });
+
+  test('a foe that leaves sight stops reaching the player in the same reply', async () => {
+    const { store, move } = corridor([ana, foeAt(4, true)]);
+    const reply = await move('u1', T1, [[1, 0]]);
+    expect(reply.ok && reply.tokens.map((t) => t.id)).toStrictEqual([T1]);
+    expect(store.board.tokens.find((t) => t.id === FOE)?.visibleToParty).toBe(false);
+  });
+
+  test('while the game master is still told of it, as not seen', async () => {
+    const { move } = corridor([ana, foeAt(4, true)]);
+    const reply = await move('gm', T1, [[1, 0]]);
+    expect(reply.ok && reply.tokens.map((t) => [t.id, t.visibleToParty])).toStrictEqual([
+      [T1, false],
+      [FOE, false],
+    ]);
+  });
+
+  test('a foe that comes into sight reaches the player in the same reply, flagged', async () => {
+    const { store, move } = corridor([ana, foeAt(6, false)]);
+    const reply = await move('u1', T1, [
+      [3, 0],
+      [4, 0],
+    ]);
+    expect(reply.ok && reply.tokens.map((t) => [t.id, t.visibleToParty])).toStrictEqual([
+      [T1, false],
+      [FOE, true],
+    ]);
+    expect(store.board.tokens.find((t) => t.id === FOE)?.visibleToParty).toBe(true);
+  });
+
+  test('a neutral is seen like a foe, and the scenery is the same as before', async () => {
+    const { store, move } = corridor([
+      ana,
+      boardToken({ id: NEUTRAL, side: 'neutral', ownerId: null, x: 4, y: 0 }),
+      boardToken({ id: SCENERY, side: 'ambient', ownerId: null, x: 15, y: 0 }),
+    ]);
+    const reply = await move('u1', T1, [[3, 0]]);
+    expect(reply.ok && reply.tokens.map((t) => [t.id, t.visibleToParty])).toStrictEqual([
+      [T1, false],
+      [NEUTRAL, true],
+      [SCENERY, false],
+    ]);
+    expect(store.board.tokens.map((t) => t.visibleToParty)).toStrictEqual([false, true, false]);
+  });
+
+  test('a hidden foe in the light is seen by the party but not told to the player', async () => {
+    const { store, move } = corridor([ana, foeAt(4, false, { hidden: true })]);
+    const reply = await move('u1', T1, [[3, 0]]);
+    expect(reply.ok && reply.tokens.map((t) => t.id)).toStrictEqual([T1]);
+    expect(store.board.tokens.find((t) => t.id === FOE)?.visibleToParty).toBe(true);
+  });
+
+  test('the game master moving a foe out of the light changes who is seen', async () => {
+    const { store, move } = corridor([ana, foeAt(3, true)]);
+    const reply = await move('gm', FOE, [[4, 0]]);
+    expect(reply.ok && reply.tokens.find((t) => t.id === FOE)).toMatchObject({
+      x: 4,
+      visibleToParty: true,
+    });
+    await move('gm', FOE, [[5, 0]], 8);
+    expect(store.board.tokens.find((t) => t.id === FOE)?.visibleToParty).toBe(false);
+  });
+
+  test('what was explored is not lost by walking away, and is added to as the party goes', async () => {
+    const { store, move } = corridor();
+    await move('u1', T1, [[3, 0]]);
+    expect(Array.from(store.fog.bits)).toStrictEqual([0b00111110, 0]);
+    const far = Array.from({ length: 10 }, (_, step): [number, number] => [4 + step, 0]);
+    expect(await move('u1', T1, far, 8)).toMatchObject({ ok: true, version: 9 });
+    expect(Array.from(store.fog.bits)).toStrictEqual([0b00111110, 0b11111000]);
+  });
+
+  test('records the sight of the move that was made, not of a refused one', async () => {
+    const { store, move } = corridor();
+    await move('u1', T1, [[3, 1]]);
+    expect(Array.from(store.fog.bits)).toStrictEqual([0, 0]);
+  });
+
+  test('a stale or refused write records nothing', async () => {
+    const { store, move } = corridor([ana, foeAt(4, false)]);
+    store.failNextWrite('stale');
+    await move('u1', T1, [[3, 0]]);
+    expect(store.board.tokens.find((t) => t.id === FOE)?.visibleToParty).toBe(false);
+    expect(Array.from(store.fog.bits)).toStrictEqual([0, 0]);
   });
 });

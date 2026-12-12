@@ -1,8 +1,11 @@
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import type { GridMap } from '../../../src/domain/board/GridMap';
+import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import type { LoadedBoard } from '../../../src/server/board/ports';
 import { openMap } from '../../domain/board/moveFixtures';
 import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
+
+export const visionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdVision : null);
 
 export const BOARD = 'b0000000-0000-4000-8000-000000000001';
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
@@ -35,7 +38,7 @@ export function board(overrides: Partial<LoadedBoard> = {}, map?: GridMap): Load
     campaignId: CAMPAIGN,
     profileId: 'srd-5.2',
     version: 7,
-    map: map ?? openMap(8, 8),
+    map: map ?? { ...openMap(8, 8), fog: false },
     tokens: [
       boardToken({ id: T1, ownerId: 'u1', x: 1, y: 1 }),
       boardToken({ id: T2, ownerId: 'u2', x: 6, y: 6, label: 'Bran' }),

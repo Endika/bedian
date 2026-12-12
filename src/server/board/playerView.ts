@@ -27,8 +27,8 @@ export function projectMapForPlayers(map: GridMap): GridMap {
 
 /**
  * The tokens a person may be told about. The game master gets all of them; a player only those
- * players are shown. Sight, fog and who sees what (C13) will decide `visibleToParty` before this runs,
- * so this is the one place where the answer to a player is cut down.
+ * players are shown. `observe` has decided `visibleToParty` by sight before this runs, so this is the
+ * one place where the answer to a player is cut down.
  */
 export function tokensFor(role: BoardRole, tokens: readonly BoardToken[]): BoardToken[] {
   return role === 'gm' ? [...tokens] : tokens.filter(isShownToPlayers);

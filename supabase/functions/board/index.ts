@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { srdMovement } from '../_shared/src/domain/mechanics/srd/srdMovement.ts';
+import { srdVision } from '../_shared/src/domain/mechanics/srd/srdVision.ts';
 import {
   createServerBoardStore,
   createServerRoles,
@@ -25,8 +26,9 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
 const store = createServerBoardStore(admin);
 const roles = createServerRoles(admin);
 
-// The only rule profile there is plays by the SRD; a profile with house movement adds its case here.
+// The only rule profile there is plays by the SRD; a profile with house movement or sight adds its case here.
 const movementFor = (profileId: string) => (profileId === 'srd-5.2' ? srdMovement : null);
+const visionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdVision : null);
 
 Deno.serve(
   createBoardHttpHandler({
@@ -38,7 +40,7 @@ Deno.serve(
           global: { headers: { Authorization: `Bearer ${jwt}` } },
         }).auth,
       )(jwt),
-    move: createMoveHandler({ store, roles, movementFor }),
-    door: createDoorHandler({ store, roles }),
+    move: createMoveHandler({ store, roles, movementFor, visionFor }),
+    door: createDoorHandler({ store, roles, visionFor }),
   }),
 );

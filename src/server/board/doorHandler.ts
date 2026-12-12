@@ -7,9 +7,11 @@ import {
   workDoor,
 } from '../../domain/board/doors';
 import type { EdgeAddress } from '../../domain/board/edges';
+import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { parseDoorBody } from './boardBody';
 import { projectMapForPlayers } from './playerView';
 import type { BoardStore, CampaignRoles, WriteFailure } from './ports';
+import { observe } from './sight';
 
 export type DoorError =
   | 'invalid_request'
@@ -24,7 +26,12 @@ export type DoorReply =
   | { ok: true; version: number; edge: EdgeAddress; state: 'open' | 'closed' }
   | { ok: false; error: DoorError };
 
-export type DoorHandlerDeps = { store: BoardStore; roles: CampaignRoles };
+export type DoorHandlerDeps = {
+  store: BoardStore;
+  roles: CampaignRoles;
+  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
+  visionFor(profileId: string): VisionPolicy | null;
+};
 
 const WRITE_ERRORS = {
   stale: 'stale_version',
@@ -37,15 +44,18 @@ const STATES: Record<DoorAction, 'open' | 'closed'> = { open: 'open', close: 'cl
 /**
  * Opens or closes a door for a signed-in person: a player needs a token of their own against it, and
  * nobody works a door that is locked. A secret door answers as the wall that players see, and
- * only once the person stands next to it, so asking from afar tells nothing about the map.
+ * only once the person stands next to it, so asking from afar tells nothing about the map. A change
+ * is saved together with what the party sees through the doors as they now are.
  */
-export function createDoorHandler({ store, roles }: DoorHandlerDeps) {
+export function createDoorHandler({ store, roles, visionFor }: DoorHandlerDeps) {
   return async (userId: string, body: unknown): Promise<DoorReply> => {
     const request = parseDoorBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
     const board = await store.load(request.boardId);
     const role = board ? await roles.roleOf(board.campaignId, userId) : null;
     if (!board || !role) return { ok: false, error: 'board_not_found' };
+    const vision = visionFor(board.profileId);
+    if (!vision) return { ok: false, error: 'unavailable' };
 
     const edge = edgeAt(board.map, request.edge);
     if (!edge) return { ok: false, error: 'invalid_request' };
@@ -62,7 +72,14 @@ export function createDoorHandler({ store, roles }: DoorHandlerDeps) {
     if (!worked.changed) return { ok: true, version: board.version, edge: request.edge, state };
 
     const whole = withEdgeAt(board.map, request.edge, worked.edge);
-    const saved = await store.saveMap(board.id, whole, projectMapForPlayers(whole), board.version);
+    const { sight } = observe(whole, board.tokens, vision);
+    const saved = await store.saveMap(
+      board.id,
+      whole,
+      projectMapForPlayers(whole),
+      board.version,
+      sight,
+    );
     return saved.ok
       ? { ok: true, version: saved.version, edge: request.edge, state }
       : { ok: false, error: WRITE_ERRORS[saved.error] };

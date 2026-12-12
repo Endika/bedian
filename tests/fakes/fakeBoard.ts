@@ -1,6 +1,7 @@
 import type { BoardFailure, BoardGateway } from '../../src/application/board/BoardGateway';
 import type { MoveReason } from '../../src/domain/board/MoveError';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
+import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
 import { createDoorHandler } from '../../src/server/board/doorHandler';
 import { createMoveHandler } from '../../src/server/board/moveHandler';
 import type { LoadedBoard } from '../../src/server/board/ports';
@@ -21,11 +22,12 @@ function failure(reply: { error: string; reason?: MoveReason; step?: number }): 
 }
 
 const movementFor = (profileId: string) => (profileId === 'srd-5.2' ? srdMovement : null);
+const visionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdVision : null);
 
 export function createFakeBoard(initial: LoadedBoard): FakeBoard {
   const store = createFakeBoardStore(initial);
-  const move = createMoveHandler({ store, roles: store, movementFor });
-  const door = createDoorHandler({ store, roles: store });
+  const move = createMoveHandler({ store, roles: store, movementFor, visionFor });
+  const door = createDoorHandler({ store, roles: store, visionFor });
   return {
     store,
     as: (userId) => ({

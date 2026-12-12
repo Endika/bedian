@@ -4,7 +4,7 @@ import { horizontalIndex, verticalIndex } from '../../../src/domain/board/edges'
 import type { Edge, GridMap } from '../../../src/domain/board/GridMap';
 import { createDoorHandler } from '../../../src/server/board/doorHandler';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
-import { BOARD, boardToken, T1, table } from './boardFixtures';
+import { BOARD, boardToken, T1, table, visionFor } from './boardFixtures';
 
 // Ana stands at (1,1); the door is the edge between (1,1) and (2,1).
 const DOOR = { axis: 'vertical', index: verticalIndex(8, 2, 1) } as const;
@@ -17,7 +17,7 @@ const doorMap = (edge: Edge, extra: Partial<GridMap> = {}): GridMap => ({
 
 function setup(map: GridMap) {
   const store = table({}, map);
-  const handle = createDoorHandler({ store, roles: store });
+  const handle = createDoorHandler({ store, roles: store, visionFor });
   const door = (user: string, action: string, edge: unknown = DOOR) =>
     handle(user, { boardId: BOARD, edge, action });
   return { store, door, handle };
@@ -50,7 +50,7 @@ describe('opening and closing a door', () => {
   test('works from the other side of the door too', async () => {
     const store = table({}, doorMap({ kind: 'door', state: 'closed' }));
     store.board.tokens[0] = boardToken({ id: T1, x: 2, y: 1 });
-    const handle = createDoorHandler({ store, roles: store });
+    const handle = createDoorHandler({ store, roles: store, visionFor });
     expect(await handle('u1', { boardId: BOARD, edge: DOOR, action: 'open' })).toMatchObject({
       ok: true,
     });
@@ -59,7 +59,7 @@ describe('opening and closing a door', () => {
   test('a large token that covers a cell beside it is beside it', async () => {
     const store = table({}, doorMap({ kind: 'door', state: 'closed' }));
     store.board.tokens[0] = boardToken({ id: T1, x: 0, y: 0, size: 2, category: 'large' });
-    const handle = createDoorHandler({ store, roles: store });
+    const handle = createDoorHandler({ store, roles: store, visionFor });
     expect(await handle('u1', { boardId: BOARD, edge: DOOR, action: 'open' })).toMatchObject({
       ok: true,
     });
@@ -211,6 +211,83 @@ describe('what it refuses', () => {
     expect(await door('u1', 'open')).toStrictEqual({ ok: false, error: 'board_not_found' });
     store.failNextWrite('unavailable');
     expect(await door('u1', 'open')).toStrictEqual({ ok: false, error: 'unavailable' });
+    expect(store.saves).toBe(0);
+  });
+});
+
+describe('sight after a door', () => {
+  const FOE_BEHIND = 'a0000000-0000-4000-8000-0000000000b1';
+
+  /** A corridor of 8 cells: Ana at the first, carrying a torch for three cells, and the door after it. */
+  function corridorSetup(state: 'open' | 'closed', foeSeen: boolean) {
+    const map: GridMap = {
+      ...withEdge(openMap(8, 1), { x: 1, y: 0 }, { x: 2, y: 0 }, { kind: 'door', state }),
+      lights: [
+        {
+          id: 'torch',
+          x: 0,
+          y: 0,
+          brightFeet: 15,
+          dimFeet: 0,
+          color: '#ffffff',
+          flicker: 'none',
+          tokenId: T1,
+        },
+      ],
+    };
+    const store = table(
+      {
+        tokens: [
+          boardToken({ id: T1, ownerId: 'u1', x: 1, y: 0 }),
+          boardToken({
+            id: FOE_BEHIND,
+            side: 'foe',
+            ownerId: null,
+            x: 3,
+            y: 0,
+            visibleToParty: foeSeen,
+          }),
+        ],
+      },
+      map,
+    );
+    const handle = createDoorHandler({ store, roles: store, visionFor });
+    return {
+      store,
+      act: (action: string, edge: unknown = { axis: 'vertical', index: verticalIndex(8, 2, 0) }) =>
+        handle('u1', { boardId: BOARD, edge, action }),
+    };
+  }
+
+  test('opening a door shows what is behind it and explores it', async () => {
+    const { store, act } = corridorSetup('closed', false);
+    await act('open');
+    expect(store.board.tokens[1]?.visibleToParty).toBe(true);
+    expect(Array.from(store.fog.bits)).toStrictEqual([0b00011111]);
+  });
+
+  test('closing it hides what is behind, but the memory of the cells stays', async () => {
+    const { store, act } = corridorSetup('open', true);
+    store.fog = { ...store.fog, bits: Uint8Array.of(0b00011111) };
+    await act('close');
+    expect(store.board.tokens[1]?.visibleToParty).toBe(false);
+    expect(Array.from(store.fog.bits)).toStrictEqual([0b00011111]);
+  });
+
+  test('a door that changes nothing records nothing', async () => {
+    const { store, act } = corridorSetup('open', false);
+    await act('open');
+    expect(store.board.tokens[1]?.visibleToParty).toBe(false);
+    expect(Array.from(store.fog.bits)).toStrictEqual([0]);
+  });
+
+  test('a profile the server does not know cannot be played', async () => {
+    const store = table({ profileId: 'unknown' }, doorMap({ kind: 'door', state: 'closed' }));
+    const handle = createDoorHandler({ store, roles: store, visionFor });
+    expect(await handle('u1', { boardId: BOARD, edge: DOOR, action: 'open' })).toStrictEqual({
+      ok: false,
+      error: 'unavailable',
+    });
     expect(store.saves).toBe(0);
   });
 });
