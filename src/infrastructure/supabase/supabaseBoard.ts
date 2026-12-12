@@ -32,7 +32,7 @@ const REASONS: readonly MoveReason[] = [
   'too_far',
 ];
 
-type FunctionError = { name?: unknown; context?: { json?: () => Promise<unknown> } };
+type FunctionError = { name?: unknown; context?: unknown };
 
 /** Reads the short code the function answers with, and for a refused move the rule and the step. */
 async function mapBoardError(error: unknown): Promise<BoardFailure> {
@@ -40,20 +40,18 @@ async function mapBoardError(error: unknown): Promise<BoardFailure> {
   if (error instanceof TypeError || name === 'FunctionsFetchError') {
     return { ok: false, error: 'network' };
   }
-  if (name !== 'FunctionsHttpError' || typeof context?.json !== 'function') {
-    return { ok: false, error: 'unknown' };
-  }
-  let body: { error?: unknown; reason?: unknown; step?: unknown } | null | undefined;
+  if (name !== 'FunctionsHttpError') return { ok: false, error: 'unknown' };
+  let body: { error?: unknown } | null | undefined;
   try {
-    body = (await context.json()) as typeof body;
+    body = (await (context as { json: () => Promise<unknown> }).json()) as typeof body;
   } catch {
-    // A body that is not JSON carries no code.
+    // No context, no reader or a body that is not JSON: there is no code.
   }
   const code = body?.error;
   if (code === 'move_refused') {
-    const reason = REASONS.find((known) => known === body?.reason);
-    const step = body?.step;
-    return reason && typeof step === 'number' && Number.isInteger(step) && step >= 0
+    const { reason: given, step } = body as { reason?: unknown; step: number };
+    const reason = REASONS.find((known) => known === given);
+    return reason && Number.isInteger(step) && step >= 0
       ? { ok: false, error: 'move_refused', reason, step }
       : { ok: false, error: 'unknown' };
   }

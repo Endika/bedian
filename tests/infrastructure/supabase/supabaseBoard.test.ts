@@ -138,6 +138,11 @@ describe('move', () => {
       ok: false,
       error: 'unknown',
     });
+    expect(
+      await fakeApi({
+        error: { ...httpError({ error: 'door_locked' }), name: 'FunctionsRelayError' },
+      }).gateway.move(MOVE),
+    ).toStrictEqual({ ok: false, error: 'unknown' });
     expect(await fakeApi({ error: 'text' }).gateway.move(MOVE)).toStrictEqual({
       ok: false,
       error: 'unknown',
