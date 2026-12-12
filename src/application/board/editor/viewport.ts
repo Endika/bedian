@@ -143,7 +143,7 @@ export function revealCell(view: View, cell: { x: number; y: number }, screen: S
     const near = offset + at * view.cellPx;
     if (near < REVEAL_MARGIN) return offset + REVEAL_MARGIN - near;
     const far = near + view.cellPx + REVEAL_MARGIN;
-    return far > size ? offset - (far - size) : offset;
+    return offset - Math.max(0, far - size);
   };
   const x = shift(view.x, cell.x, screen.width);
   const y = shift(view.y, cell.y, screen.height);

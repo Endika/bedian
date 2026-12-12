@@ -37,6 +37,15 @@ describe('viewportOnMinimap', () => {
     });
   });
 
+  test('the bottom edge follows the screen when it ends inside the map', () => {
+    expect(viewportOnMinimap({ cellPx: 40, x: -400, y: -100 }, screen, frame)).toEqual({
+      x: 40,
+      y: 10,
+      width: 80,
+      height: 60,
+    });
+  });
+
   test('clipped to the map when the screen shows more than the map', () => {
     expect(viewportOnMinimap({ cellPx: 10, x: 100, y: 50 }, screen, frame)).toEqual({
       x: 0,

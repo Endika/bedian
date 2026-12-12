@@ -33,7 +33,7 @@ export type RunPreview = { segments: Segment[]; nodes: Point[] };
 export function runPreview(run: readonly EdgeAddress[], width: number): RunPreview {
   const unique = new Map(run.map((address) => [`${address.axis}:${address.index}`, address]));
   const segments = [...unique.values()].map((address) => edgeSegment(address, width));
-  const count = new Map<string, { point: Point; times: number }>();
+  const count = new Map<string, { point: Point; shared: boolean }>();
   for (const { x1, y1, x2, y2 } of segments) {
     for (const point of [
       { x: x1, y: y1 },
@@ -41,10 +41,10 @@ export function runPreview(run: readonly EdgeAddress[], width: number): RunPrevi
     ]) {
       const key = `${point.x},${point.y}`;
       const seen = count.get(key);
-      if (seen) seen.times++;
-      else count.set(key, { point, times: 1 });
+      if (seen) seen.shared = true;
+      else count.set(key, { point, shared: false });
     }
   }
-  const nodes = [...count.values()].filter((seen) => seen.times === 1).map((seen) => seen.point);
+  const nodes = [...count.values()].filter((seen) => !seen.shared).map((seen) => seen.point);
   return { segments, nodes };
 }

@@ -48,16 +48,6 @@ export type Refresh = { kind: 'none' } | { kind: 'all' } | { kind: 'part'; cells
 const NOTHING: Refresh = { kind: 'none' };
 const EVERYTHING: Refresh = { kind: 'all' };
 
-/** Whether the parts of the map the still layers show are the same objects, which the editor commands keep for what they do not touch. */
-const sameStill = (a: GridMap, b: GridMap): boolean =>
-  a.width === b.width &&
-  a.height === b.height &&
-  a.terrain === b.terrain &&
-  a.edges === b.edges &&
-  a.zones === b.zones &&
-  a.tokens === b.tokens &&
-  a.lights === b.lights;
-
 /**
  * What a cache drawn for `before` needs to show `after`: nothing when they draw the same; everything
  * when the frame (plan, zoom, ratio, colours, or the window for a window cache) or the size changed;
@@ -72,7 +62,6 @@ export function refreshOf(before: LayerKey | null, after: LayerKey): Refresh {
   ) {
     return EVERYTHING;
   }
-  if (sameStill(before.map, after.map)) return NOTHING;
   const cells = changedCells(before.map, after.map);
   return cells === null ? EVERYTHING : boxOf(cells, after.map);
 }
