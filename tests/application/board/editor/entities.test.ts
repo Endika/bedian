@@ -12,6 +12,7 @@ import {
   nextZoneName,
   PLACEABLE_SIDES,
   pickAt,
+  pickedMessage,
   SIDE_LABELS,
   sameSelection,
   selectionExists,
@@ -156,6 +157,15 @@ describe('selectionName', () => {
   test('is empty for what is gone', () => {
     expect(selectionName(map, { type: 'zone', id: 'x' })).toBe('');
     expect(selectionName(map, { type: 'token', id: 'x' })).toBe('');
+  });
+});
+
+describe('pickedMessage', () => {
+  test('tells which zone, token or light was picked', () => {
+    const map = crowded();
+    expect(pickedMessage(map, { type: 'zone', id: 'b' })).toBe('Se ha elegido la zona «Sala».');
+    expect(pickedMessage(map, { type: 'token', id: 't' })).toBe('Se ha elegido la ficha «Ogro».');
+    expect(pickedMessage(map, { type: 'light', id: 'l0' })).toBe('Se ha elegido la luz.');
   });
 });
 
