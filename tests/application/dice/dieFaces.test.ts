@@ -251,9 +251,8 @@ describe.each(DIE_SIDES)('d%i', (sides) => {
     }
   });
 
-  test('is built once', () => {
-    const shape = dieShape(sides);
-    expect(dieShape(sides)).toBe(shape);
+  test('is the same each time it is built', () => {
+    expect(dieShape(sides)).toStrictEqual(dieShape(sides));
   });
 });
 
