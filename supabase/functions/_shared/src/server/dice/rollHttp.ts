@@ -64,7 +64,7 @@ function parseJson(text: string): unknown {
 }
 
 const isReveal = (body: unknown): boolean =>
-  typeof body === 'object' && body !== null && (body as { action?: unknown }).action === 'reveal';
+  body !== null && (body as { action?: unknown }).action === 'reveal';
 
 /** Turns a request into a response. No error ever carries more than a short code. */
 export function createRollHttpHandler(deps: RollHttpDeps) {

@@ -216,6 +216,7 @@ describe('a row of roll secrets', () => {
     ['null', null],
     ['an extra column', { ...secret(), x: 1 }],
     ['a salt that is not hex', { ...secret(), salt: 'abc' }],
+    ['a salt inside a list', { ...secret(), salt: [SALT] }],
     ['a total that disagrees', { ...secret(), total: 6 }],
     ['a verdict that disagrees', { ...secret(), success: true }],
     ['no outcome', { ...secret(), outcome: null }],

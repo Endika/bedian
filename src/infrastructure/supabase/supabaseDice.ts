@@ -31,18 +31,18 @@ const CODES: readonly DiceError[] = [
   'campaign_full',
 ];
 
-type FunctionError = { name?: unknown; context?: { json?: () => Promise<unknown> } };
+type FunctionError = { name?: unknown; context?: unknown };
 
 /** Reads the short code the function answers with; anything else is `unknown`. */
 async function mapDiceError(error: unknown): Promise<DiceError> {
   const { name, context } = (typeof error === 'object' && error ? error : {}) as FunctionError;
   if (error instanceof TypeError || name === 'FunctionsFetchError') return 'network';
-  if (name !== 'FunctionsHttpError' || typeof context?.json !== 'function') return 'unknown';
+  if (name !== 'FunctionsHttpError') return 'unknown';
   let body: { error?: unknown } | null | undefined;
   try {
-    body = (await context.json()) as typeof body;
+    body = (await (context as { json: () => Promise<unknown> }).json()) as typeof body;
   } catch {
-    // A body that is not JSON carries no code.
+    // No context, no reader or a body that is not JSON: there is no code.
   }
   const code = body?.error;
   return CODES.find((known) => known === code) ?? 'unknown';
