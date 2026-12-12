@@ -7,6 +7,8 @@ export default defineConfig(() =>
   mergeConfig(viteConfig, {
     test: {
       testTimeout: 60_000,
+      // Instrumented code runs several times slower, so timing budgets mean nothing here.
+      env: { MUTATION_RUN: '1' },
       exclude: ['tests/ui/**', 'tests/index-html.test.ts', 'node_modules/**'],
     },
   }),
