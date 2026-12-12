@@ -5,6 +5,7 @@ import { ProfileProvider, useProfile } from '../../../src/ui/auth/ProfileProvide
 import { SessionProvider, useSession } from '../../../src/ui/auth/SessionProvider';
 import { ServicesProvider, useServices } from '../../../src/ui/services/ServicesProvider';
 import { createFakeAccount } from '../../fakes/fakeAccount';
+import { createFakeAssetGatewayStore } from '../../fakes/fakeAssetGateway';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeBoard } from '../../fakes/fakeBoard';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
@@ -64,6 +65,7 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
     maps: createFakeMapStore().as('ana'),
     dice: createFakeDiceStore().as('ana'),
     board: createFakeBoard(board()).as('ana'),
+    assets: createFakeAssetGatewayStore().as('ana'),
     compendium: createFakeCompendium(),
     profiles: createFakeProfiles(),
     random: createFakeRandom(),
@@ -95,6 +97,7 @@ test('the profile is cleared when the session ends', async () => {
     maps: createFakeMapStore().as('ana'),
     dice: createFakeDiceStore().as('ana'),
     board: createFakeBoard(board()).as('ana'),
+    assets: createFakeAssetGatewayStore().as('ana'),
     compendium: createFakeCompendium(),
     profiles: createFakeProfiles(),
     random: createFakeRandom(),

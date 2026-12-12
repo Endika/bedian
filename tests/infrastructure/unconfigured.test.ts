@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   createUnconfiguredAccount,
+  createUnconfiguredAssets,
   createUnconfiguredAuth,
   createUnconfiguredBoard,
   createUnconfiguredCampaigns,
@@ -80,4 +81,14 @@ test('the board adapter answers network to everything', async () => {
   const network = { ok: false, error: 'network' };
   expect(await board.move({} as never)).toStrictEqual(network);
   expect(await board.door({} as never)).toStrictEqual(network);
+});
+
+test('the assets adapter answers network to everything', async () => {
+  const assets = createUnconfiguredAssets();
+  const network = { ok: false, error: 'network' };
+  expect(await assets.requestUpload({} as never)).toStrictEqual(network);
+  expect(await assets.confirmUpload('f')).toStrictEqual(network);
+  expect(await assets.signUrls(['f'])).toStrictEqual(network);
+  expect(await assets.purgeMine()).toStrictEqual(network);
+  expect(await assets.exportMine()).toStrictEqual(network);
 });

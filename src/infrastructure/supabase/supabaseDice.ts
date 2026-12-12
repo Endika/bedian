@@ -5,6 +5,7 @@ import {
   rollMessageFromRow,
   rollSecretFromRow,
 } from '../../application/dice/RollMessage';
+import { mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -34,28 +35,11 @@ const CODES: readonly DiceError[] = [
   'campaign_full',
 ];
 
-type FunctionError = { name?: unknown; context?: unknown };
-
-/** Reads the short code the function answers with; anything else is `unknown`. */
-async function mapDiceError(error: unknown): Promise<DiceError> {
-  const { name, context } = (typeof error === 'object' && error ? error : {}) as FunctionError;
-  if (error instanceof TypeError || name === 'FunctionsFetchError') return 'network';
-  if (name !== 'FunctionsHttpError') return 'unknown';
-  let body: { error?: unknown } | null | undefined;
-  try {
-    body = (await (context as { json: () => Promise<unknown> }).json()) as typeof body;
-  } catch {
-    // No context, no reader or a body that is not JSON: there is no code.
-  }
-  const code = body?.error;
-  return CODES.find((known) => known === code) ?? 'unknown';
-}
-
 type Failure = { ok: false; error: DiceError };
 
 const failure = async (error: unknown): Promise<Failure> => ({
   ok: false,
-  error: await mapDiceError(error),
+  error: await mapFunctionError(error, CODES),
 });
 
 const UNKNOWN: Failure = { ok: false, error: 'unknown' };
