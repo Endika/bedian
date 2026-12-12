@@ -359,3 +359,15 @@ describe('posePath golden values', () => {
     }
   });
 });
+
+describe('posePath at the middle of a draw', () => {
+  test('comes in from the right when the side draw falls exactly on one half', () => {
+    expect(posePath(241, 0).x).toBeCloseTo(0.92, 12);
+  });
+
+  test('turns the positive way when the direction draw falls exactly on one half', () => {
+    const spin = posePath(602, 0).spin;
+    const expected = [0.028237070905, -0.021942182487, 0.087049314128, 0.995561964603];
+    for (const [i, value] of expected.entries()) expect(spin[i]).toBeCloseTo(value, 9);
+  });
+});
