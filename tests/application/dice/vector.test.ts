@@ -80,3 +80,23 @@ describe('quaternions', () => {
     close(rotate(fromUnitVectors(from, UP), from), UP);
   });
 });
+
+describe('fromUnitVectors, exactly', () => {
+  test('turns x onto z about the minus y axis, keeping every component', () => {
+    close(fromUnitVectors([1, 0, 0], [0, 0, 1]), [0, -Math.SQRT1_2, 0, Math.SQRT1_2]);
+    close(fromUnitVectors([0, 0, 1], [0, 1, 0]), [-Math.SQRT1_2, 0, 0, Math.SQRT1_2]);
+    close(fromUnitVectors([0, 1, 0], [1, 0, 0]), [0, 0, -Math.SQRT1_2, Math.SQRT1_2]);
+  });
+
+  test('picks the axis to turn about by how far along x the vector points', () => {
+    const y = Math.sqrt(0.19);
+    close(fromUnitVectors([0.9, y, 0], [-0.9, -y, 0]), [0, 0, 1, 0]);
+    const z = Math.sqrt(1 - 0.89 ** 2);
+    close(fromUnitVectors([0.89, z, 0], [-0.89, -z, 0]), [0, 0, -1, 0]);
+  });
+
+  test('does not treat a dot product right at the limit as opposite', () => {
+    const limit = -1 + 1e-12;
+    close(rotate(fromUnitVectors([1, 0, 0], [limit, 0, 0]), [1, 0, 0]), [1, 0, 0]);
+  });
+});

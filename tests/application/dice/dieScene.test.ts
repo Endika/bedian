@@ -164,6 +164,23 @@ describe('shakeFrames', () => {
     expect(Math.hypot(...(frame?.orientation ?? [0, 0, 0, 0]))).toBeCloseTo(1, 9);
   });
 
+  test('rattles to known positions and tilts', () => {
+    const [first] = shakeFrames(6, 1000);
+    expect(first?.position[0]).toBeCloseTo(0.537925278805, 9);
+    expect(first?.position[1]).toBeCloseTo(0.500551027215, 9);
+    expect(first?.position[2]).toBeCloseTo(0.448898711672, 9);
+    const expectedFirst = [-0.196738424964, -0.210622894427, -0.043318264135, 0.956585341973];
+    for (const [i, value] of expectedFirst.entries())
+      expect(first?.orientation[i]).toBeCloseTo(value, 9);
+    const [second] = shakeFrames(6, 2345);
+    expect(second?.position[0]).toBeCloseTo(0.520788872729, 9);
+    expect(second?.position[1]).toBeCloseTo(0.507798947453, 9);
+    expect(second?.position[2]).toBeCloseTo(0.437114, 9);
+    const expectedSecond = [0.169366203126, -0.329158945586, 0.060137674626, 0.927012911383];
+    for (const [i, value] of expectedSecond.entries())
+      expect(second?.orientation[i]).toBeCloseTo(value, 9);
+  });
+
   test('starts at rest at the middle of the hand', () => {
     const [frame] = shakeFrames(4, 0);
     expect(frame?.position).toEqual([0.5, 0.5, 0.35]);
@@ -172,12 +189,13 @@ describe('shakeFrames', () => {
 });
 
 describe('playRoll', () => {
-  const dice = [{ sides: 6 as const, value: 4, seed: 3, labels: 'number' as const }];
+  const diceOf = () => [{ sides: 6 as const, value: 4, seed: 3, labels: 'number' as const }];
 
   test('draws every frame, ends on the last pose and calls done once', () => {
     const { renderer, drawn } = fakeRenderer();
     const clock = fakeLoop();
     const done = vi.fn();
+    const dice = diceOf();
     playRoll(renderer, dice, clock.loop, done);
     clock.tick(5000);
     expect(drawn).toHaveLength(1);
@@ -198,6 +216,7 @@ describe('playRoll', () => {
     const { renderer, drawn } = fakeRenderer();
     const clock = fakeLoop();
     const done = vi.fn();
+    const dice = diceOf();
     playRoll(renderer, dice, clock.loop, done);
     clock.tick(0);
     clock.tick(60000);
@@ -209,7 +228,7 @@ describe('playRoll', () => {
     const { renderer, drawn } = fakeRenderer();
     const clock = fakeLoop();
     const done = vi.fn();
-    const stop = playRoll(renderer, dice, clock.loop, done);
+    const stop = playRoll(renderer, diceOf(), clock.loop, done);
     clock.tick(100);
     stop();
     expect(clock.pending.size).toBe(0);

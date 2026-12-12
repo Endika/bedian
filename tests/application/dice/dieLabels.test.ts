@@ -41,9 +41,8 @@ describe('labelText', () => {
 });
 
 describe.each(DIE_SIDES)('the layout of a d%i', (sides) => {
-  const layouts = faceLayouts(sides, 'number');
-
   test('has one cell per face, in the order of the faces, fitted inside the cell', () => {
+    const layouts = faceLayouts(sides, 'number');
     expect(layouts.map((l) => l.value).sort((a, b) => a - b)).toEqual(
       Array.from({ length: sides }, (_, i) => i + 1),
     );
@@ -58,6 +57,7 @@ describe.each(DIE_SIDES)('the layout of a d%i', (sides) => {
   });
 
   test('puts the first corner straight up, so the text reads upright towards it', () => {
+    const layouts = faceLayouts(sides, 'number');
     for (const layout of layouts) {
       const [x, y] = layout.corners[0] as readonly [number, number];
       expect(x).toBeCloseTo(0, 9);
@@ -86,9 +86,8 @@ describe('the numbers', () => {
 });
 
 describe('the d4', () => {
-  const layouts = faceLayouts(4, 'number');
-
   test('has three numbers on each face: those of its three vertices, never its own value', () => {
+    const layouts = faceLayouts(4, 'number');
     for (const layout of layouts) {
       expect(layout.labels).toHaveLength(3);
       expect(layout.labels.map((l) => Number(l.text)).sort()).toEqual(
@@ -98,6 +97,7 @@ describe('the d4', () => {
   });
 
   test('puts each number near its vertex, pulled in a little, with its head to the vertex', () => {
+    const layouts = faceLayouts(4, 'number');
     for (const layout of layouts) {
       layout.labels.forEach((label, index) => {
         const [cx, cy] = layout.corners[index] as readonly [number, number];
@@ -109,6 +109,7 @@ describe('the d4', () => {
   });
 
   test('tilts the numbers that are not at the top of the face', () => {
+    const layouts = faceLayouts(4, 'number');
     const angles = layouts.flatMap((l) => l.labels.map((label) => label.angle));
     expect(angles.some((a) => Math.abs(a) > 1)).toBe(true);
   });

@@ -34,7 +34,7 @@ const centroid = (points: readonly Vec3[]): Vec3 =>
 const faceNormal = (points: readonly Vec3[]): Vec3 => {
   const [a, b, c] = points as [Vec3, Vec3, Vec3];
   const normal = normalize(cross(sub(b, a), sub(c, a)));
-  return dot(normal, centroid(points)) < 0 ? scale(normal, -1) : normal;
+  return scale(normal, Math.sign(dot(normal, centroid(points))));
 };
 
 /** Orders the corners of a convex face counter-clockwise seen from outside. */
@@ -52,6 +52,7 @@ function orderAround(normal: Vec3, corners: readonly number[], vertices: readonl
 /** The corners of the face with this normal: every vertex that is as far along it as the best one. */
 function cornersFor(normal: Vec3, vertices: readonly Vec3[]): number[] {
   const best = Math.max(...vertices.map((v) => dot(v, normal)));
+  // Stryker disable next-line EqualityOperator: equivalent, no vertex lies exactly on the tolerance
   return vertices.flatMap((v, i) => (dot(v, normal) > best - 1e-6 ? [i] : []));
 }
 
@@ -65,6 +66,7 @@ function numbered(normals: readonly Vec3[]): number[] {
   let next = 1;
   normals.forEach((normal, index) => {
     if (values[index] !== 0) return;
+    // Stryker disable next-line EqualityOperator: equivalent, no pair of normals is exactly on the tolerance
     const opposite = normals.findIndex((other) => dot(other, normal) < -1 + 1e-6);
     values[index] = next;
     values[opposite] = sides + 1 - next;
