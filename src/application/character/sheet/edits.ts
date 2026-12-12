@@ -34,6 +34,8 @@ export function renamed(character: Character, name: string): Character {
 /** Healing raises the current hit points up to the maximum; damage takes the temporary ones first. */
 export function adjustHitPoints(character: Character, maximum: number, delta: number): Character {
   const { current, temporary } = character.hitPoints;
+  // Nothing changes for zero either way, as long as the current points are within the maximum.
+  // Stryker disable next-line EqualityOperator: equivalent, see above
   if (delta >= 0) {
     return {
       ...character,
@@ -125,17 +127,15 @@ export function withEquipped(
 ): Character {
   const worn = profile.armors.filter(({ id }) => id === itemId);
   const rivals = worn.flatMap(({ category }) =>
-    equipped
-      ? profile.armors
-          .filter((armor) => (armor.category === 'shield') === (category === 'shield'))
-          .map(({ id }) => id)
-      : [],
+    profile.armors
+      .filter((armor) => (armor.category === 'shield') === (category === 'shield'))
+      .map(({ id }) => id),
   );
   return {
     ...character,
     equipment: character.equipment.map((entry) => {
       if (entry.itemId === itemId) return { ...entry, equipped };
-      return rivals.includes(entry.itemId) ? { ...entry, equipped: false } : entry;
+      return equipped && rivals.includes(entry.itemId) ? { ...entry, equipped: false } : entry;
     }),
   };
 }
