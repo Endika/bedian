@@ -215,9 +215,12 @@ create trigger boards_touch_version
   before update on public.boards
   for each row execute function public.boards_touch();
 
+-- A game master may not write the version column, so the bump runs as the owner; the token change
+-- itself has already passed the policies of tokens.
 create function public.tokens_touch_board()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
 begin
