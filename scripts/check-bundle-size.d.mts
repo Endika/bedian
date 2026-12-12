@@ -18,12 +18,21 @@ export function measureDiceChunk(distDir: string): BundleFile | null;
 
 export function findThreeLeaks(distDir: string): string[];
 
+export interface IconsMeasure {
+  count: number;
+  gzipBytes: number;
+}
+
+export function measureIcons(iconsDir: string): IconsMeasure;
+
 export function main(
   distDir: string,
   limitBytes?: number,
   diceLimitBytes?: number,
+  icons?: { dir: string; limitBytes: number } | null,
 ): {
   result: BundleCheck;
   dice?: (BundleFile & { ok: boolean }) | null;
+  icons?: (IconsMeasure & { ok: boolean }) | null;
   exitCode: number;
 };
