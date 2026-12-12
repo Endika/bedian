@@ -112,6 +112,7 @@ async function fromElement(scope: BrowserScope, blob: Blob): Promise<Bitmap> {
 
 async function decodeInBrowser(scope: BrowserScope, blob: Blob, hint: ResizeHint): Promise<Bitmap> {
   const make = scope.createImageBitmap;
+  // Stryker disable next-line ConditionalExpression: equivalent, without createImageBitmap both calls below throw and end on the element too
   if (!make) return fromElement(scope, blob);
   try {
     return fromBitmap(
