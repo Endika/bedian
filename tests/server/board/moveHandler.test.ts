@@ -1,0 +1,406 @@
+import { describe, expect, test } from 'vitest';
+import type { Edge } from '../../../src/domain/board/GridMap';
+import type { MoveReason } from '../../../src/domain/board/MoveError';
+import type { MovementPolicy } from '../../../src/domain/mechanics/MovementPolicy';
+import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
+import { createMoveHandler } from '../../../src/server/board/moveHandler';
+import { openMap, withEdge, withTerrain, withWall } from '../../domain/board/moveFixtures';
+import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
+import { BOARD, board, boardToken, FOE, HIDDEN_FOE, T1, T2, table } from './boardFixtures';
+
+const movementFor = (profileId: string): MovementPolicy | null =>
+  profileId === 'srd-5.2' ? srdMovement : null;
+
+function setup(store = table()) {
+  const handle = createMoveHandler({ store, roles: store, movementFor });
+  const move = (user: string, tokenId: string, path: [number, number][], version = 7) =>
+    handle(user, { boardId: BOARD, tokenId, path: path.map(([x, y]) => ({ x, y })), version });
+  return { store, move, handle };
+}
+
+const refused = (reason: MoveReason, step: number) => ({
+  ok: false,
+  error: 'move_refused',
+  reason,
+  step,
+});
+
+describe('a good move', () => {
+  test('puts the token on the last cell, bumps the version and answers cost and tokens', async () => {
+    const { store, move } = setup();
+    const reply = await move('u1', T1, [
+      [2, 1],
+      [3, 2],
+    ]);
+    expect(reply).toMatchObject({ ok: true, version: 8, cost: 10 });
+    expect(store.board.tokens.find((t) => t.id === T1)).toMatchObject({ x: 3, y: 2 });
+    expect(store.moves).toStrictEqual([{ tokenId: T1, to: { x: 3, y: 2 }, version: 7 }]);
+  });
+
+  test('tells a player only of the tokens players are shown, the moved one at its new place', async () => {
+    const { move } = setup();
+    const reply = await move('u1', T1, [[2, 1]]);
+    expect(reply.ok && reply.tokens.map((t) => [t.id, t.x, t.y])).toStrictEqual([
+      [T1, 2, 1],
+      [T2, 6, 6],
+      [FOE, 4, 4],
+    ]);
+  });
+
+  test('tells the game master of all of them', async () => {
+    const { move } = setup();
+    const reply = await move('gm', T1, [[2, 1]]);
+    expect(reply.ok && reply.tokens.map((t) => t.id)).toStrictEqual([T1, T2, FOE, HIDDEN_FOE]);
+  });
+
+  test('lets the game master move any token, a foe included, by the same rules', async () => {
+    const { store, move } = setup();
+    expect(await move('gm', FOE, [[4, 3]])).toMatchObject({ ok: true, cost: 5 });
+    expect(store.board.tokens.find((t) => t.id === FOE)).toMatchObject({ x: 4, y: 3 });
+    expect(await move('gm', FOE, [[4, 2]], 8)).toMatchObject({ ok: true, version: 9 });
+  });
+
+  test('ignores a place, a cost or an owner sent along with the path', async () => {
+    const { store, handle } = setup();
+    const reply = await handle('u1', {
+      boardId: BOARD,
+      tokenId: T1,
+      path: [{ x: 2, y: 1, cost: 0 }],
+      version: 7,
+      x: 7,
+      y: 7,
+      cost: 0,
+      ownerId: 'u2',
+    });
+    expect(reply).toMatchObject({ ok: true, cost: 5 });
+    expect(store.board.tokens[0]).toMatchObject({ x: 2, y: 1, ownerId: 'u1' });
+  });
+
+  test('walks through a friend and through the neutral without paying more', async () => {
+    const map = openMap(8, 8);
+    const store = table({}, map);
+    store.board.tokens.push(
+      boardToken({
+        id: 'a0000000-0000-4000-8000-0000000000a1',
+        side: 'neutral',
+        ownerId: null,
+        x: 2,
+        y: 1,
+      }),
+    );
+    store.board.tokens.push(
+      boardToken({
+        id: 'a0000000-0000-4000-8000-0000000000a2',
+        side: 'ambient',
+        ownerId: null,
+        x: 3,
+        y: 1,
+      }),
+    );
+    store.board.tokens.push(
+      boardToken({
+        id: 'a0000000-0000-4000-8000-0000000000a3',
+        side: 'party',
+        ownerId: 'u2',
+        x: 4,
+        y: 1,
+      }),
+    );
+    const { move } = setup(store);
+    expect(
+      await move('u1', T1, [
+        [2, 1],
+        [3, 1],
+        [4, 1],
+        [5, 1],
+      ]),
+    ).toMatchObject({ ok: true, cost: 20 });
+  });
+
+  test('uses the speed of the token, not one the client names', async () => {
+    const store = table();
+    store.board.tokens[0] = boardToken({ id: T1, x: 1, y: 1, speedFeet: 10 });
+    const { move } = setup(store);
+    expect(
+      await move('u1', T1, [
+        [2, 1],
+        [3, 1],
+        [4, 1],
+      ]),
+    ).toStrictEqual(refused('too_far', 2));
+    expect(
+      await move('u1', T1, [
+        [2, 1],
+        [3, 1],
+      ]),
+    ).toMatchObject({ ok: true, cost: 10 });
+  });
+
+  test('prices the terrain and the creatures of the rule profile of the campaign', async () => {
+    const { move } = setup(table({}, withTerrain(openMap(8, 8), { x: 2, y: 1 }, 'difficult')));
+    expect(await move('u1', T1, [[2, 1]])).toMatchObject({ ok: true, cost: 10 });
+  });
+});
+
+describe('every error of the movement rules comes from the server, with the whole map', () => {
+  const run = async (
+    map = openMap(8, 8),
+    path: [number, number][],
+    tokenId = T1,
+    tweak?: (s: ReturnType<typeof table>) => void,
+  ) => {
+    const store = table({}, map);
+    tweak?.(store);
+    const { move } = setup(store);
+    return { reply: await move('u1', tokenId, path), store };
+  };
+
+  test.each<[MoveReason, number, [number, number][]]>([
+    ['out_of_bounds', 0, [[1, -1]]],
+    [
+      'out_of_bounds',
+      1,
+      [
+        [0, 1],
+        [-1, 1],
+      ],
+    ],
+    ['not_adjacent', 0, [[3, 1]]],
+    [
+      'not_adjacent',
+      1,
+      [
+        [2, 1],
+        [2, 1],
+      ],
+    ],
+    [
+      'too_far',
+      6,
+      [
+        [2, 1],
+        [3, 1],
+        [4, 1],
+        [5, 1],
+        [6, 1],
+        [7, 1],
+        [7, 2],
+      ],
+    ],
+  ])('%s at step %i', async (reason, step, path) => {
+    const { reply, store } = await run(undefined, path);
+    expect(reply).toStrictEqual(refused(reason, step));
+    expect(store.moves).toStrictEqual([]);
+  });
+
+  test('blocked_by_wall', async () => {
+    const { reply, store } = await run(withWall(openMap(8, 8), { x: 1, y: 1 }, { x: 2, y: 1 }), [
+      [2, 1],
+    ]);
+    expect(reply).toStrictEqual(refused('blocked_by_wall', 0));
+    expect(store.moves).toStrictEqual([]);
+  });
+
+  test('corner_cut', async () => {
+    const { reply } = await run(withWall(openMap(8, 8), { x: 1, y: 1 }, { x: 2, y: 1 }), [[2, 2]]);
+    expect(reply).toStrictEqual(refused('corner_cut', 0));
+  });
+
+  test('impassable_terrain', async () => {
+    const { reply } = await run(withTerrain(openMap(8, 8), { x: 2, y: 1 }, 'impassable'), [[2, 1]]);
+    expect(reply).toStrictEqual(refused('impassable_terrain', 0));
+  });
+
+  test('blocked_by_creature: a foe of the same size is not crossed', async () => {
+    const { reply } = await run(
+      undefined,
+      [
+        [2, 1],
+        [3, 1],
+      ],
+      T1,
+      (s) => {
+        s.board.tokens.push(
+          boardToken({
+            id: 'a0000000-0000-4000-8000-0000000000b1',
+            side: 'foe',
+            ownerId: null,
+            x: 2,
+            y: 1,
+          }),
+        );
+      },
+    );
+    expect(reply).toStrictEqual(refused('blocked_by_creature', 0));
+  });
+
+  test('occupied: not even a friend shares the last cell', async () => {
+    const { reply } = await run(undefined, [[2, 1]], T1, (s) => {
+      s.board.tokens.push(
+        boardToken({ id: 'a0000000-0000-4000-8000-0000000000b2', ownerId: 'u2', x: 2, y: 1 }),
+      );
+    });
+    expect(reply).toStrictEqual(refused('occupied', 0));
+  });
+
+  test('occupied: a creature the party does not see still holds its cell', async () => {
+    const { move } = setup();
+    expect(
+      await move('gm', T2, [
+        [5, 6],
+        [5, 7],
+        [4, 7],
+        [4, 6],
+      ]),
+    ).toStrictEqual(refused('occupied', 3));
+  });
+
+  test('a secret door blocks as the wall it is, whatever its state', async () => {
+    for (const state of ['closed', 'open', 'locked'] as const) {
+      const edge: Edge = { kind: 'secretDoor', state };
+      const { reply, store } = await run(
+        withEdge(openMap(8, 8), { x: 1, y: 1 }, { x: 2, y: 1 }, edge),
+        [[2, 1]],
+      );
+      expect(reply).toStrictEqual(refused('blocked_by_wall', 0));
+      expect(store.moves).toStrictEqual([]);
+    }
+  });
+
+  test('a closed, a locked and an open door: only the open one lets through', async () => {
+    const door = (state: 'closed' | 'open' | 'locked') =>
+      run(withEdge(openMap(8, 8), { x: 1, y: 1 }, { x: 2, y: 1 }, { kind: 'door', state }), [
+        [2, 1],
+      ]);
+    expect((await door('closed')).reply).toStrictEqual(refused('blocked_by_wall', 0));
+    expect((await door('locked')).reply).toStrictEqual(refused('blocked_by_wall', 0));
+    expect((await door('open')).reply).toMatchObject({ ok: true });
+  });
+});
+
+describe('who may move what', () => {
+  test('a player cannot move the token of another person', async () => {
+    const { store, move } = setup();
+    expect(await move('u1', T2, [[5, 6]])).toStrictEqual({ ok: false, error: 'not_your_token' });
+    expect(store.moves).toStrictEqual([]);
+  });
+
+  test('nor a foe they can see', async () => {
+    const { move } = setup();
+    expect(await move('u1', FOE, [[4, 3]])).toStrictEqual({ ok: false, error: 'not_your_token' });
+  });
+
+  test('a token they are not shown answers as one that does not exist', async () => {
+    const { store, move } = setup();
+    expect(await move('u1', HIDDEN_FOE, [[4, 5]])).toStrictEqual({
+      ok: false,
+      error: 'token_not_found',
+    });
+    expect(await move('u1', 'a0000000-0000-4000-8000-0000000000ff', [[4, 5]])).toStrictEqual({
+      ok: false,
+      error: 'token_not_found',
+    });
+    expect(store.moves).toStrictEqual([]);
+  });
+
+  test('a token of the party that is hidden is still theirs to move', async () => {
+    const store = table();
+    store.board.tokens[0] = boardToken({ id: T1, x: 1, y: 1, hidden: true });
+    expect(await setup(store).move('u1', T1, [[2, 1]])).toMatchObject({ ok: true });
+  });
+
+  test('a hidden foe is not shown to a player even if the table names them its owner', async () => {
+    const store = table();
+    store.board.tokens[0] = boardToken({ id: T1, side: 'foe', ownerId: 'u1', hidden: true });
+    expect(await setup(store).move('u1', T1, [[2, 1]])).toStrictEqual({
+      ok: false,
+      error: 'token_not_found',
+    });
+  });
+
+  test('the owner moves their own token, an owner that is no one else', async () => {
+    const { move } = setup();
+    expect(await move('u2', T2, [[5, 6]])).toMatchObject({ ok: true });
+  });
+
+  test('someone who is not in the campaign finds no board, as if there were none', async () => {
+    const { store, move } = setup();
+    expect(await move('stranger', T1, [[2, 1]])).toStrictEqual({
+      ok: false,
+      error: 'board_not_found',
+    });
+    expect(store.moves).toStrictEqual([]);
+  });
+
+  test('an unknown board is no board', async () => {
+    const { handle } = setup();
+    expect(
+      await handle('u1', {
+        boardId: 'b0000000-0000-4000-8000-0000000000ff',
+        tokenId: T1,
+        path: [{ x: 2, y: 1 }],
+        version: 7,
+      }),
+    ).toStrictEqual({ ok: false, error: 'board_not_found' });
+  });
+});
+
+describe('the version', () => {
+  test('an old one is turned back before anything is looked at, and nothing moves', async () => {
+    const { store, move } = setup();
+    expect(await move('u1', T1, [[2, 1]], 6)).toStrictEqual({ ok: false, error: 'stale_version' });
+    expect(await move('u1', T1, [[2, 1]], 8)).toStrictEqual({ ok: false, error: 'stale_version' });
+    expect(store.moves).toStrictEqual([]);
+    expect(store.board.version).toBe(7);
+  });
+
+  test('a move that loses the race at the write is turned back too', async () => {
+    const { store, move } = setup();
+    store.failNextWrite('stale');
+    expect(await move('u1', T1, [[2, 1]])).toStrictEqual({ ok: false, error: 'stale_version' });
+  });
+
+  test('the second of two moves with the same version is turned back', async () => {
+    const { move } = setup();
+    expect(await move('u1', T1, [[2, 1]])).toMatchObject({ ok: true, version: 8 });
+    expect(await move('u2', T2, [[5, 6]])).toStrictEqual({ ok: false, error: 'stale_version' });
+  });
+
+  test('a token that went away before the write is not found, and any other failure is unavailable', async () => {
+    const { store, move } = setup();
+    store.failNextWrite('not_found');
+    expect(await move('u1', T1, [[2, 1]])).toStrictEqual({ ok: false, error: 'token_not_found' });
+    store.failNextWrite('unavailable');
+    expect(await move('u1', T1, [[2, 1]])).toStrictEqual({ ok: false, error: 'unavailable' });
+  });
+});
+
+describe('what it refuses to read', () => {
+  const good = { boardId: BOARD, tokenId: T1, path: [{ x: 2, y: 1 }], version: 7 };
+
+  test.each([
+    ['null', null],
+    ['no board', { ...good, boardId: undefined }],
+    ['an empty path', { ...good, path: [] }],
+    ['a version that is not a number', { ...good, version: '7' }],
+  ])('%s is an invalid request and touches nothing', async (_, body) => {
+    const { store, handle } = setup();
+    expect(await handle('u1', body)).toStrictEqual({ ok: false, error: 'invalid_request' });
+    expect(store.moves).toStrictEqual([]);
+  });
+
+  test('a profile the server does not know cannot be played', async () => {
+    const { move } = setup(table({ profileId: 'unknown' }));
+    expect(await move('u1', T1, [[2, 1]])).toStrictEqual({ ok: false, error: 'unavailable' });
+  });
+
+  test('a store that fails is not hidden', async () => {
+    const store = createFakeBoardStore(board());
+    store.load = async () => {
+      throw new Error('boom');
+    };
+    await expect(
+      createMoveHandler({ store, roles: store, movementFor })('u1', good),
+    ).rejects.toThrow('boom');
+  });
+});

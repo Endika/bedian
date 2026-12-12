@@ -1,0 +1,183 @@
+import { MAP_SCHEMA_VERSION, migrateMapData, packMap } from '../../application/board/mapCodec';
+import type { BoardToken } from '../../domain/board/BoardToken';
+import type { GridMap, SizeCategory, TokenSide } from '../../domain/board/GridMap';
+import type { BoardRole } from '../../server/board/playerView';
+import type {
+  BoardStore,
+  CampaignRoles,
+  LoadedBoard,
+  WriteFailure,
+  WriteResult,
+} from '../../server/board/ports';
+
+type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
+
+export type BoardRow = {
+  id: string;
+  campaign_id: string;
+  version: number;
+  schema_version: number;
+  background_asset_id: string | null;
+  board_secrets: { data: unknown } | null;
+  campaigns: { profile_id: string } | null;
+};
+
+export type TokenRow = {
+  id: string;
+  side: TokenSide;
+  owner_id: string | null;
+  character_id: string | null;
+  x: number;
+  y: number;
+  size: number;
+  category: SizeCategory;
+  label: string;
+  speed_feet: number;
+  light: Record<string, unknown> | null;
+  visible_to_party: boolean;
+  hidden: boolean;
+};
+
+const BOARD_COLUMNS =
+  'id, campaign_id, version, schema_version, background_asset_id, board_secrets(data), campaigns(profile_id)';
+
+/**
+ * The slice of a service-role Supabase client the board function uses. It bypasses row level
+ * security, so it must only ever be built inside an Edge Function, never in the browser bundle.
+ */
+export type ServerBoardApi = {
+  from(table: 'boards'): {
+    select(columns: typeof BOARD_COLUMNS): {
+      eq(column: 'id', value: string): { maybeSingle(): Reply<BoardRow> };
+    };
+  };
+  from(table: 'tokens'): {
+    select(columns: '*'): { eq(column: 'board_id', value: string): Reply<TokenRow[]> };
+  };
+  from(table: 'campaign_members'): {
+    select(columns: 'role'): {
+      eq(
+        column: 'campaign_id',
+        value: string,
+      ): {
+        eq(column: 'user_id', value: string): { maybeSingle(): Reply<{ role: string }> };
+      };
+    };
+  };
+  rpc(
+    fn: 'board_apply_move',
+    args: { p_board_id: string; p_token_id: string; p_x: number; p_y: number; p_version: number },
+  ): Reply<number>;
+  rpc(
+    fn: 'board_apply_door',
+    args: {
+      p_board_id: string;
+      p_version: number;
+      p_schema_version: number;
+      p_snapshot: unknown;
+      p_secret: unknown;
+    },
+  ): Reply<number>;
+};
+
+const FAILURES = new Map<string | undefined, WriteFailure>([
+  ['40001', 'stale'],
+  ['P0002', 'not_found'],
+]);
+
+const written = ({ data, error }: Awaited<Reply<number>>): WriteResult =>
+  error || typeof data !== 'number'
+    ? { ok: false, error: FAILURES.get(error?.code) ?? 'unavailable' }
+    : { ok: true, version: data };
+
+const toToken = (row: TokenRow): BoardToken => ({
+  id: row.id,
+  side: row.side,
+  ownerId: row.owner_id,
+  characterId: row.character_id,
+  x: row.x,
+  y: row.y,
+  size: row.size,
+  category: row.category,
+  label: row.label,
+  speedFeet: row.speed_feet,
+  light: row.light,
+  visibleToParty: row.visible_to_party,
+  hidden: row.hidden,
+});
+
+function toMap(row: BoardRow): GridMap {
+  const body = row.board_secrets && migrateMapData(row.board_secrets.data, row.schema_version);
+  if (!body) throw new Error('board map unreadable');
+  return {
+    ...body,
+    tokens: [],
+    background: row.background_asset_id ? { assetId: row.background_asset_id } : null,
+  };
+}
+
+export function createServerBoardStore(api: ServerBoardApi): BoardStore {
+  return {
+    async load(boardId): Promise<LoadedBoard | null> {
+      const { data: row, error } = await api
+        .from('boards')
+        .select(BOARD_COLUMNS)
+        .eq('id', boardId)
+        .maybeSingle();
+      if (error) throw new Error('board lookup failed');
+      if (!row) return null;
+      const { data: tokens, error: tokensError } = await api
+        .from('tokens')
+        .select('*')
+        .eq('board_id', boardId);
+      if (tokensError || !tokens || !row.campaigns) throw new Error('board lookup failed');
+      return {
+        id: row.id,
+        campaignId: row.campaign_id,
+        profileId: row.campaigns.profile_id,
+        version: row.version,
+        map: toMap(row),
+        tokens: tokens.map(toToken),
+      };
+    },
+
+    async moveToken(boardId, tokenId, to, version) {
+      return written(
+        await api.rpc('board_apply_move', {
+          p_board_id: boardId,
+          p_token_id: tokenId,
+          p_x: to.x,
+          p_y: to.y,
+          p_version: version,
+        }),
+      );
+    },
+
+    async saveMap(boardId, whole, shown, version) {
+      return written(
+        await api.rpc('board_apply_door', {
+          p_board_id: boardId,
+          p_version: version,
+          p_schema_version: MAP_SCHEMA_VERSION,
+          p_snapshot: packMap(shown),
+          p_secret: packMap(whole),
+        }),
+      );
+    },
+  };
+}
+
+export function createServerRoles(api: ServerBoardApi): CampaignRoles {
+  return {
+    async roleOf(campaignId, userId): Promise<BoardRole | null> {
+      const { data, error } = await api
+        .from('campaign_members')
+        .select('role')
+        .eq('campaign_id', campaignId)
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (error) throw new Error('membership lookup failed');
+      return data?.role === 'gm' || data?.role === 'player' ? data.role : null;
+    },
+  };
+}

@@ -1,0 +1,228 @@
+import { describe, expect, test } from 'vitest';
+import { createBoardHttpHandler, MAX_BODY_BYTES } from '../../../src/server/board/boardHttp';
+import type { DoorReply } from '../../../src/server/board/doorHandler';
+import type { MoveReply } from '../../../src/server/board/moveHandler';
+
+const JWT = 'aaa.bbb.ccc';
+const ORIGIN = 'https://endika.github.io';
+
+type Options = { move?: MoveReply | Error; door?: DoorReply | Error; user?: string | null };
+
+function setup({
+  move = { ok: true, version: 2, cost: 5, tokens: [] },
+  door,
+  user = 'ana',
+}: Options = {}) {
+  const seen: { jwt?: string; user?: string; body?: unknown; route?: string } = {};
+  const handle = createBoardHttpHandler({
+    allowedOrigin: ORIGIN,
+    async authenticate(jwt) {
+      seen.jwt = jwt;
+      return user;
+    },
+    async move(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'move' });
+      if (move instanceof Error) throw move;
+      return move;
+    },
+    async door(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'door' });
+      const reply = door ?? {
+        ok: true,
+        version: 3,
+        edge: { axis: 'vertical', index: 1 },
+        state: 'open',
+      };
+      if (reply instanceof Error) throw reply;
+      return reply as DoorReply;
+    },
+  });
+  const call = (path = 'move', init: RequestInit = {}) =>
+    handle(
+      new Request(`https://x.supabase.co/functions/v1/board/${path}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${JWT}` },
+        body: JSON.stringify({ hello: 1 }),
+        ...init,
+      }),
+    );
+  return { call, seen, handle };
+}
+
+describe('a move or door request', () => {
+  test('is answered with the reply without its ok flag, for the person of the token', async () => {
+    const { call, seen } = setup();
+    const response = await call();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ version: 2, cost: 5, tokens: [] });
+    expect(seen).toStrictEqual({ jwt: JWT, user: 'ana', body: { hello: 1 }, route: 'move' });
+    expect(response.headers.get('Content-Type')).toBe('application/json');
+  });
+
+  test('to the door route goes to the door handler', async () => {
+    const { call, seen } = setup();
+    const response = await call('door');
+    expect(await response.json()).toStrictEqual({
+      version: 3,
+      edge: { axis: 'vertical', index: 1 },
+      state: 'open',
+    });
+    expect(seen.route).toBe('door');
+  });
+
+  test('is routed by the last part of the path, whatever comes before and a slash after', async () => {
+    const { handle, seen } = setup();
+    const at = (path: string) =>
+      handle(
+        new Request(`https://x/${path}`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${JWT}` },
+        }),
+      );
+    expect((await at('board/door/')).status).toBe(200);
+    expect(seen.route).toBe('door');
+    expect((await at('move')).status).toBe(200);
+    expect(seen.route).toBe('move');
+  });
+
+  test.each(['', 'board', 'board/moves', 'board/move/now', 'door/board'])(
+    'to the path "%s" is not found, without asking who it is',
+    async (path) => {
+      const { handle, seen } = setup();
+      const response = await handle(new Request(`https://x/${path}`, { method: 'POST' }));
+      expect(response.status).toBe(404);
+      expect(await response.json()).toStrictEqual({ error: 'not_found' });
+      expect(seen.jwt).toBeUndefined();
+    },
+  );
+
+  test('allows only the web origin and says the answer depends on it', async () => {
+    const response = await setup().call();
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe(ORIGIN);
+    expect(response.headers.get('Vary')).toBe('Origin');
+  });
+
+  test.each([
+    ['invalid_request', 400],
+    ['board_not_found', 404],
+    ['token_not_found', 404],
+    ['not_your_token', 403],
+    ['stale_version', 409],
+    ['unavailable', 500],
+  ] as const)('a refused move %s is a %i with only its code', async (error, status) => {
+    const response = await setup({ move: { ok: false, error } }).call();
+    expect(response.status).toBe(status);
+    expect(await response.json()).toStrictEqual({ error });
+  });
+
+  test('a move that breaks a rule is a 422 with the rule and the step, and no text', async () => {
+    const response = await setup({
+      move: { ok: false, error: 'move_refused', reason: 'blocked_by_wall', step: 2 },
+    }).call();
+    expect(response.status).toBe(422);
+    expect(await response.json()).toStrictEqual({
+      error: 'move_refused',
+      reason: 'blocked_by_wall',
+      step: 2,
+    });
+  });
+
+  test.each([
+    ['invalid_request', 400],
+    ['board_not_found', 404],
+    ['too_far_from_door', 403],
+    ['not_a_door', 422],
+    ['door_locked', 422],
+    ['stale_version', 409],
+    ['unavailable', 500],
+  ] as const)('a refused door %s is a %i with only its code', async (error, status) => {
+    const response = await setup({ door: { ok: false, error } }).call('door');
+    expect(response.status).toBe(status);
+    expect(await response.json()).toStrictEqual({ error });
+  });
+
+  test('only POST is answered, and OPTIONS is the preflight', async () => {
+    const { handle } = setup();
+    const get = await handle(new Request('https://x/board/move', { method: 'GET' }));
+    expect(get.status).toBe(405);
+    expect(await get.json()).toStrictEqual({ error: 'method_not_allowed' });
+    const options = await handle(new Request('https://x/board/move', { method: 'OPTIONS' }));
+    expect(options.status).toBe(204);
+    expect(options.headers.get('Access-Control-Allow-Methods')).toBe('POST, OPTIONS');
+  });
+
+  test('without a token, or with one that is not a bearer of three parts, is unauthorized', async () => {
+    for (const headers of [
+      {},
+      { Authorization: 'Bearer nope' },
+      { Authorization: JWT },
+      { Authorization: 'Bearer a.b' },
+    ]) {
+      const { call, seen } = setup();
+      const response = await call('move', { headers });
+      expect(response.status).toBe(401);
+      expect(await response.json()).toStrictEqual({ error: 'unauthorized' });
+      expect(seen.user).toBeUndefined();
+    }
+  });
+
+  test('with a token that is not a session is unauthorized', async () => {
+    const { call, seen } = setup({ user: null });
+    expect((await call()).status).toBe(401);
+    expect(seen.user).toBeUndefined();
+  });
+
+  test('with a body that is not JSON reaches the handler as null', async () => {
+    const { call, seen } = setup({ move: { ok: false, error: 'invalid_request' } });
+    const response = await call('move', { body: '{nope' });
+    expect(seen.body).toBeNull();
+    expect(response.status).toBe(400);
+  });
+
+  test('that makes a handler fail answers a generic error with nothing inside', async () => {
+    const move = await setup({ move: new Error('relation "tokens" has a secret in it') }).call();
+    expect(move.status).toBe(500);
+    expect(await move.text()).toBe('{"error":"unavailable"}');
+    const door = await setup({ door: new Error('supabase said no') }).call('door');
+    expect(await door.text()).toBe('{"error":"unavailable"}');
+  });
+
+  test('that makes the authentication fail answers the same generic error', async () => {
+    const handle = createBoardHttpHandler({
+      allowedOrigin: ORIGIN,
+      authenticate: async () => {
+        throw new Error('network down');
+      },
+      move: async () => ({ ok: false, error: 'unavailable' }),
+      door: async () => ({ ok: false, error: 'unavailable' }),
+    });
+    const response = await handle(
+      new Request('https://x/board/move', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${JWT}` },
+      }),
+    );
+    expect(response.status).toBe(500);
+    expect(await response.text()).toBe('{"error":"unavailable"}');
+  });
+});
+
+describe('the size of the body', () => {
+  test('is at most 8 KiB, as read or as declared', async () => {
+    expect(MAX_BODY_BYTES).toBe(8192);
+    const exact = `{"p":"${'x'.repeat(MAX_BODY_BYTES - 8)}"}`;
+    const { call, seen } = setup();
+    expect((await call('move', { body: exact })).status).toBe(200);
+    expect(seen.body).toStrictEqual({ p: 'x'.repeat(MAX_BODY_BYTES - 8) });
+    const over = setup();
+    const refused = await over.call('door', { body: `${exact}  ` });
+    expect(refused.status).toBe(413);
+    expect(await refused.json()).toStrictEqual({ error: 'payload_too_large' });
+    expect(over.seen.user).toBeUndefined();
+    const declared = await setup().call('move', {
+      body: 'x',
+      headers: { Authorization: `Bearer ${JWT}`, 'Content-Length': String(MAX_BODY_BYTES + 1) },
+    });
+    expect(declared.status).toBe(413);
+  });
+});

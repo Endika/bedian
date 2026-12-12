@@ -4,6 +4,9 @@ import { fileURLToPath } from 'node:url';
 
 /** What the Edge Functions share with the web app: whole folders and single files under `src`. */
 export const SHARED_SOURCES = [
+  'src/application/board/MapRepository.ts',
+  'src/application/board/mapCodec.ts',
+  'src/application/character/schema.ts',
   'src/domain/board',
   'src/domain/dice',
   'src/domain/mechanics/MovementPolicy.ts',
@@ -12,6 +15,7 @@ export const SHARED_SOURCES = [
   'src/domain/shared/Rng.ts',
   'src/domain/shared/lists.ts',
   'src/infrastructure/random/cryptoRng.ts',
+  'src/infrastructure/supabase/serverBoardStore.ts',
   'src/infrastructure/supabase/serverRollStore.ts',
   'src/server',
 ];

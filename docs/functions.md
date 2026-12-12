@@ -1,6 +1,6 @@
 # Edge Functions
 
-Server-side code runs as Supabase Edge Functions (Deno). The first one is `roll`.
+Server-side code runs as Supabase Edge Functions (Deno). They are `roll` and `board`.
 
 ## Layout
 
@@ -8,8 +8,8 @@ Server-side code runs as Supabase Edge Functions (Deno). The first one is `roll`
   the real clients and calls `Deno.serve`. There is no logic in it.
 - The logic lives in `src/server/<area>` as plain TypeScript with its ports injected (store,
   membership, random source), and is tested with Vitest and fakes like the rest of the code.
-- `src/infrastructure/supabase/serverRollStore.ts` is the adapter that talks to the database with the
-  service role. It is imported only by `supabase/functions/roll/index.ts`; a test in
+- `src/infrastructure/supabase/serverRollStore.ts` and `serverBoardStore.ts` are the adapters that talk to the database with the
+  service role. Each is imported only by its `supabase/functions/<name>/index.ts`; a test in
   `tests/architecture.test.ts` checks that nothing in `src` imports it, that `ui`, `application` and
   `domain` never import `src/server`, and that a build of the web app contains neither `service_role`
   nor the names of the secrets.
@@ -157,8 +157,41 @@ A SQL function using `extensions.gen_random_bytes` (pgcrypto) could roll inside 
 sampling, and no invocation. It would need a second implementation of the notation in SQL, so it is
 not used; the function above is the single source of the rolls.
 
+## The `board` function
+
+`POST /functions/v1/board/move` and `POST /functions/v1/board/door`, with the person's JWT. The body is at
+most 8 KiB. The server is the authority: it loads the whole map (`board_secrets`, real secret doors
+included) and the tokens, and takes nothing from the client but the cells it wants to walk.
+
+`move { boardId, tokenId, path: [{x, y}], version }`:
+
+1. The person must be in the campaign of the board; if not, or if the board does not exist, the answer
+   is the same `404 board_not_found`.
+2. `version` must be the board's (`409 stale_version`). The write repeats the check atomically in
+   `board_apply_move`, which locks the board, so two moves from the same version cannot both land.
+3. A player moves only a token whose `owner_id` is theirs (`403 not_your_token`), and a token they are
+   not shown (a hidden foe) answers as one that does not exist (`404 token_not_found`). The game master
+   moves any token, by the same rules.
+4. `validateMove` runs with the policy of the campaign's rule profile, the speed of the token as the
+   movement left, and the sides of every token. Each of its reasons (`out_of_bounds`, `not_adjacent`,
+   `blocked_by_wall`, `corner_cut`, `impassable_terrain`, `blocked_by_creature`, `occupied`, `too_far`)
+   is answered as `422 move_refused` with `reason` and `step`, never a text.
+5. The answer is `{ version, cost, tokens }`, the tokens cut down to what the person may see
+   (`tokensFor`, the one place to change when sight and fog decide `visible_to_party`).
+
+`door { boardId, edge: { axis, index }, action: 'open' | 'close' }`: a player needs a token of their own
+beside the edge (`403 too_far_from_door`, checked before looking at what is there, so asking from afar
+tells nothing). A secret door answers `422 not_a_door`, as a wall does; a locked door `422 door_locked`,
+for everyone. A door already as asked is not written. A change saves the whole map and the projection for
+players (`projectMapForPlayers`) in one call, `board_apply_door`, and answers `{ version, edge, state }`.
+
+Errors carry a short code and nothing else: no message, table or provider name. Failures are logged
+nowhere with data in them. Rate limits are the platform's; a board has at most 300 tokens and a campaign
+20 boards. Tokens that are hidden still block a cell, so a player who probes cells could learn that
+something is there: the fog and sight work of C13 is where that closes.
+
 ## Deploying
 
 The deploy workflow runs `supabase db push` and `supabase functions deploy --use-api` when
 `supabase/**` changes. Nothing else is needed: the copies in `_shared` are committed. The function is
-configured in `supabase/config.jsonc` (`functions.roll.verify_jwt`).
+configured in `supabase/config.jsonc` (`functions.<name>.verify_jwt`).

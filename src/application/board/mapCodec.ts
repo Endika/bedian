@@ -203,8 +203,8 @@ function unpackV1(data: MapData): MapBody | null {
   const edgeCodes = unpackNibbles(data.edges, horizontalLength + verticalCount(width, height));
   const terrainCodes = unpackNibbles(data.terrain, width * height);
   if (!edgeCodes || !terrainCodes) return null;
-  const edges = edgeCodes.map((code) => EDGE_VALUES[code]);
-  const terrain = terrainCodes.map((code) => TERRAIN_VALUES[code]);
+  const edges: (Edge | undefined)[] = edgeCodes.map((code) => EDGE_VALUES[code]);
+  const terrain: (Terrain | undefined)[] = terrainCodes.map((code) => TERRAIN_VALUES[code]);
   if (edges.includes(undefined) || terrain.includes(undefined)) return null;
   return {
     width,

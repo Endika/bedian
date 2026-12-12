@@ -1,0 +1,83 @@
+import type { BoardToken } from '../../domain/board/BoardToken';
+import { allegianceOf, isShownToPlayers, toMapToken } from '../../domain/board/BoardToken';
+import type { MoveReason } from '../../domain/board/MoveError';
+import { validateMove } from '../../domain/board/validateMove';
+import type { Allegiance, MovementPolicy } from '../../domain/mechanics/MovementPolicy';
+import { parseMoveBody } from './boardBody';
+import { tokensFor } from './playerView';
+import type { BoardStore, CampaignRoles, WriteFailure } from './ports';
+
+export type MoveError =
+  | 'invalid_request'
+  | 'board_not_found'
+  | 'token_not_found'
+  | 'not_your_token'
+  | 'stale_version'
+  | 'move_refused'
+  | 'unavailable';
+
+export type MoveReply =
+  | { ok: true; version: number; cost: number; tokens: BoardToken[] }
+  | { ok: false; error: Exclude<MoveError, 'move_refused'> }
+  | { ok: false; error: 'move_refused'; reason: MoveReason; step: number };
+
+export type MoveHandlerDeps = {
+  store: BoardStore;
+  roles: CampaignRoles;
+  /** How a rule profile prices movement, or null for a profile this server does not know. */
+  movementFor(profileId: string): MovementPolicy | null;
+};
+
+const WRITE_ERRORS = {
+  stale: 'stale_version',
+  not_found: 'token_not_found',
+  unavailable: 'unavailable',
+} as const satisfies Record<WriteFailure, MoveError>;
+
+/**
+ * Moves a token for a signed-in person. The server loads the whole map, with its secret doors, and
+ * decides alone: nothing about the path, the cost or the place of the token is taken from the client
+ * but the cells it wants to walk. A player moves only their own token, and one they are shown.
+ */
+export function createMoveHandler({ store, roles, movementFor }: MoveHandlerDeps) {
+  return async (userId: string, body: unknown): Promise<MoveReply> => {
+    const request = parseMoveBody(body);
+    if (!request) return { ok: false, error: 'invalid_request' };
+    const board = await store.load(request.boardId);
+    const role = board ? await roles.roleOf(board.campaignId, userId) : null;
+    if (!board || !role) return { ok: false, error: 'board_not_found' };
+    if (board.version !== request.version) return { ok: false, error: 'stale_version' };
+
+    const token = board.tokens.find((candidate) => candidate.id === request.tokenId);
+    if (!token || (role === 'player' && !isShownToPlayers(token))) {
+      return { ok: false, error: 'token_not_found' };
+    }
+    if (role === 'player' && token.ownerId !== userId) {
+      return { ok: false, error: 'not_your_token' };
+    }
+    const policy = movementFor(board.profileId);
+    if (!policy) return { ok: false, error: 'unavailable' };
+
+    const occupants = new Map<string, Allegiance>(
+      board.tokens.map((other) => [other.id, allegianceOf(other.side)]),
+    );
+    const checked = validateMove(
+      { ...board.map, tokens: board.tokens.map(toMapToken) },
+      toMapToken(token),
+      request.path,
+      policy,
+      { remainingFeet: token.speedFeet, allegiance: allegianceOf(token.side), occupants },
+    );
+    if (!checked.ok) {
+      const { reason, step } = checked.error;
+      return { ok: false, error: 'move_refused', reason, step };
+    }
+
+    const saved = await store.moveToken(board.id, token.id, checked.end, board.version);
+    if (!saved.ok) return { ok: false, error: WRITE_ERRORS[saved.error] };
+    const moved = board.tokens.map((other) =>
+      other.id === token.id ? { ...other, ...checked.end } : other,
+    );
+    return { ok: true, version: saved.version, cost: checked.cost, tokens: tokensFor(role, moved) };
+  };
+}
