@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.0](https://github.com/Endika/bedian/compare/v0.27.0...v0.28.0) (2026-12-12)
+
+
+### Features
+
+* compute line of sight and light on the grid ([a7f5157](https://github.com/Endika/bedian/commit/a7f5157574bd811eb5c867e6fc20272a1079d4c4))
+
 ## [0.27.0](https://github.com/Endika/bedian/compare/v0.26.0...v0.27.0) (2026-12-12)
 
 
