@@ -21,6 +21,12 @@ import { horizontalIndex, verticalIndex } from '../../../../src/domain/board/edg
 import type { GridMap } from '../../../../src/domain/board/GridMap';
 
 describe('cachePlan', () => {
+  test('the pixel ratio multiplies each side', () => {
+    expect(cachePlan({ width: 60, height: 10 }, 40, 2)).toBe('window');
+    expect(cachePlan({ width: 10, height: 60 }, 40, 2)).toBe('window');
+    expect(cachePlan({ width: 30, height: 30 }, 40, 2)).toBe('map');
+  });
+
   test('the limits are 8 million pixels and 4096 a side', () => {
     expect([CACHE_BUDGET, CACHE_MAX_SIDE]).toEqual([8_000_000, 4096]);
   });
@@ -39,6 +45,7 @@ describe('cachePlan', () => {
 
   test('a side past 4096 is the window, however small the area', () => {
     expect(cachePlan({ width: 4096, height: 1 }, 1, 1)).toBe('map');
+    expect(cachePlan({ width: 1, height: 4096 }, 1, 1)).toBe('map');
     expect(cachePlan({ width: 4097, height: 1 }, 1, 1)).toBe('window');
     expect(cachePlan({ width: 1, height: 4097 }, 1, 1)).toBe('window');
   });
@@ -102,6 +109,46 @@ describe('refreshOf', () => {
       expect(refreshOf(key({}), key(change))).toEqual({ kind: 'none' });
       expect(refreshOf(key({}, 'window'), key(change, 'window'))).toEqual({ kind: 'all' });
     }
+  });
+
+  test('a frame that only grew needs everything', () => {
+    expect(refreshOf({ frame: ['map', 1], map }, { frame: ['map', 1, 2], map })).toEqual({
+      kind: 'all',
+    });
+  });
+
+  test('a cache is not walked for the parts of the map that stayed the same objects', () => {
+    const reads: string[] = [];
+    const watched = <T extends object>(name: string, value: T): T =>
+      new Proxy(value, {
+        get(target, property, receiver) {
+          reads.push(name);
+          return Reflect.get(target, property, receiver);
+        },
+      });
+    const before: GridMap = {
+      ...map,
+      terrain: watched('terrain', map.terrain),
+      edges: {
+        horizontal: watched('horizontal', map.edges.horizontal),
+        vertical: watched('vertical', map.edges.vertical),
+      },
+      zones: watched('zones', map.zones),
+    };
+    expect(refreshOf(key({ map: before }), key({ map: { ...before, fog: false } }))).toEqual({
+      kind: 'none',
+    });
+    expect(reads).toEqual([]);
+  });
+
+  test('the box covers every changed cell, however far apart', () => {
+    const apart = paintTerrain(
+      paintTerrain(map, { x: 2, y: 2 }, 'water', 1),
+      { x: 6, y: 5 },
+      'water',
+      1,
+    );
+    expect(refreshOf(key({}), key({ map: apart }))).toEqual(part(1, 8, 1, 7));
   });
 
   test('a new size needs everything', () => {

@@ -280,6 +280,20 @@ describe('revealCell', () => {
     });
   });
 
+  test('a cell wider than the screen, with its near side at the margin, still moves', () => {
+    const wide = { cellPx: 100, x: 16, y: 16 };
+    expect(revealCell(wide, { x: 0, y: 0 }, { width: 100, height: 100 })).toEqual({
+      cellPx: 100,
+      x: -16,
+      y: -16,
+    });
+  });
+
+  test('a view that moves on one axis keeps the other as it was', () => {
+    expect(revealCell(at, { x: 30, y: 2 }, screen)).toEqual({ cellPx: 32, x: -208, y: 0 });
+    expect(revealCell(at, { x: 2, y: 20 }, screen)).toEqual({ cellPx: 32, x: 0, y: -88 });
+  });
+
   test('exactly at the room on each side it does not move', () => {
     const near = { cellPx: 32, x: 16, y: 16 };
     expect(revealCell(near, { x: 0, y: 0 }, screen)).toBe(near);
