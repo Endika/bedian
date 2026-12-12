@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.52.0](https://github.com/Endika/bedian/compare/v0.51.0...v0.52.0) (2026-12-12)
+
+
+### Features
+
+* ask the assets function through a gateway ([e1a4c78](https://github.com/Endika/bedian/commit/e1a4c784dc95e952bd92f8e046b7b2630eb797a0))
+
 ## [0.51.0](https://github.com/Endika/bedian/compare/v0.50.0...v0.51.0) (2026-12-12)
 
 
