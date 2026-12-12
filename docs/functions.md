@@ -173,22 +173,41 @@ included) and the tokens, and takes nothing from the client but the cells it wan
    not shown (a hidden foe) answers as one that does not exist (`404 token_not_found`). The game master
    moves any token, by the same rules.
 4. `validateMove` runs with the policy of the campaign's rule profile, the speed of the token as the
-   movement left, and the sides of every token. Each of its reasons (`out_of_bounds`, `not_adjacent`,
-   `blocked_by_wall`, `corner_cut`, `impassable_terrain`, `blocked_by_creature`, `occupied`, `too_far`)
-   is answered as `422 move_refused` with `reason` and `step`, never a text.
-5. The answer is `{ version, cost, tokens }`, the tokens cut down to what the person may see
-   (`tokensFor`, the one place to change when sight and fog decide `visible_to_party`).
+   movement left, and the sides of the tokens. For a player it runs **only with the tokens they are
+   shown**, so none of its reasons (`out_of_bounds`, `not_adjacent`, `blocked_by_wall`, `corner_cut`,
+   `impassable_terrain`, `blocked_by_creature`, `occupied`, `too_far`) can come from a token they cannot
+   see; each is answered as `422 move_refused` with `reason` and `step`, never a text. If the path is
+   free that way but not with every token on the board (a foe in the dark, a hidden one, a friend on
+   the last cell), the answer is `422 move_blocked`: no reason, no step, no word about what is in the
+   way or where, and nothing is written. The game master sees every token, so gets the real reason.
+   What remains is what a table has too: a player who walks into the dark may find that something is in
+   the way. The cost in the answer is the one of the visible board.
+5. The party's sight is worked out for the board as it will be (`observe`): the party tokens look as one
+   group, from their own cells and the lights of the map (`map.lights`, those a token carries move with
+   it), over the **whole** map, real secret doors included, with the vision policy of the profile
+   (`srd-5.2`: bright and dim light are seen, darkness is not). Nobody has darkvision yet: the server does
+   not know the senses of a creature. Foes and neutrals in view get `visible_to_party`, the rest lose
+   it; the party and the scenery keep their flag. The cells in view are added to the fog of the board
+   (`fog`, group `party`), which never forgets a cell. A map without fog shows everything.
+6. The move and the sight are written by one call, `board_apply_move`, which locks the board: the version
+   check, the new place, the union of the fog (done in SQL, so two moves cannot lose each other's bits)
+   and `visible_to_party` are one transaction, and a refused or stale move leaves the fog as it was.
+7. The answer is `{ version, cost, tokens }`, the tokens cut down to what the person may see after the
+   move (`tokensFor`): a foe that has left sight is no longer in it, in the same reply.
 
 `door { boardId, edge: { axis, index }, action: 'open' | 'close' }`: a player needs a token of their own
 beside the edge (`403 too_far_from_door`, checked before looking at what is there, so asking from afar
 tells nothing). A secret door answers `422 not_a_door`, as a wall does; a locked door `422 door_locked`,
 for everyone. A door already as asked is not written. A change saves the whole map and the projection for
 players (`projectMapForPlayers`) in one call, `board_apply_door`, and answers `{ version, edge, state }`.
+The same call records the sight of the party through the doors as they now are (fog and `visible_to_party`,
+as in step 5 above); a door left as it was writes nothing.
 
 Errors carry a short code and nothing else: no message, table or provider name. Failures are logged
 nowhere with data in them. Rate limits are the platform's; a board has at most 300 tokens and a campaign
-20 boards. Tokens that are hidden still block a cell, so a player who probes cells could learn that
-something is there: the fog and sight work of C13 is where that closes.
+20 boards. A token that is hidden or unseen still blocks a cell, but a player is only ever told
+`move_blocked` for it, whatever it is and wherever on the path it stands.
+
 ## The `assets` function
 
 Files go to a private Cloudflare R2 bucket (EU jurisdiction), never through Supabase. The function
