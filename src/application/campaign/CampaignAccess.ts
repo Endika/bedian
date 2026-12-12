@@ -1,9 +1,15 @@
 /** At most this many campaigns per person, the sandbox included; the database enforces the same figure. */
 export const CAMPAIGN_LIMIT = 20;
 
-export type CampaignStoreError = 'too_many' | 'invalid' | 'network' | 'unknown';
+export type CampaignStoreError = 'too_many' | 'invalid' | 'forbidden' | 'network' | 'unknown';
 
 export type CampaignResult<T> = { ok: true; value: T } | { ok: false; error: CampaignStoreError };
+
+/** What a table lets its members do; every member reads it, only the gm changes it. */
+export type CampaignSettings = {
+  /** Whether members may write down what real dice showed. Off until the gm turns it on. */
+  allowPhysicalDice: boolean;
+};
 
 export type CampaignKind = 'sandbox' | 'campaign';
 
@@ -34,6 +40,10 @@ export type CampaignAccess = {
    * same time, returns the same campaign: the profile only counts the first time.
    */
   ensureSandbox(profileId: string): Promise<CampaignResult<Campaign>>;
+  /** The settings of a campaign the person belongs to; for any other, `forbidden`. */
+  getSettings(campaignId: string): Promise<CampaignResult<CampaignSettings>>;
+  /** Only a gm of the campaign may; for anyone else, `forbidden`. Existing rolls are never touched. */
+  setPhysicalDice(campaignId: string, allowed: boolean): Promise<CampaignResult<CampaignSettings>>;
   /** Every campaign the person belongs to, for the export of their data. */
   exportAll(): Promise<CampaignResult<readonly ExportedCampaign[]>>;
 };

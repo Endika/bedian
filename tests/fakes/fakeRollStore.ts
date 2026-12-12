@@ -1,6 +1,7 @@
 import type {
   CampaignMembership,
   CampaignRole,
+  CampaignSettings,
   InsertResult,
   NewHiddenRoll,
   NewRoll,
@@ -13,9 +14,12 @@ import type {
 
 export type FakeRollStore = RollStore &
   CampaignMembership &
+  CampaignSettings &
   RevealStore & {
     rows: RollRow[];
     secrets: RollSecretRow[];
+    /** The gm's switch for physical dice, off until it is turned on, as in the table. */
+    setPhysicalDice(campaignId: string, allowed: boolean): void;
     addMember(campaignId: string, userId: string, role?: CampaignRole): void;
     /** A new minute begins: the per-person counters start again. */
     nextMinute(): void;
@@ -37,6 +41,7 @@ export function createFakeRollStore(options: Options = {}): FakeRollStore {
   const secrets: RollSecretRow[] = [];
   const members = new Map<string, CampaignRole>();
   const thisMinute = new Map<string, number>();
+  const physical = new Set<string>();
 
   const commit = (roll: NewRoll & { id?: string }): InsertResult => {
     const key = (row: { campaign_id: string; request_key: string }) =>
@@ -65,6 +70,9 @@ export function createFakeRollStore(options: Options = {}): FakeRollStore {
     addMember: (campaignId, userId, role = 'player') =>
       members.set(`${campaignId}:${userId}`, role),
     nextMinute: () => thisMinute.clear(),
+    setPhysicalDice: (campaignId, allowed) =>
+      allowed ? physical.add(campaignId) : physical.delete(campaignId),
+    allowsPhysicalDice: async (campaignId) => physical.has(campaignId),
     roleOf: async (campaignId, userId) => members.get(`${campaignId}:${userId}`) ?? null,
     findByKey: async (campaignId, requestKey) =>
       rows.find((row) => row.campaign_id === campaignId && row.request_key === requestKey) ?? null,

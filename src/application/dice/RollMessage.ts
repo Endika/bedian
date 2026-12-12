@@ -28,6 +28,9 @@ export type RollResult = {
 
 export type RollVisibility = 'public' | 'gm' | 'self';
 
+/** The server's own generator, the table's AI, or a person reading real dice. */
+export type RollSource = 'server' | 'ai' | 'physical';
+
 /**
  * A roll as the client paints it. `result` is null while a hidden roll is sealed: the row holds only
  * its commitment until a gm reveals it, and then `result` and `salt` come together.
@@ -44,7 +47,7 @@ export type RollMessage = {
   visibility: RollVisibility;
   commitment: string | null;
   salt: string | null;
-  source: 'server' | 'ai';
+  source: RollSource;
   createdAt: string;
 };
 
@@ -86,7 +89,7 @@ const row = shape({
   visibility: literal<RollVisibility>('public', 'gm', 'self'),
   commitment: nullable(hex64),
   salt: nullable(hex64),
-  source: literal<'server' | 'ai'>('server', 'ai'),
+  source: literal<RollSource>('server', 'ai', 'physical'),
   request_key: string,
   created_at: string,
 }) satisfies Parser<unknown>;
@@ -106,6 +109,10 @@ const UINT32_MAX = 2 ** 32 - 1;
 /** Whether the columns agree with each other: a sealed roll has no result, a public one no commitment. */
 function consistent(parsed: ReturnType<typeof row>): boolean {
   if (parsed.anim_seed < 0 || parsed.anim_seed > UINT32_MAX) return false;
+  // Real dice are never hidden and have nothing to throw.
+  if (parsed.source === 'physical' && (parsed.visibility !== 'public' || parsed.anim_seed !== 0)) {
+    return false;
+  }
   const hidden = parsed.visibility !== 'public';
   if (hidden !== (parsed.commitment !== null)) return false;
   const { outcome: stored } = parsed;
@@ -121,7 +128,7 @@ function consistent(parsed: ReturnType<typeof row>): boolean {
 
 /**
  * Reads a row of `rolls` strictly, or returns null: extra or missing columns, wrong types, a
- * seed outside 32 bits, or columns that disagree (a total or verdict unlike the stored outcome, a
+ * seed outside 32 bits, a physical roll that is hidden or has a seed, or columns that disagree (a total or verdict unlike the stored outcome, a
  * public roll with a commitment, a hidden one without) all fail.
  */
 export function rollMessageFromRow(value: unknown): RollMessage | null {

@@ -267,6 +267,43 @@
   box-shadow: inset 3px 0 0 var(--color-action);
 }
 
+.roll-physical {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-style: dotted;
+}
+
+.dice-physical {
+  display: block;
+  font-weight: 700;
+}
+
+.dice-faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dice-faces legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-weight: 700;
+}
+
+.dice-face {
+  width: 8rem;
+}
+
+.dice-settings {
+  margin: 0 0 var(--space-4);
+}
+
 .roll-badge[data-hit='hits-if-slow'] {
   border-style: dashed;
 }

@@ -47,6 +47,8 @@ export function createUnconfiguredCharacters(): CharacterRepository {
 export function createUnconfiguredCampaigns(): CampaignAccess {
   return {
     ensureSandbox: async () => UNAVAILABLE,
+    getSettings: async () => UNAVAILABLE,
+    setPhysicalDice: async () => UNAVAILABLE,
     exportAll: async () => UNAVAILABLE,
   };
 }

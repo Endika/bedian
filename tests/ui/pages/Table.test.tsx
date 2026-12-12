@@ -107,6 +107,8 @@ describe('the sandbox', () => {
     let answer: (value: Awaited<ReturnType<CampaignAccess['ensureSandbox']>>) => void = () => {};
     const campaigns: CampaignAccess = {
       ensureSandbox: () => new Promise((resolve) => (answer = resolve)),
+      getSettings: async () => ({ ok: false, error: 'unknown' }),
+      setPhysicalDice: async () => ({ ok: false, error: 'unknown' }),
       exportAll: async () => ({ ok: false, error: 'unknown' }),
     };
     const { view } = renderApp('/bedian/mesa', { auth, campaigns });
@@ -124,6 +126,8 @@ describe('the sandbox', () => {
     const { auth } = await seat();
     const campaigns: CampaignAccess = {
       ensureSandbox: async () => ({ ok: false, error }),
+      getSettings: async () => ({ ok: false, error }),
+      setPhysicalDice: async () => ({ ok: false, error }),
       exportAll: async () => ({ ok: false, error }),
     };
     renderApp('/bedian/mesa', { auth, campaigns });
@@ -359,5 +363,184 @@ describe('a hidden roll at the table', () => {
     await choose('Solo para mí');
     await waitFor(() => expect(document.querySelector('.roll-card')).not.toBeNull());
     expect(document.querySelector('.roll-card')?.textContent).toContain('Tirada oculta');
+  });
+});
+
+describe('physical dice at the table', () => {
+  const SWITCH = 'Permitir dados físicos en esta mesa';
+
+  async function table(options: { mirror?: boolean } = {}) {
+    reduceMotion();
+    const seated = await seat();
+    // The tray's server and the campaign store are two fakes: the gm's switch has to reach both.
+    const campaigns: CampaignAccess = {
+      ...seated.campaigns,
+      setPhysicalDice: async (campaignId, allowed) => {
+        const result = await seated.campaigns.setPhysicalDice(campaignId, allowed);
+        if (result.ok && options.mirror !== false) {
+          seated.diceStore.rolls.setPhysicalDice(campaignId, allowed);
+        }
+        return result;
+      },
+    };
+    return { ...seated, campaigns };
+  }
+
+  test('the gm sees the switch off, and the tray does not offer real dice', async () => {
+    const { auth, campaigns, dice } = await table();
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    const box = (await screen.findByLabelText(SWITCH)) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect(screen.queryByRole('checkbox', { name: /Dado físico/ })).toBeNull();
+  });
+
+  test('turning the switch on offers the real dice and writes down a roll with no stage', async () => {
+    const { auth, campaigns, dice, campaignStore, diceStore, id } = await table();
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    fireEvent.click(await screen.findByLabelText(SWITCH));
+    expect(await screen.findByRole('checkbox', { name: /Dado físico/ })).toBeTruthy();
+    expect(campaignStore.calls).toContain(`setPhysicalDice:${USER}`);
+    expect((screen.getByLabelText(SWITCH) as HTMLInputElement).checked).toBe(true);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Dado físico/ }));
+    fireEvent.input(screen.getByLabelText('Notación'), { target: { value: '2d6+3' } });
+    fireEvent.input(screen.getByLabelText('d6 n.º 1'), { target: { value: '4' } });
+    fireEvent.input(screen.getByLabelText('d6 n.º 2'), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Anotar tirada' }));
+
+    const log = screen.getByRole('log', { name: 'Tiradas' });
+    await waitFor(() => expect(within(log).getByText('dado físico')).toBeTruthy());
+    expect(log.querySelector('.roll-card-total')?.textContent).toBe('Total: 12');
+    expect(document.querySelector('.flat-die')).toBeNull();
+    expect(diceStore.rolls.rows[0]).toMatchObject({
+      campaign_id: id,
+      source: 'physical',
+      visibility: 'public',
+      anim_seed: 0,
+    });
+    await waitFor(() =>
+      expect(isLocked(screen.getByRole('button', { name: 'Anotar tirada' }))).toBe(false),
+    );
+  });
+
+  test('turning it off takes the real dice away again, and the roll already made stays', async () => {
+    const { auth, campaigns, dice } = await table();
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    fireEvent.click(await screen.findByLabelText(SWITCH));
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Dado físico/ }));
+    fireEvent.input(screen.getByLabelText('Notación'), { target: { value: '1d6' } });
+    fireEvent.input(screen.getByLabelText('d6 n.º 1'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Anotar tirada' }));
+    await waitFor(() => expect(document.querySelector('.roll-physical')).not.toBeNull());
+    fireEvent.click(screen.getByLabelText(SWITCH));
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: /Dado físico/ })).toBeNull());
+    expect((screen.getByLabelText(SWITCH) as HTMLInputElement).checked).toBe(false);
+    expect(document.querySelector('.roll-physical')).not.toBeNull();
+  });
+
+  test('the table already allowing them shows the switch on from the start', async () => {
+    const { auth, campaigns, dice, campaignStore, id } = await table();
+    await campaignStore.as(USER).setPhysicalDice(id, true);
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    await waitFor(() =>
+      expect((screen.getByLabelText(SWITCH) as HTMLInputElement).checked).toBe(true),
+    );
+    expect(screen.getByRole('checkbox', { name: /Dado físico/ })).toBeTruthy();
+  });
+
+  test('the server saying no, because the gm turned it off elsewhere, is told in the tray', async () => {
+    const { auth, campaigns, dice } = await table({ mirror: false });
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    fireEvent.click(await screen.findByLabelText(SWITCH));
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Dado físico/ }));
+    fireEvent.input(screen.getByLabelText('Notación'), { target: { value: '1d6' } });
+    fireEvent.input(screen.getByLabelText('d6 n.º 1'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Anotar tirada' }));
+    await waitFor(() =>
+      expect(screen.getByText('En esta mesa solo cuentan los dados del servidor.')).toBeTruthy(),
+    );
+    expect(document.querySelector('.roll-card')).toBeNull();
+  });
+
+  test('a switch that cannot be saved says why and stays as it was', async () => {
+    const { auth, campaigns, dice } = await table();
+    const failing: CampaignAccess = {
+      ...campaigns,
+      setPhysicalDice: async () => ({ ok: false, error: 'forbidden' }),
+    };
+    renderApp('/bedian/mesa', { auth, campaigns: failing, dice });
+    fireEvent.click(await screen.findByLabelText(SWITCH));
+    const told = await screen.findByText(
+      'Esa decisión es del máster: solo quien dirige la mesa puede cambiar sus ajustes.',
+    );
+    expect(told.getAttribute('role')).toBe('alert');
+    expect((screen.getByLabelText(SWITCH) as HTMLInputElement).checked).toBe(false);
+    expect(screen.queryByRole('checkbox', { name: /Dado físico/ })).toBeNull();
+  });
+
+  test('while the switch is being saved, more clicks are ignored and it is marked as busy', async () => {
+    const { auth, campaigns, dice } = await table();
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const setPhysicalDice = vi.fn(async (id: string, allowed: boolean) => {
+      await held;
+      return campaigns.setPhysicalDice(id, allowed);
+    });
+    renderApp('/bedian/mesa', { auth, campaigns: { ...campaigns, setPhysicalDice }, dice });
+    const box = (await screen.findByLabelText(SWITCH)) as HTMLInputElement;
+    fireEvent.click(box);
+    await waitFor(() => expect(box.getAttribute('aria-disabled')).toBe('true'));
+    fireEvent.click(box);
+    expect(setPhysicalDice).toHaveBeenCalledTimes(1);
+    release();
+    await waitFor(() => expect(box.getAttribute('aria-disabled')).toBeNull());
+    expect((screen.getByLabelText(SWITCH) as HTMLInputElement).checked).toBe(true);
+  });
+
+  test('a good save clears the old complaint', async () => {
+    const { auth, campaigns, dice } = await table();
+    let calls = 0;
+    const flaky: CampaignAccess = {
+      ...campaigns,
+      setPhysicalDice: async (id, allowed) =>
+        ++calls === 1 ? { ok: false, error: 'network' } : campaigns.setPhysicalDice(id, allowed),
+    };
+    renderApp('/bedian/mesa', { auth, campaigns: flaky, dice });
+    fireEvent.click(await screen.findByLabelText(SWITCH));
+    await screen.findByText(/Los cuervos mensajeros/);
+    fireEvent.click(screen.getByLabelText(SWITCH));
+    await waitFor(() => expect(screen.queryByText(/Los cuervos mensajeros/)).toBeNull());
+    expect((screen.getByLabelText(SWITCH) as HTMLInputElement).checked).toBe(true);
+  });
+
+  test('settings that cannot be read are told, and real dice stay away', async () => {
+    const { auth, campaigns, dice } = await table();
+    const unreadable: CampaignAccess = {
+      ...campaigns,
+      getSettings: async () => ({ ok: false, error: 'network' }),
+    };
+    renderApp('/bedian/mesa', { auth, campaigns: unreadable, dice });
+    expect((await screen.findByText(/Los cuervos mensajeros/)).getAttribute('role')).toBe('alert');
+    expect(screen.queryByRole('checkbox', { name: /Dado físico/ })).toBeNull();
+  });
+
+  test('leaving the page before the settings come back changes nothing', async () => {
+    const { auth, campaigns, dice } = await table();
+    let answer: (value: Awaited<ReturnType<CampaignAccess['getSettings']>>) => void = () => {};
+    let asked = false;
+    const slow: CampaignAccess = {
+      ...campaigns,
+      getSettings: () =>
+        new Promise((resolve) => {
+          asked = true;
+          answer = resolve;
+        }),
+    };
+    const { view } = renderApp('/bedian/mesa', { auth, campaigns: slow, dice });
+    await waitFor(() => expect(asked).toBe(true));
+    act(() => view.unmount());
+    answer({ ok: false, error: 'network' });
+    await Promise.resolve();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

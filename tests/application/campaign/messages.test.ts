@@ -9,6 +9,9 @@ test('every store error has a message in Spanish that says what happened', () =>
   expect(campaignErrorMessage('invalid')).toBe(
     'El mapa de la mesa está emborronado: el perfil de reglas no es válido y no se puede abrir la campaña.',
   );
+  expect(campaignErrorMessage('forbidden')).toBe(
+    'Esa decisión es del máster: solo quien dirige la mesa puede cambiar sus ajustes.',
+  );
   expect(campaignErrorMessage('network')).toBe(NETWORK_MESSAGE);
   expect(campaignErrorMessage('unknown')).toBe(UNKNOWN_MESSAGE);
 });

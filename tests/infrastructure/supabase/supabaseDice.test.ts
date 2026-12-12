@@ -102,6 +102,14 @@ describe('roll', () => {
     expect(calls).toStrictEqual([{ name: 'roll', options: { body: request } }]);
   });
 
+  test('sends the faces of a physical roll with its source, and only then', async () => {
+    const { api, calls } = fakeApi({ data: row });
+    await createSupabaseDice(api).roll({ ...request, faces: [4, 5] });
+    expect(calls).toStrictEqual([
+      { name: 'roll', options: { body: { ...request, source: 'physical', faces: [4, 5] } } },
+    ]);
+  });
+
   test('returns the message read from the row the function answers with', async () => {
     const result = await createSupabaseDice(fakeApi({ data: row }).api).roll(request);
     expect(result).toMatchObject({
@@ -122,6 +130,9 @@ describe('roll', () => {
   test.each([
     'invalid_request',
     'invalid_spec',
+    'physical_disabled',
+    'wrong_dice_count',
+    'face_out_of_range',
     'not_member',
     'forbidden',
     'conflict',

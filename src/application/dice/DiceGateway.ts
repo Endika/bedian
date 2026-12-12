@@ -3,6 +3,9 @@ import type { RollMessage, RollSecret, RollVisibility } from './RollMessage';
 export type DiceError =
   | 'invalid_request'
   | 'invalid_spec'
+  | 'physical_disabled'
+  | 'wrong_dice_count'
+  | 'face_out_of_range'
   | 'not_member'
   | 'forbidden'
   | 'conflict'
@@ -22,6 +25,11 @@ export type RollRequest = {
   requestKey: string;
   /** `gm` is only for a gm; `self` is for any member. A hidden roll comes back sealed. */
   visibility: RollVisibility;
+  /**
+   * What each die showed, in the order of the notation, for a roll made with real dice. The server
+   * checks every face and works out the result; a physical roll is always public.
+   */
+  faces?: readonly number[];
 };
 
 /**

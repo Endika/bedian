@@ -64,6 +64,35 @@ export function describeCampaignAccess(name: string, makeStore: CampaignFactory)
       );
     });
 
+    test('physical dice are off on a new table, and the gm turns them on and off', async () => {
+      const ana = makeStore().as(ANA);
+      const sandbox = await ana.ensureSandbox('srd-5.2');
+      const id = sandbox.ok ? sandbox.value.id : '';
+      expect(await ana.getSettings(id)).toStrictEqual(ok({ allowPhysicalDice: false }));
+      expect(await ana.setPhysicalDice(id, true)).toStrictEqual(ok({ allowPhysicalDice: true }));
+      expect(await ana.getSettings(id)).toStrictEqual(ok({ allowPhysicalDice: true }));
+      expect(await ana.setPhysicalDice(id, true)).toStrictEqual(ok({ allowPhysicalDice: true }));
+      expect(await ana.setPhysicalDice(id, false)).toStrictEqual(ok({ allowPhysicalDice: false }));
+      expect(await ana.getSettings(id)).toStrictEqual(ok({ allowPhysicalDice: false }));
+    });
+
+    test('someone who is not at the table can neither read nor change its settings', async () => {
+      const store = makeStore();
+      const sandbox = await store.as(ANA).ensureSandbox('srd-5.2');
+      const id = sandbox.ok ? sandbox.value.id : '';
+      await store.as(ANA).setPhysicalDice(id, true);
+      expect(await store.as(BEN).getSettings(id)).toStrictEqual(fail('forbidden'));
+      expect(await store.as(BEN).setPhysicalDice(id, false)).toStrictEqual(fail('forbidden'));
+      expect(await store.as(ANA).getSettings(id)).toStrictEqual(ok({ allowPhysicalDice: true }));
+    });
+
+    test('a table that does not exist has no settings for anyone', async () => {
+      const ana = makeStore().as(ANA);
+      const missing = '99999999-9999-4999-8999-999999999999';
+      expect(await ana.getSettings(missing)).toStrictEqual(fail('forbidden'));
+      expect(await ana.setPhysicalDice(missing, true)).toStrictEqual(fail('forbidden'));
+    });
+
     test('a person with no campaigns exports an empty list', async () => {
       expect(await makeStore().as(ANA).exportAll()).toStrictEqual(ok([]));
     });

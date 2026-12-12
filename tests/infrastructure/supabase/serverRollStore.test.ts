@@ -3,6 +3,7 @@ import {
   createServerMembership,
   createServerRevealStore,
   createServerRollStore,
+  createServerSettings,
   type ServerRollsApi,
 } from '../../../src/infrastructure/supabase/serverRollStore';
 import type {
@@ -196,6 +197,32 @@ describe('membership', () => {
     const { api } = fakeApi({ data: null, error: { code: 'XX000' } });
     await expect(createServerMembership(api).roleOf(CAMPAIGN, 'ana')).rejects.toThrow(
       'membership lookup failed',
+    );
+  });
+});
+
+describe('settings', () => {
+  test('say whether the campaign allows physical dice, asking for that column of that campaign', async () => {
+    const on = fakeApi({ data: { allow_physical_dice: true }, error: null });
+    expect(await createServerSettings(on.api).allowsPhysicalDice(CAMPAIGN)).toBe(true);
+    expect(on.calls).toStrictEqual([
+      ['from', 'campaigns'],
+      ['select', 'allow_physical_dice'],
+      ['eq', 'id', CAMPAIGN],
+    ]);
+    const off = fakeApi({ data: { allow_physical_dice: false }, error: null });
+    expect(await createServerSettings(off.api).allowsPhysicalDice(CAMPAIGN)).toBe(false);
+  });
+
+  test('say no for a campaign that is not there', async () => {
+    const missing = fakeApi({ data: null, error: null });
+    expect(await createServerSettings(missing.api).allowsPhysicalDice(CAMPAIGN)).toBe(false);
+  });
+
+  test('throw, without the database error, when the lookup fails', async () => {
+    const { api } = fakeApi({ data: null, error: { code: 'XX000' } });
+    await expect(createServerSettings(api).allowsPhysicalDice(CAMPAIGN)).rejects.toThrow(
+      'campaign lookup failed',
     );
   });
 });

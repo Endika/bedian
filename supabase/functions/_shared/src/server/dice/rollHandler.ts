@@ -6,15 +6,20 @@ import {
   type Sha256,
 } from '../../domain/dice/commitment.ts';
 import { DiceSpecError } from '../../domain/dice/DiceSpecError.ts';
+import { outcomeFromFaces } from '../../domain/dice/outcomeFromFaces.ts';
 import { parseDiceSpec } from '../../domain/dice/parseDiceSpec.ts';
+import type { RollOutcome } from '../../domain/dice/RollOutcome.ts';
 import { rollDice } from '../../domain/dice/rollDice.ts';
 import type { Rng } from '../../domain/shared/Rng.ts';
-import type { CampaignMembership, RollRow, RollStore } from './ports.ts';
-import { parseRollBody } from './rollBody.ts';
+import type { CampaignMembership, CampaignSettings, RollRow, RollStore } from './ports.ts';
+import { parseRollBody, type RollBody } from './rollBody.ts';
 
 export type RollError =
   | 'invalid_request'
   | 'invalid_spec'
+  | 'physical_disabled'
+  | 'wrong_dice_count'
+  | 'face_out_of_range'
   | 'not_member'
   | 'forbidden'
   | 'conflict'
@@ -27,6 +32,7 @@ export type RollReply = { ok: true; roll: RollRow } | { ok: false; error: RollEr
 export type RollHandlerDeps = {
   store: RollStore;
   membership: CampaignMembership;
+  settings: CampaignSettings;
   rng: Rng;
   sha256: Sha256;
   newId(): string;
@@ -38,9 +44,17 @@ const SEED_MAX = 2 ** 32 - 1;
 /**
  * Rolls dice for a signed-in person. The result comes only from `rng`; the body decides the
  * notation, the visibility and nothing else. The same `requestKey` always gives back the first roll.
- * A hidden roll is stored sealed: the row holds the commitment and the result waits in its secret.
+ * A physical roll takes its faces from the body and its result from the same domain code; it needs the
+ * table's option and is always public. A hidden roll is stored sealed: the row holds the commitment and the result waits in its secret.
  */
-export function createRollHandler({ store, membership, rng, sha256, newId }: RollHandlerDeps) {
+export function createRollHandler({
+  store,
+  membership,
+  settings,
+  rng,
+  sha256,
+  newId,
+}: RollHandlerDeps) {
   return async (userId: string, body: unknown): Promise<RollReply> => {
     const request = parseRollBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
@@ -50,16 +64,17 @@ export function createRollHandler({ store, membership, rng, sha256, newId }: Rol
     const replay = await store.findByKey(request.campaignId, request.requestKey);
     if (replay) return sameActor(replay, userId);
 
-    let outcome: ReturnType<typeof rollDice>;
-    try {
-      outcome = rollDice(parseDiceSpec(request.spec), rng);
-    } catch (error) {
-      if (error instanceof DiceSpecError) return { ok: false, error: 'invalid_spec' };
-      throw error;
+    if (request.source === 'physical' && !(await settings.allowsPhysicalDice(request.campaignId))) {
+      return { ok: false, error: 'physical_disabled' };
     }
+
+    const drawn = drawOutcome(request, rng);
+    if (!drawn.ok) return drawn;
+    const { outcome } = drawn;
     // The seed is drawn after the dice and from the same source, but it is its own draw: it says
     // nothing about the result, so a sealed roll can show it without giving anything away.
-    const animSeed = rng.nextInt(0, SEED_MAX);
+    // A physical roll has nothing to throw, so its seed is fixed.
+    const animSeed = request.source === 'physical' ? 0 : rng.nextInt(0, SEED_MAX);
     const common = {
       campaign_id: request.campaignId,
       actor_id: userId,
@@ -68,7 +83,7 @@ export function createRollHandler({ store, membership, rng, sha256, newId }: Rol
       purpose: request.purpose,
       anim_seed: animSeed,
       visibility: request.visibility,
-      source: 'server' as const,
+      source: request.source,
       request_key: request.requestKey,
     };
 
@@ -99,11 +114,34 @@ export function createRollHandler({ store, membership, rng, sha256, newId }: Rol
       );
     }
     if (saved.ok) return { ok: true, roll: saved.roll };
+    if (saved.error === 'forbidden' && request.source === 'physical') {
+      // The gm turned the option off between the check above and the insert.
+      return { ok: false, error: 'physical_disabled' };
+    }
     if (saved.error !== 'duplicate') return { ok: false, error: saved.error };
     // Two requests with the same key raced: the other one won, so this answer is its roll.
     const winner = await store.findByKey(request.campaignId, request.requestKey);
     return winner ? sameActor(winner, userId) : { ok: false, error: 'unavailable' };
   };
+}
+
+type Drawn = { ok: true; outcome: RollOutcome } | { ok: false; error: RollError };
+
+/** The outcome of a request: drawn from the generator, or worked out from the faces a person read. */
+function drawOutcome(request: RollBody, rng: Rng): Drawn {
+  try {
+    const spec = parseDiceSpec(request.spec);
+    if (request.faces === null) return { ok: true, outcome: rollDice(spec, rng) };
+    const read = outcomeFromFaces(spec, request.faces);
+    if (read.ok) return { ok: true, outcome: read.outcome };
+    return {
+      ok: false,
+      error: read.problem === 'wrong_count' ? 'wrong_dice_count' : 'face_out_of_range',
+    };
+  } catch (error) {
+    if (error instanceof DiceSpecError) return { ok: false, error: 'invalid_spec' };
+    throw error;
+  }
 }
 
 function sameActor(roll: RollRow, userId: string): RollReply {

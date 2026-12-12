@@ -130,11 +130,50 @@ describe('membership', () => {
   });
 });
 
+describe('physical dice', () => {
+  test('a player reads the option but cannot change it, and the gm can', async () => {
+    const store = createFakeCampaignStore();
+    const id = store.seedCampaign('ana', 'Lost Mine');
+    store.addPlayer(id, 'ben');
+    expect(await store.as('ben').getSettings(id)).toStrictEqual({
+      ok: true,
+      value: { allowPhysicalDice: false },
+    });
+    expect(await store.as('ben').setPhysicalDice(id, true)).toStrictEqual({
+      ok: false,
+      error: 'forbidden',
+    });
+    expect(await store.as('ana').setPhysicalDice(id, true)).toStrictEqual({
+      ok: true,
+      value: { allowPhysicalDice: true },
+    });
+    expect(await store.as('ben').getSettings(id)).toStrictEqual({
+      ok: true,
+      value: { allowPhysicalDice: true },
+    });
+  });
+
+  test('the option is per campaign and does not show in the campaign itself', async () => {
+    const store = createFakeCampaignStore();
+    const one = store.seedCampaign('ana', 'one');
+    const two = store.seedCampaign('ana', 'two');
+    await store.as('ana').setPhysicalDice(one, true);
+    expect(await store.as('ana').getSettings(two)).toStrictEqual({
+      ok: true,
+      value: { allowPhysicalDice: false },
+    });
+    const exported = await store.as('ana').exportAll();
+    expect(exported.ok && Object.keys(exported.value[0] ?? {})).not.toContain('allowPhysicalDice');
+  });
+});
+
 describe('a failing store', () => {
   test('answers every call with the error', async () => {
     const ana = createFakeCampaignStore({ failWith: 'network' }).as('ana');
     const failed = { ok: false, error: 'network' };
     expect(await ana.ensureSandbox('srd-5.2')).toStrictEqual(failed);
+    expect(await ana.getSettings('x')).toStrictEqual(failed);
+    expect(await ana.setPhysicalDice('x', true)).toStrictEqual(failed);
     expect(await ana.exportAll()).toStrictEqual(failed);
   });
 });
@@ -143,5 +182,12 @@ test('the store records the calls', async () => {
   const store = createFakeCampaignStore();
   await store.as('ana').ensureSandbox('srd-5.2');
   await store.as('ana').exportAll();
-  expect(store.calls).toStrictEqual(['ensureSandbox:ana', 'exportAll:ana']);
+  await store.as('ana').getSettings('x');
+  await store.as('ana').setPhysicalDice('x', true);
+  expect(store.calls).toStrictEqual([
+    'ensureSandbox:ana',
+    'exportAll:ana',
+    'getSettings:ana',
+    'setPhysicalDice:ana',
+  ]);
 });
