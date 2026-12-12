@@ -50,6 +50,13 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
 - Rolls are deleted with their campaign or their author's account.
 - `public.export_rolls()` returns the caller's own rolls as one `jsonb` array (no row limit of the API)
   for the export of their data.
+- Known gap: there is no read port that lists a campaign's rolls (`listRecent(campaignId, limit)`).
+  The table's log (`/mesa`) is local session state and holds only the rolls made in that session.
+  A later task adds the port, backed by the `select` policy above, together with realtime.
+- Known gap: a roll that is still animating when the person leaves `/mesa` is saved on the server
+  but never reaches the log of that session; it appears again with the list above.
+- Known gap: the roll cards do not show `visibility` or `source` yet; hidden rolls (C5) and the
+  AI master (D) will need them.
 
 ## Running the tests
 
