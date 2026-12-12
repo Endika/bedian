@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.46.0](https://github.com/Endika/bedian/compare/v0.45.0...v0.46.0) (2026-12-12)
+
+
+### Features
+
+* plan the compression of uploaded images ([ab48d36](https://github.com/Endika/bedian/commit/ab48d361163b1d07ee88f38685a26ccaadac53c1))
+* remember the explored cells of the fog and encode them ([426eed3](https://github.com/Endika/bedian/commit/426eed31dd5a957cb079c3aa7e715b81b8e9b386))
+
 ## [0.45.0](https://github.com/Endika/bedian/compare/v0.44.0...v0.45.0) (2026-12-12)
 
 
