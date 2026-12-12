@@ -7,6 +7,7 @@ export const SHARED_SOURCES = [
   'src/application/board/MapRepository.ts',
   'src/application/board/mapCodec.ts',
   'src/application/character/schema.ts',
+  'src/domain/assets',
   'src/domain/board',
   'src/domain/dice',
   'src/domain/mechanics/MovementPolicy.ts',

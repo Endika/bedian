@@ -1,0 +1,18 @@
+import type { ProbeResult, StorageProblem } from './ports';
+
+/**
+ * Which variable a failed request to the bucket points at, from the status and the `Code` the
+ * service answered with (or none, if there was no answer). Nothing but a variable name comes out.
+ */
+export function diagnoseProbe(status: number | null, code: string | null): ProbeResult {
+  if (status !== null && status >= 200 && status < 300) return { ok: true };
+  return { ok: false, problem: problemOf(status, code) };
+}
+
+function problemOf(status: number | null, code: string | null): StorageProblem {
+  if (status === null) return 'R2_ACCOUNT_ID';
+  if (code === 'InvalidAccessKeyId') return 'R2_ACCESS_KEY_ID';
+  if (code === 'SignatureDoesNotMatch') return 'R2_SECRET_ACCESS_KEY';
+  if (code === 'NoSuchBucket') return 'R2_BUCKET';
+  return 'unknown';
+}
