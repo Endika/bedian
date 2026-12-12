@@ -31,6 +31,8 @@ const CharacterSheetPage = lazy(() =>
 const CharacterLevelUp = lazy(() =>
   import('./pages/characters/sheet/LevelUp').then((module) => module.CharacterLevelUp),
 );
+const MapLibrary = lazy(() => import('./maps/MapLibrary').then((module) => module.MapLibrary));
+const MapEditor = lazy(() => import('./maps/MapEditor').then((module) => module.MapEditor));
 
 export interface AppRoute {
   path: string;
@@ -72,6 +74,8 @@ export const routes: AppRoute[] = [
     component: CharacterLevelUp,
     inNav: false,
   },
+  { path: '/mapas', title: 'Mapas', component: MapLibrary, signedIn: true },
+  { path: '/mapas/:id', title: 'Editor de mapas', component: MapEditor, inNav: false },
   { path: '/entrar', title: 'Entrar', component: SignIn, inNav: false },
   { path: '/recuperar', title: 'Recuperar contraseña', component: ForgotPassword, inNav: false },
   { path: '/restablecer', title: 'Elegir contraseña', component: ResetPassword, inNav: false },
