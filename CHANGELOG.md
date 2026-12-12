@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.42.0](https://github.com/Endika/bedian/compare/v0.41.0...v0.42.0) (2026-12-12)
+
+
+### Features
+
+* let the table record physical dice ([e13e822](https://github.com/Endika/bedian/commit/e13e8227a12d2596e1b1956a36c788e792a94125))
+
 ## [0.41.0](https://github.com/Endika/bedian/compare/v0.40.0...v0.41.0) (2026-12-12)
 
 
