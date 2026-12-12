@@ -1,5 +1,6 @@
 import type { AccountGateway } from '../application/account/AccountGateway';
 import type { AuthGateway } from '../application/auth/AuthGateway';
+import type { BoardGateway } from '../application/board/BoardGateway';
 import type { MapRepository } from '../application/board/MapRepository';
 import type { CampaignAccess } from '../application/campaign/CampaignAccess';
 import type { CharacterRepository } from '../application/character/CharacterRepository';
@@ -71,5 +72,12 @@ export function createUnconfiguredDice(): DiceGateway {
     readSecret: async () => UNAVAILABLE,
     exportMine: async () => UNAVAILABLE,
     exportSecretsMine: async () => UNAVAILABLE,
+  };
+}
+
+export function createUnconfiguredBoard(): BoardGateway {
+  return {
+    move: async () => UNAVAILABLE,
+    door: async () => UNAVAILABLE,
   };
 }

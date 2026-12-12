@@ -1,0 +1,209 @@
+import { describe, expect, test } from 'vitest';
+import {
+  createSupabaseBoard,
+  type SupabaseBoardApi,
+} from '../../../src/infrastructure/supabase/supabaseBoard';
+import { boardToken } from '../../server/board/boardFixtures';
+
+type Reply = { data?: unknown; error?: unknown } | { throws: unknown };
+
+function fakeApi(reply: Reply) {
+  const calls: { name: string; body: object }[] = [];
+  const api: SupabaseBoardApi = {
+    functions: {
+      async invoke(name, options) {
+        calls.push({ name, body: options.body });
+        if ('throws' in reply) throw reply.throws;
+        return { data: reply.data ?? null, error: reply.error ?? null };
+      },
+    },
+  };
+  return { gateway: createSupabaseBoard(api), calls };
+}
+
+const httpError = (body: unknown, json = async () => body) => ({
+  name: 'FunctionsHttpError',
+  context: { json },
+});
+
+const MOVE = { boardId: 'b', tokenId: 't', path: [{ x: 1, y: 2 }], version: 5 };
+const DOOR = { boardId: 'b', edge: { axis: 'vertical', index: 9 }, action: 'open' } as const;
+
+describe('move', () => {
+  test('calls board/move with the fields of the request and nothing else', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, cost: 5, tokens: [] } });
+    const reply = await gateway.move({
+      ...MOVE,
+      path: [{ x: 1, y: 2, cost: 0 } as never],
+      extra: 1,
+    } as never);
+    expect(calls).toStrictEqual([
+      {
+        name: 'board/move',
+        body: { boardId: 'b', tokenId: 't', path: [{ x: 1, y: 2 }], version: 5 },
+      },
+    ]);
+    expect(reply).toStrictEqual({ ok: true, value: { version: 6, cost: 5, tokens: [] } });
+  });
+
+  test('returns the tokens read from the answer', async () => {
+    const { gateway } = fakeApi({ data: { version: 6, cost: 5, tokens: [boardToken()] } });
+    const reply = await gateway.move(MOVE);
+    expect(reply.ok && reply.value.tokens).toStrictEqual([boardToken()]);
+  });
+
+  test('does not trust an answer that is not a move', async () => {
+    for (const data of [null, {}, { version: 6, cost: 5, tokens: [{ id: 'x' }] }]) {
+      expect(await fakeApi({ data }).gateway.move(MOVE)).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    }
+  });
+
+  test.each([
+    'invalid_request',
+    'board_not_found',
+    'token_not_found',
+    'not_your_token',
+    'stale_version',
+    'too_far_from_door',
+    'not_a_door',
+    'door_locked',
+  ])('reads the code %s of a refusal', async (code) => {
+    const { gateway } = fakeApi({ error: httpError({ error: code }) });
+    expect(await gateway.move(MOVE)).toStrictEqual({ ok: false, error: code });
+  });
+
+  test('reads the rule and the step of a refused move', async () => {
+    for (const reason of [
+      'out_of_bounds',
+      'not_adjacent',
+      'blocked_by_wall',
+      'corner_cut',
+      'impassable_terrain',
+      'blocked_by_creature',
+      'occupied',
+      'too_far',
+    ]) {
+      const { gateway } = fakeApi({ error: httpError({ error: 'move_refused', reason, step: 0 }) });
+      expect(await gateway.move(MOVE)).toStrictEqual({
+        ok: false,
+        error: 'move_refused',
+        reason,
+        step: 0,
+      });
+    }
+  });
+
+  test.each([
+    ['a reason it does not know', { error: 'move_refused', reason: 'sorcery', step: 1 }],
+    ['no reason', { error: 'move_refused', step: 1 }],
+    ['a step with decimals', { error: 'move_refused', reason: 'occupied', step: 1.5 }],
+    ['a negative step', { error: 'move_refused', reason: 'occupied', step: -1 }],
+    ['a step as text', { error: 'move_refused', reason: 'occupied', step: '1' }],
+    ['no step', { error: 'move_refused', reason: 'occupied' }],
+    ['a code it does not know', { error: 'teapot' }],
+    ['no code', {}],
+    ['a body that is null', null],
+  ])('is unknown for a refusal with %s', async (_, body) => {
+    const { gateway } = fakeApi({ error: httpError(body) });
+    expect(await gateway.move(MOVE)).toStrictEqual({ ok: false, error: 'unknown' });
+  });
+
+  test('a step of 0 is a step', async () => {
+    const { gateway } = fakeApi({
+      error: httpError({ error: 'move_refused', reason: 'occupied', step: 0 }),
+    });
+    expect(await gateway.move(MOVE)).toMatchObject({ step: 0 });
+  });
+
+  test('is unknown when the body of the refusal is not JSON or the error is not an HTTP one', async () => {
+    const broken = httpError(null, async () => {
+      throw new SyntaxError('bad json');
+    });
+    expect(await fakeApi({ error: broken }).gateway.move(MOVE)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    expect(
+      await fakeApi({ error: { name: 'FunctionsHttpError' } }).gateway.move(MOVE),
+    ).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    expect(
+      await fakeApi({ error: { name: 'FunctionsRelayError' } }).gateway.move(MOVE),
+    ).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    expect(await fakeApi({ error: 'text' }).gateway.move(MOVE)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    expect(await fakeApi({ error: null, data: undefined }).gateway.move(MOVE)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+  });
+
+  test('is a network error when there is no connection, returned or thrown', async () => {
+    const returned = fakeApi({ error: { name: 'FunctionsFetchError' } });
+    expect(await returned.gateway.move(MOVE)).toStrictEqual({ ok: false, error: 'network' });
+    const thrown = fakeApi({ throws: new TypeError('Failed to fetch') });
+    expect(await thrown.gateway.move(MOVE)).toStrictEqual({ ok: false, error: 'network' });
+    const returnedType = fakeApi({ error: new TypeError('Failed to fetch') });
+    expect(await returnedType.gateway.move(MOVE)).toStrictEqual({ ok: false, error: 'network' });
+  });
+
+  test('is unknown when something unexpected is thrown', async () => {
+    expect(await fakeApi({ throws: new Error('boom') }).gateway.move(MOVE)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    expect(await fakeApi({ throws: null }).gateway.move(MOVE)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+  });
+});
+
+describe('door', () => {
+  test('calls board/door with the fields of the request and nothing else', async () => {
+    const { gateway, calls } = fakeApi({
+      data: { version: 6, edge: { axis: 'vertical', index: 9 }, state: 'open' },
+    });
+    const reply = await gateway.door({ ...DOOR, edge: { ...DOOR.edge, junk: 1 } as never });
+    expect(calls).toStrictEqual([
+      {
+        name: 'board/door',
+        body: { boardId: 'b', edge: { axis: 'vertical', index: 9 }, action: 'open' },
+      },
+    ]);
+    expect(reply).toStrictEqual({
+      ok: true,
+      value: { version: 6, edge: { axis: 'vertical', index: 9 }, state: 'open' },
+    });
+  });
+
+  test('does not trust an answer that is not a door', async () => {
+    expect(await fakeApi({ data: { version: 6 } }).gateway.door(DOOR)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+  });
+
+  test('reads the code of a refusal, and the network', async () => {
+    expect(
+      await fakeApi({ error: httpError({ error: 'door_locked' }) }).gateway.door(DOOR),
+    ).toStrictEqual({
+      ok: false,
+      error: 'door_locked',
+    });
+    expect(await fakeApi({ throws: new TypeError('x') }).gateway.door(DOOR)).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+  });
+});

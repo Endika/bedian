@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import {
   createUnconfiguredAccount,
   createUnconfiguredAuth,
+  createUnconfiguredBoard,
   createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
   createUnconfiguredDice,
@@ -72,4 +73,11 @@ test('the dice adapter answers network to everything', async () => {
   expect(await dice.readSecret('r')).toStrictEqual(network);
   expect(await dice.exportMine()).toStrictEqual(network);
   expect(await dice.exportSecretsMine()).toStrictEqual(network);
+});
+
+test('the board adapter answers network to everything', async () => {
+  const board = createUnconfiguredBoard();
+  const network = { ok: false, error: 'network' };
+  expect(await board.move({} as never)).toStrictEqual(network);
+  expect(await board.door({} as never)).toStrictEqual(network);
 });

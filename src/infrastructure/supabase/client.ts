@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseAccountApi } from './supabaseAccount';
 import type { SupabaseAuthApi } from './supabaseAuth';
+import type { SupabaseBoardApi } from './supabaseBoard';
 import type { SupabaseCampaignsApi } from './supabaseCampaigns';
 import type { SupabaseCharactersApi } from './supabaseCharacters';
 import type { SupabaseDiceApi } from './supabaseDice';
@@ -16,6 +17,7 @@ export function createSupabaseApis(
   campaigns: SupabaseCampaignsApi;
   maps: SupabaseMapsApi;
   dice: SupabaseDiceApi;
+  board: SupabaseBoardApi;
 } {
   const client = createClient(url, anonKey);
   return {
@@ -40,6 +42,9 @@ export function createSupabaseApis(
       functions: { invoke: (name, options) => client.functions.invoke(name, options) },
       rpc: (fn) => client.rpc(fn),
       from: client.from.bind(client) as unknown as SupabaseDiceApi['from'],
+    },
+    board: {
+      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
     },
   };
 }

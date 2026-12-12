@@ -1,0 +1,25 @@
+import { moveError } from '../../domain/board/MoveError';
+import { NETWORK_MESSAGE, UNKNOWN_MESSAGE } from '../auth/messages';
+import type { BoardError, BoardFailure } from './BoardGateway';
+
+const MESSAGES: Record<BoardError, string> = {
+  invalid_request:
+    'El pergamino ha llegado emborronado: no se ha entendido la orden. Inténtalo de nuevo.',
+  board_not_found: 'Este tablero se ha esfumado, o no es de tu mesa: no lo encontramos.',
+  token_not_found: 'Esa ficha ya no está sobre el tablero: recargando la mesa.',
+  not_your_token: 'Esa ficha no es tuya: cada cual mueve la suya.',
+  stale_version: 'Alguien ha movido la mesa: recargando el tablero.',
+  too_far_from_door:
+    'La puerta queda lejos: acércate con una de tus fichas para abrirla o cerrarla.',
+  not_a_door: 'Ahí no hay puerta que valga: solo piedra, o lo que lo parece.',
+  door_locked: 'La puerta está cerrada con llave: hará falta una ganzúa o una buena excusa.',
+  network: NETWORK_MESSAGE,
+  unknown: UNKNOWN_MESSAGE,
+};
+
+/** What to tell the person when the table refused or could not be reached. */
+export function boardFailureMessage(failure: BoardFailure): string {
+  return failure.error === 'move_refused'
+    ? moveError(failure.reason, failure.step).message
+    : MESSAGES[failure.error];
+}

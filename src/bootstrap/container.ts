@@ -6,6 +6,7 @@ import { createSrdCompendium } from '../infrastructure/compendium/srdCompendium'
 import { createSupabaseApis } from '../infrastructure/supabase/client';
 import { createSupabaseAccount } from '../infrastructure/supabase/supabaseAccount';
 import { createSupabaseAuth } from '../infrastructure/supabase/supabaseAuth';
+import { createSupabaseBoard } from '../infrastructure/supabase/supabaseBoard';
 import { createSupabaseCampaigns } from '../infrastructure/supabase/supabaseCampaigns';
 import { createSupabaseCharacters } from '../infrastructure/supabase/supabaseCharacters';
 import { createSupabaseDice } from '../infrastructure/supabase/supabaseDice';
@@ -13,6 +14,7 @@ import { createSupabaseMaps } from '../infrastructure/supabase/supabaseMaps';
 import {
   createUnconfiguredAccount,
   createUnconfiguredAuth,
+  createUnconfiguredBoard,
   createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
   createUnconfiguredDice,
@@ -39,6 +41,7 @@ export function createServices(env: ServiceEnv, origin: string): Services {
       campaigns: createUnconfiguredCampaigns(),
       maps: createUnconfiguredMaps(),
       dice: createUnconfiguredDice(),
+      board: createUnconfiguredBoard(),
       compendium,
       profiles,
       random,
@@ -53,6 +56,7 @@ export function createServices(env: ServiceEnv, origin: string): Services {
     campaigns: createSupabaseCampaigns(apis.campaigns),
     maps: createSupabaseMaps(apis.maps),
     dice: createSupabaseDice(apis.dice),
+    board: createSupabaseBoard(apis.board),
     compendium,
     profiles,
     random,

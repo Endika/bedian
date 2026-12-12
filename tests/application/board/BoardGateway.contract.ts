@@ -1,0 +1,158 @@
+import { describe, expect, test } from 'vitest';
+import type { BoardGateway } from '../../../src/application/board/BoardGateway';
+import { verticalIndex } from '../../../src/domain/board/edges';
+import { openMap, withEdge } from '../../domain/board/moveFixtures';
+import { BOARD, board, T1, T2 } from '../../server/board/boardFixtures';
+
+/** Players Ana (u1) and Ben (u2), a game master `gm` and an outsider; the board is at version 7. */
+export type BoardFactory = (initial: ReturnType<typeof board>) => {
+  as(userId: string): BoardGateway;
+  join(userId: string, role: 'gm' | 'player'): void;
+};
+
+const DOOR = { axis: 'vertical', index: verticalIndex(8, 2, 1) } as const;
+const walled = () =>
+  withEdge(openMap(8, 8), { x: 1, y: 1 }, { x: 2, y: 1 }, { kind: 'door', state: 'closed' });
+
+function start(make: BoardFactory, map = openMap(8, 8)) {
+  const table = make(board({}, map));
+  table.join('u1', 'player');
+  table.join('u2', 'player');
+  table.join('gm', 'gm');
+  return table;
+}
+
+const move = (tokenId: string, path: [number, number][], version = 7) => ({
+  boardId: BOARD,
+  tokenId,
+  path: path.map(([x, y]) => ({ x, y })),
+  version,
+});
+
+/** What every `BoardGateway` must do, whether the board is a fake or the real function. */
+export function describeBoardGateway(name: string, make: BoardFactory): void {
+  describe(`${name} as board gateway`, () => {
+    test('the owner moves their token and gets the new version, the cost and the tokens they see', async () => {
+      const reply = await start(make)
+        .as('u1')
+        .move(
+          move(T1, [
+            [2, 1],
+            [3, 1],
+          ]),
+        );
+      expect(reply.ok && [reply.value.version, reply.value.cost]).toStrictEqual([8, 10]);
+      expect(reply.ok && reply.value.tokens.find((t) => t.id === T1)).toMatchObject({ x: 3, y: 1 });
+      expect(reply.ok && reply.value.tokens.some((t) => t.label === 'Sombra')).toBe(false);
+    });
+
+    test('moving the token of someone else is refused', async () => {
+      expect(
+        await start(make)
+          .as('u1')
+          .move(move(T2, [[5, 6]])),
+      ).toStrictEqual({
+        ok: false,
+        error: 'not_your_token',
+      });
+    });
+
+    test('a move on an old version is refused, even a good one', async () => {
+      const table = start(make);
+      expect(await table.as('u1').move(move(T1, [[2, 1]]))).toMatchObject({ ok: true });
+      expect(await table.as('u2').move(move(T2, [[5, 6]]))).toStrictEqual({
+        ok: false,
+        error: 'stale_version',
+      });
+    });
+
+    test('a path through a wall is refused with its rule and its step', async () => {
+      const table = start(
+        make,
+        withEdge(openMap(8, 8), { x: 2, y: 1 }, { x: 3, y: 1 }, { kind: 'wall' }),
+      );
+      expect(
+        await table.as('u1').move(
+          move(T1, [
+            [2, 1],
+            [3, 1],
+          ]),
+        ),
+      ).toStrictEqual({
+        ok: false,
+        error: 'move_refused',
+        reason: 'blocked_by_wall',
+        step: 1,
+      });
+    });
+
+    test('a secret door the player does not know holds like a wall', async () => {
+      const map = withEdge(
+        openMap(8, 8),
+        { x: 1, y: 1 },
+        { x: 2, y: 1 },
+        { kind: 'secretDoor', state: 'open' },
+      );
+      expect(
+        await start(make, map)
+          .as('u1')
+          .move(move(T1, [[2, 1]])),
+      ).toStrictEqual({
+        ok: false,
+        error: 'move_refused',
+        reason: 'blocked_by_wall',
+        step: 0,
+      });
+    });
+
+    test('someone outside the campaign finds no board', async () => {
+      expect(
+        await start(make)
+          .as('stranger')
+          .move(move(T1, [[2, 1]])),
+      ).toStrictEqual({
+        ok: false,
+        error: 'board_not_found',
+      });
+    });
+
+    test('a request that is not well formed is an invalid request', async () => {
+      expect(await start(make).as('u1').move(move(T1, []))).toStrictEqual({
+        ok: false,
+        error: 'invalid_request',
+      });
+    });
+
+    test('a player beside a closed door opens it, and from afar cannot', async () => {
+      const table = start(make, walled());
+      const request = { boardId: BOARD, edge: DOOR, action: 'open' } as const;
+      expect(await table.as('u2').door(request)).toStrictEqual({
+        ok: false,
+        error: 'too_far_from_door',
+      });
+      expect(await table.as('u1').door(request)).toStrictEqual({
+        ok: true,
+        value: { version: 8, edge: DOOR, state: 'open' },
+      });
+    });
+
+    test('a locked door and a wall do not open', async () => {
+      const locked = withEdge(
+        openMap(8, 8),
+        { x: 1, y: 1 },
+        { x: 2, y: 1 },
+        { kind: 'door', state: 'locked' },
+      );
+      const request = { boardId: BOARD, edge: DOOR, action: 'open' } as const;
+      expect(await start(make, locked).as('u1').door(request)).toStrictEqual({
+        ok: false,
+        error: 'door_locked',
+      });
+      const wall = withEdge(openMap(8, 8), { x: 1, y: 1 }, { x: 2, y: 1 }, { kind: 'wall' });
+      expect(await start(make, wall).as('u1').door(request)).toStrictEqual({
+        ok: false,
+        error: 'not_a_door',
+      });
+    });
+  });
+}

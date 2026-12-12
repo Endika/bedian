@@ -2,7 +2,7 @@
 
 Postgres with versioned migrations in `supabase/migrations` and pgTAP tests in `supabase/tests`.
 The web app talks to it only through the ports in `src/application` (`AuthGateway`,
-`AccountGateway`, `CharacterRepository`, `CampaignAccess`, `DiceGateway`); the Supabase adapters live in `src/infrastructure/supabase`.
+`AccountGateway`, `CharacterRepository`, `CampaignAccess`, `DiceGateway`, `BoardGateway`); the Supabase adapters live in `src/infrastructure/supabase`.
 
 ## What depends on Supabase
 
