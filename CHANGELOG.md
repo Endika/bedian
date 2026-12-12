@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.55.1](https://github.com/Endika/bedian/compare/v0.55.0...v0.55.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* a player's move no longer reveals a token they do not see ([3705603](https://github.com/Endika/bedian/commit/3705603783b5a7cc8427d8dd4c6ceae6f582e803))
+
 ## [0.55.0](https://github.com/Endika/bedian/compare/v0.54.0...v0.55.0) (2026-12-12)
 
 
