@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.58.0](https://github.com/Endika/bedian/compare/v0.57.0...v0.58.0) (2026-12-12)
+
+
+### Features
+
+* upload and calibrate a map background in the editor ([e235e9c](https://github.com/Endika/bedian/commit/e235e9ce1a70ce910c4a9a6427426ad8a6464e58))
+
 ## [0.57.0](https://github.com/Endika/bedian/compare/v0.56.0...v0.57.0) (2026-12-12)
 
 
