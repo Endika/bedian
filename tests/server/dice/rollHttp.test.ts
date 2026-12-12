@@ -137,6 +137,30 @@ describe('the size of the body', () => {
     expect(seen.body).toStrictEqual({ p: 'x'.repeat(MAX_BODY_BYTES - 8) });
   });
 
+  test('declared as exactly the limit is read', async () => {
+    const { call, seen } = setup();
+    const response = await call({
+      headers: { Authorization: `Bearer ${JWT}`, 'Content-Length': String(MAX_BODY_BYTES) },
+    });
+    expect(response.status).toBe(200);
+    expect(seen.body).toStrictEqual({ spec: '1d6' });
+  });
+
+  test('keeps a character that arrives split between two chunks', async () => {
+    const { call, seen } = setup();
+    const bytes = new TextEncoder().encode('{"p":"ñ"}');
+    const cut = bytes.indexOf(0xc3) + 1;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes.slice(0, cut));
+        controller.enqueue(bytes.slice(cut));
+        controller.close();
+      },
+    });
+    expect((await call({ body: stream, duplex: 'half' } as RequestInit)).status).toBe(200);
+    expect(seen.body).toStrictEqual({ p: 'ñ' });
+  });
+
   test('over that, as declared, is refused without reading it', async () => {
     const { call, seen } = setup();
     const response = await call({

@@ -17,8 +17,8 @@ export const SHARED_TARGET = 'supabase/functions/_shared';
 const HEADER = (source) =>
   `// Generated from ${source} by scripts/sync-functions-shared.mjs. Do not edit: run \`npm run functions:sync\`.\n`;
 
-function listFiles(root, entry) {
-  return readdirSync(path.join(root, entry), { withFileTypes: true, recursive: true })
+function listFiles(directory, root) {
+  return readdirSync(directory, { withFileTypes: true, recursive: true })
     .filter((item) => item.isFile())
     .map((item) => path.relative(root, path.join(item.parentPath, item.name)));
 }
@@ -37,7 +37,7 @@ export function withExtensions(source) {
 export function renderShared(root) {
   const rendered = {};
   for (const entry of SHARED_SOURCES) {
-    const files = entry.endsWith('.ts') ? [entry] : listFiles(root, entry);
+    const files = entry.endsWith('.ts') ? [entry] : listFiles(path.join(root, entry), root);
     for (const file of files) {
       const content = readFileSync(path.join(root, file), 'utf-8');
       rendered[file] = HEADER(file) + withExtensions(content);
@@ -79,15 +79,11 @@ export function outOfDate(root) {
 function staleFiles(root, rendered) {
   const target = path.join(root, SHARED_TARGET);
   if (!existsSync(target)) return [];
-  return listFiles(target, '.').filter((file) => !(file in rendered));
+  return listFiles(target, target).filter((file) => !(file in rendered));
 }
 
 function readFileOrNull(file) {
-  try {
-    return readFileSync(file, 'utf-8');
-  } catch {
-    return null;
-  }
+  return existsSync(file) ? readFileSync(file, 'utf-8') : null;
 }
 
 /* v8 ignore start */

@@ -26,8 +26,13 @@ async function mapDiceError(error: unknown): Promise<DiceError> {
   const { name, context } = (typeof error === 'object' && error ? error : {}) as FunctionError;
   if (error instanceof TypeError || name === 'FunctionsFetchError') return 'network';
   if (name !== 'FunctionsHttpError' || typeof context?.json !== 'function') return 'unknown';
-  const body: unknown = await context.json().catch(() => null);
-  const code = typeof body === 'object' && body ? (body as { error?: unknown }).error : undefined;
+  let body: { error?: unknown } | null | undefined;
+  try {
+    body = (await context.json()) as typeof body;
+  } catch {
+    // A body that is not JSON carries no code.
+  }
+  const code = body?.error;
   return CODES.find((known) => known === code) ?? 'unknown';
 }
 
