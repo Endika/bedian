@@ -207,6 +207,7 @@ describe('exportMine', () => {
     ['not a list', { data: { rows: [] } }],
     ['nothing', { data: null }],
     ['an error', { error: { code: '42501' } }],
+    ['an error that comes with rows', { data: [], error: { code: '42501' } }],
   ])('is unknown with %s', async (_name, rpc) => {
     expect(await createSupabaseAssets(fakeApi({}, rpc).api).exportMine()).toStrictEqual({
       ok: false,
