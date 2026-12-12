@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.0](https://github.com/Endika/bedian/compare/v0.29.0...v0.30.0) (2026-12-12)
+
+
+### Features
+
+* add the map library and the wall and terrain editor ([c0d2671](https://github.com/Endika/bedian/commit/c0d26717a950bf1e90943b747ea2b1f1aacb81e3))
+
 ## [0.29.0](https://github.com/Endika/bedian/compare/v0.28.0...v0.29.0) (2026-12-12)
 
 
