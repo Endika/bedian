@@ -1,0 +1,164 @@
+// Generated from src/domain/board/assertGridMap.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { isCleanText } from './cleanText.ts';
+import { horizontalCount, verticalCount } from './edges.ts';
+import { footprintCells } from './footprint.ts';
+import {
+  CELL_FEET,
+  FOOTPRINT_OF,
+  type GridMap,
+  MAX_CELL_PX,
+  MAX_DC,
+  MAX_ID_LENGTH,
+  MAX_LABEL_LENGTH,
+  MAX_LIGHT_FEET,
+  MAX_SIDE,
+  MAX_TOKEN_SIZE,
+  MAX_ZONE_NAME_LENGTH,
+  type MapToken,
+  MIN_CELL_PX,
+  MIN_DC,
+  MIN_SIDE,
+  TOKEN_SIDES,
+  type Zone,
+} from './GridMap.ts';
+import { GridMapError, type GridMapReason } from './GridMapError.ts';
+
+const ASSET_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const COLOR = /^#[0-9a-f]{6}$/i;
+
+const isInteger = (value: number): boolean => Number.isInteger(value);
+const inRange = (value: number, min: number, max: number): boolean =>
+  isInteger(value) && value >= min && value <= max;
+const isId = (value: string): boolean =>
+  value.length >= 1 && value.length <= MAX_ID_LENGTH && isCleanText(value);
+const lengthOf = (text: string): number => [...text].length;
+
+function ensure(condition: boolean, reason: GridMapReason, subject: string): void {
+  if (!condition) throw new GridMapError(reason, subject);
+}
+
+function assertZone(zone: Zone, cellCount: number): void {
+  const { id } = zone;
+  ensure(
+    inRange(lengthOf(zone.name), 1, MAX_ZONE_NAME_LENGTH) && zone.name.trim() !== '',
+    'zone-name-invalid',
+    id,
+  );
+  ensure(isCleanText(zone.name), 'text-invalid', id);
+  ensure(zone.dc === null || inRange(zone.dc, MIN_DC, MAX_DC), 'zone-dc-invalid', id);
+  ensure(zone.skillId === null || isId(zone.skillId), 'zone-skill-invalid', id);
+  ensure(zone.cells.length > 0, 'zone-empty', id);
+  let before = -1;
+  for (const cell of zone.cells) {
+    ensure(inRange(cell, 0, cellCount - 1), 'zone-cell-outside', id);
+    ensure(cell >= before, 'zone-cells-unsorted', id);
+    ensure(cell !== before, 'zone-cell-duplicate', id);
+    before = cell;
+  }
+}
+
+function assertToken(token: MapToken, width: number, height: number): void {
+  const { id } = token;
+  ensure(inRange(token.size, 1, MAX_TOKEN_SIZE), 'token-size-invalid', id);
+  ensure(FOOTPRINT_OF[token.category] === token.size, 'token-category-invalid', id);
+  ensure(
+    isInteger(token.x) &&
+      isInteger(token.y) &&
+      token.x >= 0 &&
+      token.y >= 0 &&
+      token.x + token.size <= width &&
+      token.y + token.size <= height,
+    'token-outside',
+    id,
+  );
+  ensure(
+    inRange(lengthOf(token.label), 1, MAX_LABEL_LENGTH) && token.label.trim() !== '',
+    'token-label-invalid',
+    id,
+  );
+  ensure(isCleanText(token.label), 'text-invalid', id);
+  ensure(TOKEN_SIDES.includes(token.side), 'token-side-invalid', id);
+  ensure(typeof token.hidden === 'boolean', 'token-hidden-invalid', id);
+  ensure(token.monsterId === null || isId(token.monsterId), 'token-monster-invalid', id);
+  ensure(token.ownerId === null || isId(token.ownerId), 'token-owner-invalid', id);
+}
+
+/** Throws a `GridMapError` for the first thing that makes the map unplayable; returns when there is none. */
+export function assertGridMap(map: GridMap): void {
+  const { width, height } = map;
+  ensure(inRange(width, MIN_SIDE, MAX_SIDE), 'width-out-of-range', String(width));
+  ensure(inRange(height, MIN_SIDE, MAX_SIDE), 'height-out-of-range', String(height));
+  ensure(map.cellFeet === CELL_FEET, 'cell-feet-invalid', String(map.cellFeet));
+
+  const { cellPx, offsetX, offsetY } = map.grid;
+  ensure(inRange(cellPx, MIN_CELL_PX, MAX_CELL_PX), 'grid-cell-size-invalid', String(cellPx));
+  ensure(inRange(offsetX, 0, cellPx - 1), 'grid-offset-invalid', 'x');
+  ensure(inRange(offsetY, 0, cellPx - 1), 'grid-offset-invalid', 'y');
+
+  ensure(
+    map.edges.horizontal.length === horizontalCount(width, height),
+    'edges-size-mismatch',
+    'horizontal',
+  );
+  ensure(
+    map.edges.vertical.length === verticalCount(width, height),
+    'edges-size-mismatch',
+    'vertical',
+  );
+  ensure(map.terrain.length === width * height, 'terrain-size-mismatch', 'terrain');
+
+  const zoneIds = new Set<string>();
+  for (const zone of map.zones) {
+    ensure(isId(zone.id), 'zone-id-invalid', zone.id);
+    ensure(!zoneIds.has(zone.id), 'zone-id-duplicate', zone.id);
+    zoneIds.add(zone.id);
+    assertZone(zone, width * height);
+  }
+
+  const tokenIds = new Set<string>();
+  const occupied = new Set<string>();
+  for (const token of map.tokens) {
+    ensure(isId(token.id), 'token-id-invalid', token.id);
+    ensure(!tokenIds.has(token.id), 'token-id-duplicate', token.id);
+    tokenIds.add(token.id);
+    assertToken(token, width, height);
+    for (const { x, y } of footprintCells(token)) {
+      ensure(!occupied.has(`${x},${y}`), 'token-overlap', token.id);
+      occupied.add(`${x},${y}`);
+    }
+  }
+
+  const lightIds = new Set<string>();
+  map.lights.forEach((light, index) => {
+    const subject = String(index);
+    ensure(isId(light.id), 'light-id-invalid', subject);
+    ensure(!lightIds.has(light.id), 'light-id-duplicate', subject);
+    lightIds.add(light.id);
+    ensure(
+      isInteger(light.x) &&
+        isInteger(light.y) &&
+        light.x >= 0 &&
+        light.y >= 0 &&
+        light.x < width &&
+        light.y < height,
+      'light-outside',
+      subject,
+    );
+    ensure(
+      inRange(light.brightFeet, 0, MAX_LIGHT_FEET) &&
+        inRange(light.dimFeet, 0, MAX_LIGHT_FEET) &&
+        light.brightFeet + light.dimFeet > 0,
+      'light-radius-invalid',
+      subject,
+    );
+    ensure(COLOR.test(light.color), 'light-color-invalid', subject);
+    ensure(light.tokenId === null || tokenIds.has(light.tokenId), 'light-token-unknown', subject);
+  });
+
+  ensure(
+    map.background === null || ASSET_ID.test(map.background.assetId),
+    'background-invalid',
+    'background',
+  );
+  ensure(typeof map.fog === 'boolean', 'fog-invalid', 'fog');
+}

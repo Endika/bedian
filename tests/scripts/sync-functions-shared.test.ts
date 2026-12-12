@@ -19,8 +19,26 @@ describe('the committed copies of the shared code', () => {
     expect(outOfDate(REAL_ROOT)).toStrictEqual([]);
   });
 
-  test('cover the dice domain, the CSPRNG, the server code and the store', () => {
+  test('cover the board and dice domains, the movement policy, the CSPRNG, the server code and the store', () => {
     expect(Object.keys(renderShared(REAL_ROOT)).sort()).toStrictEqual([
+      'src/domain/board/BoardToken.ts',
+      'src/domain/board/GridMap.ts',
+      'src/domain/board/GridMapError.ts',
+      'src/domain/board/MoveError.ts',
+      'src/domain/board/assertGridMap.ts',
+      'src/domain/board/cleanText.ts',
+      'src/domain/board/edges.ts',
+      'src/domain/board/findPath.ts',
+      'src/domain/board/footprint.ts',
+      'src/domain/board/gridLine.ts',
+      'src/domain/board/lights.ts',
+      'src/domain/board/moveStep.ts',
+      'src/domain/board/privacy.ts',
+      'src/domain/board/validateMove.ts',
+      'src/domain/board/visibility/computeVisibility.ts',
+      'src/domain/board/visibility/lightLevels.ts',
+      'src/domain/board/visibility/opacity.ts',
+      'src/domain/board/visibility/shadowcast.ts',
       'src/domain/dice/DiceSpec.ts',
       'src/domain/dice/DiceSpecError.ts',
       'src/domain/dice/RollOutcome.ts',
@@ -29,11 +47,15 @@ describe('the committed copies of the shared code', () => {
       'src/domain/dice/outcomeFromFaces.ts',
       'src/domain/dice/parseDiceSpec.ts',
       'src/domain/dice/rollDice.ts',
+      'src/domain/mechanics/MovementPolicy.ts',
+      'src/domain/mechanics/VisionPolicy.ts',
+      'src/domain/mechanics/srd/srdMovement.ts',
       'src/domain/shared/Rng.ts',
       'src/domain/shared/lists.ts',
       'src/infrastructure/random/cryptoRng.ts',
       'src/infrastructure/supabase/serverRollStore.ts',
       'src/server/auth.ts',
+      'src/server/board/playerView.ts',
       'src/server/dice/ports.ts',
       'src/server/dice/revealHandler.ts',
       'src/server/dice/rollBody.ts',
@@ -129,6 +151,11 @@ describe('syncShared', () => {
       mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
       writeFileSync(path.join(root, file), content);
     };
+    write('src/domain/board/g.ts', 'export const g = 1;\n');
+    write('src/domain/mechanics/MovementPolicy.ts', 'export type M = 1;\n');
+    write('src/domain/mechanics/VisionPolicy.ts', 'export type V = 1;\n');
+    write('src/domain/mechanics/srd/srdMovement.ts', 'export const m = 1;\n');
+    write('src/domain/mechanics/Other.ts', 'export const o = 1;\n');
     write('src/domain/dice/a.ts', "import { b } from './b';\n");
     write('src/domain/dice/deep/b.ts', 'export const b = 1;\n');
     write('src/domain/shared/Rng.ts', 'export type Rng = 1;\n');
@@ -147,7 +174,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(7);
+    expect(changed).toHaveLength(11);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -170,7 +197,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(7);
+    expect(outOfDate(root)).toHaveLength(11);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -182,7 +209,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(7);
-    expect(syncShared(root)).toHaveLength(7);
+    expect(outOfDate(root)).toHaveLength(11);
+    expect(syncShared(root)).toHaveLength(11);
   });
 });

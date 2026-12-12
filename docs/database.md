@@ -90,6 +90,28 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
 - Known gap: on `/mesa` the person is always a gm (it is their sandbox); reading the role of a shared
   table, and the log of other people's rolls, come with the campaign screens and realtime.
 
+## Boards
+
+- `public.boards` is one scene of a campaign: `map_snapshot` is the map as players may hold it, in the
+  shape of `maps.data` and read with `schema_version`; `version` starts at 1 and moves with every
+  change of the board or its tokens (the triggers `boards_touch_version` and
+  `tokens_touch_board_version`), which is what the optimistic check of a move compares. At most 20 boards per
+  campaign (error `54000`).
+- A check constraint (`public.board_snapshot_is_public`) keeps the snapshot honest whoever writes it: no
+  packed edge may hold a secret door, and there are no zones and no tokens in it.
+- `public.board_secrets` holds the whole map (real secret doors and zones). Only the game master reads
+  or writes it, and the `board` function with the service role.
+- `public.tokens` holds the pieces and their live position: side, owner, size and category (the check
+  keeps them in agreement), label, the feet one move may cost, a light, `visible_to_party` and
+  `hidden`. The game master reads and writes all of them. A player reads the party, the scenery that is not
+  hidden, and a foe or a neutral only when the party sees it and it is not hidden, and never inserts,
+  updates or deletes. At most 300 per board. A token outlives the account of its owner (`owner_id` goes to null).
+- Players move only through `board_apply_move` and `board_apply_door`, executable by the service role
+  alone. Each locks the board, refuses a version other than the one the caller saw (error `40001`) and
+  answers the new one; an unknown board or token is `P0002`.
+- Boards belong to the campaign and go with it, so they are not part of the export of a person's data:
+  the only link to a person is `tokens.owner_id`, which is a campaign role, not a record about them.
+
 ## Running the tests
 
 ```sh
