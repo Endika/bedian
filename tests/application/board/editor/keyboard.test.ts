@@ -447,6 +447,7 @@ describe('the tools for things', () => {
     );
     expect(out.map.tokens[0]).toMatchObject({ x: 3, y: 2 });
     expect(out.cursor).toEqual({ x: 3, y: 2 });
+    expect(out.handled).toBe(true);
     expect(out.message).toBe('«Goblin» en la columna 4, fila 3.');
     const up = pressKey(
       pick({ tool: 'token' }, goblin(), { type: 'token', id: 't' }),
@@ -463,6 +464,29 @@ describe('the tools for things', () => {
       key('ArrowDown', { shift: true }),
     );
     expect(down.map.tokens[0]).toMatchObject({ x: 2, y: 3 });
+  });
+
+  test('Shift+arrow moves the selected token, not the first one on the map', () => {
+    const two = placeToken(goblin(BLANK, 4, 2), {
+      id: 'u',
+      x: 1,
+      y: 1,
+      category: 'medium',
+      label: 'U',
+      kind: 'npc',
+      side: 'foe',
+      hidden: false,
+      monsterId: null,
+    });
+    const out = pressKey(
+      pick({ tool: 'select' }, two, { type: 'token', id: 'u' }),
+      key('ArrowDown', { shift: true }),
+    );
+    expect(out.map.tokens.map(({ id, x, y }) => ({ id, x, y }))).toEqual([
+      { id: 't', x: 4, y: 2 },
+      { id: 'u', x: 1, y: 2 },
+    ]);
+    expect(out.message).toBe('«U» en la columna 2, fila 3.');
   });
 
   test('Shift+arrow moves a selected light', () => {
@@ -490,6 +514,7 @@ describe('the tools for things', () => {
       key('ArrowRight', { shift: true }),
     );
     expect(off.map).toBe(edge);
+    expect(off.handled).toBe(true);
     expect(off.message).toBe('Ahí no cabe: se sale del plano.');
     const crowded = placeToken(goblin(BLANK, 4, 2), {
       id: 'u',
