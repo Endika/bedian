@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.34.0](https://github.com/Endika/bedian/compare/v0.33.0...v0.34.0) (2026-12-12)
+
+
+### Features
+
+* draw the map editor with textures, glows and wall previews ([fc01764](https://github.com/Endika/bedian/commit/fc017645951c43f3c988234576d2206337db0136))
+
 ## [0.33.0](https://github.com/Endika/bedian/compare/v0.32.0...v0.33.0) (2026-12-12)
 
 
