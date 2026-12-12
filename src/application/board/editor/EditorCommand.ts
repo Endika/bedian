@@ -345,3 +345,23 @@ export function deleteToken(map: GridMap, id: string): GridMap {
     map,
   );
 }
+
+const sameGrid = (a: GridMap['grid'], b: GridMap['grid']): boolean =>
+  a.cellPx === b.cellPx && a.offsetX === b.offsetX && a.offsetY === b.offsetY;
+
+/** The picture under the grid, with the grid placed on it; the same map when the id is not a stored file's or the grid is not valid. */
+export function setBackground(map: GridMap, assetId: string, grid: GridMap['grid']): GridMap {
+  const current = map.background;
+  if (current?.assetId === assetId && sameGrid(map.grid, grid)) return map;
+  return accepted({ ...map, background: { assetId }, grid }, map);
+}
+
+/** The map with no picture under the grid; the grid stays as it is. */
+export const clearBackground = (map: GridMap): GridMap =>
+  map.background === null ? map : { ...map, background: null };
+
+/** Places the grid on the picture; the same map when it is already there or the grid is not valid. */
+export function setGrid(map: GridMap, grid: GridMap['grid']): GridMap {
+  if (sameGrid(map.grid, grid)) return map;
+  return accepted({ ...map, grid }, map);
+}

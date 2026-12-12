@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../../src/application/board/editor/blankMap';
 import {
   addZoneCells,
+  clearBackground,
   createZone,
   deleteLight,
   deleteToken,
@@ -17,6 +18,8 @@ import {
   removeZoneCells,
   resizeMap,
   sameEdge,
+  setBackground,
+  setGrid,
   type TokenDraft,
   toggleFog,
   updateLight,
@@ -958,5 +961,81 @@ describe('tokens', () => {
     expect(map.tokens).toHaveLength(0);
     expect(map.zones[0]?.cells).toEqual([3, 4]);
     expect(map.lights).toHaveLength(1);
+  });
+});
+
+describe('the background', () => {
+  const ASSET = '0b3f8e1c-5a7d-4c26-9e41-7d2a6f10b3c8';
+  const OTHER_ASSET = '1c4a9f2d-6b8e-4d37-8f52-8e3b7a21c4d9';
+  const grid = { cellPx: 70, offsetX: 12, offsetY: 5 };
+
+  test('setBackground puts the picture and the grid on the map and keeps the rest', () => {
+    const map = blankMap(8, 6);
+    const next = setBackground(map, ASSET, grid);
+    expect(next).toStrictEqual({ ...map, background: { assetId: ASSET }, grid });
+    expect(next.terrain).toBe(map.terrain);
+  });
+
+  test('setBackground changes the picture alone when the grid is the same', () => {
+    const map = setBackground(blankMap(8, 6), ASSET, grid);
+    expect(setBackground(map, OTHER_ASSET, grid).background).toStrictEqual({
+      assetId: OTHER_ASSET,
+    });
+  });
+
+  test('setBackground changes the grid alone when the picture is the same', () => {
+    const map = setBackground(blankMap(8, 6), ASSET, grid);
+    const moved = { ...grid, offsetY: 6 };
+    expect(setBackground(map, ASSET, moved).grid).toStrictEqual(moved);
+    expect(setBackground(map, ASSET, { ...grid, offsetX: 13 }).grid.offsetX).toBe(13);
+    expect(setBackground(map, ASSET, { ...grid, cellPx: 71 }).grid.cellPx).toBe(71);
+  });
+
+  test('setBackground returns the same map when nothing changes', () => {
+    const map = setBackground(blankMap(8, 6), ASSET, grid);
+    expect(setBackground(map, ASSET, { ...grid })).toBe(map);
+  });
+
+  test('setBackground refuses what is not an id of a stored file or not a grid of a map', () => {
+    const map = blankMap(8, 6);
+    expect(setBackground(map, 'not-an-id', grid)).toBe(map);
+    expect(setBackground(map, ASSET, { cellPx: 7, offsetX: 0, offsetY: 0 })).toBe(map);
+    expect(setBackground(map, ASSET, { cellPx: 513, offsetX: 0, offsetY: 0 })).toBe(map);
+    expect(setBackground(map, ASSET, { cellPx: 70, offsetX: 70, offsetY: 0 })).toBe(map);
+    expect(setBackground(map, ASSET, { cellPx: 70, offsetX: 0, offsetY: -1 })).toBe(map);
+    expect(setBackground(map, ASSET, { cellPx: 70.5, offsetX: 0, offsetY: 0 })).toBe(map);
+  });
+
+  test('clearBackground takes the picture off and keeps the grid', () => {
+    const map = setBackground(blankMap(8, 6), ASSET, grid);
+    const cleared = clearBackground(map);
+    expect(cleared).toStrictEqual({ ...map, background: null });
+    expect(cleared.grid).toBe(map.grid);
+  });
+
+  test('clearBackground returns the same map when there is no picture', () => {
+    const map = blankMap(8, 6);
+    expect(clearBackground(map)).toBe(map);
+  });
+
+  test('setGrid places the grid, accepting the limits of a map', () => {
+    const map = blankMap(8, 6);
+    expect(setGrid(map, grid)).toStrictEqual({ ...map, grid });
+    expect(setGrid(map, { cellPx: 8, offsetX: 7, offsetY: 0 }).grid.cellPx).toBe(8);
+    expect(setGrid(map, { cellPx: 512, offsetX: 511, offsetY: 511 }).grid.cellPx).toBe(512);
+  });
+
+  test('setGrid returns the same map for the grid it has, or one a map cannot have', () => {
+    const map = blankMap(8, 6);
+    expect(setGrid(map, { ...map.grid })).toBe(map);
+    expect(setGrid(map, { cellPx: 7, offsetX: 0, offsetY: 0 })).toBe(map);
+    expect(setGrid(map, { cellPx: 64, offsetX: 64, offsetY: 0 })).toBe(map);
+  });
+
+  test('setGrid notices a change of each of the three numbers', () => {
+    const map = blankMap(8, 6);
+    expect(setGrid(map, { ...map.grid, cellPx: 65 })).not.toBe(map);
+    expect(setGrid(map, { ...map.grid, offsetX: 1 })).not.toBe(map);
+    expect(setGrid(map, { ...map.grid, offsetY: 1 })).not.toBe(map);
   });
 });
