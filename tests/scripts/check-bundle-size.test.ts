@@ -9,6 +9,7 @@ import {
   findThreeLeaks,
   main,
   measureDiceChunk,
+  measureIcons,
   measureInitialScripts,
 } from '../../scripts/check-bundle-size.mjs';
 
@@ -276,4 +277,75 @@ test('keeps relative urls outside the base untouched', () => {
   expect(measureInitialScripts(dist, '/bedian/').map((file) => file.name)).toEqual([
     'assets/nested/b.js',
   ]);
+});
+
+describe('the icons budget', () => {
+  let icons: string;
+
+  beforeEach(() => {
+    icons = mkdtempSync(path.join(tmpdir(), 'bedian-icons-'));
+  });
+
+  afterEach(() => {
+    rmSync(icons, { recursive: true, force: true });
+  });
+
+  test('measureIcons adds up the gzip size of the svg files and ignores anything else', () => {
+    const a = noise(3000);
+    const b = noise(2000);
+    writeFileSync(path.join(icons, 'a.svg'), a);
+    writeFileSync(path.join(icons, 'b.svg'), b);
+    writeFileSync(path.join(icons, 'notes.txt'), noise(4000));
+    writeFileSync(path.join(icons, 'c.svg.bak'), noise(4000));
+    expect(measureIcons(icons)).toEqual({
+      count: 2,
+      gzipBytes: gzipSync(a).length + gzipSync(b).length,
+    });
+  });
+
+  test('measureIcons of an empty folder is zero', () => {
+    expect(measureIcons(icons)).toEqual({ count: 0, gzipBytes: 0 });
+  });
+
+  function buildWithIcons(limitBytes: number, body: string) {
+    writeDist('<script type="module" src="/bedian/assets/a.js"></script>', {
+      'a.js': 'x',
+      'createThreeDie-abc123.js': 'y',
+    });
+    writeFileSync(path.join(icons, 'a.svg'), body);
+    return main(dist, LIMIT, 160 * 1024, { dir: icons, limitBytes });
+  }
+
+  test('main reports the icons and passes when they are within the budget', () => {
+    const body = noise(3000);
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const gz = gzipSync(body).length;
+    const out = buildWithIcons(gz, body);
+    expect(out.icons).toEqual({ count: 1, gzipBytes: gz, ok: true });
+    expect(out.exitCode).toBe(0);
+    expect(log).toHaveBeenCalledWith(
+      `Icons: 1 files, ${(gz / 1024).toFixed(1)} KB gzip (limit ${(gz / 1024).toString()} KB)`,
+    );
+  });
+
+  test('main exits 1 when the icons weigh more than their budget', () => {
+    const body = noise(3000);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const out = buildWithIcons(gzipSync(body).length - 1, body);
+    expect(out.icons?.ok).toBe(false);
+    expect(out.result.ok).toBe(true);
+    expect(out.dice?.ok).toBe(true);
+    expect(out.exitCode).toBe(1);
+  });
+
+  test('main skips the icons when none are given', () => {
+    writeDist('<script type="module" src="/bedian/assets/a.js"></script>', {
+      'a.js': 'x',
+      'createThreeDie-abc123.js': 'y',
+    });
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const out = main(dist);
+    expect(out.icons).toBeNull();
+    expect(log).not.toHaveBeenCalledWith(expect.stringContaining('Icons:'));
+  });
 });

@@ -5,6 +5,7 @@ import { gzipSync } from 'node:zlib';
 
 const LIMIT_BYTES = 250 * 1024;
 const DICE_LIMIT_BYTES = 160 * 1024;
+const ICONS_LIMIT_BYTES = 40 * 1024;
 const DICE_CHUNK = /^createThreeDie-.+\.js$/;
 // Three.js registers itself under this name; it is in the dice chunk and in no other.
 const THREE_MARKER = '__THREE__';
@@ -54,7 +55,22 @@ export function findThreeLeaks(distDir) {
     .map((name) => `assets/${name}`);
 }
 
-export function main(distDir, limitBytes = LIMIT_BYTES, diceLimitBytes = DICE_LIMIT_BYTES) {
+/** The icons ship inside lazy chunks, so they are weighed at the source: the gzip size of every SVG together. */
+export function measureIcons(iconsDir) {
+  const names = readdirSync(iconsDir).filter((name) => name.endsWith('.svg'));
+  const gzipBytes = names.reduce(
+    (sum, name) => sum + gzipSync(readFileSync(path.join(iconsDir, name))).length,
+    0,
+  );
+  return { count: names.length, gzipBytes };
+}
+
+export function main(
+  distDir,
+  limitBytes = LIMIT_BYTES,
+  diceLimitBytes = DICE_LIMIT_BYTES,
+  icons = null,
+) {
   const files = measureInitialScripts(distDir, BASE);
   if (files.length === 0) {
     console.error('No initial JS found in index.html: refusing to report a 0 KB bundle');
@@ -77,14 +93,27 @@ export function main(distDir, limitBytes = LIMIT_BYTES, diceLimitBytes = DICE_LI
   console.log(
     `Dice chunk: ${(dice.gzipBytes / 1024).toFixed(1)} KB gzip (limit ${diceLimitBytes / 1024} KB)`,
   );
-  return { result, dice: { ...dice, ok: diceOk }, exitCode: result.ok && diceOk ? 0 : 1 };
+  const measured = icons && measureIcons(icons.dir);
+  const iconsOk = !measured || measured.gzipBytes <= icons.limitBytes;
+  if (measured) {
+    console.log(
+      `Icons: ${measured.count} files, ${(measured.gzipBytes / 1024).toFixed(1)} KB gzip (limit ${icons.limitBytes / 1024} KB)`,
+    );
+  }
+  return {
+    result,
+    dice: { ...dice, ok: diceOk },
+    icons: measured ? { ...measured, ok: iconsOk } : null,
+    exitCode: result.ok && diceOk && iconsOk ? 0 : 1,
+  };
 }
 
 /* v8 ignore start */
 // Stryker disable all
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const distDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
-  process.exit(main(distDir).exitCode);
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const icons = { dir: path.join(root, 'src/content/icons'), limitBytes: ICONS_LIMIT_BYTES };
+  process.exit(main(path.join(root, 'dist'), LIMIT_BYTES, DICE_LIMIT_BYTES, icons).exitCode);
 }
 // Stryker restore all
 /* v8 ignore stop */
