@@ -14,8 +14,9 @@ import {
 } from '../character/schema';
 import type { DoorAnswer, MoveAnswer } from './BoardGateway';
 
+/** Only ever read through `nullable`, which has already let null through. */
 const lightOf: Parser<Record<string, unknown>> = (value) => {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Mismatch();
+  if (typeof value !== 'object' || Array.isArray(value)) throw new Mismatch();
   return value as Record<string, unknown>;
 };
 
