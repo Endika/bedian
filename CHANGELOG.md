@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.50.0](https://github.com/Endika/bedian/compare/v0.49.0...v0.50.0) (2026-12-12)
+
+
+### Features
+
+* talk to R2 and the assets table from the function ([9e94b41](https://github.com/Endika/bedian/commit/9e94b41f9e0b7875d9acfbfdaa2380b11f1e59ff))
+
 ## [0.49.0](https://github.com/Endika/bedian/compare/v0.48.0...v0.49.0) (2026-12-12)
 
 
