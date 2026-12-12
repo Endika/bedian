@@ -6,7 +6,8 @@ import type { ProbeResult, StorageProblem } from './ports.ts';
  * service answered with (or none, if there was no answer). Nothing but a variable name comes out.
  */
 export function diagnoseProbe(status: number | null, code: string | null): ProbeResult {
-  if (status !== null && status >= 200 && status < 300) return { ok: true };
+  // A missing status compares as no number at all, so it never counts as a success.
+  if ((status as number) >= 200 && (status as number) < 300) return { ok: true };
   return { ok: false, problem: problemOf(status, code) };
 }
 

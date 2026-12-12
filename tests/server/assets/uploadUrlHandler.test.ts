@@ -113,6 +113,21 @@ describe('the quota of an upload request', () => {
     expect(storage.presigned).toStrictEqual([]);
   });
 
+  test('is checked before anything is written, for the files and for the bytes', async () => {
+    const files = setup();
+    for (let n = 0; n < 300; n += 1) files.store.seed({ id: `f${n}`, owner_id: 'ana', bytes: 1 });
+    expect(await files.handle('ana', body)).toStrictEqual({ ok: false, error: 'quota_exceeded' });
+    const bytes = setup();
+    bytes.store.seed({ id: 'big', owner_id: 'ana', bytes: 99_400_001 });
+    expect(await bytes.handle('ana', { ...body, bytes: 600_000 })).toStrictEqual({
+      ok: false,
+      error: 'quota_exceeded',
+    });
+    expect(
+      [...files.store.calls, ...bytes.store.calls].filter((c) => c.startsWith('insert:')),
+    ).toStrictEqual([]);
+  });
+
   test('what someone else stores does not count', async () => {
     const { store, handle } = setup();
     for (let n = 0; n < 300; n += 1) store.seed({ id: `f${n}`, owner_id: 'ben', bytes: 1 });
