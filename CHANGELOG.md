@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.81.0](https://github.com/Endika/bedian/compare/v0.80.0...v0.81.0) (2026-12-13)
+
+
+### Features
+
+* add Claude Code and Ollama game master adapters ([f53664f](https://github.com/Endika/bedian/commit/f53664fab50997ae1155c517ddf6726c45cfb167))
+
 ## [0.80.0](https://github.com/Endika/bedian/compare/v0.79.0...v0.80.0) (2026-12-13)
 
 
