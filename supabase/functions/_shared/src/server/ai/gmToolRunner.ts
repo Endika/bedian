@@ -20,6 +20,8 @@ export type ToolResult =
 
 export type ToolContext = { userId: string; campaignId: string; boardId: string };
 
+export type ToolRunner = (context: ToolContext, call: ToolCall) => Promise<ToolResult>;
+
 export type ToolRunnerDeps = {
   boards: BoardStore;
   /** The move use case, which decides alone whether a move is allowed. */
@@ -56,7 +58,7 @@ const succeed = (call: ToolCall, data: ResultData): ToolResult => ({
  * campaign's game master: nothing is written here, so every rule they enforce holds for the model too.
  * The tools that have no use case yet answer `not_available_yet`, which the model reads as a refusal.
  */
-export function createToolRunner(deps: ToolRunnerDeps) {
+export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
   async function moveToken(context: ToolContext, call: ToolCall): Promise<ToolResult> {
     const board = await deps.boards.load(context.boardId);
     if (!board || board.campaignId !== context.campaignId) return fail(call, 'board_not_found');

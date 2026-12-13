@@ -78,6 +78,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/ai/gmToolRunner.ts',
       'src/server/ai/gmTurnHandler.ts',
       'src/server/ai/ports.ts',
+      'src/server/ai/turnLoop.ts',
       'src/server/assets/assetsHttp.ts',
       'src/server/assets/body.ts',
       'src/server/assets/cleanup.ts',

@@ -1,0 +1,199 @@
+import { checkBudget, recordCall } from './budget';
+import type {
+  AiErrorCode,
+  ContextBlock,
+  GmTurnDeps,
+  NarrationBlock,
+  NarrationVerdict,
+  SpokeEvent,
+} from './gmPorts';
+import type { ToolContext, ToolResult, ToolRunner } from './gmToolRunner';
+import type { AiRole } from './ports';
+
+type BudgetScope = 'daily' | 'monthly';
+
+export type TurnStop = 'done' | 'max_steps' | 'time_budget' | AiErrorCode;
+
+export type TurnError = 'invalid_request' | 'not_found' | AiErrorCode;
+
+/** What the person is told of a tool call: `detail`, which is for the model, stays on the server. */
+export type ToolReport =
+  | Extract<ToolResult, { ok: true }>
+  | Omit<Extract<ToolResult, { ok: false }>, 'detail'>;
+
+const report = (result: ToolResult): ToolReport => {
+  // Stryker disable next-line ConditionalExpression: equivalent, a result that went well has no detail to strip
+  if (result.ok) return result;
+  const { detail: _detail, ...rest } = result;
+  return rest;
+};
+
+export type TurnReply =
+  | {
+      ok: true;
+      /** Every action of the turn is the AI's; a person at the game master's seat is a different mode. */
+      actor: 'ia';
+      steps: number;
+      stop: TurnStop;
+      blocks: NarrationBlock[];
+      spoke: SpokeEvent[];
+      tools: ToolReport[];
+    }
+  | { ok: false; error: TurnError; scope?: BudgetScope };
+
+/** What the loop shares between the game master and the companions: everything but who is asking. */
+export type TurnLoopDeps<Tool extends { name: string }> = Pick<
+  GmTurnDeps<Tool>,
+  | 'gm'
+  | 'tools'
+  | 'spokeEvents'
+  | 'validateToolCall'
+  | 'ledger'
+  | 'clock'
+  | 'budget'
+  | 'limits'
+  | 'prices'
+  | 'log'
+>;
+
+/** One turn to play, once the caller is known to be allowed to ask for it. */
+export type TurnPlay = ToolContext & {
+  /** The role the calls are recorded under in the ledger. */
+  role: AiRole;
+  blocks: readonly ContextBlock[];
+  validateNarration(raw: unknown): NarrationVerdict;
+  run: ToolRunner;
+};
+
+const FEEDBACK_HEADER =
+  'What happened to your calls so far in this turn. Fix every error and go on, or answer without tool calls when the scene is done.';
+
+const describe = (result: ToolResult): string => {
+  const name = result.name ?? 'unknown tool';
+  const data = JSON.stringify(result.data);
+  if (result.ok) return `- ${result.id} ${name}: ok ${data}`;
+  return `- ${result.id} ${name}: error ${result.code} ${data}${result.detail === undefined ? '' : ` (${result.detail})`}`;
+};
+
+/**
+ * The loop of a turn of the AI, whoever plays it. Before each model call the spend caps are checked
+ * and after it the call is recorded. Each answer is checked by the code: narration that does not fit
+ * is refused, and every tool call is validated and then run. Whatever is wrong goes back to the model
+ * in the next step, which is bounded by the number of steps and by the time. Effects are saved as
+ * they happen, so a turn that stops early still answers with what was done.
+ */
+export async function playTurn<Tool extends { name: string }>(
+  deps: TurnLoopDeps<Tool>,
+  play: TurnPlay,
+): Promise<TurnReply> {
+  const { limits } = deps;
+  const { userId, campaignId, boardId } = play;
+  const context = { userId, campaignId, boardId };
+  const now = () => deps.clock.now().getTime();
+  const blocks: NarrationBlock[] = [];
+  const tools: ToolResult[] = [];
+  const feedback: string[] = [];
+  const startedAt = now();
+  let steps = 0;
+
+  const finish = (stop: TurnStop): TurnReply => ({
+    ok: true,
+    actor: 'ia',
+    steps,
+    stop,
+    blocks,
+    spoke: deps.spokeEvents(blocks),
+    tools: tools.map(report),
+  });
+
+  const halt = (stop: AiErrorCode, scope?: BudgetScope): TurnReply => {
+    if (steps > 0) return finish(stop);
+    return scope === undefined ? { ok: false, error: stop } : { ok: false, error: stop, scope };
+  };
+
+  while (steps < limits.maxSteps) {
+    if (steps > 0 && now() - startedAt >= limits.timeBudgetMs) return finish('time_budget');
+    const budget = await checkBudget(
+      { store: deps.ledger, clock: deps.clock, limits: deps.budget },
+      userId,
+      limits.estimateMicrousd,
+    );
+    if (!budget.ok) {
+      return budget.error === 'out_of_budget'
+        ? halt('out_of_budget', budget.scope)
+        : halt('unavailable');
+    }
+
+    const calledAt = now();
+    const answer = await deps.gm.takeTurn({
+      context: [
+        ...play.blocks,
+        ...(feedback.length === 0
+          ? []
+          : [
+              {
+                kind: 'turns' as const,
+                content: [FEEDBACK_HEADER, ...feedback].join('\n'),
+                cacheable: false,
+              },
+            ]),
+      ],
+      tools: deps.tools,
+    });
+    if (!answer.ok) return halt(answer.error);
+    steps += 1;
+    const { usage } = answer.turn;
+    const { model, ...tokens } = usage;
+    const recorded = await recordCall(
+      deps.ledger,
+      {
+        userId,
+        campaignId,
+        role: play.role,
+        model,
+        usage: tokens,
+        durationMs: now() - calledAt,
+      },
+      deps.prices,
+    );
+    if (!recorded.ok) deps.log(`ledger_${recorded.error}`);
+
+    const lines: string[] = [];
+    const narration = play.validateNarration(answer.turn.narration);
+    if (narration.ok) blocks.push(...narration.blocks);
+    else lines.push(`- narration refused: ${narration.error}`);
+
+    const results: ToolResult[] = [];
+    for (const [index, raw] of answer.turn.toolCalls.entries()) {
+      if (index >= limits.maxCallsPerStep) {
+        results.push({
+          id: raw.id,
+          name: null,
+          ok: false,
+          code: 'too_many_calls',
+          data: {},
+          detail: `at most ${limits.maxCallsPerStep} tool calls per answer`,
+        });
+        continue;
+      }
+      const verdict = deps.validateToolCall(raw, deps.tools);
+      results.push(
+        verdict.ok
+          ? await play.run(context, verdict.call)
+          : {
+              id: verdict.callId,
+              name: null,
+              ok: false,
+              code: 'invalid_call',
+              data: {},
+              detail: verdict.error,
+            },
+      );
+    }
+    tools.push(...results);
+    feedback.push(`Step ${steps}:`, ...lines, ...results.map(describe));
+
+    if (narration.ok && results.length === 0) return finish('done');
+  }
+  return finish('max_steps');
+}
