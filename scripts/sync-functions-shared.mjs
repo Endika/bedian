@@ -21,6 +21,7 @@ export const SHARED_SOURCES = [
   'src/domain/mechanics/srd/srdVision.ts',
   'src/domain/shared/Rng.ts',
   'src/domain/shared/lists.ts',
+  'src/infrastructure/ai/bedrockGameMaster.ts',
   'src/infrastructure/ai/scriptedGameMaster.ts',
   'src/infrastructure/r2/r2ObjectStorage.ts',
   'src/infrastructure/random/cryptoRng.ts',
