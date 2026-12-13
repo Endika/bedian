@@ -76,7 +76,6 @@ describe('the committed copies of the shared code', () => {
       'src/server/ai/bedrockEnv.ts',
       'src/server/ai/budget.ts',
       'src/server/ai/companionBody.ts',
-      'src/server/ai/companionNarration.ts',
       'src/server/ai/companionPorts.ts',
       'src/server/ai/companionToolRunner.ts',
       'src/server/ai/companionTurnHandler.ts',

@@ -259,23 +259,25 @@ describe('what a companion may not do', () => {
     ]);
   });
 
-  test('speaking as another token or narrating is dropped and the model is told', async () => {
+  test('speaking as another token is dropped and the model is told', async () => {
     const { handler, requests } = setup({
-      steps: [
-        { narration: speech(T2) },
-        { narration: [{ kind: 'narration', text: 'The door opens.' }] },
-        { narration: speech(T1, 'Fine.') },
-      ],
-      limits: { maxSteps: 3 },
+      steps: [{ narration: speech(T2) }, { narration: speech(T1, 'Fine.') }],
+      limits: { maxSteps: 2 },
     });
     const reply = ok(await handler(GM, body()));
     expect(reply.blocks).toStrictEqual([{ kind: 'speech', speakerId: T1, text: 'Fine.' }]);
     expect(requests[1]?.context.at(-1)?.content).toContain(
       '- narration refused: block 0: speaker is not in the scene',
     );
-    expect(requests[2]?.context.at(-1)?.content).toContain(
-      '- narration refused: block 0: a companion may only speak, not narrate',
-    );
+  });
+
+  test('narrates what its character does, and speaks as itself', async () => {
+    const said = [
+      { kind: 'narration', text: 'Thora kneels by the lock.' },
+      { kind: 'speech', speakerId: T1, text: 'Give me a moment.' },
+    ];
+    const { handler } = setup({ steps: [{ narration: said }] });
+    expect(ok(await handler(GM, body())).blocks).toStrictEqual(said);
   });
 });
 
