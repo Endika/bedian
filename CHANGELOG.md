@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.62.0](https://github.com/Endika/bedian/compare/v0.61.0...v0.62.0) (2026-12-13)
+
+
+### Features
+
+* check the AI spend caps before a call and record each call ([d22d257](https://github.com/Endika/bedian/commit/d22d257b12908cb7cf9808b7c6010cacfda90ee2))
+
+
+### Bug Fixes
+
+* copy the AI ledger and the budget check into the functions' shared code ([fa23eb1](https://github.com/Endika/bedian/commit/fa23eb141463bbe9e3908777ed5679768f46fe03))
+
 ## [0.61.0](https://github.com/Endika/bedian/compare/v0.60.0...v0.61.0) (2026-12-13)
 
 
