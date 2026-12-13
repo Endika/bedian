@@ -72,6 +72,12 @@ describe('the committed copies of the shared code', () => {
       'src/infrastructure/supabase/serverBoardStore.ts',
       'src/infrastructure/supabase/serverRollStore.ts',
       'src/server/ai/budget.ts',
+      'src/server/ai/companionBody.ts',
+      'src/server/ai/companionNarration.ts',
+      'src/server/ai/companionPorts.ts',
+      'src/server/ai/companionToolRunner.ts',
+      'src/server/ai/companionTurnHandler.ts',
+      'src/server/ai/gmAccess.ts',
       'src/server/ai/gmBody.ts',
       'src/server/ai/gmHttp.ts',
       'src/server/ai/gmPorts.ts',
@@ -109,6 +115,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/env.ts',
       'src/server/http.ts',
       'src/server/ids.ts',
+      'src/server/record.ts',
     ]);
     expect(SHARED_SOURCES).toContain('src/server');
     expect(SHARED_TARGET).toBe('supabase/functions/_shared');

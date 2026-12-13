@@ -1,5 +1,6 @@
 import { isCleanText } from '../../domain/board/cleanText';
 import { isUuid } from '../ids';
+import { isRecord } from '../record';
 
 export const MAX_INPUT_LENGTH = 500;
 
@@ -9,9 +10,6 @@ export type GmBody = {
   /** What the person said or did to prompt the turn, or null for a turn that just goes on. */
   input: string | null;
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Reads the body of a game master turn, or returns null. Only the known fields are read. */
 export function parseGmBody(body: unknown): GmBody | null {

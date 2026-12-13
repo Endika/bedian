@@ -191,6 +191,11 @@ export const GM_TOOLS: readonly GmTool[] = [
   },
 ];
 
+/** What a companion of the party may do: move itself and roll for itself, nothing of the game master's. */
+export const COMPANION_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
+  (tool) => tool.name === 'move_token' || tool.name === 'request_roll',
+);
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value instanceof Object && !Array.isArray(value);
 
