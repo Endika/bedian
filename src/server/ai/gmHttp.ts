@@ -1,0 +1,57 @@
+import { bearerJwt, createResponder, parseJson, readLimited } from '../http';
+import type { GmTurnError, GmTurnReply } from './gmTurnHandler';
+
+export type GmHttpDeps = {
+  /** The id of the person a JWT belongs to, or null if it is not a valid session. */
+  authenticate(jwt: string): Promise<string | null>;
+  turn(userId: string, body: unknown): Promise<GmTurnReply>;
+  /** The one web origin allowed to call the function from a browser. */
+  allowedOrigin: string;
+};
+
+export const MAX_BODY_BYTES = 2048;
+
+const STATUS: Record<
+  GmTurnError | 'unauthorized' | 'method_not_allowed' | 'payload_too_large',
+  number
+> = {
+  invalid_request: 400,
+  unauthorized: 401,
+  not_found: 404,
+  method_not_allowed: 405,
+  payload_too_large: 413,
+  out_of_budget: 429,
+  unavailable: 500,
+  invalid_reply: 502,
+  timeout: 504,
+};
+
+/**
+ * Turns a request to `gm` into a response. An error carries a short code, and for the spend cap
+ * which cap it was: never a message, a provider or anything the model wrote.
+ */
+export function createGmHttpHandler(deps: GmHttpDeps) {
+  const { preflight, json } = createResponder(deps.allowedOrigin, { 'Cache-Control': 'no-store' });
+  const fail = (error: keyof typeof STATUS, extra: object = {}) =>
+    json(STATUS[error], { error, ...extra });
+
+  return async (request: Request): Promise<Response> => {
+    if (request.method === 'OPTIONS') return preflight();
+    if (request.method !== 'POST') return fail('method_not_allowed');
+    try {
+      const jwt = bearerJwt(request);
+      const userId = jwt ? await deps.authenticate(jwt) : null;
+      if (!userId) return fail('unauthorized');
+      const text = await readLimited(request, MAX_BODY_BYTES);
+      if (text === null) return fail('payload_too_large');
+      const reply = await deps.turn(userId, parseJson(text));
+      if (reply.ok) {
+        const { ok: _ok, ...answer } = reply;
+        return json(200, answer);
+      }
+      return fail(reply.error, reply.scope === undefined ? {} : { scope: reply.scope });
+    } catch {
+      return fail('unavailable');
+    }
+  };
+}
