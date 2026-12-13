@@ -18,6 +18,7 @@ import {
 } from '../infrastructure/supabase/serverRollStore';
 import { DEFAULT_LIMITS } from '../server/ai/budget';
 import { createGmHttpHandler } from '../server/ai/gmHttp';
+import type { SceneSource } from '../server/ai/gmPorts';
 import { createGmTurnHandler, DEFAULT_TURN_LIMITS } from '../server/ai/gmTurnHandler';
 import type { AiLedgerStore } from '../server/ai/ports';
 import { type AuthApi, createAuthenticator } from '../server/auth';
@@ -28,6 +29,8 @@ export type GmCompositionDeps = {
   /** A service-role client: it bypasses row level security, so only a server host may hold it. */
   admin: ServerBoardApi & ServerRollsApi;
   gm: GameMasterAI;
+  /** What the model reads each turn and who may speak. */
+  scenes: SceneSource;
   ledger: AiLedgerStore;
   prices: PriceTable;
   log(code: string): void;
@@ -35,9 +38,6 @@ export type GmCompositionDeps = {
   authApiFor(jwt: string): AuthApi;
   allowedOrigin: string;
 };
-
-// Stryker disable next-line ArrayDeclaration: equivalent, a scene with no speakers is a placeholder and a mutant that adds one names an id no model or test can say
-const NO_SPEAKERS: readonly string[] = [];
 
 const SRD = { movement: srdMovement, vision: srdVision };
 
@@ -62,14 +62,13 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const { admin } = deps;
   const boards = createServerBoardStore(admin);
   const roles = createServerRoles(admin);
-  // The scene is empty until the context builder (D5) supplies it.
   const turn = createGmTurnHandler({
     gm: deps.gm,
     tools: GM_TOOLS,
     validateNarration,
     spokeEvents,
     validateToolCall,
-    scenes: { load: async () => ({ blocks: [], speakerIds: NO_SPEAKERS }) },
+    scenes: deps.scenes,
     boards,
     roles,
     ledger: deps.ledger,

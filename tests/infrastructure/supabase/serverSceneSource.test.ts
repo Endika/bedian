@@ -1,0 +1,459 @@
+import { describe, expect, test } from 'vitest';
+import { packMap } from '../../../src/application/board/mapCodec';
+import { toColumns } from '../../../src/application/character/characterDto';
+import {
+  createServerSceneSource,
+  RECENT_ROLLS,
+  type RuleProfiles,
+  SCENE_BUDGET,
+  type SceneBoardRow,
+  type ServerSceneApi,
+  UNNAMED_AUTHOR,
+} from '../../../src/infrastructure/supabase/serverSceneSource';
+import type { TokenRow } from '../../../src/infrastructure/supabase/tokenRow';
+
+import { full } from '../../application/ai/contextFixtures';
+import { openMap } from '../../domain/board/moveFixtures';
+import { makeCharacter } from '../../domain/character/characterFixtures';
+
+const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
+const BOARD = 'b0000000-0000-4000-8000-000000000001';
+const USER = 'd0000000-0000-4000-8000-000000000001';
+const OTHER_USER = 'd0000000-0000-4000-8000-000000000002';
+const ALDARA = 'a1000000-0000-4000-8000-000000000001';
+const BRAN = 'a1000000-0000-4000-8000-000000000002';
+
+const boardRow = (over: Partial<SceneBoardRow> = {}): SceneBoardRow => ({
+  id: BOARD,
+  map_snapshot: JSON.parse(JSON.stringify(packMap(openMap(8, 5)))),
+  schema_version: 2,
+  campaigns: { profile_id: 'srd-5.2', title: 'La cripta de Arnel' },
+  ...over,
+});
+
+const tokenRow = (over: Partial<TokenRow>): TokenRow => ({
+  id: 't-aldara',
+  side: 'party',
+  owner_id: USER,
+  character_id: ALDARA,
+  x: 1,
+  y: 2,
+  size: 1,
+  category: 'medium',
+  label: 'Aldara',
+  speed_feet: 30,
+  light: null,
+  visible_to_party: true,
+  hidden: false,
+  ...over,
+});
+
+const characterRow = (id: string, name: string) => {
+  const { schemaVersion, data } = toColumns(makeCharacter({ id, name }));
+  return {
+    id,
+    profile_id: 'srd-5.2',
+    schema_version: schemaVersion,
+    data,
+    updated_at: '2026-12-13T00:00:00Z',
+  };
+};
+
+const rollRow = (id: string, over: Record<string, unknown> = {}) => ({
+  id,
+  campaign_id: CAMPAIGN,
+  actor_id: USER,
+  actor_token_id: null,
+  spec: '1d20+3',
+  purpose: `prueba ${id}`,
+  outcome: { dice: [], total: 15, success: true, hit: null },
+  total: 15,
+  success: true,
+  anim_seed: 1,
+  visibility: 'public',
+  commitment: null,
+  salt: null,
+  source: 'server',
+  request_key: 'e0000000-0000-4000-8000-000000000001',
+  created_at: '2026-12-13T00:00:00Z',
+  ...over,
+});
+
+type Reply = { data: unknown; error: { code?: string } | null };
+type World = {
+  boards: Reply;
+  tokens: Reply;
+  rolls: Reply;
+  campaign_members: Reply;
+  characters: Reply;
+};
+
+const ok = (data: unknown): Reply => ({ data, error: null });
+
+function worldWith(over: Partial<World> = {}): World {
+  return {
+    boards: ok(boardRow()),
+    tokens: ok([tokenRow({})]),
+    rolls: ok([]),
+    campaign_members: ok([{ user_id: USER }, { user_id: OTHER_USER }]),
+    characters: ok([characterRow(ALDARA, 'Aldara')]),
+    ...over,
+  };
+}
+
+/** A client that answers each table as told and writes down every step of every query. */
+function fakeClient(world: World) {
+  const queries: { table: string; steps: unknown[][] }[] = [];
+  const api = {
+    from(table: keyof World) {
+      const query = { table, steps: [] as unknown[][] };
+      queries.push(query);
+      const reply = world[table];
+      const chain: Record<string, unknown> = new Proxy(
+        {},
+        {
+          get: (_, method: string) => {
+            if (method === 'then') {
+              return (resolve: (value: Reply) => unknown) => resolve(reply);
+            }
+            if (method === 'maybeSingle') {
+              return () => {
+                query.steps.push([method]);
+                return Promise.resolve(reply);
+              };
+            }
+            return (...args: unknown[]) => {
+              query.steps.push([method, ...args]);
+              return chain;
+            };
+          },
+        },
+      );
+      return chain;
+    },
+  };
+  return { api: api as unknown as ServerSceneApi, queries };
+}
+
+function setup(world: World = worldWith(), profile: 'srd' | 'none' = 'srd') {
+  const { api, queries } = fakeClient(world);
+  const loaded: string[] = [];
+  const profiles: RuleProfiles = {
+    load: async (id) => {
+      loaded.push(id);
+      return profile === 'srd' ? full : null;
+    },
+  };
+  const source = createServerSceneSource(api, profiles);
+  const load = (input: string | null = null, userId = USER) =>
+    source.load({ campaignId: CAMPAIGN, boardId: BOARD, userId, input });
+  return { load, queries, loaded };
+}
+
+const sceneOf = (scene: Awaited<ReturnType<ReturnType<typeof setup>['load']>>) =>
+  scene?.blocks.find((b) => b.content.startsWith('# Current scene'))?.content;
+
+const allText = (scene: Awaited<ReturnType<ReturnType<typeof setup>['load']>>) =>
+  scene?.blocks.map((b) => b.content).join('\n');
+
+describe('the scene of a board', () => {
+  test('reads each table by the ids it was asked for, never the secrets of the board', async () => {
+    const { load, queries } = setup();
+    await load();
+    expect(queries).toStrictEqual([
+      {
+        table: 'boards',
+        steps: [
+          ['select', 'id, map_snapshot, schema_version, campaigns(profile_id, title)'],
+          ['eq', 'id', BOARD],
+          ['eq', 'campaign_id', CAMPAIGN],
+          ['maybeSingle'],
+        ],
+      },
+      {
+        table: 'tokens',
+        steps: [
+          ['select', '*'],
+          ['eq', 'board_id', BOARD],
+        ],
+      },
+      {
+        table: 'rolls',
+        steps: [
+          ['select', '*'],
+          ['eq', 'campaign_id', CAMPAIGN],
+          ['eq', 'visibility', 'public'],
+          ['order', 'created_at', { ascending: false }],
+          ['limit', 10],
+        ],
+      },
+      {
+        table: 'campaign_members',
+        steps: [
+          ['select', 'user_id'],
+          ['eq', 'campaign_id', CAMPAIGN],
+        ],
+      },
+      {
+        table: 'characters',
+        steps: [
+          ['select', 'id, profile_id, schema_version, data, updated_at'],
+          ['in', 'id', [ALDARA]],
+          ['in', 'owner_id', [USER, OTHER_USER]],
+          ['eq', 'profile_id', 'srd-5.2'],
+        ],
+      },
+    ]);
+    expect(RECENT_ROLLS).toBe(10);
+  });
+
+  test('asks for the rules of the profile of the campaign', async () => {
+    const { load, loaded } = setup();
+    await load();
+    expect(loaded).toStrictEqual(['srd-5.2']);
+  });
+
+  test('tells the game master the board, the party and what the person said', async () => {
+    const { load } = setup();
+    const scene = await load('Abro la puerta.');
+    expect(scene?.blocks.map((b) => [b.kind, b.cacheable, b.content.split('\n')[0]])).toStrictEqual(
+      [
+        ['rules', true, expect.stringMatching(/^You are the game master/)],
+        ['rules', true, '# Rules in play: D&D · SRD 5.2'],
+        ['scene', false, '# Party'],
+        ['scene', false, '# Current scene, as the party sees it'],
+        ['turns', false, '# Recent turns, oldest first'],
+      ],
+    );
+    expect(sceneOf(scene)).toBe(
+      [
+        '# Current scene, as the party sees it',
+        'Location: La cripta de Arnel',
+        'Map: 8 by 5 cells, 5 feet each.',
+        'Tokens in sight (id, label, side, column and row of the top left cell):',
+        '- t-aldara "Aldara" (party) at 1,2, size 1',
+      ].join('\n'),
+    );
+    expect(scene?.blocks.at(-1)?.content).toBe(
+      '# Recent turns, oldest first\n[Aldara] Abro la puerta.',
+    );
+    expect(allText(scene)).toContain(`## Aldara (id ${ALDARA}, token t-aldara): `);
+    expect(scene?.speakerIds).toStrictEqual([]);
+  });
+
+  test('has no turn when the person said nothing', async () => {
+    const { load } = setup();
+    const scene = await load(null);
+    expect(scene?.blocks.map((b) => b.content.split('\n')[0])).not.toContain(
+      '# Recent turns, oldest first',
+    );
+  });
+
+  test('keeps the turns inside the budget it sets', async () => {
+    const { load } = setup();
+    const input = 'a'.repeat(500);
+    const scene = await load(input);
+    expect(scene?.blocks.at(-1)?.content).toBe(`# Recent turns, oldest first\n[Aldara] ${input}`);
+    expect(SCENE_BUDGET.total).toBeGreaterThan(SCENE_BUDGET.turns);
+  });
+});
+
+describe('who sees what', () => {
+  const foe = (over: Partial<TokenRow>) =>
+    tokenRow({ side: 'foe', owner_id: null, character_id: null, ...over });
+
+  test('never lets a player character or a companion speak, even in sight', async () => {
+    const { load } = setup(
+      worldWith({ tokens: ok([tokenRow({ visible_to_party: true }), foe({ id: 't-1' })]) }),
+    );
+    expect((await load())?.speakerIds).toStrictEqual(['t-1']);
+  });
+
+  test('writes and lets speak only what the party sees', async () => {
+    const { load } = setup(
+      worldWith({
+        tokens: ok([
+          tokenRow({}),
+          foe({ id: 't-seen', label: 'Ogro', visible_to_party: true }),
+          foe({ id: 't-unseen', label: 'Acechador', visible_to_party: false }),
+          foe({ id: 't-hidden', label: 'Asesino', visible_to_party: true, hidden: true }),
+        ]),
+      }),
+    );
+    const scene = await load('Miro.');
+    expect(scene?.speakerIds).toStrictEqual(['t-seen']);
+    const text = allText(scene) as string;
+    expect(text).toContain('- t-seen "Ogro" (foe)');
+    for (const secret of ['t-unseen', 'Acechador', 't-hidden', 'Asesino']) {
+      expect(text).not.toContain(secret);
+    }
+  });
+
+  test('never lists a roll of the game master, sealed or revealed', async () => {
+    const sealed = rollRow('sealed', {
+      visibility: 'gm',
+      outcome: null,
+      total: null,
+      success: null,
+      commitment: 'a'.repeat(64),
+    });
+    const revealed = rollRow('revealed', {
+      visibility: 'gm',
+      commitment: 'b'.repeat(64),
+      salt: 'c'.repeat(64),
+    });
+    const { load } = setup(worldWith({ rolls: ok([sealed, revealed, rollRow('open')]) }));
+    const text = allText(await load()) as string;
+    expect(text).toContain('prueba open');
+    expect(text).not.toContain('prueba sealed');
+    expect(text).not.toContain('prueba revealed');
+  });
+
+  test('lists the public rolls oldest first', async () => {
+    const { load } = setup(worldWith({ rolls: ok([rollRow('new'), rollRow('old')]) }));
+    expect(sceneOf(await load())).toMatch(
+      /Recent public rolls:\n- .* for "prueba old": 15, success\n- .* for "prueba new": 15, success$/,
+    );
+  });
+
+  test('keeps the sheets of the characters of the party tokens only', async () => {
+    const { load, queries } = setup(
+      worldWith({
+        tokens: ok([
+          tokenRow({}),
+          tokenRow({ id: 't-bran', character_id: BRAN, label: 'Bran', owner_id: OTHER_USER }),
+          foe({ id: 't-npc', character_id: 'a1000000-0000-4000-8000-0000000000ff' }),
+        ]),
+        characters: ok([characterRow(ALDARA, 'Aldara'), characterRow(BRAN, 'Bran')]),
+      }),
+    );
+    const scene = await load();
+    expect(queries[4]?.steps[1]).toStrictEqual(['in', 'id', [ALDARA, BRAN]]);
+    expect(allText(scene)).toContain(`## Bran (id ${BRAN}, token t-bran)`);
+    expect(allText(scene)).not.toContain('0000000000ff');
+  });
+
+  test('leaves out a party token whose character is not found', async () => {
+    const { load } = setup(worldWith({ characters: ok([]) }));
+    const scene = await load();
+    expect(allText(scene)).not.toContain('## Aldara');
+    expect(allText(scene)).toContain('- t-aldara "Aldara" (party)');
+  });
+
+  test('skips the token of a character whose owner is not a member of the campaign', async () => {
+    const STRANGER = 'd0000000-0000-4000-8000-000000000099';
+    const { load, queries } = setup(
+      worldWith({
+        tokens: ok([
+          tokenRow({}),
+          tokenRow({ id: 't-bran', character_id: BRAN, label: 'Bran', owner_id: STRANGER }),
+        ]),
+        characters: ok([characterRow(ALDARA, 'Aldara')]),
+      }),
+    );
+    const scene = await load();
+    expect(queries[3]).toStrictEqual({
+      table: 'campaign_members',
+      steps: [
+        ['select', 'user_id'],
+        ['eq', 'campaign_id', CAMPAIGN],
+      ],
+    });
+    expect(queries[4]?.steps.slice(1, 3)).toStrictEqual([
+      ['in', 'id', [ALDARA, BRAN]],
+      ['in', 'owner_id', [USER, OTHER_USER]],
+    ]);
+    expect(allText(scene)).toContain(`## Aldara (id ${ALDARA}`);
+    expect(allText(scene)).not.toContain(BRAN);
+  });
+
+  test('has an empty party when no token is of the party', async () => {
+    const { load, queries } = setup(worldWith({ tokens: ok([foe({ id: 't-1' })]) }));
+    const scene = await load();
+    expect(queries[4]?.steps[1]).toStrictEqual(['in', 'id', []]);
+    expect(scene?.blocks.find((b) => b.content.startsWith('# Party'))?.content).toBe('# Party');
+  });
+});
+
+describe('who speaks the turn', () => {
+  const two = (a: string | null, b: string | null) =>
+    worldWith({
+      tokens: ok([
+        tokenRow({ owner_id: a }),
+        tokenRow({ id: 't-bran', character_id: BRAN, label: 'Bran', owner_id: b }),
+      ]),
+      characters: ok([characterRow(ALDARA, 'Aldara'), characterRow(BRAN, 'Bran')]),
+    });
+  const turn = async (world: World, userId = USER) =>
+    (await setup(world).load('Hola.', userId))?.blocks.at(-1)?.content;
+
+  test('is the character of the one token the person owns', async () => {
+    expect(await turn(two(OTHER_USER, USER))).toBe('# Recent turns, oldest first\n[Bran] Hola.');
+  });
+
+  test(`is "${UNNAMED_AUTHOR}" when the person owns two tokens`, async () => {
+    expect(await turn(two(USER, USER))).toBe(
+      `# Recent turns, oldest first\n[${UNNAMED_AUTHOR}] Hola.`,
+    );
+  });
+
+  test('is the neutral label when the person owns none', async () => {
+    expect(await turn(two(OTHER_USER, null))).toBe(
+      `# Recent turns, oldest first\n[${UNNAMED_AUTHOR}] Hola.`,
+    );
+    expect(UNNAMED_AUTHOR).toBe('Jugador');
+  });
+});
+
+describe('what is missing or broken', () => {
+  test("is null when the board is not the campaign's", async () => {
+    const { load, loaded } = setup(worldWith({ boards: ok(null) }));
+    expect(await load()).toBeNull();
+    expect(loaded).toStrictEqual([]);
+  });
+
+  test('is null when the board has no campaign row', async () => {
+    const { load } = setup(worldWith({ boards: ok(boardRow({ campaigns: null })) }));
+    expect(await load()).toBeNull();
+  });
+
+  test('is null when the profile has no rules', async () => {
+    const { load, queries } = setup(worldWith(), 'none');
+    expect(await load()).toBeNull();
+    expect(queries.map((q) => q.table)).toStrictEqual(['boards']);
+  });
+
+  test('fails on a lookup that fails or answers nothing', async () => {
+    const failing: Reply = { data: [], error: { code: 'XX000' } };
+    const empty: Reply = { data: null, error: null };
+    for (const table of ['tokens', 'rolls', 'campaign_members', 'characters'] as const) {
+      for (const reply of [failing, empty]) {
+        await expect(setup(worldWith({ [table]: reply })).load()).rejects.toThrow(
+          'scene lookup failed',
+        );
+      }
+    }
+    await expect(
+      setup(worldWith({ boards: { data: boardRow(), error: { code: 'XX000' } } })).load(),
+    ).rejects.toThrow('scene lookup failed');
+  });
+
+  test('fails on a map, a roll or a character that cannot be read', async () => {
+    const bad = [
+      { boards: ok(boardRow({ schema_version: 99 })) },
+      { rolls: ok([{ id: 'x' }]) },
+      { characters: ok([{ ...characterRow(ALDARA, 'Aldara'), data: {} }]) },
+    ];
+    for (const over of bad) {
+      await expect(setup(worldWith(over)).load()).rejects.toThrow('scene lookup failed');
+    }
+  });
+});
+
+describe('the number of rolls', () => {
+  test('lists every roll the query gave, ten at the most', async () => {
+    const rows = Array.from({ length: RECENT_ROLLS }, (_, i) => rollRow(`r${i}`));
+    const text = sceneOf(await setup(worldWith({ rolls: ok(rows) })).load()) as string;
+    expect(text.match(/ for "prueba /g)).toHaveLength(RECENT_ROLLS);
+  });
+});

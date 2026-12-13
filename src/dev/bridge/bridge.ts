@@ -7,6 +7,12 @@ import {
 } from '../../infrastructure/ai/claudeCodeGameMaster';
 import { freePrices } from '../../infrastructure/ai/freePrices';
 import { createOllamaGameMaster, type OllamaFetch } from '../../infrastructure/ai/ollamaGameMaster';
+import { createSrdProfileSource } from '../../infrastructure/character/srdProfileSource';
+import { createSrdRuleProfiles } from '../../infrastructure/character/srdRuleProfiles';
+import {
+  createServerSceneSource,
+  type ServerSceneApi,
+} from '../../infrastructure/supabase/serverSceneSource';
 import { GM_MAX_OUTPUT_TOKENS } from '../../server/ai/gmTurnHandler';
 import type { AuthApi } from '../../server/auth';
 import { type BridgeEnv, readBridgeEnv } from './bridgeEnv';
@@ -74,6 +80,10 @@ export async function startBridge(
   const handle = composeGm({
     admin,
     gm: createBridgeGameMaster(env.model, deps),
+    scenes: createServerSceneSource(
+      admin as unknown as ServerSceneApi,
+      createSrdRuleProfiles(createSrdProfileSource()),
+    ),
     ledger: createFreeLedger(),
     prices: freePrices([env.model]),
     log: deps.log,

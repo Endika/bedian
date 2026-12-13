@@ -36,6 +36,7 @@ function setup(options: { role?: string; authStatus?: number } = {}) {
       },
     } as unknown as GmCompositionDeps['admin'],
     gm,
+    scenes: { load: async () => ({ blocks: [], speakerIds: [] }) },
     ledger: {
       spent: async () => ({ ok: true, microusd: 0 }),
       insert: async () => ({ ok: true }),

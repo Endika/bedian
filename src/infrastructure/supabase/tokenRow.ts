@@ -1,0 +1,35 @@
+import type { BoardToken } from '../../domain/board/BoardToken';
+import type { SizeCategory, TokenSide } from '../../domain/board/GridMap';
+
+export type TokenRow = {
+  id: string;
+  side: TokenSide;
+  owner_id: string | null;
+  character_id: string | null;
+  x: number;
+  y: number;
+  size: number;
+  category: SizeCategory;
+  label: string;
+  speed_feet: number;
+  light: Record<string, unknown> | null;
+  visible_to_party: boolean;
+  hidden: boolean;
+};
+
+/** The token a row of `public.tokens` stands for. */
+export const toToken = (row: TokenRow): BoardToken => ({
+  id: row.id,
+  side: row.side,
+  ownerId: row.owner_id,
+  characterId: row.character_id,
+  x: row.x,
+  y: row.y,
+  size: row.size,
+  category: row.category,
+  label: row.label,
+  speedFeet: row.speed_feet,
+  light: row.light,
+  visibleToParty: row.visible_to_party,
+  hidden: row.hidden,
+});

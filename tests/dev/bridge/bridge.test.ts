@@ -211,17 +211,24 @@ describe('starting the bridge', () => {
 
   test('plays a whole turn with the model of the environment, which costs nothing and is known to the prices', async () => {
     const done = <T>(data: T) => Promise.resolve({ data, error: null });
-    const query = (maybe: unknown) => {
+    // Answers both the board store (one row) and the scene (lists) of an empty board.
+    const query = (one: unknown, many: unknown[] = []) => {
       const chain: Record<string, unknown> = {
         select: () => chain,
         eq: () => chain,
-        maybeSingle: () => done(maybe),
+        in: () => chain,
+        order: () => chain,
+        limit: () => chain,
+        maybeSingle: () => done(one),
+        // biome-ignore lint/suspicious/noThenProperty: the fake stands for an awaitable query builder.
+        then: (resolve: (value: unknown) => unknown) => resolve({ data: many, error: null }),
       };
       return chain;
     };
+    const map = JSON.parse(JSON.stringify(packMap(openMap(8, 5))));
     const admin = {
       from(table: string) {
-        if (table === 'campaign_members') return query({ role: 'gm' });
+        if (table === 'campaign_members') return query({ role: 'gm' }, [{ user_id: 'user-1' }]);
         if (table === 'boards') {
           return query({
             id: TURN.boardId,
@@ -229,13 +236,10 @@ describe('starting the bridge', () => {
             version: 1,
             schema_version: 2,
             background_asset_id: null,
-            board_secrets: { data: JSON.parse(JSON.stringify(packMap(openMap(8, 5)))) },
-            campaigns: { profile_id: 'srd-5.2' },
+            map_snapshot: map,
+            board_secrets: { data: map },
+            campaigns: { profile_id: 'srd-5.2', title: 'Prueba' },
           });
-        }
-        if (table === 'tokens') {
-          const chain: Record<string, unknown> = { select: () => chain, eq: () => done([]) };
-          return chain;
         }
         return query(null);
       },
