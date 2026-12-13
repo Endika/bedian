@@ -1,5 +1,4 @@
 import { parseCompanionBody } from './companionBody';
-import { validateCompanionNarration } from './companionNarration';
 import type { CompanionSceneSource } from './companionPorts';
 import { restrictToCompanion } from './companionToolRunner';
 import { isGameMasterOfBoard } from './gmAccess';
@@ -27,7 +26,8 @@ export type CompanionTurnHandlerDeps<Tool extends { name: string }> = Omit<
  * One turn of an AI companion. Only the game master of the campaign may ask for it (in solo play, the
  * owner), and the board must be the campaign's: anyone else gets `not_found`. The companion acts as
  * its own character only: the catalogue is the companion's, and the calls and the speech that are not
- * its own are refused by the code before they reach a use case.
+ * its own are refused by the code before they reach a use case. It may narrate what it does, and
+ * speech is only ever in its own voice.
  */
 export function createCompanionTurnHandler<Tool extends { name: string }>(
   deps: CompanionTurnHandlerDeps<Tool>,
@@ -49,8 +49,7 @@ export function createCompanionTurnHandler<Tool extends { name: string }>(
       boardId: request.boardId,
       role: 'companion',
       blocks: scene.blocks,
-      validateNarration: (raw) =>
-        validateCompanionNarration(raw, scene.tokenId, deps.validateNarration),
+      validateNarration: (raw) => deps.validateNarration(raw, [scene.tokenId]),
       run: restrictToCompanion(run, scene),
     });
   };
