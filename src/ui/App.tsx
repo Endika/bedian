@@ -16,20 +16,25 @@ function withDocumentTitle({ title, path, component: Page }: AppRoute): Componen
   };
 }
 
-const titledRoutes = routes.map((route) => ({
-  path: withBase(route.path),
-  fallback: route.fallback === true,
-  component: withDocumentTitle(route),
-}));
+const titled = (list: readonly AppRoute[]) =>
+  list.map((route) => ({
+    path: withBase(route.path),
+    fallback: route.fallback === true,
+    component: withDocumentTitle(route),
+  }));
 
-export function App() {
+const titledRoutes = titled(routes);
+
+/** `extraRoutes` are pages that exist only in some builds, such as the development panel. */
+export function App({ extraRoutes = [] }: { extraRoutes?: readonly AppRoute[] }) {
+  const pages = [...titled(extraRoutes), ...titledRoutes];
   return (
     <LocationProvider>
       <SessionProvider>
         <ProfileProvider>
           <Shell>
             <Router>
-              {titledRoutes.map((route) =>
+              {pages.map((route) =>
                 route.fallback ? (
                   <Route key={route.path} default component={route.component} />
                 ) : (

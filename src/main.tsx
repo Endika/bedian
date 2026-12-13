@@ -17,13 +17,22 @@ const bridge =
   import.meta.env.DEV && import.meta.env.VITE_GM === 'bridge'
     ? await import('./infrastructure/ai/bridgeGm')
     : null;
+const bridgeUrl = import.meta.env.VITE_GM_BRIDGE_URL || DEFAULT_BRIDGE_URL;
+const devRoutes = bridge
+  ? [
+      (await import('./ui/dev/aiDevRoute')).aiDevRoute({
+        url: bridgeUrl,
+        fetch: (input, init) => fetch(input, init),
+      }),
+    ]
+  : [];
 const services = createServices(
   import.meta.env,
   window.location.origin,
   bridge
     ? (accessToken) =>
         bridge.createBridgeGm({
-          url: import.meta.env.VITE_GM_BRIDGE_URL || DEFAULT_BRIDGE_URL,
+          url: bridgeUrl,
           fetch: (input, init) => fetch(input, init),
           accessToken,
         })
@@ -31,7 +40,7 @@ const services = createServices(
 );
 render(
   <ServicesProvider services={services}>
-    <App />
+    <App extraRoutes={devRoutes} />
   </ServicesProvider>,
   root,
 );

@@ -1,6 +1,7 @@
 import { render } from '@testing-library/preact';
 import type { Features, Services } from '../../src/application/services';
 import { App } from '../../src/ui/App';
+import type { AppRoute } from '../../src/ui/routes';
 import { ServicesProvider } from '../../src/ui/services/ServicesProvider';
 import { createFakeAccount, type FakeAccount } from '../fakes/fakeAccount';
 import { createFakeAssetGatewayStore } from '../fakes/fakeAssetGateway';
@@ -30,6 +31,7 @@ type Setup = {
   assets?: Services['assets'];
   uploads?: Services['uploads'];
   features?: Partial<Features>;
+  extraRoutes?: readonly AppRoute[];
 };
 
 export function renderApp(path: string, setup: Setup = {}) {
@@ -57,7 +59,7 @@ export function renderApp(path: string, setup: Setup = {}) {
   history.replaceState(null, '', path);
   const view = render(
     <ServicesProvider services={services}>
-      <App />
+      <App extraRoutes={setup.extraRoutes ?? []} />
     </ServicesProvider>,
   );
   return { auth, account, compendium, profiles, files, view };
