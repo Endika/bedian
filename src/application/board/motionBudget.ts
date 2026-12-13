@@ -26,8 +26,7 @@ const isLowBattery = (battery: BatteryState | null): boolean =>
   Number.isFinite(battery.level) &&
   battery.level < LOW_BATTERY_LEVEL;
 
-const isSlow = (fps: number | null): boolean =>
-  fps !== null && Number.isFinite(fps) && fps < MIN_FPS;
+const isSlow = (fps: number | null): boolean => Number.isFinite(fps) && (fps as number) < MIN_FPS;
 
 /**
  * Whether the map moves. Any reason to save is enough for it to stay still; the still map is always
@@ -68,7 +67,6 @@ export function createFpsProbe(): FpsProbe {
       return result;
     },
     reset() {
-      if (result !== null) return;
       start = null;
       frames = 0;
     },
