@@ -1,0 +1,322 @@
+import { createHash } from 'node:crypto';
+import { describe, expect, test } from 'vitest';
+import type {
+  GameMasterAI,
+  GameMasterRequest,
+  GameMasterResult,
+} from '../../src/application/ai/GameMasterAI';
+import { GM_TOOLS } from '../../src/application/ai/gmTools';
+import { packMap } from '../../src/application/board/mapCodec';
+import {
+  composeGm,
+  type GmCompositionDeps,
+  movementFor,
+  visionFor,
+} from '../../src/composition/composeGm';
+import type { PriceTable } from '../../src/domain/ai/CostLedger';
+import { computeCommitment } from '../../src/domain/dice/commitment';
+import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
+import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
+import type { AiLedgerStore, NewAiCall } from '../../src/server/ai/ports';
+import { openMap } from '../domain/board/moveFixtures';
+
+const USER = 'd0000000-0000-4000-8000-000000000001';
+const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
+const BOARD = 'b0000000-0000-4000-8000-000000000001';
+const TOKEN = 'a0000000-0000-4000-8000-000000000001';
+const JWT = 'aaa.bbb.ccc';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+const PRICES: PriceTable = {
+  takenOn: '2026-12-13',
+  source: 'test',
+  models: { 'test-model': { input: 1_000_000, output: 2_000_000, cacheRead: 0, cacheWrite: 0 } },
+};
+
+const usage = { inputTokens: 3, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 };
+
+const answer = (over: Record<string, unknown>): GameMasterResult => ({
+  ok: true,
+  turn: {
+    narration: [{ kind: 'narration', text: 'La puerta cruje.' }],
+    toolCalls: [],
+    usage: { ...usage, model: 'test-model' },
+    ...over,
+  },
+});
+
+function fakeAdmin(profileId: string) {
+  const tables: string[] = [];
+  const rolls: Record<string, unknown>[] = [];
+  const hidden: { roll: Record<string, unknown>; secret: Record<string, unknown> }[] = [];
+  const moves: Record<string, unknown>[] = [];
+  const done = <T>(data: T) => Promise.resolve({ data, error: null });
+  const row = {
+    id: BOARD,
+    campaign_id: CAMPAIGN,
+    version: 4,
+    schema_version: 2,
+    background_asset_id: null,
+    board_secrets: { data: JSON.parse(JSON.stringify(packMap(openMap(8, 5)))) },
+    campaigns: { profile_id: profileId },
+  };
+  const token = {
+    id: TOKEN,
+    side: 'foe',
+    owner_id: null,
+    character_id: null,
+    x: 1,
+    y: 1,
+    size: 1,
+    category: 'medium',
+    label: 'Ogro',
+    speed_feet: 30,
+    light: null,
+    visible_to_party: true,
+    hidden: false,
+  };
+  const query = (maybe: unknown, inner?: () => unknown) => {
+    const chain: Record<string, unknown> = {
+      select: () => chain,
+      eq: (column: string) => (inner && column === 'board_id' ? inner() : chain),
+      maybeSingle: () => done(maybe),
+    };
+    return chain;
+  };
+  const admin = {
+    from(table: string) {
+      tables.push(table);
+      if (table === 'campaign_members') return query({ role: 'gm' });
+      if (table === 'boards') return query(row);
+      if (table === 'tokens') return query(null, () => done([token]));
+      if (table === 'fog') return query(null);
+      if (table === 'rolls') {
+        return {
+          ...query(null),
+          insert: (roll: Record<string, unknown>) => {
+            rolls.push(roll);
+            return {
+              select: () => ({
+                single: () => done({ ...roll, id: 'roll-1', created_at: '2026-12-13T00:00:00Z' }),
+              }),
+            };
+          },
+        };
+      }
+      throw new Error(`unexpected table ${table}`);
+    },
+    rpc(fn: string, args: Record<string, Record<string, unknown>>) {
+      if (fn === 'board_apply_move') {
+        moves.push(args);
+        return done(5);
+      }
+      hidden.push({ roll: args.p_roll as Record<string, unknown>, secret: args.p_secret as never });
+      return done({ ...args.p_roll, created_at: '2026-12-13T00:00:00Z' });
+    },
+  };
+  return { admin: admin as unknown as GmCompositionDeps['admin'], tables, rolls, hidden, moves };
+}
+
+function setup(options: { profile?: string; steps: GameMasterResult[]; ledgerFails?: boolean }) {
+  const world = fakeAdmin(options.profile ?? 'srd-5.2');
+  const requests: GameMasterRequest[] = [];
+  const spent: [string | null, Date, Date][] = [];
+  const inserted: NewAiCall[] = [];
+  const logs: string[] = [];
+  const queue = [...options.steps];
+  const gm: GameMasterAI = {
+    takeTurn: async (request) => {
+      requests.push(request);
+      return queue.shift() as GameMasterResult;
+    },
+  };
+  const ledger: AiLedgerStore = {
+    spent: async (userId, from, to) => {
+      spent.push([userId, from, to]);
+      return { ok: true, microusd: 0 };
+    },
+    insert: async (call) => {
+      inserted.push(call);
+      return options.ledgerFails ? { ok: false, error: 'unavailable' } : { ok: true };
+    },
+  };
+  const handle = composeGm({
+    admin: world.admin,
+    gm,
+    ledger,
+    prices: PRICES,
+    log: (code) => logs.push(code),
+    authApiFor: () => ({ getUser: async () => ({ data: { user: { id: USER } }, error: null }) }),
+    allowedOrigin: 'https://app.example',
+  });
+  const play = async () => {
+    const before = Date.now();
+    const response = await handle(
+      new Request('http://gm.local/', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${JWT}` },
+        body: JSON.stringify({ campaignId: CAMPAIGN, boardId: BOARD }),
+      }),
+    );
+    return { response, before, after: Date.now() };
+  };
+  return { ...world, requests, spent, inserted, logs, play };
+}
+
+const move = { id: 'm', name: 'move_token', arguments: { tokenId: TOKEN, x: 2, y: 1 } };
+const roll = (id: string, over: Record<string, unknown>) => ({
+  id,
+  name: 'request_roll',
+  arguments: { characterId: 'ch1', dice: '20d20', reason: 'Prueba', ...over },
+});
+
+describe('a whole turn through the composition', () => {
+  test('asks the model with the catalogue and an empty scene, and ends when it only narrates', async () => {
+    const { play, requests } = setup({ steps: [answer({})] });
+    const { response } = await play();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({
+      actor: 'ia',
+      steps: 1,
+      stop: 'done',
+      blocks: [{ kind: 'narration', text: 'La puerta cruje.' }],
+      spoke: [],
+      tools: [],
+    });
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.context).toStrictEqual([]);
+    expect(requests[0]?.tools).toBe(GM_TOOLS);
+  });
+
+  test('keeps the scene free of speakers: a speech block is refused and the model is told', async () => {
+    const speech = [{ kind: 'speech', speakerId: 'npc-1', text: 'Hola.' }];
+    const { play, requests } = setup({ steps: [answer({ narration: speech }), answer({})] });
+    const { response } = await play();
+    expect((await response.json()).steps).toBe(2);
+    expect(requests[1]?.context).toStrictEqual([
+      {
+        kind: 'turns',
+        content: expect.stringMatching(
+          /Step 1:\n- narration refused: block 0: speaker is not in the scene$/,
+        ),
+        cacheable: false,
+      },
+    ]);
+  });
+
+  test('moves a token under the rules of the SRD profile and saves the sight it gives', async () => {
+    const { play, moves, tables } = setup({ steps: [answer({ toolCalls: [move] }), answer({})] });
+    const { response } = await play();
+    const body = await response.json();
+    expect(body.tools).toStrictEqual([
+      { id: 'm', name: 'move_token', ok: true, data: { version: 5, cost: 5 } },
+    ]);
+    expect(moves).toHaveLength(1);
+    expect(moves[0]).toMatchObject({
+      p_board_id: BOARD,
+      p_token_id: TOKEN,
+      p_x: 2,
+      p_y: 1,
+      p_version: 4,
+    });
+    expect(tables.filter((table) => table === 'boards')).toHaveLength(3);
+  });
+
+  test('stops at a profile it has no rules for, before the move handler is reached', async () => {
+    const { play, moves, tables } = setup({
+      profile: 'house-rules',
+      steps: [answer({ toolCalls: [move] }), answer({})],
+    });
+    const { response } = await play();
+    expect((await response.json()).tools).toStrictEqual([
+      { id: 'm', name: 'move_token', ok: false, code: 'unavailable', data: {} },
+    ]);
+    expect(moves).toStrictEqual([]);
+    expect(tables.filter((table) => table === 'boards')).toHaveLength(2);
+  });
+
+  test('rolls from the secure source: twenty d20 do not all come up 1', async () => {
+    const { play, rolls } = setup({
+      steps: [answer({ toolCalls: [roll('r', {})] }), answer({})],
+    });
+    const { response } = await play();
+    const [report] = (await response.json()).tools;
+    expect(report).toMatchObject({ id: 'r', name: 'request_roll', ok: true });
+    expect(report.data.visibility).toBe('public');
+    expect(report.data.total).toBeGreaterThan(20);
+    expect(report.data.total).toBeLessThanOrEqual(400);
+    expect(rolls).toHaveLength(1);
+    expect(rolls[0]?.request_key).toMatch(UUID);
+    expect(rolls[0]?.actor_id).toBe(USER);
+    expect(rolls[0]?.campaign_id).toBe(CAMPAIGN);
+    expect(rolls[0]?.anim_seed).toBeGreaterThan(0);
+  });
+
+  test('seals a roll for the gm with a SHA-256 commitment and an id of its own', async () => {
+    const { play, hidden } = setup({
+      steps: [answer({ toolCalls: [roll('r', { visibility: 'gm' })] }), answer({})],
+    });
+    await play();
+    expect(hidden).toHaveLength(1);
+    const { roll: sealed, secret } = hidden[0] as (typeof hidden)[number];
+    expect(sealed.id).toMatch(UUID);
+    expect(secret.roll_id).toBe(sealed.id);
+    const sha256 = async (data: Uint8Array) =>
+      new Uint8Array(createHash('sha256').update(data).digest());
+    expect(sealed.commitment).toBe(
+      await computeCommitment(
+        sha256,
+        sealed.id as string,
+        '20d20',
+        secret.outcome as never,
+        secret.salt as string,
+      ),
+    );
+    expect(sealed.commitment).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  test('records every call under the prices it was given, with the person and the campaign', async () => {
+    const { play, inserted, logs } = setup({ steps: [answer({})] });
+    await play();
+    expect(inserted).toHaveLength(1);
+    expect(inserted[0]).toMatchObject({
+      userId: USER,
+      campaignId: CAMPAIGN,
+      role: 'gm',
+      model: 'test-model',
+      inputTokens: 3,
+      outputTokens: 5,
+      costMicrousd: 13,
+    });
+    expect(logs).toStrictEqual([]);
+  });
+
+  test('says through the log, with a code, that a call could not be recorded, and goes on', async () => {
+    const { play, logs } = setup({ steps: [answer({})], ledgerFails: true });
+    const { response } = await play();
+    expect(response.status).toBe(200);
+    expect(logs).toStrictEqual(['ledger_unavailable']);
+  });
+
+  test('checks the spend caps against its own clock, for the UTC day of the call', async () => {
+    const { play, spent } = setup({ steps: [answer({})] });
+    const { before, after } = await play();
+    expect(spent.length).toBeGreaterThan(0);
+    const [userId, from, to] = spent[0] as (typeof spent)[number];
+    expect(userId).toBe(USER);
+    const midnight = (at: number) => new Date(at).setUTCHours(0, 0, 0, 0);
+    expect([midnight(before), midnight(after)]).toContain(from.getTime());
+    expect(to.getTime() - from.getTime()).toBe(86_400_000);
+  });
+});
+
+describe('the rule profiles', () => {
+  test('the SRD one has its movement and its sight, any other has neither', () => {
+    expect(movementFor('srd-5.2')).toBe(srdMovement);
+    expect(visionFor('srd-5.2')).toBe(srdVision);
+    expect(movementFor('house-rules')).toBeNull();
+    expect(visionFor('house-rules')).toBeNull();
+    expect(movementFor('')).toBeNull();
+    expect(visionFor('')).toBeNull();
+  });
+});
