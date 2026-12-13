@@ -1,6 +1,7 @@
 // Generated from src/server/assets/assetsHttp.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { bearerJwt, createResponder, parseJson, readLimited } from '../http.ts';
 import type { ConfirmError, ConfirmReply } from './confirmUploadHandler.ts';
+import type { DeleteAccountReply } from './deleteAccountHandler.ts';
 import type { PurgeReply } from './purgeAssetsHandler.ts';
 import type { SignError, SignReply } from './signUrlsHandler.ts';
 import type { UploadUrlError, UploadUrlReply } from './uploadUrlHandler.ts';
@@ -12,6 +13,7 @@ export type AssetsHttpDeps = {
   confirmUpload(userId: string, body: unknown): Promise<ConfirmReply>;
   signUrls(userId: string, body: unknown): Promise<SignReply>;
   purge(userId: string): Promise<PurgeReply>;
+  deleteAccount(userId: string): Promise<DeleteAccountReply>;
   allowedOrigin: string;
 };
 
@@ -41,7 +43,7 @@ const STATUS: Record<Failure, number> = {
 
 /**
  * Turns a request into a response. The route is the last part of the path
- * (`upload-url`, `confirm-upload`, `sign`, `purge`). No error ever carries more than a
+ * (`upload-url`, `confirm-upload`, `sign`, `purge`, `delete-account`). No error ever carries more than a
  * short code, and what is answered is never kept by a cache: it holds signed URLs.
  */
 export function createAssetsHttpHandler(deps: AssetsHttpDeps) {
@@ -73,6 +75,7 @@ export function createAssetsHttpHandler(deps: AssetsHttpDeps) {
       },
     ],
     ['purge', async (userId) => json(200, await deps.purge(userId))],
+    ['delete-account', async (userId) => json(200, await deps.deleteAccount(userId))],
   ]);
 
   return async (request: Request): Promise<Response> => {

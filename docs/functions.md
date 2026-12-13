@@ -229,6 +229,10 @@ path and every route is a `POST` with the person's JWT:
   the same all that hour (the browser cache works) and always have at least an hour left.
 - `purge` deletes every object under `u/<owner>/` and then the rows. Deleting an account calls it
   first; if it fails the account is not deleted.
+- `delete-account` deletes every object under `u/<owner>/` and then the account itself, with the
+  service role (`public.delete_account_of(uuid)`, executable by `service_role` only). Rows, profile,
+  campaigns and audit log entries go with it. If the storage fails the account stays; if the
+  database fails the objects are already gone and the same request finishes the job.
 
 On each cold start the function makes one real request to the bucket (a list of one key), off the
 request path, and logs one line with `console.error`: `R2 check: ok`, `R2 check: <VARIABLE_NAME>`

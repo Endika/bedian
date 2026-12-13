@@ -29,6 +29,7 @@ export type ServerAssetsApi = {
     fn: 'assets_visible',
     args: { p_user: string; p_ids: string[] },
   ): Reply<{ id: string; key: string }[]>;
+  rpc(fn: 'delete_account_of', args: { p_user: string }): Reply<null>;
 };
 
 const QUOTA_CODE = '54000';
@@ -92,6 +93,11 @@ export function createServerAssetStore(api: ServerAssetsApi): AssetStore {
     async removeAllOf(ownerId) {
       const { error } = await assets().delete().eq('owner_id', ownerId);
       check(error, 'purge');
+    },
+
+    async deleteAccount(userId) {
+      const { error } = await api.rpc('delete_account_of', { p_user: userId });
+      check(error, 'account deletion');
     },
   };
 }

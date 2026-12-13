@@ -6,6 +6,7 @@ import {
 } from '../_shared/src/infrastructure/supabase/serverAssetStore.ts';
 import { createAssetsHttpHandler } from '../_shared/src/server/assets/assetsHttp.ts';
 import { createConfirmUploadHandler } from '../_shared/src/server/assets/confirmUploadHandler.ts';
+import { createDeleteAccountHandler } from '../_shared/src/server/assets/deleteAccountHandler.ts';
 import { readR2Env } from '../_shared/src/server/assets/env.ts';
 import { runStorageCheck } from '../_shared/src/server/assets/probe.ts';
 import { createPurgeAssetsHandler } from '../_shared/src/server/assets/purgeAssetsHandler.ts';
@@ -56,5 +57,6 @@ Deno.serve(
     confirmUpload: createConfirmUploadHandler({ store, storage }),
     signUrls: createSignUrlsHandler({ store, storage, now }),
     purge: createPurgeAssetsHandler({ store, storage }),
+    deleteAccount: createDeleteAccountHandler({ store, storage }),
   }),
 );

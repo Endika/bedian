@@ -72,6 +72,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/assets/body.ts',
       'src/server/assets/cleanup.ts',
       'src/server/assets/confirmUploadHandler.ts',
+      'src/server/assets/deleteAccountHandler.ts',
       'src/server/assets/env.ts',
       'src/server/assets/ports.ts',
       'src/server/assets/probe.ts',
