@@ -26,7 +26,7 @@ const refuse = (index: number, reason: string): NarrationVerdict => ({
 function cleanText(value: unknown, max: number): string | null {
   if (typeof value !== 'string') return null;
   const text = value.trim();
-  if (text === '' || text.length > max || !isCleanText(text.replaceAll('\n', ' '))) return null;
+  if (text === '' || text.length > max || !text.split('\n').every(isCleanText)) return null;
   return text;
 }
 
@@ -57,14 +57,15 @@ export function validateNarration(
       if (Object.keys(block).some((key) => !['kind', 'speakerId', 'text'].includes(key))) {
         return refuse(index, 'unexpected field');
       }
-      if (typeof block.speakerId !== 'string' || !sceneSpeakerIds.includes(block.speakerId)) {
+      const speakerId = sceneSpeakerIds.find((id) => id === block.speakerId);
+      if (speakerId === undefined) {
         return refuse(index, 'speaker is not in the scene');
       }
       const text = cleanText(block.text, MAX_SPEECH_LENGTH);
       if (text === null) {
         return refuse(index, `text must be 1 to ${MAX_SPEECH_LENGTH} clean characters`);
       }
-      blocks.push({ kind: 'speech', speakerId: block.speakerId, text });
+      blocks.push({ kind: 'speech', speakerId, text });
     } else {
       return refuse(index, 'unknown kind');
     }
