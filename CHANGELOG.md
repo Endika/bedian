@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.75.0](https://github.com/Endika/bedian/compare/v0.74.1...v0.75.0) (2026-12-13)
+
+
+### Features
+
+* ask for the game master turn from the web app with role-play error messages ([7e3b1bb](https://github.com/Endika/bedian/commit/7e3b1bb98f0dff03e4a52931b769ced2e337be64))
+
 ## [0.74.1](https://github.com/Endika/bedian/compare/v0.74.0...v0.74.1) (2026-12-13)
 
 
