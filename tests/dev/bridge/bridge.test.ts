@@ -120,6 +120,7 @@ describe('starting the bridge', () => {
       fetch: async () => {
         throw new Error('the model must not be asked');
       },
+      now: () => 1_000,
       randomBytes: (size) => Uint8Array.from({ length: size }, (_, index) => index),
       log: (line) => logs.push(line),
       ...over,
