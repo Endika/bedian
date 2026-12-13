@@ -19,6 +19,12 @@ export const DEFAULT_TURN_LIMITS: TurnLimits = {
   estimateMicrousd: 50_000,
 };
 
+/** What one Bedrock call may write: the narration and its tool calls, about the 1 000 tokens the estimate counts. */
+export const GM_MAX_OUTPUT_TOKENS = 1_024;
+
+/** One Bedrock call gives up after 30 s, as `DEFAULT_TURN_LIMITS` expects, half of the turn's time budget. */
+export const GM_CALL_TIMEOUT_MS = 30_000;
+
 /** The reply of a game master's turn. */
 export type GmTurnReply = TurnReply;
 export type GmTurnError = TurnError;
