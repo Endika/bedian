@@ -160,6 +160,7 @@ describe('the failures', () => {
     ['null', 'null'],
     ['no result', JSON.stringify({ is_error: false })],
     ['a result that is not text', JSON.stringify({ result: { a: 1 } })],
+    ['a list whose text would read as a reply', JSON.stringify({ result: ['{"toolCalls":[]}'] })],
     ['a result that is not a reply', JSON.stringify({ result: 'plain words' })],
     ['a result with a bad call', JSON.stringify({ result: '{"toolCalls":[1]}' })],
   ])('are an invalid reply for %s', async (_, stdout) => {
