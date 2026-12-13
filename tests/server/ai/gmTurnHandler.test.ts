@@ -1,0 +1,766 @@
+import { describe, expect, test } from 'vitest';
+import { GM_TOOLS, validateToolCall } from '../../../src/application/ai/gmTools';
+import { spokeEvents, validateNarration } from '../../../src/application/ai/narration';
+import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
+import { PRICES } from '../../../src/domain/ai/CostLedger';
+import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
+import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
+import { createScriptedGameMaster } from '../../../src/infrastructure/ai/scriptedGameMaster';
+import type { BudgetLimits } from '../../../src/server/ai/budget';
+import type {
+  ContextBlock,
+  GameMasterAnswer,
+  GmScene,
+  RawToolCall,
+  TurnLimits,
+} from '../../../src/server/ai/gmPorts';
+import {
+  createGmTurnHandler,
+  DEFAULT_TURN_LIMITS,
+  type GmTurnReply,
+} from '../../../src/server/ai/gmTurnHandler';
+import type { AiLedgerStore, NewAiCall } from '../../../src/server/ai/ports';
+import { createMoveHandler } from '../../../src/server/board/moveHandler';
+import { createRollHandler } from '../../../src/server/dice/rollHandler';
+import { createFakeRollStore } from '../../fakes/fakeRollStore';
+import { sequenceRng } from '../../fakes/sequenceRng';
+import { board, boardToken, T1, T2, table } from '../board/boardFixtures';
+
+const CAMPAIGN = board().campaignId;
+const BOARD = board().id;
+const GM = 'gm';
+const HAIKU = 'eu.anthropic.claude-haiku-4-5-20251001-v1:0';
+const USAGE = {
+  inputTokens: 1000,
+  outputTokens: 100,
+  cacheReadTokens: 0,
+  cacheWriteTokens: 0,
+  model: HAIKU,
+};
+const HAIKU_COST = 1650;
+
+type Step =
+  | {
+      narration?: unknown;
+      toolCalls?: RawToolCall[];
+      usage?: typeof USAGE;
+      advanceMs?: number;
+    }
+  | { error: 'unavailable' | 'out_of_budget' | 'invalid_reply' | 'timeout'; advanceMs?: number };
+
+type Options = {
+  steps?: readonly Step[] | ((index: number) => Step);
+  limits?: Partial<TurnLimits>;
+  budget?: BudgetLimits;
+  scene?: GmScene | null;
+  boardOverrides?: Parameters<typeof table>[0];
+  insert?: 'ok' | 'fail';
+  spentToday?: number;
+};
+
+const move = (id: string, tokenId: string, x: number, y: number): RawToolCall => ({
+  id,
+  name: 'move_token',
+  arguments: { tokenId, x, y },
+});
+
+const rollCall = (id: string): RawToolCall => ({
+  id,
+  name: 'request_roll',
+  arguments: { characterId: 'ch1', dice: '1d20+5>=15', reason: 'Stealth check' },
+});
+
+const say = (text: string) => [{ kind: 'narration', text }];
+
+function setup(options: Options = {}) {
+  const boards = table(options.boardOverrides);
+  const rolls = createFakeRollStore();
+  rolls.addMember(CAMPAIGN, GM, 'gm');
+  let time = Date.parse('2026-12-14T10:00:00.000Z');
+  const clock = { now: () => new Date(time) };
+  const requests: { context: readonly ContextBlock[]; tools: readonly unknown[] }[] = [];
+  const inserted: NewAiCall[] = [];
+  const queries: { userId: string | null }[] = [];
+  const logs: string[] = [];
+  const loads: unknown[] = [];
+  const steps = options.steps ?? [];
+  const stepAt = (index: number): Step =>
+    typeof steps === 'function' ? steps(index) : (steps[index] ?? { narration: say('The end.') });
+
+  const ledger: AiLedgerStore = {
+    async spent(userId) {
+      queries.push({ userId });
+      const mine = inserted.filter((call) => userId === null || call.userId === userId);
+      return {
+        ok: true,
+        microusd:
+          (options.spentToday ?? 0) + mine.reduce((sum, call) => sum + call.costMicrousd, 0),
+      };
+    },
+    async insert(call) {
+      inserted.push(call);
+      return options.insert === 'fail' ? { ok: false, error: 'unavailable' } : { ok: true };
+    },
+  };
+  const scene: GmScene | null =
+    options.scene === undefined
+      ? {
+          blocks: [
+            { kind: 'rules', content: 'R', cacheable: true },
+            { kind: 'scene', content: 'S', cacheable: false },
+          ],
+          speakerIds: ['npc-1'],
+        }
+      : options.scene;
+  const handler = createGmTurnHandler({
+    gm: {
+      async takeTurn(request): Promise<GameMasterAnswer> {
+        requests.push(request);
+        const step = stepAt(requests.length - 1);
+        time += step.advanceMs ?? 0;
+        if ('error' in step) return { ok: false, error: step.error };
+        return {
+          ok: true,
+          turn: {
+            narration: step.narration ?? [],
+            toolCalls: step.toolCalls ?? [],
+            usage: step.usage ?? USAGE,
+          },
+        };
+      },
+    },
+    tools: GM_TOOLS,
+    validateNarration,
+    spokeEvents,
+    validateToolCall,
+    scenes: {
+      async load(request) {
+        loads.push(request);
+        return scene;
+      },
+    },
+    boards,
+    roles: boards,
+    ledger,
+    clock,
+    budget: options.budget ?? {
+      dailyPerPersonMicrousd: 1_000_000,
+      monthlyTotalMicrousd: 5_000_000,
+    },
+    limits: { ...DEFAULT_TURN_LIMITS, estimateMicrousd: 100, ...options.limits },
+    log: (code) => logs.push(code),
+    move: createMoveHandler({
+      store: boards,
+      roles: boards,
+      movementFor: () => srdMovement,
+      visionFor: () => srdVision,
+    }),
+    roll: createRollHandler({
+      store: rolls,
+      membership: rolls,
+      settings: rolls,
+      rng: sequenceRng([14, 123456, 14, 123456, 14, 123456, 14, 123456]),
+      sha256: webCryptoSha256,
+      newId: () => 'e0000000-0000-4000-8000-000000000002',
+    }),
+    movementFor: () => srdMovement,
+    newId: (() => {
+      let n = 0;
+      return () => `e0000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
+    })(),
+  });
+  return {
+    handler,
+    boards,
+    rolls,
+    requests,
+    inserted,
+    queries,
+    logs,
+    loads,
+  };
+}
+
+const body = (extra: object = {}) => ({ campaignId: CAMPAIGN, boardId: BOARD, ...extra });
+const ok = (reply: GmTurnReply) => {
+  if (!reply.ok) throw new Error(`expected an answer, got ${reply.error}`);
+  return reply;
+};
+
+describe('a turn with the scripted game master', () => {
+  test('moves a token, asks for a roll and narrates, through the use cases', async () => {
+    const boards = table();
+    const rolls = createFakeRollStore();
+    rolls.addMember(CAMPAIGN, GM, 'gm');
+    const inserted: NewAiCall[] = [];
+    const gm = createScriptedGameMaster([
+      {
+        narration: [
+          { kind: 'narration', text: 'The orc growls.' },
+          { kind: 'speech', speakerId: 'npc-1', text: 'Halt!' },
+        ],
+        toolCalls: [move('m1', T1, 3, 1), rollCall('r1')],
+      },
+      { narration: say('Aldara slips past the guard.') },
+    ]);
+    const handler = createGmTurnHandler({
+      gm,
+      tools: GM_TOOLS,
+      validateNarration,
+      spokeEvents,
+      validateToolCall,
+      scenes: { load: async () => ({ blocks: [], speakerIds: ['npc-1'] }) },
+      boards,
+      roles: boards,
+      ledger: {
+        spent: async () => ({ ok: true, microusd: 0 }),
+        insert: async (call) => {
+          inserted.push(call);
+          return { ok: true };
+        },
+      },
+      clock: { now: () => new Date('2026-12-14T10:00:00Z') },
+      budget: { dailyPerPersonMicrousd: 1_000_000, monthlyTotalMicrousd: 5_000_000 },
+      limits: DEFAULT_TURN_LIMITS,
+      prices: {
+        ...PRICES,
+        models: {
+          ...PRICES.models,
+          scripted: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        },
+      },
+      log: () => {
+        throw new Error('nothing should be logged');
+      },
+      move: createMoveHandler({
+        store: boards,
+        roles: boards,
+        movementFor: () => srdMovement,
+        visionFor: () => srdVision,
+      }),
+      roll: createRollHandler({
+        store: rolls,
+        membership: rolls,
+        settings: rolls,
+        rng: sequenceRng([14, 123456]),
+        sha256: webCryptoSha256,
+        newId: () => 'e0000000-0000-4000-8000-000000000002',
+      }),
+      movementFor: () => srdMovement,
+      newId: () => 'e0000000-0000-4000-8000-000000000001',
+    });
+
+    const reply = await handler(GM, body({ input: 'The party enters.' }));
+
+    expect(reply).toStrictEqual({
+      ok: true,
+      actor: 'ia',
+      steps: 2,
+      stop: 'done',
+      blocks: [
+        { kind: 'narration', text: 'The orc growls.' },
+        { kind: 'speech', speakerId: 'npc-1', text: 'Halt!' },
+        { kind: 'narration', text: 'Aldara slips past the guard.' },
+      ],
+      spoke: [{ type: 'Spoke', speakerId: 'npc-1', text: 'Halt!' }],
+      tools: [
+        { id: 'm1', name: 'move_token', ok: true, data: { version: 8, cost: 10 } },
+        {
+          id: 'r1',
+          name: 'request_roll',
+          ok: true,
+          data: {
+            rollId: '00000000-0000-4000-8000-000000000001',
+            visibility: 'public',
+            total: 19,
+            success: true,
+          },
+        },
+      ],
+    });
+    expect(boards.board.tokens.find((token) => token.id === T1)).toMatchObject({ x: 3, y: 1 });
+    expect(rolls.rows).toHaveLength(1);
+    expect(inserted).toHaveLength(2);
+    expect(gm.requests).toHaveLength(2);
+  });
+});
+
+describe('what the model is given', () => {
+  test('the scene and the catalogue in the first step, and what the scene was asked with', async () => {
+    const { handler, requests, loads } = setup();
+    await handler(GM, body({ input: 'We go in.' }));
+    expect(loads).toStrictEqual([
+      { campaignId: CAMPAIGN, boardId: BOARD, userId: GM, input: 'We go in.' },
+    ]);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.context).toStrictEqual([
+      { kind: 'rules', content: 'R', cacheable: true },
+      { kind: 'scene', content: 'S', cacheable: false },
+    ]);
+    expect(requests[0]?.tools).toBe(GM_TOOLS);
+  });
+
+  test('a null input is asked for as null', async () => {
+    const { handler, loads } = setup();
+    await handler(GM, body());
+    expect(loads).toStrictEqual([
+      { campaignId: CAMPAIGN, boardId: BOARD, userId: GM, input: null },
+    ]);
+  });
+
+  test('every step after the first reads what happened to the calls so far, never cached', async () => {
+    const { handler, requests } = setup({
+      boardOverrides: { tokens: [boardToken({ id: T1, x: 1, y: 1, speedFeet: 10 })] },
+      steps: [
+        { toolCalls: [move('a', T1, 5, 1), { id: 'b', name: 'dance', arguments: {} }] },
+        { narration: 'oops', toolCalls: [move('c', T1, 2, 1), rollCall('d')] },
+        { narration: say('Done.') },
+      ],
+    });
+    await handler(GM, body());
+    const header =
+      'What happened to your calls so far in this turn. Fix every error and go on, or answer without tool calls when the scene is done.';
+    const first = [
+      'Step 1:',
+      '- a move_token: error move_refused {"reason":"too_far","step":2}',
+      '- b unknown tool: error invalid_call {} (unknown tool "dance")',
+    ];
+    expect(requests[1]?.context.slice(2)).toStrictEqual([
+      { kind: 'turns', content: [header, ...first].join('\n'), cacheable: false },
+    ]);
+    expect(requests[2]?.context.slice(2)).toStrictEqual([
+      {
+        kind: 'turns',
+        content: [
+          header,
+          ...first,
+          'Step 2:',
+          '- narration refused: narration must be a list of blocks',
+          '- c move_token: ok {"version":8,"cost":5}',
+          '- d request_roll: ok {"rollId":"00000000-0000-4000-8000-000000000001","visibility":"public","total":19,"success":true}',
+        ].join('\n'),
+        cacheable: false,
+      },
+    ]);
+    expect(requests[2]?.context).toHaveLength(3);
+  });
+
+  test('a failed call is described to the model with its detail and the client without it', async () => {
+    const { handler, requests } = setup({
+      steps: [
+        {
+          toolCalls: [
+            {
+              id: 'x',
+              name: 'request_roll',
+              arguments: { characterId: 'c', dice: '1d20', reason: 'r'.repeat(81) },
+            },
+          ],
+        },
+      ],
+    });
+    const reply = ok(await handler(GM, body()));
+    expect(reply.tools).toStrictEqual([
+      { id: 'x', name: 'request_roll', ok: false, code: 'reason_too_long', data: {} },
+    ]);
+    expect(requests[1]?.context.at(-1)?.content).toContain(
+      '- x request_roll: error reason_too_long {} (reason must be at most 80 characters)',
+    );
+  });
+});
+
+describe('a wrong move comes back and is corrected in the next step', () => {
+  test('the error goes to the model, the corrected move is run, and both are reported', async () => {
+    const { handler, requests, boards } = setup({
+      boardOverrides: { tokens: [boardToken({ id: T1, x: 1, y: 1, speedFeet: 10 })] },
+      steps: [
+        { toolCalls: [move('bad', T1, 5, 1)] },
+        { toolCalls: [move('good', T1, 2, 1)] },
+        { narration: say('Aldara steps forward.') },
+      ],
+    });
+    const reply = ok(await handler(GM, body()));
+    expect(reply.steps).toBe(3);
+    expect(reply.stop).toBe('done');
+    expect(reply.tools).toStrictEqual([
+      {
+        id: 'bad',
+        name: 'move_token',
+        ok: false,
+        code: 'move_refused',
+        data: { reason: 'too_far', step: 2 },
+      },
+      { id: 'good', name: 'move_token', ok: true, data: { version: 8, cost: 5 } },
+    ]);
+    expect(boards.moves).toHaveLength(1);
+    expect(requests[1]?.context.at(-1)?.content).toContain('error move_refused');
+  });
+
+  test('an unknown tool is an error for the model and reaches the client as a code only', async () => {
+    const { handler } = setup({
+      steps: [{ toolCalls: [{ id: 'z', name: 'fly', arguments: {} }] }],
+    });
+    const reply = ok(await handler(GM, body()));
+    expect(reply.tools).toStrictEqual([
+      { id: 'z', name: null, ok: false, code: 'invalid_call', data: {} },
+    ]);
+    expect(JSON.stringify(reply)).not.toContain('fly');
+  });
+
+  test('calls run in order, each on the board as the one before left it', async () => {
+    const { handler, boards } = setup({
+      steps: [{ toolCalls: [move('a', T1, 2, 1), move('b', T2, 5, 6)] }],
+    });
+    const reply = ok(await handler(GM, body()));
+    expect(reply.tools.map((tool) => tool.ok && tool.data)).toStrictEqual([
+      { version: 8, cost: 5 },
+      { version: 9, cost: 5 },
+    ]);
+    expect(boards.moves.map((m) => m.tokenId)).toStrictEqual([T1, T2]);
+  });
+
+  test('narration that does not fit is dropped and asked again', async () => {
+    const { handler, requests } = setup({
+      steps: [
+        { narration: [{ kind: 'speech', speakerId: 'nobody', text: 'Hi' }] },
+        { narration: say('Better.') },
+      ],
+    });
+    const reply = ok(await handler(GM, body()));
+    expect(reply.blocks).toStrictEqual([{ kind: 'narration', text: 'Better.' }]);
+    expect(reply.steps).toBe(2);
+    expect(requests[1]?.context.at(-1)?.content).toContain(
+      '- narration refused: block 0: speaker is not in the scene',
+    );
+  });
+
+  test('a step with calls is followed by another so that the model can narrate what happened', async () => {
+    const { handler, requests } = setup({
+      steps: [{ narration: say('He walks.'), toolCalls: [move('a', T1, 2, 1)] }, { narration: [] }],
+    });
+    const reply = ok(await handler(GM, body()));
+    expect(requests).toHaveLength(2);
+    expect(reply.blocks).toStrictEqual([{ kind: 'narration', text: 'He walks.' }]);
+  });
+
+  test('an answer with no narration and no calls is a finished turn', async () => {
+    const { handler, requests } = setup({ steps: [{ narration: [] }] });
+    const reply = ok(await handler(GM, body()));
+    expect(requests).toHaveLength(1);
+    expect(reply).toMatchObject({ steps: 1, stop: 'done', blocks: [], tools: [] });
+  });
+});
+
+describe('the calls of one answer', () => {
+  test('are all run when there are exactly as many as the limit allows', async () => {
+    const { handler } = setup({
+      limits: { maxCallsPerStep: 2 },
+      steps: [{ toolCalls: [move('a', T1, 2, 1), move('b', T1, 3, 1)] }],
+    });
+    const reply = ok(await handler(GM, body()));
+    expect(reply.tools.map((tool) => tool.ok)).toStrictEqual([true, true]);
+  });
+
+  test('beyond the limit are refused and not run', async () => {
+    const { handler, boards, requests } = setup({
+      limits: { maxCallsPerStep: 2 },
+      steps: [{ toolCalls: [move('a', T1, 2, 1), move('b', T1, 3, 1), move('c', T1, 4, 1)] }],
+    });
+    const reply = ok(await handler(GM, body()));
+    expect(reply.tools[2]).toStrictEqual({
+      id: 'c',
+      name: null,
+      ok: false,
+      code: 'too_many_calls',
+      data: {},
+    });
+    expect(boards.moves).toHaveLength(2);
+    expect(requests[1]?.context.at(-1)?.content).toContain(
+      '- c unknown tool: error too_many_calls {} (at most 2 tool calls per answer)',
+    );
+  });
+});
+
+describe('the number of steps', () => {
+  const always = (): Step => ({ toolCalls: [rollCall('r')] });
+
+  test('stops after exactly the maximum when the model keeps calling tools', async () => {
+    const { handler, requests, inserted } = setup({ limits: { maxSteps: 3 }, steps: always });
+    const reply = ok(await handler(GM, body()));
+    expect(reply.steps).toBe(3);
+    expect(reply.stop).toBe('max_steps');
+    expect(requests).toHaveLength(3);
+    expect(inserted).toHaveLength(3);
+  });
+
+  test('a maximum of one step runs one call', async () => {
+    const { handler, requests } = setup({ limits: { maxSteps: 1 }, steps: always });
+    const reply = ok(await handler(GM, body()));
+    expect(reply).toMatchObject({ steps: 1, stop: 'max_steps' });
+    expect(requests).toHaveLength(1);
+  });
+
+  test('finishing on the last step is done, not max_steps', async () => {
+    const { handler } = setup({
+      limits: { maxSteps: 2 },
+      steps: [always(), { narration: say('Done.') }],
+    });
+    expect(ok(await handler(GM, body()))).toMatchObject({ steps: 2, stop: 'done' });
+  });
+
+  test('by default there are four, eight calls an answer, a minute and a twentieth of a dollar', () => {
+    expect(DEFAULT_TURN_LIMITS).toStrictEqual({
+      maxSteps: 4,
+      maxCallsPerStep: 8,
+      timeBudgetMs: 60_000,
+      estimateMicrousd: 50_000,
+    });
+  });
+});
+
+describe('the time budget', () => {
+  test('no new step starts once the budget is spent, to the millisecond', async () => {
+    const { handler, requests } = setup({
+      limits: { maxSteps: 10, timeBudgetMs: 1000 },
+      steps: () => ({ toolCalls: [rollCall('r')], advanceMs: 500 }),
+    });
+    const reply = ok(await handler(GM, body()));
+    expect(reply).toMatchObject({ steps: 2, stop: 'time_budget' });
+    expect(requests).toHaveLength(2);
+  });
+
+  test('a step still starts one millisecond before the budget is spent', async () => {
+    const { handler, requests } = setup({
+      limits: { maxSteps: 4, timeBudgetMs: 1000 },
+      steps: [
+        { toolCalls: [rollCall('r')], advanceMs: 333 },
+        { toolCalls: [rollCall('r')], advanceMs: 333 },
+        { toolCalls: [rollCall('r')], advanceMs: 333 },
+        { narration: say('End.') },
+      ],
+    });
+    const reply = ok(await handler(GM, body()));
+    expect(reply).toMatchObject({ steps: 4, stop: 'done' });
+    expect(requests).toHaveLength(4);
+  });
+
+  test('the first step always starts, whatever the budget', async () => {
+    const { handler } = setup({ limits: { timeBudgetMs: 0 }, steps: [{ narration: say('Hi') }] });
+    expect(ok(await handler(GM, body()))).toMatchObject({ steps: 1, stop: 'done' });
+  });
+});
+
+describe('the spend', () => {
+  test('is checked before the model is called, and out_of_budget calls no one', async () => {
+    const { handler, requests, inserted, queries } = setup({
+      budget: { dailyPerPersonMicrousd: 1000, monthlyTotalMicrousd: 5000 },
+      spentToday: 901,
+      limits: { estimateMicrousd: 100 },
+    });
+    expect(await handler(GM, body())).toStrictEqual({
+      ok: false,
+      error: 'out_of_budget',
+      scope: 'daily',
+    });
+    expect(requests).toHaveLength(0);
+    expect(inserted).toHaveLength(0);
+    expect(queries[0]).toStrictEqual({ userId: GM });
+  });
+
+  test('being exactly at the cap with the estimate is allowed', async () => {
+    const { handler, requests } = setup({
+      budget: { dailyPerPersonMicrousd: 1000, monthlyTotalMicrousd: 5000 },
+      spentToday: 900,
+      limits: { estimateMicrousd: 100 },
+    });
+    expect(ok(await handler(GM, body())).stop).toBe('done');
+    expect(requests).toHaveLength(1);
+  });
+
+  test('a monthly cap says so', async () => {
+    const { handler } = setup({
+      budget: { dailyPerPersonMicrousd: 5000, monthlyTotalMicrousd: 1000 },
+      spentToday: 901,
+      limits: { estimateMicrousd: 100 },
+    });
+    expect(await handler(GM, body())).toStrictEqual({
+      ok: false,
+      error: 'out_of_budget',
+      scope: 'monthly',
+    });
+  });
+
+  test('a ledger that cannot be read is unavailable and calls no one', async () => {
+    const boards = table();
+    const calls: string[] = [];
+    const handler = createGmTurnHandler({
+      gm: {
+        async takeTurn() {
+          calls.push('model');
+          return { ok: false, error: 'unavailable' };
+        },
+      },
+      tools: GM_TOOLS,
+      validateNarration,
+      spokeEvents,
+      validateToolCall,
+      scenes: { load: async () => ({ blocks: [], speakerIds: [] }) },
+      boards,
+      roles: boards,
+      ledger: {
+        spent: async () => ({ ok: false, error: 'unavailable' }),
+        insert: async () => ({ ok: true }),
+      },
+      clock: { now: () => new Date() },
+      budget: { dailyPerPersonMicrousd: 1, monthlyTotalMicrousd: 1 },
+      limits: DEFAULT_TURN_LIMITS,
+      log: () => {},
+      move: async () => ({ ok: false, error: 'unavailable' }),
+      roll: async () => ({ ok: false, error: 'unavailable' }),
+      movementFor: () => srdMovement,
+      newId: () => 'x',
+    });
+    expect(await handler(GM, body())).toStrictEqual({ ok: false, error: 'unavailable' });
+    expect(calls).toStrictEqual([]);
+  });
+
+  test('every call is recorded with its tokens, its model, its cost, its duration and no text', async () => {
+    const { handler, inserted } = setup({
+      steps: [
+        { toolCalls: [rollCall('r')], advanceMs: 250 },
+        {
+          narration: say('Secret text'),
+          advanceMs: 40,
+          usage: { ...USAGE, inputTokens: 2000, cacheReadTokens: 500, cacheWriteTokens: 10 },
+        },
+      ],
+    });
+    await handler(GM, body());
+    expect(inserted).toStrictEqual([
+      {
+        userId: GM,
+        campaignId: CAMPAIGN,
+        role: 'gm',
+        model: HAIKU,
+        inputTokens: 1000,
+        outputTokens: 100,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+        costMicrousd: HAIKU_COST,
+        durationMs: 250,
+      },
+      {
+        userId: GM,
+        campaignId: CAMPAIGN,
+        role: 'gm',
+        model: HAIKU,
+        inputTokens: 2000,
+        outputTokens: 100,
+        cacheReadTokens: 500,
+        cacheWriteTokens: 10,
+        costMicrousd: 2200 + 550 + 55 + 14,
+        durationMs: 40,
+      },
+    ]);
+    expect(JSON.stringify(inserted)).not.toContain('Secret text');
+  });
+
+  test('what the first calls cost counts against the cap of the next step, to the micro-dollar', async () => {
+    const run = (daily: number) =>
+      setup({
+        budget: { dailyPerPersonMicrousd: daily, monthlyTotalMicrousd: 5_000_000 },
+        limits: { estimateMicrousd: 100 },
+        steps: () => ({ toolCalls: [rollCall('r')] }),
+      });
+    const exact = run(HAIKU_COST + 100);
+    expect(ok(await exact.handler(GM, body())).steps).toBe(2);
+    const over = run(HAIKU_COST + 99);
+    expect(ok(await over.handler(GM, body()))).toMatchObject({ steps: 1, stop: 'out_of_budget' });
+  });
+
+  test('a ledger that cannot record is logged by a fixed code and the turn goes on', async () => {
+    const { handler, logs } = setup({ insert: 'fail', steps: [{ narration: say('Hi') }] });
+    const reply = ok(await handler(GM, body()));
+    expect(reply.blocks).toHaveLength(1);
+    expect(logs).toStrictEqual(['ledger_unavailable']);
+  });
+
+  test('a model without a price is logged as such', async () => {
+    const { handler, logs } = setup({
+      steps: [{ narration: say('Hi'), usage: { ...USAGE, model: 'mystery' } }],
+    });
+    ok(await handler(GM, body()));
+    expect(logs).toStrictEqual(['ledger_unknown_model']);
+  });
+
+  test('prices are the committed ones unless the caller gives others', async () => {
+    const { handler, inserted } = setup({ steps: [{ narration: say('Hi') }] });
+    await handler(GM, body());
+    expect(inserted[0]?.costMicrousd).toBe(HAIKU_COST);
+  });
+});
+
+describe('when the model cannot answer', () => {
+  test.each(['unavailable', 'out_of_budget', 'invalid_reply', 'timeout'] as const)(
+    'in the first step %s is the error of the turn and nothing is recorded',
+    async (error) => {
+      const { handler, inserted } = setup({ steps: [{ error }] });
+      expect(await handler(GM, body())).toStrictEqual({ ok: false, error });
+      expect(inserted).toHaveLength(0);
+    },
+  );
+
+  test.each(['unavailable', 'out_of_budget', 'invalid_reply', 'timeout'] as const)(
+    'in a later step %s ends the turn with what was already done',
+    async (error) => {
+      const { handler, boards } = setup({
+        steps: [{ toolCalls: [move('a', T1, 2, 1)], narration: say('He goes.') }, { error }],
+      });
+      const reply = ok(await handler(GM, body()));
+      expect(reply).toMatchObject({ steps: 1, stop: error });
+      expect(reply.blocks).toStrictEqual([{ kind: 'narration', text: 'He goes.' }]);
+      expect(reply.tools).toHaveLength(1);
+      expect(boards.moves).toHaveLength(1);
+    },
+  );
+});
+
+describe('who may ask for a turn', () => {
+  test('a player and a stranger get not_found, and nothing runs', async () => {
+    const { handler, boards, requests, queries, loads } = setup();
+    boards.setRole('player-1', 'player');
+    for (const userId of ['player-1', 'stranger']) {
+      expect(await handler(userId, body())).toStrictEqual({ ok: false, error: 'not_found' });
+    }
+    expect(requests).toHaveLength(0);
+    expect(queries).toHaveLength(0);
+    expect(loads).toHaveLength(0);
+  });
+
+  test('a board of another campaign or one that does not exist is not_found', async () => {
+    const { handler, requests } = setup();
+    expect(
+      await handler(GM, body({ boardId: 'b0000000-0000-4000-8000-0000000000ff' })),
+    ).toStrictEqual({ ok: false, error: 'not_found' });
+    const other = setup({ boardOverrides: { campaignId: 'c0000000-0000-4000-8000-0000000000ff' } });
+    other.boards.setRole(GM, 'gm');
+    expect(await other.handler(GM, body())).toStrictEqual({ ok: false, error: 'not_found' });
+    expect(requests).toHaveLength(0);
+    expect(other.requests).toHaveLength(0);
+  });
+
+  test('a campaign without a scene to play is not_found', async () => {
+    const { handler, requests } = setup({ scene: null });
+    expect(await handler(GM, body())).toStrictEqual({ ok: false, error: 'not_found' });
+    expect(requests).toHaveLength(0);
+  });
+
+  test('a body that is not a turn is invalid_request before anything is read', async () => {
+    const { handler, queries } = setup();
+    expect(await handler(GM, { campaignId: 'x' })).toStrictEqual({
+      ok: false,
+      error: 'invalid_request',
+    });
+    expect(queries).toHaveLength(0);
+  });
+});
