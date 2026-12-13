@@ -17,8 +17,10 @@ import { GM_MAX_OUTPUT_TOKENS } from '../../server/ai/gmTurnHandler';
 import type { AuthApi } from '../../server/auth';
 import { type BridgeEnv, readBridgeEnv } from './bridgeEnv';
 import { createBridgeGuard, DEV_ORIGINS } from './bridgeGuard';
+import { type CallRecorder, createCallRecorder } from './callRecorder';
 import { createFreeLedger } from './freeLedger';
 import { LOOPBACK, listenLocal } from './localServer';
+import { createRawCapture } from './rawCapture';
 import { createToken, writeTokenFile } from './token';
 
 /** A local model is slower than Bedrock: one call may take two minutes. */
@@ -55,6 +57,8 @@ export type BridgeDeps = {
   run: ClaudeRun;
   fetch: OllamaFetch;
   randomBytes(size: number): Uint8Array;
+  /** Milliseconds since the epoch. */
+  now(): number;
   /** Called with a short fixed code, never with text from a person or a model. */
   log(code: string): void;
 };
@@ -65,12 +69,18 @@ const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
  * Plays the game master's turn on this machine: the same composition as the `gm` function, with a
  * model that costs nothing, behind a token of this run, on the loopback interface only.
  */
-export async function startBridge(
-  deps: BridgeDeps,
-): Promise<{ port: number; token: string; env: BridgeEnv; close(): Promise<void> }> {
+export async function startBridge(deps: BridgeDeps): Promise<{
+  port: number;
+  token: string;
+  env: BridgeEnv;
+  calls: CallRecorder;
+  close(): Promise<void>;
+}> {
   const values = parseEnv(deps.envText);
   const env = readBridgeEnv((name) => values[name]);
   const token = createToken(deps.randomBytes);
+  const capture = createRawCapture();
+  const recorder = createCallRecorder({ capture, now: deps.now, model: env.model });
   // The structural check of supabase-js's generic query builder is too deep, as in the Edge Functions.
   const admin = deps.createClient(
     env.url,
@@ -79,7 +89,12 @@ export async function startBridge(
   ) as GmCompositionDeps['admin'];
   const handle = composeGm({
     admin,
-    gm: createBridgeGameMaster(env.model, deps),
+    gm: recorder.record(
+      createBridgeGameMaster(env.model, {
+        run: capture.run(deps.run),
+        fetch: capture.fetch(deps.fetch),
+      }),
+    ),
     scenes: createServerSceneSource(
       admin as unknown as ServerSceneApi,
       createSrdRuleProfiles(createSrdProfileSource()),
@@ -102,5 +117,5 @@ export async function startBridge(
     handle: createBridgeGuard({ token, origins: DEV_ORIGINS, handle }),
   });
   writeTokenFile(deps.tokenFile, token);
-  return { ...server, token, env };
+  return { ...server, token, env, calls: recorder };
 }

@@ -23,6 +23,7 @@ try {
     run: createProcessRunner('claude', module.BRIDGE_CALL_TIMEOUT_MS),
     fetch: (url, init) => fetch(url, init),
     randomBytes,
+    now: Date.now,
     log: (code) => console.error(`gm: ${code}`),
   });
   console.log(`gm bridge on http://127.0.0.1:${bridge.port}, model ${bridge.env.model}`);
