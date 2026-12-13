@@ -56,6 +56,7 @@ type Options = {
   boardOverrides?: Parameters<typeof table>[0];
   insert?: 'ok' | 'fail';
   spentToday?: number;
+  gmEverywhere?: boolean;
 };
 
 const move = (id: string, tokenId: string, x: number, y: number): RawToolCall => ({
@@ -140,7 +141,7 @@ function setup(options: Options = {}) {
       },
     },
     boards,
-    roles: boards,
+    roles: options.gmEverywhere ? { roleOf: async () => 'gm' as const } : boards,
     ledger,
     clock,
     budget: options.budget ?? {
@@ -747,6 +748,15 @@ describe('who may ask for a turn', () => {
     expect(await other.handler(GM, body())).toStrictEqual({ ok: false, error: 'not_found' });
     expect(requests).toHaveLength(0);
     expect(other.requests).toHaveLength(0);
+  });
+
+  test('the game master of one campaign gets not_found for a board of another', async () => {
+    const { handler, requests } = setup({
+      gmEverywhere: true,
+      boardOverrides: { campaignId: 'c0000000-0000-4000-8000-0000000000ff' },
+    });
+    expect(await handler(GM, body())).toStrictEqual({ ok: false, error: 'not_found' });
+    expect(requests).toHaveLength(0);
   });
 
   test('a campaign without a scene to play is not_found', async () => {

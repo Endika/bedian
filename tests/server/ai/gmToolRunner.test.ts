@@ -111,6 +111,17 @@ describe('move_token', () => {
     expect(boards.moves).toStrictEqual([]);
   });
 
+  test('walks through the cells of allies, which only enemies block', async () => {
+    const ally = (n: number, x: number, y: number) =>
+      boardToken({ id: `a0000000-0000-4000-8000-00000000010${n}`, x, y, label: `Ally ${n}` });
+    const { run, boards } = setup({
+      tokens: [boardToken({ id: T1, x: 0, y: 0 }), ally(1, 1, 0), ally(2, 0, 1), ally(3, 1, 1)],
+    });
+    const result = await run(context(), call('move_token', { tokenId: T1, x: 2, y: 2 }));
+    expect(result).toMatchObject({ ok: true });
+    expect(boards.board.tokens.find((token) => token.id === T1)).toMatchObject({ x: 2, y: 2 });
+  });
+
   test('says there is no route to a cell that is taken or cannot be reached', async () => {
     const { run } = setup();
     const taken = await run(context(), call('move_token', { tokenId: T1, x: 4, y: 4 }));
