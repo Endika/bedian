@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.68.0](https://github.com/Endika/bedian/compare/v0.67.0...v0.68.0) (2026-12-13)
+
+
+### Features
+
+* run a game master turn on the server with validated tools ([92fd42d](https://github.com/Endika/bedian/commit/92fd42de0d178937ba83aafc6ddd054b4f84dafd))
+
 ## [0.67.0](https://github.com/Endika/bedian/compare/v0.66.0...v0.67.0) (2026-12-13)
 
 
