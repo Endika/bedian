@@ -95,6 +95,7 @@ function converseBody(
 const parse = (text: string): unknown => {
   try {
     return JSON.parse(text);
+    // Stryker disable next-line BlockStatement: equivalent, readTurn refuses undefined as it does null
   } catch {
     return null;
   }
@@ -187,11 +188,7 @@ export function createBedrockGameMaster(
           region: config.region,
           service: 'bedrock',
           at: now(),
-          credentials: {
-            accessKeyId: config.accessKeyId,
-            secretAccessKey: config.secretAccessKey,
-            ...(config.sessionToken === undefined ? {} : { sessionToken: config.sessionToken }),
-          },
+          credentials: config,
         });
         const response = await fetchUrl(url, {
           method: 'POST',
