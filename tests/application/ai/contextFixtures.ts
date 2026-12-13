@@ -1,0 +1,72 @@
+import type { ContextBudget, ContextInput } from '../../../src/application/ai/buildContext';
+import type { RollMessage } from '../../../src/application/dice/RollMessage';
+import type { BoardToken } from '../../../src/domain/board/BoardToken';
+import { makeCharacter, srdProfile } from '../../domain/character/characterFixtures';
+
+export const full = await srdProfile();
+
+/** The profile cut down to a few entries, only to read its summary; it is too small to derive a sheet from. */
+export const smallProfile = {
+  ...full,
+  abilities: full.abilities.slice(0, 2),
+  skills: full.skills.slice(0, 2),
+  classes: full.classes.filter((c) => c.id === 'fighter'),
+  species: full.species.filter((s) => s.id === 'human'),
+  conditions: full.conditions.slice(0, 2),
+  damageTypes: full.damageTypes.slice(0, 2),
+};
+
+export const token = (overrides: Partial<BoardToken>): BoardToken => ({
+  id: 't-1',
+  side: 'party',
+  ownerId: 'u-1',
+  characterId: 'character-1',
+  x: 3,
+  y: 4,
+  size: 1,
+  category: 'medium',
+  label: 'Aldara',
+  speedFeet: 30,
+  light: null,
+  visibleToParty: true,
+  hidden: false,
+  ...overrides,
+});
+
+export const roll = (overrides: Partial<RollMessage>): RollMessage => ({
+  id: 'r-1',
+  campaignId: 'c-1',
+  actorId: 'character-1',
+  actorTokenId: null,
+  spec: '1d20+3',
+  purpose: 'Stealth check',
+  result: { dice: [], total: 15, success: null, hit: null },
+  animSeed: 1,
+  visibility: 'public',
+  commitment: null,
+  salt: null,
+  source: 'server',
+  createdAt: '2026-01-01T00:00:00Z',
+  ...overrides,
+});
+
+export const baseInput = (): ContextInput => ({
+  profile: full,
+  dossier: { title: 'The Crypt', premise: 'A buried abbey.', notes: ['The abbot lies.'] },
+  party: [{ character: makeCharacter(), tokenId: 't-1' }],
+  summaries: [{ session: 1, text: 'They met.' }],
+  scene: {
+    location: 'Nave',
+    mapWidth: 20,
+    mapHeight: 15,
+    cellFeet: 5,
+    tokens: [token({})],
+    rolls: [],
+  },
+  turns: [
+    { author: 'Aldara', text: 'I open the door.' },
+    { author: 'GM', text: 'It creaks.' },
+  ],
+});
+
+export const HUGE: ContextBudget = { turns: 100000, summaries: 100000, total: 1000000 };

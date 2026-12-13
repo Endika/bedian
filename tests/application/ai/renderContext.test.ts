@@ -1,0 +1,159 @@
+import { describe, expect, test } from 'vitest';
+import { GM_INSTRUCTIONS } from '../../../src/application/ai/gmInstructions';
+import {
+  renderDossier,
+  renderParty,
+  renderRules,
+  renderScene,
+  renderSummaries,
+  renderTurns,
+} from '../../../src/application/ai/renderContext';
+import { makeCharacter } from '../../domain/character/characterFixtures';
+import { wizardCharacter } from '../../domain/character/creationFixtures';
+import { baseInput, full, roll, smallProfile, token } from './contextFixtures';
+
+describe('rendering the context', () => {
+  test('the instructions state the reply format and its limits', () => {
+    expect(GM_INSTRUCTIONS).toContain('at most 40 blocks');
+    expect(GM_INSTRUCTIONS).toContain('up to 2000 characters');
+    expect(GM_INSTRUCTIONS).toContain('up to 400 characters');
+    expect(GM_INSTRUCTIONS).toContain('{"kind":"narration","text":"..."}');
+    expect(GM_INSTRUCTIONS).toContain('{"kind":"speech","speakerId":"<token id>","text":"..."}');
+    expect(GM_INSTRUCTIONS).toContain('Never invent dice results');
+  });
+
+  test('summarises the rules of the profile', () => {
+    expect(renderRules(smallProfile)).toBe(
+      [
+        '# Rules in play: D&D · SRD 5.2',
+        'Mechanics: srd-5.2. Base currency: cp. Maximum level: 20.',
+        'Abilities: str Fuerza, dex Destreza',
+        'Skills: acrobatics Acrobacias (dex), animal-handling Trato con animales (wis)',
+        'Classes: fighter Guerrero',
+        'Species: human Humano',
+        'Conditions: Agarrado, Apresado',
+        'Damage types: Ácido, Contundente',
+      ].join('\n'),
+    );
+  });
+
+  test('writes the dossier', () => {
+    expect(
+      renderDossier({ title: 'The Crypt', premise: 'A buried abbey.', notes: ['A', 'B'] }),
+    ).toBe('# Campaign dossier: The Crypt\nA buried abbey.\n- A\n- B');
+  });
+
+  test('writes a sheet', () => {
+    const aldara = makeCharacter({
+      hitPoints: { current: 4, temporary: 3 },
+      proficiencies: {
+        skillIds: ['athletics'],
+        expertiseSkillIds: [],
+        toolIds: [],
+        backgroundToolId: null,
+        languageIds: [],
+        weaponIds: [],
+      },
+      personality: { traits: 'Brave', ideals: '', bonds: '', flaws: '', relationships: '' },
+    });
+    expect(renderParty([{ character: aldara, tokenId: 't-1' }], full)).toBe(
+      [
+        '# Party',
+        '## Aldara (id character-1, token t-1): Humano, Guerrera 1',
+        'HP 4/10 (+3 temporary), AC 10, speed 9 m, initiative +0, proficiency +2, passive Perception 10',
+        'Abilities: str 10 (+0), dex 10 (+0), con 10 (+0), int 10 (+0), wis 10 (+0), cha 10 (+0)',
+        'Saving throws: str +2*, dex +0, con +2*, int +0, wis +0, cha +0',
+        'Skills: athletics +2, intimidation +2',
+        'Personality: Brave',
+      ].join('\n'),
+    );
+  });
+
+  test('writes a sheet without a token and with spell slots', () => {
+    const wizard = wizardCharacter();
+    const sheet = renderParty([{ character: wizard, tokenId: null }], full);
+    expect(sheet).toBe(
+      [
+        '# Party',
+        '## Aldara (id character-1): Humano, Maga 1',
+        'HP 8/8, AC 11, speed 9 m, initiative +3, proficiency +2, passive Perception 12',
+        'Abilities: str 8 (-1), dex 12 (+1), con 14 (+2), int 17 (+3), wis 14 (+2), cha 10 (+0)',
+        'Saving throws: str -1, dex +1, con +2, int +5*, wis +4*, cha +0',
+        'Skills: arcana +5, history +5, insight +4, medicine +4, stealth +3',
+        'Spell slots: level 1: 2',
+      ].join('\n'),
+    );
+  });
+
+  test('fails like the rules do for a character of another profile', () => {
+    expect(() =>
+      renderParty([{ character: makeCharacter({ speciesId: 'ghost' }), tokenId: null }], full),
+    ).toThrow();
+  });
+
+  test('writes the scene as the party sees it, without hidden or unseen tokens', () => {
+    const scene = renderScene({
+      location: 'Nave',
+      mapWidth: 20,
+      mapHeight: 15,
+      cellFeet: 5,
+      tokens: [
+        token({}),
+        token({ id: 't-2', label: 'Goblin', side: 'foe', x: 5, y: 6, size: 2 }),
+        token({ id: 't-3', label: 'Lurker', side: 'foe', visibleToParty: false }),
+        token({ id: 't-4', label: 'Statue', side: 'ambient', hidden: true }),
+      ],
+      rolls: [],
+    });
+    expect(scene).toBe(
+      [
+        '# Current scene, as the party sees it',
+        'Location: Nave',
+        'Map: 20 by 15 cells, 5 feet each.',
+        'Tokens in sight (id, label, side, column and row of the top left cell):',
+        '- t-1 "Aldara" (party) at 3,4, size 1',
+        '- t-2 "Goblin" (foe) at 5,6, size 2',
+      ].join('\n'),
+    );
+  });
+
+  test('lists only the public rolls that are open', () => {
+    const scene = renderScene({
+      ...baseInput().scene,
+      rolls: [
+        roll({}),
+        roll({
+          spec: '1d20',
+          purpose: 'Save',
+          result: { dice: [], total: 9, success: true, hit: null },
+        }),
+        roll({
+          spec: '1d8',
+          purpose: 'Hit',
+          result: { dice: [], total: 2, success: false, hit: null },
+        }),
+        roll({ purpose: 'Secret', visibility: 'gm' }),
+        roll({ purpose: 'Mine', visibility: 'self' }),
+        roll({ purpose: 'Sealed', result: null }),
+      ],
+    });
+    expect(scene.split('\n').slice(5)).toStrictEqual([
+      'Recent public rolls:',
+      '- character-1 rolled 1d20+3 for "Stealth check": 15',
+      '- character-1 rolled 1d20 for "Save": 9, success',
+      '- character-1 rolled 1d8 for "Hit": 2, failure',
+    ]);
+  });
+
+  test('writes the summaries and the turns', () => {
+    expect(
+      renderSummaries([
+        { session: 2, text: 'A.' },
+        { session: 3, text: 'B.' },
+      ]),
+    ).toBe('# Earlier sessions\nSession 2: A.\nSession 3: B.');
+    expect(renderTurns([{ author: 'Aldara', text: 'Hi' }])).toBe(
+      '# Recent turns, oldest first\n[Aldara] Hi',
+    );
+  });
+});
