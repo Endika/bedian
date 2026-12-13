@@ -112,7 +112,7 @@ describe('validating narration', () => {
   });
 
   test('refuses empty, blank, non-string and unclean text', () => {
-    for (const text of ['', '   \n ', 4, undefined, 'a\u0000b', 'a‮b', '\ud800']) {
+    for (const text of ['', '   \n ', 4, undefined, 'a\u0000b', 'a\nb\u0000', 'a‮b', '\ud800']) {
       expect(validateNarration([{ kind: 'narration', text }], SCENE)).toStrictEqual({
         ok: false,
         error: 'block 0: text must be 1 to 2000 clean characters',
