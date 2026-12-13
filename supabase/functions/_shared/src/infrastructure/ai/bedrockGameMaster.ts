@@ -5,9 +5,10 @@ import type {
   GameMasterResult,
   GameMasterTurn,
 } from '../../application/ai/GameMasterAI.ts';
-import type { ArgSpec, GmTool, RawToolCall } from '../../application/ai/gmTools.ts';
-import { MAX_ID_LENGTH } from '../../domain/board/GridMap.ts';
+import type { GmTool, RawToolCall } from '../../application/ai/gmTools.ts';
 import { signHeaders } from '../../server/aws/sigv4.ts';
+import { count, isRecord } from './jsonShape.ts';
+import { toolInputSchema } from './toolSchema.ts';
 
 export type BedrockConfig = {
   region: string;
@@ -27,51 +28,11 @@ export type BedrockFetch = (
   init: { method: 'POST'; headers: Record<string, string>; body: string; signal: AbortSignal },
 ) => Promise<Response>;
 
-type JsonSchema = Record<string, unknown>;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  value instanceof Object && !Array.isArray(value);
-
-const idSchema: JsonSchema = { type: 'string', minLength: 1, maxLength: MAX_ID_LENGTH };
-
-function argSchema(spec: ArgSpec): JsonSchema {
-  const { description } = spec;
-  switch (spec.type) {
-    case 'id':
-      return { ...idSchema, description };
-    case 'text':
-      return { type: 'string', minLength: 1, maxLength: spec.maxLength, description };
-    case 'integer':
-      return { type: 'integer', minimum: spec.min, maximum: spec.max, description };
-    case 'boolean':
-      return { type: 'boolean', description };
-    case 'enum':
-      return { type: 'string', enum: [...spec.values], description };
-    case 'dice':
-      return { type: 'string', description };
-    case 'scalar':
-      return { anyOf: [{ type: 'string' }, { type: 'number' }, { type: 'boolean' }], description };
-    case 'ids':
-      return { type: 'array', items: idSchema, minItems: 1, maxItems: spec.maxItems, description };
-  }
-}
-
 const toolSpec = (tool: GmTool) => ({
   toolSpec: {
     name: tool.name,
     description: tool.description,
-    inputSchema: {
-      json: {
-        type: 'object',
-        properties: Object.fromEntries(
-          Object.entries(tool.args).map(([name, spec]) => [name, argSchema(spec)]),
-        ),
-        required: Object.entries(tool.args)
-          .filter(([, spec]) => spec.required)
-          .map(([name]) => name),
-        additionalProperties: false,
-      },
-    },
+    inputSchema: { json: toolInputSchema(tool) },
   },
 });
 
@@ -104,8 +65,6 @@ const parse = (text: string): unknown => {
   }
   return payload;
 };
-
-const count = (value: unknown): number => (typeof value === 'number' ? value : 0);
 
 function readToolCall(item: Record<string, unknown>): RawToolCall | null {
   const use = item.toolUse;
