@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.73.0](https://github.com/Endika/bedian/compare/v0.72.0...v0.73.0) (2026-12-13)
+
+
+### Features
+
+* decide animated or still from motion preferences, battery and measured fps ([df9da8e](https://github.com/Endika/bedian/commit/df9da8eb3e946a9bfc53e1b685a63fccc57cdd26))
+
 ## [0.72.0](https://github.com/Endika/bedian/compare/v0.71.0...v0.72.0) (2026-12-13)
 
 
