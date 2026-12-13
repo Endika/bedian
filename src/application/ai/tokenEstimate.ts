@@ -15,9 +15,6 @@ export function newestThatFit<T>(
   render: (kept: readonly T[]) => string,
   limit: number,
 ): readonly T[] {
-  for (let start = 0; start < items.length; start += 1) {
-    const kept = items.slice(start);
-    if (estimateTokens(render(kept)) <= limit) return kept;
-  }
-  return [];
+  const start = items.findIndex((_, index) => estimateTokens(render(items.slice(index))) <= limit);
+  return start === -1 ? [] : items.slice(start);
 }
