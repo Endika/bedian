@@ -12,10 +12,12 @@ import {
   shape,
   string,
 } from '../character/schema';
-import type { DoorAnswer, MoveAnswer } from './BoardGateway';
+import type { DoorAnswer, MoveAnswer, ViewAnswer } from './BoardGateway';
+import { decodeFog } from './fogCodec';
+import { MAP_SCHEMA_VERSION, migrateMapData } from './mapCodec';
 
-/** Only ever read through `nullable`, which has already let null through. */
-const lightOf: Parser<Record<string, unknown>> = (value) => {
+/** Only ever read through `nullable`, or by something that reads it strictly after. */
+const plainObject: Parser<Record<string, unknown>> = (value) => {
   if (typeof value !== 'object' || Array.isArray(value)) throw new Mismatch();
   return value as Record<string, unknown>;
 };
@@ -31,7 +33,7 @@ const token: Parser<BoardToken> = shape({
   category: literal(...SIZE_CATEGORIES),
   label: string,
   speedFeet: integer,
-  light: nullable(lightOf),
+  light: nullable(plainObject),
   visibleToParty: boolean,
   hidden: boolean,
 });
@@ -48,3 +50,34 @@ const doorAnswer = shape({
 export const moveAnswerFromJson = (raw: unknown): MoveAnswer | null => readOrNull(moveAnswer, raw);
 
 export const doorAnswerFromJson = (raw: unknown): DoorAnswer | null => readOrNull(doorAnswer, raw);
+
+const viewAnswer = shape({
+  version: integer,
+  viewer: string,
+  map: plainObject,
+  backgroundAssetId: nullable(string),
+  fog: string,
+  tokens: list(token),
+});
+
+/**
+ * The answer of a view as the function sends it, or null if it is not exactly that: the map must read
+ * back as a map of the current version and the fog as exactly the memory of a map of that size.
+ */
+export function viewAnswerFromJson(raw: unknown): ViewAnswer | null {
+  const answer = readOrNull(viewAnswer, raw);
+  const body = answer && migrateMapData(answer.map, MAP_SCHEMA_VERSION);
+  const fog = answer && body && decodeFog(answer.fog, body.width, body.height);
+  if (!answer || !body || !fog) return null;
+  return {
+    version: answer.version,
+    viewer: answer.viewer,
+    map: {
+      ...body,
+      tokens: [],
+      background: answer.backgroundAssetId ? { assetId: answer.backgroundAssetId } : null,
+    },
+    fog,
+    tokens: answer.tokens,
+  };
+}

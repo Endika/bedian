@@ -1,12 +1,19 @@
 import type { BoardFailure, BoardGateway } from '../../application/board/BoardGateway';
-import { doorAnswerFromJson, moveAnswerFromJson } from '../../application/board/boardAnswers';
+import {
+  doorAnswerFromJson,
+  moveAnswerFromJson,
+  viewAnswerFromJson,
+} from '../../application/board/boardAnswers';
 import type { MoveReason } from '../../domain/board/MoveError';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
 export type SupabaseBoardApi = {
   functions: {
-    invoke(name: 'board/move' | 'board/door', options: { body: object }): Reply<unknown>;
+    invoke(
+      name: 'board/move' | 'board/door' | 'board/view-as',
+      options: { body: object },
+    ): Reply<unknown>;
   };
 };
 
@@ -15,6 +22,7 @@ const CODES = [
   'board_not_found',
   'token_not_found',
   'not_your_token',
+  'player_not_found',
   'stale_version',
   'move_blocked',
   'too_far_from_door',
@@ -63,7 +71,7 @@ const UNKNOWN: BoardFailure = { ok: false, error: 'unknown' };
 
 export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
   async function call<T>(
-    name: 'board/move' | 'board/door',
+    name: 'board/move' | 'board/door' | 'board/view-as',
     body: object,
     read: (raw: unknown) => T | null,
   ) {
@@ -90,5 +98,7 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
         { boardId, edge: { axis: edge.axis, index: edge.index }, action },
         doorAnswerFromJson,
       ),
+    viewAs: ({ boardId, viewer }) =>
+      call('board/view-as', { boardId, as: viewer }, viewAnswerFromJson),
   };
 }

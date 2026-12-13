@@ -1,8 +1,12 @@
 import { describe, expect, test } from 'vitest';
+import { encodeFog } from '../../../src/application/board/fogCodec';
+import { packMap } from '../../../src/application/board/mapCodec';
+import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
 import {
   createSupabaseBoard,
   type SupabaseBoardApi,
 } from '../../../src/infrastructure/supabase/supabaseBoard';
+import { openMap } from '../../domain/board/moveFixtures';
 import { boardToken } from '../../server/board/boardFixtures';
 
 type Reply = { data?: unknown; error?: unknown } | { throws: unknown };
@@ -66,6 +70,7 @@ describe('move', () => {
     'board_not_found',
     'token_not_found',
     'not_your_token',
+    'player_not_found',
     'stale_version',
     'move_blocked',
     'too_far_from_door',
@@ -208,6 +213,62 @@ describe('door', () => {
       error: 'door_locked',
     });
     expect(await fakeApi({ throws: new TypeError('x') }).gateway.door(DOOR)).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+  });
+});
+
+describe('viewAs', () => {
+  const VIEW = { boardId: 'b', viewer: 'party' };
+  const answer = () => {
+    const map = openMap(2, 2);
+    return {
+      version: 6,
+      viewer: 'party',
+      map: JSON.parse(JSON.stringify(packMap(map))),
+      backgroundAssetId: 'asset-1',
+      fog: encodeFog(emptyFog(2, 2)),
+      tokens: [boardToken()],
+    };
+  };
+
+  test('calls board/view-as with the board and who to look as, and nothing else', async () => {
+    const { gateway, calls } = fakeApi({ data: answer() });
+    await gateway.viewAs({ ...VIEW, extra: 1 } as never);
+    expect(calls).toStrictEqual([{ name: 'board/view-as', body: { boardId: 'b', as: 'party' } }]);
+    await gateway.viewAs({ boardId: 'b', viewer: 'p1' });
+    expect(calls[1]?.body).toStrictEqual({ boardId: 'b', as: 'p1' });
+  });
+
+  test('reads the map, the fog and the tokens of the answer', async () => {
+    const { gateway } = fakeApi({ data: answer() });
+    expect(await gateway.viewAs(VIEW)).toStrictEqual({
+      ok: true,
+      value: {
+        version: 6,
+        viewer: 'party',
+        map: { ...openMap(2, 2), background: { assetId: 'asset-1' } },
+        fog: emptyFog(2, 2),
+        tokens: [boardToken()],
+      },
+    });
+  });
+
+  test('does not trust an answer that is not a view', async () => {
+    for (const data of [null, {}, { ...answer(), fog: 'AAAA' }, { ...answer(), map: {} }]) {
+      expect(await fakeApi({ data }).gateway.viewAs(VIEW)).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    }
+  });
+
+  test('reads the code of a refusal, and the network', async () => {
+    expect(
+      await fakeApi({ error: httpError({ error: 'player_not_found' }) }).gateway.viewAs(VIEW),
+    ).toStrictEqual({ ok: false, error: 'player_not_found' });
+    expect(await fakeApi({ throws: new TypeError('x') }).gateway.viewAs(VIEW)).toStrictEqual({
       ok: false,
       error: 'network',
     });

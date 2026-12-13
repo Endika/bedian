@@ -8,6 +8,7 @@ const ERRORS: BoardError[] = [
   'board_not_found',
   'token_not_found',
   'not_your_token',
+  'player_not_found',
   'stale_version',
   'move_blocked',
   'too_far_from_door',

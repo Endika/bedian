@@ -1,6 +1,8 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { DoorAction } from '../../domain/board/doors';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
+import type { FogMemory } from '../../domain/board/fog/FogMemory';
+import type { GridMap } from '../../domain/board/GridMap';
 import type { MoveReason } from '../../domain/board/MoveError';
 
 export type BoardError =
@@ -8,6 +10,7 @@ export type BoardError =
   | 'board_not_found'
   | 'token_not_found'
   | 'not_your_token'
+  | 'player_not_found'
   | 'stale_version'
   | 'move_blocked'
   | 'too_far_from_door'
@@ -39,6 +42,21 @@ export type DoorRequest = { boardId: string; edge: EdgeAddress; action: DoorActi
 
 export type DoorAnswer = { version: number; edge: EdgeAddress; state: 'open' | 'closed' };
 
+/** `viewer` is `'party'` for the view of the whole party, or the id of one player of the campaign. */
+export type ViewRequest = { boardId: string; viewer: 'party' | string };
+
+/**
+ * What the server sends that viewer of a board: the map as players hold it, what the party remembers
+ * of it and the tokens a player is shown, with the version of the board they belong to.
+ */
+export type ViewAnswer = {
+  version: number;
+  viewer: string;
+  map: GridMap;
+  fog: FogMemory;
+  tokens: BoardToken[];
+};
+
 /**
  * Moves happen on the server, never here: the screen shows the walk, sends it, and goes back to what
  * the server says if it refuses or if there is no connection. Nothing is applied beforehand.
@@ -46,4 +64,6 @@ export type DoorAnswer = { version: number; edge: EdgeAddress; state: 'open' | '
 export type BoardGateway = {
   move(request: MoveRequest): Promise<BoardResult<MoveAnswer>>;
   door(request: DoorRequest): Promise<BoardResult<DoorAnswer>>;
+  /** Only for the game master of the campaign; anyone else is told the board is not there. Changes nothing. */
+  viewAs(request: ViewRequest): Promise<BoardResult<ViewAnswer>>;
 };

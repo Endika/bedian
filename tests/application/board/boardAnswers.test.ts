@@ -2,7 +2,12 @@ import { describe, expect, test } from 'vitest';
 import {
   doorAnswerFromJson,
   moveAnswerFromJson,
+  viewAnswerFromJson,
 } from '../../../src/application/board/boardAnswers';
+import { encodeFog } from '../../../src/application/board/fogCodec';
+import { packMap } from '../../../src/application/board/mapCodec';
+import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
+import { openMap } from '../../domain/board/moveFixtures';
 import { boardToken } from '../../server/board/boardFixtures';
 
 const move = (overrides: Record<string, unknown> = {}) => ({
@@ -67,5 +72,47 @@ describe('doorAnswerFromJson', () => {
     ['null', null],
   ])('refuses %s', (_, raw) => {
     expect(doorAnswerFromJson(raw)).toBeNull();
+  });
+});
+
+describe('viewAnswerFromJson', () => {
+  const view = (overrides: Record<string, unknown> = {}) => ({
+    version: 4,
+    viewer: 'party',
+    map: JSON.parse(JSON.stringify(packMap(openMap(3, 2)))),
+    backgroundAssetId: null,
+    fog: encodeFog(emptyFog(3, 2)),
+    tokens: [boardToken()],
+    ...overrides,
+  });
+
+  test('reads the version, the viewer, the map without a background, the fog and the tokens', () => {
+    expect(viewAnswerFromJson(view())).toStrictEqual({
+      version: 4,
+      viewer: 'party',
+      map: { ...openMap(3, 2), background: null },
+      fog: emptyFog(3, 2),
+      tokens: [boardToken()],
+    });
+  });
+
+  test('puts the background asset on the map', () => {
+    expect(viewAnswerFromJson(view({ backgroundAssetId: 'a1' }))?.map.background).toStrictEqual({
+      assetId: 'a1',
+    });
+  });
+
+  test.each([
+    ['null', null],
+    ['no version', view({ version: undefined })],
+    ['a viewer that is not text', view({ viewer: 1 })],
+    ['a map that is not an object', view({ map: 'x' })],
+    ['a map that is not a map', view({ map: {} })],
+    ['a fog that is not canonical', view({ fog: 'AAA' })],
+    ['a fog of another size', view({ fog: encodeFog(emptyFog(9, 9)) })],
+    ['a background that is a number', view({ backgroundAssetId: 3 })],
+    ['a token that is not one', view({ tokens: [{ id: 'x' }] })],
+  ])('is null for %s', (_, raw) => {
+    expect(viewAnswerFromJson(raw)).toBeNull();
   });
 });
