@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.77.0](https://github.com/Endika/bedian/compare/v0.76.0...v0.77.0) (2026-12-13)
+
+
+### Features
+
+* let an AI companion take its turn as its own character ([a0b4212](https://github.com/Endika/bedian/commit/a0b42120c0e70e6174254c1952be71f0ccfd6c28))
+
 ## [0.76.0](https://github.com/Endika/bedian/compare/v0.75.0...v0.76.0) (2026-12-13)
 
 
