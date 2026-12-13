@@ -66,9 +66,11 @@ const viewAnswer = shape({
  */
 export function viewAnswerFromJson(raw: unknown): ViewAnswer | null {
   const answer = readOrNull(viewAnswer, raw);
-  const body = answer && migrateMapData(answer.map, MAP_SCHEMA_VERSION);
-  const fog = answer && body && decodeFog(answer.fog, body.width, body.height);
-  if (!answer || !body || !fog) return null;
+  if (!answer) return null;
+  const body = migrateMapData(answer.map, MAP_SCHEMA_VERSION);
+  if (!body) return null;
+  const fog = decodeFog(answer.fog, body.width, body.height);
+  if (!fog) return null;
   return {
     version: answer.version,
     viewer: answer.viewer,
