@@ -23,7 +23,8 @@
     "srd:import": "node scripts/srd/import.mjs",
     "bench:visibility": "node scripts/bench-visibility.mjs",
     "prepare": "husky",
-    "functions:sync": "node scripts/sync-functions-shared.mjs"
+    "functions:sync": "node scripts/sync-functions-shared.mjs",
+    "gm:bridge": "node scripts/gm-bridge.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^5.3.1",

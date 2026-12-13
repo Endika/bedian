@@ -7,10 +7,12 @@ Server-side code runs as Supabase Edge Functions (Deno). They are `roll`, `board
 - `supabase/functions/<name>/index.ts` only starts the function: it reads the environment, builds
   the real clients and calls `Deno.serve`. There is no logic in it.
 - The logic lives in `src/server/<area>` as plain TypeScript with its ports injected (store,
-  membership, random source), and is tested with Vitest and fakes like the rest of the code.
+  membership, random source), and is tested with Vitest and fakes like the rest of the code. The
+  `gm` turn is wired in `src/composition/composeGm.ts`, which the function and the local bridge
+  (see "Playing the game master locally") both call, so they differ only in the model.
 - `src/infrastructure/supabase/serverRollStore.ts` and `serverBoardStore.ts` are the adapters that talk to the database with the
-  service role. Each is imported only by its `supabase/functions/<name>/index.ts`; a test in
-  `tests/architecture.test.ts` checks that nothing in `src` imports it, that `ui`, `application` and
+  service role. Each is imported only by its `supabase/functions/<name>/index.ts` (and the `gm` stores by
+  `src/composition`); a test in `tests/architecture.test.ts` checks that nothing else in `src` imports it, that `ui`, `application` and
   `domain` never import `src/server`, and that a build of the web app contains neither `service_role`
   nor the names of the secrets.
 
@@ -299,6 +301,27 @@ a turn is not atomic. Two turns at once are not serialised: the board version pr
 
 The web app reads it with `GmGateway` (`src/infrastructure/supabase/supabaseGm.ts`), and
 `gmErrorMessage` has the text for each error.
+
+### Playing the game master locally
+
+For trying the turn without Bedrock, a development-only bridge plays the whole turn on your machine
+with the same code as the function (`composeGm`), swapping only the model: Claude Code (`claude -p`)
+or an Ollama model. It uses the Supabase project's service role key, records no spend (the models
+are free), listens on `127.0.0.1` only, and nothing of it is in the published build.
+
+1. Copy `.env.bridge.example` to `.env.bridge` (git-ignored) and fill in `SUPABASE_URL`,
+   `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `GM_BRIDGE_MODEL`: `claude-code`, or
+   `ollama:<model>` (Ollama is expected at `http://127.0.0.1:11434`). `GM_BRIDGE_PORT` is optional
+   (8787).
+2. Terminal 1: `npm run gm:bridge`. It writes a random token for this run to `.gm-bridge-token`
+   (git-ignored, mode 0600).
+3. Terminal 2: `VITE_GM=bridge npm run dev`. The page reads the token from the dev server and sends
+   it as `X-Bridge-Token` with the person's JWT; the bridge accepts only the Vite dev origins
+   (`localhost:5173`, `127.0.0.1:5173`). `VITE_GM_BRIDGE_URL` overrides the bridge's address.
+
+Claude Code runs with no tools, no MCP servers, no settings and no saved session, in an empty
+temporary folder, with the prompt on its standard input. `tests/architecture.test.ts` builds the web
+app and checks that none of the bridge is in it.
 
 ## Deploying
 
