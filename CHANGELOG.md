@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.59.0](https://github.com/Endika/bedian/compare/v0.58.0...v0.59.0) (2026-12-13)
+
+
+### Features
+
+* price model calls in micro-dollars from a dated price table ([3c30076](https://github.com/Endika/bedian/commit/3c30076b9de9c135368c8fd0155129189b1e816f))
+* record each AI call's tokens and cost in a table only the server writes ([a804252](https://github.com/Endika/bedian/commit/a804252e7661116674d44a9f29475c43c92a64aa))
+
 ## [0.58.0](https://github.com/Endika/bedian/compare/v0.57.0...v0.58.0) (2026-12-12)
 
 
