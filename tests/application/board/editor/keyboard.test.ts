@@ -249,6 +249,42 @@ describe('Shift and an arrow put the tool on a side', () => {
   });
 });
 
+describe('the ambience tool by keyboard', () => {
+  const rain = { tool: 'ambience', ambienceKind: 'rain', ambienceIntensity: 3 } as const;
+
+  test('Shift and an arrow point to Space', () => {
+    const outcome = pressKey(state({ x: 2, y: 2 }, rain), key('ArrowUp', { shift: true }));
+    expect(outcome.handled).toBe(true);
+    expect(outcome.map).toBe(BLANK);
+    expect(outcome.message).toBe('Con el ambiente, pinta con Espacio o Intro.');
+  });
+
+  test('Space paints the cursor cell and says what and how strong', () => {
+    const outcome = pressKey(state({ x: 2, y: 2 }, rain), key(' '));
+    expect(outcome.map.ambience).toEqual([
+      { id: 'rain-3', kind: 'rain', intensity: 3, cells: [14] },
+    ]);
+    expect(outcome.message).toBe('Lluvia (intensa) en la columna 3, fila 3.');
+  });
+
+  test('Enter again says it was already so', () => {
+    const first = pressKey(state({ x: 2, y: 2 }, rain), key('Enter'));
+    const again = pressKey({ ...state({ x: 2, y: 2 }, rain), map: first.map }, key('Enter'));
+    expect(again.map).toBe(first.map);
+    expect(again.message).toBe('Ya estaba así: columna 3, fila 3.');
+  });
+
+  test('in erase mode it takes the kind out of the cell', () => {
+    const first = pressKey(state({ x: 2, y: 2 }, rain), key(' '));
+    const erased = pressKey(
+      { ...state({ x: 2, y: 2 }, { ...rain, ambienceMode: 'erase' }), map: first.map },
+      key(' '),
+    );
+    expect(erased.map.ambience).toEqual([]);
+    expect(erased.message).toBe('Se quita lluvia de la columna 3, fila 3.');
+  });
+});
+
 describe('Space and Enter paint terrain', () => {
   test.each([' ', 'Enter'])('%j paints the cursor cell', (name) => {
     const outcome = pressKey(
@@ -301,6 +337,7 @@ describe('letters', () => {
       s: 'secretDoor',
       g: 'eraser',
       t: 'terrain',
+      a: 'ambience',
     });
     for (const [letter, tool] of Object.entries(TOOL_KEYS)) {
       for (const typed of [letter, letter.toUpperCase()]) {

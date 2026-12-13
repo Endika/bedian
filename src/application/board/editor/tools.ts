@@ -1,6 +1,7 @@
 import { type EdgeAddress, NO_EDGE } from '../../../domain/board/edges';
 import { fitsAt } from '../../../domain/board/footprint';
 import {
+  type AmbienceKind,
   type DoorState,
   type Edge,
   FOOTPRINT_OF,
@@ -11,6 +12,7 @@ import {
   type Terrain,
   type ZoneKind,
 } from '../../../domain/board/GridMap';
+import { brushCells, eraseAmbience, paintAmbience } from '../ambience/AmbienceLayer';
 import {
   addZoneCells,
   type Brush,
@@ -49,7 +51,8 @@ export type ToolId =
   | 'terrain'
   | 'zone'
   | 'light'
-  | 'token';
+  | 'token'
+  | 'ambience';
 
 /** Where the next token comes from: a monster of the compendium or a generic piece with a name of the person's choosing. */
 export type TokenSettings = {
@@ -70,6 +73,10 @@ export type ToolSettings = {
   zoneKind: ZoneKind;
   /** Whether the zone tool adds cells to the selected zone or takes them away. */
   zoneMode: 'paint' | 'erase';
+  ambienceKind: AmbienceKind;
+  /** 1 to 3. */
+  ambienceIntensity: number;
+  ambienceMode: 'paint' | 'erase';
   presetId: string;
   token: TokenSettings;
 };
@@ -81,6 +88,9 @@ export const DEFAULT_SETTINGS: ToolSettings = {
   brush: 1,
   zoneKind: 'trap',
   zoneMode: 'paint',
+  ambienceKind: 'water',
+  ambienceIntensity: 2,
+  ambienceMode: 'paint',
   presetId: 'torch',
   token: {
     source: 'generic',
@@ -103,6 +113,7 @@ export const TOOL_LABELS: Readonly<Record<ToolId, string>> = {
   zone: 'Zona',
   light: 'Luz',
   token: 'Ficha',
+  ambience: 'Ambiente',
 };
 
 export const TOOL_ORDER: readonly ToolId[] = [
@@ -116,6 +127,7 @@ export const TOOL_ORDER: readonly ToolId[] = [
   'zone',
   'light',
   'token',
+  'ambience',
 ];
 
 export const DOOR_STATE_LABELS: Readonly<Record<DoorState, string>> = {
@@ -136,7 +148,8 @@ const EDGE_TOOLS: readonly ToolId[] = ['wall', 'door', 'window', 'secretDoor', '
 export const isEdgeTool = (tool: ToolId): boolean => EDGE_TOOLS.includes(tool);
 
 /** The tools that work on whole things instead of on edges or terrain. */
-export const isEntityTool = (tool: ToolId): boolean => tool !== 'terrain' && !isEdgeTool(tool);
+export const isEntityTool = (tool: ToolId): boolean =>
+  tool !== 'terrain' && tool !== 'ambience' && !isEdgeTool(tool);
 
 /** The edge an edge tool lays down (nothing, for the eraser). */
 export function edgeOfTool({ tool, doorState }: ToolSettings): Edge {
@@ -162,6 +175,28 @@ export const paintTerrainWith = (
   settings: ToolSettings,
   cell: { x: number; y: number },
 ): GridMap => paintTerrain(map, cell, settings.terrain, settings.brush);
+
+/** Paints or erases ambience on the cells under the brush, as the settings say. */
+export const paintAmbienceWith = (
+  map: GridMap,
+  settings: ToolSettings,
+  cell: { x: number; y: number },
+): GridMap => {
+  const cells = brushCells(map, cell, settings.brush);
+  return settings.ambienceMode === 'erase'
+    ? eraseAmbience(map, cells, settings.ambienceKind)
+    : paintAmbience(map, cells, settings.ambienceKind, settings.ambienceIntensity);
+};
+
+/** What the tools that paint cells do on one: terrain or ambience. */
+export const paintCellWith = (
+  map: GridMap,
+  settings: ToolSettings,
+  cell: { x: number; y: number },
+): GridMap =>
+  settings.tool === 'ambience'
+    ? paintAmbienceWith(map, settings, cell)
+    : paintTerrainWith(map, settings, cell);
 
 export type ToolOutcome = { map: GridMap; selection: Selection | null; message: string };
 

@@ -53,6 +53,7 @@ const PATHS: Record<EditorIconName, ComponentChildren> = {
       <path d="M7.5 17c.9-2 2.5-3 4.5-3s3.6 1 4.5 3" />
     </>
   ),
+  ambience: <path d="M3 8c3-3 6 3 9 0s6 3 9 0M3 13c3-3 6 3 9 0s6 3 9 0M3 18c3-3 6 3 9 0s6 3 9 0" />,
   undo: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
   redo: <path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />,
   zoomIn: (

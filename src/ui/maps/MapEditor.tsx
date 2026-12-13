@@ -51,8 +51,8 @@ import {
   isEntityTool,
   moveBlockedMessage,
   moveSelection,
+  paintCellWith,
   paintEdgeWith,
-  paintTerrainWith,
   type ToolSettings,
 } from '../../application/board/editor/tools';
 import {
@@ -385,7 +385,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
       }
     } else {
       map = cellsAlong(point, point, layout).reduce(
-        (current, cell) => paintTerrainWith(current, settings, cell),
+        (current, cell) => paintCellWith(current, settings, cell),
         map,
       );
     }
@@ -430,7 +430,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
       }
     } else {
       current.map = cellsAlong(current.last, point, layout).reduce(
-        (map, cell) => paintTerrainWith(map, settings, cell),
+        (map, cell) => paintCellWith(map, settings, cell),
         current.map,
       );
     }

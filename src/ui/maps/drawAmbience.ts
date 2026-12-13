@@ -206,3 +206,28 @@ export function drawAmbience(ctx: DrawContext, map: GridMap, frame: Frame, time:
   for (const layer of map.ambience) DRAWERS[layer.kind](ctx, layer, map, frame, time);
   ctx.restore();
 }
+
+const GUIDE_COLORS = {
+  water: '#3f8fe8',
+  mist: '#9fb0bc',
+  rain: '#6a7fd6',
+  dust: '#d9a93a',
+} as const;
+
+/** While the ambience tool is in hand, tints the cells of each layer, stronger for stronger layers, so that the painted zones show even when nothing moves. */
+export function drawAmbienceGuide(ctx: DrawContext, map: GridMap, frame: Frame): void {
+  const { cellPx } = frame;
+  ctx.save();
+  for (const layer of map.ambience) {
+    ctx.fillStyle = GUIDE_COLORS[layer.kind];
+    ctx.globalAlpha = 0.1 + layer.intensity * 0.06;
+    for (const cell of layer.cells) {
+      const column = cell % map.width;
+      const row = (cell - column) / map.width;
+      if (visible(frame, column, row)) {
+        ctx.fillRect(column * cellPx, row * cellPx, cellPx, cellPx);
+      }
+    }
+  }
+  ctx.restore();
+}

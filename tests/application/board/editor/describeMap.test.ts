@@ -11,6 +11,7 @@ import {
   toggleFog,
 } from '../../../../src/application/board/editor/EditorCommand';
 import { horizontalIndex, verticalIndex } from '../../../../src/domain/board/edges';
+import type { GridMap } from '../../../../src/domain/board/GridMap';
 
 describe('describeMap', () => {
   test('an empty map', () => {
@@ -247,5 +248,24 @@ describe('what lies on the map and on a cell', () => {
   test('a zone is named only on its own cells', () => {
     expect(describeCell(crowded(), { x: 2, y: 1 })).toContain('zona de trampa «Dardos»');
     expect(describeCell(crowded(), { x: 3, y: 1 })).not.toContain('zona');
+  });
+});
+
+describe('describeCell with ambience', () => {
+  test('names each kind and its strength after the rest of what is there', () => {
+    const map = {
+      ...blankMap(5, 5),
+      ambience: [
+        { id: 'rain-1', kind: 'rain', intensity: 1, cells: [6] },
+        { id: 'dust-3', kind: 'dust', intensity: 3, cells: [6, 7] },
+      ],
+    } as GridMap;
+    expect(describeCell(map, { x: 1, y: 1 })).toBe(
+      'columna 2, fila 2: terreno normal; sin bordes; ambiente: lluvia (suave), polvo en la luz (intensa)',
+    );
+    expect(describeCell(map, { x: 2, y: 1 })).toBe(
+      'columna 3, fila 2: terreno normal; sin bordes; ambiente: polvo en la luz (intensa)',
+    );
+    expect(describeCell(map, { x: 0, y: 0 })).toBe('columna 1, fila 1: terreno normal; sin bordes');
   });
 });

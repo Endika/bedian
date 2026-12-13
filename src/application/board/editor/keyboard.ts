@@ -5,6 +5,7 @@ import {
   verticalIndex,
 } from '../../../domain/board/edges';
 import type { GridMap, Light, MapToken } from '../../../domain/board/GridMap';
+import { AMBIENCE_LABELS, INTENSITY_LABELS } from '../ambience/AmbienceLayer';
 import { describeCell } from './describeMap';
 import { type Selection, selectionExists, selectionName } from './entities';
 import {
@@ -13,8 +14,8 @@ import {
   isEntityTool,
   moveBlockedMessage,
   moveSelection,
+  paintCellWith,
   paintEdgeWith,
-  paintTerrainWith,
   removeSelection,
   TERRAIN_LABELS,
   TOOL_LABELS,
@@ -66,6 +67,7 @@ export const TOOL_KEYS: Readonly<Record<string, ToolId>> = {
   s: 'secretDoor',
   g: 'eraser',
   t: 'terrain',
+  a: 'ambience',
 };
 
 export const BRUSH_KEY = 'b';
@@ -129,8 +131,9 @@ export function pressKey(state: EditorState, input: KeyInput, newId: () => strin
   }
 
   if (arrow) {
-    if (settings.tool === 'terrain') {
-      return { ...idle, handled: true, message: 'Con el terreno, pinta con Espacio o Intro.' };
+    if (settings.tool === 'terrain' || settings.tool === 'ambience') {
+      const what = settings.tool === 'terrain' ? 'el terreno' : 'el ambiente';
+      return { ...idle, handled: true, message: `Con ${what}, pinta con Espacio o Intro.` };
     }
     if (isEntityTool(settings.tool)) return nudge(idle, arrow);
     const next = paintEdgeWith(map, settings, sideAddress(map.width, cursor, arrow.side));
@@ -157,7 +160,18 @@ export function pressKey(state: EditorState, input: KeyInput, newId: () => strin
       const outcome = applyToolAt(map, settings, cursor, selection, newId);
       return { ...idle, ...outcome, handled: true };
     }
-    const next = paintTerrainWith(map, settings, cursor);
+    const next = paintCellWith(map, settings, cursor);
+    if (settings.tool === 'ambience') {
+      const erasing = settings.ambienceMode === 'erase';
+      const kind = AMBIENCE_LABELS[settings.ambienceKind].toLowerCase();
+      const message =
+        next === map
+          ? `Ya estaba así: ${place(cursor)}.`
+          : erasing
+            ? `Se quita ${kind} de la ${place(cursor)}.`
+            : `${AMBIENCE_LABELS[settings.ambienceKind]} (${(INTENSITY_LABELS[settings.ambienceIntensity] as string).toLowerCase()}) en la ${place(cursor)}.`;
+      return { ...idle, map: next, handled: true, message };
+    }
     const label = TERRAIN_LABELS[settings.terrain].toLowerCase();
     return {
       ...idle,

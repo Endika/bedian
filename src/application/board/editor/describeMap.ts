@@ -1,5 +1,6 @@
 import { type Cell, horizontalIndex, verticalIndex } from '../../../domain/board/edges';
 import type { Edge, GridMap, Terrain } from '../../../domain/board/GridMap';
+import { describeAmbience } from '../ambience/AmbienceLayer';
 import { CATEGORY_LABELS, SIDE_LABELS, ZONE_KIND_LABELS } from './entities';
 
 const plural = (count: number, one: string, many: string): string =>
@@ -108,4 +109,6 @@ function* thingsAt(map: GridMap, cell: Cell): Generator<string> {
       yield `zona de ${ZONE_KIND_LABELS[zone.kind].toLowerCase()} «${zone.name}»`;
     }
   }
+  const mood = describeAmbience(map, index);
+  if (mood) yield `ambiente: ${mood}`;
 }
