@@ -96,12 +96,21 @@ describe('the layers', () => {
     expect(offenders).toStrictEqual([]);
   });
 
-  test('nothing in src imports the service role stores or the R2 client: only the Edge Functions do', () => {
-    const offenders = importsUnder('.').filter(([, specifier]) =>
-      /serverRollStore|serverBoardStore|serverAssetStore|serverAiLedger|r2ObjectStorage/.test(
-        specifier,
-      ),
-    );
+  test('nothing in src imports the service role stores or the R2 client: only the Edge Functions and the server composition do', () => {
+    const offenders = importsUnder('.')
+      .filter(([file]) => !file.startsWith(path.join('src', 'composition') + path.sep))
+      .filter(([, specifier]) =>
+        /serverRollStore|serverBoardStore|serverAssetStore|serverAiLedger|r2ObjectStorage/.test(
+          specifier,
+        ),
+      );
+    expect(offenders).toStrictEqual([]);
+  });
+
+  test('only the local bridge imports the server composition', () => {
+    const offenders = importsUnder('.')
+      .filter(([file]) => !file.startsWith(path.join('src', 'dev') + path.sep))
+      .filter(([file, specifier]) => reachesFolder(file, specifier, 'composition'));
     expect(offenders).toStrictEqual([]);
   });
 

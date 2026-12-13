@@ -11,6 +11,7 @@ export const SHARED_SOURCES = [
   'src/application/board/fogCodec.ts',
   'src/application/board/mapCodec.ts',
   'src/application/character/schema.ts',
+  'src/composition',
   'src/domain/ai',
   'src/domain/assets',
   'src/domain/board',

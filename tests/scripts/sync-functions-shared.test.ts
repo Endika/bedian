@@ -28,6 +28,7 @@ describe('the committed copies of the shared code', () => {
       'src/application/board/fogCodec.ts',
       'src/application/board/mapCodec.ts',
       'src/application/character/schema.ts',
+      'src/composition/composeGm.ts',
       'src/domain/ai/CostLedger.ts',
       'src/domain/assets/imageHeader.ts',
       'src/domain/board/BoardToken.ts',
@@ -216,6 +217,7 @@ describe('syncShared', () => {
     write('src/application/board/mapCodec.ts', 'export const c = 1;\n');
     write('src/application/board/other.ts', 'export const o = 1;\n');
     write('src/application/character/schema.ts', 'export const s = 1;\n');
+    write('src/composition/composeGm.ts', 'export const compose = 1;\n');
     write('src/infrastructure/supabase/serverBoardStore.ts', 'export const b = 1;\n');
     write('src/domain/board/g.ts', 'export const g = 1;\n');
     write('src/domain/mechanics/MovementPolicy.ts', 'export type M = 1;\n');
@@ -250,7 +252,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(28);
+    expect(changed).toHaveLength(29);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -275,7 +277,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(28);
+    expect(outOfDate(root)).toHaveLength(29);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -287,7 +289,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(28);
-    expect(syncShared(root)).toHaveLength(28);
+    expect(outOfDate(root)).toHaveLength(29);
+    expect(syncShared(root)).toHaveLength(29);
   });
 });
