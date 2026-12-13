@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.80.0](https://github.com/Endika/bedian/compare/v0.79.0...v0.80.0) (2026-12-13)
+
+
+### Features
+
+* let an AI companion narrate what its character does ([9a827f1](https://github.com/Endika/bedian/commit/9a827f184630895b373fa45cec9c4fd163867fee))
+
 ## [0.79.0](https://github.com/Endika/bedian/compare/v0.78.0...v0.79.0) (2026-12-13)
 
 
