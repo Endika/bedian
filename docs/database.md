@@ -138,6 +138,21 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
 - `public.export_assets()` lists the caller's files without keys for the export of their data.
 - Rows are deleted with their owner's account; the objects in R2 are deleted first, by the `purge` route.
 
+## AI calls
+
+- `public.ai_calls` has one row per call to an AI model: person, campaign (optional, `set null` when the
+  campaign is deleted so the spend stays), role (`gm`, `companion` or `tool`), model id, input, output and
+  cache read and write tokens, `cost_microusd` (Bedrock bills in USD) and the duration. The cost is an integer number of
+  micro-USD (1 USD = 1 000 000), never a float.
+- It stores numbers only: no prompt, no reply, no other text.
+- A person reads their own rows and nothing else. Nobody writes from the browser: `authenticated` can only
+  select; the `gm` function records each call with the service role.
+- `public.ai_spent(user, from, to)` (service role only) adds up the cost of a person, or of everybody when
+  the user is null, over `[from, to)`: the start is included and the end excluded, so midnight belongs to
+  the new day. The daily cap uses the UTC day (index `ai_calls_user_day_idx`); the monthly cap uses the UTC
+  month (index `ai_calls_created_idx`).
+- Rows are deleted with their owner's account.
+
 ## Running the tests
 
 ```sh
