@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.69.0](https://github.com/Endika/bedian/compare/v0.68.0...v0.69.0) (2026-12-13)
+
+
+### Features
+
+* ask the board function for the view of a player from the client ([b97201a](https://github.com/Endika/bedian/commit/b97201ad2ca5673d16bedb25e8bed9d310c987f6))
+
 ## [0.68.0](https://github.com/Endika/bedian/compare/v0.67.0...v0.68.0) (2026-12-13)
 
 
