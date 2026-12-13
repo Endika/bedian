@@ -1,3 +1,4 @@
+import type { ContextBudget, ContextInput } from '../../../src/application/ai/buildContext';
 import type { RollMessage } from '../../../src/application/dice/RollMessage';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { makeCharacter, srdProfile } from '../../domain/character/characterFixtures';
@@ -49,7 +50,7 @@ export const roll = (overrides: Partial<RollMessage>): RollMessage => ({
   ...overrides,
 });
 
-export const baseInput = () => ({
+export const baseInput = (): ContextInput => ({
   profile: full,
   dossier: { title: 'The Crypt', premise: 'A buried abbey.', notes: ['The abbot lies.'] },
   party: [{ character: makeCharacter(), tokenId: 't-1' }],
@@ -67,3 +68,5 @@ export const baseInput = () => ({
     { author: 'GM', text: 'It creaks.' },
   ],
 });
+
+export const HUGE: ContextBudget = { turns: 100000, summaries: 100000, total: 1000000 };
