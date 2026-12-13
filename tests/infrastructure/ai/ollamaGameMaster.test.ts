@@ -142,6 +142,10 @@ describe('the failures', () => {
     ['a message that is not an object', json({ message: 'hi' })],
     ['a message without content', json({ message: {} })],
     ['content that is not text', json({ message: { content: 5 } })],
+    [
+      'a list whose text would read as a reply',
+      json({ message: { content: ['{"toolCalls":[]}'] } }),
+    ],
     ['content that is not a reply', json({ message: { content: 'plain words' } })],
   ])('are an invalid reply for %s', async (_, response) => {
     expect(await turnOf(response)).toStrictEqual({ ok: false, error: 'invalid_reply' });
