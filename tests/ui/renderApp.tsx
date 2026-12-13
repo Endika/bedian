@@ -10,6 +10,7 @@ import { createFakeCampaignStore } from '../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../fakes/fakeCharacters';
 import { createFakeCompendium, type FakeCompendium } from '../fakes/fakeCompendium';
 import { createFakeDiceStore } from '../fakes/fakeDice';
+import { createFakeGm } from '../fakes/fakeGm';
 import { createFakeMapStore } from '../fakes/fakeMaps';
 import { createFakeProfiles, createFakeRandom, type FakeProfiles } from '../fakes/fakeProfiles';
 import { createFakeUploads } from '../fakes/fakeUploads';
@@ -45,6 +46,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     maps: setup.maps ?? createFakeMapStore().as('ana'),
     dice: setup.dice ?? createFakeDiceStore().as('ana'),
     board: setup.board ?? createFakeBoard(board()).as('ana'),
+    gm: createFakeGm(),
     assets: setup.assets ?? files.as('ana'),
     uploads: setup.uploads ?? createFakeUploads(files, 'ana'),
     compendium,

@@ -1,4 +1,5 @@
 import type { AccountGateway } from '../application/account/AccountGateway';
+import type { GmGateway } from '../application/ai/GmGateway';
 import type { AssetGateway } from '../application/assets/AssetGateway';
 import type { AuthGateway } from '../application/auth/AuthGateway';
 import type { BoardGateway } from '../application/board/BoardGateway';
@@ -82,6 +83,10 @@ export function createUnconfiguredBoard(): BoardGateway {
     door: async () => UNAVAILABLE,
     viewAs: async () => UNAVAILABLE,
   };
+}
+
+export function createUnconfiguredGm(): GmGateway {
+  return { takeTurn: async () => UNAVAILABLE };
 }
 
 export function createUnconfiguredAssets(): AssetGateway {
