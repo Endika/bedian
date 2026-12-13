@@ -109,6 +109,12 @@ describe('the budget', () => {
     expect(summariesOf(under)).toBe(renderSummaries(input().summaries));
   });
 
+  test('with no summaries, gives the turns all the room left', () => {
+    const noSummaries = { ...input(), summaries: [] };
+    const blocks = buildContext(noSummaries, { ...HUGE, total: fixedCost() + turnsCost(3) });
+    expect(turnsOf(blocks)).toBe(renderTurns(input().turns));
+  });
+
   test('drops all the turns before any summary', () => {
     const noTurns = fixedCost() + summariesCost(2);
     const blocks = buildContext(input(), { ...HUGE, total: noTurns });
