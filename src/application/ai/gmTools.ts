@@ -191,7 +191,7 @@ export const GM_TOOLS: readonly GmTool[] = [
 ];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+  value instanceof Object && !Array.isArray(value);
 
 const cleanString = (value: unknown, maxLength: number): string | null =>
   typeof value === 'string' &&
@@ -224,10 +224,12 @@ function readArg(value: unknown, spec: ArgSpec): { value: ArgValue } | { expecte
         : { expected: `an integer from ${spec.min} to ${spec.max}` };
     case 'boolean':
       return typeof value === 'boolean' ? { value } : { expected: 'true or false' };
-    case 'enum':
-      return typeof value === 'string' && spec.values.includes(value)
-        ? { value }
-        : { expected: `one of ${spec.values.join(', ')}` };
+    case 'enum': {
+      const read = spec.values.find((allowed) => allowed === value);
+      return read === undefined
+        ? { expected: `one of ${spec.values.join(', ')}` }
+        : { value: read };
+    }
     case 'dice':
       if (typeof value !== 'string') return { expected: 'valid dice notation such as 1d20+3' };
       try {
@@ -240,7 +242,7 @@ function readArg(value: unknown, spec: ArgSpec): { value: ArgValue } | { expecte
       }
     case 'scalar': {
       if (typeof value === 'boolean') return { value };
-      if (typeof value === 'number' && Number.isFinite(value)) return { value };
+      if (Number.isFinite(value)) return { value: value as number };
       const read = cleanString(value, MAX_TEXT_LENGTH);
       return read === null
         ? { expected: 'a text, a finite number or true or false' }
