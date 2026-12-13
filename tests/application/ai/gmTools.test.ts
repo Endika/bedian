@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
+  COMPANION_TOOLS,
   GM_TOOLS,
   type GmTool,
   MAX_AMOUNT,
@@ -25,6 +26,14 @@ const args = (name: string, sent: unknown) => {
   expect(verdict.call.name).toBe(name);
   return verdict.call.args;
 };
+
+describe('the catalogue of a companion', () => {
+  test('is the game master’s own move_token and request_roll, and nothing else', () => {
+    expect(COMPANION_TOOLS.map((tool) => tool.name)).toStrictEqual(['move_token', 'request_roll']);
+    expect(COMPANION_TOOLS[0]).toBe(GM_TOOLS[0]);
+    expect(COMPANION_TOOLS[1]).toBe(GM_TOOLS[1]);
+  });
+});
 
 describe('the catalogue', () => {
   test('has the thirteen tools of the spec, in order', () => {

@@ -1,3 +1,4 @@
+import { isGameMasterOfBoard } from './gmAccess';
 import { parseGmBody } from './gmBody';
 import type { GmTurnDeps, TurnLimits } from './gmPorts';
 import { createToolRunner, type ToolRunnerDeps } from './gmToolRunner';
@@ -35,9 +36,9 @@ export function createGmTurnHandler<Tool extends { name: string }>(deps: GmTurnH
   return async (userId: string, body: unknown): Promise<GmTurnReply> => {
     const request = parseGmBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
-    const role = await deps.roles.roleOf(request.campaignId, userId);
-    const board = role === 'gm' ? await deps.boards.load(request.boardId) : null;
-    if (!board || board.campaignId !== request.campaignId) return { ok: false, error: 'not_found' };
+    if (!(await isGameMasterOfBoard(deps, userId, request.campaignId, request.boardId))) {
+      return { ok: false, error: 'not_found' };
+    }
     const scene = await deps.scenes.load({ ...request, userId });
     if (!scene) return { ok: false, error: 'not_found' };
 

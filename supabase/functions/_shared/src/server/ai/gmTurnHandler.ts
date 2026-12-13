@@ -1,4 +1,5 @@
 // Generated from src/server/ai/gmTurnHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { isGameMasterOfBoard } from './gmAccess.ts';
 import { parseGmBody } from './gmBody.ts';
 import type { GmTurnDeps, TurnLimits } from './gmPorts.ts';
 import { createToolRunner, type ToolRunnerDeps } from './gmToolRunner.ts';
@@ -36,9 +37,9 @@ export function createGmTurnHandler<Tool extends { name: string }>(deps: GmTurnH
   return async (userId: string, body: unknown): Promise<GmTurnReply> => {
     const request = parseGmBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
-    const role = await deps.roles.roleOf(request.campaignId, userId);
-    const board = role === 'gm' ? await deps.boards.load(request.boardId) : null;
-    if (!board || board.campaignId !== request.campaignId) return { ok: false, error: 'not_found' };
+    if (!(await isGameMasterOfBoard(deps, userId, request.campaignId, request.boardId))) {
+      return { ok: false, error: 'not_found' };
+    }
     const scene = await deps.scenes.load({ ...request, userId });
     if (!scene) return { ok: false, error: 'not_found' };
 

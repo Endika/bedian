@@ -1,0 +1,21 @@
+import type { ContextBlock } from './gmPorts';
+
+/** The one character a companion plays, as it exists on the board. */
+export type CompanionSelf = { tokenId: string; characterId: string };
+
+export type CompanionScene = CompanionSelf & { blocks: readonly ContextBlock[] };
+
+export type CompanionSceneSource = {
+  /**
+   * What the companion reads, or null if the campaign has no such companion on this board. The
+   * `blocks` must be built from the board as the player sees it, never from what only the game master
+   * knows, plus the sheet and the personality of the companion: the code cannot tell a secret from
+   * a clue once it is text.
+   */
+  load(request: {
+    userId: string;
+    campaignId: string;
+    boardId: string;
+    companionId: string;
+  }): Promise<CompanionScene | null>;
+};

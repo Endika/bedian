@@ -1,0 +1,93 @@
+import { describe, expect, test } from 'vitest';
+import { restrictToCompanion } from '../../../src/server/ai/companionToolRunner';
+import type { ToolCall } from '../../../src/server/ai/gmPorts';
+import type { ToolContext, ToolResult } from '../../../src/server/ai/gmToolRunner';
+
+const SELF = { tokenId: 'token-own', characterId: 'char-own' };
+const context: ToolContext = { userId: 'gm', campaignId: 'c', boardId: 'b' };
+
+function setup() {
+  const ran: ToolCall[] = [];
+  const run = restrictToCompanion(async (_context, call): Promise<ToolResult> => {
+    ran.push(call);
+    return { id: call.id, name: call.name, ok: true, data: { ran: true } };
+  }, SELF);
+  return { run, ran };
+}
+
+const move = (tokenId: string): ToolCall => ({
+  id: 'm',
+  name: 'move_token',
+  args: { tokenId, x: 1, y: 1 },
+});
+const roll = (characterId: string): ToolCall => ({
+  id: 'r',
+  name: 'request_roll',
+  args: { characterId, dice: '1d20', reason: 'Check' },
+});
+
+describe('what a companion may call', () => {
+  test('moving its own token goes through to the runner', async () => {
+    const { run, ran } = setup();
+    expect(await run(context, move('token-own'))).toStrictEqual({
+      id: 'm',
+      name: 'move_token',
+      ok: true,
+      data: { ran: true },
+    });
+    expect(ran).toStrictEqual([move('token-own')]);
+  });
+
+  test('moving another token is refused and not run', async () => {
+    const { run, ran } = setup();
+    expect(await run(context, move('token-other'))).toStrictEqual({
+      id: 'm',
+      name: 'move_token',
+      ok: false,
+      code: 'not_own_token',
+      data: {},
+      detail: 'you may only move your own token',
+    });
+    expect(ran).toStrictEqual([]);
+  });
+
+  test('rolling for its own character goes through to the runner', async () => {
+    const { run, ran } = setup();
+    expect(await run(context, roll('char-own'))).toMatchObject({ ok: true });
+    expect(ran).toStrictEqual([roll('char-own')]);
+  });
+
+  test('rolling for another character is refused and not run', async () => {
+    const { run, ran } = setup();
+    expect(await run(context, roll('char-other'))).toStrictEqual({
+      id: 'r',
+      name: 'request_roll',
+      ok: false,
+      code: 'not_own_character',
+      data: {},
+      detail: 'you may only roll for your own character',
+    });
+    expect(ran).toStrictEqual([]);
+  });
+
+  test('its own token is no excuse to roll, nor its own character to move', async () => {
+    const { run, ran } = setup();
+    expect(await run(context, roll('token-own'))).toMatchObject({ code: 'not_own_character' });
+    expect(await run(context, move('char-own'))).toMatchObject({ code: 'not_own_token' });
+    expect(ran).toStrictEqual([]);
+  });
+
+  test('any other tool is refused and not run, even if the turn was given a wider catalogue', async () => {
+    const { run, ran } = setup();
+    const heal: ToolCall = { id: 'h', name: 'heal', args: { tokenId: 'token-own' } };
+    expect(await run(context, heal)).toStrictEqual({
+      id: 'h',
+      name: 'heal',
+      ok: false,
+      code: 'not_a_companion_tool',
+      data: {},
+      detail: 'you may only move your token and roll for yourself',
+    });
+    expect(ran).toStrictEqual([]);
+  });
+});
