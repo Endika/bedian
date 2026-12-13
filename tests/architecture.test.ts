@@ -44,7 +44,7 @@ function reachesFolder(file: string, specifier: string, folder: string): boolean
   );
 }
 
-/** What names the local game master bridge: its adapter, its header, its dev path, its token file and its address. */
+/** What names the local game master bridge and its development panel: its adapter, header, dev paths, token file, address, calls path, the panel's route, component, export name and styles. */
 const BRIDGE_MARKERS = [
   'createBridgeGm',
   'X-Bridge-Token',
@@ -52,6 +52,11 @@ const BRIDGE_MARKERS = [
   'gm-bridge-token',
   '127.0.0.1:8787',
   'bridgeProtocol',
+  '/calls',
+  '/dev/ia',
+  'AiDevPanel',
+  'ia-llamadas',
+  'ai-dev-call',
 ];
 
 function findNames(directory: string, names: readonly string[]): string[] {
@@ -188,6 +193,10 @@ describe('the bridge scanner', () => {
         path.join(dir, 'other.js'),
         'u = "http://127.0.0.1:8787"; import "./bridgeProtocol"',
       );
+      writeFileSync(
+        path.join(dir, 'panel.js'),
+        'fetch(base + "/calls"); path = "/dev/ia"; AiDevPanel; "ia-llamadas-"; ".ai-dev-call"',
+      );
       writeFileSync(path.join(dir, 'clean.js'), 'const bridge = 1;');
       expect(findNames(dir, BRIDGE_MARKERS).sort()).toStrictEqual([
         'assets/app.js: X-Bridge-Token',
@@ -196,6 +205,11 @@ describe('the bridge scanner', () => {
         'index.html: gm-bridge-token',
         'other.js: 127.0.0.1:8787',
         'other.js: bridgeProtocol',
+        'panel.js: /calls',
+        'panel.js: /dev/ia',
+        'panel.js: AiDevPanel',
+        'panel.js: ai-dev-call',
+        'panel.js: ia-llamadas',
       ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });

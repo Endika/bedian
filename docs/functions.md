@@ -323,6 +323,25 @@ Claude Code runs with no tools, no MCP servers, no settings and no saved session
 temporary folder, with the prompt on its standard input. `tests/architecture.test.ts` builds the web
 app and checks that none of the bridge is in it.
 
+#### The AI panel
+
+With the bridge on, `http://localhost:5173/bedian/dev/ia` lists the last 200 model calls (newest
+first; in memory only, gone when the bridge stops). Each one shows the model, the duration, the
+tokens, the cache read and write, the error code if it failed, and what the same tokens would cost on
+Bedrock with the production `PRICES` for Sonnet 4.6 and Haiku 4.5 (the local model itself costs
+nothing). Expanding a call shows the request (each context block with its kind and whether it is
+cacheable, and the names of the tools offered), the raw reply and the structured reply. The buttons
+refresh the list, clear it, and export it as `ia-llamadas-<timestamp>.json`.
+
+- The bridge serves the list at `GET /calls` and clears it with `DELETE /calls`, behind the same
+  token and origin checks as the turn; any other method is `405`.
+- The raw text is taken at the transport the bridge injects (the `stdout` of `claude`, the body of
+  Ollama's answer), not from the adapters; each call has its own slot, so two turns at once do not
+  mix.
+- The route is registered only under the same `import.meta.env.DEV && VITE_GM === 'bridge'` gate as
+  the bridge adapter, by a dynamic import, so it is not in the published build: the build test also
+  looks for the panel's route, component, export name, styles and the `/calls` path.
+
 ## Deploying
 
 The deploy workflow runs `supabase db push` and `supabase functions deploy --use-api` when

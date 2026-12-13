@@ -1,5 +1,6 @@
 import type { AiErrorCode, ContextBlock, TokenUsage } from '../../application/ai/GameMasterAI';
 import type { RawToolCall } from '../../application/ai/gmTools';
+import { BRIDGE_CALLS_PATH, BRIDGE_TOKEN_HEADER, BRIDGE_TOKEN_PATH } from './bridgeProtocol';
 
 /** The model's answer as the game master understood it, or why there was none. */
 export type BridgeCallResult =
@@ -25,3 +26,38 @@ export type BridgeCall = {
   raw: string | null;
   estimate: BridgeCallEstimate;
 };
+
+export type BridgeCallsClient = {
+  /** Newest first. */
+  list(): Promise<BridgeCall[]>;
+  clear(): Promise<void>;
+};
+
+export type BridgeCallsDeps = {
+  /** The bridge's address. */
+  url: string;
+  fetch(input: string, init?: RequestInit): Promise<Response>;
+};
+
+/** The bridge's record of the model calls, read with the token the dev server serves. Dev only. */
+export function createBridgeCallsClient(deps: BridgeCallsDeps): BridgeCallsClient {
+  const callsUrl = new URL(BRIDGE_CALLS_PATH, deps.url).href;
+  async function send(method: 'GET' | 'DELETE'): Promise<Response> {
+    const tokenResponse = await deps.fetch(BRIDGE_TOKEN_PATH);
+    if (!tokenResponse.ok) throw new TypeError('the bridge token is not served');
+    const response = await deps.fetch(callsUrl, {
+      method,
+      headers: { [BRIDGE_TOKEN_HEADER]: await tokenResponse.text() },
+    });
+    if (!response.ok) throw new TypeError(`the bridge answered ${response.status}`);
+    return response;
+  }
+  return {
+    async list() {
+      return (await (await send('GET')).json()) as BridgeCall[];
+    },
+    async clear() {
+      await send('DELETE');
+    },
+  };
+}
