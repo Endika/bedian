@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.61.0](https://github.com/Endika/bedian/compare/v0.60.0...v0.61.0) (2026-12-13)
+
+
+### Features
+
+* validate the game master's narration and the speech for the bubbles ([de0cff5](https://github.com/Endika/bedian/commit/de0cff5c7d20347c9bd69b89f97702c965b868a6))
+
 ## [0.60.0](https://github.com/Endika/bedian/compare/v0.59.0...v0.60.0) (2026-12-13)
 
 
