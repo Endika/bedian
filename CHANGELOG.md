@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.66.0](https://github.com/Endika/bedian/compare/v0.65.0...v0.66.0) (2026-12-13)
+
+
+### Features
+
+* write the instructions, rules, sheets, scene and turns the game master reads ([823aeb3](https://github.com/Endika/bedian/commit/823aeb3bcb61bf75b06134def5d0008cf3305039))
+
 ## [0.65.0](https://github.com/Endika/bedian/compare/v0.64.0...v0.65.0) (2026-12-13)
 
 
