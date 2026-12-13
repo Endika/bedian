@@ -50,7 +50,8 @@ export function createGmHttpHandler(deps: GmHttpDeps) {
         const { ok: _ok, ...answer } = reply;
         return json(200, answer);
       }
-      return fail(reply.error, reply.scope === undefined ? {} : { scope: reply.scope });
+      const { ok: _ok, error, ...extra } = reply;
+      return fail(error, extra);
     } catch {
       return fail('unavailable');
     }
