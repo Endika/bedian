@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.64.0](https://github.com/Endika/bedian/compare/v0.63.0...v0.64.0) (2026-12-13)
+
+
+### Features
+
+* add the game master port and a scripted game master ([888becf](https://github.com/Endika/bedian/commit/888becfce3bee2bd64f0ddaf7619a056b09d7d94))
+* delete accounts only through the server and drop the client purge route and RPC ([b1a1159](https://github.com/Endika/bedian/commit/b1a11597ad7887a52cd34f64c0454fb97e65fccd))
+* list the game master's tools and validate each call ([0841799](https://github.com/Endika/bedian/commit/084179958d8a9f052b4c3775ee50e61e0008863c))
+
 ## [0.63.0](https://github.com/Endika/bedian/compare/v0.62.0...v0.63.0) (2026-12-13)
 
 
