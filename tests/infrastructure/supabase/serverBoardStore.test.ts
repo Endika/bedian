@@ -7,8 +7,8 @@ import {
   createServerBoardStore,
   createServerRoles,
   type ServerBoardApi,
-  type TokenRow,
 } from '../../../src/infrastructure/supabase/serverBoardStore';
+import type { TokenRow } from '../../../src/infrastructure/supabase/tokenRow';
 import type { Sight } from '../../../src/server/board/ports';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
 

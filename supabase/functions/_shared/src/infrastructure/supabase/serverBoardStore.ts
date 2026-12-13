@@ -1,9 +1,8 @@
 // Generated from src/infrastructure/supabase/serverBoardStore.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { decodeFog, encodeFog } from '../../application/board/fogCodec.ts';
 import { MAP_SCHEMA_VERSION, migrateMapData, packMap } from '../../application/board/mapCodec.ts';
-import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { emptyFog } from '../../domain/board/fog/FogMemory.ts';
-import type { GridMap, SizeCategory, TokenSide } from '../../domain/board/GridMap.ts';
+import type { GridMap } from '../../domain/board/GridMap.ts';
 import type { BoardRole } from '../../server/board/playerView.ts';
 import type {
   BoardStore,
@@ -12,6 +11,7 @@ import type {
   WriteFailure,
   WriteResult,
 } from '../../server/board/ports.ts';
+import { type TokenRow, toToken } from './tokenRow.ts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
@@ -23,22 +23,6 @@ export type BoardRow = {
   background_asset_id: string | null;
   board_secrets: { data: unknown } | null;
   campaigns: { profile_id: string } | null;
-};
-
-export type TokenRow = {
-  id: string;
-  side: TokenSide;
-  owner_id: string | null;
-  character_id: string | null;
-  x: number;
-  y: number;
-  size: number;
-  category: SizeCategory;
-  label: string;
-  speed_feet: number;
-  light: Record<string, unknown> | null;
-  visible_to_party: boolean;
-  hidden: boolean;
 };
 
 const BOARD_COLUMNS =
@@ -112,22 +96,6 @@ const written = ({ data, error }: Awaited<Reply<number>>): WriteResult =>
   error || typeof data !== 'number'
     ? { ok: false, error: FAILURES.get(error?.code) ?? 'unavailable' }
     : { ok: true, version: data };
-
-const toToken = (row: TokenRow): BoardToken => ({
-  id: row.id,
-  side: row.side,
-  ownerId: row.owner_id,
-  characterId: row.character_id,
-  x: row.x,
-  y: row.y,
-  size: row.size,
-  category: row.category,
-  label: row.label,
-  speedFeet: row.speed_feet,
-  light: row.light,
-  visibleToParty: row.visible_to_party,
-  hidden: row.hidden,
-});
 
 function toMap(row: BoardRow): GridMap {
   const body = row.board_secrets && migrateMapData(row.board_secrets.data, row.schema_version);

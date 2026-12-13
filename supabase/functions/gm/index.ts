@@ -58,6 +58,8 @@ Deno.serve(
   composeGm({
     admin,
     gm: bedrockGameMaster(),
+    // The real scene needs a rule-profile loader for Deno (the SRD data is about 4.4 MB of JSON).
+    scenes: { load: async () => ({ blocks: [], speakerIds: [] }) },
     ledger: createServerAiLedger(admin),
     prices: PRICES,
     log,
