@@ -2,7 +2,7 @@
 import { parseGmBody } from './gmBody.ts';
 import type { GmTurnDeps, TurnLimits } from './gmPorts.ts';
 import { createToolRunner, type ToolRunnerDeps } from './gmToolRunner.ts';
-import { playTurn, type TurnReply } from './turnLoop.ts';
+import { playTurn, type TurnError, type TurnReply } from './turnLoop.ts';
 
 /**
  * Four steps are enough to move, ask for a roll, read the result and narrate; a model that needs more
@@ -20,6 +20,7 @@ export const DEFAULT_TURN_LIMITS: TurnLimits = {
 
 /** The reply of a game master's turn. */
 export type GmTurnReply = TurnReply;
+export type GmTurnError = TurnError;
 
 export type GmTurnHandlerDeps<Tool extends { name: string }> = GmTurnDeps<Tool> &
   Omit<ToolRunnerDeps, 'boards'>;
