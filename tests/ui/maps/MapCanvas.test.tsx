@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vit
 import { blankMap } from '../../../src/application/board/editor/blankMap';
 import { createZone, placeLight } from '../../../src/application/board/editor/EditorCommand';
 import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
+import type { GridMap } from '../../../src/domain/board/GridMap';
 import { FIRST_VIEW, MapCanvas, type MapCanvasProps } from '../../../src/ui/maps/MapCanvas';
 import { type Call, recordingContext } from './fakeContext';
 
@@ -59,7 +60,13 @@ const realMatchMedia = window.matchMedia.bind(window);
 function motion(allowed: boolean) {
   const real = realMatchMedia;
   vi.spyOn(window, 'matchMedia').mockImplementation((query: string) =>
-    query.includes('reduced-motion') ? ({ matches: allowed } as MediaQueryList) : real(query),
+    query.includes('reduced-motion')
+      ? ({
+          matches: query.includes('no-preference') ? allowed : !allowed,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        } as unknown as MediaQueryList)
+      : real(query),
   );
 }
 
@@ -210,6 +217,179 @@ describe('flickering lights', () => {
     flush(1000);
     expect(frames.size).toBe(0);
     cleanup();
+    motion(true);
+    render(<MapCanvas {...props()} />);
+    flush(1000);
+    expect(frames.size).toBe(0);
+  });
+});
+
+describe('the ambience of the map', () => {
+  const rainy = {
+    ...blankMap(10, 8),
+    ambience: [{ id: 'rain-2', kind: 'rain', intensity: 2, cells: [11, 12, 13, 21, 22] }],
+  } as GridMap;
+  const strokes = (calls: Call[]) =>
+    calls.filter((call) => call.name === 'stroke' && call.strokeStyle === '#bcd4f2');
+  const hidden = (value: boolean) => vi.spyOn(document, 'hidden', 'get').mockReturnValue(value);
+  const battery = (level: number, charging: boolean) => {
+    const target = new EventTarget();
+    const manager = Object.assign(target, { level, charging });
+    (navigator as unknown as Record<string, unknown>).getBattery = () => Promise.resolve(manager);
+    return manager;
+  };
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'getBattery');
+    Reflect.deleteProperty(navigator, 'connection');
+  });
+
+  test('is drawn over the picture and keeps drawing at most 30 times a second', () => {
+    motion(true);
+    render(<MapCanvas {...props({ map: rainy })} />);
+    flush(1000);
+    expect(strokes(ctx.calls)).toHaveLength(1);
+    expect(frames.size).toBe(1);
+    flush(1010);
+    expect(strokes(ctx.calls)).toHaveLength(1);
+    flush(1034);
+    expect(strokes(ctx.calls)).toHaveLength(2);
+    expect(frames.size).toBe(1);
+  });
+
+  test('is not drawn and nothing is scheduled when less motion is asked for: the map is its still picture', () => {
+    motion(false);
+    render(<MapCanvas {...props({ map: rainy })} />);
+    flush(1000);
+    expect(strokes(ctx.calls)).toHaveLength(0);
+    expect(frames.size).toBe(0);
+  });
+
+  test('is not drawn when the browser asks to save data', () => {
+    motion(true);
+    Object.assign(navigator, { connection: { saveData: true } });
+    render(<MapCanvas {...props({ map: rainy })} />);
+    flush(1000);
+    expect(strokes(ctx.calls)).toHaveLength(0);
+    expect(frames.size).toBe(0);
+  });
+
+  test('is not drawn on a low battery, and is on a charging one', async () => {
+    motion(true);
+    battery(0.1, false);
+    const low = render(<MapCanvas {...props({ map: rainy })} />);
+    await act(async () => {});
+    ctx.calls.length = 0;
+    flush(1000);
+    flush(1100);
+    expect(strokes(ctx.calls)).toHaveLength(0);
+    expect(frames.size).toBe(0);
+    await act(async () => low.unmount());
+    battery(0.1, true);
+    render(<MapCanvas {...props({ map: rainy })} />);
+    await act(async () => {});
+    flush(1000);
+    expect(strokes(ctx.calls).length).toBeGreaterThan(0);
+  });
+
+  test('follows the battery: it stops when it drops and is back when it charges', async () => {
+    motion(true);
+    const manager = battery(0.9, false);
+    render(<MapCanvas {...props({ map: rainy })} />);
+    await act(async () => {});
+    flush(1000);
+    expect(frames.size).toBe(1);
+    Object.assign(manager, { level: 0.1 });
+    await act(async () => {
+      manager.dispatchEvent(new Event('levelchange'));
+    });
+    flush(1100);
+    expect(frames.size).toBe(0);
+    Object.assign(manager, { charging: true });
+    await act(async () => {
+      manager.dispatchEvent(new Event('chargingchange'));
+    });
+    expect(frames.size).toBe(1);
+  });
+
+  test('a battery that cannot be read counts as unknown', async () => {
+    motion(true);
+    (navigator as unknown as Record<string, unknown>).getBattery = () =>
+      Promise.reject(new Error('no'));
+    render(<MapCanvas {...props({ map: rainy })} />);
+    await act(async () => {});
+    flush(1000);
+    expect(strokes(ctx.calls).length).toBeGreaterThan(0);
+  });
+
+  test('a battery answered after the map is gone is ignored', async () => {
+    motion(true);
+    let answer: (value: unknown) => void = () => {};
+    (navigator as unknown as Record<string, unknown>).getBattery = () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      });
+    const view = render(<MapCanvas {...props({ map: rainy })} />);
+    await act(async () => view.unmount());
+    const manager = Object.assign(new EventTarget(), { level: 0.1, charging: false });
+    const added = vi.spyOn(manager, 'addEventListener');
+    await act(async () => answer(manager));
+    expect(added).not.toHaveBeenCalled();
+  });
+
+  test('stops listening to the battery when the map goes away', async () => {
+    motion(true);
+    const manager = battery(0.9, false);
+    const removed = vi.spyOn(manager, 'removeEventListener');
+    const view = render(<MapCanvas {...props({ map: rainy })} />);
+    await act(async () => {});
+    await act(async () => view.unmount());
+    expect(removed).toHaveBeenCalledTimes(2);
+  });
+
+  test('falls back to still for good when the first two seconds run under 24 frames a second', () => {
+    motion(true);
+    render(<MapCanvas {...props({ map: rainy })} />);
+    flush(1000);
+    act(() => {
+      for (let now = 1100; now <= 3300; now += 100) flush(now);
+    });
+    ctx.calls.length = 0;
+    flush(3400);
+    expect(frames.size).toBe(0);
+    flush(3500);
+    expect(strokes(ctx.calls)).toHaveLength(0);
+  });
+
+  test('keeps moving when the first two seconds run at 60 frames a second', () => {
+    motion(true);
+    render(<MapCanvas {...props({ map: rainy })} />);
+    for (let now = 1000; now <= 3200; now += 1000 / 60) flush(now);
+    expect(frames.size).toBe(1);
+  });
+
+  test('stops with the tab hidden and starts measuring again when it is back', () => {
+    motion(true);
+    const spy = hidden(false);
+    render(<MapCanvas {...props({ map: rainy })} />);
+    flush(1000);
+    expect(frames.size).toBe(1);
+    spy.mockReturnValue(true);
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    flush(1100);
+    expect(frames.size).toBe(0);
+    spy.mockReturnValue(false);
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(frames.size).toBe(1);
+    for (let now = 60_000; now <= 62_100; now += 1000 / 60) flush(now);
+    expect(frames.size).toBe(1);
+  });
+
+  test('a map with no ambience schedules nothing', () => {
     motion(true);
     render(<MapCanvas {...props()} />);
     flush(1000);

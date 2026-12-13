@@ -43,7 +43,11 @@ const realMatchMedia = window.matchMedia.bind(window);
 beforeEach(() => {
   vi.spyOn(window, 'matchMedia').mockImplementation((query: string) =>
     query.includes('reduced-motion')
-      ? ({ matches: false } as MediaQueryList)
+      ? ({
+          matches: false,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        } as unknown as MediaQueryList)
       : realMatchMedia(query),
   );
   localStorage.clear();

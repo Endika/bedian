@@ -30,6 +30,7 @@ import {
 import { isDark, readPalette } from './palette';
 import { createRenderer } from './renderer';
 import { browserSurface, makeTextures } from './textures';
+import { useMotionBudget, usePageVisible } from './useMotionBudget';
 import { useThemeVersion } from './useThemeVersion';
 
 /** Where the map sits until the frame has been measured: 32 px cells, 10 px in from the corner. */
@@ -121,7 +122,15 @@ export function MapCanvas(props: MapCanvasProps) {
   const theme = useThemeVersion();
   const screen = measured ?? FIRST_SCREEN;
   const pixelRatio = backingRatio(window.devicePixelRatio, screen.width, screen.height);
-  const animate = motionAllowed() && map.lights.some((light) => light.flicker !== 'none');
+  const budget = useMotionBudget();
+  const visible = usePageVisible();
+  const animate =
+    visible && motionAllowed() && map.lights.some((light) => light.flicker !== 'none');
+  const moving = visible && budget.decision === 'animated' && map.ambience.length > 0;
+
+  useEffect(() => {
+    if (visible) budget.restartMeasure();
+  }, [visible]);
 
   useLayoutEffect(() => {
     const { clientWidth, clientHeight } = frame.current as HTMLDivElement;
@@ -162,12 +171,14 @@ export function MapCanvas(props: MapCanvasProps) {
         textures,
         dark: isDark(palette.ground),
         time: animate ? (now - started.current) / 1000 : null,
+        ambienceTime: moving ? (now - started.current) / 1000 : null,
         overlay: { selection, cursor, tool, hover, run, zone: hoverZone },
         background,
       });
-      if (animate) request = requestAnimationFrame(next);
+      if (animate || moving) request = requestAnimationFrame(next);
     };
     const next = (now: number) => {
+      if (moving) budget.frame(now);
       if (now - last >= FLICKER_FRAME_MS) paint(now);
       else request = requestAnimationFrame(next);
     };
@@ -189,6 +200,7 @@ export function MapCanvas(props: MapCanvasProps) {
     screen.width,
     screen.height,
     animate,
+    moving,
   ]);
 
   useEffect(() => {

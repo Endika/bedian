@@ -35,6 +35,7 @@ const input = (over: Partial<RenderInput> = {}): RenderInput => ({
   textures: TEXTURES,
   dark: false,
   time: null,
+  ambienceTime: null,
   overlay: { selection: null, cursor: null, tool: 'select', hover: null, run: [], zone: null },
   background: null,
   ...over,
@@ -329,5 +330,39 @@ describe('the live layers', () => {
     expect(live.some((c) => c.name === 'stroke' && c.strokeStyle === 'gold')).toBe(true);
     expect(named(live, 'strokeRect').at(-1)?.strokeStyle).toBe('paper');
     expect(live.at(-1)?.name).toBe('restore');
+  });
+});
+
+describe('the ambience over the still layers', () => {
+  const rainy = {
+    ...blankMap(10, 8),
+    ambience: [{ id: 'rain-2', kind: 'rain', intensity: 2, cells: [11, 12, 13] }],
+  } as GridMap;
+
+  test('draws between the copy of the still layers and the tokens, in map pixels, when it has a time', () => {
+    const { renderer } = setup();
+    const ctx = recordingContext();
+    renderer.render(ctx, input({ map: rainy, ambienceTime: 1.5 }));
+    const names = ctx.calls.map((c) => c.name);
+    const copy = names.indexOf('drawImage');
+    const stroke = names.indexOf('stroke');
+    expect(stroke).toBeGreaterThan(copy);
+    expect(ctx.calls.slice(copy + 2, copy + 5).map((c) => [c.name, c.args])).toEqual([
+      ['save', []],
+      ['scale', [2, 2]],
+      ['translate', [10, 20]],
+    ]);
+  });
+
+  test('draws nothing when still, so that the map is exactly its still picture', () => {
+    const { renderer } = setup();
+    const still = recordingContext();
+    renderer.render(still, input({ map: rainy, ambienceTime: null }));
+    const bare = recordingContext();
+    renderer.render(bare, input({ map: { ...rainy, ambience: [] }, ambienceTime: 1.5 }));
+    expect(named(still.calls, 'stroke')).toHaveLength(0);
+    expect(still.calls.map((c) => [c.name, c.args])).toEqual(
+      bare.calls.map((c) => [c.name, c.args]),
+    );
   });
 });

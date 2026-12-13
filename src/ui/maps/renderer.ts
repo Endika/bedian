@@ -8,6 +8,7 @@ import {
 import { isEdgeTool } from '../../application/board/editor/tools';
 import { type Size, type View, visibleWindow } from '../../application/board/editor/viewport';
 import type { GridMap } from '../../domain/board/GridMap';
+import { drawAmbience } from './drawAmbience';
 import { drawGlows, drawLightGlyphs, drawLightRings, drawTokens, GLOW_CAP } from './drawEntities';
 import {
   type BackgroundLayer,
@@ -35,6 +36,8 @@ export type RenderInput = {
   dark: boolean;
   /** Seconds since the editor opened, for flickering lights; null when they stay still. */
   time: number | null;
+  /** Seconds for the ambience layers over the picture; null when the map is to look exactly like its still picture. */
+  ambienceTime: number | null;
   overlay: Overlay;
   /** The picture under the grid once it has loaded, or null. */
   background: BackgroundLayer | null;
@@ -180,6 +183,14 @@ export function createRenderer(make: MakeSurface): Renderer {
       } else {
         drawStill(ctx, map, frame, palette, textures, { edgeFocus, background });
         stats.whole++;
+      }
+
+      if (input.ambienceTime !== null && map.ambience.length > 0) {
+        ctx.save();
+        ctx.scale(pixelRatio, pixelRatio);
+        ctx.translate(view.x, view.y);
+        drawAmbience(ctx, map, frame, input.ambienceTime);
+        ctx.restore();
       }
 
       if (map.lights.length > 0) drawGlowLayer(ctx, input, frame);
