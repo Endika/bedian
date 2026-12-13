@@ -2,12 +2,14 @@
 import { bearerJwt, createResponder, parseJson, readLimited } from '../http.ts';
 import type { DoorError, DoorReply } from './doorHandler.ts';
 import type { MoveError, MoveReply } from './moveHandler.ts';
+import type { ViewError, ViewReply } from './viewHandler.ts';
 
 export type BoardHttpDeps = {
   /** The id of the person a JWT belongs to, or null if it is not a valid session. */
   authenticate(jwt: string): Promise<string | null>;
   move(userId: string, body: unknown): Promise<MoveReply>;
   door(userId: string, body: unknown): Promise<DoorReply>;
+  view(userId: string, body: unknown): Promise<ViewReply>;
   /** The one web origin allowed to call the function from a browser. */
   allowedOrigin: string;
 };
@@ -15,7 +17,13 @@ export type BoardHttpDeps = {
 export const MAX_BODY_BYTES = 8192;
 
 const STATUS: Record<
-  MoveError | DoorError | 'unauthorized' | 'method_not_allowed' | 'payload_too_large' | 'not_found',
+  | MoveError
+  | DoorError
+  | ViewError
+  | 'unauthorized'
+  | 'method_not_allowed'
+  | 'payload_too_large'
+  | 'not_found',
   number
 > = {
   invalid_request: 400,
@@ -23,6 +31,7 @@ const STATUS: Record<
   not_your_token: 403,
   too_far_from_door: 403,
   board_not_found: 404,
+  player_not_found: 404,
   token_not_found: 404,
   not_found: 404,
   method_not_allowed: 405,
@@ -35,15 +44,15 @@ const STATUS: Record<
   unavailable: 500,
 };
 
-type Route = 'move' | 'door';
+type Route = 'move' | 'door' | 'view-as';
 
 const routeOf = (request: Request): Route | null => {
   const last = new URL(request.url).pathname.split('/').filter(Boolean).at(-1);
-  return last === 'move' || last === 'door' ? last : null;
+  return last === 'move' || last === 'door' || last === 'view-as' ? last : null;
 };
 
 /**
- * Turns a request to `board/move` or `board/door` into a response. An error carries a short code, and
+ * Turns a request to `board/move`, `board/door` or `board/view-as` into a response. An error carries a short code, and
  * a refused move also the rule it broke and the step: never a message, a table or a provider.
  */
 export function createBoardHttpHandler(deps: BoardHttpDeps) {
@@ -63,8 +72,7 @@ export function createBoardHttpHandler(deps: BoardHttpDeps) {
       const text = await readLimited(request, MAX_BODY_BYTES);
       if (text === null) return fail('payload_too_large');
       const body = parseJson(text);
-      const reply =
-        route === 'move' ? await deps.move(userId, body) : await deps.door(userId, body);
+      const reply = await deps[route === 'view-as' ? 'view' : route](userId, body);
       if (reply.ok) {
         const { ok: _ok, ...answer } = reply;
         return json(200, answer);

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
+import { encodeFog } from '../../../src/application/board/fogCodec';
 import { packMap } from '../../../src/application/board/mapCodec';
-import { fogFromBytes } from '../../../src/domain/board/fog/FogMemory';
+import { emptyFog, fogFromBytes } from '../../../src/domain/board/fog/FogMemory';
 import {
   type BoardRow,
   createServerBoardStore,
@@ -55,6 +56,7 @@ const TOKEN: TokenRow = {
 type Replies = {
   board?: { data: BoardRow | null; error: Error };
   tokens?: { data: TokenRow[] | null; error: Error };
+  fog?: { data: { explored: string } | null; error: Error };
   member?: { data: { role: string } | null; error: Error };
   rpc?: { data: unknown; error: Error };
 };
@@ -82,6 +84,7 @@ function fakeApi(replies: Replies) {
       calls.push(['from', table]);
       if (table === 'boards') return chain('board', 'maybeSingle');
       if (table === 'tokens') return chain('tokens', 'eq');
+      if (table === 'fog') return chain('fog', 'maybeSingle');
       return chain('member', 'maybeSingle');
     },
     rpc: async (fn: string, args: unknown) => {
@@ -168,6 +171,39 @@ describe('load', () => {
     await expect(createServerBoardStore(api).load(BOARD)).rejects.toThrow(
       /^board (lookup failed|map unreadable)$/,
     );
+  });
+});
+
+describe('loadFog', () => {
+  const fog = (explored: { data: { explored: string } | null; error: Error }) => {
+    const { api, calls } = fakeApi({ fog: explored });
+    return { store: createServerBoardStore(api), calls };
+  };
+
+  test('reads the memory of the party group of the board', async () => {
+    const { store, calls } = fog({ data: { explored: encodeFog(SIGHT.explored) }, error: null });
+    expect(await store.loadFog(BOARD, 8, 1)).toStrictEqual(SIGHT.explored);
+    expect(calls).toStrictEqual([
+      ['from', 'fog'],
+      ['select', 'explored'],
+      ['eq', 'board_id', BOARD],
+      ['eq', 'group_key', 'party'],
+    ]);
+  });
+
+  test('is empty when nothing is stored', async () => {
+    const { store } = fog({ data: null, error: null });
+    expect(await store.loadFog(BOARD, 8, 1)).toStrictEqual(emptyFog(8, 1));
+  });
+
+  test('is empty when what is stored is for a map of another size', async () => {
+    const { store } = fog({ data: { explored: encodeFog(SIGHT.explored) }, error: null });
+    expect(await store.loadFog(BOARD, 20, 20)).toStrictEqual(emptyFog(20, 20));
+  });
+
+  test('fails without a detail when the lookup does', async () => {
+    const { store } = fog({ data: null, error: { code: 'XX000' } });
+    await expect(store.loadFog(BOARD, 8, 1)).rejects.toThrow('fog lookup failed');
   });
 });
 

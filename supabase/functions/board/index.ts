@@ -1,4 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { encodeFog } from '../_shared/src/application/board/fogCodec.ts';
+import { packMap } from '../_shared/src/application/board/mapCodec.ts';
 import { srdMovement } from '../_shared/src/domain/mechanics/srd/srdMovement.ts';
 import { srdVision } from '../_shared/src/domain/mechanics/srd/srdVision.ts';
 import {
@@ -10,6 +12,7 @@ import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { createBoardHttpHandler } from '../_shared/src/server/board/boardHttp.ts';
 import { createDoorHandler } from '../_shared/src/server/board/doorHandler.ts';
 import { createMoveHandler } from '../_shared/src/server/board/moveHandler.ts';
+import { createViewHandler } from '../_shared/src/server/board/viewHandler.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
 
 let env: ReturnType<typeof readFunctionEnv>;
@@ -42,5 +45,6 @@ Deno.serve(
       )(jwt),
     move: createMoveHandler({ store, roles, movementFor, visionFor }),
     door: createDoorHandler({ store, roles, visionFor }),
+    view: createViewHandler({ store, roles, encode: { map: packMap, fog: encodeFog } }),
   }),
 );

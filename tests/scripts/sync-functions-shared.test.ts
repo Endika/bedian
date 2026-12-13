@@ -85,6 +85,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/board/playerView.ts',
       'src/server/board/ports.ts',
       'src/server/board/sight.ts',
+      'src/server/board/viewHandler.ts',
       'src/server/dice/ports.ts',
       'src/server/dice/revealHandler.ts',
       'src/server/dice/rollBody.ts',

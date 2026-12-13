@@ -64,3 +64,17 @@ export function parseDoorBody(body: unknown): DoorBody | null {
   const address = readEdge(edge);
   return address ? { boardId: boardId.toLowerCase(), edge: address, action } : null;
 }
+
+export type ViewBody = { boardId: string; viewer: 'party' | string };
+
+/**
+ * Reads the body of a view request, or returns null. `as` is `'party'` or the id of a member of the
+ * campaign; an id comes back lowercase.
+ */
+export function parseViewBody(body: unknown): ViewBody | null {
+  if (!isRecord(body)) return null;
+  const { boardId, as } = body;
+  if (!isUuid(boardId)) return null;
+  if (as === 'party') return { boardId: boardId.toLowerCase(), viewer: 'party' };
+  return isUuid(as) ? { boardId: boardId.toLowerCase(), viewer: as.toLowerCase() } : null;
+}

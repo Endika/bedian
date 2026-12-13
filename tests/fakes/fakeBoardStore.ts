@@ -56,6 +56,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
     setRole: (userId, role) => roles.set(userId, role),
     roleOf: async (campaignId, userId) =>
       campaignId === store.board.campaignId ? (roles.get(userId) ?? null) : null,
+    loadFog: async () => structuredClone(store.fog),
     load: async (boardId) => (boardId === store.board.id ? structuredClone(store.board) : null),
     async moveToken(boardId, tokenId, to, version, sight) {
       const error = takeFailure();

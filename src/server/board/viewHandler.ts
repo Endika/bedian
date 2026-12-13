@@ -1,0 +1,62 @@
+import type { BoardToken } from '../../domain/board/BoardToken';
+import type { FogMemory } from '../../domain/board/fog/FogMemory';
+import type { GridMap } from '../../domain/board/GridMap';
+import { parseViewBody } from './boardBody';
+import { projectMapForPlayers, tokensFor } from './playerView';
+import type { BoardStore, CampaignRoles } from './ports';
+
+export type ViewError = 'invalid_request' | 'board_not_found' | 'player_not_found' | 'unavailable';
+
+/**
+ * What a player is sent of a board. `map` and `fog` are written by `encode`, as the web app reads them
+ * back; `viewer` is `'party'` or the id of the player the view was asked for.
+ */
+export type ViewReply =
+  | {
+      ok: true;
+      version: number;
+      viewer: string;
+      map: unknown;
+      backgroundAssetId: string | null;
+      fog: string;
+      tokens: BoardToken[];
+    }
+  | { ok: false; error: ViewError };
+
+export type ViewHandlerDeps = {
+  store: BoardStore;
+  roles: CampaignRoles;
+  encode: { map(map: GridMap): unknown; fog(fog: FogMemory): string };
+};
+
+/**
+ * Answers the game master of a campaign with what the server would send to a player of it: the map as
+ * players hold it (`projectMapForPlayers`), the fog the party remembers and the tokens a player is
+ * shown (`tokensFor`), the same functions the move and the door answer with. Only a game master may
+ * ask; anyone else, or a board that is not there, gets `board_not_found`. It reads and writes nothing.
+ */
+export function createViewHandler({ store, roles, encode }: ViewHandlerDeps) {
+  return async (userId: string, body: unknown): Promise<ViewReply> => {
+    const request = parseViewBody(body);
+    if (!request) return { ok: false, error: 'invalid_request' };
+    const board = await store.load(request.boardId);
+    const role = board ? await roles.roleOf(board.campaignId, userId) : null;
+    if (!board || role !== 'gm') return { ok: false, error: 'board_not_found' };
+    if (
+      request.viewer !== 'party' &&
+      (await roles.roleOf(board.campaignId, request.viewer)) !== 'player'
+    ) {
+      return { ok: false, error: 'player_not_found' };
+    }
+    const fog = await store.loadFog(board.id, board.map.width, board.map.height);
+    return {
+      ok: true,
+      version: board.version,
+      viewer: request.viewer,
+      map: encode.map(projectMapForPlayers(board.map)),
+      backgroundAssetId: board.map.background?.assetId ?? null,
+      fog: encode.fog(fog),
+      tokens: tokensFor('player', board.tokens),
+    };
+  };
+}
