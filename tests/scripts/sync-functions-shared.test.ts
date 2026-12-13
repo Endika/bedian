@@ -66,7 +66,9 @@ describe('the committed copies of the shared code', () => {
       'src/domain/shared/Rng.ts',
       'src/domain/shared/lists.ts',
       'src/infrastructure/ai/bedrockGameMaster.ts',
+      'src/infrastructure/ai/jsonShape.ts',
       'src/infrastructure/ai/scriptedGameMaster.ts',
+      'src/infrastructure/ai/toolSchema.ts',
       'src/infrastructure/ai/unavailableGameMaster.ts',
       'src/infrastructure/r2/r2ObjectStorage.ts',
       'src/infrastructure/random/cryptoRng.ts',
@@ -232,6 +234,8 @@ describe('syncShared', () => {
     write('src/domain/shared/Rng.ts', 'export type Rng = 1;\n');
     write('src/domain/shared/lists.ts', 'export const sum = 1;\n');
     write('src/domain/shared/other.ts', 'export const other = 1;\n');
+    write('src/infrastructure/ai/jsonShape.ts', 'export const j = 1;\n');
+    write('src/infrastructure/ai/toolSchema.ts', 'export const ts = 1;\n');
     write('src/infrastructure/ai/scriptedGameMaster.ts', 'export const g = 1;\n');
     write('src/infrastructure/ai/unavailableGameMaster.ts', 'export const u = 1;\n');
     write('src/infrastructure/ai/bedrockGameMaster.ts', 'export const bedrock = 1;\n');
@@ -252,7 +256,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(29);
+    expect(changed).toHaveLength(31);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -277,7 +281,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(29);
+    expect(outOfDate(root)).toHaveLength(31);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -289,7 +293,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(29);
-    expect(syncShared(root)).toHaveLength(29);
+    expect(outOfDate(root)).toHaveLength(31);
+    expect(syncShared(root)).toHaveLength(31);
   });
 });
