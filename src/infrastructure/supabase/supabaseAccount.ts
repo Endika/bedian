@@ -68,7 +68,7 @@ export function createSupabaseAccount(api: SupabaseAccountApi): AccountGateway {
     deleteOwnAccount: (): Promise<Result> =>
       attempt(async () => {
         const { error } = await api.functions.invoke('assets/delete-account', { body: {} });
-        if (error) return { ok: false, error: await mapFunctionError(error, []) };
+        if (error) return { ok: false, error: await mapFunctionError(error) };
         try {
           await api.auth.signOut({ scope: 'local' });
         } catch {

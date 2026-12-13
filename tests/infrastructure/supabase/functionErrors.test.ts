@@ -14,6 +14,10 @@ describe('mapFunctionError', () => {
     expect(await mapFunctionError(httpError({ error: 'other' }), CODES)).toBe('unknown');
   });
 
+  test('with no known codes, any code the function answers with is unknown', async () => {
+    expect(await mapFunctionError(httpError({ error: 'conflict' }))).toBe('unknown');
+  });
+
   test('is unknown when the body has no code or cannot be read', async () => {
     const broken = {
       name: 'FunctionsHttpError',
