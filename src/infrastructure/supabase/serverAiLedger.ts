@@ -27,6 +27,10 @@ export type ServerAiLedgerApi = {
   ): Reply<number | string>;
 };
 
+function isMicrousd(value: unknown): value is number {
+  return Number.isSafeInteger(value) && (value as number) >= 0;
+}
+
 export function createServerAiLedger(api: ServerAiLedgerApi): AiLedgerStore {
   return {
     async spent(userId, from, to) {
@@ -37,7 +41,7 @@ export function createServerAiLedger(api: ServerAiLedgerApi): AiLedgerStore {
       });
       // PostgREST may send a bigint as a string
       const microusd = typeof data === 'string' ? Number(data) : data;
-      if (error || microusd === null || !Number.isSafeInteger(microusd) || microusd < 0) {
+      if (error || !isMicrousd(microusd)) {
         return { ok: false, error: 'unavailable' };
       }
       return { ok: true, microusd };
