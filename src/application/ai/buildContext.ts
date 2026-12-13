@@ -66,6 +66,7 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
   let turns: readonly Turn[] = [];
   const room =
     budget.total - fixed - estimateTokens(summaries.length === 0 ? '' : renderSummaries(summaries));
+  // Stryker disable next-line EqualityOperator: equivalent, with no room no turn fits and the summaries recomputed below are the same
   if (room >= 0) {
     turns = newestThatFit(input.turns, renderTurns, Math.min(budget.turns, room));
   } else {
