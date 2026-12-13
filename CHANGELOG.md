@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.74.0](https://github.com/Endika/bedian/compare/v0.73.0...v0.74.0) (2026-12-13)
+
+
+### Features
+
+* draw water, mist, rain and dust over the map when the motion budget allows ([018a1dd](https://github.com/Endika/bedian/commit/018a1dd6459aaaf79a439dbbe1f4196bc50ad97d))
+
 ## [0.73.0](https://github.com/Endika/bedian/compare/v0.72.0...v0.73.0) (2026-12-13)
 
 
