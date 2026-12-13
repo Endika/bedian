@@ -8,7 +8,7 @@ import {
   renderSummaries,
   renderTurns,
 } from '../../../src/application/ai/renderContext';
-import { makeCharacter } from '../../domain/character/characterFixtures';
+import { classLevels, makeCharacter } from '../../domain/character/characterFixtures';
 import { wizardCharacter } from '../../domain/character/creationFixtures';
 import { baseInput, full, roll, smallProfile, token } from './contextFixtures';
 
@@ -83,6 +83,14 @@ describe('rendering the context', () => {
         'Spell slots: level 1: 2',
       ].join('\n'),
     );
+  });
+
+  test('lists every class of a multiclass character with its level', () => {
+    const character = makeCharacter({
+      classes: [classLevels('fighter', 3), classLevels('wizard', 2)],
+    });
+    const heading = renderParty([{ character, tokenId: null }], full).split('\n')[1];
+    expect(heading).toMatch(/: [^,]+, [^,]+ 3, [^,]+ 2$/);
   });
 
   test('fails like the rules do for a character of another profile', () => {
