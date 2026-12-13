@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.79.0](https://github.com/Endika/bedian/compare/v0.78.0...v0.79.0) (2026-12-13)
+
+
+### Features
+
+* wire the Bedrock game master into the gm function ([8778e9d](https://github.com/Endika/bedian/commit/8778e9d7f7ecc94e294099548e2c5a28f4e37a3e))
+
 ## [0.78.0](https://github.com/Endika/bedian/compare/v0.77.0...v0.78.0) (2026-12-13)
 
 
