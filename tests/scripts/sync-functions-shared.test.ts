@@ -19,7 +19,7 @@ describe('the committed copies of the shared code', () => {
     expect(outOfDate(REAL_ROOT)).toStrictEqual([]);
   });
 
-  test('cover the board and dice domains, the movement policy, the CSPRNG, the AI ledger and contract, the server code and the stores', () => {
+  test('cover the board and dice domains, the movement policy, the CSPRNG, the AI ledger and contract with its Bedrock adapter, the server code and the stores', () => {
     expect(Object.keys(renderShared(REAL_ROOT)).sort()).toStrictEqual([
       'src/application/ai/GameMasterAI.ts',
       'src/application/ai/gmTools.ts',
@@ -64,6 +64,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/mechanics/srd/srdVision.ts',
       'src/domain/shared/Rng.ts',
       'src/domain/shared/lists.ts',
+      'src/infrastructure/ai/bedrockGameMaster.ts',
       'src/infrastructure/ai/scriptedGameMaster.ts',
       'src/infrastructure/r2/r2ObjectStorage.ts',
       'src/infrastructure/random/cryptoRng.ts',
@@ -223,6 +224,7 @@ describe('syncShared', () => {
     write('src/domain/shared/other.ts', 'export const other = 1;\n');
     write('src/infrastructure/ai/scriptedGameMaster.ts', 'export const g = 1;\n');
     write('src/infrastructure/ai/bedrockGameMaster.ts', 'export const bedrock = 1;\n');
+    write('src/infrastructure/ai/localGameMaster.ts', 'export const local = 1;\n');
     write('src/infrastructure/supabase/serverAiLedger.ts', 'export const l = 1;\n');
     write('src/infrastructure/r2/r2ObjectStorage.ts', 'export const r = 1;\n');
     write('src/infrastructure/supabase/serverAssetStore.ts', 'export const a = 1;\n');
@@ -239,13 +241,13 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(26);
+    expect(changed).toHaveLength(27);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
     expect(copy('src/domain/dice/deep/b.ts')).toContain('export const b = 1;');
     expect(() => copy('src/domain/shared/other.ts')).toThrow();
-    expect(() => copy('src/infrastructure/ai/bedrockGameMaster.ts')).toThrow();
+    expect(() => copy('src/infrastructure/ai/localGameMaster.ts')).toThrow();
   });
 
   test('changes nothing the second time', () => {
@@ -263,7 +265,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(26);
+    expect(outOfDate(root)).toHaveLength(27);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -275,7 +277,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(26);
-    expect(syncShared(root)).toHaveLength(26);
+    expect(outOfDate(root)).toHaveLength(27);
+    expect(syncShared(root)).toHaveLength(27);
   });
 });
