@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.65.0](https://github.com/Endika/bedian/compare/v0.64.0...v0.65.0) (2026-12-13)
+
+
+### Features
+
+* estimate tokens and keep the newest items that fit a budget ([216022d](https://github.com/Endika/bedian/commit/216022d6424da82e06f04e1ca8e0579e1d9cb01c))
+
 ## [0.64.0](https://github.com/Endika/bedian/compare/v0.63.0...v0.64.0) (2026-12-13)
 
 
