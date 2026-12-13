@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.72.0](https://github.com/Endika/bedian/compare/v0.71.0...v0.72.0) (2026-12-13)
+
+
+### Features
+
+* serve the game master turn from an Edge Function ([ff93fb2](https://github.com/Endika/bedian/commit/ff93fb2c2f0e8c39ef1fd326c18b332158898a11))
+
 ## [0.71.0](https://github.com/Endika/bedian/compare/v0.70.0...v0.71.0) (2026-12-13)
 
 
