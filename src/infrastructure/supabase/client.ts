@@ -22,9 +22,12 @@ export function createSupabaseApis(
   board: SupabaseBoardApi;
   gm: SupabaseGmApi;
   assets: SupabaseAssetsApi;
+  /** The JWT of the person signed in, or null. */
+  accessToken(): Promise<string | null>;
 } {
   const client = createClient(url, anonKey);
   return {
+    accessToken: async () => (await client.auth.getSession()).data.session?.access_token ?? null,
     auth: client.auth,
     account: {
       auth: client.auth,

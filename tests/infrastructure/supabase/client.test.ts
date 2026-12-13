@@ -95,3 +95,29 @@ test('the gm api invokes the gm function', async () => {
   await gm.functions.invoke('gm', { body: { campaignId: 'c' } });
   expect(requests[0]?.url).toBe(`${URL_BASE}/functions/v1/gm`);
 });
+
+test('there is no access token without a session', async () => {
+  stubFetch();
+  expect(await createSupabaseApis(URL_BASE, 'anon-key').accessToken()).toBeNull();
+});
+
+test('the access token is the JWT of the person signed in', async () => {
+  vi.stubGlobal(
+    'fetch',
+    async () =>
+      new Response(
+        JSON.stringify({
+          access_token: 'the.jwt.value',
+          token_type: 'bearer',
+          expires_in: 3600,
+          expires_at: Math.floor(Date.now() / 1000) + 3600,
+          refresh_token: 'refresh',
+          user: { id: 'u1', aud: 'authenticated', app_metadata: {}, user_metadata: {} },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+  );
+  const apis = createSupabaseApis(URL_BASE, 'anon-key');
+  await apis.auth.signInWithPassword({ email: 'a@b.c', password: 'secret123' });
+  expect(await apis.accessToken()).toBe('the.jwt.value');
+});

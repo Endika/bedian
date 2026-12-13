@@ -44,14 +44,26 @@ function reachesFolder(file: string, specifier: string, folder: string): boolean
   );
 }
 
-function findSecrets(directory: string): string[] {
+/** What names the local game master bridge: its adapter, its header, its dev path, its token file and its address. */
+const BRIDGE_MARKERS = [
+  'createBridgeGm',
+  'X-Bridge-Token',
+  '__gm-bridge',
+  'gm-bridge-token',
+  '127.0.0.1:8787',
+  'bridgeProtocol',
+];
+
+function findNames(directory: string, names: readonly string[]): string[] {
   return filesUnder(directory).flatMap((file) => {
     const content = readFileSync(file, 'utf-8');
-    return SECRET_NAMES.filter((name) => content.includes(name)).map(
-      (name) => `${path.relative(directory, file)}: ${name}`,
-    );
+    return names
+      .filter((name) => content.includes(name))
+      .map((name) => `${path.relative(directory, file)}: ${name}`);
   });
 }
+
+const findSecrets = (directory: string) => findNames(directory, SECRET_NAMES);
 
 describe('the import scanner', () => {
   test('sees static, dynamic and side-effect imports and nothing else', () => {
@@ -107,6 +119,13 @@ describe('the layers', () => {
     expect(offenders).toStrictEqual([]);
   });
 
+  test('nothing outside the local bridge imports it', () => {
+    const offenders = importsUnder('.')
+      .filter(([file]) => !file.startsWith(path.join('src', 'dev') + path.sep))
+      .filter(([file, specifier]) => reachesFolder(file, specifier, 'dev'));
+    expect(offenders).toStrictEqual([]);
+  });
+
   test('only the local bridge imports the server composition', () => {
     const offenders = importsUnder('.')
       .filter(([file]) => !file.startsWith(path.join('src', 'dev') + path.sep))
@@ -158,13 +177,40 @@ describe('the secret scanner', () => {
   });
 });
 
+describe('the bridge scanner', () => {
+  test('finds each marker in any file of any depth', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'dist-'));
+    try {
+      mkdirSync(path.join(dir, 'assets'));
+      writeFileSync(path.join(dir, 'assets', 'app.js'), 'x = createBridgeGm; y = "X-Bridge-Token"');
+      writeFileSync(path.join(dir, 'index.html'), 'fetch("/__gm-bridge/token") .gm-bridge-token');
+      writeFileSync(
+        path.join(dir, 'other.js'),
+        'u = "http://127.0.0.1:8787"; import "./bridgeProtocol"',
+      );
+      writeFileSync(path.join(dir, 'clean.js'), 'const bridge = 1;');
+      expect(findNames(dir, BRIDGE_MARKERS).sort()).toStrictEqual([
+        'assets/app.js: X-Bridge-Token',
+        'assets/app.js: createBridgeGm',
+        'index.html: __gm-bridge',
+        'index.html: gm-bridge-token',
+        'other.js: 127.0.0.1:8787',
+        'other.js: bridgeProtocol',
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('the build', () => {
-  test('contains neither the service role nor the names of the secrets', async () => {
+  test('contains neither the service role nor the names of the secrets, nor any of the local game master bridge', async () => {
     const outDir = mkdtempSync(path.join(tmpdir(), 'bedian-dist-'));
     try {
       await build({ root: ROOT, logLevel: 'silent', build: { outDir, emptyOutDir: true } });
       expect(filesUnder(outDir).length).toBeGreaterThan(5);
       expect(findSecrets(outDir)).toStrictEqual([]);
+      expect(findNames(outDir, BRIDGE_MARKERS)).toStrictEqual([]);
     } finally {
       rmSync(outDir, { recursive: true, force: true });
     }

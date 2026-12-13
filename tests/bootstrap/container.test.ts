@@ -309,3 +309,22 @@ test('the browser tools for uploads are there with and without the variables', (
     expect(typeof uploads.put).toBe('function');
   }
 });
+
+test('a game master gateway given by the caller replaces the function one, and reads the JWT of the client', async () => {
+  const seen: (() => Promise<string | null>)[] = [];
+  const gateway = { takeTurn: async () => ({ ok: false as const, error: 'timeout' as const }) };
+  const { gm } = createServices(CONFIGURED, ORIGIN, (accessToken) => {
+    seen.push(accessToken);
+    return gateway;
+  });
+  expect(gm).toBe(gateway);
+  expect(seen).toHaveLength(1);
+  expect(await seen[0]?.()).toBeNull();
+});
+
+test('without the variables there is no game master of the caller either', async () => {
+  const { gm } = createServices({}, ORIGIN, () => {
+    throw new Error('must not be built');
+  });
+  expect(await gm.takeTurn({} as never)).toStrictEqual({ ok: false, error: 'network' });
+});

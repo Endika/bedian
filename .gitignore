@@ -7,3 +7,5 @@ coverage
 .stryker-tmp/
 reports/
 .cache/
+.env.bridge
+.gm-bridge-token

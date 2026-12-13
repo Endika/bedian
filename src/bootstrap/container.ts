@@ -1,3 +1,4 @@
+import type { GmGateway } from '../application/ai/GmGateway';
 import { appUrl, recoveryUrl } from '../application/navigation/paths';
 import type { Services } from '../application/services';
 import { createCryptoRandom } from '../infrastructure/character/cryptoRandom';
@@ -33,7 +34,10 @@ export type ServiceEnv = {
   VITE_GOOGLE_AUTH?: string | undefined;
 };
 
-export function createServices(env: ServiceEnv, origin: string): Services {
+/** Builds a game master gateway from the way to read the JWT of the person signed in; for the dev bridge only. */
+export type GmOverride = (accessToken: () => Promise<string | null>) => GmGateway;
+
+export function createServices(env: ServiceEnv, origin: string, gmOverride?: GmOverride): Services {
   const compendium = createSrdCompendium();
   const profiles = createSrdProfileSource();
   const random = createCryptoRandom();
@@ -67,7 +71,7 @@ export function createServices(env: ServiceEnv, origin: string): Services {
     maps: createSupabaseMaps(apis.maps),
     dice: createSupabaseDice(apis.dice),
     board: createSupabaseBoard(apis.board),
-    gm: createSupabaseGm(apis.gm),
+    gm: gmOverride ? gmOverride(apis.accessToken) : createSupabaseGm(apis.gm),
     assets: createSupabaseAssets(apis.assets),
     uploads,
     compendium,
