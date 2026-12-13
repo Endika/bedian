@@ -1,6 +1,6 @@
 # Edge Functions
 
-Server-side code runs as Supabase Edge Functions (Deno). They are `roll` and `board`.
+Server-side code runs as Supabase Edge Functions (Deno). They are `roll`, `board`, `assets` and `gm`.
 
 ## Layout
 
@@ -258,6 +258,47 @@ The size and the type the browser says are never trusted: the server decides the
 the quota, the database repeats the quota in a trigger, and the object is checked after it is
 uploaded. `width` and `height` are the browser's own figures (bounded to 1..2560) and are only used
 to place the picture.
+
+## The `gm` function
+
+`POST /functions/v1/gm` with the person's JWT and `{ campaignId, boardId, input? }` (`input` is what
+the person said, at most 500 characters; the body is at most 2 KiB). It plays one turn of the game
+master, the AI, on a board. Only a `gm` of the campaign (the owner is one) may ask; anyone else, a
+board of another campaign or a campaign without a scene gets `404 not_found`, so the answer says
+nothing about which.
+
+Each turn is a loop of at most **4 steps** (`DEFAULT_TURN_LIMITS`):
+
+1. The spend caps are checked first (`checkBudget`, UTC day and month, with an estimate of 50 000
+   micro-USD for the call). Over a cap: `429 out_of_budget` with `scope` `daily` or `monthly`, and
+   the model is not called. A ledger that cannot be read is `500 unavailable`.
+2. The model is asked (`GameMasterAI`, the scripted one until the Bedrock adapter lands) with the
+   scene from the context source and the catalogue of 13 tools. The call is recorded in `ai_calls`:
+   tokens, cost and duration, never text. A ledger that cannot record is logged with a fixed code
+   and does not stop the turn.
+3. The narration is validated (`validateNarration`) and each tool call too (`validateToolCall`), at
+   most 8 calls per answer; the rest answer `too_many_calls` and are not run.
+4. Valid calls run in order through the same use cases a person goes through, as the game master
+   (`move_token` finds the route and calls the move handler; `request_roll` calls the roll
+   handler). Everything that went wrong, with the code and for validation the reason, goes back to
+   the model in the next step as a `turns` block, so it can correct itself. Tools with no use case
+   yet (`roll_passive`, `apply_damage`, `heal`, `update_sheet`, `spawn_token`, `remove_token`,
+   `reveal`, `start_combat`, `end_combat`, `grant_xp`, `give_item`) answer `not_available_yet`.
+5. The turn ends when an answer has valid narration and no tool calls (`done`), after 4 steps
+   (`max_steps`), or when 60 s have passed since the turn began, checked before each new step
+   (`time_budget`; a Edge Function may answer for 150 s, and one model call must give up within
+   30 s). If a later step fails (`unavailable`, `out_of_budget`, `invalid_reply`, `timeout`), the
+   turn ends with that as `stop` and keeps what was already done; only a failure in the first step
+   is an error of the request (`500`, `429`, `502`, `504`).
+
+The answer is `{ actor: 'ia', steps, stop, blocks, spoke, tools }`: the narration blocks, one
+`Spoke` event per speech block, and a report per tool call (`id`, `name`, `ok`, `data` and, on
+failure, a short `code`). What only the model should read (the reason a call was invalid) never
+leaves the server. Moves and rolls are saved as they happen, so each tool call is its own write;
+a turn is not atomic. Two turns at once are not serialised: the board version protects the moves.
+
+The web app reads it with `GmGateway` (`src/infrastructure/supabase/supabaseGm.ts`), and
+`gmErrorMessage` has the text for each error.
 
 ## Deploying
 

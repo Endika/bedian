@@ -1,0 +1,54 @@
+import type { NarrationBlock, SpokeEvent } from './narration';
+
+export type GmError =
+  | 'invalid_request'
+  | 'not_found'
+  | 'out_of_budget'
+  | 'unavailable'
+  | 'invalid_reply'
+  | 'timeout'
+  | 'network'
+  | 'unknown';
+
+export type GmFailure = { ok: false; error: GmError };
+
+export type GmResult<T> = { ok: true; value: T } | GmFailure;
+
+export type GmTurnRequest = {
+  campaignId: string;
+  boardId: string;
+  /** What the person said or did to prompt the turn; omitted for a turn that just goes on. */
+  input?: string;
+};
+
+export type GmToolData = Readonly<Record<string, string | number | boolean | null>>;
+
+/** What one tool call came to: a short code when it failed, never the model's own words. */
+export type GmToolReport =
+  | { id: string; name: string | null; ok: true; data: GmToolData }
+  | { id: string; name: string | null; ok: false; code: string; data: GmToolData };
+
+/** Why the turn ended: it is finished, or one of its bounds or a failure cut it short. */
+export type GmStop =
+  | 'done'
+  | 'max_steps'
+  | 'time_budget'
+  | 'unavailable'
+  | 'out_of_budget'
+  | 'invalid_reply'
+  | 'timeout';
+
+export type GmTurnAnswer = {
+  /** Always the AI: a person at the game master's seat does not go through this function. */
+  actor: 'ia';
+  steps: number;
+  stop: GmStop;
+  blocks: NarrationBlock[];
+  spoke: SpokeEvent[];
+  tools: GmToolReport[];
+};
+
+/** The game master's turn is played on the server; the screen asks for it and shows what came back. */
+export type GmGateway = {
+  takeTurn(request: GmTurnRequest): Promise<GmResult<GmTurnAnswer>>;
+};

@@ -235,6 +235,26 @@ test('a move and a door are requested through the board function of the real cli
   expect(door).toStrictEqual({ ok: false, error: 'door_locked' });
 });
 
+test('the game master is unavailable without the variables', async () => {
+  const { gm } = createServices({}, ORIGIN);
+  expect(await gm.takeTurn({} as never)).toStrictEqual({ ok: false, error: 'network' });
+});
+
+test('a turn is requested through the gm function of the real client', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}:${init?.body}`);
+    return new Response('{"error":"out_of_budget","scope":"daily"}', { status: 429 });
+  });
+  const { gm } = createServices(CONFIGURED, ORIGIN);
+  const turn = await gm.takeTurn({ campaignId: 'c', boardId: 'b', input: 'Entramos.' });
+  vi.unstubAllGlobals();
+  expect(requests).toStrictEqual([
+    'POST:http://localhost:54321/functions/v1/gm:{"campaignId":"c","boardId":"b","input":"Entramos."}',
+  ]);
+  expect(turn).toStrictEqual({ ok: false, error: 'out_of_budget' });
+});
+
 test('the assets are unavailable without the variables', async () => {
   const { assets } = createServices({}, ORIGIN);
   expect(await assets.requestUpload({} as never)).toStrictEqual({ ok: false, error: 'network' });

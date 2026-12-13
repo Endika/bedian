@@ -201,7 +201,7 @@ describe('syncShared', () => {
     write('src/application/ai/GameMasterAI.ts', 'export const a = 1;\n');
     write('src/application/ai/gmTools.ts', 'export const t = 1;\n');
     write('src/application/ai/narration.ts', 'export const n = 1;\n');
-    write('src/application/ai/other.ts', 'export const o = 1;\n');
+    write('src/application/ai/GmGateway.ts', 'export const client = 1;\n');
     write('src/application/board/MapRepository.ts', 'export const r = 1;\n');
     write('src/application/board/fogCodec.ts', 'export const f = 1;\n');
     write('src/application/board/mapCodec.ts', 'export const c = 1;\n');
@@ -246,6 +246,7 @@ describe('syncShared', () => {
     expect(copy('src/domain/dice/deep/b.ts')).toContain('export const b = 1;');
     expect(() => copy('src/domain/shared/other.ts')).toThrow();
     expect(() => copy('src/infrastructure/ai/bedrockGameMaster.ts')).toThrow();
+    expect(() => copy('src/application/ai/GmGateway.ts')).toThrow();
   });
 
   test('changes nothing the second time', () => {

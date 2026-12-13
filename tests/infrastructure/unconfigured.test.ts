@@ -7,6 +7,7 @@ import {
   createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
   createUnconfiguredDice,
+  createUnconfiguredGm,
   createUnconfiguredMaps,
 } from '../../src/infrastructure/unconfigured';
 
@@ -91,4 +92,11 @@ test('the assets adapter answers network to everything', async () => {
   expect(await assets.confirmUpload('f')).toStrictEqual(network);
   expect(await assets.signUrls(['f'])).toStrictEqual(network);
   expect(await assets.exportMine()).toStrictEqual(network);
+});
+
+test('the game master adapter answers network to everything', async () => {
+  expect(await createUnconfiguredGm().takeTurn({} as never)).toStrictEqual({
+    ok: false,
+    error: 'network',
+  });
 });

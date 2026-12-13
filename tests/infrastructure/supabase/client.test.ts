@@ -88,3 +88,10 @@ test('the maps api reads and deletes through the rest endpoint', async () => {
     ['DELETE', `${URL_BASE}/rest/v1/maps?id=eq.m1&select=id`],
   ]);
 });
+
+test('the gm api invokes the gm function', async () => {
+  const requests = stubFetch();
+  const { gm } = createSupabaseApis(URL_BASE, 'anon-key');
+  await gm.functions.invoke('gm', { body: { campaignId: 'c' } });
+  expect(requests[0]?.url).toBe(`${URL_BASE}/functions/v1/gm`);
+});
