@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.60.0](https://github.com/Endika/bedian/compare/v0.59.0...v0.60.0) (2026-12-13)
+
+
+### Features
+
+* let the game master ask the server for the view of a player ([8a402b4](https://github.com/Endika/bedian/commit/8a402b482cc600755da1db68638ce358ae0e7d75))
+
 ## [0.59.0](https://github.com/Endika/bedian/compare/v0.58.0...v0.59.0) (2026-12-13)
 
 
