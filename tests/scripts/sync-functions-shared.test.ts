@@ -90,6 +90,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/assets/signUrlsHandler.ts',
       'src/server/assets/uploadUrlHandler.ts',
       'src/server/auth.ts',
+      'src/server/aws/sigv4.ts',
       'src/server/board/boardBody.ts',
       'src/server/board/boardHttp.ts',
       'src/server/board/doorHandler.ts',
