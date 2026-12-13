@@ -259,12 +259,13 @@ describe('the ambience tool by keyboard', () => {
     expect(outcome.message).toBe('Con el ambiente, pinta con Espacio o Intro.');
   });
 
-  test('Space paints the cursor cell and says what and how strong', () => {
+  test('Space paints the cursor cell, takes the key and says what and how strong', () => {
     const outcome = pressKey(state({ x: 2, y: 2 }, rain), key(' '));
     expect(outcome.map.ambience).toEqual([
       { id: 'rain-3', kind: 'rain', intensity: 3, cells: [14] },
     ]);
     expect(outcome.message).toBe('Lluvia (intensa) en la columna 3, fila 3.');
+    expect(outcome.handled).toBe(true);
   });
 
   test('Enter again says it was already so', () => {
