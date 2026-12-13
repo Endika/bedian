@@ -49,7 +49,7 @@ describe('brushCells', () => {
     expect(brushCells(map, { x: 0, y: 0 }, 3)).toStrictEqual([0, 1, 10, 11]);
     expect(brushCells(map, { x: 9, y: 7 }, 3)).toStrictEqual([68, 69, 78, 79]);
   });
-  test('is nothing when the centre is outside or not whole', () => {
+  test('is nothing when the centre is outside or not whole, even with a brush that would reach in', () => {
     for (const cell of [
       { x: -1, y: 0 },
       { x: 0, y: -1 },
@@ -59,6 +59,7 @@ describe('brushCells', () => {
       { x: 0, y: 1.5 },
     ]) {
       expect(brushCells(map, cell, 1)).toStrictEqual([]);
+      expect(brushCells(map, cell, 3)).toStrictEqual([]);
     }
   });
 });
