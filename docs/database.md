@@ -144,6 +144,8 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   campaign is deleted so the spend stays), role (`gm`, `companion` or `tool`), model id, input, output and
   cache read and write tokens, `cost_microusd` (Bedrock bills in USD) and the duration. The cost is an integer number of
   micro-USD (1 USD = 1 000 000), never a float.
+- The prices live in `src/domain/ai/CostLedger.ts` (Bedrock EU profiles, USD, price list of eu-south-2
+  read on 2026-12-13): input, output, cache read and the five-minute cache write.
 - It stores numbers only: no prompt, no reply, no other text.
 - A person reads their own rows and nothing else. Nobody writes from the browser: `authenticated` can only
   select; the `gm` function records each call with the service role.
