@@ -8,7 +8,7 @@ import {
 import { isEdgeTool } from '../../application/board/editor/tools';
 import { type Size, type View, visibleWindow } from '../../application/board/editor/viewport';
 import type { GridMap } from '../../domain/board/GridMap';
-import { drawAmbience } from './drawAmbience';
+import { drawAmbience, drawAmbienceGuide } from './drawAmbience';
 import { drawGlows, drawLightGlyphs, drawLightRings, drawTokens, GLOW_CAP } from './drawEntities';
 import {
   type BackgroundLayer,
@@ -190,6 +190,13 @@ export function createRenderer(make: MakeSurface): Renderer {
         ctx.scale(pixelRatio, pixelRatio);
         ctx.translate(view.x, view.y);
         drawAmbience(ctx, map, frame, input.ambienceTime);
+        ctx.restore();
+      }
+      if (input.overlay.tool === 'ambience') {
+        ctx.save();
+        ctx.scale(pixelRatio, pixelRatio);
+        ctx.translate(view.x, view.y);
+        drawAmbienceGuide(ctx, map, frame);
         ctx.restore();
       }
 

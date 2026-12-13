@@ -314,6 +314,42 @@ describe('the editor', () => {
     expect(summary()).toContain('4 casillas intransitables');
   });
 
+  test('the ambience tool paints cells with a kind and strength, erases only the kind in hand, and undoes as one step', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      () =>
+        ({
+          matches: true,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    await openEditor();
+    const canvas = await canvasOf();
+    fireEvent.click(button('Ambiente'));
+    expect(button('Agua que brilla').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(button('Lluvia'));
+    fireEvent.click(button('Intensa'));
+    expect(button('Intensa').getAttribute('aria-pressed')).toBe('true');
+    drag(canvas, point(1.5, 1.5), point(3.5, 1.5));
+    expect(screen.getByText('Cambios sin guardar')).toBeTruthy();
+    fireEvent.click(button('Niebla que deriva'));
+    fireEvent.click(button('Pincel de 3×3'));
+    drag(canvas, point(2.5, 1.5), point(2.5, 1.5));
+    fireEvent.click(button('Quitar casillas'));
+    expect(button('Intensa').getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(button('Suave'));
+    expect(button('Intensa').getAttribute('aria-pressed')).toBe('true');
+    drag(canvas, point(2.5, 1.5), point(2.5, 1.5));
+    fireEvent.click(button('Pintar casillas'));
+    fireEvent.click(button('Media'));
+    expect(button('Media').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(button('Pincel de 1 casilla'));
+    fireEvent.click(button('Deshacer'));
+    fireEvent.click(button('Deshacer'));
+    fireEvent.click(button('Deshacer'));
+    expect(screen.getByText('Todo guardado')).toBeTruthy();
+  });
+
   test('a pointer move or release with no stroke does nothing', async () => {
     await openEditor();
     const canvas = await canvasOf();
@@ -763,11 +799,13 @@ describe('fog, size and zoom', () => {
       ['Zona', '7'],
       ['Luz', '8'],
       ['Ficha', '9'],
+      ['Ambiente', '10'],
     ] as const) {
       fireEvent.click(button(name));
       expect(options()?.getAttribute('aria-label')).toBe(`Opciones de ${name.toLowerCase()}`);
       expect(options()?.style.getPropertyValue('--tool-row')).toBe(row);
     }
+    fireEvent.click(button('Ficha'));
     const pressed = button('Ficha');
     expect(pressed.getAttribute('aria-describedby')).toBe('map-tool-hint');
     expect(pressed.getAttribute('data-hint')).toBe('Toca una casilla para poner la ficha.');
@@ -1853,12 +1891,15 @@ describe('the palette keeps its other tools', () => {
       'Zona',
       'Luz',
       'Ficha',
+      'Ambiente',
     ];
     const tools = within(screen.getByRole('group', { name: 'Herramientas' })).getAllByRole(
       'button',
     );
     expect(tools.map((tool) => tool.getAttribute('aria-label'))).toEqual(labels);
-    expect(tools.map((tool) => tool.getAttribute('aria-keyshortcuts')).join('')).toBe('EMPVSGTZLF');
+    expect(tools.map((tool) => tool.getAttribute('aria-keyshortcuts')).join('')).toBe(
+      'EMPVSGTZLFA',
+    );
     expect(tools[1]?.dataset.tip).toBe('Muro · M');
     fireEvent.click(button('Elegir'));
     expect(screen.getByText(/Toca una zona, una luz o una ficha/)).toBeTruthy();

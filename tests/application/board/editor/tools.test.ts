@@ -14,6 +14,8 @@ import {
   moveBlockedMessage,
   moveSelection,
   NAMELESS_TOKEN_MESSAGE,
+  paintAmbienceWith,
+  paintCellWith,
   paintEdgeWith,
   paintTerrainWith,
   placementMessage,
@@ -48,6 +50,7 @@ describe('tools', () => {
       'zone',
       'light',
       'token',
+      'ambience',
     ]);
     expect(TOOL_ORDER.filter(isEntityTool)).toEqual(['select', 'zone', 'light', 'token']);
   });
@@ -62,6 +65,54 @@ describe('tools', () => {
       { x: 2, y: 2 },
     );
     expect(water.terrain.filter((t) => t === 'water')).toHaveLength(9);
+  });
+
+  test('the ambience tool starts on water, medium, painting', () => {
+    expect(DEFAULT_SETTINGS.ambienceKind).toBe('water');
+    expect(DEFAULT_SETTINGS.ambienceIntensity).toBe(2);
+    expect(DEFAULT_SETTINGS.ambienceMode).toBe('paint');
+    expect(TOOL_LABELS.ambience).toBe('Ambiente');
+  });
+
+  test('paintAmbienceWith paints the brush at the kind and strength, or erases the kind', () => {
+    const map = blankMap(5, 5);
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      tool: 'ambience' as const,
+      ambienceKind: 'rain' as const,
+      ambienceIntensity: 3,
+      brush: 3 as const,
+    };
+    const painted = paintAmbienceWith(map, settings, { x: 0, y: 0 });
+    expect(painted.ambience).toEqual([
+      { id: 'rain-3', kind: 'rain', intensity: 3, cells: [0, 1, 5, 6] },
+    ]);
+    const erased = paintAmbienceWith(
+      painted,
+      { ...settings, ambienceMode: 'erase', brush: 1 },
+      { x: 1, y: 1 },
+    );
+    expect(erased.ambience[0]?.cells).toEqual([0, 1, 5]);
+    const other = paintAmbienceWith(
+      painted,
+      { ...settings, ambienceMode: 'erase', ambienceKind: 'mist' },
+      { x: 1, y: 1 },
+    );
+    expect(other).toBe(painted);
+  });
+
+  test('paintCellWith goes to the ambience for its tool and to the terrain for the rest', () => {
+    const map = blankMap(5, 5);
+    const ambience = paintCellWith(map, { ...DEFAULT_SETTINGS, tool: 'ambience' }, { x: 1, y: 1 });
+    expect(ambience.ambience).toHaveLength(1);
+    expect(ambience.terrain).toBe(map.terrain);
+    const terrain = paintCellWith(
+      map,
+      { ...DEFAULT_SETTINGS, tool: 'terrain', terrain: 'water' },
+      { x: 1, y: 1 },
+    );
+    expect(terrain.terrain[6]).toBe('water');
+    expect(terrain.ambience).toBe(map.ambience);
   });
 });
 

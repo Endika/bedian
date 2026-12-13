@@ -1,7 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
 import type { AmbienceKind, AmbienceLayer, GridMap } from '../../../src/domain/board/GridMap';
-import { AMBIENCE_CAPS, drawAmbience, hash, unit } from '../../../src/ui/maps/drawAmbience';
+import {
+  AMBIENCE_CAPS,
+  drawAmbience,
+  drawAmbienceGuide,
+  hash,
+  unit,
+} from '../../../src/ui/maps/drawAmbience';
 import type { Frame } from '../../../src/ui/maps/drawMap';
 import { type Call, recordingContext } from './fakeContext';
 
@@ -336,5 +342,39 @@ describe('dust', () => {
   test('never draws more than its cap of motes', () => {
     const map = mapOf(layer('dust', all(), 3));
     expect(named(draw(map, 2), 'fillRect').length).toBeLessThanOrEqual(AMBIENCE_CAPS.dust);
+  });
+});
+
+describe('the guide for the ambience tool', () => {
+  const guide = (map: GridMap, frame = frameOf(map)) => {
+    const ctx = recordingContext();
+    drawAmbienceGuide(ctx, map, frame);
+    return ctx.calls;
+  };
+
+  test('tints each cell of each layer with the colour of its kind and a strength of its own', () => {
+    const map = mapOf(layer('water', [0, 21], 1), layer('dust', [5], 3));
+    const rects = named(guide(map), 'fillRect');
+    expect(rects.map((r) => [r.fillStyle, r.args])).toStrictEqual([
+      ['#3f8fe8', [0, 0, 40, 40]],
+      ['#3f8fe8', [40, 40, 40, 40]],
+      ['#d9a93a', [200, 0, 40, 40]],
+    ]);
+    expect(rects.map((r) => r.alpha)).toStrictEqual([0.16, 0.16, 0.28]);
+  });
+
+  test('keeps the state and skips the cells outside the window', () => {
+    const map = mapOf(layer('mist', [0, 21, 45], 2));
+    const frame = frameOf(map, { range: { column0: 1, column1: 2, row0: 1, row1: 2 } });
+    const calls = guide(map, frame);
+    expect(calls.map((c) => c.name)).toStrictEqual(['save', 'fillRect', 'restore']);
+    expect(calls[1]?.args).toStrictEqual([40, 40, 40, 40]);
+  });
+
+  test('uses the colour of each kind', () => {
+    const colours = (['water', 'mist', 'rain', 'dust'] as const).map(
+      (kind) => named(guide(mapOf(layer(kind, [0]))), 'fillRect')[0]?.fillStyle,
+    );
+    expect(colours).toStrictEqual(['#3f8fe8', '#9fb0bc', '#6a7fd6', '#d9a93a']);
   });
 });

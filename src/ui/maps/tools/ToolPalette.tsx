@@ -10,6 +10,7 @@ import {
 import type { DoorState, Terrain } from '../../../domain/board/GridMap';
 import { EditorIcon } from '../icons';
 
+import { AmbienceTool } from './AmbienceTool';
 import { LightTool } from './LightTool';
 import { TokenTool } from './TokenTool';
 import { ZoneTool } from './ZoneTool';
@@ -29,6 +30,7 @@ const TOOL_HINTS: Readonly<Record<ToolId, string>> = {
   zone: 'Arrastra por las casillas para pintar la zona.',
   light: 'Toca una casilla para poner la luz.',
   token: 'Toca una casilla para poner la ficha.',
+  ambience: 'Arrastra por las casillas para pintar agua, niebla, lluvia o polvo.',
 };
 
 /** The id of the status line that says what the tool in hand does. */
@@ -41,6 +43,7 @@ const WITH_OPTIONS: ReadonlySet<ToolId> = new Set([
   'zone',
   'light',
   'token',
+  'ambience',
 ]);
 
 type Props = {
@@ -149,6 +152,7 @@ export function ToolPalette({ settings, activeZone, onChange, onNewZone }: Props
               onNewZone={onNewZone}
             />
           ) : null}
+          {tool === 'ambience' ? <AmbienceTool settings={settings} onChange={onChange} /> : null}
           {tool === 'light' ? <LightTool settings={settings} onChange={onChange} /> : null}
           {tool === 'token' ? <TokenTool settings={settings} onChange={onChange} /> : null}
         </section>

@@ -365,4 +365,29 @@ describe('the ambience over the still layers', () => {
       bare.calls.map((c) => [c.name, c.args]),
     );
   });
+
+  test('tints the painted cells while the ambience tool is in hand, even when still', () => {
+    const { renderer } = setup();
+    const ctx = recordingContext();
+    renderer.render(
+      ctx,
+      input({
+        map: rainy,
+        ambienceTime: null,
+        overlay: {
+          selection: null,
+          cursor: null,
+          tool: 'ambience',
+          hover: null,
+          run: [],
+          zone: null,
+        },
+      }),
+    );
+    expect(named(ctx.calls, 'fillRect').some((c) => c.fillStyle === '#6a7fd6')).toBe(true);
+    expect(named(ctx.calls, 'stroke').some((c) => c.strokeStyle === '#bcd4f2')).toBe(false);
+    const other = recordingContext();
+    renderer.render(other, input({ map: rainy }));
+    expect(named(other.calls, 'fillRect').some((c) => c.fillStyle === '#6a7fd6')).toBe(false);
+  });
 });
