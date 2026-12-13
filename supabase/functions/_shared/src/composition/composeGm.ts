@@ -37,9 +37,23 @@ export type GmCompositionDeps = {
   allowedOrigin: string;
 };
 
+// Stryker disable next-line ArrayDeclaration: equivalent, a scene with no speakers is a placeholder and a mutant that adds one names an id no model or test can say
+const NO_SPEAKERS: readonly string[] = [];
+
+const SRD = { movement: srdMovement, vision: srdVision };
+
 // The only rule profile there is plays by the SRD; a profile with house movement or sight adds its case here.
-const movementFor = (profileId: string) => (profileId === 'srd-5.2' ? srdMovement : null);
-const visionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdVision : null);
+const profileOf = (profileId: string) => (profileId === 'srd-5.2' ? SRD : null);
+
+export function movementFor(profileId: string) {
+  const profile = profileOf(profileId);
+  return profile === null ? null : profile.movement;
+}
+
+export function visionFor(profileId: string) {
+  const profile = profileOf(profileId);
+  return profile === null ? null : profile.vision;
+}
 
 /**
  * The game master's turn, wired the same way wherever it is served: the `gm` function and the local
@@ -56,7 +70,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     validateNarration,
     spokeEvents,
     validateToolCall,
-    scenes: { load: async () => ({ blocks: [], speakerIds: [] }) },
+    scenes: { load: async () => ({ blocks: [], speakerIds: NO_SPEAKERS }) },
     boards,
     roles,
     ledger: deps.ledger,
