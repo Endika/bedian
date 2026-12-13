@@ -4,7 +4,7 @@ import { assertRngRange, type Rng, RngRangeError } from '../../domain/shared/Rng
 const UINT32 = 2 ** 32;
 
 /** `crypto.getRandomValues`, injected so the edge values can be tested. */
-export type FillRandomValues = (array: Uint32Array) => unknown;
+export type FillRandomValues = (array: Uint32Array<ArrayBuffer>) => unknown;
 
 /**
  * An `Rng` over secure random 32 bit words. Words from the incomplete last block of the range are
