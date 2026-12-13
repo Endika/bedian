@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.74.1](https://github.com/Endika/bedian/compare/v0.74.0...v0.74.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* keep exporting the game master's error type for the function's handler ([631c7b4](https://github.com/Endika/bedian/commit/631c7b4490785af4a6b3062f37c8e28b94af0b97))
+
 ## [0.74.0](https://github.com/Endika/bedian/compare/v0.73.0...v0.74.0) (2026-12-13)
 
 
