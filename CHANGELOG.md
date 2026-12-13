@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.78.0](https://github.com/Endika/bedian/compare/v0.77.0...v0.78.0) (2026-12-13)
+
+
+### Features
+
+* add a Bedrock Converse adapter for the game master ([00a27b0](https://github.com/Endika/bedian/commit/00a27b084e15e4459339355578a6b21d520b8161))
+
 ## [0.77.0](https://github.com/Endika/bedian/compare/v0.76.0...v0.77.0) (2026-12-13)
 
 
