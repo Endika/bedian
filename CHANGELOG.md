@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.76.0](https://github.com/Endika/bedian/compare/v0.75.0...v0.76.0) (2026-12-13)
+
+
+### Features
+
+* add an ambience tool to the map editor ([d4d0a41](https://github.com/Endika/bedian/commit/d4d0a416a4bec52dbf0ea03a76bf6ac5b4992cb6))
+
 ## [0.75.0](https://github.com/Endika/bedian/compare/v0.74.1...v0.75.0) (2026-12-13)
 
 
