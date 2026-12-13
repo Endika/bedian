@@ -159,7 +159,7 @@ not used; the function above is the single source of the rolls.
 
 ## The `board` function
 
-`POST /functions/v1/board/move` and `POST /functions/v1/board/door`, with the person's JWT. The body is at
+`POST /functions/v1/board/move`, `board/door` and `board/view-as`, with the person's JWT. The body is at
 most 8 KiB. The server is the authority: it loads the whole map (`board_secrets`, real secret doors
 included) and the tokens, and takes nothing from the client but the cells it wants to walk.
 
@@ -202,6 +202,16 @@ for everyone. A door already as asked is not written. A change saves the whole m
 players (`projectMapForPlayers`) in one call, `board_apply_door`, and answers `{ version, edge, state }`.
 The same call records the sight of the party through the doors as they now are (fog and `visible_to_party`,
 as in step 5 above); a door left as it was writes nothing.
+
+`view-as { boardId, as: 'party' | <member id> }`: only the `gm` of the campaign of the board may ask; a player, an
+outsider and a board that is not there all answer the same `404 board_not_found`. `as` is the party or the
+id of a member whose role is `player` (`404 player_not_found` for anyone else, a `gm` included). The
+answer is what the server sends a player, from the very functions the move and the door answer with, with
+no second copy: `map` (`projectMapForPlayers`, a secret door as a wall, packed as `packMap`), the
+`backgroundAssetId`, `fog` (the stored memory of group `party`, as `encodeFog`; empty when nothing is stored or
+it is for a map of another size), `tokens` (`tokensFor('player', ...)`), the board `version` and `viewer`.
+Today every player is shown the same tokens, so the view of a player differs from the party's only in
+`viewer`; a rule that tells players apart goes in `tokensFor`, and both views follow. It writes nothing.
 
 Errors carry a short code and nothing else: no message, table or provider name. Failures are logged
 nowhere with data in them. Rate limits are the platform's; a board has at most 300 tokens and a campaign

@@ -8,6 +8,7 @@ const MESSAGES: Record<BoardError, string> = {
   board_not_found: 'Este tablero se ha esfumado, o no es de tu mesa: no lo encontramos.',
   token_not_found: 'Esa ficha ya no está sobre el tablero: recargando la mesa.',
   not_your_token: 'Esa ficha no es tuya: cada cual mueve la suya.',
+  player_not_found: 'Esa persona no juega en esta mesa: no se puede ver lo que ve.',
   stale_version: 'Alguien ha movido la mesa: recargando el tablero.',
   move_blocked: 'Algo te cierra el paso: busca otro camino.',
   too_far_from_door:

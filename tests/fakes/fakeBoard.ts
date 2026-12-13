@@ -1,10 +1,14 @@
 import type { BoardFailure, BoardGateway } from '../../src/application/board/BoardGateway';
+import { viewAnswerFromJson } from '../../src/application/board/boardAnswers';
+import { encodeFog } from '../../src/application/board/fogCodec';
+import { packMap } from '../../src/application/board/mapCodec';
 import type { MoveReason } from '../../src/domain/board/MoveError';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
 import { createDoorHandler } from '../../src/server/board/doorHandler';
 import { createMoveHandler } from '../../src/server/board/moveHandler';
 import type { LoadedBoard } from '../../src/server/board/ports';
+import { createViewHandler } from '../../src/server/board/viewHandler';
 import { createFakeBoardStore, type FakeBoardStore } from './fakeBoardStore';
 
 export type FakeBoard = {
@@ -28,6 +32,11 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
   const store = createFakeBoardStore(initial);
   const move = createMoveHandler({ store, roles: store, movementFor, visionFor });
   const door = createDoorHandler({ store, roles: store, visionFor });
+  const view = createViewHandler({
+    store,
+    roles: store,
+    encode: { map: packMap, fog: encodeFog },
+  });
   return {
     store,
     as: (userId) => ({
@@ -50,6 +59,13 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
           };
         }
         return failure(reply);
+      },
+      async viewAs({ boardId, viewer }) {
+        const reply = await view(userId, { boardId, as: viewer });
+        if (!reply.ok) return failure(reply);
+        const { ok: _ok, ...answer } = reply;
+        const value = viewAnswerFromJson(JSON.parse(JSON.stringify(answer)));
+        return value ? { ok: true, value } : failure({ error: 'unavailable' });
       },
     }),
   };

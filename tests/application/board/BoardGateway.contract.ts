@@ -1,10 +1,15 @@
 import { describe, expect, test } from 'vitest';
 import type { BoardGateway } from '../../../src/application/board/BoardGateway';
+import { edgeAt } from '../../../src/domain/board/doors';
 import { verticalIndex } from '../../../src/domain/board/edges';
+import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
 import { BOARD, board, T1, T2 } from '../../server/board/boardFixtures';
 
 /** Players Ana (u1) and Ben (u2), a game master `gm` and an outsider; the board is at version 7. */
+const ANA = 'd0000000-0000-4000-8000-000000000001';
+const STRANGER = 'd0000000-0000-4000-8000-0000000000ff';
+
 export type BoardFactory = (initial: ReturnType<typeof board>) => {
   as(userId: string): BoardGateway;
   join(userId: string, role: 'gm' | 'player'): void;
@@ -19,6 +24,7 @@ function start(make: BoardFactory, map = openMap(8, 8)) {
   table.join('u1', 'player');
   table.join('u2', 'player');
   table.join('gm', 'gm');
+  table.join(ANA, 'player');
   return table;
 }
 
@@ -153,6 +159,56 @@ export function describeBoardGateway(name: string, make: BoardFactory): void {
         ok: false,
         error: 'not_a_door',
       });
+    });
+
+    test('the game master sees as the party, with the secret door as a wall, the fog and only shown tokens', async () => {
+      const map = withEdge(
+        { ...openMap(8, 8), fog: true },
+        { x: 1, y: 1 },
+        { x: 2, y: 1 },
+        { kind: 'secretDoor', state: 'closed' },
+      );
+      const reply = await start(make, map).as('gm').viewAs({ boardId: BOARD, viewer: 'party' });
+      if (!reply.ok) throw new Error('the game master should be answered');
+      expect(reply.value.version).toBe(7);
+      expect(reply.value.viewer).toBe('party');
+      expect(edgeAt(reply.value.map, DOOR)).toStrictEqual({ kind: 'wall' });
+      expect(reply.value.map.tokens).toStrictEqual([]);
+      expect(reply.value.fog).toStrictEqual(emptyFog(8, 8));
+      expect(reply.value.tokens.map((token) => token.label)).toStrictEqual([
+        'Aldara',
+        'Bran',
+        'Orco',
+      ]);
+    });
+
+    test('the game master sees as a player of the campaign, and as nobody else', async () => {
+      const table = start(make);
+      const as = table.as('gm');
+      expect(await as.viewAs({ boardId: BOARD, viewer: ANA })).toMatchObject({
+        ok: true,
+        value: { viewer: ANA },
+      });
+      expect(await as.viewAs({ boardId: BOARD, viewer: STRANGER })).toStrictEqual({
+        ok: false,
+        error: 'player_not_found',
+      });
+    });
+
+    test('a player or an outsider asking for a view finds no board', async () => {
+      const table = start(make);
+      for (const user of ['u1', 'stranger']) {
+        expect(await table.as(user).viewAs({ boardId: BOARD, viewer: 'party' })).toStrictEqual({
+          ok: false,
+          error: 'board_not_found',
+        });
+      }
+    });
+
+    test('the view changes nothing: the board stays at its version', async () => {
+      const table = start(make);
+      await table.as('gm').viewAs({ boardId: BOARD, viewer: 'party' });
+      expect(await table.as('u1').move(move(T1, [[2, 1]]))).toMatchObject({ ok: true });
     });
   });
 }
