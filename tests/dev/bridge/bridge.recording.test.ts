@@ -92,4 +92,29 @@ describe('the bridge records the model calls', () => {
     expect(answer).toMatchObject({ ok: true, turn: { usage: { outputTokens: 9 } } });
     expect(bridge.calls.list()[0]).toMatchObject({ model: 'ollama:m', raw: body });
   });
+
+  test('and serves them to the dev page, behind the token and the origin, until they are cleared', async () => {
+    const bridge = await start(
+      'claude-code',
+      async () => ({ exitCode: 0, stdout: 'x', timedOut: false }) as never,
+      async () => new Response(''),
+    );
+    await composed.gm?.takeTurn(request);
+    const url = `http://127.0.0.1:${bridge.port}/calls`;
+    const headers = { 'X-Bridge-Token': bridge.token, Origin: 'http://localhost:5173' };
+    expect((await fetch(url)).status).toBe(401);
+    expect(
+      (await fetch(url, { headers: { ...headers, Origin: 'https://evil.example' } })).status,
+    ).toBe(403);
+    const preflight = await fetch(url, { method: 'OPTIONS', headers: { Origin: headers.Origin } });
+    expect(preflight.headers.get('Access-Control-Allow-Methods')).toBe(
+      'GET, POST, DELETE, OPTIONS',
+    );
+    const listed = await fetch(url, { headers });
+    expect(listed.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:5173');
+    expect(((await listed.json()) as { id: number }[]).map((call) => call.id)).toStrictEqual([1]);
+    expect((await fetch(url, { method: 'DELETE', headers })).status).toBe(204);
+    expect(await (await fetch(url, { headers })).json()).toStrictEqual([]);
+    expect((await fetch(url, { method: 'PUT', headers })).status).toBe(405);
+  });
 });

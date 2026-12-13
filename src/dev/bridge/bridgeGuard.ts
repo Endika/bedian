@@ -35,7 +35,7 @@ export function createBridgeGuard(options: {
         : {
             'Access-Control-Allow-Origin': origin,
             'Access-Control-Allow-Headers': `authorization, apikey, content-type, x-client-info, ${BRIDGE_TOKEN_HEADER.toLowerCase()}`,
-            'Access-Control-Allow-Methods': 'POST, OPTIONS',
+            'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
             Vary: 'Origin',
           };
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });

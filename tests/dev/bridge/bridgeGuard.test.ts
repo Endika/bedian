@@ -25,7 +25,7 @@ const CORS = (origin: string) => ({
   'access-control-allow-origin': origin,
   'access-control-allow-headers':
     'authorization, apikey, content-type, x-client-info, x-bridge-token',
-  'access-control-allow-methods': 'POST, OPTIONS',
+  'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
   vary: 'Origin',
 });
 
