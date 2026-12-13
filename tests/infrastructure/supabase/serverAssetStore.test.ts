@@ -126,6 +126,15 @@ describe('the store of assets', () => {
     );
   });
 
+  test('deleteAccount asks the database to delete that person and throws without details', async () => {
+    const { api, calls } = fakeApi();
+    await createServerAssetStore(api).deleteAccount('ana');
+    expect(calls).toStrictEqual([['rpc', 'delete_account_of', { p_user: 'ana' }]]);
+    await expect(
+      createServerAssetStore(fakeApi({ rpc: { error: { code: 'x' } } }).api).deleteAccount('ana'),
+    ).rejects.toStrictEqual(new Error('assets account deletion failed'));
+  });
+
   test('stalePending asks for the pending rows of the owner before the moment', async () => {
     const { api, calls } = fakeApi({ 'select *': { data: [ROW] } });
     const before = new Date('2026-12-21T09:30:00.000Z');

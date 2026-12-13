@@ -1,5 +1,6 @@
 import { bearerJwt, createResponder, parseJson, readLimited } from '../http';
 import type { ConfirmError, ConfirmReply } from './confirmUploadHandler';
+import type { DeleteAccountReply } from './deleteAccountHandler';
 import type { PurgeReply } from './purgeAssetsHandler';
 import type { SignError, SignReply } from './signUrlsHandler';
 import type { UploadUrlError, UploadUrlReply } from './uploadUrlHandler';
@@ -11,6 +12,7 @@ export type AssetsHttpDeps = {
   confirmUpload(userId: string, body: unknown): Promise<ConfirmReply>;
   signUrls(userId: string, body: unknown): Promise<SignReply>;
   purge(userId: string): Promise<PurgeReply>;
+  deleteAccount(userId: string): Promise<DeleteAccountReply>;
   allowedOrigin: string;
 };
 
@@ -40,7 +42,7 @@ const STATUS: Record<Failure, number> = {
 
 /**
  * Turns a request into a response. The route is the last part of the path
- * (`upload-url`, `confirm-upload`, `sign`, `purge`). No error ever carries more than a
+ * (`upload-url`, `confirm-upload`, `sign`, `purge`, `delete-account`). No error ever carries more than a
  * short code, and what is answered is never kept by a cache: it holds signed URLs.
  */
 export function createAssetsHttpHandler(deps: AssetsHttpDeps) {
@@ -72,6 +74,7 @@ export function createAssetsHttpHandler(deps: AssetsHttpDeps) {
       },
     ],
     ['purge', async (userId) => json(200, await deps.purge(userId))],
+    ['delete-account', async (userId) => json(200, await deps.deleteAccount(userId))],
   ]);
 
   return async (request: Request): Promise<Response> => {

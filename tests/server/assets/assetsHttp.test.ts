@@ -35,6 +35,10 @@ function setup(overrides: Partial<AssetsHttpDeps> = {}, user: string | null = 'a
       calls.push({ route: 'purge', user: userId });
       return { ok: true };
     },
+    deleteAccount: async (userId) => {
+      calls.push({ route: 'delete-account', user: userId });
+      return { ok: true };
+    },
     ...overrides,
   };
   const handle = createAssetsHttpHandler(deps);
@@ -88,6 +92,25 @@ describe('the routes', () => {
     expect(calls).toStrictEqual([{ route: 'purge', user: 'ana' }]);
   });
 
+  test('delete-account acts on the person of the token and reads no body', async () => {
+    const { call, calls } = setup();
+    const response = await call('delete-account', { body: 'x'.repeat(100_000) });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ ok: true });
+    expect(calls).toStrictEqual([{ route: 'delete-account', user: 'ana' }]);
+  });
+
+  test('a failing deletion answers unavailable with no detail', async () => {
+    const { call } = setup({
+      deleteAccount: async () => {
+        throw new Error('secret detail');
+      },
+    });
+    const response = await call('delete-account');
+    expect(response.status).toBe(500);
+    expect(await response.text()).toBe('{"error":"unavailable"}');
+  });
+
   test('an unknown route is not found, even with a name that exists in every object', async () => {
     for (const route of ['nope', 'check', 'constructor', 'toString', '', 'upload-url/x']) {
       const { call, calls } = setup();
@@ -135,7 +158,7 @@ describe('the refusals', () => {
     expect(await response.json()).toStrictEqual({ error });
   });
 
-  test.each(['upload-url', 'confirm-upload', 'sign', 'purge'])(
+  test.each(['upload-url', 'confirm-upload', 'sign', 'purge', 'delete-account'])(
     'without a valid bearer token %s is unauthorized and nothing runs',
     async (route) => {
       for (const headers of [{}, { Authorization: 'Bearer nope' }, { Authorization: JWT }]) {
