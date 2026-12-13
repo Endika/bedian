@@ -1,12 +1,14 @@
 import { emptyEdges, horizontalCount, verticalCount } from '../../../src/domain/board/edges';
-import type {
-  DoorState,
-  Edge,
-  GridMap,
-  Light,
-  MapToken,
-  Terrain,
-  Zone,
+import {
+  AMBIENCE_KINDS,
+  type AmbienceLayer,
+  type DoorState,
+  type Edge,
+  type GridMap,
+  type Light,
+  type MapToken,
+  type Terrain,
+  type Zone,
 } from '../../../src/domain/board/GridMap';
 import type { Rng } from '../../../src/domain/shared/Rng';
 import { seededRng } from '../../../src/domain/shared/seededRng';
@@ -57,6 +59,10 @@ export function simpleMap(overrides: Partial<GridMap> = {}): GridMap {
         monsterId: null,
         ownerId: 'u1',
       },
+    ],
+    ambience: [
+      { id: 'water-2', kind: 'water', intensity: 2, cells: [10, 11, 12] },
+      { id: 'mist-1', kind: 'mist', intensity: 1, cells: [11, 16] },
     ],
     background: { assetId: ASSET_ID },
     fog: true,
@@ -148,6 +154,14 @@ export function randomMap(seed: number): GridMap {
     zones,
     lights,
     tokens,
+    ambience: AMBIENCE_KINDS.flatMap((kind, index): AmbienceLayer[] => {
+      const cells = Array.from({ length: cellCount }, (_, cell) => cell).filter(
+        () => rng.nextInt(0, 3) === 0,
+      );
+      return cells.length === 0
+        ? []
+        : [{ id: `${kind}-${index}`, kind, intensity: rng.nextInt(1, 3), cells }];
+    }),
     background:
       rng.nextInt(0, 1) === 0
         ? null

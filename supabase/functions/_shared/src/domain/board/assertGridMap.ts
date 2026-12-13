@@ -3,12 +3,15 @@ import { isCleanText } from './cleanText.ts';
 import { horizontalCount, verticalCount } from './edges.ts';
 import { footprintCells } from './footprint.ts';
 import {
+  AMBIENCE_KINDS,
+  type AmbienceLayer,
   CELL_FEET,
   FOOTPRINT_OF,
   type GridMap,
   MAX_CELL_PX,
   MAX_DC,
   MAX_ID_LENGTH,
+  MAX_INTENSITY,
   MAX_LABEL_LENGTH,
   MAX_LIGHT_FEET,
   MAX_SIDE,
@@ -17,6 +20,7 @@ import {
   type MapToken,
   MIN_CELL_PX,
   MIN_DC,
+  MIN_INTENSITY,
   MIN_SIDE,
   TOKEN_SIDES,
   type Zone,
@@ -53,6 +57,23 @@ function assertZone(zone: Zone, cellCount: number): void {
     ensure(inRange(cell, 0, cellCount - 1), 'zone-cell-outside', id);
     ensure(cell >= before, 'zone-cells-unsorted', id);
     ensure(cell !== before, 'zone-cell-duplicate', id);
+    before = cell;
+  }
+}
+
+function assertAmbience(layer: AmbienceLayer, cellCount: number, taken: Set<number>[]): void {
+  const { id } = layer;
+  ensure(AMBIENCE_KINDS.includes(layer.kind), 'ambience-kind-invalid', id);
+  ensure(inRange(layer.intensity, MIN_INTENSITY, MAX_INTENSITY), 'ambience-intensity-invalid', id);
+  ensure(layer.cells.length > 0, 'ambience-empty', id);
+  const ofKind = taken[AMBIENCE_KINDS.indexOf(layer.kind)] as Set<number>;
+  let before = -1;
+  for (const cell of layer.cells) {
+    ensure(inRange(cell, 0, cellCount - 1), 'ambience-cell-outside', id);
+    ensure(cell >= before, 'ambience-cells-unsorted', id);
+    ensure(cell !== before, 'ambience-cell-duplicate', id);
+    ensure(!ofKind.has(cell), 'ambience-overlap', id);
+    ofKind.add(cell);
     before = cell;
   }
 }
@@ -154,6 +175,15 @@ export function assertGridMap(map: GridMap): void {
     ensure(COLOR.test(light.color), 'light-color-invalid', subject);
     ensure(light.tokenId === null || tokenIds.has(light.tokenId), 'light-token-unknown', subject);
   });
+
+  const ambienceIds = new Set<string>();
+  const taken = AMBIENCE_KINDS.map(() => new Set<number>());
+  for (const layer of map.ambience) {
+    ensure(isId(layer.id), 'ambience-id-invalid', layer.id);
+    ensure(!ambienceIds.has(layer.id), 'ambience-id-duplicate', layer.id);
+    ambienceIds.add(layer.id);
+    assertAmbience(layer, width * height, taken);
+  }
 
   ensure(
     map.background === null || ASSET_ID.test(map.background.assetId),

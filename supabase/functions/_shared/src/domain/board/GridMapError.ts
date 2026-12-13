@@ -34,6 +34,15 @@ export type GridMapReason =
   | 'token-hidden-invalid'
   | 'token-monster-invalid'
   | 'token-overlap'
+  | 'ambience-id-invalid'
+  | 'ambience-id-duplicate'
+  | 'ambience-kind-invalid'
+  | 'ambience-intensity-invalid'
+  | 'ambience-empty'
+  | 'ambience-cell-outside'
+  | 'ambience-cells-unsorted'
+  | 'ambience-cell-duplicate'
+  | 'ambience-overlap'
   | 'background-invalid'
   | 'fog-invalid';
 

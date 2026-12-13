@@ -76,13 +76,18 @@ export function paintTerrain(
   return changed ? { ...map, terrain: next } : map;
 }
 
-function keptZones(zones: readonly Zone[], from: GridMap, width: number, height: number): Zone[] {
-  const kept: Zone[] = [];
-  for (const zone of zones) {
-    const cells = zone.cells
+function keptCells<T extends { cells: readonly number[] }>(
+  layers: readonly T[],
+  from: GridMap,
+  width: number,
+  height: number,
+): T[] {
+  const kept: T[] = [];
+  for (const item of layers) {
+    const cells = item.cells
       .filter((cell) => cell % from.width < width && Math.floor(cell / from.width) < height)
       .map((cell) => Math.floor(cell / from.width) * width + (cell % from.width));
-    if (cells.length > 0) kept.push({ ...zone, cells });
+    if (cells.length > 0) kept.push({ ...item, cells });
   }
   return kept;
 }
@@ -130,7 +135,8 @@ export function resizeMap(map: GridMap, width: number, height: number): GridMap 
     height,
     edges: { horizontal, vertical },
     terrain,
-    zones: keptZones(map.zones, map, width, height),
+    zones: keptCells(map.zones, map, width, height),
+    ambience: keptCells(map.ambience, map, width, height),
     lights,
     tokens,
   };
