@@ -18,6 +18,7 @@ import type { AuthApi } from '../../server/auth';
 import { type BridgeEnv, readBridgeEnv } from './bridgeEnv';
 import { createBridgeGuard, DEV_ORIGINS } from './bridgeGuard';
 import { type CallRecorder, createCallRecorder } from './callRecorder';
+import { withCallsEndpoint } from './callsEndpoint';
 import { createFreeLedger } from './freeLedger';
 import { LOOPBACK, listenLocal } from './localServer';
 import { createRawCapture } from './rawCapture';
@@ -114,7 +115,11 @@ export async function startBridge(deps: BridgeDeps): Promise<{
   const server = await listenLocal({
     host: LOOPBACK,
     port: env.port,
-    handle: createBridgeGuard({ token, origins: DEV_ORIGINS, handle }),
+    handle: createBridgeGuard({
+      token,
+      origins: DEV_ORIGINS,
+      handle: withCallsEndpoint(recorder, handle),
+    }),
   });
   writeTokenFile(deps.tokenFile, token);
   return { ...server, token, env, calls: recorder };
