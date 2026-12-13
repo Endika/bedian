@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.71.0](https://github.com/Endika/bedian/compare/v0.70.0...v0.71.0) (2026-12-13)
+
+
+### Features
+
+* sign requests with AWS SigV4 in the Authorization header ([51c9028](https://github.com/Endika/bedian/commit/51c9028e8c5ba69d5dc64b239158ea9e57198068))
+
 ## [0.70.0](https://github.com/Endika/bedian/compare/v0.69.0...v0.70.0) (2026-12-13)
 
 
