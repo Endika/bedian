@@ -76,7 +76,6 @@ describe('the committed copies of the shared code', () => {
       'src/server/assets/env.ts',
       'src/server/assets/ports.ts',
       'src/server/assets/probe.ts',
-      'src/server/assets/purgeAssetsHandler.ts',
       'src/server/assets/rules.ts',
       'src/server/assets/s3Presign.ts',
       'src/server/assets/signUrlsHandler.ts',

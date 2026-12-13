@@ -162,12 +162,6 @@ export function Account() {
     event.preventDefault();
     setDeleteError(null);
     setBusy(true);
-    const purged = await assets.purgeMine();
-    if (!purged.ok) {
-      setBusy(false);
-      setDeleteError(accountErrorMessage(purged.error === 'network' ? 'network' : 'unknown'));
-      return;
-    }
     const result = await account.deleteOwnAccount();
     setBusy(false);
     if (result.ok) {

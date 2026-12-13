@@ -9,9 +9,9 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
 - `auth.users`: the identity table. `public.profiles.id` references it with `on delete cascade`,
   and the trigger `on_auth_user_created` creates the profile when a row is inserted.
 - `auth.uid()`: returns the id of the caller from the request JWT. Every row level security
-  policy and `public.delete_own_account()` use it.
+  policy uses it.
 - Roles `anon` and `authenticated`: the grants and the policies are written against them. Anonymous
-  visitors have no access to `profiles` and cannot run `delete_own_account()`.
+  visitors have no access to `profiles`.
 - Supabase Auth (GoTrue) for sign-up, sign-in, email confirmation and Google OAuth, and PostgREST
   for the table and function calls made from the browser.
 
@@ -136,7 +136,14 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   and the background of a board of a campaign they are in when whoever uploaded it is a game master of
   that campaign, so naming someone else's file as a background shows nothing.
 - `public.export_assets()` lists the caller's files without keys for the export of their data.
-- Rows are deleted with their owner's account; the objects in R2 are deleted first, by the `purge` route.
+- Rows are deleted with their owner's account; the objects in R2 are deleted first, by the `delete-account`
+  route of the `assets` function.
+- `public.delete_account_of(user)` (service role only) deletes the audit log entries and the row of
+  `auth.users` of that person; everything else goes by cascade. It is the only way to delete an
+  account: there is no function a signed in person can call (`delete_own_account()` was dropped), so
+  the objects in R2 cannot be left behind by a client that skips the route. The `assets` function calls it
+  after it has deleted the objects under `u/<owner>/`; the person can only name themselves, because the
+  user id comes from their verified JWT and never from the request.
 
 ## AI calls
 

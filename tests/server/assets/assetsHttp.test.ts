@@ -31,10 +31,6 @@ function setup(overrides: Partial<AssetsHttpDeps> = {}, user: string | null = 'a
       calls.push({ route: 'sign', user: userId, body });
       return { ok: true, urls: { f1: 'https://r2/y' }, expiresAt: '2026-12-21T12:00:00.000Z' };
     },
-    purge: async (userId) => {
-      calls.push({ route: 'purge', user: userId });
-      return { ok: true };
-    },
     deleteAccount: async (userId) => {
       calls.push({ route: 'delete-account', user: userId });
       return { ok: true };
@@ -82,14 +78,6 @@ describe('the routes', () => {
       expiresAt: '2026-12-21T12:00:00.000Z',
     });
     expect(calls[0]).toStrictEqual({ route: 'sign', user: 'ana', body: { a: 1 } });
-  });
-
-  test('purge acts on the person of the token and reads no body', async () => {
-    const { call, calls } = setup();
-    const response = await call('purge', { body: 'x'.repeat(100_000) });
-    expect(response.status).toBe(200);
-    expect(await response.json()).toStrictEqual({ ok: true });
-    expect(calls).toStrictEqual([{ route: 'purge', user: 'ana' }]);
   });
 
   test('delete-account acts on the person of the token and reads no body', async () => {
@@ -158,7 +146,7 @@ describe('the refusals', () => {
     expect(await response.json()).toStrictEqual({ error });
   });
 
-  test.each(['upload-url', 'confirm-upload', 'sign', 'purge', 'delete-account'])(
+  test.each(['upload-url', 'confirm-upload', 'sign', 'delete-account'])(
     'without a valid bearer token %s is unauthorized and nothing runs',
     async (route) => {
       for (const headers of [{}, { Authorization: 'Bearer nope' }, { Authorization: JWT }]) {
@@ -173,14 +161,14 @@ describe('the refusals', () => {
 
   test('a token that is not a session is unauthorized', async () => {
     const { call, calls } = setup({}, null);
-    expect((await call('purge')).status).toBe(401);
+    expect((await call('delete-account')).status).toBe(401);
     expect(calls).toStrictEqual([]);
   });
 
   test('only POST and OPTIONS are served', async () => {
     const { call } = setup();
     for (const method of ['GET', 'PUT', 'DELETE']) {
-      const response = await call('purge', { method, body: null });
+      const response = await call('delete-account', { method, body: null });
       expect(response.status).toBe(405);
       expect(await response.json()).toStrictEqual({ error: 'method_not_allowed' });
     }
@@ -238,7 +226,7 @@ describe('the refusals', () => {
         throw new Error('network down');
       },
     });
-    const response = await call('purge');
+    const response = await call('delete-account');
     expect(response.status).toBe(500);
     expect(await response.text()).toBe('{"error":"unavailable"}');
   });

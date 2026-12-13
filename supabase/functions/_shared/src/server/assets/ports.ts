@@ -31,7 +31,6 @@ export type AssetStore = {
   stalePending(ownerId: string, before: Date): Promise<AssetRow[]>;
   /** The ready files among `ids` that the person may see. */
   visible(userId: string, ids: readonly string[]): Promise<{ id: string; key: string }[]>;
-  removeAllOf(ownerId: string): Promise<void>;
   /** Deletes the account and everything that hangs from it, the rows of the files included. */
   deleteAccount(userId: string): Promise<void>;
 };

@@ -24,7 +24,7 @@ export type ServerAssetsApi = {
     };
     insert(row: NewAsset): Reply<null>;
     update(values: { status: 'ready' }): { eq(column: 'id', value: string): Reply<null> };
-    delete(): { eq(column: 'id' | 'owner_id', value: string): Reply<null> };
+    delete(): { eq(column: 'id', value: string): Reply<null> };
   };
   rpc(
     fn: 'assets_visible',
@@ -89,11 +89,6 @@ export function createServerAssetStore(api: ServerAssetsApi): AssetStore {
       const { data, error } = await api.rpc('assets_visible', { p_user: userId, p_ids: [...ids] });
       check(error, 'visibility lookup');
       return data ?? [];
-    },
-
-    async removeAllOf(ownerId) {
-      const { error } = await assets().delete().eq('owner_id', ownerId);
-      check(error, 'purge');
     },
 
     async deleteAccount(userId) {

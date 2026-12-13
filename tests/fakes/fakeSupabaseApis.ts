@@ -92,8 +92,8 @@ type AccountReplies = {
   selectError?: unknown;
   selectThrows?: unknown;
   updateError?: unknown;
-  rpcError?: unknown;
-  rpcThrows?: unknown;
+  invokeError?: unknown;
+  invokeThrows?: unknown;
   signOutThrows?: unknown;
 };
 
@@ -140,10 +140,12 @@ export function createFakeAccountApi(replies: AccountReplies = {}): FakeAccountA
         },
       };
     },
-    async rpc(fn) {
-      calls.push({ method: 'rpc', args: fn });
-      if (replies.rpcThrows) throw replies.rpcThrows;
-      return { error: replies.rpcError ?? null };
+    functions: {
+      async invoke(name, options) {
+        calls.push({ method: 'invoke', args: { name, options } });
+        if (replies.invokeThrows) throw replies.invokeThrows;
+        return { error: replies.invokeError ?? null };
+      },
     },
   };
 }

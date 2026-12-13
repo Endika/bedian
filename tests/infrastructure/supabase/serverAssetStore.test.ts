@@ -105,25 +105,20 @@ describe('the store of assets', () => {
     );
   });
 
-  test('markReady, remove and removeAllOf write what they say and throw without details', async () => {
+  test('markReady and remove write what they say and throw without details', async () => {
     const { api, calls } = fakeApi();
     const store = createServerAssetStore(api);
     await store.markReady('f1');
     await store.remove('f1');
-    await store.removeAllOf('ana');
     expect(calls).toStrictEqual([
       ['update', ['table', 'assets'], ['values', { status: 'ready' }], ['eq', 'id', 'f1']],
       ['delete', ['table', 'assets'], ['eq', 'id', 'f1']],
-      ['delete', ['table', 'assets'], ['eq', 'owner_id', 'ana']],
     ]);
     const failing = createServerAssetStore(
       fakeApi({ update: { error: {} }, delete: { error: {} } }).api,
     );
     await expect(failing.markReady('f1')).rejects.toStrictEqual(new Error('assets update failed'));
     await expect(failing.remove('f1')).rejects.toStrictEqual(new Error('assets delete failed'));
-    await expect(failing.removeAllOf('ana')).rejects.toStrictEqual(
-      new Error('assets purge failed'),
-    );
   });
 
   test('deleteAccount asks the database to delete that person and throws without details', async () => {

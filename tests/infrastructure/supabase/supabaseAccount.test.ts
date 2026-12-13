@@ -83,26 +83,37 @@ describe('deleteOwnAccount', () => {
     const api = createFakeAccountApi();
     expect(await createSupabaseAccount(api).deleteOwnAccount()).toStrictEqual({ ok: true });
     expect(api.calls).toStrictEqual([
-      { method: 'rpc', args: 'delete_own_account' },
+      { method: 'invoke', args: { name: 'assets/delete-account', options: { body: {} } } },
       { method: 'signOut', args: { scope: 'local' } },
     ]);
   });
 
   test('keeps the session when the deletion fails', async () => {
-    const api = createFakeAccountApi({ rpcError: { code: '42501' } });
+    const api = createFakeAccountApi({ invokeError: { name: 'FunctionsHttpError' } });
     expect(await createSupabaseAccount(api).deleteOwnAccount()).toStrictEqual({
       ok: false,
       error: 'unknown',
     });
-    expect(api.calls).toStrictEqual([{ method: 'rpc', args: 'delete_own_account' }]);
+    expect(api.calls).toStrictEqual([
+      { method: 'invoke', args: { name: 'assets/delete-account', options: { body: {} } } },
+    ]);
   });
 
   test('maps a thrown network failure', async () => {
-    const api = createFakeAccountApi({ rpcThrows: new TypeError('x') });
+    const api = createFakeAccountApi({ invokeThrows: new TypeError('x') });
     expect(await createSupabaseAccount(api).deleteOwnAccount()).toStrictEqual({
       ok: false,
       error: 'network',
     });
+  });
+
+  test('a function that cannot be reached is a network failure and keeps the session', async () => {
+    const api = createFakeAccountApi({ invokeError: { name: 'FunctionsFetchError' } });
+    expect(await createSupabaseAccount(api).deleteOwnAccount()).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+    expect(api.calls.map((call) => call.method)).toStrictEqual(['invoke']);
   });
 
   test('still succeeds when the local sign-out fails', async () => {

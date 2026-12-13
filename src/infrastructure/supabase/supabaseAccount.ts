@@ -5,6 +5,7 @@ import type {
   Result,
 } from '../../application/account/AccountGateway';
 import { attempt as attemptOf, failure as failureOf, mapAccountError } from './errors';
+import { mapFunctionError } from './functionErrors';
 
 type ProfileRow = { display_name: string; created_at: string };
 
@@ -27,7 +28,14 @@ export type SupabaseAccountApi = {
       eq(column: 'id', value: string): PromiseLike<{ error: unknown }>;
     };
   };
-  rpc(fn: 'delete_own_account'): PromiseLike<{ error: unknown }>;
+  functions: {
+    invoke(
+      name: 'assets/delete-account',
+      options: { body: Record<string, never> },
+    ): PromiseLike<{
+      error: unknown;
+    }>;
+  };
 };
 
 const failure = (error: unknown) => failureOf(error, mapAccountError);
@@ -59,8 +67,8 @@ export function createSupabaseAccount(api: SupabaseAccountApi): AccountGateway {
 
     deleteOwnAccount: (): Promise<Result> =>
       attempt(async () => {
-        const { error } = await api.rpc('delete_own_account');
-        if (error) return failure(error);
+        const { error } = await api.functions.invoke('assets/delete-account', { body: {} });
+        if (error) return { ok: false, error: await mapFunctionError(error, []) };
         try {
           await api.auth.signOut({ scope: 'local' });
         } catch {

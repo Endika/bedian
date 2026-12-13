@@ -227,12 +227,12 @@ path and every route is a `POST` with the person's JWT:
 - `sign { assetIds }` (at most 50) answers a read URL for each ready file the person may see and says
   nothing about the others. The URLs are signed at the start of the hour for two hours, so they are
   the same all that hour (the browser cache works) and always have at least an hour left.
-- `purge` deletes every object under `u/<owner>/` and then the rows. Deleting an account calls it
-  first; if it fails the account is not deleted.
-- `delete-account` deletes every object under `u/<owner>/` and then the account itself, with the
+- `delete-account {}` deletes every object under `u/<owner>/` and then the account itself, with the
   service role (`public.delete_account_of(uuid)`, executable by `service_role` only). Rows, profile,
-  campaigns and audit log entries go with it. If the storage fails the account stays; if the
-  database fails the objects are already gone and the same request finishes the job.
+  campaigns and audit log entries go with it. It is the only way to delete an account. If the storage
+  fails the account stays; if the database fails the objects are already gone and the same request
+  finishes the job. Both failures answer `unavailable` (500) with no detail, and nothing is logged.
+  The account page calls it; the browser only signs out locally afterwards.
 
 On each cold start the function makes one real request to the bucket (a list of one key), off the
 request path, and logs one line with `console.error`: `R2 check: ok`, `R2 check: <VARIABLE_NAME>`

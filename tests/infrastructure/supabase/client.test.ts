@@ -34,14 +34,14 @@ test('the account api reads profiles through the rest endpoint', async () => {
   );
 });
 
-test('the account api updates profiles and calls the delete function', async () => {
+test('the account api updates profiles and calls the delete-account route', async () => {
   const requests = stubFetch();
   const { account } = createSupabaseApis(URL_BASE, 'anon-key');
   await account.from('profiles').update({ display_name: 'Ana' }).eq('id', 'u1');
-  await account.rpc('delete_own_account');
+  await account.functions.invoke('assets/delete-account', { body: {} });
   expect(requests.map((r) => [r.method, r.url])).toStrictEqual([
     ['PATCH', `${URL_BASE}/rest/v1/profiles?id=eq.u1`],
-    ['POST', `${URL_BASE}/rest/v1/rpc/delete_own_account`],
+    ['POST', `${URL_BASE}/functions/v1/assets/delete-account`],
   ]);
 });
 

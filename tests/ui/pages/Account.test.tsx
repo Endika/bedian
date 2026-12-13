@@ -512,47 +512,6 @@ describe('delete my account', () => {
     expect(localStorage.getItem(THEIRS)).toBe('x');
   });
 
-  test('purges the files before it deletes the account', async () => {
-    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
-    await auth.signIn('ana@example.com', 'secret123');
-    const order: string[] = [];
-    const account = createFakeAccount({ onDeleted: () => order.push('account') });
-    const assets = {
-      purgeMine: async () => {
-        order.push('purge');
-        return { ok: true, value: null };
-      },
-    } as never;
-    renderApp('/bedian/cuenta', { auth, account, assets });
-    fireEvent.input(screen.getByLabelText('Escribe BORRAR para confirmar'), {
-      target: { value: 'BORRAR' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar mi cuenta' }));
-    await screen.findByText('Tu cuenta y tu perfil se han borrado.');
-    expect(order).toStrictEqual(['purge', 'account']);
-  });
-
-  test.each([
-    ['network', /no hay conexión/],
-    ['unknown', /algo ha fallado/],
-  ] as const)('keeps the account when the files cannot be purged (%s)', async (error, message) => {
-    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
-    await auth.signIn('ana@example.com', 'secret123');
-    const account = createFakeAccount();
-    const assets = { purgeMine: async () => ({ ok: false, error }) } as never;
-    renderApp('/bedian/cuenta', { auth, account, assets });
-    fireEvent.input(screen.getByLabelText('Escribe BORRAR para confirmar'), {
-      target: { value: 'BORRAR' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar mi cuenta' }));
-    expect(await screen.findByText(message)).toBeTruthy();
-    expect(account.calls).not.toContain('deleteOwnAccount');
-    expect(screen.getByLabelText('Nombre visible')).toBeTruthy();
-    expect(
-      (screen.getByRole('button', { name: 'Borrar mi cuenta' }) as HTMLButtonElement).disabled,
-    ).toBe(false);
-  });
-
   test('keeps the account and shows a message when deleting fails', async () => {
     const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
     await auth.signIn('ana@example.com', 'secret123');
