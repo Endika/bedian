@@ -93,12 +93,13 @@ function converseBody(
 }
 
 const parse = (text: string): unknown => {
+  let payload: unknown = null;
   try {
-    return JSON.parse(text);
-    // Stryker disable next-line BlockStatement: equivalent, readTurn refuses undefined as it does null
+    payload = JSON.parse(text);
   } catch {
-    return null;
+    // Not JSON: there is no payload, and readTurn refuses it as invalid.
   }
+  return payload;
 };
 
 const count = (value: unknown): number => (typeof value === 'number' ? value : 0);
