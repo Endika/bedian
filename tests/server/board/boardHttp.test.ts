@@ -2,15 +2,30 @@ import { describe, expect, test } from 'vitest';
 import { createBoardHttpHandler, MAX_BODY_BYTES } from '../../../src/server/board/boardHttp';
 import type { DoorReply } from '../../../src/server/board/doorHandler';
 import type { MoveReply } from '../../../src/server/board/moveHandler';
+import type { ViewReply } from '../../../src/server/board/viewHandler';
 
 const JWT = 'aaa.bbb.ccc';
 const ORIGIN = 'https://endika.github.io';
 
-type Options = { move?: MoveReply | Error; door?: DoorReply | Error; user?: string | null };
+type Options = {
+  move?: MoveReply | Error;
+  door?: DoorReply | Error;
+  view?: ViewReply | Error;
+  user?: string | null;
+};
 
 function setup({
   move = { ok: true, version: 2, cost: 5, tokens: [] },
   door,
+  view = {
+    ok: true,
+    version: 4,
+    viewer: 'party',
+    map: {},
+    backgroundAssetId: null,
+    fog: '',
+    tokens: [],
+  },
   user = 'ana',
 }: Options = {}) {
   const seen: { jwt?: string; user?: string; body?: unknown; route?: string } = {};
@@ -35,6 +50,11 @@ function setup({
       };
       if (reply instanceof Error) throw reply;
       return reply as DoorReply;
+    },
+    async view(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'view-as' });
+      if (view instanceof Error) throw view;
+      return view;
     },
   });
   const call = (path = 'move', init: RequestInit = {}) =>
@@ -68,6 +88,48 @@ describe('a move or door request', () => {
       state: 'open',
     });
     expect(seen.route).toBe('door');
+  });
+
+  test('to the view-as route goes to the view handler and answers it without its ok flag', async () => {
+    const { call, seen } = setup({
+      view: {
+        ok: true,
+        version: 4,
+        viewer: 'party',
+        map: { width: 1 },
+        backgroundAssetId: null,
+        fog: 'AA==',
+        tokens: [],
+      },
+    });
+    const response = await call('view-as');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({
+      version: 4,
+      viewer: 'party',
+      map: { width: 1 },
+      backgroundAssetId: null,
+      fog: 'AA==',
+      tokens: [],
+    });
+    expect(seen).toStrictEqual({ jwt: JWT, user: 'ana', body: { hello: 1 }, route: 'view-as' });
+  });
+
+  test.each([
+    ['invalid_request', 400],
+    ['board_not_found', 404],
+    ['player_not_found', 404],
+    ['unavailable', 500],
+  ] as const)('a refused view %s is a %i with only its code', async (error, status) => {
+    const response = await setup({ view: { ok: false, error } }).call('view-as');
+    expect(response.status).toBe(status);
+    expect(await response.json()).toStrictEqual({ error });
+  });
+
+  test('a view that makes its handler fail answers a generic error', async () => {
+    const response = await setup({ view: new Error('fog table exploded') }).call('view-as');
+    expect(response.status).toBe(500);
+    expect(await response.text()).toBe('{"error":"unavailable"}');
   });
 
   test('is routed by the last part of the path, whatever comes before and a slash after', async () => {
@@ -196,6 +258,7 @@ describe('a move or door request', () => {
       },
       move: async () => ({ ok: false, error: 'unavailable' }),
       door: async () => ({ ok: false, error: 'unavailable' }),
+      view: async () => ({ ok: false, error: 'unavailable' }),
     });
     const response = await handle(
       new Request('https://x/board/move', {

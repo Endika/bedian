@@ -1,7 +1,8 @@
 // Generated from src/infrastructure/supabase/serverBoardStore.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { encodeFog } from '../../application/board/fogCodec.ts';
+import { decodeFog, encodeFog } from '../../application/board/fogCodec.ts';
 import { MAP_SCHEMA_VERSION, migrateMapData, packMap } from '../../application/board/mapCodec.ts';
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
+import { emptyFog } from '../../domain/board/fog/FogMemory.ts';
 import type { GridMap, SizeCategory, TokenSide } from '../../domain/board/GridMap.ts';
 import type { BoardRole } from '../../server/board/playerView.ts';
 import type {
@@ -55,6 +56,16 @@ export type ServerBoardApi = {
   };
   from(table: 'tokens'): {
     select(columns: '*'): { eq(column: 'board_id', value: string): Reply<TokenRow[]> };
+  };
+  from(table: 'fog'): {
+    select(columns: 'explored'): {
+      eq(
+        column: 'board_id',
+        value: string,
+      ): {
+        eq(column: 'group_key', value: 'party'): { maybeSingle(): Reply<{ explored: string }> };
+      };
+    };
   };
   from(table: 'campaign_members'): {
     select(columns: 'role'): {
@@ -151,6 +162,17 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
         map: toMap(row),
         tokens: tokens.map(toToken),
       };
+    },
+
+    async loadFog(boardId, width, height) {
+      const { data, error } = await api
+        .from('fog')
+        .select('explored')
+        .eq('board_id', boardId)
+        .eq('group_key', 'party')
+        .maybeSingle();
+      if (error) throw new Error('fog lookup failed');
+      return (data && decodeFog(data.explored, width, height)) || emptyFog(width, height);
     },
 
     async moveToken(boardId, tokenId, to, version, sight) {

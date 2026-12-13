@@ -33,6 +33,11 @@ export type Sight = { explored: FogMemory; seen: readonly string[] };
 export type BoardStore = {
   load(boardId: string): Promise<LoadedBoard | null>;
   /**
+   * What the party has ever seen of a board, for a map of that size: an empty memory when nothing is
+   * stored or what is stored is for a map of another size.
+   */
+  loadFog(boardId: string, width: number, height: number): Promise<FogMemory>;
+  /**
    * Puts a token on a cell and records what the party sees from there, in one step and only if the
    * board is still at `version`; answers the new version.
    */

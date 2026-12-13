@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { MAX_PATH_STEPS, parseDoorBody, parseMoveBody } from '../../../src/server/board/boardBody';
+import {
+  MAX_PATH_STEPS,
+  parseDoorBody,
+  parseMoveBody,
+  parseViewBody,
+} from '../../../src/server/board/boardBody';
 
 const BOARD = 'B0000000-0000-4000-8000-000000000001';
 const TOKEN = 'A0000000-0000-4000-8000-000000000002';
@@ -124,5 +129,35 @@ describe('parseDoorBody', () => {
     ['an index as text', door({ edge: { axis: 'vertical', index: '1' } })],
   ])('refuses %s', (_, body) => {
     expect(parseDoorBody(body)).toBeNull();
+  });
+});
+
+describe('parseViewBody', () => {
+  const PLAYER = 'D0000000-0000-4000-8000-000000000009';
+
+  test('reads the party view with the board in lower case', () => {
+    expect(parseViewBody({ boardId: BOARD, as: 'party', junk: 1 })).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      viewer: 'party',
+    });
+  });
+
+  test('reads the view of a member with its id in lower case', () => {
+    expect(parseViewBody({ boardId: BOARD, as: PLAYER })).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      viewer: PLAYER.toLowerCase(),
+    });
+  });
+
+  test.each([
+    ['null', null],
+    ['a list', []],
+    ['a board that is no uuid', { boardId: 'x', as: 'party' }],
+    ['no board', { as: 'party' }],
+    ['no viewer', { boardId: BOARD }],
+    ['a viewer that is no uuid nor the party', { boardId: BOARD, as: 'everyone' }],
+    ['a viewer that is an object', { boardId: BOARD, as: { userId: PLAYER } }],
+  ])('refuses %s', (_, body) => {
+    expect(parseViewBody(body)).toBeNull();
   });
 });
