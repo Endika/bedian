@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.70.0](https://github.com/Endika/bedian/compare/v0.69.0...v0.70.0) (2026-12-13)
+
+
+### Features
+
+* store ambience layers in the map with a schema version 2 migration ([154342a](https://github.com/Endika/bedian/commit/154342a9e52662de6ff623edb8f243755ab69ebe))
+
 ## [0.69.0](https://github.com/Endika/bedian/compare/v0.68.0...v0.69.0) (2026-12-13)
 
 
