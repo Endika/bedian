@@ -112,6 +112,7 @@ describe('paintAmbience', () => {
   test('is the same map for no cells, cells outside the map, or a kind or strength that does not exist', () => {
     const map = mapWith(layer());
     expect(paintAmbience(map, [], 'rain', 2)).toBe(map);
+    expect(paintAmbience(map, [], 'mist', 3)).toBe(map);
     expect(paintAmbience(map, [-1, 80, 1.5], 'rain', 2)).toBe(map);
     expect(paintAmbience(map, [1], 'snow' as never, 2)).toBe(map);
     for (const intensity of [0, 4, 1.5, Number.NaN]) {
