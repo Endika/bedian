@@ -1,0 +1,190 @@
+import { describe, expect, test } from 'vitest';
+import { buildContext, type ContextInput } from '../../../src/application/ai/buildContext';
+import { GM_INSTRUCTIONS } from '../../../src/application/ai/gmInstructions';
+import {
+  renderDossier,
+  renderParty,
+  renderRules,
+  renderScene,
+  renderSummaries,
+  renderTurns,
+} from '../../../src/application/ai/renderContext';
+import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
+import { makeCharacter } from '../../domain/character/characterFixtures';
+import { baseInput, full, HUGE, roll, token } from './contextFixtures';
+
+describe('the order of the blocks', () => {
+  test('puts the stable prefix first, then the sheets and summaries, then the scene and turns', () => {
+    const blocks = buildContext(baseInput(), HUGE);
+    expect(blocks.map((b) => [b.kind, b.cacheable, b.content.split('\n')[0]])).toStrictEqual([
+      ['rules', true, GM_INSTRUCTIONS.split('\n')[0]],
+      ['rules', true, '# Rules in play: D&D · SRD 5.2'],
+      ['rules', true, '# Campaign dossier: The Crypt'],
+      ['scene', false, '# Party'],
+      ['turns', false, '# Earlier sessions'],
+      ['scene', false, '# Current scene, as the party sees it'],
+      ['turns', false, '# Recent turns, oldest first'],
+    ]);
+  });
+
+  test('holds exactly the rendered texts', () => {
+    const input = baseInput();
+    expect(buildContext(input, HUGE).map((b) => b.content)).toStrictEqual([
+      GM_INSTRUCTIONS,
+      renderRules(full),
+      renderDossier(input.dossier as NonNullable<ContextInput['dossier']>),
+      renderParty(input.party, full),
+      renderSummaries(input.summaries),
+      renderScene(input.scene),
+      renderTurns(input.turns),
+    ]);
+  });
+
+  test('leaves out the dossier, the summaries and the turns when there are none', () => {
+    const blocks = buildContext({ ...baseInput(), dossier: null, summaries: [], turns: [] }, HUGE);
+    expect(blocks.map((b) => b.content.split('\n')[0])).toStrictEqual([
+      GM_INSTRUCTIONS.split('\n')[0],
+      '# Rules in play: D&D · SRD 5.2',
+      '# Party',
+      '# Current scene, as the party sees it',
+    ]);
+  });
+});
+
+describe('the budget', () => {
+  const turnsOf = (blocks: ReturnType<typeof buildContext>): string | undefined =>
+    blocks.find((b) => b.content.startsWith('# Recent turns'))?.content;
+  const summariesOf = (blocks: ReturnType<typeof buildContext>): string | undefined =>
+    blocks.find((b) => b.content.startsWith('# Earlier sessions'))?.content;
+
+  const input = (): ContextInput => ({
+    ...baseInput(),
+    summaries: [
+      { session: 1, text: 'one' },
+      { session: 2, text: 'two' },
+    ],
+    turns: [
+      { author: 'A', text: 'first' },
+      { author: 'B', text: 'second' },
+      { author: 'C', text: 'third' },
+    ],
+  });
+  const turnsCost = (n: number): number => estimateTokens(renderTurns(input().turns.slice(3 - n)));
+  const summariesCost = (n: number): number =>
+    estimateTokens(renderSummaries(input().summaries.slice(2 - n)));
+  const fixedCost = (): number =>
+    buildContext(
+      { ...input(), summaries: [], turns: [] },
+      { turns: 0, summaries: 0, total: HUGE.total },
+    ).reduce((sum, b) => sum + estimateTokens(b.content), 0);
+
+  test('drops the oldest turns when they pass their own budget', () => {
+    const exact = buildContext(input(), { ...HUGE, turns: turnsCost(2) });
+    expect(turnsOf(exact)).toBe(renderTurns(input().turns.slice(1)));
+    const under = buildContext(input(), { ...HUGE, turns: turnsCost(2) - 1 });
+    expect(turnsOf(under)).toBe(renderTurns(input().turns.slice(2)));
+  });
+
+  test('keeps no turns block when not even the newest fits', () => {
+    expect(turnsOf(buildContext(input(), { ...HUGE, turns: turnsCost(1) - 1 }))).toBeUndefined();
+  });
+
+  test('drops the oldest summaries when they pass their own budget', () => {
+    const exact = buildContext(input(), { ...HUGE, summaries: summariesCost(2) });
+    expect(summariesOf(exact)).toBe(renderSummaries(input().summaries));
+    const under = buildContext(input(), { ...HUGE, summaries: summariesCost(2) - 1 });
+    expect(summariesOf(under)).toBe(renderSummaries(input().summaries.slice(1)));
+    expect(
+      summariesOf(buildContext(input(), { ...HUGE, summaries: summariesCost(1) - 1 })),
+    ).toBeUndefined();
+  });
+
+  test('keeps everything when the total is exactly enough, and drops the oldest turn one under', () => {
+    const all = fixedCost() + summariesCost(2) + turnsCost(3);
+    const exact = buildContext(input(), { ...HUGE, total: all });
+    expect(turnsOf(exact)).toBe(renderTurns(input().turns));
+    expect(summariesOf(exact)).toBe(renderSummaries(input().summaries));
+    const under = buildContext(input(), { ...HUGE, total: all - 1 });
+    expect(turnsOf(under)).toBe(renderTurns(input().turns.slice(1)));
+    expect(summariesOf(under)).toBe(renderSummaries(input().summaries));
+  });
+
+  test('drops all the turns before any summary', () => {
+    const noTurns = fixedCost() + summariesCost(2);
+    const blocks = buildContext(input(), { ...HUGE, total: noTurns });
+    expect(turnsOf(blocks)).toBeUndefined();
+    expect(summariesOf(blocks)).toBe(renderSummaries(input().summaries));
+  });
+
+  test('drops the oldest summaries only when the turns are gone', () => {
+    const blocks = buildContext(input(), { ...HUGE, total: fixedCost() + summariesCost(1) });
+    expect(turnsOf(blocks)).toBeUndefined();
+    expect(summariesOf(blocks)).toBe(renderSummaries(input().summaries.slice(1)));
+    const none = buildContext(input(), { ...HUGE, total: fixedCost() + summariesCost(1) - 1 });
+    expect(summariesOf(none)).toBeUndefined();
+  });
+
+  test('never drops the fixed blocks, even with no budget at all', () => {
+    const blocks = buildContext(input(), { turns: 0, summaries: 0, total: 0 });
+    expect(blocks.map((b) => b.content)).toStrictEqual([
+      GM_INSTRUCTIONS,
+      renderRules(full),
+      renderDossier(input().dossier as NonNullable<ContextInput['dossier']>),
+      renderParty(input().party, full),
+      renderScene(input().scene),
+    ]);
+  });
+});
+
+describe('the cacheable prefix', () => {
+  const prefixOf = (blocks: ReturnType<typeof buildContext>): string =>
+    JSON.stringify(blocks.filter((b) => b.cacheable));
+
+  test('is byte-identical across two turns that differ only in the tail', () => {
+    const before = baseInput();
+    const after: ContextInput = {
+      ...before,
+      party: [
+        { character: makeCharacter({ hitPoints: { current: 2, temporary: 0 } }), tokenId: 't-1' },
+      ],
+      summaries: [...before.summaries, { session: 2, text: 'More.' }],
+      scene: {
+        ...before.scene,
+        location: 'Crypt',
+        tokens: [token({ x: 9 })],
+        rolls: [roll({})],
+      },
+      turns: [...before.turns, { author: 'Aldara', text: 'I step in.' }],
+    };
+    expect(prefixOf(buildContext(after, HUGE))).toBe(prefixOf(buildContext(before, HUGE)));
+    expect(buildContext(after, HUGE)).not.toStrictEqual(buildContext(before, HUGE));
+  });
+
+  test('is the same under a tight budget, which only cuts the tail', () => {
+    const tight = { turns: 0, summaries: 0, total: 0 };
+    expect(prefixOf(buildContext(baseInput(), tight))).toBe(
+      prefixOf(buildContext(baseInput(), HUGE)),
+    );
+  });
+
+  test('changes when the dossier does', () => {
+    const other = { ...baseInput(), dossier: { title: 'Else', premise: 'x', notes: [] } };
+    expect(prefixOf(buildContext(other, HUGE))).not.toBe(prefixOf(buildContext(baseInput(), HUGE)));
+  });
+
+  test('is the same for the same input every time', () => {
+    expect(buildContext(baseInput(), HUGE)).toStrictEqual(buildContext(baseInput(), HUGE));
+  });
+
+  test('marks only the instructions, the rules and the dossier as cacheable', () => {
+    expect(buildContext(baseInput(), HUGE).map((b) => b.cacheable)).toStrictEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+});
