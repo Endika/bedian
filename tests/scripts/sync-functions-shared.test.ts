@@ -73,6 +73,7 @@ describe('the committed copies of the shared code', () => {
       'src/infrastructure/supabase/serverRollStore.ts',
       'src/server/ai/budget.ts',
       'src/server/ai/gmBody.ts',
+      'src/server/ai/gmHttp.ts',
       'src/server/ai/gmPorts.ts',
       'src/server/ai/gmToolRunner.ts',
       'src/server/ai/gmTurnHandler.ts',
