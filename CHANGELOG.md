@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.67.0](https://github.com/Endika/bedian/compare/v0.66.0...v0.67.0) (2026-12-13)
+
+
+### Features
+
+* build the game master's context with a stable prefix for the cache ([ffae650](https://github.com/Endika/bedian/commit/ffae6508e72227569d277f5d1a1b788ad6c9638f))
+
 ## [0.66.0](https://github.com/Endika/bedian/compare/v0.65.0...v0.66.0) (2026-12-13)
 
 
