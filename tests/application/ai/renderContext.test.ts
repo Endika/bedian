@@ -20,6 +20,12 @@ describe('rendering the context', () => {
     expect(GM_INSTRUCTIONS).toContain('{"kind":"narration","text":"..."}');
     expect(GM_INSTRUCTIONS).toContain('{"kind":"speech","speakerId":"<token id>","text":"..."}');
     expect(GM_INSTRUCTIONS).toContain('Never invent dice results');
+    expect(GM_INSTRUCTIONS).toContain(
+      '- AI companions declare what their characters attempt; you decide what actually happens, asking for a roll when the outcome is uncertain, and you narrate the result.',
+    );
+    expect(GM_INSTRUCTIONS).toContain(
+      'Play in the normal mode: characters can die, but warn the party before an obviously lethal danger, and do not punish a single mistake with death. Keep the story moving towards its goal.',
+    );
   });
 
   test('summarises the rules of the profile', () => {
