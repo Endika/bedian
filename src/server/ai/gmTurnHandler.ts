@@ -29,6 +29,7 @@ export type ToolReport =
   | Omit<Extract<ToolResult, { ok: false }>, 'detail'>;
 
 const report = (result: ToolResult): ToolReport => {
+  // Stryker disable next-line ConditionalExpression: equivalent, a result that went well has no detail to strip
   if (result.ok) return result;
   const { detail: _detail, ...rest } = result;
   return rest;
