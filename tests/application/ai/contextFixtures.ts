@@ -67,5 +67,3 @@ export const baseInput = () => ({
     { author: 'GM', text: 'It creaks.' },
   ],
 });
-
-export const HUGE = { turns: 100000, summaries: 100000, total: 1000000 };
