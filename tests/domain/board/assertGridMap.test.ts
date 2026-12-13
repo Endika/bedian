@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { assertGridMap } from '../../../src/domain/board/assertGridMap';
 import { emptyEdges } from '../../../src/domain/board/edges';
-import type { GridMap, MapToken, Zone } from '../../../src/domain/board/GridMap';
+import type { AmbienceLayer, GridMap, MapToken, Zone } from '../../../src/domain/board/GridMap';
 import { GridMapError, type GridMapReason } from '../../../src/domain/board/GridMapError';
 import { ASSET_ID, randomMap, simpleMap } from './mapFixtures';
 
@@ -213,6 +213,86 @@ describe('the zones', () => {
     rejects(withZones(zone({ id: 'a\u0000' })), 'zone-id-invalid', 'a\u0000');
     rejects(withZones(zone({ id: 'a'.repeat(65) })), 'zone-id-invalid', 'a'.repeat(65));
     rejects(withZones(zone(), zone()), 'zone-id-duplicate', 'z1');
+  });
+});
+
+describe('the ambience', () => {
+  const layer = (overrides: Partial<AmbienceLayer> = {}): AmbienceLayer => ({
+    id: 'a1',
+    kind: 'rain',
+    intensity: 2,
+    cells: [4, 5],
+    ...overrides,
+  });
+  const withLayers = (...ambience: AmbienceLayer[]) => simpleMap({ ambience });
+
+  test('may be none', () => {
+    accepts(withLayers());
+  });
+
+  test('accept every kind and refuse any other', () => {
+    for (const kind of ['water', 'mist', 'rain', 'dust'] as const)
+      accepts(withLayers(layer({ kind })));
+    rejects(withLayers(layer({ kind: 'snow' as never })), 'ambience-kind-invalid', 'a1');
+  });
+
+  test('have an intensity from 1 to 3', () => {
+    for (const intensity of [1, 2, 3]) accepts(withLayers(layer({ intensity })));
+    for (const intensity of [0, 4, 1.5, -1, Number.NaN]) {
+      rejects(withLayers(layer({ intensity })), 'ambience-intensity-invalid', 'a1');
+    }
+  });
+
+  test('refuse an empty layer', () => {
+    rejects(withLayers(layer({ cells: [] })), 'ambience-empty', 'a1');
+  });
+
+  test('refuse a cell outside the map, the first and the last inside it are fine', () => {
+    accepts(withLayers(layer({ cells: [0, 79] })));
+    rejects(withLayers(layer({ cells: [80] })), 'ambience-cell-outside', 'a1');
+    rejects(withLayers(layer({ cells: [-1] })), 'ambience-cell-outside', 'a1');
+    rejects(withLayers(layer({ cells: [1.5] })), 'ambience-cell-outside', 'a1');
+  });
+
+  test('refuse a cell twice, and cells out of order', () => {
+    rejects(withLayers(layer({ cells: [3, 4, 4] })), 'ambience-cell-duplicate', 'a1');
+    rejects(withLayers(layer({ cells: [3, 3] })), 'ambience-cell-duplicate', 'a1');
+    rejects(withLayers(layer({ cells: [4, 3] })), 'ambience-cells-unsorted', 'a1');
+    rejects(withLayers(layer({ cells: [3, 4, 3] })), 'ambience-cells-unsorted', 'a1');
+    accepts(withLayers(layer({ cells: [0, 3, 4] })));
+  });
+
+  test('need an id of 1 to 64 characters, not used by another layer', () => {
+    accepts(withLayers(layer({ id: 'a'.repeat(64) })));
+    rejects(withLayers(layer({ id: '' })), 'ambience-id-invalid', '');
+    rejects(withLayers(layer({ id: 'a\u0000' })), 'ambience-id-invalid', 'a\u0000');
+    rejects(withLayers(layer({ id: 'a'.repeat(65) })), 'ambience-id-invalid', 'a'.repeat(65));
+    rejects(
+      withLayers(layer(), layer({ kind: 'mist', cells: [9] })),
+      'ambience-id-duplicate',
+      'a1',
+    );
+  });
+
+  test('may share a cell between kinds but not within one', () => {
+    accepts(withLayers(layer(), layer({ id: 'a2', kind: 'mist' })));
+    accepts(withLayers(layer(), layer({ id: 'a2', cells: [6] })));
+    rejects(
+      withLayers(layer(), layer({ id: 'a2', intensity: 1, cells: [5, 6] })),
+      'ambience-overlap',
+      'a2',
+    );
+    rejects(
+      withLayers(layer({ cells: [5] }), layer({ id: 'a2', cells: [5] })),
+      'ambience-overlap',
+      'a2',
+    );
+  });
+
+  test('keep the overlap check per kind for each of the four kinds', () => {
+    for (const kind of ['water', 'mist', 'rain', 'dust'] as const) {
+      rejects(withLayers(layer({ kind }), layer({ id: 'a2', kind })), 'ambience-overlap', 'a2');
+    }
   });
 });
 

@@ -11,6 +11,8 @@ export const MAX_LABEL_LENGTH = 40;
 export const MAX_ZONE_NAME_LENGTH = 80;
 export const MIN_DC = 1;
 export const MAX_DC = 30;
+export const MIN_INTENSITY = 1;
+export const MAX_INTENSITY = 3;
 
 export type DoorState = 'closed' | 'open' | 'locked';
 
@@ -41,6 +43,18 @@ export type Zone = {
   dc: number | null;
   /** The skill of the passive check the zone asks for, if any. */
   skillId: string | null;
+  cells: readonly number[];
+};
+
+/** The moods a stretch of the map can have: glints on water, drifting mist, rain, dust floating in the light. */
+export const AMBIENCE_KINDS = ['water', 'mist', 'rain', 'dust'] as const;
+export type AmbienceKind = (typeof AMBIENCE_KINDS)[number];
+
+/** Cells of one kind of ambience at one strength (`MIN_INTENSITY` to `MAX_INTENSITY`), as indices `y * width + x` without repeats. */
+export type AmbienceLayer = {
+  id: string;
+  kind: AmbienceKind;
+  intensity: number;
   cells: readonly number[];
 };
 
@@ -117,6 +131,8 @@ export type GridMap = {
   zones: readonly Zone[];
   lights: readonly Light[];
   tokens: readonly MapToken[];
+  /** Motion painted over the still picture; a cell has at most one layer of each kind. */
+  ambience: readonly AmbienceLayer[];
   background: MapBackground | null;
   /** Whether sight is computed and the unseen is hidden; without fog the whole map shows from the start. */
   fog: boolean;

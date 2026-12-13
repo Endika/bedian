@@ -349,6 +349,24 @@ describe('resizeMap', () => {
     expect(resizeMap({ ...blankMap(8, 8), zones: [zone([5])] }, 5, 8).zones).toEqual([]);
   });
 
+  test('re-indexes the ambience like zones, cuts it at the new border and drops the layers left with no cells', () => {
+    const layer = (kind: 'rain' | 'mist', cells: number[]) => ({
+      id: `${kind}-1`,
+      kind,
+      intensity: 1,
+      cells,
+    });
+    const base = {
+      ...blankMap(8, 8),
+      ambience: [layer('rain', [0, 4, 5, 8 + 7, 5 * 8 + 1]), layer('mist', [7])],
+    };
+    const narrower = resizeMap(base, 5, 8);
+    expect(narrower.ambience).toStrictEqual([layer('rain', [0, 4, 26])]);
+    const wider = resizeMap(base, 10, 8);
+    expect(wider.ambience).toStrictEqual([layer('rain', [0, 4, 5, 17, 51]), layer('mist', [7])]);
+    expect(() => assertGridMap(narrower)).not.toThrow();
+  });
+
   test('drops tokens that no longer fit and frees the lights they carried', () => {
     const token = (id: string, x: number, y: number, size: number) => ({
       id,

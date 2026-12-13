@@ -2,6 +2,8 @@ import { assertGridMap } from '../../domain/board/assertGridMap';
 import { isCleanText } from '../../domain/board/cleanText';
 import { horizontalCount, verticalCount } from '../../domain/board/edges';
 import {
+  AMBIENCE_KINDS,
+  type AmbienceLayer,
   type DoorState,
   type Edge,
   type GridMap,
@@ -27,7 +29,7 @@ import {
 } from '../character/schema';
 import { MAP_NAME_MAX_LENGTH, type MapSummary, type StoredMap } from './MapRepository';
 
-export const MAP_SCHEMA_VERSION = 1;
+export const MAP_SCHEMA_VERSION = 2;
 
 /** The map without what has a column of its own, as `data` keeps it: edges and terrain packed in base64. */
 export type MapData = {
@@ -40,8 +42,12 @@ export type MapData = {
   zones: Zone[];
   lights: Light[];
   tokens: MapToken[];
+  ambience: AmbienceLayer[];
   fog: boolean;
 };
+
+/** What version 1 stored: the map before it had ambience. */
+type MapDataV1 = Omit<MapData, 'ambience'>;
 
 /** A row as the store keeps it, before anything is read from `data`. */
 export type MapRecord = {
@@ -141,48 +147,75 @@ function fillOlderFields(raw: unknown): unknown {
   };
 }
 
-const parseMapDataV1: Parser<MapData> = shape({
+const parseZones = list(
+  shape({
+    id: string,
+    kind: literal('trap', 'secret', 'trigger', 'area'),
+    name: string,
+    dc: nullable(integer),
+    skillId: nullable(string),
+    cells: list(integer),
+  }),
+);
+
+const parseLights = list(
+  shape({
+    id: string,
+    x: integer,
+    y: integer,
+    brightFeet: integer,
+    dimFeet: integer,
+    color: string,
+    flicker: literal('none', 'torch', 'magic'),
+    tokenId: nullable(string),
+  }),
+);
+
+const parseTokens = list(
+  shape({
+    id: string,
+    x: integer,
+    y: integer,
+    size: integer,
+    category: literal(...SIZE_CATEGORIES),
+    label: string,
+    kind: literal('player', 'npc', 'monster'),
+    side: literal(...TOKEN_SIDES),
+    hidden: boolean,
+    monsterId: nullable(string),
+    ownerId: nullable(string),
+  }),
+);
+
+const parseMapDataV1: Parser<MapDataV1> = shape({
   width: integer,
   height: integer,
   cellFeet: integer,
   grid: shape({ cellPx: integer, offsetX: integer, offsetY: integer }),
   edges: string,
   terrain: string,
-  zones: list(
+  zones: parseZones,
+  lights: parseLights,
+  tokens: parseTokens,
+  fog: boolean,
+});
+
+const parseMapDataV2: Parser<MapData> = shape({
+  width: integer,
+  height: integer,
+  cellFeet: integer,
+  grid: shape({ cellPx: integer, offsetX: integer, offsetY: integer }),
+  edges: string,
+  terrain: string,
+  zones: parseZones,
+  lights: parseLights,
+  tokens: parseTokens,
+  ambience: list(
     shape({
       id: string,
-      kind: literal('trap', 'secret', 'trigger', 'area'),
-      name: string,
-      dc: nullable(integer),
-      skillId: nullable(string),
+      kind: literal(...AMBIENCE_KINDS),
+      intensity: integer,
       cells: list(integer),
-    }),
-  ),
-  lights: list(
-    shape({
-      id: string,
-      x: integer,
-      y: integer,
-      brightFeet: integer,
-      dimFeet: integer,
-      color: string,
-      flicker: literal('none', 'torch', 'magic'),
-      tokenId: nullable(string),
-    }),
-  ),
-  tokens: list(
-    shape({
-      id: string,
-      x: integer,
-      y: integer,
-      size: integer,
-      category: literal(...SIZE_CATEGORIES),
-      label: string,
-      kind: literal('player', 'npc', 'monster'),
-      side: literal(...TOKEN_SIDES),
-      hidden: boolean,
-      monsterId: nullable(string),
-      ownerId: nullable(string),
     }),
   ),
   fog: boolean,
@@ -191,11 +224,11 @@ const parseMapDataV1: Parser<MapData> = shape({
 type MapBody = Omit<GridMap, 'background'>;
 
 /**
- * Version 1 in the shape of the current map. The edges are the horizontal ones followed by the
+ * The stored data in the shape of the current map. The edges are the horizontal ones followed by the
  * vertical ones, in one run of four-bit values; the sizes are known from the map, so the text must
  * be exactly as long as they say. Null when the data does not unpack.
  */
-function unpackV1(data: MapData): MapBody | null {
+function unpack(data: MapData): MapBody | null {
   const { width, height } = data;
   // Only the upper bound guards the allocation below; a side too small is refused by the rules of a map.
   if (!(width <= MAX_SIDE && height <= MAX_SIDE)) return null;
@@ -219,6 +252,7 @@ function unpackV1(data: MapData): MapBody | null {
     zones: data.zones,
     lights: data.lights,
     tokens: data.tokens,
+    ambience: data.ambience,
     fog: data.fog,
   };
 }
@@ -231,7 +265,11 @@ export function migrateMapData(raw: unknown, schemaVersion: number): MapBody | n
   switch (schemaVersion) {
     case 1: {
       const data = readOrNull(parseMapDataV1, fillOlderFields(raw));
-      return data && unpackV1(data);
+      return data && unpack({ ...data, ambience: [] });
+    }
+    case 2: {
+      const data = readOrNull(parseMapDataV2, fillOlderFields(raw));
+      return data && unpack(data);
     }
     default:
       return null;
@@ -254,6 +292,7 @@ export function packMap(map: GridMap): MapData {
     zones: [...map.zones],
     lights: [...map.lights],
     tokens: [...map.tokens],
+    ambience: [...map.ambience],
     fog: map.fog,
   };
 }
