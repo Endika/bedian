@@ -54,8 +54,6 @@ export type AssetGateway = {
   /** Asks the server to check what was uploaded; a file that is not what it said is deleted. */
   confirmUpload(assetId: string): Promise<AssetResult<StoredAsset>>;
   signUrls(assetIds: readonly string[]): Promise<AssetResult<SignedUrls>>;
-  /** Deletes every file of the person, before their account goes. */
-  purgeMine(): Promise<AssetResult<null>>;
   /** The files of the person, for the export of their data. */
   exportMine(): Promise<AssetResult<readonly OwnAsset[]>>;
 };

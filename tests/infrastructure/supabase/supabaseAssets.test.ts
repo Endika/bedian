@@ -149,26 +149,6 @@ describe('signUrls', () => {
   });
 });
 
-describe('purgeMine', () => {
-  test('calls assets/purge with an empty body and answers nothing', async () => {
-    const { api, calls } = fakeApi({ data: { ok: true } });
-    expect(await createSupabaseAssets(api).purgeMine()).toStrictEqual({ ok: true, value: null });
-    expect(calls).toStrictEqual([{ name: 'assets/purge', options: { body: {} } }]);
-  });
-
-  test('is unknown for any other answer and a network error without connection', async () => {
-    expect(await createSupabaseAssets(fakeApi({ data: {} }).api).purgeMine()).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
-    const thrown = fakeApi({ throws: new TypeError('Failed to fetch') });
-    expect(await createSupabaseAssets(thrown.api).purgeMine()).toStrictEqual({
-      ok: false,
-      error: 'network',
-    });
-  });
-});
-
 describe('exportMine', () => {
   const row = { ...stored, status: 'ready', created_at: '2026-12-21T10:00:00+00:00' };
 

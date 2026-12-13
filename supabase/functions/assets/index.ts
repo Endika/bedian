@@ -9,7 +9,6 @@ import { createConfirmUploadHandler } from '../_shared/src/server/assets/confirm
 import { createDeleteAccountHandler } from '../_shared/src/server/assets/deleteAccountHandler.ts';
 import { readR2Env } from '../_shared/src/server/assets/env.ts';
 import { runStorageCheck } from '../_shared/src/server/assets/probe.ts';
-import { createPurgeAssetsHandler } from '../_shared/src/server/assets/purgeAssetsHandler.ts';
 import { createSignUrlsHandler } from '../_shared/src/server/assets/signUrlsHandler.ts';
 import { createUploadUrlHandler } from '../_shared/src/server/assets/uploadUrlHandler.ts';
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
@@ -56,7 +55,6 @@ Deno.serve(
     uploadUrl: createUploadUrlHandler({ store, storage, now, newId: () => crypto.randomUUID() }),
     confirmUpload: createConfirmUploadHandler({ store, storage }),
     signUrls: createSignUrlsHandler({ store, storage, now }),
-    purge: createPurgeAssetsHandler({ store, storage }),
     deleteAccount: createDeleteAccountHandler({ store, storage }),
   }),
 );

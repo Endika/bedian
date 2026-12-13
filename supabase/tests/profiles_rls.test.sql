@@ -1,15 +1,11 @@
 begin;
-select plan(24);
+select plan(18);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
   ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'bob@example.com'),
   ('cccccccc-cccc-cccc-cccc-cccccccccccc', repeat('c', 50) || '@example.com'),
   ('dddddddd-dddd-dddd-dddd-dddddddddddd', null);
-
-insert into auth.audit_log_entries (id, payload) values
-  (gen_random_uuid(), '{"actor_id":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","action":"login"}'),
-  (gen_random_uuid(), '{"actor_id":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","action":"login"}');
 
 create policy tmp_select_all on public.profiles for select to authenticated using (true);
 create function public.tmp_update_count(target uuid) returns int
@@ -137,51 +133,7 @@ select throws_ok(
   null,
   'anon cannot read profiles'
 );
-select throws_ok(
-  $$ select public.delete_own_account() $$,
-  '42501',
-  null,
-  'anon cannot delete accounts'
-);
-
-reset role;
-set local role authenticated;
-reset request.jwt.claims;
-select throws_ok(
-  $$ select public.delete_own_account() $$,
-  '28000',
-  null,
-  'delete_own_account fails without a signed in user'
-);
-
-reset role;
-set local role authenticated;
-set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}';
-select lives_ok($$ select public.delete_own_account() $$, 'A deletes their own account');
-
-reset role;
-select is(
-  (select count(*)::int from auth.users where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
-    + (select count(*)::int from public.profiles where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
-  0,
-  'the user and the profile of A are gone'
-);
-select is(
-  (select count(*)::int from auth.audit_log_entries where payload ->> 'actor_id' = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
-  0,
-  'the audit log entries of A are gone'
-);
-select is(
-  (select count(*)::int from auth.audit_log_entries where payload ->> 'actor_id' = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'),
-  1,
-  'the audit log entries of B remain'
-);
-select is(
-  (select count(*)::int from auth.users where id <> 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
-    + (select count(*)::int from public.profiles where id <> 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
-  6,
-  'the other users and profiles remain'
-);
+select hasnt_function('public', 'delete_own_account', 'there is no way to delete an account from the client');
 
 select * from finish();
 rollback;

@@ -1,6 +1,5 @@
 import type { AssetError, AssetGateway } from '../../src/application/assets/AssetGateway';
 import { createConfirmUploadHandler } from '../../src/server/assets/confirmUploadHandler';
-import { createPurgeAssetsHandler } from '../../src/server/assets/purgeAssetsHandler';
 import { createSignUrlsHandler } from '../../src/server/assets/signUrlsHandler';
 import { createUploadUrlHandler } from '../../src/server/assets/uploadUrlHandler';
 import {
@@ -36,7 +35,6 @@ export function createFakeAssetGatewayStore(): FakeAssetGatewayStore {
   const upload = createUploadUrlHandler({ store, storage, now, newId });
   const confirm = createConfirmUploadHandler({ store, storage });
   const sign = createSignUrlsHandler({ store, storage, now });
-  const purge = createPurgeAssetsHandler({ store, storage });
 
   return {
     store,
@@ -62,10 +60,6 @@ export function createFakeAssetGatewayStore(): FakeAssetGatewayStore {
         const reply = await sign(userId, { assetIds });
         if (!reply.ok) return { ok: false, error: toError(reply.error) };
         return { ok: true, value: { urls: reply.urls, expiresAt: reply.expiresAt } };
-      },
-      async purgeMine() {
-        await purge(userId);
-        return { ok: true, value: null };
       },
       async exportMine() {
         return {

@@ -6,7 +6,6 @@ import type {
   StoredAsset,
 } from '../../application/assets/AssetGateway';
 import {
-  boolean,
   dictionary,
   integer,
   list,
@@ -19,7 +18,7 @@ import { mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
-type Route = 'upload-url' | 'confirm-upload' | 'sign' | 'purge';
+type Route = 'upload-url' | 'confirm-upload' | 'sign';
 
 export type SupabaseAssetsApi = {
   functions: {
@@ -41,7 +40,6 @@ const CODES: readonly AssetError[] = [
 const kind = literal<'image' | 'portrait'>('image', 'portrait');
 const stored = shape({ id: string, kind, bytes: integer, width: integer, height: integer });
 const confirmed = shape({ asset: stored });
-const purged = shape({ ok: boolean });
 const ownAsset = shape({
   id: string,
   kind,
@@ -84,12 +82,6 @@ export function createSupabaseAssets(api: SupabaseAssetsApi): AssetGateway {
       call('confirm-upload', { assetId }, (data): StoredAsset => confirmed(data).asset),
 
     signUrls: (assetIds) => call('sign', { assetIds: [...assetIds] }, signed),
-
-    purgeMine: () =>
-      call('purge', {}, (data) => {
-        purged(data);
-        return null;
-      }),
 
     exportMine: () =>
       guarded(async () => {

@@ -85,12 +85,6 @@ export function createFakeAssetStore(createdAt = '2026-12-21T10:00:00.000Z'): Fa
         .filter((row) => ids.includes(row.id) && row.status === 'ready' && row.owner_id === userId)
         .map((row) => ({ id: row.id, key: row.key }));
     },
-    async removeAllOf(ownerId) {
-      calls.push(`removeAll:${ownerId}`);
-      for (let at = rows.length - 1; at >= 0; at -= 1) {
-        if (rows[at]?.owner_id === ownerId) rows.splice(at, 1);
-      }
-    },
     async deleteAccount(userId) {
       calls.push(`deleteAccount:${userId}`);
       for (let at = rows.length - 1; at >= 0; at -= 1) {

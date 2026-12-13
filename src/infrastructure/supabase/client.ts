@@ -28,7 +28,7 @@ export function createSupabaseApis(
       auth: client.auth,
       // The structural check against supabase-js's generic query builder exceeds the compiler depth limit.
       from: client.from.bind(client) as unknown as SupabaseAccountApi['from'],
-      rpc: (fn) => client.rpc(fn),
+      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
     },
     characters: {
       from: client.from.bind(client) as unknown as SupabaseCharactersApi['from'],

@@ -156,15 +156,5 @@ export function describeAssetGateway(name: string, makeStore: AssetsFactory): vo
       ]);
       expect(JSON.stringify(exported)).not.toContain('u/');
     });
-
-    test('purging deletes the files of the person and nobody else’s', async () => {
-      const store = makeStore();
-      await stored(store, ANA);
-      const benFile = await stored(store, BEN);
-      expect(await store.as(ANA).purgeMine()).toStrictEqual({ ok: true, value: null });
-      expect(await store.as(ANA).exportMine()).toStrictEqual({ ok: true, value: [] });
-      const signed = await store.as(BEN).signUrls([benFile]);
-      expect(signed.ok && Object.keys(signed.value.urls)).toStrictEqual([benFile]);
-    });
   });
 }

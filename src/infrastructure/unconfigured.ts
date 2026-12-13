@@ -88,7 +88,6 @@ export function createUnconfiguredAssets(): AssetGateway {
     requestUpload: async () => UNAVAILABLE,
     confirmUpload: async () => UNAVAILABLE,
     signUrls: async () => UNAVAILABLE,
-    purgeMine: async () => UNAVAILABLE,
     exportMine: async () => UNAVAILABLE,
   };
 }
