@@ -1,0 +1,101 @@
+import type { PriceTable, TokenUsage } from '../../domain/ai/CostLedger';
+import type { BoardStore, CampaignRoles } from '../board/ports';
+import type { BudgetLimits } from './budget';
+import type { AiLedgerStore, Clock } from './ports';
+
+/*
+ * The server may not import the application layer, so the shapes it shares with `src/application/ai`
+ * are declared here and the function wires the real validators in. A test checks that they fit.
+ */
+
+export type ContextBlock = {
+  kind: 'rules' | 'scene' | 'turns';
+  content: string;
+  cacheable: boolean;
+};
+
+export type RawToolCall = { id: string; name: string; arguments: unknown };
+
+export type ToolCall = {
+  id: string;
+  name: string;
+  args: Readonly<Record<string, string | number | boolean | string[]>>;
+};
+
+export type ToolCallVerdict =
+  | { ok: true; call: ToolCall }
+  | { ok: false; callId: string; error: string };
+
+export type NarrationBlock =
+  | { kind: 'narration'; text: string }
+  | { kind: 'speech'; speakerId: string; text: string };
+
+export type SpokeEvent = { type: 'Spoke'; speakerId: string; text: string };
+
+export type NarrationVerdict =
+  | { ok: true; blocks: NarrationBlock[] }
+  | { ok: false; error: string };
+
+export type AiErrorCode = 'unavailable' | 'out_of_budget' | 'invalid_reply' | 'timeout';
+
+export type GameMasterAnswer =
+  | {
+      ok: true;
+      turn: {
+        narration: unknown;
+        toolCalls: RawToolCall[];
+        usage: TokenUsage & { model: string };
+      };
+    }
+  | { ok: false; error: AiErrorCode };
+
+/** What the model is given: the context, and the catalogue of tools it may call. */
+export type GameMasterPort<Tool> = {
+  takeTurn(request: {
+    context: readonly ContextBlock[];
+    tools: readonly Tool[];
+  }): Promise<GameMasterAnswer>;
+};
+
+/** The scene a turn is played in: what the model reads and who may speak. */
+export type GmScene = { blocks: readonly ContextBlock[]; speakerIds: readonly string[] };
+
+export type SceneSource = {
+  /** The scene of the board for this turn, or null if there is none to play. */
+  load(request: {
+    campaignId: string;
+    boardId: string;
+    userId: string;
+    input: string | null;
+  }): Promise<GmScene | null>;
+};
+
+export type TurnLimits = {
+  /** The most model calls in one turn. */
+  maxSteps: number;
+  /** The most tool calls that are run from one answer; the rest are refused, not run. */
+  maxCallsPerStep: number;
+  /** No new model call starts once this many milliseconds have passed since the turn began. */
+  timeBudgetMs: number;
+  /** What one call is expected to cost, in micro-USD, for the budget check before it. */
+  estimateMicrousd: number;
+};
+
+export type GmTurnDeps<Tool extends { name: string }> = {
+  gm: GameMasterPort<Tool>;
+  tools: readonly Tool[];
+  validateNarration(raw: unknown, speakerIds: readonly string[]): NarrationVerdict;
+  spokeEvents(blocks: readonly NarrationBlock[]): SpokeEvent[];
+  validateToolCall(call: RawToolCall, catalogue: readonly Tool[]): ToolCallVerdict;
+  scenes: SceneSource;
+  boards: BoardStore;
+  roles: CampaignRoles;
+  ledger: AiLedgerStore;
+  clock: Clock;
+  budget: BudgetLimits;
+  limits: TurnLimits;
+  /** Defaults to the committed price list. */
+  prices?: PriceTable;
+  /** Called with a short fixed code, never with text from a person or a model. */
+  log(code: string): void;
+};

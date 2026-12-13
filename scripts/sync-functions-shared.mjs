@@ -4,6 +4,9 @@ import { fileURLToPath } from 'node:url';
 
 /** What the Edge Functions share with the web app: whole folders and single files under `src`. */
 export const SHARED_SOURCES = [
+  'src/application/ai/GameMasterAI.ts',
+  'src/application/ai/gmTools.ts',
+  'src/application/ai/narration.ts',
   'src/application/board/MapRepository.ts',
   'src/application/board/fogCodec.ts',
   'src/application/board/mapCodec.ts',
@@ -18,8 +21,10 @@ export const SHARED_SOURCES = [
   'src/domain/mechanics/srd/srdVision.ts',
   'src/domain/shared/Rng.ts',
   'src/domain/shared/lists.ts',
+  'src/infrastructure/ai/scriptedGameMaster.ts',
   'src/infrastructure/r2/r2ObjectStorage.ts',
   'src/infrastructure/random/cryptoRng.ts',
+  'src/infrastructure/supabase/serverAiLedger.ts',
   'src/infrastructure/supabase/serverAssetStore.ts',
   'src/infrastructure/supabase/serverBoardStore.ts',
   'src/infrastructure/supabase/serverRollStore.ts',

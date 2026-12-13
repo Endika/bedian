@@ -1,0 +1,278 @@
+import { describe, expect, test } from 'vitest';
+import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
+import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
+import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
+import type { ToolCall } from '../../../src/server/ai/gmPorts';
+import { createToolRunner, type ToolContext } from '../../../src/server/ai/gmToolRunner';
+import { createMoveHandler, type MoveReply } from '../../../src/server/board/moveHandler';
+import type { RollReply } from '../../../src/server/dice/rollHandler';
+import { createRollHandler } from '../../../src/server/dice/rollHandler';
+import { createFakeRollStore } from '../../fakes/fakeRollStore';
+import { sequenceRng } from '../../fakes/sequenceRng';
+import { board, boardToken, FOE, T1, table } from '../board/boardFixtures';
+
+const BOARD_CAMPAIGN = board().campaignId;
+
+const movementFor = (profileId: string) => (profileId === 'srd-5.2' ? srdMovement : null);
+const visionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdVision : null);
+
+const GM = 'gm';
+const KEY = 'e0000000-0000-4000-8000-000000000001';
+const ROLL_ID = 'e0000000-0000-4000-8000-000000000002';
+
+const context = (overrides: Partial<ToolContext> = {}): ToolContext => ({
+  userId: GM,
+  campaignId: BOARD_CAMPAIGN,
+  boardId: board().id,
+  ...overrides,
+});
+
+const call = (name: string, args: ToolCall['args'] = {}): ToolCall => ({
+  id: 'call-1',
+  name,
+  args,
+});
+
+function setup(boardOverrides: Parameters<typeof table>[0] = {}) {
+  const boards = table(boardOverrides);
+  const rolls = createFakeRollStore();
+  rolls.addMember(BOARD_CAMPAIGN, GM, 'gm');
+  const rng = sequenceRng([14, 123456, 5, 6, 7]);
+  const bodies: { move: unknown[]; roll: unknown[] } = { move: [], roll: [] };
+  const realMove = createMoveHandler({ store: boards, roles: boards, movementFor, visionFor });
+  const realRoll = createRollHandler({
+    store: rolls,
+    membership: rolls,
+    settings: rolls,
+    rng,
+    sha256: webCryptoSha256,
+    newId: () => ROLL_ID,
+  });
+  const stub: { move?: MoveReply; roll?: RollReply } = {};
+  const run = createToolRunner({
+    boards,
+    movementFor,
+    newId: () => KEY,
+    move: async (userId, body) => {
+      bodies.move.push(body);
+      return stub.move ?? realMove(userId, body);
+    },
+    roll: async (userId, body) => {
+      bodies.roll.push(body);
+      return stub.roll ?? realRoll(userId, body);
+    },
+  });
+  return { boards, rolls, bodies, stub, run, rng };
+}
+
+describe('move_token', () => {
+  test('finds the route, moves through the move use case and reports the new version and the cost', async () => {
+    const { run, boards, bodies } = setup();
+    const result = await run(context(), call('move_token', { tokenId: T1, x: 3, y: 1 }));
+    expect(result).toStrictEqual({
+      id: 'call-1',
+      name: 'move_token',
+      ok: true,
+      data: { version: 8, cost: 10 },
+    });
+    expect(bodies.move).toStrictEqual([
+      {
+        boardId: board().id,
+        tokenId: T1,
+        path: [
+          { x: 2, y: 1 },
+          { x: 3, y: 1 },
+        ],
+        version: 7,
+      },
+    ]);
+    expect(boards.board.tokens.find((token) => token.id === T1)).toMatchObject({ x: 3, y: 1 });
+  });
+
+  test('moves any token, as the game master of the table', async () => {
+    const { run, boards } = setup();
+    const result = await run(context(), call('move_token', { tokenId: FOE, x: 4, y: 3 }));
+    expect(result.ok).toBe(true);
+    expect(boards.board.tokens.find((token) => token.id === FOE)).toMatchObject({ x: 4, y: 3 });
+  });
+
+  test('refuses a move the rules refuse, with the rule and the step, and moves nothing', async () => {
+    const { run, boards } = setup({
+      tokens: [boardToken({ id: T1, x: 1, y: 1, speedFeet: 10 })],
+    });
+    const result = await run(context(), call('move_token', { tokenId: T1, x: 5, y: 1 }));
+    expect(result).toStrictEqual({
+      id: 'call-1',
+      name: 'move_token',
+      ok: false,
+      code: 'move_refused',
+      data: { reason: 'too_far', step: 2 },
+    });
+    expect(boards.moves).toStrictEqual([]);
+  });
+
+  test('says there is no route to a cell that is taken or cannot be reached', async () => {
+    const { run } = setup();
+    const taken = await run(context(), call('move_token', { tokenId: T1, x: 4, y: 4 }));
+    expect(taken).toMatchObject({ ok: false, code: 'no_route', data: {} });
+    const outside = await run(context(), call('move_token', { tokenId: T1, x: 9, y: 9 }));
+    expect(outside).toMatchObject({ ok: false, code: 'no_route' });
+  });
+
+  test('says the token is already where it is asked to go', async () => {
+    const { run, bodies } = setup();
+    const result = await run(context(), call('move_token', { tokenId: T1, x: 1, y: 1 }));
+    expect(result).toMatchObject({ ok: false, code: 'already_there' });
+    expect(bodies.move).toStrictEqual([]);
+  });
+
+  test('answers token_not_found for a token that is not on the board', async () => {
+    const { run } = setup();
+    const result = await run(
+      context(),
+      call('move_token', { tokenId: 'a0000000-0000-4000-8000-0000000000ff', x: 2, y: 2 }),
+    );
+    expect(result).toMatchObject({ ok: false, code: 'token_not_found' });
+  });
+
+  test('answers board_not_found for a board that is gone or belongs to another campaign', async () => {
+    const { run } = setup();
+    const args = { tokenId: T1, x: 2, y: 2 };
+    const gone = await run(
+      context({ boardId: 'b0000000-0000-4000-8000-0000000000ff' }),
+      call('move_token', args),
+    );
+    expect(gone).toMatchObject({ ok: false, code: 'board_not_found' });
+    const other = await run(
+      context({ campaignId: 'c0000000-0000-4000-8000-0000000000ff' }),
+      call('move_token', args),
+    );
+    expect(other).toMatchObject({ ok: false, code: 'board_not_found' });
+  });
+
+  test('answers unavailable for a rule profile this server does not know', async () => {
+    const { run } = setup({ profileId: 'house' });
+    const result = await run(context(), call('move_token', { tokenId: T1, x: 2, y: 2 }));
+    expect(result).toMatchObject({ ok: false, code: 'unavailable', data: {} });
+  });
+
+  test('passes on the other errors of the use case by their code, with no extra data', async () => {
+    const { run, boards } = setup();
+    boards.failNextWrite('stale');
+    const stale = await run(context(), call('move_token', { tokenId: T1, x: 2, y: 2 }));
+    expect(stale).toStrictEqual({
+      id: 'call-1',
+      name: 'move_token',
+      ok: false,
+      code: 'stale_version',
+      data: {},
+    });
+    boards.failNextWrite('unavailable');
+    const down = await run(context(), call('move_token', { tokenId: T1, x: 2, y: 2 }));
+    expect(down).toMatchObject({ ok: false, code: 'unavailable' });
+  });
+});
+
+describe('request_roll', () => {
+  const args = { characterId: 'ch1', dice: '1d20+5>=15', reason: 'Stealth check' };
+
+  test('rolls through the roll use case, as a public roll by default, and reports the result', async () => {
+    const { run, rolls, bodies } = setup();
+    const result = await run(context(), call('request_roll', args));
+    expect(result).toStrictEqual({
+      id: 'call-1',
+      name: 'request_roll',
+      ok: true,
+      data: {
+        rollId: '00000000-0000-4000-8000-000000000001',
+        visibility: 'public',
+        total: 19,
+        success: true,
+      },
+    });
+    expect(bodies.roll).toStrictEqual([
+      {
+        campaignId: BOARD_CAMPAIGN,
+        spec: '1d20+5>=15',
+        purpose: 'Stealth check',
+        requestKey: KEY,
+      },
+    ]);
+    expect(rolls.rows).toHaveLength(1);
+    expect(rolls.rows[0]).toMatchObject({ actor_id: GM, purpose: 'Stealth check' });
+  });
+
+  test('a roll the model hides is sealed: the model is told there is no result yet', async () => {
+    const { run, bodies } = setup();
+    const result = await run(context(), call('request_roll', { ...args, visibility: 'gm' }));
+    expect(result).toStrictEqual({
+      id: 'call-1',
+      name: 'request_roll',
+      ok: true,
+      data: { rollId: ROLL_ID, visibility: 'gm', total: null, success: null },
+    });
+    expect(bodies.roll[0]).toMatchObject({ visibility: 'gm' });
+  });
+
+  test('accepts a reason of exactly 80 characters, counted in characters and not in bytes', async () => {
+    const { run } = setup();
+    const result = await run(context(), call('request_roll', { ...args, reason: '🎲'.repeat(80) }));
+    expect(result.ok).toBe(true);
+  });
+
+  test('refuses a reason of 81 characters, saying so to the model only', async () => {
+    const { run, bodies } = setup();
+    const result = await run(context(), call('request_roll', { ...args, reason: '🎲'.repeat(81) }));
+    expect(result).toStrictEqual({
+      id: 'call-1',
+      name: 'request_roll',
+      ok: false,
+      code: 'reason_too_long',
+      data: {},
+      detail: 'reason must be at most 80 characters',
+    });
+    expect(bodies.roll).toStrictEqual([]);
+  });
+
+  test('passes on the errors of the use case by their code', async () => {
+    const { run, stub } = setup();
+    stub.roll = { ok: false, error: 'rate_limited' };
+    const result = await run(context(), call('request_roll', args));
+    expect(result).toStrictEqual({
+      id: 'call-1',
+      name: 'request_roll',
+      ok: false,
+      code: 'rate_limited',
+      data: {},
+    });
+  });
+});
+
+describe('the tools without a use case yet', () => {
+  test.each([
+    'roll_passive',
+    'apply_damage',
+    'heal',
+    'update_sheet',
+    'spawn_token',
+    'remove_token',
+    'reveal',
+    'start_combat',
+    'end_combat',
+    'grant_xp',
+    'give_item',
+  ])('%s answers not_available_yet and touches nothing', async (name) => {
+    const { run, boards, rolls, bodies } = setup();
+    const result = await run(context(), call(name, { tokenId: T1 }));
+    expect(result).toStrictEqual({
+      id: 'call-1',
+      name,
+      ok: false,
+      code: 'not_available_yet',
+      data: {},
+    });
+    expect(bodies).toStrictEqual({ move: [], roll: [] });
+    expect(boards.moves).toStrictEqual([]);
+    expect(rolls.rows).toStrictEqual([]);
+  });
+});
