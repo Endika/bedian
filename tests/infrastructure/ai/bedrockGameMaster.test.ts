@@ -19,6 +19,7 @@ const config = (over: Partial<BedrockConfig> = {}): BedrockConfig => ({
   accessKeyId: 'AKIAIOSFODNN7EXAMPLE',
   secretAccessKey: 'secret-key',
   modelId: ARN,
+  model: 'eu.anthropic.claude-sonnet-4-6',
   maxOutputTokens: 1234,
   timeoutMs: 5000,
   ...over,
@@ -238,7 +239,7 @@ describe('the answer', () => {
           outputTokens: 20,
           cacheReadTokens: 60,
           cacheWriteTokens: 30,
-          model: ARN,
+          model: 'eu.anthropic.claude-sonnet-4-6',
         },
       },
     });

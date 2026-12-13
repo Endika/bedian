@@ -23,6 +23,7 @@ export const SHARED_SOURCES = [
   'src/domain/shared/lists.ts',
   'src/infrastructure/ai/bedrockGameMaster.ts',
   'src/infrastructure/ai/scriptedGameMaster.ts',
+  'src/infrastructure/ai/unavailableGameMaster.ts',
   'src/infrastructure/r2/r2ObjectStorage.ts',
   'src/infrastructure/random/cryptoRng.ts',
   'src/infrastructure/supabase/serverAiLedger.ts',

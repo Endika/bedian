@@ -17,6 +17,8 @@ import type {
 import {
   createGmTurnHandler,
   DEFAULT_TURN_LIMITS,
+  GM_CALL_TIMEOUT_MS,
+  GM_MAX_OUTPUT_TOKENS,
   type GmTurnReply,
 } from '../../../src/server/ai/gmTurnHandler';
 import type { AiLedgerStore, NewAiCall } from '../../../src/server/ai/ports';
@@ -772,5 +774,13 @@ describe('who may ask for a turn', () => {
       error: 'invalid_request',
     });
     expect(queries).toHaveLength(0);
+  });
+});
+
+describe('the limits of one Bedrock call', () => {
+  test('are 1 024 tokens and 30 s, under the time budget of the turn', () => {
+    expect(GM_MAX_OUTPUT_TOKENS).toBe(1_024);
+    expect(GM_CALL_TIMEOUT_MS).toBe(30_000);
+    expect(GM_CALL_TIMEOUT_MS).toBeLessThan(DEFAULT_TURN_LIMITS.timeBudgetMs);
   });
 });

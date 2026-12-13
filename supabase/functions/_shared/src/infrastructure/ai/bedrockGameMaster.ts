@@ -16,6 +16,8 @@ export type BedrockConfig = {
   sessionToken?: string;
   /** The model or inference profile to call, as an id or an ARN. */
   modelId: string;
+  /** The name the ledger prices the usage by, which an inference profile ARN does not say. */
+  model: string;
   maxOutputTokens: number;
   timeoutMs: number;
 };
@@ -123,7 +125,7 @@ function readNarration(text: string): unknown {
   }
 }
 
-function readTurn(payload: unknown, modelId: string): GameMasterResult {
+function readTurn(payload: unknown, model: string): GameMasterResult {
   const invalid: GameMasterResult = { ok: false, error: 'invalid_reply' };
   if (!isRecord(payload)) return invalid;
   const { output, usage } = payload;
@@ -156,7 +158,7 @@ function readTurn(payload: unknown, modelId: string): GameMasterResult {
       outputTokens: usage.outputTokens,
       cacheReadTokens: count(usage.cacheReadInputTokens),
       cacheWriteTokens: count(usage.cacheWriteInputTokens),
-      model: modelId,
+      model,
     },
   };
   return { ok: true, turn };
@@ -200,7 +202,7 @@ export function createBedrockGameMaster(
         });
         if (!response.ok) return { ok: false, error: 'unavailable' };
         const text = await response.text();
-        return readTurn(parse(text), config.modelId);
+        return readTurn(parse(text), config.model);
       } catch {
         return { ok: false, error: timedOut ? 'timeout' : 'unavailable' };
       } finally {
