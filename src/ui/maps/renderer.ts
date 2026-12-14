@@ -7,9 +7,12 @@ import {
 } from '../../application/board/editor/layerCache';
 import { isEdgeTool } from '../../application/board/editor/tools';
 import { type Size, type View, visibleWindow } from '../../application/board/editor/viewport';
+import { type FogShade, isClearCell } from '../../application/board/table/fogShade';
 import type { GridMap } from '../../domain/board/GridMap';
+import { lightCell } from '../../domain/board/lights';
 import { drawAmbience, drawAmbienceGuide } from './drawAmbience';
 import { drawGlows, drawLightGlyphs, drawLightRings, drawTokens, GLOW_CAP } from './drawEntities';
+import { drawSoftFog, paintFog, SOFT_SCALE, softenFog } from './drawFog';
 import {
   type BackgroundLayer,
   type DrawContext,
@@ -41,7 +44,15 @@ export type RenderInput = {
   overlay: Overlay;
   /** The picture under the grid once it has loaded, or null. */
   background: BackgroundLayer | null;
+  /** The fog over the map, drawn over the lights and under the tokens; absent or null for a map with none. Keep the same object while it does not change: the softened fog is cached by it. */
+  fog?: FogShade | null | undefined;
 };
+
+/** The map with only the lights whose mark may go over the fog: those on a clear cell. */
+function markedLights(map: GridMap, fog: FogShade | null | undefined): GridMap {
+  if (!fog) return map;
+  return { ...map, lights: map.lights.filter((light) => isClearCell(fog, lightCell(map, light))) };
+}
 
 /** How many times the still layers were drawn whole and in part, for tests and benchmarks. */
 export type RenderStats = { whole: number; part: number };
@@ -71,6 +82,7 @@ export function createRenderer(make: MakeSurface): Renderer {
   let cache: Sized | null = null;
   let glow: Sized | null = null;
   let key: LayerKey | null = null;
+  let fogLayer: { shade: FogShade; colour: string; soft: Sized } | null = null;
   const stats: RenderStats = { whole: 0, part: 0 };
 
   function drawGlowLayer(ctx: DrawContext, input: RenderInput, frame: Frame) {
@@ -97,6 +109,30 @@ export function createRenderer(make: MakeSurface): Renderer {
     ctx.globalCompositeOperation = blend;
     ctx.globalAlpha = GLOW_CAP;
     ctx.drawImage(glow.canvas, 0, 0, screen.width, screen.height);
+    ctx.restore();
+  }
+
+  /** The fog softened, drawn again only when the shade or its colour is not the one it was made from; null when no surface can be made. */
+  function softFog(shade: FogShade, palette: Palette): Sized | null {
+    if (fogLayer?.shade === shade && fogLayer.colour === palette.fog) return fogLayer.soft;
+    const mask = make(shade.width, shade.height);
+    const soft = make(shade.width * SOFT_SCALE, shade.height * SOFT_SCALE);
+    if (!mask || !soft) return null;
+    paintFog(mask.ctx, shade, palette, 1);
+    softenFog(soft.ctx, mask.canvas, shade);
+    const kept = { ...soft, width: shade.width * SOFT_SCALE, height: shade.height * SOFT_SCALE };
+    fogLayer = { shade, colour: palette.fog, soft: kept };
+    return kept;
+  }
+
+  function drawFogLayer(ctx: DrawContext, input: RenderInput, shade: FogShade) {
+    const { view, pixelRatio, palette } = input;
+    ctx.save();
+    ctx.scale(pixelRatio, pixelRatio);
+    ctx.translate(view.x, view.y);
+    const soft = softFog(shade, palette);
+    if (soft) drawSoftFog(ctx, soft.canvas, shade, view.cellPx);
+    else paintFog(ctx, shade, palette, view.cellPx);
     ctx.restore();
   }
 
@@ -202,13 +238,15 @@ export function createRenderer(make: MakeSurface): Renderer {
 
       if (map.lights.length > 0) drawGlowLayer(ctx, input, frame);
 
+      if (input.fog) drawFogLayer(ctx, input, input.fog);
+
       ctx.save();
       ctx.scale(pixelRatio, pixelRatio);
       ctx.translate(view.x, view.y);
       ctx.lineCap = 'round';
       drawLightRings(ctx, map, frame, palette, input.overlay.selection);
       drawTokens(ctx, map, frame, palette, edgeFocus);
-      drawLightGlyphs(ctx, map, frame, palette, edgeFocus);
+      drawLightGlyphs(ctx, markedLights(map, input.fog), frame, palette, edgeFocus);
       drawOverlay(ctx, map, frame, palette, input.overlay);
       ctx.restore();
     },

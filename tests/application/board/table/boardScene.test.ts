@@ -1,0 +1,235 @@
+import { describe, expect, test } from 'vitest';
+import type { ViewAnswer } from '../../../../src/application/board/BoardGateway';
+import { buildScene } from '../../../../src/application/board/table/boardScene';
+import type { BoardToken } from '../../../../src/domain/board/BoardToken';
+import { emptyFog } from '../../../../src/domain/board/fog/FogMemory';
+import type { GridMap, Light } from '../../../../src/domain/board/GridMap';
+import { openMap, withWall } from '../../../domain/board/moveFixtures';
+import { boardToken } from '../../../server/board/boardFixtures';
+
+const ME = 'u1';
+
+const lamp = (id: string, x: number, y: number): Light => ({
+  id,
+  x,
+  y,
+  brightFeet: 20,
+  dimFeet: 10,
+  color: '#ffcc66',
+  flicker: 'torch',
+  tokenId: null,
+});
+
+/** An 8 by 8 map cut in two by a wall between rows 3 and 4. */
+function cutMap(over: Partial<GridMap> = {}): GridMap {
+  let map = openMap(8, 8);
+  for (let x = 0; x < 8; x++) map = withWall(map, { x, y: 3 }, { x, y: 4 });
+  return { ...map, ...over };
+}
+
+const party = (over: Partial<BoardToken> = {}) =>
+  boardToken({ id: 'p1', ownerId: ME, x: 1, y: 1, label: 'Aldara', ...over });
+const foe = (id: string, x: number, y: number) =>
+  boardToken({ id, side: 'foe', ownerId: null, x, y, label: id, visibleToParty: true });
+const scenery = (id: string, x: number, y: number) =>
+  boardToken({ id, side: 'ambient', ownerId: null, x, y, label: id });
+
+function view(
+  tokens: BoardToken[],
+  map: GridMap = cutMap({ lights: [lamp('near', 2, 1)] }),
+  explored: number[] = [],
+): ViewAnswer {
+  const fog = emptyFog(8, 8);
+  const bits = Uint8Array.from(fog.bits);
+  for (const index of explored)
+    bits[index >> 3] = (bits[index >> 3] as number) | (1 << (index & 7));
+  return { version: 3, viewer: 'party', map, fog: { ...fog, bits }, tokens };
+}
+
+const at = (x: number, y: number) => y * 8 + x;
+
+describe('a map without fog', () => {
+  const scene = buildScene(view([party(), foe('orc', 6, 6)], cutMap({ fog: false })), 'Cripta', ME);
+
+  test('has no shade and shows every token the server sent', () => {
+    expect(scene.fog).toBeNull();
+    expect(scene.map.tokens.map((token) => token.id)).toStrictEqual(['p1', 'orc']);
+  });
+
+  test('keeps the tokens as the renderer reads them', () => {
+    expect(scene.map.tokens[0]).toMatchObject({
+      id: 'p1',
+      kind: 'player',
+      side: 'party',
+      x: 1,
+      y: 1,
+      label: 'Aldara',
+      ownerId: ME,
+    });
+  });
+
+  test('says so in the summary', () => {
+    expect(scene.summary).toContain('Niebla desactivada.');
+  });
+});
+
+describe('the fog of a map', () => {
+  const scene = buildScene(
+    view([party()], cutMap({ lights: [lamp('near', 2, 1)] }), [at(6, 6)]),
+    'Cripta',
+    ME,
+  );
+  const alpha = (x: number, y: number) => scene.fog?.alpha[at(x, y)];
+
+  test('has the size of the map', () => {
+    expect(scene.fog?.width).toBe(8);
+    expect(scene.fog?.height).toBe(8);
+    expect(scene.fog?.alpha.length).toBe(64);
+  });
+
+  test('is clear where the party sees, remembered where it has been and black elsewhere', () => {
+    expect(alpha(1, 1)).toBe(0);
+    expect(alpha(2, 2)).toBe(0);
+    expect(alpha(6, 6)).toBe(150);
+    expect(alpha(7, 7)).toBe(255);
+  });
+
+  test('is black beyond the wall, even right under it', () => {
+    expect(alpha(2, 5)).toBe(255);
+    expect(alpha(0, 4)).toBe(255);
+  });
+});
+
+describe('the fog of a cell in the clear that nothing lights', () => {
+  test('stays black: sight alone is not enough', () => {
+    const small = { ...lamp('near', 2, 1), brightFeet: 5, dimFeet: 5 };
+    const scene = buildScene(view([party()], cutMap({ lights: [small] })), 'Cripta', ME);
+    expect(scene.fog?.alpha[at(7, 0)]).toBe(255);
+    expect(scene.fog?.alpha[at(2, 1)]).toBe(0);
+  });
+});
+
+describe('the tokens left once what is out of sight is taken away', () => {
+  const ids = (scene: ReturnType<typeof buildScene>) => scene.map.tokens.map((token) => token.id);
+  const lit = cutMap({ lights: [lamp('near', 2, 1), lamp('far', 4, 5)] });
+
+  test('a foe in sight stays and one behind the wall goes', () => {
+    const scene = buildScene(
+      view([party(), foe('near-orc', 3, 2), foe('far-orc', 4, 5)], lit),
+      'Cripta',
+      ME,
+    );
+    expect(ids(scene)).toStrictEqual(['p1', 'near-orc']);
+  });
+
+  test('a foe on a cell that was explored but is not seen now goes', () => {
+    const scene = buildScene(view([party(), foe('ghost', 6, 6)], lit, [at(6, 6)]), 'Cripta', ME);
+    expect(ids(scene)).toStrictEqual(['p1']);
+  });
+
+  test('scenery stays where it was explored and goes where it was not', () => {
+    const scene = buildScene(
+      view([party(), scenery('urn', 6, 6), scenery('chest', 7, 7)], lit, [at(6, 6)]),
+      'Cripta',
+      ME,
+    );
+    expect(ids(scene)).toStrictEqual(['p1', 'urn']);
+  });
+
+  test('scenery in sight stays', () => {
+    expect(ids(buildScene(view([party(), scenery('urn', 3, 1)], lit), 'Cripta', ME))).toStrictEqual(
+      ['p1', 'urn'],
+    );
+  });
+
+  test('the party is always shown, even in the dark', () => {
+    const scene = buildScene(view([party({ x: 6, y: 6 }), foe('o', 7, 7)], cutMap()), 'Cripta', ME);
+    expect(ids(scene)).toStrictEqual(['p1']);
+  });
+
+  test('a big foe is shown when any cell of its space is in sight', () => {
+    const big = boardToken({
+      id: 'ogre',
+      side: 'foe',
+      ownerId: null,
+      x: 3,
+      y: 3,
+      size: 2,
+      category: 'large',
+      label: 'Ogro',
+      visibleToParty: true,
+    });
+    expect(ids(buildScene(view([party(), big], lit), 'Cripta', ME))).toStrictEqual(['p1', 'ogre']);
+  });
+});
+
+describe('the lights', () => {
+  test('one the party sees stays, and one it does not goes', () => {
+    const map = cutMap({ lights: [lamp('near', 2, 1), lamp('far', 4, 5)] });
+    const scene = buildScene(view([party()], map), 'Cripta', ME);
+    expect(scene.map.lights.map((light) => light.id)).toStrictEqual(['near']);
+  });
+
+  test('one in a room the party only remembers goes', () => {
+    const map = cutMap({ lights: [lamp('far', 4, 5)] });
+    const scene = buildScene(view([party()], map, [at(4, 5)]), 'Cripta', ME);
+    expect(scene.map.lights).toStrictEqual([]);
+  });
+
+  test('one out of sight stays when it lights a cell the party sees, as a lamp seen through a door', () => {
+    const map = withWall(
+      { ...openMap(8, 8), lights: [lamp('round', 6, 0)] },
+      { x: 3, y: 0 },
+      { x: 4, y: 0 },
+    );
+    const scene = buildScene(view([party({ x: 0, y: 0 })], map), 'Cripta', ME);
+    expect(scene.fog?.alpha[6]).toBe(255);
+    expect(scene.map.lights.map((light) => light.id)).toStrictEqual(['round']);
+  });
+
+  test('all of them show on a map without fog', () => {
+    const map = cutMap({ fog: false, lights: [lamp('near', 2, 1), lamp('far', 4, 5)] });
+    expect(buildScene(view([party()], map), 'Cripta', ME).map.lights).toHaveLength(2);
+  });
+});
+
+describe('the token of the person', () => {
+  test('is the party token they own', () => {
+    expect(buildScene(view([party()]), 'Cripta', ME).mine?.id).toBe('p1');
+  });
+
+  test('is the first of several', () => {
+    const tokens = [party({ id: 'p2', x: 2, y: 2 }), party({ id: 'p3', x: 3, y: 3 })];
+    expect(buildScene(view(tokens), 'Cripta', ME).mine?.id).toBe('p2');
+  });
+
+  test('is none for someone who owns no token', () => {
+    expect(buildScene(view([party()]), 'Cripta', 'someone-else').mine).toBeNull();
+  });
+
+  test('is none when what they own is not of the party', () => {
+    const owned = boardToken({
+      id: 'pet',
+      side: 'neutral',
+      ownerId: ME,
+      x: 1,
+      y: 2,
+      visibleToParty: true,
+    });
+    expect(buildScene(view([party({ ownerId: 'u2' }), owned]), 'Cripta', ME).mine).toBeNull();
+  });
+});
+
+describe('the summary', () => {
+  test('names the board, describes the map and lists who is in sight with their side', () => {
+    const scene = buildScene(view([party(), foe('Orco', 3, 2)]), 'La cripta', ME);
+    expect(scene.summary).toBe(
+      'Tablero «La cripta». Mapa de 8 por 8 casillas: 8 muros, 1 luz, 2 fichas. Niebla activada. A la vista: Aldara (Grupo), Orco (Enemigo).',
+    );
+  });
+
+  test('says when nobody is in sight', () => {
+    const scene = buildScene(view([]), 'La cripta', ME);
+    expect(scene.summary.endsWith(' Ninguna ficha a la vista.')).toBe(true);
+  });
+});

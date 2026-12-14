@@ -58,6 +58,9 @@ describe('the campaign', () => {
     expect(screen.getByRole('link', { name: 'Ajustes de la mesa' }).getAttribute('href')).toBe(
       `/bedian/campanas/${created.value.id}/ajustes`,
     );
+    expect(screen.getByRole('link', { name: 'Ir a la mesa' }).getAttribute('href')).toBe(
+      `/bedian/campanas/${created.value.id}/mesa`,
+    );
     expect(screen.getByRole('link', { name: 'Volver a tus campañas' }).getAttribute('href')).toBe(
       PATH,
     );

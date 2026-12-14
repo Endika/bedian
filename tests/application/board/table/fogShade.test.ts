@@ -1,0 +1,49 @@
+import { describe, expect, test } from 'vitest';
+import {
+  FOG_ALPHA,
+  fogShadeOf,
+  isClearCell,
+} from '../../../../src/application/board/table/fogShade';
+
+describe('how much the fog covers', () => {
+  test('is black where unexplored, dimmed where remembered and clear where seen', () => {
+    expect(FOG_ALPHA).toStrictEqual({ unexplored: 255, explored: 150, visible: 0 });
+  });
+
+  test('the remembered is dimmer than the unexplored and darker than the seen', () => {
+    expect(FOG_ALPHA.explored).toBeGreaterThan(FOG_ALPHA.visible);
+    expect(FOG_ALPHA.explored).toBeLessThan(FOG_ALPHA.unexplored);
+  });
+});
+
+describe('the shade of a map', () => {
+  test('has one value per cell by its state, with the size of the map', () => {
+    const shade = fogShadeOf(
+      ['unexplored', 'explored', 'visible', 'visible', 'explored', 'unexplored'],
+      3,
+      2,
+    );
+    expect(shade.width).toBe(3);
+    expect(shade.height).toBe(2);
+    expect([...shade.alpha]).toStrictEqual([255, 150, 0, 0, 150, 255]);
+  });
+});
+
+describe('a clear cell', () => {
+  const shade = fogShadeOf(
+    ['unexplored', 'explored', 'visible', 'visible', 'explored', 'unexplored'],
+    3,
+    2,
+  );
+
+  test('is one the party sees, found by its row and column', () => {
+    expect(isClearCell(shade, { x: 2, y: 0 })).toBe(true);
+    expect(isClearCell(shade, { x: 0, y: 1 })).toBe(true);
+  });
+
+  test('is neither one it remembers nor one it never saw', () => {
+    expect(isClearCell(shade, { x: 1, y: 0 })).toBe(false);
+    expect(isClearCell(shade, { x: 0, y: 0 })).toBe(false);
+    expect(isClearCell(shade, { x: 1, y: 1 })).toBe(false);
+  });
+});

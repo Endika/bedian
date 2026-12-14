@@ -7,6 +7,7 @@ import {
   placeLight,
   placeToken,
 } from '../../../src/application/board/editor/EditorCommand';
+import { fogShadeOf } from '../../../src/application/board/table/fogShade';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import { drawMinimap } from '../../../src/ui/maps/drawMinimap';
 import { type Call, PALETTE, recordingContext } from './fakeContext';
@@ -110,5 +111,56 @@ describe('drawMinimap', () => {
       ['wallCase', [2, 3, 20, 10]],
       ['gold', [2, 3, 20, 10]],
     ]);
+  });
+});
+
+describe('drawMinimap with a fog', () => {
+  const fogged = fogShadeOf(
+    Array.from({ length: 80 }, (_, i) => (i === 0 ? 'unexplored' : 'visible')),
+    10,
+    8,
+  );
+
+  test('covers what the party has not seen, a square a cell, under the dots', () => {
+    const map = placeToken(blankMap(10, 8), {
+      id: 't',
+      x: 3,
+      y: 3,
+      category: 'medium',
+      label: 'Orco',
+      kind: 'monster',
+      side: 'foe',
+      hidden: false,
+      monsterId: null,
+    });
+    const ctx = recordingContext();
+    drawMinimap(ctx, map, frame, shown, PALETTE, 2, fogged);
+    const squares = named(ctx.calls, 'fillRect').filter((c) => c.fillStyle === 'fog');
+    expect(squares.map((c) => c.args)).toEqual([[0, 0, 4, 4]]);
+    const fogAt = ctx.calls.findIndex((c) => c.fillStyle === 'fog' && c.name === 'fillRect');
+    const dotAt = ctx.calls.findIndex((c) => c.name === 'arc');
+    expect(dotAt).toBeGreaterThan(fogAt);
+  });
+
+  test('shows the dot of a light only on a clear cell', () => {
+    const lamp = {
+      id: 'l',
+      x: 0,
+      y: 0,
+      brightFeet: 5,
+      dimFeet: 5,
+      color: '#ffcc66',
+      flicker: 'none' as const,
+    };
+    const map = placeLight(placeLight(blankMap(10, 8), lamp), { ...lamp, id: 'm', x: 2, y: 1 });
+    const ctx = recordingContext();
+    drawMinimap(ctx, map, frame, shown, PALETTE, 2, fogged);
+    expect(named(ctx.calls, 'arc').map((c) => c.args.slice(0, 2))).toEqual([[10, 6]]);
+  });
+
+  test('without it nothing is covered', () => {
+    const ctx = recordingContext();
+    drawMinimap(ctx, blankMap(10, 8), frame, shown, PALETTE, 2);
+    expect(named(ctx.calls, 'fillRect').filter((c) => c.fillStyle === 'fog')).toHaveLength(0);
   });
 });

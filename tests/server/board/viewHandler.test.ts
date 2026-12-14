@@ -86,13 +86,19 @@ describe('the view of the game master', () => {
 });
 
 describe('who may ask', () => {
-  test.each([
-    ['a player of the campaign', 'u1'],
-    ['someone who is not in the campaign', 'stranger'],
-  ])('%s gets the answer for a board they cannot see', async (_, user) => {
+  test('a player of the campaign is answered as the party, like the game master', async () => {
     const { view } = setup();
-    expect(await view(user)).toStrictEqual({ ok: false, error: 'board_not_found' });
-    expect(await view(user, ANA)).toStrictEqual({ ok: false, error: 'board_not_found' });
+    expect(await view('u1')).toStrictEqual(await view('gm'));
+  });
+
+  test.each([
+    ['a player asking as another player', 'u1', ANA],
+    ['a player asking as themselves', ANA, ANA],
+    ['someone who is not in the campaign', 'stranger', 'party'],
+    ['someone who is not in the campaign asking as a player', 'stranger', ANA],
+  ])('%s gets the answer for a board they cannot see', async (_, user, as) => {
+    const { view } = setup();
+    expect(await view(user, as)).toStrictEqual({ ok: false, error: 'board_not_found' });
   });
 
   test('a board that is not there is the same answer', async () => {

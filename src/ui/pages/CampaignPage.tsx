@@ -54,6 +54,11 @@ function Opened({ id }: { id: string }) {
     <>
       <PageHeader title={summaryTitle(found)} lead={roleLead(found.role)} />
       <p>
+        <a class="cta" href={withBase(`/campanas/${found.id}/mesa`)}>
+          Ir a la mesa
+        </a>
+      </p>
+      <p>
         <a href={withBase(`/campanas/${found.id}/ajustes`)}>Ajustes de la mesa</a>
       </p>
       <SeatsSection campaign={found} />

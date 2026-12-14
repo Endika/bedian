@@ -1,7 +1,9 @@
 import type { MinimapFrame, Rect } from '../../application/board/editor/minimap';
+import { type FogShade, isClearCell } from '../../application/board/table/fogShade';
 import type { Edge, GridMap, Terrain } from '../../domain/board/GridMap';
 import { lightCell } from '../../domain/board/lights';
 import { SIDE_COLOURS, withAlpha, ZONE_COLOURS } from './drawEntities';
+import { paintFog } from './drawFog';
 import type { DrawContext, Palette } from './drawMap';
 
 const TERRAIN_COLOUR: Readonly<Record<Exclude<Terrain, 'normal'>, keyof Palette>> = {
@@ -13,7 +15,8 @@ const TERRAIN_COLOUR: Readonly<Record<Exclude<Terrain, 'normal'>, keyof Palette>
 /**
  * The whole map, small: ground, terrain and zones as flat colour, the walls as one line, tokens and
  * lights as dots, and the part on the screen as a gold frame. No textures or grid: at a few pixels a
- * cell they would only be noise.
+ * cell they would only be noise. With a fog, what the party has not seen stays hidden here too, one
+ * square a cell.
  */
 export function drawMinimap(
   ctx: DrawContext,
@@ -22,6 +25,7 @@ export function drawMinimap(
   shown: Rect,
   palette: Palette,
   pixelRatio: number,
+  fog: FogShade | null = null,
 ) {
   const { scale } = frame;
   ctx.save();
@@ -70,8 +74,11 @@ export function drawMinimap(
   ctx.lineCap = 'round';
   ctx.stroke();
 
+  if (fog) paintFog(ctx, fog, palette, scale);
+
   for (const light of map.lights) {
     const at = lightCell(map, light);
+    if (fog && !isClearCell(fog, at)) continue;
     ctx.beginPath();
     ctx.arc((at.x + 0.5) * scale, (at.y + 0.5) * scale, Math.max(1.5, scale * 0.3), 0, Math.PI * 2);
     ctx.fillStyle = light.color;

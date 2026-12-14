@@ -96,6 +96,7 @@ export const routes: AppRoute[] = [
   },
   { path: '/campanas', title: 'Campañas', component: Campaigns, signedIn: true },
   { path: '/campanas/:id', title: 'Campaña', component: CampaignPage, inNav: false },
+  { path: '/campanas/:id/mesa', title: 'Mesa', component: Table, inNav: false },
   {
     path: '/campanas/:id/ajustes',
     title: 'Ajustes de la mesa',
