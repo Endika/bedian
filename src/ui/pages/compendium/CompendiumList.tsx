@@ -73,6 +73,7 @@ function Results({ listing, category }: { listing: Listing<ListEntry>; category:
             <div class="filter" key={facet.key}>
               <label for={id}>{facet.label}</label>
               <select
+                class="control"
                 id={id}
                 value={value}
                 onChange={(event) =>

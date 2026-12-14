@@ -2,7 +2,9 @@ import type { Size, View } from '../../application/board/editor/viewport';
 import { edgeSegment } from '../../application/board/table/edgeSegment';
 import { placeLabel } from '../../application/board/table/labelPlace';
 import type { NearDoor } from '../../application/board/table/nearDoors';
+import type { Placing } from '../../application/board/table/placement';
 import type { Cell } from '../../domain/board/edges';
+import { FOOTPRINT_OF } from '../../domain/board/GridMap';
 import type { Carry, Sent } from './useTableControl';
 
 type Props = {
@@ -13,6 +15,7 @@ type Props = {
   doors: readonly NearDoor[];
   carry: Carry | null;
   sent: Sent | null;
+  placing: Placing | null;
 };
 
 const LABEL_HEIGHT = 24;
@@ -111,7 +114,16 @@ function Ghost({ view, sent }: { view: View; sent: Sent }) {
  * What is drawn over the map while pieces are handled: the token in hand with its route and cost, the
  * one waiting for the server's answer, the one chosen, and the doors that it stands against.
  */
-export function PieceOverlay({ view, screen, mapWidth, selected, doors, carry, sent }: Props) {
+export function PieceOverlay({
+  view,
+  screen,
+  mapWidth,
+  selected,
+  doors,
+  carry,
+  sent,
+  placing,
+}: Props) {
   return (
     <svg class="piece-overlay" aria-hidden="true">
       {doors.map(({ edge }) => {
@@ -136,6 +148,12 @@ export function PieceOverlay({ view, screen, mapWidth, selected, doors, carry, s
       ) : null}
       {carry ? <CarryMark view={view} screen={screen} carry={carry} /> : null}
       {sent ? <Ghost view={view} sent={sent} /> : null}
+      {placing ? (
+        <rect
+          class="piece-placing"
+          {...footprint(view, placing.cell, FOOTPRINT_OF[placing.piece.category])}
+        />
+      ) : null}
     </svg>
   );
 }

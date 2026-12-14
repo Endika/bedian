@@ -75,10 +75,10 @@ export const ZONE_KIND_LABELS: Readonly<Record<ZoneKind, string>> = {
 export const ZONE_KINDS = Object.keys(ZONE_KIND_LABELS) as ZoneKind[];
 
 export const SIDE_LABELS: Readonly<Record<TokenSide, string>> = {
-  party: 'Grupo',
-  foe: 'Enemigo',
+  party: 'Del grupo',
+  foe: 'Hostil',
   neutral: 'Neutral',
-  ambient: 'Ambiente',
+  ambient: 'Escenario',
 };
 
 /** The sides the editor places; the party arrives when the game starts. */

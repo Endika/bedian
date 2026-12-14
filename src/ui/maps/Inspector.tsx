@@ -186,6 +186,7 @@ function SelectField<T extends string>({
     <div class="field-inline">
       <label for={`${messageId}-input`}>{label}</label>
       <select
+        class="control"
         id={`${messageId}-input`}
         value={value}
         onChange={(event) => {

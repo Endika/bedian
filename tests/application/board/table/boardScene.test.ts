@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { ViewAnswer } from '../../../../src/application/board/BoardGateway';
 import { buildScene } from '../../../../src/application/board/table/boardScene';
+import { assertGridMap } from '../../../../src/domain/board/assertGridMap';
 import type { BoardToken } from '../../../../src/domain/board/BoardToken';
 import { emptyFog } from '../../../../src/domain/board/fog/FogMemory';
 import type { GridMap, Light } from '../../../../src/domain/board/GridMap';
@@ -225,12 +226,104 @@ describe('the summary', () => {
   test('names the board, describes the map and lists who is in sight with their side', () => {
     const scene = buildScene(view([party(), foe('Orco', 3, 2)]), 'La cripta', ME);
     expect(scene.summary).toBe(
-      'Tablero «La cripta». Mapa de 8 por 8 casillas: 8 muros, 1 luz, 2 fichas. Niebla activada. A la vista: Aldara (Grupo), Orco (Enemigo).',
+      'Tablero «La cripta». Mapa de 8 por 8 casillas: 8 muros, 1 luz, 2 fichas. Niebla activada. A la vista: Aldara (Del grupo), Orco (Hostil).',
     );
   });
 
   test('says when nobody is in sight', () => {
     const scene = buildScene(view([]), 'La cripta', ME);
     expect(scene.summary.endsWith(' Ninguna ficha a la vista.')).toBe(true);
+  });
+});
+
+const carried = (id: string, tokenId: string, x: number, y: number): Light => ({
+  ...lamp(id, x, y),
+  tokenId,
+});
+
+const asViewer = (viewer: string, answer: ViewAnswer): ViewAnswer => ({ ...answer, viewer });
+
+describe('the board as the game master sees it', () => {
+  const lit = () => cutMap({ lights: [lamp('near', 2, 1), lamp('far', 4, 5)] });
+  const gmScene = (tokens: BoardToken[], explored: number[] = []) =>
+    buildScene(asViewer('gm', view(tokens, lit(), explored)), 'Cripta', ME);
+
+  test('shows every token, the foes and the scenery out of sight too', () => {
+    const scene = gmScene([party(), foe('far-orc', 4, 5), scenery('chest', 7, 7)]);
+    expect(scene.map.tokens.map((token) => token.id)).toStrictEqual(['p1', 'far-orc', 'chest']);
+  });
+
+  test('keeps the hidden ones, as hidden', () => {
+    const scene = gmScene([
+      party(),
+      boardToken({ id: 'h', side: 'foe', hidden: true, x: 5, y: 5 }),
+    ]);
+    expect(scene.map.tokens.find((token) => token.id === 'h')?.hidden).toBe(true);
+  });
+
+  test('shows every light, in sight or not', () => {
+    expect(gmScene([party()]).map.lights.map((light) => light.id)).toStrictEqual(['near', 'far']);
+  });
+
+  test('shades the fog faintly: what the party sees, remembers and has not seen', () => {
+    const scene = gmScene([party()], [at(6, 6)]);
+    expect(scene.fog?.alpha[at(1, 1)]).toBe(0);
+    expect(scene.fog?.alpha[at(6, 6)]).toBe(60);
+    expect(scene.fog?.alpha[at(7, 7)]).toBe(110);
+  });
+
+  test('has no shade on a map without fog', () => {
+    const scene = buildScene(asViewer('gm', view([party()], cutMap({ fog: false }))), 'Cripta', ME);
+    expect(scene.fog).toBeNull();
+    expect(scene.map.tokens).toHaveLength(1);
+  });
+
+  test('puts the tokens in the map before the lights that they carry, so that the map holds together', () => {
+    const map = cutMap({ lights: [carried('torch', 'p1', 1, 1)] });
+    const scene = buildScene(asViewer('gm', view([party()], map)), 'Cripta', ME);
+    expect(() => assertGridMap(scene.map)).not.toThrow();
+    expect(scene.map.lights.map((light) => light.tokenId)).toStrictEqual(['p1']);
+  });
+
+  test('names the hidden ones in the summary', () => {
+    const scene = gmScene([
+      party(),
+      boardToken({ id: 'h', side: 'foe', label: 'Sombra', hidden: true, x: 5, y: 5 }),
+    ]);
+    expect(scene.summary).toContain('A la vista: Aldara (Del grupo), Sombra (Hostil, oculta).');
+  });
+});
+
+describe('the board as one player sees it', () => {
+  const lit = () => cutMap({ lights: [lamp('near', 2, 1), lamp('far', 6, 6)] });
+  const second = () => party({ id: 'p2', ownerId: 'u2', x: 6, y: 6, label: 'Bran' });
+  const asBran = (tokens: BoardToken[]) =>
+    buildScene(asViewer('u2', view(tokens, lit())), 'Cripta', ME);
+
+  test('is what the party sees, from every token of it', () => {
+    const scene = asBran([party(), second()]);
+    expect(scene.fog?.alpha[at(1, 1)]).toBe(0);
+    expect(scene.fog?.alpha[at(6, 6)]).toBe(0);
+  });
+
+  test('shows what a player is shown, as the foe in sight of another token', () => {
+    const scene = asBran([party(), second(), foe('near-orc', 3, 2)]);
+    expect(scene.map.tokens.map((token) => token.id)).toStrictEqual(['p1', 'p2', 'near-orc']);
+  });
+
+  test('has the token of that player as their own, and not that of the one asking', () => {
+    expect(asBran([party(), second()]).mine?.id).toBe('p2');
+  });
+
+  test('has no token of their own when that player owns none', () => {
+    const scene = buildScene(asViewer('u3', view([party(), second()], lit())), 'Cripta', ME);
+    expect(scene.mine).toBeNull();
+  });
+
+  test('as the party or the master, has the token of the one asking', () => {
+    expect(buildScene(view([party(), second()], lit()), 'Cripta', ME).mine?.id).toBe('p1');
+    expect(
+      buildScene(asViewer('gm', view([party(), second()], lit())), 'Cripta', 'u2').mine?.id,
+    ).toBe('p2');
   });
 });

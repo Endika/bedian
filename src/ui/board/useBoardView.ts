@@ -14,10 +14,11 @@ export type BoardView = {
 };
 
 /**
- * Loads a board as the table shows it and keeps the newest answer: one that comes back late, from an
- * older request or from a board the person has left, never replaces a newer view.
+ * Loads a board as the table shows it, from `viewer`, and keeps the newest answer: one that comes back
+ * late, from an older request, another viewer or a board the person has left, never replaces a newer
+ * view. Changing the viewer keeps the view on screen until the new one arrives.
  */
-export function useBoardView(boardId: string): BoardView {
+export function useBoardView(boardId: string, viewer: string): BoardView {
   const { board } = useServices();
   const [view, setView] = useState<ViewAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +27,7 @@ export function useBoardView(boardId: string): BoardView {
 
   const reload = useCallback(async () => {
     const asked = generation.current;
-    const reply = await board.viewAs(viewRequestFor(boardId));
+    const reply = await board.viewAs(viewRequestFor(boardId, viewer));
     if (asked !== generation.current) return;
     if (reply.ok) {
       setView((known) => newestView(known, reply.value));
@@ -34,12 +35,15 @@ export function useBoardView(boardId: string): BoardView {
     } else {
       setError(boardFailureMessage(reply));
     }
-  }, [board, boardId]);
+  }, [board, boardId, viewer]);
+
+  useEffect(() => {
+    setView(null);
+    setError(null);
+  }, [boardId]);
 
   useEffect(() => {
     generation.current += 1;
-    setView(null);
-    setError(null);
     reload();
     return () => {
       generation.current += 1;

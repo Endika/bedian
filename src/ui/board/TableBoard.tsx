@@ -91,7 +91,11 @@ export function TableBoard({ campaignId, role, userId }: Props) {
       {boards.length > 1 ? (
         <label class="table-board-pick">
           Tablero{' '}
-          <select value={active.id} onChange={(event) => choose(event.currentTarget.value)}>
+          <select
+            class="control"
+            value={active.id}
+            onChange={(event) => choose(event.currentTarget.value)}
+          >
             {boards.map((candidate) => (
               <option key={candidate.id} value={candidate.id}>
                 {candidate.name}
@@ -102,7 +106,13 @@ export function TableBoard({ campaignId, role, userId }: Props) {
       ) : (
         <h2 class="table-board-name">{active.name}</h2>
       )}
-      <BoardStage key={active.id} board={active} userId={userId} role={role} />
+      <BoardStage
+        key={active.id}
+        board={active}
+        campaignId={campaignId}
+        userId={userId}
+        role={role}
+      />
     </div>
   );
 }

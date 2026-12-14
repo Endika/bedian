@@ -47,16 +47,10 @@
   gap: var(--space-2) var(--space-3);
 }
 
-.seat-item .field select {
-  box-sizing: border-box;
+.seat-item .field .control {
+  --control-bg: var(--color-panel);
+
   width: 100%;
-  min-height: 2.75rem;
-  padding: var(--space-1) var(--space-2);
-  background: var(--color-panel);
-  color: var(--color-text);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius);
-  font: inherit;
 }
 
 .invite-box {

@@ -1,11 +1,16 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { BoardFailure, BoardGateway } from '../../../../src/application/board/BoardGateway';
 import { boardFailureMessage } from '../../../../src/application/board/boardMessages';
+import { placeRequest } from '../../../../src/application/board/table/pieces';
 import {
   refusalOf,
+  sendChange,
   sendDoor,
   sendMove,
+  sendPlace,
+  sendUndo,
 } from '../../../../src/application/board/table/tableActions';
+import { boardToken } from '../../../server/board/boardFixtures';
 
 const edge = { axis: 'horizontal', index: 5 } as const;
 
@@ -22,7 +27,7 @@ describe('sending a move', () => {
     const path = [{ x: 1, y: 0 }];
     const outcome = await sendMove(gateway({ move }), 'b1', 4, 't1', path, null);
     expect(move).toHaveBeenCalledWith({ boardId: 'b1', tokenId: 't1', path, version: 4 });
-    expect(outcome).toStrictEqual({ message: 'Te mueves 15 pies.', reload: true });
+    expect(outcome).toStrictEqual({ message: 'Te mueves 15 pies.', reload: true, version: 10 });
   });
 
   test("names the token when it is not the person's own", async () => {
@@ -78,7 +83,7 @@ describe('sending a door', () => {
     }));
     const outcome = await sendDoor(gateway({ door }), 'b1', { edge, state: 'open' });
     expect(door).toHaveBeenCalledWith({ boardId: 'b1', edge, action: 'close' });
-    expect(outcome).toStrictEqual({ message: 'Puerta cerrada.', reload: true });
+    expect(outcome).toStrictEqual({ message: 'Puerta cerrada.', reload: true, version: 10 });
   });
 
   test('a closed door is asked to open', async () => {
@@ -116,5 +121,142 @@ describe('the words for a drop that goes nowhere', () => {
     expect(refusalOf({ kind: 'far', path: [], cost: 40 })).toBe(
       'Se te acaba el aliento antes de llegar: no te alcanza el movimiento para ir tan lejos.',
     );
+  });
+});
+
+describe('placing a piece', () => {
+  const orc = () => ({ label: 'Orco', side: 'foe', category: 'medium', ownerId: null }) as const;
+
+  test('sends the board, the version on screen and the cell, and says the piece came in', async () => {
+    const place = vi.fn(async () => ({
+      ok: true as const,
+      value: { version: 8, tokenId: 't9', tokens: [] },
+    }));
+    const outcome = await sendPlace(gateway({ place }), 'b1', 7, orc(), { x: 2, y: 3 });
+    expect(place).toHaveBeenCalledWith(placeRequest('b1', 7, orc(), { x: 2, y: 3 }));
+    expect(outcome).toStrictEqual({
+      message: 'La ficha «Orco» entra en el tablero.',
+      reload: true,
+      version: 8,
+    });
+  });
+
+  test('a refusal says why and leaves the board as it is', async () => {
+    const failure: BoardFailure = { ok: false, error: 'cell_occupied' };
+    const outcome = await sendPlace(gateway({ place: async () => failure }), 'b1', 7, orc(), {
+      x: 0,
+      y: 0,
+    });
+    expect(outcome).toStrictEqual({ message: boardFailureMessage(failure), reload: false });
+  });
+
+  test('a board that moved on asks for the board again', async () => {
+    const failure: BoardFailure = { ok: false, error: 'stale_version' };
+    const outcome = await sendPlace(gateway({ place: async () => failure }), 'b1', 7, orc(), {
+      x: 0,
+      y: 0,
+    });
+    expect(outcome.reload).toBe(true);
+  });
+});
+
+describe('changing a token', () => {
+  const patch = () => ({ kind: 'patch', patch: { hidden: true }, done: 'Oculta.' }) as const;
+
+  test('asks to patch with the changes and says what the entry says', async () => {
+    const patchCall = vi.fn(async () => ({ ok: true as const, value: { version: 8, tokens: [] } }));
+    const outcome = await sendChange(gateway({ patch: patchCall }), 'b1', 7, 't1', patch());
+    expect(patchCall).toHaveBeenCalledWith({
+      boardId: 'b1',
+      version: 7,
+      tokenId: 't1',
+      hidden: true,
+    });
+    expect(outcome).toStrictEqual({ message: 'Oculta.', reload: true, version: 8 });
+  });
+
+  test('asks to remove for a removal', async () => {
+    const remove = vi.fn(async () => ({ ok: true as const, value: { version: 8, tokens: [] } }));
+    const outcome = await sendChange(gateway({ remove }), 'b1', 7, 't1', {
+      kind: 'remove',
+      done: 'Fuera.',
+    });
+    expect(remove).toHaveBeenCalledWith({ boardId: 'b1', version: 7, tokenId: 't1' });
+    expect(outcome).toStrictEqual({ message: 'Fuera.', reload: true, version: 8 });
+  });
+
+  test('a refusal says why and leaves the board as it is', async () => {
+    const failure: BoardFailure = { ok: false, error: 'owner_not_player' };
+    const outcome = await sendChange(
+      gateway({ patch: async () => failure }),
+      'b1',
+      7,
+      't1',
+      patch(),
+    );
+    expect(outcome).toStrictEqual({ message: boardFailureMessage(failure), reload: false });
+  });
+
+  test.each(['stale_version', 'token_not_found'] as const)(
+    '%s asks for the board again',
+    async (error) => {
+      const outcome = await sendChange(
+        gateway({ remove: async () => ({ ok: false, error }) }),
+        'b1',
+        7,
+        't1',
+        { kind: 'remove', done: 'Fuera.' },
+      );
+      expect(outcome.reload).toBe(true);
+    },
+  );
+});
+
+describe('sending a move back', () => {
+  const plan = () => ({
+    ok: true as const,
+    token: boardToken({ id: 't1', label: 'Orco' }),
+    path: [{ x: 1, y: 0 }],
+    version: 8,
+  });
+
+  test('walks the path against the version of the plan and says the move is undone', async () => {
+    const move = vi.fn(async () => ({
+      ok: true as const,
+      value: { version: 10, cost: 5, tokens: [] },
+    }));
+    const outcome = await sendUndo(gateway({ move }), 'b1', plan());
+    expect(move).toHaveBeenCalledWith({
+      boardId: 'b1',
+      tokenId: 't1',
+      path: plan().path,
+      version: 8,
+    });
+    expect(outcome).toStrictEqual({
+      message: 'Movimiento deshecho: Orco vuelve a su casilla.',
+      reload: true,
+      version: 10,
+    });
+  });
+
+  test('says why the server refused, as when the board changed meanwhile', async () => {
+    const failure: BoardFailure = { ok: false, error: 'stale_version' };
+    const outcome = await sendUndo(gateway({ move: async () => failure }), 'b1', plan());
+    expect(outcome).toStrictEqual({
+      message: 'Ya no se puede deshacer: la mesa ha cambiado.',
+      reload: true,
+    });
+  });
+
+  test('says why for any other refusal', async () => {
+    const failure: BoardFailure = { ok: false, error: 'move_blocked' };
+    const outcome = await sendUndo(gateway({ move: async () => failure }), 'b1', plan());
+    expect(outcome).toStrictEqual({ message: boardFailureMessage(failure), reload: false });
+  });
+
+  test('a token that is gone asks for the board again', async () => {
+    const failure: BoardFailure = { ok: false, error: 'token_not_found' };
+    const outcome = await sendUndo(gateway({ move: async () => failure }), 'b1', plan());
+    expect(outcome.reload).toBe(true);
   });
 });

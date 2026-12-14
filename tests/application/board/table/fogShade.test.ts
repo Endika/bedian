@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   FOG_ALPHA,
   fogShadeOf,
+  GM_FOG_ALPHA,
   isClearCell,
 } from '../../../../src/application/board/table/fogShade';
 
@@ -45,5 +46,17 @@ describe('a clear cell', () => {
     expect(isClearCell(shade, { x: 1, y: 0 })).toBe(false);
     expect(isClearCell(shade, { x: 0, y: 0 })).toBe(false);
     expect(isClearCell(shade, { x: 1, y: 1 })).toBe(false);
+  });
+});
+
+describe('the fog of the game master', () => {
+  test('is fainter than the party, and clear where the party sees', () => {
+    expect(GM_FOG_ALPHA).toStrictEqual({ unexplored: 110, explored: 60, visible: 0 });
+  });
+
+  test('shades a map with it when asked to', () => {
+    expect(
+      fogShadeOf(['unexplored', 'explored', 'visible'], 3, 1, GM_FOG_ALPHA).alpha,
+    ).toStrictEqual(Uint8ClampedArray.from([110, 60, 0]));
   });
 });

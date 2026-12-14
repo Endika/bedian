@@ -277,10 +277,8 @@
   font-weight: 700;
 }
 
-.wz-field select,
 .wz-field input,
-.wz-field textarea,
-.wz-abilities select {
+.wz-field textarea {
   box-sizing: border-box;
   width: 100%;
   min-height: 2.75rem;
@@ -291,6 +289,11 @@
   border-radius: var(--radius);
   font: inherit;
   font-size: 1rem;
+}
+
+.wz-field .control,
+.wz-abilities .control {
+  width: 100%;
 }
 
 .wz-field textarea {

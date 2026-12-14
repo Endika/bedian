@@ -147,6 +147,7 @@ export function TokenTool({ settings, onChange }: Props) {
         <label class="field-inline">
           Tamaño de la ficha nueva
           <select
+            class="control"
             value={token.category}
             onChange={(event) => patch({ category: event.currentTarget.value as SizeCategory })}
           >
@@ -160,6 +161,7 @@ export function TokenTool({ settings, onChange }: Props) {
         <label class="field-inline">
           Bando de la ficha nueva
           <select
+            class="control"
             value={token.side}
             onChange={(event) => patch({ side: event.currentTarget.value as PlaceableSide })}
           >

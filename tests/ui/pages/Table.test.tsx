@@ -102,6 +102,16 @@ describe('the sandbox', () => {
     ).toBeTruthy();
   });
 
+  test('keeps the dice under the board, folded for the master', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns });
+    await screen.findByRole('heading', { level: 2, name: 'Bandeja de dados' });
+    const dice = document.querySelector('.table-dice') as HTMLDetailsElement;
+    expect(dice.querySelector('summary')?.textContent).toBe('Dados y tiradas');
+    await waitFor(() => expect(dice.open).toBe(false));
+    expect(dice.previousElementSibling?.classList.contains('table-board-area')).toBe(true);
+  });
+
   test('does not touch the page if it was left before the campaign came', async () => {
     const { auth } = await seat();
     let answer: (value: Awaited<ReturnType<CampaignAccess['ensureSandbox']>>) => void = () => {};
@@ -578,6 +588,7 @@ describe('the role at the table', () => {
     expect(screen.queryByRole('link', { name: 'Ajustes de la mesa' })).toBeNull();
     expect(screen.queryByLabelText('Permitir dados físicos en esta mesa')).toBeNull();
     expect(screen.getByText('En esta mesa solo cuentan los dados del servidor.')).toBeTruthy();
+    expect((document.querySelector('.table-dice') as HTMLDetailsElement).open).toBe(true);
   });
 
   test('a player at a table that takes physical dice is told so', async () => {

@@ -220,7 +220,7 @@ describe('what lies on the map and on a cell', () => {
 
   test('describeCell names the token, light and zones on the cell, in that order', () => {
     expect(describeCell(crowded(), { x: 1, y: 1 })).toBe(
-      'columna 2, fila 2: terreno normal; sin bordes; ficha «Ogro» (enemigo, grande, oculta); luz de 20 pies brillante y 10 tenue; zona de trampa «Dardos»; zona de secreto «Sala oculta»',
+      'columna 2, fila 2: terreno normal; sin bordes; ficha «Ogro» (hostil, grande, oculta); luz de 20 pies brillante y 10 tenue; zona de trampa «Dardos»; zona de secreto «Sala oculta»',
     );
   });
 
@@ -237,7 +237,7 @@ describe('what lies on the map and on a cell', () => {
       monsterId: null,
     });
     expect(describeCell(map, { x: 3, y: 3 })).toBe(
-      'columna 4, fila 4: terreno normal; sin bordes; ficha «Troll» (ambiente, grande)',
+      'columna 4, fila 4: terreno normal; sin bordes; ficha «Troll» (escenario, grande)',
     );
     expect(describeCell(map, { x: 4, y: 3 })).toBe('columna 5, fila 4: terreno normal; sin bordes');
     expect(describeCell(map, { x: 1, y: 2 })).toBe('columna 2, fila 3: terreno normal; sin bordes');

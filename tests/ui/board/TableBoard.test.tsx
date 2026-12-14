@@ -55,6 +55,7 @@ function open(world: TableWorld, extra: Parameters<typeof renderApp>[1] = {}) {
     auth: world.auth,
     campaigns: world.campaignStore.as(USER),
     board: world.gateway,
+    seats: world.seats,
     ...extra,
   });
 }
@@ -128,8 +129,15 @@ describe('the route', () => {
 });
 
 describe('the view the person gets', () => {
-  test.each(['gm', 'player'] as const)('a %s asks for the view of the party', async (role) => {
-    const world = await tableWorld(role, [cripta]);
+  test('a gm looks from the master, a whole board', async () => {
+    const world = await tableWorld('gm', [cripta]);
+    open(world);
+    await screen.findByRole('application');
+    expect(world.gateway.views[0]).toStrictEqual({ boardId: A, viewer: 'gm' });
+  });
+
+  test('a player asks for the view of the party', async () => {
+    const world = await tableWorld('player', [cripta]);
     open(world);
     await screen.findByRole('application');
     expect(world.gateway.views[0]).toStrictEqual({ boardId: A, viewer: 'party' });
@@ -140,7 +148,7 @@ describe('the view the person gets', () => {
     open(world);
     await screen.findByRole('application');
     expect(summary()).toBe(
-      'Tablero «La cripta». Mapa de 8 por 8 casillas: 2 fichas. Niebla desactivada. A la vista: Aldara (Grupo), Orco (Enemigo).',
+      'Tablero «La cripta». Mapa de 8 por 8 casillas: 2 fichas. Niebla desactivada. A la vista: Aldara (Del grupo), Orco (Hostil).',
     );
     const canvas = screen.getByRole('application');
     const [summaryId] = (canvas.getAttribute('aria-describedby') as string).split(' ');
@@ -183,7 +191,7 @@ describe('the view the person gets', () => {
     ]);
     open(world);
     await screen.findByRole('application');
-    expect(summary()).toContain('A la vista: Aldara (Grupo).');
+    expect(summary()).toContain('A la vista: Aldara (Del grupo).');
     expect(summary()).not.toContain('Orco');
   });
 });
@@ -225,7 +233,7 @@ describe('the boards of a table', () => {
     world.gateway.setBoards([{ id: A, name: 'La cripta', version: 7, createdAt: '' }]);
     open(world);
     await screen.findByRole('application');
-    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Tablero' })).toBeNull();
     world.gateway.setBoards([
       { id: A, name: 'La cripta', version: 7, createdAt: '' },
       { id: B, name: 'El bosque', version: 1, createdAt: '' },
@@ -350,9 +358,9 @@ describe('the newest view', () => {
     const newer = await answered(world, 9, 'Nueva');
     const older = await answered(world, 8, 'Vieja');
     await act(async () => pending[1]?.settle(newer));
-    await waitFor(() => expect(summary()).toContain('Nueva (Grupo)'));
+    await waitFor(() => expect(summary()).toContain('Nueva (Del grupo)'));
     await act(async () => pending[0]?.settle(older));
-    expect(summary()).toContain('Nueva (Grupo)');
+    expect(summary()).toContain('Nueva (Del grupo)');
     expect(summary()).not.toContain('Vieja');
   });
 
@@ -362,10 +370,10 @@ describe('the newest view', () => {
     open(world);
     await waitFor(() => expect(pending).toHaveLength(1));
     await act(async () => pending[0]?.settle(await answered(world, 8, 'Primera')));
-    await waitFor(() => expect(summary()).toContain('Primera (Grupo)'));
+    await waitFor(() => expect(summary()).toContain('Primera (Del grupo)'));
     await askAgain();
     await act(async () => pending[1]?.settle(await answered(world, 9, 'Segunda')));
-    await waitFor(() => expect(summary()).toContain('Segunda (Grupo)'));
+    await waitFor(() => expect(summary()).toContain('Segunda (Del grupo)'));
   });
 
   test('an answer from a board the person has left changes nothing', async () => {
@@ -502,5 +510,116 @@ describe('the view of the board', () => {
     );
     expect(screen.getByRole('button', { name: 'Alejar' }).getAttribute('aria-disabled')).toBeNull();
     expect(stage()).toBeTruthy();
+  });
+});
+
+describe('looking from another place', () => {
+  const lookFrom = (name: string) =>
+    fireEvent.change(screen.getByRole('combobox', { name: 'Ver como' }), {
+      target: { value: name },
+    });
+  const options = () =>
+    within(screen.getByRole('combobox', { name: 'Ver como' }))
+      .getAllByRole('option')
+      .map((option) => [option.getAttribute('value'), option.textContent]);
+
+  async function withHiddenFoe() {
+    const world = await tableWorld('gm', [cripta]);
+    await world.seat('ben', 'Bran', 'Ben');
+    const fake = world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>;
+    await fake.as(USER).place({
+      boardId: A,
+      version: 7,
+      token: {
+        label: 'Sombra',
+        side: 'foe',
+        category: 'medium',
+        x: 6,
+        y: 6,
+        speedFeet: 30,
+        hidden: true,
+      },
+    });
+    return world;
+  }
+
+  test('a gm may choose the master, the party or each person with a character', async () => {
+    const world = await tableWorld('gm', [cripta]);
+    await world.seat('ben', 'Bran', 'Ben');
+    open(world);
+    await screen.findByRole('application');
+    await waitFor(() => expect(options()).toHaveLength(3));
+    expect(options()).toStrictEqual([
+      ['gm', 'Máster'],
+      ['party', 'El grupo'],
+      ['ben', 'Bran (Ben)'],
+    ]);
+    expect((screen.getByRole('combobox', { name: 'Ver como' }) as HTMLSelectElement).value).toBe(
+      'gm',
+    );
+  });
+
+  test('a player has no way to choose', async () => {
+    const world = await tableWorld('player', [cripta]);
+    open(world);
+    await screen.findByRole('application');
+    expect(screen.queryByRole('combobox', { name: 'Ver como' })).toBeNull();
+  });
+
+  test('the master sees the hidden token and the party does not', async () => {
+    const world = await withHiddenFoe();
+    open(world);
+    await screen.findByRole('application');
+    await waitFor(() => expect(summary()).toContain('Sombra (Hostil, oculta)'));
+    lookFrom('party');
+    await waitFor(() =>
+      expect(world.gateway.views.at(-1)).toStrictEqual({ boardId: A, viewer: 'party' }),
+    );
+    await waitFor(() => expect(summary()).not.toContain('Sombra'));
+    lookFrom('gm');
+    await waitFor(() => expect(summary()).toContain('Sombra (Hostil, oculta)'));
+  });
+
+  test('a person is asked for by their id', async () => {
+    const world = await withHiddenFoe();
+    open(world);
+    await screen.findByRole('application');
+    await waitFor(() => expect(options()).toHaveLength(3));
+    lookFrom('ben');
+    await waitFor(() =>
+      expect(world.gateway.views.at(-1)).toStrictEqual({ boardId: A, viewer: 'ben' }),
+    );
+  });
+
+  test('the board stays on screen while the new view comes', async () => {
+    const world = await tableWorld('gm', [cripta]);
+    open(world);
+    await screen.findByRole('application');
+    const pending = world.gateway.holdViews();
+    lookFrom('party');
+    await waitFor(() => expect(pending).toHaveLength(1));
+    expect(screen.getByRole('application')).toBeTruthy();
+    expect(screen.queryByText('Abriendo el tablero…')).toBeNull();
+  });
+
+  test('an answer for the place the person left changes nothing', async () => {
+    const world = await withHiddenFoe();
+    open(world);
+    await screen.findByRole('application');
+    const pending = world.gateway.holdViews();
+    lookFrom('party');
+    await waitFor(() => expect(pending).toHaveLength(1));
+    const fake = world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>;
+    const master = await fake.as(USER).viewAs({ boardId: A, viewer: 'gm' });
+    const party = await fake.as(USER).viewAs({ boardId: A, viewer: 'party' });
+    await act(async () => pending[0]?.settle(party));
+    await waitFor(() => expect(summary()).not.toContain('Sombra'));
+    lookFrom('gm');
+    await waitFor(() => expect(pending).toHaveLength(2));
+    lookFrom('party');
+    await waitFor(() => expect(pending).toHaveLength(3));
+    await act(async () => pending[2]?.settle(party));
+    await act(async () => pending[1]?.settle(master));
+    expect(summary()).not.toContain('Sombra');
   });
 });

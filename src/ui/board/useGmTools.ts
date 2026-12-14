@@ -1,0 +1,294 @@
+import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
+import type { BoardSummary, ViewAnswer } from '../../application/board/BoardGateway';
+import { boardFailureMessage } from '../../application/board/boardMessages';
+import type { Size, View } from '../../application/board/editor/viewport';
+import type { BoardScene } from '../../application/board/table/boardScene';
+import { cellOfPoint, cellUnder } from '../../application/board/table/cellAt';
+import { HOLD_MS, holdsForMenu, movedBeyondSlop } from '../../application/board/table/hold';
+import { type MenuAction, menuReducer } from '../../application/board/table/menuState';
+import { dropOn, type NewPiece, pendingSeats } from '../../application/board/table/pieces';
+import { type Placing, placingKey, placingReducer } from '../../application/board/table/placement';
+import { sendChange, sendPlace, sendUndo } from '../../application/board/table/tableActions';
+import {
+  PLACING_CANCELLED_MESSAGE,
+  placingCellMessage,
+  placingMessage,
+} from '../../application/board/table/tableMessages';
+import { tokenAt } from '../../application/board/table/tokenControl';
+import {
+  entriesOf,
+  type MenuCommand,
+  type MenuEntry,
+  type MenuStep,
+  renameCommand,
+  seatPeople,
+} from '../../application/board/table/tokenMenu';
+import { type LastMove, planUndo } from '../../application/board/table/undo';
+import type { CampaignRole } from '../../application/campaign/CampaignAccess';
+import type { Seat } from '../../application/campaign/CampaignSeats';
+import type { BoardToken } from '../../domain/board/BoardToken';
+import type { PieceHandlers } from '../maps/MapCanvas';
+import { useServices } from '../services/ServicesProvider';
+import type { TableControl } from './useTableControl';
+
+type Inputs = {
+  board: BoardSummary;
+  view: ViewAnswer;
+  scene: BoardScene;
+  role: CampaignRole | null;
+  seats: readonly Seat[];
+  seen: View;
+  screen: Size;
+  control: TableControl;
+  /** The last move of the game master that may still be undone, if any. */
+  lastMove: LastMove | null;
+  /** The move is let go, whether it was undone or not: it is undone once. */
+  forgetMove(): void;
+  /** Gives the keyboard back to the map. */
+  focusMap(): void;
+};
+
+type OpenMenu = {
+  token: BoardToken;
+  step: MenuStep;
+  entries: MenuEntry[];
+  choose(entry: MenuEntry): void;
+  rename(typed: string): void;
+};
+
+type Point = { x: number; y: number };
+type Origin = { left: number; top: number };
+
+/** What the game master has besides what a player has: the pieces to put on the board, and the menu of a token. */
+export function useGmTools({
+  board,
+  view,
+  scene,
+  role,
+  seats,
+  seen,
+  screen,
+  control,
+  lastMove,
+  forgetMove,
+  focusMap,
+}: Inputs) {
+  const { board: gateway, movement } = useServices();
+  const [placing, setPlacing] = useState<Placing | null>(null);
+  const [preview, setPreview] = useState<Placing | null>(null);
+  const [menu, steer] = useReducer(menuReducer, null);
+  const dragged = useRef<NewPiece | null>(null);
+  const holding = useRef<{ timer: ReturnType<typeof setTimeout>; from: Point } | null>(null);
+  const isGm = role === 'gm';
+  const map = scene.map;
+  const pending = isGm ? pendingSeats(seats, view.tokens) : [];
+
+  const tokenAtCell = (cell: Point): BoardToken | null => {
+    const under = tokenAt(map.tokens, cell);
+    return (under && view.tokens.find((token) => token.id === under.id)) ?? null;
+  };
+
+  function place(piece: NewPiece, at: Point) {
+    return control.act(null, () => sendPlace(gateway, board.id, view.version, piece, at));
+  }
+
+  function setPlacingTo(next: Placing | null, say: string) {
+    setPlacing(next);
+    control.say(say);
+  }
+
+  function beginPlacing(piece: NewPiece) {
+    const next = placingReducer(null, { type: 'start', piece, view: seen, screen, map });
+    setPlacingTo(next, placingMessage(piece.label));
+    focusMap();
+  }
+
+  /** Places the piece being placed where it is; it stays in hand when the server refuses. */
+  async function confirmPlacing() {
+    if (!placing || control.busy()) return;
+    const outcome = await place(placing.piece, placing.cell);
+    if (outcome.reload) setPlacing(null);
+  }
+
+  function cancelPlacing() {
+    setPlacingTo(null, PLACING_CANCELLED_MESSAGE);
+  }
+
+  function movePlacing(action: Parameters<typeof placingReducer>[1]) {
+    const next = placingReducer(placing, action) as Placing;
+    setPlacingTo(next, placingCellMessage(next.cell));
+  }
+
+  function openMenu(token: BoardToken) {
+    control.select(token.id);
+    steer({ type: 'open', tokenId: token.id });
+  }
+
+  /** Leaves the menu and gives the keys back to the map. */
+  function dismiss() {
+    steer({ type: 'close' });
+    focusMap();
+  }
+
+  function onKeyDown(event: KeyboardEvent): boolean {
+    if (!isGm || event.ctrlKey || event.metaKey || event.altKey) return false;
+    if (!placing) {
+      if (event.key.toLowerCase() !== 'm' || !control.selected) return false;
+      event.preventDefault();
+      openMenu(control.selected);
+      return true;
+    }
+    const key = placingKey(event.key);
+    if (!key) return false;
+    event.preventDefault();
+    if (key.type === 'confirm') confirmPlacing();
+    else if (key.type === 'cancel') cancelPlacing();
+    else movePlacing({ type: 'step', step: key.step, map });
+    return true;
+  }
+
+  function run(token: BoardToken, command: Exclude<MenuCommand, { kind: 'step' }>) {
+    dismiss();
+    return control.act(null, () => sendChange(gateway, board.id, view.version, token.id, command));
+  }
+
+  function openMenuOf(token: BoardToken, step: MenuStep): OpenMenu {
+    return {
+      token,
+      step,
+      entries: entriesOf(step, token, seatPeople(seats)),
+      choose(entry) {
+        if (control.busy()) return;
+        if (entry.command.kind === 'step') steer({ type: 'go', step: entry.command.step });
+        else run(token, entry.command);
+      },
+      rename(typed) {
+        if (control.busy()) return;
+        const command = renameCommand(token, typed);
+        if (command) run(token, command);
+        else dismiss();
+      },
+    };
+  }
+
+  const openToken = menu ? (view.tokens.find((token) => token.id === menu.tokenId) ?? null) : null;
+  const open = menu && openToken ? openMenuOf(openToken, menu.step) : null;
+
+  /** Escape: back to the first step, or out of the menu from there. */
+  const back = () => {
+    const action: MenuAction = { type: 'back' };
+    steer(action);
+    if (menuReducer(menu, action) === null) focusMap();
+  };
+
+  function stopHold() {
+    if (holding.current) clearTimeout(holding.current.timer);
+    holding.current = null;
+  }
+  useEffect(() => stopHold, []);
+
+  /** The handlers of the map: a touch chooses the cell of a piece being placed, and a hold of a finger on a token opens its menu. */
+  const pieces: PieceHandlers = {
+    grab(point, pointerType) {
+      stopHold();
+      const taken = control.pieces.grab(point, pointerType);
+      if (taken && isGm && holdsForMenu(pointerType)) {
+        holding.current = {
+          from: point,
+          timer: setTimeout(() => {
+            holding.current = null;
+            control.pieces.cancel();
+            openMenu(tokenAtCell(cellOfPoint(point, seen.cellPx)) as BoardToken);
+          }, HOLD_MS),
+        };
+      }
+      return taken;
+    },
+    drag(point) {
+      if (holding.current && movedBeyondSlop(holding.current.from, point)) stopHold();
+      control.pieces.drag(point);
+    },
+    drop(point) {
+      stopHold();
+      return control.pieces.drop(point);
+    },
+    cancel() {
+      stopHold();
+      control.pieces.cancel();
+    },
+    tap(point) {
+      if (!placing) return control.pieces.tap(point);
+      movePlacing({ type: 'pick', cell: cellOfPoint(point, seen.cellPx), map });
+    },
+  };
+
+  const cellOfEvent = (event: MouseEvent, origin: Origin) =>
+    cellUnder(seen, { x: origin.left, y: origin.top }, { x: event.clientX, y: event.clientY });
+
+  const dragging = {
+    start(piece: NewPiece) {
+      dragged.current = piece;
+    },
+    end() {
+      dragged.current = null;
+      setPreview(null);
+    },
+    /** Shows on the map where the piece would land, and nothing where it would not. */
+    over(event: DragEvent, origin: Origin) {
+      const piece = dragged.current;
+      if (!piece) return;
+      event.preventDefault();
+      const cell = dropOn(cellOfEvent(event, origin), piece, map);
+      setPreview((shown) =>
+        shown?.cell.x === cell?.x && shown?.cell.y === cell?.y
+          ? shown
+          : cell
+            ? { piece, cell }
+            : null,
+      );
+    },
+    drop(event: DragEvent, origin: Origin) {
+      const piece = dragged.current;
+      if (!piece) return;
+      event.preventDefault();
+      dragged.current = null;
+      setPreview(null);
+      const at = dropOn(cellOfEvent(event, origin), piece, map);
+      if (at) place(piece, at);
+      else control.say(boardFailureMessage({ ok: false, error: 'out_of_bounds' }));
+    },
+  };
+
+  /** A right click on a token opens its menu; anywhere else the browser keeps its own. */
+  function onContextMenu(event: MouseEvent, origin: Origin) {
+    if (!isGm) return;
+    const token = tokenAtCell(cellOfEvent(event, origin));
+    if (!token) return;
+    event.preventDefault();
+    openMenu(token);
+  }
+
+  /** Sends the last move of the game master back, once. */
+  async function undo() {
+    if (!lastMove || control.busy()) return;
+    const plan = planUndo(view, lastMove, movement);
+    forgetMove();
+    if (plan.ok) await control.act(null, () => sendUndo(gateway, board.id, plan));
+    else control.say(plan.message);
+  }
+
+  return {
+    isGm,
+    undo,
+    pending,
+    placing,
+    preview,
+    beginPlacing,
+    confirmPlacing,
+    cancelPlacing,
+    onKeyDown,
+    pieces,
+    dragging,
+    menu: { open, back, dismiss, onContextMenu },
+  };
+}

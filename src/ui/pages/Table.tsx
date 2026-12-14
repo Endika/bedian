@@ -106,7 +106,8 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
       <section class="table-board-area" aria-label="Tablero">
         <TableBoard campaignId={campaignId} role={role} userId={userId} />
       </section>
-      <div class="table-side">
+      <details class="table-dice" open={!isGm}>
+        <summary>Dados y tiradas</summary>
         <div class="table-layout">
           <div class="table-main">
             {isGm ? (
@@ -183,7 +184,7 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
             <RollLog rolls={log} whoOf={whoOf} secrets={secrets} isGm={isGm} onReveal={reveal} />
           </div>
         </div>
-      </div>
+      </details>
     </div>
   );
 }
@@ -240,7 +241,9 @@ export function Table() {
 
   return (
     <>
-      <PageHeader title={TITLE} lead={LEAD} />
+      <div class="table-header">
+        <PageHeader title={TITLE} lead={LEAD} />
+      </div>
       {id ? (
         <Seat
           key={id}
