@@ -1,5 +1,6 @@
 import { placeBackground } from '../../application/board/editor/calibration';
 import type { Window } from '../../application/board/editor/viewport';
+import type { FogShade } from '../../application/board/table/fogShade';
 import { horizontalIndex, verticalIndex } from '../../domain/board/edges';
 import type { Edge, GridMap, Terrain } from '../../domain/board/GridMap';
 import { drawZones } from './drawEntities';
@@ -96,6 +97,8 @@ export type Palette = {
   shadow: string;
   /** The fog over what the party has not seen: near black, a little warm. */
   fog: string;
+  /** By night, the grid and walls drawn over the fog on what the party remembers: a cool grey, at least 3:1 off the black of the unexplored. */
+  fogMemory: string;
   previewWall: string;
   previewDoor: string;
   previewWindow: string;
@@ -490,6 +493,42 @@ function drawNodes(ctx: DrawContext, map: GridMap, frame: Frame, palette: Palett
   ctx.strokeStyle = palette.wallCase;
   ctx.lineWidth = 1.5;
   ctx.stroke();
+}
+
+/**
+ * By night the remembered cells are told from the unexplored by their lines alone: over the fog, only on
+ * the cells `shade` marks as remembered, the grid and the walls in the muted colour of the memory.
+ */
+export function drawMemoryTrace(
+  ctx: DrawContext,
+  map: GridMap,
+  frame: Frame,
+  palette: Palette,
+  shade: FogShade,
+) {
+  const trace = {
+    ...palette,
+    grid: palette.fogMemory,
+    wall: palette.fogMemory,
+    door: palette.fogMemory,
+    glass: palette.fogMemory,
+  };
+  ctx.save();
+  ctx.beginPath();
+  shade.memory.forEach((remembered, index) => {
+    if (remembered === 1) {
+      ctx.rect(
+        (index % shade.width) * frame.cellPx,
+        Math.floor(index / shade.width) * frame.cellPx,
+        frame.cellPx,
+        frame.cellPx,
+      );
+    }
+  });
+  ctx.clip();
+  drawGrid(ctx, frame, trace, false);
+  drawEdges(ctx, map, frame, trace, true);
+  ctx.restore();
 }
 
 /** A zone label may start this many cells to the left of a part being redrawn and reach into it. */

@@ -40,6 +40,7 @@ const SOURCES: Readonly<Record<keyof Palette, string>> = {
   tokenEdge: 'light-dark(#1c1610, #ecdcc4)',
   shadow: 'light-dark(rgb(50 30 5 / 0.5), rgb(0 0 0 / 0.75))',
   fog: 'light-dark(#14100b, #050403)',
+  fogMemory: 'light-dark(#14100b, #b4bfd6)',
   previewWall: 'light-dark(#8a6508, #e3bb52)',
   previewDoor: 'light-dark(#9a4a12, #f29a5a)',
   previewWindow: 'light-dark(#1f6f8b, #7fd0ea)',

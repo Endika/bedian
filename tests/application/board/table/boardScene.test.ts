@@ -102,7 +102,7 @@ describe('the fog of a map', () => {
   test('is clear where the party sees, remembered where it has been and black elsewhere', () => {
     expect(alpha(1, 1)).toBe(0);
     expect(alpha(2, 2)).toBe(0);
-    expect(alpha(6, 6)).toBe(150);
+    expect(alpha(6, 6)).toBe(90);
     expect(alpha(7, 7)).toBe(255);
   });
 
