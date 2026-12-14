@@ -10,7 +10,7 @@ const shade = fogShadeOf(
 );
 
 describe('paintFog', () => {
-  test('paints each covered cell as dark as its shade, leaving the clear ones alone', () => {
+  test('paints each covered cell as strong as its shade, leaving the clear ones alone', () => {
     const ctx = recordingContext();
     paintFog(ctx, shade, PALETTE, 10);
     const squares = ctx.calls.filter((call) => call.name === 'fillRect');
@@ -20,8 +20,15 @@ describe('paintFog', () => {
       [0, 10, 10, 10],
       [20, 10, 10, 10],
     ]);
-    expect(squares.map((call) => call.alpha)).toStrictEqual([1, 150 / 255, 1, 150 / 255]);
+    expect(squares.map((call) => call.alpha)).toStrictEqual([1, 90 / 255, 1, 90 / 255]);
     expect(squares.every((call) => call.fillStyle === 'fog')).toBe(true);
+  });
+
+  test('by night veils the remembered with its own strength, and the unexplored as ever', () => {
+    const ctx = recordingContext();
+    paintFog(ctx, shade, PALETTE, 10, true);
+    const squares = ctx.calls.filter((call) => call.name === 'fillRect');
+    expect(squares.map((call) => call.alpha)).toStrictEqual([1, 120 / 255, 1, 120 / 255]);
   });
 
   test('leaves the context as it found it', () => {

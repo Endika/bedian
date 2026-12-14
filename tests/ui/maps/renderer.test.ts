@@ -478,6 +478,25 @@ describe('the fog', () => {
     expect(made).toHaveLength(5);
   });
 
+  test('is softened again when the theme changes, for the remembered is veiled by night as it is not by day', () => {
+    const { made, renderer } = setup();
+    renderer.render(recordingContext(), input({ fog: shade }));
+    renderer.render(recordingContext(), input({ fog: shade, dark: true }));
+    expect(made).toHaveLength(5);
+  });
+
+  test('keeps the lines of the memory for the night', () => {
+    const { renderer } = setup();
+    const remembered = fogShadeOf(['explored', 'visible'], 2, 1);
+    const traced = (dark: boolean) => {
+      const ctx = recordingContext();
+      renderer.render(ctx, input({ fog: remembered, dark }));
+      return named(ctx.calls, 'stroke').some((c) => c.strokeStyle === 'fogMemory');
+    };
+    expect(traced(false)).toBe(false);
+    expect(traced(true)).toBe(true);
+  });
+
   test.each([
     ['the mask', 1],
     ['the softened copy', 2],

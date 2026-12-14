@@ -164,6 +164,7 @@ export const PALETTE = {
   tokenEdge: 'tokenEdge',
   shadow: 'shadow',
   fog: 'fog',
+  fogMemory: 'fogMemory',
   previewWall: 'previewWall',
   previewDoor: 'previewDoor',
   previewWindow: 'previewWindow',

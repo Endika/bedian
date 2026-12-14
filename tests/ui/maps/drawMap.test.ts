@@ -5,10 +5,12 @@ import {
   paintEdge,
   paintTerrain,
 } from '../../../src/application/board/editor/EditorCommand';
+import { fogShadeOf } from '../../../src/application/board/table/fogShade';
 import type { Edge, GridMap } from '../../../src/domain/board/GridMap';
 import {
   backingRatio,
   doorBadge,
+  drawMemoryTrace,
   drawStill,
   type Frame,
   MAX_BACKING_PIXELS,
@@ -553,5 +555,46 @@ describe('drawStill with a picture under the grid', () => {
     expect(calls.some((c) => c.name === 'drawImage')).toBe(false);
     expect(calls.some((c) => c.name === 'stroke' && c.strokeStyle === 'paper')).toBe(false);
     expect(calls.find((c) => c.name === 'fill' && c.fillStyle === 'tex-water')?.alpha).toBe(1);
+  });
+});
+
+describe('drawMemoryTrace', () => {
+  const frame: Frame = {
+    cellPx: 40,
+    pixelRatio: 1,
+    x: 0,
+    y: 0,
+    width: 120,
+    height: 80,
+    range: { column0: 0, column1: 3, row0: 0, row1: 2 },
+  };
+  const shade = fogShadeOf(
+    ['explored', 'unexplored', 'visible', 'visible', 'explored', 'unexplored'],
+    3,
+    2,
+  );
+  const trace = () => {
+    const ctx = recordingContext();
+    const walled = paintEdge(blankMap(3, 2), { axis: 'horizontal', index: 4 }, { kind: 'wall' });
+    drawMemoryTrace(ctx, walled, frame, PALETTE, shade);
+    return ctx.calls;
+  };
+
+  test('is clipped to the remembered cells alone', () => {
+    const calls = trace();
+    const clip = calls.findIndex((c) => c.name === 'clip');
+    expect(calls.filter((c) => c.name === 'rect').map((c) => c.args)).toStrictEqual([
+      [0, 0, 40, 40],
+      [40, 40, 40, 40],
+    ]);
+    expect(calls.findIndex((c) => c.name === 'stroke')).toBeGreaterThan(clip);
+    expect(calls.at(-1)?.name).toBe('restore');
+  });
+
+  test('draws the grid and the walls in the colour of the memory', () => {
+    const colours = strokes(trace()).map((c) => c.strokeStyle);
+    expect(colours).toContain('fogMemory');
+    expect(colours).not.toContain('grid');
+    expect(colours).not.toContain('wall');
   });
 });

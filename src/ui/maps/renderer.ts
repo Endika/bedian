@@ -16,6 +16,7 @@ import { drawSoftFog, paintFog, SOFT_SCALE, softenFog } from './drawFog';
 import {
   type BackgroundLayer,
   type DrawContext,
+  drawMemoryTrace,
   drawStill,
   type Frame,
   type Palette,
@@ -82,7 +83,7 @@ export function createRenderer(make: MakeSurface): Renderer {
   let cache: Sized | null = null;
   let glow: Sized | null = null;
   let key: LayerKey | null = null;
-  let fogLayer: { shade: FogShade; colour: string; soft: Sized } | null = null;
+  let fogLayer: { shade: FogShade; look: string; soft: Sized } | null = null;
   const stats: RenderStats = { whole: 0, part: 0 };
 
   function drawGlowLayer(ctx: DrawContext, input: RenderInput, frame: Frame) {
@@ -113,26 +114,28 @@ export function createRenderer(make: MakeSurface): Renderer {
   }
 
   /** The fog softened, drawn again only when the shade or its colour is not the one it was made from; null when no surface can be made. */
-  function softFog(shade: FogShade, palette: Palette): Sized | null {
-    if (fogLayer?.shade === shade && fogLayer.colour === palette.fog) return fogLayer.soft;
+  function softFog(shade: FogShade, palette: Palette, dark: boolean): Sized | null {
+    const look = `${palette.fog}|${dark}`;
+    if (fogLayer?.shade === shade && fogLayer.look === look) return fogLayer.soft;
     const mask = make(shade.width, shade.height);
     const soft = make(shade.width * SOFT_SCALE, shade.height * SOFT_SCALE);
     if (!mask || !soft) return null;
-    paintFog(mask.ctx, shade, palette, 1);
+    paintFog(mask.ctx, shade, palette, 1, dark);
     softenFog(soft.ctx, mask.canvas, shade);
     const kept = { ...soft, width: shade.width * SOFT_SCALE, height: shade.height * SOFT_SCALE };
-    fogLayer = { shade, colour: palette.fog, soft: kept };
+    fogLayer = { shade, look, soft: kept };
     return kept;
   }
 
-  function drawFogLayer(ctx: DrawContext, input: RenderInput, shade: FogShade) {
-    const { view, pixelRatio, palette } = input;
+  function drawFogLayer(ctx: DrawContext, input: RenderInput, shade: FogShade, frame: Frame) {
+    const { view, pixelRatio, palette, dark } = input;
     ctx.save();
     ctx.scale(pixelRatio, pixelRatio);
     ctx.translate(view.x, view.y);
-    const soft = softFog(shade, palette);
+    const soft = softFog(shade, palette, dark);
     if (soft) drawSoftFog(ctx, soft.canvas, shade, view.cellPx);
-    else paintFog(ctx, shade, palette, view.cellPx);
+    else paintFog(ctx, shade, palette, view.cellPx, dark);
+    if (dark) drawMemoryTrace(ctx, input.map, frame, palette, shade);
     ctx.restore();
   }
 
@@ -238,7 +241,7 @@ export function createRenderer(make: MakeSurface): Renderer {
 
       if (map.lights.length > 0) drawGlowLayer(ctx, input, frame);
 
-      if (input.fog) drawFogLayer(ctx, input, input.fog);
+      if (input.fog) drawFogLayer(ctx, input, input.fog, frame);
 
       ctx.save();
       ctx.scale(pixelRatio, pixelRatio);

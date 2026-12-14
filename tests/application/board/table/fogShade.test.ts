@@ -8,7 +8,7 @@ import {
 
 describe('how much the fog covers', () => {
   test('is black where unexplored, dimmed where remembered and clear where seen', () => {
-    expect(FOG_ALPHA).toStrictEqual({ unexplored: 255, explored: 150, visible: 0 });
+    expect(FOG_ALPHA).toStrictEqual({ unexplored: 255, explored: 90, visible: 0 });
   });
 
   test('the remembered is dimmer than the unexplored and darker than the seen', () => {
@@ -26,7 +26,8 @@ describe('the shade of a map', () => {
     );
     expect(shade.width).toBe(3);
     expect(shade.height).toBe(2);
-    expect([...shade.alpha]).toStrictEqual([255, 150, 0, 0, 150, 255]);
+    expect([...shade.alpha]).toStrictEqual([255, 90, 0, 0, 90, 255]);
+    expect([...shade.memory]).toStrictEqual([0, 1, 0, 0, 1, 0]);
   });
 });
 
