@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { createBoardHttpHandler, MAX_BODY_BYTES } from '../../../src/server/board/boardHttp';
+import type { CreateReply } from '../../../src/server/board/createHandler';
 import type { DoorReply } from '../../../src/server/board/doorHandler';
 import type { MoveReply } from '../../../src/server/board/moveHandler';
 import type { ViewReply } from '../../../src/server/board/viewHandler';
@@ -11,6 +12,7 @@ type Options = {
   move?: MoveReply | Error;
   door?: DoorReply | Error;
   view?: ViewReply | Error;
+  create?: CreateReply | Error;
   user?: string | null;
 };
 
@@ -26,6 +28,7 @@ function setup({
     fog: '',
     tokens: [],
   },
+  create = { ok: true, boardId: 'b1', version: 1 },
   user = 'ana',
 }: Options = {}) {
   const seen: { jwt?: string; user?: string; body?: unknown; route?: string } = {};
@@ -55,6 +58,11 @@ function setup({
       Object.assign(seen, { user: userId, body, route: 'view-as' });
       if (view instanceof Error) throw view;
       return view;
+    },
+    async create(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'create' });
+      if (create instanceof Error) throw create;
+      return create;
     },
   });
   const call = (path = 'move', init: RequestInit = {}) =>
@@ -124,6 +132,32 @@ describe('a move or door request', () => {
     const response = await setup({ view: { ok: false, error } }).call('view-as');
     expect(response.status).toBe(status);
     expect(await response.json()).toStrictEqual({ error });
+  });
+
+  test('to the create route goes to the create handler and answers the board without its ok flag', async () => {
+    const { call, seen } = setup({ create: { ok: true, boardId: 'b9', version: 1 } });
+    const response = await call('create');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ boardId: 'b9', version: 1 });
+    expect(seen).toStrictEqual({ jwt: JWT, user: 'ana', body: { hello: 1 }, route: 'create' });
+  });
+
+  test.each([
+    ['invalid_request', 400],
+    ['campaign_not_found', 404],
+    ['map_not_found', 404],
+    ['too_many_boards', 409],
+    ['unavailable', 500],
+  ] as const)('a refused create %s is a %i with only its code', async (error, status) => {
+    const response = await setup({ create: { ok: false, error } }).call('create');
+    expect(response.status).toBe(status);
+    expect(await response.json()).toStrictEqual({ error });
+  });
+
+  test('a create that makes its handler fail answers a generic error', async () => {
+    const response = await setup({ create: new Error('boards table exploded') }).call('create');
+    expect(response.status).toBe(500);
+    expect(await response.text()).toBe('{"error":"unavailable"}');
   });
 
   test('a view that makes its handler fail answers a generic error', async () => {
@@ -259,6 +293,7 @@ describe('a move or door request', () => {
       move: async () => ({ ok: false, error: 'unavailable' }),
       door: async () => ({ ok: false, error: 'unavailable' }),
       view: async () => ({ ok: false, error: 'unavailable' }),
+      create: async () => ({ ok: false, error: 'unavailable' }),
     });
     const response = await handle(
       new Request('https://x/board/move', {

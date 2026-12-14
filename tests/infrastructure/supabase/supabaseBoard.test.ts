@@ -13,16 +13,38 @@ type Reply = { data?: unknown; error?: unknown } | { throws: unknown };
 
 function fakeApi(reply: Reply) {
   const calls: { name: string; body: object }[] = [];
-  const api: SupabaseBoardApi = {
-    functions: {
-      async invoke(name, options) {
-        calls.push({ name, body: options.body });
-        if ('throws' in reply) throw reply.throws;
-        return { data: reply.data ?? null, error: reply.error ?? null };
-      },
+  const queries: unknown[][] = [];
+  const settle = async () => {
+    if ('throws' in reply) throw reply.throws;
+    return { data: reply.data ?? null, error: reply.error ?? null };
+  };
+  const query = {
+    select: (...args: unknown[]) => {
+      queries.push(['select', ...args]);
+      return query;
+    },
+    eq: (...args: unknown[]) => {
+      queries.push(['eq', ...args]);
+      return query;
+    },
+    order: (...args: unknown[]) => {
+      queries.push(['order', ...args]);
+      return settle();
     },
   };
-  return { gateway: createSupabaseBoard(api), calls };
+  const api = {
+    functions: {
+      async invoke(name: string, options: { body: object }) {
+        calls.push({ name, body: options.body });
+        return settle();
+      },
+    },
+    from: (table: string) => {
+      queries.push(['from', table]);
+      return query;
+    },
+  } as unknown as SupabaseBoardApi;
+  return { gateway: createSupabaseBoard(api), calls, queries };
 }
 
 const httpError = (body: unknown, json = async () => body) => ({
@@ -68,6 +90,9 @@ describe('move', () => {
   test.each([
     'invalid_request',
     'board_not_found',
+    'campaign_not_found',
+    'map_not_found',
+    'too_many_boards',
     'token_not_found',
     'not_your_token',
     'player_not_found',
@@ -271,6 +296,99 @@ describe('viewAs', () => {
     expect(await fakeApi({ throws: new TypeError('x') }).gateway.viewAs(VIEW)).toStrictEqual({
       ok: false,
       error: 'network',
+    });
+  });
+});
+
+describe('create', () => {
+  const CREATE = { campaignId: 'c', mapId: 'm', name: 'Sala del trono' };
+
+  test('calls board/create with the campaign, the map and the name, and nothing else', async () => {
+    const { gateway, calls } = fakeApi({ data: { boardId: 'b9', version: 1 } });
+    const reply = await gateway.create({ ...CREATE, extra: 1 } as never);
+    expect(calls).toStrictEqual([{ name: 'board/create', body: CREATE }]);
+    expect(reply).toStrictEqual({ ok: true, value: { boardId: 'b9', version: 1 } });
+  });
+
+  test('does not trust an answer that is not a created board', async () => {
+    for (const data of [null, {}, { boardId: 'b9' }, { boardId: 'b9', version: 1, x: 1 }]) {
+      expect(await fakeApi({ data }).gateway.create(CREATE)).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    }
+  });
+
+  test.each(['campaign_not_found', 'map_not_found', 'too_many_boards', 'invalid_request'])(
+    'reads the code %s of a refusal, and the network',
+    async (code) => {
+      expect(
+        await fakeApi({ error: httpError({ error: code }) }).gateway.create(CREATE),
+      ).toStrictEqual({ ok: false, error: code });
+    },
+  );
+
+  test('is a network error when there is no connection', async () => {
+    expect(await fakeApi({ throws: new TypeError('x') }).gateway.create(CREATE)).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+  });
+});
+
+describe('listBoards', () => {
+  const ROWS = [
+    { id: 'b1', name: 'Cripta', version: 3, created_at: '2026-12-01T10:00:00Z' },
+    { id: 'b2', name: 'Sala del trono', version: 1, created_at: '2026-12-02T10:00:00Z' },
+  ];
+
+  test('selects the boards of the campaign, oldest first, and reads them', async () => {
+    const { gateway, queries } = fakeApi({ data: ROWS });
+    expect(await gateway.listBoards('c1')).toStrictEqual({
+      ok: true,
+      value: [
+        { id: 'b1', name: 'Cripta', version: 3, createdAt: '2026-12-01T10:00:00Z' },
+        { id: 'b2', name: 'Sala del trono', version: 1, createdAt: '2026-12-02T10:00:00Z' },
+      ],
+    });
+    expect(queries).toStrictEqual([
+      ['from', 'boards'],
+      ['select', 'id, name, version, created_at'],
+      ['eq', 'campaign_id', 'c1'],
+      ['order', 'created_at', { ascending: true }],
+    ]);
+  });
+
+  test('a campaign with none is an empty list', async () => {
+    expect(await fakeApi({ data: [] }).gateway.listBoards('c1')).toStrictEqual({
+      ok: true,
+      value: [],
+    });
+  });
+
+  test('does not trust rows that are not boards, or no rows at all', async () => {
+    for (const data of [null, {}, [{ id: 'b1' }], [{ ...ROWS[0], version: '3' }]]) {
+      expect(await fakeApi({ data }).gateway.listBoards('c1')).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    }
+  });
+
+  test('is a network error when the request cannot be made, returned or thrown', async () => {
+    const returned = fakeApi({ error: { message: 'TypeError: Failed to fetch' } });
+    expect(await returned.gateway.listBoards('c1')).toStrictEqual({ ok: false, error: 'network' });
+    const thrown = fakeApi({ throws: new TypeError('Failed to fetch') });
+    expect(await thrown.gateway.listBoards('c1')).toStrictEqual({ ok: false, error: 'network' });
+  });
+
+  test('is unknown for any other failure', async () => {
+    expect(
+      await fakeApi({ error: { code: '42501', message: 'denied' } }).gateway.listBoards('c1'),
+    ).toStrictEqual({ ok: false, error: 'unknown' });
+    expect(await fakeApi({ throws: new Error('boom') }).gateway.listBoards('c1')).toStrictEqual({
+      ok: false,
+      error: 'unknown',
     });
   });
 });

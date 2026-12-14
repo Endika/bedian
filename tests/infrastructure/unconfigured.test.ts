@@ -88,6 +88,8 @@ test('the board adapter answers network to everything', async () => {
   expect(await board.move({} as never)).toStrictEqual(network);
   expect(await board.door({} as never)).toStrictEqual(network);
   expect(await board.viewAs({} as never)).toStrictEqual(network);
+  expect(await board.create({} as never)).toStrictEqual(network);
+  expect(await board.listBoards('c')).toStrictEqual(network);
 });
 
 test('the assets adapter answers network to everything', async () => {

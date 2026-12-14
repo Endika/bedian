@@ -161,7 +161,7 @@ not used; the function above is the single source of the rolls.
 
 ## The `board` function
 
-`POST /functions/v1/board/move`, `board/door` and `board/view-as`, with the person's JWT. The body is at
+`POST /functions/v1/board/move`, `board/door`, `board/view-as` and `board/create`, with the person's JWT. The body is at
 most 8 KiB. The server is the authority: it loads the whole map (`board_secrets`, real secret doors
 included) and the tokens, and takes nothing from the client but the cells it wants to walk.
 
@@ -214,6 +214,18 @@ no second copy: `map` (`projectMapForPlayers`, a secret door as a wall, packed a
 it is for a map of another size), `tokens` (`tokensFor('player', ...)`), the board `version` and `viewer`.
 Today every player is shown the same tokens, so the view of a player differs from the party's only in
 `viewer`; a rule that tells players apart goes in `tokensFor`, and both views follow. It writes nothing.
+
+`create { campaignId, mapId, name }`: only the `gm` of the campaign may ask; a player and an outsider are
+told `404 campaign_not_found`. The map is read from the caller's own library, by its id and its owner
+(`404 map_not_found` for anyone else's, or one that no longer reads as a map). The name loses the spaces
+around it (only spaces, as `btrim` does) and must then have 1 to 60 characters and no control
+characters (`400 invalid_request`), the same rule as the `boards.name` check. The board is a copy, made in
+one call, `board_create` (service role only): the whole map goes to `board_secrets` and players get
+`projectMapForPlayers` of it in `map_snapshot`. The library's tokens, and the lights they carry, are left
+behind: a new board has no tokens. The background is the map's, by its asset id; `assets_visible` only
+shows it to the members if its uploader is a `gm` of the campaign. The answer is `{ boardId, version }`;
+a campaign that already has 20 boards answers `409 too_many_boards`. The board's name is the place of the
+scene the game master reads.
 
 Errors carry a short code and nothing else: no message, table or provider name. Failures are logged
 nowhere with data in them. Rate limits are the platform's; a board has at most 300 tokens and a campaign

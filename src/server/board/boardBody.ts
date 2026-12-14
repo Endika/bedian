@@ -1,3 +1,4 @@
+import { cleanBoardName } from '../../domain/board/boardName';
 import type { DoorAction } from '../../domain/board/doors';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import { isUuid } from '../ids';
@@ -76,4 +77,17 @@ export function parseViewBody(body: unknown): ViewBody | null {
   if (!isUuid(boardId)) return null;
   if (as === 'party') return { boardId: boardId.toLowerCase(), viewer: 'party' };
   return isUuid(as) ? { boardId: boardId.toLowerCase(), viewer: as.toLowerCase() } : null;
+}
+
+export type CreateBody = { campaignId: string; mapId: string; name: string };
+
+/** Reads the body of a create request, or returns null. The name comes back trimmed and the ids lowercase. */
+export function parseCreateBody(body: unknown): CreateBody | null {
+  if (!isRecord(body)) return null;
+  const { campaignId, mapId, name } = body;
+  if (!isUuid(campaignId) || !isUuid(mapId) || typeof name !== 'string') return null;
+  const clean = cleanBoardName(name);
+  return clean === null
+    ? null
+    : { campaignId: campaignId.toLowerCase(), mapId: mapId.toLowerCase(), name: clean };
 }

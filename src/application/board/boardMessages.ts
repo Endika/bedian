@@ -6,6 +6,10 @@ const MESSAGES: Record<BoardError, string> = {
   invalid_request:
     'El pergamino ha llegado emborronado: no se ha entendido la orden. Inténtalo de nuevo.',
   board_not_found: 'Este tablero se ha esfumado, o no es de tu mesa: no lo encontramos.',
+  campaign_not_found: 'Solo quien dirige la mesa puede poner un tablero en ella.',
+  map_not_found: 'Ese mapa ya no está en tu biblioteca: elige otro.',
+  too_many_boards:
+    'La mesa ya tiene todos los tableros que admite: quita alguno antes de llevar otro.',
   token_not_found: 'Esa ficha ya no está sobre el tablero: recargando la mesa.',
   not_your_token: 'Esa ficha no es tuya: cada cual mueve la suya.',
   player_not_found: 'Esa persona no juega en esta mesa: no se puede ver lo que ve.',

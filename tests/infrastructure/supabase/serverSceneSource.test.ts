@@ -27,7 +27,6 @@ const campaignRow = (
   over: Partial<NonNullable<SceneBoardRow['campaigns']>> = {},
 ): NonNullable<SceneBoardRow['campaigns']> => ({
   profile_id: 'srd-5.2',
-  title: 'La cripta de Arnel',
   play_mode: 'normal',
   gm_mode: 'ia',
   lines: [],
@@ -38,6 +37,7 @@ const campaignRow = (
 
 const boardRow = (over: Partial<SceneBoardRow> = {}): SceneBoardRow => ({
   id: BOARD,
+  name: 'La cripta de Arnel',
   map_snapshot: JSON.parse(JSON.stringify(packMap(openMap(8, 5)))),
   schema_version: 2,
   campaigns: campaignRow(),
@@ -179,7 +179,7 @@ describe('the scene of a board', () => {
         steps: [
           [
             'select',
-            'id, map_snapshot, schema_version, campaigns(profile_id, title, play_mode, gm_mode, lines, veils, romance)',
+            'id, name, map_snapshot, schema_version, campaigns(profile_id, play_mode, gm_mode, lines, veils, romance)',
           ],
           ['eq', 'id', BOARD],
           ['eq', 'campaign_id', CAMPAIGN],

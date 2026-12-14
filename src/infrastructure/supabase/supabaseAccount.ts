@@ -4,7 +4,7 @@ import type {
   ProfileResult,
   Result,
 } from '../../application/account/AccountGateway';
-import { attempt as attemptOf, failure as failureOf, mapAccountError } from './errors';
+import { attempt as attemptOf, failure as failureOf, mapNetworkError } from './errors';
 import { mapFunctionError } from './functionErrors';
 
 type ProfileRow = { display_name: string; created_at: string };
@@ -38,8 +38,8 @@ export type SupabaseAccountApi = {
   };
 };
 
-const failure = (error: unknown) => failureOf(error, mapAccountError);
-const attempt = <T>(run: () => Promise<T>) => attemptOf(run, mapAccountError);
+const failure = (error: unknown) => failureOf(error, mapNetworkError);
+const attempt = <T>(run: () => Promise<T>) => attemptOf(run, mapNetworkError);
 
 export function createSupabaseAccount(api: SupabaseAccountApi): AccountGateway {
   const getProfile = (userId: string): Promise<ProfileResult> =>

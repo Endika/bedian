@@ -57,6 +57,7 @@ export function createSupabaseApis(
     },
     board: {
       functions: { invoke: (name, options) => client.functions.invoke(name, options) },
+      from: client.from.bind(client) as unknown as SupabaseBoardApi['from'],
     },
     gm: {
       functions: { invoke: (name, options) => client.functions.invoke(name, options) },

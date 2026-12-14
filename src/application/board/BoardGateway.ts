@@ -8,6 +8,9 @@ import type { MoveReason } from '../../domain/board/MoveError';
 export type BoardError =
   | 'invalid_request'
   | 'board_not_found'
+  | 'campaign_not_found'
+  | 'map_not_found'
+  | 'too_many_boards'
   | 'token_not_found'
   | 'not_your_token'
   | 'player_not_found'
@@ -57,6 +60,14 @@ export type ViewAnswer = {
   tokens: BoardToken[];
 };
 
+/** A board of the game master's own library of maps, made for a campaign: the map is copied, so the library keeps its own. */
+export type CreateBoardRequest = { campaignId: string; mapId: string; name: string };
+
+export type CreatedBoard = { boardId: string; version: number };
+
+/** What the table lists of a board before opening it. */
+export type BoardSummary = { id: string; name: string; version: number; createdAt: string };
+
 /**
  * Moves happen on the server, never here: the screen shows the walk, sends it, and goes back to what
  * the server says if it refuses or if there is no connection. Nothing is applied beforehand.
@@ -66,4 +77,8 @@ export type BoardGateway = {
   door(request: DoorRequest): Promise<BoardResult<DoorAnswer>>;
   /** Only for the game master of the campaign; anyone else is told the board is not there. Changes nothing. */
   viewAs(request: ViewRequest): Promise<BoardResult<ViewAnswer>>;
+  /** Only for the game master of the campaign, from a map of their own. The new board has no tokens. */
+  create(request: CreateBoardRequest): Promise<BoardResult<CreatedBoard>>;
+  /** The boards of a campaign the person belongs to, oldest first. */
+  listBoards(campaignId: string): Promise<BoardResult<BoardSummary[]>>;
 };

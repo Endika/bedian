@@ -1,4 +1,6 @@
 // Generated from src/domain/campaign/tableSettings.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { trimSpaces } from '../shared/trimSpaces.ts';
+
 export const PLAY_MODES = ['facil', 'normal', 'heroe'] as const;
 export const GM_MODES = ['ia', 'copiloto', 'humano'] as const;
 
@@ -35,7 +37,7 @@ export type TableSettingsIssue =
 export function normalizeLimits(items: readonly string[]): string[] {
   const seen = new Set<string>();
   for (const item of items) {
-    const trimmed = item.replace(/^ +| +$/g, '');
+    const trimmed = trimSpaces(item);
     if (trimmed !== '') seen.add(trimmed);
   }
   return [...seen];

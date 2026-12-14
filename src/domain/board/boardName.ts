@@ -1,0 +1,12 @@
+import { trimSpaces } from '../shared/trimSpaces';
+import { isCleanText } from './cleanText';
+
+/** The most characters (code points, as the database counts them) a board's name may have. */
+export const BOARD_NAME_MAX_LENGTH = 60;
+
+/** The name without the spaces around it (only spaces, as `btrim` does), or null when nothing of it is left, it is too long or it is not clean text. */
+export function cleanBoardName(name: string): string | null {
+  const trimmed = trimSpaces(name);
+  const { length } = [...trimmed];
+  return length >= 1 && length <= BOARD_NAME_MAX_LENGTH && isCleanText(trimmed) ? trimmed : null;
+}

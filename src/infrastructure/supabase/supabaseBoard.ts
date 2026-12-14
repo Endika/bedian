@@ -1,25 +1,41 @@
 import type { BoardFailure, BoardGateway } from '../../application/board/BoardGateway';
 import {
+  boardSummariesFromRows,
+  createdBoardFromJson,
   doorAnswerFromJson,
   moveAnswerFromJson,
   viewAnswerFromJson,
 } from '../../application/board/boardAnswers';
 import type { MoveReason } from '../../domain/board/MoveError';
+import { attempt, failure, mapNetworkError } from './errors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
+type BoardFunction = 'board/move' | 'board/door' | 'board/view-as' | 'board/create';
+
+const LIST_COLUMNS = 'id, name, version, created_at';
+
 export type SupabaseBoardApi = {
   functions: {
-    invoke(
-      name: 'board/move' | 'board/door' | 'board/view-as',
-      options: { body: object },
-    ): Reply<unknown>;
+    invoke(name: BoardFunction, options: { body: object }): Reply<unknown>;
+  };
+  /** Row level security shows the boards of the campaigns the person belongs to. */
+  from(table: 'boards'): {
+    select(columns: typeof LIST_COLUMNS): {
+      eq(
+        column: 'campaign_id',
+        value: string,
+      ): { order(column: 'created_at', options: { ascending: true }): Reply<unknown> };
+    };
   };
 };
 
 const CODES = [
   'invalid_request',
   'board_not_found',
+  'campaign_not_found',
+  'map_not_found',
+  'too_many_boards',
   'token_not_found',
   'not_your_token',
   'player_not_found',
@@ -70,11 +86,7 @@ async function mapBoardError(error: unknown): Promise<BoardFailure> {
 const UNKNOWN: BoardFailure = { ok: false, error: 'unknown' };
 
 export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
-  async function call<T>(
-    name: 'board/move' | 'board/door' | 'board/view-as',
-    body: object,
-    read: (raw: unknown) => T | null,
-  ) {
+  async function call<T>(name: BoardFunction, body: object, read: (raw: unknown) => T | null) {
     try {
       const { data, error } = await api.functions.invoke(name, { body });
       if (error) return await mapBoardError(error);
@@ -100,5 +112,18 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
       ),
     viewAs: ({ boardId, viewer }) =>
       call('board/view-as', { boardId, as: viewer }, viewAnswerFromJson),
+    create: ({ campaignId, mapId, name }) =>
+      call('board/create', { campaignId, mapId, name }, createdBoardFromJson),
+    listBoards: (campaignId) =>
+      attempt(async () => {
+        const { data, error } = await api
+          .from('boards')
+          .select(LIST_COLUMNS)
+          .eq('campaign_id', campaignId)
+          .order('created_at', { ascending: true });
+        if (error) return failure(error, mapNetworkError);
+        const value = boardSummariesFromRows(data);
+        return value ? { ok: true as const, value } : UNKNOWN;
+      }, mapNetworkError),
   };
 }

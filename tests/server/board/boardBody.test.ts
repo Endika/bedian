@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   MAX_PATH_STEPS,
+  parseCreateBody,
   parseDoorBody,
   parseMoveBody,
   parseViewBody,
@@ -159,5 +160,40 @@ describe('parseViewBody', () => {
     ['a viewer that is an object', { boardId: BOARD, as: { userId: PLAYER } }],
   ])('refuses %s', (_, body) => {
     expect(parseViewBody(body)).toBeNull();
+  });
+});
+
+describe('parseCreateBody', () => {
+  const CAMPAIGN = 'C0000000-0000-4000-8000-000000000001';
+  const MAP = 'E0000000-0000-4000-8000-000000000002';
+  const create = (overrides: Record<string, unknown> = {}) => ({
+    campaignId: CAMPAIGN,
+    mapId: MAP,
+    name: '  Sala del trono ',
+    ...overrides,
+  });
+
+  test('reads the known fields, with the ids in lower case and the name trimmed', () => {
+    expect(parseCreateBody({ ...create(), junk: 1, boardId: BOARD })).toStrictEqual({
+      campaignId: CAMPAIGN.toLowerCase(),
+      mapId: MAP.toLowerCase(),
+      name: 'Sala del trono',
+    });
+  });
+
+  test.each([
+    ['null', null],
+    ['a list', []],
+    ['a campaign that is no uuid', create({ campaignId: 'x' })],
+    ['no campaign', create({ campaignId: undefined })],
+    ['a map that is no uuid', create({ mapId: 'x' })],
+    ['no map', create({ mapId: undefined })],
+    ['no name', create({ name: undefined })],
+    ['a name that is a number', create({ name: 7 })],
+    ['a name of spaces', create({ name: '   ' })],
+    ['a name of sixty-one characters', create({ name: 'x'.repeat(61) })],
+    ['a name with a line break', create({ name: 'a\nb' })],
+  ])('refuses %s', (_, body) => {
+    expect(parseCreateBody(body)).toBeNull();
   });
 });

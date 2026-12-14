@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import {
   isExistingAccountError,
-  mapAccountError,
   mapAuthError,
   mapCampaignError,
   mapCharacterError,
   mapInviteError,
   mapMapError,
+  mapNetworkError,
   mapSeatError,
 } from '../../../src/infrastructure/supabase/errors';
 
@@ -61,16 +61,16 @@ describe('mapAuthError', () => {
   });
 });
 
-describe('mapAccountError', () => {
+describe('mapNetworkError', () => {
   test('maps network failures', () => {
-    expect(mapAccountError(new TypeError('x'))).toBe('network');
-    expect(mapAccountError(retryable)).toBe('network');
-    expect(mapAccountError(postgrestFetch)).toBe('network');
+    expect(mapNetworkError(new TypeError('x'))).toBe('network');
+    expect(mapNetworkError(retryable)).toBe('network');
+    expect(mapNetworkError(postgrestFetch)).toBe('network');
   });
 
   test('maps everything else, row level security included, to unknown', () => {
-    expect(mapAccountError({ code: '42501', message: 'permission denied' })).toBe('unknown');
-    expect(mapAccountError(null)).toBe('unknown');
+    expect(mapNetworkError({ code: '42501', message: 'permission denied' })).toBe('unknown');
+    expect(mapNetworkError(null)).toBe('unknown');
   });
 });
 

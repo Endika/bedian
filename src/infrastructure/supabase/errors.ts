@@ -36,7 +36,8 @@ export function mapAuthError(error: unknown): AuthError {
   return 'unknown';
 }
 
-export function mapAccountError(error: unknown): AccountError {
+/** What a failure is when the request has no codes of its own: the connection, or anything else. */
+export function mapNetworkError(error: unknown): AccountError {
   return isNetworkError(error) ? 'network' : 'unknown';
 }
 

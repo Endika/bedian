@@ -1,4 +1,5 @@
 import { bearerJwt, createResponder, parseJson, readLimited } from '../http';
+import type { CreateError, CreateReply } from './createHandler';
 import type { DoorError, DoorReply } from './doorHandler';
 import type { MoveError, MoveReply } from './moveHandler';
 import type { ViewError, ViewReply } from './viewHandler';
@@ -9,6 +10,7 @@ export type BoardHttpDeps = {
   move(userId: string, body: unknown): Promise<MoveReply>;
   door(userId: string, body: unknown): Promise<DoorReply>;
   view(userId: string, body: unknown): Promise<ViewReply>;
+  create(userId: string, body: unknown): Promise<CreateReply>;
   /** The one web origin allowed to call the function from a browser. */
   allowedOrigin: string;
 };
@@ -19,6 +21,7 @@ const STATUS: Record<
   | MoveError
   | DoorError
   | ViewError
+  | CreateError
   | 'unauthorized'
   | 'method_not_allowed'
   | 'payload_too_large'
@@ -30,11 +33,14 @@ const STATUS: Record<
   not_your_token: 403,
   too_far_from_door: 403,
   board_not_found: 404,
+  campaign_not_found: 404,
+  map_not_found: 404,
   player_not_found: 404,
   token_not_found: 404,
   not_found: 404,
   method_not_allowed: 405,
   stale_version: 409,
+  too_many_boards: 409,
   payload_too_large: 413,
   move_refused: 422,
   move_blocked: 422,
@@ -43,15 +49,17 @@ const STATUS: Record<
   unavailable: 500,
 };
 
-type Route = 'move' | 'door' | 'view-as';
+type Route = 'move' | 'door' | 'view-as' | 'create';
 
 const routeOf = (request: Request): Route | null => {
   const last = new URL(request.url).pathname.split('/').filter(Boolean).at(-1);
-  return last === 'move' || last === 'door' || last === 'view-as' ? last : null;
+  return last === 'move' || last === 'door' || last === 'view-as' || last === 'create'
+    ? last
+    : null;
 };
 
 /**
- * Turns a request to `board/move`, `board/door` or `board/view-as` into a response. An error carries a short code, and
+ * Turns a request to `board/move`, `board/door`, `board/view-as` or `board/create` into a response. An error carries a short code, and
  * a refused move also the rule it broke and the step: never a message, a table or a provider.
  */
 export function createBoardHttpHandler(deps: BoardHttpDeps) {

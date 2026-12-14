@@ -66,3 +66,28 @@ export type CampaignRoles = {
   /** The role of a person in a campaign, or null if they are not in it. */
   roleOf(campaignId: string, userId: string): Promise<BoardRole | null>;
 };
+
+/** What the server needs to make a board: the whole map, and what players are shown of it. */
+export type NewBoard = {
+  campaignId: string;
+  name: string;
+  whole: GridMap;
+  shown: GridMap;
+};
+
+/** `limit` is a campaign that has all the boards it may have; `not_found` a campaign that is not there. */
+export type CreateFailure = 'limit' | 'not_found' | 'unavailable';
+
+export type CreateResult =
+  | { ok: true; boardId: string; version: number }
+  | { ok: false; error: CreateFailure };
+
+export type BoardCreator = {
+  /** Stores the board, its secrets and its background in one step; it has no tokens. */
+  create(board: NewBoard): Promise<CreateResult>;
+};
+
+export type MapLibrary = {
+  /** A map of the person's own library, read and checked, or null if there is none such or it cannot be read. */
+  load(ownerId: string, mapId: string): Promise<GridMap | null>;
+};
