@@ -1,5 +1,6 @@
 import { render } from '@testing-library/preact';
 import type { Features, Services } from '../../src/application/services';
+import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { App } from '../../src/ui/App';
 import type { AppRoute } from '../../src/ui/routes';
 import { ServicesProvider } from '../../src/ui/services/ServicesProvider';
@@ -30,6 +31,7 @@ type Setup = {
   maps?: Services['maps'];
   dice?: Services['dice'];
   board?: Services['board'];
+  movement?: Services['movement'];
   assets?: Services['assets'];
   uploads?: Services['uploads'];
   features?: Partial<Features>;
@@ -55,6 +57,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     maps: setup.maps ?? createFakeMapStore().as('ana'),
     dice: setup.dice ?? createFakeDiceStore().as('ana'),
     board: setup.board ?? createFakeBoard(board()).as('ana'),
+    movement: setup.movement ?? srdMovement,
     gm: createFakeGm(),
     assets: setup.assets ?? files.as('ana'),
     uploads: setup.uploads ?? createFakeUploads(files, 'ana'),

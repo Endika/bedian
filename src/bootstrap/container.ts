@@ -1,6 +1,8 @@
 import type { GmGateway } from '../application/ai/GmGateway';
 import { appUrl, recoveryUrl } from '../application/navigation/paths';
 import type { Services } from '../application/services';
+import { standardMechanics } from '../domain/mechanics/MechanicsRegistry';
+import { SRD_MECHANICS_ID } from '../domain/mechanics/mechanicsIds';
 import { createCryptoRandom } from '../infrastructure/character/cryptoRandom';
 import { createSrdProfileSource } from '../infrastructure/character/srdProfileSource';
 import { createSrdCompendium } from '../infrastructure/compendium/srdCompendium';
@@ -43,6 +45,7 @@ export function createServices(env: ServiceEnv, origin: string, gmOverride?: GmO
   const compendium = createSrdCompendium();
   const profiles = createSrdProfileSource();
   const random = createCryptoRandom();
+  const movement = standardMechanics.forProfile({ mechanicsId: SRD_MECHANICS_ID }).movement;
   const uploads = { encoder: browserEncoder(), put: fetchPut() };
   const url = env.VITE_SUPABASE_URL;
   const anonKey = env.VITE_SUPABASE_ANON_KEY;
@@ -56,6 +59,7 @@ export function createServices(env: ServiceEnv, origin: string, gmOverride?: GmO
       maps: createUnconfiguredMaps(),
       dice: createUnconfiguredDice(),
       board: createUnconfiguredBoard(),
+      movement,
       gm: createUnconfiguredGm(),
       assets: createUnconfiguredAssets(),
       uploads,
@@ -75,6 +79,7 @@ export function createServices(env: ServiceEnv, origin: string, gmOverride?: GmO
     maps: createSupabaseMaps(apis.maps),
     dice: createSupabaseDice(apis.dice),
     board: createSupabaseBoard(apis.board),
+    movement,
     gm: gmOverride ? gmOverride(apis.accessToken) : createSupabaseGm(apis.gm),
     assets: createSupabaseAssets(apis.assets),
     uploads,

@@ -93,3 +93,127 @@
 .table-board-tools [data-tip]:last-child:focus-visible::after {
   transform: translateY(0);
 }
+
+.piece-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.piece-selected,
+.piece-shadow {
+  fill: none;
+  stroke-width: 2;
+}
+
+.piece-selected {
+  stroke: var(--color-gold);
+  stroke-dasharray: 5 3;
+}
+
+.piece-door {
+  stroke: var(--color-gold);
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+.piece-carry {
+  --piece-ink: var(--color-gold);
+}
+
+.piece-carry[data-kind='far'],
+.piece-carry[data-kind='blocked'] {
+  --piece-ink: light-dark(#a11616, #ff9a9a);
+}
+
+.piece-route-halo,
+.piece-route {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.piece-route-halo {
+  stroke: var(--color-panel);
+  stroke-width: 7;
+}
+
+.piece-route {
+  stroke: var(--piece-ink);
+  stroke-width: 3;
+  stroke-dasharray: 2 6;
+}
+
+.piece-shadow {
+  stroke: var(--piece-ink);
+  stroke-width: 3;
+  fill: color-mix(in srgb, var(--piece-ink) 25%, transparent);
+  filter: drop-shadow(0 0 2px var(--color-panel));
+}
+
+.piece-cost-box {
+  fill: var(--color-panel);
+  stroke: var(--piece-ink);
+  stroke-width: 2;
+}
+
+.piece-cost text {
+  fill: var(--color-text);
+  font: 700 0.85rem var(--font-ui);
+}
+
+.piece-sent {
+  opacity: 0.55;
+  font-family: var(--font-ui);
+  text-anchor: middle;
+}
+
+.piece-sent circle {
+  fill: var(--color-panel);
+  stroke: var(--color-gold);
+  stroke-width: 3;
+}
+
+.piece-sent text {
+  fill: var(--color-text);
+  stroke: var(--color-panel);
+  stroke-width: 3;
+  paint-order: stroke;
+  font-weight: 700;
+}
+
+.piece-sent-initial {
+  dominant-baseline: central;
+  font-size: 1.25rem;
+}
+
+.piece-sent-name {
+  font-size: 0.75rem;
+}
+
+.table-board-status {
+  position: absolute;
+  bottom: var(--float-gap);
+  left: 50%;
+  z-index: 4;
+  box-sizing: border-box;
+  max-width: min(32rem, calc(100% - 2 * var(--float-gap)));
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  transform: translateX(-50%);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--float-surface);
+  box-shadow: var(--float-shadow);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  pointer-events: none;
+}
+
+.table-board-status:empty {
+  display: none;
+}

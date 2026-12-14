@@ -346,3 +346,9 @@ test('the seats are requested through the functions of the real client', async (
   expect(exported).toStrictEqual({ ok: true, value: [] });
   expect(requests).toStrictEqual(['POST:http://localhost:54321/rest/v1/rpc/export_seats']);
 });
+
+test('movement is priced by the SRD mechanics, configured or not', async () => {
+  const { srdMovement } = await import('../../src/domain/mechanics/srd/srdMovement');
+  expect(createServices({}, ORIGIN).movement).toBe(srdMovement);
+  expect(createServices(CONFIGURED, ORIGIN).movement).toBe(srdMovement);
+});

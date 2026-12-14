@@ -1,0 +1,141 @@
+import type { Size, View } from '../../application/board/editor/viewport';
+import { edgeSegment } from '../../application/board/table/edgeSegment';
+import { placeLabel } from '../../application/board/table/labelPlace';
+import type { NearDoor } from '../../application/board/table/nearDoors';
+import type { Cell } from '../../domain/board/edges';
+import type { Carry, Sent } from './useTableControl';
+
+type Props = {
+  view: View;
+  screen: Size;
+  mapWidth: number;
+  selected: { x: number; y: number; size: number } | null;
+  doors: readonly NearDoor[];
+  carry: Carry | null;
+  sent: Sent | null;
+};
+
+const LABEL_HEIGHT = 24;
+const LABEL_PADDING = 8;
+const CHAR_WIDTH = 8;
+
+/** The screen point of a map point given in cells. */
+const place = (view: View, x: number, y: number) => ({
+  x: x * view.cellPx + view.x,
+  y: y * view.cellPx + view.y,
+});
+
+const footprint = (view: View, at: Cell, size: number) => ({
+  ...place(view, at.x, at.y),
+  width: size * view.cellPx,
+  height: size * view.cellPx,
+});
+
+type Walk = { path: readonly Cell[]; cost: number; far: boolean };
+
+function Route({ view, from, size, walk }: { view: View; from: Cell; size: number; walk: Walk }) {
+  const points = [from, ...walk.path]
+    .map((cell) => place(view, cell.x + size / 2, cell.y + size / 2))
+    .map(({ x, y }) => `${x},${y}`)
+    .join(' ');
+  return (
+    <>
+      <polyline class="piece-route-halo" points={points} />
+      <polyline class="piece-route" points={points} />
+    </>
+  );
+}
+
+function Cost({
+  view,
+  screen,
+  goal,
+  size,
+  walk,
+}: {
+  view: View;
+  screen: Size;
+  goal: Cell;
+  size: number;
+  walk: Walk;
+}) {
+  const text = `${walk.cost} pies${walk.far ? ': no te llega' : ''}`;
+  const width = text.length * CHAR_WIDTH + 2 * LABEL_PADDING;
+  const at = placeLabel(footprint(view, goal, size), { width, height: LABEL_HEIGHT }, screen);
+  return (
+    <g class="piece-cost">
+      <rect class="piece-cost-box" x={at.x} y={at.y} width={width} height={LABEL_HEIGHT} rx="6" />
+      <text x={at.x + LABEL_PADDING} y={at.y + LABEL_HEIGHT * 0.68}>
+        {text}
+      </text>
+    </g>
+  );
+}
+
+/** The token in hand: where it would land, the route there and what it costs. A cell with no route has only the shadow. */
+function CarryMark({ view, screen, carry }: { view: View; screen: Size; carry: Carry }) {
+  const { token, goal, plan } = carry;
+  const walk: Walk | null =
+    plan.kind === 'go' || plan.kind === 'far'
+      ? { path: plan.path, cost: plan.cost, far: plan.kind === 'far' }
+      : null;
+  return (
+    <g class="piece-carry" data-kind={plan.kind}>
+      {walk ? <Route view={view} from={token} size={token.size} walk={walk} /> : null}
+      <rect class="piece-shadow" {...footprint(view, goal, token.size)} />
+      {walk ? <Cost view={view} screen={screen} goal={goal} size={token.size} walk={walk} /> : null}
+    </g>
+  );
+}
+
+/** The token waiting for the server's answer, dimmed where it asked to go: its disc, its initial and its name. */
+function Ghost({ view, sent }: { view: View; sent: Sent }) {
+  const { token, goal } = sent;
+  const box = footprint(view, goal, token.size);
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  return (
+    <g class="piece-sent">
+      <circle cx={cx} cy={cy} r={box.width * 0.42} />
+      <text class="piece-sent-initial" x={cx} y={cy}>
+        {([...token.label][0] as string).toUpperCase()}
+      </text>
+      <text class="piece-sent-name" x={cx} y={box.y + box.height + 14}>
+        {token.label}
+      </text>
+    </g>
+  );
+}
+
+/**
+ * What is drawn over the map while pieces are handled: the token in hand with its route and cost, the
+ * one waiting for the server's answer, the one chosen, and the doors that it stands against.
+ */
+export function PieceOverlay({ view, screen, mapWidth, selected, doors, carry, sent }: Props) {
+  return (
+    <svg class="piece-overlay" aria-hidden="true">
+      {doors.map(({ edge }) => {
+        const name = `${edge.axis}-${edge.index}`;
+        const { x1, y1, x2, y2 } = edgeSegment(mapWidth, edge);
+        const from = place(view, x1, y1);
+        const to = place(view, x2, y2);
+        return (
+          <line
+            key={name}
+            data-edge={name}
+            class="piece-door"
+            x1={from.x}
+            y1={from.y}
+            x2={to.x}
+            y2={to.y}
+          />
+        );
+      })}
+      {selected ? (
+        <rect class="piece-selected" {...footprint(view, selected, selected.size)} />
+      ) : null}
+      {carry ? <CarryMark view={view} screen={screen} carry={carry} /> : null}
+      {sent ? <Ghost view={view} sent={sent} /> : null}
+    </svg>
+  );
+}

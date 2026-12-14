@@ -1,0 +1,230 @@
+import { useRef, useState } from 'preact/hooks';
+import type { BoardSummary, ViewAnswer } from '../../application/board/BoardGateway';
+import { boardFailureMessage } from '../../application/board/boardMessages';
+import type { Point } from '../../application/board/editor/snapToEdge';
+import type { BoardScene } from '../../application/board/table/boardScene';
+import { doorAtPoint } from '../../application/board/table/doorAtPoint';
+import {
+  chooseDoor,
+  type NearDoor,
+  nearDoors,
+  type Side,
+} from '../../application/board/table/nearDoors';
+import { type MovePlan, planMove, planStep } from '../../application/board/table/planMove';
+import {
+  type Outcome,
+  refusalOf,
+  sendDoor,
+  sendMove,
+} from '../../application/board/table/tableActions';
+import {
+  droppedMessage,
+  FAR_DOOR_MESSAGE,
+  NO_DOOR_MESSAGE,
+  NO_TOKEN_MESSAGE,
+  selectedMessage,
+  WHICH_DOOR_MESSAGE,
+} from '../../application/board/table/tableMessages';
+import { arrowStep, mayMove, tokenAt } from '../../application/board/table/tokenControl';
+import type { CampaignRole } from '../../application/campaign/CampaignAccess';
+import type { BoardToken } from '../../domain/board/BoardToken';
+import type { Cell } from '../../domain/board/edges';
+import type { PieceHandlers } from '../maps/MapCanvas';
+import { useServices } from '../services/ServicesProvider';
+
+/**
+ * A token being carried: as it was when it was taken, with the version of the board then, so that a
+ * move is judged against what the person saw, and the cell it would land on with the route there.
+ */
+export type Carry = { token: BoardToken; version: number; grip: Cell; goal: Cell; plan: MovePlan };
+
+/** A move sent and not yet answered. */
+export type Sent = { token: BoardToken; goal: Cell };
+
+export type TableControl = {
+  selected: BoardToken | null;
+  carry: Carry | null;
+  sent: Sent | null;
+  /** The doors that the chosen token, or else the person's own, stands against. */
+  doors: NearDoor[];
+  /** What happened last, for everyone, with the screen reader as well. */
+  message: string;
+  pieces: PieceHandlers;
+  onKeyDown(event: KeyboardEvent): void;
+};
+
+type Inputs = {
+  board: BoardSummary;
+  view: ViewAnswer;
+  scene: BoardScene;
+  userId: string;
+  role: CampaignRole | null;
+  /** Pixels of a cell on screen, to tell which cell a point is in. */
+  cellPx: number;
+  reload(): Promise<void>;
+};
+
+/**
+ * What a person does with the pieces of the table: picks one up and carries it, taps a door, or does
+ * the same from the keyboard. Nothing is applied here: a move or a door is sent, and the board is
+ * loaded again from what the server says.
+ */
+export function useTableControl({
+  board,
+  view,
+  scene,
+  userId,
+  role,
+  cellPx,
+  reload,
+}: Inputs): TableControl {
+  const { board: gateway, movement } = useServices();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [carry, setCarry] = useState<Carry | null>(null);
+  const [sent, setSent] = useState<Sent | null>(null);
+  const [message, setMessage] = useState('');
+  const [facing, setFacing] = useState<Side | null>(null);
+  const working = useRef(false);
+
+  const selected = view.tokens.find((token) => token.id === selectedId) ?? null;
+  const actor = selected ?? scene.mine;
+  const doors = actor ? nearDoors(view, actor) : [];
+  const cellOf = (point: Point): Cell => ({
+    x: Math.floor(point.x / cellPx),
+    y: Math.floor(point.y / cellPx),
+  });
+
+  /** The top left cell that a token held by `grip` cells from its corner has under a point. */
+  const goalOf = (point: Point, grip: Cell): Cell => {
+    const cell = cellOf(point);
+    return { x: cell.x - grip.x, y: cell.y - grip.y };
+  };
+
+  /** Sends the action and waits: until the board is loaded again nothing else is taken. */
+  async function settle(pending: Sent | null, act: () => Promise<Outcome>) {
+    working.current = true;
+    setSent(pending);
+    setMessage('');
+    const outcome = await act();
+    if (outcome.reload) await reload();
+    working.current = false;
+    setSent(null);
+    setMessage(outcome.message);
+  }
+
+  function walk(token: BoardToken, plan: Exclude<MovePlan, { kind: 'stay' }>, version: number) {
+    if (plan.kind !== 'go') {
+      setMessage(refusalOf(plan));
+      return;
+    }
+    const goal = plan.path.at(-1) as Cell;
+    const mover = token.ownerId === userId ? null : token.label;
+    return settle({ token, goal }, () =>
+      sendMove(gateway, board.id, version, token.id, plan.path, mover),
+    );
+  }
+
+  function workDoorAt(point: Point) {
+    const door = doorAtPoint(view.map, point, cellPx);
+    if (!door) return;
+    const reachable = doors.some(
+      ({ edge }) => edge.axis === door.edge.axis && edge.index === door.edge.index,
+    );
+    if (role !== 'gm' && !reachable) {
+      setMessage(FAR_DOOR_MESSAGE);
+      return;
+    }
+    return settle(null, () => sendDoor(gateway, board.id, door));
+  }
+
+  function planFor(token: BoardToken, goal: Cell): MovePlan {
+    return planMove(view, token, goal, movement);
+  }
+
+  const pieces: PieceHandlers = {
+    grab(point) {
+      if (working.current) return false;
+      const under = tokenAt(scene.map.tokens, cellOf(point));
+      const token = under && view.tokens.find((candidate) => candidate.id === under.id);
+      if (!token || !mayMove(token, userId, role)) return false;
+      const cell = cellOf(point);
+      if (selectedId !== token.id) setMessage(selectedMessage(token.label));
+      setSelectedId(token.id);
+      setCarry({
+        token,
+        version: view.version,
+        grip: { x: cell.x - token.x, y: cell.y - token.y },
+        goal: { x: token.x, y: token.y },
+        plan: { kind: 'stay' },
+      });
+      return true;
+    },
+    drag(point) {
+      if (!carry) return;
+      const now = view.tokens.find((candidate) => candidate.id === carry.token.id);
+      if (!now || now.x !== carry.token.x || now.y !== carry.token.y) {
+        setCarry(null);
+        setMessage(boardFailureMessage({ ok: false, error: 'stale_version' }));
+        return;
+      }
+      const goal = goalOf(point, carry.grip);
+      // Stryker disable next-line ConditionalExpression: planning again for the same cell gives the same plan, so skipping it only saves a search
+      if (goal.x === carry.goal.x && goal.y === carry.goal.y) return;
+      setCarry({ ...carry, goal, plan: planFor(carry.token, goal) });
+    },
+    drop(point) {
+      if (!carry) return;
+      const goal = goalOf(point, carry.grip);
+      setCarry(null);
+      const plan = planFor(carry.token, goal);
+      if (plan.kind === 'stay') return workDoorAt(point);
+      return walk(carry.token, plan, carry.version);
+    },
+    cancel() {
+      setCarry(null);
+    },
+    tap(point) {
+      if (working.current) return;
+      return workDoorAt(point);
+    },
+  };
+
+  function onKeyDown(event: KeyboardEvent) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const step = selected ? arrowStep(event.key) : null;
+    const key = event.key.toLowerCase();
+    const asked =
+      event.key === 'Enter' || key === 'p' || step !== null || (event.key === 'Escape' && selected);
+    if (!asked) return;
+    event.preventDefault();
+    if (working.current) return;
+    if (event.key === 'Enter') {
+      if (selected) return;
+      setSelectedId(scene.mine?.id ?? null);
+      setMessage(scene.mine ? selectedMessage(scene.mine.label) : NO_TOKEN_MESSAGE);
+      return;
+    }
+    if (selected && event.key === 'Escape') {
+      setSelectedId(null);
+      setCarry(null);
+      setMessage(droppedMessage(selected.label));
+      return;
+    }
+    if (selected && step) {
+      setFacing(step.side);
+      return walk(selected, planStep(view, selected, step, movement), view.version);
+    }
+    if (!actor) {
+      setMessage(NO_TOKEN_MESSAGE);
+      return;
+    }
+    const chosen = chooseDoor(doors, facing);
+    if (!chosen.ok) {
+      setMessage(chosen.reason === 'none' ? NO_DOOR_MESSAGE : WHICH_DOOR_MESSAGE);
+      return;
+    }
+    return settle(null, () => sendDoor(gateway, board.id, chosen.door));
+  }
+
+  return { selected, carry, sent, doors, message, pieces, onKeyDown };
+}

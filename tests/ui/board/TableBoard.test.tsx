@@ -143,7 +143,8 @@ describe('the view the person gets', () => {
       'Tablero «La cripta». Mapa de 8 por 8 casillas: 2 fichas. Niebla desactivada. A la vista: Aldara (Grupo), Orco (Enemigo).',
     );
     const canvas = screen.getByRole('application');
-    expect(document.getElementById(canvas.getAttribute('aria-describedby') as string)).toBe(
+    const [summaryId] = (canvas.getAttribute('aria-describedby') as string).split(' ');
+    expect(document.getElementById(summaryId as string)).toBe(
       document.querySelector('[id^="board-summary"]'),
     );
   });
