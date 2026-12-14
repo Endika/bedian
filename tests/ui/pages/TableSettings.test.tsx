@@ -197,6 +197,36 @@ describe('the gm', () => {
     expect(save().disabled).toBe(true);
   });
 
+  test('explains what lines, veils, romance and each way of directing are for', async () => {
+    await open();
+    const lines = screen.getByRole('group', { name: 'Líneas' });
+    expect(
+      within(lines).getByText(
+        /^Lo que no queréis que aparezca nunca, ni de pasada.*Por ejemplo: arañas, maltrato animal\.$/,
+      ),
+    ).toBeTruthy();
+    const veils = screen.getByRole('group', { name: 'Velos' });
+    expect(
+      within(veils).getByText(
+        /^Lo que puede pasar en la historia, pero sin verse.*seguirá adelante\.$/,
+      ),
+    ).toBeTruthy();
+    const romance = screen.getByLabelText(/Puede haber romance/);
+    expect(romance.getAttribute('aria-describedby')).toBe('romance-hint');
+    expect(document.getElementById('romance-hint')?.textContent).toMatch(
+      /^Si lo marcas, puede surgir el amor.*lo esquivan\.$/,
+    );
+    expect(screen.getByText(/^La IA hace de máster: narra, da voz a los personajes/)).toBeTruthy();
+    expect(
+      screen.getByText('Una persona de la mesa hace de máster y la IA no narra.'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /^Cómo se juega en esta mesa y qué temas no queréis ver\..*cuando haga falta\.$/,
+      ),
+    ).toBeTruthy();
+  });
+
   test('adds lines and veils, cleaned of blanks and repeats, and saves them', async () => {
     const { campaigns, id } = await open();
     await add('Líneas', '  Arañas ');

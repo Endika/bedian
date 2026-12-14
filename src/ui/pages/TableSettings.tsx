@@ -21,7 +21,10 @@ import '../auth/forms.css';
 import '../campaign/settings.css';
 
 const TITLE = 'Ajustes de la mesa';
-const LEAD = 'Cómo se juega en esta mesa y qué temas se quedan fuera. Lo decide el máster.';
+const LEAD =
+  'Cómo se juega en esta mesa y qué temas no queréis ver. Lo decide el máster, mejor después de hablarlo con todo el grupo. La IA lo tiene en cuenta en cada escena, y se puede cambiar cuando haga falta.';
+const ROMANCE_HINT =
+  'Si lo marcas, puede surgir el amor o el coqueteo entre personajes, también con los compañeros IA. Si no, el máster y los compañeros lo esquivan.';
 const SAVED_MESSAGE = 'Ajustes guardados.';
 const PLAYER_NOTE = 'Solo el máster de la mesa puede cambiar estos ajustes.';
 
@@ -41,9 +44,15 @@ const PLAY_MODE_TEXT: Record<PlayMode, { label: string; line: string }> = {
 };
 
 const GM_MODE_TEXT: Record<GmMode, { label: string; line: string }> = {
-  ia: { label: 'IA', line: 'La IA dirige la partida.' },
+  ia: {
+    label: 'IA',
+    line: 'La IA hace de máster: narra, da voz a los personajes y decide qué pasa según las reglas.',
+  },
   copiloto: { label: 'Copiloto', line: 'Próximamente: la IA propone y una persona decide.' },
-  humano: { label: 'Una persona', line: 'Una persona dirige la partida.' },
+  humano: {
+    label: 'Una persona',
+    line: 'Una persona de la mesa hace de máster y la IA no narra.',
+  },
 };
 
 type Choice<T extends string> = {
@@ -183,7 +192,7 @@ function Editor({ campaignId }: { campaignId: string }) {
         <LimitList
           field="lines"
           legend="Líneas"
-          hint="Temas que nunca aparecen en la mesa."
+          hint="Lo que no queréis que aparezca nunca, ni de pasada: el máster y los compañeros lo esquivan siempre. Apunta aquí lo que a alguien de la mesa le haga pasarlo mal de verdad, en dos o tres palabras. Por ejemplo: arañas, maltrato animal."
           items={draft.lines}
           readOnly={!isGm}
           onChange={(lines) => change({ lines })}
@@ -191,16 +200,20 @@ function Editor({ campaignId }: { campaignId: string }) {
         <LimitList
           field="veils"
           legend="Velos"
-          hint="Temas que pasan fuera de escena."
+          hint="Lo que puede pasar en la historia, pero sin verse: ocurre fuera de escena y se cuenta en una frase. Sirve para lo que tiene sentido en la trama, pero no apetece vivir en detalle. Por ejemplo, con «tortura» de velo, el máster dirá «le sacaron la información por la fuerza» y seguirá adelante."
           items={draft.veils}
           readOnly={!isGm}
           onChange={(veils) => change({ veils })}
         />
         <fieldset class="settings-group">
           <legend>Romance</legend>
+          <p id="romance-hint" class="form-note">
+            {ROMANCE_HINT}
+          </p>
           <label>
             <input
               type="checkbox"
+              aria-describedby="romance-hint"
               checked={draft.romance}
               onChange={(event) => change({ romance: event.currentTarget.checked })}
             />{' '}
