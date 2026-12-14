@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.100.0](https://github.com/Endika/bedian/compare/v0.99.0...v0.100.0) (2026-12-14)
+
+
+### Features
+
+* give the game master their tools at the table ([1a712ec](https://github.com/Endika/bedian/commit/1a712ecd74d4a74d61c1d3deae8e3da9e2450084))
+
 ## [0.99.0](https://github.com/Endika/bedian/compare/v0.98.0...v0.99.0) (2026-12-14)
 
 
