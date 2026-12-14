@@ -3,6 +3,7 @@ import type { SupabaseAuthApi } from '../../src/infrastructure/supabase/supabase
 import type {
   CampaignRow,
   ExportedCampaignRow,
+  SettingsRow,
   SupabaseCampaignsApi,
 } from '../../src/infrastructure/supabase/supabaseCampaigns';
 import type {
@@ -248,9 +249,11 @@ export function createFakeCharactersApi(replies: CharacterReplies = {}): FakeCha
 type CampaignReplies = {
   rows?: ExportedCampaignRow[] | null;
   /** The answer to the settings read; null is a table the person cannot see. */
-  settings?: { allow_physical_dice: boolean } | null;
+  settings?: SettingsRow | null;
   /** What `set_physical_dice` answers with. */
   physical?: boolean | null;
+  /** What `is_campaign_gm` answers with. */
+  gm?: boolean | null;
   selectError?: unknown;
   selectThrows?: unknown;
   sandbox?: CampaignRow | null;
@@ -272,7 +275,11 @@ export function createFakeCampaignsApi(replies: CampaignReplies = {}): FakeCampa
         ? replies.sandbox
         : fn === 'set_physical_dice'
           ? replies.physical
-          : replies.rows;
+          : fn === 'is_campaign_gm'
+            ? replies.gm
+            : fn === 'set_campaign_settings'
+              ? {}
+              : replies.rows;
     return { data: data ?? null, error: replies.rpcError ?? null };
   };
   const from = (table: string) => ({

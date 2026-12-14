@@ -109,6 +109,7 @@ describe('the sandbox', () => {
       ensureSandbox: () => new Promise((resolve) => (answer = resolve)),
       getSettings: async () => ({ ok: false, error: 'unknown' }),
       setPhysicalDice: async () => ({ ok: false, error: 'unknown' }),
+      setTableSettings: async () => ({ ok: false, error: 'unknown' }),
       exportAll: async () => ({ ok: false, error: 'unknown' }),
     };
     const { view } = renderApp('/bedian/mesa', { auth, campaigns });
@@ -128,6 +129,7 @@ describe('the sandbox', () => {
       ensureSandbox: async () => ({ ok: false, error }),
       getSettings: async () => ({ ok: false, error }),
       setPhysicalDice: async () => ({ ok: false, error }),
+      setTableSettings: async () => ({ ok: false, error }),
       exportAll: async () => ({ ok: false, error }),
     };
     renderApp('/bedian/mesa', { auth, campaigns });

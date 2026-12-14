@@ -112,6 +112,14 @@ describe('mapCampaignError', () => {
     expect(mapCampaignError({ code: '23514', message: 'check violation' })).toBe('invalid');
   });
 
+  test('maps the data exceptions, class 22, to invalid', () => {
+    expect(mapCampaignError({ code: '22001' })).toBe('invalid');
+    expect(mapCampaignError({ code: '22P02' })).toBe('invalid');
+    expect(mapCampaignError({ code: '2' })).toBe('unknown');
+    expect(mapCampaignError({ code: '12200' })).toBe('unknown');
+    expect(mapCampaignError({ code: 22 })).toBe('unknown');
+  });
+
   test('maps everything else, row level security included, to unknown', () => {
     expect(mapCampaignError({ code: '42501', message: 'permission denied' })).toBe('unknown');
     expect(mapCampaignError({ code: '23505', message: 'duplicate key' })).toBe('unknown');

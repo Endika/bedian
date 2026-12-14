@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { CAMPAIGN_LIMIT } from '../../../src/application/campaign/CampaignAccess';
+import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { describeCampaignAccess } from './CampaignAccess.contract';
 
@@ -79,6 +80,7 @@ describe('membership', () => {
           profileId: 'srd-5.2',
           kind: 'campaign',
           createdAt: '2026-12-13T10:00:00.000Z',
+          ...DEFAULT_TABLE_SETTINGS,
           role: 'player',
           memberCount: 2,
           ownedByYou: false,
@@ -137,7 +139,7 @@ describe('physical dice', () => {
     store.addPlayer(id, 'ben');
     expect(await store.as('ben').getSettings(id)).toStrictEqual({
       ok: true,
-      value: { allowPhysicalDice: false },
+      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: false, role: 'player' },
     });
     expect(await store.as('ben').setPhysicalDice(id, true)).toStrictEqual({
       ok: false,
@@ -145,11 +147,11 @@ describe('physical dice', () => {
     });
     expect(await store.as('ana').setPhysicalDice(id, true)).toStrictEqual({
       ok: true,
-      value: { allowPhysicalDice: true },
+      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: true, role: 'gm' },
     });
     expect(await store.as('ben').getSettings(id)).toStrictEqual({
       ok: true,
-      value: { allowPhysicalDice: true },
+      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: true, role: 'player' },
     });
   });
 
@@ -160,7 +162,7 @@ describe('physical dice', () => {
     await store.as('ana').setPhysicalDice(one, true);
     expect(await store.as('ana').getSettings(two)).toStrictEqual({
       ok: true,
-      value: { allowPhysicalDice: false },
+      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: false, role: 'gm' },
     });
     const exported = await store.as('ana').exportAll();
     expect(exported.ok && Object.keys(exported.value[0] ?? {})).not.toContain('allowPhysicalDice');
@@ -174,6 +176,7 @@ describe('a failing store', () => {
     expect(await ana.ensureSandbox('srd-5.2')).toStrictEqual(failed);
     expect(await ana.getSettings('x')).toStrictEqual(failed);
     expect(await ana.setPhysicalDice('x', true)).toStrictEqual(failed);
+    expect(await ana.setTableSettings('x', DEFAULT_TABLE_SETTINGS)).toStrictEqual(failed);
     expect(await ana.exportAll()).toStrictEqual(failed);
   });
 });
@@ -184,10 +187,12 @@ test('the store records the calls', async () => {
   await store.as('ana').exportAll();
   await store.as('ana').getSettings('x');
   await store.as('ana').setPhysicalDice('x', true);
+  await store.as('ana').setTableSettings('x', DEFAULT_TABLE_SETTINGS);
   expect(store.calls).toStrictEqual([
     'ensureSandbox:ana',
     'exportAll:ana',
     'getSettings:ana',
     'setPhysicalDice:ana',
+    'setTableSettings:ana',
   ]);
 });
