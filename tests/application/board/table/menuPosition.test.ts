@@ -46,6 +46,11 @@ describe('where a menu opens', () => {
     expect(menuPosition(box(-50, 100), menu, narrow)).toStrictEqual({ left: 8, top: 100 });
   });
 
+  test('is kept above the bottom of a short stage, with its margin', () => {
+    const short = { width: 800, height: 300 };
+    expect(menuPosition(box(100, 280, 30), menu, short)).toStrictEqual({ left: 130, top: 92 });
+  });
+
   test('is kept inside the stage from the top too', () => {
     expect(menuPosition(box(100, -80), menu, stage)).toStrictEqual({ left: 140, top: 8 });
   });

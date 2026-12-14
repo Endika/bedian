@@ -2,7 +2,7 @@ import type { BoardToken } from '../../../domain/board/BoardToken';
 import type { Cell } from '../../../domain/board/edges';
 import type { MovementPolicy } from '../../../domain/mechanics/MovementPolicy';
 import type { ViewAnswer } from '../BoardGateway';
-import { boardFailureMessage } from '../boardMessages';
+import { boardErrorMessage } from '../boardMessages';
 import { planMove } from './planMove';
 import { refusalOf } from './tableActions';
 import { ALREADY_BACK_MESSAGE } from './tableMessages';
@@ -26,8 +26,7 @@ export type UndoPlan =
  */
 export function planUndo(view: ViewAnswer, last: LastMove, policy: MovementPolicy): UndoPlan {
   const token = view.tokens.find((candidate) => candidate.id === last.tokenId);
-  if (!token)
-    return { ok: false, message: boardFailureMessage({ ok: false, error: 'token_not_found' }) };
+  if (!token) return { ok: false, message: boardErrorMessage('token_not_found') };
   const plan = planMove(view, token, last.from, policy);
   if (plan.kind === 'stay') return { ok: false, message: ALREADY_BACK_MESSAGE };
   if (plan.kind !== 'go') return { ok: false, message: refusalOf(plan) };
