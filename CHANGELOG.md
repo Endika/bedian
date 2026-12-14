@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.87.0](https://github.com/Endika/bedian/compare/v0.86.0...v0.87.0) (2026-12-14)
+
+
+### Features
+
+* add a development-only panel for the local model calls ([c817cff](https://github.com/Endika/bedian/commit/c817cffaf6f62468998b06487f2974877b1d4a79))
+
 ## [0.86.0](https://github.com/Endika/bedian/compare/v0.85.0...v0.86.0) (2026-12-14)
 
 
