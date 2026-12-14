@@ -26,9 +26,18 @@ const SAVED_MESSAGE = 'Ajustes guardados.';
 const PLAYER_NOTE = 'Solo el máster de la mesa puede cambiar estos ajustes.';
 
 const PLAY_MODE_TEXT: Record<PlayMode, { label: string; line: string }> = {
-  facil: { label: 'Fácil', line: 'Nadie muere y el máster os cuida.' },
-  normal: { label: 'Normal', line: 'Se puede morir, pero el máster avisa antes.' },
-  heroe: { label: 'Héroe', line: 'Sin red: mandan las decisiones y las reglas.' },
+  facil: {
+    label: 'Fácil',
+    line: 'Nadie muere. Mandan la historia, los enigmas y vencer al jefe final. El máster cuida del grupo: reconduce los desastres, da segundas oportunidades y pistas de sobra. Los compañeros colaboran aunque su carácter tire a otra cosa.',
+  },
+  normal: {
+    label: 'Normal',
+    line: 'Se puede morir, pero el máster avisa antes de lo mortal y nunca castiga un solo error con la muerte. Da las pistas justas. Los compañeros son fieles a su carácter, aunque en lo importante suelen seguir el plan del grupo.',
+  },
+  heroe: {
+    label: 'Héroe',
+    line: 'Nadie se sale de su papel: quien es caótico lo es aunque hunda al grupo. El máster no os protege: mandan las decisiones y las reglas, y da pocas pistas. Si todo el grupo muere, la campaña termina.',
+  },
 };
 
 const GM_MODE_TEXT: Record<GmMode, { label: string; line: string }> = {
