@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.92.0](https://github.com/Endika/bedian/compare/v0.91.0...v0.92.0) (2026-12-14)
+
+
+### Features
+
+* add campaign seats and single-use invitations ([8d7f5d7](https://github.com/Endika/bedian/commit/8d7f5d750843de7d0c8e1362dfb5238791674733))
+
+
+### Bug Fixes
+
+* give new profiles a neutral name instead of part of their email ([f692793](https://github.com/Endika/bedian/commit/f69279348ea87309a4b2c0f364ed05ecf07c1cc3))
+
 ## [0.91.0](https://github.com/Endika/bedian/compare/v0.90.0...v0.91.0) (2026-12-14)
 
 
