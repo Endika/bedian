@@ -93,6 +93,7 @@ describe('move', () => {
     'campaign_not_found',
     'map_not_found',
     'too_many_boards',
+    'too_many_tokens',
     'token_not_found',
     'not_your_token',
     'player_not_found',
@@ -319,14 +320,17 @@ describe('create', () => {
     }
   });
 
-  test.each(['campaign_not_found', 'map_not_found', 'too_many_boards', 'invalid_request'])(
-    'reads the code %s of a refusal, and the network',
-    async (code) => {
-      expect(
-        await fakeApi({ error: httpError({ error: code }) }).gateway.create(CREATE),
-      ).toStrictEqual({ ok: false, error: code });
-    },
-  );
+  test.each([
+    'campaign_not_found',
+    'map_not_found',
+    'too_many_boards',
+    'too_many_tokens',
+    'invalid_request',
+  ])('reads the code %s of a refusal, and the network', async (code) => {
+    expect(
+      await fakeApi({ error: httpError({ error: code }) }).gateway.create(CREATE),
+    ).toStrictEqual({ ok: false, error: code });
+  });
 
   test('is a network error when there is no connection', async () => {
     expect(await fakeApi({ throws: new TypeError('x') }).gateway.create(CREATE)).toStrictEqual({

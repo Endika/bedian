@@ -6,6 +6,7 @@ import { srdVision } from '../_shared/src/domain/mechanics/srd/srdVision.ts';
 import {
   createServerBoardCreator,
   createServerBoardStore,
+  createServerProfiles,
   createServerRoles,
   type ServerBoardApi,
 } from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
@@ -53,7 +54,14 @@ Deno.serve(
       )(jwt),
     move: createMoveHandler({ store, roles, movementFor, visionFor }),
     door: createDoorHandler({ store, roles, visionFor }),
-    create: createCreateHandler({ boards: createServerBoardCreator(admin), roles, library }),
+    create: createCreateHandler({
+      boards: createServerBoardCreator(admin),
+      roles,
+      library,
+      profiles: createServerProfiles(admin),
+      visionFor,
+      newId: () => crypto.randomUUID(),
+    }),
     view: createViewHandler({ store, roles, encode: { map: packMap, fog: encodeFog } }),
   }),
 );

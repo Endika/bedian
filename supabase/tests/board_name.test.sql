@@ -111,7 +111,7 @@ select throws_ok(
   'the game master cannot change it from the browser either'
 );
 select throws_ok(
-  $$ select public.board_create('a0000000-0000-0000-0000-000000000001', 'x', 2, '{}', '{}', null) $$,
+  $$ select public.board_create('a0000000-0000-0000-0000-000000000001', 'x', 2, '{}', '{}', null, '[]', '') $$,
   '42501',
   null,
   'a signed-in person cannot call the function that makes boards'
@@ -120,13 +120,13 @@ reset role;
 
 select ok(
   (select prosecdef and proconfig = array['search_path=""']
-     from pg_proc where oid = 'public.board_create(uuid, text, int, jsonb, jsonb, uuid)'::regprocedure),
+     from pg_proc where oid = 'public.board_create(uuid, text, int, jsonb, jsonb, uuid, jsonb, text)'::regprocedure),
   'board_create runs as its owner with an empty search path'
 );
 select ok(
-  has_function_privilege('service_role', 'public.board_create(uuid, text, int, jsonb, jsonb, uuid)', 'execute')
-    and not has_function_privilege('authenticated', 'public.board_create(uuid, text, int, jsonb, jsonb, uuid)', 'execute')
-    and not has_function_privilege('anon', 'public.board_create(uuid, text, int, jsonb, jsonb, uuid)', 'execute'),
+  has_function_privilege('service_role', 'public.board_create(uuid, text, int, jsonb, jsonb, uuid, jsonb, text)', 'execute')
+    and not has_function_privilege('authenticated', 'public.board_create(uuid, text, int, jsonb, jsonb, uuid, jsonb, text)', 'execute')
+    and not has_function_privilege('anon', 'public.board_create(uuid, text, int, jsonb, jsonb, uuid, jsonb, text)', 'execute'),
   'only the service role makes boards'
 );
 
@@ -134,7 +134,7 @@ select is(
   (select public.board_create(
     'a0000000-0000-0000-0000-000000000001', 'Sala del trono', 2,
     '{"edges":"EQ==","zones":[],"tokens":[]}', '{"edges":"YA==","zones":[{"id":"z"}],"tokens":[]}',
-    '99999999-9999-4999-8999-999999999999')->>'version'),
+    '99999999-9999-4999-8999-999999999999', '[]', '')->>'version'),
   '1',
   'a new board is at version 1'
 );
@@ -152,7 +152,7 @@ select is(
 );
 select throws_ok(
   $$ select public.board_create('a0000000-0000-0000-0000-000000000001', 'x', 2,
-       '{"edges":"YA==","zones":[],"tokens":[]}', '{}', null) $$,
+       '{"edges":"YA==","zones":[],"tokens":[]}', '{}', null, '[]', '') $$,
   '23514',
   null,
   'a snapshot with a secret door is refused'
@@ -165,19 +165,19 @@ select is(
 
 select throws_ok(
   $$ select public.board_create('a0000000-0000-0000-0000-0000000000ff', 'x', 2,
-       '{"edges":"EQ==","zones":[],"tokens":[]}', '{}', null) $$,
+       '{"edges":"EQ==","zones":[],"tokens":[]}', '{}', null, '[]', '') $$,
   '23503',
   null,
   'a campaign that is not there is refused'
 );
 select lives_ok(
   $$ select public.board_create('a0000000-0000-0000-0000-000000000001', 'T' || n, 2,
-       '{"edges":"EQ==","zones":[],"tokens":[]}', '{}', null) from generate_series(3, 20) n $$,
+       '{"edges":"EQ==","zones":[],"tokens":[]}', '{}', null, '[]', '') from generate_series(3, 20) n $$,
   'a campaign takes up to twenty boards'
 );
 select throws_ok(
   $$ select public.board_create('a0000000-0000-0000-0000-000000000001', 'Sobra', 2,
-       '{"edges":"EQ==","zones":[],"tokens":[]}', '{}', null) $$,
+       '{"edges":"EQ==","zones":[],"tokens":[]}', '{}', null, '[]', '') $$,
   '54000',
   null,
   'the twenty-first board is refused with the code the server reads as a limit'

@@ -42,6 +42,7 @@ const STATUS: Record<
   method_not_allowed: 405,
   stale_version: 409,
   too_many_boards: 409,
+  too_many_tokens: 409,
   payload_too_large: 413,
   move_refused: 422,
   move_blocked: 422,

@@ -50,7 +50,15 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
   });
   const library = createFakeMapLibrary();
   const creator = createFakeBoardCreator([initial.campaignId]);
-  const create = createCreateHandler({ boards: creator, roles: store, library });
+  let created = 0;
+  const create = createCreateHandler({
+    boards: creator,
+    roles: store,
+    library,
+    profiles: store,
+    visionFor,
+    newId: () => `a2000000-0000-4000-8000-${String(++created).padStart(12, '0')}`,
+  });
   return {
     store,
     library,

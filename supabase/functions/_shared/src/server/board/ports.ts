@@ -67,12 +67,22 @@ export type CampaignRoles = {
   roleOf(campaignId: string, userId: string): Promise<BoardRole | null>;
 };
 
-/** What the server needs to make a board: the whole map, and what players are shown of it. */
+export type CampaignProfiles = {
+  /** The rule profile of a campaign, or null if there is no such campaign. */
+  profileOf(campaignId: string): Promise<string | null>;
+};
+
+/**
+ * What the server needs to make a board: the whole map, what players are shown of it, the tokens it
+ * starts with (`whole` holds none, but the lights they carry) and what the party sees of it.
+ */
 export type NewBoard = {
   campaignId: string;
   name: string;
   whole: GridMap;
   shown: GridMap;
+  tokens: BoardToken[];
+  explored: FogMemory;
 };
 
 /** `limit` is a campaign that has all the boards it may have; `not_found` a campaign that is not there. */
@@ -83,7 +93,7 @@ export type CreateResult =
   | { ok: false; error: CreateFailure };
 
 export type BoardCreator = {
-  /** Stores the board, its secrets and its background in one step; it has no tokens. */
+  /** Stores the board, its secrets, its background, its tokens and the party's first sight in one step. */
   create(board: NewBoard): Promise<CreateResult>;
 };
 

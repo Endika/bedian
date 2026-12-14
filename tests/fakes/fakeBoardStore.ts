@@ -4,6 +4,7 @@ import type { GridMap } from '../../src/domain/board/GridMap';
 import type { BoardRole } from '../../src/server/board/playerView';
 import type {
   BoardStore,
+  CampaignProfiles,
   CampaignRoles,
   LoadedBoard,
   Sight,
@@ -11,7 +12,8 @@ import type {
 } from '../../src/server/board/ports';
 
 export type FakeBoardStore = BoardStore &
-  CampaignRoles & {
+  CampaignRoles &
+  CampaignProfiles & {
     board: LoadedBoard;
     /** What players were last shown of the map, as saved. */
     shown: GridMap | null;
@@ -56,6 +58,8 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
     setRole: (userId, role) => roles.set(userId, role),
     roleOf: async (campaignId, userId) =>
       campaignId === store.board.campaignId ? (roles.get(userId) ?? null) : null,
+    profileOf: async (campaignId) =>
+      campaignId === store.board.campaignId ? store.board.profileId : null,
     loadFog: async () => structuredClone(store.fog),
     load: async (boardId) => (boardId === store.board.id ? structuredClone(store.board) : null),
     async moveToken(boardId, tokenId, to, version, sight) {
