@@ -4,6 +4,7 @@ import {
   mapAuthError,
   mapCampaignError,
   mapCharacterError,
+  mapDossierError,
   mapInviteError,
   mapMapError,
   mapNetworkError,
@@ -166,6 +167,23 @@ describe('mapSeatError', () => {
     expect(mapSeatError({ code: '22001' })).toBe('unknown');
     expect(mapSeatError({ code: 'XX000' })).toBe('unknown');
     expect(mapSeatError(null)).toBe('unknown');
+  });
+});
+
+describe('mapDossierError', () => {
+  test('maps network failures', () => {
+    expect(mapDossierError(new TypeError('x'))).toBe('network');
+    expect(mapDossierError(postgrestFetch)).toBe('network');
+  });
+
+  test('maps every code the dossier function raises', () => {
+    expect(mapDossierError({ code: '42501' })).toBe('forbidden');
+    expect(mapDossierError({ code: '40001' })).toBe('conflict');
+    expect(mapDossierError({ code: '23514' })).toBe('invalid');
+    expect(mapDossierError({ code: '22023' })).toBe('invalid');
+    expect(mapDossierError({ code: '54000' })).toBe('unknown');
+    expect(mapDossierError({ code: 'XX000' })).toBe('unknown');
+    expect(mapDossierError(null)).toBe('unknown');
   });
 });
 

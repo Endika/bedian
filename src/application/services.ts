@@ -9,6 +9,7 @@ import type { BoardGateway } from './board/BoardGateway';
 import type { MapRepository } from './board/MapRepository';
 import type { CampaignAccess } from './campaign/CampaignAccess';
 import type { CampaignSeats } from './campaign/CampaignSeats';
+import type { DossierRepository } from './campaign/dossier/DossierRepository';
 import type { CharacterRepository } from './character/CharacterRepository';
 import type { ProfileSource } from './character/wizard/ProfileSource';
 import type { RandomSource } from './character/wizard/RandomSource';
@@ -23,6 +24,7 @@ export type Services = {
   characters: CharacterRepository;
   campaigns: CampaignAccess;
   seats: CampaignSeats;
+  dossiers: DossierRepository;
   maps: MapRepository;
   dice: DiceGateway;
   board: BoardGateway;

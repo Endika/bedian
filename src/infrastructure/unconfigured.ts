@@ -6,6 +6,7 @@ import type { BoardGateway } from '../application/board/BoardGateway';
 import type { MapRepository } from '../application/board/MapRepository';
 import type { CampaignAccess } from '../application/campaign/CampaignAccess';
 import type { CampaignSeats } from '../application/campaign/CampaignSeats';
+import type { DossierRepository } from '../application/campaign/dossier/DossierRepository';
 import type { CharacterRepository } from '../application/character/CharacterRepository';
 import type { DiceGateway } from '../application/dice/DiceGateway';
 
@@ -70,6 +71,14 @@ export function createUnconfiguredSeats(): CampaignSeats {
     setSeatCharacter: async () => UNAVAILABLE,
     leaveSeat: async () => UNAVAILABLE,
     releaseSeat: async () => UNAVAILABLE,
+    exportMine: async () => UNAVAILABLE,
+  };
+}
+
+export function createUnconfiguredDossiers(): DossierRepository {
+  return {
+    load: async () => UNAVAILABLE,
+    save: async () => UNAVAILABLE,
     exportMine: async () => UNAVAILABLE,
   };
 }

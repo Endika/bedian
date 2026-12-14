@@ -11,6 +11,7 @@ import {
 import { PASSWORD_CHANGED_MESSAGE, UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
 import { clearLocalData } from '../../application/board/editor/draftStore';
 import { mapErrorMessage } from '../../application/board/messages';
+import { dossierErrorMessage } from '../../application/campaign/dossier/dossierMessages';
 import { campaignErrorMessage } from '../../application/campaign/messages';
 import { seatErrorMessage } from '../../application/campaign/seatMessages';
 import { characterErrorMessage } from '../../application/character/messages';
@@ -29,7 +30,7 @@ const NAME_SAVED_MESSAGE = 'Tu nombre ya está en la crónica.';
 const DELETED_MESSAGE = 'Tu cuenta y tu perfil se han borrado.';
 
 export function Account() {
-  const { auth, account, characters, campaigns, seats, maps, dice, assets, features } =
+  const { auth, account, characters, campaigns, seats, dossiers, maps, dice, assets, features } =
     useServices();
   const { session, ready } = useSessionState();
   const { displayName, setDisplayName } = useProfile();
@@ -129,6 +130,12 @@ export function Account() {
       setExportError(seatErrorMessage(seated.error));
       return;
     }
+    const dossiered = await dossiers.exportMine();
+    if (!dossiered.ok) {
+      setExporting(false);
+      setExportError(dossierErrorMessage(dossiered.error));
+      return;
+    }
     const library = await maps.exportAll();
     if (!library.ok) {
       setExporting(false);
@@ -153,6 +160,7 @@ export function Account() {
           stored.value,
           joined.value,
           seated.value,
+          dossiered.value,
           library.value,
           rolled.value,
           secret.value,

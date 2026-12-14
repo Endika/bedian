@@ -8,6 +8,7 @@ import {
   createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
   createUnconfiguredDice,
+  createUnconfiguredDossiers,
   createUnconfiguredGm,
   createUnconfiguredMaps,
   createUnconfiguredSeats,
@@ -123,4 +124,12 @@ test('the seats adapter answers network to everything', async () => {
   expect(await seats.leaveSeat('s')).toStrictEqual(network);
   expect(await seats.releaseSeat('s')).toStrictEqual(network);
   expect(await seats.exportMine()).toStrictEqual(network);
+});
+
+test('the dossiers adapter answers network to everything', async () => {
+  const dossiers = createUnconfiguredDossiers();
+  const network = { ok: false, error: 'network' };
+  expect(await dossiers.load('c')).toStrictEqual(network);
+  expect(await dossiers.save('c', {} as never, 0)).toStrictEqual(network);
+  expect(await dossiers.exportMine()).toStrictEqual(network);
 });

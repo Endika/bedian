@@ -1,0 +1,214 @@
+import { describe, expect, test } from 'vitest';
+import {
+  createSupabaseDossiers,
+  type DossierRow,
+  type ExportedDossierRow,
+  type SupabaseDossiersApi,
+} from '../../../src/infrastructure/supabase/supabaseDossiers';
+import { asJson, makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
+
+const CAMPAIGN = '22222222-2222-4222-8222-222222222222';
+const failed = (error: string) => ({ ok: false, error });
+
+type Replies = {
+  row?: DossierRow | null;
+  saved?: unknown;
+  exported?: ExportedDossierRow[] | null;
+  error?: unknown;
+  throws?: unknown;
+};
+
+function fakeApi(replies: Replies = {}) {
+  const calls: { call: string; args: unknown }[] = [];
+  const settle = async (data: unknown) => {
+    if (replies.throws) throw replies.throws;
+    return { data: replies.error ? null : data, error: replies.error ?? null };
+  };
+  const api: SupabaseDossiersApi = {
+    from: ((table: string) => ({
+      select: (columns: string) => ({
+        eq: (column: string, value: string) => ({
+          maybeSingle: () => {
+            calls.push({ call: 'select', args: { table, columns, column, value } });
+            return settle(replies.row === undefined ? null : replies.row);
+          },
+        }),
+      }),
+    })) as unknown as SupabaseDossiersApi['from'],
+    rpc: ((fn: string, args: unknown) => {
+      calls.push({ call: fn, args });
+      return settle(fn === 'dossier_save' ? replies.saved : replies.exported);
+    }) as unknown as SupabaseDossiersApi['rpc'],
+  };
+  return { api, calls };
+}
+
+const row = (overrides: Partial<DossierRow> = {}): DossierRow => ({
+  data: asJson(),
+  version: 3,
+  ...overrides,
+});
+
+describe('load', () => {
+  test('reads the dossier of the campaign and its version', async () => {
+    const { api, calls } = fakeApi({ row: row() });
+    expect(await createSupabaseDossiers(api).load(CAMPAIGN)).toStrictEqual({
+      ok: true,
+      value: { dossier: makeDossier(), version: 3 },
+    });
+    expect(calls).toStrictEqual([
+      {
+        call: 'select',
+        args: {
+          table: 'campaign_dossiers',
+          columns: 'data, version',
+          column: 'campaign_id',
+          value: CAMPAIGN,
+        },
+      },
+    ]);
+  });
+
+  test('no row is no dossier', async () => {
+    expect(await createSupabaseDossiers(fakeApi({ row: null }).api).load(CAMPAIGN)).toStrictEqual({
+      ok: true,
+      value: null,
+    });
+  });
+
+  test('a row the limits refuse is loaded as unreadable, with its version', async () => {
+    for (const data of [{ ...asJson(), title: '' }, 'text', { junk: 1 }, null]) {
+      expect(
+        await createSupabaseDossiers(fakeApi({ row: row({ data }) }).api).load(CAMPAIGN),
+      ).toStrictEqual({ ok: true, value: { dossier: null, version: 3 } });
+    }
+  });
+
+  test('a row with a bad version is unknown', async () => {
+    for (const bad of [
+      row({ version: 0 }),
+      row({ version: 1.5 }),
+      row({ version: '3' as unknown as number }),
+    ]) {
+      expect(await createSupabaseDossiers(fakeApi({ row: bad }).api).load(CAMPAIGN)).toStrictEqual(
+        failed('unknown'),
+      );
+    }
+  });
+
+  test('maps what the database and the network say', async () => {
+    const answer = (replies: Replies) =>
+      createSupabaseDossiers(fakeApi(replies).api).load(CAMPAIGN);
+    expect(await answer({ error: { code: '42501' } })).toStrictEqual(failed('forbidden'));
+    expect(await answer({ error: { code: 'XX000' } })).toStrictEqual(failed('unknown'));
+    expect(await answer({ throws: new TypeError('x') })).toStrictEqual(failed('network'));
+  });
+});
+
+describe('save', () => {
+  test('sends the dossier cleaned, with the version read, and answers the new one', async () => {
+    const { api, calls } = fakeApi({ saved: 4 });
+    const dirty = makeDossier({ title: '  La mina\u0000 ' });
+    expect(await createSupabaseDossiers(api).save(CAMPAIGN, dirty, 3)).toStrictEqual({
+      ok: true,
+      value: 4,
+    });
+    expect(calls).toStrictEqual([
+      {
+        call: 'dossier_save',
+        args: {
+          p_campaign: CAMPAIGN,
+          p_data: makeDossier({ title: 'La mina' }),
+          p_version: 3,
+        },
+      },
+    ]);
+  });
+
+  test('a dossier the limits refuse is invalid and never reaches the database', async () => {
+    const { api, calls } = fakeApi({ saved: 1 });
+    expect(
+      await createSupabaseDossiers(api).save(CAMPAIGN, makeDossier({ title: ' ' }), 0),
+    ).toStrictEqual(failed('invalid'));
+    expect(calls).toStrictEqual([]);
+  });
+
+  test('an answer that is not a version is unknown', async () => {
+    for (const saved of [0, 1.5, '2', null, undefined]) {
+      expect(
+        await createSupabaseDossiers(fakeApi({ saved }).api).save(CAMPAIGN, makeDossier(), 0),
+      ).toStrictEqual(failed('unknown'));
+    }
+  });
+
+  test('maps what the database and the network say', async () => {
+    const answer = (replies: Replies) =>
+      createSupabaseDossiers(fakeApi(replies).api).save(CAMPAIGN, makeDossier(), 1);
+    expect(await answer({ error: { code: '40001' } })).toStrictEqual(failed('conflict'));
+    expect(await answer({ error: { code: '42501' } })).toStrictEqual(failed('forbidden'));
+    expect(await answer({ error: { code: '23514' } })).toStrictEqual(failed('invalid'));
+    expect(await answer({ throws: new TypeError('x') })).toStrictEqual(failed('network'));
+  });
+});
+
+describe('exportMine', () => {
+  const exportedRow = (overrides: Partial<ExportedDossierRow> = {}): ExportedDossierRow => ({
+    ...row(),
+    campaign_id: CAMPAIGN,
+    updated_at: '2026-12-14T10:00:00Z',
+    ...overrides,
+  });
+
+  test('asks for the export and maps the rows in the order given', async () => {
+    const { api, calls } = fakeApi({
+      exported: [exportedRow(), exportedRow({ campaign_id: 'c2', version: 1 })],
+    });
+    expect(await createSupabaseDossiers(api).exportMine()).toStrictEqual({
+      ok: true,
+      value: [
+        {
+          campaignId: CAMPAIGN,
+          dossier: makeDossier(),
+          version: 3,
+          updatedAt: '2026-12-14T10:00:00Z',
+        },
+        { campaignId: 'c2', dossier: makeDossier(), version: 1, updatedAt: '2026-12-14T10:00:00Z' },
+      ],
+    });
+    expect(calls).toStrictEqual([{ call: 'export_dossiers', args: undefined }]);
+  });
+
+  test('nothing to export is an empty list', async () => {
+    expect(await createSupabaseDossiers(fakeApi({ exported: [] }).api).exportMine()).toStrictEqual({
+      ok: true,
+      value: [],
+    });
+  });
+
+  test('exports the data as it is stored, whatever its shape', async () => {
+    const odd = [{ junk: 1 }, 'text', null, { ...asJson(), title: '' }];
+    const exported = await createSupabaseDossiers(
+      fakeApi({ exported: odd.map((data) => exportedRow({ data })) }).api,
+    ).exportMine();
+    expect(exported.ok && exported.value.map((item) => item.dossier)).toStrictEqual(odd);
+  });
+
+  test('a row without its id, its date or a version makes the whole export unknown', async () => {
+    for (const bad of [
+      exportedRow({ campaign_id: 7 as unknown as string }),
+      exportedRow({ updated_at: null as unknown as string }),
+      exportedRow({ version: 0 }),
+    ]) {
+      expect(
+        await createSupabaseDossiers(fakeApi({ exported: [exportedRow(), bad] }).api).exportMine(),
+      ).toStrictEqual(failed('unknown'));
+    }
+  });
+
+  test('maps no data, what the database says and the network', async () => {
+    const answer = (replies: Replies) => createSupabaseDossiers(fakeApi(replies).api).exportMine();
+    expect(await answer({ exported: null })).toStrictEqual(failed('unknown'));
+    expect(await answer({ error: { code: '42501' } })).toStrictEqual(failed('forbidden'));
+    expect(await answer({ throws: new TypeError('x') })).toStrictEqual(failed('network'));
+  });
+});

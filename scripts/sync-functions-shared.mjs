@@ -53,6 +53,7 @@ export const SHARED_SOURCES = [
   'src/domain/ai',
   'src/domain/assets',
   'src/domain/board',
+  'src/domain/campaign/dossier',
   'src/domain/campaign/tableSettings.ts',
   'src/domain/character',
   'src/domain/dice',

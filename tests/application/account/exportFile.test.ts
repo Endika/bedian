@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { serializeOwnData } from '../../../src/application/account/exportFile';
+import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 
 const data = { userId: 'u1', email: 'a@b', displayName: 'ana', createdAt: '2026-12-11' };
 
@@ -38,6 +39,12 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
   };
   const roll = { id: 'r1', total: 4 } as never;
   const seat = { campaignId: 'c1', controller: 'player', position: 2, characterId: null } as const;
+  const dossier = {
+    campaignId: 'k1',
+    version: 2,
+    updatedAt: '2026-12-22T10:00:00Z',
+    dossier: makeDossier(),
+  };
   const secret = { rollId: 'r1', salt: 'ab' } as never;
   const file = {
     id: 'f1',
@@ -49,7 +56,17 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
     createdAt: '2026-12-21',
   } as const;
   expect(
-    serializeOwnData(data, [character], [campaign], [seat], [map], [roll], [secret], [file]),
+    serializeOwnData(
+      data,
+      [character],
+      [campaign],
+      [seat],
+      [dossier],
+      [map],
+      [roll],
+      [secret],
+      [file],
+    ),
   ).toBe(
     JSON.stringify(
       {
@@ -57,6 +74,7 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
         characters: [character],
         campaigns: [campaign],
         seats: [seat],
+        dossiers: [dossier],
         maps: [map],
         rolls: [roll],
         rollSecrets: [secret],
@@ -66,7 +84,7 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
       2,
     ),
   );
-  expect(serializeOwnData(data, [], [], [], [], [], [], [])).toBe(
-    '{\n  "userId": "u1",\n  "email": "a@b",\n  "displayName": "ana",\n  "createdAt": "2026-12-11",\n  "characters": [],\n  "campaigns": [],\n  "seats": [],\n  "maps": [],\n  "rolls": [],\n  "rollSecrets": [],\n  "assets": []\n}',
+  expect(serializeOwnData(data, [], [], [], [], [], [], [], [])).toBe(
+    '{\n  "userId": "u1",\n  "email": "a@b",\n  "displayName": "ana",\n  "createdAt": "2026-12-11",\n  "characters": [],\n  "campaigns": [],\n  "seats": [],\n  "dossiers": [],\n  "maps": [],\n  "rolls": [],\n  "rollSecrets": [],\n  "assets": []\n}',
   );
 });

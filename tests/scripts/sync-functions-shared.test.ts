@@ -86,6 +86,8 @@ describe('the committed copies of the shared code', () => {
       'src/domain/board/visibility/lightLevels.ts',
       'src/domain/board/visibility/opacity.ts',
       'src/domain/board/visibility/shadowcast.ts',
+      'src/domain/campaign/dossier/Dossier.ts',
+      'src/domain/campaign/dossier/parseDossier.ts',
       'src/domain/campaign/tableSettings.ts',
       'src/domain/character/Advancement.ts',
       'src/domain/character/Character.ts',
@@ -340,6 +342,7 @@ describe('syncShared', () => {
     write('src/domain/mechanics/srd/srdVision.ts', 'export const v = 1;\n');
     write('src/domain/mechanics/Other.ts', 'export const o = 1;\n');
     write('src/domain/ai/l.ts', 'export const l = 1;\n');
+    write('src/domain/campaign/dossier/d.ts', 'export const d = 1;\n');
     write('src/domain/assets/h.ts', 'export const h = 1;\n');
     write('src/domain/dice/a.ts', "import { b } from './b';\n");
     write('src/domain/dice/deep/b.ts', 'export const b = 1;\n');
@@ -376,7 +379,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(75);
+    expect(changed).toHaveLength(76);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -406,7 +409,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(75);
+    expect(outOfDate(root)).toHaveLength(76);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -418,7 +421,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(75);
-    expect(syncShared(root)).toHaveLength(75);
+    expect(outOfDate(root)).toHaveLength(76);
+    expect(syncShared(root)).toHaveLength(76);
   });
 });

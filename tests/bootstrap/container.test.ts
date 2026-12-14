@@ -347,6 +347,29 @@ test('the seats are requested through the functions of the real client', async (
   expect(requests).toStrictEqual(['POST:http://localhost:54321/rest/v1/rpc/export_seats']);
 });
 
+test('the dossiers are unavailable without the variables', async () => {
+  const { dossiers } = createServices({}, ORIGIN);
+  expect(await dossiers.exportMine()).toStrictEqual({ ok: false, error: 'network' });
+});
+
+test('the dossiers are requested through the functions of the real client', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}`);
+    return new Response('[]', { status: 200 });
+  });
+  const { dossiers } = createServices(CONFIGURED, ORIGIN);
+  const exported = await dossiers.exportMine();
+  const loaded = await dossiers.load('c0000000-0000-4000-8000-000000000001');
+  vi.unstubAllGlobals();
+  expect(exported).toStrictEqual({ ok: true, value: [] });
+  expect(loaded).toStrictEqual({ ok: true, value: null });
+  expect(requests).toStrictEqual([
+    'POST:http://localhost:54321/rest/v1/rpc/export_dossiers',
+    'GET:http://localhost:54321/rest/v1/campaign_dossiers?select=data%2Cversion&campaign_id=eq.c0000000-0000-4000-8000-000000000001',
+  ]);
+});
+
 test('movement is priced by the SRD mechanics, configured or not', async () => {
   const { srdMovement } = await import('../../src/domain/mechanics/srd/srdMovement');
   expect(createServices({}, ORIGIN).movement).toBe(srdMovement);

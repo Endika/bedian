@@ -2,7 +2,10 @@ import { cleanup, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, expect, test } from 'vitest';
 import type { Services } from '../../../src/application/services';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
-import { createUnconfiguredSeats } from '../../../src/infrastructure/unconfigured';
+import {
+  createUnconfiguredDossiers,
+  createUnconfiguredSeats,
+} from '../../../src/infrastructure/unconfigured';
 import { ProfileProvider, useProfile } from '../../../src/ui/auth/ProfileProvider';
 import { SessionProvider, useSession } from '../../../src/ui/auth/SessionProvider';
 import { ServicesProvider, useServices } from '../../../src/ui/services/ServicesProvider';
@@ -68,6 +71,7 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
     characters: createFakeCharacterStore().as('ana'),
     campaigns: createFakeCampaignStore().as('ana'),
     seats: createUnconfiguredSeats(),
+    dossiers: createUnconfiguredDossiers(),
     maps: createFakeMapStore().as('ana'),
     dice: createFakeDiceStore().as('ana'),
     board: createFakeBoard(board()).as('ana'),
@@ -105,6 +109,7 @@ test('the profile is cleared when the session ends', async () => {
     characters: createFakeCharacterStore().as('ana'),
     campaigns: createFakeCampaignStore().as('ana'),
     seats: createUnconfiguredSeats(),
+    dossiers: createUnconfiguredDossiers(),
     maps: createFakeMapStore().as('ana'),
     dice: createFakeDiceStore().as('ana'),
     board: createFakeBoard(board()).as('ana'),

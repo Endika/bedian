@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'vitest';
+import { renderDossier } from '../../../src/application/ai/renderContext';
+import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
 import { packMap } from '../../../src/application/board/mapCodec';
 import { toColumns } from '../../../src/application/character/characterDto';
 import {
@@ -11,9 +13,9 @@ import {
   UNNAMED_AUTHOR,
 } from '../../../src/infrastructure/supabase/serverSceneSource';
 import type { TokenRow } from '../../../src/infrastructure/supabase/tokenRow';
-
 import { full } from '../../application/ai/contextFixtures';
 import { openMap } from '../../domain/board/moveFixtures';
+import { asJson, makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
@@ -95,6 +97,7 @@ const rollRow = (id: string, over: Record<string, unknown> = {}) => ({
 type Reply = { data: unknown; error: { code?: string } | null };
 type World = {
   boards: Reply;
+  campaign_dossiers: Reply;
   tokens: Reply;
   rolls: Reply;
   campaign_members: Reply;
@@ -106,6 +109,7 @@ const ok = (data: unknown): Reply => ({ data, error: null });
 function worldWith(over: Partial<World> = {}): World {
   return {
     boards: ok(boardRow()),
+    campaign_dossiers: ok(null),
     tokens: ok([tokenRow({})]),
     rolls: ok([]),
     campaign_members: ok([{ user_id: USER }, { user_id: OTHER_USER }]),
@@ -185,6 +189,10 @@ describe('the scene of a board', () => {
           ['eq', 'campaign_id', CAMPAIGN],
           ['maybeSingle'],
         ],
+      },
+      {
+        table: 'campaign_dossiers',
+        steps: [['select', 'data'], ['eq', 'campaign_id', CAMPAIGN], ['maybeSingle']],
       },
       {
         table: 'tokens',
@@ -346,7 +354,7 @@ describe('who sees what', () => {
       }),
     );
     const scene = await load();
-    expect(queries[4]?.steps[1]).toStrictEqual(['in', 'id', [ALDARA, BRAN]]);
+    expect(queries[5]?.steps[1]).toStrictEqual(['in', 'id', [ALDARA, BRAN]]);
     expect(allText(scene)).toContain(`## Bran (id ${BRAN}, token t-bran)`);
     expect(allText(scene)).not.toContain('0000000000ff');
   });
@@ -370,14 +378,14 @@ describe('who sees what', () => {
       }),
     );
     const scene = await load();
-    expect(queries[3]).toStrictEqual({
+    expect(queries[4]).toStrictEqual({
       table: 'campaign_members',
       steps: [
         ['select', 'user_id'],
         ['eq', 'campaign_id', CAMPAIGN],
       ],
     });
-    expect(queries[4]?.steps.slice(1, 3)).toStrictEqual([
+    expect(queries[5]?.steps.slice(1, 3)).toStrictEqual([
       ['in', 'id', [ALDARA, BRAN]],
       ['in', 'owner_id', [USER, OTHER_USER]],
     ]);
@@ -388,7 +396,7 @@ describe('who sees what', () => {
   test('has an empty party when no token is of the party', async () => {
     const { load, queries } = setup(worldWith({ tokens: ok([foe({ id: 't-1' })]) }));
     const scene = await load();
-    expect(queries[4]?.steps[1]).toStrictEqual(['in', 'id', []]);
+    expect(queries[5]?.steps[1]).toStrictEqual(['in', 'id', []]);
     expect(scene?.blocks.find((b) => b.content.startsWith('# Party'))?.content).toBe('# Party');
   });
 });
@@ -465,6 +473,81 @@ describe('the table settings of the campaign', () => {
     await expect(withCampaign(over as Parameters<typeof campaignRow>[0]).load()).rejects.toThrow(
       'scene lookup failed',
     );
+  });
+});
+
+describe('the dossier of the campaign', () => {
+  const dossierBlock = (scene: Awaited<ReturnType<ReturnType<typeof setup>['load']>>) =>
+    scene?.blocks.find((b) => b.content.startsWith('# Campaign dossier'));
+
+  test('is told to the game master, in the cached prefix after the rules', async () => {
+    const scene = await setup(
+      worldWith({ campaign_dossiers: ok({ data: asJson(makeDossier()) }) }),
+    ).load();
+    expect(scene?.blocks.map((b) => [b.kind, b.cacheable, b.content.split('\n')[0]])).toStrictEqual(
+      [
+        ['rules', true, expect.stringMatching(/^You are the game master/)],
+        ['rules', true, '# Table settings'],
+        ['rules', true, '# Rules in play: D&D · SRD 5.2'],
+        ['rules', true, '# Campaign dossier'],
+        ['scene', false, '# Party'],
+        ['scene', false, '# Current scene, as the party sees it'],
+      ],
+    );
+    expect(dossierBlock(scene)?.content).toBe(renderDossier(makeDossier()));
+  });
+
+  test('of the largest size still leaves room for the turn inside the context budget', async () => {
+    const [secret] = makeDossier().secrets;
+    const largest = makeDossier({
+      secrets: Array.from({ length: 21 }, (_, n) => ({
+        ...(secret as NonNullable<typeof secret>),
+        id: `d0551e00-0000-4000-8000-${String(n + 1).padStart(12, '0')}`,
+        text: 'a'.repeat(1000),
+        revealWhen: '',
+      })),
+    });
+    const scene = await setup(worldWith({ campaign_dossiers: ok({ data: asJson(largest) }) })).load(
+      'Abro la puerta.',
+    );
+    const tokens = (scene?.blocks ?? []).reduce((sum, b) => sum + estimateTokens(b.content), 0);
+    expect(dossierBlock(scene)?.content.length).toBeGreaterThan(21_000);
+    expect(scene?.blocks.at(-1)?.content).toBe(
+      '# Recent turns, oldest first\n[Aldara] Abro la puerta.',
+    );
+    expect(tokens).toBeLessThanOrEqual(SCENE_BUDGET.total);
+  });
+
+  test('is left out when the campaign has none', async () => {
+    expect(dossierBlock(await setup().load())).toBeUndefined();
+  });
+
+  test('is read cleaned, as a person would have saved it', async () => {
+    const scene = await setup(
+      worldWith({
+        campaign_dossiers: ok({ data: { ...asJson(makeDossier()), title: ' La mina\u0000 ' } }),
+      }),
+    ).load();
+    expect(dossierBlock(scene)?.content).toContain('Title: "La mina"');
+  });
+
+  test('goes on without a dossier that cannot be read, and says so', async () => {
+    for (const data of [{ ...asJson(makeDossier()), title: '' }, 'text', { junk: 1 }, null]) {
+      const scene = await setup(worldWith({ campaign_dossiers: ok({ data }) })).load('Hola.');
+      expect(dossierBlock(scene)).toBeUndefined();
+      expect(
+        scene?.blocks.filter((b) => b.content === 'Campaign dossier: unreadable, ignored.'),
+      ).toStrictEqual([
+        { kind: 'rules', content: 'Campaign dossier: unreadable, ignored.', cacheable: true },
+      ]);
+      expect(scene?.blocks.at(-1)?.content).toBe('# Recent turns, oldest first\n[Aldara] Hola.');
+    }
+  });
+
+  test('fails the turn when the database cannot be read', async () => {
+    await expect(
+      setup(worldWith({ campaign_dossiers: { data: null, error: { code: 'XX000' } } })).load(),
+    ).rejects.toThrow('scene lookup failed');
   });
 });
 

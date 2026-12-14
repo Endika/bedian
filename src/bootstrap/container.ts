@@ -16,6 +16,7 @@ import { createSupabaseBoard } from '../infrastructure/supabase/supabaseBoard';
 import { createSupabaseCampaigns } from '../infrastructure/supabase/supabaseCampaigns';
 import { createSupabaseCharacters } from '../infrastructure/supabase/supabaseCharacters';
 import { createSupabaseDice } from '../infrastructure/supabase/supabaseDice';
+import { createSupabaseDossiers } from '../infrastructure/supabase/supabaseDossiers';
 import { createSupabaseGm } from '../infrastructure/supabase/supabaseGm';
 import { createSupabaseMaps } from '../infrastructure/supabase/supabaseMaps';
 import { createSupabaseSeats } from '../infrastructure/supabase/supabaseSeats';
@@ -27,6 +28,7 @@ import {
   createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
   createUnconfiguredDice,
+  createUnconfiguredDossiers,
   createUnconfiguredGm,
   createUnconfiguredMaps,
   createUnconfiguredSeats,
@@ -56,6 +58,7 @@ export function createServices(env: ServiceEnv, origin: string, gmOverride?: GmO
       characters: createUnconfiguredCharacters(),
       campaigns: createUnconfiguredCampaigns(),
       seats: createUnconfiguredSeats(),
+      dossiers: createUnconfiguredDossiers(),
       maps: createUnconfiguredMaps(),
       dice: createUnconfiguredDice(),
       board: createUnconfiguredBoard(),
@@ -76,6 +79,7 @@ export function createServices(env: ServiceEnv, origin: string, gmOverride?: GmO
     characters: createSupabaseCharacters(apis.characters),
     campaigns: createSupabaseCampaigns(apis.campaigns),
     seats: createSupabaseSeats(apis.seats),
+    dossiers: createSupabaseDossiers(apis.dossiers),
     maps: createSupabaseMaps(apis.maps),
     dice: createSupabaseDice(apis.dice),
     board: createSupabaseBoard(apis.board),
