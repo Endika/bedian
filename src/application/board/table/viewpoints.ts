@@ -8,8 +8,8 @@ export const PARTY_VIEWER = 'party';
 
 export type ViewpointOption = { value: string; label: string };
 
-export const GM_VIEWPOINT_LABEL = 'Máster';
-export const PARTY_VIEWPOINT_LABEL = 'El grupo';
+const GM_VIEWPOINT_LABEL = 'Máster';
+const PARTY_VIEWPOINT_LABEL = 'El grupo';
 
 /** Where the game master may look from: the whole board, the party, and each person with a character at the table. */
 export function viewpointOptions(seats: readonly Seat[]): ViewpointOption[] {
