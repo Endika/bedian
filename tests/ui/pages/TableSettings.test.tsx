@@ -167,9 +167,19 @@ describe('the gm', () => {
     expect(radio('Normal').checked).toBe(true);
     expect(radio('IA').checked).toBe(true);
     expect((screen.getByLabelText(/Puede haber romance/) as HTMLInputElement).checked).toBe(false);
-    expect(screen.getByText('Nadie muere y el máster os cuida.')).toBeTruthy();
-    expect(screen.getByText('Se puede morir, pero el máster avisa antes.')).toBeTruthy();
-    expect(screen.getByText('Sin red: mandan las decisiones y las reglas.')).toBeTruthy();
+    expect(
+      screen.getByText(/^Nadie muere\. .*segundas oportunidades.*Los compañeros colaboran/),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /^Se puede morir, pero el máster avisa antes de lo mortal.*suelen seguir el plan del grupo\.$/,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /^Nadie se sale de su papel.*El máster no os protege.*la campaña termina\.$/,
+      ),
+    ).toBeTruthy();
     expect(save().disabled).toBe(true);
     expect(screen.queryByText(PLAYER_NOTE)).toBeNull();
   });
