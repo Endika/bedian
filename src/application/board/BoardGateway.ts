@@ -45,8 +45,11 @@ export type DoorRequest = { boardId: string; edge: EdgeAddress; action: DoorActi
 
 export type DoorAnswer = { version: number; edge: EdgeAddress; state: 'open' | 'closed' };
 
-/** `viewer` is `'party'` for the view of the whole party, or the id of one player of the campaign. */
-export type ViewRequest = { boardId: string; viewer: 'party' | string };
+/**
+ * `viewer` is `'party'` for the view of the whole party, `'gm'` for the whole board as only the game
+ * master may see it, or the id of one player of the campaign.
+ */
+export type ViewRequest = { boardId: string; viewer: 'party' | 'gm' | string };
 
 /**
  * What the server sends that viewer of a board: the map as players hold it, what the party remembers
@@ -75,7 +78,7 @@ export type BoardSummary = { id: string; name: string; version: number; createdA
 export type BoardGateway = {
   move(request: MoveRequest): Promise<BoardResult<MoveAnswer>>;
   door(request: DoorRequest): Promise<BoardResult<DoorAnswer>>;
-  /** The game master asks as the party or as a player; a player only as the party. Anyone else is told the board is not there. Changes nothing. */
+  /** The game master asks as the party, as a player or as `'gm'`; a player only as the party. Anyone else is told the board is not there. Changes nothing. */
   viewAs(request: ViewRequest): Promise<BoardResult<ViewAnswer>>;
   /** Only for the game master of the campaign, from a map of their own. The new board has no tokens. */
   create(request: CreateBoardRequest): Promise<BoardResult<CreatedBoard>>;

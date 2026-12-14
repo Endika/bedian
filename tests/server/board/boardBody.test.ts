@@ -136,6 +136,13 @@ describe('parseDoorBody', () => {
 describe('parseViewBody', () => {
   const PLAYER = 'D0000000-0000-4000-8000-000000000009';
 
+  test('reads the view of the game master', () => {
+    expect(parseViewBody({ boardId: BOARD, as: 'gm' })).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      viewer: 'gm',
+    });
+  });
+
   test('reads the party view with the board in lower case', () => {
     expect(parseViewBody({ boardId: BOARD, as: 'party', junk: 1 })).toStrictEqual({
       boardId: BOARD.toLowerCase(),
