@@ -5,3 +5,11 @@ export function browserStorage(): Storage | null {
     return null;
   }
 }
+
+export function sessionStorageOrNull(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}

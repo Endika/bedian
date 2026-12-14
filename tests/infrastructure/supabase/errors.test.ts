@@ -5,7 +5,9 @@ import {
   mapAuthError,
   mapCampaignError,
   mapCharacterError,
+  mapInviteError,
   mapMapError,
+  mapSeatError,
 } from '../../../src/infrastructure/supabase/errors';
 
 const retryable = { name: 'AuthRetryableFetchError', status: 0, message: 'fetch failed' };
@@ -147,5 +149,35 @@ describe('mapMapError', () => {
     expect(mapMapError({ code: '23514' })).toBe('invalid');
     expect(mapMapError({ code: '42501' })).toBe('unknown');
     expect(mapMapError(null)).toBe('unknown');
+  });
+});
+
+describe('mapSeatError', () => {
+  test('maps network failures', () => {
+    expect(mapSeatError(new TypeError('x'))).toBe('network');
+    expect(mapSeatError(postgrestFetch)).toBe('network');
+  });
+
+  test('maps every code the seat functions raise', () => {
+    expect(mapSeatError({ code: '42501' })).toBe('forbidden');
+    expect(mapSeatError({ code: '54000' })).toBe('too_many');
+    expect(mapSeatError({ code: '23514' })).toBe('invalid');
+    expect(mapSeatError({ code: '22023' })).toBe('invalid');
+    expect(mapSeatError({ code: '22001' })).toBe('unknown');
+    expect(mapSeatError({ code: 'XX000' })).toBe('unknown');
+    expect(mapSeatError(null)).toBe('unknown');
+  });
+});
+
+describe('mapInviteError', () => {
+  test('every refusal of an invitation is one answer', () => {
+    expect(mapInviteError({ code: '22023' })).toBe('invalid_invitation');
+    expect(mapInviteError({ code: '23514' })).toBe('invalid_invitation');
+  });
+
+  test('the rest is as for any seat call', () => {
+    expect(mapInviteError({ code: '42501' })).toBe('forbidden');
+    expect(mapInviteError(new TypeError('x'))).toBe('network');
+    expect(mapInviteError({ code: 'XX000' })).toBe('unknown');
   });
 });

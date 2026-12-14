@@ -14,6 +14,7 @@ import { createFakeDiceStore } from '../fakes/fakeDice';
 import { createFakeGm } from '../fakes/fakeGm';
 import { createFakeMapStore } from '../fakes/fakeMaps';
 import { createFakeProfiles, createFakeRandom, type FakeProfiles } from '../fakes/fakeProfiles';
+import { createFakeSeatStore } from '../fakes/fakeSeats';
 import { createFakeUploads } from '../fakes/fakeUploads';
 import { board } from '../server/board/boardFixtures';
 
@@ -25,6 +26,7 @@ type Setup = {
   random?: Services['random'];
   characters?: Services['characters'];
   campaigns?: Services['campaigns'];
+  seats?: Services['seats'];
   maps?: Services['maps'];
   dice?: Services['dice'];
   board?: Services['board'];
@@ -40,11 +42,16 @@ export function renderApp(path: string, setup: Setup = {}) {
   const compendium = setup.compendium ?? createFakeCompendium();
   const profiles = setup.profiles ?? createFakeProfiles();
   const files = createFakeAssetGatewayStore();
+  const campaignStore = createFakeCampaignStore();
+  const characterStore = createFakeCharacterStore();
   const services: Services = {
     auth,
     account,
-    characters: setup.characters ?? createFakeCharacterStore().as('ana'),
-    campaigns: setup.campaigns ?? createFakeCampaignStore().as('ana'),
+    characters: setup.characters ?? characterStore.as('ana'),
+    campaigns: setup.campaigns ?? campaignStore.as('ana'),
+    seats:
+      setup.seats ??
+      createFakeSeatStore({ campaigns: campaignStore, characters: characterStore }).as('ana'),
     maps: setup.maps ?? createFakeMapStore().as('ana'),
     dice: setup.dice ?? createFakeDiceStore().as('ana'),
     board: setup.board ?? createFakeBoard(board()).as('ana'),

@@ -12,6 +12,7 @@ import { PASSWORD_CHANGED_MESSAGE, UNCONFIGURED_MESSAGE } from '../../applicatio
 import { clearLocalData } from '../../application/board/editor/draftStore';
 import { mapErrorMessage } from '../../application/board/messages';
 import { campaignErrorMessage } from '../../application/campaign/messages';
+import { seatErrorMessage } from '../../application/campaign/seatMessages';
 import { characterErrorMessage } from '../../application/character/messages';
 import { diceErrorMessage } from '../../application/dice/messages';
 import { withBase } from '../../application/navigation/paths';
@@ -28,7 +29,8 @@ const NAME_SAVED_MESSAGE = 'Tu nombre ya está en la crónica.';
 const DELETED_MESSAGE = 'Tu cuenta y tu perfil se han borrado.';
 
 export function Account() {
-  const { auth, account, characters, campaigns, maps, dice, assets, features } = useServices();
+  const { auth, account, characters, campaigns, seats, maps, dice, assets, features } =
+    useServices();
   const { session, ready } = useSessionState();
   const { displayName, setDisplayName } = useProfile();
   const [name, setName] = useState(displayName ?? '');
@@ -121,6 +123,12 @@ export function Account() {
       setExportError(campaignErrorMessage(joined.error));
       return;
     }
+    const seated = await seats.exportMine();
+    if (!seated.ok) {
+      setExporting(false);
+      setExportError(seatErrorMessage(seated.error));
+      return;
+    }
     const library = await maps.exportAll();
     if (!library.ok) {
       setExporting(false);
@@ -144,6 +152,7 @@ export function Account() {
           result.data,
           stored.value,
           joined.value,
+          seated.value,
           library.value,
           rolled.value,
           secret.value,

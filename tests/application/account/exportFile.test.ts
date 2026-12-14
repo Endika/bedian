@@ -37,6 +37,7 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
     data: { width: 10 },
   };
   const roll = { id: 'r1', total: 4 } as never;
+  const seat = { campaignId: 'c1', controller: 'player', position: 2, characterId: null } as const;
   const secret = { rollId: 'r1', salt: 'ab' } as never;
   const file = {
     id: 'f1',
@@ -47,12 +48,15 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
     status: 'ready',
     createdAt: '2026-12-21',
   } as const;
-  expect(serializeOwnData(data, [character], [campaign], [map], [roll], [secret], [file])).toBe(
+  expect(
+    serializeOwnData(data, [character], [campaign], [seat], [map], [roll], [secret], [file]),
+  ).toBe(
     JSON.stringify(
       {
         ...data,
         characters: [character],
         campaigns: [campaign],
+        seats: [seat],
         maps: [map],
         rolls: [roll],
         rollSecrets: [secret],
@@ -62,7 +66,7 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
       2,
     ),
   );
-  expect(serializeOwnData(data, [], [], [], [], [], [])).toBe(
-    '{\n  "userId": "u1",\n  "email": "a@b",\n  "displayName": "ana",\n  "createdAt": "2026-12-11",\n  "characters": [],\n  "campaigns": [],\n  "maps": [],\n  "rolls": [],\n  "rollSecrets": [],\n  "assets": []\n}',
+  expect(serializeOwnData(data, [], [], [], [], [], [], [])).toBe(
+    '{\n  "userId": "u1",\n  "email": "a@b",\n  "displayName": "ana",\n  "createdAt": "2026-12-11",\n  "characters": [],\n  "campaigns": [],\n  "seats": [],\n  "maps": [],\n  "rolls": [],\n  "rollSecrets": [],\n  "assets": []\n}',
   );
 });

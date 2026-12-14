@@ -13,6 +13,11 @@ import type {
   SupabaseCharactersApi,
 } from '../../src/infrastructure/supabase/supabaseCharacters';
 import type { MapRow, SupabaseMapsApi } from '../../src/infrastructure/supabase/supabaseMaps';
+import type {
+  ExportedSeatRow,
+  SeatRow,
+  SupabaseSeatsApi,
+} from '../../src/infrastructure/supabase/supabaseSeats';
 
 type AuthSession = { user: { id: string; email?: string | undefined } };
 type Reply = { data?: { session: AuthSession | null }; error?: unknown } | { throws: unknown };
@@ -412,4 +417,35 @@ export function createFakeMapsApi(replies: MapReplies = {}): FakeMapsApi {
       };
     },
   };
+}
+
+type SeatReplies = {
+  seats?: SeatRow[] | null;
+  exported?: ExportedSeatRow[] | null;
+  /** What the functions that answer with one text give: an id or a token. */
+  text?: string | null;
+  rpcError?: unknown;
+  rpcThrows?: unknown;
+};
+
+export type FakeSeatsApi = SupabaseSeatsApi & {
+  calls: { fn: string; args: unknown }[];
+};
+
+export function createFakeSeatsApi(replies: SeatReplies = {}): FakeSeatsApi {
+  const calls: { fn: string; args: unknown }[] = [];
+  const rpc = async (fn: string, args?: unknown) => {
+    calls.push({ fn, args });
+    if (replies.rpcThrows) throw replies.rpcThrows;
+    const data =
+      fn === 'list_seats'
+        ? replies.seats
+        : fn === 'export_seats'
+          ? replies.exported
+          : fn === 'add_seat' || fn === 'create_invite' || fn === 'accept_invite'
+            ? replies.text
+            : {};
+    return { data: data ?? null, error: replies.rpcError ?? null };
+  };
+  return { calls, rpc: rpc as SupabaseSeatsApi['rpc'] };
 }

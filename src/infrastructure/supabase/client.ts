@@ -8,6 +8,7 @@ import type { SupabaseCharactersApi } from './supabaseCharacters';
 import type { SupabaseDiceApi } from './supabaseDice';
 import type { SupabaseGmApi } from './supabaseGm';
 import type { SupabaseMapsApi } from './supabaseMaps';
+import type { SupabaseSeatsApi } from './supabaseSeats';
 
 export function createSupabaseApis(
   url: string,
@@ -17,6 +18,7 @@ export function createSupabaseApis(
   account: SupabaseAccountApi;
   characters: SupabaseCharactersApi;
   campaigns: SupabaseCampaignsApi;
+  seats: SupabaseSeatsApi;
   maps: SupabaseMapsApi;
   dice: SupabaseDiceApi;
   board: SupabaseBoardApi;
@@ -41,6 +43,9 @@ export function createSupabaseApis(
     campaigns: {
       rpc: client.rpc.bind(client) as unknown as SupabaseCampaignsApi['rpc'],
       from: client.from.bind(client) as unknown as SupabaseCampaignsApi['from'],
+    },
+    seats: {
+      rpc: client.rpc.bind(client) as unknown as SupabaseSeatsApi['rpc'],
     },
     maps: {
       from: client.from.bind(client) as unknown as SupabaseMapsApi['from'],

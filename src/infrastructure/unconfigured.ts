@@ -5,6 +5,7 @@ import type { AuthGateway } from '../application/auth/AuthGateway';
 import type { BoardGateway } from '../application/board/BoardGateway';
 import type { MapRepository } from '../application/board/MapRepository';
 import type { CampaignAccess } from '../application/campaign/CampaignAccess';
+import type { CampaignSeats } from '../application/campaign/CampaignSeats';
 import type { CharacterRepository } from '../application/character/CharacterRepository';
 import type { DiceGateway } from '../application/dice/DiceGateway';
 
@@ -56,6 +57,20 @@ export function createUnconfiguredCampaigns(): CampaignAccess {
     setPhysicalDice: async () => UNAVAILABLE,
     setTableSettings: async () => UNAVAILABLE,
     exportAll: async () => UNAVAILABLE,
+  };
+}
+
+export function createUnconfiguredSeats(): CampaignSeats {
+  return {
+    list: async () => UNAVAILABLE,
+    addSeat: async () => UNAVAILABLE,
+    removeSeat: async () => UNAVAILABLE,
+    createInvite: async () => UNAVAILABLE,
+    acceptInvite: async () => UNAVAILABLE,
+    setSeatCharacter: async () => UNAVAILABLE,
+    leaveSeat: async () => UNAVAILABLE,
+    releaseSeat: async () => UNAVAILABLE,
+    exportMine: async () => UNAVAILABLE,
   };
 }
 

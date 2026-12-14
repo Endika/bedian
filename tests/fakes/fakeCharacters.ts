@@ -29,6 +29,7 @@ export type FakeCharacterStore = {
   /** Overwrites what is stored, as an old or damaged record would be. */
   overwrite(id: string, data: unknown, schemaVersion?: number): void;
   ownerOf(id: string): string | undefined;
+  profileOf(id: string): string | undefined;
   calls: string[];
 };
 
@@ -58,6 +59,7 @@ export function createFakeCharacterStore(options: FakeCharactersOptions = {}): F
   return {
     calls,
     ownerOf: (id) => rows.get(id)?.ownerId,
+    profileOf: (id) => rows.get(id)?.profileId,
 
     overwrite(id, data, schemaVersion) {
       const row = rows.get(id) as Row;

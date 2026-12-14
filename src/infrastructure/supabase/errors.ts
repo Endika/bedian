@@ -2,6 +2,7 @@ import type { AccountError } from '../../application/account/AccountGateway';
 import type { AuthError } from '../../application/auth/AuthGateway';
 import type { MapStoreError } from '../../application/board/MapRepository';
 import type { CampaignStoreError } from '../../application/campaign/CampaignAccess';
+import type { SeatError } from '../../application/campaign/CampaignSeats';
 import type { CharacterStoreError } from '../../application/character/CharacterRepository';
 
 type ErrorFields = { name?: unknown; code?: unknown; message?: unknown };
@@ -78,6 +79,21 @@ export function mapCampaignError(error: unknown): CampaignStoreError {
   if (code === '54000') return 'too_many';
   if (code === '23514' || (typeof code === 'string' && code.startsWith('22'))) return 'invalid';
   return 'unknown';
+}
+
+export function mapSeatError(error: unknown): SeatError {
+  if (isNetworkError(error)) return 'network';
+  const code = field(error, 'code');
+  if (code === '42501') return 'forbidden';
+  if (code === '54000') return 'too_many';
+  if (code === '23514' || code === '22023') return 'invalid';
+  return 'unknown';
+}
+
+/** Whatever refuses an invitation is the same answer, so that a token cannot be probed. */
+export function mapInviteError(error: unknown): SeatError {
+  const mapped = mapSeatError(error);
+  return mapped === 'invalid' ? 'invalid_invitation' : mapped;
 }
 
 export const mapCharacterError: (error: unknown) => CharacterStoreError = mapStoreError;

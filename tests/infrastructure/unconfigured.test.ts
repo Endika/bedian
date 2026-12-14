@@ -10,6 +10,7 @@ import {
   createUnconfiguredDice,
   createUnconfiguredGm,
   createUnconfiguredMaps,
+  createUnconfiguredSeats,
 } from '../../src/infrastructure/unconfigured';
 
 test('the auth adapter answers network and reports no session', async () => {
@@ -103,4 +104,18 @@ test('the game master adapter answers network to everything', async () => {
     ok: false,
     error: 'network',
   });
+});
+
+test('the seats adapter answers network to everything', async () => {
+  const seats = createUnconfiguredSeats();
+  const network = { ok: false, error: 'network' };
+  expect(await seats.list('c')).toStrictEqual(network);
+  expect(await seats.addSeat('c', 'player')).toStrictEqual(network);
+  expect(await seats.removeSeat('s')).toStrictEqual(network);
+  expect(await seats.createInvite('s')).toStrictEqual(network);
+  expect(await seats.acceptInvite('t')).toStrictEqual(network);
+  expect(await seats.setSeatCharacter('s', null)).toStrictEqual(network);
+  expect(await seats.leaveSeat('s')).toStrictEqual(network);
+  expect(await seats.releaseSeat('s')).toStrictEqual(network);
+  expect(await seats.exportMine()).toStrictEqual(network);
 });

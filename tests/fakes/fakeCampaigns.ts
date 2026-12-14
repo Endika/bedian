@@ -33,6 +33,11 @@ export type FakeCampaignStore = {
   /** A plain campaign created by `ownerId`, who becomes its gm, as the table's trigger does. */
   seedCampaign(ownerId: string, title: string): string;
   addPlayer(campaignId: string, userId: string): void;
+  /** What the person is at the campaign, or undefined when they do not belong to it. */
+  roleOf(campaignId: string, userId: string): CampaignRole | undefined;
+  /** Takes a person out of a campaign unless they run it, as freeing a seat does. */
+  dropMember(campaignId: string, userId: string): void;
+  profileOf(campaignId: string): string | undefined;
   calls: string[];
 };
 
@@ -98,6 +103,15 @@ export function createFakeCampaignStore(options: FakeCampaignsOptions = {}): Fak
     addPlayer(campaignId, userId) {
       (rows.get(campaignId) as Row).members.set(userId, 'player');
     },
+
+    roleOf: (campaignId, userId) => rows.get(campaignId)?.members.get(userId),
+
+    dropMember(campaignId, userId) {
+      const members = rows.get(campaignId)?.members;
+      if (members?.get(userId) === 'player') members.delete(userId);
+    },
+
+    profileOf: (campaignId) => rows.get(campaignId)?.profileId,
 
     as(userId) {
       const mine = () => [...rows.values()].filter((row) => row.ownerId === userId);

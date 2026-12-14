@@ -328,3 +328,21 @@ test('without the variables there is no game master of the caller either', async
   });
   expect(await gm.takeTurn({} as never)).toStrictEqual({ ok: false, error: 'network' });
 });
+
+test('the seats are unavailable without the variables', async () => {
+  const { seats } = createServices({}, ORIGIN);
+  expect(await seats.exportMine()).toStrictEqual({ ok: false, error: 'network' });
+});
+
+test('the seats are requested through the functions of the real client', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}`);
+    return new Response('[]', { status: 200 });
+  });
+  const { seats } = createServices(CONFIGURED, ORIGIN);
+  const exported = await seats.exportMine();
+  vi.unstubAllGlobals();
+  expect(exported).toStrictEqual({ ok: true, value: [] });
+  expect(requests).toStrictEqual(['POST:http://localhost:54321/rest/v1/rpc/export_seats']);
+});
