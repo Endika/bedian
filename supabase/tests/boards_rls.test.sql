@@ -52,8 +52,8 @@ grant execute on function public.tmp_affected(text) to authenticated;
 select has_index('public', 'boards', 'boards_campaign_id_idx', 'boards are indexed by campaign');
 select has_index('public', 'tokens', 'tokens_board_id_idx', 'tokens are indexed by board');
 select is((select count(*)::int from pg_policies where tablename = 'boards'), 4, 'boards have a read policy and three for the game master');
-select is((select count(*)::int from pg_policies where tablename = 'tokens'), 4, 'tokens have a read policy and three for the game master');
-select is((select count(*)::int from pg_policies where tablename = 'board_secrets'), 1, 'board secrets have one policy');
+select is((select count(*)::int from pg_policies where tablename = 'tokens'), 1, 'tokens have a read policy and none to write: the board function writes them');
+select is((select count(*)::int from pg_policies where tablename = 'board_secrets'), 1, 'board secrets have one policy, to read');
 select is(
   (select array_agg(privilege_type::text order by privilege_type)
      from information_schema.role_table_grants
@@ -65,15 +65,15 @@ select is(
   (select array_agg(privilege_type::text order by privilege_type)
      from information_schema.role_table_grants
     where table_name = 'tokens' and table_schema = 'public' and grantee = 'authenticated'),
-  array['DELETE', 'SELECT'],
-  'authenticated has table grants of select and delete on tokens, and column grants for the rest'
+  array['SELECT'],
+  'authenticated only reads tokens'
 );
 select is(
   (select array_agg(privilege_type::text order by privilege_type)
      from information_schema.role_table_grants
     where table_name = 'board_secrets' and table_schema = 'public' and grantee = 'authenticated'),
-  array['DELETE', 'INSERT', 'SELECT', 'UPDATE'],
-  'authenticated has every grant on board secrets, the policy keeps it to the game master'
+  array['SELECT'],
+  'authenticated only reads board secrets, and the policy keeps it to the game master'
 );
 select is(
   (select count(*)::int from information_schema.role_table_grants
@@ -94,8 +94,9 @@ select ok(
   'a token does not change board'
 );
 select ok(
-  has_column_privilege('authenticated', 'public.tokens', 'x', 'update'),
-  'the game master may move a token'
+  not has_column_privilege('authenticated', 'public.tokens', 'x', 'update')
+    and not has_column_privilege('authenticated', 'public.tokens', 'x', 'insert'),
+  'nobody moves or places a token by hand'
 );
 select ok(
   not has_function_privilege('authenticated', 'public.board_apply_move(uuid, uuid, int, int, int, text, uuid[])', 'execute'),
@@ -246,33 +247,31 @@ select is(
   'old',
   'the secrets are the real map'
 );
-select lives_ok(
+select throws_ok(
   $$ insert into public.tokens (id, board_id, side, x, y, size)
      values ('f0000000-0000-0000-0000-00000000000a', '0a000000-0000-0000-0000-000000000001', 'foe', 5, 5, 1) $$,
-  'the game master places a token'
+  '42501', null, 'the game master cannot place a token by hand'
 );
-select is(
-  public.tmp_affected($$ update public.tokens set x = 6, hidden = true where id = 'f0000000-0000-0000-0000-00000000000a' $$),
-  1,
-  'the game master moves and hides it freely'
+select throws_ok(
+  $$ select public.tmp_affected($q$ update public.tokens set x = 6, hidden = true where id = 'f0000000-0000-0000-0000-000000000002' $q$) $$,
+  '42501', null, 'nor move or hide one'
 );
-select is(
-  public.tmp_affected($$ delete from public.tokens where id = 'f0000000-0000-0000-0000-00000000000a' $$),
-  1,
-  'and removes it'
+select throws_ok(
+  $$ select public.tmp_affected($q$ delete from public.tokens where id = 'f0000000-0000-0000-0000-000000000002' $q$) $$,
+  '42501', null, 'nor remove one'
 );
 select lives_ok(
   $$ insert into public.boards (id, campaign_id, map_snapshot, schema_version)
      values ('0a000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', '{"edges":"EQ==","zones":[],"tokens":[]}', 1) $$,
   'the game master adds a board'
 );
-select lives_ok(
+select throws_ok(
   $$ insert into public.board_secrets (board_id, data) values ('0a000000-0000-0000-0000-000000000002', '{"edges":"EQ==","zones":[],"tokens":[]}') $$,
-  'and its secrets'
+  '42501', null, 'but not its secrets: the board function writes them'
 );
-select lives_ok(
-  $$ update public.board_secrets set data = '{"edges":"YA==","zones":[],"tokens":[]}' where board_id = '0a000000-0000-0000-0000-000000000002' $$,
-  'the game master keeps real secret doors in the secrets'
+select throws_ok(
+  $$ select public.tmp_affected($q$ update public.board_secrets set data = '{"edges":"YA==","zones":[],"tokens":[]}' where board_id = '0a000000-0000-0000-0000-000000000001' $q$) $$,
+  '42501', null, 'nor rewrite them'
 );
 select lives_ok(
   $$ update public.boards set map_snapshot = '{"edges":"VQ==","zones":[],"tokens":[]}' where id = '0a000000-0000-0000-0000-000000000002' $$,
@@ -302,9 +301,9 @@ select throws_ok(
   $$ insert into public.board_secrets (board_id, data) values ('0b000000-0000-0000-0000-000000000002', '{}') $$,
   '42501', null, 'nor secrets'
 );
-select is(public.tmp_affected($$ update public.tokens set x = 9 where id = 'f0000000-0000-0000-0000-0000000000b1' $$), 0, 'nor move a token of B');
-select is(public.tmp_affected($$ delete from public.tokens where id = 'f0000000-0000-0000-0000-0000000000b1' $$), 0, 'nor delete it');
-select is(public.tmp_affected($$ update public.board_secrets set data = '{}' where board_id = '0b000000-0000-0000-0000-000000000001' $$), 0, 'nor rewrite the secrets of B');
+select throws_ok($$ select public.tmp_affected($q$ update public.tokens set x = 9 where id = 'f0000000-0000-0000-0000-0000000000b1' $q$) $$, '42501', null, 'nor move a token of B');
+select throws_ok($$ select public.tmp_affected($q$ delete from public.tokens where id = 'f0000000-0000-0000-0000-0000000000b1' $q$) $$, '42501', null, 'nor delete it');
+select throws_ok($$ select public.tmp_affected($q$ update public.board_secrets set data = '{}' where board_id = '0b000000-0000-0000-0000-000000000001' $q$) $$, '42501', null, 'nor rewrite the secrets of B');
 select is(public.tmp_affected($$ update public.boards set background_asset_id = null where id = '0b000000-0000-0000-0000-000000000001' $$), 0, 'nor update its board');
 select is(public.tmp_affected($$ delete from public.boards where id = '0b000000-0000-0000-0000-000000000001' $$), 0, 'nor delete it');
 
@@ -336,9 +335,9 @@ select throws_ok(
      values ('0a000000-0000-0000-0000-000000000001', 'party', 'dddddddd-dddd-dddd-dddd-dddddddddddd', 5, 5, 1) $$,
   '42501', null, 'a player cannot place a token'
 );
-select is(public.tmp_affected($$ update public.tokens set x = 9 where id = 'f0000000-0000-0000-0000-000000000001' $$), 0, 'a player cannot move even their own token');
-select is(public.tmp_affected($$ update public.tokens set hidden = false, visible_to_party = true where id = 'f0000000-0000-0000-0000-000000000002' $$), 0, 'nor reveal a foe');
-select is(public.tmp_affected($$ delete from public.tokens where id = 'f0000000-0000-0000-0000-000000000001' $$), 0, 'nor delete a token');
+select throws_ok($$ select public.tmp_affected($q$ update public.tokens set x = 9 where id = 'f0000000-0000-0000-0000-000000000001' $q$) $$, '42501', null, 'a player cannot move even their own token');
+select throws_ok($$ select public.tmp_affected($q$ update public.tokens set hidden = false, visible_to_party = true where id = 'f0000000-0000-0000-0000-000000000002' $q$) $$, '42501', null, 'nor reveal a foe');
+select throws_ok($$ select public.tmp_affected($q$ delete from public.tokens where id = 'f0000000-0000-0000-0000-000000000001' $q$) $$, '42501', null, 'nor delete a token');
 select throws_ok(
   $$ insert into public.boards (campaign_id, map_snapshot, schema_version)
      values ('a0000000-0000-0000-0000-000000000001', '{"edges":"EQ==","zones":[],"tokens":[]}', 1) $$,
@@ -350,8 +349,8 @@ select throws_ok(
   $$ insert into public.board_secrets (board_id, data) values ('0a000000-0000-0000-0000-000000000001', '{}') $$,
   '42501', null, 'a player cannot write secrets'
 );
-select is(public.tmp_affected($$ update public.board_secrets set data = '{}' where board_id = '0a000000-0000-0000-0000-000000000001' $$), 0, 'nor update them');
-select is(public.tmp_affected($$ delete from public.board_secrets where board_id = '0a000000-0000-0000-0000-000000000001' $$), 0, 'nor delete them');
+select throws_ok($$ select public.tmp_affected($q$ update public.board_secrets set data = '{}' where board_id = '0a000000-0000-0000-0000-000000000001' $q$) $$, '42501', null, 'nor update them');
+select throws_ok($$ select public.tmp_affected($q$ delete from public.board_secrets where board_id = '0a000000-0000-0000-0000-000000000001' $q$) $$, '42501', null, 'nor delete them');
 select throws_ok(
   $$ select public.board_apply_move('0a000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000001', 9, 9, 1, 'AA==', '{}') $$,
   '42501', null, 'a player cannot call the move function directly'

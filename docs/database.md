@@ -135,12 +135,12 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
 - A check constraint (`public.board_snapshot_is_public`) keeps the snapshot honest whoever writes it: no
   packed edge may hold a secret door, and there are no zones and no tokens in it.
 - `public.board_secrets` holds the whole map (real secret doors and zones). Only the game master reads
-  or writes it, and the `board` function with the service role.
+  it, and only the `board` function, with the service role, writes it.
 - `public.tokens` holds the pieces and their live position: side, owner, size and category (the check
   keeps them in agreement), label, the feet one move may cost, a light, `visible_to_party` and
-  `hidden`. The game master reads and writes all of them. A player reads the party, the scenery that is not
-  hidden, and a foe or a neutral only when the party sees it and it is not hidden, and never inserts,
-  updates or deletes. At most 300 per board. A token outlives the account of its owner (`owner_id` goes to null).
+  `hidden`. The game master reads all of them. A player reads the party, the scenery that is not
+  hidden, and a foe or a neutral only when the party sees it and it is not hidden. Nobody who is signed
+  in inserts, updates or deletes: the `board` function does, with the service role. At most 300 per board. A token outlives the account of its owner (`owner_id` goes to null).
 - Players move only through `board_apply_move` and `board_apply_door`, executable by the service role
   alone. The game master places, removes and patches tokens through `board_apply_place`,
   `board_apply_remove` and `board_apply_patch`, on the same terms, and `board_create` inserts the tokens
