@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.101.0](https://github.com/Endika/bedian/compare/v0.100.0...v0.101.0) (2026-12-14)
+
+
+### Features
+
+* take a map of the library to the table of a campaign ([095e343](https://github.com/Endika/bedian/commit/095e3435b3d837549ba1d2dd35b0a0e79f7af291))
+
 ## [0.100.0](https://github.com/Endika/bedian/compare/v0.99.0...v0.100.0) (2026-12-14)
 
 
