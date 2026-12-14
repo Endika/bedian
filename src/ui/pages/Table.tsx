@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
+import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import { campaignErrorMessage } from '../../application/campaign/messages';
 import { diceErrorMessage } from '../../application/dice/messages';
 import { firstSides } from '../../application/dice/quickRolls';
@@ -10,9 +11,9 @@ import {
   type RollSecret,
 } from '../../application/dice/RollMessage';
 import { withBase } from '../../application/navigation/paths';
-import { SRD_MECHANICS_ID } from '../../domain/mechanics/mechanicsIds';
 import { useProfile } from '../auth/ProfileProvider';
 import { useSessionState } from '../auth/SessionProvider';
+import { useSandbox } from '../campaign/useSandbox';
 import { DiceTray } from '../dice/DiceTray';
 import { DieStage } from '../dice/DieStage';
 import { RollLog } from '../dice/RollLog';
@@ -24,16 +25,15 @@ const TITLE = 'Mesa';
 const LEAD =
   'Tira los dados y deja constancia: cada tirada la decide el servidor, no el dado de la pantalla.';
 const YOU = 'Tú';
-// The table is the person's own sandbox, where they are the gm; reading the role of a shared table comes with its screen.
-const IS_GM = true;
 
 type Phase = 'idle' | 'waiting' | 'animating';
 
 function Seat() {
   const { campaigns, dice } = useServices();
   const { displayName } = useProfile();
-  const [campaignId, setCampaignId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { campaignId, error } = useSandbox();
+  const [role, setRole] = useState<CampaignRole | null>(null);
+  const isGm = role === 'gm';
   const [phase, setPhase] = useState<Phase>('idle');
   const [shakeSides, setShakeSides] = useState(20);
   const [active, setActive] = useState<OpenRoll | null>(null);
@@ -45,24 +45,14 @@ function Seat() {
   const [savingSettings, setSavingSettings] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    campaigns.ensureSandbox(SRD_MECHANICS_ID).then((result) => {
-      if (cancelled) return;
-      if (result.ok) setCampaignId(result.value.id);
-      else setError(campaignErrorMessage(result.error));
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [campaigns]);
-
-  useEffect(() => {
     if (!campaignId) return;
     let cancelled = false;
     campaigns.getSettings(campaignId).then((result) => {
       if (cancelled) return;
-      if (result.ok) setAllowPhysical(result.value.allowPhysicalDice);
-      else setSettingsError(campaignErrorMessage(result.error));
+      if (result.ok) {
+        setAllowPhysical(result.value.allowPhysicalDice);
+        setRole(result.value.role);
+      } else setSettingsError(campaignErrorMessage(result.error));
     });
     return () => {
       cancelled = true;
@@ -126,16 +116,30 @@ function Seat() {
   return (
     <div class="table-layout">
       <div class="table-main">
+        {isGm ? (
+          <p class="dice-settings">
+            <a href={withBase('/mesa/ajustes')}>Ajustes de la mesa</a>
+          </p>
+        ) : null}
         <div class="dice-settings">
-          <label>
-            <input
-              type="checkbox"
-              checked={allowPhysical}
-              aria-disabled={savingSettings ? 'true' : undefined}
-              onChange={(event) => togglePhysical(campaignId, event.currentTarget.checked)}
-            />{' '}
-            Permitir dados físicos en esta mesa
-          </label>
+          {isGm ? (
+            <label>
+              <input
+                type="checkbox"
+                checked={allowPhysical}
+                aria-disabled={savingSettings ? 'true' : undefined}
+                onChange={(event) => togglePhysical(campaignId, event.currentTarget.checked)}
+              />{' '}
+              Permitir dados físicos en esta mesa
+            </label>
+          ) : null}
+          {role === 'player' ? (
+            <p class="form-note">
+              {allowPhysical
+                ? 'En esta mesa se aceptan dados físicos.'
+                : 'En esta mesa solo cuentan los dados del servidor.'}
+            </p>
+          ) : null}
           {settingsError ? (
             <p class="form-error" role="alert">
               {settingsError}
@@ -150,7 +154,7 @@ function Seat() {
         />
         <DiceTray
           campaignId={campaignId}
-          isGm={IS_GM}
+          isGm={isGm}
           allowPhysical={allowPhysical}
           disabled={phase !== 'idle'}
           onStart={(spec) => {
@@ -183,7 +187,7 @@ function Seat() {
             {revealError}
           </p>
         ) : null}
-        <RollLog rolls={log} whoOf={whoOf} secrets={secrets} isGm={IS_GM} onReveal={reveal} />
+        <RollLog rolls={log} whoOf={whoOf} secrets={secrets} isGm={isGm} onReveal={reveal} />
       </div>
     </div>
   );

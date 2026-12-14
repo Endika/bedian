@@ -11,6 +11,9 @@ import { SignIn } from './pages/SignIn';
 
 const Credits = lazy(() => import('./pages/Credits').then((module) => module.Credits));
 const Table = lazy(() => import('./pages/Table').then((module) => module.Table));
+const TableSettings = lazy(() =>
+  import('./pages/TableSettings').then((module) => module.TableSettings),
+);
 const CompendiumHub = lazy(() =>
   import('./pages/compendium/CompendiumHub').then((module) => module.CompendiumHub),
 );
@@ -79,6 +82,13 @@ export const routes: AppRoute[] = [
   { path: '/mapas', title: 'Mapas', component: MapLibrary, signedIn: true },
   { path: '/mapas/:id', title: 'Editor de mapas', component: MapEditor, inNav: false },
   { path: '/mesa', title: 'Mesa', component: Table, signedIn: true },
+  {
+    path: '/mesa/ajustes',
+    title: 'Ajustes de la mesa',
+    component: TableSettings,
+    signedIn: true,
+    inNav: false,
+  },
   { path: '/entrar', title: 'Entrar', component: SignIn, inNav: false },
   { path: '/recuperar', title: 'Recuperar contraseña', component: ForgotPassword, inNav: false },
   { path: '/restablecer', title: 'Elegir contraseña', component: ResetPassword, inNav: false },

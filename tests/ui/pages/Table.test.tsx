@@ -546,3 +546,60 @@ describe('physical dice at the table', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
+
+describe('the role at the table', () => {
+  test('the gm gets a link to the settings of the table and the physical dice switch', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns });
+    const link = await screen.findByRole('link', { name: 'Ajustes de la mesa' });
+    expect(link.getAttribute('href')).toBe('/bedian/mesa/ajustes');
+    expect(screen.getByLabelText('Permitir dados físicos en esta mesa')).toBeTruthy();
+    expect(screen.queryByText(/En esta mesa/)).toBeNull();
+  });
+
+  test('a player gets neither the link nor the switch, only whether physical dice count', async () => {
+    const { auth, campaignStore, id } = await seat();
+    const player = campaignStore.as('user-pau@example.com');
+    campaignStore.addPlayer(id, 'user-pau@example.com');
+    const campaigns: CampaignAccess = {
+      ...player,
+      ensureSandbox: async () => ({
+        ok: true,
+        value: { id, title: 'Mesa', profileId: 'srd-5.2', kind: 'sandbox', createdAt: '' },
+      }),
+    };
+    renderApp('/bedian/mesa', { auth, campaigns });
+    await screen.findByRole('heading', { level: 2, name: 'Bandeja de dados' });
+    await waitFor(() => expect(campaignStore.calls).toContain('getSettings:user-pau@example.com'));
+    expect(screen.queryByRole('link', { name: 'Ajustes de la mesa' })).toBeNull();
+    expect(screen.queryByLabelText('Permitir dados físicos en esta mesa')).toBeNull();
+    expect(screen.getByText('En esta mesa solo cuentan los dados del servidor.')).toBeTruthy();
+  });
+
+  test('a player at a table that takes physical dice is told so', async () => {
+    const { auth, campaigns: gmSide, campaignStore, id } = await seat();
+    await gmSide.setPhysicalDice(id, true);
+    campaignStore.addPlayer(id, 'user-pau@example.com');
+    const campaigns: CampaignAccess = {
+      ...campaignStore.as('user-pau@example.com'),
+      ensureSandbox: async () => ({
+        ok: true,
+        value: { id, title: 'Mesa', profileId: 'srd-5.2', kind: 'sandbox', createdAt: '' },
+      }),
+    };
+    renderApp('/bedian/mesa', { auth, campaigns });
+    expect(await screen.findByText('En esta mesa se aceptan dados físicos.')).toBeTruthy();
+    expect(screen.queryByLabelText('Permitir dados físicos en esta mesa')).toBeNull();
+  });
+
+  test('while the role is unknown, or if it cannot be read, nobody is taken for the gm', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp('/bedian/mesa', {
+      auth,
+      campaigns: { ...campaigns, getSettings: async () => ({ ok: false, error: 'network' }) },
+    });
+    await screen.findByText(/Los cuervos mensajeros/);
+    expect(screen.queryByRole('link', { name: 'Ajustes de la mesa' })).toBeNull();
+    expect(screen.queryByText(/En esta mesa/)).toBeNull();
+  });
+});
