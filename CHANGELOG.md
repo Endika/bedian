@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.89.0](https://github.com/Endika/bedian/compare/v0.88.0...v0.89.0) (2026-12-14)
+
+
+### Features
+
+* read and change the table settings of a campaign ([524b9f0](https://github.com/Endika/bedian/commit/524b9f024dcd31f64423efaaef059e1d4ec7178a))
+
 ## [0.88.0](https://github.com/Endika/bedian/compare/v0.87.2...v0.88.0) (2026-12-14)
 
 
