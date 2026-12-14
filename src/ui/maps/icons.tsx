@@ -12,6 +12,7 @@ type EditorIconName =
   | 'help'
   | 'close'
   | 'minimap'
+  | 'center'
   | 'back';
 
 const DASHED = { 'stroke-dasharray': '3 2.6' };
@@ -84,6 +85,12 @@ const PATHS: Record<EditorIconName, ComponentChildren> = {
   ),
   close: <path d="M6 6l12 12M18 6 6 18" />,
   minimap: <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2ZM9 4v14M15 6v14" />,
+  center: (
+    <>
+      <circle cx="12" cy="12" r="3.5" />
+      <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
+    </>
+  ),
   back: <path d="m14.5 5.5-6.5 6.5 6.5 6.5" />,
 };
 

@@ -195,14 +195,20 @@ export function describeBoardGateway(name: string, make: BoardFactory): void {
       });
     });
 
-    test('a player or an outsider asking for a view finds no board', async () => {
+    test('a player asking for a view is answered as the party, and for another player finds no board', async () => {
       const table = start(make);
-      for (const user of ['u1', 'stranger']) {
-        expect(await table.as(user).viewAs({ boardId: BOARD, viewer: 'party' })).toStrictEqual({
-          ok: false,
-          error: 'board_not_found',
-        });
-      }
+      const asked = await table.as('u1').viewAs({ boardId: BOARD, viewer: 'party' });
+      expect(asked).toMatchObject({ ok: true, value: { viewer: 'party' } });
+      expect(await table.as('u1').viewAs({ boardId: BOARD, viewer: ANA })).toStrictEqual({
+        ok: false,
+        error: 'board_not_found',
+      });
+    });
+
+    test('an outsider asking for a view finds no board', async () => {
+      expect(
+        await start(make).as('stranger').viewAs({ boardId: BOARD, viewer: 'party' }),
+      ).toStrictEqual({ ok: false, error: 'board_not_found' });
     });
 
     test('the view changes nothing: the board stays at its version', async () => {

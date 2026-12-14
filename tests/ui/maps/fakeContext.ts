@@ -163,6 +163,7 @@ export const PALETTE = {
   tokenText: 'tokenText',
   tokenEdge: 'tokenEdge',
   shadow: 'shadow',
+  fog: 'fog',
   previewWall: 'previewWall',
   previewDoor: 'previewDoor',
   previewWindow: 'previewWindow',

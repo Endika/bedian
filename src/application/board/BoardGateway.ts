@@ -75,7 +75,7 @@ export type BoardSummary = { id: string; name: string; version: number; createdA
 export type BoardGateway = {
   move(request: MoveRequest): Promise<BoardResult<MoveAnswer>>;
   door(request: DoorRequest): Promise<BoardResult<DoorAnswer>>;
-  /** Only for the game master of the campaign; anyone else is told the board is not there. Changes nothing. */
+  /** The game master asks as the party or as a player; a player only as the party. Anyone else is told the board is not there. Changes nothing. */
   viewAs(request: ViewRequest): Promise<BoardResult<ViewAnswer>>;
   /** Only for the game master of the campaign, from a map of their own. The new board has no tokens. */
   create(request: CreateBoardRequest): Promise<BoardResult<CreatedBoard>>;

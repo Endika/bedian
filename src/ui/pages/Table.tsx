@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { useRoute } from 'preact-iso';
 import { UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import { campaignErrorMessage } from '../../application/campaign/messages';
@@ -13,12 +14,14 @@ import {
 import { withBase } from '../../application/navigation/paths';
 import { useProfile } from '../auth/ProfileProvider';
 import { useSessionState } from '../auth/SessionProvider';
+import { TableBoard } from '../board/TableBoard';
 import { useSandbox } from '../campaign/useSandbox';
 import { DiceTray } from '../dice/DiceTray';
 import { DieStage } from '../dice/DieStage';
 import { RollLog } from '../dice/RollLog';
 import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
+import '../board/tableBoard.css';
 import '../dice/dice.css';
 
 const TITLE = 'Mesa';
@@ -28,10 +31,11 @@ const YOU = 'Tú';
 
 type Phase = 'idle' | 'waiting' | 'animating';
 
-function Seat() {
+type SeatProps = { campaignId: string; settingsPath: string; userId: string };
+
+function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   const { campaigns, dice } = useServices();
   const { displayName } = useProfile();
-  const { campaignId, error } = useSandbox();
   const [role, setRole] = useState<CampaignRole | null>(null);
   const isGm = role === 'gm';
   const [phase, setPhase] = useState<Phase>('idle');
@@ -45,7 +49,6 @@ function Seat() {
   const [savingSettings, setSavingSettings] = useState(false);
 
   useEffect(() => {
-    if (!campaignId) return;
     let cancelled = false;
     campaigns.getSettings(campaignId).then((result) => {
       if (cancelled) return;
@@ -98,6 +101,96 @@ function Seat() {
     }
   };
 
+  return (
+    <div class="table-stage">
+      <section class="table-board-area" aria-label="Tablero">
+        <TableBoard campaignId={campaignId} role={role} userId={userId} />
+      </section>
+      <div class="table-side">
+        <div class="table-layout">
+          <div class="table-main">
+            {isGm ? (
+              <p class="dice-settings">
+                <a href={withBase(settingsPath)}>Ajustes de la mesa</a>
+              </p>
+            ) : null}
+            <div class="dice-settings">
+              {isGm ? (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={allowPhysical}
+                    aria-disabled={savingSettings ? 'true' : undefined}
+                    onChange={(event) => togglePhysical(campaignId, event.currentTarget.checked)}
+                  />{' '}
+                  Permitir dados físicos en esta mesa
+                </label>
+              ) : null}
+              {role === 'player' ? (
+                <p class="form-note">
+                  {allowPhysical
+                    ? 'En esta mesa se aceptan dados físicos.'
+                    : 'En esta mesa solo cuentan los dados del servidor.'}
+                </p>
+              ) : null}
+              {settingsError ? (
+                <p class="form-error" role="alert">
+                  {settingsError}
+                </p>
+              ) : null}
+            </div>
+            <DieStage
+              roll={phase === 'waiting' ? null : active}
+              waiting={phase === 'waiting'}
+              waitingSides={shakeSides}
+              onSettled={() => active && settle(active)}
+            />
+            <DiceTray
+              campaignId={campaignId}
+              isGm={isGm}
+              allowPhysical={allowPhysical}
+              disabled={phase !== 'idle'}
+              onStart={(spec) => {
+                setActive(null);
+                setShakeSides(firstSides(spec));
+                setPhase('waiting');
+              }}
+              onResult={(roll) => {
+                if (roll.source === 'physical') {
+                  // Real dice have nothing to throw: the log card is the whole answer.
+                  setActive(null);
+                  settle(roll);
+                } else if (isOpen(roll)) {
+                  setActive(roll);
+                  setPhase('animating');
+                } else {
+                  setActive(null);
+                  keepSealed(roll);
+                }
+              }}
+              onFail={() => {
+                setActive(null);
+                setPhase('idle');
+              }}
+            />
+          </div>
+          <div>
+            {revealError ? (
+              <p class="form-error" role="alert">
+                {revealError}
+              </p>
+            ) : null}
+            <RollLog rolls={log} whoOf={whoOf} secrets={secrets} isGm={isGm} onReveal={reveal} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The test table of the person, which has to be opened before there is a campaign to sit at. */
+function SandboxSeat({ userId }: { userId: string }) {
+  const { campaignId, error } = useSandbox();
   if (error) {
     return (
       <p class="panel" role="alert">
@@ -105,96 +198,19 @@ function Seat() {
       </p>
     );
   }
-
-  if (!campaignId)
+  if (!campaignId) {
     return (
       <p class="panel" role="status">
         Preparando la mesa…
       </p>
     );
-
-  return (
-    <div class="table-layout">
-      <div class="table-main">
-        {isGm ? (
-          <p class="dice-settings">
-            <a href={withBase('/mesa/ajustes')}>Ajustes de la mesa</a>
-          </p>
-        ) : null}
-        <div class="dice-settings">
-          {isGm ? (
-            <label>
-              <input
-                type="checkbox"
-                checked={allowPhysical}
-                aria-disabled={savingSettings ? 'true' : undefined}
-                onChange={(event) => togglePhysical(campaignId, event.currentTarget.checked)}
-              />{' '}
-              Permitir dados físicos en esta mesa
-            </label>
-          ) : null}
-          {role === 'player' ? (
-            <p class="form-note">
-              {allowPhysical
-                ? 'En esta mesa se aceptan dados físicos.'
-                : 'En esta mesa solo cuentan los dados del servidor.'}
-            </p>
-          ) : null}
-          {settingsError ? (
-            <p class="form-error" role="alert">
-              {settingsError}
-            </p>
-          ) : null}
-        </div>
-        <DieStage
-          roll={phase === 'waiting' ? null : active}
-          waiting={phase === 'waiting'}
-          waitingSides={shakeSides}
-          onSettled={() => active && settle(active)}
-        />
-        <DiceTray
-          campaignId={campaignId}
-          isGm={isGm}
-          allowPhysical={allowPhysical}
-          disabled={phase !== 'idle'}
-          onStart={(spec) => {
-            setActive(null);
-            setShakeSides(firstSides(spec));
-            setPhase('waiting');
-          }}
-          onResult={(roll) => {
-            if (roll.source === 'physical') {
-              // Real dice have nothing to throw: the log card is the whole answer.
-              setActive(null);
-              settle(roll);
-            } else if (isOpen(roll)) {
-              setActive(roll);
-              setPhase('animating');
-            } else {
-              setActive(null);
-              keepSealed(roll);
-            }
-          }}
-          onFail={() => {
-            setActive(null);
-            setPhase('idle');
-          }}
-        />
-      </div>
-      <div>
-        {revealError ? (
-          <p class="form-error" role="alert">
-            {revealError}
-          </p>
-        ) : null}
-        <RollLog rolls={log} whoOf={whoOf} secrets={secrets} isGm={isGm} onReveal={reveal} />
-      </div>
-    </div>
-  );
+  }
+  return <Seat campaignId={campaignId} settingsPath="/mesa/ajustes" userId={userId} />;
 }
 
 export function Table() {
   const { features } = useServices();
+  const { id } = useRoute().params as { id?: string };
   const { session, ready } = useSessionState();
 
   if (!features.accounts) {
@@ -225,7 +241,16 @@ export function Table() {
   return (
     <>
       <PageHeader title={TITLE} lead={LEAD} />
-      <Seat />
+      {id ? (
+        <Seat
+          key={id}
+          campaignId={id}
+          settingsPath={`/campanas/${id}/ajustes`}
+          userId={session.userId}
+        />
+      ) : (
+        <SandboxSeat userId={session.userId} />
+      )}
     </>
   );
 }

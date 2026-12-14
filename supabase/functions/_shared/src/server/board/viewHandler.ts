@@ -31,10 +31,11 @@ export type ViewHandlerDeps = {
 };
 
 /**
- * Answers the game master of a campaign with what the server would send to a player of it: the map as
- * players hold it (`projectMapForPlayers`), the fog the party remembers and the tokens a player is
- * shown (`tokensFor`), the same functions the move and the door answer with. Only a game master may
- * ask; anyone else, or a board that is not there, gets `board_not_found`. It reads and writes nothing.
+ * Answers with what the server sends a player of a campaign: the map as players hold it
+ * (`projectMapForPlayers`), the fog the party remembers and the tokens a player is shown
+ * (`tokensFor`), the same functions the move and the door answer with. The game master may ask as the
+ * party or as any player of the campaign; a player may ask only as the party, which is what they see.
+ * Anyone else, or a board that is not there, gets `board_not_found`. It reads and writes nothing.
  */
 export function createViewHandler({ store, roles, encode }: ViewHandlerDeps) {
   return async (userId: string, body: unknown): Promise<ViewReply> => {
@@ -42,7 +43,9 @@ export function createViewHandler({ store, roles, encode }: ViewHandlerDeps) {
     if (!request) return { ok: false, error: 'invalid_request' };
     const board = await store.load(request.boardId);
     const role = board ? await roles.roleOf(board.campaignId, userId) : null;
-    if (!board || role !== 'gm') return { ok: false, error: 'board_not_found' };
+    if (!board || role === null || (role === 'player' && request.viewer !== 'party')) {
+      return { ok: false, error: 'board_not_found' };
+    }
     if (
       request.viewer !== 'party' &&
       (await roles.roleOf(board.campaignId, request.viewer)) !== 'player'

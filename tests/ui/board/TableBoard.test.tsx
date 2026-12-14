@@ -1,0 +1,505 @@
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { NETWORK_MESSAGE } from '../../../src/application/auth/messages';
+import type { ViewAnswer } from '../../../src/application/board/BoardGateway';
+import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
+import { rememberedBoardKey } from '../../../src/application/board/table/boardChoice';
+import { GM_EMPTY_LEAD, PLAYER_EMPTY } from '../../../src/ui/board/TableBoard';
+import { BACKGROUND_UNREADABLE_MESSAGE } from '../../../src/ui/maps/useBackgroundImage';
+import { openMap, withWall } from '../../domain/board/moveFixtures';
+import { createFakeAssetGatewayStore } from '../../fakes/fakeAssetGateway';
+import { type Call, recordingContext } from '../maps/fakeContext';
+import { renderApp } from '../renderApp';
+import { type TableWorld, tableWorld, USER } from './tableWorld';
+
+const A = 'b0000000-0000-4000-8000-00000000000a';
+const B = 'b0000000-0000-4000-8000-00000000000b';
+
+let ctx = recordingContext();
+let loads = 0;
+let failLoads = false;
+
+class FakeImage {
+  naturalWidth = 1000;
+  naturalHeight = 800;
+  onload: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  set src(_: string) {
+    loads += 1;
+    queueMicrotask(() => (failLoads ? this.onerror?.() : this.onload?.()));
+  }
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  ctx = recordingContext();
+  loads = 0;
+  failLoads = false;
+  vi.stubGlobal('Image', FakeImage);
+  vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => ctx as never);
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
+  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  Reflect.deleteProperty(document, 'hidden');
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+function open(world: TableWorld, extra: Parameters<typeof renderApp>[1] = {}) {
+  return renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
+    auth: world.auth,
+    campaigns: world.campaignStore.as(USER),
+    board: world.gateway,
+    ...extra,
+  });
+}
+
+const cripta = { id: A, name: 'La cripta' };
+const bosque = { id: B, name: 'El bosque' };
+const stage = () => document.querySelector('.table-board-stage');
+const summary = () => document.querySelector('.visually-hidden[id^="board-summary"]')?.textContent;
+
+describe('the route', () => {
+  test('a campaign has its own table, with the board and the dice together', async () => {
+    const world = await tableWorld('gm', [cripta]);
+    open(world);
+    expect(
+      await screen.findByRole('application', { name: /^Tablero La cripta, 8 por 8/ }),
+    ).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Bandeja de dados' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'La cripta' })).toBeTruthy();
+    const settings = screen.getByRole('link', { name: 'Ajustes de la mesa' });
+    expect(settings.getAttribute('href')).toBe(`/bedian/campanas/${world.campaignId}/ajustes`);
+  });
+
+  test('the sandbox at /mesa shows its boards too, and with none it says what to do', async () => {
+    const auth = (await tableWorld('gm', [])).auth;
+    const world = await tableWorld('gm', []);
+    renderApp('/bedian/mesa', { auth, board: world.gateway });
+    expect(await screen.findByRole('link', { name: GM_EMPTY_LEAD })).toBeTruthy();
+    expect(world.gateway.lists).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'Ajustes de la mesa' }).getAttribute('href')).toBe(
+      '/bedian/mesa/ajustes',
+    );
+  });
+
+  test('without a board the game master is sent to the library and a player is told to wait', async () => {
+    const gm = await tableWorld('gm', []);
+    open(gm);
+    const link = await screen.findByRole('link', { name: GM_EMPTY_LEAD });
+    expect(link.getAttribute('href')).toBe('/bedian/mapas');
+    expect(link.parentElement?.textContent).toBe(`${GM_EMPTY_LEAD}.`);
+    expect(screen.queryByText(PLAYER_EMPTY)).toBeNull();
+    cleanup();
+    const player = await tableWorld('player', []);
+    open(player);
+    expect(await screen.findByText(PLAYER_EMPTY)).toBeTruthy();
+    expect(PLAYER_EMPTY).toBe('El máster aún no ha puesto ningún mapa en la mesa.');
+    expect(screen.queryByRole('link', { name: GM_EMPTY_LEAD })).toBeNull();
+  });
+
+  test('says nothing about an empty table until it is known what the person is', async () => {
+    const world = await tableWorld('gm', []);
+    const campaigns = world.campaignStore.as(USER);
+    let release: () => void = () => {};
+    const settings = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    open(world, {
+      campaigns: {
+        ...campaigns,
+        getSettings: async (id) => {
+          await settings;
+          return campaigns.getSettings(id);
+        },
+      },
+    });
+    await waitFor(() => expect(world.gateway.lists).toBeGreaterThan(0));
+    expect(screen.queryByText(PLAYER_EMPTY)).toBeNull();
+    expect(screen.queryByRole('link', { name: GM_EMPTY_LEAD })).toBeNull();
+    release();
+    expect(await screen.findByRole('link', { name: GM_EMPTY_LEAD })).toBeTruthy();
+  });
+});
+
+describe('the view the person gets', () => {
+  test.each(['gm', 'player'] as const)('a %s asks for the view of the party', async (role) => {
+    const world = await tableWorld(role, [cripta]);
+    open(world);
+    await screen.findByRole('application');
+    expect(world.gateway.views[0]).toStrictEqual({ boardId: A, viewer: 'party' });
+  });
+
+  test('is described in words: the map and who is in sight, with their side', async () => {
+    const world = await tableWorld('player', [cripta]);
+    open(world);
+    await screen.findByRole('application');
+    expect(summary()).toBe(
+      'Tablero «La cripta». Mapa de 8 por 8 casillas: 2 fichas. Niebla desactivada. A la vista: Aldara (Grupo), Orco (Enemigo).',
+    );
+    const canvas = screen.getByRole('application');
+    expect(document.getElementById(canvas.getAttribute('aria-describedby') as string)).toBe(
+      document.querySelector('[id^="board-summary"]'),
+    );
+  });
+
+  test('waits with a message until the view comes', async () => {
+    const world = await tableWorld('gm', [cripta]);
+    const pending = world.gateway.holdViews();
+    open(world);
+    expect(await screen.findByText('Abriendo el tablero…')).toBeTruthy();
+    await waitFor(() => expect(pending).toHaveLength(1));
+    expect(screen.queryByRole('application')).toBeNull();
+  });
+
+  test('with fog, only what the party sees of the foes is on the board', async () => {
+    let map = { ...openMap(8, 8), fog: true };
+    for (let x = 0; x < 8; x++) map = withWall(map, { x, y: 2 }, { x, y: 3 });
+    const world = await tableWorld('player', [
+      {
+        ...cripta,
+        map: {
+          ...map,
+          lights: [
+            {
+              id: 'l',
+              x: 1,
+              y: 1,
+              brightFeet: 20,
+              dimFeet: 10,
+              color: '#ffcc66',
+              flicker: 'torch',
+              tokenId: null,
+            },
+          ],
+        },
+      },
+    ]);
+    open(world);
+    await screen.findByRole('application');
+    expect(summary()).toContain('A la vista: Aldara (Grupo).');
+    expect(summary()).not.toContain('Orco');
+  });
+});
+
+describe('the boards of a table', () => {
+  test('with several, one is picked and the choice is kept for the next visit', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    const first = open(world);
+    const picker = (await screen.findByRole('combobox', { name: 'Tablero' })) as HTMLSelectElement;
+    expect(picker.value).toBe(A);
+    expect(screen.queryByRole('heading', { level: 2, name: 'La cripta' })).toBeNull();
+    fireEvent.change(picker, { target: { value: B } });
+    await waitFor(() => expect(world.gateway.views.at(-1)?.boardId).toBe(B));
+    expect(await screen.findByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
+    expect(localStorage.getItem(rememberedBoardKey(world.campaignId))).toBe(B);
+    first.view.unmount();
+    open(world);
+    expect(await screen.findByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
+    expect((screen.getByRole('combobox', { name: 'Tablero' }) as HTMLSelectElement).value).toBe(B);
+  });
+
+  test('a remembered board that is gone gives way to the first one', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    localStorage.setItem(rememberedBoardKey(world.campaignId), 'gone');
+    open(world);
+    expect(await screen.findByRole('application', { name: /^Tablero La cripta/ })).toBeTruthy();
+  });
+
+  test('another table keeps its own choice', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    localStorage.setItem(rememberedBoardKey('other-campaign'), B);
+    open(world);
+    expect(await screen.findByRole('application', { name: /^Tablero La cripta/ })).toBeTruthy();
+  });
+
+  test('a new board shows up on the next refresh, and the open one stays', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const world = await tableWorld('gm', [cripta, bosque]);
+    world.gateway.setBoards([{ id: A, name: 'La cripta', version: 7, createdAt: '' }]);
+    open(world);
+    await screen.findByRole('application');
+    expect(screen.queryByRole('combobox')).toBeNull();
+    world.gateway.setBoards([
+      { id: A, name: 'La cripta', version: 7, createdAt: '' },
+      { id: B, name: 'El bosque', version: 1, createdAt: '' },
+    ]);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
+    expect(await screen.findByRole('combobox', { name: 'Tablero' })).toBeTruthy();
+    expect(screen.getByRole('application', { name: /^Tablero La cripta/ })).toBeTruthy();
+  });
+
+  test('a board that is taken away from under the person gives way to what is left', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const world = await tableWorld('player', [cripta]);
+    open(world);
+    await screen.findByRole('application');
+    world.gateway.setBoards([]);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
+    expect(await screen.findByText(PLAYER_EMPTY)).toBeTruthy();
+    expect(screen.queryByRole('application')).toBeNull();
+  });
+});
+
+describe('what goes wrong', () => {
+  test('a list that cannot be read says so in the voice of the table, and can be tried again', async () => {
+    const world = await tableWorld('gm', [cripta]);
+    world.gateway.failList({ ok: false, error: 'network' });
+    open(world);
+    const message = await screen.findByText(NETWORK_MESSAGE);
+    world.gateway.failList(null);
+    fireEvent.click(
+      within(message.parentElement as HTMLElement).getByRole('button', { name: 'Reintentar' }),
+    );
+    expect(await screen.findByRole('application')).toBeTruthy();
+    expect(screen.queryByText(NETWORK_MESSAGE)).toBeNull();
+  });
+
+  test('a list that fails on a refresh keeps the boards and tells it, and the next one clears it', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const world = await tableWorld('gm', [cripta]);
+    open(world);
+    await screen.findByRole('application');
+    world.gateway.failList({ ok: false, error: 'network' });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
+    expect(await screen.findByText(NETWORK_MESSAGE)).toBeTruthy();
+    expect(screen.getByRole('application')).toBeTruthy();
+    world.gateway.failList(null);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
+    expect(screen.queryByText(NETWORK_MESSAGE)).toBeNull();
+  });
+
+  test('a board that cannot be opened says why and can be tried again', async () => {
+    const world = await tableWorld('player', [cripta]);
+    world.gateway.failViews({ ok: false, error: 'board_not_found' });
+    open(world);
+    const alert = await screen.findByText(
+      'Este tablero se ha esfumado, o no es de tu mesa: no lo encontramos.',
+    );
+    world.gateway.failViews(null);
+    fireEvent.click(
+      within(alert.parentElement as HTMLElement).getByRole('button', { name: 'Reintentar' }),
+    );
+    expect(await screen.findByRole('application')).toBeTruthy();
+    expect(screen.queryByText(/se ha esfumado/)).toBeNull();
+  });
+
+  test('a refresh that fails keeps the board and tells it, and the next one that works clears it', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const world = await tableWorld('gm', [cripta]);
+    open(world);
+    await screen.findByRole('application');
+    world.gateway.failViews({ ok: false, error: 'network' });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
+    expect(await screen.findByText(NETWORK_MESSAGE)).toBeTruthy();
+    expect(screen.getByRole('application')).toBeTruthy();
+    world.gateway.failViews(null);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
+    expect(screen.queryByText(NETWORK_MESSAGE)).toBeNull();
+  });
+
+  test('a background that cannot be opened says so, and trying again loads it', async () => {
+    failLoads = true;
+    const asset = 'b0000000-0000-4000-8000-000000000042';
+    const files = createFakeAssetGatewayStore();
+    files.store.seed({ id: asset, owner_id: USER, width: 1000, height: 800 });
+    const map = { ...openMap(8, 8), fog: false, background: { assetId: asset } };
+    const world = await tableWorld('gm', [{ ...cripta, map }]);
+    open(world, { assets: files.as(USER) });
+    expect(
+      await screen.findByText(new RegExp(BACKGROUND_UNREADABLE_MESSAGE.slice(0, 30))),
+    ).toBeTruthy();
+    failLoads = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar con el fondo' }));
+    await waitFor(() => expect(loads).toBe(2));
+    await waitFor(() => expect(screen.queryByText(/No se ha podido abrir/)).toBeNull());
+  });
+});
+
+describe('the newest view', () => {
+  const answered = async (world: TableWorld, version: number, label: string) => {
+    const reply = await (world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>)
+      .as(USER)
+      .viewAs({ boardId: A, viewer: 'party' });
+    if (!reply.ok) throw new Error('no view');
+    const value: ViewAnswer = {
+      ...reply.value,
+      version,
+      tokens: reply.value.tokens.map((token) => ({ ...token, label })),
+    };
+    return { ok: true as const, value };
+  };
+
+  /** Coming back to the tab asks again at once. */
+  const askAgain = () =>
+    act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+
+  test('is kept when an older answer comes back late', async () => {
+    const world = await tableWorld('gm', [cripta]);
+    const pending = world.gateway.holdViews();
+    open(world);
+    await waitFor(() => expect(pending).toHaveLength(1));
+    await askAgain();
+    expect(pending).toHaveLength(2);
+    const newer = await answered(world, 9, 'Nueva');
+    const older = await answered(world, 8, 'Vieja');
+    await act(async () => pending[1]?.settle(newer));
+    await waitFor(() => expect(summary()).toContain('Nueva (Grupo)'));
+    await act(async () => pending[0]?.settle(older));
+    expect(summary()).toContain('Nueva (Grupo)');
+    expect(summary()).not.toContain('Vieja');
+  });
+
+  test('a later answer with a higher version replaces the one on screen', async () => {
+    const world = await tableWorld('gm', [cripta]);
+    const pending = world.gateway.holdViews();
+    open(world);
+    await waitFor(() => expect(pending).toHaveLength(1));
+    await act(async () => pending[0]?.settle(await answered(world, 8, 'Primera')));
+    await waitFor(() => expect(summary()).toContain('Primera (Grupo)'));
+    await askAgain();
+    await act(async () => pending[1]?.settle(await answered(world, 9, 'Segunda')));
+    await waitFor(() => expect(summary()).toContain('Segunda (Grupo)'));
+  });
+
+  test('an answer from a board the person has left changes nothing', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    const pending = world.gateway.holdViews();
+    open(world);
+    const picker = (await screen.findByRole('combobox', { name: 'Tablero' })) as HTMLSelectElement;
+    await waitFor(() => expect(pending).toHaveLength(1));
+    fireEvent.change(picker, { target: { value: B } });
+    await waitFor(() => expect(pending).toHaveLength(2));
+    await act(async () => pending[0]?.settle(await answered(world, 7, 'Aldara')));
+    expect(screen.queryByRole('application')).toBeNull();
+    await act(async () => pending[1]?.settle(await answered(world, 7, 'Aldara')));
+    expect(await screen.findByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
+  });
+});
+
+describe('the refresh', () => {
+  const hide = (hidden: boolean) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+
+  test('asks again every five seconds while the page is on screen', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const world = await tableWorld('gm', [cripta]);
+    open(world);
+    await screen.findByRole('application');
+    const before = world.gateway.views.length;
+    await act(async () => void (await vi.advanceTimersByTimeAsync(4999)));
+    expect(world.gateway.views).toHaveLength(before);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1)));
+    expect(world.gateway.views).toHaveLength(before + 1);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10000)));
+    expect(world.gateway.views).toHaveLength(before + 3);
+  });
+
+  test('stops while the tab is hidden, and asks at once when it is back', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const world = await tableWorld('gm', [cripta]);
+    open(world);
+    await screen.findByRole('application');
+    await act(async () => hide(true));
+    const hiddenAt = world.gateway.views.length;
+    await act(async () => void (await vi.advanceTimersByTimeAsync(20000)));
+    expect(world.gateway.views).toHaveLength(hiddenAt);
+    await act(async () => hide(false));
+    expect(world.gateway.views).toHaveLength(hiddenAt + 1);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
+    expect(world.gateway.views).toHaveLength(hiddenAt + 2);
+  });
+
+  test('stops when the page is left', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const world = await tableWorld('gm', [cripta]);
+    const shown = open(world);
+    await screen.findByRole('application');
+    shown.view.unmount();
+    const left = world.gateway.views.length;
+    await act(async () => void (await vi.advanceTimersByTimeAsync(20000)));
+    expect(world.gateway.views).toHaveLength(left);
+    expect(world.gateway.lists).toBeLessThan(3);
+  });
+});
+
+describe('the view of the board', () => {
+  const frames: (() => void)[] = [];
+  const copies = (calls: Call[]) =>
+    calls.filter((c) => c.name === 'drawImage' && c.composite === 'source-over');
+
+  beforeEach(() => {
+    frames.length = 0;
+    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => {
+      frames.push(() => run(0));
+      return frames.length;
+    });
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+  });
+
+  const paint = () => {
+    for (const run of frames.splice(0)) run();
+  };
+
+  test('the button to centre is there only for someone with a token of their own', async () => {
+    const world = await tableWorld('gm', [cripta]);
+    open(world);
+    await screen.findByRole('application');
+    expect(screen.getByRole('button', { name: 'Centrar en mi ficha' })).toBeTruthy();
+    cleanup();
+    const stranger = await tableWorld('gm', [cripta]);
+    stranger.fakes.get(A)?.store.board.tokens.forEach((token) => {
+      token.ownerId = 'someone-else';
+    });
+    open(stranger);
+    await screen.findByRole('application');
+    expect(screen.queryByRole('button', { name: 'Centrar en mi ficha' })).toBeNull();
+  });
+
+  test('centring puts the token in the middle of the screen', async () => {
+    const world = await tableWorld('player', [cripta]);
+    open(world);
+    await screen.findByRole('application');
+    paint();
+    const zoom = screen.getByRole('status', { hidden: true, name: 'Zoom' }).textContent;
+    expect(zoom).toBeTruthy();
+    ctx.calls.length = 0;
+    fireEvent.click(screen.getByRole('button', { name: 'Centrar en mi ficha' }));
+    paint();
+    const cellPx = fitView({ width: 8, height: 8 }, { width: 800, height: 600 }, NO_INSET).cellPx;
+    const [, x, y] = copies(ctx.calls).at(-1)?.args ?? [];
+    expect(x).toBe(Math.round((400 - 1.5 * cellPx) * 1) / 1);
+    expect(y).toBe(Math.round(300 - 1.5 * cellPx));
+  });
+
+  test('the zoom buttons step, fit and stop at the limits', async () => {
+    const world = await tableWorld('player', [cripta]);
+    open(world);
+    await screen.findByRole('application');
+    const readout = () => screen.getByLabelText('Zoom').textContent;
+    const fitted = readout();
+    fireEvent.click(screen.getByRole('button', { name: 'Acercar' }));
+    expect(readout()).not.toBe(fitted);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver todo el tablero' }));
+    expect(readout()).toBe(fitted);
+    for (let step = 0; step < 20; step++)
+      fireEvent.click(screen.getByRole('button', { name: 'Alejar' }));
+    expect(screen.getByRole('button', { name: 'Alejar' }).getAttribute('aria-disabled')).toBe(
+      'true',
+    );
+    for (let step = 0; step < 30; step++)
+      fireEvent.click(screen.getByRole('button', { name: 'Acercar' }));
+    expect(screen.getByRole('button', { name: 'Acercar' }).getAttribute('aria-disabled')).toBe(
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Alejar' }).getAttribute('aria-disabled')).toBeNull();
+    expect(stage()).toBeTruthy();
+  });
+});

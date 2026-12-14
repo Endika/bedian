@@ -18,6 +18,8 @@ import {
   zoomBy,
   zoomKey,
 } from '../../application/board/editor/viewport';
+import { arrowPan } from '../../application/board/table/arrowPan';
+import type { FogShade } from '../../application/board/table/fogShade';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import type { GridMap } from '../../domain/board/GridMap';
 import {
@@ -50,24 +52,33 @@ export type MapCanvasProps = {
   onScreen(size: Size): void;
   /** What floats over the edges of the canvas, so that fitting the map leaves it clear. */
   fitInset(): Inset;
-  tool: ToolId;
-  /** The edges of the stroke in progress, shown as a preview with nodes at its ends. */
-  run: readonly EdgeAddress[];
-  cursor: Cell | null;
-  selection: Selection | null;
-  /** A cell to bring into view when it changes, such as the one just picked. */
-  reveal: Cell | null;
   label: string;
   describedBy: string;
+  /** The fog over the map; keep the same object while it does not change. */
+  fog?: FogShade | null;
+  /**
+   * The map is only looked at, as on the table: one finger or the mouse drags it, two fingers zoom, the
+   * arrows pan, and none of what follows is used. Without it the canvas is the editor's: it draws.
+   */
+  viewOnly?: boolean;
+  tool?: ToolId;
+  /** The edges of the stroke in progress, shown as a preview with nodes at its ends. */
+  run?: readonly EdgeAddress[];
+  cursor?: Cell | null;
+  selection?: Selection | null;
+  /** A cell to bring into view when it changes, such as the one just picked. */
+  reveal?: Cell | null;
   /** Points are in map pixels: the origin is the top left corner of the map. */
-  onStrokeStart(point: Point): void;
-  onStrokeMove(point: Point): void;
-  onStrokeEnd(): void;
-  onStrokeCancel(): void;
-  onKeyDown(event: KeyboardEvent): void;
-  onFocus(): void;
-  onBlur(): void;
+  onStrokeStart?(point: Point): void;
+  onStrokeMove?(point: Point): void;
+  onStrokeEnd?(): void;
+  onStrokeCancel?(): void;
+  onKeyDown?(event: KeyboardEvent): void;
+  onFocus?(): void;
+  onBlur?(): void;
 };
+
+const NO_RUN: readonly EdgeAddress[] = [];
 
 /** Whether the lights may flicker: only when the person has not asked for less motion. */
 const motionAllowed = (): boolean =>
@@ -100,7 +111,20 @@ type Pinch = { view: View; from: [Point, Point] };
  * once a frame; see `createRenderer` for what is cached.
  */
 export function MapCanvas(props: MapCanvasProps) {
-  const { map, background, view, cursor, selection, reveal, label, describedBy, tool, run } = props;
+  const {
+    map,
+    background,
+    view,
+    label,
+    describedBy,
+    fog,
+    viewOnly,
+    tool = 'select',
+    run = NO_RUN,
+    cursor = null,
+    selection = null,
+    reveal = null,
+  } = props;
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pointers = useRef(new Map<number, Point>());
@@ -174,6 +198,7 @@ export function MapCanvas(props: MapCanvasProps) {
         ambienceTime: moving ? (now - started.current) / 1000 : null,
         overlay: { selection, cursor, tool, hover, run, zone: hoverZone },
         background,
+        fog,
       });
       if (animate || moving) request = requestAnimationFrame(next);
     };
@@ -187,6 +212,7 @@ export function MapCanvas(props: MapCanvasProps) {
   }, [
     map,
     background,
+    fog,
     view,
     cursor,
     selection,
@@ -254,14 +280,22 @@ export function MapCanvas(props: MapCanvasProps) {
     target.setPointerCapture(event.pointerId);
     setHover(null);
     if (pointers.current.size > 1) {
-      if (drawing.current !== null) props.onStrokeCancel();
+      abandon();
       drawing.current = null;
       const [a, b] = [...pointers.current.values()] as [Point, Point];
       pinch.current = pointers.current.size === 2 ? { view, from: [a, b] } : null;
       return;
     }
     drawing.current = event.pointerId;
-    props.onStrokeStart(toMapPoint(event));
+    if (viewOnly) setGrabbing(true);
+    else props.onStrokeStart?.(toMapPoint(event));
+  };
+
+  /** What a second finger puts an end to: the stroke in progress, or the drag of the map. */
+  const abandon = () => {
+    if (drawing.current === null) return;
+    if (viewOnly) setGrabbing(false);
+    else props.onStrokeCancel?.();
   };
 
   const onPointerMove = (event: PointerEvent) => {
@@ -273,12 +307,13 @@ export function MapCanvas(props: MapCanvasProps) {
       return;
     }
     if (!pointers.current.has(event.pointerId)) {
-      if (event.pointerType === 'touch') return;
+      if (event.pointerType === 'touch' || viewOnly) return;
       const at = toMapPoint(event);
       setHover(hoverEdge(tool, at, { ...map, cellPx: view.cellPx }));
       setHoverZone(zoneAt(map, at, view.cellPx));
       return;
     }
+    const before = pointers.current.get(event.pointerId) as Point;
     pointers.current.set(event.pointerId, point);
     if (pointers.current.size > 1) {
       if (pinch.current) {
@@ -288,7 +323,9 @@ export function MapCanvas(props: MapCanvasProps) {
       }
       return;
     }
-    if (drawing.current === event.pointerId) props.onStrokeMove(toMapPoint(event));
+    if (drawing.current !== event.pointerId) return;
+    if (viewOnly) props.onView(panBy(view, point.x - before.x, point.y - before.y, map, screen));
+    else props.onStrokeMove?.(toMapPoint(event));
   };
 
   const release = (event: PointerEvent, finished: boolean) => {
@@ -301,12 +338,13 @@ export function MapCanvas(props: MapCanvasProps) {
     if (pointers.current.size < 2) pinch.current = null;
     if (drawing.current !== event.pointerId) return;
     drawing.current = null;
-    if (finished) props.onStrokeEnd();
-    else props.onStrokeCancel();
+    if (viewOnly) setGrabbing(false);
+    else if (finished) props.onStrokeEnd?.();
+    else props.onStrokeCancel?.();
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === ' ') {
+    if (event.key === ' ' && !viewOnly) {
       event.preventDefault();
       if (!space.current.held) space.current = { held: true, panned: false };
       setSpaceDown(true);
@@ -322,7 +360,13 @@ export function MapCanvas(props: MapCanvasProps) {
       );
       return;
     }
-    props.onKeyDown(event);
+    const step = viewOnly ? arrowPan(event.key) : null;
+    if (step) {
+      event.preventDefault();
+      props.onView(panBy(view, step.dx, step.dy, map, screen));
+      return;
+    }
+    props.onKeyDown?.(event);
   };
 
   /** Space pans while it is held with a drag; let go without dragging, it is the key that uses the tool. */
@@ -331,14 +375,14 @@ export function MapCanvas(props: MapCanvasProps) {
     const { panned } = space.current;
     space.current = { held: false, panned: false };
     setSpaceDown(false);
-    if (!panned) props.onKeyDown(event);
+    if (!panned) props.onKeyDown?.(event);
   };
 
   return (
     <div
       class="map-frame"
       ref={frame}
-      data-grab={grabbing ? 'grabbing' : spaceDown ? 'grab' : undefined}
+      data-grab={grabbing ? 'grabbing' : spaceDown || viewOnly ? 'grab' : undefined}
     >
       {/* biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: "application" makes screen readers pass the arrow keys to the editor */}
       <canvas
@@ -366,7 +410,7 @@ export function MapCanvas(props: MapCanvasProps) {
         onBlur={() => {
           space.current = { held: false, panned: false };
           setSpaceDown(false);
-          props.onBlur();
+          props.onBlur?.();
         }}
       />
     </div>

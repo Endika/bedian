@@ -205,9 +205,11 @@ players (`projectMapForPlayers`) in one call, `board_apply_door`, and answers `{
 The same call records the sight of the party through the doors as they now are (fog and `visible_to_party`,
 as in step 5 above); a door left as it was writes nothing.
 
-`view-as { boardId, as: 'party' | <member id> }`: only the `gm` of the campaign of the board may ask; a player, an
-outsider and a board that is not there all answer the same `404 board_not_found`. `as` is the party or the
-id of a member whose role is `player` (`404 player_not_found` for anyone else, a `gm` included). The
+`view-as { boardId, as: 'party' | <member id> }`: the `gm` of the campaign of the board may ask as the party or as
+any member; a player may ask only as `'party'`, which is what they are shown (this is how the table loads a
+board). An outsider, a player asking as someone else and a board that is not there all answer the same
+`404 board_not_found`. For the `gm`, `as` is the party or the id of a member whose role is `player`
+(`404 player_not_found` for anyone else, a `gm` included). The
 answer is what the server sends a player, from the very functions the move and the door answer with, with
 no second copy: `map` (`projectMapForPlayers`, a secret door as a wall, packed as `packMap`), the
 `backgroundAssetId`, `fog` (the stored memory of group `party`, as `encodeFog`; empty when nothing is stored or

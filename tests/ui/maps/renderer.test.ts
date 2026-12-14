@@ -4,8 +4,10 @@ import {
   paintEdge,
   paintTerrain,
   placeLight,
+  placeToken,
 } from '../../../src/application/board/editor/EditorCommand';
 import { flicker, seedOf } from '../../../src/application/board/flicker';
+import { fogShadeOf } from '../../../src/application/board/table/fogShade';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import { withAlpha } from '../../../src/ui/maps/drawEntities';
 import { createRenderer, type RenderInput } from '../../../src/ui/maps/renderer';
@@ -389,5 +391,138 @@ describe('the ambience over the still layers', () => {
     const other = recordingContext();
     renderer.render(other, input({ map: rainy }));
     expect(named(other.calls, 'fillRect').some((c) => c.fillStyle === '#6a7fd6')).toBe(false);
+  });
+});
+
+describe('the fog', () => {
+  const shade = fogShadeOf(
+    Array.from({ length: 80 }, (_, index) => (index % 3 === 0 ? 'unexplored' : 'visible')),
+    10,
+    8,
+  );
+  const lamp = {
+    id: 'l',
+    x: 2,
+    y: 2,
+    brightFeet: 10,
+    dimFeet: 10,
+    color: '#ffcc66',
+    flicker: 'none' as const,
+  };
+  const orc = {
+    id: 't',
+    x: 1,
+    y: 1,
+    category: 'medium' as const,
+    label: 'Orco',
+    kind: 'monster' as const,
+    side: 'foe' as const,
+    hidden: false,
+    monsterId: null,
+  };
+  const surfaceOf = (c: Call) => (c.args[0] as { surface?: number } | undefined)?.surface;
+
+  test('is a mask of a pixel a cell, softened at four, and laid over the whole map', () => {
+    const { made, renderer } = setup();
+    const ctx = recordingContext();
+    renderer.render(ctx, input({ fog: shade }));
+    expect(made.map((m) => [m.width, m.height])).toEqual([
+      [640, 512],
+      [10, 8],
+      [40, 32],
+    ]);
+    expect(named(made[1]?.calls ?? [], 'fillRect')).toHaveLength(27);
+    expect(named(made[1]?.calls ?? [], 'fillRect')[0]?.args).toEqual([0, 0, 1, 1]);
+    expect(named(made[2]?.calls ?? [], 'drawImage')[0]?.args).toEqual([
+      { surface: 2 },
+      0,
+      0,
+      40,
+      32,
+    ]);
+    const laid = ctx.calls.filter((c) => c.name === 'drawImage' && surfaceOf(c) === 3);
+    expect(laid.map((c) => c.args)).toEqual([[{ surface: 3 }, 0, 0, 320, 256]]);
+    const at = ctx.calls.find((c) => c.name === 'translate' && c.args[0] === 10);
+    expect(at).toBeDefined();
+  });
+
+  test('goes over the glows and under the tokens', () => {
+    const { renderer } = setup();
+    const lit = placeToken(placeLight(map, lamp), orc);
+    const ctx = recordingContext();
+    renderer.render(ctx, input({ map: lit, fog: shade }));
+    const glows = ctx.calls.findIndex((c) => c.name === 'drawImage' && c.composite === 'multiply');
+    const fogAt = ctx.calls.findIndex((c) => c.name === 'drawImage' && surfaceOf(c) === 4);
+    const tokens = ctx.calls.findIndex((c) => c.name === 'fillText');
+    expect(glows).toBeGreaterThan(-1);
+    expect(fogAt).toBeGreaterThan(glows);
+    expect(tokens).toBeGreaterThan(fogAt);
+  });
+
+  test('is softened once while the shade stays the same, and again for a new one', () => {
+    const { made, renderer } = setup();
+    renderer.render(recordingContext(), input({ fog: shade }));
+    renderer.render(recordingContext(), input({ fog: shade }));
+    expect(made).toHaveLength(3);
+    renderer.render(recordingContext(), input({ fog: { ...shade } }));
+    expect(made).toHaveLength(5);
+  });
+
+  test('is softened again when its colour changes', () => {
+    const { made, renderer } = setup();
+    renderer.render(recordingContext(), input({ fog: shade }));
+    renderer.render(
+      recordingContext(),
+      input({ fog: shade, palette: { ...PALETTE, fog: 'other' } }),
+    );
+    expect(made).toHaveLength(5);
+  });
+
+  test.each([
+    ['the mask', 1],
+    ['the softened copy', 2],
+  ])('is painted straight on the map, a square a cell, when %s cannot be made', (_, failing) => {
+    let count = 0;
+    const { renderer } = setup(() => {
+      count += 1;
+      return count === failing + 1
+        ? null
+        : { canvas: { surface: count } as never, ctx: recordingContext() };
+    });
+    const ctx = recordingContext();
+    renderer.render(ctx, input({ fog: shade }));
+    const squares = named(ctx.calls, 'fillRect').filter((c) => c.args[2] === 32);
+    expect(squares).toHaveLength(27);
+    expect(squares[0]?.args).toEqual([0, 0, 32, 32]);
+    expect(squares[0]?.fillStyle).toBe('fog');
+  });
+
+  test('lets the mark of a light through only on a clear cell, while every glow goes under it', () => {
+    const { renderer } = setup();
+    const lights = placeLight(placeLight(map, lamp), {
+      ...lamp,
+      id: 'hidden',
+      x: 3,
+      y: 0,
+      color: '#3366ff',
+    });
+    const ctx = recordingContext();
+    renderer.render(ctx, input({ map: lights, fog: shade }));
+    const marks = (colour: string) =>
+      ctx.calls.filter((c) => c.name === 'fill' && c.fillStyle === colour);
+    expect(marks('#ffcc66')).toHaveLength(1);
+    expect(marks('#3366ff')).toHaveLength(0);
+    const plain = recordingContext();
+    renderer.render(plain, input({ map: lights }));
+    expect(plain.calls.filter((c) => c.name === 'fill' && c.fillStyle === '#3366ff')).toHaveLength(
+      1,
+    );
+  });
+
+  test('is left out of a map that has none', () => {
+    const { made, renderer } = setup();
+    renderer.render(recordingContext(), input());
+    renderer.render(recordingContext(), input({ fog: null }));
+    expect(made).toHaveLength(1);
   });
 });

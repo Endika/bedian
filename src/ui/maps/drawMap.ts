@@ -94,6 +94,8 @@ export type Palette = {
   tokenText: string;
   tokenEdge: string;
   shadow: string;
+  /** The fog over what the party has not seen: near black, a little warm. */
+  fog: string;
   previewWall: string;
   previewDoor: string;
   previewWindow: string;

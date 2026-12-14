@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { jumpTo, minimapFrame, viewportOnMinimap } from '../../application/board/editor/minimap';
 import type { Point } from '../../application/board/editor/snapToEdge';
 import { keepInReach, type Size, type View } from '../../application/board/editor/viewport';
+import type { FogShade } from '../../application/board/table/fogShade';
 import type { GridMap } from '../../domain/board/GridMap';
 import type { DrawContext, Palette } from './drawMap';
 import { drawMinimap } from './drawMinimap';
@@ -12,14 +13,21 @@ import { useThemeVersion } from './useThemeVersion';
 /** The box the minimap fits the map into, in CSS pixels. */
 export const MINIMAP_BOX: Size = { width: 192, height: 136 };
 
-type Props = { map: GridMap; view: View; screen: Size; onView(view: View): void };
+type Props = {
+  map: GridMap;
+  view: View;
+  screen: Size;
+  onView(view: View): void;
+  /** What the party has not seen, kept off the minimap. */
+  fog?: FogShade | null;
+};
 
 /**
  * The whole map in a corner, with the part on the screen framed in gold: a click or a drag on it brings
  * that part into the middle of the screen. It is a shortcut for the pointer, so it is hidden from screen
  * readers; the arrows already move the cursor, and the view follows it. It can be folded away.
  */
-export function Minimap({ map, view, screen, onView }: Props) {
+export function Minimap({ map, view, screen, onView, fog }: Props) {
   const [open, setOpen] = useState(true);
   const canvas = useRef<HTMLCanvasElement>(null);
   const colours = useRef<{ theme: number; palette: Palette } | null>(null);
@@ -38,10 +46,10 @@ export function Minimap({ map, view, screen, onView }: Props) {
         colours.current = { theme, palette: readPalette(element.parentElement as HTMLElement) };
       }
       const shown = viewportOnMinimap(view, screen, frame);
-      drawMinimap(ctx, map, frame, shown, colours.current.palette, ratio);
+      drawMinimap(ctx, map, frame, shown, colours.current.palette, ratio, fog);
     });
     return () => cancelAnimationFrame(request);
-  }, [open, map, view, screen.width, screen.height, theme, ratio]);
+  }, [open, map, fog, view, screen.width, screen.height, theme, ratio]);
 
   const go = (event: PointerEvent) => {
     const rect = (canvas.current as HTMLCanvasElement).getBoundingClientRect();

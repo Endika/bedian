@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vit
 import { blankMap } from '../../../src/application/board/editor/blankMap';
 import { jumpTo, minimapFrame } from '../../../src/application/board/editor/minimap';
 import { keepInReach } from '../../../src/application/board/editor/viewport';
+import { fogShadeOf } from '../../../src/application/board/table/fogShade';
 import { MINIMAP_BOX, Minimap } from '../../../src/ui/maps/Minimap';
 import { recordingContext } from './fakeContext';
 
@@ -49,6 +50,24 @@ afterEach(() => {
 });
 
 describe('the minimap', () => {
+  test('keeps what the party has not seen off the map, and draws again when the fog changes', () => {
+    const covered = (shade: ReturnType<typeof fogShadeOf>) => {
+      ctx.calls.length = 0;
+      render(<Minimap map={map} view={view} screen={screenSize} onView={vi.fn()} fog={shade} />);
+      flush();
+      return ctx.calls.filter((c) => c.name === 'fillRect' && c.args[2] === frameOf.scale).length;
+    };
+    const cells = (state: 'unexplored' | 'visible') =>
+      fogShadeOf(
+        Array.from({ length: 600 }, (_, i) => (i < 5 ? 'unexplored' : state)),
+        30,
+        20,
+      );
+    expect(covered(cells('visible'))).toBe(5);
+    cleanup();
+    expect(covered(cells('unexplored'))).toBe(600);
+  });
+
   test('draws the map fitted in its box, at the pixel ratio, with the part on the screen framed', () => {
     vi.stubGlobal('devicePixelRatio', 2);
     show();
