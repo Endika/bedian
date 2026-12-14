@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.85.0](https://github.com/Endika/bedian/compare/v0.84.0...v0.85.0) (2026-12-14)
+
+
+### Features
+
+* record every model call of the local bridge in memory ([5f3076b](https://github.com/Endika/bedian/commit/5f3076b524c86fb056eb97ce7d017fc5fd0e60d4))
+
 ## [0.84.0](https://github.com/Endika/bedian/compare/v0.83.0...v0.84.0) (2026-12-14)
 
 
