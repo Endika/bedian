@@ -47,6 +47,7 @@ async function table(role: 'gm' | 'player' = 'player', map = { ...openMap(8, 8),
     auth: world.auth,
     campaigns: world.campaignStore.as(USER),
     board: world.gateway,
+    seats: world.seats,
   });
   await screen.findByRole('application');
   await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
@@ -428,7 +429,7 @@ describe('the words around the board', () => {
     const described = (canvas().getAttribute('aria-describedby') ?? '').split(' ');
     expect(described).toHaveLength(2);
     expect(document.getElementById(described[1] as string)?.textContent).toBe(
-      'Con el teclado: Enter elige tu ficha, las flechas la mueven una casilla, P abre o cierra la puerta de al lado y Escape suelta la ficha.',
+      'Con el teclado: Intro elige tu ficha, las flechas la mueven una casilla, P abre o cierra la puerta de al lado y Escape suelta la ficha.',
     );
     expect(document.getElementById(described[0] as string)?.textContent).toContain('Aldara');
   });

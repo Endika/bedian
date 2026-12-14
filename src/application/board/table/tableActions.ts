@@ -3,11 +3,26 @@ import { moveError } from '../../../domain/board/MoveError';
 import type { BoardGateway } from '../BoardGateway';
 import { boardFailureMessage } from '../boardMessages';
 import { type NearDoor, toggleAction } from './nearDoors';
+import { type NewPiece, placeRequest } from './pieces';
 import type { MovePlan } from './planMove';
-import { doorMessage, movedMessage, NO_ROUTE_MESSAGE } from './tableMessages';
+import {
+  doorMessage,
+  movedMessage,
+  NO_ROUTE_MESSAGE,
+  placedMessage,
+  UNDO_STALE_MESSAGE,
+  undoneMessage,
+} from './tableMessages';
+import type { MenuCommand } from './tokenMenu';
+import type { UndoPlan } from './undo';
 
 /** What the table tells the person about an action, and whether it must ask the server for the board again. */
-export type Outcome = { message: string; reload: boolean };
+export type Outcome = {
+  message: string;
+  reload: boolean;
+  /** The version of the board after something the server accepted: a move, a door, a piece placed or changed. */
+  version?: number;
+};
 
 /** Failures that mean that what the screen shows is no longer the board. */
 const OUT_OF_DATE = new Set(['stale_version', 'token_not_found']);
@@ -28,7 +43,7 @@ export async function sendMove(
 ): Promise<Outcome> {
   const reply = await gateway.move({ boardId, tokenId, path, version });
   return reply.ok
-    ? { message: movedMessage(reply.value.cost, mover), reload: true }
+    ? { message: movedMessage(reply.value.cost, mover), reload: true, version: reply.value.version }
     : { message: boardFailureMessage(reply), reload: OUT_OF_DATE.has(reply.error) };
 }
 
@@ -40,6 +55,66 @@ export async function sendDoor(
 ): Promise<Outcome> {
   const reply = await gateway.door({ boardId, edge: door.edge, action: toggleAction(door.state) });
   return reply.ok
-    ? { message: doorMessage(reply.value.state), reload: true }
+    ? { message: doorMessage(reply.value.state), reload: true, version: reply.value.version }
     : { message: boardFailureMessage(reply), reload: OUT_OF_DATE.has(reply.error) };
+}
+
+/** Puts a new piece on the board, judged against `version`, and says how it went. */
+export async function sendPlace(
+  gateway: BoardGateway,
+  boardId: string,
+  version: number,
+  piece: NewPiece,
+  at: Cell,
+): Promise<Outcome> {
+  const reply = await gateway.place(placeRequest(boardId, version, piece, at));
+  return reply.ok
+    ? { message: placedMessage(piece.label), reload: true, version: reply.value.version }
+    : { message: boardFailureMessage(reply), reload: OUT_OF_DATE.has(reply.error) };
+}
+
+/** Changes or takes away a token as one entry of its menu says, judged against `version`, and says how it went. */
+export async function sendChange(
+  gateway: BoardGateway,
+  boardId: string,
+  version: number,
+  tokenId: string,
+  command: Exclude<MenuCommand, { kind: 'step' }>,
+): Promise<Outcome> {
+  const request = { boardId, version, tokenId };
+  const reply =
+    command.kind === 'patch'
+      ? await gateway.patch({ ...request, ...command.patch })
+      : await gateway.remove(request);
+  return reply.ok
+    ? { message: command.done, reload: true, version: reply.value.version }
+    : { message: boardFailureMessage(reply), reload: OUT_OF_DATE.has(reply.error) };
+}
+
+/**
+ * Sends the walk back that `plan` works out, against the version it was made for, and says how it went.
+ * A board that changed since is refused, and the message says that it can no longer be undone.
+ */
+export async function sendUndo(
+  gateway: BoardGateway,
+  boardId: string,
+  plan: Extract<UndoPlan, { ok: true }>,
+): Promise<Outcome> {
+  const reply = await gateway.move({
+    boardId,
+    tokenId: plan.token.id,
+    path: plan.path,
+    version: plan.version,
+  });
+  if (reply.ok) {
+    return {
+      message: undoneMessage(plan.token.label),
+      reload: true,
+      version: reply.value.version,
+    };
+  }
+  return {
+    message: reply.error === 'stale_version' ? UNDO_STALE_MESSAGE : boardFailureMessage(reply),
+    reload: OUT_OF_DATE.has(reply.error),
+  };
 }

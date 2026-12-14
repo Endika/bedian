@@ -1,0 +1,25 @@
+import { useCallback, useEffect, useState } from 'preact/hooks';
+import type { Seat } from '../../application/campaign/CampaignSeats';
+import { useServices } from '../services/ServicesProvider';
+import { useRefreshWhileVisible } from './useRefreshWhileVisible';
+
+const NO_SEATS: readonly Seat[] = [];
+
+/**
+ * The seats of the table, for the game master only: the others have no use for them here. They are
+ * asked for again every `everyMs` while the page is on screen, as the board is. A table
+ * whose seats cannot be read is shown as having none, which leaves out the people to look from or to place.
+ */
+export function useSeats(campaignId: string, wanted: boolean, everyMs: number): readonly Seat[] {
+  const { seats } = useServices();
+  const [known, setKnown] = useState(NO_SEATS);
+  const load = useCallback(async () => {
+    const reply = await seats.list(campaignId);
+    if (reply.ok) setKnown(reply.value);
+  }, [seats, campaignId]);
+  useEffect(() => {
+    if (wanted) load();
+  }, [load, wanted]);
+  useRefreshWhileVisible(() => wanted && load(), everyMs);
+  return known;
+}

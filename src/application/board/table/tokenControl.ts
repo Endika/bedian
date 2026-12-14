@@ -31,3 +31,19 @@ const STEPS: ReadonlyMap<string, { dx: number; dy: number; side: Side }> = new M
 
 /** The one cell step that an arrow key asks for, or null for any other key. */
 export const arrowStep = (key: string) => STEPS.get(key) ?? null;
+
+/**
+ * The token after (or, for -1, before) the one with `currentId` in reading order, row by row and
+ * left to right, going round at the ends; the first (or the last) when none is current. Null for no tokens.
+ */
+export function nextToken<T extends Cell>(
+  tokens: readonly (T & { id: string })[],
+  currentId: string | null,
+  direction: 1 | -1,
+): T | null {
+  if (tokens.length === 0) return null;
+  const ordered = [...tokens].sort((a, b) => a.y - b.y || a.x - b.x);
+  const index = ordered.findIndex((token) => token.id === currentId);
+  if (index === -1) return (direction === 1 ? ordered[0] : ordered.at(-1)) as T;
+  return ordered[(index + direction + ordered.length) % ordered.length] as T;
+}

@@ -103,8 +103,7 @@
   color: var(--color-text-muted);
 }
 
-.filter input[type='search'],
-.filter select {
+.filter input[type='search'] {
   box-sizing: border-box;
   width: 100%;
   min-height: 2.75rem;
@@ -115,6 +114,10 @@
   border-radius: var(--radius);
   font: inherit;
   font-size: 1rem;
+}
+
+.filter .control {
+  width: 100%;
 }
 
 .filter-switch {

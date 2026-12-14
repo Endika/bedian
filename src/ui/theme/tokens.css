@@ -21,6 +21,7 @@
   --color-vignette: light-dark(rgb(120 80 20 / 0.14), rgb(0 0 0 / 0.5));
   --color-shadow: light-dark(rgb(60 40 10 / 0.3), rgb(0 0 0 / 0.6));
   --color-hover: light-dark(#f1e6c6, #2f2c33);
+  --color-danger-text: light-dark(#8a1717, #f08a8a);
   --color-danger-line: light-dark(rgb(138 23 23 / 0.55), rgb(214 92 92 / 0.5));
 
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .44 0 0 0 0 .36 0 0 0 .32 -.08'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");

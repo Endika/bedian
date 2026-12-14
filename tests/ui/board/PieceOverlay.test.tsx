@@ -9,7 +9,16 @@ afterEach(cleanup);
 
 const view = { cellPx: 40, x: 10, y: 20 };
 const screen = { width: 800, height: 600 };
-const none = { view, screen, mapWidth: 8, selected: null, doors: [], carry: null, sent: null };
+const none = {
+  view,
+  screen,
+  mapWidth: 8,
+  selected: null,
+  doors: [],
+  carry: null,
+  sent: null,
+  placing: null,
+};
 
 const show = (over: Partial<Parameters<typeof PieceOverlay>[0]> = {}) =>
   render(<PieceOverlay {...none} {...over} />).container.querySelector('svg') as SVGElement;
@@ -170,5 +179,22 @@ describe('the token in hand', () => {
     expect(svg.querySelector('.piece-route')).toBeNull();
     expect(svg.querySelector('.piece-route-halo')).toBeNull();
     expect(svg.querySelector('.piece-cost')).toBeNull();
+  });
+});
+
+describe('a piece being placed', () => {
+  test('is outlined over the cell it would take, as big as the piece', () => {
+    const box = show({
+      placing: {
+        piece: { label: 'Ogro', side: 'foe', category: 'large', ownerId: null },
+        cell: { x: 2, y: 1 },
+      },
+    }).querySelector('.piece-placing');
+    expect(attrs(box, ['x', 'y', 'width', 'height'])).toStrictEqual({
+      x: '90',
+      y: '60',
+      width: '80',
+      height: '80',
+    });
   });
 });

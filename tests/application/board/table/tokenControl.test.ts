@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { arrowStep, mayMove, tokenAt } from '../../../../src/application/board/table/tokenControl';
+import {
+  arrowStep,
+  mayMove,
+  nextToken,
+  tokenAt,
+} from '../../../../src/application/board/table/tokenControl';
 import { boardToken } from '../../../server/board/boardFixtures';
 
 describe('who moves a token', () => {
@@ -58,5 +63,44 @@ describe('arrow keys', () => {
   test('other keys, even those of Object, ask nothing', () => {
     expect(arrowStep('a')).toBeNull();
     expect(arrowStep('constructor')).toBeNull();
+  });
+});
+
+describe('going through the tokens', () => {
+  const at = (id: string, x: number, y: number) => ({ id, x, y });
+  const row = () => [at('c', 2, 0), at('a', 0, 0), at('d', 0, 3), at('b', 1, 0)];
+
+  test('is in reading order, row by row and left to right', () => {
+    expect(nextToken(row(), 'a', 1)?.id).toBe('b');
+    expect(nextToken(row(), 'b', 1)?.id).toBe('c');
+    expect(nextToken(row(), 'c', 1)?.id).toBe('d');
+  });
+
+  test('goes round at the ends', () => {
+    expect(nextToken(row(), 'd', 1)?.id).toBe('a');
+    expect(nextToken(row(), 'a', -1)?.id).toBe('d');
+    expect(nextToken(row(), 'c', -1)?.id).toBe('b');
+  });
+
+  test('starts at the first going on and at the last going back when none is current', () => {
+    expect(nextToken(row(), null, 1)?.id).toBe('a');
+    expect(nextToken(row(), 'gone', 1)?.id).toBe('a');
+    expect(nextToken(row(), null, -1)?.id).toBe('d');
+  });
+
+  test('stays on the only token', () => {
+    expect(nextToken([at('a', 0, 0)], 'a', 1)?.id).toBe('a');
+    expect(nextToken([at('a', 0, 0)], 'a', -1)?.id).toBe('a');
+  });
+
+  test('is none without tokens', () => {
+    expect(nextToken([], null, 1)).toBeNull();
+    expect(nextToken([], null, -1)).toBeNull();
+  });
+
+  test('does not reorder what it is given', () => {
+    const given = row();
+    nextToken(given, null, 1);
+    expect(given.map((token) => token.id)).toStrictEqual(['c', 'a', 'd', 'b']);
   });
 });

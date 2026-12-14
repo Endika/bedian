@@ -6,11 +6,15 @@ import type {
   ViewAnswer,
   ViewRequest,
 } from '../../../src/application/board/BoardGateway';
+import type { CampaignSeats } from '../../../src/application/campaign/CampaignSeats';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import { openMap } from '../../domain/board/moveFixtures';
+import { fighterCharacter } from '../../domain/character/creationFixtures';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeBoard, type FakeBoard } from '../../fakes/fakeBoard';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
+import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
+import { createFakeSeatStore } from '../../fakes/fakeSeats';
 import { board, boardToken } from '../../server/board/boardFixtures';
 
 export const USER = 'user-ana@example.com';
@@ -63,6 +67,10 @@ export type TableWorld = {
   campaignId: string;
   auth: ReturnType<typeof createFakeAuth>;
   campaignStore: ReturnType<typeof createFakeCampaignStore>;
+  /** The seats of the table, as the signed in person sees them. */
+  seats: CampaignSeats;
+  /** Sits a person at the table with a character of that name, as a seat taken through an invitation. */
+  seat(userId: string, characterName: string, displayName?: string): Promise<void>;
 };
 
 /**
@@ -80,6 +88,26 @@ export async function tableWorld(
     role === 'gm'
       ? campaignStore.seedCampaign(USER, 'La mina')
       : campaignStore.withPlayer('owner', USER);
+  const characters = createFakeCharacterStore();
+  const names: Record<string, string> = {};
+  const seatStore = createFakeSeatStore({ campaigns: campaignStore, characters, names });
+  const seats = seatStore.as(USER);
+  let seated = 0;
+  const seat: TableWorld['seat'] = async (userId, characterName, displayName) => {
+    seated += 1;
+    names[userId] = displayName ?? userId;
+    const made = await seats.addSeat(campaignId, 'player');
+    if (!made.ok) throw new Error(made.error);
+    const invite = await seats.createInvite(made.value);
+    if (!invite.ok) throw new Error(invite.error);
+    await seatStore.as(userId).acceptInvite(invite.value);
+    const characterId = `d0000000-0000-4000-8000-${String(seated).padStart(12, '0')}`;
+    const created = await characters
+      .as(userId)
+      .create(fighterCharacter({ id: characterId, name: characterName }), 'srd-5.2');
+    if (!created.ok) throw new Error(created.error);
+    await seatStore.as(userId).setSeatCharacter(made.value, characterId);
+  };
   const fakes = new Map<string, FakeBoard>();
   for (const spec of specs) {
     const fake = createFakeBoard(loaded(spec, campaignId));
@@ -133,5 +161,5 @@ export async function tableWorld(
     patch: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).patch(request),
     create: (request) => [...fakes.values()][0]?.as(USER).create(request) as never,
   };
-  return { gateway, fakes, campaignId, auth, campaignStore };
+  return { gateway, fakes, campaignId, auth, campaignStore, seats, seat };
 }

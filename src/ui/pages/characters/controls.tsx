@@ -164,6 +164,7 @@ export function SelectField({
         </p>
       ) : null}
       <select
+        class="control"
         id={id}
         value={value ?? ''}
         aria-describedby={hint ? `${id}-hint` : undefined}

@@ -119,6 +119,7 @@ export function AbilitiesStep({ profile, draft, dispatch }: StepProps) {
                 <td>
                   {status === null ? (
                     <select
+                      class="control"
                       aria-label={`Puntuación base de ${name}`}
                       value={draft.slots[id] === null ? '' : String(draft.slots[id])}
                       onChange={(event) =>

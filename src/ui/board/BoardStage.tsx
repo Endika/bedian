@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import type { BoardSummary, ViewAnswer } from '../../application/board/BoardGateway';
 import {
   fitView,
@@ -13,30 +13,68 @@ import {
 } from '../../application/board/editor/viewport';
 import { buildScene } from '../../application/board/table/boardScene';
 import { centerOn } from '../../application/board/table/centerView';
-import { KEYBOARD_HELP } from '../../application/board/table/tableMessages';
+import { MENU_WIDTH, menuHeight, menuPosition } from '../../application/board/table/menuPosition';
+import { GM_KEYBOARD_HELP, KEYBOARD_HELP } from '../../application/board/table/tableMessages';
+import { leaveNotice } from '../../application/board/table/tokenMenu';
+import type { LastMove } from '../../application/board/table/undo';
+import {
+  activeViewer,
+  GM_VIEWER,
+  viewpointOptions,
+} from '../../application/board/table/viewpoints';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
+import type { Seat } from '../../application/campaign/CampaignSeats';
+import type { BoardToken } from '../../domain/board/BoardToken';
 import { EditorIcon } from '../maps/icons';
 import { FIRST_VIEW, MapCanvas } from '../maps/MapCanvas';
 import { Minimap } from '../maps/Minimap';
 import { useBackgroundImage } from '../maps/useBackgroundImage';
 import '../maps/maps.css';
 import './tableBoard.css';
+import { opensWide } from './opensWide';
 import { PieceOverlay } from './PieceOverlay';
+import { PiecesPanel } from './PiecesPanel';
+import { TokenMenu } from './TokenMenu';
 import { useBoardView } from './useBoardView';
+import { useGmTools } from './useGmTools';
 import { useRefreshWhileVisible } from './useRefreshWhileVisible';
+import { useSeats } from './useSeats';
 import { useTableControl } from './useTableControl';
+import { useTransient } from './useTransient';
 
 /** How often the table asks the server again while the page is on screen. */
 export const REFRESH_MS = 5000;
 
+/** How long what the table says stays on screen; the screen reader has it already by then. */
+const STATUS_MS = 5000;
+
+/** Where the menu of a token opens, beside the token as it is seen. */
+function menuAt(view: View, screen: Size, token: BoardToken, items: number) {
+  const box = {
+    x: token.x * view.cellPx + view.x,
+    y: token.y * view.cellPx + view.y,
+    width: token.size * view.cellPx,
+    height: token.size * view.cellPx,
+  };
+  return menuPosition(box, { width: MENU_WIDTH, height: menuHeight(items) }, screen);
+}
+
 const NO_SCREEN: Size = { width: 0, height: 0 };
 const fitInset = () => NO_INSET;
 
-type Props = { board: BoardSummary; userId: string; role: CampaignRole | null };
+type Props = {
+  board: BoardSummary;
+  campaignId: string;
+  userId: string;
+  role: CampaignRole | null;
+};
 
 /** One board of the table, as the person is shown it: loaded from the server, refreshed, and worked with their own pieces. */
-export function BoardStage({ board, userId, role }: Props) {
-  const { view, error, reload } = useBoardView(board.id);
+export function BoardStage({ board, campaignId, userId, role }: Props) {
+  const [chosen, setChosen] = useState(GM_VIEWER);
+  const seats = useSeats(campaignId, role === 'gm', REFRESH_MS);
+  const viewer = activeViewer(role, chosen, seats);
+  const { view, error, reload } = useBoardView(board.id, viewer);
   useRefreshWhileVisible(reload, REFRESH_MS);
   if (!view) {
     return error ? (
@@ -55,8 +93,12 @@ export function BoardStage({ board, userId, role }: Props) {
   return (
     <LoadedStage
       board={board}
+      campaignId={campaignId}
       userId={userId}
       role={role}
+      seats={seats}
+      viewer={viewer}
+      onViewer={setChosen}
       view={view}
       error={error}
       reload={reload}
@@ -64,14 +106,33 @@ export function BoardStage({ board, userId, role }: Props) {
   );
 }
 
-type LoadedProps = Props & { view: ViewAnswer; error: string | null; reload(): Promise<void> };
+type LoadedProps = Props & {
+  view: ViewAnswer;
+  seats: readonly Seat[];
+  viewer: string;
+  onViewer(viewer: string): void;
+  error: string | null;
+  reload(): Promise<void>;
+};
 
-function LoadedStage({ board, userId, role, view, error, reload }: LoadedProps) {
+function LoadedStage({
+  board,
+  userId,
+  role,
+  seats,
+  viewer,
+  onViewer,
+  view,
+  error,
+  reload,
+}: LoadedProps) {
   const [attempt, setAttempt] = useState(0);
   const [seen, setSeen] = useState<View>(FIRST_VIEW);
   const [screen, setScreen] = useState<Size>(NO_SCREEN);
   const picture = useBackgroundImage(view.map.background?.assetId ?? null, attempt);
   const scene = useMemo(() => buildScene(view, board.name, userId), [view, board.name, userId]);
+  const [lastMove, setLastMove] = useState<LastMove | null>(null);
+  const [panelOpen, setPanelOpen] = useState(opensWide);
   const control = useTableControl({
     board,
     view,
@@ -80,8 +141,29 @@ function LoadedStage({ board, userId, role, view, error, reload }: LoadedProps) 
     role,
     cellPx: seen.cellPx,
     reload,
+    onMoved: setLastMove,
+    onChanged: () => setLastMove(null),
   });
+  const stage = useRef<HTMLDivElement>(null);
+  const gm = useGmTools({
+    board,
+    view,
+    scene,
+    role,
+    seats,
+    seen,
+    screen,
+    control,
+    lastMove,
+    forgetMove: () => setLastMove(null),
+    focusMap: () => stage.current?.querySelector('canvas')?.focus(),
+  });
+  const status = useTransient(control.message, control.messageSeq, STATUS_MS);
+  const menuStep = gm.menu.open?.step;
+  const menuNotice =
+    gm.menu.open && typeof menuStep === 'object' ? leaveNotice(gm.menu.open.token) : null;
   const summaryId = `board-summary-${board.id}`;
+  const panelId = `board-pieces-${board.id}`;
   const helpId = `board-help-${board.id}`;
 
   const { map, mine } = scene;
@@ -101,7 +183,17 @@ function LoadedStage({ board, userId, role, view, error, reload }: LoadedProps) 
           </button>
         </p>
       ) : null}
-      <div class="table-board-stage">
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: dropping a piece is a shortcut for the pointer; the panel places it from the keyboard */}
+      <div
+        class="table-board-stage"
+        ref={stage}
+        aria-busy={view.viewer !== viewer ? 'true' : undefined}
+        onDragOver={(event) => gm.dragging.over(event, event.currentTarget.getBoundingClientRect())}
+        onDrop={(event) => gm.dragging.drop(event, event.currentTarget.getBoundingClientRect())}
+        onContextMenu={(event) =>
+          gm.menu.onContextMenu(event, event.currentTarget.getBoundingClientRect())
+        }
+      >
         <MapCanvas
           viewOnly
           map={map}
@@ -113,9 +205,9 @@ function LoadedStage({ board, userId, role, view, error, reload }: LoadedProps) 
           fitInset={fitInset}
           label={`Tablero ${board.name}, ${map.width} por ${map.height} casillas`}
           describedBy={`${summaryId} ${helpId}`}
-          pieces={control.pieces}
-          takesArrows={control.selected !== null}
-          onKeyDown={control.onKeyDown}
+          pieces={gm.pieces}
+          takesArrows={control.selected !== null || gm.placing !== null}
+          onKeyDown={(event) => gm.onKeyDown(event) || control.onKeyDown(event)}
         />
         <PieceOverlay
           view={seen}
@@ -125,55 +217,144 @@ function LoadedStage({ board, userId, role, view, error, reload }: LoadedProps) 
           doors={control.doors}
           carry={control.carry}
           sent={control.sent}
+          placing={gm.placing ?? gm.preview}
         />
-        <fieldset class="table-board-tools">
-          <legend class="visually-hidden">Vista del tablero</legend>
-          <button
-            type="button"
-            class="icon-button"
-            aria-label="Alejar"
-            aria-disabled={seen.cellPx <= MIN_CELL_PX ? 'true' : undefined}
-            data-tip="Alejar · −"
-            onClick={() => seen.cellPx > MIN_CELL_PX && zoomTo(stepZoom(seen, -1, screen))}
-          >
-            <EditorIcon name="zoomOut" />
-          </button>
-          <output class="zoom-readout" aria-label="Zoom">
-            {zoomPercent(seen.cellPx)} %
-          </output>
-          <button
-            type="button"
-            class="icon-button"
-            aria-label="Acercar"
-            aria-disabled={seen.cellPx >= MAX_CELL_PX ? 'true' : undefined}
-            data-tip="Acercar · +"
-            onClick={() => seen.cellPx < MAX_CELL_PX && zoomTo(stepZoom(seen, 1, screen))}
-          >
-            <EditorIcon name="zoomIn" />
-          </button>
-          <button
-            type="button"
-            class="icon-button"
-            aria-label="Ver todo el tablero"
-            data-tip="Ver todo el tablero · 0"
-            onClick={() => zoomTo(fitView(map, screen, NO_INSET))}
-          >
-            <EditorIcon name="fit" />
-          </button>
-          {mine ? (
+        <div class="table-board-bar">
+          {gm.isGm ? (
+            <div class="table-board-start">
+              <button
+                type="button"
+                class="icon-button"
+                aria-label="Fichas"
+                aria-expanded={panelOpen}
+                aria-controls={panelId}
+                data-tip="Fichas"
+                onClick={() => setPanelOpen(!panelOpen)}
+              >
+                <EditorIcon name="pieces" />
+              </button>
+              <label class="table-board-eye">
+                <EditorIcon name="eye" size={20} />
+                <span class="visually-hidden">Ver como</span>
+                <select
+                  class="control"
+                  value={viewer}
+                  onChange={(event) => onViewer(event.currentTarget.value)}
+                >
+                  {viewpointOptions(seats).map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          ) : null}
+          <fieldset class="table-board-tools">
+            <legend class="visually-hidden">Vista del tablero</legend>
             <button
               type="button"
               class="icon-button"
-              aria-label="Centrar en mi ficha"
-              data-tip="Centrar en mi ficha"
-              onClick={() => zoomTo(centerOn(seen, mine, screen))}
+              aria-label="Alejar"
+              aria-disabled={seen.cellPx <= MIN_CELL_PX ? 'true' : undefined}
+              data-tip="Alejar · −"
+              onClick={() => seen.cellPx > MIN_CELL_PX && zoomTo(stepZoom(seen, -1, screen))}
             >
-              <EditorIcon name="center" />
+              <EditorIcon name="zoomOut" />
             </button>
-          ) : null}
-        </fieldset>
+            <output class="zoom-readout" aria-label="Zoom">
+              {zoomPercent(seen.cellPx)} %
+            </output>
+            <button
+              type="button"
+              class="icon-button"
+              aria-label="Acercar"
+              aria-disabled={seen.cellPx >= MAX_CELL_PX ? 'true' : undefined}
+              data-tip="Acercar · +"
+              onClick={() => seen.cellPx < MAX_CELL_PX && zoomTo(stepZoom(seen, 1, screen))}
+            >
+              <EditorIcon name="zoomIn" />
+            </button>
+            <button
+              type="button"
+              class="icon-button"
+              aria-label="Ver todo el tablero"
+              data-tip="Ver todo el tablero · 0"
+              onClick={() => zoomTo(fitView(map, screen, NO_INSET))}
+            >
+              <EditorIcon name="fit" />
+            </button>
+            {gm.isGm ? (
+              <button
+                type="button"
+                class="icon-button"
+                aria-label="Deshacer el último movimiento"
+                aria-disabled={lastMove ? undefined : 'true'}
+                data-tip="Deshacer el último movimiento"
+                onClick={gm.undo}
+              >
+                <EditorIcon name="undo" />
+              </button>
+            ) : null}
+            {mine ? (
+              <button
+                type="button"
+                class="icon-button"
+                aria-label="Centrar en mi ficha"
+                data-tip="Centrar en mi ficha"
+                onClick={() => zoomTo(centerOn(seen, mine, screen))}
+              >
+                <EditorIcon name="center" />
+              </button>
+            ) : null}
+          </fieldset>
+        </div>
+        {gm.isGm && panelOpen ? (
+          <PiecesPanel
+            id={panelId}
+            pending={gm.pending}
+            onPlace={(piece) => {
+              gm.beginPlacing(piece);
+              if (!opensWide()) setPanelOpen(false);
+            }}
+            onDragStart={gm.dragging.start}
+            onDragEnd={gm.dragging.end}
+            onClose={() => setPanelOpen(false)}
+          />
+        ) : null}
+        {gm.menu.open ? (
+          <TokenMenu
+            label={gm.menu.open.token.label}
+            at={menuAt(
+              seen,
+              screen,
+              gm.menu.open.token,
+              gm.menu.open.step === 'rename'
+                ? 3
+                : gm.menu.open.entries.length + (menuNotice ? 2 : 0),
+            )}
+            step={gm.menu.open.step}
+            entries={gm.menu.open.entries}
+            notice={menuNotice}
+            onChoose={gm.menu.open.choose}
+            onRename={gm.menu.open.rename}
+            onBack={gm.menu.back}
+            onDismiss={gm.menu.dismiss}
+          />
+        ) : null}
+        {gm.placing ? (
+          <fieldset class="table-placing-bar">
+            <legend class="visually-hidden">{`Colocar la ficha «${gm.placing.piece.label}»`}</legend>
+            <button type="button" class="button" onClick={gm.confirmPlacing}>
+              Colocar aquí
+            </button>
+            <button type="button" class="button button-quiet" onClick={gm.cancelPlacing}>
+              Cancelar
+            </button>
+          </fieldset>
+        ) : null}
         <p class="table-board-status" role="status">
-          {control.message}
+          {status}
         </p>
         <Minimap map={map} view={seen} screen={screen} onView={setSeen} fog={scene.fog} />
       </div>
@@ -181,7 +362,7 @@ function LoadedStage({ board, userId, role, view, error, reload }: LoadedProps) 
         {scene.summary}
       </p>
       <p id={helpId} class="visually-hidden">
-        {KEYBOARD_HELP}
+        {role === 'gm' ? GM_KEYBOARD_HELP : KEYBOARD_HELP}
       </p>
     </div>
   );

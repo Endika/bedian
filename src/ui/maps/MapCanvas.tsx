@@ -48,7 +48,7 @@ const TAP_SLOP = 6;
 /** What a view-only canvas lets the table do with its pieces. Points are in map pixels. */
 export type PieceHandlers = {
   /** Whether a piece is picked up at the point; if not, the drag moves the map. */
-  grab(point: Point): boolean;
+  grab(point: Point, pointerType: string): boolean;
   drag(point: Point): void;
   drop(point: Point): void;
   cancel(): void;
@@ -315,7 +315,7 @@ export function MapCanvas(props: MapCanvasProps) {
       props.onStrokeStart?.(toMapPoint(event));
       return;
     }
-    holding.current = props.pieces?.grab(toMapPoint(event)) ?? false;
+    holding.current = props.pieces?.grab(toMapPoint(event), event.pointerType) ?? false;
     tap.current = { travelled: 0 };
     setGrabbing(!holding.current);
   };

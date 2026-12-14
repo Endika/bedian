@@ -13,6 +13,9 @@ type EditorIconName =
   | 'close'
   | 'minimap'
   | 'center'
+  | 'eye'
+  | 'pieces'
+  | 'plus'
   | 'back';
 
 const DASHED = { 'stroke-dasharray': '3 2.6' };
@@ -91,6 +94,19 @@ const PATHS: Record<EditorIconName, ComponentChildren> = {
       <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
     </>
   ),
+  eye: (
+    <>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  pieces: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M3 19c.8-3.4 3-5 6-5s5.2 1.6 6 5M16.5 5.2a3.5 3.5 0 0 1 0 5.6M18 14.3c1.7.6 2.9 2.2 3.5 4.7" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
   back: <path d="m14.5 5.5-6.5 6.5 6.5 6.5" />,
 };
 

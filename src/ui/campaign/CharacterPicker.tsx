@@ -58,6 +58,7 @@ export function CharacterPicker({
     <div class="field">
       <label for={id}>Elegir ficha</label>
       <select
+        class="control"
         id={id}
         value={seat.characterId ?? ''}
         disabled={disabled}

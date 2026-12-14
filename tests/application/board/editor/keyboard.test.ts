@@ -617,7 +617,7 @@ describe('the tools for things', () => {
     const map = goblin(BLANK, 3, 2);
     const out = pressKey(pick({ tool: 'select' }, map), key('ArrowRight'));
     expect(out.message).toBe(
-      'columna 4, fila 3: terreno normal; sin bordes; ficha «Goblin» (enemigo, mediano)',
+      'columna 4, fila 3: terreno normal; sin bordes; ficha «Goblin» (hostil, mediano)',
     );
   });
 });

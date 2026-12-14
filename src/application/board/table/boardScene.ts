@@ -9,7 +9,8 @@ import { srdVision } from '../../../domain/mechanics/srd/srdVision';
 import type { ViewAnswer } from '../BoardGateway';
 import { describeMap } from '../editor/describeMap';
 import { SIDE_LABELS } from '../editor/entities';
-import { type FogShade, fogShadeOf } from './fogShade';
+import { type FogShade, fogShadeOf, GM_FOG_ALPHA } from './fogShade';
+import { GM_VIEWER, PARTY_VIEWER } from './viewpoints';
 
 /** What the screen draws of a view: the map with the tokens and lights that are to be seen, and the fog over it. */
 export type BoardScene = {
@@ -53,13 +54,19 @@ const isSeenLight = (
 /**
  * Works out what to draw of a view: the sight of the party from its tokens (the same domain functions
  * the server records the fog with), the state of each cell, and the tokens and lights left once what
- * is not in sight is taken away. `userId` is the person looking, to find their own token.
+ * is not in sight is taken away. That is what a player is shown, so asked as one, the view is the same
+ * with the token of that player as `mine`. The game master's whole
+ * board loses nothing: the fog is only shaded faintly over it, to tell what the party sees. Its lights
+ * come with the id of the token that carries them and no tokens, so the tokens are put in the map
+ * first and each light is drawn with its token. `userId` is the person looking, to find their own token
+ * unless the view was asked as another person.
  */
 export function buildScene(view: ViewAnswer, name: string, userId: string): BoardScene {
   const tokens = view.tokens.map(toMapToken);
   const whole: GridMap = { ...view.map, tokens };
+  const looker = view.viewer === GM_VIEWER || view.viewer === PARTY_VIEWER ? userId : view.viewer;
   const mine =
-    view.tokens.find((token) => token.side === 'party' && token.ownerId === userId) ?? null;
+    view.tokens.find((token) => token.side === 'party' && token.ownerId === looker) ?? null;
   if (!whole.fog) {
     return { map: whole, fog: null, mine, summary: summaryOf(name, whole) };
   }
@@ -72,6 +79,14 @@ export function buildScene(view: ViewAnswer, name: string, userId: string): Boar
   const states = Array.from({ length: whole.width * whole.height }, (_, index) =>
     fogCellState(view.fog, visibility, index),
   );
+  if (view.viewer === GM_VIEWER) {
+    return {
+      map: whole,
+      fog: fogShadeOf(states, whole.width, whole.height, GM_FOG_ALPHA),
+      mine,
+      summary: summaryOf(name, whole),
+    };
+  }
   const opacity = buildOpacity(whole, SIGHT_SCALE);
   const map: GridMap = {
     ...whole,
@@ -87,7 +102,9 @@ export function buildScene(view: ViewAnswer, name: string, userId: string): Boar
 }
 
 function summaryOf(name: string, map: GridMap): string {
-  const shown = map.tokens.map((token) => `${token.label} (${SIDE_LABELS[token.side]})`);
+  const shown = map.tokens.map(
+    (token) => `${token.label} (${SIDE_LABELS[token.side]}${token.hidden ? ', oculta' : ''})`,
+  );
   const who = shown.length === 0 ? 'Ninguna ficha a la vista.' : `A la vista: ${shown.join(', ')}.`;
   return `Tablero «${name}». ${describeMap(map)} ${who}`;
 }

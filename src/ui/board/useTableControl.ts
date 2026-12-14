@@ -3,6 +3,7 @@ import type { BoardSummary, ViewAnswer } from '../../application/board/BoardGate
 import { boardFailureMessage } from '../../application/board/boardMessages';
 import type { Point } from '../../application/board/editor/snapToEdge';
 import type { BoardScene } from '../../application/board/table/boardScene';
+import { cellOfPoint } from '../../application/board/table/cellAt';
 import { doorAtPoint } from '../../application/board/table/doorAtPoint';
 import {
   chooseDoor,
@@ -20,12 +21,16 @@ import {
 import {
   droppedMessage,
   FAR_DOOR_MESSAGE,
+  gmSelectedMessage,
   NO_DOOR_MESSAGE,
   NO_TOKEN_MESSAGE,
+  NO_TOKEN_TO_PICK_MESSAGE,
+  PICK_FIRST_MESSAGE,
   selectedMessage,
   WHICH_DOOR_MESSAGE,
 } from '../../application/board/table/tableMessages';
-import { arrowStep, mayMove, tokenAt } from '../../application/board/table/tokenControl';
+import { arrowStep, mayMove, nextToken, tokenAt } from '../../application/board/table/tokenControl';
+import type { LastMove } from '../../application/board/table/undo';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { Cell } from '../../domain/board/edges';
@@ -38,6 +43,9 @@ import { useServices } from '../services/ServicesProvider';
  */
 export type Carry = { token: BoardToken; version: number; grip: Cell; goal: Cell; plan: MovePlan };
 
+/** What an action asked while another is under way comes to: nothing, and nothing is said. */
+const DROPPED: Outcome = { message: '', reload: false };
+
 /** A move sent and not yet answered. */
 export type Sent = { token: BoardToken; goal: Cell };
 
@@ -49,8 +57,18 @@ export type TableControl = {
   doors: NearDoor[];
   /** What happened last, for everyone, with the screen reader as well. */
   message: string;
+  /** Changes each time something is said, even the same words. */
+  messageSeq: number;
   pieces: PieceHandlers;
   onKeyDown(event: KeyboardEvent): void;
+  /** Whether an action is under way: until it is done and the board is loaded again nothing else is taken. */
+  busy(): boolean;
+  /** Sends an action of the game master's and waits for the board to be loaded again; see `settle`. */
+  act(pending: Sent | null, act: () => Promise<Outcome>): Promise<Outcome>;
+  /** Chooses a token, or none. */
+  select(id: string | null): void;
+  /** Tells everyone, with the screen reader as well, what happened. */
+  say(message: string): void;
 };
 
 type Inputs = {
@@ -62,6 +80,10 @@ type Inputs = {
   /** Pixels of a cell on screen, to tell which cell a point is in. */
   cellPx: number;
   reload(): Promise<void>;
+  /** The game master moved a token: where it was and the version of the board once done. */
+  onMoved(move: LastMove): void;
+  /** Something was accepted by the server, so any move recorded to undo is out of date. */
+  onChanged(): void;
 };
 
 /**
@@ -77,22 +99,22 @@ export function useTableControl({
   role,
   cellPx,
   reload,
+  onMoved,
+  onChanged,
 }: Inputs): TableControl {
   const { board: gateway, movement } = useServices();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [carry, setCarry] = useState<Carry | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
-  const [message, setMessage] = useState('');
+  const [note, setNote] = useState({ text: '', seq: 0 });
+  const setMessage = (text: string) => setNote((last) => ({ text, seq: last.seq + 1 }));
   const [facing, setFacing] = useState<Side | null>(null);
   const working = useRef(false);
 
   const selected = view.tokens.find((token) => token.id === selectedId) ?? null;
   const actor = selected ?? scene.mine;
   const doors = actor ? nearDoors(view, actor) : [];
-  const cellOf = (point: Point): Cell => ({
-    x: Math.floor(point.x / cellPx),
-    y: Math.floor(point.y / cellPx),
-  });
+  const cellOf = (point: Point): Cell => cellOfPoint(point, cellPx);
 
   /** The top left cell that a token held by `grip` cells from its corner has under a point. */
   const goalOf = (point: Point, grip: Cell): Cell => {
@@ -100,28 +122,38 @@ export function useTableControl({
     return { x: cell.x - grip.x, y: cell.y - grip.y };
   };
 
-  /** Sends the action and waits: until the board is loaded again nothing else is taken. */
-  async function settle(pending: Sent | null, act: () => Promise<Outcome>) {
+  /** Sends the action and waits: until the board is loaded again nothing else is taken, and an action asked meanwhile is dropped. */
+  async function settle(pending: Sent | null, act: () => Promise<Outcome>): Promise<Outcome> {
+    if (working.current) return DROPPED;
     working.current = true;
     setSent(pending);
     setMessage('');
     const outcome = await act();
+    if (outcome.version !== undefined) onChanged();
     if (outcome.reload) await reload();
     working.current = false;
     setSent(null);
     setMessage(outcome.message);
+    return outcome;
   }
 
-  function walk(token: BoardToken, plan: Exclude<MovePlan, { kind: 'stay' }>, version: number) {
+  async function walk(
+    token: BoardToken,
+    plan: Exclude<MovePlan, { kind: 'stay' }>,
+    version: number,
+  ) {
     if (plan.kind !== 'go') {
       setMessage(refusalOf(plan));
       return;
     }
     const goal = plan.path.at(-1) as Cell;
     const mover = token.ownerId === userId ? null : token.label;
-    return settle({ token, goal }, () =>
+    const outcome = await settle({ token, goal }, () =>
       sendMove(gateway, board.id, version, token.id, plan.path, mover),
     );
+    if (role === 'gm' && outcome.version !== undefined) {
+      onMoved({ tokenId: token.id, from: { x: token.x, y: token.y }, version: outcome.version });
+    }
   }
 
   function workDoorAt(point: Point) {
@@ -189,6 +221,13 @@ export function useTableControl({
     },
   };
 
+  /** The game master goes through the tokens in sight, one by one, with Enter. */
+  function pick(direction: 1 | -1) {
+    const next = nextToken(scene.map.tokens, selectedId, direction);
+    setSelectedId(next?.id ?? null);
+    setMessage(next ? gmSelectedMessage(next) : NO_TOKEN_TO_PICK_MESSAGE);
+  }
+
   function onKeyDown(event: KeyboardEvent) {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const step = selected ? arrowStep(event.key) : null;
@@ -199,6 +238,7 @@ export function useTableControl({
     event.preventDefault();
     if (working.current) return;
     if (event.key === 'Enter') {
+      if (role === 'gm') return pick(event.shiftKey ? -1 : 1);
       if (selected) return;
       setSelectedId(scene.mine?.id ?? null);
       setMessage(scene.mine ? selectedMessage(scene.mine.label) : NO_TOKEN_MESSAGE);
@@ -215,7 +255,7 @@ export function useTableControl({
       return walk(selected, planStep(view, selected, step, movement), view.version);
     }
     if (!actor) {
-      setMessage(NO_TOKEN_MESSAGE);
+      setMessage(role === 'gm' ? PICK_FIRST_MESSAGE : NO_TOKEN_MESSAGE);
       return;
     }
     const chosen = chooseDoor(doors, facing);
@@ -226,5 +266,18 @@ export function useTableControl({
     return settle(null, () => sendDoor(gateway, board.id, chosen.door));
   }
 
-  return { selected, carry, sent, doors, message, pieces, onKeyDown };
+  return {
+    selected,
+    carry,
+    sent,
+    doors,
+    message: note.text,
+    messageSeq: note.seq,
+    pieces,
+    onKeyDown,
+    busy: () => working.current,
+    act: settle,
+    select: setSelectedId,
+    say: setMessage,
+  };
 }
