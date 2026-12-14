@@ -341,7 +341,7 @@ select is(
   'deleting the account deletes its maps'
 );
 select is(
-  (select count(*)::int from public.maps),
+  (select count(*)::int from public.maps where owner_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'),
   2,
   'the maps of B remain'
 );
