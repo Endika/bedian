@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.99.0](https://github.com/Endika/bedian/compare/v0.98.0...v0.99.0) (2026-12-14)
+
+
+### Features
+
+* copy the tokens of a library map onto a new board ([e72105d](https://github.com/Endika/bedian/commit/e72105de1e897a11d0b6dee8236dcb09f5703027))
+* let the game master place, remove and change tokens on a board ([10043a3](https://github.com/Endika/bedian/commit/10043a37145dde3760f252885f4f625c12cd0e64))
+
+
+### Bug Fixes
+
+* let only the board function write tokens and board secrets ([00c57e4](https://github.com/Endika/bedian/commit/00c57e44149bdf4cb28d26bc5ea8cfb184ac2378))
+
 ## [0.98.0](https://github.com/Endika/bedian/compare/v0.97.0...v0.98.0) (2026-12-14)
 
 
