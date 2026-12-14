@@ -18,6 +18,7 @@ const STATUS: Record<
   invalid_request: 400,
   unauthorized: 401,
   not_found: 404,
+  human_gm: 409,
   method_not_allowed: 405,
   payload_too_large: 413,
   out_of_budget: 429,

@@ -143,7 +143,7 @@ function setup(options: { profile?: string; steps: GameMasterResult[]; ledgerFai
   const handle = composeGm({
     admin: world.admin,
     gm,
-    scenes: { load: async () => ({ blocks: [], speakerIds: [] }) },
+    scenes: { load: async () => ({ blocks: [], speakerIds: [], gmMode: 'ia' as const }) },
     ledger,
     prices: PRICES,
     log: (code) => logs.push(code),

@@ -6,6 +6,7 @@ import { rollMessageFromRow } from '../../application/dice/RollMessage';
 import type { Character } from '../../domain/character/Character';
 import type { RuleProfile } from '../../domain/rules/RuleProfile';
 import type { SceneSource } from '../../server/ai/gmPorts';
+import { type TableSettingsColumns, tableSettingsFromRow } from './tableSettingsRow';
 import { type TokenRow, toToken } from './tokenRow';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
@@ -19,7 +20,7 @@ export type SceneBoardRow = {
   id: string;
   map_snapshot: unknown;
   schema_version: number;
-  campaigns: { profile_id: string; title: string } | null;
+  campaigns: (TableSettingsColumns & { profile_id: string; title: string }) | null;
 };
 
 type SceneCharacterRow = {
@@ -30,7 +31,8 @@ type SceneCharacterRow = {
   updated_at: string;
 };
 
-const BOARD_COLUMNS = 'id, map_snapshot, schema_version, campaigns(profile_id, title)';
+const BOARD_COLUMNS =
+  'id, map_snapshot, schema_version, campaigns(profile_id, title, play_mode, gm_mode, lines, veils, romance)';
 const CHARACTER_COLUMNS = 'id, profile_id, schema_version, data, updated_at';
 
 /**
@@ -131,6 +133,7 @@ export function createServerSceneSource(api: ServerSceneApi, profiles: RuleProfi
       if (!board?.campaigns) return null;
       const profile = await profiles.load(board.campaigns.profile_id);
       if (!profile) return null;
+      const table = tableSettingsFromRow(board.campaigns) ?? failed();
       const map = migrateMapData(board.map_snapshot, board.schema_version) ?? failed();
 
       const tokens = (await rowsOf(api.from('tokens').select('*').eq('board_id', boardId))).map(
@@ -203,9 +206,10 @@ export function createServerSceneSource(api: ServerSceneApi, profiles: RuleProfi
       };
       return {
         blocks: buildContext(
-          { profile, dossier: null, party, summaries: [], scene, turns },
+          { profile, table, dossier: null, party, summaries: [], scene, turns },
           SCENE_BUDGET,
         ),
+        gmMode: table.gmMode,
         // The game master gives voice to what the party sees, never to a player character or a companion.
         speakerIds: tokens
           .filter((t) => t.side !== 'party' && t.visibleToParty && !t.hidden)

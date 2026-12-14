@@ -25,8 +25,8 @@ export const GM_MAX_OUTPUT_TOKENS = 1_024;
 export const GM_CALL_TIMEOUT_MS = 30_000;
 
 /** The reply of a game master's turn. */
-export type GmTurnReply = TurnReply;
-export type GmTurnError = TurnError;
+export type GmTurnReply = TurnReply | { ok: false; error: 'human_gm' };
+export type GmTurnError = TurnError | 'human_gm';
 
 export type GmTurnHandlerDeps<Tool extends { name: string }> = GmTurnDeps<Tool> &
   Omit<ToolRunnerDeps, 'boards'>;
@@ -47,6 +47,7 @@ export function createGmTurnHandler<Tool extends { name: string }>(deps: GmTurnH
     }
     const scene = await deps.scenes.load({ ...request, userId });
     if (!scene) return { ok: false, error: 'not_found' };
+    if (scene.gmMode === 'humano') return { ok: false, error: 'human_gm' };
 
     return playTurn(deps, {
       userId,

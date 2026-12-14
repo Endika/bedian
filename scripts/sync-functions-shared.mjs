@@ -53,6 +53,7 @@ export const SHARED_SOURCES = [
   'src/domain/ai',
   'src/domain/assets',
   'src/domain/board',
+  'src/domain/campaign/tableSettings.ts',
   'src/domain/character',
   'src/domain/dice',
   'src/domain/mechanics',
@@ -73,6 +74,7 @@ export const SHARED_SOURCES = [
   'src/infrastructure/supabase/serverBoardStore.ts',
   'src/infrastructure/supabase/serverRollStore.ts',
   'src/infrastructure/supabase/serverSceneSource.ts',
+  'src/infrastructure/supabase/tableSettingsRow.ts',
   'src/infrastructure/supabase/tokenRow.ts',
   'src/server',
 ];

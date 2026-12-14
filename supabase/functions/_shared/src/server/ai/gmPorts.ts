@@ -1,5 +1,6 @@
 // Generated from src/server/ai/gmPorts.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { PriceTable, TokenUsage } from '../../domain/ai/CostLedger.ts';
+import type { GmMode } from '../../domain/campaign/tableSettings.ts';
 import type { BoardStore, CampaignRoles } from '../board/ports.ts';
 import type { BudgetLimits } from './budget.ts';
 import type { AiLedgerStore, Clock } from './ports.ts';
@@ -59,7 +60,12 @@ export type GameMasterPort<Tool> = {
 };
 
 /** The scene a turn is played in: what the model reads and who may speak. */
-export type GmScene = { blocks: readonly ContextBlock[]; speakerIds: readonly string[] };
+export type GmScene = {
+  blocks: readonly ContextBlock[];
+  speakerIds: readonly string[];
+  /** Who runs the table; only the AI's turn is played here. */
+  gmMode: GmMode;
+};
 
 export type SceneSource = {
   /** The scene of the board for this turn, or null if there is none to play. */

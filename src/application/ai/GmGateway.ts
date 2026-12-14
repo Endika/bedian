@@ -3,6 +3,7 @@ import type { NarrationBlock, SpokeEvent } from './narration';
 export type GmError =
   | 'invalid_request'
   | 'not_found'
+  | 'human_gm'
   | 'out_of_budget'
   | 'unavailable'
   | 'invalid_reply'

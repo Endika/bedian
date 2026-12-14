@@ -70,6 +70,7 @@ describe('a game master turn request', () => {
   test.each([
     ['invalid_request', 400],
     ['not_found', 404],
+    ['human_gm', 409],
     ['out_of_budget', 429],
     ['unavailable', 500],
     ['invalid_reply', 502],

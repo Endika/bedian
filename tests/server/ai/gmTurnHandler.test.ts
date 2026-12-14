@@ -113,6 +113,7 @@ function setup(options: Options = {}) {
             { kind: 'scene', content: 'S', cacheable: false },
           ],
           speakerIds: ['npc-1'],
+          gmMode: 'ia',
         }
       : options.scene;
   const handler = createGmTurnHandler({
@@ -212,7 +213,7 @@ describe('a turn with the scripted game master', () => {
       validateNarration,
       spokeEvents,
       validateToolCall,
-      scenes: { load: async () => ({ blocks: [], speakerIds: ['npc-1'] }) },
+      scenes: { load: async () => ({ blocks: [], speakerIds: ['npc-1'], gmMode: 'ia' as const }) },
       boards,
       roles: boards,
       ledger: {
@@ -607,7 +608,7 @@ describe('the spend', () => {
       validateNarration,
       spokeEvents,
       validateToolCall,
-      scenes: { load: async () => ({ blocks: [], speakerIds: [] }) },
+      scenes: { load: async () => ({ blocks: [], speakerIds: [], gmMode: 'ia' as const }) },
       boards,
       roles: boards,
       ledger: {
@@ -765,6 +766,25 @@ describe('who may ask for a turn', () => {
     const { handler, requests } = setup({ scene: null });
     expect(await handler(GM, body())).toStrictEqual({ ok: false, error: 'not_found' });
     expect(requests).toHaveLength(0);
+  });
+
+  test('a table run by a person is human_gm before any model call, charge or ledger write', async () => {
+    const { handler, requests, queries, inserted, logs } = setup({
+      scene: { blocks: [], speakerIds: [], gmMode: 'humano' },
+    });
+    expect(await handler(GM, body())).toStrictEqual({ ok: false, error: 'human_gm' });
+    expect(requests).toHaveLength(0);
+    expect(queries).toHaveLength(0);
+    expect(inserted).toHaveLength(0);
+    expect(logs).toHaveLength(0);
+  });
+
+  test('a table run by the AI or with a copilot plays the turn', async () => {
+    for (const gmMode of ['ia', 'copiloto'] as const) {
+      const { handler, requests } = setup({ scene: { blocks: [], speakerIds: [], gmMode } });
+      ok(await handler(GM, body()));
+      expect(requests).toHaveLength(1);
+    }
   });
 
   test('a body that is not a turn is invalid_request before anything is read', async () => {

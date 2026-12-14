@@ -11,6 +11,7 @@ export type SupabaseGmApi = {
 const CODES = [
   'invalid_request',
   'not_found',
+  'human_gm',
   'out_of_budget',
   'unavailable',
   'invalid_reply',
