@@ -4,6 +4,8 @@ import {
   createdBoardFromJson,
   doorAnswerFromJson,
   moveAnswerFromJson,
+  placeAnswerFromJson,
+  tokensAnswerFromJson,
   viewAnswerFromJson,
 } from '../../../src/application/board/boardAnswers';
 import { encodeFog } from '../../../src/application/board/fogCodec';
@@ -56,6 +58,55 @@ describe('moveAnswerFromJson', () => {
     ['a token with an extra field', move({ tokens: [{ ...boardToken(), secret: 1 }] })],
   ])('refuses %s', (_, raw) => {
     expect(moveAnswerFromJson(raw)).toBeNull();
+  });
+});
+
+describe('placeAnswerFromJson', () => {
+  const placed = (overrides: Record<string, unknown> = {}) => ({
+    version: 8,
+    tokenId: 't9',
+    tokens: [boardToken()],
+    ...overrides,
+  });
+
+  test('reads the version, the id of the token and every token', () => {
+    expect(placeAnswerFromJson(placed())).toStrictEqual({
+      version: 8,
+      tokenId: 't9',
+      tokens: [boardToken()],
+    });
+  });
+
+  test.each([
+    ['null', null],
+    ['no id', placed({ tokenId: undefined })],
+    ['an id that is a number', placed({ tokenId: 9 })],
+    ['no version', placed({ version: undefined })],
+    ['tokens that are no list', placed({ tokens: {} })],
+    ['a token with an unknown side', placed({ tokens: [{ ...boardToken(), side: 'enemy' }] })],
+    ['an extra field', placed({ cost: 1 })],
+  ])('refuses %s', (_, raw) => {
+    expect(placeAnswerFromJson(raw)).toBeNull();
+  });
+});
+
+describe('tokensAnswerFromJson', () => {
+  test('reads the version and every token', () => {
+    expect(tokensAnswerFromJson({ version: 8, tokens: [boardToken()] })).toStrictEqual({
+      version: 8,
+      tokens: [boardToken()],
+    });
+    expect(tokensAnswerFromJson({ version: 8, tokens: [] })?.tokens).toStrictEqual([]);
+  });
+
+  test.each([
+    ['null', null],
+    ['no version', { tokens: [] }],
+    ['no tokens', { version: 8 }],
+    ['a token that is not one', { version: 8, tokens: [{ id: 'x' }] }],
+    ['an extra field', { version: 8, tokens: [], tokenId: 't' }],
+  ])('refuses %s', (_, raw) => {
+    expect(tokensAnswerFromJson(raw)).toBeNull();
   });
 });
 

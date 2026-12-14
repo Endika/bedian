@@ -4,7 +4,7 @@ import { edgeAt } from '../../../src/domain/board/doors';
 import { verticalIndex } from '../../../src/domain/board/edges';
 import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
-import { BOARD, board, T1, T2 } from '../../server/board/boardFixtures';
+import { BOARD, board, FOE, T1, T2 } from '../../server/board/boardFixtures';
 
 /** Players Ana (u1) and Ben (u2), a game master `gm` and an outsider; the board is at version 7. */
 const ANA = 'd0000000-0000-4000-8000-000000000001';
@@ -27,6 +27,24 @@ function start(make: BoardFactory, map = openMap(8, 8)) {
   table.join(ANA, 'player');
   return table;
 }
+
+const orco = (overrides: Record<string, unknown> = {}) => ({
+  boardId: BOARD,
+  version: 7,
+  token: {
+    label: 'Gárgola',
+    side: 'foe',
+    category: 'medium',
+    x: 3,
+    y: 2,
+    speedFeet: 30,
+    hidden: false,
+    ...overrides,
+  },
+});
+const place = (overrides: Record<string, unknown> = {}, version = 7) =>
+  ({ ...orco(overrides), version }) as ReturnType<typeof orco> &
+    Parameters<BoardGateway['place']>[0];
 
 const move = (tokenId: string, path: [number, number][], version = 7) => ({
   boardId: BOARD,
@@ -234,6 +252,152 @@ export function describeBoardGateway(name: string, make: BoardFactory): void {
       const table = start(make);
       await table.as('gm').viewAs({ boardId: BOARD, viewer: 'party' });
       expect(await table.as('u1').move(move(T1, [[2, 1]]))).toMatchObject({ ok: true });
+    });
+
+    test('the game master places a token, which the players are then shown, and the new version comes back', async () => {
+      const table = start(make);
+      const placed = await table.as('gm').place(place({ side: 'ambient' }));
+      expect(placed.ok && placed.value.version).toBeGreaterThan(7);
+      expect(placed.ok && placed.value.tokens).toHaveLength(5);
+      const seen = await table.as('u1').viewAs({ boardId: BOARD, viewer: 'party' });
+      expect(seen.ok && seen.value.tokens.some((token) => token.label === 'Gárgola')).toBe(true);
+    });
+
+    test('a token placed hidden is not shown to the players, and is to the game master', async () => {
+      const table = start(make);
+      const placed = await table.as('gm').place(place({ hidden: true }));
+      expect(placed.ok && placed.value.version).toBeGreaterThan(7);
+      const players = await table.as('u1').viewAs({ boardId: BOARD, viewer: 'party' });
+      expect(players.ok && players.value.tokens.some((token) => token.label === 'Gárgola')).toBe(
+        false,
+      );
+      const master = await table.as('gm').viewAs({ boardId: BOARD, viewer: 'gm' });
+      expect(master.ok && master.value.tokens.some((token) => token.label === 'Gárgola')).toBe(
+        true,
+      );
+    });
+
+    test('placing needs the game master, a cell on the map that is free, and the version the board has', async () => {
+      const table = start(make);
+      expect(await table.as('u1').place(place())).toStrictEqual({
+        ok: false,
+        error: 'board_not_found',
+      });
+      expect(await table.as('gm').place(place({ x: 8 }))).toStrictEqual({
+        ok: false,
+        error: 'out_of_bounds',
+      });
+      expect(await table.as('gm').place(place({ x: 1, y: 1 }))).toStrictEqual({
+        ok: false,
+        error: 'cell_occupied',
+      });
+      expect(await table.as('gm').place(place({ label: ' ' }))).toStrictEqual({
+        ok: false,
+        error: 'invalid_request',
+      });
+      expect(await table.as('gm').place(place({}, 6))).toStrictEqual({
+        ok: false,
+        error: 'stale_version',
+      });
+    });
+
+    test('the game master takes a token off, and the next screen on the old version is turned back', async () => {
+      const table = start(make);
+      const removed = await table.as('gm').remove({ boardId: BOARD, tokenId: FOE, version: 7 });
+      expect(removed.ok && removed.value.version).toBeGreaterThan(7);
+      expect(removed.ok && removed.value.tokens).toHaveLength(3);
+      expect(await table.as('u1').move(move(T1, [[2, 1]]))).toStrictEqual({
+        ok: false,
+        error: 'stale_version',
+      });
+    });
+
+    test('removing needs the game master and a token that is there', async () => {
+      const table = start(make);
+      expect(
+        await table.as('u1').remove({ boardId: BOARD, tokenId: FOE, version: 7 }),
+      ).toStrictEqual({ ok: false, error: 'board_not_found' });
+      expect(
+        await table
+          .as('gm')
+          .remove({ boardId: BOARD, tokenId: 'a0000000-0000-4000-8000-0000000000aa', version: 7 }),
+      ).toStrictEqual({ ok: false, error: 'token_not_found' });
+    });
+
+    test('the game master hides a token from the players and shows it again', async () => {
+      const table = start(make, { ...openMap(8, 8), fog: false });
+      const seenByParty = async () => {
+        const view = await table.as('u1').viewAs({ boardId: BOARD, viewer: 'party' });
+        return view.ok && view.value.tokens.some((token) => token.id === FOE);
+      };
+      expect(await seenByParty()).toBe(true);
+      const hidden = await table
+        .as('gm')
+        .patch({ boardId: BOARD, tokenId: FOE, version: 7, hidden: true });
+      expect(hidden.ok && hidden.value.version).toBeGreaterThan(7);
+      expect(await seenByParty()).toBe(false);
+      const shown = await table.as('gm').patch({
+        boardId: BOARD,
+        tokenId: FOE,
+        version: hidden.ok ? hidden.value.version : 0,
+        hidden: false,
+      });
+      expect(shown.ok && shown.value.version).toBeGreaterThan(hidden.ok ? hidden.value.version : 0);
+      expect(await seenByParty()).toBe(true);
+    });
+
+    test('a token that left the party and came back is given to its player again, who moves it', async () => {
+      const table = start(make);
+      const placed = await table
+        .as('gm')
+        .place(place({ side: 'party', ownerId: ANA, hidden: false }));
+      if (!placed.ok) throw new Error('the token should be placed');
+      const { tokenId } = placed.value;
+      const away = await table
+        .as('gm')
+        .patch({ boardId: BOARD, tokenId, version: placed.value.version, side: 'foe' });
+      if (!away.ok) throw new Error('the token should leave the party');
+      const back = await table.as('gm').patch({
+        boardId: BOARD,
+        tokenId,
+        version: away.value.version,
+        side: 'party',
+        ownerId: ANA,
+      });
+      if (!back.ok) throw new Error('the token should come back');
+      expect(
+        await table.as(ANA).move({
+          boardId: BOARD,
+          tokenId,
+          path: [{ x: 3, y: 3 }],
+          version: back.value.version,
+        }),
+      ).toMatchObject({ ok: true });
+    });
+
+    test('changing a token needs the game master, something to change and the version the board has', async () => {
+      const table = start(make);
+      const change = { boardId: BOARD, tokenId: FOE, version: 7, label: 'Gran orco' };
+      expect(await table.as('u1').patch(change)).toStrictEqual({
+        ok: false,
+        error: 'board_not_found',
+      });
+      expect(
+        await table.as('gm').patch({ boardId: BOARD, tokenId: FOE, version: 7 }),
+      ).toStrictEqual({
+        ok: false,
+        error: 'invalid_request',
+      });
+      expect(await table.as('gm').patch({ ...change, version: 6 })).toStrictEqual({
+        ok: false,
+        error: 'stale_version',
+      });
+      expect(
+        await table.as('gm').patch({ ...change, tokenId: T2.replace('2', '9') }),
+      ).toStrictEqual({
+        ok: false,
+        error: 'token_not_found',
+      });
     });
   });
 }

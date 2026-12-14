@@ -4,6 +4,8 @@ import {
   createdBoardFromJson,
   doorAnswerFromJson,
   moveAnswerFromJson,
+  placeAnswerFromJson,
+  tokensAnswerFromJson,
   viewAnswerFromJson,
 } from '../../application/board/boardAnswers';
 import type { MoveReason } from '../../domain/board/MoveError';
@@ -11,7 +13,14 @@ import { attempt, failure, mapNetworkError } from './errors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
-type BoardFunction = 'board/move' | 'board/door' | 'board/view-as' | 'board/create';
+type BoardFunction =
+  | 'board/move'
+  | 'board/door'
+  | 'board/view-as'
+  | 'board/create'
+  | 'board/place'
+  | 'board/remove'
+  | 'board/patch';
 
 const LIST_COLUMNS = 'id, name, version, created_at';
 
@@ -36,12 +45,16 @@ const CODES = [
   'campaign_not_found',
   'map_not_found',
   'too_many_boards',
-  'too_many_tokens',
+  'map_too_crowded',
+  'board_full',
   'token_not_found',
   'not_your_token',
   'player_not_found',
+  'owner_not_player',
   'stale_version',
   'move_blocked',
+  'out_of_bounds',
+  'cell_occupied',
   'too_far_from_door',
   'not_a_door',
   'door_locked',
@@ -115,6 +128,33 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
       call('board/view-as', { boardId, as: viewer }, viewAnswerFromJson),
     create: ({ campaignId, mapId, name }) =>
       call('board/create', { campaignId, mapId, name }, createdBoardFromJson),
+    place: ({ boardId, version, token }) =>
+      call(
+        'board/place',
+        {
+          boardId,
+          version,
+          token: {
+            label: token.label,
+            side: token.side,
+            category: token.category,
+            x: token.x,
+            y: token.y,
+            speedFeet: token.speedFeet,
+            hidden: token.hidden,
+            ownerId: token.ownerId ?? null,
+          },
+        },
+        placeAnswerFromJson,
+      ),
+    remove: ({ boardId, tokenId, version }) =>
+      call('board/remove', { boardId, tokenId, version }, tokensAnswerFromJson),
+    patch: ({ boardId, tokenId, version, hidden, side, label, ownerId }) =>
+      call(
+        'board/patch',
+        { boardId, tokenId, version, hidden, side, label, ownerId },
+        tokensAnswerFromJson,
+      ),
     listBoards: (campaignId) =>
       attempt(async () => {
         const { data, error } = await api

@@ -19,3 +19,24 @@ export function footprintCells(token: Pick<MapToken, 'x' | 'y' | 'size'>): Cell[
   }
   return cells;
 }
+
+export type PlaceRefusal = 'out_of_bounds' | 'occupied';
+
+/**
+ * Why a token of `size` cannot stand with its top left cell on `at`, or null when it can: it does not
+ * lie wholly inside the map, or it would cover a cell of another token. The ground is not judged:
+ * whoever places a token may put it on any terrain.
+ */
+export function refusalToPlace(
+  map: GridMap,
+  others: readonly Pick<MapToken, 'x' | 'y' | 'size'>[],
+  size: number,
+  at: Cell,
+): PlaceRefusal | null {
+  if (!fitsAt(map, size, at)) return 'out_of_bounds';
+  const wanted = new Set(footprintCells({ x: at.x, y: at.y, size }).map(({ x, y }) => `${x},${y}`));
+  const taken = others.some((other) =>
+    footprintCells(other).some(({ x, y }) => wanted.has(`${x},${y}`)),
+  );
+  return taken ? 'occupied' : null;
+}

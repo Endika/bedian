@@ -8,7 +8,10 @@ import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
 import { createCreateHandler } from '../../src/server/board/createHandler';
 import { createDoorHandler } from '../../src/server/board/doorHandler';
 import { createMoveHandler } from '../../src/server/board/moveHandler';
+import { createPatchHandler } from '../../src/server/board/patchHandler';
+import { createPlaceHandler } from '../../src/server/board/placeHandler';
 import type { LoadedBoard } from '../../src/server/board/ports';
+import { createRemoveHandler } from '../../src/server/board/removeHandler';
 import { createViewHandler } from '../../src/server/board/viewHandler';
 import {
   createFakeBoardCreator,
@@ -48,6 +51,15 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
     roles: store,
     encode: { map: packMap, fog: encodeFog },
   });
+  let placed = 0;
+  const place = createPlaceHandler({
+    store,
+    roles: store,
+    visionFor,
+    newId: () => `a4000000-0000-4000-8000-${String(++placed).padStart(12, '0')}`,
+  });
+  const remove = createRemoveHandler({ store, roles: store, visionFor });
+  const patch = createPatchHandler({ store, roles: store, visionFor });
   const library = createFakeMapLibrary();
   const creator = createFakeBoardCreator([initial.campaignId]);
   let created = 0;
@@ -90,6 +102,26 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
         const { ok: _ok, ...answer } = reply;
         const value = viewAnswerFromJson(JSON.parse(JSON.stringify(answer)));
         return value ? { ok: true, value } : failure({ error: 'unavailable' });
+      },
+      async place(request) {
+        const reply = await place(userId, request);
+        if (!reply.ok) return failure(reply);
+        return {
+          ok: true,
+          value: { version: reply.version, tokenId: reply.tokenId, tokens: reply.tokens },
+        };
+      },
+      async remove(request) {
+        const reply = await remove(userId, request);
+        return reply.ok
+          ? { ok: true, value: { version: reply.version, tokens: reply.tokens } }
+          : failure(reply);
+      },
+      async patch(request) {
+        const reply = await patch(userId, request);
+        return reply.ok
+          ? { ok: true, value: { version: reply.version, tokens: reply.tokens } }
+          : failure(reply);
       },
       async create(request) {
         const reply = await create(userId, request);

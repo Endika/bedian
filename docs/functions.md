@@ -161,7 +161,7 @@ not used; the function above is the single source of the rolls.
 
 ## The `board` function
 
-`POST /functions/v1/board/move`, `board/door`, `board/view-as` and `board/create`, with the person's JWT. The body is at
+`POST /functions/v1/board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/remove` and `board/patch`, with the person's JWT. The body is at
 most 8 KiB. The server is the authority: it loads the whole map (`board_secrets`, real secret doors
 included) and the tokens, and takes nothing from the client but the cells it wants to walk.
 
@@ -223,11 +223,36 @@ told `404 campaign_not_found`. The map is read from the caller's own library, by
 around it (only spaces, as `btrim` does) and must then have 1 to 60 characters and no control
 characters (`400 invalid_request`), the same rule as the `boards.name` check. The board is a copy, made in
 one call, `board_create` (service role only): the whole map goes to `board_secrets` and players get
-`projectMapForPlayers` of it in `map_snapshot`. The library's tokens, and the lights they carry, are left
-behind: a new board has no tokens. The background is the map's, by its asset id; `assets_visible` only
+`projectMapForPlayers` of it in `map_snapshot`. The tokens of the library map become the tokens of the
+board, each under a new id, with its side, size, category, label and `hidden`; none has an owner (the game
+master gives the party theirs at the table), none has a character, and all walk at 30 feet. The lights
+they carry go with them, kept in the secrets under the new id (players never get them: they are not in the
+snapshot). The party's sight from its tokens is worked out as for a move and written with the board, so a
+board with party tokens starts with their fog. A token of the party is copied as not hidden, as players always see it. A map with more than 300
+tokens answers `409 map_too_crowded` and nothing is made. The background is the map's, by its asset id; `assets_visible` only
 shows it to the members if its uploader is a `gm` of the campaign. The answer is `{ boardId, version }`;
 a campaign that already has 20 boards answers `409 too_many_boards`. The board's name is the place of the
 scene the game master reads.
+
+`place { boardId, version, token: { label, side, category, x, y, speedFeet, hidden, ownerId? } }`, `remove { boardId,
+tokenId, version }` and `patch { boardId, tokenId, version, hidden?, side?, label?, ownerId? }`: only the `gm` of the
+campaign (a player and an outsider are told `404 board_not_found`), and only on the `version` the board has
+(`409 stale_version`). Each is written with the sight of the party worked out again (`observe`) by one call,
+`board_apply_place`, `board_apply_remove` or `board_apply_patch`, which lock the board like a move, and answers
+`{ version, tokens }` (all the tokens, hidden ones included; `place` adds `tokenId`).
+
+- `place`: the server gives the token its id and its size (from `category`), and never marks it as seen.
+  The square must lie wholly on the map (`422 out_of_bounds`) and on no other token, hidden or not
+  (`422 cell_occupied`); the ground is not judged. `ownerId` is only for `side: 'party'` and must be a
+  `player` of the campaign (`422 owner_not_player`). A token of the party cannot be hidden
+  (`400 invalid_request`). A board with 300 tokens answers `409 board_full`.
+  `sheetId` is not taken yet: a token has no character until the seats can say whose it is.
+- `remove`: the light the token carried is taken out of the whole map in the same step.
+- `patch`: at least one of the four. `ownerId` (a `player` of the campaign, or `null` to take it away) only
+  fits a token that is of the party once the change is made (`400 invalid_request` if not; `422
+  owner_not_player` for someone who is not a player); a token that leaves the party loses its owner. A
+  token cannot become, or be made, hidden while it is of the party. Asking for what already is writes
+  nothing and answers the board's version.
 
 Errors carry a short code and nothing else: no message, table or provider name. Failures are logged
 nowhere with data in them. Rate limits are the platform's; a board has at most 300 tokens and a campaign

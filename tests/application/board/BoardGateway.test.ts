@@ -40,6 +40,57 @@ describe('the in-memory fake', () => {
   });
 });
 
+describe('the in-memory fake editing tokens', () => {
+  function start() {
+    const fake = createFakeBoard(board());
+    fake.store.setRole('gm', 'gm');
+    return fake;
+  }
+  const placeRequest = () =>
+    ({
+      boardId: BOARD,
+      version: 7,
+      token: {
+        label: 'Gárgola',
+        side: 'foe',
+        category: 'medium',
+        x: 3,
+        y: 2,
+        speedFeet: 30,
+        hidden: false,
+      },
+    }) as const;
+
+  test('says unknown when a token could not be written', async () => {
+    const fake = start();
+    fake.store.failNextWrite('unavailable');
+    expect(await fake.as('gm').place(placeRequest())).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    fake.store.failNextWrite('unavailable');
+    expect(await fake.as('gm').remove({ boardId: BOARD, tokenId: T1, version: 7 })).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    fake.store.failNextWrite('unavailable');
+    expect(
+      await fake
+        .as('gm')
+        .patch({ boardId: BOARD, tokenId: T1, version: 7, label: 'Aldara la Bella' }),
+    ).toStrictEqual({ ok: false, error: 'unknown' });
+  });
+
+  test('gives each token placed an id of its own', async () => {
+    const fake = start();
+    const first = await fake.as('gm').place(placeRequest());
+    const second = await fake
+      .as('gm')
+      .place({ ...placeRequest(), version: 8, token: { ...placeRequest().token, x: 4 } });
+    expect(first.ok && second.ok && first.value.tokenId !== second.value.tokenId).toBe(true);
+  });
+});
+
 describe('the in-memory fake making boards', () => {
   const CAMPAIGN = board().campaignId;
   const MAP = 'e0000000-0000-4000-8000-000000000001';

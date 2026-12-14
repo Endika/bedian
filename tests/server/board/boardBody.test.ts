@@ -4,6 +4,9 @@ import {
   parseCreateBody,
   parseDoorBody,
   parseMoveBody,
+  parsePatchBody,
+  parsePlaceBody,
+  parseRemoveBody,
   parseViewBody,
 } from '../../../src/server/board/boardBody';
 
@@ -202,5 +205,244 @@ describe('parseCreateBody', () => {
     ['a name with a line break', create({ name: 'a\nb' })],
   ])('refuses %s', (_, body) => {
     expect(parseCreateBody(body)).toBeNull();
+  });
+});
+
+const OWNER = 'D0000000-0000-4000-8000-000000000003';
+
+describe('parsePlaceBody', () => {
+  const token = (overrides: Record<string, unknown> = {}) => ({
+    label: ' Orco ',
+    side: 'foe',
+    category: 'large',
+    x: 3,
+    y: 4,
+    speedFeet: 40,
+    hidden: true,
+    ...overrides,
+  });
+  const place = (overrides: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) => ({
+    boardId: BOARD,
+    version: 3,
+    token: token(overrides),
+    ...extra,
+  });
+
+  test('reads the token and the version, with the label trimmed, the board in lower case and no owner', () => {
+    expect(parsePlaceBody(place())).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      version: 3,
+      token: {
+        label: 'Orco',
+        side: 'foe',
+        category: 'large',
+        x: 3,
+        y: 4,
+        speedFeet: 40,
+        hidden: true,
+        ownerId: null,
+      },
+    });
+  });
+
+  test('drops what it does not know, as a size, an id or a light', () => {
+    expect(
+      parsePlaceBody(place({ size: 4, id: 'x', light: {}, visibleToParty: true }, { junk: 1 })),
+    ).toStrictEqual(parsePlaceBody(place()));
+  });
+
+  test('reads the owner of a token of the party, in lower case, and takes none as none', () => {
+    const party = { side: 'party', hidden: false };
+    expect(parsePlaceBody(place({ ...party, ownerId: OWNER }))?.token.ownerId).toBe(
+      OWNER.toLowerCase(),
+    );
+    expect(parsePlaceBody(place({ ...party, ownerId: null }))?.token.ownerId).toBeNull();
+    expect(parsePlaceBody(place(party))?.token.ownerId).toBeNull();
+  });
+
+  test.each(['party', 'foe', 'neutral', 'ambient'])('takes the side %s', (side) => {
+    expect(parsePlaceBody(place({ side, hidden: false }))?.token.side).toBe(side);
+  });
+
+  test.each(['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'])(
+    'takes the category %s',
+    (category) => {
+      expect(parsePlaceBody(place({ category }))?.token.category).toBe(category);
+    },
+  );
+
+  test('takes the limits themselves', () => {
+    expect(parsePlaceBody(place({ speedFeet: 0 }))?.token.speedFeet).toBe(0);
+    expect(parsePlaceBody(place({ speedFeet: 1000 }))?.token.speedFeet).toBe(1000);
+    expect(parsePlaceBody(place({ x: -10_000, y: 10_000 }))?.token).toMatchObject({
+      x: -10_000,
+      y: 10_000,
+    });
+    expect(parsePlaceBody(place({ hidden: false }))?.token.hidden).toBe(false);
+    expect(parsePlaceBody({ ...place(), version: 2 ** 31 - 1 })?.version).toBe(2 ** 31 - 1);
+    expect(parsePlaceBody({ ...place(), version: 1 })?.version).toBe(1);
+  });
+
+  test.each([
+    ['null', null],
+    ['text', 'place'],
+    ['a list', []],
+    ['a board that is no uuid', { ...place(), boardId: 'b1' }],
+    ['no version', { ...place(), version: undefined }],
+    ['a version of 0', { ...place(), version: 0 }],
+    ['a version past 32 bits', { ...place(), version: 2 ** 31 }],
+    ['a version with decimals', { ...place(), version: 1.5 }],
+    ['no token', { boardId: BOARD, version: 3 }],
+    ['a token that is a list', { boardId: BOARD, version: 3, token: [] }],
+    ['a token that is null', { boardId: BOARD, version: 3, token: null }],
+    ['no label', place({ label: undefined })],
+    ['a label that is no text', place({ label: 5 })],
+    ['a blank label', place({ label: '   ' })],
+    ['a label of forty-one characters', place({ label: 'x'.repeat(41) })],
+    ['a label with a line break', place({ label: 'Or\nco' })],
+    ['a side that is unknown', place({ side: 'enemy' })],
+    ['no side', place({ side: undefined })],
+    ['a category that is unknown', place({ category: 'colossal' })],
+    ['no category', place({ category: undefined })],
+    ['a size instead of a category', place({ category: 2 })],
+    ['no x', place({ x: undefined })],
+    ['an x with decimals', place({ x: 1.5 })],
+    ['an x as text', place({ x: '1' })],
+    ['an x far outside', place({ x: 10_001 })],
+    ['a y far outside, below', place({ y: -10_001 })],
+    ['a y that is NaN', place({ y: Number.NaN })],
+    ['no speed', place({ speedFeet: undefined })],
+    ['a negative speed', place({ speedFeet: -5 })],
+    ['a speed past the limit', place({ speedFeet: 1001 })],
+    ['a speed with decimals', place({ speedFeet: 30.5 })],
+    ['a speed as text', place({ speedFeet: '30' })],
+    ['no hidden flag', place({ hidden: undefined })],
+    ['a hidden flag as text', place({ hidden: 'true' })],
+    ['an owner that is no uuid', place({ side: 'party', hidden: false, ownerId: 'u1' })],
+    ['an owner that is a number', place({ side: 'party', hidden: false, ownerId: 5 })],
+    ['an owner of a token that is not of the party', place({ side: 'foe', ownerId: OWNER })],
+    ['a token of the party that is hidden', place({ side: 'party', hidden: true })],
+  ])('refuses %s', (_, body) => {
+    expect(parsePlaceBody(body)).toBeNull();
+  });
+});
+
+describe('parseRemoveBody', () => {
+  const remove = (overrides: Record<string, unknown> = {}) => ({
+    boardId: BOARD,
+    tokenId: TOKEN,
+    version: 3,
+    ...overrides,
+  });
+
+  test('reads the known fields, with the ids in lower case', () => {
+    expect(parseRemoveBody(remove({ junk: 1 }))).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      tokenId: TOKEN.toLowerCase(),
+      version: 3,
+    });
+  });
+
+  test.each([
+    ['null', null],
+    ['a list', []],
+    ['a board that is no uuid', remove({ boardId: 'b1' })],
+    ['a token that is no uuid', remove({ tokenId: 5 })],
+    ['no version', remove({ version: undefined })],
+    ['a version of 0', remove({ version: 0 })],
+    ['a version past 32 bits', remove({ version: 2 ** 31 })],
+  ])('refuses %s', (_, body) => {
+    expect(parseRemoveBody(body)).toBeNull();
+  });
+
+  test('takes the limits of the version', () => {
+    expect(parseRemoveBody(remove({ version: 1 }))?.version).toBe(1);
+    expect(parseRemoveBody(remove({ version: 2 ** 31 - 1 }))?.version).toBe(2 ** 31 - 1);
+  });
+});
+
+describe('parsePatchBody', () => {
+  const patch = (overrides: Record<string, unknown> = {}) => ({
+    boardId: BOARD,
+    tokenId: TOKEN,
+    version: 3,
+    ...overrides,
+  });
+  const target = () => ({
+    boardId: BOARD.toLowerCase(),
+    tokenId: TOKEN.toLowerCase(),
+    version: 3,
+  });
+
+  test('reads each change alone, and what is left out stays undefined', () => {
+    expect(parsePatchBody(patch({ hidden: false }))).toStrictEqual({
+      ...target(),
+      hidden: false,
+      side: undefined,
+      label: undefined,
+      ownerId: undefined,
+    });
+    expect(parsePatchBody(patch({ side: 'neutral' }))).toStrictEqual({
+      ...target(),
+      hidden: undefined,
+      side: 'neutral',
+      label: undefined,
+      ownerId: undefined,
+    });
+    expect(parsePatchBody(patch({ label: ' Sombra ' }))).toStrictEqual({
+      ...target(),
+      hidden: undefined,
+      side: undefined,
+      label: 'Sombra',
+      ownerId: undefined,
+    });
+  });
+
+  test('reads all four together and drops the rest', () => {
+    expect(
+      parsePatchBody(
+        patch({ hidden: true, side: 'foe', label: 'Orco', ownerId: OWNER, x: 4, speedFeet: 5 }),
+      ),
+    ).toStrictEqual({
+      ...target(),
+      hidden: true,
+      side: 'foe',
+      label: 'Orco',
+      ownerId: OWNER.toLowerCase(),
+    });
+  });
+
+  test('reads an owner alone, in lower case, and null as taking the owner away', () => {
+    expect(parsePatchBody(patch({ ownerId: OWNER }))).toStrictEqual({
+      ...target(),
+      hidden: undefined,
+      side: undefined,
+      label: undefined,
+      ownerId: OWNER.toLowerCase(),
+    });
+    expect(parsePatchBody(patch({ ownerId: null }))?.ownerId).toBeNull();
+    expect(parsePatchBody(patch({ label: 'x' }))?.ownerId).toBeUndefined();
+  });
+
+  test.each([
+    ['null', null],
+    ['a token that is no uuid', patch({ tokenId: 'x', hidden: true })],
+    ['no version', patch({ version: undefined, hidden: true })],
+    ['nothing to change', patch()],
+    ['nothing to change but what it must not', patch({ x: 3, speedFeet: 5 })],
+    ['an owner that is no uuid', patch({ ownerId: 'u1' })],
+    ['an owner that is a number', patch({ ownerId: 5 })],
+    ['a good change beside a bad owner', patch({ hidden: true, ownerId: 'u1' })],
+    ['a hidden flag as text', patch({ hidden: 'true' })],
+    ['a hidden flag of null', patch({ hidden: null })],
+    ['a side that is unknown', patch({ side: 'enemy' })],
+    ['a side of null', patch({ side: null })],
+    ['a label that is no text', patch({ label: 5 })],
+    ['a blank label', patch({ label: ' ' })],
+    ['a label of forty-one characters', patch({ label: 'x'.repeat(41) })],
+    ['one good change and one bad', patch({ hidden: true, side: 'enemy' })],
+    ['a good change beside a bad label', patch({ hidden: true, label: '' })],
+  ])('refuses %s', (_, body) => {
+    expect(parsePatchBody(body)).toBeNull();
   });
 });

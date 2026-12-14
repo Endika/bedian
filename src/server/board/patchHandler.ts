@@ -1,0 +1,93 @@
+import type { BoardToken } from '../../domain/board/BoardToken';
+import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
+import { parsePatchBody } from './boardBody';
+import { loadBoardForGm } from './gmBoard';
+import type { BoardStore, CampaignRoles, WriteFailure } from './ports';
+import { observe } from './sight';
+
+export type PatchError =
+  | 'invalid_request'
+  | 'board_not_found'
+  | 'token_not_found'
+  | 'owner_not_player'
+  | 'stale_version'
+  | 'unavailable';
+
+export type PatchReply =
+  | { ok: true; version: number; tokens: BoardToken[] }
+  | { ok: false; error: PatchError };
+
+export type PatchHandlerDeps = {
+  store: BoardStore;
+  roles: CampaignRoles;
+  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
+  visionFor(profileId: string): VisionPolicy | null;
+};
+
+const WRITE_ERRORS = {
+  stale: 'stale_version',
+  not_found: 'token_not_found',
+  unavailable: 'unavailable',
+} as const satisfies Record<WriteFailure, PatchError>;
+
+/**
+ * Hides, shows, renames, changes the side or the owner of a token for the game master of its campaign.
+ * Only a token of the party has an owner, who must be a player of the campaign, so one that leaves the
+ * party loses it and none can be given to another; and a token of the party is never hidden, as players
+ * always see it. Asking for what already is
+ * writes nothing and keeps the version. Otherwise the party's sight is worked out again, as a new
+ * side may be a new watcher or a new thing to watch, and saved with the change.
+ */
+export function createPatchHandler({ store, roles, visionFor }: PatchHandlerDeps) {
+  return async (userId: string, body: unknown): Promise<PatchReply> => {
+    const request = parsePatchBody(body);
+    if (!request) return { ok: false, error: 'invalid_request' };
+    const loaded = await loadBoardForGm(store, roles, userId, request.boardId, request.version);
+    if (!loaded.ok) return loaded;
+    const { board } = loaded;
+    const vision = visionFor(board.profileId);
+    if (!vision) return { ok: false, error: 'unavailable' };
+    const current = board.tokens.find((token) => token.id === request.tokenId);
+    if (!current) return { ok: false, error: 'token_not_found' };
+
+    const side = request.side ?? current.side;
+    const hidden = request.hidden ?? current.hidden;
+    const touchesVisibility = request.side !== undefined || request.hidden !== undefined;
+    if (
+      (side === 'party' && hidden && touchesVisibility) ||
+      (typeof request.ownerId === 'string' && side !== 'party')
+    ) {
+      return { ok: false, error: 'invalid_request' };
+    }
+    if (
+      typeof request.ownerId === 'string' &&
+      (await roles.roleOf(board.campaignId, request.ownerId)) !== 'player'
+    ) {
+      return { ok: false, error: 'owner_not_player' };
+    }
+    const kept = request.ownerId === undefined ? current.ownerId : request.ownerId;
+    const changed: BoardToken = {
+      ...current,
+      side,
+      hidden,
+      label: request.label ?? current.label,
+      ownerId: side === 'party' ? kept : null,
+    };
+    const same =
+      changed.side === current.side &&
+      changed.hidden === current.hidden &&
+      changed.label === current.label &&
+      changed.ownerId === current.ownerId;
+    if (same) return { ok: true, version: board.version, tokens: board.tokens };
+
+    const { tokens, sight } = observe(
+      board.map,
+      board.tokens.map((token) => (token.id === changed.id ? changed : token)),
+      vision,
+    );
+    const saved = await store.patchToken(board.id, changed, board.version, sight);
+    return saved.ok
+      ? { ok: true, version: saved.version, tokens }
+      : { ok: false, error: WRITE_ERRORS[saved.error] };
+  };
+}

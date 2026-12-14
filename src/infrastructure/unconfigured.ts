@@ -101,6 +101,9 @@ export function createUnconfiguredBoard(): BoardGateway {
     door: async () => UNAVAILABLE,
     viewAs: async () => UNAVAILABLE,
     create: async () => UNAVAILABLE,
+    place: async () => UNAVAILABLE,
+    remove: async () => UNAVAILABLE,
+    patch: async () => UNAVAILABLE,
     listBoards: async () => UNAVAILABLE,
   };
 }

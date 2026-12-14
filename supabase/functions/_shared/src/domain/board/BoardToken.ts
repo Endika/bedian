@@ -5,6 +5,9 @@ import type { MapToken, SizeCategory, TokenSide } from './GridMap.ts';
 /** The most tokens a board holds, as the database allows. */
 export const MAX_BOARD_TOKENS = 300;
 
+/** The most feet a token may move in one go, as the database allows. */
+export const MAX_SPEED_FEET = 1000;
+
 /** The speed of a token made without one: the walking speed of a medium creature in the SRD. */
 export const DEFAULT_SPEED_FEET = 30;
 

@@ -23,6 +23,11 @@ export type WriteFailure = 'stale' | 'not_found' | 'unavailable';
 
 export type WriteResult = { ok: true; version: number } | { ok: false; error: WriteFailure };
 
+/** Placing a token may also meet the most tokens a board holds. */
+export type PlaceFailure = WriteFailure | 'limit';
+
+export type PlaceResult = { ok: true; version: number } | { ok: false; error: PlaceFailure };
+
 /**
  * What the party makes out after a change: the cells in view now, which the store adds to what the
  * party remembers (it never takes a cell away), and the ids of the foes and neutrals in view, which
@@ -56,6 +61,38 @@ export type BoardStore = {
     boardId: string,
     whole: GridMap,
     shown: GridMap,
+    version: number,
+    sight: Sight,
+  ): Promise<WriteResult>;
+  /**
+   * Adds a token and records what the party sees with it there, in one step and only if the board is
+   * still at `version`. The token is stored as not seen: `sight` says whether it is.
+   */
+  placeToken(
+    boardId: string,
+    token: BoardToken,
+    version: number,
+    sight: Sight,
+  ): Promise<PlaceResult>;
+  /**
+   * Takes a token off the board and records what the party sees without it, in one step and only if
+   * the board is still at `version`. `whole` is the whole map without the light the token carried,
+   * or null when it carried none.
+   */
+  removeToken(
+    boardId: string,
+    tokenId: string,
+    whole: GridMap | null,
+    version: number,
+    sight: Sight,
+  ): Promise<WriteResult>;
+  /**
+   * Writes the side, the label, the owner and the hidden flag of a token, and records what the party
+   * sees, in one step and only if the board is still at `version`.
+   */
+  patchToken(
+    boardId: string,
+    token: BoardToken,
     version: number,
     sight: Sight,
   ): Promise<WriteResult>;

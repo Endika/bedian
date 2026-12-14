@@ -199,6 +199,20 @@ describe('making a board from a map', () => {
     ]);
   });
 
+  test('a token of the party that is hidden in the library comes as seen, as players always see the party', async () => {
+    const { boards, library, create } = setup();
+    const map = libraryMap();
+    library.add('gm', MAP, {
+      ...map,
+      tokens: map.tokens.map((token) => ({ ...token, hidden: true })),
+    });
+    await create('gm');
+    expect(boards.made[0]?.tokens.map((token) => [token.side, token.hidden])).toStrictEqual([
+      ['foe', true],
+      ['party', false],
+    ]);
+  });
+
   test('the party sees from the start what its tokens see: the cells in their sight and the foes among them', async () => {
     const { boards, create } = setup();
     await create('gm');
@@ -211,7 +225,7 @@ describe('making a board from a map', () => {
     expect(isExplored(explored, 7)).toBe(true);
   });
 
-  test('a map without party tokens has seen nothing: no foe is seen and no cell explored: no foe is seen and no cell explored', async () => {
+  test('a map without party tokens has seen nothing: no foe is seen and no cell explored', async () => {
     const { boards, library, create } = setup();
     const map = libraryMap();
     library.add('gm', MAP, { ...map, tokens: map.tokens.filter((token) => token.side === 'foe') });
@@ -235,7 +249,7 @@ describe('making a board from a map', () => {
       id: `k${n}`,
     }));
     library.add('gm', MAP, { ...openMap(8, 8), tokens: crowd });
-    expect(await create('gm')).toStrictEqual({ ok: false, error: 'too_many_tokens' });
+    expect(await create('gm')).toStrictEqual({ ok: false, error: 'map_too_crowded' });
     expect(boards.made).toStrictEqual([]);
   });
 
