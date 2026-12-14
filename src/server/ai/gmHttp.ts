@@ -46,6 +46,7 @@ export function createGmHttpHandler(deps: GmHttpDeps) {
       const text = await readLimited(request, MAX_BODY_BYTES);
       if (text === null) return fail('payload_too_large');
       const reply = await deps.turn(userId, parseJson(text));
+      // Stryker disable next-line ConditionalExpression,BlockStatement: equivalent, a good reply sent down the error path still answers 200 with the same body, as its status and its error are undefined and JSON drops them
       if (reply.ok) {
         const { ok: _ok, ...answer } = reply;
         return json(200, answer);
