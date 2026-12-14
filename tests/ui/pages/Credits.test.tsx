@@ -45,7 +45,7 @@ test('shows each icon as a decorative image', async () => {
   expect(images).toHaveLength(15);
   for (const image of images) {
     expect(image.getAttribute('alt')).toBe('');
-    expect(image.getAttribute('src')).toMatch(/^data:image\/svg\+xml|\.svg/);
+    expect(image.getAttribute('src')).toMatch(/^(?:data:image\/svg\+xml[,;]|.+\.svg$)/);
   }
 });
 
