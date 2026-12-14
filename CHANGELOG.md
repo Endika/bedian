@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.93.0](https://github.com/Endika/bedian/compare/v0.92.0...v0.93.0) (2026-12-14)
+
+
+### Features
+
+* create a board of a campaign from a map of the gm's library ([a90ed3f](https://github.com/Endika/bedian/commit/a90ed3fabd7c51692b9ca0e2c634a9bc1a1e1a37))
+* manage seats and invite people to a campaign by link ([80a9cd2](https://github.com/Endika/bedian/commit/80a9cd23d7488e2f8e891773cad9452282bc93ce))
+
 ## [0.92.0](https://github.com/Endika/bedian/compare/v0.91.0...v0.92.0) (2026-12-14)
 
 
