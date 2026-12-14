@@ -40,6 +40,14 @@ describe('walking a token back', () => {
     });
   });
 
+  test('is refused for a token that is gone, even with others on the board', () => {
+    const elf = boardToken({ id: 'elf', side: 'party', x: 3, y: 1, label: 'Elfa' });
+    expect(planUndo(view([elf]), last, srdMovement)).toStrictEqual({
+      ok: false,
+      message: 'Esa ficha ya no está sobre el tablero: recargando la mesa.',
+    });
+  });
+
   test('is refused when the token is back where it was', () => {
     expect(planUndo(view([orc(1, 1)]), last, srdMovement)).toStrictEqual({
       ok: false,

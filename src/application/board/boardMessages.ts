@@ -32,8 +32,10 @@ const MESSAGES: Record<BoardError, string> = {
 };
 
 /** What to tell the person when the table refused or could not be reached. */
+export const boardErrorMessage = (error: BoardError): string => MESSAGES[error];
+
 export function boardFailureMessage(failure: BoardFailure): string {
   return failure.error === 'move_refused'
     ? moveError(failure.reason, failure.step).message
-    : MESSAGES[failure.error];
+    : boardErrorMessage(failure.error);
 }

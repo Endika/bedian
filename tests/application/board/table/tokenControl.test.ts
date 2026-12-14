@@ -76,6 +76,13 @@ describe('going through the tokens', () => {
     expect(nextToken(row(), 'c', 1)?.id).toBe('d');
   });
 
+  test('reads a lower row after a higher one, and each row from the left', () => {
+    const rows = () => [at('z', 5, 2), at('p', 2, 1), at('q', 0, 1)];
+    expect(nextToken(rows(), null, 1)?.id).toBe('q');
+    expect(nextToken(rows(), 'q', 1)?.id).toBe('p');
+    expect(nextToken(rows(), 'p', 1)?.id).toBe('z');
+  });
+
   test('goes round at the ends', () => {
     expect(nextToken(row(), 'd', 1)?.id).toBe('a');
     expect(nextToken(row(), 'a', -1)?.id).toBe('d');
