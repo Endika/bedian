@@ -1,0 +1,162 @@
+{
+  "poisonTypes": [
+    {
+      "id": "contact",
+      "name": "De contacto"
+    },
+    {
+      "id": "ingested",
+      "name": "Ingerido"
+    },
+    {
+      "id": "inhaled",
+      "name": "Inhalado"
+    },
+    {
+      "id": "injury",
+      "name": "Por herida"
+    }
+  ],
+  "poisons": [
+    {
+      "cost": {
+        "amount": 150,
+        "currencyId": "gp"
+      },
+      "description": "Una criatura que se exponga a este veneno hace una tirada de salvación de Constitución con CD 10. Si la falla, la criatura sufrirá 6 (1d12) de daño de veneno y tendrá el estado de envenenada durante 24 horas. Si la supera, solo sufrirá la mitad de ese daño.",
+      "id": "assassins-blood",
+      "name": "Sangre de asesino",
+      "type": "ingested"
+    },
+    {
+      "cost": {
+        "amount": 500,
+        "currencyId": "gp"
+      },
+      "description": "Una criatura que se exponga a este veneno deberá superar una tirada de salvación de Constitución con CD 13; si la falla, sufrirá 10 (3d6) de daño de veneno y deberá repetir la tirada al principio de cada uno de sus turnos. Con cada fallo posterior, sufrirá 3 (1d6) de daño de veneno. Si se supera la tirada de salvación tres veces, el veneno dejará de surtir efecto.",
+      "id": "burnt-othur-fumes",
+      "name": "Vapores de othur quemado",
+      "type": "inhaled"
+    },
+    {
+      "cost": {
+        "amount": 200,
+        "currencyId": "gp"
+      },
+      "description": "Una criatura que se exponga a este veneno deberá superar una tirada de salvación de Constitución con CD 13 o tendrá el estado de envenenada durante 1 minuto. Mientras esté envenenada de esta forma, la criatura también tendrá el estado de paralizada. La criatura repetirá la tirada de salvación al final de cada uno de sus turnos y, si tiene éxito, se librará del efecto.",
+      "id": "crawler-mucus",
+      "name": "Moco de carroñero",
+      "type": "contact"
+    },
+    {
+      "cost": {
+        "amount": 300,
+        "currencyId": "gp"
+      },
+      "description": "Una criatura que se exponga a este veneno deberá superar una tirada de salvación de Constitución con CD 15 o tendrá el estado de envenenada durante 8 horas. Mientras esté envenenada de esta forma, la criatura también tendrá el estado de inconsciente. La criatura se despertará si recibe algún daño o si otra criatura utiliza su acción para despertarla.",
+      "id": "essence-of-ether",
+      "name": "Esencia de éter",
+      "type": "inhaled"
+    },
+    {
+      "cost": {
+        "amount": 250,
+        "currencyId": "gp"
+      },
+      "description": "Una criatura que se exponga a este veneno deberá superar una tirada de salvación de Constitución con CD 15 o tendrá el estado de envenenada durante 1 hora. Mientras esté envenenada de esta forma, la criatura también tendrá el estado de cegada.",
+      "id": "malice",
+      "name": "Malicia",
+      "type": "inhaled"
+    },
+    {
+      "cost": {
+        "amount": 1500,
+        "currencyId": "gp"
+      },
+      "description": "Una criatura que ingiera este veneno no sufrirá ningún efecto hasta que llegue la medianoche. Cualquier efecto que ponga fin al estado de envenenado neutralizará este veneno. Si no se ha neutralizado antes de medianoche, la criatura hace una tirada de salvación de Constitución con CD 17; sufrirá 31 (9d6) de daño de veneno si la falla o la mitad del daño si la supera.",
+      "id": "midnight-tears",
+      "name": "Lágrimas de medianoche",
+      "type": "ingested"
+    },
+    {
+      "cost": {
+        "amount": 400,
+        "currencyId": "gp"
+      },
+      "description": "Una criatura que se exponga a este veneno deberá superar una tirada de salvación de Constitución con CD 13 o tendrá el estado de envenenada durante 24 horas. Mientras esté envenenada de esta forma, la criatura también tendrá el estado de inconsciente. La criatura se despertará si recibe algún daño.",
+      "id": "oil-of-taggit",
+      "name": "Aceite de taggit",
+      "type": "contact"
+    },
+    {
+      "cost": {
+        "amount": 250,
+        "currencyId": "gp"
+      },
+      "description": "Una criatura que se exponga a este veneno deberá superar una tirada de salvación de Constitución con CD 16 o sufrirá 3 (1d6) de daño de veneno y tendrá el estado de envenenada. La criatura envenenada repite la tirada de salvación cada 24 horas; si la falla, recibirá 3 (1d6) de daño de veneno. Mientras la criatura siga envenenada, será imposible curar el daño causado por este veneno. La criatura dejará de estar envenenada cuando supere siete tiradas de salvación contra el veneno.",
+      "id": "pale-tincture",
+      "name": "Tintura pálida",
+      "type": "ingested"
+    },
+    {
+      "cost": {
+        "amount": 2000,
+        "currencyId": "gp"
+      },
+      "description": "Una criatura que se exponga a este veneno hace una tirada de salvación de Constitución con CD 21; sufrirá 35 (10d6) de daño de veneno si la falla o la mitad del daño si la supera.",
+      "id": "purple-worm-poison",
+      "name": "Veneno de gusano púrpura",
+      "type": "injury"
+    },
+    {
+      "cost": {
+        "amount": 200,
+        "currencyId": "gp"
+      },
+      "description": "Una criatura que se exponga a este veneno deberá hacer una tirada de salvación de Constitución con CD 11; sufrirá 10 (3d6) de daño de veneno si la falla o la mitad del daño si la supera.",
+      "id": "serpent-venom",
+      "name": "Ponzoña de serpiente",
+      "type": "injury"
+    },
+    {
+      "cost": {
+        "amount": 200,
+        "currencyId": "gp"
+      },
+      "description": "Una criatura que se exponga a este veneno deberá superar una tirada de salvación de Constitución con CD 13 o tendrá el estado de envenenada durante 1 hora. Si la criatura falla la tirada por 5 o más, también tendrá el estado de inconsciente mientras esté envenenada de esta forma. La criatura se despertará si recibe algún daño o si otra criatura utiliza su acción para despertarla.",
+      "id": "spiders-sting",
+      "name": "Aguijón de araña",
+      "type": "injury"
+    },
+    {
+      "cost": {
+        "amount": 600,
+        "currencyId": "gp"
+      },
+      "description": "Una criatura que se exponga a este veneno deberá superar una tirada de salvación de Constitución con CD 15 o tendrá el estado de envenenada durante 4d6 horas. Su velocidad se reduce a la mitad mientras esté envenenada de esta forma.",
+      "id": "torpor",
+      "name": "Letargo",
+      "type": "ingested"
+    },
+    {
+      "cost": {
+        "amount": 150,
+        "currencyId": "gp"
+      },
+      "description": "Una criatura que se exponga a este veneno deberá superar una tirada de salvación de Constitución con CD 11 o tendrá el estado de envenenada durante 1 hora. La criatura envenenada no podrá mentir de forma voluntaria.",
+      "id": "truth-serum",
+      "name": "Suero de la verdad",
+      "type": "ingested"
+    },
+    {
+      "cost": {
+        "amount": 1200,
+        "currencyId": "gp"
+      },
+      "description": "Una criatura que se exponga a este veneno hace una tirada de salvación de Constitución con CD 14; sufrirá 24 (7d6) de daño de veneno si la falla o la mitad del daño si la supera.",
+      "id": "wyvern-poison",
+      "name": "Veneno de guiverno",
+      "type": "injury"
+    }
+  ]
+}

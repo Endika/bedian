@@ -2,24 +2,61 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/** The SRD data that `src/content/srd-5.2/index.ts` imports: the game master reads the rules of a campaign from it. */
+export const SRD_DATA = [
+  'abilities',
+  'backgrounds',
+  'classes',
+  'currencies',
+  'effects',
+  'equipment',
+  'feats',
+  'game-tables',
+  'languages',
+  'magic-item-tables',
+  'magic-items',
+  'monster-index',
+  'monsters-1',
+  'monsters-2',
+  'monsters-3',
+  'monsters-4',
+  'poisons',
+  'profile',
+  'rules',
+  'skills',
+  'species',
+  'spells',
+  'terms',
+  'xp',
+].map((name) => `src/content/srd-5.2/${name}.json`);
+
 /** What the Edge Functions share with the web app: whole folders and single files under `src`. */
 export const SHARED_SOURCES = [
   'src/application/ai/GameMasterAI.ts',
+  'src/application/ai/buildContext.ts',
+  'src/application/ai/gmInstructions.ts',
   'src/application/ai/gmTools.ts',
   'src/application/ai/narration.ts',
+  'src/application/ai/renderContext.ts',
+  'src/application/ai/tokenEstimate.ts',
   'src/application/board/MapRepository.ts',
   'src/application/board/fogCodec.ts',
   'src/application/board/mapCodec.ts',
+  'src/application/character/CharacterRepository.ts',
+  'src/application/character/characterDto.ts',
   'src/application/character/schema.ts',
+  'src/application/character/wizard/ProfileSource.ts',
+  'src/application/dice/RollMessage.ts',
   'src/composition',
+  'src/content/srd-5.2/index.ts',
+  ...SRD_DATA,
   'src/domain/ai',
   'src/domain/assets',
   'src/domain/board',
+  'src/domain/character',
   'src/domain/dice',
-  'src/domain/mechanics/MovementPolicy.ts',
-  'src/domain/mechanics/VisionPolicy.ts',
-  'src/domain/mechanics/srd/srdMovement.ts',
-  'src/domain/mechanics/srd/srdVision.ts',
+  'src/domain/mechanics',
+  'src/domain/rules',
   'src/domain/shared/Rng.ts',
   'src/domain/shared/lists.ts',
   'src/infrastructure/ai/bedrockGameMaster.ts',
@@ -27,12 +64,15 @@ export const SHARED_SOURCES = [
   'src/infrastructure/ai/scriptedGameMaster.ts',
   'src/infrastructure/ai/toolSchema.ts',
   'src/infrastructure/ai/unavailableGameMaster.ts',
+  'src/infrastructure/character/srdProfileSource.ts',
+  'src/infrastructure/character/srdRuleProfiles.ts',
   'src/infrastructure/r2/r2ObjectStorage.ts',
   'src/infrastructure/random/cryptoRng.ts',
   'src/infrastructure/supabase/serverAiLedger.ts',
   'src/infrastructure/supabase/serverAssetStore.ts',
   'src/infrastructure/supabase/serverBoardStore.ts',
   'src/infrastructure/supabase/serverRollStore.ts',
+  'src/infrastructure/supabase/serverSceneSource.ts',
   'src/infrastructure/supabase/tokenRow.ts',
   'src/server',
 ];
@@ -48,10 +88,10 @@ function listFiles(directory, root) {
     .map((item) => path.relative(root, path.join(item.parentPath, item.name)));
 }
 
-/** Deno wants the extension in relative imports; the web app's imports have none. */
+/** Deno wants the extension in relative imports; the web app's imports have none, except for data. */
 export function withExtensions(source) {
   const extend = (_, start, specifier, end) =>
-    `${start}${specifier.endsWith('.ts') ? specifier : `${specifier}.ts`}${end}`;
+    `${start}${/\.(ts|json)$/.test(specifier) ? specifier : `${specifier}.ts`}${end}`;
   return source
     .replace(/^((?:import|export)\b[^;]*?\bfrom\s+')(\.{1,2}\/[^']*)(')/gm, extend)
     .replace(/^(import\s+')(\.{1,2}\/[^']*)(')/gm, extend)
@@ -62,10 +102,11 @@ export function withExtensions(source) {
 export function renderShared(root) {
   const rendered = {};
   for (const entry of SHARED_SOURCES) {
-    const files = entry.endsWith('.ts') ? [entry] : listFiles(path.join(root, entry), root);
+    const files = /\.(ts|json)$/.test(entry) ? [entry] : listFiles(path.join(root, entry), root);
     for (const file of files) {
       const content = readFileSync(path.join(root, file), 'utf-8');
-      rendered[file] = HEADER(file) + withExtensions(content);
+      // JSON has no comments, so data is copied as it is.
+      rendered[file] = file.endsWith('.json') ? content : HEADER(file) + withExtensions(content);
     }
   }
   return rendered;

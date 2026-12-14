@@ -1,0 +1,217 @@
+// Generated from src/infrastructure/supabase/serverSceneSource.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { buildContext, type ContextBudget } from '../../application/ai/buildContext.ts';
+import type { PartyMember, SceneView, Turn } from '../../application/ai/renderContext.ts';
+import { migrateMapData } from '../../application/board/mapCodec.ts';
+import { fromRecord } from '../../application/character/characterDto.ts';
+import { rollMessageFromRow } from '../../application/dice/RollMessage.ts';
+import type { Character } from '../../domain/character/Character.ts';
+import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
+import type { SceneSource } from '../../server/ai/gmPorts.ts';
+import { type TokenRow, toToken } from './tokenRow.ts';
+
+type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
+
+/** Where the rules of a campaign come from; null for a profile that has none. */
+export type RuleProfiles = {
+  load(profileId: string): Promise<RuleProfile | null>;
+};
+
+export type SceneBoardRow = {
+  id: string;
+  map_snapshot: unknown;
+  schema_version: number;
+  campaigns: { profile_id: string; title: string } | null;
+};
+
+type SceneCharacterRow = {
+  id: string;
+  profile_id: string;
+  schema_version: number;
+  data: unknown;
+  updated_at: string;
+};
+
+const BOARD_COLUMNS = 'id, map_snapshot, schema_version, campaigns(profile_id, title)';
+const CHARACTER_COLUMNS = 'id, profile_id, schema_version, data, updated_at';
+
+/**
+ * The slice of a service-role Supabase client the scene uses. It reads the snapshot of the map,
+ * which players may see, and never `board_secrets`.
+ */
+export type ServerSceneApi = {
+  from(table: 'boards'): {
+    select(columns: typeof BOARD_COLUMNS): {
+      eq(
+        column: 'id',
+        value: string,
+      ): {
+        eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<SceneBoardRow> };
+      };
+    };
+  };
+  from(table: 'tokens'): {
+    select(columns: '*'): { eq(column: 'board_id', value: string): Reply<TokenRow[]> };
+  };
+  from(table: 'rolls'): {
+    select(columns: '*'): {
+      eq(
+        column: 'campaign_id',
+        value: string,
+      ): {
+        eq(
+          column: 'visibility',
+          value: 'public',
+        ): {
+          order(
+            column: 'created_at',
+            options: { ascending: false },
+          ): { limit(count: number): Reply<unknown[]> };
+        };
+      };
+    };
+  };
+  from(table: 'campaign_members'): {
+    select(columns: 'user_id'): {
+      eq(column: 'campaign_id', value: string): Reply<{ user_id: string }[]>;
+    };
+  };
+  from(table: 'characters'): {
+    select(columns: typeof CHARACTER_COLUMNS): {
+      in(
+        column: 'id',
+        values: readonly string[],
+      ): {
+        in(
+          column: 'owner_id',
+          values: readonly string[],
+        ): { eq(column: 'profile_id', value: string): Reply<SceneCharacterRow[]> };
+      };
+    };
+  };
+};
+
+/** The rolls the game master is shown: the last ten are the last few exchanges of a scene, and old ones do not change what happens next. */
+export const RECENT_ROLLS = 10;
+
+/**
+ * About 16 000 estimated tokens in all. The rules, the sheets and the scene are always whole and
+ * come to a few thousand; one call is priced for about 10 000 tokens read (`DEFAULT_TURN_LIMITS`),
+ * and 16 000 tokens of Sonnet input cost under the 50 000 micro-USD that call is estimated at, with
+ * room for the long scenes of a table. Turns and summaries each get a quarter of it.
+ */
+export const SCENE_BUDGET: ContextBudget = { turns: 4_000, summaries: 4_000, total: 16_000 };
+
+/** Who speaks a turn when the person has no single character on the board. */
+export const UNNAMED_AUTHOR = 'Jugador';
+
+const failed = (): never => {
+  throw new Error('scene lookup failed');
+};
+
+async function rowsOf<T>(reply: Reply<T[]>): Promise<T[]> {
+  const { data, error } = await reply;
+  return error || data === null ? failed() : data;
+}
+
+/**
+ * The scene of a board as the game master reads it, from the rows a player is shown: the snapshot
+ * of the map, the tokens, the public rolls and the sheets of the party. The location is the title
+ * of the campaign, as neither a board nor a map snapshot has a name. The game events of a turn (F)
+ * and the dossier (E) will fill the summaries and the dossier; until then there are none.
+ */
+export function createServerSceneSource(api: ServerSceneApi, profiles: RuleProfiles): SceneSource {
+  return {
+    async load({ campaignId, boardId, userId, input }) {
+      const { data: board, error } = await api
+        .from('boards')
+        .select(BOARD_COLUMNS)
+        .eq('id', boardId)
+        .eq('campaign_id', campaignId)
+        .maybeSingle();
+      if (error) return failed();
+      if (!board?.campaigns) return null;
+      const profile = await profiles.load(board.campaigns.profile_id);
+      if (!profile) return null;
+      const map = migrateMapData(board.map_snapshot, board.schema_version) ?? failed();
+
+      const tokens = (await rowsOf(api.from('tokens').select('*').eq('board_id', boardId))).map(
+        toToken,
+      );
+
+      const rollRows = await rowsOf(
+        api
+          .from('rolls')
+          .select('*')
+          .eq('campaign_id', campaignId)
+          .eq('visibility', 'public')
+          .order('created_at', { ascending: false })
+          .limit(RECENT_ROLLS),
+      );
+      const rolls = rollRows.map((row) => rollMessageFromRow(row) ?? failed()).reverse();
+
+      const partyTokens = tokens.filter((t) => t.side === 'party' && t.characterId !== null);
+      const members = await rowsOf(
+        api.from('campaign_members').select('user_id').eq('campaign_id', campaignId),
+      );
+      // Only the sheets of the campaign's own members, and of its own profile: a character of anyone
+      // else, or of another profile, is left out, and so is the token that points at it.
+      const characterRows = await rowsOf(
+        api
+          .from('characters')
+          .select(CHARACTER_COLUMNS)
+          .in(
+            'id',
+            partyTokens.map((t) => t.characterId as string),
+          )
+          .in(
+            'owner_id',
+            members.map((m) => m.user_id),
+          )
+          .eq('profile_id', board.campaigns.profile_id),
+      );
+      const characters = new Map<string, Character>(
+        characterRows.map((row) => {
+          const stored = fromRecord({
+            id: row.id,
+            profileId: row.profile_id,
+            schemaVersion: row.schema_version,
+            data: row.data,
+            updatedAt: row.updated_at,
+          });
+          return [row.id, (stored ?? failed()).character];
+        }),
+      );
+      const seated = partyTokens.flatMap((token) => {
+        const character = characters.get(token.characterId as string);
+        return character ? [{ character, token }] : [];
+      });
+      const party: PartyMember[] = seated.map(({ character, token }) => ({
+        character,
+        tokenId: token.id,
+      }));
+
+      const [mine, other] = seated.filter(({ token }) => token.ownerId === userId);
+      const author = mine && !other ? mine.character.name : UNNAMED_AUTHOR;
+      const turns: Turn[] = input === null ? [] : [{ author, text: input }];
+
+      const scene: SceneView = {
+        location: board.campaigns.title,
+        mapWidth: map.width,
+        mapHeight: map.height,
+        cellFeet: map.cellFeet,
+        tokens,
+        rolls,
+      };
+      return {
+        blocks: buildContext(
+          { profile, dossier: null, party, summaries: [], scene, turns },
+          SCENE_BUDGET,
+        ),
+        // The game master gives voice to what the party sees, never to a player character or a companion.
+        speakerIds: tokens
+          .filter((t) => t.side !== 'party' && t.visibleToParty && !t.hidden)
+          .map((t) => t.id),
+      };
+    },
+  };
+}

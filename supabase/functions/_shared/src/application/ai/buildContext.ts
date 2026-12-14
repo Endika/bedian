@@ -1,0 +1,88 @@
+// Generated from src/application/ai/buildContext.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
+import type { ContextBlock } from './GameMasterAI.ts';
+import { GM_INSTRUCTIONS } from './gmInstructions.ts';
+import {
+  type CampaignDossier,
+  type PartyMember,
+  renderDossier,
+  renderParty,
+  renderRules,
+  renderScene,
+  renderSummaries,
+  renderTurns,
+  type SceneView,
+  type SessionSummary,
+  type Turn,
+} from './renderContext.ts';
+import { estimateTokens, newestThatFit } from './tokenEstimate.ts';
+
+export type ContextInput = {
+  profile: RuleProfile;
+  dossier: CampaignDossier | null;
+  party: readonly PartyMember[];
+  /** Oldest first. */
+  summaries: readonly SessionSummary[];
+  scene: SceneView;
+  /** Oldest first. */
+  turns: readonly Turn[];
+};
+
+/**
+ * Estimated tokens. Only the oldest turns and then the oldest summaries are ever dropped; the
+ * instructions, the rules, the dossier, the sheets and the scene are always sent whole.
+ */
+export type ContextBudget = {
+  turns: number;
+  summaries: number;
+  /** The whole context; what the fixed blocks leave is shared by the summaries and the turns. */
+  total: number;
+};
+
+const block = (kind: ContextBlock['kind'], content: string, cacheable: boolean): ContextBlock => ({
+  kind,
+  content,
+  cacheable,
+});
+
+/**
+ * What the game master reads, in a fixed order: the stable prefix (instructions, rules, dossier;
+ * `cacheable`), then what changes now and then (sheets, summaries) and what changes every turn
+ * (scene, turns). The prefix depends only on the profile and the dossier, so a provider adapter
+ * can put its cache point after the last cacheable block and hit it from the second turn on.
+ * Blocks with nothing to say are left out.
+ */
+export function buildContext(input: ContextInput, budget: ContextBudget): ContextBlock[] {
+  const { profile } = input;
+  const prefix = [
+    block('rules', GM_INSTRUCTIONS, true),
+    block('rules', renderRules(profile), true),
+    ...(input.dossier === null ? [] : [block('rules', renderDossier(input.dossier), true)]),
+  ];
+  const party = block('scene', renderParty(input.party, profile), false);
+  const scene = block('scene', renderScene(input.scene), false);
+  const fixed = [...prefix, party, scene].reduce((sum, b) => sum + estimateTokens(b.content), 0);
+
+  let summaries = newestThatFit(input.summaries, renderSummaries, budget.summaries);
+  let turns: readonly Turn[] = [];
+  const room =
+    budget.total - fixed - estimateTokens(summaries.length === 0 ? '' : renderSummaries(summaries));
+  // Stryker disable next-line EqualityOperator: equivalent, with no room no turn fits and the summaries recomputed below are the same
+  if (room >= 0) {
+    turns = newestThatFit(input.turns, renderTurns, Math.min(budget.turns, room));
+  } else {
+    summaries = newestThatFit(
+      input.summaries,
+      renderSummaries,
+      Math.min(budget.summaries, budget.total - fixed),
+    );
+  }
+
+  return [
+    ...prefix,
+    party,
+    ...(summaries.length === 0 ? [] : [block('turns', renderSummaries(summaries), false)]),
+    scene,
+    ...(turns.length === 0 ? [] : [block('turns', renderTurns(turns), false)]),
+  ];
+}

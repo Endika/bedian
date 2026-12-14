@@ -14,7 +14,7 @@ const collection = <K extends keyof ProfileLayer>(key: K, module: Json): Pick<Pr
  * without the stat blocks. It loads lazily and is small enough to search on the client.
  */
 export async function loadMonsterIndex(): Promise<readonly MonsterIndexEntry[]> {
-  const index = await import('./monster-index.json');
+  const index = await import('./monster-index.json', { with: { type: 'json' } });
   return index.default as readonly MonsterIndexEntry[];
 }
 
@@ -59,32 +59,32 @@ export async function loadSrdLayer({
     effects,
     ...monsterFiles
   ] = await Promise.all([
-    import('./profile.json'),
-    import('./xp.json'),
-    import('./equipment.json'),
-    import('./abilities.json'),
-    import('./skills.json'),
-    import('./languages.json'),
-    import('./currencies.json'),
-    import('./species.json'),
-    import('./backgrounds.json'),
-    import('./classes.json'),
-    import('./feats.json'),
-    import('./spells.json'),
-    creationOnly ? NO_MAGIC_ITEMS : import('./magic-items.json'),
-    import('./magic-item-tables.json'),
-    creationOnly ? NO_POISONS : import('./poisons.json'),
-    import('./terms.json'),
-    creationOnly ? NO_RULES : import('./rules.json'),
-    import('./game-tables.json'),
-    import('./effects.json'),
+    import('./profile.json', { with: { type: 'json' } }),
+    import('./xp.json', { with: { type: 'json' } }),
+    import('./equipment.json', { with: { type: 'json' } }),
+    import('./abilities.json', { with: { type: 'json' } }),
+    import('./skills.json', { with: { type: 'json' } }),
+    import('./languages.json', { with: { type: 'json' } }),
+    import('./currencies.json', { with: { type: 'json' } }),
+    import('./species.json', { with: { type: 'json' } }),
+    import('./backgrounds.json', { with: { type: 'json' } }),
+    import('./classes.json', { with: { type: 'json' } }),
+    import('./feats.json', { with: { type: 'json' } }),
+    import('./spells.json', { with: { type: 'json' } }),
+    creationOnly ? NO_MAGIC_ITEMS : import('./magic-items.json', { with: { type: 'json' } }),
+    import('./magic-item-tables.json', { with: { type: 'json' } }),
+    creationOnly ? NO_POISONS : import('./poisons.json', { with: { type: 'json' } }),
+    import('./terms.json', { with: { type: 'json' } }),
+    creationOnly ? NO_RULES : import('./rules.json', { with: { type: 'json' } }),
+    import('./game-tables.json', { with: { type: 'json' } }),
+    import('./effects.json', { with: { type: 'json' } }),
     ...(creationOnly
       ? []
       : [
-          import('./monsters-1.json'),
-          import('./monsters-2.json'),
-          import('./monsters-3.json'),
-          import('./monsters-4.json'),
+          import('./monsters-1.json', { with: { type: 'json' } }),
+          import('./monsters-2.json', { with: { type: 'json' } }),
+          import('./monsters-3.json', { with: { type: 'json' } }),
+          import('./monsters-4.json', { with: { type: 'json' } }),
         ]),
   ]);
   return {

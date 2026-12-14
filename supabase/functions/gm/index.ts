@@ -3,12 +3,18 @@ import { composeGm } from '../_shared/src/composition/composeGm.ts';
 import { PRICES } from '../_shared/src/domain/ai/CostLedger.ts';
 import { createBedrockGameMaster } from '../_shared/src/infrastructure/ai/bedrockGameMaster.ts';
 import { createUnavailableGameMaster } from '../_shared/src/infrastructure/ai/unavailableGameMaster.ts';
+import { createSrdProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
+import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
 import {
   createServerAiLedger,
   type ServerAiLedgerApi,
 } from '../_shared/src/infrastructure/supabase/serverAiLedger.ts';
 import type { ServerBoardApi } from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
 import type { ServerRollsApi } from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
+import {
+  createServerSceneSource,
+  type ServerSceneApi,
+} from '../_shared/src/infrastructure/supabase/serverSceneSource.ts';
 import { readBedrockEnv } from '../_shared/src/server/ai/bedrockEnv.ts';
 import {
   GM_CALL_TIMEOUT_MS,
@@ -28,7 +34,8 @@ const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 // The structural check of supabase-js's generic query builder is too deep, as in the web client.
 const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi &
   ServerRollsApi &
-  ServerAiLedgerApi;
+  ServerAiLedgerApi &
+  ServerSceneApi;
 
 const log = (code: string) => console.error(`gm: ${code}`);
 
@@ -58,8 +65,7 @@ Deno.serve(
   composeGm({
     admin,
     gm: bedrockGameMaster(),
-    // The real scene needs a rule-profile loader for Deno (the SRD data is about 4.4 MB of JSON).
-    scenes: { load: async () => ({ blocks: [], speakerIds: [] }) },
+    scenes: createServerSceneSource(admin, createSrdRuleProfiles(createSrdProfileSource())),
     ledger: createServerAiLedger(admin),
     prices: PRICES,
     log,

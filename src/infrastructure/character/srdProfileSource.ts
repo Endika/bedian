@@ -1,5 +1,5 @@
 import type { ProfileSource } from '../../application/character/wizard/ProfileSource';
-import { loadSrdLayer } from '../../content/srd-5.2';
+import { loadSrdLayer } from '../../content/srd-5.2/index';
 import type { RuleProfile } from '../../domain/rules/RuleProfile';
 import { resolveProfile } from '../../domain/rules/resolveProfile';
 
