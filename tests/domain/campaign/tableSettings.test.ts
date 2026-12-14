@@ -43,6 +43,10 @@ describe('normalizeLimits', () => {
     expect(normalizeLimits(['a', ' a ', 'A'])).toStrictEqual(['a', 'A']);
   });
 
+  test('trims every space at the end, not just the last one', () => {
+    expect(normalizeLimits(['a   '])).toStrictEqual(['a']);
+  });
+
   test('trims only spaces, as the database does, and keeps tabs and line breaks', () => {
     expect(normalizeLimits(['\ta ', ' b\n', '\t'])).toStrictEqual(['\ta', 'b\n', '\t']);
   });
