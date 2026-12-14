@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.98.0](https://github.com/Endika/bedian/compare/v0.97.0...v0.98.0) (2026-12-14)
+
+
+### Features
+
+* let the game master view the whole board, secrets and hidden tokens included ([e46c5c6](https://github.com/Endika/bedian/commit/e46c5c628970e28ca8c549be3e7a421367f9d5a8))
+
 ## [0.97.0](https://github.com/Endika/bedian/compare/v0.96.0...v0.97.0) (2026-12-14)
 
 
