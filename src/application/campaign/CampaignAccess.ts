@@ -1,3 +1,5 @@
+import type { TableSettings } from '../../domain/campaign/tableSettings';
+
 /** At most this many campaigns per person, the sandbox included; the database enforces the same figure. */
 export const CAMPAIGN_LIMIT = 20;
 
@@ -6,9 +8,11 @@ export type CampaignStoreError = 'too_many' | 'invalid' | 'forbidden' | 'network
 export type CampaignResult<T> = { ok: true; value: T } | { ok: false; error: CampaignStoreError };
 
 /** What a table lets its members do; every member reads it, only the gm changes it. */
-export type CampaignSettings = {
+export type CampaignSettings = TableSettings & {
   /** Whether members may write down what real dice showed. Off until the gm turns it on. */
   allowPhysicalDice: boolean;
+  /** What the person is at this table. */
+  role: CampaignRole;
 };
 
 export type CampaignKind = 'sandbox' | 'campaign';
@@ -24,11 +28,12 @@ export type Campaign = {
 };
 
 /** A campaign as the export of the person's own data shows it: nothing about the other members but how many they are. */
-export type ExportedCampaign = Campaign & {
-  role: CampaignRole;
-  memberCount: number;
-  ownedByYou: boolean;
-};
+export type ExportedCampaign = Campaign &
+  TableSettings & {
+    role: CampaignRole;
+    memberCount: number;
+    ownedByYou: boolean;
+  };
 
 /**
  * The campaigns of the signed in person. A campaign is visible to its members only; asking for
@@ -44,6 +49,11 @@ export type CampaignAccess = {
   getSettings(campaignId: string): Promise<CampaignResult<CampaignSettings>>;
   /** Only a gm of the campaign may; for anyone else, `forbidden`. Existing rolls are never touched. */
   setPhysicalDice(campaignId: string, allowed: boolean): Promise<CampaignResult<CampaignSettings>>;
+  /** Only a gm of the campaign may; for anyone else, `forbidden`. Values the table refuses are `invalid`. */
+  setTableSettings(
+    campaignId: string,
+    settings: TableSettings,
+  ): Promise<CampaignResult<CampaignSettings>>;
   /** Every campaign the person belongs to, for the export of their data. */
   exportAll(): Promise<CampaignResult<readonly ExportedCampaign[]>>;
 };

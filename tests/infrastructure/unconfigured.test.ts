@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { DEFAULT_TABLE_SETTINGS } from '../../src/domain/campaign/tableSettings';
 import {
   createUnconfiguredAccount,
   createUnconfiguredAssets,
@@ -53,6 +54,7 @@ test('the campaigns adapter answers network to everything', async () => {
   expect(await campaigns.ensureSandbox('p')).toStrictEqual(network);
   expect(await campaigns.getSettings('c')).toStrictEqual(network);
   expect(await campaigns.setPhysicalDice('c', true)).toStrictEqual(network);
+  expect(await campaigns.setTableSettings('c', DEFAULT_TABLE_SETTINGS)).toStrictEqual(network);
   expect(await campaigns.exportAll()).toStrictEqual(network);
 });
 

@@ -52,6 +52,7 @@ export function createUnconfiguredCampaigns(): CampaignAccess {
     ensureSandbox: async () => UNAVAILABLE,
     getSettings: async () => UNAVAILABLE,
     setPhysicalDice: async () => UNAVAILABLE,
+    setTableSettings: async () => UNAVAILABLE,
     exportAll: async () => UNAVAILABLE,
   };
 }

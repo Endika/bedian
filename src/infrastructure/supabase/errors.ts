@@ -76,7 +76,7 @@ export function mapCampaignError(error: unknown): CampaignStoreError {
   if (isNetworkError(error)) return 'network';
   const code = field(error, 'code');
   if (code === '54000') return 'too_many';
-  if (code === '23514') return 'invalid';
+  if (code === '23514' || (typeof code === 'string' && code.startsWith('22'))) return 'invalid';
   return 'unknown';
 }
 

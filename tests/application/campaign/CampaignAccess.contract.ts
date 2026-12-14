@@ -1,12 +1,37 @@
 import { describe, expect, test } from 'vitest';
-import type { CampaignAccess } from '../../../src/application/campaign/CampaignAccess';
+import type {
+  CampaignAccess,
+  CampaignRole,
+} from '../../../src/application/campaign/CampaignAccess';
+import {
+  DEFAULT_TABLE_SETTINGS,
+  MAX_LIMIT_LENGTH,
+  MAX_LIMITS,
+  type TableSettings,
+} from '../../../src/domain/campaign/tableSettings';
 
-export type CampaignFactory = () => { as(userId: string): CampaignAccess };
+export type CampaignFactory = () => {
+  as(userId: string): CampaignAccess;
+  /** A campaign owned by `ownerId` with `userId` as one of its players. */
+  withPlayer(ownerId: string, userId: string): string;
+};
 
 const ANA = 'ana';
 const BEN = 'ben';
 
 const ok = <T>(value: T) => ({ ok: true, value });
+const settingsOf = (allowPhysicalDice: boolean, role: CampaignRole = 'gm') => ({
+  ...DEFAULT_TABLE_SETTINGS,
+  allowPhysicalDice,
+  role,
+});
+const CHOSEN: TableSettings = {
+  playMode: 'heroe',
+  gmMode: 'humano',
+  lines: ['sangre', 'duelo'],
+  veils: ['miedo'],
+  romance: true,
+};
 const fail = (error: string) => ({ ok: false, error });
 
 /**
@@ -60,7 +85,9 @@ export function describeCampaignAccess(name: string, makeStore: CampaignFactory)
       expect(sandbox.ok).toBe(true);
       const created = sandbox.ok ? sandbox.value : null;
       expect(await ana.exportAll()).toStrictEqual(
-        ok([{ ...created, role: 'gm', memberCount: 1, ownedByYou: true }]),
+        ok([
+          { ...created, ...DEFAULT_TABLE_SETTINGS, role: 'gm', memberCount: 1, ownedByYou: true },
+        ]),
       );
     });
 
@@ -68,12 +95,12 @@ export function describeCampaignAccess(name: string, makeStore: CampaignFactory)
       const ana = makeStore().as(ANA);
       const sandbox = await ana.ensureSandbox('srd-5.2');
       const id = sandbox.ok ? sandbox.value.id : '';
-      expect(await ana.getSettings(id)).toStrictEqual(ok({ allowPhysicalDice: false }));
-      expect(await ana.setPhysicalDice(id, true)).toStrictEqual(ok({ allowPhysicalDice: true }));
-      expect(await ana.getSettings(id)).toStrictEqual(ok({ allowPhysicalDice: true }));
-      expect(await ana.setPhysicalDice(id, true)).toStrictEqual(ok({ allowPhysicalDice: true }));
-      expect(await ana.setPhysicalDice(id, false)).toStrictEqual(ok({ allowPhysicalDice: false }));
-      expect(await ana.getSettings(id)).toStrictEqual(ok({ allowPhysicalDice: false }));
+      expect(await ana.getSettings(id)).toStrictEqual(ok(settingsOf(false)));
+      expect(await ana.setPhysicalDice(id, true)).toStrictEqual(ok(settingsOf(true)));
+      expect(await ana.getSettings(id)).toStrictEqual(ok(settingsOf(true)));
+      expect(await ana.setPhysicalDice(id, true)).toStrictEqual(ok(settingsOf(true)));
+      expect(await ana.setPhysicalDice(id, false)).toStrictEqual(ok(settingsOf(false)));
+      expect(await ana.getSettings(id)).toStrictEqual(ok(settingsOf(false)));
     });
 
     test('someone who is not at the table can neither read nor change its settings', async () => {
@@ -83,7 +110,7 @@ export function describeCampaignAccess(name: string, makeStore: CampaignFactory)
       await store.as(ANA).setPhysicalDice(id, true);
       expect(await store.as(BEN).getSettings(id)).toStrictEqual(fail('forbidden'));
       expect(await store.as(BEN).setPhysicalDice(id, false)).toStrictEqual(fail('forbidden'));
-      expect(await store.as(ANA).getSettings(id)).toStrictEqual(ok({ allowPhysicalDice: true }));
+      expect(await store.as(ANA).getSettings(id)).toStrictEqual(ok(settingsOf(true)));
     });
 
     test('a table that does not exist has no settings for anyone', async () => {
@@ -91,6 +118,116 @@ export function describeCampaignAccess(name: string, makeStore: CampaignFactory)
       const missing = '99999999-9999-4999-8999-999999999999';
       expect(await ana.getSettings(missing)).toStrictEqual(fail('forbidden'));
       expect(await ana.setPhysicalDice(missing, true)).toStrictEqual(fail('forbidden'));
+    });
+
+    test('a new table has the default settings and the person is its gm', async () => {
+      const ana = makeStore().as(ANA);
+      const sandbox = await ana.ensureSandbox('srd-5.2');
+      expect(await ana.getSettings(sandbox.ok ? sandbox.value.id : '')).toStrictEqual(
+        ok(settingsOf(false)),
+      );
+    });
+
+    test('a player reads the settings with their own role', async () => {
+      const store = makeStore();
+      const id = store.withPlayer(ANA, BEN);
+      expect(await store.as(BEN).getSettings(id)).toStrictEqual(ok(settingsOf(false, 'player')));
+    });
+
+    test('the gm sets the table settings, everyone reads them and the export carries them', async () => {
+      const store = makeStore();
+      const id = store.withPlayer(ANA, BEN);
+      expect(await store.as(ANA).setTableSettings(id, CHOSEN)).toStrictEqual(
+        ok({ ...CHOSEN, allowPhysicalDice: false, role: 'gm' }),
+      );
+      expect(await store.as(BEN).getSettings(id)).toStrictEqual(
+        ok({ ...CHOSEN, allowPhysicalDice: false, role: 'player' }),
+      );
+      const exported = await store.as(BEN).exportAll();
+      expect(exported.ok && exported.value[0]).toMatchObject(CHOSEN);
+    });
+
+    test('setting the table keeps the physical dice and the other way round', async () => {
+      const ana = makeStore().as(ANA);
+      const sandbox = await ana.ensureSandbox('srd-5.2');
+      const id = sandbox.ok ? sandbox.value.id : '';
+      await ana.setPhysicalDice(id, true);
+      expect(await ana.setTableSettings(id, CHOSEN)).toStrictEqual(
+        ok({ ...CHOSEN, allowPhysicalDice: true, role: 'gm' }),
+      );
+      expect(await ana.setPhysicalDice(id, false)).toStrictEqual(
+        ok({ ...CHOSEN, allowPhysicalDice: false, role: 'gm' }),
+      );
+    });
+
+    test('the lists are trimmed, without empty items or repeats, and keep their order', async () => {
+      const ana = makeStore().as(ANA);
+      const sandbox = await ana.ensureSandbox('srd-5.2');
+      const id = sandbox.ok ? sandbox.value.id : '';
+      const saved = await ana.setTableSettings(id, {
+        ...CHOSEN,
+        lines: ['  b ', 'a', '', '   ', 'b'],
+        veils: ['x', ' x'],
+      });
+      expect(saved.ok && [saved.value.lines, saved.value.veils]).toStrictEqual([['b', 'a'], ['x']]);
+      expect(await ana.getSettings(id)).toStrictEqual(saved);
+    });
+
+    test('10 items of 120 characters are saved; 11 items or 121 characters are invalid', async () => {
+      const ana = makeStore().as(ANA);
+      const sandbox = await ana.ensureSandbox('srd-5.2');
+      const id = sandbox.ok ? sandbox.value.id : '';
+      const items = (n: number, length = 5) =>
+        Array.from({ length: n }, (_, i) => String(i).padEnd(length, 'x'));
+      expect(
+        (
+          await ana.setTableSettings(id, {
+            ...CHOSEN,
+            lines: items(MAX_LIMITS, MAX_LIMIT_LENGTH),
+            veils: items(MAX_LIMITS),
+          })
+        ).ok,
+      ).toBe(true);
+      expect(
+        await ana.setTableSettings(id, { ...CHOSEN, lines: items(MAX_LIMITS + 1) }),
+      ).toStrictEqual(fail('invalid'));
+      expect(
+        await ana.setTableSettings(id, { ...CHOSEN, veils: items(MAX_LIMITS + 1) }),
+      ).toStrictEqual(fail('invalid'));
+      expect(
+        await ana.setTableSettings(id, { ...CHOSEN, lines: ['a'.repeat(MAX_LIMIT_LENGTH + 1)] }),
+      ).toStrictEqual(fail('invalid'));
+      expect(
+        await ana.setTableSettings(id, { ...CHOSEN, veils: ['a'.repeat(MAX_LIMIT_LENGTH + 1)] }),
+      ).toStrictEqual(fail('invalid'));
+    });
+
+    test('an invalid change leaves the settings as they were', async () => {
+      const ana = makeStore().as(ANA);
+      const sandbox = await ana.ensureSandbox('srd-5.2');
+      const id = sandbox.ok ? sandbox.value.id : '';
+      await ana.setTableSettings(id, CHOSEN);
+      await ana.setTableSettings(id, { ...CHOSEN, romance: false, lines: ['a'.repeat(121)] });
+      expect(await ana.getSettings(id)).toStrictEqual(
+        ok({ ...CHOSEN, allowPhysicalDice: false, role: 'gm' }),
+      );
+    });
+
+    test('a player cannot change the table settings', async () => {
+      const store = makeStore();
+      const id = store.withPlayer(ANA, BEN);
+      expect(await store.as(BEN).setTableSettings(id, CHOSEN)).toStrictEqual(fail('forbidden'));
+      expect(await store.as(ANA).getSettings(id)).toStrictEqual(ok(settingsOf(false)));
+    });
+
+    test('someone who is not at the table, or a table that does not exist, is forbidden', async () => {
+      const store = makeStore();
+      const sandbox = await store.as(ANA).ensureSandbox('srd-5.2');
+      const id = sandbox.ok ? sandbox.value.id : '';
+      expect(await store.as(BEN).setTableSettings(id, CHOSEN)).toStrictEqual(fail('forbidden'));
+      expect(
+        await store.as(ANA).setTableSettings('99999999-9999-4999-8999-999999999999', CHOSEN),
+      ).toStrictEqual(fail('forbidden'));
     });
 
     test('a person with no campaigns exports an empty list', async () => {

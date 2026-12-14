@@ -3,19 +3,29 @@ import {
   type Campaign,
   type CampaignAccess,
   type CampaignRole,
+  type CampaignSettings,
   type CampaignStoreError,
   type ExportedCampaign,
 } from '../../src/application/campaign/CampaignAccess';
+import {
+  DEFAULT_TABLE_SETTINGS,
+  normalizeLimits,
+  type TableSettings,
+  validateTableSettings,
+} from '../../src/domain/campaign/tableSettings';
 
 type Row = Campaign & {
   ownerId: string;
   members: Map<string, CampaignRole>;
   allowPhysicalDice: boolean;
+  table: TableSettings;
 };
 
 type FakeCampaignsOptions = { limit?: number; failWith?: CampaignStoreError };
 
 export type FakeCampaignStore = {
+  /** A campaign owned by `ownerId` with `userId` as one of its players. */
+  withPlayer(ownerId: string, userId: string): string;
   /** The access as one person sees it: the campaigns they do not belong to are invisible. */
   as(userId: string): CampaignAccess;
   /** A plain campaign created by `ownerId`, who becomes its gm, as the table's trigger does. */
@@ -53,17 +63,35 @@ export function createFakeCampaignStore(options: FakeCampaignsOptions = {}): Fak
       ownerId,
       members: new Map([[ownerId, 'gm']]),
       allowPhysicalDice: false,
+      table: DEFAULT_TABLE_SETTINGS,
     });
     return rows.get(id) as Row;
   };
 
-  const plain = ({ ownerId: _o, members: _m, allowPhysicalDice: _p, ...campaign }: Row): Campaign =>
-    campaign;
+  const plain = ({
+    ownerId: _o,
+    members: _m,
+    allowPhysicalDice: _p,
+    table: _t,
+    ...campaign
+  }: Row): Campaign => campaign;
+
+  const settingsOf = (row: Row, role: CampaignRole): CampaignSettings => ({
+    ...row.table,
+    allowPhysicalDice: row.allowPhysicalDice,
+    role,
+  });
 
   return {
     calls,
 
     seedCampaign: (ownerId, title) => insert(ownerId, title, 'srd-5.2', 'campaign').id,
+
+    withPlayer(ownerId, userId) {
+      const id = insert(ownerId, 'Lost Mine', 'srd-5.2', 'campaign').id;
+      (rows.get(id) as Row).members.set(userId, 'player');
+      return id;
+    },
 
     addPlayer(campaignId, userId) {
       (rows.get(campaignId) as Row).members.set(userId, 'player');
@@ -86,8 +114,9 @@ export function createFakeCampaignStore(options: FakeCampaignsOptions = {}): Fak
           calls.push(`getSettings:${userId}`);
           if (failure) return failure;
           const row = rows.get(campaignId);
-          if (!row?.members.has(userId)) return { ok: false, error: 'forbidden' };
-          return { ok: true, value: { allowPhysicalDice: row.allowPhysicalDice } };
+          const role = row?.members.get(userId);
+          if (!row || !role) return { ok: false, error: 'forbidden' };
+          return { ok: true, value: settingsOf(row, role) };
         },
 
         async setPhysicalDice(campaignId, allowed) {
@@ -96,7 +125,22 @@ export function createFakeCampaignStore(options: FakeCampaignsOptions = {}): Fak
           const row = rows.get(campaignId);
           if (row?.members.get(userId) !== 'gm') return { ok: false, error: 'forbidden' };
           row.allowPhysicalDice = allowed;
-          return { ok: true, value: { allowPhysicalDice: allowed } };
+          return { ok: true, value: settingsOf(row, 'gm') };
+        },
+
+        async setTableSettings(campaignId, settings) {
+          calls.push(`setTableSettings:${userId}`);
+          if (failure) return failure;
+          const row = rows.get(campaignId);
+          if (row?.members.get(userId) !== 'gm') return { ok: false, error: 'forbidden' };
+          const normalized = {
+            ...settings,
+            lines: normalizeLimits(settings.lines),
+            veils: normalizeLimits(settings.veils),
+          };
+          if (validateTableSettings(normalized).length > 0) return { ok: false, error: 'invalid' };
+          row.table = normalized;
+          return { ok: true, value: settingsOf(row, 'gm') };
         },
 
         async exportAll() {
@@ -108,6 +152,7 @@ export function createFakeCampaignStore(options: FakeCampaignsOptions = {}): Fak
               ? [
                   {
                     ...plain(row),
+                    ...row.table,
                     role,
                     memberCount: row.members.size,
                     ownedByYou: row.ownerId === userId,

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 import { createSupabaseCampaigns } from '../../../src/infrastructure/supabase/supabaseCampaigns';
 import { createFakeCampaignsApi } from '../../fakes/fakeSupabaseApis';
 
@@ -7,6 +8,19 @@ const OTHER = '22222222-2222-4222-8222-222222222222';
 const ANA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const CREATED = '2026-12-13T09:00:00.123456+00:00';
 const failed = (error: string) => ({ ok: false, error });
+
+const tableColumns = {
+  play_mode: 'normal',
+  gm_mode: 'ia',
+  lines: [] as string[],
+  veils: [] as string[],
+  romance: false,
+};
+const settingsRow = (overrides = {}) => ({
+  allow_physical_dice: false,
+  ...tableColumns,
+  ...overrides,
+});
 
 const sandboxRow = {
   id: ID,
@@ -78,6 +92,7 @@ describe('exportAll', () => {
     profile_id: 'srd-5.2',
     kind: 'sandbox' as const,
     created_at: CREATED,
+    ...tableColumns,
     role: 'gm' as const,
     member_count: 1,
     owned_by_you: true,
@@ -96,6 +111,11 @@ describe('exportAll', () => {
           role: 'player',
           member_count: 3,
           owned_by_you: false,
+          play_mode: 'heroe',
+          gm_mode: 'humano',
+          lines: ['sangre'],
+          veils: ['miedo', 'duelo'],
+          romance: true,
         }),
       ],
     });
@@ -108,6 +128,7 @@ describe('exportAll', () => {
           profileId: 'srd-5.2',
           kind: 'sandbox',
           createdAt: CREATED,
+          ...DEFAULT_TABLE_SETTINGS,
           role: 'gm',
           memberCount: 1,
           ownedByYou: true,
@@ -118,6 +139,11 @@ describe('exportAll', () => {
           profileId: 'srd-5.2',
           kind: 'campaign',
           createdAt: '2026-12-14T09:00:00.000000+00:00',
+          playMode: 'heroe',
+          gmMode: 'humano',
+          lines: ['sangre'],
+          veils: ['miedo', 'duelo'],
+          romance: true,
           role: 'player',
           memberCount: 3,
           ownedByYou: false,
@@ -127,6 +153,22 @@ describe('exportAll', () => {
     expect(api.calls).toStrictEqual([
       { method: 'rpc', args: { fn: 'export_campaigns', args: undefined } },
     ]);
+  });
+
+  test('a row with a shape the table does not promise fails as unknown', async () => {
+    for (const bad of [
+      { play_mode: 'dificil' },
+      { gm_mode: 'robot' },
+      { lines: 'sangre' },
+      { lines: [1] },
+      { veils: null },
+      { veils: [{}] },
+      { romance: 'yes' },
+      { romance: null },
+    ]) {
+      const api = createFakeCampaignsApi({ rows: [exportedRow(), exportedRow(bad)] });
+      expect(await createSupabaseCampaigns(api).exportAll()).toStrictEqual(failed('unknown'));
+    }
   });
 
   test('no campaigns is an empty list, not an error', async () => {
@@ -162,36 +204,80 @@ describe('exportAll', () => {
   });
 });
 
+const CALL_SELECT = {
+  method: 'select',
+  args: {
+    table: 'campaigns',
+    columns: 'allow_physical_dice,play_mode,gm_mode,lines,veils,romance',
+    column: 'id',
+    value: ID,
+  },
+};
+const CALL_GM = { method: 'rpc', args: { fn: 'is_campaign_gm', args: { c: ID } } };
+
 describe('getSettings', () => {
-  test('reads the option of that campaign', async () => {
-    const api = createFakeCampaignsApi({ settings: { allow_physical_dice: true } });
+  test('reads the columns of that campaign and the role of the person', async () => {
+    const api = createFakeCampaignsApi({ settings: settingsRow(), gm: true });
     expect(await createSupabaseCampaigns(api).getSettings(ID)).toStrictEqual({
       ok: true,
-      value: { allowPhysicalDice: true },
+      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: false, role: 'gm' },
     });
-    expect(api.calls).toStrictEqual([
-      {
-        method: 'select',
-        args: { table: 'campaigns', columns: 'allow_physical_dice', column: 'id', value: ID },
-      },
-    ]);
-    const off = createFakeCampaignsApi({ settings: { allow_physical_dice: false } });
-    expect(await createSupabaseCampaigns(off).getSettings(ID)).toStrictEqual({
+    expect(api.calls).toStrictEqual([CALL_SELECT, CALL_GM]);
+  });
+
+  test('maps every column and a player is not a gm', async () => {
+    const api = createFakeCampaignsApi({
+      settings: settingsRow({
+        allow_physical_dice: true,
+        play_mode: 'facil',
+        gm_mode: 'copiloto',
+        lines: ['a', 'b'],
+        veils: ['c'],
+        romance: true,
+      }),
+      gm: false,
+    });
+    expect(await createSupabaseCampaigns(api).getSettings(ID)).toStrictEqual({
       ok: true,
-      value: { allowPhysicalDice: false },
+      value: {
+        allowPhysicalDice: true,
+        playMode: 'facil',
+        gmMode: 'copiloto',
+        lines: ['a', 'b'],
+        veils: ['c'],
+        romance: true,
+        role: 'player',
+      },
     });
   });
 
+  test('accepts every play mode and every gm mode', async () => {
+    for (const playMode of ['facil', 'normal', 'heroe']) {
+      for (const gmMode of ['ia', 'copiloto', 'humano']) {
+        const api = createFakeCampaignsApi({
+          settings: settingsRow({ play_mode: playMode, gm_mode: gmMode }),
+          gm: true,
+        });
+        const read = await createSupabaseCampaigns(api).getSettings(ID);
+        expect(read.ok && [read.value.playMode, read.value.gmMode]).toStrictEqual([
+          playMode,
+          gmMode,
+        ]);
+      }
+    }
+  });
+
   test('a campaign the person cannot see is forbidden, the same as one that does not exist', async () => {
-    expect(
-      await createSupabaseCampaigns(createFakeCampaignsApi({ settings: null })).getSettings(ID),
-    ).toStrictEqual(failed('forbidden'));
+    const api = createFakeCampaignsApi({ settings: null, gm: true });
+    expect(await createSupabaseCampaigns(api).getSettings(ID)).toStrictEqual(failed('forbidden'));
+    expect(api.calls).toStrictEqual([CALL_SELECT]);
   });
 
   test('a returned error and a thrown one fail with their reason, and the error wins', async () => {
     const returned = createFakeCampaignsApi({
       selectError: { message: 'TypeError: Failed to fetch', code: '' },
-      settings: { allow_physical_dice: true },
+      settings: settingsRow(),
+      gm: true,
     });
     expect(await createSupabaseCampaigns(returned).getSettings(ID)).toStrictEqual(
       failed('network'),
@@ -201,26 +287,70 @@ describe('getSettings', () => {
     const other = createFakeCampaignsApi({ selectError: { code: 'XX000' } });
     expect(await createSupabaseCampaigns(other).getSettings(ID)).toStrictEqual(failed('unknown'));
   });
+
+  test('a shape the table does not promise is unknown, never cast', async () => {
+    for (const bad of [
+      { play_mode: 'dificil' },
+      { play_mode: null },
+      { gm_mode: 'robot' },
+      { gm_mode: 1 },
+      { lines: 'sangre' },
+      { lines: ['a', 2] },
+      { lines: null },
+      { veils: 'x' },
+      { veils: [null] },
+      { romance: 'false' },
+      { romance: undefined },
+      { allow_physical_dice: 'true' },
+      { allow_physical_dice: null },
+    ]) {
+      const api = createFakeCampaignsApi({ settings: settingsRow(bad), gm: true });
+      expect(await createSupabaseCampaigns(api).getSettings(ID)).toStrictEqual(failed('unknown'));
+      expect(api.calls).toStrictEqual([CALL_SELECT]);
+    }
+  });
+
+  test('an error or a missing answer in the role is a failure with its reason', async () => {
+    const down = createFakeCampaignsApi({
+      settings: settingsRow(),
+      gm: true,
+      rpcError: { message: 'TypeError: Failed to fetch', code: '' },
+    });
+    expect(await createSupabaseCampaigns(down).getSettings(ID)).toStrictEqual(failed('network'));
+    for (const gm of [null, 'true', 1] as never[]) {
+      const api = createFakeCampaignsApi({ settings: settingsRow(), gm });
+      expect(await createSupabaseCampaigns(api).getSettings(ID)).toStrictEqual(failed('unknown'));
+    }
+    const thrown = createFakeCampaignsApi({
+      settings: settingsRow(),
+      rpcThrows: new TypeError('x'),
+    });
+    expect(await createSupabaseCampaigns(thrown).getSettings(ID)).toStrictEqual(failed('network'));
+  });
 });
 
 describe('setPhysicalDice', () => {
-  test('calls the function with the campaign and the choice, and returns what the database says', async () => {
-    const api = createFakeCampaignsApi({ physical: true });
+  test('calls the function, then reads the settings, and the answer is what the database says', async () => {
+    const api = createFakeCampaignsApi({ physical: true, settings: settingsRow(), gm: true });
     expect(await createSupabaseCampaigns(api).setPhysicalDice(ID, true)).toStrictEqual({
       ok: true,
-      value: { allowPhysicalDice: true },
+      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: true, role: 'gm' },
     });
     expect(api.calls).toStrictEqual([
       {
         method: 'rpc',
         args: { fn: 'set_physical_dice', args: { p_campaign: ID, p_enabled: true } },
       },
+      CALL_SELECT,
+      CALL_GM,
     ]);
-    const off = createFakeCampaignsApi({ physical: false });
-    expect(await createSupabaseCampaigns(off).setPhysicalDice(ID, false)).toStrictEqual({
-      ok: true,
-      value: { allowPhysicalDice: false },
+    const off = createFakeCampaignsApi({
+      physical: false,
+      settings: settingsRow({ allow_physical_dice: true }),
+      gm: true,
     });
+    const read = await createSupabaseCampaigns(off).setPhysicalDice(ID, false);
+    expect(read.ok && read.value.allowPhysicalDice).toBe(false);
   });
 
   test('a refusal of the database is forbidden, and other failures keep their reason', async () => {
@@ -259,5 +389,99 @@ describe('setPhysicalDice', () => {
     expect(
       await createSupabaseCampaigns(createFakeCampaignsApi()).setPhysicalDice(ID, true),
     ).toStrictEqual(failed('unknown'));
+  });
+
+  test('if the settings cannot be read afterwards, that failure is the answer', async () => {
+    const api = createFakeCampaignsApi({ physical: true, settings: null });
+    expect(await createSupabaseCampaigns(api).setPhysicalDice(ID, true)).toStrictEqual(
+      failed('forbidden'),
+    );
+  });
+});
+
+describe('setTableSettings', () => {
+  const chosen = {
+    playMode: 'heroe',
+    gmMode: 'humano',
+    lines: ['sangre', 'duelo'],
+    veils: ['miedo'],
+    romance: true,
+  } as const;
+  const call = {
+    method: 'rpc',
+    args: {
+      fn: 'set_campaign_settings',
+      args: {
+        p_campaign: ID,
+        p_play_mode: 'heroe',
+        p_gm_mode: 'humano',
+        p_lines: ['sangre', 'duelo'],
+        p_veils: ['miedo'],
+        p_romance: true,
+      },
+    },
+  };
+  const stored = settingsRow({
+    play_mode: 'heroe',
+    gm_mode: 'humano',
+    lines: ['sangre', 'duelo'],
+    veils: ['miedo'],
+    romance: true,
+  });
+
+  test('sends every field as the function expects and returns what is stored, with the role', async () => {
+    const api = createFakeCampaignsApi({ settings: stored, gm: true });
+    expect(await createSupabaseCampaigns(api).setTableSettings(ID, chosen)).toStrictEqual({
+      ok: true,
+      value: { ...chosen, allowPhysicalDice: false, role: 'gm' },
+    });
+    expect(api.calls).toStrictEqual([call, CALL_SELECT, CALL_GM]);
+  });
+
+  test('the lists are sent as they come: the database normalizes them', async () => {
+    const api = createFakeCampaignsApi({ settings: stored, gm: true });
+    await createSupabaseCampaigns(api).setTableSettings(ID, { ...chosen, lines: [' a ', 'a', ''] });
+    expect(api.calls[0]).toStrictEqual({
+      method: 'rpc',
+      args: {
+        fn: 'set_campaign_settings',
+        args: { ...call.args.args, p_lines: [' a ', 'a', ''] },
+      },
+    });
+  });
+
+  test('maps the refusals to their reasons', async () => {
+    for (const [code, error] of [
+      ['42501', 'forbidden'],
+      ['23514', 'invalid'],
+      ['22001', 'invalid'],
+      ['XX000', 'unknown'],
+    ] as const) {
+      const api = createFakeCampaignsApi({ rpcError: { code, message: 'x' } });
+      expect(await createSupabaseCampaigns(api).setTableSettings(ID, chosen)).toStrictEqual(
+        failed(error),
+      );
+      expect(api.calls).toStrictEqual([call]);
+    }
+  });
+
+  test('a network failure, returned or thrown, is a network error', async () => {
+    const returned = createFakeCampaignsApi({
+      rpcError: { message: 'TypeError: Failed to fetch', code: '' },
+    });
+    expect(await createSupabaseCampaigns(returned).setTableSettings(ID, chosen)).toStrictEqual(
+      failed('network'),
+    );
+    const thrown = createFakeCampaignsApi({ rpcThrows: new TypeError('x') });
+    expect(await createSupabaseCampaigns(thrown).setTableSettings(ID, chosen)).toStrictEqual(
+      failed('network'),
+    );
+  });
+
+  test('if the settings cannot be read afterwards, that failure is the answer', async () => {
+    const api = createFakeCampaignsApi({ settings: null });
+    expect(await createSupabaseCampaigns(api).setTableSettings(ID, chosen)).toStrictEqual(
+      failed('forbidden'),
+    );
   });
 });
