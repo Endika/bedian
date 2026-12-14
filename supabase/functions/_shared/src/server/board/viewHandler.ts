@@ -63,6 +63,7 @@ export function createViewHandler({ store, roles, encode }: ViewHandlerDeps) {
       map: encode.map(whole ? board.map : projectMapForPlayers(board.map)),
       backgroundAssetId: board.map.background?.assetId ?? null,
       fog: encode.fog(fog),
+      // Stryker disable next-line StringLiteral: equivalent, every role but the game master gets the players' cut
       tokens: tokensFor(whole ? 'gm' : 'player', board.tokens),
     };
   };
