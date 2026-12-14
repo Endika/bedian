@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.86.0](https://github.com/Endika/bedian/compare/v0.85.0...v0.86.0) (2026-12-14)
+
+
+### Features
+
+* serve and clear the recorded model calls from the local bridge ([61f58cc](https://github.com/Endika/bedian/commit/61f58cc9aaf436062edfa76c81a50330fc152360))
+
 ## [0.85.0](https://github.com/Endika/bedian/compare/v0.84.0...v0.85.0) (2026-12-14)
 
 
