@@ -46,8 +46,7 @@ const isText = (value: unknown): value is string =>
   value.length <= MAX_TEXT_LENGTH &&
   isCleanText(value);
 
-const isOneOf = (options: readonly string[], value: unknown): boolean =>
-  typeof value === 'string' && options.includes(value);
+const isOneOf = (options: readonly unknown[], value: unknown): boolean => options.includes(value);
 
 function isBehaviour(value: unknown): boolean {
   if (!(value instanceof Object)) return false;
