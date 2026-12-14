@@ -1,3 +1,4 @@
+import { MAX_BOARD_TOKENS } from '../../src/domain/board/BoardToken';
 import type { Cell } from '../../src/domain/board/edges';
 import { emptyFog, type FogMemory } from '../../src/domain/board/fog/FogMemory';
 import type { GridMap } from '../../src/domain/board/GridMap';
@@ -7,6 +8,7 @@ import type {
   CampaignProfiles,
   CampaignRoles,
   LoadedBoard,
+  PlaceFailure,
   Sight,
   WriteFailure,
 } from '../../src/server/board/ports';
@@ -18,18 +20,27 @@ export type FakeBoardStore = BoardStore &
     /** What players were last shown of the map, as saved. */
     shown: GridMap | null;
     moves: { tokenId: string; to: Cell; version: number }[];
+    /** How many writes took a token on, off or changed it. */
+    tokenWrites: number;
     /** What the party remembers of the board: the union of every sight saved so far. */
     fog: FogMemory;
     saves: number;
     /** The next write fails as if someone else had got in first, or in any other way. */
     failNextWrite(error: WriteFailure): void;
+    /** The next token to be placed fails in this way, the limit of the database included. */
+    failNextPlace(error: PlaceFailure): void;
     setRole(userId: string, role: BoardRole): void;
   };
 
-/** An in-memory board with the semantics of the two database functions: a version check, then a bump. */
+/**
+ * An in-memory board with the semantics of the database functions: a version check, then a bump. The
+ * bump is always 1, but the database moves the version once for the write and once more for every
+ * foe or neutral whose visibility the sight changes, so only trust that the version goes up.
+ */
 export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
   const roles = new Map<string, BoardRole>();
   let failure: WriteFailure | null = null;
+  let placeFailure: PlaceFailure | null = null;
   const takeFailure = () => {
     const taken = failure;
     failure = null;
@@ -52,8 +63,12 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
     moves: [],
     fog: emptyFog(initial.map.width, initial.map.height),
     saves: 0,
+    tokenWrites: 0,
     failNextWrite: (error) => {
       failure = error;
+    },
+    failNextPlace: (error) => {
+      placeFailure = error;
     },
     setRole: (userId, role) => roles.set(userId, role),
     roleOf: async (campaignId, userId) =>
@@ -83,6 +98,49 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       store.board.map = structuredClone(whole);
       store.shown = structuredClone(shown);
       store.saves += 1;
+      record(sight);
+      store.board.version += 1;
+      return { ok: true, version: store.board.version };
+    },
+    async placeToken(boardId, token, version, sight) {
+      const error = placeFailure ?? takeFailure();
+      placeFailure = null;
+      if (error) return { ok: false, error };
+      if (boardId !== store.board.id) return { ok: false, error: 'not_found' };
+      if (version !== store.board.version) return { ok: false, error: 'stale' };
+      if (store.board.tokens.length >= MAX_BOARD_TOKENS) return { ok: false, error: 'limit' };
+      store.board.tokens.push(structuredClone(token));
+      store.tokenWrites += 1;
+      record(sight);
+      store.board.version += 1;
+      return { ok: true, version: store.board.version };
+    },
+    async removeToken(boardId, tokenId, whole, version, sight) {
+      const error = takeFailure();
+      if (error) return { ok: false, error };
+      const index = store.board.tokens.findIndex((candidate) => candidate.id === tokenId);
+      if (boardId !== store.board.id || index < 0) return { ok: false, error: 'not_found' };
+      if (version !== store.board.version) return { ok: false, error: 'stale' };
+      store.board.tokens.splice(index, 1);
+      if (whole) store.board.map = structuredClone(whole);
+      store.tokenWrites += 1;
+      record(sight);
+      store.board.version += 1;
+      return { ok: true, version: store.board.version };
+    },
+    async patchToken(boardId, token, version, sight) {
+      const error = takeFailure();
+      if (error) return { ok: false, error };
+      const current = store.board.tokens.find((candidate) => candidate.id === token.id);
+      if (boardId !== store.board.id || !current) return { ok: false, error: 'not_found' };
+      if (version !== store.board.version) return { ok: false, error: 'stale' };
+      Object.assign(current, {
+        side: token.side,
+        hidden: token.hidden,
+        label: token.label,
+        ownerId: token.ownerId,
+      });
+      store.tokenWrites += 1;
       record(sight);
       store.board.version += 1;
       return { ok: true, version: store.board.version };

@@ -10,11 +10,17 @@ const MESSAGES: Record<BoardError, string> = {
   map_not_found: 'Ese mapa ya no está en tu biblioteca: elige otro.',
   too_many_boards:
     'La mesa ya tiene todos los tableros que admite: quita alguno antes de llevar otro.',
-  too_many_tokens:
-    'Ese mapa lleva más fichas de las que cabe en un tablero: quita algunas del mapa y vuelve a llevarlo.',
+  out_of_bounds: 'Esa ficha no cabe ahí: se sale del mapa. Elige otra casilla.',
+  cell_occupied: 'Esa casilla ya está ocupada: elige otra, o mueve antes la ficha que la ocupa.',
+  map_too_crowded:
+    'Ese mapa lleva más fichas de las que caben en un tablero: quita algunas del mapa y vuelve a llevarlo a la mesa.',
+  board_full:
+    'El tablero está abarrotado y no caben más fichas: retira alguna antes de colocar otra.',
   token_not_found: 'Esa ficha ya no está sobre el tablero: recargando la mesa.',
   not_your_token: 'Esa ficha no es tuya: cada cual mueve la suya.',
   player_not_found: 'Esa persona no juega en esta mesa: no se puede ver lo que ve.',
+  owner_not_player:
+    'Esa persona no se sienta a esta mesa: solo quienes juegan en ella pueden llevar una ficha del grupo.',
   stale_version: 'Alguien ha movido la mesa: recargando el tablero.',
   move_blocked: 'Algo te cierra el paso: busca otro camino.',
   too_far_from_door:

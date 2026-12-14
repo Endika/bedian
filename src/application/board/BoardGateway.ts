@@ -2,7 +2,7 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import type { DoorAction } from '../../domain/board/doors';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import type { FogMemory } from '../../domain/board/fog/FogMemory';
-import type { GridMap } from '../../domain/board/GridMap';
+import type { GridMap, SizeCategory, TokenSide } from '../../domain/board/GridMap';
 import type { MoveReason } from '../../domain/board/MoveError';
 
 export type BoardError =
@@ -11,12 +11,16 @@ export type BoardError =
   | 'campaign_not_found'
   | 'map_not_found'
   | 'too_many_boards'
-  | 'too_many_tokens'
+  | 'map_too_crowded'
+  | 'board_full'
   | 'token_not_found'
   | 'not_your_token'
   | 'player_not_found'
+  | 'owner_not_player'
   | 'stale_version'
   | 'move_blocked'
+  | 'out_of_bounds'
+  | 'cell_occupied'
   | 'too_far_from_door'
   | 'not_a_door'
   | 'door_locked'
@@ -45,6 +49,42 @@ export type MoveAnswer = { version: number; cost: number; tokens: BoardToken[] }
 export type DoorRequest = { boardId: string; edge: EdgeAddress; action: DoorAction };
 
 export type DoorAnswer = { version: number; edge: EdgeAddress; state: 'open' | 'closed' };
+
+/** What the game master asks to put on a board; the server gives it its id and makes its size from its category. */
+export type PlaceTokenRequest = {
+  boardId: string;
+  /** The version of the board the screen is showing. */
+  version: number;
+  token: {
+    label: string;
+    side: TokenSide;
+    category: SizeCategory;
+    /** The top left cell of the square it covers. */
+    x: number;
+    y: number;
+    speedFeet: number;
+    hidden: boolean;
+    /** A player of the campaign who moves it, only for a token of the party; none when left out. */
+    ownerId?: string | null;
+  };
+};
+
+/** The new version, the id the server gave the token and every token of the board. */
+export type PlaceTokenAnswer = { version: number; tokenId: string; tokens: BoardToken[] };
+
+export type RemoveTokenRequest = { boardId: string; tokenId: string; version: number };
+
+/** What the game master changes of a token: what is left out stays as it is, and one must be given. A token of the party is never hidden. */
+export type PatchTokenRequest = RemoveTokenRequest & {
+  hidden?: boolean;
+  side?: TokenSide;
+  label?: string;
+  /** A player of the campaign to give a token of the party to, or null to take it from whoever has it. */
+  ownerId?: string | null;
+};
+
+/** The new version, or the same when nothing changed, and every token of the board. */
+export type TokensAnswer = { version: number; tokens: BoardToken[] };
 
 /**
  * `viewer` is `'party'` for the view of the whole party, `'gm'` for the whole board as only the game
@@ -83,6 +123,12 @@ export type BoardGateway = {
   viewAs(request: ViewRequest): Promise<BoardResult<ViewAnswer>>;
   /** Only for the game master of the campaign, from a map of their own. The new board has the tokens of the map, none of them owned by anyone, with what the party sees from them. */
   create(request: CreateBoardRequest): Promise<BoardResult<CreatedBoard>>;
+  /** Only for the game master. The token must lie on the map and on no other token; the party sees at once what it sees from there. */
+  place(request: PlaceTokenRequest): Promise<BoardResult<PlaceTokenAnswer>>;
+  /** Only for the game master. The light the token carried goes with it. */
+  remove(request: RemoveTokenRequest): Promise<BoardResult<TokensAnswer>>;
+  /** Only for the game master. A token that leaves the party loses its owner. */
+  patch(request: PatchTokenRequest): Promise<BoardResult<TokensAnswer>>;
   /** The boards of a campaign the person belongs to, oldest first. */
   listBoards(campaignId: string): Promise<BoardResult<BoardSummary[]>>;
 };

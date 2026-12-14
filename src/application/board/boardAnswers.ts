@@ -17,6 +17,8 @@ import type {
   CreatedBoard,
   DoorAnswer,
   MoveAnswer,
+  PlaceTokenAnswer,
+  TokensAnswer,
   ViewAnswer,
 } from './BoardGateway';
 import { decodeFog } from './fogCodec';
@@ -46,6 +48,10 @@ const token: Parser<BoardToken> = shape({
 
 const moveAnswer = shape({ version: integer, cost: integer, tokens: list(token) });
 
+const placeAnswer = shape({ version: integer, tokenId: string, tokens: list(token) });
+
+const tokensAnswer = shape({ version: integer, tokens: list(token) });
+
 const doorAnswer = shape({
   version: integer,
   edge: shape({ axis: literal('horizontal', 'vertical'), index: integer }),
@@ -54,6 +60,14 @@ const doorAnswer = shape({
 
 /** The answer of a move as the function sends it, or null if it is not exactly that. */
 export const moveAnswerFromJson = (raw: unknown): MoveAnswer | null => readOrNull(moveAnswer, raw);
+
+/** The answer of a place as the function sends it, or null if it is not exactly that. */
+export const placeAnswerFromJson = (raw: unknown): PlaceTokenAnswer | null =>
+  readOrNull(placeAnswer, raw);
+
+/** The answer of a remove or a patch as the function sends it, or null if it is not exactly that. */
+export const tokensAnswerFromJson = (raw: unknown): TokensAnswer | null =>
+  readOrNull(tokensAnswer, raw);
 
 export const doorAnswerFromJson = (raw: unknown): DoorAnswer | null => readOrNull(doorAnswer, raw);
 

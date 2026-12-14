@@ -20,7 +20,7 @@ export type CreateError =
   | 'campaign_not_found'
   | 'map_not_found'
   | 'too_many_boards'
-  | 'too_many_tokens'
+  | 'map_too_crowded'
   | 'unavailable';
 
 export type CreateReply =
@@ -48,7 +48,7 @@ const FAILURES = {
  * Makes a board of a campaign from a map of the game master's own library. The board is a copy: the whole map
  * (secret doors and zones included) goes to the secrets, and players are shown what `projectMapForPlayers`
  * leaves of it, as in every other answer. The tokens of the map become the tokens of the board, each with a
- * new id, its side, its size, its label and whether it is hidden, none of them owned by anyone (the
+ * new id, its side, its size, its label and whether it is hidden (a token of the party is never hidden, as players always see it), none of them owned by anyone (the
  * game master gives the party their owners at the table) and at the default speed. The light that a
  * token carries goes with it, kept in the secrets under the new id, and the party sees from the start what
  * its tokens see. Anyone who is not the game master of the campaign is told it is not there.
@@ -69,7 +69,7 @@ export function createCreateHandler({
     }
     const stored = await library.load(userId, request.mapId);
     if (!stored) return { ok: false, error: 'map_not_found' };
-    if (stored.tokens.length > MAX_BOARD_TOKENS) return { ok: false, error: 'too_many_tokens' };
+    if (stored.tokens.length > MAX_BOARD_TOKENS) return { ok: false, error: 'map_too_crowded' };
     const profileId = await profiles.profileOf(request.campaignId);
     const vision = profileId === null ? null : visionFor(profileId);
     if (!vision) return { ok: false, error: 'unavailable' };
@@ -95,7 +95,7 @@ export function createCreateHandler({
       speedFeet: DEFAULT_SPEED_FEET,
       light: null,
       visibleToParty: false,
-      hidden: token.hidden,
+      hidden: token.side === 'party' ? false : token.hidden,
     }));
     const { tokens, sight } = observe(whole, placed, vision);
     const created = await boards.create({

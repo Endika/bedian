@@ -93,10 +93,12 @@ describe('move', () => {
     'campaign_not_found',
     'map_not_found',
     'too_many_boards',
-    'too_many_tokens',
+    'map_too_crowded',
+    'board_full',
     'token_not_found',
     'not_your_token',
     'player_not_found',
+    'owner_not_player',
     'stale_version',
     'move_blocked',
     'too_far_from_door',
@@ -301,6 +303,178 @@ describe('viewAs', () => {
   });
 });
 
+const placeRequest = () =>
+  ({
+    boardId: 'b',
+    version: 5,
+    token: {
+      label: 'Orco',
+      side: 'foe',
+      category: 'large',
+      x: 3,
+      y: 4,
+      speedFeet: 30,
+      hidden: true,
+    },
+  }) as const;
+
+describe('place', () => {
+  test('calls board/place with the version and the token, with no owner when there is none, and nothing else', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, tokenId: 't9', tokens: [] } });
+    const reply = await gateway.place({
+      ...placeRequest(),
+      token: { ...placeRequest().token, id: 'x' },
+      extra: 1,
+    } as never);
+    expect(calls).toStrictEqual([
+      {
+        name: 'board/place',
+        body: { ...placeRequest(), token: { ...placeRequest().token, ownerId: null } },
+      },
+    ]);
+    expect(reply).toStrictEqual({
+      ok: true,
+      value: { version: 6, tokenId: 't9', tokens: [] },
+    });
+  });
+
+  test('sends the owner of a token of the party', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, tokenId: 't9', tokens: [] } });
+    await gateway.place({
+      ...placeRequest(),
+      token: { ...placeRequest().token, side: 'party', ownerId: 'u2' },
+    });
+    expect(calls[0]?.body).toMatchObject({ token: { side: 'party', ownerId: 'u2' } });
+  });
+
+  test('does not trust an answer that is not a place', async () => {
+    for (const data of [
+      null,
+      {},
+      { version: 6, tokens: [] },
+      { version: 6, tokenId: 1, tokens: [] },
+    ]) {
+      expect(await fakeApi({ data }).gateway.place(placeRequest())).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    }
+  });
+
+  test.each([
+    'out_of_bounds',
+    'cell_occupied',
+    'board_full',
+    'owner_not_player',
+    'stale_version',
+    'board_not_found',
+    'invalid_request',
+  ])('reads the code %s of a refusal', async (code) => {
+    expect(
+      await fakeApi({ error: httpError({ error: code }) }).gateway.place(placeRequest()),
+    ).toStrictEqual({ ok: false, error: code });
+  });
+
+  test('is a network error when there is no connection', async () => {
+    expect(
+      await fakeApi({ throws: new TypeError('x') }).gateway.place(placeRequest()),
+    ).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+  });
+});
+
+describe('remove', () => {
+  const removeRequest = () => ({ boardId: 'b', tokenId: 't', version: 5 });
+
+  test('calls board/remove with the board, the token and the version, and nothing else', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [boardToken()] } });
+    const reply = await gateway.remove({ ...removeRequest(), extra: 1 } as never);
+    expect(calls).toStrictEqual([{ name: 'board/remove', body: removeRequest() }]);
+    expect(reply).toStrictEqual({ ok: true, value: { version: 6, tokens: [boardToken()] } });
+  });
+
+  test('does not trust an answer that is not a list of tokens', async () => {
+    for (const data of [null, {}, { version: 6 }, { version: 6, tokens: [{ id: 'x' }] }]) {
+      expect(await fakeApi({ data }).gateway.remove(removeRequest())).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    }
+  });
+
+  test.each(['token_not_found', 'stale_version', 'board_not_found'])(
+    'reads the code %s of a refusal',
+    async (code) => {
+      expect(
+        await fakeApi({ error: httpError({ error: code }) }).gateway.remove(removeRequest()),
+      ).toStrictEqual({ ok: false, error: code });
+    },
+  );
+});
+
+describe('patch', () => {
+  const patchRequest = () => ({ boardId: 'b', tokenId: 't', version: 5 });
+
+  test('calls board/patch with only what is to change', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [] } });
+    const reply = await gateway.patch({
+      ...patchRequest(),
+      hidden: false,
+      side: 'party',
+      label: 'Sombra',
+      ownerId: 'u2',
+    });
+    expect(calls).toStrictEqual([
+      {
+        name: 'board/patch',
+        body: { ...patchRequest(), hidden: false, side: 'party', label: 'Sombra', ownerId: 'u2' },
+      },
+    ]);
+    expect(reply).toStrictEqual({ ok: true, value: { version: 6, tokens: [] } });
+  });
+
+  test('leaves out what was not asked, as a body that has gone through JSON shows', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [] } });
+    await gateway.patch({ ...patchRequest(), hidden: false, extra: 1 } as never);
+    expect(JSON.parse(JSON.stringify(calls[0]?.body))).toStrictEqual({
+      ...patchRequest(),
+      hidden: false,
+    });
+  });
+
+  test('sends null to take the owner away', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [] } });
+    await gateway.patch({ ...patchRequest(), ownerId: null });
+    expect(JSON.parse(JSON.stringify(calls[0]?.body))).toStrictEqual({
+      ...patchRequest(),
+      ownerId: null,
+    });
+  });
+
+  test('does not trust an answer that is not a list of tokens', async () => {
+    expect(
+      await fakeApi({ data: { version: 6 } }).gateway.patch({ ...patchRequest(), hidden: true }),
+    ).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+  });
+
+  test.each(['token_not_found', 'stale_version', 'invalid_request'])(
+    'reads the code %s of a refusal',
+    async (code) => {
+      expect(
+        await fakeApi({ error: httpError({ error: code }) }).gateway.patch({
+          ...patchRequest(),
+          hidden: true,
+        }),
+      ).toStrictEqual({ ok: false, error: code });
+    },
+  );
+});
+
 describe('create', () => {
   const CREATE = { campaignId: 'c', mapId: 'm', name: 'Sala del trono' };
 
@@ -324,7 +498,7 @@ describe('create', () => {
     'campaign_not_found',
     'map_not_found',
     'too_many_boards',
-    'too_many_tokens',
+    'map_too_crowded',
     'invalid_request',
   ])('reads the code %s of a refusal, and the network', async (code) => {
     expect(

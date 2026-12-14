@@ -263,6 +263,162 @@ describe('moveToken', () => {
   });
 });
 
+describe('placeToken', () => {
+  const place = async (rpc: { data: unknown; error: Error }) => {
+    const { api, calls } = fakeApi({ rpc });
+    const result = await createServerBoardStore(api).placeToken(BOARD, toToken(TOKEN), 4, SIGHT);
+    return { result, calls };
+  };
+
+  test('adds the token through the database function and answers the new version', async () => {
+    const { result, calls } = await place({ data: 5, error: null });
+    expect(result).toStrictEqual({ ok: true, version: 5 });
+    expect(calls).toStrictEqual([
+      [
+        'rpc',
+        'board_apply_place',
+        {
+          p_board_id: BOARD,
+          p_version: 4,
+          p_token: TOKEN,
+          p_explored: 'BQ==',
+          p_seen: ['f1', 'f2'],
+        },
+      ],
+    ]);
+  });
+
+  test.each([
+    ['40001', 'stale'],
+    ['P0002', 'not_found'],
+    ['54000', 'limit'],
+    ['XX000', 'unavailable'],
+    [undefined, 'unavailable'],
+  ] as const)('the error %s is %s', async (code, error) => {
+    expect((await place({ data: null, error: { code } })).result).toStrictEqual({
+      ok: false,
+      error,
+    });
+  });
+
+  test('an answer that is no version is unavailable', async () => {
+    expect((await place({ data: 'x', error: null })).result).toStrictEqual({
+      ok: false,
+      error: 'unavailable',
+    });
+  });
+});
+
+describe('removeToken', () => {
+  const remove = async (
+    rpc: { data: unknown; error: Error },
+    whole = null as typeof secretMap | null,
+  ) => {
+    const { api, calls } = fakeApi({ rpc });
+    const result = await createServerBoardStore(api).removeToken(BOARD, 't1', whole, 4, SIGHT);
+    return { result, calls };
+  };
+
+  test('takes the token off through the database function, with no map when it carried no light', async () => {
+    const { result, calls } = await remove({ data: 5, error: null });
+    expect(result).toStrictEqual({ ok: true, version: 5 });
+    expect(calls).toStrictEqual([
+      [
+        'rpc',
+        'board_apply_remove',
+        {
+          p_board_id: BOARD,
+          p_token_id: 't1',
+          p_version: 4,
+          p_secret: null,
+          p_explored: 'BQ==',
+          p_seen: ['f1', 'f2'],
+        },
+      ],
+    ]);
+  });
+
+  test('sends the packed whole map when a light went with the token', async () => {
+    const { calls } = await remove({ data: 5, error: null }, secretMap);
+    expect(calls[0]?.[2]).toMatchObject({ p_secret: packMap(secretMap) });
+  });
+
+  test.each([
+    ['40001', 'stale'],
+    ['P0002', 'not_found'],
+    ['54000', 'unavailable'],
+    ['XX000', 'unavailable'],
+  ] as const)('the error %s is %s', async (code, error) => {
+    expect((await remove({ data: null, error: { code } })).result).toStrictEqual({
+      ok: false,
+      error,
+    });
+  });
+
+  test('an answer that is no version is unavailable', async () => {
+    expect((await remove({ data: null, error: null })).result).toStrictEqual({
+      ok: false,
+      error: 'unavailable',
+    });
+  });
+});
+
+describe('patchToken', () => {
+  const patch = async (rpc: { data: unknown; error: Error }) => {
+    const { api, calls } = fakeApi({ rpc });
+    const token = {
+      ...toToken(TOKEN),
+      ownerId: 'u9',
+      hidden: true,
+      label: 'Troll',
+      side: 'party' as const,
+    };
+    const result = await createServerBoardStore(api).patchToken(BOARD, token, 4, SIGHT);
+    return { result, calls };
+  };
+
+  test('writes the side, the flag, the label and the owner through the database function', async () => {
+    const { result, calls } = await patch({ data: 5, error: null });
+    expect(result).toStrictEqual({ ok: true, version: 5 });
+    expect(calls).toStrictEqual([
+      [
+        'rpc',
+        'board_apply_patch',
+        {
+          p_board_id: BOARD,
+          p_token_id: 't1',
+          p_side: 'party',
+          p_hidden: true,
+          p_label: 'Troll',
+          p_owner_id: 'u9',
+          p_version: 4,
+          p_explored: 'BQ==',
+          p_seen: ['f1', 'f2'],
+        },
+      ],
+    ]);
+  });
+
+  test.each([
+    ['40001', 'stale'],
+    ['P0002', 'not_found'],
+    ['54000', 'unavailable'],
+    ['XX000', 'unavailable'],
+  ] as const)('the error %s is %s', async (code, error) => {
+    expect((await patch({ data: null, error: { code } })).result).toStrictEqual({
+      ok: false,
+      error,
+    });
+  });
+
+  test('an answer that is no version is unavailable', async () => {
+    expect((await patch({ data: null, error: null })).result).toStrictEqual({
+      ok: false,
+      error: 'unavailable',
+    });
+  });
+});
+
 describe('saveMap', () => {
   test('writes the packed map for players and the packed whole one, with the schema version', async () => {
     const { api, calls } = fakeApi({ rpc: { data: 9, error: null } });
@@ -357,20 +513,20 @@ describe('profileOf', () => {
 });
 
 describe('create', () => {
-  const NEW = {
+  const newBoard = () => ({
     campaignId: 'c1',
     name: 'Sala del trono',
     whole: secretMap,
     shown: openMap(6, 5),
     tokens: [],
     explored: emptyFog(6, 5),
-  };
+  });
 
   test('makes the board in one call with both maps, the name and the background, and answers its id and version', async () => {
     const { api, calls } = fakeApi({ rpc: { data: { id: BOARD, version: 1 }, error: null } });
     const whole = { ...secretMap, background: { assetId: 'a1' } };
     const created = await createServerBoardCreator(api).create({
-      ...NEW,
+      ...newBoard(),
       whole,
       tokens: [toToken(TOKEN)],
       explored: SIGHT.explored,
@@ -384,7 +540,7 @@ describe('create', () => {
           p_campaign_id: 'c1',
           p_name: 'Sala del trono',
           p_schema_version: 2,
-          p_snapshot: packMap(NEW.shown),
+          p_snapshot: packMap(newBoard().shown),
           p_secret: packMap(whole),
           p_background_asset_id: 'a1',
           p_tokens: [TOKEN],
@@ -396,7 +552,7 @@ describe('create', () => {
 
   test('sends no background when the map has none', async () => {
     const { api, calls } = fakeApi({ rpc: { data: { id: BOARD, version: 1 }, error: null } });
-    await createServerBoardCreator(api).create(NEW);
+    await createServerBoardCreator(api).create(newBoard());
     expect(calls[0]?.[2]).toMatchObject({ p_background_asset_id: null });
   });
 
@@ -407,7 +563,10 @@ describe('create', () => {
     [undefined, 'unavailable'],
   ] as const)('reads the database error %s as %s', async (code, error) => {
     const { api } = fakeApi({ rpc: { data: null, error: { code } } });
-    expect(await createServerBoardCreator(api).create(NEW)).toStrictEqual({ ok: false, error });
+    expect(await createServerBoardCreator(api).create(newBoard())).toStrictEqual({
+      ok: false,
+      error,
+    });
   });
 
   test.each([
@@ -418,7 +577,7 @@ describe('create', () => {
     ['an extra field', { id: BOARD, version: 1, more: true }],
   ])('does not trust an answer with %s', async (_, data) => {
     const { api } = fakeApi({ rpc: { data, error: null } });
-    expect(await createServerBoardCreator(api).create(NEW)).toStrictEqual({
+    expect(await createServerBoardCreator(api).create(newBoard())).toStrictEqual({
       ok: false,
       error: 'unavailable',
     });
@@ -426,7 +585,7 @@ describe('create', () => {
 
   test('an error wins over data that looks right', async () => {
     const { api } = fakeApi({ rpc: { data: { id: BOARD, version: 1 }, error: { code: '54000' } } });
-    expect(await createServerBoardCreator(api).create(NEW)).toStrictEqual({
+    expect(await createServerBoardCreator(api).create(newBoard())).toStrictEqual({
       ok: false,
       error: 'limit',
     });

@@ -2,7 +2,7 @@ import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import type { LoadedBoard } from '../../../src/server/board/ports';
-import { openMap } from '../../domain/board/moveFixtures';
+import { openMap, withEdge } from '../../domain/board/moveFixtures';
 import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
 
 export const visionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdVision : null);
@@ -73,4 +73,29 @@ export function table(overrides: Partial<LoadedBoard> = {}, map?: GridMap) {
   store.setRole('u2', 'player');
   store.setRole('gm', 'gm');
   return store;
+}
+
+const lamp = (id: string, x: number, y: number) => ({
+  id,
+  x,
+  y,
+  brightFeet: 10,
+  dimFeet: 10,
+  color: '#ffffff',
+  flicker: 'none' as const,
+  tokenId: null,
+});
+
+/**
+ * An 8 by 8 map with fog and a wall across it between rows 2 and 3: neither side sees the other. The
+ * only light is a lamp at (4,1) above the wall and one at (4,5) below it.
+ */
+export function walledAcross(): GridMap {
+  let map: GridMap = {
+    ...openMap(8, 8),
+    fog: true,
+    lights: [lamp('up', 4, 1), lamp('down', 4, 5)],
+  };
+  for (let x = 0; x < 8; x++) map = withEdge(map, { x, y: 2 }, { x, y: 3 }, { kind: 'wall' });
+  return map;
 }

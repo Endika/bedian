@@ -1,6 +1,14 @@
+import { MAX_SPEED_FEET } from '../../domain/board/BoardToken';
 import { cleanBoardName } from '../../domain/board/boardName';
 import type { DoorAction } from '../../domain/board/doors';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
+import {
+  SIZE_CATEGORIES,
+  type SizeCategory,
+  TOKEN_SIDES,
+  type TokenSide,
+} from '../../domain/board/GridMap';
+import { cleanTokenLabel } from '../../domain/board/tokenLabel';
 import { isUuid } from '../ids';
 
 /** A move longer than this is no move: 1 000 feet of speed at 5 feet a cell is 200 cells. */
@@ -16,6 +24,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const isCoordinate = (value: unknown): value is number =>
   Number.isInteger(value) && Math.abs(value as number) <= MAX_COORDINATE;
+
+const isVersion = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 1 && (value as number) <= MAX_VERSION;
 
 function readCell(value: unknown): Cell | null {
   if (!isRecord(value) || !isCoordinate(value.x) || !isCoordinate(value.y)) return null;
@@ -36,16 +47,14 @@ export function parseMoveBody(body: unknown): MoveBody | null {
   if (!isRecord(body)) return null;
   const { boardId, tokenId, path, version } = body;
   if (!isUuid(boardId) || !isUuid(tokenId)) return null;
-  if (!Number.isInteger(version) || (version as number) < 1 || (version as number) > MAX_VERSION) {
-    return null;
-  }
+  if (!isVersion(version)) return null;
   const cells = readPath(path);
   if (!cells) return null;
   return {
     boardId: boardId.toLowerCase(),
     tokenId: tokenId.toLowerCase(),
     path: cells,
-    version: version as number,
+    version,
   };
 }
 
@@ -90,4 +99,104 @@ export function parseCreateBody(body: unknown): CreateBody | null {
   return clean === null
     ? null
     : { campaignId: campaignId.toLowerCase(), mapId: mapId.toLowerCase(), name: clean };
+}
+
+export type PlaceBody = {
+  boardId: string;
+  version: number;
+  token: {
+    label: string;
+    side: TokenSide;
+    category: SizeCategory;
+    x: number;
+    y: number;
+    speedFeet: number;
+    hidden: boolean;
+    ownerId: string | null;
+  };
+};
+
+const isSide = (value: unknown): value is TokenSide => TOKEN_SIDES.some((side) => side === value);
+const isCategory = (value: unknown): value is SizeCategory =>
+  SIZE_CATEGORIES.some((category) => category === value);
+
+/**
+ * Reads the body of a place request, or returns null. Every field of the token is required but the
+ * owner, which only a token of the party may have and is none when left out; the size follows from the
+ * category, so none is read. A token of the party is never hidden: players always see it. The label comes back trimmed and the ids lowercase.
+ */
+export function parsePlaceBody(body: unknown): PlaceBody | null {
+  if (!isRecord(body) || !isUuid(body.boardId) || !isVersion(body.version)) return null;
+  const { token } = body;
+  if (!isRecord(token)) return null;
+  const { label, side, category, x, y, speedFeet, hidden, ownerId = null } = token;
+  const clean = typeof label === 'string' ? cleanTokenLabel(label) : null;
+  if (clean === null || !isSide(side) || !isCategory(category)) return null;
+  if (!isCoordinate(x) || !isCoordinate(y) || typeof hidden !== 'boolean') return null;
+  if (
+    !Number.isInteger(speedFeet) ||
+    (speedFeet as number) < 0 ||
+    (speedFeet as number) > MAX_SPEED_FEET
+  ) {
+    return null;
+  }
+  if (ownerId !== null && (!isUuid(ownerId) || side !== 'party')) return null;
+  if (side === 'party' && hidden) return null;
+  return {
+    boardId: body.boardId.toLowerCase(),
+    version: body.version,
+    token: {
+      label: clean,
+      side,
+      category,
+      x,
+      y,
+      speedFeet: speedFeet as number,
+      hidden,
+      ownerId: ownerId === null ? null : ownerId.toLowerCase(),
+    },
+  };
+}
+
+export type RemoveBody = { boardId: string; tokenId: string; version: number };
+
+/** Reads the body of a remove request, or returns null. The ids come back lowercase. */
+export function parseRemoveBody(body: unknown): RemoveBody | null {
+  if (!isRecord(body)) return null;
+  const { boardId, tokenId, version } = body;
+  if (!isUuid(boardId) || !isUuid(tokenId) || !isVersion(version)) return null;
+  return { boardId: boardId.toLowerCase(), tokenId: tokenId.toLowerCase(), version };
+}
+
+/** What to change of a token: what is left out stays as it is. */
+export type PatchBody = RemoveBody & {
+  hidden: boolean | undefined;
+  side: TokenSide | undefined;
+  label: string | undefined;
+  /** A player of the campaign to give the token to, or null to take it from whoever has it. */
+  ownerId: string | null | undefined;
+};
+
+/**
+ * Reads the body of a patch request, or returns null. At least one of `hidden`, `side`, `label` and
+ * `ownerId` must be there, and only those are read: the position and the speed are not changed this way.
+ */
+export function parsePatchBody(body: unknown): PatchBody | null {
+  const target = parseRemoveBody(body);
+  if (!target) return null;
+  const { hidden, side, label, ownerId } = body as Record<string, unknown>;
+  if ([hidden, side, label, ownerId].every((change) => change === undefined)) return null;
+  if (hidden !== undefined && typeof hidden !== 'boolean') return null;
+  if (side !== undefined && !isSide(side)) return null;
+  if (label !== undefined && typeof label !== 'string') return null;
+  const clean = label === undefined ? undefined : cleanTokenLabel(label);
+  if (clean === null) return null;
+  if (ownerId !== undefined && ownerId !== null && !isUuid(ownerId)) return null;
+  return {
+    ...target,
+    hidden,
+    side,
+    label: clean,
+    ownerId: typeof ownerId === 'string' ? ownerId.toLowerCase() : ownerId,
+  };
 }

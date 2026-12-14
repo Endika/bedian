@@ -11,6 +11,8 @@ import type {
   CampaignRoles,
   CreateResult,
   LoadedBoard,
+  PlaceFailure,
+  PlaceResult,
   WriteFailure,
   WriteResult,
 } from '../../server/board/ports';
@@ -94,6 +96,41 @@ export type ServerBoardApi = {
     },
   ): Reply<number>;
   rpc(
+    fn: 'board_apply_place',
+    args: {
+      p_board_id: string;
+      p_version: number;
+      p_token: TokenRow;
+      p_explored: string;
+      p_seen: readonly string[];
+    },
+  ): Reply<number>;
+  rpc(
+    fn: 'board_apply_remove',
+    args: {
+      p_board_id: string;
+      p_token_id: string;
+      p_version: number;
+      p_secret: unknown;
+      p_explored: string;
+      p_seen: readonly string[];
+    },
+  ): Reply<number>;
+  rpc(
+    fn: 'board_apply_patch',
+    args: {
+      p_board_id: string;
+      p_token_id: string;
+      p_side: string;
+      p_hidden: boolean;
+      p_label: string;
+      p_owner_id: string | null;
+      p_version: number;
+      p_explored: string;
+      p_seen: readonly string[];
+    },
+  ): Reply<number>;
+  rpc(
     fn: 'board_create',
     args: {
       p_campaign_id: string;
@@ -113,9 +150,16 @@ const FAILURES = new Map<string | undefined, WriteFailure>([
   ['P0002', 'not_found'],
 ]);
 
+const PLACE_FAILURES = new Map<string | undefined, PlaceFailure>([...FAILURES, ['54000', 'limit']]);
+
 const written = ({ data, error }: Awaited<Reply<number>>): WriteResult =>
   error || typeof data !== 'number'
     ? { ok: false, error: FAILURES.get(error?.code) ?? 'unavailable' }
+    : { ok: true, version: data };
+
+const placed = ({ data, error }: Awaited<Reply<number>>): PlaceResult =>
+  error || typeof data !== 'number'
+    ? { ok: false, error: PLACE_FAILURES.get(error?.code) ?? 'unavailable' }
     : { ok: true, version: data };
 
 function toMap(row: BoardRow): GridMap {
@@ -186,6 +230,47 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
           p_schema_version: MAP_SCHEMA_VERSION,
           p_snapshot: packMap(shown),
           p_secret: packMap(whole),
+          p_explored: encodeFog(sight.explored),
+          p_seen: sight.seen,
+        }),
+      );
+    },
+
+    async placeToken(boardId, token, version, sight) {
+      return placed(
+        await api.rpc('board_apply_place', {
+          p_board_id: boardId,
+          p_version: version,
+          p_token: toTokenRow(token),
+          p_explored: encodeFog(sight.explored),
+          p_seen: sight.seen,
+        }),
+      );
+    },
+
+    async removeToken(boardId, tokenId, whole, version, sight) {
+      return written(
+        await api.rpc('board_apply_remove', {
+          p_board_id: boardId,
+          p_token_id: tokenId,
+          p_version: version,
+          p_secret: whole && packMap(whole),
+          p_explored: encodeFog(sight.explored),
+          p_seen: sight.seen,
+        }),
+      );
+    },
+
+    async patchToken(boardId, token, version, sight) {
+      return written(
+        await api.rpc('board_apply_patch', {
+          p_board_id: boardId,
+          p_token_id: token.id,
+          p_side: token.side,
+          p_hidden: token.hidden,
+          p_label: token.label,
+          p_owner_id: token.ownerId,
+          p_version: version,
           p_explored: encodeFog(sight.explored),
           p_seen: sight.seen,
         }),

@@ -142,10 +142,13 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   hidden, and a foe or a neutral only when the party sees it and it is not hidden, and never inserts,
   updates or deletes. At most 300 per board. A token outlives the account of its owner (`owner_id` goes to null).
 - Players move only through `board_apply_move` and `board_apply_door`, executable by the service role
-  alone. Each locks the board, refuses a version other than the one the caller saw (error `40001`) and
-  answers the new one; an unknown board or token is `P0002`. Both also take what the party sees after the
-  change (`p_explored`, a base64 bitset, and `p_seen`, the foes and neutrals in sight) and hand it to
-  `board_apply_sight`, in the same transaction.
+  alone. The game master places, removes and patches tokens through `board_apply_place`,
+  `board_apply_remove` and `board_apply_patch`, on the same terms, and `board_create` inserts the tokens
+  of a new board with the first row of fog. Each write locks the board (the token ones through
+  `board_lock_at`), refuses a version other than the one the caller saw (error `40001`) and answers the
+  new one; an unknown board or token is `P0002`; the 301st token is `54000`. The writes on an existing
+  board also take what the party sees after the change (`p_explored`, a base64 bitset, and `p_seen`, the
+  foes and neutrals in sight) and hand it to `board_apply_sight`, in the same transaction.
 - `public.fog(board_id, group_key, explored, updated_at)` is what a group of the table has ever seen of a
   board: one bit per cell by `y * width + x`, in base64 (150 bytes for 40 by 30; at most 600 characters).
   The whole party shares one group, `'party'`; a table that splits its sight adds another key. Members of

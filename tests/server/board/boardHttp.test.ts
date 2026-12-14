@@ -3,6 +3,9 @@ import { createBoardHttpHandler, MAX_BODY_BYTES } from '../../../src/server/boar
 import type { CreateReply } from '../../../src/server/board/createHandler';
 import type { DoorReply } from '../../../src/server/board/doorHandler';
 import type { MoveReply } from '../../../src/server/board/moveHandler';
+import type { PatchReply } from '../../../src/server/board/patchHandler';
+import type { PlaceReply } from '../../../src/server/board/placeHandler';
+import type { RemoveReply } from '../../../src/server/board/removeHandler';
 import type { ViewReply } from '../../../src/server/board/viewHandler';
 
 const JWT = 'aaa.bbb.ccc';
@@ -13,6 +16,9 @@ type Options = {
   door?: DoorReply | Error;
   view?: ViewReply | Error;
   create?: CreateReply | Error;
+  place?: PlaceReply | Error;
+  remove?: RemoveReply | Error;
+  patch?: PatchReply | Error;
   user?: string | null;
 };
 
@@ -29,6 +35,9 @@ function setup({
     tokens: [],
   },
   create = { ok: true, boardId: 'b1', version: 1 },
+  place = { ok: true, version: 9, tokenId: 't9', tokens: [] },
+  remove = { ok: true, version: 10, tokens: [] },
+  patch = { ok: true, version: 11, tokens: [] },
   user = 'ana',
 }: Options = {}) {
   const seen: { jwt?: string; user?: string; body?: unknown; route?: string } = {};
@@ -63,6 +72,21 @@ function setup({
       Object.assign(seen, { user: userId, body, route: 'create' });
       if (create instanceof Error) throw create;
       return create;
+    },
+    async place(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'place' });
+      if (place instanceof Error) throw place;
+      return place;
+    },
+    async remove(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'remove' });
+      if (remove instanceof Error) throw remove;
+      return remove;
+    },
+    async patch(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'patch' });
+      if (patch instanceof Error) throw patch;
+      return patch;
     },
   });
   const call = (path = 'move', init: RequestInit = {}) =>
@@ -147,13 +171,67 @@ describe('a move or door request', () => {
     ['campaign_not_found', 404],
     ['map_not_found', 404],
     ['too_many_boards', 409],
-    ['too_many_tokens', 409],
+    ['map_too_crowded', 409],
     ['unavailable', 500],
   ] as const)('a refused create %s is a %i with only its code', async (error, status) => {
     const response = await setup({ create: { ok: false, error } }).call('create');
     expect(response.status).toBe(status);
     expect(await response.json()).toStrictEqual({ error });
   });
+
+  test.each([
+    ['place', { version: 9, tokenId: 't9', tokens: [] }],
+    ['remove', { version: 10, tokens: [] }],
+    ['patch', { version: 11, tokens: [] }],
+  ] as const)(
+    'to the %s route goes to its handler and answers without the ok flag',
+    async (route, answer) => {
+      const { call, seen } = setup();
+      const response = await call(route);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toStrictEqual(answer);
+      expect(seen).toStrictEqual({ jwt: JWT, user: 'ana', body: { hello: 1 }, route });
+    },
+  );
+
+  test.each([
+    ['invalid_request', 400],
+    ['board_not_found', 404],
+    ['owner_not_player', 422],
+    ['stale_version', 409],
+    ['board_full', 409],
+    ['out_of_bounds', 422],
+    ['cell_occupied', 422],
+    ['unavailable', 500],
+  ] as const)('a refused place %s is a %i with only its code', async (error, status) => {
+    const response = await setup({ place: { ok: false, error } }).call('place');
+    expect(response.status).toBe(status);
+    expect(await response.json()).toStrictEqual({ error });
+  });
+
+  test.each([
+    ['invalid_request', 400],
+    ['board_not_found', 404],
+    ['token_not_found', 404],
+    ['owner_not_player', 422],
+    ['stale_version', 409],
+    ['unavailable', 500],
+  ] as const)('a refused remove or patch %s is a %i with only its code', async (error, status) => {
+    for (const route of ['remove', 'patch'] as const) {
+      const response = await setup({ [route]: { ok: false, error } }).call(route);
+      expect(response.status).toBe(status);
+      expect(await response.json()).toStrictEqual({ error });
+    }
+  });
+
+  test.each(['place', 'remove', 'patch'])(
+    'a %s that makes its handler fail answers a generic error',
+    async (route) => {
+      const response = await setup({ [route]: new Error('tokens table exploded') }).call(route);
+      expect(response.status).toBe(500);
+      expect(await response.text()).toBe('{"error":"unavailable"}');
+    },
+  );
 
   test('a create that makes its handler fail answers a generic error', async () => {
     const response = await setup({ create: new Error('boards table exploded') }).call('create');
@@ -295,6 +373,9 @@ describe('a move or door request', () => {
       door: async () => ({ ok: false, error: 'unavailable' }),
       view: async () => ({ ok: false, error: 'unavailable' }),
       create: async () => ({ ok: false, error: 'unavailable' }),
+      place: async () => ({ ok: false, error: 'unavailable' }),
+      remove: async () => ({ ok: false, error: 'unavailable' }),
+      patch: async () => ({ ok: false, error: 'unavailable' }),
     });
     const response = await handle(
       new Request('https://x/board/move', {
