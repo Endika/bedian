@@ -67,7 +67,9 @@ describe('removing a token', () => {
   test('a token that carried none leaves the map as it was', async () => {
     const map: GridMap = { ...openMap(8, 8), fog: false, lights: [light('l1', null)] };
     const { store, remove } = setup({ store: table({}, map) });
+    const before = store.board.map;
     await remove('gm', FOE);
+    expect(store.board.map).toBe(before);
     expect(store.board.map).toStrictEqual(map);
   });
 

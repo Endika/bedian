@@ -267,7 +267,10 @@ describe('making a board from a map', () => {
   test('a campaign whose profile is unknown to the server, or that has none, is unavailable', async () => {
     const unknown = setup({ visionFor: () => null });
     expect(await unknown.create('gm')).toStrictEqual({ ok: false, error: 'unavailable' });
-    const none = setup({ profiles: { profileOf: async () => null } });
+    const none = setup({
+      profiles: { profileOf: async () => null },
+      visionFor: () => visionFor('srd-5.2'),
+    });
     expect(await none.create('gm')).toStrictEqual({ ok: false, error: 'unavailable' });
     expect(unknown.boards.made).toStrictEqual([]);
     expect(none.boards.made).toStrictEqual([]);
