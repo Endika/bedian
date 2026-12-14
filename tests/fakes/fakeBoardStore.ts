@@ -1,4 +1,3 @@
-import { MAX_BOARD_TOKENS } from '../../src/domain/board/BoardToken';
 import type { Cell } from '../../src/domain/board/edges';
 import { emptyFog, type FogMemory } from '../../src/domain/board/fog/FogMemory';
 import type { GridMap } from '../../src/domain/board/GridMap';
@@ -108,7 +107,6 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       if (error) return { ok: false, error };
       if (boardId !== store.board.id) return { ok: false, error: 'not_found' };
       if (version !== store.board.version) return { ok: false, error: 'stale' };
-      if (store.board.tokens.length >= MAX_BOARD_TOKENS) return { ok: false, error: 'limit' };
       store.board.tokens.push(structuredClone(token));
       store.tokenWrites += 1;
       record(sight);
