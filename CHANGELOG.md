@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.87.2](https://github.com/Endika/bedian/compare/v0.87.1...v0.87.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* override css-what to 8.1 and anchor the credits image pattern ([6435ca5](https://github.com/Endika/bedian/commit/6435ca560a881b015c8ea27b5a6d5d8cf1518a33))
+
 ## [0.87.1](https://github.com/Endika/bedian/compare/v0.87.0...v0.87.1) (2026-12-14)
 
 
