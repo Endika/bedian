@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.102.0](https://github.com/Endika/bedian/compare/v0.101.0...v0.102.0) (2026-12-14)
+
+
+### Features
+
+* add a library of ambient characters for the game master ([637481c](https://github.com/Endika/bedian/commit/637481c04a1df19079959376726165abce35ec4c))
+
 ## [0.101.0](https://github.com/Endika/bedian/compare/v0.100.0...v0.101.0) (2026-12-14)
 
 
