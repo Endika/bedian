@@ -182,6 +182,25 @@ export function describeBoardGateway(name: string, make: BoardFactory): void {
       ]);
     });
 
+    test('the game master sees the whole board, secret door and hidden foe included', async () => {
+      const map = withEdge(
+        { ...openMap(8, 8), fog: true },
+        { x: 1, y: 1 },
+        { x: 2, y: 1 },
+        { kind: 'secretDoor', state: 'closed' },
+      );
+      const table = start(make, map);
+      const reply = await table.as('gm').viewAs({ boardId: BOARD, viewer: 'gm' });
+      if (!reply.ok) throw new Error('the game master should be answered');
+      expect(reply.value.viewer).toBe('gm');
+      expect(edgeAt(reply.value.map, DOOR)).toStrictEqual({ kind: 'secretDoor', state: 'closed' });
+      expect(reply.value.tokens.length).toBeGreaterThan(3);
+      expect(await table.as('u1').viewAs({ boardId: BOARD, viewer: 'gm' })).toStrictEqual({
+        ok: false,
+        error: 'board_not_found',
+      });
+    });
+
     test('the game master sees as a player of the campaign, and as nobody else', async () => {
       const table = start(make);
       const as = table.as('gm');

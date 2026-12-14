@@ -35,7 +35,8 @@ export type ViewHandlerDeps = {
  * (`projectMapForPlayers`), the fog the party remembers and the tokens a player is shown
  * (`tokensFor`), the same functions the move and the door answer with. The game master may ask as the
  * party or as any player of the campaign; a player may ask only as the party, which is what they see.
- * Anyone else, or a board that is not there, gets `board_not_found`. It reads and writes nothing.
+ * The game master may also ask as `'gm'`: the whole map, secrets included, and every token, over the
+ * fog of the party. Anyone else, or a board that is not there, gets `board_not_found`. It writes nothing.
  */
 export function createViewHandler({ store, roles, encode }: ViewHandlerDeps) {
   return async (userId: string, body: unknown): Promise<ViewReply> => {
@@ -46,7 +47,9 @@ export function createViewHandler({ store, roles, encode }: ViewHandlerDeps) {
     if (!board || role === null || (role === 'player' && request.viewer !== 'party')) {
       return { ok: false, error: 'board_not_found' };
     }
+    const whole = request.viewer === 'gm';
     if (
+      !whole &&
       request.viewer !== 'party' &&
       (await roles.roleOf(board.campaignId, request.viewer)) !== 'player'
     ) {
@@ -57,11 +60,10 @@ export function createViewHandler({ store, roles, encode }: ViewHandlerDeps) {
       ok: true,
       version: board.version,
       viewer: request.viewer,
-      map: encode.map(projectMapForPlayers(board.map)),
+      map: encode.map(whole ? board.map : projectMapForPlayers(board.map)),
       backgroundAssetId: board.map.background?.assetId ?? null,
       fog: encode.fog(fog),
-      // Stryker disable next-line StringLiteral: equivalent, every role but the game master gets the players' cut
-      tokens: tokensFor('player', board.tokens),
+      tokens: tokensFor(whole ? 'gm' : 'player', board.tokens),
     };
   };
 }

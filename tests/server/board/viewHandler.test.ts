@@ -85,6 +85,34 @@ describe('the view of the game master', () => {
   });
 });
 
+describe('the whole view of the game master', () => {
+  test('is the whole map, every token and the party fog', async () => {
+    const { store, view } = setup(table({}, secretMap()));
+    store.fog = { ...emptyFog(8, 8), bits: Uint8Array.of(1, 2, 3, 4, 5, 6, 7, 8) } as FogMemory;
+    expect(await view('gm', 'gm')).toStrictEqual({
+      ok: true,
+      version: 7,
+      viewer: 'gm',
+      map: packMap(secretMap()),
+      backgroundAssetId: null,
+      fog: encodeFog(store.fog),
+      tokens: store.board.tokens,
+    });
+  });
+
+  test('holds the secret door and the hidden foe', async () => {
+    const { view } = setup(table({}, secretMap()));
+    const reply = await view('gm', 'gm');
+    expect(reply.ok && reply.map).not.toStrictEqual(packMap(projectMapForPlayers(secretMap())));
+    expect(reply.ok && reply.tokens.map((token) => token.id)).toContain(HIDDEN_FOE);
+  });
+
+  test('is refused to a player as a board they cannot see', async () => {
+    const { view } = setup();
+    expect(await view(ANA, 'gm')).toStrictEqual({ ok: false, error: 'board_not_found' });
+  });
+});
+
 describe('who may ask', () => {
   test('a player of the campaign is answered as the party, like the game master', async () => {
     const { view } = setup();
