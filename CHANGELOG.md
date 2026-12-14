@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.90.0](https://github.com/Endika/bedian/compare/v0.89.0...v0.90.0) (2026-12-14)
+
+
+### Features
+
+* add a table settings page for the gm ([a55d068](https://github.com/Endika/bedian/commit/a55d0683dfdbea37e44f919b79739120e6f71ba7))
+* tell the game master the table settings and step aside for a human gm ([9cc003d](https://github.com/Endika/bedian/commit/9cc003d75fed40ba5689a6d20972a34bf5e6bdf3))
+
 ## [0.89.0](https://github.com/Endika/bedian/compare/v0.88.0...v0.89.0) (2026-12-14)
 
 
