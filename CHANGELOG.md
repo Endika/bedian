@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.88.0](https://github.com/Endika/bedian/compare/v0.87.2...v0.88.0) (2026-12-14)
+
+
+### Features
+
+* add campaign table settings with a gm-only setter ([f472786](https://github.com/Endika/bedian/commit/f472786ac8fb2320abb0989022b21325662eb530))
+* give the gm function the real scene from the SRD rule profile ([80fa865](https://github.com/Endika/bedian/commit/80fa865d5ee3431a672f15d5ce1b27502486b583))
+
 ## [0.87.2](https://github.com/Endika/bedian/compare/v0.87.1...v0.87.2) (2026-12-14)
 
 
