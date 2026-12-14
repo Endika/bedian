@@ -24,11 +24,16 @@ import { browserStorage } from '../../application/shared/storage';
 import { Field } from '../auth/Field';
 import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
+import { CarryToTable } from './CarryToTable';
 import { ConfirmBar } from './ConfirmBar';
 import { MapsGate } from './MapsGate';
 import './maps.css';
 
-type Row = { kind: 'rename'; id: string } | { kind: 'delete'; id: string } | null;
+type Row =
+  | { kind: 'rename'; id: string }
+  | { kind: 'delete'; id: string }
+  | { kind: 'carry'; id: string }
+  | null;
 type Load =
   | { status: 'loading' }
   | { status: 'failed'; message: string }
@@ -246,6 +251,16 @@ function Library({ userId }: { userId: string }) {
                     <button
                       type="button"
                       class="tool"
+                      id={`carry-open-${map.id}`}
+                      aria-label={`Llevar ${map.name} a la mesa`}
+                      aria-expanded={row?.kind === 'carry' && row.id === map.id}
+                      onClick={() => setRow({ kind: 'carry', id: map.id })}
+                    >
+                      Llevar a la mesa
+                    </button>
+                    <button
+                      type="button"
+                      class="tool"
                       aria-label={`Renombrar ${map.name}`}
                       onClick={() => startRename(map.id, map.name)}
                     >
@@ -273,6 +288,14 @@ function Library({ userId }: { userId: string }) {
                   </div>
                 </>
               )}
+              {row?.kind === 'carry' && row.id === map.id ? (
+                <CarryToTable
+                  mapId={map.id}
+                  mapName={map.name}
+                  openerId={`carry-open-${map.id}`}
+                  onClose={() => setRow(null)}
+                />
+              ) : null}
               {row?.kind === 'delete' && row.id === map.id ? (
                 <ConfirmBar
                   question={`¿Borrar «${map.name}»? No hay vuelta atrás: el plano se pierde para siempre.`}

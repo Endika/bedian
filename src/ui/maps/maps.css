@@ -1568,3 +1568,25 @@ main .map-back:not(.cta) {
     border-left: 0;
   }
 }
+
+.map-item .carry-panel {
+  flex-basis: 100%;
+  min-width: 0;
+}
+
+.carry-panel h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.1rem;
+}
+
+.carry-form {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 28rem;
+}
+
+.carry-form .field-inline select,
+.carry-form .field input {
+  box-sizing: border-box;
+  width: 100%;
+}
