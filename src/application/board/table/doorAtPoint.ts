@@ -1,5 +1,4 @@
-import { edgeAt } from '../../../domain/board/doors';
-import { type EdgeAddress, horizontalCount, verticalCount } from '../../../domain/board/edges';
+import type { EdgeAddress } from '../../../domain/board/edges';
 import type { GridMap } from '../../../domain/board/GridMap';
 import type { Point } from '../editor/snapToEdge';
 import { edgeSegment } from './edgeSegment';
@@ -20,10 +19,9 @@ export function doorAtPoint(
   const at = { x: point.x / cellPx, y: point.y / cellPx };
   let nearest: Pick<NearDoor, 'edge' | 'state'> | null = null;
   let nearestDistance = DOOR_REACH;
-  const scan = (axis: EdgeAddress['axis'], count: number) => {
-    for (let index = 0; index < count; index++) {
-      const edge = edgeAt(map, { axis, index });
-      if (edge?.kind !== 'door') continue;
+  const scan = (axis: EdgeAddress['axis']) => {
+    for (const [index, edge] of map.edges[axis].entries()) {
+      if (edge.kind !== 'door') continue;
       const { x1, y1, x2, y2 } = edgeSegment(map.width, { axis, index });
       const beyondX = Math.max(x1 - at.x, 0, at.x - x2);
       const beyondY = Math.max(y1 - at.y, 0, at.y - y2);
@@ -33,7 +31,7 @@ export function doorAtPoint(
       nearestDistance = distance;
     }
   };
-  scan('horizontal', horizontalCount(map.width, map.height));
-  scan('vertical', verticalCount(map.width, map.height));
+  scan('horizontal');
+  scan('vertical');
   return nearest;
 }
