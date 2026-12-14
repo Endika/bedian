@@ -11,6 +11,7 @@ export type BoardError =
   | 'campaign_not_found'
   | 'map_not_found'
   | 'too_many_boards'
+  | 'too_many_tokens'
   | 'token_not_found'
   | 'not_your_token'
   | 'player_not_found'
@@ -80,7 +81,7 @@ export type BoardGateway = {
   door(request: DoorRequest): Promise<BoardResult<DoorAnswer>>;
   /** The game master asks as the party, as a player or as `'gm'`; a player only as the party. Anyone else is told the board is not there. Changes nothing. */
   viewAs(request: ViewRequest): Promise<BoardResult<ViewAnswer>>;
-  /** Only for the game master of the campaign, from a map of their own. The new board has no tokens. */
+  /** Only for the game master of the campaign, from a map of their own. The new board has the tokens of the map, none of them owned by anyone, with what the party sees from them. */
   create(request: CreateBoardRequest): Promise<BoardResult<CreatedBoard>>;
   /** The boards of a campaign the person belongs to, oldest first. */
   listBoards(campaignId: string): Promise<BoardResult<BoardSummary[]>>;

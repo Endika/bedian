@@ -10,6 +10,8 @@ const MESSAGES: Record<BoardError, string> = {
   map_not_found: 'Ese mapa ya no está en tu biblioteca: elige otro.',
   too_many_boards:
     'La mesa ya tiene todos los tableros que admite: quita alguno antes de llevar otro.',
+  too_many_tokens:
+    'Ese mapa lleva más fichas de las que cabe en un tablero: quita algunas del mapa y vuelve a llevarlo.',
   token_not_found: 'Esa ficha ya no está sobre el tablero: recargando la mesa.',
   not_your_token: 'Esa ficha no es tuya: cada cual mueve la suya.',
   player_not_found: 'Esa persona no juega en esta mesa: no se puede ver lo que ve.',

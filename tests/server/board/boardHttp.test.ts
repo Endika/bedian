@@ -147,6 +147,7 @@ describe('a move or door request', () => {
     ['campaign_not_found', 404],
     ['map_not_found', 404],
     ['too_many_boards', 409],
+    ['too_many_tokens', 409],
     ['unavailable', 500],
   ] as const)('a refused create %s is a %i with only its code', async (error, status) => {
     const response = await setup({ create: { ok: false, error } }).call('create');

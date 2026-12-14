@@ -36,6 +36,7 @@ const CODES = [
   'campaign_not_found',
   'map_not_found',
   'too_many_boards',
+  'too_many_tokens',
   'token_not_found',
   'not_your_token',
   'player_not_found',

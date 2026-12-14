@@ -1,12 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import { packMap } from '../../../src/application/board/mapCodec';
+import { isExplored } from '../../../src/domain/board/fog/FogMemory';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import { isZoneVisibleToPlayers } from '../../../src/domain/board/privacy';
-import { createCreateHandler } from '../../../src/server/board/createHandler';
+import {
+  type CreateHandlerDeps,
+  createCreateHandler,
+} from '../../../src/server/board/createHandler';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
 import { createFakeBoardCreator, createFakeMapLibrary } from '../../fakes/fakeBoardCreator';
 import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
-import { board } from './boardFixtures';
+import { board, visionFor } from './boardFixtures';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 const MAP = 'e0000000-0000-4000-8000-000000000001';
@@ -14,7 +18,10 @@ const ASSET = 'f0000000-0000-4000-8000-000000000001';
 
 const SECRET = { kind: 'secretDoor', state: 'locked' } as const;
 
-/** A map with a secret door, a zone, a token with its light, a fixed light and a background. */
+/**
+ * A map with a secret door, a zone, a foe with a light, a fixed light, a background, and Aldara of the
+ * party with a light of her own and an owner from the library.
+ */
 function libraryMap(): GridMap {
   const map = withEdge(openMap(8, 8), { x: 1, y: 1 }, { x: 2, y: 1 }, SECRET);
   return {
@@ -34,6 +41,19 @@ function libraryMap(): GridMap {
         hidden: true,
         monsterId: null,
         ownerId: null,
+      },
+      {
+        id: 'k2',
+        x: 2,
+        y: 5,
+        size: 2,
+        category: 'large',
+        label: 'Aldara',
+        kind: 'player',
+        side: 'party',
+        hidden: false,
+        monsterId: null,
+        ownerId: 'someone',
       },
     ],
     lights: [
@@ -57,18 +77,40 @@ function libraryMap(): GridMap {
         flicker: 'none',
         tokenId: 'k1',
       },
+      {
+        id: 'l3',
+        x: 2,
+        y: 5,
+        brightFeet: 20,
+        dimFeet: 20,
+        color: '#ffffff',
+        flicker: 'none',
+        tokenId: 'k2',
+      },
     ],
   };
 }
 
-function setup() {
+const newId = (counter: { n: number }) => () =>
+  `a3000000-0000-4000-8000-${String(++counter.n).padStart(12, '0')}`;
+const id = (n: number) => `a3000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+function setup(deps: Partial<CreateHandlerDeps> = {}) {
   const roles = createFakeBoardStore(board());
   roles.setRole('gm', 'gm');
   roles.setRole('u1', 'player');
   const boards = createFakeBoardCreator([CAMPAIGN]);
   const library = createFakeMapLibrary();
   library.add('gm', MAP, libraryMap());
-  const handle = createCreateHandler({ boards, roles, library });
+  const handle = createCreateHandler({
+    boards,
+    roles,
+    library,
+    profiles: roles,
+    visionFor,
+    newId: newId({ n: 0 }),
+    ...deps,
+  });
   const create = (user: string, extra: Record<string, unknown> = {}) =>
     handle(user, { campaignId: CAMPAIGN, mapId: MAP, name: ' Sala del trono ', ...extra });
   return { boards, library, create, handle };
@@ -98,16 +140,123 @@ describe('making a board from a map', () => {
     expect(shown.zones.every(isZoneVisibleToPlayers)).toBe(true);
   });
 
-  test('the whole map keeps its secrets but has no tokens, nor the lights they carried', async () => {
+  test('the whole map keeps its secrets and the lights of its tokens, but holds no token itself', async () => {
     const { boards, create } = setup();
     await create('gm');
     const whole = boards.made[0]?.whole as GridMap;
     expect(JSON.stringify(whole.edges)).toContain('secretDoor');
     expect(whole.zones.map((zone) => zone.id)).toStrictEqual(['z1']);
     expect(whole.tokens).toStrictEqual([]);
-    expect(whole.lights.map((light) => light.id)).toStrictEqual(['l1']);
     expect(whole.background).toStrictEqual({ assetId: ASSET });
     expect(packMap(whole).tokens).toStrictEqual([]);
+  });
+
+  test('every light goes on: a fixed one as it was, a carried one under the new id of its token', async () => {
+    const { boards, create } = setup();
+    await create('gm');
+    const whole = boards.made[0]?.whole as GridMap;
+    expect(whole.lights.map(({ id: light, tokenId }) => [light, tokenId])).toStrictEqual([
+      ['l1', null],
+      ['l2', id(1)],
+      ['l3', id(2)],
+    ]);
+  });
+
+  test('the tokens of the map become tokens of the board, with new ids and nobody to move them', async () => {
+    const { boards, create } = setup();
+    await create('gm');
+    expect(boards.made[0]?.tokens).toStrictEqual([
+      {
+        id: id(1),
+        side: 'foe',
+        ownerId: null,
+        characterId: null,
+        x: 5,
+        y: 5,
+        size: 1,
+        category: 'medium',
+        label: 'Orco',
+        speedFeet: 30,
+        light: null,
+        visibleToParty: true,
+        hidden: true,
+      },
+      {
+        id: id(2),
+        side: 'party',
+        ownerId: null,
+        characterId: null,
+        x: 2,
+        y: 5,
+        size: 2,
+        category: 'large',
+        label: 'Aldara',
+        speedFeet: 30,
+        light: null,
+        visibleToParty: false,
+        hidden: false,
+      },
+    ]);
+  });
+
+  test('the party sees from the start what its tokens see: the cells in their sight and the foes among them', async () => {
+    const { boards, create } = setup();
+    await create('gm');
+    const { explored, tokens } = boards.made[0] as (typeof boards.made)[number];
+    expect(tokens.map((token) => token.visibleToParty)).toStrictEqual([true, false]);
+    expect(explored.width).toBe(8);
+    expect(explored.height).toBe(8);
+    expect(explored.bits.some((byte) => byte !== 0)).toBe(true);
+    expect(isExplored(explored, 5 * 8 + 5)).toBe(true);
+    expect(isExplored(explored, 7)).toBe(true);
+  });
+
+  test('a map without party tokens has seen nothing: no foe is seen and no cell explored: no foe is seen and no cell explored', async () => {
+    const { boards, library, create } = setup();
+    const map = libraryMap();
+    library.add('gm', MAP, { ...map, tokens: map.tokens.filter((token) => token.side === 'foe') });
+    await create('gm');
+    const { explored, tokens } = boards.made[0] as (typeof boards.made)[number];
+    expect(tokens.map((token) => token.visibleToParty)).toStrictEqual([false]);
+    expect(explored.bits.every((byte) => byte === 0)).toBe(true);
+  });
+
+  test('a map with no tokens makes a board with none', async () => {
+    const { boards, library, create } = setup();
+    library.add('gm', MAP, openMap(8, 8));
+    expect(await create('gm')).toMatchObject({ ok: true });
+    expect(boards.made[0]?.tokens).toStrictEqual([]);
+  });
+
+  test('a map with more tokens than a board holds is refused, and nothing is made', async () => {
+    const { boards, library, create } = setup();
+    const crowd = Array.from({ length: 301 }, (_, n) => ({
+      ...(libraryMap().tokens[0] as GridMap['tokens'][number]),
+      id: `k${n}`,
+    }));
+    library.add('gm', MAP, { ...openMap(8, 8), tokens: crowd });
+    expect(await create('gm')).toStrictEqual({ ok: false, error: 'too_many_tokens' });
+    expect(boards.made).toStrictEqual([]);
+  });
+
+  test('a map with exactly as many tokens as a board holds is taken', async () => {
+    const { boards, library, create } = setup();
+    const crowd = Array.from({ length: 300 }, (_, n) => ({
+      ...(libraryMap().tokens[0] as GridMap['tokens'][number]),
+      id: `k${n}`,
+    }));
+    library.add('gm', MAP, { ...openMap(8, 8), tokens: crowd });
+    expect(await create('gm')).toMatchObject({ ok: true });
+    expect(boards.made[0]?.tokens).toHaveLength(300);
+  });
+
+  test('a campaign whose profile is unknown to the server, or that has none, is unavailable', async () => {
+    const unknown = setup({ visionFor: () => null });
+    expect(await unknown.create('gm')).toStrictEqual({ ok: false, error: 'unavailable' });
+    const none = setup({ profiles: { profileOf: async () => null } });
+    expect(await none.create('gm')).toStrictEqual({ ok: false, error: 'unavailable' });
+    expect(unknown.boards.made).toStrictEqual([]);
+    expect(none.boards.made).toStrictEqual([]);
   });
 
   test('a map with no background makes a board with none', async () => {

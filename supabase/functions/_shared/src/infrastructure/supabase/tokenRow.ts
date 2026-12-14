@@ -34,3 +34,20 @@ export const toToken = (row: TokenRow): BoardToken => ({
   visibleToParty: row.visible_to_party,
   hidden: row.hidden,
 });
+
+/** The row of `public.tokens` a token is stored as, without the board it belongs to. */
+export const toTokenRow = (token: BoardToken): TokenRow => ({
+  id: token.id,
+  side: token.side,
+  owner_id: token.ownerId,
+  character_id: token.characterId,
+  x: token.x,
+  y: token.y,
+  size: token.size,
+  category: token.category,
+  label: token.label,
+  speed_feet: token.speedFeet,
+  light: token.light as TokenRow['light'],
+  visible_to_party: token.visibleToParty,
+  hidden: token.hidden,
+});

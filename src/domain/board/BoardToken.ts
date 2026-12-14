@@ -1,6 +1,12 @@
 import type { Allegiance } from '../mechanics/MovementPolicy';
 import type { MapToken, SizeCategory, TokenSide } from './GridMap';
 
+/** The most tokens a board holds, as the database allows. */
+export const MAX_BOARD_TOKENS = 300;
+
+/** The speed of a token made without one: the walking speed of a medium creature in the SRD. */
+export const DEFAULT_SPEED_FEET = 30;
+
 /** A piece on a board, as the table of tokens keeps it: the live position lives here, not in the map. */
 export type BoardToken = {
   id: string;

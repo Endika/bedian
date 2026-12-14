@@ -8,13 +8,14 @@ import type { BoardRole } from '../../server/board/playerView.ts';
 import type {
   BoardCreator,
   BoardStore,
+  CampaignProfiles,
   CampaignRoles,
   CreateResult,
   LoadedBoard,
   WriteFailure,
   WriteResult,
 } from '../../server/board/ports.ts';
-import { type TokenRow, toToken } from './tokenRow.ts';
+import { type TokenRow, toToken, toTokenRow } from './tokenRow.ts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
@@ -64,6 +65,11 @@ export type ServerBoardApi = {
       };
     };
   };
+  from(table: 'campaigns'): {
+    select(columns: 'profile_id'): {
+      eq(column: 'id', value: string): { maybeSingle(): Reply<{ profile_id: string }> };
+    };
+  };
   rpc(
     fn: 'board_apply_move',
     args: {
@@ -97,6 +103,8 @@ export type ServerBoardApi = {
       p_snapshot: unknown;
       p_secret: unknown;
       p_background_asset_id: string | null;
+      p_tokens: readonly TokenRow[];
+      p_explored: string;
     },
   ): Reply<unknown>;
 };
@@ -202,6 +210,20 @@ export function createServerRoles(api: ServerBoardApi): CampaignRoles {
   };
 }
 
+export function createServerProfiles(api: ServerBoardApi): CampaignProfiles {
+  return {
+    async profileOf(campaignId) {
+      const { data, error } = await api
+        .from('campaigns')
+        .select('profile_id')
+        .eq('id', campaignId)
+        .maybeSingle();
+      if (error) throw new Error('campaign lookup failed');
+      return data?.profile_id ?? null;
+    },
+  };
+}
+
 const CREATE_FAILURES = new Map<string | undefined, 'limit' | 'not_found'>([
   ['54000', 'limit'],
   ['23503', 'not_found'],
@@ -211,7 +233,7 @@ const createdBoard = shape({ id: string, version: integer });
 
 export function createServerBoardCreator(api: ServerBoardApi): BoardCreator {
   return {
-    async create({ campaignId, name, whole, shown }): Promise<CreateResult> {
+    async create({ campaignId, name, whole, shown, tokens, explored }): Promise<CreateResult> {
       const { data, error } = await api.rpc('board_create', {
         p_campaign_id: campaignId,
         p_name: name,
@@ -219,6 +241,8 @@ export function createServerBoardCreator(api: ServerBoardApi): BoardCreator {
         p_snapshot: packMap(shown),
         p_secret: packMap(whole),
         p_background_asset_id: whole.background?.assetId ?? null,
+        p_tokens: tokens.map(toTokenRow),
+        p_explored: encodeFog(explored),
       });
       const created = error ? null : readOrNull(createdBoard, data);
       return created

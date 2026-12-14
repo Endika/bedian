@@ -6,10 +6,11 @@ import {
   type BoardRow,
   createServerBoardCreator,
   createServerBoardStore,
+  createServerProfiles,
   createServerRoles,
   type ServerBoardApi,
 } from '../../../src/infrastructure/supabase/serverBoardStore';
-import type { TokenRow } from '../../../src/infrastructure/supabase/tokenRow';
+import { type TokenRow, toToken } from '../../../src/infrastructure/supabase/tokenRow';
 import type { Sight } from '../../../src/server/board/ports';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
 
@@ -59,6 +60,7 @@ type Replies = {
   tokens?: { data: TokenRow[] | null; error: Error };
   fog?: { data: { explored: string } | null; error: Error };
   member?: { data: { role: string } | null; error: Error };
+  campaign?: { data: { profile_id: string } | null; error: Error };
   rpc?: { data: unknown; error: Error };
 };
 
@@ -86,6 +88,7 @@ function fakeApi(replies: Replies) {
       if (table === 'boards') return chain('board', 'maybeSingle');
       if (table === 'tokens') return chain('tokens', 'eq');
       if (table === 'fog') return chain('fog', 'maybeSingle');
+      if (table === 'campaigns') return chain('campaign', 'maybeSingle');
       return chain('member', 'maybeSingle');
     },
     rpc: async (fn: string, args: unknown) => {
@@ -329,13 +332,49 @@ describe('roleOf', () => {
   });
 });
 
+describe('profileOf', () => {
+  test('reads the rule profile of the campaign', async () => {
+    const { api, calls } = fakeApi({ campaign: { data: { profile_id: 'srd-5.2' }, error: null } });
+    expect(await createServerProfiles(api).profileOf('c1')).toBe('srd-5.2');
+    expect(calls).toStrictEqual([
+      ['from', 'campaigns'],
+      ['select', 'profile_id'],
+      ['eq', 'id', 'c1'],
+    ]);
+  });
+
+  test('is null for a campaign that is not there', async () => {
+    const { api } = fakeApi({ campaign: { data: null, error: null } });
+    expect(await createServerProfiles(api).profileOf('c1')).toBeNull();
+  });
+
+  test('fails without a detail when the lookup does', async () => {
+    const { api } = fakeApi({ campaign: { data: null, error: { code: 'XX000' } } });
+    await expect(createServerProfiles(api).profileOf('c1')).rejects.toThrow(
+      'campaign lookup failed',
+    );
+  });
+});
+
 describe('create', () => {
-  const NEW = { campaignId: 'c1', name: 'Sala del trono', whole: secretMap, shown: openMap(6, 5) };
+  const NEW = {
+    campaignId: 'c1',
+    name: 'Sala del trono',
+    whole: secretMap,
+    shown: openMap(6, 5),
+    tokens: [],
+    explored: emptyFog(6, 5),
+  };
 
   test('makes the board in one call with both maps, the name and the background, and answers its id and version', async () => {
     const { api, calls } = fakeApi({ rpc: { data: { id: BOARD, version: 1 }, error: null } });
     const whole = { ...secretMap, background: { assetId: 'a1' } };
-    const created = await createServerBoardCreator(api).create({ ...NEW, whole });
+    const created = await createServerBoardCreator(api).create({
+      ...NEW,
+      whole,
+      tokens: [toToken(TOKEN)],
+      explored: SIGHT.explored,
+    });
     expect(created).toStrictEqual({ ok: true, boardId: BOARD, version: 1 });
     expect(calls).toStrictEqual([
       [
@@ -348,6 +387,8 @@ describe('create', () => {
           p_snapshot: packMap(NEW.shown),
           p_secret: packMap(whole),
           p_background_asset_id: 'a1',
+          p_tokens: [TOKEN],
+          p_explored: encodeFog(SIGHT.explored),
         },
       ],
     ]);
