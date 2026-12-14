@@ -3,24 +3,28 @@ import { encodeFog } from '../../../src/application/board/fogCodec';
 import { packMap } from '../../../src/application/board/mapCodec';
 import { verticalIndex } from '../../../src/domain/board/edges';
 import { emptyFog, type FogMemory } from '../../../src/domain/board/fog/FogMemory';
+import type { Light } from '../../../src/domain/board/GridMap';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { createDoorHandler } from '../../../src/server/board/doorHandler';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
 import { projectMapForPlayers } from '../../../src/server/board/playerView';
 import { createViewHandler } from '../../../src/server/board/viewHandler';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
-import { BOARD, HIDDEN_FOE, T1, T2, table, visionFor } from './boardFixtures';
+import { BOARD, HIDDEN_FOE, T1, T2, table, visionFor, walledAcross } from './boardFixtures';
 
 const ANA = 'd0000000-0000-4000-8000-000000000001';
 const encode = { map: packMap, fog: encodeFog };
 
 function setup(store = table()) {
   store.setRole(ANA, 'player');
-  const handle = createViewHandler({ store, roles: store, encode });
+  const handle = createViewHandler({ store, roles: store, visionFor, encode });
   const view = (user: string, as: string = 'party', boardId: string = BOARD) =>
     handle(user, { boardId, as });
   return { store, view, handle };
 }
+
+const decodeMapLights = (map: unknown): string[] =>
+  (map as { lights: { id: string }[] }).lights.map((light) => light.id);
 
 const secretMap = () =>
   withEdge(
@@ -39,7 +43,7 @@ describe('the view of the game master', () => {
       ok: true,
       version: 7,
       viewer: 'party',
-      map: packMap(projectMapForPlayers(secretMap())),
+      map: packMap({ ...projectMapForPlayers(secretMap()), lights: [] }),
       backgroundAssetId: null,
       fog: encodeFog(store.fog),
       tokens: [store.board.tokens[0], store.board.tokens[1], store.board.tokens[2]],
@@ -82,6 +86,91 @@ describe('the view of the game master', () => {
     };
     await setup(store).view('gm');
     expect(asked).toStrictEqual([[BOARD, 8, 8]]);
+  });
+});
+
+describe('the lights a player is sent', () => {
+  const lamp = (id: string, x: number, y: number, tokenId: string | null = null): Light => ({
+    id,
+    x,
+    y,
+    brightFeet: 10,
+    dimFeet: 10,
+    color: '#ffffff',
+    flicker: 'none',
+    tokenId,
+  });
+  const lit = () => ({
+    ...walledAcross(),
+    lights: [lamp('seen', 4, 1), lamp('unseen', 4, 5), lamp('carried', 4, 1, T1)],
+  });
+  const exploredAround = (cells: [number, number][]) => {
+    const fog = emptyFog(8, 8);
+    const bits = Uint8Array.from(fog.bits);
+    for (const [x, y] of cells) {
+      const index = y * 8 + x;
+      bits[index >> 3] = (bits[index >> 3] as number) | (1 << (index & 7));
+    }
+    return { ...fog, bits };
+  };
+  const lightsOf = async (as: string, explored: [number, number][]) => {
+    const { store, view } = setup(table({}, lit()));
+    store.fog = exploredAround(explored);
+    const reply = await view('gm', as);
+    return reply.ok ? decodeMapLights(reply.map) : null;
+  };
+
+  test('are those of what the party has explored, and no other', async () => {
+    expect(await lightsOf('party', [[4, 1]])).toStrictEqual(['seen']);
+    expect(await lightsOf('party', [[4, 5]])).toStrictEqual(['unseen']);
+    expect(
+      await lightsOf('party', [
+        [4, 1],
+        [4, 5],
+      ]),
+    ).toStrictEqual(['seen', 'unseen']);
+  });
+
+  test('are none while nothing is explored, and never one a token carries', async () => {
+    expect(await lightsOf('party', [])).toStrictEqual([]);
+    expect(
+      await lightsOf('party', [
+        [4, 1],
+        [4, 5],
+      ]),
+    ).not.toContain('carried');
+  });
+
+  test('count a cell the light reaches, not only the cell it stands on', async () => {
+    expect(await lightsOf('party', [[4, 0]])).toStrictEqual(['seen']);
+  });
+
+  test('do not count the ambient light of the map as the light of a lamp', async () => {
+    const { store, view } = setup(table({}, { ...lit(), ambientLight: 'bright' }));
+    store.fog = exploredAround([[0, 7]]);
+    const reply = await view('gm');
+    expect(reply.ok && decodeMapLights(reply.map)).toStrictEqual([]);
+  });
+
+  test('are all of them for the game master asking for the whole board', async () => {
+    const { store, view } = setup(table({}, lit()));
+    store.fog = exploredAround([]);
+    const reply = await view('gm', 'gm');
+    expect(reply.ok && decodeMapLights(reply.map)).toStrictEqual(['seen', 'unseen', 'carried']);
+  });
+
+  test('are served for a player as they are for the party', async () => {
+    expect(await lightsOf(ANA, [[4, 1]])).toStrictEqual(['seen']);
+  });
+
+  test('cannot be worked out for a profile the server does not know', async () => {
+    const store = table({ profileId: 'house' });
+    store.setRole(ANA, 'player');
+    const handle = createViewHandler({ store, roles: store, visionFor, encode });
+    expect(await handle('gm', { boardId: BOARD, as: 'party' })).toStrictEqual({
+      ok: false,
+      error: 'unavailable',
+    });
   });
 });
 

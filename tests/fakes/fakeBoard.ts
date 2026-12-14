@@ -49,6 +49,7 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
   const view = createViewHandler({
     store,
     roles: store,
+    visionFor,
     encode: { map: packMap, fog: encodeFog },
   });
   let placed = 0;

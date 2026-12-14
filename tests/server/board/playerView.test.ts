@@ -1,12 +1,29 @@
 import { describe, expect, test } from 'vitest';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
-import type { Edge } from '../../../src/domain/board/GridMap';
-import { projectMapForPlayers, tokensFor } from '../../../src/server/board/playerView';
+import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
+import type { Edge, GridMap, Light } from '../../../src/domain/board/GridMap';
+import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
+import {
+  lightsOfExplored,
+  projectMapForPlayers,
+  tokensFor,
+} from '../../../src/server/board/playerView';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
 import { boardToken } from './boardFixtures';
 
 const A = { x: 1, y: 1 };
 const B = { x: 2, y: 1 };
+
+const LIGHT = {
+  id: 'l',
+  x: 1,
+  y: 1,
+  brightFeet: 10,
+  dimFeet: 0,
+  color: '#ffcc66',
+  flicker: 'none' as const,
+  tokenId: null,
+};
 
 describe('projectMapForPlayers', () => {
   test('an undiscovered secret door is a wall, whatever its state', () => {
@@ -59,19 +76,9 @@ describe('projectMapForPlayers', () => {
     expect(projectMapForPlayers(map).zones).toEqual([]);
   });
 
-  test('a fixed light stays and a light carried by a token goes', () => {
-    const light = {
-      id: 'l',
-      x: 1,
-      y: 1,
-      brightFeet: 20,
-      dimFeet: 20,
-      color: '#ffcc66',
-      flicker: 'none' as const,
-      tokenId: null,
-    };
-    const map = { ...openMap(5, 5), lights: [light, { ...light, id: 'm', tokenId: 'orc' }] };
-    expect(projectMapForPlayers(map).lights).toEqual([light]);
+  test('no light goes, fixed or carried: they are served by what the party has explored', () => {
+    const map = { ...openMap(5, 5), lights: [LIGHT, { ...LIGHT, id: 'm', tokenId: 'orc' }] };
+    expect(projectMapForPlayers(map).lights).toEqual([]);
   });
 
   test('the tokens of the map are left out', () => {
@@ -123,5 +130,80 @@ describe('tokensFor', () => {
 
   test('a player gets none when none is shown', () => {
     expect(tokensFor('player', [boardToken({ side: 'foe' })])).toEqual([]);
+  });
+});
+
+describe('lightsOfExplored', () => {
+  const exploring = (...cells: number[]) => {
+    const fog = emptyFog(5, 1);
+    const bits = Uint8Array.from(fog.bits);
+    for (const cell of cells) bits[0] = (bits[0] as number) | (1 << cell);
+    return { ...fog, bits };
+  };
+  const strip = (lights: Light[]): GridMap => ({ ...openMap(5, 1), lights });
+  const idsOf = (map: GridMap, ...cells: number[]) =>
+    lightsOfExplored(map, exploring(...cells), srdVision).map((light) => light.id);
+
+  test('keeps a light that shines on an explored cell, wherever it stands', () => {
+    const map = strip([{ ...LIGHT, x: 0, y: 0, brightFeet: 10 }]);
+    expect(idsOf(map, 2)).toEqual(['l']);
+    expect(idsOf(map, 3)).toEqual([]);
+  });
+
+  test('drops a light that a token carries, though it shines on an explored cell', () => {
+    const carrier = {
+      id: 'carrier',
+      x: 0,
+      y: 0,
+      size: 1,
+      category: 'medium' as const,
+      label: 'C',
+      kind: 'monster' as const,
+      side: 'foe' as const,
+      hidden: false,
+      monsterId: null,
+      ownerId: null,
+    };
+    const map = { ...strip([{ ...LIGHT, x: 0, y: 0, tokenId: 'carrier' }]), tokens: [carrier] };
+    expect(idsOf(map, 0, 1)).toEqual([]);
+    expect(
+      idsOf({ ...map, lights: [{ ...(map.lights[0] as Light), tokenId: null }] }, 0, 1),
+    ).toEqual(['l']);
+  });
+
+  test('drops a light that shines only on cells never explored', () => {
+    expect(idsOf(strip([{ ...LIGHT, x: 4, y: 0 }]), 0)).toEqual([]);
+    expect(idsOf(strip([{ ...LIGHT, x: 4, y: 0 }]))).toEqual([]);
+  });
+
+  test('judges each light on its own', () => {
+    const near = { ...LIGHT, id: 'near', x: 0, y: 0, brightFeet: 5 };
+    const far = { ...LIGHT, id: 'far', x: 4, y: 0, brightFeet: 5 };
+    expect(idsOf(strip([near, far]), 4)).toEqual(['far']);
+    expect(idsOf(strip([near, far]), 0, 4)).toEqual(['near', 'far']);
+  });
+
+  test('does not let a wall pass the light to a cell beyond it', () => {
+    const walled = withEdge(
+      strip([{ ...LIGHT, x: 0, y: 0, brightFeet: 20 }]),
+      { x: 1, y: 0 },
+      { x: 2, y: 0 },
+      { kind: 'wall' },
+    );
+    expect(idsOf(walled, 3)).toEqual([]);
+    expect(idsOf(walled, 1)).toEqual(['l']);
+  });
+
+  test('leaves out a light a token carries', () => {
+    expect(idsOf(strip([{ ...LIGHT, tokenId: 'orc' }]), 1)).toEqual([]);
+  });
+
+  test('does not take the ambient light for the light of the lamp', () => {
+    const map = {
+      ...strip([{ ...LIGHT, x: 0, y: 0, brightFeet: 5 }]),
+      ambientLight: 'bright' as const,
+    };
+    expect(idsOf(map, 3)).toEqual([]);
+    expect(idsOf(map, 1)).toEqual(['l']);
   });
 });
