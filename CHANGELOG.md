@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.87.1](https://github.com/Endika/bedian/compare/v0.87.0...v0.87.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* name who rolled by a token the party sees, never by a user id ([9f889cd](https://github.com/Endika/bedian/commit/9f889cdd2ad5d707dc972f9dbc270d556b958f3e))
+
 ## [0.87.0](https://github.com/Endika/bedian/compare/v0.86.0...v0.87.0) (2026-12-14)
 
 
