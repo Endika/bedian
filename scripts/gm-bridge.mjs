@@ -5,13 +5,22 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
-import { runnerImport } from 'vite';
+import { createServer, createServerModuleRunner } from 'vite';
 
 /* v8 ignore start */
 // Stryker disable all
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const load = async (file) =>
-  (await runnerImport(path.join(root, file), { configFile: false, logLevel: 'error' })).module;
+// The runner stays open: the SRD data is imported lazily, and `runnerImport` closes its runner once the file is in.
+const server = await createServer({
+  root,
+  configFile: false,
+  logLevel: 'error',
+  appType: 'custom',
+  server: { middlewareMode: true, hmr: false, ws: false },
+  optimizeDeps: { noDiscovery: true },
+});
+const runner = createServerModuleRunner(server.environments.ssr, { hmr: false });
+const load = (file) => runner.import(path.join(root, file));
 const module = await load('src/dev/bridge/bridge.ts');
 const { createProcessRunner } = await load('src/dev/bridge/processRunner.ts');
 
