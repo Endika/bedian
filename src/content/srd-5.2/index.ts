@@ -14,6 +14,7 @@ const collection = <K extends keyof ProfileLayer>(key: K, module: Json): Pick<Pr
  * without the stat blocks. It loads lazily and is small enough to search on the client.
  */
 export async function loadMonsterIndex(): Promise<readonly MonsterIndexEntry[]> {
+  // Stryker disable next-line ObjectLiteral,StringLiteral: equivalent under Vitest, see loadSrdLayer
   const index = await import('./monster-index.json', { with: { type: 'json' } });
   return index.default as readonly MonsterIndexEntry[];
 }
