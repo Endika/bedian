@@ -135,8 +135,9 @@ describe('rendering the context', () => {
     const scene = renderScene({
       ...baseInput().scene,
       rolls: [
-        roll({}),
+        roll({ actorTokenId: 't-1' }),
         roll({
+          actorTokenId: 't-1',
           spec: '1d20',
           purpose: 'Save',
           result: { dice: [], total: 9, success: true, hit: null },
@@ -153,10 +154,40 @@ describe('rendering the context', () => {
     });
     expect(scene.split('\n').slice(5)).toStrictEqual([
       'Recent public rolls:',
-      '- character-1 rolled 1d20+3 for "Stealth check": 15',
-      '- character-1 rolled 1d20 for "Save": 9, success',
-      '- character-1 rolled 1d8 for "Hit": 2, failure',
+      '- Aldara rolled 1d20+3 for "Stealth check": 15',
+      '- Aldara rolled 1d20 for "Save": 9, success',
+      '- Someone rolled 1d8 for "Hit": 2, failure',
     ]);
+  });
+
+  test('names who rolled only by a token the party sees, never by a person or a hidden token', () => {
+    const scene = renderScene({
+      ...baseInput().scene,
+      tokens: [
+        token({}),
+        token({ id: 't-2', label: 'Lurker', side: 'foe', visibleToParty: false }),
+        token({ id: 't-3', label: 'Statue', side: 'ambient', hidden: true }),
+        token({ id: 't-4', label: '', side: 'foe' }),
+      ],
+      rolls: [
+        roll({ actorTokenId: 't-1' }),
+        roll({ actorTokenId: 't-2' }),
+        roll({ actorTokenId: 't-3' }),
+        roll({ actorTokenId: 't-4' }),
+        roll({ actorTokenId: 't-gone' }),
+        roll({ actorTokenId: null }),
+      ],
+    });
+    const rolled = scene.split('\n').filter((line) => line.includes(' rolled '));
+    expect(rolled.map((line) => line.slice(2, line.indexOf(' rolled ')))).toStrictEqual([
+      'Aldara',
+      'Someone',
+      'Someone',
+      'Someone',
+      'Someone',
+      'Someone',
+    ]);
+    expect(scene).not.toContain('character-1');
   });
 
   test('writes the summaries and the turns', () => {

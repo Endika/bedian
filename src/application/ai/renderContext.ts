@@ -120,20 +120,33 @@ export const renderParty = (party: readonly PartyMember[], profile: RuleProfile)
 export const renderSummaries = (summaries: readonly SessionSummary[]): string =>
   ['# Earlier sessions', ...summaries.map((s) => `Session ${s.session}: ${s.text}`)].join('\n');
 
-function renderRoll(roll: RollMessage & { result: NonNullable<RollMessage['result']> }): string {
+/**
+ * Who rolled, as the party knows them: the label of the token they rolled for when the party sees it.
+ * A roll with no token, for a token out of sight or for one with no label is someone's.
+ */
+function rollerOf(roll: RollMessage, shown: ReadonlyMap<string | null, string>): string {
+  return shown.get(roll.actorTokenId) || 'Someone';
+}
+
+function renderRoll(
+  roll: RollMessage & { result: NonNullable<RollMessage['result']> },
+  shown: ReadonlyMap<string | null, string>,
+): string {
   const verdict =
     roll.result.success === null ? '' : roll.result.success ? ', success' : ', failure';
-  return `- ${roll.actorId} rolled ${roll.spec} for "${roll.purpose}": ${roll.result.total}${verdict}`;
+  return `- ${rollerOf(roll, shown)} rolled ${roll.spec} for "${roll.purpose}": ${roll.result.total}${verdict}`;
 }
 
 export function renderScene(scene: SceneView): string {
-  const tokens = scene.tokens
-    .filter(isShownToPlayers)
-    .map((t) => `- ${t.id} "${t.label}" (${t.side}) at ${t.x},${t.y}, size ${t.size}`);
+  const inSight = scene.tokens.filter(isShownToPlayers);
+  const tokens = inSight.map(
+    (t) => `- ${t.id} "${t.label}" (${t.side}) at ${t.x},${t.y}, size ${t.size}`,
+  );
+  const shown = new Map<string | null, string>(inSight.map((t) => [t.id, t.label]));
   const rolls = scene.rolls
     .filter(isOpen)
     .filter((r) => r.visibility === 'public')
-    .map(renderRoll);
+    .map((r) => renderRoll(r, shown));
   return [
     '# Current scene, as the party sees it',
     `Location: ${scene.location}`,
