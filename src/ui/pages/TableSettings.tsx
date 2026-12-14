@@ -1,0 +1,277 @@
+import { useEffect, useState } from 'preact/hooks';
+import { UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
+import { campaignErrorMessage } from '../../application/campaign/messages';
+import { withBase } from '../../application/navigation/paths';
+import {
+  GM_MODES,
+  type GmMode,
+  PLAY_MODES,
+  type PlayMode,
+  type TableSettings as Settings,
+} from '../../domain/campaign/tableSettings';
+import { focusField } from '../auth/focusField';
+import { useSessionState } from '../auth/SessionProvider';
+import { LimitList } from '../campaign/LimitList';
+import { cleanSettings, pickTableSettings, sameSettings } from '../campaign/settingsDraft';
+import { useSandbox } from '../campaign/useSandbox';
+import { PageHeader } from '../layout/PageHeader';
+import { useServices } from '../services/ServicesProvider';
+import '../auth/forms.css';
+import '../campaign/settings.css';
+
+const TITLE = 'Ajustes de la mesa';
+const LEAD = 'Cómo se juega en esta mesa y qué temas se quedan fuera. Lo decide el máster.';
+const SAVED_MESSAGE = 'Ajustes guardados.';
+const PLAYER_NOTE = 'Solo el máster de la mesa puede cambiar estos ajustes.';
+
+const PLAY_MODE_TEXT: Record<PlayMode, { label: string; line: string }> = {
+  facil: { label: 'Fácil', line: 'Nadie muere y el máster os cuida.' },
+  normal: { label: 'Normal', line: 'Se puede morir, pero el máster avisa antes.' },
+  heroe: { label: 'Héroe', line: 'Sin red: mandan las decisiones y las reglas.' },
+};
+
+const GM_MODE_TEXT: Record<GmMode, { label: string; line: string }> = {
+  ia: { label: 'IA', line: 'La IA dirige la partida.' },
+  copiloto: { label: 'Copiloto', line: 'Próximamente: la IA propone y una persona decide.' },
+  humano: { label: 'Una persona', line: 'Una persona dirige la partida.' },
+};
+
+type Choice<T extends string> = {
+  name: string;
+  legend: string;
+  value: T;
+  options: readonly T[];
+  text: Record<T, { label: string; line: string }>;
+  locked?: T;
+  onChange(value: T): void;
+};
+
+function Choices<T extends string>({
+  name,
+  legend,
+  value,
+  options,
+  text,
+  locked,
+  onChange,
+}: Choice<T>) {
+  return (
+    <fieldset class="settings-group">
+      <legend>{legend}</legend>
+      {options.map((option) => (
+        <div class="settings-choice" key={option}>
+          <input
+            id={`${name}-${option}`}
+            type="radio"
+            name={name}
+            value={option}
+            checked={value === option}
+            disabled={option === locked}
+            aria-describedby={`${name}-${option}-line`}
+            onChange={() => onChange(option)}
+          />
+          <label for={`${name}-${option}`}>{text[option].label}</label>
+          <small id={`${name}-${option}-line`}>{text[option].line}</small>
+        </div>
+      ))}
+    </fieldset>
+  );
+}
+
+function Editor({ campaignId }: { campaignId: string }) {
+  const { campaigns } = useServices();
+  const [saved, setSaved] = useState<Settings | null>(null);
+  const [draft, setDraft] = useState<Settings | null>(null);
+  const [isGm, setIsGm] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    campaigns.getSettings(campaignId).then((result) => {
+      if (cancelled) return;
+      if (result.ok) {
+        const settings = pickTableSettings(result.value);
+        setSaved(settings);
+        setDraft(settings);
+        setIsGm(result.value.role === 'gm');
+      } else setLoadError(campaignErrorMessage(result.error));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [campaigns, campaignId]);
+
+  useEffect(() => {
+    if (saveError) focusField('settings-error');
+  }, [saveError]);
+
+  if (loadError) {
+    return (
+      <p class="panel" role="alert">
+        {loadError}
+      </p>
+    );
+  }
+
+  if (!draft || !saved) {
+    return (
+      <p class="panel" role="status">
+        Abriendo los ajustes…
+      </p>
+    );
+  }
+
+  const change = (next: Partial<Settings>) => {
+    setDone(false);
+    setDraft({ ...draft, ...next });
+  };
+
+  const save = async (event: Event) => {
+    event.preventDefault();
+    if (saving) return;
+    setDone(false);
+    setSaveError(null);
+    setSaving(true);
+    const result = await campaigns.setTableSettings(campaignId, cleanSettings(draft));
+    setSaving(false);
+    if (result.ok) {
+      const settings = pickTableSettings(result.value);
+      setSaved(settings);
+      setDraft(settings);
+      setDone(true);
+    } else setSaveError(campaignErrorMessage(result.error));
+  };
+
+  return (
+    <form class="form" noValidate onSubmit={save}>
+      {isGm ? null : (
+        <p class="form-note" role="note">
+          {PLAYER_NOTE}
+        </p>
+      )}
+      <fieldset class="section settings-all" disabled={!isGm}>
+        <Choices
+          name="play-mode"
+          legend="Modo de juego"
+          value={draft.playMode}
+          options={PLAY_MODES}
+          text={PLAY_MODE_TEXT}
+          onChange={(playMode) => change({ playMode })}
+        />
+        <Choices
+          name="gm-mode"
+          legend="Quién dirige"
+          value={draft.gmMode}
+          options={GM_MODES}
+          text={GM_MODE_TEXT}
+          locked="copiloto"
+          onChange={(gmMode) => change({ gmMode })}
+        />
+        <LimitList
+          field="lines"
+          legend="Líneas"
+          hint="Temas que nunca aparecen en la mesa."
+          items={draft.lines}
+          readOnly={!isGm}
+          onChange={(lines) => change({ lines })}
+        />
+        <LimitList
+          field="veils"
+          legend="Velos"
+          hint="Temas que pasan fuera de escena."
+          items={draft.veils}
+          readOnly={!isGm}
+          onChange={(veils) => change({ veils })}
+        />
+        <fieldset class="settings-group">
+          <legend>Romance</legend>
+          <label>
+            <input
+              type="checkbox"
+              checked={draft.romance}
+              onChange={(event) => change({ romance: event.currentTarget.checked })}
+            />{' '}
+            Puede haber romance entre personajes
+          </label>
+        </fieldset>
+      </fieldset>
+      {isGm ? (
+        <div class="settings-actions">
+          <div role="status">{done ? <p class="form-status">{SAVED_MESSAGE}</p> : null}</div>
+          <div role="alert">
+            {saveError ? (
+              <p id="settings-error" class="form-error" tabIndex={-1}>
+                {saveError}
+              </p>
+            ) : null}
+          </div>
+          <button class="button" type="submit" disabled={saving || sameSettings(draft, saved)}>
+            Guardar
+          </button>
+        </div>
+      ) : null}
+    </form>
+  );
+}
+
+export function TableSettings() {
+  const { features } = useServices();
+  const { session, ready } = useSessionState();
+
+  if (!features.accounts) {
+    return (
+      <>
+        <PageHeader title={TITLE} />
+        <p class="panel" role="status">
+          {UNCONFIGURED_MESSAGE}
+        </p>
+      </>
+    );
+  }
+
+  if (!ready) return <PageHeader title={TITLE} />;
+
+  if (!session) {
+    return (
+      <>
+        <PageHeader title={TITLE} />
+        <p class="panel">
+          La puerta está cerrada: <a href={withBase('/entrar')}>entra primero</a> para ajustar la
+          mesa.
+        </p>
+      </>
+    );
+  }
+
+  return (
+    <div class="page-narrow">
+      <PageHeader title={TITLE} lead={LEAD} />
+      <p>
+        <a href={withBase('/mesa')}>Volver a la mesa</a>
+      </p>
+      <Gate />
+    </div>
+  );
+}
+
+function Gate() {
+  const { campaignId, error } = useSandbox();
+  if (error) {
+    return (
+      <p class="panel" role="alert">
+        {error}
+      </p>
+    );
+  }
+  if (!campaignId) {
+    return (
+      <p class="panel" role="status">
+        Preparando la mesa…
+      </p>
+    );
+  }
+  return <Editor campaignId={campaignId} />;
+}

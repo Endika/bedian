@@ -1,0 +1,74 @@
+.settings-group {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings-group legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.settings-choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--space-2);
+  align-items: start;
+}
+
+.settings-choice input {
+  margin-top: 0.3rem;
+}
+
+.settings-choice small {
+  grid-column: 2;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.limit-items {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.limit-items li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.limit-items li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.limit-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.limit-add input {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.settings-actions {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.settings-all {
+  min-width: 0;
+  margin-inline: 0;
+}
