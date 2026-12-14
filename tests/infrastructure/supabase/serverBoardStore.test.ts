@@ -28,7 +28,7 @@ const ROW: BoardRow = {
   id: BOARD,
   campaign_id: 'c1',
   version: 4,
-  schema_version: 2,
+  schema_version: 3,
   background_asset_id: null,
   board_secrets: { data: JSON.parse(JSON.stringify(packMap(secretMap))) },
   campaigns: { profile_id: 'srd-5.2' },
@@ -432,7 +432,7 @@ describe('saveMap', () => {
         {
           p_board_id: BOARD,
           p_version: 8,
-          p_schema_version: 2,
+          p_schema_version: 3,
           p_snapshot: packMap(shown),
           p_secret: packMap(secretMap),
           p_explored: 'BQ==',
@@ -539,7 +539,7 @@ describe('create', () => {
         {
           p_campaign_id: 'c1',
           p_name: 'Sala del trono',
-          p_schema_version: 2,
+          p_schema_version: 3,
           p_snapshot: packMap(newBoard().shown),
           p_secret: packMap(whole),
           p_background_asset_id: 'a1',

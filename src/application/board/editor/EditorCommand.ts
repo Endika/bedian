@@ -8,6 +8,7 @@ import {
 } from '../../../domain/board/edges';
 import { fitsAt } from '../../../domain/board/footprint';
 import {
+  type AmbientLight,
   type Edge,
   type FlickerKind,
   FOOTPRINT_OF,
@@ -141,6 +142,11 @@ export function resizeMap(map: GridMap, width: number, height: number): GridMap 
     tokens,
   };
 }
+
+export const setAmbientLight = (map: GridMap, ambientLight: AmbientLight): GridMap => ({
+  ...map,
+  ambientLight,
+});
 
 export const toggleFog = (map: GridMap): GridMap => ({ ...map, fog: !map.fog });
 

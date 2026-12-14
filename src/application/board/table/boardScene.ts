@@ -39,7 +39,7 @@ function isShown(token: MapToken, states: readonly FogCellState[], width: number
 /**
  * A light shines when it lights a cell the party sees, even from a source out of sight, as a lamp in a
  * room seen through a door: the fog covers its glow everywhere else. One that lights only the dark or
- * the memory of a room does not.
+ * the memory of a room does not. The ambient light of the map is not the light's own.
  */
 const isSeenLight = (
   map: GridMap,
@@ -47,7 +47,7 @@ const isSeenLight = (
   states: readonly FogCellState[],
   light: Light,
 ): boolean =>
-  lightLevels(map, opacity, [light], srdVision).some(
+  lightLevels(map, opacity, [light], srdVision, 'dark').some(
     (level, index) => level !== 'dark' && states[index] === 'visible',
   );
 

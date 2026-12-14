@@ -57,7 +57,7 @@ function fakeAdmin(profileId: string) {
     id: BOARD,
     campaign_id: CAMPAIGN,
     version: 4,
-    schema_version: 2,
+    schema_version: 3,
     background_asset_id: null,
     board_secrets: { data: JSON.parse(JSON.stringify(packMap(openMap(8, 5)))) },
     campaigns: { profile_id: profileId },

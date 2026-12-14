@@ -16,6 +16,7 @@ export function blankMap(width: number, height: number): GridMap {
     lights: [],
     tokens: [],
     ambience: [],
+    ambientLight: 'dim',
     background: null,
     fog: true,
   };

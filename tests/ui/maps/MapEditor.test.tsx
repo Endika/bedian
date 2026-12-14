@@ -674,6 +674,43 @@ describe('fog, size and zoom', () => {
     expect(summary()).toContain('Niebla activada');
   });
 
+  test('the ambient light starts in dim, is chosen among three and can be undone', async () => {
+    await openEditor();
+    await canvasOf();
+    property('Niebla');
+    const pressed = () =>
+      screen
+        .getAllByRole('button', { pressed: true })
+        .filter((candidate) => candidate.closest('.ambient-light'))
+        .map((candidate) => candidate.textContent);
+    expect(screen.getByRole('group', { name: 'Luz ambiental' })).toBeTruthy();
+    expect(pressed()).toStrictEqual(['Penumbra se ve lo que hay a la vista']);
+    fireEvent.click(button(/^Luz plena/));
+    expect(pressed()).toStrictEqual(['Luz plena todo iluminado']);
+    fireEvent.click(button(/^Luz plena/));
+    expect(pressed()).toStrictEqual(['Luz plena todo iluminado']);
+    fireEvent.click(button('Deshacer'));
+    expect(pressed()).toStrictEqual(['Penumbra se ve lo que hay a la vista']);
+  });
+
+  test('offers the three ambient lights, each with what it means for sight', async () => {
+    await openEditor();
+    await canvasOf();
+    property('Niebla');
+    const offered = () =>
+      screen
+        .getAllByRole('button')
+        .filter((candidate) => candidate.closest('.ambient-light'))
+        .map((candidate) => [candidate.textContent, candidate.getAttribute('aria-pressed')]);
+    expect(offered()).toStrictEqual([
+      ['Oscuridad solo se ve con luces', 'false'],
+      ['Penumbra se ve lo que hay a la vista', 'true'],
+      ['Luz plena todo iluminado', 'false'],
+    ]);
+    fireEvent.click(button(/^Oscuridad/));
+    expect(offered().map(([, pressed]) => pressed)).toStrictEqual(['true', 'false', 'false']);
+  });
+
   test('resizing keeps what fits and can be undone', async () => {
     await openEditor();
     const canvas = await canvasOf();

@@ -82,7 +82,7 @@ export function describeMapRepository(name: string, makeStore: RepositoryFactory
           {
             id: crypt.id,
             name: 'Cripta',
-            schemaVersion: 2,
+            schemaVersion: 3,
             backgroundAssetId: crypt.map.background?.assetId,
             createdAt: versionOf(created as never),
             updatedAt: versionOf(created as never),

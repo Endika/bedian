@@ -1,7 +1,9 @@
 import { emptyEdges, horizontalCount, verticalCount } from '../../../src/domain/board/edges';
 import {
   AMBIENCE_KINDS,
+  AMBIENT_LIGHTS,
   type AmbienceLayer,
+  type AmbientLight,
   type DoorState,
   type Edge,
   type GridMap,
@@ -65,6 +67,7 @@ export function simpleMap(overrides: Partial<GridMap> = {}): GridMap {
       { id: 'mist-1', kind: 'mist', intensity: 1, cells: [11, 16] },
     ],
     background: { assetId: ASSET_ID },
+    ambientLight: 'dim',
     fog: true,
     ...overrides,
   };
@@ -166,6 +169,7 @@ export function randomMap(seed: number): GridMap {
       rng.nextInt(0, 1) === 0
         ? null
         : { assetId: `00000000-0000-4000-8000-${String(seed).padStart(12, '0')}` },
+    ambientLight: AMBIENT_LIGHTS[rng.nextInt(0, 2)] as AmbientLight,
     fog: rng.nextInt(0, 1) === 0,
   };
 }

@@ -70,6 +70,7 @@ export function openMap(width: number, height: number, tokens: readonly MapToken
     lights: [],
     tokens,
     ambience: [],
+    ambientLight: 'dark',
     background: null,
     fog: true,
   };

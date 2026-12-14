@@ -72,6 +72,28 @@ describe('what the party explores', () => {
   });
 });
 
+describe('a map with an ambient light', () => {
+  const alone = (ambientLight: GridMap['ambientLight']) =>
+    bytesOf([at(2, { id: T1, side: 'party' })], { ...corridor({ lights: [] }), ambientLight });
+
+  test('explores nothing in the dark without lights', () => {
+    expect(alone('dark')).toStrictEqual([0, 0]);
+  });
+
+  test('explores all that is in line of sight in dim or bright light, lamps or not', () => {
+    expect(alone('dim')).toStrictEqual([0xff, 0xff]);
+    expect(alone('bright')).toStrictEqual([0xff, 0xff]);
+  });
+
+  test('sees a foe far away in dim light, and not behind a wall', () => {
+    const tokens = [at(0, { id: T1, side: 'party' }), at(14, { id: FOE, side: 'foe' })];
+    const dim = { ...corridor({ lights: [] }), ambientLight: 'dim' as const };
+    expect(observe(dim, tokens, srdVision).sight.seen).toStrictEqual([FOE]);
+    const walled = withEdge(dim, { x: 5, y: 0 }, { x: 6, y: 0 }, { kind: 'wall' });
+    expect(observe(walled, tokens, srdVision).sight.seen).toStrictEqual([]);
+  });
+});
+
 describe('who the party sees', () => {
   const party = at(1, { id: T1, side: 'party' });
 

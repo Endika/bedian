@@ -30,8 +30,9 @@ export function lightLevels(
   opacity: Opacity,
   lights: readonly Light[],
   policy: VisionPolicy,
+  floor: LightLevel = map.ambientLight,
 ): LightLevel[] {
-  const best = new Uint8Array(map.width * map.height);
+  const best = new Uint8Array(map.width * map.height).fill(LIGHT_LEVELS.indexOf(floor));
   for (const light of lights) {
     const dimLimit = light.brightFeet + light.dimFeet;
     const reach = Math.floor(dimLimit / map.cellFeet);

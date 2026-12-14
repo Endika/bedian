@@ -21,6 +21,32 @@ const lit = (map: GridMap, lights: Light[], policy: VisionPolicy = srdVision): s
 };
 
 describe('lightLevels', () => {
+  it('lets the ambient light of the map be the least light of every cell', () => {
+    const grid = (ambientLight: GridMap['ambientLight']) =>
+      lit({ ...openMap(5, 5), ambientLight }, []);
+    expect(grid('dark')).toEqual(['.....', '.....', '.....', '.....', '.....']);
+    expect(grid('dim')).toEqual(['+++++', '+++++', '+++++', '+++++', '+++++']);
+    expect(grid('bright')).toEqual(['#####', '#####', '#####', '#####', '#####']);
+  });
+
+  it('keeps the best of the ambient light and the lights', () => {
+    const map: GridMap = { ...openMap(9, 1), ambientLight: 'dim' };
+    expect(lit(map, [torch(4, 0, 0, 5)])).toEqual(['++++#++++']);
+    expect(lit({ ...map, ambientLight: 'bright' }, [torch(4, 0, 0, 5)])).toEqual(['#########']);
+  });
+
+  it('leaves the ambient light out when asked for the light of the lamps alone', () => {
+    const map: GridMap = { ...openMap(9, 1), ambientLight: 'bright' };
+    const levels = lightLevels(
+      map,
+      buildOpacity(map, SIGHT_SCALE),
+      [torch(4, 0, 0, 5)],
+      srdVision,
+      'dark',
+    );
+    expect(levels.map((level) => GLYPH[level]).join('')).toBe('...+#+...');
+  });
+
   it('is dark where no light shines', () => {
     expect(lit(openMap(5, 5), [])).toEqual(['.....', '.....', '.....', '.....', '.....']);
   });
