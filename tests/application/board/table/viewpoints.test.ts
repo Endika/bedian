@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { activeViewer, viewpointOptions } from '../../../../src/application/board/table/viewpoints';
+import {
+  activeViewer,
+  viewpointInitial,
+  viewpointOptions,
+} from '../../../../src/application/board/table/viewpoints';
 import type { Seat } from '../../../../src/application/campaign/CampaignSeats';
 
 const seat = (over: Partial<Seat> = {}): Seat => ({
@@ -43,6 +47,23 @@ describe('where the game master may look from', () => {
         seat({ characterName: null, characterId: null }),
       ]),
     ).toHaveLength(2);
+  });
+});
+
+describe('the letter that says where the table is looked from', () => {
+  const options = viewpointOptions([
+    seat(),
+    seat({ id: 's2', userId: 'u2', displayName: null, characterName: 'bran' }),
+  ]);
+
+  test.each([
+    ['gm', 'M'],
+    ['party', 'G'],
+    ['u1', 'A'],
+    ['u2', 'B'],
+    ['gone', ''],
+  ])('for %s is %j', (viewer, initial) => {
+    expect(viewpointInitial(options, viewer)).toBe(initial);
   });
 });
 

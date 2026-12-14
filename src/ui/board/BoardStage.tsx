@@ -12,7 +12,7 @@ import {
   zoomPercent,
 } from '../../application/board/editor/viewport';
 import { buildScene } from '../../application/board/table/boardScene';
-import { centerOn } from '../../application/board/table/centerView';
+import { centerOn, startView } from '../../application/board/table/centerView';
 import { MENU_WIDTH, menuHeight, menuPosition } from '../../application/board/table/menuPosition';
 import { GM_KEYBOARD_HELP, KEYBOARD_HELP } from '../../application/board/table/tableMessages';
 import { leaveNotice } from '../../application/board/table/tokenMenu';
@@ -20,6 +20,7 @@ import type { LastMove } from '../../application/board/table/undo';
 import {
   activeViewer,
   GM_VIEWER,
+  viewpointInitial,
   viewpointOptions,
 } from '../../application/board/table/viewpoints';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
@@ -31,7 +32,7 @@ import { Minimap } from '../maps/Minimap';
 import { useBackgroundImage } from '../maps/useBackgroundImage';
 import '../maps/maps.css';
 import './tableBoard.css';
-import { opensWide } from './opensWide';
+import { isNarrow, opensWide } from './opensWide';
 import { PieceOverlay } from './PieceOverlay';
 import { PiecesPanel } from './PiecesPanel';
 import { TokenMenu } from './TokenMenu';
@@ -127,6 +128,7 @@ function LoadedStage({
   reload,
 }: LoadedProps) {
   const [attempt, setAttempt] = useState(0);
+  const options = viewpointOptions(seats);
   const [seen, setSeen] = useState<View>(FIRST_VIEW);
   const [screen, setScreen] = useState<Size>(NO_SCREEN);
   const picture = useBackgroundImage(view.map.background?.assetId ?? null, attempt);
@@ -203,6 +205,7 @@ function LoadedStage({
           onView={setSeen}
           onScreen={setScreen}
           fitInset={fitInset}
+          startView={(size, before) => (isNarrow() ? startView(map, mine, size, before) : null)}
           label={`Tablero ${board.name}, ${map.width} por ${map.height} casillas`}
           describedBy={`${summaryId} ${helpId}`}
           pieces={gm.pieces}
@@ -235,13 +238,16 @@ function LoadedStage({
               </button>
               <label class="table-board-eye">
                 <EditorIcon name="eye" size={20} />
+                <span class="table-board-eye-initial" aria-hidden="true">
+                  {viewpointInitial(options, viewer)}
+                </span>
                 <span class="visually-hidden">Ver como</span>
                 <select
                   class="control"
                   value={viewer}
                   onChange={(event) => onViewer(event.currentTarget.value)}
                 >
-                  {viewpointOptions(seats).map((option) => (
+                  {options.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
                     </option>
@@ -254,7 +260,7 @@ function LoadedStage({
             <legend class="visually-hidden">Vista del tablero</legend>
             <button
               type="button"
-              class="icon-button"
+              class="icon-button zoom-step"
               aria-label="Alejar"
               aria-disabled={seen.cellPx <= MIN_CELL_PX ? 'true' : undefined}
               data-tip="Alejar · −"
@@ -267,7 +273,7 @@ function LoadedStage({
             </output>
             <button
               type="button"
-              class="icon-button"
+              class="icon-button zoom-step"
               aria-label="Acercar"
               aria-disabled={seen.cellPx >= MAX_CELL_PX ? 'true' : undefined}
               data-tip="Acercar · +"

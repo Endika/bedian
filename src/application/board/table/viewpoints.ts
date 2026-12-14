@@ -32,6 +32,12 @@ export function viewpointOptions(seats: readonly Seat[]): ViewpointOption[] {
   ];
 }
 
+/** One letter that says where the table is looked from, for the icon of a screen with no room for the name: G for the party, the initial of the label otherwise, none for a place that is not there. */
+export function viewpointInitial(options: readonly ViewpointOption[], viewer: string): string {
+  if (viewer === PARTY_VIEWER) return 'G';
+  return (options.find((option) => option.value === viewer)?.label ?? '').charAt(0).toUpperCase();
+}
+
 /**
  * Who the table asks the board as: the game master looks from where they chose, if they still can, and
  * from the master's place when the person they chose has left the table; everyone else asks as the party.

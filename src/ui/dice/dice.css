@@ -1,5 +1,6 @@
 .table-layout {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
 }
@@ -12,6 +13,7 @@
 
 .table-main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   min-width: 0;
 }
@@ -125,6 +127,18 @@
   .flat-die[data-waiting='true'] {
     animation: die-shake 0.25s linear infinite;
   }
+}
+
+.dice-tray,
+.dice-tray .form,
+.dice-tray .field {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dice-tray .field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
 }
 
 .dice-tray .dice-quick-row {

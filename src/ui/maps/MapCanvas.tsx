@@ -66,6 +66,12 @@ export type MapCanvasProps = {
   onScreen(size: Size): void;
   /** What floats over the edges of the canvas, so that fitting the map leaves it clear. */
   fitInset(): Inset;
+  /**
+   * The view to open with and to go back to when the canvas changes size, from the size it had (null
+   * the first time), instead of the whole map fitted the first time and kept in reach afterwards;
+   * null leaves that to the canvas.
+   */
+  startView?(size: Size, before: Size | null): View | null;
   label: string;
   describedBy: string;
   /** The fog over the map; keep the same object while it does not change. */
@@ -184,7 +190,10 @@ export function MapCanvas(props: MapCanvasProps) {
     const size = { width: clientWidth, height: clientHeight };
     setMeasured(size);
     props.onScreen(size);
-    props.onView(measured ? keepInReach(view, map, size) : fitView(map, size, props.fitInset()));
+    props.onView(
+      props.startView?.(size, measured ?? null) ??
+        (measured ? keepInReach(view, map, size) : fitView(map, size, props.fitInset())),
+    );
   });
 
   useEffect(() => {
