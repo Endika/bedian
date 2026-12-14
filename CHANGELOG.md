@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.94.0](https://github.com/Endika/bedian/compare/v0.93.0...v0.94.0) (2026-12-14)
+
+
+### Features
+
+* show the board of a campaign at the table with fog and lights ([f544d01](https://github.com/Endika/bedian/commit/f544d01e63b50f330ac481953fe7842decb6a6c3))
+
 ## [0.93.0](https://github.com/Endika/bedian/compare/v0.92.0...v0.93.0) (2026-12-14)
 
 
