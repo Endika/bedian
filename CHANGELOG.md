@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.95.0](https://github.com/Endika/bedian/compare/v0.94.0...v0.95.0) (2026-12-14)
+
+
+### Features
+
+* describe each play mode with how the game master and the companions play it ([5d3c817](https://github.com/Endika/bedian/commit/5d3c817449d87d0b0a55e4b7bff2cb2d9b7fa1cf))
+
 ## [0.94.0](https://github.com/Endika/bedian/compare/v0.93.0...v0.94.0) (2026-12-14)
 
 
