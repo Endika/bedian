@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.91.0](https://github.com/Endika/bedian/compare/v0.90.0...v0.91.0) (2026-12-14)
+
+
+### Features
+
+* list the campaigns a person belongs to and create new ones ([2ddeb43](https://github.com/Endika/bedian/commit/2ddeb433a550bfb4934f05f9f2b82bf446404cdc))
+
 ## [0.90.0](https://github.com/Endika/bedian/compare/v0.89.0...v0.90.0) (2026-12-14)
 
 
