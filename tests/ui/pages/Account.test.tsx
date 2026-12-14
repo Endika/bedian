@@ -12,6 +12,7 @@ import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { renderApp } from '../renderApp';
+import { ME, seatsWorld } from '../seatsWorld';
 
 afterEach(() => {
   cleanup();
@@ -174,6 +175,7 @@ describe('download my data', () => {
       createdAt: '2026-12-11T10:00:00.000Z',
       characters: [],
       campaigns: [],
+      seats: [],
       maps: [],
       rolls: [],
       rollSecrets: [],
@@ -308,6 +310,35 @@ describe('download my data', () => {
     renderApp('/bedian/cuenta', { auth, campaigns });
     fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
     expect(await screen.findByText(/estantería de campañas está llena/)).toBeTruthy();
+    expect(downloads).toStrictEqual([]);
+    expect(
+      (screen.getByRole('button', { name: 'Descargar mis datos' }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+  });
+
+  test('includes the seats the person sits in, and nobody else', async () => {
+    const world = await seatsWorld();
+    const { id, seats } = await world.table('ben', ['player', 'player', 'ai']);
+    await world.sit('ben', seats[1] as string, ME);
+    await world.sit('ben', seats[0] as string, 'cai');
+    renderApp('/bedian/cuenta', world.props);
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    await waitFor(() => expect(downloads.length).toBe(1));
+    const file = JSON.parse((await created[0]?.text()) ?? '');
+    expect(file.seats).toStrictEqual([
+      { campaignId: id, controller: 'player', position: 2, characterId: null },
+    ]);
+  });
+
+  test('does not download a partial file when the seats cannot be read', async () => {
+    const world = await seatsWorld();
+    const seats = {
+      ...world.props.seats,
+      exportMine: async () => ({ ok: false, error: 'network' }) as const,
+    };
+    renderApp('/bedian/cuenta', { ...world.props, seats });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    expect(await screen.findByText(/cuervos mensajeros/)).toBeTruthy();
     expect(downloads).toStrictEqual([]);
     expect(
       (screen.getByRole('button', { name: 'Descargar mis datos' }) as HTMLButtonElement).disabled,

@@ -16,6 +16,7 @@ import { createSupabaseCharacters } from '../infrastructure/supabase/supabaseCha
 import { createSupabaseDice } from '../infrastructure/supabase/supabaseDice';
 import { createSupabaseGm } from '../infrastructure/supabase/supabaseGm';
 import { createSupabaseMaps } from '../infrastructure/supabase/supabaseMaps';
+import { createSupabaseSeats } from '../infrastructure/supabase/supabaseSeats';
 import {
   createUnconfiguredAccount,
   createUnconfiguredAssets,
@@ -26,6 +27,7 @@ import {
   createUnconfiguredDice,
   createUnconfiguredGm,
   createUnconfiguredMaps,
+  createUnconfiguredSeats,
 } from '../infrastructure/unconfigured';
 
 export type ServiceEnv = {
@@ -50,6 +52,7 @@ export function createServices(env: ServiceEnv, origin: string, gmOverride?: GmO
       account: createUnconfiguredAccount(),
       characters: createUnconfiguredCharacters(),
       campaigns: createUnconfiguredCampaigns(),
+      seats: createUnconfiguredSeats(),
       maps: createUnconfiguredMaps(),
       dice: createUnconfiguredDice(),
       board: createUnconfiguredBoard(),
@@ -68,6 +71,7 @@ export function createServices(env: ServiceEnv, origin: string, gmOverride?: GmO
     account: createSupabaseAccount(apis.account),
     characters: createSupabaseCharacters(apis.characters),
     campaigns: createSupabaseCampaigns(apis.campaigns),
+    seats: createSupabaseSeats(apis.seats),
     maps: createSupabaseMaps(apis.maps),
     dice: createSupabaseDice(apis.dice),
     board: createSupabaseBoard(apis.board),

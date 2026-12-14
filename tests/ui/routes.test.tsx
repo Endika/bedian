@@ -18,6 +18,7 @@ const HEADINGS: Record<string, string> = {
   '/campanas': 'Campañas',
   '/mesa': 'Mesa',
   '/mesa/ajustes': 'Ajustes de la mesa',
+  '/unirse': 'Te han invitado a una mesa',
   '/entrar': 'Entrar',
   '/recuperar': 'Recuperar contraseña',
   '/restablecer': 'Elegir contraseña',

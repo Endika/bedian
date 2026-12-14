@@ -3,6 +3,7 @@ import type { CampaignStoreError } from '../../application/campaign/CampaignAcce
 import { campaignLoadMessage } from '../../application/campaign/messages';
 import { roleLead, summaryTitle } from '../../application/campaign/summary';
 import { withBase } from '../../application/navigation/paths';
+import { SeatsSection } from '../campaign/SeatsSection';
 import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
 import { SignedIn } from './characters/SignedIn';
@@ -55,10 +56,7 @@ function Opened({ id }: { id: string }) {
       <p>
         <a href={withBase(`/campanas/${found.id}/ajustes`)}>Ajustes de la mesa</a>
       </p>
-      <section class="section" aria-labelledby="seats-heading">
-        <h2 id="seats-heading">Plazas</h2>
-        <p>Esta mesa aún no tiene plazas.</p>
-      </section>
+      <SeatsSection campaign={found} />
       <p>
         <a href={withBase('/campanas')}>Volver a tus campañas</a>
       </p>

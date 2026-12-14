@@ -4,6 +4,7 @@ import { LocationProvider, Route, Router } from 'preact-iso';
 import { documentTitle, withBase } from '../application/navigation/paths';
 import { ProfileProvider } from './auth/ProfileProvider';
 import { SessionProvider } from './auth/SessionProvider';
+import { ResumeInvite } from './campaign/ResumeInvite';
 import { Shell } from './layout/Shell';
 import { type AppRoute, routes } from './routes';
 
@@ -32,6 +33,7 @@ export function App({ extraRoutes = [] }: { extraRoutes?: readonly AppRoute[] })
     <LocationProvider>
       <SessionProvider>
         <ProfileProvider>
+          <ResumeInvite />
           <Shell>
             <Router>
               {pages.map((route) =>

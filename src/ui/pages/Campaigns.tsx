@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { useLocation } from 'preact-iso';
 import { campaignErrorMessage, campaignTitleMessage } from '../../application/campaign/messages';
 import {
@@ -11,6 +11,7 @@ import { withBase } from '../../application/navigation/paths';
 import { checkCampaignTitle } from '../../domain/campaign/campaignTitle';
 import { Field } from '../auth/Field';
 import { focusField } from '../auth/focusField';
+import { takeFlash } from '../campaign/flash';
 import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
 import { SignedIn } from './characters/SignedIn';
@@ -111,12 +112,19 @@ function Listing() {
   );
 }
 
+function Notice() {
+  const [message, setMessage] = useState('');
+  useEffect(() => setMessage(takeFlash() ?? ''), []);
+  return <div aria-live="polite">{message ? <p class="panel">{message}</p> : null}</div>;
+}
+
 export function Campaigns() {
   return (
     <SignedIn title={TITLE} purpose="ver tus campañas">
       {() => (
         <div class="page-narrow">
           <PageHeader title={TITLE} lead={LEAD} />
+          <Notice />
           <NewCampaign />
           <Listing />
         </div>

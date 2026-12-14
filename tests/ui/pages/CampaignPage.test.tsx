@@ -3,6 +3,8 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
+import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
+import { createFakeSeatStore } from '../../fakes/fakeSeats';
 import { renderApp } from '../renderApp';
 
 afterEach(cleanup);
@@ -14,7 +16,8 @@ async function seat() {
   const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
   await auth.signIn('ana@example.com', 'secret123');
   const store = createFakeCampaignStore();
-  return { auth, store, campaigns: store.as(USER) };
+  const seats = createFakeSeatStore({ campaigns: store, characters: createFakeCharacterStore() });
+  return { auth, store, campaigns: store.as(USER), seats: seats.as(USER) };
 }
 
 describe('access', () => {
@@ -32,10 +35,10 @@ describe('access', () => {
   });
 
   test('is not in the navigation', async () => {
-    const { auth, campaigns } = await seat();
+    const { auth, campaigns, seats } = await seat();
     const created = await campaigns.create('La mina');
     if (!created.ok) throw new Error('no campaign');
-    renderApp(`${PATH}/${created.value.id}`, { auth, campaigns });
+    renderApp(`${PATH}/${created.value.id}`, { auth, campaigns, seats });
     await screen.findByRole('heading', { level: 1, name: 'La mina' });
     const nav = screen.getByRole('navigation', { name: 'Principal' });
     expect(nav.textContent).not.toContain('La mina');
@@ -44,14 +47,14 @@ describe('access', () => {
 
 describe('the campaign', () => {
   test('shows the title, the role of a gm and the links to the settings and the list', async () => {
-    const { auth, campaigns } = await seat();
+    const { auth, campaigns, seats } = await seat();
     const created = await campaigns.create('La mina');
     if (!created.ok) throw new Error('no campaign');
-    renderApp(`${PATH}/${created.value.id}`, { auth, campaigns });
+    renderApp(`${PATH}/${created.value.id}`, { auth, campaigns, seats });
     expect(await screen.findByRole('heading', { level: 1, name: 'La mina' })).toBeTruthy();
     expect(screen.getByText('Diriges esta campaña.')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: 'Plazas' })).toBeTruthy();
-    expect(screen.getByText('Esta mesa aún no tiene plazas.')).toBeTruthy();
+    expect(await screen.findByText('Esta mesa aún no tiene plazas.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ajustes de la mesa' }).getAttribute('href')).toBe(
       `/bedian/campanas/${created.value.id}/ajustes`,
     );
@@ -61,18 +64,19 @@ describe('the campaign', () => {
   });
 
   test('a player sees their role and the same link to the settings', async () => {
-    const { auth, store, campaigns } = await seat();
+    const { auth, store, campaigns, seats } = await seat();
     const id = store.withPlayer('ben', USER);
-    renderApp(`${PATH}/${id}`, { auth, campaigns });
+    renderApp(`${PATH}/${id}`, { auth, campaigns, seats });
     expect(await screen.findByRole('heading', { level: 1, name: 'Lost Mine' })).toBeTruthy();
     expect(screen.getByText('Juegas en esta campaña.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ajustes de la mesa' })).toBeTruthy();
   });
 
   test('says it is loading', async () => {
-    const { auth, campaigns } = await seat();
+    const { auth, campaigns, seats } = await seat();
     renderApp(`${PATH}/x`, {
       auth,
+      seats,
       campaigns: { ...campaigns, listMine: () => new Promise(() => {}) },
     });
     expect((await screen.findByRole('status')).textContent).toBe('Abriendo la campaña…');
@@ -80,10 +84,10 @@ describe('the campaign', () => {
   });
 
   test('an unknown id and a campaign of someone else get the same message, with no retry', async () => {
-    const { auth, store, campaigns } = await seat();
+    const { auth, store, campaigns, seats } = await seat();
     const other = store.seedCampaign('ben', 'De Ben');
     for (const id of ['nope', other]) {
-      renderApp(`${PATH}/${id}`, { auth, campaigns });
+      renderApp(`${PATH}/${id}`, { auth, campaigns, seats });
       const alert = await screen.findByRole('alert');
       expect(alert.textContent).toMatch(/no está en tu estantería/);
       expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Campaña');
@@ -94,12 +98,13 @@ describe('the campaign', () => {
   });
 
   test('a failure is told and Reintentar tries again', async () => {
-    const { auth, campaigns } = await seat();
+    const { auth, campaigns, seats } = await seat();
     const created = await campaigns.create('La mina');
     if (!created.ok) throw new Error('no campaign');
     let fail = true;
     renderApp(`${PATH}/${created.value.id}`, {
       auth,
+      seats,
       campaigns: {
         ...campaigns,
         listMine: () =>
@@ -113,9 +118,10 @@ describe('the campaign', () => {
   });
 
   test('a list that throws is told as unknown, with retry', async () => {
-    const { auth, campaigns } = await seat();
+    const { auth, campaigns, seats } = await seat();
     renderApp(`${PATH}/x`, {
       auth,
+      seats,
       campaigns: { ...campaigns, listMine: () => Promise.reject(new Error('boom')) },
     });
     const alert = await screen.findByRole('alert');
@@ -123,10 +129,10 @@ describe('the campaign', () => {
   });
 
   test('the test table opens as a campaign too, under its fixed name', async () => {
-    const { auth, campaigns } = await seat();
+    const { auth, campaigns, seats } = await seat();
     const sandbox = await campaigns.ensureSandbox('srd-5.2');
     if (!sandbox.ok) throw new Error('no sandbox');
-    renderApp(`${PATH}/${sandbox.value.id}`, { auth, campaigns });
+    renderApp(`${PATH}/${sandbox.value.id}`, { auth, campaigns, seats });
     expect(await screen.findByRole('heading', { level: 1, name: 'Mesa de pruebas' })).toBeTruthy();
   });
 });
