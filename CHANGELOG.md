@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.83.0](https://github.com/Endika/bedian/compare/v0.82.0...v0.83.0) (2026-12-14)
+
+
+### Features
+
+* tell the game master how companions and deadly danger work ([b54b9d6](https://github.com/Endika/bedian/commit/b54b9d618c90bccb932fd6ddec55812c517d7850))
+
 ## [0.82.0](https://github.com/Endika/bedian/compare/v0.81.0...v0.82.0) (2026-12-14)
 
 
