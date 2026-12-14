@@ -1,6 +1,7 @@
 import type { Cell } from '../../../domain/board/edges';
 import { footprintCells } from '../../../domain/board/footprint';
 import type {
+  AmbientLight,
   FlickerKind,
   GridMap,
   SizeCategory,
@@ -70,6 +71,15 @@ export const ZONE_KIND_LABELS: Readonly<Record<ZoneKind, string>> = {
   secret: 'Secreto',
   trigger: 'Desencadenante',
   area: 'Área',
+};
+
+/** What each ambient light is called, and what it means for sight at the table. */
+export const AMBIENT_LIGHT_LABELS: Readonly<
+  Record<AmbientLight, { label: string; detail: string }>
+> = {
+  dark: { label: 'Oscuridad', detail: 'solo se ve con luces' },
+  dim: { label: 'Penumbra', detail: 'se ve lo que hay a la vista' },
+  bright: { label: 'Luz plena', detail: 'todo iluminado' },
 };
 
 export const ZONE_KINDS = Object.keys(ZONE_KIND_LABELS) as ZoneKind[];

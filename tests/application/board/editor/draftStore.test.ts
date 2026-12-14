@@ -101,7 +101,7 @@ describe('draftStore', () => {
     ['columns as list', JSON.stringify({ ...good(), columns: [] })],
     [
       'another schema version',
-      JSON.stringify({ ...good(), columns: { ...good().columns, schemaVersion: 3 } }),
+      JSON.stringify({ ...good(), columns: { ...good().columns, schemaVersion: 4 } }),
     ],
     [
       'a bad background',

@@ -13,6 +13,7 @@ import {
 import {
   clearBackground,
   resizeMap,
+  setAmbientLight,
   setBackground,
   setGrid,
   toggleFog,
@@ -88,6 +89,7 @@ import { MapsGate } from './MapsGate';
 import { Minimap } from './Minimap';
 import { OrphanBar } from './OrphanBar';
 import { Shortcuts } from './Shortcuts';
+import { AmbientLightPicker } from './tools/AmbientLightPicker';
 import { BackgroundTool } from './tools/BackgroundTool';
 import { FogSwitch } from './tools/FogSwitch';
 import { HistoryBar } from './tools/HistoryBar';
@@ -826,6 +828,10 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
               onResize={(width, height) => apply(resizeMap(present, width, height))}
             />
             <FogSwitch fog={present.fog} onToggle={() => apply(toggleFog(present))} />
+            <AmbientLightPicker
+              value={present.ambientLight}
+              onChange={(light) => apply(setAmbientLight(present, light))}
+            />
             <section class="panel-section" aria-labelledby="map-background-title">
               <h3 id="map-background-title">Imagen de fondo</h3>
               <BackgroundTool

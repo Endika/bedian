@@ -41,7 +41,7 @@ const boardRow = (over: Partial<SceneBoardRow> = {}): SceneBoardRow => ({
   id: BOARD,
   name: 'La cripta de Arnel',
   map_snapshot: JSON.parse(JSON.stringify(packMap(openMap(8, 5)))),
-  schema_version: 2,
+  schema_version: 3,
   campaigns: campaignRow(),
   ...over,
 });

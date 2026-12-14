@@ -63,6 +63,49 @@ describe('computeVisibility: the group', () => {
   });
 });
 
+describe('computeVisibility: ambient light', () => {
+  const lit = (ambientLight: GridMap['ambientLight'], darkvisionFeet = 0) => {
+    const map: GridMap = { ...strip(4, { 3: 'T' }), ambientLight };
+    return { map, result: sight(map, [eye('V', darkvisionFeet)]) };
+  };
+
+  it('leaves a map with no lights unseen when it is dark', () => {
+    const { map, result } = lit('dark');
+    expect(picture(map, result)).toEqual(['xxxx']);
+    expect(result.perceived).toEqual(['dark', 'dark', 'dark', 'dark']);
+    expect(seenTokens(result)).toEqual(['V']);
+  });
+
+  it('lets the normal sight make out everything in line of sight in dim light', () => {
+    const { result } = lit('dim');
+    expect(result.light).toEqual(['dim', 'dim', 'dim', 'dim']);
+    expect(result.perceived).toEqual(['dim', 'dim', 'dim', 'dim']);
+    expect(seenTokens(result)).toEqual(['T', 'V']);
+  });
+
+  it('shows everything in bright light, and darkvision changes nothing there', () => {
+    expect(lit('bright').result.perceived).toEqual(['bright', 'bright', 'bright', 'bright']);
+    expect(lit('bright', 60).result.perceived).toEqual(['bright', 'bright', 'bright', 'bright']);
+  });
+
+  it('still stops at walls', () => {
+    const map: GridMap = { ...drawMap(['#####', '#V#.#', '#####']), ambientLight: 'dim' };
+    const result = sight(map, [eye('V')]);
+    expect(picture(map, result)).toEqual(['x.']);
+    expect(result.perceived).toEqual(['dim', 'dark']);
+  });
+
+  it('puts a lamp over the ambient light', () => {
+    const map: GridMap = { ...strip(4), ambientLight: 'dim' };
+    expect(sight(map, [eye('V')], [torch(3, 0, 0, 0)]).light).toEqual([
+      'dim',
+      'dim',
+      'dim',
+      'bright',
+    ]);
+  });
+});
+
 describe('computeVisibility: without fog', () => {
   const map = (): GridMap => ({
     ...drawMap(['#######', '#V#.#T#', '#######']),

@@ -58,6 +58,10 @@ export type AmbienceLayer = {
   cells: readonly number[];
 };
 
+/** The light a map has before any lamp: none, a glimmer in which everything is made out, or daylight. */
+export const AMBIENT_LIGHTS = ['dark', 'dim', 'bright'] as const;
+export type AmbientLight = (typeof AMBIENT_LIGHTS)[number];
+
 export type FlickerKind = 'none' | 'torch' | 'magic';
 
 /** A light on a cell. Both radii are in feet and `dimFeet` is the ring after the bright one. */
@@ -134,6 +138,8 @@ export type GridMap = {
   /** Motion painted over the still picture; a cell has at most one layer of each kind. */
   ambience: readonly AmbienceLayer[];
   background: MapBackground | null;
+  /** The light every cell has on top of the lights of the map. */
+  ambientLight: AmbientLight;
   /** Whether sight is computed and the unseen is hidden; without fog the whole map shows from the start. */
   fog: boolean;
 };

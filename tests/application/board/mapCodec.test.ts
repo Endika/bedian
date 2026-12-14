@@ -44,9 +44,9 @@ const retouched = (text: string, change: (bytes: number[]) => void): string => {
 const withData = (map: GridMap, changes: Record<string, unknown>): MapRecord =>
   record(map, { data: { ...dataOf(map), ...changes } });
 
-test('the schema version is 2', () => {
-  expect(MAP_SCHEMA_VERSION).toBe(2);
-  expect(toColumns(simpleMap()).schemaVersion).toBe(2);
+test('the schema version is 3', () => {
+  expect(MAP_SCHEMA_VERSION).toBe(3);
+  expect(toColumns(simpleMap()).schemaVersion).toBe(3);
 });
 
 describe('decoding what was encoded', () => {
@@ -176,6 +176,8 @@ describe('the encoding', () => {
     expect(data.tokens).toStrictEqual(map.tokens);
     expect(data.ambience).toStrictEqual(map.ambience);
     expect(data.ambience).not.toBe(map.ambience);
+    expect(data.ambientLight).toBe('dim');
+    expect(packMap({ ...map, ambientLight: 'bright' }).ambientLight).toBe('bright');
     expect(data.fog).toBe(true);
     expect(packMap({ ...map, fog: false }).fog).toBe(false);
     expect(data.zones).not.toBe(map.zones);
@@ -190,6 +192,7 @@ describe('the encoding', () => {
       'lights',
       'tokens',
       'ambience',
+      'ambientLight',
       'fog',
     ]);
   });
@@ -328,7 +331,7 @@ describe('a record that cannot be read', () => {
   });
 
   test('is null when the version is not one it knows', () => {
-    for (const schemaVersion of [0, 3, -1, 1.5]) {
+    for (const schemaVersion of [0, 4, -1, 1.5]) {
       expect(fromRecord(record(map, { schemaVersion }))).toBeNull();
     }
   });
@@ -430,34 +433,48 @@ describe('a record that cannot be read', () => {
 });
 
 describe('migrateMapData', () => {
-  test('reads version 2 as the map without its background', () => {
-    const { background: _background, ...body } = simpleMap();
-    expect(migrateMapData(dataOf(simpleMap()), 2)).toStrictEqual(body);
+  test('reads version 3 as the map without its background', () => {
+    const { background: _background, ...body } = simpleMap({ ambientLight: 'bright' });
+    expect(migrateMapData(dataOf(simpleMap({ ambientLight: 'bright' })), 3)).toStrictEqual(body);
   });
 
-  test('reads version 1, written before ambience, as a map with none', () => {
-    const { ambience: _ambience, ...older } = dataOf(simpleMap());
-    const { background: _background, ...body } = simpleMap({ ambience: [] });
+  test('reads version 2, written before the ambient light, as a dark map', () => {
+    const { ambientLight: _ambientLight, ...older } = dataOf(simpleMap());
+    const { background: _background, ...body } = simpleMap({ ambientLight: 'dark' });
+    expect(migrateMapData(older, 2)).toStrictEqual(body);
+  });
+
+  test('reads version 1, written before ambience, as a dark map with none', () => {
+    const { ambience: _ambience, ambientLight: _ambientLight, ...older } = dataOf(simpleMap());
+    const { background: _background, ...body } = simpleMap({ ambience: [], ambientLight: 'dark' });
     expect(migrateMapData(older, 1)).toStrictEqual(body);
   });
 
-  test('reads a version 1 record whole, keeping everything else', () => {
+  test('reads an older record whole, keeping everything else', () => {
     const map = simpleMap();
-    const { ambience: _ambience, ...older } = dataOf(map);
-    expect(fromRecord(record(map, { schemaVersion: 1, data: older }))?.map).toStrictEqual({
+    const { ambience: _ambience, ambientLight: _ambientLight, ...first } = dataOf(map);
+    expect(fromRecord(record(map, { schemaVersion: 1, data: first }))?.map).toStrictEqual({
       ...map,
       ambience: [],
+      ambientLight: 'dark',
+    });
+    const { ambientLight: _light, ...second } = dataOf(map);
+    expect(fromRecord(record(map, { schemaVersion: 2, data: second }))?.map).toStrictEqual({
+      ...map,
+      ambientLight: 'dark',
     });
   });
 
-  test('refuses version 1 data that already has ambience, and version 2 data without it', () => {
+  test('refuses data that has fields its version does not know, or lacks those it has', () => {
     expect(migrateMapData(dataOf(simpleMap()), 1)).toBeNull();
-    const { ambience: _ambience, ...older } = dataOf(simpleMap());
-    expect(migrateMapData(older, 2)).toBeNull();
+    expect(migrateMapData(dataOf(simpleMap()), 2)).toBeNull();
+    const { ambientLight: _ambientLight, ...older } = dataOf(simpleMap());
+    expect(migrateMapData(older, 3)).toBeNull();
+    expect(migrateMapData({ ...dataOf(simpleMap()), ambientLight: 'pitch' }, 3)).toBeNull();
   });
 
   test('knows no other version', () => {
-    for (const version of [0, 3, 99]) {
+    for (const version of [0, 4, 99]) {
       expect(migrateMapData(dataOf(simpleMap()), version)).toBeNull();
     }
   });
@@ -468,7 +485,7 @@ describe('toValidColumns', () => {
     const map = randomMap(3);
     const columns = toValidColumns(map);
     expect(columns).toStrictEqual({
-      schemaVersion: 2,
+      schemaVersion: 3,
       data: JSON.parse(JSON.stringify(packMap(map))),
       backgroundAssetId: map.background?.assetId ?? null,
     });

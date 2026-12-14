@@ -18,6 +18,7 @@ import {
   removeZoneCells,
   resizeMap,
   sameEdge,
+  setAmbientLight,
   setBackground,
   setGrid,
   type TokenDraft,
@@ -206,6 +207,17 @@ describe('paintTerrain', () => {
 
   test.each(['difficult', 'impassable'] as Terrain[])('paints %s', (terrain) => {
     expect(paintTerrain(map, { x: 0, y: 0 }, terrain, 1).terrain[0]).toBe(terrain);
+  });
+});
+
+describe('setAmbientLight', () => {
+  test('sets the light and leaves the rest and the original alone', () => {
+    const map = blankMap(5, 5);
+    expect(map.ambientLight).toBe('dim');
+    const dark = setAmbientLight(map, 'dark');
+    expect(dark).toStrictEqual({ ...map, ambientLight: 'dark' });
+    expect(setAmbientLight(dark, 'bright').ambientLight).toBe('bright');
+    expect(map.ambientLight).toBe('dim');
   });
 });
 

@@ -3,7 +3,9 @@ import { isCleanText } from '../../domain/board/cleanText';
 import { horizontalCount, verticalCount } from '../../domain/board/edges';
 import {
   AMBIENCE_KINDS,
+  AMBIENT_LIGHTS,
   type AmbienceLayer,
+  type AmbientLight,
   type DoorState,
   type Edge,
   type GridMap,
@@ -29,7 +31,7 @@ import {
 } from '../character/schema';
 import { MAP_NAME_MAX_LENGTH, type MapSummary, type StoredMap } from './MapRepository';
 
-export const MAP_SCHEMA_VERSION = 2;
+export const MAP_SCHEMA_VERSION = 3;
 
 /** The map without what has a column of its own, as `data` keeps it: edges and terrain packed in base64. */
 export type MapData = {
@@ -43,11 +45,15 @@ export type MapData = {
   lights: Light[];
   tokens: MapToken[];
   ambience: AmbienceLayer[];
+  ambientLight: AmbientLight;
   fog: boolean;
 };
 
+/** What version 2 stored: the map before it had an ambient light. */
+type MapDataV2 = Omit<MapData, 'ambientLight'>;
+
 /** What version 1 stored: the map before it had ambience. */
-type MapDataV1 = Omit<MapData, 'ambience'>;
+type MapDataV1 = Omit<MapDataV2, 'ambience'>;
 
 /** A row as the store keeps it, before anything is read from `data`. */
 export type MapRecord = {
@@ -187,7 +193,7 @@ const parseTokens = list(
   }),
 );
 
-const parseMapDataV1: Parser<MapDataV1> = shape({
+const parseGeometry = {
   width: integer,
   height: integer,
   cellFeet: integer,
@@ -197,27 +203,29 @@ const parseMapDataV1: Parser<MapDataV1> = shape({
   zones: parseZones,
   lights: parseLights,
   tokens: parseTokens,
+};
+
+const parseAmbience = list(
+  shape({
+    id: string,
+    kind: literal(...AMBIENCE_KINDS),
+    intensity: integer,
+    cells: list(integer),
+  }),
+);
+
+const parseMapDataV1: Parser<MapDataV1> = shape({ ...parseGeometry, fog: boolean });
+
+const parseMapDataV2: Parser<MapDataV2> = shape({
+  ...parseGeometry,
+  ambience: parseAmbience,
   fog: boolean,
 });
 
-const parseMapDataV2: Parser<MapData> = shape({
-  width: integer,
-  height: integer,
-  cellFeet: integer,
-  grid: shape({ cellPx: integer, offsetX: integer, offsetY: integer }),
-  edges: string,
-  terrain: string,
-  zones: parseZones,
-  lights: parseLights,
-  tokens: parseTokens,
-  ambience: list(
-    shape({
-      id: string,
-      kind: literal(...AMBIENCE_KINDS),
-      intensity: integer,
-      cells: list(integer),
-    }),
-  ),
+const parseMapDataV3: Parser<MapData> = shape({
+  ...parseGeometry,
+  ambience: parseAmbience,
+  ambientLight: literal(...AMBIENT_LIGHTS),
   fog: boolean,
 });
 
@@ -253,22 +261,29 @@ function unpack(data: MapData): MapBody | null {
     lights: data.lights,
     tokens: data.tokens,
     ambience: data.ambience,
+    ambientLight: data.ambientLight,
     fog: data.fog,
   };
 }
 
 /**
  * The stored data of a schema version, in the shape of the current one; null when it cannot be read.
- * A new version of the map adds its case here, upgrading what the older cases read.
+ * A new version of the map adds its case here, upgrading what the older cases read. Maps from
+ * before the ambient light read as dark, as they were played: the snapshot players are shown has no
+ * carried lights, so no rule on whether a map has any could give the same answer for both copies.
  */
 export function migrateMapData(raw: unknown, schemaVersion: number): MapBody | null {
   switch (schemaVersion) {
     case 1: {
       const data = readOrNull(parseMapDataV1, fillOlderFields(raw));
-      return data && unpack({ ...data, ambience: [] });
+      return data && unpack({ ...data, ambience: [], ambientLight: 'dark' });
     }
     case 2: {
       const data = readOrNull(parseMapDataV2, fillOlderFields(raw));
+      return data && unpack({ ...data, ambientLight: 'dark' });
+    }
+    case 3: {
+      const data = readOrNull(parseMapDataV3, fillOlderFields(raw));
       return data && unpack(data);
     }
     default:
@@ -293,6 +308,7 @@ export function packMap(map: GridMap): MapData {
     lights: [...map.lights],
     tokens: [...map.tokens],
     ambience: [...map.ambience],
+    ambientLight: map.ambientLight,
     fog: map.fog,
   };
 }

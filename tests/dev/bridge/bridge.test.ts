@@ -288,7 +288,7 @@ describe('starting the bridge', () => {
             id: TURN.boardId,
             campaign_id: TURN.campaignId,
             version: 1,
-            schema_version: 2,
+            schema_version: 3,
             background_asset_id: null,
             map_snapshot: map,
             board_secrets: { data: map },

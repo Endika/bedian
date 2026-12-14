@@ -49,6 +49,16 @@ function view(
 
 const at = (x: number, y: number) => y * 8 + x;
 
+describe('a map in dim light', () => {
+  test('is seen as far as the sight goes, with no lights at all', () => {
+    const map = cutMap({ ambientLight: 'dim', lights: [] });
+    const scene = buildScene(view([party()], map), 'Cripta', ME);
+    const clear = Array.from(scene.fog?.alpha ?? [], (alpha) => alpha === 0);
+    expect(clear.slice(0, 32).every(Boolean)).toBe(true);
+    expect(clear.slice(32).some(Boolean)).toBe(false);
+  });
+});
+
 describe('a map without fog', () => {
   const sceneWithoutFog = () =>
     buildScene(view([party(), foe('orc', 6, 6)], cutMap({ fog: false })), 'Cripta', ME);
@@ -187,6 +197,12 @@ describe('the lights', () => {
     const scene = buildScene(view([party({ x: 0, y: 0 })], map), 'Cripta', ME);
     expect(scene.fog?.alpha[6]).toBe(255);
     expect(scene.map.lights.map((light) => light.id)).toStrictEqual(['round']);
+  });
+
+  test('the ambient light does not make one that lights nothing the party sees show', () => {
+    const map = cutMap({ ambientLight: 'dim', lights: [lamp('near', 2, 1), lamp('far', 4, 5)] });
+    const scene = buildScene(view([party()], map), 'Cripta', ME);
+    expect(scene.map.lights.map((light) => light.id)).toStrictEqual(['near']);
   });
 
   test('all of them show on a map without fog', () => {
