@@ -15,33 +15,34 @@ export function Privacy() {
 
       <h2>Qué datos tratamos</h2>
       <p>
-        Tu email, tu nombre visible y la fecha en que creaste la cuenta. Al registrarte, el nombre
-        visible es la parte de tu email anterior a la arroba; puedes cambiarlo cuando quieras. La
-        contraseña solo se guarda cifrada de forma irreversible (un hash), nunca en claro. El
-        proveedor de cuentas conserva registros de seguridad con tu IP y tu navegador cuando entras.
-        La web se aloja en GitHub Pages, que también registra las IP de quien la visita. No usamos
-        analítica ni cookies de seguimiento. Si creas personajes, guardamos sus fichas, incluido el
-        texto libre y opcional de personalidad (rasgos, ideales, vínculos, defectos y relaciones):
-        están en nuestra base de datos, en la UE, y solo las ves tú. Si creas mapas, guardamos sus
-        datos (nombre, rejilla, muros, zonas, luces y fichas) en las mismas condiciones. Tu
-        navegador guarda la sesión para que no tengas que entrar cada vez, y el tema que eliges. Si
-        abres una mesa de pruebas o una campaña, guardamos su título, el perfil de reglas y quién
-        participa y con qué papel (de momento, solo tú), en la misma base de datos, y solo ven la
-        campaña quienes participan. Al descargar tus datos ves tus campañas y cuántas personas
-        participan en cada una, nunca sus identificadores. Cada tirada de dados se hace en nuestro
-        servidor y se guarda con quién la hizo, la notación, el motivo que escribas (hasta 80
-        caracteres), el resultado y la fecha; la ven quienes participan en la campaña y se incluye
-        en tu descarga. Si eliges una tirada oculta (solo para ti o para el máster), el grupo ve
-        solo un sello, una huella que no revela el resultado; el resultado y una clave aleatoria se
-        guardan aparte, solo los lee quien puede (tú, o quienes hacen de máster en las tiradas para
-        el máster) y salen al público únicamente cuando el máster las revela. Tu descarga incluye
-        los resultados ocultos de tus propias tiradas, nunca los de tiradas ajenas. Si el máster
-        activa los dados físicos, puedes anotar lo que salió en dados de verdad: se guarda y se
-        descarga como cualquier otra tirada, marcada como «dado físico», y es siempre pública. Si
-        subes imágenes, como el fondo de un mapa, tu navegador las recodifica antes de enviarlas
-        (así no llevan los datos de la cámara ni la ubicación) y se guardan como ficheros privados:
-        los ves tú y, si los usas en una mesa, quienes participan en ella. La lista de tus ficheros
-        se incluye en tu descarga.
+        Tu email, tu nombre visible y la fecha en que creaste la cuenta. Al registrarte, tu nombre
+        visible es «Alma errante» con un número, nunca algo sacado de tu email; puedes cambiarlo
+        cuando quieras. Lo ven las personas que se sientan contigo en una campaña. La contraseña
+        solo se guarda cifrada de forma irreversible (un hash), nunca en claro. El proveedor de
+        cuentas conserva registros de seguridad con tu IP y tu navegador cuando entras. La web se
+        aloja en GitHub Pages, que también registra las IP de quien la visita. No usamos analítica
+        ni cookies de seguimiento. Si creas personajes, guardamos sus fichas, incluido el texto
+        libre y opcional de personalidad (rasgos, ideales, vínculos, defectos y relaciones): están
+        en nuestra base de datos, en la UE, y solo las ves tú. Si creas mapas, guardamos sus datos
+        (nombre, rejilla, muros, zonas, luces y fichas) en las mismas condiciones. Tu navegador
+        guarda la sesión para que no tengas que entrar cada vez, y el tema que eliges. Si abres una
+        mesa de pruebas o una campaña, guardamos su título, el perfil de reglas y quién participa y
+        con qué papel (de momento, solo tú), en la misma base de datos, y solo ven la campaña
+        quienes participan. Al descargar tus datos ves tus campañas y cuántas personas participan en
+        cada una, nunca sus identificadores. Cada tirada de dados se hace en nuestro servidor y se
+        guarda con quién la hizo, la notación, el motivo que escribas (hasta 80 caracteres), el
+        resultado y la fecha; la ven quienes participan en la campaña y se incluye en tu descarga.
+        Si eliges una tirada oculta (solo para ti o para el máster), el grupo ve solo un sello, una
+        huella que no revela el resultado; el resultado y una clave aleatoria se guardan aparte,
+        solo los lee quien puede (tú, o quienes hacen de máster en las tiradas para el máster) y
+        salen al público únicamente cuando el máster las revela. Tu descarga incluye los resultados
+        ocultos de tus propias tiradas, nunca los de tiradas ajenas. Si el máster activa los dados
+        físicos, puedes anotar lo que salió en dados de verdad: se guarda y se descarga como
+        cualquier otra tirada, marcada como «dado físico», y es siempre pública. Si subes imágenes,
+        como el fondo de un mapa, tu navegador las recodifica antes de enviarlas (así no llevan los
+        datos de la cámara ni la ubicación) y se guardan como ficheros privados: los ves tú y, si
+        los usas en una mesa, quienes participan en ella. La lista de tus ficheros se incluye en tu
+        descarga.
       </p>
 
       <h2>Para qué los usamos</h2>

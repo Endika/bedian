@@ -19,20 +19,20 @@ end;
 $$;
 grant execute on function public.tmp_update_count(uuid) to authenticated;
 
-select is(
+select matches(
   (select display_name from public.profiles where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
-  'alice',
-  'the trigger names the profile after the local part of the email'
+  '^Alma errante [1-9][0-9]{3}$',
+  'a new profile gets a numbered neutral name'
 );
-select is(
-  (select display_name from public.profiles where id = 'cccccccc-cccc-cccc-cccc-cccccccccccc'),
-  repeat('c', 40),
-  'the trigger truncates the name to 40 characters'
+select ok(
+  (select position('alice' in display_name) = 0 from public.profiles
+   where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+  'the name gives nothing of the email away'
 );
-select is(
+select matches(
   (select display_name from public.profiles where id = 'dddddddd-dddd-dddd-dddd-dddddddddddd'),
-  'Sin nombre',
-  'the trigger falls back when there is no email'
+  '^Alma errante [1-9][0-9]{3}$',
+  'a person without an email gets the same kind of name'
 );
 
 set local role authenticated;
@@ -119,9 +119,9 @@ select throws_ok(
 );
 
 reset role;
-select is(
+select matches(
   (select display_name from public.profiles where id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'),
-  'bob',
+  '^Alma errante [1-9][0-9]{3}$',
   'the update of A did not touch the profile of B'
 );
 
