@@ -39,3 +39,49 @@ describe('the in-memory fake', () => {
     ).toStrictEqual({ ok: false, error: 'unknown' });
   });
 });
+
+describe('the in-memory fake making boards', () => {
+  const CAMPAIGN = board().campaignId;
+  const MAP = 'e0000000-0000-4000-8000-000000000001';
+
+  function start() {
+    const fake = createFakeBoard(board());
+    fake.store.setRole('gm', 'gm');
+    fake.store.setRole('u1', 'player');
+    fake.library.add('gm', MAP, openMap(8, 8));
+    return fake;
+  }
+
+  test('the game master makes a board from their map and lists it', async () => {
+    const fake = start();
+    const created = await fake
+      .as('gm')
+      .create({ campaignId: CAMPAIGN, mapId: MAP, name: 'Sala del trono' });
+    expect(created).toMatchObject({ ok: true, value: { version: 1 } });
+    const listed = await fake.as('u1').listBoards(CAMPAIGN);
+    expect(listed.ok && listed.value).toStrictEqual([
+      {
+        id: created.ok && created.value.boardId,
+        name: 'Sala del trono',
+        version: 1,
+        createdAt: expect.any(String),
+      },
+    ]);
+  });
+
+  test('a player cannot make one, and a stranger lists none', async () => {
+    const fake = start();
+    expect(
+      await fake.as('u1').create({ campaignId: CAMPAIGN, mapId: MAP, name: 'Sala' }),
+    ).toStrictEqual({ ok: false, error: 'campaign_not_found' });
+    expect(await fake.as('stranger').listBoards(CAMPAIGN)).toStrictEqual({ ok: true, value: [] });
+  });
+
+  test('says unknown when the board could not be stored', async () => {
+    const fake = start();
+    fake.creator.failNext('unavailable');
+    expect(
+      await fake.as('gm').create({ campaignId: CAMPAIGN, mapId: MAP, name: 'Sala' }),
+    ).toStrictEqual({ ok: false, error: 'unknown' });
+  });
+});

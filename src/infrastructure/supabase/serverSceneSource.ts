@@ -18,9 +18,10 @@ export type RuleProfiles = {
 
 export type SceneBoardRow = {
   id: string;
+  name: string;
   map_snapshot: unknown;
   schema_version: number;
-  campaigns: (TableSettingsColumns & { profile_id: string; title: string }) | null;
+  campaigns: (TableSettingsColumns & { profile_id: string }) | null;
 };
 
 type SceneCharacterRow = {
@@ -32,7 +33,7 @@ type SceneCharacterRow = {
 };
 
 const BOARD_COLUMNS =
-  'id, map_snapshot, schema_version, campaigns(profile_id, title, play_mode, gm_mode, lines, veils, romance)';
+  'id, name, map_snapshot, schema_version, campaigns(profile_id, play_mode, gm_mode, lines, veils, romance)';
 const CHARACTER_COLUMNS = 'id, profile_id, schema_version, data, updated_at';
 
 /**
@@ -116,8 +117,8 @@ async function rowsOf<T>(reply: Reply<T[]>): Promise<T[]> {
 
 /**
  * The scene of a board as the game master reads it, from the rows a player is shown: the snapshot
- * of the map, the tokens, the public rolls and the sheets of the party. The location is the title
- * of the campaign, as neither a board nor a map snapshot has a name. The game events of a turn (F)
+ * of the map, the tokens, the public rolls and the sheets of the party. The location is the name
+ * of the board. The game events of a turn (F)
  * and the dossier (E) will fill the summaries and the dossier; until then there are none.
  */
 export function createServerSceneSource(api: ServerSceneApi, profiles: RuleProfiles): SceneSource {
@@ -197,7 +198,7 @@ export function createServerSceneSource(api: ServerSceneApi, profiles: RuleProfi
       const turns: Turn[] = input === null ? [] : [{ author, text: input }];
 
       const scene: SceneView = {
-        location: board.campaigns.title,
+        location: board.name,
         mapWidth: map.width,
         mapHeight: map.height,
         cellFeet: map.cellFeet,

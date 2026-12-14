@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
+  boardSummariesFromRows,
+  createdBoardFromJson,
   doorAnswerFromJson,
   moveAnswerFromJson,
   viewAnswerFromJson,
@@ -114,5 +116,48 @@ describe('viewAnswerFromJson', () => {
     ['a token that is not one', view({ tokens: [{ id: 'x' }] })],
   ])('is null for %s', (_, raw) => {
     expect(viewAnswerFromJson(raw)).toBeNull();
+  });
+});
+
+describe('createdBoardFromJson', () => {
+  test('reads the id and the version, and nothing else', () => {
+    expect(createdBoardFromJson({ boardId: 'b1', version: 1 })).toStrictEqual({
+      boardId: 'b1',
+      version: 1,
+    });
+  });
+
+  test.each([
+    ['null', null],
+    ['no id', { version: 1 }],
+    ['an id that is a number', { boardId: 1, version: 1 }],
+    ['a version with decimals', { boardId: 'b1', version: 1.5 }],
+    ['an extra field', { boardId: 'b1', version: 1, more: 1 }],
+  ])('refuses %s', (_, raw) => {
+    expect(createdBoardFromJson(raw)).toBeNull();
+  });
+});
+
+describe('boardSummariesFromRows', () => {
+  test('reads the rows in order and names the date as the screen does', () => {
+    expect(
+      boardSummariesFromRows([
+        { id: 'a', name: 'Uno', version: 2, created_at: 'ayer' },
+        { id: 'b', name: 'Dos', version: 1, created_at: 'hoy' },
+      ]),
+    ).toStrictEqual([
+      { id: 'a', name: 'Uno', version: 2, createdAt: 'ayer' },
+      { id: 'b', name: 'Dos', version: 1, createdAt: 'hoy' },
+    ]);
+    expect(boardSummariesFromRows([])).toStrictEqual([]);
+  });
+
+  test.each([
+    ['null', null],
+    ['an object', {}],
+    ['a row with no name', [{ id: 'a', version: 1, created_at: 'x' }]],
+    ['one bad row among good ones', [{ id: 'a', name: 'n', version: 1, created_at: 'x' }, 3]],
+  ])('refuses %s', (_, raw) => {
+    expect(boardSummariesFromRows(raw)).toBeNull();
   });
 });

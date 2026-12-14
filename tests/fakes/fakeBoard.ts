@@ -5,16 +5,27 @@ import { packMap } from '../../src/application/board/mapCodec';
 import type { MoveReason } from '../../src/domain/board/MoveError';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
+import { createCreateHandler } from '../../src/server/board/createHandler';
 import { createDoorHandler } from '../../src/server/board/doorHandler';
 import { createMoveHandler } from '../../src/server/board/moveHandler';
 import type { LoadedBoard } from '../../src/server/board/ports';
 import { createViewHandler } from '../../src/server/board/viewHandler';
+import {
+  createFakeBoardCreator,
+  createFakeMapLibrary,
+  type FakeBoardCreator,
+  type FakeMapLibrary,
+} from './fakeBoardCreator';
 import { createFakeBoardStore, type FakeBoardStore } from './fakeBoardStore';
 
 export type FakeBoard = {
   /** The gateway as one person sees it: the same handlers the function runs, over an in-memory board. */
   as(userId: string): BoardGateway;
   store: FakeBoardStore;
+  /** The maps of each person's library. */
+  library: FakeMapLibrary;
+  /** The boards made since the start, besides the one the fake began with. */
+  creator: FakeBoardCreator;
 };
 
 /** What the function would answer, as the gateway reads it: a failure of the server is just unknown. */
@@ -37,8 +48,13 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
     roles: store,
     encode: { map: packMap, fog: encodeFog },
   });
+  const library = createFakeMapLibrary();
+  const creator = createFakeBoardCreator([initial.campaignId]);
+  const create = createCreateHandler({ boards: creator, roles: store, library });
   return {
     store,
+    library,
+    creator,
     as: (userId) => ({
       async move(request) {
         const reply = await move(userId, request);
@@ -66,6 +82,22 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
         const { ok: _ok, ...answer } = reply;
         const value = viewAnswerFromJson(JSON.parse(JSON.stringify(answer)));
         return value ? { ok: true, value } : failure({ error: 'unavailable' });
+      },
+      async create(request) {
+        const reply = await create(userId, request);
+        return reply.ok
+          ? { ok: true, value: { boardId: reply.boardId, version: reply.version } }
+          : failure(reply);
+      },
+      async listBoards(campaignId) {
+        const roles = await store.roleOf(campaignId, userId);
+        if (!roles) return { ok: true, value: [] };
+        return {
+          ok: true,
+          value: creator.made
+            .filter((board) => board.campaignId === campaignId)
+            .map(({ id, name, createdAt }) => ({ id, name, version: 1, createdAt })),
+        };
       },
     }),
   };

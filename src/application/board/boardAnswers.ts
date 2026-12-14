@@ -12,7 +12,13 @@ import {
   shape,
   string,
 } from '../character/schema';
-import type { DoorAnswer, MoveAnswer, ViewAnswer } from './BoardGateway';
+import type {
+  BoardSummary,
+  CreatedBoard,
+  DoorAnswer,
+  MoveAnswer,
+  ViewAnswer,
+} from './BoardGateway';
 import { decodeFog } from './fogCodec';
 import { MAP_SCHEMA_VERSION, migrateMapData } from './mapCodec';
 
@@ -82,4 +88,25 @@ export function viewAnswerFromJson(raw: unknown): ViewAnswer | null {
     fog,
     tokens: answer.tokens,
   };
+}
+
+const createdBoard = shape({ boardId: string, version: integer });
+
+/** The answer of a create as the function sends it, or null if it is not exactly that. */
+export const createdBoardFromJson = (raw: unknown): CreatedBoard | null =>
+  readOrNull(createdBoard, raw);
+
+const boardRow = shape({ id: string, name: string, version: integer, created_at: string });
+
+/** The boards as the table sends them, or null if any row is not exactly a board. */
+export function boardSummariesFromRows(raw: unknown): BoardSummary[] | null {
+  const rows = readOrNull(list(boardRow), raw);
+  return (
+    rows?.map(({ id, name, version, created_at }) => ({
+      id,
+      name,
+      version,
+      createdAt: created_at,
+    })) ?? null
+  );
 }

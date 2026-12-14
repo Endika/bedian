@@ -4,12 +4,18 @@ import { packMap } from '../_shared/src/application/board/mapCodec.ts';
 import { srdMovement } from '../_shared/src/domain/mechanics/srd/srdMovement.ts';
 import { srdVision } from '../_shared/src/domain/mechanics/srd/srdVision.ts';
 import {
+  createServerBoardCreator,
   createServerBoardStore,
   createServerRoles,
   type ServerBoardApi,
 } from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
+import {
+  createServerMapLibrary,
+  type ServerMapApi,
+} from '../_shared/src/infrastructure/supabase/serverMapLibrary.ts';
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { createBoardHttpHandler } from '../_shared/src/server/board/boardHttp.ts';
+import { createCreateHandler } from '../_shared/src/server/board/createHandler.ts';
 import { createDoorHandler } from '../_shared/src/server/board/doorHandler.ts';
 import { createMoveHandler } from '../_shared/src/server/board/moveHandler.ts';
 import { createViewHandler } from '../_shared/src/server/board/viewHandler.ts';
@@ -25,7 +31,9 @@ try {
 
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 // The structural check of supabase-js's generic query builder is too deep, as in the web client.
-const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi;
+const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi &
+  ServerMapApi;
+const library = createServerMapLibrary(admin);
 const store = createServerBoardStore(admin);
 const roles = createServerRoles(admin);
 
@@ -45,6 +53,7 @@ Deno.serve(
       )(jwt),
     move: createMoveHandler({ store, roles, movementFor, visionFor }),
     door: createDoorHandler({ store, roles, visionFor }),
+    create: createCreateHandler({ boards: createServerBoardCreator(admin), roles, library }),
     view: createViewHandler({ store, roles, encode: { map: packMap, fog: encodeFog } }),
   }),
 );

@@ -69,6 +69,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/board/GridMapError.ts',
       'src/domain/board/MoveError.ts',
       'src/domain/board/assertGridMap.ts',
+      'src/domain/board/boardName.ts',
       'src/domain/board/cleanText.ts',
       'src/domain/board/doors.ts',
       'src/domain/board/edges.ts',
@@ -152,6 +153,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/rules/resolveProfile.ts',
       'src/domain/shared/Rng.ts',
       'src/domain/shared/lists.ts',
+      'src/domain/shared/trimSpaces.ts',
       'src/infrastructure/ai/bedrockGameMaster.ts',
       'src/infrastructure/ai/jsonShape.ts',
       'src/infrastructure/ai/scriptedGameMaster.ts',
@@ -164,6 +166,7 @@ describe('the committed copies of the shared code', () => {
       'src/infrastructure/supabase/serverAiLedger.ts',
       'src/infrastructure/supabase/serverAssetStore.ts',
       'src/infrastructure/supabase/serverBoardStore.ts',
+      'src/infrastructure/supabase/serverMapLibrary.ts',
       'src/infrastructure/supabase/serverRollStore.ts',
       'src/infrastructure/supabase/serverSceneSource.ts',
       'src/infrastructure/supabase/tableSettingsRow.ts',
@@ -198,6 +201,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/aws/sigv4.ts',
       'src/server/board/boardBody.ts',
       'src/server/board/boardHttp.ts',
+      'src/server/board/createHandler.ts',
       'src/server/board/doorHandler.ts',
       'src/server/board/moveHandler.ts',
       'src/server/board/playerView.ts',
@@ -367,7 +371,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(73);
+    expect(changed).toHaveLength(75);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -397,7 +401,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(73);
+    expect(outOfDate(root)).toHaveLength(75);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -409,7 +413,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(73);
-    expect(syncShared(root)).toHaveLength(73);
+    expect(outOfDate(root)).toHaveLength(75);
+    expect(syncShared(root)).toHaveLength(75);
   });
 });

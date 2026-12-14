@@ -4,6 +4,7 @@ import { packMap } from '../../../src/application/board/mapCodec';
 import { emptyFog, fogFromBytes } from '../../../src/domain/board/fog/FogMemory';
 import {
   type BoardRow,
+  createServerBoardCreator,
   createServerBoardStore,
   createServerRoles,
   type ServerBoardApi,
@@ -325,5 +326,68 @@ describe('roleOf', () => {
     await expect(createServerRoles(api).roleOf('c1', 'u1')).rejects.toThrow(
       'membership lookup failed',
     );
+  });
+});
+
+describe('create', () => {
+  const NEW = { campaignId: 'c1', name: 'Sala del trono', whole: secretMap, shown: openMap(6, 5) };
+
+  test('makes the board in one call with both maps, the name and the background, and answers its id and version', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: { id: BOARD, version: 1 }, error: null } });
+    const whole = { ...secretMap, background: { assetId: 'a1' } };
+    const created = await createServerBoardCreator(api).create({ ...NEW, whole });
+    expect(created).toStrictEqual({ ok: true, boardId: BOARD, version: 1 });
+    expect(calls).toStrictEqual([
+      [
+        'rpc',
+        'board_create',
+        {
+          p_campaign_id: 'c1',
+          p_name: 'Sala del trono',
+          p_schema_version: 2,
+          p_snapshot: packMap(NEW.shown),
+          p_secret: packMap(whole),
+          p_background_asset_id: 'a1',
+        },
+      ],
+    ]);
+  });
+
+  test('sends no background when the map has none', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: { id: BOARD, version: 1 }, error: null } });
+    await createServerBoardCreator(api).create(NEW);
+    expect(calls[0]?.[2]).toMatchObject({ p_background_asset_id: null });
+  });
+
+  test.each([
+    ['54000', 'limit'],
+    ['23503', 'not_found'],
+    ['XX000', 'unavailable'],
+    [undefined, 'unavailable'],
+  ] as const)('reads the database error %s as %s', async (code, error) => {
+    const { api } = fakeApi({ rpc: { data: null, error: { code } } });
+    expect(await createServerBoardCreator(api).create(NEW)).toStrictEqual({ ok: false, error });
+  });
+
+  test.each([
+    ['nothing', null],
+    ['a number', 3],
+    ['no version', { id: BOARD }],
+    ['a version with decimals', { id: BOARD, version: 1.5 }],
+    ['an extra field', { id: BOARD, version: 1, more: true }],
+  ])('does not trust an answer with %s', async (_, data) => {
+    const { api } = fakeApi({ rpc: { data, error: null } });
+    expect(await createServerBoardCreator(api).create(NEW)).toStrictEqual({
+      ok: false,
+      error: 'unavailable',
+    });
+  });
+
+  test('an error wins over data that looks right', async () => {
+    const { api } = fakeApi({ rpc: { data: { id: BOARD, version: 1 }, error: { code: '54000' } } });
+    expect(await createServerBoardCreator(api).create(NEW)).toStrictEqual({
+      ok: false,
+      error: 'limit',
+    });
   });
 });

@@ -6,6 +6,9 @@ import { moveError } from '../../../src/domain/board/MoveError';
 const ERRORS: BoardError[] = [
   'invalid_request',
   'board_not_found',
+  'campaign_not_found',
+  'map_not_found',
+  'too_many_boards',
   'token_not_found',
   'not_your_token',
   'player_not_found',

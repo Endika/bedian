@@ -1,11 +1,14 @@
 import { decodeFog, encodeFog } from '../../application/board/fogCodec';
 import { MAP_SCHEMA_VERSION, migrateMapData, packMap } from '../../application/board/mapCodec';
+import { integer, readOrNull, shape, string } from '../../application/character/schema';
 import { emptyFog } from '../../domain/board/fog/FogMemory';
 import type { GridMap } from '../../domain/board/GridMap';
 import type { BoardRole } from '../../server/board/playerView';
 import type {
+  BoardCreator,
   BoardStore,
   CampaignRoles,
+  CreateResult,
   LoadedBoard,
   WriteFailure,
   WriteResult,
@@ -84,6 +87,17 @@ export type ServerBoardApi = {
       p_seen: readonly string[];
     },
   ): Reply<number>;
+  rpc(
+    fn: 'board_create',
+    args: {
+      p_campaign_id: string;
+      p_name: string;
+      p_schema_version: number;
+      p_snapshot: unknown;
+      p_secret: unknown;
+      p_background_asset_id: string | null;
+    },
+  ): Reply<unknown>;
 };
 
 const FAILURES = new Map<string | undefined, WriteFailure>([
@@ -183,6 +197,32 @@ export function createServerRoles(api: ServerBoardApi): CampaignRoles {
         .maybeSingle();
       if (error) throw new Error('membership lookup failed');
       return data?.role === 'gm' || data?.role === 'player' ? data.role : null;
+    },
+  };
+}
+
+const CREATE_FAILURES = new Map<string | undefined, 'limit' | 'not_found'>([
+  ['54000', 'limit'],
+  ['23503', 'not_found'],
+]);
+
+const createdBoard = shape({ id: string, version: integer });
+
+export function createServerBoardCreator(api: ServerBoardApi): BoardCreator {
+  return {
+    async create({ campaignId, name, whole, shown }): Promise<CreateResult> {
+      const { data, error } = await api.rpc('board_create', {
+        p_campaign_id: campaignId,
+        p_name: name,
+        p_schema_version: MAP_SCHEMA_VERSION,
+        p_snapshot: packMap(shown),
+        p_secret: packMap(whole),
+        p_background_asset_id: whole.background?.assetId ?? null,
+      });
+      const created = error ? null : readOrNull(createdBoard, data);
+      return created
+        ? { ok: true, boardId: created.id, version: created.version }
+        : { ok: false, error: CREATE_FAILURES.get(error?.code) ?? 'unavailable' };
     },
   };
 }

@@ -100,6 +100,8 @@ export function createUnconfiguredBoard(): BoardGateway {
     move: async () => UNAVAILABLE,
     door: async () => UNAVAILABLE,
     viewAs: async () => UNAVAILABLE,
+    create: async () => UNAVAILABLE,
+    listBoards: async () => UNAVAILABLE,
   };
 }
 
