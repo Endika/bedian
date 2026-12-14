@@ -217,3 +217,6 @@ supabase stop --no-backup
    `src/bootstrap/container.ts`. The UI and the application layer do not change.
 5. Run the pgTAP tests with `pg_prove` against that database. They simulate callers with
    `set local role` and `request.jwt.claims`; adapt that line if your `auth.uid()` reads another setting.
+
+## Default display name (20261229)
+- A new profile is named `Alma errante NNNN` (four random digits) until its person picks a name. The name used to default to the local part of the email, which the seats would have shown to the whole table; the migration renames the profiles that still carried that default.
