@@ -3,6 +3,7 @@ import type { AuthError } from '../../application/auth/AuthGateway';
 import type { MapStoreError } from '../../application/board/MapRepository';
 import type { CampaignStoreError } from '../../application/campaign/CampaignAccess';
 import type { SeatError } from '../../application/campaign/CampaignSeats';
+import type { DossierError } from '../../application/campaign/dossier/DossierRepository';
 import type { CharacterStoreError } from '../../application/character/CharacterRepository';
 
 type ErrorFields = { name?: unknown; code?: unknown; message?: unknown };
@@ -87,6 +88,15 @@ export function mapSeatError(error: unknown): SeatError {
   const code = field(error, 'code');
   if (code === '42501') return 'forbidden';
   if (code === '54000') return 'too_many';
+  if (code === '23514' || code === '22023') return 'invalid';
+  return 'unknown';
+}
+
+export function mapDossierError(error: unknown): DossierError {
+  if (isNetworkError(error)) return 'network';
+  const code = field(error, 'code');
+  if (code === '42501') return 'forbidden';
+  if (code === '40001') return 'conflict';
   if (code === '23514' || code === '22023') return 'invalid';
   return 'unknown';
 }

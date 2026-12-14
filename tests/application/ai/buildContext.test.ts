@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { buildContext, type ContextInput } from '../../../src/application/ai/buildContext';
 import { GM_INSTRUCTIONS } from '../../../src/application/ai/gmInstructions';
 import {
+  DOSSIER_UNREADABLE,
   renderDossier,
   renderParty,
   renderRules,
@@ -11,7 +12,9 @@ import {
   renderTurns,
 } from '../../../src/application/ai/renderContext';
 import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
+import type { Dossier } from '../../../src/domain/campaign/dossier/Dossier';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
+import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
 import { baseInput, full, HUGE, roll, token } from './contextFixtures';
 
@@ -22,7 +25,7 @@ describe('the order of the blocks', () => {
       ['rules', true, GM_INSTRUCTIONS.split('\n')[0]],
       ['rules', true, '# Table settings'],
       ['rules', true, '# Rules in play: D&D · SRD 5.2'],
-      ['rules', true, '# Campaign dossier: The Crypt'],
+      ['rules', true, '# Campaign dossier'],
       ['scene', false, '# Party'],
       ['turns', false, '# Earlier sessions'],
       ['scene', false, '# Current scene, as the party sees it'],
@@ -36,12 +39,21 @@ describe('the order of the blocks', () => {
       GM_INSTRUCTIONS,
       renderTableSettings(input.table),
       renderRules(full),
-      renderDossier(input.dossier as NonNullable<ContextInput['dossier']>),
+      renderDossier(input.dossier as Dossier),
       renderParty(input.party, full),
       renderSummaries(input.summaries),
       renderScene(input.scene),
       renderTurns(input.turns),
     ]);
+  });
+
+  test('says in the cached prefix that the dossier is unreadable, and nothing else of it', () => {
+    const blocks = buildContext({ ...baseInput(), dossier: 'unreadable' }, HUGE);
+    const dossier = blocks.filter((b) => b.content.includes('Campaign dossier'));
+    expect(dossier).toStrictEqual([
+      { kind: 'rules', content: 'Campaign dossier: unreadable, ignored.', cacheable: true },
+    ]);
+    expect(blocks.map((b) => b.content).indexOf(DOSSIER_UNREADABLE)).toBe(3);
   });
 
   test('leaves out the dossier, the summaries and the turns when there are none', () => {
@@ -141,7 +153,7 @@ describe('the budget', () => {
       GM_INSTRUCTIONS,
       renderTableSettings(input().table),
       renderRules(full),
-      renderDossier(input().dossier as NonNullable<ContextInput['dossier']>),
+      renderDossier(input().dossier as Dossier),
       renderParty(input().party, full),
       renderScene(input().scene),
     ]);
@@ -180,7 +192,7 @@ describe('the cacheable prefix', () => {
   });
 
   test('changes when the dossier does', () => {
-    const other = { ...baseInput(), dossier: { title: 'Else', premise: 'x', notes: [] } };
+    const other = { ...baseInput(), dossier: makeDossier({ title: 'Else' }) };
     expect(prefixOf(buildContext(other, HUGE))).not.toBe(prefixOf(buildContext(baseInput(), HUGE)));
   });
 

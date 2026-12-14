@@ -4,6 +4,8 @@ import type { PartyMember, SceneView, Turn } from '../../application/ai/renderCo
 import { migrateMapData } from '../../application/board/mapCodec.ts';
 import { fromRecord } from '../../application/character/characterDto.ts';
 import { rollMessageFromRow } from '../../application/dice/RollMessage.ts';
+import type { Dossier } from '../../domain/campaign/dossier/Dossier.ts';
+import { parseDossier } from '../../domain/campaign/dossier/parseDossier.ts';
 import type { Character } from '../../domain/character/Character.ts';
 import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
 import type { SceneSource } from '../../server/ai/gmPorts.ts';
@@ -50,6 +52,11 @@ export type ServerSceneApi = {
       ): {
         eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<SceneBoardRow> };
       };
+    };
+  };
+  from(table: 'campaign_dossiers'): {
+    select(columns: 'data'): {
+      eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<{ data: unknown }> };
     };
   };
   from(table: 'tokens'): {
@@ -116,11 +123,27 @@ async function rowsOf<T>(reply: Reply<T[]>): Promise<T[]> {
   return error || data === null ? failed() : data;
 }
 
+/** The dossier of the campaign, or null when it has none. One that cannot be read does not stop the turn: the game master is told it is ignored. */
+async function dossierOf(
+  api: ServerSceneApi,
+  campaignId: string,
+): Promise<Dossier | 'unreadable' | null> {
+  const { data, error } = await api
+    .from('campaign_dossiers')
+    .select('data')
+    .eq('campaign_id', campaignId)
+    .maybeSingle();
+  if (error) return failed();
+  if (!data) return null;
+  const parsed = parseDossier(data.data);
+  return parsed.ok ? parsed.dossier : 'unreadable';
+}
+
 /**
- * The scene of a board as the game master reads it, from the rows a player is shown: the snapshot
- * of the map, the tokens, the public rolls and the sheets of the party. The location is the name
- * of the board. The game events of a turn (F)
- * and the dossier (E) will fill the summaries and the dossier; until then there are none.
+ * The scene of a board as the game master reads it: the snapshot of the map, the tokens, the public
+ * rolls and the sheets of the party, which a player is shown too, and the dossier of the campaign,
+ * which only the game master is. The location is the name of the board. The game events of a turn
+ * (F) will fill the summaries; until then there are none.
  */
 export function createServerSceneSource(api: ServerSceneApi, profiles: RuleProfiles): SceneSource {
   return {
@@ -136,6 +159,7 @@ export function createServerSceneSource(api: ServerSceneApi, profiles: RuleProfi
       const profile = await profiles.load(board.campaigns.profile_id);
       if (!profile) return null;
       const table = tableSettingsFromRow(board.campaigns) ?? failed();
+      const dossier = await dossierOf(api, campaignId);
       const map = migrateMapData(board.map_snapshot, board.schema_version) ?? failed();
 
       const tokens = (await rowsOf(api.from('tokens').select('*').eq('board_id', boardId))).map(
@@ -208,7 +232,7 @@ export function createServerSceneSource(api: ServerSceneApi, profiles: RuleProfi
       };
       return {
         blocks: buildContext(
-          { profile, table, dossier: null, party, summaries: [], scene, turns },
+          { profile, table, dossier, party, summaries: [], scene, turns },
           SCENE_BUDGET,
         ),
         gmMode: table.gmMode,

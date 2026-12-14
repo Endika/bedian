@@ -1,10 +1,11 @@
 // Generated from src/application/ai/buildContext.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import type { Dossier } from '../../domain/campaign/dossier/Dossier.ts';
 import type { TableSettings } from '../../domain/campaign/tableSettings.ts';
 import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
 import type { ContextBlock } from './GameMasterAI.ts';
 import { GM_INSTRUCTIONS } from './gmInstructions.ts';
 import {
-  type CampaignDossier,
+  DOSSIER_UNREADABLE,
   type PartyMember,
   renderDossier,
   renderParty,
@@ -22,7 +23,8 @@ import { estimateTokens, newestThatFit } from './tokenEstimate.ts';
 export type ContextInput = {
   profile: RuleProfile;
   table: TableSettings;
-  dossier: CampaignDossier | null;
+  /** `'unreadable'` for a dossier that is stored but cannot be read. */
+  dossier: Dossier | 'unreadable' | null;
   party: readonly PartyMember[];
   /** Oldest first. */
   summaries: readonly SessionSummary[];
@@ -41,6 +43,9 @@ export type ContextBudget = {
   /** The whole context; what the fixed blocks leave is shared by the summaries and the turns. */
   total: number;
 };
+
+const dossierText = (dossier: Dossier | 'unreadable'): string =>
+  dossier === 'unreadable' ? DOSSIER_UNREADABLE : renderDossier(dossier);
 
 const block = (kind: ContextBlock['kind'], content: string, cacheable: boolean): ContextBlock => ({
   kind,
@@ -61,7 +66,7 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
     block('rules', GM_INSTRUCTIONS, true),
     block('rules', renderTableSettings(input.table), true),
     block('rules', renderRules(profile), true),
-    ...(input.dossier === null ? [] : [block('rules', renderDossier(input.dossier), true)]),
+    ...(input.dossier === null ? [] : [block('rules', dossierText(input.dossier), true)]),
   ];
   const party = block('scene', renderParty(input.party, profile), false);
   const scene = block('scene', renderScene(input.scene), false);

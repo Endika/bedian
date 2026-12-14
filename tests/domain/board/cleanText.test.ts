@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { isCleanText } from '../../../src/domain/board/cleanText';
+import { isCleanText, removeUncleanText } from '../../../src/domain/board/cleanText';
 
 test('plain text, accents, emoji and spaces are clean', () => {
   for (const text of ['', 'Cripta', 'Ñandú ñ', 'Sala 1 - norte', '😀', '日本語', ' ']) {
@@ -49,4 +49,11 @@ test('the bidirectional controls are not clean, and the characters around them a
   for (const code of [0x200b, 0x200c, 0x200d, 0x2010, 0x2065, 0x206a, 0x2070]) {
     expect(isCleanText(`a${String.fromCharCode(code)}b`), `U+${code.toString(16)}`).toBe(true);
   }
+});
+
+test('removeUncleanText takes out what isCleanText refuses and nothing else', () => {
+  const dirty =
+    'a\u0000b\n\u2028c\u2029d\u200ee\u200ff\u202ag\u202eh\u2066i\u2069j\ud800k\udc00l 😀 ñ';
+  expect(removeUncleanText(dirty)).toBe('abcdefghijkl 😀 ñ');
+  expect(isCleanText(removeUncleanText(dirty))).toBe(true);
 });

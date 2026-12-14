@@ -2,6 +2,7 @@ import type { ContextBudget, ContextInput } from '../../../src/application/ai/bu
 import type { RollMessage } from '../../../src/application/dice/RollMessage';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
+import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { makeCharacter, srdProfile } from '../../domain/character/characterFixtures';
 
 export const full = await srdProfile();
@@ -54,7 +55,7 @@ export const roll = (overrides: Partial<RollMessage>): RollMessage => ({
 export const baseInput = (): ContextInput => ({
   profile: full,
   table: DEFAULT_TABLE_SETTINGS,
-  dossier: { title: 'The Crypt', premise: 'A buried abbey.', notes: ['The abbot lies.'] },
+  dossier: makeDossier({ title: 'The Crypt', premise: 'A buried abbey.' }),
   party: [{ character: makeCharacter(), tokenId: 't-1' }],
   summaries: [{ session: 1, text: 'They met.' }],
   scene: {

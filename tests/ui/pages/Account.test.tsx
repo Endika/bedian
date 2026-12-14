@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
 import { DRAFT_STORAGE_KEY } from '../../../src/application/character/wizard/draftStorage';
 import { draftOf } from '../../application/board/MapRepository.contract';
+import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { fighterCharacter } from '../../domain/character/creationFixtures';
 import { createFakeAccount } from '../../fakes/fakeAccount';
 import { createFakeAssetGatewayStore } from '../../fakes/fakeAssetGateway';
@@ -10,6 +11,7 @@ import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
+import { createFakeDossierStore } from '../../fakes/fakeDossiers';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { renderApp } from '../renderApp';
 import { ME, seatsWorld } from '../seatsWorld';
@@ -176,6 +178,7 @@ describe('download my data', () => {
       characters: [],
       campaigns: [],
       seats: [],
+      dossiers: [],
       maps: [],
       rolls: [],
       rollSecrets: [],
@@ -328,6 +331,43 @@ describe('download my data', () => {
     expect(file.seats).toStrictEqual([
       { campaignId: id, controller: 'player', position: 2, characterId: null },
     ]);
+  });
+
+  test('includes the dossiers of the tables the person runs, and no one else', async () => {
+    const world = await seatsWorld();
+    const store = createFakeDossierStore({ campaigns: world.campaigns });
+    const mine = world.campaigns.seedCampaign(ME, 'La mina');
+    const theirs = world.campaigns.seedCampaign('ben', 'Ajena');
+    const dossier = makeDossier();
+    await store.as(ME).save(mine, dossier, 0);
+    await store.as('ben').save(theirs, makeDossier({ title: 'De Ben' }), 0);
+    renderApp('/bedian/cuenta', { ...world.props, dossiers: store.as(ME) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    await waitFor(() => expect(downloads.length).toBe(1));
+    const file = JSON.parse((await created[0]?.text()) ?? '');
+    expect(file.dossiers).toStrictEqual([
+      {
+        campaignId: mine,
+        version: 1,
+        updatedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+        dossier,
+      },
+    ]);
+  });
+
+  test('does not download a partial file when the dossiers cannot be read', async () => {
+    const world = await seatsWorld();
+    const dossiers = {
+      ...createFakeDossierStore({ campaigns: world.campaigns }).as(ME),
+      exportMine: async () => ({ ok: false, error: 'network' }) as const,
+    };
+    renderApp('/bedian/cuenta', { ...world.props, dossiers });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    expect(await screen.findByText(/cuervos mensajeros/)).toBeTruthy();
+    expect(downloads).toStrictEqual([]);
+    expect(
+      (screen.getByRole('button', { name: 'Descargar mis datos' }) as HTMLButtonElement).disabled,
+    ).toBe(false);
   });
 
   test('does not download a partial file when the seats cannot be read', async () => {
