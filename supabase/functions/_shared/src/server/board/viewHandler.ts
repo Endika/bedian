@@ -2,8 +2,9 @@
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { FogMemory } from '../../domain/board/fog/FogMemory.ts';
 import type { GridMap } from '../../domain/board/GridMap.ts';
+import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { parseViewBody } from './boardBody.ts';
-import { projectMapForPlayers, tokensFor } from './playerView.ts';
+import { lightsOfExplored, projectMapForPlayers, tokensFor } from './playerView.ts';
 import type { BoardStore, CampaignRoles } from './ports.ts';
 
 export type ViewError = 'invalid_request' | 'board_not_found' | 'player_not_found' | 'unavailable';
@@ -27,18 +28,20 @@ export type ViewReply =
 export type ViewHandlerDeps = {
   store: BoardStore;
   roles: CampaignRoles;
+  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
+  visionFor(profileId: string): VisionPolicy | null;
   encode: { map(map: GridMap): unknown; fog(fog: FogMemory): string };
 };
 
 /**
  * Answers with what the server sends a player of a campaign: the map as players hold it
- * (`projectMapForPlayers`), the fog the party remembers and the tokens a player is shown
+ * (`projectMapForPlayers`) with the lights of what the party has explored, the fog the party remembers and the tokens a player is shown
  * (`tokensFor`), the same functions the move and the door answer with. The game master may ask as the
  * party or as any player of the campaign; a player may ask only as the party, which is what they see.
  * The game master may also ask as `'gm'`: the whole map, secrets included, and every token, over the
  * fog of the party. Anyone else, or a board that is not there, gets `board_not_found`. It writes nothing.
  */
-export function createViewHandler({ store, roles, encode }: ViewHandlerDeps) {
+export function createViewHandler({ store, roles, visionFor, encode }: ViewHandlerDeps) {
   return async (userId: string, body: unknown): Promise<ViewReply> => {
     const request = parseViewBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
@@ -55,12 +58,21 @@ export function createViewHandler({ store, roles, encode }: ViewHandlerDeps) {
     ) {
       return { ok: false, error: 'player_not_found' };
     }
+    const vision = visionFor(board.profileId);
+    if (!vision) return { ok: false, error: 'unavailable' };
     const fog = await store.loadFog(board.id, board.map.width, board.map.height);
     return {
       ok: true,
       version: board.version,
       viewer: request.viewer,
-      map: encode.map(whole ? board.map : projectMapForPlayers(board.map)),
+      map: encode.map(
+        whole
+          ? board.map
+          : {
+              ...projectMapForPlayers(board.map),
+              lights: lightsOfExplored(board.map, fog, vision),
+            },
+      ),
       backgroundAssetId: board.map.background?.assetId ?? null,
       fog: encode.fog(fog),
       // Stryker disable next-line StringLiteral: equivalent, every role but the game master gets the players' cut

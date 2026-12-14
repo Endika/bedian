@@ -1,6 +1,10 @@
 import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken';
-import type { Edge, GridMap } from '../../domain/board/GridMap';
+import { type FogMemory, isExplored } from '../../domain/board/fog/FogMemory';
+import type { Edge, GridMap, Light } from '../../domain/board/GridMap';
 import { isZoneVisibleToPlayers } from '../../domain/board/privacy';
+import { lightLevels } from '../../domain/board/visibility/lightLevels';
+import { buildOpacity, SIGHT_SCALE } from '../../domain/board/visibility/opacity';
+import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 
 export type BoardRole = 'gm' | 'player';
 
@@ -9,8 +13,9 @@ const asSeenByPlayers = (edge: Edge): Edge =>
 
 /**
  * The map as players may hold it, from the whole one. An undiscovered secret door is a plain wall (a
- * discovered one is stored as a door), and the zones, the tokens and the lights that a token carries
- * are left out: tokens are served by their own table, lights with them.
+ * discovered one is stored as a door), and the zones, the tokens and every light are left out: tokens
+ * are served by their own table, and lights by `lightsOfExplored`, as they depend on what the party
+ * has explored, which a stored copy of the map cannot follow.
  */
 export function projectMapForPlayers(map: GridMap): GridMap {
   return {
@@ -20,9 +25,25 @@ export function projectMapForPlayers(map: GridMap): GridMap {
       vertical: map.edges.vertical.map(asSeenByPlayers),
     },
     zones: map.zones.filter(isZoneVisibleToPlayers),
-    lights: map.lights.filter((light) => light.tokenId === null),
+    lights: [],
     tokens: [],
   };
+}
+
+/**
+ * The fixed lights that shine on a cell the party has explored: the ones its sight can already
+ * depend on, and nothing of the rooms it has not seen. The ambient light of the map is not the
+ * light's own, and a light that a token carries is not fixed.
+ */
+export function lightsOfExplored(map: GridMap, explored: FogMemory, vision: VisionPolicy): Light[] {
+  const opacity = buildOpacity(map, SIGHT_SCALE);
+  return map.lights.filter(
+    (light) =>
+      light.tokenId === null &&
+      lightLevels(map, opacity, [light], vision, 'dark').some(
+        (level, index) => level !== 'dark' && isExplored(explored, index),
+      ),
+  );
 }
 
 /**

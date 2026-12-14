@@ -68,6 +68,6 @@ Deno.serve(
     place: createPlaceHandler({ store, roles, visionFor, newId: () => crypto.randomUUID() }),
     remove: createRemoveHandler({ store, roles, visionFor }),
     patch: createPatchHandler({ store, roles, visionFor }),
-    view: createViewHandler({ store, roles, encode: { map: packMap, fog: encodeFog } }),
+    view: createViewHandler({ store, roles, visionFor, encode: { map: packMap, fog: encodeFog } }),
   }),
 );

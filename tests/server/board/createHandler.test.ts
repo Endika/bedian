@@ -135,7 +135,7 @@ describe('making a board from a map', () => {
     expect(wall).toContain('"wall"');
     expect(shown.zones).toStrictEqual([]);
     expect(shown.tokens).toStrictEqual([]);
-    expect(shown.lights.map((light) => light.id)).toStrictEqual(['l1']);
+    expect(shown.lights).toStrictEqual([]);
     expect(shown.background).toStrictEqual({ assetId: ASSET });
     expect(shown.zones.every(isZoneVisibleToPlayers)).toBe(true);
   });
