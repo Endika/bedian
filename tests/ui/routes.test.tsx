@@ -15,6 +15,7 @@ const HEADINGS: Record<string, string> = {
   '/catalogo': 'Catálogo',
   '/compendio': 'Compendio',
   '/mapas': 'Tus mapas',
+  '/campanas': 'Campañas',
   '/mesa': 'Mesa',
   '/mesa/ajustes': 'Ajustes de la mesa',
   '/entrar': 'Entrar',

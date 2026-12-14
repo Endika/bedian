@@ -94,6 +94,7 @@ h3 {
   margin: 0;
   font-size: clamp(1.875rem, 1.4rem + 2vw, 2.625rem);
   letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
 }
 
 .page-header::after {

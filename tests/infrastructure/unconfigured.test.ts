@@ -51,6 +51,8 @@ test('the characters adapter answers network to everything', async () => {
 test('the campaigns adapter answers network to everything', async () => {
   const campaigns = createUnconfiguredCampaigns();
   const network = { ok: false, error: 'network' };
+  expect(await campaigns.create('t')).toStrictEqual(network);
+  expect(await campaigns.listMine()).toStrictEqual(network);
   expect(await campaigns.ensureSandbox('p')).toStrictEqual(network);
   expect(await campaigns.getSettings('c')).toStrictEqual(network);
   expect(await campaigns.setPhysicalDice('c', true)).toStrictEqual(network);

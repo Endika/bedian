@@ -27,6 +27,17 @@ export type Campaign = {
   createdAt: string;
 };
 
+/** A campaign as the list of the person's tables shows it. */
+export type CampaignSummary = {
+  id: string;
+  title: string;
+  kind: CampaignKind;
+  /** What the person is at this table. */
+  role: CampaignRole;
+  memberCount: number;
+  createdAt: string;
+};
+
 /** A campaign as the export of the person's own data shows it: nothing about the other members but how many they are. */
 export type ExportedCampaign = Campaign &
   TableSettings & {
@@ -45,6 +56,13 @@ export type CampaignAccess = {
    * same time, returns the same campaign: the profile only counts the first time.
    */
   ensureSandbox(profileId: string): Promise<CampaignResult<Campaign>>;
+  /**
+   * Makes a campaign with the person as its gm. The title is trimmed and must be 1 to 80 characters,
+   * or the answer is `invalid`; past the limit, `too_many`.
+   */
+  create(title: string): Promise<CampaignResult<Campaign>>;
+  /** The campaigns the person belongs to, the sandbox first and then the newest. */
+  listMine(): Promise<CampaignResult<readonly CampaignSummary[]>>;
   /** The settings of a campaign the person belongs to; for any other, `forbidden`. */
   getSettings(campaignId: string): Promise<CampaignResult<CampaignSettings>>;
   /** Only a gm of the campaign may; for anyone else, `forbidden`. Existing rolls are never touched. */

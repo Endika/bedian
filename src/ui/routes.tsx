@@ -14,6 +14,10 @@ const Table = lazy(() => import('./pages/Table').then((module) => module.Table))
 const TableSettings = lazy(() =>
   import('./pages/TableSettings').then((module) => module.TableSettings),
 );
+const Campaigns = lazy(() => import('./pages/Campaigns').then((module) => module.Campaigns));
+const CampaignPage = lazy(() =>
+  import('./pages/CampaignPage').then((module) => module.CampaignPage),
+);
 const CompendiumHub = lazy(() =>
   import('./pages/compendium/CompendiumHub').then((module) => module.CompendiumHub),
 );
@@ -87,6 +91,14 @@ export const routes: AppRoute[] = [
     title: 'Ajustes de la mesa',
     component: TableSettings,
     signedIn: true,
+    inNav: false,
+  },
+  { path: '/campanas', title: 'Campañas', component: Campaigns, signedIn: true },
+  { path: '/campanas/:id', title: 'Campaña', component: CampaignPage, inNav: false },
+  {
+    path: '/campanas/:id/ajustes',
+    title: 'Ajustes de la mesa',
+    component: TableSettings,
     inNav: false,
   },
   { path: '/entrar', title: 'Entrar', component: SignIn, inNav: false },

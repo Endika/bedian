@@ -5,8 +5,11 @@ import type {
   CampaignRole,
   CampaignSettings,
   CampaignStoreError,
+  CampaignSummary,
   ExportedCampaign,
 } from '../../application/campaign/CampaignAccess';
+import { checkCampaignTitle } from '../../domain/campaign/campaignTitle';
+import { SRD_MECHANICS_ID } from '../../domain/mechanics/mechanicsIds';
 import {
   attempt as attemptOf,
   type Failure,
@@ -45,12 +48,26 @@ export type ExportedCampaignRow = TableSettingsColumns & {
   owned_by_you: boolean;
 };
 
+export type CampaignSummaryRow = {
+  id: string;
+  title: string;
+  kind: CampaignKind;
+  role: CampaignRole;
+  member_count: number;
+  created_at: string;
+};
+
+/** What a new campaign gives back; the owner is the person, so it is not asked for. */
+export type CreatedCampaignRow = Omit<CampaignRow, 'owner_id'>;
+
+const CREATED_COLUMNS = 'id,title,profile_id,kind,created_at';
 const SETTINGS_COLUMNS = 'allow_physical_dice,play_mode,gm_mode,lines,veils,romance';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
 export type SupabaseCampaignsApi = {
   rpc(fn: 'ensure_sandbox', args: { p_profile_id: string }): Reply<CampaignRow>;
+  rpc(fn: 'list_my_campaigns'): Reply<CampaignSummaryRow[]>;
   rpc(fn: 'export_campaigns'): Reply<ExportedCampaignRow[]>;
   rpc(fn: 'set_physical_dice', args: { p_campaign: string; p_enabled: boolean }): Reply<boolean>;
   /** Its one argument is named `c` in the database. */
@@ -68,6 +85,9 @@ export type SupabaseCampaignsApi = {
   ): Reply<unknown>;
   /** Row level security hides the campaigns the person does not belong to. */
   from(table: 'campaigns'): {
+    insert(row: { title: string; profile_id: string; kind: 'campaign' }): {
+      select(columns: typeof CREATED_COLUMNS): { single(): Reply<CreatedCampaignRow> };
+    };
     select(columns: typeof SETTINGS_COLUMNS): {
       eq(column: 'id', value: string): { maybeSingle(): Reply<SettingsRow> };
     };
@@ -77,6 +97,7 @@ export type SupabaseCampaignsApi = {
 const failure = (error: unknown): Failure<CampaignStoreError> => failureOf(error, mapCampaignError);
 const attempt = <T>(run: () => Promise<T>) => attemptOf(run, mapCampaignError);
 
+const INVALID = { ok: false, error: 'invalid' } as const;
 const NOT_ALLOWED = { ok: false, error: 'forbidden' } as const;
 
 /**
@@ -86,13 +107,42 @@ const NOT_ALLOWED = { ok: false, error: 'forbidden' } as const;
 const settingsFailure = (error: unknown): Failure<CampaignStoreError> =>
   (error as { code?: unknown }).code === '42501' ? NOT_ALLOWED : failure(error);
 
-const toCampaign = (row: CampaignRow): Campaign => ({
+const toCampaign = (row: CreatedCampaignRow): Campaign => ({
   id: row.id,
   title: row.title,
   profileId: row.profile_id,
   kind: row.kind,
   createdAt: row.created_at,
 });
+
+const isText = (value: unknown): value is string => typeof value === 'string';
+const isKind = (value: unknown): value is CampaignKind =>
+  value === 'sandbox' || value === 'campaign';
+const isRole = (value: unknown): value is CampaignRole => value === 'gm' || value === 'player';
+
+/** The row as the database promises it, or null when it is not. */
+function toCreated(row: CreatedCampaignRow): CreatedCampaignRow | null {
+  const { id, title, profile_id: profileId, kind, created_at: createdAt } = row;
+  if (!isText(id) || !isText(title) || !isText(profileId) || !isKind(kind) || !isText(createdAt)) {
+    return null;
+  }
+  return row;
+}
+
+function toSummary(row: CampaignSummaryRow): CampaignSummary | null {
+  const { id, title, kind, role, member_count: memberCount, created_at: createdAt } = row;
+  if (
+    !isText(id) ||
+    !isText(title) ||
+    !isKind(kind) ||
+    !isRole(role) ||
+    !Number.isInteger(memberCount) ||
+    !isText(createdAt)
+  ) {
+    return null;
+  }
+  return { id, title, kind, role, memberCount, createdAt };
+}
 
 export function createSupabaseCampaigns(api: SupabaseCampaignsApi): CampaignAccess {
   const readSettings = async (
@@ -121,6 +171,33 @@ export function createSupabaseCampaigns(api: SupabaseCampaignsApi): CampaignAcce
   };
 
   return {
+    create: (title) =>
+      attempt(async () => {
+        const checked = checkCampaignTitle(title);
+        if (!checked.ok) return INVALID;
+        const { data, error } = await api
+          .from('campaigns')
+          .insert({ title: checked.title, profile_id: SRD_MECHANICS_ID, kind: 'campaign' })
+          .select(CREATED_COLUMNS)
+          .single();
+        if (error || !data) return failure(error);
+        const created = toCreated(data);
+        return created ? { ok: true, value: toCampaign(created) } : failure(null);
+      }),
+
+    listMine: () =>
+      attempt(async () => {
+        const { data, error } = await api.rpc('list_my_campaigns');
+        if (error || !data) return failure(error);
+        const listed: CampaignSummary[] = [];
+        for (const row of data) {
+          const summary = toSummary(row);
+          if (!summary) return failure(null);
+          listed.push(summary);
+        }
+        return { ok: true, value: listed };
+      }),
+
     ensureSandbox: (profileId) =>
       attempt(async () => {
         const { data, error } = await api.rpc('ensure_sandbox', { p_profile_id: profileId });
