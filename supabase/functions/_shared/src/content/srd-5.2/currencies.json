@@ -1,0 +1,32 @@
+[
+  {
+    "abbreviation": "pc",
+    "id": "cp",
+    "name": "Pieza de cobre",
+    "valueInBase": 1
+  },
+  {
+    "abbreviation": "pp",
+    "id": "sp",
+    "name": "Pieza de plata",
+    "valueInBase": 10
+  },
+  {
+    "abbreviation": "pe",
+    "id": "ep",
+    "name": "Pieza de electro",
+    "valueInBase": 50
+  },
+  {
+    "abbreviation": "po",
+    "id": "gp",
+    "name": "Pieza de oro",
+    "valueInBase": 100
+  },
+  {
+    "abbreviation": "ppt",
+    "id": "pp",
+    "name": "Pieza de platino",
+    "valueInBase": 1000
+  }
+]

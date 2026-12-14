@@ -1,0 +1,97 @@
+[
+  {
+    "id": "common",
+    "name": "Común",
+    "rare": false
+  },
+  {
+    "id": "common-sign-language",
+    "name": "Lengua de signos común",
+    "rare": false
+  },
+  {
+    "id": "draconic",
+    "name": "Dracónico",
+    "rare": false
+  },
+  {
+    "id": "dwarvish",
+    "name": "Enano",
+    "rare": false
+  },
+  {
+    "id": "elvish",
+    "name": "Elfo",
+    "rare": false
+  },
+  {
+    "id": "giant",
+    "name": "Gigante",
+    "rare": false
+  },
+  {
+    "id": "gnomish",
+    "name": "Gnomo",
+    "rare": false
+  },
+  {
+    "id": "goblin",
+    "name": "Goblin",
+    "rare": false
+  },
+  {
+    "id": "halfling",
+    "name": "Mediano",
+    "rare": false
+  },
+  {
+    "id": "orc",
+    "name": "Orco",
+    "rare": false
+  },
+  {
+    "id": "abyssal",
+    "name": "Abisal",
+    "rare": true
+  },
+  {
+    "id": "celestial",
+    "name": "Celestial",
+    "rare": true
+  },
+  {
+    "id": "deep-speech",
+    "name": "Habla de las profundidades",
+    "rare": true
+  },
+  {
+    "id": "druidic",
+    "name": "Druídico",
+    "rare": true
+  },
+  {
+    "id": "infernal",
+    "name": "Infernal",
+    "rare": true
+  },
+  {
+    "id": "primordial",
+    "name": "Primordial",
+    "rare": true
+  },
+  {
+    "id": "sylvan",
+    "name": "Silvano",
+    "rare": true
+  },
+  {
+    "id": "thieves-cant",
+    "name": "Jerga de ladrones",
+    "rare": true
+  },
+  {
+    "id": "undercommon",
+    "name": "Infracomún",
+    "rare": true
+  }
+]

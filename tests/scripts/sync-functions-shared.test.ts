@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
@@ -19,16 +19,49 @@ describe('the committed copies of the shared code', () => {
     expect(outOfDate(REAL_ROOT)).toStrictEqual([]);
   });
 
-  test('cover the board and dice domains, the movement policy, the CSPRNG, the AI ledger and contract with its Bedrock adapter, the server code and the stores', () => {
+  test('cover the board and dice domains, the rules and the SRD data, the CSPRNG, the AI ledger and contract with its Bedrock adapter, the scene, the server code and the stores', () => {
     expect(Object.keys(renderShared(REAL_ROOT)).sort()).toStrictEqual([
       'src/application/ai/GameMasterAI.ts',
+      'src/application/ai/buildContext.ts',
+      'src/application/ai/gmInstructions.ts',
       'src/application/ai/gmTools.ts',
       'src/application/ai/narration.ts',
+      'src/application/ai/renderContext.ts',
+      'src/application/ai/tokenEstimate.ts',
       'src/application/board/MapRepository.ts',
       'src/application/board/fogCodec.ts',
       'src/application/board/mapCodec.ts',
+      'src/application/character/CharacterRepository.ts',
+      'src/application/character/characterDto.ts',
       'src/application/character/schema.ts',
+      'src/application/character/wizard/ProfileSource.ts',
+      'src/application/dice/RollMessage.ts',
       'src/composition/composeGm.ts',
+      'src/content/srd-5.2/abilities.json',
+      'src/content/srd-5.2/backgrounds.json',
+      'src/content/srd-5.2/classes.json',
+      'src/content/srd-5.2/currencies.json',
+      'src/content/srd-5.2/effects.json',
+      'src/content/srd-5.2/equipment.json',
+      'src/content/srd-5.2/feats.json',
+      'src/content/srd-5.2/game-tables.json',
+      'src/content/srd-5.2/index.ts',
+      'src/content/srd-5.2/languages.json',
+      'src/content/srd-5.2/magic-item-tables.json',
+      'src/content/srd-5.2/magic-items.json',
+      'src/content/srd-5.2/monster-index.json',
+      'src/content/srd-5.2/monsters-1.json',
+      'src/content/srd-5.2/monsters-2.json',
+      'src/content/srd-5.2/monsters-3.json',
+      'src/content/srd-5.2/monsters-4.json',
+      'src/content/srd-5.2/poisons.json',
+      'src/content/srd-5.2/profile.json',
+      'src/content/srd-5.2/rules.json',
+      'src/content/srd-5.2/skills.json',
+      'src/content/srd-5.2/species.json',
+      'src/content/srd-5.2/spells.json',
+      'src/content/srd-5.2/terms.json',
+      'src/content/srd-5.2/xp.json',
       'src/domain/ai/CostLedger.ts',
       'src/domain/assets/imageHeader.ts',
       'src/domain/board/BoardToken.ts',
@@ -51,6 +84,15 @@ describe('the committed copies of the shared code', () => {
       'src/domain/board/visibility/lightLevels.ts',
       'src/domain/board/visibility/opacity.ts',
       'src/domain/board/visibility/shadowcast.ts',
+      'src/domain/character/Advancement.ts',
+      'src/domain/character/Character.ts',
+      'src/domain/character/CharacterRulesError.ts',
+      'src/domain/character/DerivedStats.ts',
+      'src/domain/character/ValidationIssue.ts',
+      'src/domain/character/abilityScoreGeneration.ts',
+      'src/domain/character/creation.ts',
+      'src/domain/character/deriveStats.ts',
+      'src/domain/character/levelUp.ts',
       'src/domain/dice/DiceSpec.ts',
       'src/domain/dice/DiceSpecError.ts',
       'src/domain/dice/RollOutcome.ts',
@@ -59,10 +101,54 @@ describe('the committed copies of the shared code', () => {
       'src/domain/dice/outcomeFromFaces.ts',
       'src/domain/dice/parseDiceSpec.ts',
       'src/domain/dice/rollDice.ts',
+      'src/domain/mechanics/AdvancementPolicy.ts',
+      'src/domain/mechanics/DerivationPolicy.ts',
+      'src/domain/mechanics/MechanicsError.ts',
+      'src/domain/mechanics/MechanicsRegistry.ts',
       'src/domain/mechanics/MovementPolicy.ts',
+      'src/domain/mechanics/SheetLayout.ts',
       'src/domain/mechanics/VisionPolicy.ts',
+      'src/domain/mechanics/mechanicsIds.ts',
+      'src/domain/mechanics/srd/abilityScores.ts',
+      'src/domain/mechanics/srd/armorClass.ts',
+      'src/domain/mechanics/srd/attempt.ts',
+      'src/domain/mechanics/srd/classAdvancement.ts',
+      'src/domain/mechanics/srd/creationAbilities.ts',
+      'src/domain/mechanics/srd/creationChoices.ts',
+      'src/domain/mechanics/srd/creationEquipment.ts',
+      'src/domain/mechanics/srd/creationProficiencies.ts',
+      'src/domain/mechanics/srd/creationRedundancy.ts',
+      'src/domain/mechanics/srd/effects.ts',
+      'src/domain/mechanics/srd/featChoices.ts',
+      'src/domain/mechanics/srd/featPicks.ts',
+      'src/domain/mechanics/srd/featureRequests.ts',
+      'src/domain/mechanics/srd/hitPoints.ts',
+      'src/domain/mechanics/srd/levelUpApply.ts',
+      'src/domain/mechanics/srd/levelUpOptions.ts',
+      'src/domain/mechanics/srd/multiclass.ts',
+      'src/domain/mechanics/srd/proficiencies.ts',
+      'src/domain/mechanics/srd/replacements.ts',
+      'src/domain/mechanics/srd/resolveCharacter.ts',
+      'src/domain/mechanics/srd/skillOffers.ts',
+      'src/domain/mechanics/srd/skills.ts',
+      'src/domain/mechanics/srd/speed.ts',
+      'src/domain/mechanics/srd/spellRules.ts',
+      'src/domain/mechanics/srd/spellcasting.ts',
+      'src/domain/mechanics/srd/srdAdvancement.ts',
+      'src/domain/mechanics/srd/srdCreation.ts',
+      'src/domain/mechanics/srd/srdDerivation.ts',
       'src/domain/mechanics/srd/srdMovement.ts',
+      'src/domain/mechanics/srd/srdSheetFacts.ts',
+      'src/domain/mechanics/srd/srdSheetLayout.ts',
       'src/domain/mechanics/srd/srdVision.ts',
+      'src/domain/mechanics/srd/subclassSpells.ts',
+      'src/domain/mechanics/srd/weaponMasteries.ts',
+      'src/domain/rules/ProfileError.ts',
+      'src/domain/rules/RuleProfile.ts',
+      'src/domain/rules/abilityModifier.ts',
+      'src/domain/rules/assertGameTables.ts',
+      'src/domain/rules/grants.ts',
+      'src/domain/rules/resolveProfile.ts',
       'src/domain/shared/Rng.ts',
       'src/domain/shared/lists.ts',
       'src/infrastructure/ai/bedrockGameMaster.ts',
@@ -70,12 +156,15 @@ describe('the committed copies of the shared code', () => {
       'src/infrastructure/ai/scriptedGameMaster.ts',
       'src/infrastructure/ai/toolSchema.ts',
       'src/infrastructure/ai/unavailableGameMaster.ts',
+      'src/infrastructure/character/srdProfileSource.ts',
+      'src/infrastructure/character/srdRuleProfiles.ts',
       'src/infrastructure/r2/r2ObjectStorage.ts',
       'src/infrastructure/random/cryptoRng.ts',
       'src/infrastructure/supabase/serverAiLedger.ts',
       'src/infrastructure/supabase/serverAssetStore.ts',
       'src/infrastructure/supabase/serverBoardStore.ts',
       'src/infrastructure/supabase/serverRollStore.ts',
+      'src/infrastructure/supabase/serverSceneSource.ts',
       'src/infrastructure/supabase/tokenRow.ts',
       'src/server/ai/bedrockEnv.ts',
       'src/server/ai/budget.ts',
@@ -170,6 +259,11 @@ describe('withExtensions', () => {
     ).toBe("import './x.ts';\nconst m = await import('./y.ts');\nawait import('npm:z');");
   });
 
+  test('keeps the extension of an import of data, and its attributes', () => {
+    const source = "const m = import('./x.json', { with: { type: 'json' } });";
+    expect(withExtensions(source)).toBe(source);
+  });
+
   test('leaves alone what only looks like an import in the middle of a line', () => {
     const source = [
       "// see import { a } from './a'",
@@ -248,6 +342,13 @@ describe('syncShared', () => {
     write('src/infrastructure/supabase/serverRollStore.ts', 'export const s = 1;\n');
     write('src/infrastructure/supabase/tokenRow.ts', 'export const row = 1;\n');
     write('src/server/dice/x.ts', 'export const x = 1;\n');
+    write('src/domain/character/c.ts', 'export const c = 1;\n');
+    write('src/domain/rules/r.ts', 'export const r = 1;\n');
+    for (const file of SHARED_SOURCES.filter((entry) => /\.(ts|json)$/.test(entry))) {
+      if (!existsSync(path.join(root, file))) {
+        write(file, file.endsWith('.json') ? '{ "data": 1 }\n' : 'export const s = 1;\n');
+      }
+    }
   });
 
   afterEach(() => {
@@ -258,7 +359,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(32);
+    expect(changed).toHaveLength(71);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -266,6 +367,11 @@ describe('syncShared', () => {
     expect(() => copy('src/domain/shared/other.ts')).toThrow();
     expect(() => copy('src/infrastructure/ai/localGameMaster.ts')).toThrow();
     expect(() => copy('src/application/ai/GmGateway.ts')).toThrow();
+  });
+
+  test('copies the data as it is, without a header, as JSON has no comments', () => {
+    syncShared(root);
+    expect(copy('src/content/srd-5.2/classes.json')).toBe('{ "data": 1 }\n');
   });
 
   test('changes nothing the second time', () => {
@@ -283,7 +389,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(32);
+    expect(outOfDate(root)).toHaveLength(71);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -295,7 +401,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(32);
-    expect(syncShared(root)).toHaveLength(32);
+    expect(outOfDate(root)).toHaveLength(71);
+    expect(syncShared(root)).toHaveLength(71);
   });
 });

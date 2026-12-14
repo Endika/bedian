@@ -1,0 +1,3356 @@
+{
+  "armors": [
+    {
+      "baseAc": 14,
+      "bundleSize": 1,
+      "categories": [
+        "armor",
+        "medium-armor"
+      ],
+      "category": "medium",
+      "cost": {
+        "amount": 400,
+        "currencyId": "gp"
+      },
+      "dexCap": 2,
+      "id": "breastplate",
+      "name": "Coraza",
+      "stealthDisadvantage": false,
+      "strengthRequirement": null,
+      "weight": 10
+    },
+    {
+      "baseAc": 16,
+      "bundleSize": 1,
+      "categories": [
+        "armor",
+        "heavy-armor"
+      ],
+      "category": "heavy",
+      "cost": {
+        "amount": 75,
+        "currencyId": "gp"
+      },
+      "dexCap": 0,
+      "id": "chain-mail",
+      "name": "Cota de malla",
+      "stealthDisadvantage": true,
+      "strengthRequirement": 13,
+      "weight": 27.5
+    },
+    {
+      "baseAc": 13,
+      "bundleSize": 1,
+      "categories": [
+        "armor",
+        "medium-armor"
+      ],
+      "category": "medium",
+      "cost": {
+        "amount": 50,
+        "currencyId": "gp"
+      },
+      "dexCap": 2,
+      "id": "chain-shirt",
+      "name": "Camisa de malla",
+      "stealthDisadvantage": false,
+      "strengthRequirement": null,
+      "weight": 10
+    },
+    {
+      "baseAc": 15,
+      "bundleSize": 1,
+      "categories": [
+        "armor",
+        "medium-armor"
+      ],
+      "category": "medium",
+      "cost": {
+        "amount": 750,
+        "currencyId": "gp"
+      },
+      "dexCap": 2,
+      "id": "half-plate-armor",
+      "name": "Media armadura",
+      "stealthDisadvantage": true,
+      "strengthRequirement": null,
+      "weight": 20
+    },
+    {
+      "baseAc": 12,
+      "bundleSize": 1,
+      "categories": [
+        "armor",
+        "medium-armor"
+      ],
+      "category": "medium",
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "dexCap": 2,
+      "id": "hide-armor",
+      "name": "Armadura de pieles",
+      "stealthDisadvantage": false,
+      "strengthRequirement": null,
+      "weight": 6
+    },
+    {
+      "baseAc": 11,
+      "bundleSize": 1,
+      "categories": [
+        "armor",
+        "light-armor"
+      ],
+      "category": "light",
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "dexCap": null,
+      "id": "leather-armor",
+      "name": "Armadura de cuero",
+      "stealthDisadvantage": false,
+      "strengthRequirement": null,
+      "weight": 5
+    },
+    {
+      "baseAc": 11,
+      "bundleSize": 1,
+      "categories": [
+        "armor",
+        "light-armor"
+      ],
+      "category": "light",
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "dexCap": null,
+      "id": "padded-armor",
+      "name": "Armadura acolchada",
+      "stealthDisadvantage": true,
+      "strengthRequirement": null,
+      "weight": 4
+    },
+    {
+      "baseAc": 18,
+      "bundleSize": 1,
+      "categories": [
+        "armor",
+        "heavy-armor"
+      ],
+      "category": "heavy",
+      "cost": {
+        "amount": 1500,
+        "currencyId": "gp"
+      },
+      "dexCap": 0,
+      "id": "plate-armor",
+      "name": "Armadura de placas",
+      "stealthDisadvantage": true,
+      "strengthRequirement": 15,
+      "weight": 32.5
+    },
+    {
+      "baseAc": 14,
+      "bundleSize": 1,
+      "categories": [
+        "armor",
+        "heavy-armor"
+      ],
+      "category": "heavy",
+      "cost": {
+        "amount": 30,
+        "currencyId": "gp"
+      },
+      "dexCap": 0,
+      "id": "ring-mail",
+      "name": "Cota guarnecida",
+      "stealthDisadvantage": true,
+      "strengthRequirement": null,
+      "weight": 20
+    },
+    {
+      "baseAc": 14,
+      "bundleSize": 1,
+      "categories": [
+        "armor",
+        "medium-armor"
+      ],
+      "category": "medium",
+      "cost": {
+        "amount": 50,
+        "currencyId": "gp"
+      },
+      "dexCap": 2,
+      "id": "scale-mail",
+      "name": "Cota de escamas",
+      "stealthDisadvantage": true,
+      "strengthRequirement": null,
+      "weight": 22.5
+    },
+    {
+      "baseAc": 2,
+      "bundleSize": 1,
+      "categories": [
+        "armor",
+        "shields"
+      ],
+      "category": "shield",
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "dexCap": 0,
+      "id": "shield",
+      "name": "Escudo",
+      "stealthDisadvantage": false,
+      "strengthRequirement": null,
+      "weight": 3
+    },
+    {
+      "baseAc": 17,
+      "bundleSize": 1,
+      "categories": [
+        "armor",
+        "heavy-armor"
+      ],
+      "category": "heavy",
+      "cost": {
+        "amount": 200,
+        "currencyId": "gp"
+      },
+      "dexCap": 0,
+      "id": "splint-armor",
+      "name": "Armadura de bandas",
+      "stealthDisadvantage": true,
+      "strengthRequirement": 15,
+      "weight": 30
+    },
+    {
+      "baseAc": 12,
+      "bundleSize": 1,
+      "categories": [
+        "armor",
+        "light-armor"
+      ],
+      "category": "light",
+      "cost": {
+        "amount": 45,
+        "currencyId": "gp"
+      },
+      "dexCap": null,
+      "id": "studded-leather-armor",
+      "name": "Armadura de cuero tachonado",
+      "stealthDisadvantage": false,
+      "strengthRequirement": null,
+      "weight": 6.5
+    }
+  ],
+  "itemCategories": [
+    {
+      "id": "adventuring-gear",
+      "name": "Equipo de aventureros"
+    },
+    {
+      "id": "ammunition",
+      "name": "Munición"
+    },
+    {
+      "id": "arcane-foci",
+      "name": "Canalizadores arcanos"
+    },
+    {
+      "id": "armor",
+      "name": "Armaduras"
+    },
+    {
+      "id": "artisans-tools",
+      "name": "Herramientas de artesano"
+    },
+    {
+      "id": "druidic-foci",
+      "name": "Canalizadores druídicos"
+    },
+    {
+      "id": "equipment-packs",
+      "name": "Paquetes de equipo"
+    },
+    {
+      "id": "gaming-sets",
+      "name": "Juegos"
+    },
+    {
+      "id": "heavy-armor",
+      "name": "Armaduras pesadas"
+    },
+    {
+      "id": "holy-symbols",
+      "name": "Símbolos sagrados"
+    },
+    {
+      "id": "light-armor",
+      "name": "Armaduras ligeras"
+    },
+    {
+      "id": "martial-melee-weapons",
+      "name": "Armas cuerpo a cuerpo marciales"
+    },
+    {
+      "id": "martial-ranged-weapons",
+      "name": "Armas a distancia marciales"
+    },
+    {
+      "id": "martial-weapons",
+      "name": "Armas marciales"
+    },
+    {
+      "id": "medium-armor",
+      "name": "Armaduras medias"
+    },
+    {
+      "id": "melee-weapons",
+      "name": "Armas cuerpo a cuerpo"
+    },
+    {
+      "id": "musical-instruments",
+      "name": "Instrumentos musicales"
+    },
+    {
+      "id": "other-tools",
+      "name": "Otras herramientas"
+    },
+    {
+      "id": "ranged-weapons",
+      "name": "Armas a distancia"
+    },
+    {
+      "id": "shields",
+      "name": "Escudos"
+    },
+    {
+      "id": "simple-melee-weapons",
+      "name": "Armas cuerpo a cuerpo sencillas"
+    },
+    {
+      "id": "simple-ranged-weapons",
+      "name": "Armas a distancia sencillas"
+    },
+    {
+      "id": "simple-weapons",
+      "name": "Armas sencillas"
+    },
+    {
+      "id": "tools",
+      "name": "Herramientas"
+    },
+    {
+      "id": "weapons",
+      "name": "Armas"
+    }
+  ],
+  "items": [
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 25,
+        "currencyId": "gp"
+      },
+      "id": "acid",
+      "name": "Ácido",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 50,
+        "currencyId": "gp"
+      },
+      "id": "alchemists-fire",
+      "name": "Fuego de alquimista",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "artisans-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 50,
+        "currencyId": "gp"
+      },
+      "id": "alchemists-supplies",
+      "name": "Suministros de alquimista",
+      "weight": 4
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear",
+        "holy-symbols"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "id": "amulet",
+      "name": "Amuleto",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 50,
+        "currencyId": "gp"
+      },
+      "id": "antitoxin",
+      "name": "Antitoxina",
+      "weight": null
+    },
+    {
+      "bundleSize": 20,
+      "categories": [
+        "ammunition"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "arrows",
+      "name": "Flechas",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 2,
+        "currencyId": "gp"
+      },
+      "id": "backpack",
+      "name": "Mochila",
+      "weight": 2.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "musical-instruments",
+        "tools"
+      ],
+      "cost": {
+        "amount": 30,
+        "currencyId": "gp"
+      },
+      "id": "bagpipes",
+      "name": "Gaita",
+      "weight": 3
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "ball-bearings",
+      "name": "Bolas de metal",
+      "weight": 1
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 2,
+        "currencyId": "gp"
+      },
+      "id": "barrel",
+      "name": "Barril",
+      "weight": 35
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 4,
+        "currencyId": "sp"
+      },
+      "id": "basket",
+      "name": "Cesta",
+      "weight": 1
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "bedroll",
+      "name": "Petate",
+      "weight": 3.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "bell",
+      "name": "Campana",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "sp"
+      },
+      "id": "blanket",
+      "name": "Manta",
+      "weight": 1.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "block-and-tackle",
+      "name": "Polipasto",
+      "weight": 2.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 25,
+        "currencyId": "gp"
+      },
+      "id": "book",
+      "name": "Libro",
+      "weight": 2.5
+    },
+    {
+      "bundleSize": 20,
+      "categories": [
+        "ammunition"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "bolts",
+      "name": "Virotes",
+      "weight": 0.75
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 2,
+        "currencyId": "gp"
+      },
+      "id": "bottle-glass",
+      "name": "Botella de cristal",
+      "weight": 1
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "artisans-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 20,
+        "currencyId": "gp"
+      },
+      "id": "brewers-supplies",
+      "name": "Suministros de cervecero",
+      "weight": 4.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "cp"
+      },
+      "id": "bucket",
+      "name": "Cubo",
+      "weight": 1
+    },
+    {
+      "bundleSize": 10,
+      "categories": [
+        "ammunition"
+      ],
+      "cost": {
+        "amount": 3,
+        "currencyId": "gp"
+      },
+      "id": "bullets-firearm",
+      "name": "Balas de arma de fuego",
+      "weight": 1
+    },
+    {
+      "bundleSize": 20,
+      "categories": [
+        "ammunition"
+      ],
+      "cost": {
+        "amount": 4,
+        "currencyId": "cp"
+      },
+      "id": "bullets-sling",
+      "name": "Proyectiles de honda",
+      "weight": 0.75
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear",
+        "equipment-packs"
+      ],
+      "cost": {
+        "amount": 16,
+        "currencyId": "gp"
+      },
+      "id": "burglars-pack",
+      "name": "Paquete de ladrón",
+      "weight": 21
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "artisans-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "id": "calligraphers-supplies",
+      "name": "Suministros de calígrafo",
+      "weight": 2.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "caltrops",
+      "name": "Abrojos",
+      "weight": 1
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "cp"
+      },
+      "id": "candle",
+      "name": "Vela",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "artisans-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 8,
+        "currencyId": "gp"
+      },
+      "id": "carpenters-tools",
+      "name": "Herramientas de carpintero",
+      "weight": 3
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "artisans-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 15,
+        "currencyId": "gp"
+      },
+      "id": "cartographer-tools",
+      "name": "Herramientas de cartógrafo",
+      "weight": 3
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "case-crossbow-bolt",
+      "name": "Estuche para virotes de ballesta",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "case-map-or-scroll",
+      "name": "Estuche para mapas o pergaminos",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "id": "chain",
+      "name": "Cadena",
+      "weight": 5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "id": "chest",
+      "name": "Cofre",
+      "weight": 12.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 25,
+        "currencyId": "gp"
+      },
+      "id": "climbers-kit",
+      "name": "Útiles de escalada",
+      "weight": 6
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 15,
+        "currencyId": "gp"
+      },
+      "id": "clothes-fine",
+      "name": "Ropas de calidad",
+      "weight": 3
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 2,
+        "currencyId": "gp"
+      },
+      "id": "clothes-travelers",
+      "name": "Ropas de viaje",
+      "weight": 2
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "artisans-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "id": "cobblers-tools",
+      "name": "Herramientas de zapatero",
+      "weight": 2.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 25,
+        "currencyId": "gp"
+      },
+      "id": "component-pouch",
+      "name": "Saquito de componentes",
+      "weight": 1
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "artisans-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "cooks-utensils",
+      "name": "Útiles de cocinero",
+      "weight": 4
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "id": "costume",
+      "name": "Disfraz",
+      "weight": 2
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 2,
+        "currencyId": "gp"
+      },
+      "id": "crowbar",
+      "name": "Palanqueta",
+      "weight": 2.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "arcane-foci",
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "id": "crystal",
+      "name": "Cristal",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "gaming-sets",
+        "tools"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "sp"
+      },
+      "id": "dice",
+      "name": "Dados",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear",
+        "equipment-packs"
+      ],
+      "cost": {
+        "amount": 39,
+        "currencyId": "gp"
+      },
+      "id": "diplomat-pack",
+      "name": "Paquete de diplomático",
+      "weight": 19.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear",
+        "other-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 25,
+        "currencyId": "gp"
+      },
+      "id": "disguise-kit",
+      "name": "Útiles para disfrazarse",
+      "weight": 1.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "gaming-sets",
+        "tools"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "dragonchess",
+      "name": "Ajedrez dragón",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "musical-instruments",
+        "tools"
+      ],
+      "cost": {
+        "amount": 6,
+        "currencyId": "gp"
+      },
+      "id": "drum",
+      "name": "Tambor",
+      "weight": 1.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "musical-instruments",
+        "tools"
+      ],
+      "cost": {
+        "amount": 25,
+        "currencyId": "gp"
+      },
+      "id": "dulcimer",
+      "name": "Dulcémele",
+      "weight": 5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear",
+        "equipment-packs"
+      ],
+      "cost": {
+        "amount": 12,
+        "currencyId": "gp"
+      },
+      "id": "dungeoneer-pack",
+      "name": "Paquete de explorador de mazmorras",
+      "weight": 27.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear",
+        "holy-symbols"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "id": "emblem",
+      "name": "Emblema",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear",
+        "equipment-packs"
+      ],
+      "cost": {
+        "amount": 40,
+        "currencyId": "gp"
+      },
+      "id": "entertainers-pack",
+      "name": "Paquete de artista",
+      "weight": 29.25
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear",
+        "equipment-packs"
+      ],
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "id": "explorers-pack",
+      "name": "Paquete de explorador",
+      "weight": 27.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 2,
+        "currencyId": "cp"
+      },
+      "id": "flask",
+      "name": "Frasco",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "musical-instruments",
+        "tools"
+      ],
+      "cost": {
+        "amount": 2,
+        "currencyId": "gp"
+      },
+      "id": "flute",
+      "name": "Flauta",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "other-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 15,
+        "currencyId": "gp"
+      },
+      "id": "forgery-kit",
+      "name": "Útiles para falsificar",
+      "weight": 2.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "artisans-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 30,
+        "currencyId": "gp"
+      },
+      "id": "glassblowers-tools",
+      "name": "Herramientas de soplador de vidrio",
+      "weight": 2.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 2,
+        "currencyId": "gp"
+      },
+      "id": "grappling-hook",
+      "name": "Garfio de escalada",
+      "weight": 2
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "id": "healers-kit",
+      "name": "Útiles de sanador",
+      "weight": 1.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "other-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "id": "herbalism-kit",
+      "name": "Útiles de herborista",
+      "weight": 1.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 25,
+        "currencyId": "gp"
+      },
+      "id": "holy-water",
+      "name": "Agua bendita",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "musical-instruments",
+        "tools"
+      ],
+      "cost": {
+        "amount": 3,
+        "currencyId": "gp"
+      },
+      "id": "horn",
+      "name": "Cuerno",
+      "weight": 1
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "id": "hunting-trap",
+      "name": "Trampa para cazar",
+      "weight": 12.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "id": "ink",
+      "name": "Tinta",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 2,
+        "currencyId": "cp"
+      },
+      "id": "ink-pen",
+      "name": "Pluma",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "artisans-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 25,
+        "currencyId": "gp"
+      },
+      "id": "jewelers-tools",
+      "name": "Herramientas de joyero",
+      "weight": 1
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 2,
+        "currencyId": "cp"
+      },
+      "id": "jug",
+      "name": "Jarro",
+      "weight": 2
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "sp"
+      },
+      "id": "ladder",
+      "name": "Escalera",
+      "weight": 12.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "sp"
+      },
+      "id": "lamp",
+      "name": "Lámpara",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "id": "lantern-bullseye",
+      "name": "Linterna de ojo de buey",
+      "weight": 1
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "id": "lantern-hooded",
+      "name": "Linterna sorda",
+      "weight": 1
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "artisans-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "id": "leatherworkers-tools",
+      "name": "Herramientas de curtidor",
+      "weight": 2.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "id": "lock",
+      "name": "Cerradura",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "musical-instruments",
+        "tools"
+      ],
+      "cost": {
+        "amount": 35,
+        "currencyId": "gp"
+      },
+      "id": "lute",
+      "name": "Laúd",
+      "weight": 1
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "musical-instruments",
+        "tools"
+      ],
+      "cost": {
+        "amount": 30,
+        "currencyId": "gp"
+      },
+      "id": "lyre",
+      "name": "Lira",
+      "weight": 1
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 100,
+        "currencyId": "gp"
+      },
+      "id": "magnifying-glass",
+      "name": "Lupa",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 2,
+        "currencyId": "gp"
+      },
+      "id": "manacles",
+      "name": "Esposas",
+      "weight": 3
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "artisans-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "id": "masons-tools",
+      "name": "Herramientas de albañil",
+      "weight": 4
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "map",
+      "name": "Mapa",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "id": "mirror",
+      "name": "Espejo",
+      "weight": 0.25
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "other-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 25,
+        "currencyId": "gp"
+      },
+      "id": "navigators-tools",
+      "name": "Herramientas de navegante",
+      "weight": 1
+    },
+    {
+      "bundleSize": 50,
+      "categories": [
+        "ammunition"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "needles",
+      "name": "Dardos",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "net",
+      "name": "Red",
+      "weight": 1.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "sp"
+      },
+      "id": "oil",
+      "name": "Aceite",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "arcane-foci",
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 20,
+        "currencyId": "gp"
+      },
+      "id": "orb",
+      "name": "Orbe",
+      "weight": 1.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "artisans-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "id": "painters-supplies",
+      "name": "Suministros de pintor",
+      "weight": 2.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "musical-instruments",
+        "tools"
+      ],
+      "cost": {
+        "amount": 12,
+        "currencyId": "gp"
+      },
+      "id": "pan-flute",
+      "name": "Flauta de pan",
+      "weight": 1
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 2,
+        "currencyId": "sp"
+      },
+      "id": "paper",
+      "name": "Papel",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "sp"
+      },
+      "id": "parchment",
+      "name": "Pergamino",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "id": "perfume",
+      "name": "Perfume",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "other-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 50,
+        "currencyId": "gp"
+      },
+      "id": "poisoners-kit",
+      "name": "Útiles de envenenador",
+      "weight": 1
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "gaming-sets",
+        "tools"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "sp"
+      },
+      "id": "playing-cards",
+      "name": "Naipes",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 100,
+        "currencyId": "gp"
+      },
+      "id": "poison-basic",
+      "name": "Veneno básico",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "cp"
+      },
+      "id": "pole",
+      "name": "Vara",
+      "weight": 3.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 2,
+        "currencyId": "gp"
+      },
+      "id": "pot-iron",
+      "name": "Olla de hierro",
+      "weight": 5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 50,
+        "currencyId": "gp"
+      },
+      "id": "potion-of-healing",
+      "name": "Poción de curación",
+      "weight": 0.25
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "artisans-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "id": "potters-tools",
+      "name": "Herramientas de alfarero",
+      "weight": 1.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "sp"
+      },
+      "id": "pouch",
+      "name": "Bolsa",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear",
+        "equipment-packs"
+      ],
+      "cost": {
+        "amount": 33,
+        "currencyId": "gp"
+      },
+      "id": "priests-pack",
+      "name": "Paquete de sacerdote",
+      "weight": 14.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "quiver",
+      "name": "Aljaba",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 4,
+        "currencyId": "gp"
+      },
+      "id": "ram-portable",
+      "name": "Ariete portátil",
+      "weight": 17.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "sp"
+      },
+      "id": "rations",
+      "name": "Raciones",
+      "weight": 1
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear",
+        "holy-symbols"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "id": "reliquary",
+      "name": "Relicario",
+      "weight": 1
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "robe",
+      "name": "Túnica",
+      "weight": 2
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "arcane-foci",
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "id": "rod",
+      "name": "Vara",
+      "weight": 1
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "rope",
+      "name": "Cuerda",
+      "weight": 2.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "cp"
+      },
+      "id": "sack",
+      "name": "Saco",
+      "weight": 0.25
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear",
+        "equipment-packs"
+      ],
+      "cost": {
+        "amount": 40,
+        "currencyId": "gp"
+      },
+      "id": "scholars-pack",
+      "name": "Paquete de erudito",
+      "weight": 11
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "musical-instruments",
+        "tools"
+      ],
+      "cost": {
+        "amount": 2,
+        "currencyId": "gp"
+      },
+      "id": "shawm",
+      "name": "Chirimía",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 2,
+        "currencyId": "gp"
+      },
+      "id": "shovel",
+      "name": "Pala",
+      "weight": 2.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "cp"
+      },
+      "id": "signal-whistle",
+      "name": "Silbato de supervivencia",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "artisans-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 20,
+        "currencyId": "gp"
+      },
+      "id": "smiths-tools",
+      "name": "Herramientas de herrero",
+      "weight": 4
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 50,
+        "currencyId": "gp"
+      },
+      "id": "spellbook",
+      "name": "Libro de conjuros",
+      "weight": 1.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 30,
+        "currencyId": "gp"
+      },
+      "id": "spell-scroll-cantrip",
+      "name": "Pergamino de conjuro (truco)",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 50,
+        "currencyId": "gp"
+      },
+      "id": "spell-scroll-level-1",
+      "name": "Pergamino de conjuro (nivel 1)",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "spikes-iron",
+      "name": "Puntas de hierro",
+      "weight": 2.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "druidic-foci",
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "sprig-of-mistletoe",
+      "name": "Rama de muérdago",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1000,
+        "currencyId": "gp"
+      },
+      "id": "spyglass",
+      "name": "Catalejo",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "arcane-foci",
+        "adventuring-gear",
+        "druidic-foci"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "id": "staff",
+      "name": "Bastón",
+      "weight": 2
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "sp"
+      },
+      "id": "string",
+      "name": "Cordel",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 2,
+        "currencyId": "gp"
+      },
+      "id": "tent",
+      "name": "Tienda",
+      "weight": 10
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "other-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 25,
+        "currencyId": "gp"
+      },
+      "id": "thieves-tools",
+      "name": "Herramientas de ladrón",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "gaming-sets",
+        "tools"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "three-dragon-ante",
+      "name": "Apuesta de los tres dragones",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 5,
+        "currencyId": "sp"
+      },
+      "id": "tinderbox",
+      "name": "Yesquero",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "artisans-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 50,
+        "currencyId": "gp"
+      },
+      "id": "tinkers-tools",
+      "name": "Herramientas de manitas",
+      "weight": 5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "cp"
+      },
+      "id": "torch",
+      "name": "Antorcha",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "vial",
+      "name": "Vial",
+      "weight": null
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "musical-instruments",
+        "tools"
+      ],
+      "cost": {
+        "amount": 30,
+        "currencyId": "gp"
+      },
+      "id": "viol",
+      "name": "Viola",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "arcane-foci",
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "id": "wand",
+      "name": "Varita",
+      "weight": 0.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 2,
+        "currencyId": "sp"
+      },
+      "id": "waterskin",
+      "name": "Cantimplora",
+      "weight": 2.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "artisans-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "weavers-tools",
+      "name": "Herramientas de tejedor",
+      "weight": 2.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "artisans-tools",
+        "tools"
+      ],
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "id": "woodcarvers-tools",
+      "name": "Herramientas de ebanista",
+      "weight": 2.5
+    },
+    {
+      "bundleSize": 1,
+      "categories": [
+        "druidic-foci",
+        "adventuring-gear"
+      ],
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "id": "yew-wand",
+      "name": "Varita de tejo",
+      "weight": 0.5
+    }
+  ],
+  "weaponMasteries": [
+    {
+      "description": "Si aciertas a una criatura con una tirada de ataque cuerpo a cuerpo con esta arma, puedes hacer una tirada de ataque cuerpo a cuerpo con el arma contra una segunda criatura que se encuentre a 1,5 m o menos de la primera y que también esté a tu alcance. Si aciertas, la segunda criatura sufrirá el daño del arma, pero no sumarás tu modificador por característica a ese daño salvo que el modificador sea negativo. Solo puedes hacer este ataque extra una vez por turno.",
+      "id": "cleave",
+      "name": "Hender"
+    },
+    {
+      "description": "Si tu tirada de ataque con esta arma no acierta a una criatura, puedes causarle una cantidad de daño igual al modificador por característica que hayas usado para hacer la tirada de ataque. Este daño es del mismo tipo que inflija el arma y solo se puede incrementar si aumentas el modificador por característica.",
+      "id": "graze",
+      "name": "Rozar"
+    },
+    {
+      "description": "Cuando hagas el ataque extra de la propiedad “ligera”, puedes hacerlo como parte de la acción de atacar en vez de como acción adicional. Solo puedes hacer este ataque extra una vez por turno.",
+      "id": "nick",
+      "name": "Mellar"
+    },
+    {
+      "description": "Si aciertas a una criatura con esta arma, puedes empujarla hasta 3 m respecto a ti en línea recta si es Grande o más pequeña.",
+      "id": "push",
+      "name": "Empujar"
+    },
+    {
+      "description": "Si aciertas a una criatura con esta arma, tendrá desventaja en su próxima tirada de ataque antes del principio de tu siguiente turno.",
+      "id": "sap",
+      "name": "Debilitar"
+    },
+    {
+      "description": "Si aciertas a una criatura con esta arma y le causas daño, puedes reducir su velocidad en 3 m hasta el principio de tu siguiente turno. Si la criatura sufre más de un ataque con armas que tengan esta propiedad, la reducción de su velocidad no superará los 3 m.",
+      "id": "slow",
+      "name": "Ralentizar"
+    },
+    {
+      "description": "Si aciertas a una criatura con esta arma, puedes obligarla a hacer una tirada de salvación de Constitución (CD 8 más el modificador por característica usado en la tirada de ataque y tu bonificador por competencia). Si la falla, tendrá el estado de derribada.",
+      "id": "topple",
+      "name": "Derribar"
+    },
+    {
+      "description": "Si aciertas a una criatura con esta arma y le causas daño, tendrás ventaja en tu siguiente tirada de ataque contra esa criatura antes del final de tu siguiente turno.",
+      "id": "vex",
+      "name": "Molestar"
+    }
+  ],
+  "weaponProperties": [
+    {
+      "description": "Solo puedes realizar un ataque a distancia usando un arma con esta propiedad si tienes munición para ella. El tipo de munición necesaria se especifica junto con el alcance del arma. Cada ataque gasta una unidad de munición. Extraer la munición forma parte del ataque (necesitas una mano libre para cargar un arma de una mano). Tras un combate, puedes dedicar 1 minuto a recuperar la mitad de la munición (redondeada hacia abajo) que hayas usado en él.",
+      "id": "ammunition",
+      "name": "Munición"
+    },
+    {
+      "description": "Cuando ataques con un arma sutil, podrás elegir realizar las tiradas de ataque y de daño con el modificador por Fuerza o con el modificador por Destreza. Eso sí, deberás usar el mismo modificador para ambas tiradas.",
+      "id": "finesse",
+      "name": "Sutil"
+    },
+    {
+      "description": "Tendrás desventaja en las tiradas de ataque con un arma pesada si es un arma cuerpo a cuerpo y tu puntuación de Fuerza no llega a 13 o si es un arma a distancia y tu puntuación de Destreza no llega a 13.",
+      "id": "heavy",
+      "name": "Pesada"
+    },
+    {
+      "description": "Cuando lleves a cabo la acción de atacar en tu turno y ataques con un arma ligera, podrás hacer un ataque extra como acción adicional más adelante en el mismo turno. Ese ataque extra debe hacerse con otra arma ligera y no sumarás tu modificador por característica al daño del ataque extra salvo que el modificador sea negativo. Por ejemplo, puedes atacar con una espada corta en una mano y una daga en la otra usando la acción de atacar y una acción adicional, pero no sumarás tu modificador por Fuerza o Destreza a la tirada de daño de la acción adicional salvo que el modificador sea negativo.",
+      "id": "light",
+      "name": "Ligera"
+    },
+    {
+      "description": "Cuando utilices una acción, una acción adicional o una reacción para atacar con un arma con recarga, solo podrás disparar una unidad de munición, incluso aunque normalmente pudieras hacer más de un ataque.",
+      "id": "loading",
+      "name": "Recarga"
+    },
+    {
+      "description": "El alcance de un arma a distancia aparece entre paréntesis después de las propiedades “arrojadiza” o “munición”. El alcance muestra dos números: el primero es el alcance normal y el segundo es el alcance largo, ambos indicados en metros. Cuando ataques a un objetivo que esté más allá del alcance normal, tendrás desventaja en la tirada de ataque, y no podrás atacar a un objetivo que esté más allá del alcance largo.",
+      "id": "range",
+      "name": "Alcance"
+    },
+    {
+      "description": "Cuando empleas un arma con esta propiedad, tu alcance aumenta en 1,5 m tanto al atacar como a efectos de determinar tu alcance en los ataques de oportunidad que hagas con ella.",
+      "id": "reach",
+      "name": "Gran alcance"
+    },
+    {
+      "description": "Si un arma tiene esta propiedad, puedes lanzarla para realizar un ataque a distancia y puedes desenvainar esa arma como parte del ataque. Si se trata de un arma cuerpo a cuerpo, las tiradas de ataque y de daño usan el mismo modificador por característica que usas para hacer ataques cuerpo a cuerpo con esa arma.",
+      "id": "thrown",
+      "name": "Arrojadiza"
+    },
+    {
+      "description": "Estas armas requieren el uso de las dos manos.",
+      "id": "two-handed",
+      "name": "A dos manos"
+    },
+    {
+      "description": "Estas armas pueden utilizarse con una o dos manos. Tras esta propiedad aparece entre paréntesis un valor de daño. El arma causa ese daño cuando se usa a dos manos para hacer un ataque cuerpo a cuerpo.",
+      "id": "versatile",
+      "name": "Versátil"
+    }
+  ],
+  "weapons": [
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "damage": "1d8",
+      "damageType": "slashing",
+      "id": "battleaxe",
+      "mastery": "topple",
+      "name": "Hacha de guerra",
+      "properties": [
+        "versatile"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": "1d10",
+      "weight": 2
+    },
+    {
+      "ammunition": "needles",
+      "bundleSize": 1,
+      "categories": [
+        "martial-weapons",
+        "martial-ranged-weapons",
+        "ranged-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "damage": "1",
+      "damageType": "piercing",
+      "id": "blowgun",
+      "mastery": "vex",
+      "name": "Cerbatana",
+      "properties": [
+        "ammunition",
+        "loading"
+      ],
+      "range": {
+        "long": 30,
+        "normal": 7.5
+      },
+      "ranged": true,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 0.5
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "melee-weapons",
+        "simple-melee-weapons",
+        "simple-weapons",
+        "weapons"
+      ],
+      "category": "simple",
+      "cost": {
+        "amount": 1,
+        "currencyId": "sp"
+      },
+      "damage": "1d4",
+      "damageType": "bludgeoning",
+      "id": "club",
+      "mastery": "slow",
+      "name": "Garrote",
+      "properties": [
+        "light"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 1
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "melee-weapons",
+        "simple-melee-weapons",
+        "simple-weapons",
+        "weapons"
+      ],
+      "category": "simple",
+      "cost": {
+        "amount": 2,
+        "currencyId": "gp"
+      },
+      "damage": "1d4",
+      "damageType": "piercing",
+      "id": "dagger",
+      "mastery": "nick",
+      "name": "Daga",
+      "properties": [
+        "finesse",
+        "light",
+        "thrown"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": {
+        "long": 18,
+        "normal": 6
+      },
+      "versatileDamage": null,
+      "weight": 0.5
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "ranged-weapons",
+        "simple-ranged-weapons",
+        "simple-weapons",
+        "weapons"
+      ],
+      "category": "simple",
+      "cost": {
+        "amount": 5,
+        "currencyId": "cp"
+      },
+      "damage": "1d4",
+      "damageType": "piercing",
+      "id": "dart",
+      "mastery": "vex",
+      "name": "Dardo",
+      "properties": [
+        "finesse",
+        "thrown"
+      ],
+      "range": {
+        "long": 18,
+        "normal": 6
+      },
+      "ranged": true,
+      "thrownRange": {
+        "long": 18,
+        "normal": 6
+      },
+      "versatileDamage": null,
+      "weight": 0.125
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "damage": "1d8",
+      "damageType": "bludgeoning",
+      "id": "flail",
+      "mastery": "sap",
+      "name": "Mangual",
+      "properties": [],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 1
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 20,
+        "currencyId": "gp"
+      },
+      "damage": "1d10",
+      "damageType": "slashing",
+      "id": "glaive",
+      "mastery": "graze",
+      "name": "Guja",
+      "properties": [
+        "heavy",
+        "reach",
+        "two-handed"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 3
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 30,
+        "currencyId": "gp"
+      },
+      "damage": "1d12",
+      "damageType": "slashing",
+      "id": "greataxe",
+      "mastery": "cleave",
+      "name": "Hacha a dos manos",
+      "properties": [
+        "heavy",
+        "two-handed"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 3.5
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "melee-weapons",
+        "simple-melee-weapons",
+        "simple-weapons",
+        "weapons"
+      ],
+      "category": "simple",
+      "cost": {
+        "amount": 2,
+        "currencyId": "sp"
+      },
+      "damage": "1d8",
+      "damageType": "bludgeoning",
+      "id": "greatclub",
+      "mastery": "push",
+      "name": "Garrote grande",
+      "properties": [
+        "two-handed"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 5
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 50,
+        "currencyId": "gp"
+      },
+      "damage": "2d6",
+      "damageType": "slashing",
+      "id": "greatsword",
+      "mastery": "graze",
+      "name": "Espadón",
+      "properties": [
+        "heavy",
+        "two-handed"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 3
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 20,
+        "currencyId": "gp"
+      },
+      "damage": "1d10",
+      "damageType": "slashing",
+      "id": "halberd",
+      "mastery": "cleave",
+      "name": "Alabarda",
+      "properties": [
+        "heavy",
+        "reach",
+        "two-handed"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 3
+    },
+    {
+      "ammunition": "bolts",
+      "bundleSize": 1,
+      "categories": [
+        "martial-ranged-weapons",
+        "martial-weapons",
+        "ranged-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 75,
+        "currencyId": "gp"
+      },
+      "damage": "1d6",
+      "damageType": "piercing",
+      "id": "hand-crossbow",
+      "mastery": "vex",
+      "name": "Ballesta de mano",
+      "properties": [
+        "ammunition",
+        "light",
+        "loading"
+      ],
+      "range": {
+        "long": 36,
+        "normal": 9
+      },
+      "ranged": true,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 1.5
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "melee-weapons",
+        "simple-melee-weapons",
+        "simple-weapons",
+        "weapons"
+      ],
+      "category": "simple",
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "damage": "1d6",
+      "damageType": "slashing",
+      "id": "handaxe",
+      "mastery": "vex",
+      "name": "Hacha de mano",
+      "properties": [
+        "light",
+        "thrown"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": {
+        "long": 18,
+        "normal": 6
+      },
+      "versatileDamage": null,
+      "weight": 1
+    },
+    {
+      "ammunition": "bolts",
+      "bundleSize": 1,
+      "categories": [
+        "martial-ranged-weapons",
+        "martial-weapons",
+        "ranged-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 50,
+        "currencyId": "gp"
+      },
+      "damage": "1d10",
+      "damageType": "piercing",
+      "id": "heavy-crossbow",
+      "mastery": "push",
+      "name": "Ballesta pesada",
+      "properties": [
+        "ammunition",
+        "heavy",
+        "loading",
+        "two-handed"
+      ],
+      "range": {
+        "long": 120,
+        "normal": 30
+      },
+      "ranged": true,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 9
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "melee-weapons",
+        "simple-melee-weapons",
+        "simple-weapons",
+        "weapons"
+      ],
+      "category": "simple",
+      "cost": {
+        "amount": 5,
+        "currencyId": "sp"
+      },
+      "damage": "1d6",
+      "damageType": "piercing",
+      "id": "javelin",
+      "mastery": "slow",
+      "name": "Jabalina",
+      "properties": [
+        "thrown"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": {
+        "long": 36,
+        "normal": 9
+      },
+      "versatileDamage": null,
+      "weight": 1
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "damage": "1d10",
+      "damageType": "piercing",
+      "id": "lance",
+      "mastery": "topple",
+      "name": "Lanza de caballería",
+      "properties": [
+        "heavy",
+        "reach",
+        "two-handed"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 3
+    },
+    {
+      "ammunition": "bolts",
+      "bundleSize": 1,
+      "categories": [
+        "ranged-weapons",
+        "simple-ranged-weapons",
+        "simple-weapons",
+        "weapons"
+      ],
+      "category": "simple",
+      "cost": {
+        "amount": 25,
+        "currencyId": "gp"
+      },
+      "damage": "1d8",
+      "damageType": "piercing",
+      "id": "light-crossbow",
+      "mastery": "slow",
+      "name": "Ballesta ligera",
+      "properties": [
+        "ammunition",
+        "loading",
+        "two-handed"
+      ],
+      "range": {
+        "long": 96,
+        "normal": 24
+      },
+      "ranged": true,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 2.5
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "melee-weapons",
+        "simple-melee-weapons",
+        "simple-weapons",
+        "weapons"
+      ],
+      "category": "simple",
+      "cost": {
+        "amount": 2,
+        "currencyId": "gp"
+      },
+      "damage": "1d4",
+      "damageType": "bludgeoning",
+      "id": "light-hammer",
+      "mastery": "nick",
+      "name": "Martillo ligero",
+      "properties": [
+        "light",
+        "thrown"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": {
+        "long": 18,
+        "normal": 6
+      },
+      "versatileDamage": null,
+      "weight": 1
+    },
+    {
+      "ammunition": "arrows",
+      "bundleSize": 1,
+      "categories": [
+        "martial-ranged-weapons",
+        "martial-weapons",
+        "ranged-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 50,
+        "currencyId": "gp"
+      },
+      "damage": "1d8",
+      "damageType": "piercing",
+      "id": "longbow",
+      "mastery": "slow",
+      "name": "Arco largo",
+      "properties": [
+        "ammunition",
+        "heavy",
+        "two-handed"
+      ],
+      "range": {
+        "long": 180,
+        "normal": 45
+      },
+      "ranged": true,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 1
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 15,
+        "currencyId": "gp"
+      },
+      "damage": "1d8",
+      "damageType": "slashing",
+      "id": "longsword",
+      "mastery": "sap",
+      "name": "Espada larga",
+      "properties": [
+        "versatile"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": "1d10",
+      "weight": 1.5
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "melee-weapons",
+        "simple-melee-weapons",
+        "simple-weapons",
+        "weapons"
+      ],
+      "category": "simple",
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "damage": "1d6",
+      "damageType": "bludgeoning",
+      "id": "mace",
+      "mastery": "sap",
+      "name": "Maza",
+      "properties": [],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 2
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "damage": "2d6",
+      "damageType": "bludgeoning",
+      "id": "maul",
+      "mastery": "topple",
+      "name": "Maza a dos manos",
+      "properties": [
+        "heavy",
+        "two-handed"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 5
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 15,
+        "currencyId": "gp"
+      },
+      "damage": "1d8",
+      "damageType": "piercing",
+      "id": "morningstar",
+      "mastery": "sap",
+      "name": "Lucero del alba",
+      "properties": [],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 2
+    },
+    {
+      "ammunition": "bullets-firearm",
+      "bundleSize": 1,
+      "categories": [
+        "martial-ranged-weapons",
+        "martial-weapons",
+        "ranged-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 500,
+        "currencyId": "gp"
+      },
+      "damage": "1d12",
+      "damageType": "piercing",
+      "id": "musket",
+      "mastery": "slow",
+      "name": "Mosquete",
+      "properties": [
+        "ammunition",
+        "loading",
+        "two-handed"
+      ],
+      "range": {
+        "long": 36,
+        "normal": 12
+      },
+      "ranged": true,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 5
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "damage": "1d10",
+      "damageType": "piercing",
+      "id": "pike",
+      "mastery": "push",
+      "name": "Pica",
+      "properties": [
+        "heavy",
+        "reach",
+        "two-handed"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 9
+    },
+    {
+      "ammunition": "bullets-firearm",
+      "bundleSize": 1,
+      "categories": [
+        "martial-ranged-weapons",
+        "martial-weapons",
+        "ranged-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 250,
+        "currencyId": "gp"
+      },
+      "damage": "1d10",
+      "damageType": "piercing",
+      "id": "pistol",
+      "mastery": "vex",
+      "name": "Pistola",
+      "properties": [
+        "ammunition",
+        "loading"
+      ],
+      "range": {
+        "long": 27,
+        "normal": 9
+      },
+      "ranged": true,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 1.5
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "arcane-foci",
+        "druidic-foci",
+        "melee-weapons",
+        "simple-melee-weapons",
+        "simple-weapons",
+        "weapons"
+      ],
+      "category": "simple",
+      "cost": {
+        "amount": 2,
+        "currencyId": "sp"
+      },
+      "damage": "1d6",
+      "damageType": "bludgeoning",
+      "id": "quarterstaff",
+      "mastery": "topple",
+      "name": "Bastón",
+      "properties": [
+        "versatile"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": "1d8",
+      "weight": 2
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 25,
+        "currencyId": "gp"
+      },
+      "damage": "1d8",
+      "damageType": "piercing",
+      "id": "rapier",
+      "mastery": "vex",
+      "name": "Estoque",
+      "properties": [
+        "finesse"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 1
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 25,
+        "currencyId": "gp"
+      },
+      "damage": "1d6",
+      "damageType": "slashing",
+      "id": "scimitar",
+      "mastery": "nick",
+      "name": "Cimitarra",
+      "properties": [
+        "finesse",
+        "light"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 1.5
+    },
+    {
+      "ammunition": "arrows",
+      "bundleSize": 1,
+      "categories": [
+        "ranged-weapons",
+        "simple-ranged-weapons",
+        "simple-weapons",
+        "weapons"
+      ],
+      "category": "simple",
+      "cost": {
+        "amount": 25,
+        "currencyId": "gp"
+      },
+      "damage": "1d6",
+      "damageType": "piercing",
+      "id": "shortbow",
+      "mastery": "vex",
+      "name": "Arco corto",
+      "properties": [
+        "ammunition",
+        "two-handed"
+      ],
+      "range": {
+        "long": 96,
+        "normal": 24
+      },
+      "ranged": true,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 1
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 10,
+        "currencyId": "gp"
+      },
+      "damage": "1d6",
+      "damageType": "piercing",
+      "id": "shortsword",
+      "mastery": "vex",
+      "name": "Espada corta",
+      "properties": [
+        "finesse",
+        "light"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 1
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "melee-weapons",
+        "simple-melee-weapons",
+        "simple-weapons",
+        "weapons"
+      ],
+      "category": "simple",
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "damage": "1d4",
+      "damageType": "slashing",
+      "id": "sickle",
+      "mastery": "nick",
+      "name": "Hoz",
+      "properties": [
+        "light"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 1
+    },
+    {
+      "ammunition": "bullets-sling",
+      "bundleSize": 1,
+      "categories": [
+        "ranged-weapons",
+        "simple-ranged-weapons",
+        "simple-weapons",
+        "weapons"
+      ],
+      "category": "simple",
+      "cost": {
+        "amount": 1,
+        "currencyId": "sp"
+      },
+      "damage": "1d4",
+      "damageType": "bludgeoning",
+      "id": "sling",
+      "mastery": "slow",
+      "name": "Honda",
+      "properties": [
+        "ammunition"
+      ],
+      "range": {
+        "long": 36,
+        "normal": 9
+      },
+      "ranged": true,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": null
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "melee-weapons",
+        "simple-melee-weapons",
+        "simple-weapons",
+        "weapons"
+      ],
+      "category": "simple",
+      "cost": {
+        "amount": 1,
+        "currencyId": "gp"
+      },
+      "damage": "1d6",
+      "damageType": "piercing",
+      "id": "spear",
+      "mastery": "sap",
+      "name": "Lanza",
+      "properties": [
+        "thrown",
+        "versatile"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": {
+        "long": 18,
+        "normal": 6
+      },
+      "versatileDamage": "1d8",
+      "weight": 1.5
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "damage": "1d8",
+      "damageType": "piercing",
+      "id": "trident",
+      "mastery": "topple",
+      "name": "Tridente",
+      "properties": [
+        "thrown",
+        "versatile"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": {
+        "long": 18,
+        "normal": 6
+      },
+      "versatileDamage": "1d10",
+      "weight": 2
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 15,
+        "currencyId": "gp"
+      },
+      "damage": "1d8",
+      "damageType": "bludgeoning",
+      "id": "warhammer",
+      "mastery": "push",
+      "name": "Martillo de guerra",
+      "properties": [
+        "versatile"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": "1d10",
+      "weight": 2.5
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 5,
+        "currencyId": "gp"
+      },
+      "damage": "1d8",
+      "damageType": "piercing",
+      "id": "war-pick",
+      "mastery": "sap",
+      "name": "Pico de guerra",
+      "properties": [
+        "versatile"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": "1d10",
+      "weight": 1
+    },
+    {
+      "ammunition": null,
+      "bundleSize": 1,
+      "categories": [
+        "martial-melee-weapons",
+        "martial-weapons",
+        "melee-weapons",
+        "weapons"
+      ],
+      "category": "martial",
+      "cost": {
+        "amount": 2,
+        "currencyId": "gp"
+      },
+      "damage": "1d4",
+      "damageType": "slashing",
+      "id": "whip",
+      "mastery": "slow",
+      "name": "Látigo",
+      "properties": [
+        "finesse",
+        "reach"
+      ],
+      "range": null,
+      "ranged": false,
+      "thrownRange": null,
+      "versatileDamage": null,
+      "weight": 1.5
+    }
+  ]
+}
