@@ -49,15 +49,16 @@ function view(
 const at = (x: number, y: number) => y * 8 + x;
 
 describe('a map without fog', () => {
-  const scene = buildScene(view([party(), foe('orc', 6, 6)], cutMap({ fog: false })), 'Cripta', ME);
+  const sceneWithoutFog = () =>
+    buildScene(view([party(), foe('orc', 6, 6)], cutMap({ fog: false })), 'Cripta', ME);
 
   test('has no shade and shows every token the server sent', () => {
-    expect(scene.fog).toBeNull();
-    expect(scene.map.tokens.map((token) => token.id)).toStrictEqual(['p1', 'orc']);
+    expect(sceneWithoutFog().fog).toBeNull();
+    expect(sceneWithoutFog().map.tokens.map((token) => token.id)).toStrictEqual(['p1', 'orc']);
   });
 
   test('keeps the tokens as the renderer reads them', () => {
-    expect(scene.map.tokens[0]).toMatchObject({
+    expect(sceneWithoutFog().map.tokens[0]).toMatchObject({
       id: 'p1',
       kind: 'player',
       side: 'party',
@@ -69,7 +70,7 @@ describe('a map without fog', () => {
   });
 
   test('says so in the summary', () => {
-    expect(scene.summary).toContain('Niebla desactivada.');
+    expect(sceneWithoutFog().summary).toContain('Niebla desactivada.');
   });
 });
 
