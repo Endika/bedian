@@ -1,3 +1,3 @@
 export function focusField(id: string): void {
-  document.getElementById(id)!.focus();
+  document.getElementById(id)?.focus();
 }

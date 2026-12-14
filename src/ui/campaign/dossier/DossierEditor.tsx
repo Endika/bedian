@@ -1,0 +1,338 @@
+import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
+import { createDossierDraftStore } from '../../../application/campaign/dossier/dossierDraftStore';
+import {
+  type EditorAction,
+  editorReducer,
+  emptyDossier,
+  type ItemSection,
+  isDirty,
+  startEditing,
+} from '../../../application/campaign/dossier/dossierEditor';
+import { describeIssue } from '../../../application/campaign/dossier/dossierIssueMessages';
+import { dossierErrorMessage } from '../../../application/campaign/dossier/dossierMessages';
+import { overwriteDossier } from '../../../application/campaign/dossier/overwriteDossier';
+import { browserStorage } from '../../../application/shared/storage';
+import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
+import { type DossierIssue, parseDossier } from '../../../domain/campaign/dossier/parseDossier';
+import { focusField } from '../../auth/focusField';
+import { ConfirmBar } from '../../maps/ConfirmBar';
+import { useServices } from '../../services/ServicesProvider';
+import { SectionEditor, TextField } from './SectionEditor';
+import { fieldId, GENERAL_FIELDS, itemName, itemRef, locateIssue, SECTIONS } from './sections';
+import { useScrollFocusedFieldClear, useStickyOffsets } from './useStickyOffsets';
+import '../../maps/maps.css';
+import './dossier.css';
+import '../../auth/forms.css';
+
+const SAVED_MESSAGE = 'Dosier guardado.';
+const NOT_SAVED_MESSAGE = 'No se ha guardado: revisa el campo marcado.';
+const UNREADABLE_MESSAGE =
+  'El dosier guardado está dañado y no se puede abrir. Si guardas, lo sustituyes por uno nuevo.';
+const DRAFT_LOST_MESSAGE =
+  'Este navegador no deja guardar el borrador: guarda el dosier antes de salir.';
+const RECOVER_QUESTION =
+  'Tienes cambios sin guardar de la última vez que abriste el dosier. ¿Quieres recuperarlos?';
+const CONFLICT_QUESTION =
+  'Alguien ha guardado el dosier mientras lo editabas. Si te quedas con la guardada, pierdes lo que has escrito aquí; si sobrescribes con tu versión, se pierde lo que guardó la otra persona. ¿Qué versión se queda?';
+const EMPTY_TITLE = 'Aún no hay dosier';
+const EMPTY_LEAD =
+  'Aquí apuntas lo que solo sabe el máster: la trama, los lugares, las personas y los secretos de la campaña.';
+
+type Props = {
+  campaignId: string;
+  userId: string;
+  stored: Dossier | null;
+  version: number;
+  /** What is stored cannot be read: the form starts empty and saving replaces it. */
+  unreadable: boolean;
+  /** Reads the dossier again, dropping what is on the screen. */
+  reload(): void;
+  /** Puts the focus on the title of the page. */
+  focusTitle(): void;
+};
+
+const newId = (): string => crypto.randomUUID();
+
+const capitalized = (text: string): string => `${text[0]?.toUpperCase()}${text.slice(1)}`;
+
+export function DossierEditor({
+  campaignId,
+  userId,
+  stored,
+  version: firstVersion,
+  unreadable,
+  reload,
+  focusTitle,
+}: Props) {
+  const { dossiers } = useServices();
+  const drafts = useMemo(() => createDossierDraftStore(browserStorage(), userId), [userId]);
+  const [offered, setOffered] = useState(() => drafts.load(campaignId));
+  const [state, dispatch] = useReducer(editorReducer, startEditing(stored ?? emptyDossier()));
+  const [writing, setWriting] = useState(stored !== null || unreadable || offered !== null);
+  const [broken, setBroken] = useState(unreadable);
+  const [version, setVersion] = useState(firstVersion);
+  const [issue, setIssue] = useState<DossierIssue | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<Dossier | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [draftKept, setDraftKept] = useState(true);
+  const [heard, setHeard] = useState('');
+  const [open, setOpen] = useState<ReadonlySet<ItemSection>>(new Set());
+  const [focus, setFocus] = useState<{ id: string } | null>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const dirty = isDirty(state);
+  const waiting = offered !== null || conflict !== null;
+
+  useStickyOffsets(bar, writing);
+  useScrollFocusedFieldClear();
+
+  useEffect(() => {
+    if (focus) focusField(focus.id);
+  }, [focus]);
+
+  useEffect(() => {
+    if (offered !== null) return;
+    if (dirty)
+      setDraftKept(drafts.save(campaignId, { dossier: state.draft, baseVersion: version }));
+    else drafts.clear(campaignId);
+  }, [offered, dirty, state.draft, version, drafts, campaignId]);
+
+  const toggle = (section: ItemSection, shown: boolean) =>
+    setOpen((now) => {
+      const next = new Set(now);
+      if (shown) next.add(section);
+      else next.delete(section);
+      return next;
+    });
+
+  const change = (action: EditorAction) => {
+    if (saving) return;
+    setIssue(null);
+    setFailure(null);
+    setHeard('');
+    dispatch(action);
+  };
+
+  const spec = (section: ItemSection) => SECTIONS.find((candidate) => candidate.key === section)!;
+
+  const add = (section: ItemSection) => {
+    if (saving) return;
+    const id = newId();
+    const { article, noun } = spec(section);
+    change({ type: 'add', section, id });
+    setFocus({ id: fieldId(spec(section).fields[0]!.name, id) });
+    setHeard(`Se ha añadido ${article} ${noun} ${state.draft[section].length + 1}.`);
+  };
+
+  const remove = (section: ItemSection, id: string, index: number) => {
+    if (saving) return;
+    const item = state.draft[section][index] as Record<string, string>;
+    const name = itemName(spec(section), item);
+    change({ type: 'remove', section, id });
+    setFocus({ id: `dossier-add-${section}` });
+    setHeard(`Se ha quitado ${itemRef(spec(section), index)}${name ? `: ${name}` : ''}.`);
+  };
+
+  const move = (section: ItemSection, id: string, by: -1 | 1, index: number) => {
+    if (saving) return;
+    const list = state.draft[section] as readonly Record<string, string>[];
+    const to = index + by;
+    const name = itemName(spec(section), list[index] as Record<string, string>);
+    change({ type: 'move', section, id, by });
+    const atEdge = by === -1 ? to === 0 : to === list.length - 1;
+    const stays = by === -1 ? 'up' : 'down';
+    const other = by === -1 ? 'down' : 'up';
+    setFocus({ id: `dossier-${atEdge ? other : stays}-${id}` });
+    const who = name || capitalized(`${spec(section).noun} ${index + 1}`);
+    setHeard(`${who} pasa al puesto ${to + 1} de ${list.length}.`);
+  };
+
+  const kept = (dossier: Dossier, newVersion: number) => {
+    setVersion(newVersion);
+    setBroken(false);
+    dispatch({ type: 'saved', dossier });
+    setHeard(SAVED_MESSAGE);
+  };
+
+  const save = async (event: Event) => {
+    event.preventDefault();
+    if (saving || waiting || !dirty) return;
+    const parsed = parseDossier(state.draft);
+    if (!parsed.ok) {
+      const place = locateIssue(state.draft, parsed.issue.path);
+      setIssue(parsed.issue);
+      setFailure(null);
+      setHeard(NOT_SAVED_MESSAGE);
+      if (place.section) toggle(place.section, true);
+      if (place.fieldId) setFocus({ id: place.fieldId });
+      return;
+    }
+    setFailure(null);
+    setHeard('');
+    setSaving(true);
+    const result = await dossiers.save(campaignId, parsed.dossier, version);
+    setSaving(false);
+    if (result.ok) kept(parsed.dossier, result.value);
+    else if (result.error === 'conflict') setConflict(parsed.dossier);
+    else setFailure(dossierErrorMessage(result.error));
+  };
+
+  const overwrite = async () => {
+    const mine = conflict as Dossier;
+    setConflict(null);
+    setSaving(true);
+    const result = await overwriteDossier(dossiers, campaignId, mine);
+    setSaving(false);
+    if (result.ok) {
+      kept(mine, result.value);
+      setFocus({ id: 'dossier-save' });
+    } else {
+      setFailure(dossierErrorMessage(result.error));
+      setFocus({ id: 'dossier-failure' });
+    }
+  };
+
+  const keepStored = () => {
+    drafts.clear(campaignId);
+    reload();
+  };
+
+  const recover = () => {
+    const draft = offered!;
+    setOffered(null);
+    setWriting(true);
+    setVersion(draft.baseVersion);
+    dispatch({ type: 'restore', dossier: draft.dossier });
+    focusTitle();
+  };
+
+  const discard = () => {
+    drafts.clear(campaignId);
+    setOffered(null);
+    focusTitle();
+  };
+
+  if (!writing) {
+    return (
+      <section class="section" aria-labelledby="dossier-empty">
+        <h2 id="dossier-empty">{EMPTY_TITLE}</h2>
+        <p>{EMPTY_LEAD}</p>
+        <div class="dossier-ways">
+          <button
+            class="button"
+            type="button"
+            onClick={() => {
+              setWriting(true);
+              setFocus({ id: fieldId('title') });
+            }}
+          >
+            Escribirlo a mano
+          </button>
+          <button
+            class="button button-quiet"
+            type="button"
+            disabled
+            aria-describedby="soon-catalog"
+          >
+            Preparar desde el catálogo
+          </button>
+          <small id="soon-catalog">Próximamente</small>
+          <button class="button button-quiet" type="button" disabled aria-describedby="soon-ai">
+            Que lo prepare la IA
+          </button>
+          <small id="soon-ai">Próximamente</small>
+        </div>
+      </section>
+    );
+  }
+
+  const generalIssue = (name: string) => (issue?.path === name ? describeIssue(issue) : null);
+
+  return (
+    <>
+      {offered ? (
+        <ConfirmBar
+          question={RECOVER_QUESTION}
+          confirmLabel="Descartarlos"
+          cancelLabel="Recuperarlos"
+          onConfirm={discard}
+          onCancel={recover}
+        />
+      ) : null}
+      <form class="form dossier" noValidate aria-busy={saving} inert={waiting} onSubmit={save}>
+        {broken ? (
+          <p class="form-error" role="alert">
+            {UNREADABLE_MESSAGE}
+          </p>
+        ) : null}
+        <fieldset class="section dossier-general">
+          <legend>Datos generales</legend>
+          {GENERAL_FIELDS.map((field) => (
+            <TextField
+              key={field.name}
+              id={fieldId(field.name)}
+              spec={field}
+              value={state.draft[field.name]}
+              readOnly={saving}
+              issue={generalIssue(field.name)}
+              onInput={(value) => change({ type: 'edit-general', field: field.name, value })}
+            />
+          ))}
+        </fieldset>
+        <div class="dossier-sections">
+          {SECTIONS.map((section) => (
+            <SectionEditor
+              key={section.key}
+              spec={section}
+              items={state.draft[section.key]}
+              open={open.has(section.key)}
+              busy={saving}
+              issue={issue}
+              onToggle={(shown) => toggle(section.key, shown)}
+              dispatch={change}
+              onAdd={() => add(section.key)}
+              onRemove={(id, index) => remove(section.key, id, index)}
+              onMove={(id, by, index) => move(section.key, id, by, index)}
+            />
+          ))}
+        </div>
+        <div class="dossier-bar" ref={bar}>
+          <div class="dossier-notices">
+            <p class="form-status" role="status">
+              {heard}
+            </p>
+            {issue?.path === '' ? (
+              <p class="form-error" role="alert">
+                {describeIssue(issue)}
+              </p>
+            ) : null}
+            {failure ? (
+              <p id="dossier-failure" class="form-error" role="alert" tabIndex={-1}>
+                {failure}
+              </p>
+            ) : null}
+            {draftKept ? null : <p class="form-note">{DRAFT_LOST_MESSAGE}</p>}
+            {dirty ? <p class="form-note">Tienes cambios sin guardar.</p> : null}
+          </div>
+          <button
+            id="dossier-save"
+            class="button"
+            type="submit"
+            aria-disabled={saving || !dirty ? 'true' : undefined}
+          >
+            {saving ? 'Guardando…' : 'Guardar'}
+          </button>
+        </div>
+      </form>
+      {conflict ? (
+        <ConfirmBar
+          question={CONFLICT_QUESTION}
+          confirmLabel="Sobrescribir con mi versión"
+          cancelLabel="Quedarme con la guardada"
+          onConfirm={overwrite}
+          onCancel={keepStored}
+        />
+      ) : null}
+    </>
+  );
+}
