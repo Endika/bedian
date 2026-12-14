@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.84.0](https://github.com/Endika/bedian/compare/v0.83.0...v0.84.0) (2026-12-14)
+
+
+### Features
+
+* give the game master the real scene of the board ([97665da](https://github.com/Endika/bedian/commit/97665dab663dd48d8cf96a8ad5bc2a874c41e702))
+
 ## [0.83.0](https://github.com/Endika/bedian/compare/v0.82.0...v0.83.0) (2026-12-14)
 
 
