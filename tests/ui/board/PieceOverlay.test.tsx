@@ -1,0 +1,174 @@
+import { cleanup, render } from '@testing-library/preact';
+import { afterEach, describe, expect, test } from 'vitest';
+import type { NearDoor } from '../../../src/application/board/table/nearDoors';
+import { PieceOverlay } from '../../../src/ui/board/PieceOverlay';
+import type { Carry } from '../../../src/ui/board/useTableControl';
+import { boardToken } from '../../server/board/boardFixtures';
+
+afterEach(cleanup);
+
+const view = { cellPx: 40, x: 10, y: 20 };
+const screen = { width: 800, height: 600 };
+const none = { view, screen, mapWidth: 8, selected: null, doors: [], carry: null, sent: null };
+
+const show = (over: Partial<Parameters<typeof PieceOverlay>[0]> = {}) =>
+  render(<PieceOverlay {...none} {...over} />).container.querySelector('svg') as SVGElement;
+
+const attrs = (element: Element | null, names: string[]) =>
+  Object.fromEntries(names.map((name) => [name, element?.getAttribute(name)]));
+
+const carryOf = (plan: Carry['plan'], size = 1): Carry => ({
+  token: boardToken({ x: 1, y: 2, size }),
+  version: 7,
+  grip: { x: 0, y: 0 },
+  goal: { x: 3, y: 2 },
+  plan,
+});
+
+describe('what is drawn over the map', () => {
+  test('is hidden from assistive technology and draws nothing with nothing to show', () => {
+    const svg = show();
+    expect(svg.getAttribute('aria-hidden')).toBe('true');
+    expect(svg.children).toHaveLength(0);
+  });
+
+  test('the chosen token is boxed over its whole footprint', () => {
+    const box = show({ selected: { x: 1, y: 2, size: 2 } }).querySelector('.piece-selected');
+    expect(attrs(box, ['x', 'y', 'width', 'height'])).toStrictEqual({
+      x: '50',
+      y: '100',
+      width: '80',
+      height: '80',
+    });
+  });
+
+  test('a door is a line along its edge', () => {
+    const doors: NearDoor[] = [
+      { edge: { axis: 'horizontal', index: 2 * 8 + 3 }, state: 'closed', side: 'up' },
+      { edge: { axis: 'vertical', index: 1 * 9 + 4 }, state: 'open', side: 'left' },
+    ];
+    const lines = show({ doors }).querySelectorAll('.piece-door');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]?.getAttribute('data-edge')).toBe('horizontal-19');
+    expect(lines[1]?.getAttribute('data-edge')).toBe('vertical-13');
+    expect(attrs(lines[0] ?? null, ['x1', 'y1', 'x2', 'y2'])).toStrictEqual({
+      x1: '130',
+      y1: '100',
+      x2: '170',
+      y2: '100',
+    });
+    expect(attrs(lines[1] ?? null, ['x1', 'y1', 'x2', 'y2'])).toStrictEqual({
+      x1: '170',
+      y1: '60',
+      x2: '170',
+      y2: '100',
+    });
+  });
+
+  test('a token waiting for the server is a dimmed disc with its initial and name at its goal', () => {
+    const sent = { token: boardToken({ size: 2, label: 'Aldara' }), goal: { x: 4, y: 1 } };
+    const svg = show({ sent });
+    expect(attrs(svg.querySelector('.piece-sent circle'), ['cx', 'cy', 'r'])).toStrictEqual({
+      cx: '210',
+      cy: '100',
+      r: '33.6',
+    });
+    const initial = svg.querySelector('.piece-sent-initial');
+    expect(initial?.textContent).toBe('A');
+    expect(attrs(initial, ['x', 'y'])).toStrictEqual({ x: '210', y: '100' });
+    const name = svg.querySelector('.piece-sent-name');
+    expect(name?.textContent).toBe('Aldara');
+    expect(attrs(name, ['x', 'y'])).toStrictEqual({ x: '210', y: '154' });
+  });
+
+  test('the initial of a name that starts with a lower case letter is a capital', () => {
+    const sent = { token: boardToken({ label: 'ñandú' }), goal: { x: 0, y: 0 } };
+    expect(show({ sent }).querySelector('.piece-sent-initial')?.textContent).toBe('Ñ');
+  });
+});
+
+describe('the token in hand', () => {
+  test('a walk shows its route through the middle of the cells, the shadow and the cost', () => {
+    const plan: Carry['plan'] = {
+      kind: 'go',
+      path: [
+        { x: 2, y: 2 },
+        { x: 3, y: 2 },
+      ],
+      cost: 10,
+    };
+    const svg = show({ carry: carryOf(plan) });
+    expect(svg.querySelector('.piece-carry')?.getAttribute('data-kind')).toBe('go');
+    expect(svg.querySelector('.piece-route')?.getAttribute('points')).toBe(
+      '70,120 110,120 150,120',
+    );
+    expect(attrs(svg.querySelector('.piece-shadow'), ['x', 'y', 'width', 'height'])).toStrictEqual({
+      x: '130',
+      y: '100',
+      width: '40',
+      height: '40',
+    });
+    expect(svg.querySelector('.piece-cost text')?.textContent).toBe('10 pies');
+    expect(
+      attrs(svg.querySelector('.piece-cost-box'), ['x', 'y', 'width', 'height']),
+    ).toStrictEqual({
+      x: '130',
+      y: '70',
+      width: '72',
+      height: '24',
+    });
+    expect(attrs(svg.querySelector('.piece-cost text'), ['x', 'y'])).toStrictEqual({
+      x: '138',
+      y: '86.32',
+    });
+  });
+
+  test('the route has a light halo under it', () => {
+    const plan: Carry['plan'] = { kind: 'go', path: [{ x: 2, y: 2 }], cost: 5 };
+    const svg = show({ carry: carryOf(plan) });
+    expect(svg.querySelector('.piece-route-halo')?.getAttribute('points')).toBe(
+      svg.querySelector('.piece-route')?.getAttribute('points'),
+    );
+  });
+
+  test('the cost stays inside a small screen, by its goal', () => {
+    const plan: Carry['plan'] = { kind: 'go', path: [{ x: 3, y: 2 }], cost: 10 };
+    const svg = show({ carry: carryOf(plan), screen: { width: 200, height: 120 } });
+    expect(attrs(svg.querySelector('.piece-cost-box'), ['x', 'y'])).toStrictEqual({
+      x: '122',
+      y: '70',
+    });
+  });
+
+  test('a big token has its route from the middle of its footprint, and the cost at its far corner', () => {
+    const plan: Carry['plan'] = { kind: 'go', path: [{ x: 3, y: 2 }], cost: 5 };
+    const svg = show({ carry: carryOf(plan, 2) });
+    expect(svg.querySelector('.piece-route')?.getAttribute('points')).toBe('90,140 170,140');
+    expect(attrs(svg.querySelector('.piece-shadow'), ['width', 'height'])).toStrictEqual({
+      width: '80',
+      height: '80',
+    });
+    expect(attrs(svg.querySelector('.piece-cost-box'), ['x', 'y', 'width'])).toStrictEqual({
+      x: '130',
+      y: '70',
+      width: '64',
+    });
+  });
+
+  test('a walk that is too long says so', () => {
+    const plan: Carry['plan'] = { kind: 'far', path: [{ x: 3, y: 2 }], cost: 40 };
+    const svg = show({ carry: carryOf(plan) });
+    expect(svg.querySelector('.piece-carry')?.getAttribute('data-kind')).toBe('far');
+    expect(svg.querySelector('.piece-cost text')?.textContent).toBe('40 pies: no te llega');
+    expect(svg.querySelector('.piece-cost-box')?.getAttribute('width')).toBe('176');
+  });
+
+  test.each([{ kind: 'blocked' }, { kind: 'stay' }] as const)('%o has only the shadow', (plan) => {
+    const svg = show({ carry: carryOf(plan) });
+    expect(svg.querySelector('.piece-carry')?.getAttribute('data-kind')).toBe(plan.kind);
+    expect(svg.querySelector('.piece-shadow')).toBeTruthy();
+    expect(svg.querySelector('.piece-route')).toBeNull();
+    expect(svg.querySelector('.piece-route-halo')).toBeNull();
+    expect(svg.querySelector('.piece-cost')).toBeNull();
+  });
+});

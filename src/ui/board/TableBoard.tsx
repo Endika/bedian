@@ -102,7 +102,7 @@ export function TableBoard({ campaignId, role, userId }: Props) {
       ) : (
         <h2 class="table-board-name">{active.name}</h2>
       )}
-      <BoardStage key={active.id} board={active} userId={userId} />
+      <BoardStage key={active.id} board={active} userId={userId} role={role} />
     </div>
   );
 }

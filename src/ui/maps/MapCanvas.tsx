@@ -42,6 +42,20 @@ const FIRST_SCREEN: Size = { width: 1280, height: 800 };
 /** Flickering lights are redrawn at most this often: 30 frames a second. */
 const FLICKER_FRAME_MS = 1000 / 30;
 
+/** How far a touch may travel, in pixels, and still be a tap. */
+const TAP_SLOP = 6;
+
+/** What a view-only canvas lets the table do with its pieces. Points are in map pixels. */
+export type PieceHandlers = {
+  /** Whether a piece is picked up at the point; if not, the drag moves the map. */
+  grab(point: Point): boolean;
+  drag(point: Point): void;
+  drop(point: Point): void;
+  cancel(): void;
+  /** A touch that went nowhere and picked up nothing. */
+  tap(point: Point): void;
+};
+
 export type MapCanvasProps = {
   map: GridMap;
   /** The picture under the grid once it has loaded, or null. */
@@ -61,6 +75,10 @@ export type MapCanvasProps = {
    * arrows pan, and none of what follows is used. Without it the canvas is the editor's: it draws.
    */
   viewOnly?: boolean;
+  /** On a view-only canvas, pieces that can be dragged and touched; the editor never sets it. */
+  pieces?: PieceHandlers;
+  /** The arrows are the owner's, not the map's: they reach `onKeyDown` instead of panning. */
+  takesArrows?: boolean;
   tool?: ToolId;
   /** The edges of the stroke in progress, shown as a preview with nodes at its ends. */
   run?: readonly EdgeAddress[];
@@ -92,6 +110,7 @@ const snapped = (view: View, ratio: number): View => ({
 });
 
 type Pan = { id: number; last: Point };
+type Tap = { travelled: number };
 
 /** The id of the topmost zone under a point in map pixels, if any. */
 function zoneAt(map: GridMap, at: Point, cellPx: number): string | null {
@@ -131,6 +150,8 @@ export function MapCanvas(props: MapCanvasProps) {
   const drawing = useRef<number | null>(null);
   const pan = useRef<Pan | null>(null);
   const pinch = useRef<Pinch | null>(null);
+  const holding = useRef(false);
+  const tap = useRef<Tap | null>(null);
   const space = useRef({ held: false, panned: false });
   const paints = useRef<{ theme: number; palette: Palette; textures: Textures } | null>(null);
   const renderer = useMemo(() => createRenderer(browserSurface), []);
@@ -264,6 +285,9 @@ export function MapCanvas(props: MapCanvasProps) {
 
   const toMapPoint = (event: PointerEvent): Point => toMap(view, local(event));
 
+  /** The handlers of the latest render: a drag lasts across renders, and what it needs to know changes. */
+  const pieces = () => latest.current.pieces as PieceHandlers;
+
   const onPointerDown = (event: PointerEvent) => {
     const target = event.currentTarget as HTMLCanvasElement;
     const point = local(event);
@@ -287,13 +311,20 @@ export function MapCanvas(props: MapCanvasProps) {
       return;
     }
     drawing.current = event.pointerId;
-    if (viewOnly) setGrabbing(true);
-    else props.onStrokeStart?.(toMapPoint(event));
+    if (!viewOnly) {
+      props.onStrokeStart?.(toMapPoint(event));
+      return;
+    }
+    holding.current = props.pieces?.grab(toMapPoint(event)) ?? false;
+    tap.current = { travelled: 0 };
+    setGrabbing(!holding.current);
   };
 
   /** What a second finger puts an end to: the stroke in progress, or the drag of the map. */
   const abandon = () => {
     if (drawing.current === null) return;
+    if (holding.current) pieces().cancel();
+    holding.current = false;
     if (viewOnly) setGrabbing(false);
     else props.onStrokeCancel?.();
   };
@@ -324,8 +355,16 @@ export function MapCanvas(props: MapCanvasProps) {
       return;
     }
     if (drawing.current !== event.pointerId) return;
-    if (viewOnly) props.onView(panBy(view, point.x - before.x, point.y - before.y, map, screen));
-    else props.onStrokeMove?.(toMapPoint(event));
+    if (!viewOnly) {
+      props.onStrokeMove?.(toMapPoint(event));
+      return;
+    }
+    if (holding.current) {
+      pieces().drag(toMapPoint(event));
+      return;
+    }
+    (tap.current as Tap).travelled += Math.hypot(point.x - before.x, point.y - before.y);
+    props.onView(panBy(view, point.x - before.x, point.y - before.y, map, screen));
   };
 
   const release = (event: PointerEvent, finished: boolean) => {
@@ -338,9 +377,22 @@ export function MapCanvas(props: MapCanvasProps) {
     if (pointers.current.size < 2) pinch.current = null;
     if (drawing.current !== event.pointerId) return;
     drawing.current = null;
-    if (viewOnly) setGrabbing(false);
-    else if (finished) props.onStrokeEnd?.();
-    else props.onStrokeCancel?.();
+    if (!viewOnly) {
+      if (finished) props.onStrokeEnd?.();
+      else props.onStrokeCancel?.();
+      return;
+    }
+    setGrabbing(false);
+    const held = holding.current;
+    const { travelled } = tap.current as Tap;
+    holding.current = false;
+    tap.current = null;
+    if (held) {
+      if (finished) pieces().drop(toMapPoint(event));
+      else pieces().cancel();
+    } else if (finished && travelled <= TAP_SLOP) {
+      props.pieces?.tap(toMapPoint(event));
+    }
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -360,7 +412,7 @@ export function MapCanvas(props: MapCanvasProps) {
       );
       return;
     }
-    const step = viewOnly ? arrowPan(event.key) : null;
+    const step = viewOnly && !props.takesArrows ? arrowPan(event.key) : null;
     if (step) {
       event.preventDefault();
       props.onView(panBy(view, step.dx, step.dy, map, screen));
