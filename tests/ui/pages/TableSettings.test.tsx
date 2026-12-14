@@ -84,7 +84,7 @@ describe('access', () => {
       auth,
       campaigns: { ...campaigns, getSettings: async () => ({ ok: false, error: 'forbidden' }) },
     });
-    expect((await screen.findByRole('alert')).textContent).toMatch(/solo quien dirige la mesa/);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/no está en tu estantería/);
   });
 
   test('leaving before the settings come back changes nothing', async () => {
@@ -108,6 +108,56 @@ describe('access', () => {
     answer({ ok: false, error: 'network' });
     await Promise.resolve();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('the settings of a campaign by its id', () => {
+  const OWN = '/bedian/campanas';
+
+  test('a gm opens and saves the settings of their own campaign, with a way back to it', async () => {
+    const seated = await seat();
+    const created = await seated.campaigns.create('La mina');
+    if (!created.ok) throw new Error('no campaign');
+    renderApp(`${OWN}/${created.value.id}/ajustes`, {
+      auth: seated.auth,
+      campaigns: seated.campaigns,
+    });
+    await screen.findByRole('group', { name: 'Modo de juego' });
+    expect(screen.getByRole('link', { name: 'Volver a la campaña' }).getAttribute('href')).toBe(
+      `${OWN}/${created.value.id}`,
+    );
+    fireEvent.click(radio('Héroe'));
+    fireEvent.click(save());
+    expect(await screen.findByText('Ajustes guardados.')).toBeTruthy();
+    expect((await stored(seated.campaigns, created.value.id)).playMode).toBe('heroe');
+  });
+
+  test('a player reads the settings of the campaign and cannot save', async () => {
+    const seated = await seat();
+    const id = seated.campaignStore.withPlayer('ben', USER);
+    renderApp(`${OWN}/${id}/ajustes`, { auth: seated.auth, campaigns: seated.campaigns });
+    await screen.findByRole('group', { name: 'Modo de juego' });
+    expect(screen.getByText(PLAYER_NOTE)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull();
+  });
+
+  test('an unknown campaign says it is not on the shelf', async () => {
+    const seated = await seat();
+    renderApp(`${OWN}/nope/ajustes`, { auth: seated.auth, campaigns: seated.campaigns });
+    expect((await screen.findByRole('alert')).textContent).toMatch(/no está en tu estantería/);
+  });
+
+  test('someone else campaign looks the same as an unknown one', async () => {
+    const seated = await seat();
+    const id = seated.campaignStore.seedCampaign('ben', 'De Ben');
+    renderApp(`${OWN}/${id}/ajustes`, { auth: seated.auth, campaigns: seated.campaigns });
+    expect((await screen.findByRole('alert')).textContent).toMatch(/no está en tu estantería/);
+  });
+
+  test('the test table keeps its own route and way back', async () => {
+    await open();
+    expect(screen.getByRole('link', { name: 'Volver a la mesa' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Volver a la campaña' })).toBeNull();
   });
 });
 

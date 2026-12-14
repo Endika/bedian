@@ -1,0 +1,206 @@
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
+import { afterEach, describe, expect, test } from 'vitest';
+import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
+import type { CampaignAccess } from '../../../src/application/campaign/CampaignAccess';
+import { createFakeAuth } from '../../fakes/fakeAuth';
+import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
+import { renderApp } from '../renderApp';
+
+afterEach(cleanup);
+
+const USER = 'user-ana@example.com';
+const PATH = '/bedian/campanas';
+
+async function seat() {
+  const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
+  await auth.signIn('ana@example.com', 'secret123');
+  const store = createFakeCampaignStore();
+  return { auth, store, campaigns: store.as(USER) };
+}
+
+const titleField = () => screen.getByLabelText('Título') as HTMLInputElement;
+const create = () => screen.getByRole('button', { name: 'Crear campaña' }) as HTMLButtonElement;
+const submit = (title: string) => {
+  fireEvent.input(titleField(), { target: { value: title } });
+  fireEvent.click(create());
+};
+
+describe('access', () => {
+  test('without accounts only the closed tavern message shows', async () => {
+    renderApp(PATH, { features: { accounts: false } });
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Campañas');
+    expect(screen.getByText(UNCONFIGURED_MESSAGE)).toBeTruthy();
+  });
+
+  test('signed out, it points at the sign in', async () => {
+    renderApp(PATH);
+    const link = await screen.findByRole('link', { name: 'entra primero' });
+    expect(link.getAttribute('href')).toBe('/bedian/entrar');
+  });
+
+  test('is in the navigation only once signed in', async () => {
+    renderApp('/bedian/catalogo');
+    const nav = screen.getByRole('navigation', { name: 'Principal' });
+    expect(within(nav).queryByRole('link', { name: 'Campañas' })).toBeNull();
+    cleanup();
+    const { auth, campaigns } = await seat();
+    renderApp('/bedian/catalogo', { auth, campaigns });
+    const signedIn = screen.getByRole('navigation', { name: 'Principal' });
+    const link = await within(signedIn).findByRole('link', { name: 'Campañas' });
+    expect(link.getAttribute('href')).toBe(PATH);
+  });
+});
+
+describe('the list', () => {
+  test('lists the sandbox first with its role, then the campaigns, with the headcount', async () => {
+    const { auth, store, campaigns } = await seat();
+    await campaigns.create('La mina');
+    await campaigns.ensureSandbox('srd-5.2');
+    const joined = store.withPlayer('ben', USER);
+    store.addPlayer(joined, 'cleo');
+    renderApp(PATH, { auth, campaigns });
+    await screen.findByRole('link', { name: 'La mina' });
+    const items = [...document.querySelectorAll('.campaign-list > li')] as HTMLElement[];
+    expect(items.map((item) => item.textContent)).toStrictEqual([
+      'Mesa de pruebasDiriges · 1 persona',
+      'Lost MineJuegas · 3 personas',
+      'La minaDiriges · 1 persona',
+    ]);
+    const hrefs = items.map((item) => within(item).getByRole('link').getAttribute('href'));
+    expect(hrefs).toStrictEqual(['/bedian/mesa', `/bedian/campanas/${joined}`, hrefs[2]]);
+    expect(hrefs[2]).toMatch(/^\/bedian\/campanas\/[0-9a-f-]+$/);
+  });
+
+  test('a person with no campaigns sees the form and an empty shelf', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp(PATH, { auth, campaigns });
+    await screen.findByRole('heading', { level: 2, name: 'Nueva campaña' });
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    expect(screen.getByText('Tu estantería está vacía: crea tu primera campaña.')).toBeTruthy();
+    expect(document.querySelector('.campaign-list')).toBeNull();
+  });
+
+  test('says it is loading', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp(PATH, { auth, campaigns: { ...campaigns, listMine: () => new Promise(() => {}) } });
+    expect((await screen.findByRole('status')).textContent).toBe('Repasando tu estantería…');
+  });
+
+  test('a failure is told in an alert and Reintentar tries again', async () => {
+    const { auth, campaigns } = await seat();
+    await campaigns.create('La mina');
+    let fail = true;
+    renderApp(PATH, {
+      auth,
+      campaigns: {
+        ...campaigns,
+        listMine: () =>
+          fail ? Promise.resolve({ ok: false, error: 'network' }) : campaigns.listMine(),
+      },
+    });
+    expect(await screen.findByText(/cuervos/)).toBeTruthy();
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByRole('link', { name: 'La mina' })).toBeTruthy();
+  });
+
+  test('a list that throws is the unknown failure', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp(PATH, {
+      auth,
+      campaigns: { ...campaigns, listMine: () => Promise.reject(new Error('boom')) },
+    });
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy();
+  });
+});
+
+describe('the new campaign form', () => {
+  test('creates the campaign and opens its page', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp(PATH, { auth, campaigns });
+    await screen.findByRole('button', { name: 'Crear campaña' });
+    submit('  La mina perdida ');
+    expect(await screen.findByRole('heading', { level: 1, name: 'La mina perdida' })).toBeTruthy();
+    expect(location.pathname).toMatch(/^\/bedian\/campanas\/[0-9a-f-]+$/);
+  });
+
+  test('an empty title is told at the field, which takes focus, and nothing is created', async () => {
+    const { auth, campaigns, store } = await seat();
+    renderApp(PATH, { auth, campaigns });
+    await screen.findByRole('button', { name: 'Crear campaña' });
+    fireEvent.click(create());
+    const message = 'Una campaña sin nombre es un pergamino en blanco: ponle un título.';
+    expect((await screen.findByText(message)).textContent).toBe(message);
+    expect(titleField().getAttribute('aria-invalid')).toBe('true');
+    await waitFor(() => expect(document.activeElement).toBe(titleField()));
+    expect(store.calls).not.toContain(`create:${USER}`);
+  });
+
+  test('a title of 81 characters is told at the field', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp(PATH, { auth, campaigns });
+    await screen.findByRole('button', { name: 'Crear campaña' });
+    submit('a'.repeat(81));
+    expect(
+      await screen.findByText('El título no cabe en la portada: como mucho 80 caracteres.'),
+    ).toBeTruthy();
+  });
+
+  test('the problem goes away when the title is fixed', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp(PATH, { auth, campaigns });
+    await screen.findByRole('button', { name: 'Crear campaña' });
+    fireEvent.click(create());
+    await screen.findByText(/pergamino en blanco/);
+    submit('Ya tengo título');
+    await screen.findByRole('heading', { level: 1, name: 'Ya tengo título' });
+  });
+
+  test('at the limit it says so clearly and keeps the title', async () => {
+    const { auth, store, campaigns } = await seat();
+    for (let n = 1; n <= 20; n++) store.seedCampaign(USER, `c${n}`);
+    renderApp(PATH, { auth, campaigns });
+    await screen.findByRole('button', { name: 'Crear campaña' });
+    submit('La vigésimo primera');
+    const alert = await screen.findByText(/has llegado al máximo de 20/);
+    expect(alert.closest('[role="alert"]')).toBeTruthy();
+    expect(titleField().value).toBe('La vigésimo primera');
+    expect(create().disabled).toBe(false);
+  });
+
+  test('another failure is told in an alert', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp(PATH, {
+      auth,
+      campaigns: { ...campaigns, create: async () => ({ ok: false, error: 'network' }) },
+    });
+    await screen.findByRole('button', { name: 'Crear campaña' });
+    submit('Mesa');
+    expect(await screen.findByText(/cuervos/)).toBeTruthy();
+  });
+
+  test('a second press while it is creating does nothing', async () => {
+    const { auth, campaigns } = await seat();
+    let calls = 0;
+    let finish: (value: Awaited<ReturnType<CampaignAccess['create']>>) => void = () => {};
+    renderApp(PATH, {
+      auth,
+      campaigns: {
+        ...campaigns,
+        create: () => {
+          calls++;
+          return new Promise((resolve) => {
+            finish = resolve;
+          });
+        },
+      },
+    });
+    await screen.findByRole('button', { name: 'Crear campaña' });
+    submit('Mesa');
+    await waitFor(() => expect(create().disabled).toBe(true));
+    fireEvent.submit(create().closest('form') as HTMLFormElement);
+    expect(calls).toBe(1);
+    await act(async () => finish({ ok: false, error: 'network' }));
+    expect(create().disabled).toBe(false);
+  });
+});

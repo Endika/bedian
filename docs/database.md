@@ -26,6 +26,9 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   `search_path`, and executable only by `authenticated`.
 - `public.export_campaigns()` gives the caller their campaigns with their own role, the number of
   members and whether they own it: no ids of other people.
+- `public.list_my_campaigns()` gives the caller their campaigns (id, title, kind, role, member count,
+  creation date), the sandbox first and then the newest. A campaign is created with a plain insert of
+  `(title, profile_id, kind = 'campaign')`: the trigger makes the creator its gm.
 - Clients cannot set `owner_id` or `created_at` and can change only the title. At most 20 campaigns
   per person, enforced by a trigger that takes an advisory lock per owner.
 - `public.ensure_sandbox(p_profile_id)` creates the person's one `sandbox` campaign, "Mesa de

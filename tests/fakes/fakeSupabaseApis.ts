@@ -2,6 +2,8 @@ import type { SupabaseAccountApi } from '../../src/infrastructure/supabase/supab
 import type { SupabaseAuthApi } from '../../src/infrastructure/supabase/supabaseAuth';
 import type {
   CampaignRow,
+  CampaignSummaryRow,
+  CreatedCampaignRow,
   ExportedCampaignRow,
   SettingsRow,
   SupabaseCampaignsApi,
@@ -247,6 +249,12 @@ export function createFakeCharactersApi(replies: CharacterReplies = {}): FakeCha
 }
 
 type CampaignReplies = {
+  /** What `list_my_campaigns` answers with. */
+  summaries?: CampaignSummaryRow[] | null;
+  /** What a campaign insert gives back. */
+  created?: CreatedCampaignRow | null;
+  insertError?: unknown;
+  insertThrows?: unknown;
   rows?: ExportedCampaignRow[] | null;
   /** The answer to the settings read; null is a table the person cannot see. */
   settings?: SettingsRow | null;
@@ -273,16 +281,27 @@ export function createFakeCampaignsApi(replies: CampaignReplies = {}): FakeCampa
     const data =
       fn === 'ensure_sandbox'
         ? replies.sandbox
-        : fn === 'set_physical_dice'
-          ? replies.physical
-          : fn === 'is_campaign_gm'
-            ? replies.gm
-            : fn === 'set_campaign_settings'
-              ? {}
-              : replies.rows;
+        : fn === 'list_my_campaigns'
+          ? replies.summaries
+          : fn === 'set_physical_dice'
+            ? replies.physical
+            : fn === 'is_campaign_gm'
+              ? replies.gm
+              : fn === 'set_campaign_settings'
+                ? {}
+                : replies.rows;
     return { data: data ?? null, error: replies.rpcError ?? null };
   };
   const from = (table: string) => ({
+    insert: (row: unknown) => ({
+      select: (columns: string) => ({
+        async single() {
+          calls.push({ method: 'insert', args: { table, row, columns } });
+          if (replies.insertThrows) throw replies.insertThrows;
+          return { data: replies.created ?? null, error: replies.insertError ?? null };
+        },
+      }),
+    }),
     select: (columns: string) => ({
       eq: (column: string, value: string) => ({
         async maybeSingle() {

@@ -5,8 +5,10 @@ import {
   type CampaignRole,
   type CampaignSettings,
   type CampaignStoreError,
+  type CampaignSummary,
   type ExportedCampaign,
 } from '../../src/application/campaign/CampaignAccess';
+import { checkCampaignTitle } from '../../src/domain/campaign/campaignTitle';
 import {
   DEFAULT_TABLE_SETTINGS,
   normalizeLimits,
@@ -100,6 +102,36 @@ export function createFakeCampaignStore(options: FakeCampaignsOptions = {}): Fak
     as(userId) {
       const mine = () => [...rows.values()].filter((row) => row.ownerId === userId);
       return {
+        async create(title) {
+          calls.push(`create:${userId}`);
+          if (failure) return failure;
+          const checked = checkCampaignTitle(title);
+          if (!checked.ok) return { ok: false, error: 'invalid' };
+          if (mine().length >= limit) return { ok: false, error: 'too_many' };
+          return { ok: true, value: plain(insert(userId, checked.title, 'srd-5.2', 'campaign')) };
+        },
+
+        async listMine() {
+          calls.push(`listMine:${userId}`);
+          if (failure) return failure;
+          const listed: CampaignSummary[] = [...rows.values()]
+            .filter((row) => row.members.has(userId))
+            .map((row) => ({
+              id: row.id,
+              title: row.title,
+              kind: row.kind,
+              role: row.members.get(userId) as CampaignRole,
+              memberCount: row.members.size,
+              createdAt: row.createdAt,
+            }))
+            .sort(
+              (a, b) =>
+                Number(b.kind === 'sandbox') - Number(a.kind === 'sandbox') ||
+                b.createdAt.localeCompare(a.createdAt),
+            );
+          return { ok: true, value: listed };
+        },
+
         async ensureSandbox(profileId) {
           calls.push(`ensureSandbox:${userId}`);
           if (failure) return failure;

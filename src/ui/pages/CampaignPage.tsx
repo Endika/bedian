@@ -1,0 +1,80 @@
+import { useRoute } from 'preact-iso';
+import type { CampaignStoreError } from '../../application/campaign/CampaignAccess';
+import { campaignLoadMessage } from '../../application/campaign/messages';
+import { roleLead, summaryTitle } from '../../application/campaign/summary';
+import { withBase } from '../../application/navigation/paths';
+import { PageHeader } from '../layout/PageHeader';
+import { useServices } from '../services/ServicesProvider';
+import { SignedIn } from './characters/SignedIn';
+import { useLoad } from './compendium/useLoad';
+import '../auth/forms.css';
+
+const TITLE = 'Campaña';
+
+function Opened({ id }: { id: string }) {
+  const { campaigns } = useServices();
+  const { state, retry } = useLoad(() => campaigns.listMine(), [campaigns, id]);
+
+  if (state.status === 'loading') {
+    return (
+      <>
+        <PageHeader title={TITLE} />
+        <p class="panel" role="status">
+          Abriendo la campaña…
+        </p>
+      </>
+    );
+  }
+  const found =
+    state.status === 'ready' && state.data.ok
+      ? state.data.value.find((summary) => summary.id === id)
+      : undefined;
+  if (!found) {
+    const error: CampaignStoreError =
+      state.status === 'ready' ? (state.data.ok ? 'forbidden' : state.data.error) : 'unknown';
+    return (
+      <>
+        <PageHeader title={TITLE} />
+        <div class="panel" role="alert">
+          <p>{campaignLoadMessage(error)}</p>
+          {error === 'forbidden' ? null : (
+            <button type="button" class="cta" onClick={retry}>
+              Reintentar
+            </button>
+          )}
+          <p>
+            <a href={withBase('/campanas')}>Volver a tus campañas</a>
+          </p>
+        </div>
+      </>
+    );
+  }
+  return (
+    <>
+      <PageHeader title={summaryTitle(found)} lead={roleLead(found.role)} />
+      <p>
+        <a href={withBase(`/campanas/${found.id}/ajustes`)}>Ajustes de la mesa</a>
+      </p>
+      <section class="section" aria-labelledby="seats-heading">
+        <h2 id="seats-heading">Plazas</h2>
+        <p>Esta mesa aún no tiene plazas.</p>
+      </section>
+      <p>
+        <a href={withBase('/campanas')}>Volver a tus campañas</a>
+      </p>
+    </>
+  );
+}
+
+export function CampaignPage() {
+  const { id } = useRoute().params as { id: string };
+  return (
+    <SignedIn title={TITLE} purpose="abrir tu campaña">
+      {() => (
+        <div class="page-narrow">
+          <Opened id={id} />
+        </div>
+      )}
+    </SignedIn>
+  );
+}

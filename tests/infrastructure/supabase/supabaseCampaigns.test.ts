@@ -485,3 +485,169 @@ describe('setTableSettings', () => {
     );
   });
 });
+
+describe('create', () => {
+  const createdRow = { ...sandboxRow, kind: 'campaign' as const, title: 'La mina' };
+  const { owner_id: _owner, ...created } = createdRow;
+
+  test('inserts the trimmed title with the SRD profile and returns the campaign', async () => {
+    const api = createFakeCampaignsApi({ created });
+    expect(await createSupabaseCampaigns(api).create('  La mina ')).toStrictEqual({
+      ok: true,
+      value: {
+        id: ID,
+        title: 'La mina',
+        profileId: 'srd-5.2',
+        kind: 'campaign',
+        createdAt: CREATED,
+      },
+    });
+    expect(api.calls).toStrictEqual([
+      {
+        method: 'insert',
+        args: {
+          table: 'campaigns',
+          row: { title: 'La mina', profile_id: 'srd-5.2', kind: 'campaign' },
+          columns: 'id,title,profile_id,kind,created_at',
+        },
+      },
+    ]);
+  });
+
+  test('a title the table would refuse never reaches it', async () => {
+    const api = createFakeCampaignsApi({ created });
+    const access = createSupabaseCampaigns(api);
+    expect(await access.create('   ')).toStrictEqual(failed('invalid'));
+    expect(await access.create('a'.repeat(81))).toStrictEqual(failed('invalid'));
+    expect(api.calls).toStrictEqual([]);
+  });
+
+  test('maps the limit and a refused value to their reasons', async () => {
+    for (const [code, error] of [
+      ['54000', 'too_many'],
+      ['23514', 'invalid'],
+      ['42501', 'unknown'],
+    ] as const) {
+      const api = createFakeCampaignsApi({ insertError: { code, message: 'x' } });
+      expect(await createSupabaseCampaigns(api).create('t')).toStrictEqual(failed(error));
+    }
+  });
+
+  test('an error wins over a row', async () => {
+    const api = createFakeCampaignsApi({ created, insertError: { code: '54000' } });
+    expect(await createSupabaseCampaigns(api).create('t')).toStrictEqual(failed('too_many'));
+  });
+
+  test('a network failure, thrown, is a network error', async () => {
+    const api = createFakeCampaignsApi({ insertThrows: new TypeError('Failed to fetch') });
+    expect(await createSupabaseCampaigns(api).create('t')).toStrictEqual(failed('network'));
+  });
+
+  test('an empty answer is unknown', async () => {
+    expect(await createSupabaseCampaigns(createFakeCampaignsApi()).create('t')).toStrictEqual(
+      failed('unknown'),
+    );
+  });
+
+  test('a row of another shape is unknown', async () => {
+    const bad = [
+      { ...created, id: 7 },
+      { ...created, title: null },
+      { ...created, profile_id: null },
+      { ...created, kind: 'other' },
+      { ...created, created_at: 5 },
+    ];
+    for (const row of bad) {
+      const api = createFakeCampaignsApi({ created: row as never });
+      expect(await createSupabaseCampaigns(api).create('t')).toStrictEqual(failed('unknown'));
+    }
+  });
+});
+
+describe('listMine', () => {
+  const summary = (overrides = {}) => ({
+    id: ID,
+    title: 'Mesa de pruebas',
+    kind: 'sandbox' as const,
+    role: 'gm' as const,
+    member_count: 1,
+    created_at: CREATED,
+    ...overrides,
+  });
+
+  test('maps the rows in the order given', async () => {
+    const api = createFakeCampaignsApi({
+      summaries: [
+        summary(),
+        summary({
+          id: OTHER,
+          title: 'Lost Mine',
+          kind: 'campaign',
+          role: 'player',
+          member_count: 3,
+        }),
+      ],
+    });
+    expect(await createSupabaseCampaigns(api).listMine()).toStrictEqual({
+      ok: true,
+      value: [
+        {
+          id: ID,
+          title: 'Mesa de pruebas',
+          kind: 'sandbox',
+          role: 'gm',
+          memberCount: 1,
+          createdAt: CREATED,
+        },
+        {
+          id: OTHER,
+          title: 'Lost Mine',
+          kind: 'campaign',
+          role: 'player',
+          memberCount: 3,
+          createdAt: CREATED,
+        },
+      ],
+    });
+    expect(api.calls).toStrictEqual([
+      { method: 'rpc', args: { fn: 'list_my_campaigns', args: undefined } },
+    ]);
+  });
+
+  test('no campaigns is an empty list', async () => {
+    const api = createFakeCampaignsApi({ summaries: [] });
+    expect(await createSupabaseCampaigns(api).listMine()).toStrictEqual({ ok: true, value: [] });
+  });
+
+  test('an error wins over data, and a missing answer is unknown', async () => {
+    const withError = createFakeCampaignsApi({
+      summaries: [summary()],
+      rpcError: { code: '54000' },
+    });
+    expect(await createSupabaseCampaigns(withError).listMine()).toStrictEqual(failed('too_many'));
+    expect(await createSupabaseCampaigns(createFakeCampaignsApi()).listMine()).toStrictEqual(
+      failed('unknown'),
+    );
+  });
+
+  test('a network failure is a network error', async () => {
+    const api = createFakeCampaignsApi({ rpcThrows: new TypeError('Failed to fetch') });
+    expect(await createSupabaseCampaigns(api).listMine()).toStrictEqual(failed('network'));
+  });
+
+  test('a row of another shape fails the whole list', async () => {
+    const bad = [
+      { id: 7 },
+      { title: null },
+      { kind: 'other' },
+      { role: 'owner' },
+      { member_count: '1' },
+      { member_count: 1.5 },
+      { created_at: null },
+    ];
+    for (const overrides of bad) {
+      const api = createFakeCampaignsApi({ summaries: [summary(), summary(overrides) as never] });
+      expect(await createSupabaseCampaigns(api).listMine()).toStrictEqual(failed('unknown'));
+    }
+  });
+});

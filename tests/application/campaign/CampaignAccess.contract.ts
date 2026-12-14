@@ -239,5 +239,79 @@ export function describeCampaignAccess(name: string, makeStore: CampaignFactory)
       await store.as(BEN).ensureSandbox('srd-5.2');
       expect(await store.as(ANA).exportAll()).toStrictEqual(ok([]));
     });
+
+    test('a created campaign has the trimmed title, the SRD profile and its creator as gm', async () => {
+      const ana = makeStore().as(ANA);
+      const created = await ana.create('  La mina perdida ');
+      expect(
+        created.ok && {
+          title: created.value.title,
+          profileId: created.value.profileId,
+          kind: created.value.kind,
+        },
+      ).toStrictEqual({ title: 'La mina perdida', profileId: 'srd-5.2', kind: 'campaign' });
+      const listed = await ana.listMine();
+      expect(
+        listed.ok && listed.value.map(({ title, role, memberCount }) => [title, role, memberCount]),
+      ).toStrictEqual([['La mina perdida', 'gm', 1]]);
+    });
+
+    test('a title of 80 characters is created, an empty one or one of 81 is invalid', async () => {
+      const ana = makeStore().as(ANA);
+      expect(await ana.create('a'.repeat(80))).toHaveProperty('ok', true);
+      expect(await ana.create('')).toStrictEqual(fail('invalid'));
+      expect(await ana.create('   ')).toStrictEqual(fail('invalid'));
+      expect(await ana.create('a'.repeat(81))).toStrictEqual(fail('invalid'));
+      const listed = await ana.listMine();
+      expect(listed.ok && listed.value.length).toBe(1);
+    });
+
+    test('the 21st campaign is refused and the 20th is not', async () => {
+      const ana = makeStore().as(ANA);
+      for (let n = 1; n <= 20; n++)
+        expect(await ana.create(`Mesa ${n}`)).toHaveProperty('ok', true);
+      expect(await ana.create('Una más')).toStrictEqual(fail('too_many'));
+      expect(await makeStore().as(BEN).create('Mía')).toHaveProperty('ok', true);
+    });
+
+    test('the list has the sandbox first and then the newest campaign', async () => {
+      const ana = makeStore().as(ANA);
+      await ana.create('Primera');
+      await ana.ensureSandbox('srd-5.2');
+      await ana.create('Segunda');
+      const listed = await ana.listMine();
+      expect(listed.ok && listed.value.map(({ title, kind }) => [title, kind])).toStrictEqual([
+        ['Mesa de pruebas', 'sandbox'],
+        ['Segunda', 'campaign'],
+        ['Primera', 'campaign'],
+      ]);
+    });
+
+    test('the list has a campaign where the person only plays, with their role and the headcount', async () => {
+      const store = makeStore();
+      const id = store.withPlayer(BEN, ANA);
+      const listed = await store.as(ANA).listMine();
+      expect(listed.ok && listed.value).toStrictEqual([
+        expect.objectContaining({ id, role: 'player', memberCount: 2, kind: 'campaign' }),
+      ]);
+      const owner = await store.as(BEN).listMine();
+      expect(owner.ok && owner.value.map(({ role }) => role)).toStrictEqual(['gm']);
+    });
+
+    test('the list never has the campaigns of someone else', async () => {
+      const store = makeStore();
+      await store.as(BEN).create('De Ben');
+      await store.as(BEN).ensureSandbox('srd-5.2');
+      expect(await store.as(ANA).listMine()).toStrictEqual(ok([]));
+    });
+
+    test('a campaign carries the date it was created at', async () => {
+      const ana = makeStore().as(ANA);
+      const created = await ana.create('Con fecha');
+      const listed = await ana.listMine();
+      expect(created.ok && listed.ok && listed.value[0]?.createdAt).toBe(
+        created.ok && created.value.createdAt,
+      );
+    });
   });
 }

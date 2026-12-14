@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
+import { useRoute } from 'preact-iso';
 import { UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
-import { campaignErrorMessage } from '../../application/campaign/messages';
+import { campaignErrorMessage, campaignLoadMessage } from '../../application/campaign/messages';
 import { withBase } from '../../application/navigation/paths';
 import {
   GM_MODES,
@@ -97,7 +98,7 @@ function Editor({ campaignId }: { campaignId: string }) {
         setSaved(settings);
         setDraft(settings);
         setIsGm(result.value.role === 'gm');
-      } else setLoadError(campaignErrorMessage(result.error));
+      } else setLoadError(campaignLoadMessage(result.error));
     });
     return () => {
       cancelled = true;
@@ -217,7 +218,9 @@ function Editor({ campaignId }: { campaignId: string }) {
   );
 }
 
+/** The settings of the campaign in the route, or of the test table when the route names none. */
 export function TableSettings() {
+  const { id } = useRoute().params as { id?: string };
   const { features } = useServices();
   const { session, ready } = useSessionState();
 
@@ -249,15 +252,26 @@ export function TableSettings() {
   return (
     <div class="page-narrow">
       <PageHeader title={TITLE} lead={LEAD} />
-      <p>
-        <a href={withBase('/mesa')}>Volver a la mesa</a>
-      </p>
-      <Gate />
+      {id === undefined ? (
+        <>
+          <p>
+            <a href={withBase('/mesa')}>Volver a la mesa</a>
+          </p>
+          <SandboxGate />
+        </>
+      ) : (
+        <>
+          <p>
+            <a href={withBase(`/campanas/${id}`)}>Volver a la campaña</a>
+          </p>
+          <Editor campaignId={id} />
+        </>
+      )}
     </div>
   );
 }
 
-function Gate() {
+function SandboxGate() {
   const { campaignId, error } = useSandbox();
   if (error) {
     return (

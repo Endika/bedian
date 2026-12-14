@@ -48,6 +48,16 @@ describe('the limit per person', () => {
   });
 });
 
+describe('creating at the limit', () => {
+  test('the sandbox counts towards the limit of campaigns', async () => {
+    const store = createFakeCampaignStore({ limit: 2 });
+    const ana = store.as('ana');
+    await ana.ensureSandbox('srd-5.2');
+    expect(await ana.create('Una')).toHaveProperty('ok', true);
+    expect(await ana.create('Dos')).toStrictEqual({ ok: false, error: 'too_many' });
+  });
+});
+
 describe('the check of the profile id', () => {
   test('accepts the ids of the format and refuses the rest', async () => {
     for (const id of ['srd-5.2', 'a', '0', 'a'.repeat(64), 'a.b-c']) {
@@ -173,6 +183,8 @@ describe('a failing store', () => {
   test('answers every call with the error', async () => {
     const ana = createFakeCampaignStore({ failWith: 'network' }).as('ana');
     const failed = { ok: false, error: 'network' };
+    expect(await ana.create('Mesa')).toStrictEqual(failed);
+    expect(await ana.listMine()).toStrictEqual(failed);
     expect(await ana.ensureSandbox('srd-5.2')).toStrictEqual(failed);
     expect(await ana.getSettings('x')).toStrictEqual(failed);
     expect(await ana.setPhysicalDice('x', true)).toStrictEqual(failed);
@@ -183,12 +195,16 @@ describe('a failing store', () => {
 
 test('the store records the calls', async () => {
   const store = createFakeCampaignStore();
+  await store.as('ana').create('Mesa');
+  await store.as('ana').listMine();
   await store.as('ana').ensureSandbox('srd-5.2');
   await store.as('ana').exportAll();
   await store.as('ana').getSettings('x');
   await store.as('ana').setPhysicalDice('x', true);
   await store.as('ana').setTableSettings('x', DEFAULT_TABLE_SETTINGS);
   expect(store.calls).toStrictEqual([
+    'create:ana',
+    'listMine:ana',
     'ensureSandbox:ana',
     'exportAll:ana',
     'getSettings:ana',

@@ -106,6 +106,8 @@ describe('the sandbox', () => {
     const { auth } = await seat();
     let answer: (value: Awaited<ReturnType<CampaignAccess['ensureSandbox']>>) => void = () => {};
     const campaigns: CampaignAccess = {
+      create: async () => ({ ok: false, error: 'unknown' }),
+      listMine: async () => ({ ok: false, error: 'unknown' }),
       ensureSandbox: () => new Promise((resolve) => (answer = resolve)),
       getSettings: async () => ({ ok: false, error: 'unknown' }),
       setPhysicalDice: async () => ({ ok: false, error: 'unknown' }),
@@ -126,6 +128,8 @@ describe('the sandbox', () => {
   ] as const)('a failure (%s) is told in an alert and shows no tray', async (error, message) => {
     const { auth } = await seat();
     const campaigns: CampaignAccess = {
+      create: async () => ({ ok: false, error }),
+      listMine: async () => ({ ok: false, error }),
       ensureSandbox: async () => ({ ok: false, error }),
       getSettings: async () => ({ ok: false, error }),
       setPhysicalDice: async () => ({ ok: false, error }),

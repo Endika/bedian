@@ -1,3 +1,7 @@
+import {
+  type CampaignTitleIssue,
+  MAX_CAMPAIGN_TITLE_LENGTH,
+} from '../../domain/campaign/campaignTitle';
 import { NETWORK_MESSAGE, UNKNOWN_MESSAGE } from '../auth/messages';
 import { CAMPAIGN_LIMIT, type CampaignStoreError } from './CampaignAccess';
 
@@ -12,4 +16,20 @@ const MESSAGES: Record<CampaignStoreError, string> = {
 
 export function campaignErrorMessage(error: CampaignStoreError): string {
   return MESSAGES[error];
+}
+
+const TITLE_MESSAGES: Record<CampaignTitleIssue, string> = {
+  empty: 'Una campaña sin nombre es un pergamino en blanco: ponle un título.',
+  too_long: `El título no cabe en la portada: como mucho ${MAX_CAMPAIGN_TITLE_LENGTH} caracteres.`,
+};
+
+export function campaignTitleMessage(issue: CampaignTitleIssue): string {
+  return TITLE_MESSAGES[issue];
+}
+
+const NOT_FOUND = 'Esta campaña no está en tu estantería: no existe o no te sientas a su mesa.';
+
+/** For reading a campaign, where `forbidden` only says the person has no seat at it. */
+export function campaignLoadMessage(error: CampaignStoreError): string {
+  return error === 'forbidden' ? NOT_FOUND : campaignErrorMessage(error);
 }
