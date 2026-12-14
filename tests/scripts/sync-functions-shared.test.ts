@@ -264,6 +264,12 @@ describe('withExtensions', () => {
     expect(withExtensions(source)).toBe(source);
   });
 
+  test('adds .ts to a name with .ts or .json only in the middle', () => {
+    expect(withExtensions("import { a } from './rows.tsv';")).toBe(
+      "import { a } from './rows.tsv.ts';",
+    );
+  });
+
   test('leaves alone what only looks like an import in the middle of a line', () => {
     const source = [
       "// see import { a } from './a'",
