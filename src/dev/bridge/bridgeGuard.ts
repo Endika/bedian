@@ -39,7 +39,8 @@ export function createBridgeGuard(options: {
             Vary: 'Origin',
           };
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-    if (!sameSecret(request.headers.get(BRIDGE_TOKEN_HEADER) ?? '', options.token)) {
+    const given = request.headers.get(BRIDGE_TOKEN_HEADER);
+    if (given === null || !sameSecret(given, options.token)) {
       return refuse(401, 'unauthorized', cors);
     }
     const response = await options.handle(request);

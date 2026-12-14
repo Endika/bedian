@@ -54,6 +54,31 @@ describe('the local server', () => {
     expect(seen[0]?.body).toBe('{"x":1}');
   });
 
+  test('gives the handler the headers that came and no others', async () => {
+    let names: string[] = [];
+    const server = await serve(async (request) => {
+      names = [...request.headers.keys()].sort();
+      return new Response(null, { status: 204 });
+    });
+    await new Promise<void>((resolve, reject) => {
+      const outgoing = httpRequest(
+        {
+          host: LOOPBACK,
+          port: server.port,
+          agent: false,
+          headers: { 'X-One': '1' },
+        },
+        (response) => {
+          response.resume();
+          response.on('end', resolve);
+        },
+      );
+      outgoing.on('error', reject);
+      outgoing.end();
+    });
+    expect(names).toStrictEqual(['connection', 'host', 'x-one']);
+  });
+
   test('keeps every value of a header that came twice', async () => {
     let seen: string | null = null;
     const server = await serve(async (request) => {
@@ -108,6 +133,45 @@ describe('the local server', () => {
     expect(response.status).toBe(500);
     expect(response.headers.get('Content-Type')).toBe('application/json');
     expect(await response.json()).toStrictEqual({ error: 'unavailable' });
+  });
+
+  test('stops listening when it is closed', async () => {
+    const server = await listenLocal({
+      host: LOOPBACK,
+      port: 0,
+      handle: async () => new Response(null, { status: 204 }),
+    });
+    expect((await fetch(`http://127.0.0.1:${server.port}/`)).status).toBe(204);
+    await server.close();
+    await expect(fetch(`http://127.0.0.1:${server.port}/`)).rejects.toThrow();
+  });
+
+  test('closes even while a request is still waiting for its answer', async () => {
+    let release: () => void = () => {};
+    let arrived: () => void = () => {};
+    const reached = new Promise<void>((resolve) => {
+      arrived = resolve;
+    });
+    const server = await listenLocal({
+      host: LOOPBACK,
+      port: 0,
+      handle: async () => {
+        arrived();
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return new Response('late');
+      },
+    });
+    const waiting = fetch(`http://127.0.0.1:${server.port}/`).catch(() => 'cut');
+    await reached;
+    const outcome = await Promise.race([
+      server.close().then(() => 'closed'),
+      new Promise((resolve) => setTimeout(() => resolve('stuck'), 3000)),
+    ]);
+    release();
+    expect(outcome).toBe('closed');
+    expect(await waiting).toBe('cut');
   });
 
   test('fails to start when the port is taken', async () => {

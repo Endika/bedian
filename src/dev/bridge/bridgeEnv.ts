@@ -9,7 +9,12 @@ export type BridgeEnv = {
 
 export const DEFAULT_PORT = 8787;
 
-const REQUIRED = ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY'] as const;
+const REQUIRED = [
+  'SUPABASE_URL',
+  'SUPABASE_ANON_KEY',
+  'SUPABASE_SERVICE_ROLE_KEY',
+  'GM_BRIDGE_MODEL',
+] as const;
 const MODEL = /^(claude-code|ollama:.+)$/;
 
 function readPort(text: string | undefined): number {
@@ -25,7 +30,7 @@ function readPort(text: string | undefined): number {
 export function readBridgeEnv(get: (name: string) => string | undefined): BridgeEnv {
   const missing = REQUIRED.filter((name) => !get(name));
   if (missing.length > 0) throw new Error(`missing ${missing.join(', ')}`);
-  const model = get('GM_BRIDGE_MODEL') ?? '';
+  const model = get('GM_BRIDGE_MODEL') as string;
   if (!MODEL.test(model)) throw new Error('GM_BRIDGE_MODEL must be claude-code or ollama:<model>');
   return {
     url: get('SUPABASE_URL') as string,
