@@ -1,6 +1,13 @@
 import { assertGridMap } from '../../../domain/board/assertGridMap';
 import type { GridMap } from '../../../domain/board/GridMap';
 import { GridMapError } from '../../../domain/board/GridMapError';
+import { dossierDraftPrefix } from '../../campaign/dossier/dossierDraftStore';
+import {
+  type DraftStorage,
+  guarded,
+  type PrefixedStorage,
+  removeWithPrefixes,
+} from '../../shared/draftStorage';
 import { browserStorage } from '../../shared/storage';
 import type { MapRepository, MapStoreError } from '../MapRepository';
 import { fromRecord, isMapName, type MapRecord, toColumns } from '../mapCodec';
@@ -9,8 +16,8 @@ import { DRAFT_KEPT_MESSAGE, mapErrorMessage } from '../messages';
 /** What the editor keeps between visits: the map and the version of the stored map it started from. */
 export type MapDraftRecord = { name: string; map: GridMap; baseUpdatedAt: string };
 
-export type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
-export type LocalStorageLike = Pick<Storage, 'getItem' | 'removeItem' | 'key' | 'length'>;
+export type { DraftStorage };
+export type LocalStorageLike = PrefixedStorage;
 
 const DRAFT_KEY_PREFIX = 'bedian.mapDraft.v1';
 
@@ -43,15 +50,7 @@ export type DraftStore = {
 };
 
 export function createDraftStore(storage: DraftStorage | null, ownerId: string): DraftStore {
-  const attempt = <T>(action: (target: DraftStorage) => T, fallback: T): T => {
-    // Stryker disable next-line ConditionalExpression: equivalent, a null storage throws below and the catch gives the same fallback
-    if (storage === null) return fallback;
-    try {
-      return action(storage);
-    } catch {
-      return fallback;
-    }
-  };
+  const attempt = guarded(storage);
 
   return {
     load(mapId) {
@@ -107,22 +106,12 @@ export function createDraftStore(storage: DraftStorage | null, ownerId: string):
   };
 }
 
-/** Removes every local draft of one person: what must not stay on a browser they have left. */
+/** Removes every local draft of one person, of maps and of dossiers: what must not stay on a browser they have left. */
 export function clearLocalData(
   userId: string,
   storage: LocalStorageLike | null = browserStorage(),
 ): void {
-  // Stryker disable next-line ConditionalExpression: equivalent, a null storage throws below and the catch swallows it
-  if (storage === null) return;
-  try {
-    const prefix = ownerPrefix(userId);
-    const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index));
-    for (const key of keys) {
-      if (key?.startsWith(prefix)) storage.removeItem(key);
-    }
-  } catch {
-    // A storage that refuses has nothing that can be cleared from here.
-  }
+  removeWithPrefixes(storage, [ownerPrefix(userId), dossierDraftPrefix(userId)]);
 }
 
 export type SaveOutcome =

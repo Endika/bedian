@@ -18,6 +18,7 @@ const Campaigns = lazy(() => import('./pages/Campaigns').then((module) => module
 const CampaignPage = lazy(() =>
   import('./pages/CampaignPage').then((module) => module.CampaignPage),
 );
+const DossierPage = lazy(() => import('./pages/DossierPage').then((module) => module.DossierPage));
 const Join = lazy(() => import('./pages/Join').then((module) => module.Join));
 const CompendiumHub = lazy(() =>
   import('./pages/compendium/CompendiumHub').then((module) => module.CompendiumHub),
@@ -103,6 +104,7 @@ export const routes: AppRoute[] = [
     component: TableSettings,
     inNav: false,
   },
+  { path: '/campanas/:id/dosier', title: 'Dosier', component: DossierPage, inNav: false },
   { path: '/unirse', title: 'Invitación', component: Join, inNav: false },
   { path: '/entrar', title: 'Entrar', component: SignIn, inNav: false },
   { path: '/recuperar', title: 'Recuperar contraseña', component: ForgotPassword, inNav: false },

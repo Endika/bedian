@@ -287,10 +287,13 @@ describe('clearLocalData', () => {
       [draftKey('ben', ID)]: 'd',
       'bedian.theme': 'dark',
       'bedian.mapDraft.v1.ana': 'not a draft key',
+      'bedian.dossierDraft.v1.ana.camp-1': 'e',
+      'bedian.dossierDraft.v1.anabel.camp-1': 'f',
     });
     clearLocalData('ana', storage);
     expect([...storage.items.keys()].sort()).toEqual(
       [
+        'bedian.dossierDraft.v1.anabel.camp-1',
         'bedian.mapDraft.v1.ana',
         'bedian.theme',
         draftKey('anabel', ID),

@@ -61,6 +61,11 @@ function Opened({ id }: { id: string }) {
       <p>
         <a href={withBase(`/campanas/${found.id}/ajustes`)}>Ajustes de la mesa</a>
       </p>
+      {found.role === 'gm' ? (
+        <p>
+          <a href={withBase(`/campanas/${found.id}/dosier`)}>Dosier del máster</a>
+        </p>
+      ) : null}
       <SeatsSection campaign={found} />
       <p>
         <a href={withBase('/campanas')}>Volver a tus campañas</a>

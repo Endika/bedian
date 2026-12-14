@@ -1,0 +1,208 @@
+.dossier {
+  gap: var(--space-4);
+}
+
+.dossier fieldset {
+  min-width: 0;
+  margin: 0;
+}
+
+.dossier-general {
+  margin-bottom: 0;
+}
+
+.dossier-general legend {
+  padding: 0 var(--space-2);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.dossier-sections {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  border: 0;
+}
+
+.dossier-section {
+  display: block;
+  margin-bottom: 0;
+}
+
+.dossier-section > :not(summary) {
+  margin: var(--space-3) 0 0;
+}
+
+.dossier-section > summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.dossier-section > summary h2 {
+  display: inline;
+}
+
+.dossier-count {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.dossier-secret {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius);
+  background: var(--color-hover);
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dossier-hint {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.dossier-items {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.dossier-item {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-table);
+}
+
+.dossier-item legend {
+  padding: 0 var(--space-2);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.dossier .field input,
+.dossier .field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+  box-shadow: inset 0 1px 3px var(--color-shadow);
+  color: var(--color-text);
+  font: inherit;
+  caret-color: var(--color-gold);
+}
+
+.dossier .field textarea {
+  resize: vertical;
+}
+
+.dossier .field input:hover,
+.dossier .field textarea:hover {
+  border-color: var(--color-gold);
+}
+
+.dossier .field input:focus-visible,
+.dossier .field textarea:focus-visible {
+  outline-offset: 1px;
+  border-color: var(--color-focus);
+}
+
+.dossier .field [aria-invalid="true"] {
+  border-color: var(--color-action);
+  border-width: 2px;
+}
+
+.dossier-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.dossier-bar {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-panel);
+  box-shadow: var(--shadow-card);
+}
+
+.dossier-notices p,
+.dossier-notices div {
+  margin: 0;
+}
+
+
+.dossier-ways {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.dossier-ways small {
+  margin-top: calc(var(--space-1) * -1);
+  color: var(--color-text-muted);
+}
+
+.dossier-section > summary::before {
+  content: '▸';
+  content: '▸' / '';
+  color: var(--color-gold);
+}
+
+.dossier-section[open] > summary::before {
+  content: '▾';
+  content: '▾' / '';
+}
+
+.dossier-notices {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.dossier-notices:not(:has(> :not(:empty))) {
+  margin-bottom: calc(var(--space-2) * -1);
+}
+
+.dossier-campaign {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* What the keyboard reaches is scrolled clear of the sticky header and of the sticky bar. */
+html:has(.dossier) {
+  scroll-padding-top: calc(var(--dossier-header-h, 0px) + var(--space-3));
+  scroll-padding-bottom: calc(var(--dossier-bar-h, 0px) + var(--space-3));
+}
+
+/* On a short window the bar would leave no room for the form: it goes in the flow, and so do its notices. */
+@media (max-height: 600px) {
+  .dossier-bar {
+    position: static;
+  }
+
+  html:has(.dossier) {
+    scroll-padding-bottom: var(--space-3);
+  }
+}

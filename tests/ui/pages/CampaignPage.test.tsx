@@ -58,6 +58,9 @@ describe('the campaign', () => {
     expect(screen.getByRole('link', { name: 'Ajustes de la mesa' }).getAttribute('href')).toBe(
       `/bedian/campanas/${created.value.id}/ajustes`,
     );
+    expect(screen.getByRole('link', { name: 'Dosier del máster' }).getAttribute('href')).toBe(
+      `/bedian/campanas/${created.value.id}/dosier`,
+    );
     expect(screen.getByRole('link', { name: 'Ir a la mesa' }).getAttribute('href')).toBe(
       `/bedian/campanas/${created.value.id}/mesa`,
     );
@@ -73,6 +76,7 @@ describe('the campaign', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Lost Mine' })).toBeTruthy();
     expect(screen.getByText('Juegas en esta campaña.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ajustes de la mesa' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Dosier del máster' })).toBeNull();
   });
 
   test('says it is loading', async () => {

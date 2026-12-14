@@ -1,0 +1,40 @@
+import {
+  DOSSIER_SECTIONS,
+  DOSSIER_TEXT_BOUNDS,
+  type DossierIssue,
+  type DossierIssueReason,
+  MAX_DOSSIER_BYTES,
+} from '../../../domain/campaign/dossier/parseDossier';
+
+const CROOKED = () => 'Este dato ha llegado torcido: recarga el dosier e inténtalo de nuevo.';
+
+const PATH = /^(\w+)(?:\[\d+\])?(?:\.(\w+))?$/;
+
+/** The limit of what the path points at: a general field, a section or a field of an item. */
+function maxAt(path: string): number {
+  const [, head = '', field = ''] = PATH.exec(path)!;
+  if (head in DOSSIER_TEXT_BOUNDS)
+    return DOSSIER_TEXT_BOUNDS[head as keyof typeof DOSSIER_TEXT_BOUNDS].max;
+  const section = DOSSIER_SECTIONS[head as keyof typeof DOSSIER_SECTIONS];
+  const fields: Readonly<Record<string, { max: number }>> = section.fields;
+  return field ? (fields[field] as { max: number }).max : section.max;
+}
+
+const MESSAGES: Record<DossierIssueReason, (path: string) => string> = {
+  not_an_object: CROOKED,
+  not_text: CROOKED,
+  bad_id: CROOKED,
+  repeated_id: CROOKED,
+  not_a_list: CROOKED,
+  new_line: () => 'Este campo es de una sola línea: quita los saltos de línea.',
+  too_short: () => 'Este campo no puede quedarse en blanco: escribe algo.',
+  too_long: (path) => `Este texto no cabe: como mucho ${maxAt(path)} caracteres.`,
+  too_many: (path) => `Hay demasiados elementos en este apartado: como mucho ${maxAt(path)}.`,
+  too_big: () =>
+    `El dosier entero pesa demasiado: no puede pasar de ${MAX_DOSSIER_BYTES / 1024} KB. Acorta textos o quita elementos.`,
+};
+
+/** What is wrong with the field `parseDossier` points at, to be shown next to it. */
+export function describeIssue(issue: DossierIssue): string {
+  return MESSAGES[issue.reason](issue.path);
+}
