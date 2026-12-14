@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.96.0](https://github.com/Endika/bedian/compare/v0.95.0...v0.96.0) (2026-12-14)
+
+
+### Features
+
+* explain lines, veils, romance and who directs on the table settings page ([e2cfca0](https://github.com/Endika/bedian/commit/e2cfca0afefd3d7e934ec0b11d5e43cfde45dd03))
+
 ## [0.95.0](https://github.com/Endika/bedian/compare/v0.94.0...v0.95.0) (2026-12-14)
 
 
