@@ -488,6 +488,87 @@ describe('the view of the board', () => {
     expect(y).toBe(Math.round(300 - 1.5 * cellPx));
   });
 
+  describe('on a small screen', () => {
+    const large = { ...openMap(30, 30), fog: false };
+    const resizeTo = (width: number, height: number) => {
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(width);
+      vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(height);
+    };
+    const lastCopy = () => copies(ctx.calls).at(-1)?.args ?? [];
+    const phone = (narrow: boolean) =>
+      vi.spyOn(window, 'matchMedia').mockImplementation(
+        (query) =>
+          ({
+            matches: narrow && query === '(max-width: 40rem)',
+            media: query,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+          }) as unknown as MediaQueryList,
+      );
+    beforeEach(() => void phone(true));
+
+    test('starts on the own token at a readable zoom', async () => {
+      resizeTo(320, 560);
+      const world = await tableWorld('player', [{ ...cripta, map: large }]);
+      open(world);
+      await screen.findByRole('application');
+      expect(screen.getByLabelText('Zoom').textContent).toBe('100 %');
+      await waitFor(() => {
+        paint();
+        expect(lastCopy().slice(1, 3)).toStrictEqual([160 - 1.5 * 32, 280 - 1.5 * 32]);
+      });
+    });
+
+    test('shows the whole map when it comes out readable', async () => {
+      const world = await tableWorld('player', [cripta]);
+      open(world);
+      await screen.findByRole('application');
+      const fitted = fitView({ width: 8, height: 8 }, { width: 800, height: 600 }, NO_INSET);
+      expect(screen.getByLabelText('Zoom').textContent).toBe(
+        `${Math.round((fitted.cellPx / 32) * 100)} %`,
+      );
+    });
+
+    test('keeps the zoom when only the height changes, as the bar of the browser does', async () => {
+      resizeTo(320, 560);
+      const world = await tableWorld('player', [{ ...cripta, map: large }]);
+      open(world);
+      await screen.findByRole('application');
+      fireEvent.click(screen.getByRole('button', { name: 'Acercar' }));
+      resizeTo(320, 480);
+      await act(async () => void window.dispatchEvent(new Event('resize')));
+      expect(screen.getByLabelText('Zoom').textContent).toBe('125 %');
+    });
+
+    test('is the whole map fitted once, as ever, on a wide screen', async () => {
+      phone(false);
+      resizeTo(1280, 800);
+      const world = await tableWorld('player', [{ ...cripta, map: large }]);
+      open(world);
+      await screen.findByRole('application');
+      const fitted = fitView({ width: 30, height: 30 }, { width: 1280, height: 800 }, NO_INSET);
+      expect(screen.getByLabelText('Zoom').textContent).toBe(
+        `${Math.round((fitted.cellPx / 32) * 100)} %`,
+      );
+    });
+
+    test('goes back to the token when the screen changes size', async () => {
+      resizeTo(320, 560);
+      const world = await tableWorld('player', [{ ...cripta, map: large }]);
+      open(world);
+      await screen.findByRole('application');
+      fireEvent.click(screen.getByRole('button', { name: 'Acercar' }));
+      expect(screen.getByLabelText('Zoom').textContent).toBe('125 %');
+      resizeTo(360, 640);
+      await act(async () => void window.dispatchEvent(new Event('resize')));
+      paint();
+      expect(screen.getByLabelText('Zoom').textContent).toBe('100 %');
+      const [, x, y] = lastCopy();
+      expect(x).toBe(180 - 1.5 * 32);
+      expect(y).toBe(320 - 1.5 * 32);
+    });
+  });
+
   test('the zoom buttons step, fit and stop at the limits', async () => {
     const world = await tableWorld('player', [cripta]);
     open(world);
@@ -522,6 +603,18 @@ describe('looking from another place', () => {
     within(screen.getByRole('combobox', { name: 'Ver como' }))
       .getAllByRole('option')
       .map((option) => [option.getAttribute('value'), option.textContent]);
+
+  const initial = () => document.querySelector('.table-board-eye-initial')?.textContent;
+
+  test('says in the icon where the master is looking from', async () => {
+    const world = await tableWorld('gm', [cripta]);
+    await world.seat('ben', 'Bran', 'Ben');
+    open(world);
+    await screen.findByRole('application');
+    expect(initial()).toBe('M');
+    lookFrom('party');
+    await waitFor(() => expect(initial()).toBe('G'));
+  });
 
   async function withHiddenFoe() {
     const world = await tableWorld('gm', [cripta]);

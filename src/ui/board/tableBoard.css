@@ -97,15 +97,64 @@
   padding-left: var(--space-1);
 }
 
+.table-board-eye-initial {
+  display: none;
+}
+
 .table-board-eye .control {
   min-width: 0;
   max-width: 9rem;
   background: transparent;
 }
 
+/*
+ * On a phone the bar must fit in one row: the zoom steps go (the fingers pinch, and the buttons to
+ * fit and to centre are still there) and the viewpoint select shrinks to its icon, which opens it.
+ */
 @media (max-width: 40rem) {
-  .zoom-readout {
+  .zoom-readout,
+  .zoom-step {
     display: none;
+  }
+
+  .table-board-eye {
+    position: relative;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+  }
+
+  .table-board-eye-initial {
+    position: absolute;
+    right: 0.125rem;
+    bottom: 0.125rem;
+    display: grid;
+    place-items: center;
+    min-width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 999px;
+    background: var(--color-focus);
+    color: light-dark(#fff, #14100b);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .table-board-eye .control {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .table-board-eye:focus-within {
+    outline: 2px solid var(--color-focus, currentColor);
+    outline-offset: -2px;
+    border-radius: var(--radius);
   }
 }
 
