@@ -322,6 +322,7 @@ describe('who sees what', () => {
         tokens: ok([
           tokenRow({}),
           tokenRow({ id: 't-bran', character_id: BRAN, label: 'Bran', owner_id: OTHER_USER }),
+          tokenRow({ id: 't-sheetless', character_id: null, label: 'Sin ficha' }),
           foe({ id: 't-npc', character_id: 'a1000000-0000-4000-8000-0000000000ff' }),
         ]),
         characters: ok([characterRow(ALDARA, 'Aldara'), characterRow(BRAN, 'Bran')]),
