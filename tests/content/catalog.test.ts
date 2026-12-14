@@ -1,5 +1,8 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { catalog } from '../../src/content/catalog';
+import { loadMonsterIndex } from '../../src/content/srd-5.2';
+import type { Dossier } from '../../src/domain/campaign/dossier/Dossier';
+import { parseDossier } from '../../src/domain/campaign/dossier/parseDossier';
 import { isValidCatalogEntry } from '../../src/domain/catalog/CatalogEntry';
 
 test('the three example adventures are valid entries', () => {
@@ -9,4 +12,89 @@ test('the three example adventures are valid entries', () => {
 
 test('adventures have unique slugs', () => {
   expect(new Set(catalog.map((entry) => entry.slug)).size).toBe(catalog.length);
+});
+
+const MAX_DOSSIER_BYTES = 24 * 1024;
+const FOE = /^([1-9]\d?) × (\S.*)$/;
+
+async function monsterNames(): Promise<Set<string>> {
+  const index = await loadMonsterIndex();
+  return new Set(index.map((monster) => monster.name));
+}
+
+const texts = (dossier: Dossier): string[] =>
+  [
+    [dossier.title, dossier.premise, dossier.hook],
+    dossier.scenes.flatMap((s) => [s.title, s.summary]),
+    dossier.places.flatMap((p) => [p.name, p.description, p.secret]),
+    dossier.npcs.flatMap((n) => [n.name, n.role, n.personality, n.goal, n.secret]),
+    dossier.encounters.flatMap((e) => [e.title, e.where, e.notes]),
+    dossier.treasures.flatMap((t) => [t.name, t.where, t.notes]),
+    dossier.secrets.flatMap((s) => [s.text, s.revealWhen]),
+  ].flat();
+
+describe.each(catalog.map((entry) => [entry.slug, entry] as const))('%s dossier', (_, entry) => {
+  const { dossier } = entry;
+
+  test('parses unchanged and fits in 24 KB', () => {
+    const parsed = parseDossier(dossier);
+    expect(parsed).toEqual({ ok: true, dossier });
+    expect(new TextEncoder().encode(JSON.stringify(dossier)).length).toBeLessThanOrEqual(
+      MAX_DOSSIER_BYTES,
+    );
+  });
+
+  test('keeps the title of its entry and has 4 to 6 scenes', () => {
+    expect(dossier.title).toBe(entry.title);
+    expect(dossier.scenes.length).toBeGreaterThanOrEqual(4);
+    expect(dossier.scenes.length).toBeLessThanOrEqual(6);
+  });
+
+  test('has every section filled and no empty secret fields', () => {
+    for (const section of [
+      dossier.places,
+      dossier.npcs,
+      dossier.encounters,
+      dossier.treasures,
+      dossier.secrets,
+    ]) {
+      expect(section.length).toBeGreaterThan(0);
+    }
+    for (const npc of dossier.npcs) {
+      expect([npc.role, npc.personality, npc.goal, npc.secret].every((t) => t !== '')).toBe(true);
+    }
+    for (const secret of dossier.secrets) expect(secret.revealWhen).not.toBe('');
+  });
+
+  test('names every foe as "N × Name" with a Spanish SRD monster', async () => {
+    const names = await monsterNames();
+    for (const encounter of dossier.encounters) {
+      for (const part of encounter.foes.split('; ')) {
+        const match = FOE.exec(part);
+        expect(match, `${encounter.title}: ${part}`).not.toBeNull();
+        expect(names.has(match?.[2] ?? ''), `${encounter.title}: ${part}`).toBe(true);
+      }
+    }
+  });
+
+  test('uses no generic masculine for people', () => {
+    for (const text of texts(dossier)) {
+      expect(text).not.toMatch(
+        /\b(un hombre|el hombre|los hombres|los (aventureros|jugadores|viajeros|aldeanos|vecinos|ciudadanos|barqueros|campesinos|héroes)|todos los)\b/i,
+      );
+    }
+  });
+});
+
+test('the foes format check rejects what is not a count and a name', () => {
+  expect(FOE.test('2 × Esqueleto')).toBe(true);
+  for (const bad of ['Esqueleto', '0 × Esqueleto', '2 x Esqueleto', '2 × ', '123 × Esqueleto']) {
+    expect(FOE.test(bad), bad).toBe(false);
+  }
+});
+
+test('the monster names come from the Spanish index', async () => {
+  const names = await monsterNames();
+  expect(names.has('Esqueleto')).toBe(true);
+  expect(names.has('Skeleton')).toBe(false);
 });
