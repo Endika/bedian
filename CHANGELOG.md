@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.82.0](https://github.com/Endika/bedian/compare/v0.81.0...v0.82.0) (2026-12-14)
+
+
+### Features
+
+* add a development-only local bridge for the game master turn ([09f21c1](https://github.com/Endika/bedian/commit/09f21c1998d0a09631ce78231a32e2b2efa89da5))
+
 ## [0.81.0](https://github.com/Endika/bedian/compare/v0.80.0...v0.81.0) (2026-12-13)
 
 
