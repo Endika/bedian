@@ -1,3 +1,6 @@
+import type { Dossier } from '../campaign/dossier/Dossier';
+import { parseDossier } from '../campaign/dossier/parseDossier';
+
 export type CatalogEntry = {
   slug: string;
   title: string;
@@ -7,6 +10,8 @@ export type CatalogEntry = {
   players: [number, number];
   tags: string[];
   profile: 'srd-5.2';
+  /** Each encounter's `foes` reads `2 × Esqueleto; 1 × Gul`: a count, ×, and the Spanish SRD name, split by `;`. */
+  dossier: Dossier;
 };
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -40,6 +45,7 @@ export function isValidCatalogEntry(entry: unknown): entry is CatalogEntry {
     Array.isArray(e.tags) &&
     e.tags.length > 0 &&
     e.tags.every(isText) &&
-    e.profile === 'srd-5.2'
+    e.profile === 'srd-5.2' &&
+    parseDossier(e.dossier).ok
   );
 }

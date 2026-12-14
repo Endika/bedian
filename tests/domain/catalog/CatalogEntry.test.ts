@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { isValidCatalogEntry } from '../../../src/domain/catalog/CatalogEntry';
+import { makeDossier } from '../campaign/dossier/dossierFixtures';
 
 const valid = {
   slug: 'la-cripta',
@@ -10,6 +11,7 @@ const valid = {
   players: [2, 5],
   tags: ['mazmorra'],
   profile: 'srd-5.2',
+  dossier: makeDossier(),
 };
 
 const check = (overrides: Record<string, unknown>) =>
@@ -134,5 +136,16 @@ describe('invalid entries', () => {
 
   test.each(['srd-5.1', '', undefined])('rejects profile %j', (profile) => {
     expect(check({ profile })).toBe(false);
+  });
+});
+
+describe('dossier', () => {
+  test.each([
+    ['missing', undefined],
+    ['not an object', 'La cripta'],
+    ['without a premise', { ...makeDossier(), premise: '' }],
+    ['with a bad id', { ...makeDossier(), scenes: [{ id: 'x', title: 'a', summary: 'b' }] }],
+  ])('rejects a dossier %s', (_, dossier) => {
+    expect(check({ dossier })).toBe(false);
   });
 });
