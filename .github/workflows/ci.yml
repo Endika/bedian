@@ -44,3 +44,4 @@ jobs:
           deno-version: v2.x
       # The root package.json would make Deno look for node_modules; the functions import npm: specifiers.
       - run: deno check --node-modules-dir=none 'supabase/functions/**/index.ts'
+      - run: deno test --node-modules-dir=none --allow-read=supabase/functions supabase/functions/_tests

@@ -88,10 +88,12 @@ function listFiles(directory, root) {
     .map((item) => path.relative(root, path.join(item.parentPath, item.name)));
 }
 
+const hasExtension = (name) => /\.(ts|json)$/.test(name);
+
 /** Deno wants the extension in relative imports; the web app's imports have none, except for data. */
 export function withExtensions(source) {
   const extend = (_, start, specifier, end) =>
-    `${start}${/\.(ts|json)$/.test(specifier) ? specifier : `${specifier}.ts`}${end}`;
+    `${start}${hasExtension(specifier) ? specifier : `${specifier}.ts`}${end}`;
   return source
     .replace(/^((?:import|export)\b[^;]*?\bfrom\s+')(\.{1,2}\/[^']*)(')/gm, extend)
     .replace(/^(import\s+')(\.{1,2}\/[^']*)(')/gm, extend)
@@ -102,7 +104,7 @@ export function withExtensions(source) {
 export function renderShared(root) {
   const rendered = {};
   for (const entry of SHARED_SOURCES) {
-    const files = /\.(ts|json)$/.test(entry) ? [entry] : listFiles(path.join(root, entry), root);
+    const files = hasExtension(entry) ? [entry] : listFiles(path.join(root, entry), root);
     for (const file of files) {
       const content = readFileSync(path.join(root, file), 'utf-8');
       // JSON has no comments, so data is copied as it is.

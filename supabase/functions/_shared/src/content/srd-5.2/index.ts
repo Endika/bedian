@@ -60,6 +60,7 @@ export async function loadSrdLayer({
     effects,
     ...monsterFiles
   ] = await Promise.all([
+    // Stryker disable ObjectLiteral,StringLiteral: equivalent under Vitest, as Vite reads JSON whatever the attributes say; Deno requires them, which supabase/functions/_tests checks in CI
     import('./profile.json', { with: { type: 'json' } }),
     import('./xp.json', { with: { type: 'json' } }),
     import('./equipment.json', { with: { type: 'json' } }),
@@ -87,6 +88,7 @@ export async function loadSrdLayer({
           import('./monsters-3.json', { with: { type: 'json' } }),
           import('./monsters-4.json', { with: { type: 'json' } }),
         ]),
+    // Stryker restore ObjectLiteral,StringLiteral
   ]);
   return {
     ...part<'id' | 'name' | 'mechanicsId' | 'baseCurrencyId' | 'maxLevel'>(profile),
