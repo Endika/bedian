@@ -10,4 +10,5 @@ export const BRIDGE_TOKEN_PATH = '/__gm-bridge/token';
 export const DEFAULT_BRIDGE_URL = 'http://127.0.0.1:8787';
 
 /** Where the bridge lists the model calls it made (`GET`) and forgets them (`DELETE`). */
+// Stryker disable next-line StringLiteral: equivalent, loaded by vite.config before any mutant is active; callsEndpoint.test asks for the literal path
 export const BRIDGE_CALLS_PATH = '/calls';
