@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.97.0](https://github.com/Endika/bedian/compare/v0.96.0...v0.97.0) (2026-12-14)
+
+
+### Features
+
+* let a player drag their token and work doors at the table ([6702a74](https://github.com/Endika/bedian/commit/6702a748704ff899fac5d00c6698cab1e36bd1f5))
+
 ## [0.96.0](https://github.com/Endika/bedian/compare/v0.95.0...v0.96.0) (2026-12-14)
 
 
