@@ -24,14 +24,16 @@ export function createProcessRunner(command: string, timeoutMs: number): ClaudeR
         chunks.push(chunk);
       });
       child.stdin.on('error', () => {});
-      child.once('error', (error) => {
+      const cleanUp = () => {
         clearTimeout(timer);
         rmSync(cwd, { recursive: true, force: true });
+      };
+      child.once('error', (error) => {
+        cleanUp();
         reject(error);
       });
       child.once('close', (exitCode) => {
-        clearTimeout(timer);
-        rmSync(cwd, { recursive: true, force: true });
+        cleanUp();
         resolve({ exitCode, stdout: new TextDecoder().decode(Buffer.concat(chunks)), timedOut });
       });
       child.stdin.end(stdin);

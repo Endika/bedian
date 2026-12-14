@@ -1,7 +1,7 @@
 import { chmodSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { createProcessRunner } from '../../../src/dev/bridge/processRunner';
 
 let dir: string;
@@ -18,6 +18,12 @@ const args = process.argv.slice(2);
 if (args[0] === 'hang') setInterval(() => {}, 1000);
 else if (args[0] === 'exit') process.exit(Number(args[1]));
 else if (args[0] === 'early') process.exit(0);
+else if (args[0] === 'noisy') {
+  require('node:fs').writeSync(2, 'x'.repeat(4_000_000));
+  process.stdout.write('done');
+} else if (args[0] === 'gone') {
+  require('node:fs').rmSync(process.cwd(), { recursive: true });
+}
 else {
   let input = '';
   process.stdin.setEncoding('utf-8');
@@ -33,6 +39,11 @@ else {
 });
 
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 describe('the process runner', () => {
   test('runs the command with the arguments as they are and the input on its standard input', async () => {
@@ -77,6 +88,38 @@ describe('the process runner', () => {
   test('does not call a fast process a timeout', async () => {
     const result = await createProcessRunner(script, 60_000)(['exit', '0'], '');
     expect(result.timedOut).toBe(false);
+  });
+
+  test('drops what the process writes on its error output instead of waiting for someone to read it', async () => {
+    const result = await createProcessRunner(script, 10_000)(['noisy'], '');
+    expect(result.timedOut).toBe(false);
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toBe('done');
+  });
+
+  test('does not leave its timer behind, whether the process ends or cannot start', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await createProcessRunner(script, 60_000)(['exit', '0'], '');
+    expect(vi.getTimerCount()).toBe(0);
+    await expect(createProcessRunner(path.join(dir, 'nothing'), 60_000)([], '')).rejects.toThrow();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test('copes with a folder that is already gone when the process ends', async () => {
+    const result = await createProcessRunner(script, 10_000)(['gone'], '');
+    expect(result.exitCode).toBe(0);
+  });
+
+  test('copes with a folder that is already gone when the command cannot start', async () => {
+    const own = mkdtempSync(path.join(tmpdir(), 'runner-tmp-'));
+    vi.stubEnv('TMPDIR', own);
+    try {
+      const failing = createProcessRunner(path.join(dir, 'nothing'), 10_000)([], '');
+      for (const name of readdirSync(own)) rmSync(path.join(own, name), { recursive: true });
+      await expect(failing).rejects.toThrow(/ENOENT/);
+    } finally {
+      rmSync(own, { recursive: true, force: true });
+    }
   });
 
   test('fails when the command is not there', async () => {

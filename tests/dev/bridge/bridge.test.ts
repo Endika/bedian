@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { packMap } from '../../../src/application/board/mapCodec';
 import {
   BRIDGE_CALL_TIMEOUT_MS,
   type BridgeDeps,
@@ -11,6 +12,7 @@ import {
 } from '../../../src/dev/bridge/bridge';
 import type { ClaudeRun } from '../../../src/infrastructure/ai/claudeCodeGameMaster';
 import type { OllamaFetch } from '../../../src/infrastructure/ai/ollamaGameMaster';
+import { openMap } from '../../domain/board/moveFixtures';
 
 const REPLY = JSON.stringify({ narration: [{ kind: 'narration', text: 'Hola' }], toolCalls: [] });
 const request = {
@@ -207,9 +209,60 @@ describe('starting the bridge', () => {
     expect(other.status).toBe(403);
   });
 
+  test('plays a whole turn with the model of the environment, which costs nothing and is known to the prices', async () => {
+    const done = <T>(data: T) => Promise.resolve({ data, error: null });
+    const query = (maybe: unknown) => {
+      const chain: Record<string, unknown> = {
+        select: () => chain,
+        eq: () => chain,
+        maybeSingle: () => done(maybe),
+      };
+      return chain;
+    };
+    const admin = {
+      from(table: string) {
+        if (table === 'campaign_members') return query({ role: 'gm' });
+        if (table === 'boards') {
+          return query({
+            id: TURN.boardId,
+            campaign_id: TURN.campaignId,
+            version: 1,
+            schema_version: 2,
+            background_asset_id: null,
+            board_secrets: { data: JSON.parse(JSON.stringify(packMap(openMap(8, 5)))) },
+            campaigns: { profile_id: 'srd-5.2' },
+          });
+        }
+        if (table === 'tokens') {
+          const chain: Record<string, unknown> = { select: () => chain, eq: () => done([]) };
+          return chain;
+        }
+        return query(null);
+      },
+    };
+    const { bridge, call, logs } = await start({
+      createClient: (_url, key) =>
+        key === 'service-key'
+          ? admin
+          : { auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) } },
+      run: async () => ({
+        exitCode: 0,
+        stdout: JSON.stringify({ result: REPLY, usage: { input_tokens: 4 } }),
+        timedOut: false,
+      }),
+    });
+    const response = await call({ 'X-Bridge-Token': bridge.token, Authorization: `Bearer ${JWT}` });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      stop: 'done',
+      blocks: [{ kind: 'narration', text: 'Hola' }],
+    });
+    expect(logs).toStrictEqual([]);
+  });
+
   test('refuses to start with an environment that is not complete, and writes no token', async () => {
     await expect(start({ envText: 'SUPABASE_URL=x' })).rejects.toThrow(
-      new Error('missing SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY'),
+      new Error('missing SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, GM_BRIDGE_MODEL'),
     );
     expect(() => statSync(tokenFile)).toThrow();
   });

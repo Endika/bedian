@@ -43,11 +43,13 @@ describe('the environment', () => {
     expect(() => read({ SUPABASE_ANON_KEY: undefined })).toThrow(
       new Error('missing SUPABASE_ANON_KEY'),
     );
+    expect(() => read({ GM_BRIDGE_MODEL: undefined })).toThrow(
+      new Error('missing GM_BRIDGE_MODEL'),
+    );
+    expect(() => read({ GM_BRIDGE_MODEL: '' })).toThrow(new Error('missing GM_BRIDGE_MODEL'));
   });
 
   test.each([
-    ['none', undefined],
-    ['an empty one', ''],
     ['another one', 'gpt'],
     ['ollama without a model', 'ollama:'],
     ['claude-code with more', 'claude-code-2'],
