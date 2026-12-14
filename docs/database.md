@@ -36,6 +36,38 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   index on `(owner_id) where kind = 'sandbox'` backs it, so concurrent calls give one sandbox. Clients
   cannot insert `kind = 'sandbox'` by hand. Deleting an account deletes its campaigns and memberships.
 
+## Seats and invitations
+
+- `public.campaign_seats (id, campaign_id, controller 'player'|'ai', user_id, character_id, position)`: at
+  most 8 per campaign (trigger with an advisory lock, error `54000`), unique `(campaign_id, position)`,
+  one seat per person per campaign, and an `ai` seat never has a person. A `player` seat without
+  `user_id` is free. Members read the seats of their campaigns; nobody writes the table directly.
+- `public.campaign_invites (token_hash, seat_id, created_by, expires_at, used_at)` keeps only the
+  sha256 of the token. `authenticated` has no grant on it, so it cannot be read at all.
+- Every change is a `security definer` function (empty `search_path`, executable only by
+  `authenticated`). Role failures are `42501`; a wrong state (an `ai` seat, a taken seat) is `22023`.
+  - `add_seat(p_campaign, p_controller) returns uuid` and `remove_seat(p_seat)`: gm only.
+  - `create_invite(p_seat) returns text`: gm only, on a free `player` seat. Deletes the seat's earlier
+    open invitations and returns a 32 byte token, base64url without padding, valid for 7 days.
+  - `accept_invite(p_token) returns uuid` (the campaign id) locks the seat and then the invitation, the
+    same order as the gm's functions, and does everything in one transaction. Every failure (unknown, used or expired token, taken seat, a gm
+    accepting into their own table, a person who already sits there) is the same error
+    `22023 invalid invitation`, so nothing can be enumerated. A signed-out caller gets `42501`.
+  - `set_seat_character(p_seat, p_character)`: only the person in the seat, with their own character of
+    the campaign's profile (`42501` if not theirs, `22023` for another profile); `null` clears it.
+  - `leave_seat(p_seat)` (the person in it) and `release_seat(p_seat)` (gm): free a `player` seat and
+    its character, and take the person out of `campaign_members` unless they are a gm. `release_seat`
+    also drops the open invitations; `remove_seat` removes the person the same way.
+- `list_seats(p_campaign) returns table (id, controller, position, user_id, display_name,
+  character_id, character_name, is_me)`, ordered by position, members only (`42501` otherwise).
+  Members cannot read each other's `profiles` or `characters`, so this is the one place a table sees
+  who sits where: the `display_name` (null for a free or `ai` seat), never an email, and only the
+  `name` of the seat's character (null when it is not text), not the rest of the sheet.
+- A seat whose person deletes their account keeps its place (`user_id` set to null, character cleared);
+  the membership goes with the account as before.
+- `public.export_seats()` returns the caller's own seats (campaign id, controller, position, character
+  id) for the export of their data, next to `export_campaigns()`.
+
 ## Rolls
 
 - `public.rolls` holds every roll: who made it, the notation, the purpose (at most 80 characters),
