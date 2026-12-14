@@ -23,11 +23,24 @@ const OTHER_USER = 'd0000000-0000-4000-8000-000000000002';
 const ALDARA = 'a1000000-0000-4000-8000-000000000001';
 const BRAN = 'a1000000-0000-4000-8000-000000000002';
 
+const campaignRow = (
+  over: Partial<NonNullable<SceneBoardRow['campaigns']>> = {},
+): NonNullable<SceneBoardRow['campaigns']> => ({
+  profile_id: 'srd-5.2',
+  title: 'La cripta de Arnel',
+  play_mode: 'normal',
+  gm_mode: 'ia',
+  lines: [],
+  veils: [],
+  romance: false,
+  ...over,
+});
+
 const boardRow = (over: Partial<SceneBoardRow> = {}): SceneBoardRow => ({
   id: BOARD,
   map_snapshot: JSON.parse(JSON.stringify(packMap(openMap(8, 5)))),
   schema_version: 2,
-  campaigns: { profile_id: 'srd-5.2', title: 'La cripta de Arnel' },
+  campaigns: campaignRow(),
   ...over,
 });
 
@@ -164,7 +177,10 @@ describe('the scene of a board', () => {
       {
         table: 'boards',
         steps: [
-          ['select', 'id, map_snapshot, schema_version, campaigns(profile_id, title)'],
+          [
+            'select',
+            'id, map_snapshot, schema_version, campaigns(profile_id, title, play_mode, gm_mode, lines, veils, romance)',
+          ],
           ['eq', 'id', BOARD],
           ['eq', 'campaign_id', CAMPAIGN],
           ['maybeSingle'],
@@ -219,6 +235,7 @@ describe('the scene of a board', () => {
     expect(scene?.blocks.map((b) => [b.kind, b.cacheable, b.content.split('\n')[0]])).toStrictEqual(
       [
         ['rules', true, expect.stringMatching(/^You are the game master/)],
+        ['rules', true, '# Table settings'],
         ['rules', true, '# Rules in play: D&D · SRD 5.2'],
         ['scene', false, '# Party'],
         ['scene', false, '# Current scene, as the party sees it'],
@@ -403,6 +420,51 @@ describe('who speaks the turn', () => {
       `# Recent turns, oldest first\n[${UNNAMED_AUTHOR}] Hola.`,
     );
     expect(UNNAMED_AUTHOR).toBe('Jugador');
+  });
+});
+
+describe('the table settings of the campaign', () => {
+  const withCampaign = (over: Parameters<typeof campaignRow>[0]) =>
+    setup(worldWith({ boards: ok(boardRow({ campaigns: campaignRow(over) })) }));
+
+  test('tell the game master how to play and who runs the table', async () => {
+    const { load } = withCampaign({
+      play_mode: 'heroe',
+      gm_mode: 'copiloto',
+      lines: ['arañas'],
+      veils: ['tortura'],
+      romance: true,
+    });
+    const scene = await load();
+    const settings = scene?.blocks.find((b) => b.content.startsWith('# Table settings'));
+    expect(settings?.content).toContain('Hero mode');
+    expect(settings?.content).toContain('- "arañas"');
+    expect(settings?.content).toContain('- "tortura"');
+    expect(settings?.content).toContain('Romance between characters is allowed.');
+    expect(scene?.gmMode).toBe('copiloto');
+  });
+
+  test('say gmMode ia by default', async () => {
+    expect((await setup().load())?.gmMode).toBe('ia');
+  });
+
+  test('say humano when a person runs the table', async () => {
+    expect((await withCampaign({ gm_mode: 'humano' }).load())?.gmMode).toBe('humano');
+  });
+
+  test.each([
+    ['an unknown play mode', { play_mode: 'dificil' }],
+    ['an unknown gm mode', { gm_mode: 'robot' }],
+    ['no play mode', { play_mode: null }],
+    ['lines that are not a list', { lines: 'arañas' }],
+    ['lines with something that is not text', { lines: ['a', 3] }],
+    ['veils that are not a list', { veils: null }],
+    ['veils with something that is not text', { veils: [null] }],
+    ['a romance that is not a boolean', { romance: 'yes' }],
+  ])('are refused with %s', async (_name, over) => {
+    await expect(withCampaign(over as Parameters<typeof campaignRow>[0]).load()).rejects.toThrow(
+      'scene lookup failed',
+    );
   });
 });
 

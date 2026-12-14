@@ -1,3 +1,4 @@
+import type { TableSettings } from '../../domain/campaign/tableSettings';
 import type { RuleProfile } from '../../domain/rules/RuleProfile';
 import type { ContextBlock } from './GameMasterAI';
 import { GM_INSTRUCTIONS } from './gmInstructions';
@@ -9,6 +10,7 @@ import {
   renderRules,
   renderScene,
   renderSummaries,
+  renderTableSettings,
   renderTurns,
   type SceneView,
   type SessionSummary,
@@ -18,6 +20,7 @@ import { estimateTokens, newestThatFit } from './tokenEstimate';
 
 export type ContextInput = {
   profile: RuleProfile;
+  table: TableSettings;
   dossier: CampaignDossier | null;
   party: readonly PartyMember[];
   /** Oldest first. */
@@ -29,7 +32,7 @@ export type ContextInput = {
 
 /**
  * Estimated tokens. Only the oldest turns and then the oldest summaries are ever dropped; the
- * instructions, the rules, the dossier, the sheets and the scene are always sent whole.
+ * instructions, the table settings, the rules, the dossier, the sheets and the scene are always sent whole.
  */
 export type ContextBudget = {
   turns: number;
@@ -45,9 +48,9 @@ const block = (kind: ContextBlock['kind'], content: string, cacheable: boolean):
 });
 
 /**
- * What the game master reads, in a fixed order: the stable prefix (instructions, rules, dossier;
- * `cacheable`), then what changes now and then (sheets, summaries) and what changes every turn
- * (scene, turns). The prefix depends only on the profile and the dossier, so a provider adapter
+ * What the game master reads, in a fixed order: the stable prefix (instructions, table settings, rules,
+ * dossier; `cacheable`), then what changes now and then (sheets, summaries) and what changes every turn
+ * (scene, turns). The prefix depends only on the profile, the table settings and the dossier, so a provider adapter
  * can put its cache point after the last cacheable block and hit it from the second turn on.
  * Blocks with nothing to say are left out.
  */
@@ -55,6 +58,7 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
   const { profile } = input;
   const prefix = [
     block('rules', GM_INSTRUCTIONS, true),
+    block('rules', renderTableSettings(input.table), true),
     block('rules', renderRules(profile), true),
     ...(input.dossier === null ? [] : [block('rules', renderDossier(input.dossier), true)]),
   ];

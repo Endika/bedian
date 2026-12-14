@@ -239,7 +239,15 @@ describe('starting the bridge', () => {
             background_asset_id: null,
             map_snapshot: map,
             board_secrets: { data: map },
-            campaigns: { profile_id: 'srd-5.2', title: 'Prueba' },
+            campaigns: {
+              profile_id: 'srd-5.2',
+              title: 'Prueba',
+              play_mode: 'normal',
+              gm_mode: 'ia',
+              lines: [],
+              veils: [],
+              romance: false,
+            },
           });
         }
         return query(null);

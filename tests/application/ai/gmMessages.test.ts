@@ -5,6 +5,7 @@ import { gmErrorMessage } from '../../../src/application/ai/gmMessages';
 const ERRORS: GmError[] = [
   'invalid_request',
   'not_found',
+  'human_gm',
   'out_of_budget',
   'unavailable',
   'invalid_reply',
@@ -28,4 +29,10 @@ test('running out of budget says so plainly and with some humour', () => {
 
 test('not being the game master is told as such', () => {
   expect(gmErrorMessage('not_found')).toContain('máster');
+});
+
+test('a table run by a person says the AI game master steps aside', () => {
+  expect(gmErrorMessage('human_gm')).toBe(
+    'El narrador se queda en la barra: esta mesa la dirige una persona y la IA no interviene.',
+  );
 });

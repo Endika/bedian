@@ -7,9 +7,11 @@ import {
   renderRules,
   renderScene,
   renderSummaries,
+  renderTableSettings,
   renderTurns,
 } from '../../../src/application/ai/renderContext';
 import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
+import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 import { makeCharacter } from '../../domain/character/characterFixtures';
 import { baseInput, full, HUGE, roll, token } from './contextFixtures';
 
@@ -18,6 +20,7 @@ describe('the order of the blocks', () => {
     const blocks = buildContext(baseInput(), HUGE);
     expect(blocks.map((b) => [b.kind, b.cacheable, b.content.split('\n')[0]])).toStrictEqual([
       ['rules', true, GM_INSTRUCTIONS.split('\n')[0]],
+      ['rules', true, '# Table settings'],
       ['rules', true, '# Rules in play: D&D · SRD 5.2'],
       ['rules', true, '# Campaign dossier: The Crypt'],
       ['scene', false, '# Party'],
@@ -31,6 +34,7 @@ describe('the order of the blocks', () => {
     const input = baseInput();
     expect(buildContext(input, HUGE).map((b) => b.content)).toStrictEqual([
       GM_INSTRUCTIONS,
+      renderTableSettings(input.table),
       renderRules(full),
       renderDossier(input.dossier as NonNullable<ContextInput['dossier']>),
       renderParty(input.party, full),
@@ -44,6 +48,7 @@ describe('the order of the blocks', () => {
     const blocks = buildContext({ ...baseInput(), dossier: null, summaries: [], turns: [] }, HUGE);
     expect(blocks.map((b) => b.content.split('\n')[0])).toStrictEqual([
       GM_INSTRUCTIONS.split('\n')[0],
+      '# Table settings',
       '# Rules in play: D&D · SRD 5.2',
       '# Party',
       '# Current scene, as the party sees it',
@@ -134,6 +139,7 @@ describe('the budget', () => {
     const blocks = buildContext(input(), { turns: 0, summaries: 0, total: 0 });
     expect(blocks.map((b) => b.content)).toStrictEqual([
       GM_INSTRUCTIONS,
+      renderTableSettings(input().table),
       renderRules(full),
       renderDossier(input().dossier as NonNullable<ContextInput['dossier']>),
       renderParty(input().party, full),
@@ -178,12 +184,21 @@ describe('the cacheable prefix', () => {
     expect(prefixOf(buildContext(other, HUGE))).not.toBe(prefixOf(buildContext(baseInput(), HUGE)));
   });
 
+  test('changes when the table settings do', () => {
+    const other = {
+      ...baseInput(),
+      table: { ...DEFAULT_TABLE_SETTINGS, playMode: 'heroe' as const },
+    };
+    expect(prefixOf(buildContext(other, HUGE))).not.toBe(prefixOf(buildContext(baseInput(), HUGE)));
+  });
+
   test('is the same for the same input every time', () => {
     expect(buildContext(baseInput(), HUGE)).toStrictEqual(buildContext(baseInput(), HUGE));
   });
 
-  test('marks only the instructions, the rules and the dossier as cacheable', () => {
+  test('marks only the instructions, the table settings, the rules and the dossier as cacheable', () => {
     expect(buildContext(baseInput(), HUGE).map((b) => b.cacheable)).toStrictEqual([
+      true,
       true,
       true,
       true,

@@ -64,6 +64,7 @@ describe('takeTurn', () => {
   test.each([
     'invalid_request',
     'not_found',
+    'human_gm',
     'out_of_budget',
     'unavailable',
     'invalid_reply',

@@ -7,13 +7,13 @@ import type {
   CampaignStoreError,
   ExportedCampaign,
 } from '../../application/campaign/CampaignAccess';
-import { GM_MODES, PLAY_MODES, type TableSettings } from '../../domain/campaign/tableSettings';
 import {
   attempt as attemptOf,
   type Failure,
   failure as failureOf,
   mapCampaignError,
 } from './errors';
+import { tableSettingsFromRow } from './tableSettingsRow';
 
 export type CampaignRow = {
   id: string;
@@ -94,21 +94,6 @@ const toCampaign = (row: CampaignRow): Campaign => ({
   createdAt: row.created_at,
 });
 
-const isText = (value: unknown): value is string => typeof value === 'string';
-const isTextList = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every(isText);
-
-/** What the database sent, or null when it is not the shape the table promises. */
-function toTableSettings(row: TableSettingsColumns): TableSettings | null {
-  const { play_mode: playMode, gm_mode: gmMode, lines, veils, romance } = row;
-  const play = PLAY_MODES.find((mode) => mode === playMode);
-  const gm = GM_MODES.find((mode) => mode === gmMode);
-  if (!play || !gm || !isTextList(lines) || !isTextList(veils) || typeof romance !== 'boolean') {
-    return null;
-  }
-  return { playMode: play, gmMode: gm, lines, veils, romance };
-}
-
 export function createSupabaseCampaigns(api: SupabaseCampaignsApi): CampaignAccess {
   const readSettings = async (
     campaignId: string,
@@ -121,7 +106,7 @@ export function createSupabaseCampaigns(api: SupabaseCampaignsApi): CampaignAcce
     if (error) return failure(error);
     // A table the person does not belong to is not there for them.
     if (!data) return NOT_ALLOWED;
-    const table = toTableSettings(data);
+    const table = tableSettingsFromRow(data);
     if (!table || typeof data.allow_physical_dice !== 'boolean') return failure(null);
     const gm = await api.rpc('is_campaign_gm', { c: campaignId });
     if (gm.error || typeof gm.data !== 'boolean') return failure(gm.error);
@@ -175,7 +160,7 @@ export function createSupabaseCampaigns(api: SupabaseCampaignsApi): CampaignAcce
         if (error || !data) return failure(error);
         const exported: ExportedCampaign[] = [];
         for (const row of data) {
-          const table = toTableSettings(row);
+          const table = tableSettingsFromRow(row);
           if (!table) return failure(null);
           exported.push({
             id: row.id,

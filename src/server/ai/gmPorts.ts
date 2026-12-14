@@ -1,4 +1,5 @@
 import type { PriceTable, TokenUsage } from '../../domain/ai/CostLedger';
+import type { GmMode } from '../../domain/campaign/tableSettings';
 import type { BoardStore, CampaignRoles } from '../board/ports';
 import type { BudgetLimits } from './budget';
 import type { AiLedgerStore, Clock } from './ports';
@@ -58,7 +59,12 @@ export type GameMasterPort<Tool> = {
 };
 
 /** The scene a turn is played in: what the model reads and who may speak. */
-export type GmScene = { blocks: readonly ContextBlock[]; speakerIds: readonly string[] };
+export type GmScene = {
+  blocks: readonly ContextBlock[];
+  speakerIds: readonly string[];
+  /** Who runs the table; only the AI's turn is played here. */
+  gmMode: GmMode;
+};
 
 export type SceneSource = {
   /** The scene of the board for this turn, or null if there is none to play. */
