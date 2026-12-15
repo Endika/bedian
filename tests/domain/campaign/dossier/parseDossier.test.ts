@@ -182,7 +182,17 @@ describe('parseDossier', () => {
       });
     }
     const [scene] = asJson().scenes as Record<string, unknown>[];
-    for (const badId of [undefined, 4, '', 'x', id(1).toUpperCase(), `${id(1)}0`, `0${id(1)}`]) {
+    const posing = { toString: () => id(1) };
+    for (const badId of [
+      undefined,
+      4,
+      posing,
+      '',
+      'x',
+      id(1).toUpperCase(),
+      `${id(1)}0`,
+      `0${id(1)}`,
+    ]) {
       expect(issueOf({ ...asJson(), scenes: [{ ...scene, id: badId }] })).toStrictEqual({
         path: 'scenes[0].id',
         reason: 'bad_id',
