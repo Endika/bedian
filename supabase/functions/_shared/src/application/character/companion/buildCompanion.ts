@@ -16,7 +16,6 @@ import { buildCharacter } from '../wizard/build.ts';
 import { classOf } from '../wizard/catalogue.ts';
 import { type Selection, skillSelection } from '../wizard/classChoices.ts';
 import { ABILITY_IDS, emptyDraft, type StepId, type WizardDraft } from '../wizard/draft.ts';
-import { backgroundOf } from '../wizard/origin.ts';
 import { createWizardReducer, type WizardAction } from '../wizard/reducer.ts';
 import { isError, MAX_NAME_LENGTH, validateDraft } from '../wizard/validate.ts';
 
@@ -69,18 +68,23 @@ function readName(value: unknown): Read<string> {
   };
 }
 
+/** Its value is read only when there are no issues. */
 function readAbilityOrder(value: unknown): Read<readonly AbilityId[]> {
-  const order = Array.isArray(value) ? (value as unknown[]) : [];
   const valid =
-    order.length === ABILITY_IDS.length && ABILITY_IDS.every((id) => order.includes(id));
+    Array.isArray(value) &&
+    value.length === ABILITY_IDS.length &&
+    ABILITY_IDS.every((id) => value.includes(id));
   return {
-    value: valid ? (order as AbilityId[]) : [],
+    value: value as AbilityId[],
     issues: valid ? [] : [{ path: 'abilityOrder', reason: 'not_each_ability_once' }],
   };
 }
 
-function readSkills(value: unknown, { offered, max }: Selection): Read<string[]> {
+/** Its value is read only when there are no issues. With no class there is nothing to check the skills against. */
+function readSkills(value: unknown, selection: Selection | null): Read<string[]> {
   const skills = Array.isArray(value) ? (value as unknown[]) : [];
+  if (selection === null) return { value: skills as string[], issues: [] };
+  const { offered, max } = selection;
   const issues: DraftIssue[] = [
     ...skills.flatMap((skill) =>
       offered.includes(skill as string) ? [] : [notOffered('skillIds', skill)],
@@ -88,7 +92,7 @@ function readSkills(value: unknown, { offered, max }: Selection): Read<string[]>
     ...(new Set(skills).size === skills.length ? [] : [{ path: 'skillIds', reason: 'repeated' }]),
     ...(skills.length > max ? [{ path: 'skillIds', reason: 'too_many' }] : []),
   ];
-  return { value: issues.length === 0 ? (skills as string[]) : [], issues };
+  return { value: skills as string[], issues };
 }
 
 /**
@@ -111,9 +115,17 @@ export function readChoices(
   const subclass =
     raw.subclassId === '' || raw.subclassId === undefined
       ? { value: null, issues: [] }
-      : readId(raw.subclassId, 'subclassId', idsOf(definition?.subclasses ?? []));
+      : readId(
+          raw.subclassId,
+          'subclassId',
+          profile.classes
+            .filter(({ id }) => id === klass.value)
+            .flatMap(({ subclasses }) => idsOf(subclasses)),
+        );
   const order = readAbilityOrder(raw.abilityOrder);
-  const abilityOptions = backgroundOf(profile, background.value)?.abilityOptions ?? [];
+  const abilityOptions = profile.backgrounds
+    .filter(({ id }) => id === background.value)
+    .flatMap(({ abilityOptions: options }) => options);
   const increases = isRecord(raw.increases) ? raw.increases : {};
   const plusTwo = readId(increases.plusTwo, 'increases.plusTwo', abilityOptions);
   const plusOne = readId(increases.plusOne, 'increases.plusOne', abilityOptions);
@@ -121,10 +133,10 @@ export function readChoices(
     plusTwo.value !== '' && plusTwo.value === plusOne.value
       ? [{ path: 'increases', reason: 'same_ability_twice' }]
       : [];
-  const skills =
-    definition === null
-      ? { value: [], issues: [] }
-      : readSkills(raw.skillIds, skillSelection(definition, profile));
+  const skills = readSkills(
+    raw.skillIds,
+    definition === null ? null : skillSelection(definition, profile),
+  );
   const personality = parseCompanionPersonality(raw.personality);
   const issues = [
     ...name.issues,
@@ -182,6 +194,7 @@ function draftOf(choices: CompanionChoices, profile: RuleProfile, id: string): W
     { type: 'set-alignment', alignmentId: choices.alignmentId },
     ...slotsOf(choices.abilityOrder, profile.abilityScoreGeneration.standardArray),
     { type: 'set-increase', which: 'plus-two', abilityId: choices.plusTwo },
+    // Stryker disable next-line StringLiteral: the reducer takes whatever is not 'plus-two' as 'plus-one'
     { type: 'set-increase', which: 'plus-one', abilityId: choices.plusOne },
     ...choices.skillIds.map(
       (skillId) => ({ type: 'toggle', field: 'skillIds', id: skillId }) as const,
@@ -193,6 +206,7 @@ function draftOf(choices: CompanionChoices, profile: RuleProfile, id: string): W
     ),
   ];
   const reduce = createWizardReducer(profile);
+  // Stryker disable next-line ArrayDeclaration: the visited steps only feed the indicator of the wizard, the draft does not depend on them
   const start = { draft: emptyDraft(0, id), cleared: null, step: STEP, visited: [STEP] };
   return fillDraft(actions.reduce(reduce, start).draft, profile);
 }

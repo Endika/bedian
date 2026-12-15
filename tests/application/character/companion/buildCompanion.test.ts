@@ -49,6 +49,13 @@ describe('reading what the model chose', () => {
     expect(choicesOf({ ...RAW_CLERIC, subclassId: undefined }).subclassId).toBeNull();
   });
 
+  test('refuses a subclass of another class', () => {
+    const other = profile.classes.find(({ id }) => id === 'wizard')?.subclasses[0]?.id as string;
+    expect(issuesOf(change({ subclassId: other }))).toStrictEqual([
+      { path: 'subclassId', reason: 'not_offered', detail: other },
+    ]);
+  });
+
   test('cleans the name: the spaces and what cannot be stored go, a new line is a space', () => {
     expect(choicesOf(change({ name: '  Brun\u0000ilda\nGris ' })).name).toBe('Brunilda Gris');
   });

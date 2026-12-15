@@ -19,8 +19,9 @@ const parse = (text: string): unknown => {
   try {
     return JSON.parse(text);
   } catch {
-    return undefined;
+    // Not JSON as it is: the caller tries the object inside it.
   }
+  return undefined;
 };
 
 /** The JSON of the text, or else the object between its first `{` and its last `}`, whatever surrounds it. */
@@ -53,6 +54,7 @@ export async function draftCompanion(
   const first = await attempt(prompt);
   if (first.ok || first.error !== 'invalid_draft') return first;
   const second = await attempt(buildRetryPrompt(prompt, first.text, first.issues));
+  // Stryker disable next-line ConditionalExpression: without it a built companion has no `error`, so it is returned by the line below all the same
   if (second.ok) return second;
   return second.error === 'invalid_draft' ? { ok: false, error: 'invalid_draft' } : second;
 }
