@@ -1,5 +1,4 @@
 import type { ComponentType } from 'preact';
-import { lazy } from 'preact-iso';
 import { Account } from './pages/Account';
 import { Catalog } from './pages/Catalog';
 import { ForgotPassword } from './pages/ForgotPassword';
@@ -8,42 +7,55 @@ import { NotFound } from './pages/NotFound';
 import { Privacy } from './pages/Privacy';
 import { ResetPassword } from './pages/ResetPassword';
 import { SignIn } from './pages/SignIn';
+import { staleChunkReload } from './staleChunk';
 
-const Credits = lazy(() => import('./pages/Credits').then((module) => module.Credits));
-const Table = lazy(() => import('./pages/Table').then((module) => module.Table));
-const TableSettings = lazy(() =>
+const Credits = staleChunkReload.lazyPage(() =>
+  import('./pages/Credits').then((module) => module.Credits),
+);
+const Table = staleChunkReload.lazyPage(() =>
+  import('./pages/Table').then((module) => module.Table),
+);
+const TableSettings = staleChunkReload.lazyPage(() =>
   import('./pages/TableSettings').then((module) => module.TableSettings),
 );
-const Campaigns = lazy(() => import('./pages/Campaigns').then((module) => module.Campaigns));
-const CampaignPage = lazy(() =>
+const Campaigns = staleChunkReload.lazyPage(() =>
+  import('./pages/Campaigns').then((module) => module.Campaigns),
+);
+const CampaignPage = staleChunkReload.lazyPage(() =>
   import('./pages/CampaignPage').then((module) => module.CampaignPage),
 );
-const DossierPage = lazy(() => import('./pages/DossierPage').then((module) => module.DossierPage));
-const Join = lazy(() => import('./pages/Join').then((module) => module.Join));
-const CompendiumHub = lazy(() =>
+const DossierPage = staleChunkReload.lazyPage(() =>
+  import('./pages/DossierPage').then((module) => module.DossierPage),
+);
+const Join = staleChunkReload.lazyPage(() => import('./pages/Join').then((module) => module.Join));
+const CompendiumHub = staleChunkReload.lazyPage(() =>
   import('./pages/compendium/CompendiumHub').then((module) => module.CompendiumHub),
 );
-const CompendiumCategoryPage = lazy(() =>
+const CompendiumCategoryPage = staleChunkReload.lazyPage(() =>
   import('./pages/compendium/CompendiumPages').then((module) => module.CompendiumCategoryPage),
 );
-const CompendiumDetailPage = lazy(() =>
+const CompendiumDetailPage = staleChunkReload.lazyPage(() =>
   import('./pages/compendium/CompendiumPages').then((module) => module.CompendiumDetailPage),
 );
 
-const CharacterWizard = lazy(() =>
+const CharacterWizard = staleChunkReload.lazyPage(() =>
   import('./pages/characters/CharacterWizard').then((module) => module.CharacterWizard),
 );
-const CharacterList = lazy(() =>
+const CharacterList = staleChunkReload.lazyPage(() =>
   import('./pages/characters/CharacterList').then((module) => module.CharacterList),
 );
-const CharacterSheetPage = lazy(() =>
+const CharacterSheetPage = staleChunkReload.lazyPage(() =>
   import('./pages/characters/CharacterSheetPage').then((module) => module.CharacterSheetPage),
 );
-const CharacterLevelUp = lazy(() =>
+const CharacterLevelUp = staleChunkReload.lazyPage(() =>
   import('./pages/characters/sheet/LevelUp').then((module) => module.CharacterLevelUp),
 );
-const MapLibrary = lazy(() => import('./maps/MapLibrary').then((module) => module.MapLibrary));
-const MapEditor = lazy(() => import('./maps/MapEditor').then((module) => module.MapEditor));
+const MapLibrary = staleChunkReload.lazyPage(() =>
+  import('./maps/MapLibrary').then((module) => module.MapLibrary),
+);
+const MapEditor = staleChunkReload.lazyPage(() =>
+  import('./maps/MapEditor').then((module) => module.MapEditor),
+);
 
 export interface AppRoute {
   path: string;
