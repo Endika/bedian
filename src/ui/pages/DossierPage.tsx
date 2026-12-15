@@ -6,6 +6,7 @@ import { openDossier } from '../../application/campaign/dossier/openDossier';
 import { campaignLoadMessage } from '../../application/campaign/messages';
 import { withBase } from '../../application/navigation/paths';
 import { DossierEditor } from '../campaign/dossier/DossierEditor';
+import { FlashNotice } from '../campaign/FlashNotice';
 import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
 import { SignedIn } from './characters/SignedIn';
@@ -96,6 +97,7 @@ function Opened({ id, userId }: { id: string; userId: string }) {
   return (
     <>
       <PageHeader title={TITLE} lead={LEAD} focusRef={heading} />
+      <FlashNotice />
       <p class="dossier-campaign">{opened.campaignTitle}</p>
       {back}
       <DossierEditor

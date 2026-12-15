@@ -206,3 +206,36 @@ html:has(.dossier) {
     scroll-padding-bottom: var(--space-3);
   }
 }
+
+.dossier-picker {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line-faint);
+}
+
+.dossier-picker-list {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dossier-picker-list li {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+}
+
+.dossier-picker h3,
+.dossier-picker h4,
+.dossier-picker p {
+  margin: 0;
+}

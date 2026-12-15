@@ -6,7 +6,9 @@ import {
   NO_DOSSIER_VERSION,
 } from '../../../src/application/campaign/dossier/DossierRepository';
 import { dossierErrorMessage } from '../../../src/application/campaign/dossier/dossierMessages';
+import { catalog } from '../../../src/content/catalog';
 import type { Dossier } from '../../../src/domain/campaign/dossier/Dossier';
+import type { CatalogEntry } from '../../../src/domain/catalog/CatalogEntry';
 import { id, makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
@@ -172,20 +174,63 @@ describe('access', () => {
 });
 
 describe('no dossier yet', () => {
-  test('offers three ways, the last two not yet', async () => {
+  test('offers three ways, the last one not yet', async () => {
     await openWith(null);
     expect(
       await screen.findByRole('heading', { level: 2, name: 'Aún no hay dosier' }),
     ).toBeTruthy();
-    for (const name of ['Preparar desde el catálogo', 'Que lo prepare la IA']) {
-      const button = screen.getByRole('button', { name }) as HTMLButtonElement;
-      expect(button.disabled).toBe(true);
-      expect(button.getAttribute('aria-describedby')).toBeTruthy();
+    const ai = screen.getByRole('button', { name: 'Que lo prepare la IA' }) as HTMLButtonElement;
+    expect(ai.disabled).toBe(true);
+    expect(ai.getAttribute('aria-describedby')).toBeTruthy();
+    expect(screen.getAllByText('Próximamente')).toHaveLength(1);
+    for (const name of ['Escribirlo a mano', 'Preparar desde el catálogo']) {
+      expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(false);
     }
-    expect(screen.getAllByText('Próximamente')).toHaveLength(2);
+  });
+
+  test('the catalog lists its adventures and focuses the list', async () => {
+    await openWith(null);
+    fireEvent.click(await screen.findByRole('button', { name: 'Preparar desde el catálogo' }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { level: 3, name: 'Elige una aventura' }),
+    );
     expect(
-      (screen.getByRole('button', { name: 'Escribirlo a mano' }) as HTMLButtonElement).disabled,
-    ).toBe(false);
+      screen.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent),
+    ).toEqual(catalog.map((entry) => entry.title));
+    expect(
+      screen
+        .getByRole('button', { name: 'Preparar desde el catálogo' })
+        .getAttribute('aria-expanded'),
+    ).toBe('true');
+  });
+
+  test('cancelling the catalog closes it and returns the focus to its button', async () => {
+    await openWith(null);
+    fireEvent.click(await screen.findByRole('button', { name: 'Preparar desde el catálogo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('heading', { name: 'Elige una aventura' })).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Preparar desde el catálogo' }),
+    );
+  });
+
+  test('picking an adventure loads its dossier unsaved, then saving keeps it', async () => {
+    const seated = await openWith(null);
+    const [, second] = catalog as [CatalogEntry, CatalogEntry, CatalogEntry];
+    fireEvent.click(await screen.findByRole('button', { name: 'Preparar desde el catálogo' }));
+    fireEvent.click(screen.getByRole('button', { name: `Cargar el dosier de ${second.title}` }));
+    expect(screen.queryByRole('heading', { name: 'Aún no hay dosier' })).toBeNull();
+    expect(field('Título').value).toBe(second.dossier.title);
+    expect(document.activeElement).toBe(field('Título'));
+    expect(screen.getByText('Tienes cambios sin guardar.')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe(
+      `Se ha cargado el dosier de ${second.title}: revísalo y guarda cuando quieras.`,
+    );
+    expect(await saved(seated)).toBeNull();
+
+    press('Guardar');
+    await screen.findByText('Dosier guardado.');
+    expect(await saved(seated)).toEqual({ dossier: second.dossier, version: 1 });
   });
 
   test('writing it by hand opens the form and puts focus on the title', async () => {

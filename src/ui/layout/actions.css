@@ -30,7 +30,8 @@
   box-shadow: none;
 }
 
-.cta:disabled {
+.cta:disabled,
+.cta[aria-disabled='true'] {
   background: var(--color-panel);
   background-image: none;
   color: var(--color-text-muted);
@@ -39,14 +40,14 @@
   cursor: not-allowed;
 }
 
-.cta:hover:not(:disabled) {
+.cta:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--color-focus);
   background-image: none;
   color: var(--color-table);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .cta:hover:not(:disabled) {
+  .cta:hover:not(:disabled, [aria-disabled='true']) {
     transform: translateY(-1px);
   }
 }
