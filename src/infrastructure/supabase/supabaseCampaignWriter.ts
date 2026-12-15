@@ -1,7 +1,10 @@
+import { mapFromJson } from '../../application/board/generated/mapJson';
 import type {
   CampaignWriter,
   WriterError,
+  WriterResult,
 } from '../../application/campaign/dossier/CampaignWriter';
+import { DRAFT_MAP_ACTION } from '../../domain/board/plan/mapRequest';
 import { DRAFT_ACTION } from '../../domain/campaign/dossier/draftRequest';
 import { parseDossier } from '../../domain/campaign/dossier/parseDossier';
 import { mapFunctionFailure } from './functionErrors';
@@ -17,19 +20,36 @@ const CODES = [
   'invalid_draft',
 ] as const satisfies readonly WriterError[];
 
-/** The dossier of a campaign is drafted by the `gm` function, under its `draft-dossier` action. */
+/** Asks the `gm` function and reads its answer; an answer that does not read is `unknown`. */
+async function ask<T>(
+  api: SupabaseGmApi,
+  body: object,
+  read: (data: unknown) => T | null,
+): Promise<WriterResult<T>> {
+  try {
+    const { data, error } = await api.functions.invoke('gm', { body });
+    if (error) return { ok: false, ...(await mapFunctionFailure(error, CODES)) };
+    const value = read(data);
+    return value === null ? { ok: false, error: 'unknown' } : { ok: true, value };
+  } catch (error) {
+    return { ok: false, ...(await mapFunctionFailure(error, CODES)) };
+  }
+}
+
+const field = (data: unknown, name: string): unknown =>
+  (data as Record<string, unknown> | null)?.[name];
+
+/** The dossier of a campaign is drafted by the `gm` function, under its `draft-dossier` action, and a map under its `draft-map` one. */
 export function createSupabaseCampaignWriter(api: SupabaseGmApi): CampaignWriter {
   return {
-    async draft({ campaignId, request, players }) {
-      const body = { action: DRAFT_ACTION, campaignId, request, players };
-      try {
-        const { data, error } = await api.functions.invoke('gm', { body });
-        if (error) return { ok: false, ...(await mapFunctionFailure(error, CODES)) };
-        const parsed = parseDossier((data as { dossier?: unknown } | null)?.dossier);
-        return parsed.ok ? { ok: true, value: parsed.dossier } : { ok: false, error: 'unknown' };
-      } catch (error) {
-        return { ok: false, ...(await mapFunctionFailure(error, CODES)) };
-      }
-    },
+    draft: ({ campaignId, request, players }) =>
+      ask(api, { action: DRAFT_ACTION, campaignId, request, players }, (data) => {
+        const parsed = parseDossier(field(data, 'dossier'));
+        return parsed.ok ? parsed.dossier : null;
+      }),
+    draftMap: ({ campaignId, request }) =>
+      ask(api, { action: DRAFT_MAP_ACTION, campaignId, request }, (data) =>
+        mapFromJson(field(data, 'map')),
+      ),
   };
 }

@@ -6,6 +6,7 @@ import { describeMap } from '../../application/board/editor/describeMap';
 import {
   createDraftStore,
   type MapDraftRecord,
+  NEVER_SAVED,
   overwriteMap,
   type SaveOutcome,
   saveMap,
@@ -103,6 +104,8 @@ const AXIS_LOCK_CELLS = 0.5;
 
 const DRAFT_LOST_MESSAGE =
   'Este navegador no deja guardar el borrador: guarda el mapa antes de cerrar la pestaña o se perderán los cambios.';
+const GENERATED_MESSAGE =
+  'Este mapa aún no está guardado: revísalo, cámbialo lo que quieras y pulsa Guardar para añadirlo a tu mapoteca.';
 const STALE_MESSAGE =
   'Este borrador parte de una versión anterior del mapa, que ha cambiado en otro sitio. Al guardar podrás elegir entre tu versión y la guardada.';
 
@@ -781,6 +784,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
         />
 
         <div class="map-notices">
+          {base === NEVER_SAVED ? <p class="form-note">{GENERATED_MESSAGE}</p> : null}
           {start.stale ? <p class="form-note">{STALE_MESSAGE}</p> : null}
           {dirty && !draftKept ? (
             <p class="form-error" role="alert">

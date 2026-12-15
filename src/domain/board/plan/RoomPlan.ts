@@ -1,0 +1,51 @@
+import type { AmbientLight, DoorState } from '../GridMap';
+
+export const LIGHT_KINDS = ['torch', 'lantern', 'candle', 'light-spell'] as const;
+export type LightKind = (typeof LIGHT_KINDS)[number];
+
+export const PLAN_DOOR_STATES: readonly DoorState[] = ['closed', 'open', 'locked'];
+
+/** What a plan may hold; the prompt tells the model the same figures. */
+export const PLAN_LIMITS = {
+  rooms: 12,
+  doors: 24,
+  lights: 16,
+  /** The side of a room, in cells. */
+  roomSide: 30,
+  /** The farthest a room may start from the corner of the plan, in cells. */
+  coordinate: 60,
+  idLength: 16,
+  roomName: 40,
+  mapName: 80,
+} as const;
+
+/** A rectangle of floor. The corridors are rooms that are one or two cells wide. */
+export type PlanRoom = {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+/** A door in the wall that two rooms share. */
+export type PlanDoor = { from: string; to: string; state: DoorState };
+
+/** A light in a room; `at` is a cell inside it, or null for its middle. */
+export type PlanLight = { room: string; kind: LightKind; at: { x: number; y: number } | null };
+
+/**
+ * A place described as rooms, doors and lights, which is all a model is asked for: the walls, the
+ * floor and the size of the map are worked out from it, never written by the model.
+ */
+export type RoomPlan = {
+  name: string;
+  ambientLight: AmbientLight;
+  rooms: readonly PlanRoom[];
+  doors: readonly PlanDoor[];
+  lights: readonly PlanLight[];
+};
+
+/** A thing wrong with a plan, said so that the model can fix it. */
+export type PlanIssue = { path: string; reason: string; detail?: string };

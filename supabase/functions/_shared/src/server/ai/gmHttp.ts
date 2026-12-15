@@ -3,6 +3,7 @@ import { bearerJwt, createResponder, parseJson, readLimited } from '../http.ts';
 import type { CompanionDraftError, CompanionDraftReply } from './companionDraftHandler.ts';
 import type { DossierError, DossierReply } from './dossierHandler.ts';
 import type { GmTurnError, GmTurnReply } from './gmTurnHandler.ts';
+import type { MapDraftError, MapDraftReply } from './mapDraftHandler.ts';
 import type { ProposalError, ProposalReply } from './proposalHandler.ts';
 
 export type GmHttpDeps = {
@@ -11,7 +12,7 @@ export type GmHttpDeps = {
   turn(
     userId: string,
     body: unknown,
-  ): Promise<GmTurnReply | DossierReply | CompanionDraftReply | ProposalReply>;
+  ): Promise<GmTurnReply | DossierReply | CompanionDraftReply | ProposalReply | MapDraftReply>;
   /** The one web origin allowed to call the function from a browser. */
   allowedOrigin: string;
 };
@@ -24,6 +25,7 @@ const STATUS: Record<
   | DossierError
   | CompanionDraftError
   | ProposalError
+  | MapDraftError
   | 'unauthorized'
   | 'method_not_allowed'
   | 'payload_too_large',

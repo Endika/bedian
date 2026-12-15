@@ -315,7 +315,7 @@ test('a game master and a writer given by the caller replace the function ones, 
   const functions = { invoke: async () => ({ data: { companion: 1 }, error: null }) };
   const timedOut = async () => ({ ok: false as const, error: 'timeout' as const });
   const gm = { takeTurn: timedOut, takeCompanionTurn: timedOut };
-  const writer = { draft: async () => ({ ok: false as const, error: 'timeout' as const }) };
+  const writer = { draft: timedOut, draftMap: timedOut };
   const services = createServices(CONFIGURED, ORIGIN, (accessToken) => {
     seen.push(accessToken);
     return { gm, writer, functions };
@@ -345,6 +345,7 @@ test('without the variables there is no game master or writer of the caller eith
   expect(await gm.takeTurn({} as never)).toStrictEqual({ ok: false, error: 'network' });
   expect(await writer.draft({} as never)).toStrictEqual({ ok: false, error: 'network' });
   expect(await copilot.pending('c')).toStrictEqual({ ok: false, error: 'network' });
+  expect(await writer.draftMap({} as never)).toStrictEqual({ ok: false, error: 'network' });
   expect(await companions.draft({} as never)).toStrictEqual({ ok: false, error: 'network' });
   expect(await companions.save('c', {} as never)).toStrictEqual({ ok: false, error: 'network' });
 });
@@ -361,6 +362,21 @@ test('a companion is requested through the gm function of the real client', asyn
   expect(requests).toHaveLength(1);
   expect(requests[0]).toContain('/functions/v1/gm');
   expect(requests[0]).toContain('"action":"draft-companion"');
+});
+
+test('a map is requested through the gm function of the real client', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}:${init?.body}`);
+    return new Response('{"error":"invalid_draft"}', { status: 502 });
+  });
+  const { writer } = createServices(CONFIGURED, ORIGIN);
+  const drawn = await writer.draftMap({ campaignId: 'c', request: 'Una cripta.' });
+  vi.unstubAllGlobals();
+  expect(drawn).toStrictEqual({ ok: false, error: 'invalid_draft' });
+  expect(requests).toStrictEqual([
+    'POST:http://localhost:54321/functions/v1/gm:{"action":"draft-map","campaignId":"c","request":"Una cripta."}',
+  ]);
 });
 
 test('a dossier is requested through the gm function of the real client', async () => {

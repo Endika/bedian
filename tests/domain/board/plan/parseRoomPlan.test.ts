@@ -1,0 +1,457 @@
+import { describe, expect, test } from 'vitest';
+import { parseRoomPlan } from '../../../../src/domain/board/plan/parseRoomPlan';
+import { PLAN_LIMITS } from '../../../../src/domain/board/plan/RoomPlan';
+import { PLAN, RAW_PLAN, rawWith } from './planFixtures';
+
+const room = (id: string, x: number, y: number, width = 2, height = 2) => ({
+  id,
+  name: `Sala ${id}`,
+  x,
+  y,
+  width,
+  height,
+});
+
+const issuesOf = (raw: unknown) => {
+  const result = parseRoomPlan(raw);
+  if (result.ok) throw new Error('the plan was accepted');
+  return result.issues;
+};
+
+describe('a plan that is valid', () => {
+  test('is read as it is, with the lights without a cell in the middle of their room', () => {
+    expect(parseRoomPlan(RAW_PLAN)).toStrictEqual({ ok: true, plan: PLAN });
+  });
+
+  test('has the light dim, the doors closed and no lights or doors when it leaves them out', () => {
+    const { doors, lights, ambientLight, ...rest } = RAW_PLAN;
+    const raw = {
+      ...rest,
+      rooms: [room('a', 0, 0), room('b', 2, 0)],
+      doors: [{ from: 'a', to: 'b' }],
+    };
+    expect(parseRoomPlan(raw)).toStrictEqual({
+      ok: true,
+      plan: {
+        name: RAW_PLAN.name,
+        ambientLight: 'dim',
+        rooms: raw.rooms,
+        doors: [{ from: 'a', to: 'b', state: 'closed' }],
+        lights: [],
+      },
+    });
+    expect(parseRoomPlan({ ...rest, rooms: [room('a', 0, 0)] })).toMatchObject({
+      ok: true,
+      plan: { doors: [], lights: [] },
+    });
+  });
+
+  test('has the name without the spaces around it', () => {
+    expect(parseRoomPlan(rawWith({ name: '  Cripta  ' }))).toMatchObject({
+      ok: true,
+      plan: { name: 'Cripta' },
+    });
+  });
+
+  test('may be a single room', () => {
+    expect(
+      parseRoomPlan(rawWith({ rooms: [room('a', 0, 0)], doors: [], lights: [] })),
+    ).toMatchObject({
+      ok: true,
+    });
+  });
+
+  test('may be as wide as a map can take with its margin', () => {
+    const rooms = [room('a', 0, 0, PLAN_LIMITS.roomSide, 1), room('b', 30, 0, 28, 1)];
+    expect(parseRoomPlan(rawWith({ rooms, doors: [{ from: 'a', to: 'b' }], lights: [] })).ok).toBe(
+      true,
+    );
+  });
+
+  test('may hold the most rooms, doors and lights', () => {
+    const rooms = Array.from({ length: PLAN_LIMITS.rooms }, (_, index) =>
+      room(`r${index}`, index * 2, 0),
+    );
+    const doors = rooms
+      .slice(1)
+      .map((next, index) => ({ from: (rooms[index] as { id: string }).id, to: next.id }));
+    const lights = Array.from({ length: PLAN_LIMITS.lights }, () => ({
+      room: 'r0',
+      kind: 'candle',
+    }));
+    expect(parseRoomPlan(rawWith({ rooms, doors, lights })).ok).toBe(true);
+  });
+});
+
+describe('a plan that is not an object', () => {
+  test.each([null, 'plan', 3, [], undefined])('is refused: %j', (raw) => {
+    expect(issuesOf(raw)).toStrictEqual([{ path: '', reason: 'expected_an_object' }]);
+  });
+});
+
+describe('the name and the light', () => {
+  test.each([
+    ['missing', undefined],
+    ['not text', 4],
+    ['blank', '   '],
+    ['with a new line', 'Cripta\nsecreta'],
+    ['too long', 'x'.repeat(PLAN_LIMITS.mapName + 1)],
+  ])('a name that is %s is refused', (_, name) => {
+    expect(issuesOf(rawWith({ name }))).toStrictEqual([{ path: 'name', reason: 'invalid_name' }]);
+  });
+
+  test('a name of the longest length, counted in characters, is accepted', () => {
+    expect(parseRoomPlan(rawWith({ name: '🐉'.repeat(PLAN_LIMITS.mapName) })).ok).toBe(true);
+  });
+
+  test('a light that is not one of the three is refused', () => {
+    expect(issuesOf(rawWith({ ambientLight: 'pitch' }))).toStrictEqual([
+      { path: 'ambientLight', reason: 'invalid_light' },
+    ]);
+  });
+
+  test.each(['dark', 'dim', 'bright'])('the light %s is accepted', (ambientLight) => {
+    expect(parseRoomPlan(rawWith({ ambientLight }))).toMatchObject({
+      ok: true,
+      plan: { ambientLight },
+    });
+  });
+});
+
+describe('the rooms', () => {
+  test.each([
+    ['missing', undefined],
+    ['not a list', {}],
+    ['empty', []],
+    [
+      'too many',
+      Array.from({ length: PLAN_LIMITS.rooms + 1 }, (_, index) => room(`r${index}`, index * 2, 0)),
+    ],
+  ])('a list of rooms that is %s is refused', (_, rooms) => {
+    expect(issuesOf(rawWith({ rooms }))).toStrictEqual([
+      { path: 'rooms', reason: 'expected_a_list', detail: `1 to ${PLAN_LIMITS.rooms} items` },
+    ]);
+  });
+
+  test('a room that is not an object is refused, and the others are still read', () => {
+    expect(issuesOf(rawWith({ rooms: ['x', room('a', 0, 0)], doors: [] }))).toStrictEqual([
+      { path: 'rooms[0]', reason: 'expected_an_object' },
+    ]);
+  });
+
+  test.each([
+    ['without one', undefined],
+    ['that is not text', 3],
+    ['with a space', 'a b'],
+    ['with an accent', 'sálón'],
+    ['that is too long', 'a'.repeat(PLAN_LIMITS.idLength + 1)],
+  ])('an id %s is refused', (_, id) => {
+    expect(issuesOf(rawWith({ rooms: [{ ...room('a', 0, 0), id }] }))).toStrictEqual([
+      { path: 'rooms[0].id', reason: 'invalid_id' },
+    ]);
+  });
+
+  test('an id of the longest length is accepted', () => {
+    const id = 'a'.repeat(PLAN_LIMITS.idLength);
+    expect(
+      parseRoomPlan(rawWith({ rooms: [{ ...room('a', 0, 0), id }], doors: [], lights: [] })).ok,
+    ).toBe(true);
+  });
+
+  test('an id used twice is refused where it is repeated', () => {
+    expect(
+      issuesOf(rawWith({ rooms: [room('a', 0, 0), room('a', 3, 0)], doors: [] })),
+    ).toStrictEqual([{ path: 'rooms[1].id', reason: 'repeated_id', detail: 'a' }]);
+  });
+
+  test.each([
+    ['missing', undefined],
+    ['blank', ' '],
+    ['with a new line', 'a\nb'],
+    ['too long', 'x'.repeat(PLAN_LIMITS.roomName + 1)],
+  ])('a name that is %s is refused', (_, name) => {
+    expect(issuesOf(rawWith({ rooms: [{ ...room('a', 0, 0), name }] }))).toStrictEqual([
+      { path: 'rooms[0].name', reason: 'invalid_name' },
+    ]);
+  });
+
+  test.each([
+    ['x', -1, `0 to ${PLAN_LIMITS.coordinate}`],
+    ['x', PLAN_LIMITS.coordinate + 1, `0 to ${PLAN_LIMITS.coordinate}`],
+    ['y', 1.5, `0 to ${PLAN_LIMITS.coordinate}`],
+    ['y', '2', `0 to ${PLAN_LIMITS.coordinate}`],
+    ['width', 0, `1 to ${PLAN_LIMITS.roomSide}`],
+    ['width', PLAN_LIMITS.roomSide + 1, `1 to ${PLAN_LIMITS.roomSide}`],
+    ['height', 0, `1 to ${PLAN_LIMITS.roomSide}`],
+    ['height', undefined, `1 to ${PLAN_LIMITS.roomSide}`],
+  ])('a %s of %j is refused', (field, value, detail) => {
+    expect(issuesOf(rawWith({ rooms: [{ ...room('a', 0, 0), [field]: value }] }))).toStrictEqual([
+      { path: `rooms[0].${field}`, reason: 'out_of_range', detail },
+    ]);
+  });
+
+  test('the farthest corner and the largest side are accepted', () => {
+    const far = { ...room('a', PLAN_LIMITS.coordinate, 0, 1, PLAN_LIMITS.roomSide) };
+    expect(parseRoomPlan(rawWith({ rooms: [far], doors: [], lights: [] })).ok).toBe(true);
+  });
+
+  test('every problem of every room is reported, and nothing else is checked', () => {
+    expect(
+      issuesOf(
+        rawWith({
+          rooms: [
+            { ...room('a', 0, 0), x: -1 },
+            { ...room('b', 0, 0), name: '' },
+          ],
+          doors: [{}],
+        }),
+      ),
+    ).toStrictEqual([
+      { path: 'rooms[0].x', reason: 'out_of_range', detail: `0 to ${PLAN_LIMITS.coordinate}` },
+      { path: 'rooms[1].name', reason: 'invalid_name' },
+    ]);
+  });
+
+  test('the name and the light are reported along with the rooms', () => {
+    expect(
+      issuesOf({ name: '', ambientLight: 'x', rooms: [] }).map((issue) => issue.path),
+    ).toStrictEqual(['name', 'ambientLight', 'rooms']);
+  });
+});
+
+describe('the layout', () => {
+  test('a room that covers a cell of an earlier one is refused, naming that one', () => {
+    expect(
+      issuesOf(rawWith({ rooms: [room('a', 0, 0, 4, 4), room('b', 3, 3)], doors: [], lights: [] })),
+    ).toStrictEqual([
+      { path: 'rooms[1]', reason: 'overlaps_a_room', detail: 'a' },
+      { path: 'rooms[1]', reason: 'not_reachable_through_doors', detail: 'b' },
+    ]);
+  });
+
+  test.each([
+    ['to the right', room('b', 4, 2)],
+    ['below', room('b', 2, 4)],
+    ['to the left', room('b', 0, 2)],
+    ['above', room('b', 2, 0)],
+  ])('a room that only touches another %s is not an overlap', (_, other) => {
+    const rooms = [room('a', 2, 2), other];
+    expect(parseRoomPlan(rawWith({ rooms, doors: [{ from: 'a', to: 'b' }], lights: [] })).ok).toBe(
+      true,
+    );
+  });
+
+  test.each([
+    ['inside another', room('b', 3, 3, 1, 1)],
+    ['around another', room('b', 1, 1, 4, 4)],
+    ['past its right side', room('b', 3, 2)],
+    ['past its bottom side', room('b', 2, 3)],
+    ['past its left side', room('b', 1, 2)],
+    ['past its top side', room('b', 2, 1)],
+  ])('a room %s overlaps it', (_, other) => {
+    const found = issuesOf(rawWith({ rooms: [room('a', 2, 2), other], doors: [], lights: [] }));
+    expect(found[0]).toStrictEqual({ path: 'rooms[1]', reason: 'overlaps_a_room', detail: 'a' });
+  });
+
+  test('a plan wider than a map with a cell of margin is refused, and so is one that is too tall', () => {
+    const wide = [room('a', 0, 0, 30, 1), room('b', 30, 0, 29, 1)];
+    expect(
+      issuesOf(rawWith({ rooms: wide, doors: [{ from: 'a', to: 'b' }], lights: [] })),
+    ).toStrictEqual([{ path: 'rooms', reason: 'plan_too_big', detail: '58 cells at most' }]);
+    const tall = [room('a', 0, 0, 1, 30), room('b', 0, 30, 1, 29)];
+    expect(
+      issuesOf(rawWith({ rooms: tall, doors: [{ from: 'a', to: 'b' }], lights: [] })),
+    ).toStrictEqual([{ path: 'rooms', reason: 'plan_too_big', detail: '58 cells at most' }]);
+  });
+
+  test('a plan is measured from its first room, wherever it starts', () => {
+    const rooms = [room('a', 30, 30, 30, 1), room('b', 60, 30, 28, 1)];
+    expect(parseRoomPlan(rawWith({ rooms, doors: [{ from: 'a', to: 'b' }], lights: [] })).ok).toBe(
+      true,
+    );
+  });
+});
+
+describe('the doors', () => {
+  const twoRooms = { rooms: [room('a', 0, 0), room('b', 2, 0), room('c', 5, 0)], lights: [] };
+
+  test.each([
+    ['not a list', {}],
+    ['too many', Array.from({ length: PLAN_LIMITS.doors + 1 }, () => ({ from: 'a', to: 'b' }))],
+  ])('doors that are %s are refused', (_, doors) => {
+    expect(issuesOf(rawWith({ ...twoRooms, doors })).at(0)).toStrictEqual({
+      path: 'doors',
+      reason: 'expected_a_list',
+      detail: `0 to ${PLAN_LIMITS.doors} items`,
+    });
+  });
+
+  test('a door that is not an object is refused', () => {
+    expect(issuesOf(rawWith({ ...twoRooms, doors: [3] })).at(0)).toStrictEqual({
+      path: 'doors[0]',
+      reason: 'expected_an_object',
+    });
+  });
+
+  test.each([
+    [{ from: 'a', to: 'z' }, 'a, z'],
+    [{ from: 'z', to: 'a' }, 'z, a'],
+    [{ from: 'a' }, 'a, undefined'],
+  ])('a door %j to a room that is not there is refused', (door, detail) => {
+    expect(issuesOf(rawWith({ ...twoRooms, doors: [door] })).at(0)).toStrictEqual({
+      path: 'doors[0]',
+      reason: 'unknown_room',
+      detail,
+    });
+  });
+
+  test('a door from a room to itself is refused', () => {
+    expect(issuesOf(rawWith({ ...twoRooms, doors: [{ from: 'a', to: 'a' }] })).at(0)).toStrictEqual(
+      {
+        path: 'doors[0]',
+        reason: 'joins_a_room_to_itself',
+        detail: 'a, a',
+      },
+    );
+  });
+
+  test('a door between rooms that share no wall is refused', () => {
+    expect(issuesOf(rawWith({ ...twoRooms, doors: [{ from: 'b', to: 'c' }] })).at(0)).toStrictEqual(
+      {
+        path: 'doors[0]',
+        reason: 'rooms_share_no_wall',
+        detail: 'b, c',
+      },
+    );
+  });
+
+  test('a second door between the same two rooms is refused, whichever way it goes', () => {
+    const doors = [
+      { from: 'a', to: 'b' },
+      { from: 'b', to: 'a' },
+    ];
+    expect(issuesOf(rawWith({ ...twoRooms, doors })).at(0)).toStrictEqual({
+      path: 'doors[1]',
+      reason: 'repeated_door',
+      detail: 'b, a',
+    });
+  });
+
+  test('a state that is not one of the three is refused', () => {
+    expect(
+      issuesOf(rawWith({ ...twoRooms, doors: [{ from: 'a', to: 'b', state: 'broken' }] })).at(0),
+    ).toStrictEqual({
+      path: 'doors[0]',
+      reason: 'invalid_state',
+      detail: 'a, b',
+    });
+  });
+
+  test.each(['closed', 'open', 'locked'])('the state %s is accepted', (state) => {
+    const doors = [{ from: 'a', to: 'b', state }];
+    expect(
+      parseRoomPlan(rawWith({ rooms: twoRooms.rooms.slice(0, 2), doors, lights: [] })),
+    ).toMatchObject({
+      ok: true,
+      plan: { doors: [{ from: 'a', to: 'b', state }] },
+    });
+  });
+
+  test('a door that is refused does not count as a repeat of the next one', () => {
+    const doors = [
+      { from: 'a', to: 'b', state: 'broken' },
+      { from: 'a', to: 'b' },
+    ];
+    expect(
+      issuesOf(rawWith({ rooms: twoRooms.rooms.slice(0, 2), doors, lights: [] })),
+    ).toHaveLength(1);
+  });
+});
+
+describe('the lights', () => {
+  const rooms = [room('a', 0, 0, 3, 3)];
+  const plan = (lights: unknown) => rawWith({ rooms, doors: [], lights });
+
+  test.each([
+    ['not a list', {}],
+    [
+      'too many',
+      Array.from({ length: PLAN_LIMITS.lights + 1 }, () => ({ room: 'a', kind: 'torch' })),
+    ],
+  ])('lights that are %s are refused', (_, lights) => {
+    expect(issuesOf(plan(lights))).toStrictEqual([
+      { path: 'lights', reason: 'expected_a_list', detail: `0 to ${PLAN_LIMITS.lights} items` },
+    ]);
+  });
+
+  test('a light in a room that is not there is refused', () => {
+    expect(issuesOf(plan([{ room: 'z', kind: 'torch' }]))).toStrictEqual([
+      { path: 'lights[0]', reason: 'unknown_room', detail: 'z' },
+    ]);
+  });
+
+  test('a kind that is not one of the four is refused', () => {
+    expect(issuesOf(plan([{ room: 'a', kind: 'sun' }]))).toStrictEqual([
+      { path: 'lights[0].kind', reason: 'invalid_kind' },
+    ]);
+  });
+
+  test.each(['torch', 'lantern', 'candle', 'light-spell'])('the kind %s is accepted', (kind) => {
+    expect(parseRoomPlan(plan([{ room: 'a', kind }]))).toMatchObject({
+      ok: true,
+      plan: { lights: [{ room: 'a', kind, at: null }] },
+    });
+  });
+
+  test.each([
+    ['left of its room', { x: -1, y: 0 }],
+    ['right of its room', { x: 3, y: 0 }],
+    ['above its room', { x: 0, y: -1 }],
+    ['below its room', { x: 0, y: 3 }],
+    ['with only one coordinate', { x: 1 }],
+    ['with only the other coordinate', { y: 1 }],
+    ['at a fraction', { x: 0.5, y: 1 }],
+  ])('a light %s is refused', (_, at) => {
+    expect(issuesOf(plan([{ room: 'a', kind: 'torch', ...at }]))).toStrictEqual([
+      { path: 'lights[0]', reason: 'outside_its_room', detail: 'a' },
+    ]);
+  });
+
+  test.each([
+    [0, 0],
+    [2, 2],
+  ])('a light at the cell (%i, %i), the corner of its room, is accepted', (x, y) => {
+    expect(parseRoomPlan(plan([{ room: 'a', kind: 'torch', x, y }]))).toMatchObject({
+      ok: true,
+      plan: { lights: [{ at: { x, y } }] },
+    });
+  });
+});
+
+describe('the way through the doors', () => {
+  const rooms = [room('a', 0, 0), room('b', 2, 0), room('c', 4, 0), room('d', 6, 0)];
+
+  test('every room must be reachable from the first, whichever way the doors are written', () => {
+    const doors = [
+      { from: 'c', to: 'd' },
+      { from: 'b', to: 'c' },
+      { from: 'b', to: 'a' },
+    ];
+    expect(parseRoomPlan(rawWith({ rooms, doors, lights: [] })).ok).toBe(true);
+  });
+
+  test('the rooms that cannot be reached are named, each with its place in the list', () => {
+    expect(issuesOf(rawWith({ rooms, doors: [{ from: 'a', to: 'b' }], lights: [] }))).toStrictEqual(
+      [
+        { path: 'rooms[2]', reason: 'not_reachable_through_doors', detail: 'c' },
+        { path: 'rooms[3]', reason: 'not_reachable_through_doors', detail: 'd' },
+      ],
+    );
+  });
+
+  test('is not worked out when a door was refused, so the problem is told once', () => {
+    expect(issuesOf(rawWith({ rooms, doors: [{ from: 'a', to: 'z' }], lights: [] }))).toHaveLength(
+      1,
+    );
+  });
+});
