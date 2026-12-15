@@ -198,6 +198,23 @@ describe('taking the copies away', () => {
     });
   });
 
+  test('a request that is not one is refused and nothing is written', async () => {
+    const { store, copy } = setup();
+    await copy('gm', T1, 1);
+    const before = store.board.version;
+    const handler = createRemoveCopiesHandler({ store, roles: store, visionFor });
+    for (const body of [
+      null,
+      'x',
+      { boardId: BOARD },
+      { boardId: BOARD, version: before, tokenId: 7 },
+    ]) {
+      expect(await handler('gm', body)).toStrictEqual({ ok: false, error: 'invalid_request' });
+    }
+    expect(store.board.version).toBe(before);
+    expect(store.board.tokens.some((token) => token.copyOf !== null)).toBe(true);
+  });
+
   test('only the game master does, on the version it saw', async () => {
     const { store, copy, removeCopies } = setup();
     await copy('gm', T1, 1);

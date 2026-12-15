@@ -205,6 +205,16 @@ describe('revealing a token', () => {
     });
   });
 
+  test('a request that is not one is refused and the disguise stays', async () => {
+    const { store, disguise, tokenOf } = setup();
+    await disguise('gm');
+    const handler = createRevealHandler({ store, roles: store, visionFor });
+    for (const body of [null, 'x', { boardId: BOARD, version: store.board.version }]) {
+      expect(await handler('gm', body)).toStrictEqual({ ok: false, error: 'invalid_request' });
+    }
+    expect(tokenOf(FOE)?.cover).toStrictEqual(COVER);
+  });
+
   test('only the game master, on the version it saw, and unknown rules are unavailable', async () => {
     const { store, disguise, reveal } = setup();
     await disguise('gm');
