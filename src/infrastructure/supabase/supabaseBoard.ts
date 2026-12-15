@@ -32,7 +32,9 @@ type BoardFunction =
   | 'board/remove'
   | 'board/patch'
   | 'board/copy'
-  | 'board/remove-copies';
+  | 'board/remove-copies'
+  | 'board/disguise'
+  | 'board/reveal';
 
 const LIST_COLUMNS =
   'id, name, version, created_at, campaigns!boards_campaign_id_fkey(active_board_id)';
@@ -184,6 +186,10 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
       ),
     copy: ({ boardId, tokenId, version, count }) =>
       call('board/copy', { boardId, tokenId, version, count }, copyAnswerFromJson),
+    disguise: ({ boardId, tokenId, version, label, side }) =>
+      call('board/disguise', { boardId, tokenId, version, label, side }, tokensAnswerFromJson),
+    reveal: ({ boardId, tokenId, version }) =>
+      call('board/reveal', { boardId, tokenId, version }, tokensAnswerFromJson),
     removeCopies: ({ boardId, version, tokenId }) =>
       call('board/remove-copies', { boardId, version, tokenId }, tokensAnswerFromJson),
     listBoards: (campaignId) =>

@@ -98,6 +98,7 @@ export function createCreateHandler({
       darkvisionFeet: 0,
       light: null,
       copyOf: null,
+      cover: null,
       visibleToParty: false,
       hidden: token.side === 'party' ? false : token.hidden,
     }));

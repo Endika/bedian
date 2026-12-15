@@ -13,7 +13,13 @@ import { type FogShade, fogShadeOf, GM_FOG_ALPHA } from './fogShade';
 import { GM_VIEWER, PARTY_VIEWER } from './viewpoints';
 
 /** A token that is not what it seems to the group, and where it stands. */
-export type SecretMark = { id: string; kind: 'copy'; x: number; y: number; size: number };
+export type SecretMark = {
+  id: string;
+  kind: 'copy' | 'disguise';
+  x: number;
+  y: number;
+  size: number;
+};
 
 /** What the screen draws of a view: the map with the tokens and lights that are to be seen, and the fog over it. */
 export type BoardScene = {
@@ -70,9 +76,10 @@ export function buildScene(view: ViewAnswer, name: string, userId: string): Boar
   const whole: GridMap = { ...view.map, tokens };
   const secrets: SecretMark[] =
     view.viewer === GM_VIEWER
-      ? view.tokens.flatMap(({ id, copyOf, x, y, size }) =>
-          copyOf === null ? [] : [{ id, kind: 'copy' as const, x, y, size }],
-        )
+      ? view.tokens.flatMap(({ id, copyOf, cover, x, y, size }) => {
+          const kind = copyOf !== null ? 'copy' : cover !== null ? 'disguise' : null;
+          return kind === null ? [] : [{ id, kind, x, y, size }];
+        })
       : [];
   const looker = view.viewer === GM_VIEWER || view.viewer === PARTY_VIEWER ? userId : view.viewer;
   const mine =
@@ -115,11 +122,13 @@ export function buildScene(view: ViewAnswer, name: string, userId: string): Boar
   };
 }
 
+const SECRET_NOTES = { none: '', copy: ', copia', disguise: ', disfrazada' } as const;
+
 function summaryOf(name: string, map: GridMap, secrets: readonly SecretMark[]): string {
-  const copies = new Set(secrets.map(({ id }) => id));
+  const kinds = new Map(secrets.map(({ id, kind }) => [id, kind]));
   const shown = map.tokens.map(
     (token) =>
-      `${token.label} (${SIDE_LABELS[token.side]}${token.hidden ? ', oculta' : ''}${copies.has(token.id) ? ', copia' : ''})`,
+      `${token.label} (${SIDE_LABELS[token.side]}${token.hidden ? ', oculta' : ''}${SECRET_NOTES[kinds.get(token.id) ?? 'none']})`,
   );
   const who = shown.length === 0 ? 'Ninguna ficha a la vista.' : `A la vista: ${shown.join(', ')}.`;
   return `Tablero «${name}». ${describeMap(map)} ${who}`;

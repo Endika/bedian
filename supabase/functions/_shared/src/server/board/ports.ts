@@ -103,6 +103,17 @@ export type BoardStore = {
     sight: Sight,
   ): Promise<WriteResult>;
   /**
+   * Puts the cover of the token on it, or takes it off when it has none, in one step with one move of the
+   * version and only if the board is still at `version`. What players read of the token becomes its
+   * shown face; the truth is kept where they cannot read it, or dropped when there is no cover.
+   */
+  coverToken(
+    boardId: string,
+    token: BoardToken,
+    version: number,
+    sight: Sight,
+  ): Promise<WriteResult>;
+  /**
    * Writes the side, the label, the owner and the hidden flag of a token, and records what the party
    * sees, in one step and only if the board is still at `version`.
    */

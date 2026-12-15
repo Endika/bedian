@@ -35,6 +35,7 @@ export const token = (overrides: Partial<BoardToken>): BoardToken => ({
   visibleToParty: true,
   hidden: false,
   copyOf: null,
+  cover: null,
   ...overrides,
 });
 

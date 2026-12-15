@@ -574,6 +574,20 @@ describe('copy', () => {
   );
 });
 
+describe('disguise and reveal', () => {
+  const request = { boardId: 'b', tokenId: 't', version: 5 };
+
+  test('call board/disguise with the cover and board/reveal with the token alone', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [] } });
+    await gateway.disguise({ ...request, label: 'La posadera', side: 'neutral' });
+    await gateway.reveal({ ...request, extra: 1 } as never);
+    expect(calls).toStrictEqual([
+      { name: 'board/disguise', body: { ...request, label: 'La posadera', side: 'neutral' } },
+      { name: 'board/reveal', body: request },
+    ]);
+  });
+});
+
 describe('removeCopies', () => {
   test('calls board/remove-copies with the board and the version, and the token when there is one', async () => {
     const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [] } });

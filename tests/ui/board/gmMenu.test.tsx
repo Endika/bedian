@@ -96,6 +96,7 @@ describe('opening the menu of a token', () => {
       'Ocultar a los jugadores',
       'Cambiar bando',
       'Renombrar',
+      'Disfrazar',
       'Hacer copias',
       'Quitar',
     ]);
@@ -166,7 +167,7 @@ describe('moving about the menu', () => {
     expect(document.activeElement).toBe(items()[1]);
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowUp' });
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(items()[4]);
+    expect(document.activeElement).toBe(items()[5]);
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowDown' });
     expect(document.activeElement).toBe(items()[0]);
   });
@@ -174,7 +175,7 @@ describe('moving about the menu', () => {
   test('Home and End go to the ends', async () => {
     await openOrcMenu();
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'End' });
-    expect(document.activeElement).toBe(items()[4]);
+    expect(document.activeElement).toBe(items()[5]);
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Home' });
     expect(document.activeElement).toBe(items()[0]);
   });
@@ -340,6 +341,47 @@ describe('what the menu does', () => {
     pick('Hacer copias');
     pick('1 copia');
     await waitFor(() => expect(status()).toContain('No hay sitio alrededor de la ficha'));
+  });
+
+  test('disguises a token with a side and a name, marks it for the game master and uncovers it', async () => {
+    const world = await openOrcMenu();
+    pick('Disfrazar');
+    expect(names()).toStrictEqual(['Que parezca hostil', 'Que parezca neutral']);
+    pick('Que parezca neutral');
+    const field = screen.getByRole('textbox', { name: 'Nombre que verá el grupo' });
+    expect((field as HTMLInputElement).value).toBe('');
+    fireEvent.input(field, { target: { value: 'La posadera' } });
+    fireEvent.submit(field.closest('form') as HTMLFormElement);
+    await waitFor(() =>
+      expect(token(world, ORC)?.cover).toStrictEqual({ label: 'La posadera', side: 'neutral' }),
+    );
+    expect(status()).toContain('se muestra al grupo como «La posadera»');
+    expect(token(world, ORC)?.label).toBe('Orco');
+    await waitFor(() =>
+      expect(document.querySelector('.piece-secret[data-kind="disguise"]')).toBeTruthy(),
+    );
+    fireEvent.keyDown(canvas(), { key: 'Escape' });
+    rightClick(4, 4);
+    await screen.findByRole('menu', { name: 'Ficha de Orco' });
+    expect(names()).toStrictEqual([
+      'Ocultar a los jugadores',
+      'Cambiar disfraz',
+      'Revelar',
+      'Quitar',
+    ]);
+    pick('Revelar');
+    await waitFor(() => expect(token(world, ORC)?.cover).toBeNull());
+    expect(status()).toBe('La ficha «Orco» deja ver quién es.');
+  });
+
+  test('an empty name for the disguise changes nothing and closes the menu', async () => {
+    const world = await openOrcMenu();
+    pick('Disfrazar');
+    pick('Que parezca neutral');
+    const field = screen.getByRole('textbox', { name: 'Nombre que verá el grupo' });
+    fireEvent.submit(field.closest('form') as HTMLFormElement);
+    expect(menu()).toBeNull();
+    expect(token(world, ORC)?.cover).toBeNull();
   });
 
   test('gives a token of the party to a person, or to nobody', async () => {

@@ -343,6 +343,16 @@ describe('the board as the game master sees it', () => {
     expect(fogOf(['p1'])?.[at(6, 6)]).toBe(255);
   });
 
+  test('marks the disguised ones apart, for the game master, with the truth as their name', () => {
+    const covered = {
+      ...foe('doppel', 5, 5),
+      cover: { label: 'La posadera', side: 'neutral' as const },
+    };
+    const scene = gmScene([party(), covered]);
+    expect(scene.secrets).toStrictEqual([{ id: 'doppel', kind: 'disguise', x: 5, y: 5, size: 1 }]);
+    expect(scene.summary).toContain('doppel (Hostil, disfrazada)');
+  });
+
   test('the copies of a token of the party light nothing and clear no fog', () => {
     const dark = { ...lit(), ambientLight: 'dark' as const, lights: [] };
     const alone = gmScene([party()]);

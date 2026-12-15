@@ -158,6 +158,18 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       store.board.version += 1;
       return { ok: true, version: store.board.version };
     },
+    async coverToken(boardId, token, version, sight) {
+      const error = takeFailure();
+      if (error) return { ok: false, error };
+      const current = store.board.tokens.find((candidate) => candidate.id === token.id);
+      if (boardId !== store.board.id || !current) return { ok: false, error: 'not_found' };
+      if (version !== store.board.version) return { ok: false, error: 'stale' };
+      current.cover = token.cover ? { ...token.cover } : null;
+      store.tokenWrites += 1;
+      record(sight);
+      store.board.version += 1;
+      return { ok: true, version: store.board.version };
+    },
     async removeTokens(boardId, tokenIds, version, sight) {
       const error = takeFailure();
       if (error) return { ok: false, error };
