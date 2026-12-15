@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { createRawCapture } from '../../../src/dev/bridge/rawCapture';
 import type { ClaudeRun } from '../../../src/infrastructure/ai/claudeCodeGameMaster';
-import type { OllamaFetch } from '../../../src/infrastructure/ai/ollamaGameMaster';
+import type { OllamaFetch } from '../../../src/infrastructure/ai/ollamaChat';
 
 const init = {
   method: 'POST' as const,

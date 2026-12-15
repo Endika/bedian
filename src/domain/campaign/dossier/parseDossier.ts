@@ -20,7 +20,13 @@ const HOOK_BOUNDS: Bounds = { max: 600, required: false, line: false };
 
 type Section = { max: number; fields: Readonly<Record<string, Bounds>> };
 
-const SECTIONS = {
+export const DOSSIER_TEXT_BOUNDS = {
+  title: TITLE_BOUNDS,
+  premise: PREMISE_BOUNDS,
+  hook: HOOK_BOUNDS,
+} as const;
+
+export const DOSSIER_SECTIONS = {
   scenes: { max: 30, fields: { title: NAME, summary: LONG } },
   places: { max: 40, fields: { name: NAME, description: LONG, secret: LONG } },
   npcs: {
@@ -51,6 +57,10 @@ export type DossierParse = { ok: true; dossier: Dossier } | { ok: false; issue: 
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const NOT_BLANK = /\S/;
+
+/** Whether `value` is an id the dossier accepts: a lowercase UUID. */
+export const isDossierId = (value: unknown): value is string =>
+  typeof value === 'string' && UUID.test(value);
 const encoder = new TextEncoder();
 
 const clean = (text: string): string =>
@@ -79,7 +89,7 @@ function readItems(value: unknown, section: Section, name: string) {
   for (const [index, entry] of value.entries()) {
     const at = `${name}[${index}]`;
     if (!isRecord(entry)) return bad(at, 'not_an_object');
-    if (typeof entry.id !== 'string' || !UUID.test(entry.id)) return bad(`${at}.id`, 'bad_id');
+    if (!isDossierId(entry.id)) return bad(`${at}.id`, 'bad_id');
     if (ids.has(entry.id)) return bad(`${at}.id`, 'repeated_id');
     ids.add(entry.id);
     const item: Record<string, string> = { id: entry.id };
@@ -111,7 +121,7 @@ export function parseDossier(input: unknown): DossierParse {
     premise: premise.value,
     hook: hook.value,
   };
-  for (const [name, section] of Object.entries(SECTIONS)) {
+  for (const [name, section] of Object.entries(DOSSIER_SECTIONS)) {
     const items = readItems(input[name], section, name);
     if (!items.ok) return items;
     dossier[name] = items.value;

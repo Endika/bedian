@@ -1,5 +1,5 @@
 // Generated from src/infrastructure/supabase/serverAiLedger.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import type { AiLedgerStore, NewAiCall } from '../../server/ai/ports.ts';
+import type { AiLedgerStore, NewAiCall, SpendReserver } from '../../server/ai/ports.ts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
@@ -62,6 +62,72 @@ export function createServerAiLedger(api: ServerAiLedgerApi): AiLedgerStore {
         duration_ms: call.durationMs,
       });
       return error ? { ok: false, error: 'unavailable' } : { ok: true };
+    },
+  };
+}
+
+/** The slice of a service-role Supabase client that books spend; like the ledger's, never for a browser. */
+export type ServerSpendApi = {
+  rpc(
+    fn: 'ai_reserve',
+    args: {
+      p_user: string;
+      p_campaign: string | null;
+      p_estimate: number;
+      p_daily_cap: number;
+      p_monthly_cap: number;
+    },
+  ): Reply<unknown>;
+  rpc(
+    fn: 'ai_settle',
+    args: {
+      p_id: string;
+      p_user: string;
+      p_model: string;
+      p_input_tokens: number;
+      p_output_tokens: number;
+      p_cache_read_tokens: number;
+      p_cache_write_tokens: number;
+      p_cost_microusd: number;
+      p_duration_ms: number;
+    },
+  ): Reply<boolean>;
+};
+
+const unavailable = { ok: false, error: 'unavailable' } as const;
+
+export function createServerSpendReserver(api: ServerSpendApi): SpendReserver {
+  return {
+    async reserve({ userId, campaignId, estimateMicrousd, limits }) {
+      const { data, error } = await api.rpc('ai_reserve', {
+        p_user: userId,
+        p_campaign: campaignId,
+        p_estimate: estimateMicrousd,
+        p_daily_cap: limits.dailyPerPersonMicrousd,
+        p_monthly_cap: limits.monthlyTotalMicrousd,
+      });
+      if (error || typeof data !== 'object' || data === null) return unavailable;
+      const { id, refused } = data as { id?: unknown; refused?: unknown };
+      if (typeof id === 'string') return { ok: true, id };
+      if (refused === 'daily' || refused === 'monthly') {
+        return { ok: false, error: 'out_of_budget', scope: refused };
+      }
+      return unavailable;
+    },
+
+    async settle(id, call) {
+      const { data, error } = await api.rpc('ai_settle', {
+        p_id: id,
+        p_user: call.userId,
+        p_model: call.model,
+        p_input_tokens: call.inputTokens,
+        p_output_tokens: call.outputTokens,
+        p_cache_read_tokens: call.cacheReadTokens,
+        p_cache_write_tokens: call.cacheWriteTokens,
+        p_cost_microusd: call.costMicrousd,
+        p_duration_ms: call.durationMs,
+      });
+      return error || data !== true ? unavailable : { ok: true };
     },
   };
 }

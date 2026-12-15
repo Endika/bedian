@@ -2,11 +2,8 @@ import { describe, expect, test, vi } from 'vitest';
 import type { GameMasterRequest } from '../../../src/application/ai/GameMasterAI';
 import type { GmTool } from '../../../src/application/ai/gmTools';
 import { buildPrompt, replySchema } from '../../../src/infrastructure/ai/jsonReply';
-import {
-  createOllamaGameMaster,
-  type OllamaConfig,
-  type OllamaFetch,
-} from '../../../src/infrastructure/ai/ollamaGameMaster';
+import type { OllamaConfig, OllamaFetch } from '../../../src/infrastructure/ai/ollamaChat';
+import { createOllamaGameMaster } from '../../../src/infrastructure/ai/ollamaGameMaster';
 
 const end: GmTool = { name: 'end', description: 'End it', args: {} };
 

@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import {
+  DOSSIER_SECTIONS,
+  DOSSIER_TEXT_BOUNDS,
   type DossierIssue,
+  isDossierId,
   MAX_DOSSIER_BYTES,
   parseDossier,
 } from '../../../../src/domain/campaign/dossier/parseDossier';
@@ -295,5 +298,45 @@ describe('parseDossier', () => {
     expect(size(withAscii(exact))).toBe(MAX_DOSSIER_BYTES);
     expect(issueOf(withAscii(exact))).toBeNull();
     expect(issueOf(withAscii(exact - 1))).toStrictEqual({ path: '', reason: 'too_big' });
+  });
+});
+
+describe('what a writer needs to know', () => {
+  test('the limits of the texts of the dossier', () => {
+    expect(DOSSIER_TEXT_BOUNDS).toStrictEqual({
+      title: { max: 80, required: true, line: true },
+      premise: { max: 2000, required: true, line: false },
+      hook: { max: 600, required: false, line: false },
+    });
+  });
+
+  test('the limits of every section', () => {
+    const name = { max: 80, required: true, line: true };
+    const short = { max: 160, required: false, line: true };
+    const long = { max: 1000, required: false, line: false };
+    expect(DOSSIER_SECTIONS).toStrictEqual({
+      scenes: { max: 30, fields: { title: name, summary: long } },
+      places: { max: 40, fields: { name, description: long, secret: long } },
+      npcs: {
+        max: 40,
+        fields: { name, role: short, personality: long, goal: long, secret: long },
+      },
+      encounters: { max: 40, fields: { title: name, where: short, foes: long, notes: long } },
+      treasures: { max: 40, fields: { name, where: short, notes: long } },
+      secrets: {
+        max: 40,
+        fields: { text: { max: 1000, required: true, line: false }, revealWhen: long },
+      },
+    });
+  });
+
+  test('an id is a lowercase UUID', () => {
+    expect(isDossierId(id(1))).toBe(true);
+    expect(isDossierId(id(1).toUpperCase())).toBe(false);
+    expect(isDossierId(`${id(1)}0`)).toBe(false);
+    expect(isDossierId(`x${id(1)}`)).toBe(false);
+    expect(isDossierId('s1')).toBe(false);
+    expect(isDossierId(5)).toBe(false);
+    expect(isDossierId(undefined)).toBe(false);
   });
 });

@@ -1,8 +1,10 @@
 // Generated from src/composition/composeGm.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { draftDossier } from '../application/ai/dossierDraft.ts';
 import type { GameMasterAI } from '../application/ai/GameMasterAI.ts';
 import { GM_TOOLS, validateToolCall } from '../application/ai/gmTools.ts';
 import { spokeEvents, validateNarration } from '../application/ai/narration.ts';
 import type { PriceTable } from '../domain/ai/CostLedger.ts';
+import { DRAFT_ACTION } from '../domain/campaign/dossier/draftRequest.ts';
 import { srdMovement } from '../domain/mechanics/srd/srdMovement.ts';
 import { srdVision } from '../domain/mechanics/srd/srdVision.ts';
 import { cryptoRng } from '../infrastructure/random/cryptoRng.ts';
@@ -12,27 +14,40 @@ import {
   type ServerBoardApi,
 } from '../infrastructure/supabase/serverBoardStore.ts';
 import {
+  createServerCampaignTables,
+  type ServerCampaignApi,
+} from '../infrastructure/supabase/serverCampaignTable.ts';
+import {
   createServerMembership,
   createServerRollStore,
   createServerSettings,
   type ServerRollsApi,
 } from '../infrastructure/supabase/serverRollStore.ts';
 import { DEFAULT_LIMITS } from '../server/ai/budget.ts';
+import { createDossierHandler } from '../server/ai/dossierHandler.ts';
+import type { CreatureSource, TextModelPort } from '../server/ai/dossierPorts.ts';
 import { createGmHttpHandler } from '../server/ai/gmHttp.ts';
 import type { SceneSource } from '../server/ai/gmPorts.ts';
 import { createGmTurnHandler, DEFAULT_TURN_LIMITS } from '../server/ai/gmTurnHandler.ts';
-import type { AiLedgerStore } from '../server/ai/ports.ts';
+import type { AiLedgerStore, SpendReserver } from '../server/ai/ports.ts';
 import { type AuthApi, createAuthenticator } from '../server/auth.ts';
 import { createMoveHandler } from '../server/board/moveHandler.ts';
 import { createRollHandler } from '../server/dice/rollHandler.ts';
+import { isRecord } from '../server/record.ts';
 
 export type GmCompositionDeps = {
   /** A service-role client: it bypasses row level security, so only a server host may hold it. */
-  admin: ServerBoardApi & ServerRollsApi;
+  admin: ServerBoardApi & ServerRollsApi & ServerCampaignApi;
   gm: GameMasterAI;
+  /** The same model for the jobs that need no tools: it writes the dossier of a campaign. */
+  text: TextModelPort;
+  /** The creatures a dossier may name, by rule profile. */
+  creatures: CreatureSource;
   /** What the model reads each turn and who may speak. */
   scenes: SceneSource;
   ledger: AiLedgerStore;
+  /** Books the spend of a dossier before it is made; the turn still goes through `ledger`. */
+  reserver: SpendReserver;
   prices: PriceTable;
   log(code: string): void;
   /** The Auth API as the person with this JWT sees it. */
@@ -90,9 +105,22 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     movementFor,
     newId: () => crypto.randomUUID(),
   });
+  const dossier = createDossierHandler({
+    model: deps.text,
+    roles,
+    creatures: deps.creatures,
+    tables: createServerCampaignTables(admin),
+    draft: (model, input) => draftDossier({ model, newId: () => crypto.randomUUID() }, input),
+    reserver: deps.reserver,
+    clock: { now: () => new Date() },
+    budget: DEFAULT_LIMITS,
+    prices: deps.prices,
+    log: deps.log,
+  });
   return createGmHttpHandler({
     allowedOrigin: deps.allowedOrigin,
     authenticate: (jwt) => createAuthenticator(deps.authApiFor(jwt))(jwt),
-    turn,
+    turn: (userId, body) =>
+      isRecord(body) && body.action === DRAFT_ACTION ? dossier(userId, body) : turn(userId, body),
   });
 }

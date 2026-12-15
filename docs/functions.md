@@ -341,6 +341,43 @@ a turn is not atomic. Two turns at once are not serialised: the board version pr
 The web app reads it with `GmGateway` (`src/infrastructure/supabase/supabaseGm.ts`), and
 `gmErrorMessage` has the text for each error.
 
+### The `draft-dossier` action
+
+`POST /functions/v1/gm` with `{ action: 'draft-dossier', campaignId, request, players: { count, levels } }`
+asks the AI for the dossier of a campaign (E6.1): `request` is the game master's wish in their own
+words (at most 500 characters) and `levels` the level of each of the `count` characters (1 to 20, at
+most 12 people). The rule profile and the table's settings (lines, veils, play mode and romance) are
+never sent: the server reads them from the campaign, as it does for a turn. The body is under the same
+2 KiB as a turn's. Only a `gm` of the campaign may ask, anyone else, and a campaign that is not there,
+gets `404 not_found`, and a profile the compendium does not have is `400 invalid_request`. The answer
+is `{ dossier }`, which fits the limits of `parseDossier`; the draft is not saved.
+
+- The model (`TextModel`: Sonnet 4.6 through Bedrock, or Claude Code or Ollama in the bridge) gets
+  the table's settings (`renderTableSettings`, with the lines and the veils quoted), the party, the
+  creatures of the profile up to one challenge rating above the best level, and the request quoted as
+  data. It answers JSON only, with Spanish texts in inclusive language, and is asked for a short
+  dossier (4 to 5 scenes, 3 to 4 items elsewhere, texts of 60 to 120 characters: about 5 000
+  characters, 2 000 tokens).
+- The answer is read as JSON or else cut to the object between its first `{` and its last `}`, the
+  ids that are not UUIDs (or repeat) are made on the server, and it goes through `parseDossier`.
+  Every `foes` must be `N × Name`, separated by `; `, with a Spanish name of the creatures offered
+  (those up to that challenge rating, not the whole index). A draft that fails is asked for **once**
+  more with the problems and the previous answer; if that one fails too the answer is `502
+  invalid_draft`. An answer cut off by the token limit is `502 invalid_reply` and is not asked again.
+- The spend is **reserved**, not only checked. Before each call the function books its estimate
+  (100 000 micro-USD) with `ai_reserve`, which checks the daily cap of the person and the monthly cap
+  of everybody and inserts the row, marked `estimated`, in one transaction under an advisory lock, so
+  50 requests at once cannot all pass a cap that together they would break. After the call
+  `ai_settle` puts the real usage in that row (`role = 'tool'`). A call that fails or times out keeps
+  its estimate: the money may well have been spent. The turn of the game master still checks and
+  records in two steps; moving it to reservations is pending (see the plan of E5 to E7).
+- A call gives up after 70 s and writes at most 3 000 tokens, so the two of them fit in the 150 s of
+  the function. The errors are `out_of_budget` (with `scope`, `daily` or `monthly`), `unavailable`,
+  `invalid_reply` and `timeout` as for a turn.
+
+The web app reads it with `CampaignWriter` (`src/infrastructure/supabase/supabaseCampaignWriter.ts`;
+`createBridgeCampaignWriter` when `VITE_GM=bridge`), and `Services.writer` holds it.
+
 ### Playing the game master locally
 
 For trying the turn without Bedrock, a development-only bridge plays the whole turn on your machine
@@ -357,6 +394,8 @@ are free), listens on `127.0.0.1` only, and nothing of it is in the published bu
 3. Terminal 2: `VITE_GM=bridge npm run dev`. The page reads the token from the dev server and sends
    it as `X-Bridge-Token` with the person's JWT; the bridge accepts only the Vite dev origins
    (`localhost:5173`, `127.0.0.1:5173`). `VITE_GM_BRIDGE_URL` overrides the bridge's address.
+
+The bridge answers the `draft-dossier` action as well, with the same model and the same code.
 
 Claude Code runs with no tools, no MCP servers, no settings and no saved session, in an empty
 temporary folder, with the prompt on its standard input. `tests/architecture.test.ts` builds the web
