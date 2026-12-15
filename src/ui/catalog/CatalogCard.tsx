@@ -1,6 +1,7 @@
 import { withBase } from '../../application/navigation/paths';
 import type { CatalogEntry } from '../../domain/catalog/CatalogEntry';
 import { useSessionState } from '../auth/SessionProvider';
+import '../auth/forms.css';
 import '../layout/actions.css';
 import { Icon } from '../layout/icons';
 import './catalog.css';
@@ -13,10 +14,19 @@ function hours(value: number): string {
   return `${String(value).replace('.', ',')} h`;
 }
 
-export function CatalogCard({ entry }: { entry: CatalogEntry }) {
+type Props = {
+  entry: CatalogEntry;
+  /** This card is the one being prepared. */
+  preparing: boolean;
+  /** Some card is being prepared: no other may start. */
+  locked: boolean;
+  error: string | null;
+  onPrepare(): void;
+};
+
+export function CatalogCard({ entry, preparing, locked, error, onPrepare }: Props) {
   const { session, ready } = useSessionState();
   const titleId = `catalog-${entry.slug}`;
-  const soonId = `${titleId}-soon`;
 
   return (
     <article class="catalog-card" aria-labelledby={titleId}>
@@ -53,12 +63,19 @@ export function CatalogCard({ entry }: { entry: CatalogEntry }) {
       {ready &&
         (session ? (
           <div class="catalog-action">
-            <button type="button" class="cta" disabled aria-describedby={soonId}>
-              Preparar campaña
+            <button
+              type="button"
+              class="cta"
+              aria-disabled={locked ? 'true' : undefined}
+              onClick={onPrepare}
+            >
+              {preparing ? 'Preparando…' : 'Preparar esta campaña'}
             </button>
-            <span class="catalog-soon" id={soonId}>
-              Llega pronto
-            </span>
+            {error ? (
+              <p class="form-error" role="alert">
+                {error}
+              </p>
+            ) : null}
           </div>
         ) : (
           <div class="catalog-action">

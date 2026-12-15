@@ -14,9 +14,11 @@ import { overwriteDossier } from '../../../application/campaign/dossier/overwrit
 import { browserStorage } from '../../../application/shared/storage';
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import { type DossierIssue, parseDossier } from '../../../domain/campaign/dossier/parseDossier';
+import type { CatalogEntry } from '../../../domain/catalog/CatalogEntry';
 import { focusField } from '../../auth/focusField';
 import { ConfirmBar } from '../../maps/ConfirmBar';
 import { useServices } from '../../services/ServicesProvider';
+import { CatalogPicker } from './CatalogPicker';
 import { SectionEditor, TextField } from './SectionEditor';
 import { fieldId, GENERAL_FIELDS, itemName, itemRef, locateIssue, SECTIONS } from './sections';
 import { useScrollFocusedFieldClear, useStickyOffsets } from './useStickyOffsets';
@@ -69,6 +71,7 @@ export function DossierEditor({
   const [offered, setOffered] = useState(() => drafts.load(campaignId));
   const [state, dispatch] = useReducer(editorReducer, startEditing(stored ?? emptyDossier()));
   const [writing, setWriting] = useState(stored !== null || unreadable || offered !== null);
+  const [choosing, setChoosing] = useState(false);
   const [broken, setBroken] = useState(unreadable);
   const [version, setVersion] = useState(firstVersion);
   const [issue, setIssue] = useState<DossierIssue | null>(null);
@@ -206,6 +209,14 @@ export function DossierEditor({
     focusTitle();
   };
 
+  const loadFromCatalog = (entry: CatalogEntry) => {
+    setChoosing(false);
+    setWriting(true);
+    dispatch({ type: 'restore', dossier: entry.dossier });
+    setHeard(`Se ha cargado el dosier de ${entry.title}: revísalo y guarda cuando quieras.`);
+    setFocus({ id: fieldId('title') });
+  };
+
   const discard = () => {
     drafts.clear(campaignId);
     setOffered(null);
@@ -229,19 +240,31 @@ export function DossierEditor({
             Escribirlo a mano
           </button>
           <button
+            id="dossier-from-catalog"
             class="button button-quiet"
             type="button"
-            disabled
-            aria-describedby="soon-catalog"
+            aria-expanded={choosing}
+            onClick={() => {
+              setChoosing(true);
+              setFocus({ id: 'dossier-picker-title' });
+            }}
           >
             Preparar desde el catálogo
           </button>
-          <small id="soon-catalog">Próximamente</small>
           <button class="button button-quiet" type="button" disabled aria-describedby="soon-ai">
             Que lo prepare la IA
           </button>
           <small id="soon-ai">Próximamente</small>
         </div>
+        {choosing ? (
+          <CatalogPicker
+            onPick={loadFromCatalog}
+            onCancel={() => {
+              setChoosing(false);
+              setFocus({ id: 'dossier-from-catalog' });
+            }}
+          />
+        ) : null}
       </section>
     );
   }
