@@ -1,4 +1,5 @@
 import type { AccountGateway } from '../application/account/AccountGateway';
+import type { CopilotGateway } from '../application/ai/CopilotGateway';
 import type { GmGateway } from '../application/ai/GmGateway';
 import type { AssetGateway } from '../application/assets/AssetGateway';
 import type { AuthGateway } from '../application/auth/AuthGateway';
@@ -127,6 +128,18 @@ export function createUnconfiguredBoard(): BoardGateway {
 
 export function createUnconfiguredGm(): GmGateway {
   return { takeTurn: async () => UNAVAILABLE, takeCompanionTurn: async () => UNAVAILABLE };
+}
+
+export function createUnconfiguredCopilot(): CopilotGateway {
+  return {
+    ask: async () => UNAVAILABLE,
+    pending: async () => UNAVAILABLE,
+    approve: async () => UNAVAILABLE,
+    discard: async () => UNAVAILABLE,
+    waiting: async () => UNAVAILABLE,
+    narrations: async () => UNAVAILABLE,
+    exportMine: async () => UNAVAILABLE,
+  };
 }
 
 export function createUnconfiguredWriter(): CampaignWriter {

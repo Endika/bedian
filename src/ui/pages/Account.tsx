@@ -30,8 +30,19 @@ const NAME_SAVED_MESSAGE = 'Tu nombre ya está en la crónica.';
 const DELETED_MESSAGE = 'Tu cuenta y tu perfil se han borrado.';
 
 export function Account() {
-  const { auth, account, characters, campaigns, seats, dossiers, maps, dice, assets, features } =
-    useServices();
+  const {
+    auth,
+    account,
+    characters,
+    campaigns,
+    seats,
+    dossiers,
+    copilot,
+    maps,
+    dice,
+    assets,
+    features,
+  } = useServices();
   const { session, ready } = useSessionState();
   const { displayName, setDisplayName } = useProfile();
   const [name, setName] = useState(displayName ?? '');
@@ -136,6 +147,12 @@ export function Account() {
       setExportError(dossierErrorMessage(dossiered.error));
       return;
     }
+    const proposed = await copilot.exportMine();
+    if (!proposed.ok) {
+      setExporting(false);
+      setExportError(accountErrorMessage(proposed.error === 'network' ? 'network' : 'unknown'));
+      return;
+    }
     const library = await maps.exportAll();
     if (!library.ok) {
       setExporting(false);
@@ -165,6 +182,7 @@ export function Account() {
           rolled.value,
           secret.value,
           files.value,
+          proposed.value,
         ),
       );
     }

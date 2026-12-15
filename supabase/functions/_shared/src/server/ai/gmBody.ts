@@ -1,9 +1,10 @@
 // Generated from src/server/ai/gmBody.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { isCleanText } from '../../domain/board/cleanText.ts';
+import { MAX_INPUT_LENGTH } from '../../domain/campaign/proposal/proposalRequest.ts';
 import { isUuid } from '../ids.ts';
 import { isRecord } from '../record.ts';
 
-export const MAX_INPUT_LENGTH = 500;
+export { MAX_INPUT_LENGTH };
 
 export type GmBody = {
   campaignId: string;

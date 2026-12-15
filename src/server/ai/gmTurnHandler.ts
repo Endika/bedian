@@ -1,8 +1,10 @@
 import { isGameMasterOfBoard } from './gmAccess';
 import { parseGmBody } from './gmBody';
-import type { GmTurnDeps, TurnLimits } from './gmPorts';
-import { createToolRunner, type ToolRunnerDeps } from './gmToolRunner';
-import { playTurn, type TurnError, type TurnReply } from './turnLoop';
+import type { GmScene, GmTurnDeps, ToolCall, TurnLimits } from './gmPorts';
+import { createToolRunner, type ToolRunner, type ToolRunnerDeps } from './gmToolRunner';
+import { namesOf } from './proposalNames';
+import type { ProposalStore } from './proposalPorts';
+import { playTurn, type TurnError, type TurnReply, type TurnStop } from './turnLoop';
 
 /**
  * Four steps are enough to move, ask for a roll, read the result and narrate; a model that needs more
@@ -24,20 +26,78 @@ export const GM_MAX_OUTPUT_TOKENS = 1_024;
 /** One Bedrock call gives up after 30 s, as `DEFAULT_TURN_LIMITS` expects, half of the turn's time budget. */
 export const GM_CALL_TIMEOUT_MS = 30_000;
 
+/** What a table with a copilot gets instead of a turn: a proposal that only its gm reads. */
+export type ProposedReply = {
+  ok: true;
+  actor: 'ia';
+  proposed: true;
+  proposalId: string;
+  steps: number;
+  stop: TurnStop;
+};
+
 /** The reply of a game master's turn. */
-export type GmTurnReply = TurnReply | { ok: false; error: 'human_gm' };
+export type GmTurnReply = TurnReply | ProposedReply | { ok: false; error: 'human_gm' };
 export type GmTurnError = TurnError | 'human_gm';
 
 export type GmTurnHandlerDeps<Tool extends { name: string }> = GmTurnDeps<Tool> &
-  Omit<ToolRunnerDeps, 'boards'>;
+  Omit<ToolRunnerDeps, 'boards'> & { proposals: ProposalStore };
 
 /**
  * One turn of the game master. Only a game master of the campaign may ask for it, and the board must
  * be the campaign's: anyone else gets `not_found`. The turn itself is played by `playTurn`, and every
- * tool call is run through the use case a person would use.
+ * tool call is run through the use case a person would use. With a copilot (`copiloto`) nothing is
+ * shown or run: the model gets one step, and its narration and its valid calls are kept as a
+ * proposal for the gm, who approves it, corrected or not, or discards it.
  */
 export function createGmTurnHandler<Tool extends { name: string }>(deps: GmTurnHandlerDeps<Tool>) {
   const run = createToolRunner(deps);
+
+  const propose = async (
+    userId: string,
+    request: { campaignId: string; boardId: string; input: string | null },
+    scene: { blocks: GmScene['blocks']; speakerIds: readonly string[] },
+  ): Promise<GmTurnReply> => {
+    const calls: ToolCall[] = [];
+    const defer: ToolRunner = async (_context, call) => {
+      calls.push(call);
+      return { id: call.id, name: call.name, ok: true, data: { deferred: true } };
+    };
+    const turn = await playTurn(
+      { ...deps, limits: { ...deps.limits, maxSteps: 1 } },
+      {
+        userId,
+        campaignId: request.campaignId,
+        boardId: request.boardId,
+        role: 'gm',
+        blocks: scene.blocks,
+        validateNarration: (raw) => deps.validateNarration(raw, scene.speakerIds),
+        run: defer,
+      },
+    );
+    if (!turn.ok) return turn;
+    if (turn.blocks.length === 0 && calls.length === 0)
+      return { ok: false, error: 'invalid_reply' };
+    const board = await deps.boards.load(request.boardId);
+    const saved = await deps.proposals.create({
+      campaignId: request.campaignId,
+      boardId: request.boardId,
+      requestedBy: userId,
+      input: request.input,
+      blocks: turn.blocks,
+      calls,
+      names: namesOf(board?.tokens ?? [], turn.blocks, calls),
+    });
+    if (!saved.ok) return { ok: false, error: 'unavailable' };
+    return {
+      ok: true,
+      actor: 'ia',
+      proposed: true,
+      proposalId: saved.id,
+      steps: turn.steps,
+      stop: turn.stop,
+    };
+  };
 
   return async (userId: string, body: unknown): Promise<GmTurnReply> => {
     const request = parseGmBody(body);
@@ -48,6 +108,7 @@ export function createGmTurnHandler<Tool extends { name: string }>(deps: GmTurnH
     const scene = await deps.scenes.load({ ...request, userId });
     if (!scene) return { ok: false, error: 'not_found' };
     if (scene.gmMode === 'humano') return { ok: false, error: 'human_gm' };
+    if (scene.gmMode === 'copiloto') return propose(userId, request, scene);
 
     return playTurn(deps, {
       userId,
