@@ -355,18 +355,22 @@ export const isMapName = (name: string): boolean => {
   return length <= MAP_NAME_MAX_LENGTH && name.trim() !== '' && isCleanText(name);
 };
 
-/** The map of a record, or null when its data does not fit its schema version or breaks the rules of a map. */
-export function fromRecord(record: MapRecord): StoredMap | null {
-  const body = migrateMapData(record.data, record.schemaVersion);
+/** The map of its columns, or null when its data does not fit its schema version or breaks the rules of a map. */
+export function mapOfColumns(columns: MapColumns): GridMap | null {
+  const body = migrateMapData(columns.data, columns.schemaVersion);
   // Stryker disable next-line ConditionalExpression: without it a null body spreads into a map with no grid, which the rules refuse just the same
   if (body === null) return null;
   const map: GridMap = {
     ...body,
-    background: record.backgroundAssetId === null ? null : { assetId: record.backgroundAssetId },
+    background: columns.backgroundAssetId === null ? null : { assetId: columns.backgroundAssetId },
   };
-  return isPlayable(map)
-    ? { id: record.id, name: record.name, map, updatedAt: record.updatedAt }
-    : null;
+  return isPlayable(map) ? map : null;
+}
+
+/** The map of a record, or null when its data does not fit its schema version or breaks the rules of a map. */
+export function fromRecord(record: MapRecord): StoredMap | null {
+  const map = mapOfColumns(record);
+  return map && { id: record.id, name: record.name, map, updatedAt: record.updatedAt };
 }
 
 export function summarize({ id, name, map, updatedAt }: StoredMap): MapSummary {

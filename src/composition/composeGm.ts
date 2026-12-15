@@ -200,7 +200,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     tables: createServerCampaignTables(admin),
     draft: async (model, input) => {
       const drafted = await draftMap({ model, newId }, input);
-      return drafted.ok ? { ok: true, map: mapToJson(drafted.map) } : drafted;
+      return drafted.ok ? { ...drafted, map: mapToJson(drafted.map) } : drafted;
     },
     reserver: deps.reserver,
     clock: { now: () => new Date() },
