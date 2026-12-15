@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.103.0](https://github.com/Endika/bedian/compare/v0.102.0...v0.103.0) (2026-12-15)
+
+
+### Features
+
+* keep a dossier for each campaign that only its game master reads ([7eede65](https://github.com/Endika/bedian/commit/7eede6528c41d99b748757216e3b3281b98ed5b1))
+
 ## [0.102.0](https://github.com/Endika/bedian/compare/v0.101.0...v0.102.0) (2026-12-14)
 
 
