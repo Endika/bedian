@@ -24,7 +24,11 @@ const GM = 'ana';
 const PLAYER = 'ben';
 const OUTSIDER = 'cai';
 
-const fail = (error: WriterError) => ({ ok: false, error });
+const fail = (error: WriterError) => ({
+  ok: false,
+  error,
+  ...(error === 'out_of_budget' ? { scope: 'daily' } : {}),
+});
 
 /**
  * What every `CampaignWriter` must do. It runs against the in-memory fake and against the Supabase

@@ -4,7 +4,7 @@ import type {
 } from '../../application/campaign/dossier/CampaignWriter';
 import { DRAFT_ACTION } from '../../domain/campaign/dossier/draftRequest';
 import { parseDossier } from '../../domain/campaign/dossier/parseDossier';
-import { mapFunctionError } from './functionErrors';
+import { mapFunctionFailure } from './functionErrors';
 import type { SupabaseGmApi } from './supabaseGm';
 
 const CODES = [
@@ -24,11 +24,11 @@ export function createSupabaseCampaignWriter(api: SupabaseGmApi): CampaignWriter
       const body = { action: DRAFT_ACTION, campaignId, request, players };
       try {
         const { data, error } = await api.functions.invoke('gm', { body });
-        if (error) return { ok: false, error: await mapFunctionError(error, CODES) };
+        if (error) return { ok: false, ...(await mapFunctionFailure(error, CODES)) };
         const parsed = parseDossier((data as { dossier?: unknown } | null)?.dossier);
         return parsed.ok ? { ok: true, value: parsed.dossier } : { ok: false, error: 'unknown' };
       } catch (error) {
-        return { ok: false, error: await mapFunctionError(error, CODES) };
+        return { ok: false, ...(await mapFunctionFailure(error, CODES)) };
       }
     },
   };

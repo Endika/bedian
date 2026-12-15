@@ -85,6 +85,17 @@ describe('draft', () => {
     expect(await writer.draft(REQUEST)).toStrictEqual({ ok: false, error: code });
   });
 
+  test('keeps the spend cap the function hit', async () => {
+    for (const scope of ['daily', 'monthly']) {
+      const { writer } = fakeApi({ error: httpError({ error: 'out_of_budget', scope }) });
+      expect(await writer.draft(REQUEST)).toStrictEqual({
+        ok: false,
+        error: 'out_of_budget',
+        scope,
+      });
+    }
+  });
+
   test('does not read anything else the function says', async () => {
     for (const error of ['human_gm', 'unauthorized']) {
       const { writer } = fakeApi({ error: httpError({ error, scope: 'daily' }) });

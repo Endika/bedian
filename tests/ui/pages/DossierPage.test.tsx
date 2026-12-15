@@ -1,11 +1,27 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
+import type {
+  CampaignSeats,
+  Seat as TableSeat,
+} from '../../../src/application/campaign/CampaignSeats';
+import type {
+  CampaignWriter,
+  DraftRequest,
+  WriterResult,
+} from '../../../src/application/campaign/dossier/CampaignWriter';
 import {
   type DossierRepository,
   NO_DOSSIER_VERSION,
 } from '../../../src/application/campaign/dossier/DossierRepository';
+import { dossierDraftPrefix } from '../../../src/application/campaign/dossier/dossierDraftStore';
 import { dossierErrorMessage } from '../../../src/application/campaign/dossier/dossierMessages';
+import {
+  WORKING_MESSAGE,
+  WORKING_NOTE,
+  writerErrorMessage,
+} from '../../../src/application/campaign/dossier/writerMessages';
+import type { CharacterRepository } from '../../../src/application/character/CharacterRepository';
 import { catalog } from '../../../src/content/catalog';
 import type { Dossier } from '../../../src/domain/campaign/dossier/Dossier';
 import type { CatalogEntry } from '../../../src/domain/catalog/CatalogEntry';
@@ -43,8 +59,17 @@ type Seat = Awaited<ReturnType<typeof seat>>;
 
 const pathOf = (id: string) => `/bedian/campanas/${id}/dosier`;
 
-async function open(seated: Seat, dossiers: DossierRepository = seated.dossiers) {
-  renderApp(pathOf(seated.id), { auth: seated.auth, campaigns: seated.campaigns, dossiers });
+async function open(
+  seated: Seat,
+  dossiers: DossierRepository = seated.dossiers,
+  more: Parameters<typeof renderApp>[1] = {},
+) {
+  renderApp(pathOf(seated.id), {
+    auth: seated.auth,
+    campaigns: seated.campaigns,
+    dossiers,
+    ...more,
+  });
 }
 
 async function openWith(dossier: Dossier | null) {
@@ -174,16 +199,17 @@ describe('access', () => {
 });
 
 describe('no dossier yet', () => {
-  test('offers three ways, the last one not yet', async () => {
+  test('offers three ways, all of them open', async () => {
     await openWith(null);
     expect(
       await screen.findByRole('heading', { level: 2, name: 'Aún no hay dosier' }),
     ).toBeTruthy();
-    const ai = screen.getByRole('button', { name: 'Que lo prepare la IA' }) as HTMLButtonElement;
-    expect(ai.disabled).toBe(true);
-    expect(ai.getAttribute('aria-describedby')).toBeTruthy();
-    expect(screen.getAllByText('Próximamente')).toHaveLength(1);
-    for (const name of ['Escribirlo a mano', 'Preparar desde el catálogo']) {
+    expect(screen.queryByText('Próximamente')).toBeNull();
+    for (const name of [
+      'Escribirlo a mano',
+      'Preparar desde el catálogo',
+      'Que lo prepare la IA',
+    ]) {
       expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(false);
     }
   });
@@ -880,5 +906,317 @@ describe('the sticky bar and the header', () => {
     await waitFor(() =>
       expect(document.documentElement.style.getPropertyValue('--dossier-bar-h')).toBe('0px'),
     );
+  });
+});
+
+describe('asking the AI', () => {
+  type Pending = { request: DraftRequest; answer(result: WriterResult<Dossier>): void };
+
+  function manualWriter() {
+    const pending: Pending[] = [];
+    const writer: CampaignWriter = {
+      draft: (request) =>
+        new Promise((resolve) => {
+          pending.push({ request, answer: resolve });
+        }),
+    };
+    return { writer, pending };
+  }
+
+  const tableSeat = (position: number, characterId: string | null): TableSeat => ({
+    id: `seat-${position}`,
+    controller: 'player',
+    position,
+    userId: null,
+    displayName: null,
+    characterId,
+    characterName: null,
+    isMe: false,
+  });
+
+  const seatsOf = (...list: TableSeat[]) =>
+    ({ list: async () => ({ ok: true, value: list }) }) as unknown as CampaignSeats;
+
+  const charactersOf = (...levels: number[]) =>
+    ({
+      list: async () => ({
+        ok: true,
+        value: {
+          characters: levels.map((level, index) => ({
+            id: `ch-${index}`,
+            classes: [{ classId: 'fighter', level }],
+          })),
+          unreadableIds: [],
+        },
+      }),
+    }) as unknown as CharacterRepository;
+
+  const asking = async (more: Parameters<typeof renderApp>[1] = {}) => {
+    const seated = await seat();
+    await open(seated, seated.dossiers, more);
+    fireEvent.click(await screen.findByRole('button', { name: 'Que lo prepare la IA' }));
+    await screen.findByLabelText('Jugadores');
+    return seated;
+  };
+
+  const answer = (call: Pending, result: WriterResult<Dossier>) =>
+    act(async () => {
+      call.answer(result);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+  const request = () => screen.getByLabelText('Tu petición') as HTMLTextAreaElement;
+  const level = (n: number) => screen.getByLabelText(`Nivel del jugador ${n}`) as HTMLInputElement;
+  const ask = (text = 'Una aventura corta en un pantano') => {
+    fireEvent.input(request(), { target: { value: text } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preparar el dosier' }));
+  };
+
+  test('opens a panel with the focus on its heading, and cancelling gives the focus back', async () => {
+    await openWith(null);
+    const button = await screen.findByRole('button', { name: 'Que lo prepare la IA' });
+    fireEvent.click(button);
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { level: 3, name: 'Que lo prepare la IA' }),
+    );
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('heading', { name: 'Que lo prepare la IA' })).toBeNull();
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('limits the request to 500 characters and starts with one player of level 1', async () => {
+    await asking();
+    expect(request().maxLength).toBe(500);
+    expect((screen.getByLabelText('Jugadores') as HTMLInputElement).value).toBe('1');
+    expect(level(1).value).toBe('1');
+    expect(screen.queryByLabelText('Nivel del jugador 2')).toBeNull();
+    fireEvent.input(request(), { target: { value: 'Pantano' } });
+    expect(screen.getByText('Hasta 500 caracteres. Lleva 7.')).toBeTruthy();
+  });
+
+  test('starts with the seats of the table and the levels of the characters that can be read', async () => {
+    await asking({
+      seats: seatsOf(tableSeat(1, 'ch-0'), tableSeat(2, null), tableSeat(3, 'otro')),
+      characters: charactersOf(4),
+    });
+    expect((screen.getByLabelText('Jugadores') as HTMLInputElement).value).toBe('3');
+    expect([1, 2, 3].map((n) => level(n).value)).toEqual(['4', '1', '1']);
+  });
+
+  test('starts with one player of level 1 when the seats cannot be read', async () => {
+    const failing = { list: async () => ({ ok: false, error: 'network' }) };
+    await asking({
+      seats: failing as unknown as CampaignSeats,
+      characters: failing as unknown as CharacterRepository,
+    });
+    expect(level(1).value).toBe('1');
+  });
+
+  test('changing the number of players changes the levels to fill in', async () => {
+    await asking();
+    fireEvent.input(level(1), { target: { value: '3' } });
+    fireEvent.input(screen.getByLabelText('Jugadores'), { target: { value: '3' } });
+    expect([1, 2, 3].map((n) => level(n).value)).toEqual(['3', '3', '3']);
+    fireEvent.input(screen.getByLabelText('Jugadores'), { target: { value: '1' } });
+    expect(screen.queryByLabelText('Nivel del jugador 2')).toBeNull();
+  });
+
+  test('a suggestion fills in the request and puts the focus on it', async () => {
+    await asking();
+    fireEvent.click(screen.getByRole('button', { name: 'Misterio en un monasterio en la nieve' }));
+    expect(request().value).toBe('Misterio en un monasterio en la nieve');
+    expect(document.activeElement).toBe(request());
+  });
+
+  test('a blank request is not sent and the focus goes to it', async () => {
+    const { writer, pending } = manualWriter();
+    await asking({ writer });
+    fireEvent.click(screen.getByRole('button', { name: 'Preparar el dosier' }));
+    expect(screen.getByText('Cuéntale al máster qué aventura quieres.')).toBeTruthy();
+    expect(request().getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(request());
+    expect(pending).toHaveLength(0);
+    fireEvent.input(request(), { target: { value: 'a' } });
+    expect(screen.queryByText('Cuéntale al máster qué aventura quieres.')).toBeNull();
+    expect(request().getAttribute('aria-invalid')).toBeNull();
+  });
+
+  test('a count out of range is not sent and the focus goes to it', async () => {
+    const { writer, pending } = manualWriter();
+    await asking({ writer });
+    fireEvent.input(screen.getByLabelText('Jugadores'), { target: { value: '13' } });
+    ask();
+    expect(screen.getByText('Indica entre 1 y 12 jugadores.')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText('Jugadores'));
+    expect(pending).toHaveLength(0);
+  });
+
+  test('a level out of range is not sent and the focus goes to it', async () => {
+    const { writer, pending } = manualWriter();
+    await asking({ writer });
+    fireEvent.input(level(1), { target: { value: '21' } });
+    ask();
+    expect(screen.getByText('El nivel del jugador 1 va de 1 a 20.')).toBeTruthy();
+    expect(document.activeElement).toBe(level(1));
+    expect(level(1).getAttribute('aria-invalid')).toBe('true');
+    expect(pending).toHaveLength(0);
+  });
+
+  test('sends the campaign, the request and the party', async () => {
+    const { writer, pending } = manualWriter();
+    const seated = await asking({ writer, seats: seatsOf(tableSeat(1, null), tableSeat(2, null)) });
+    ask('  Una mina  ');
+    expect(pending.map((call) => call.request)).toEqual([
+      { campaignId: seated.id, request: 'Una mina', players: { count: 2, levels: [1, 1] } },
+    ]);
+  });
+
+  describe('while it works', () => {
+    test('says so, keeps the focus on the button and does not ask twice', async () => {
+      const { writer, pending } = manualWriter();
+      await asking({ writer });
+      const button = screen.getByRole('button', { name: 'Preparar el dosier' });
+      button.focus();
+      ask();
+      expect(screen.getByRole('status').textContent).toBe(WORKING_MESSAGE);
+      expect(screen.getByText(WORKING_NOTE)).toBeTruthy();
+      expect(button.textContent).toBe('Preparando…');
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      expect(document.activeElement).toBe(button);
+      expect(request().readOnly).toBe(true);
+      fireEvent.click(button);
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Misterio en un monasterio en la nieve' }),
+      );
+      expect(request().value).toBe('Una aventura corta en un pantano');
+      expect(pending).toHaveLength(1);
+    });
+
+    test('rotates a line every few seconds, out of the reach of the screen reader', async () => {
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      try {
+        const { writer } = manualWriter();
+        await asking({ writer });
+        ask();
+        const flourish = () => document.querySelector('.dossier-ai-notices [aria-hidden]')!;
+        expect(flourish().textContent).toBe('');
+        act(() => {
+          vi.advanceTimersByTime(8000);
+        });
+        const first = flourish().textContent;
+        expect(first).not.toBe('');
+        act(() => {
+          vi.advanceTimersByTime(8000);
+        });
+        expect(flourish().textContent).not.toBe(first);
+        expect(screen.getByRole('status').textContent).toBe(WORKING_MESSAGE);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    test('cancelling the wait drops the answer, says what it cannot stop and lets ask again', async () => {
+      const { writer, pending } = manualWriter();
+      await asking({ writer });
+      ask();
+      const cancel = screen.getByRole('button', { name: 'Cancelar la espera' });
+      cancel.focus();
+      fireEvent.click(cancel);
+      expect(document.activeElement).toBe(cancel);
+      expect(screen.getByRole('status').textContent).toBe(
+        'Has cancelado la espera. La IA puede seguir trabajando en el servidor, y su respuesta se descarta.',
+      );
+      expect(screen.getByRole('button', { name: 'Preparar el dosier' })).toBeTruthy();
+      await answer(pending[0]!, { ok: true, value: makeDossier({ title: 'Tarde' }) });
+      expect(screen.queryByLabelText('Título')).toBeNull();
+      expect(screen.getByRole('heading', { name: 'Que lo prepare la IA' })).toBeTruthy();
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Preparar el dosier' }));
+      expect(pending).toHaveLength(2);
+      expect(screen.getByRole('status').textContent).toBe(WORKING_MESSAGE);
+    });
+
+    test('leaving the empty screen drops the answer too', async () => {
+      const { writer, pending } = manualWriter();
+      await asking({ writer });
+      ask();
+      fireEvent.click(screen.getByRole('button', { name: 'Escribirlo a mano' }));
+      await answer(pending[0]!, { ok: true, value: makeDossier({ title: 'Tarde' }) });
+      expect(field('Título').value).toBe('');
+    });
+  });
+
+  describe('the answer', () => {
+    test('opens in the editor without saving, announced and with the focus on the title', async () => {
+      const { writer, pending } = manualWriter();
+      const seated = await asking({ writer });
+      ask();
+      await answer(pending[0]!, { ok: true, value: makeDossier({ title: 'La ciénaga' }) });
+      expect(screen.queryByRole('heading', { name: 'Aún no hay dosier' })).toBeNull();
+      expect(field('Título').value).toBe('La ciénaga');
+      expect(document.activeElement).toBe(field('Título'));
+      expect(screen.getByRole('status').textContent).toBe(
+        'El máster ha preparado el dosier: revísalo y guarda cuando quieras.',
+      );
+      expect(screen.getByText('Tienes cambios sin guardar.')).toBeTruthy();
+      expect(await saved(seated)).toBeNull();
+    });
+
+    test('is kept as a draft in the browser until it is saved', async () => {
+      const { writer, pending } = manualWriter();
+      await asking({ writer });
+      ask();
+      await answer(pending[0]!, { ok: true, value: makeDossier({ title: 'La ciénaga' }) });
+      const keys = Object.keys(localStorage).filter((key) =>
+        key.startsWith(dossierDraftPrefix(USER)),
+      );
+      expect(keys).toHaveLength(1);
+    });
+
+    test('saving keeps it', async () => {
+      const { writer, pending } = manualWriter();
+      const seated = await asking({ writer });
+      ask();
+      const drafted = makeDossier({ title: 'La ciénaga' });
+      await answer(pending[0]!, { ok: true, value: drafted });
+      press('Guardar');
+      await screen.findByText('Dosier guardado.');
+      expect(await saved(seated)).toEqual({ dossier: drafted, version: 1 });
+    });
+  });
+
+  describe('when it fails', () => {
+    test.each([
+      [{ ok: false, error: 'out_of_budget', scope: 'daily' }],
+      [{ ok: false, error: 'out_of_budget', scope: 'monthly' }],
+      [{ ok: false, error: 'invalid_draft' }],
+      [{ ok: false, error: 'unavailable' }],
+      [{ ok: false, error: 'network' }],
+      [{ ok: false, error: 'not_found' }],
+    ] as const)('says it in Spanish and stays on the panel: %j', async (failure) => {
+      const { writer, pending } = manualWriter();
+      await asking({ writer });
+      const button = screen.getByRole('button', { name: 'Preparar el dosier' });
+      button.focus();
+      ask();
+      await answer(pending[0]!, failure);
+      expect(screen.getByRole('alert').textContent).toBe(writerErrorMessage(failure));
+      expect(screen.getByRole('button', { name: 'Preparar el dosier' })).toBe(button);
+      expect(button.getAttribute('aria-disabled')).toBeNull();
+      expect(document.activeElement).toBe(button);
+      expect(request().value).toBe('Una aventura corta en un pantano');
+    });
+
+    test('the alert goes away when it asks again', async () => {
+      const { writer, pending } = manualWriter();
+      await asking({ writer });
+      ask();
+      await answer(pending[0]!, { ok: false, error: 'timeout' });
+      fireEvent.click(screen.getByRole('button', { name: 'Preparar el dosier' }));
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
   });
 });

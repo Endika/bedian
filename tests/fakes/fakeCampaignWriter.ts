@@ -37,7 +37,11 @@ export function createFakeWriterStore(options: { campaigns: FakeCampaignStore })
       async draft(request) {
         requests.push({ userId, request });
         const failure = failures.shift();
-        if (failure !== undefined) return { ok: false, error: failure };
+        if (failure !== undefined) {
+          return failure === 'out_of_budget'
+            ? { ok: false, error: failure, scope: 'daily' }
+            : { ok: false, error: failure };
+        }
         if (options.campaigns.roleOf(request.campaignId, userId) !== 'gm') {
           return { ok: false, error: 'not_found' };
         }

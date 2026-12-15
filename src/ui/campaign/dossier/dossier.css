@@ -239,3 +239,88 @@ html:has(.dossier) {
 .dossier-picker p {
   margin: 0;
 }
+
+.dossier-ai {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line-faint);
+}
+
+.dossier-ai h3,
+.dossier-ai p {
+  margin: 0;
+}
+
+.dossier-ai .form {
+  width: 100%;
+  justify-items: start;
+}
+
+.dossier-ai .field,
+.dossier-ai-party {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.dossier-ai .field input,
+.dossier-ai .field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+  box-shadow: inset 0 1px 3px var(--color-shadow);
+  color: var(--color-text);
+  font: inherit;
+  caret-color: var(--color-gold);
+}
+
+.dossier-ai .field textarea {
+  resize: vertical;
+}
+
+.dossier-ai .field input:focus-visible,
+.dossier-ai .field textarea:focus-visible {
+  outline-offset: 1px;
+  border-color: var(--color-focus);
+}
+
+.dossier-ai .field [aria-invalid='true'] {
+  border-color: var(--color-action);
+  border-width: 2px;
+}
+
+.dossier-ai-ideas {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dossier-ai-ideas legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+.dossier-ai-party {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+}
+
+.dossier-ai-notices {
+  display: grid;
+  gap: var(--space-2);
+}
