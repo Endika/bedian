@@ -8,6 +8,8 @@ import type {
 import type {
   CampaignWriter,
   DraftRequest,
+  GeneratedMap,
+  MapDraftRequest,
   WriterResult,
 } from '../../../src/application/campaign/dossier/CampaignWriter';
 import {
@@ -17,6 +19,11 @@ import {
 import { dossierDraftPrefix } from '../../../src/application/campaign/dossier/dossierDraftStore';
 import { dossierErrorMessage } from '../../../src/application/campaign/dossier/dossierMessages';
 import {
+  FLOURISH_SECONDS,
+  MAP_FLOURISHES,
+  MAP_WORKING_MESSAGE,
+  MAP_WORKING_NOTE,
+  mapWriterErrorMessage,
   WORKING_MESSAGE,
   WORKING_NOTE,
   writerErrorMessage,
@@ -25,10 +32,16 @@ import type { CharacterRepository } from '../../../src/application/character/Cha
 import { catalog } from '../../../src/content/catalog';
 import type { Dossier } from '../../../src/domain/campaign/dossier/Dossier';
 import type { CatalogEntry } from '../../../src/domain/catalog/CatalogEntry';
+import {
+  CANCELLED_MESSAGE,
+  NOT_KEPT_MESSAGE,
+} from '../../../src/ui/campaign/dossier/useMapGeneration';
+import { mapOf } from '../../application/board/generated/generatedMapFixtures';
 import { id, makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeDossierStore } from '../../fakes/fakeDossiers';
+import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { renderApp } from '../renderApp';
 
 afterEach(() => {
@@ -919,6 +932,7 @@ describe('asking the AI', () => {
         new Promise((resolve) => {
           pending.push({ request, answer: resolve });
         }),
+      draftMap: () => Promise.reject(new Error('the dossier panel never asks for a map')),
     };
     return { writer, pending };
   }
@@ -1217,5 +1231,186 @@ describe('asking the AI', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Preparar el dosier' }));
       expect(screen.queryByRole('alert')).toBeNull();
     });
+  });
+});
+
+describe('drawing the map of a place', () => {
+  type PendingMap = { request: MapDraftRequest; answer(result: WriterResult<GeneratedMap>): void };
+
+  function mapWriter() {
+    const pending: PendingMap[] = [];
+    const writer: CampaignWriter = {
+      draft: () => Promise.reject(new Error('a place never asks for a dossier')),
+      draftMap: (request) =>
+        new Promise((resolve) => {
+          pending.push({ request, answer: resolve });
+        }),
+    };
+    return { writer, pending };
+  }
+
+  const PLACE = 'Lugar 1: El pozo';
+
+  async function drawing(
+    dossier: Dossier = makeDossier(),
+    more: Parameters<typeof renderApp>[1] = {},
+  ) {
+    const { writer, pending } = mapWriter();
+    const seated = await seat();
+    await seated.dossiers.save(seated.id, dossier, NO_DOSSIER_VERSION);
+    await open(seated, seated.dossiers, { writer, ...more });
+    await ready();
+    showSection('Lugares');
+    return { seated, pending };
+  }
+
+  const draw = () => screen.getByRole('button', { name: `Generar mapa de ${PLACE}` });
+  const answerMap = (call: PendingMap, result: WriterResult<GeneratedMap>) =>
+    act(async () => {
+      call.answer(result);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+  test('every place has its button, next to the others of its item, and no other section has one', async () => {
+    await drawing();
+    const group = within(screen.getByRole('group', { name: PLACE }));
+    expect(group.getAllByRole('button').map((button) => button.textContent)).toStrictEqual([
+      'Subir',
+      'Bajar',
+      'Quitar',
+      'Generar mapa',
+    ]);
+    expect(screen.getAllByRole('button', { name: /^Generar mapa/ })).toHaveLength(1);
+  });
+
+  test('asks for the name and the description of the place as written now, never its secret', async () => {
+    const { pending } = await drawing();
+    typeIn(PLACE, 'Descripción', 'Hondo\ny frío.');
+    fireEvent.click(draw());
+    expect(pending.map((call) => call.request)).toStrictEqual([
+      { campaignId: expect.any(String), request: 'El pozo: Hondo y frío.' },
+    ]);
+    expect(JSON.stringify(pending)).not.toContain('Hay un pasaje');
+  });
+
+  test('says that the master is drawing, shows the note and a way to stop waiting, and does not ask twice', async () => {
+    const { pending } = await drawing();
+    fireEvent.click(draw());
+    expect(await screen.findByText(MAP_WORKING_MESSAGE)).toBeTruthy();
+    expect(screen.getByText(MAP_WORKING_NOTE)).toBeTruthy();
+    expect(draw().textContent).toBe('Dibujando…');
+    expect(draw().getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(draw());
+    expect(pending).toHaveLength(1);
+  });
+
+  test('shows a flourish after a few seconds of waiting, hidden from the screen readers', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await drawing();
+      fireEvent.click(draw());
+      await screen.findByText(MAP_WORKING_MESSAGE);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(FLOURISH_SECONDS * 1000);
+      });
+      const flourish = screen.getByText(MAP_FLOURISHES[0] as string);
+      expect(flourish.getAttribute('aria-hidden')).toBe('true');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('opens the editor with the map unsaved, as the draft of a map that was never stored', async () => {
+    const { pending } = await drawing();
+    fireEvent.click(draw());
+    await answerMap(pending[0] as PendingMap, { ok: true, value: mapOf() });
+    expect(
+      await screen.findByText(/Este mapa aún no está guardado/, {}, { timeout: 10_000 }),
+    ).toBeTruthy();
+    expect(location.pathname).toMatch(/^\/bedian\/mapas\/[0-9a-f-]{36}$/);
+    const key = Object.keys(localStorage).find((name) => name.startsWith('bedian.mapDraft.v1.'));
+    expect(key?.endsWith(location.pathname.split('/').pop() as string)).toBe(true);
+  }, 20_000);
+
+  test('saving the map in the editor adds it to the library of the game master', async () => {
+    const maps = createFakeMapStore().as(USER);
+    const { pending } = await drawing(makeDossier(), { maps });
+    fireEvent.click(draw());
+    await answerMap(pending[0] as PendingMap, { ok: true, value: mapOf() });
+    await screen.findByText(/Este mapa aún no está guardado/, {}, { timeout: 10_000 });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(async () => expect((await maps.list()).ok && (await maps.list())).toBeTruthy());
+    const listed = await maps.list();
+    expect(listed.ok && listed.value.maps.map((map) => map.name)).toStrictEqual([
+      'Cripta del pantano',
+    ]);
+    expect(screen.queryByText(/Este mapa aún no está guardado/)).toBeNull();
+  }, 20_000);
+
+  test.each([
+    [
+      'out_of_budget',
+      'monthly',
+      mapWriterErrorMessage({ ok: false, error: 'out_of_budget', scope: 'monthly' }),
+    ],
+    ['invalid_draft', undefined, mapWriterErrorMessage({ ok: false, error: 'invalid_draft' })],
+    ['network', undefined, mapWriterErrorMessage({ ok: false, error: 'network' })],
+  ] as const)(
+    'a failure (%s) is told in an alert and the place can be tried again',
+    async (error, scope, message) => {
+      const { pending } = await drawing();
+      fireEvent.click(draw());
+      await answerMap(
+        pending[0] as PendingMap,
+        {
+          ok: false,
+          error,
+          ...(scope ? { scope } : {}),
+        } as WriterResult<GeneratedMap>,
+      );
+      expect((await screen.findByRole('alert')).textContent).toBe(message);
+      expect(draw().textContent).toBe('Generar mapa');
+      expect(draw().getAttribute('aria-disabled')).toBeNull();
+      expect(location.pathname).toBe(pathOf(location.pathname.split('/')[3] as string));
+      fireEvent.click(draw());
+      expect(pending).toHaveLength(2);
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
+
+  test('cancelling the wait frees the button, says so, and drops the answer when it comes', async () => {
+    const { pending } = await drawing();
+    fireEvent.click(draw());
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar la espera' }));
+    expect(screen.getByText(CANCELLED_MESSAGE)).toBeTruthy();
+    expect(screen.queryByText(MAP_WORKING_MESSAGE)).toBeNull();
+    expect(draw().textContent).toBe('Generar mapa');
+    await answerMap(pending[0] as PendingMap, { ok: true, value: mapOf() });
+    expect(location.pathname).toContain('/dosier');
+    expect(localStorage.length).toBe(0);
+  });
+
+  test('a place with neither name nor description is not sent, and the focus goes to its name', async () => {
+    const { pending } = await drawing();
+    typeIn(PLACE, 'Nombre', '');
+    typeIn('Lugar 1', 'Descripción', '');
+    fireEvent.click(screen.getByRole('button', { name: /^Generar mapa de/ }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Ponle un nombre o una descripción al lugar antes de pedir su mapa.',
+    );
+    expect(pending).toHaveLength(0);
+    expect(document.activeElement).toBe(itemField('Lugar 1', 'Nombre'));
+  });
+
+  test('a browser that keeps no drafts says the map is ready and stays on the dossier', async () => {
+    const { pending } = await drawing();
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
+    fireEvent.click(draw());
+    await answerMap(pending[0] as PendingMap, { ok: true, value: mapOf() });
+    expect((await screen.findByRole('alert')).textContent).toBe(NOT_KEPT_MESSAGE);
+    expect(location.pathname).toContain('/dosier');
+    setItem.mockRestore();
   });
 });

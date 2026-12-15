@@ -4,6 +4,7 @@ import {
   createDraftStore,
   type DraftStorage,
   draftKey,
+  NEVER_SAVED,
   overwriteMap,
   saveMap,
 } from '../../../../src/application/board/editor/draftStore';
@@ -194,6 +195,38 @@ describe('saveMap', () => {
     const stored = await maps.get(ID);
     expect(stored.ok && stored.value?.map.fog).toBe(false);
     expect(outcome.ok && outcome.updatedAt).toBe(stored.ok && stored.value?.updatedAt);
+  });
+
+  test('creates the map when the draft was never saved, and the next save is a new version of it', async () => {
+    const { maps } = ana();
+    const first = await saveMap(maps, ID, {
+      name: 'Cripta',
+      map: simpleMap(),
+      baseUpdatedAt: NEVER_SAVED,
+    });
+    expect(first.ok).toBe(true);
+    const stored = await maps.get(ID);
+    expect(stored.ok && stored.value?.name).toBe('Cripta');
+    const second = await saveMap(maps, ID, {
+      name: 'Cripta',
+      map: simpleMap({ fog: false }),
+      baseUpdatedAt: first.ok ? first.updatedAt : '',
+    });
+    expect(second.ok).toBe(true);
+  });
+
+  test('a library that is full refuses the map that was never saved, with its message', async () => {
+    const fake = createFakeMapStore({ failWith: 'too_many' });
+    const outcome = await saveMap(fake.as('ana'), ID, {
+      name: 'Cripta',
+      map: simpleMap(),
+      baseUpdatedAt: NEVER_SAVED,
+    });
+    expect(outcome).toStrictEqual({
+      ok: false,
+      error: 'too_many',
+      message: mapErrorMessage('too_many'),
+    });
   });
 
   test('an invalid map is refused before asking the store', async () => {

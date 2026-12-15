@@ -437,6 +437,39 @@ is `{ dossier }`, which fits the limits of `parseDossier`; the draft is not save
 The web app reads it with `CampaignWriter` (`src/infrastructure/supabase/supabaseCampaignWriter.ts`;
 `createBridgeCampaignWriter` when `VITE_GM=bridge`), and `Services.writer` holds it.
 
+### The `draft-map` action
+
+`POST /functions/v1/gm` with `{ action: 'draft-map', campaignId, request }` asks the AI for a simple map
+of a place (E6.3): `request` is the place in the game master's own words (at most 400 characters, so that even with 4-byte characters it fits the 2 KiB of the body; the
+dossier screen sends the name and the description of a place, never its secret). As with the dossier,
+only a `gm` of the campaign may ask (anyone else gets `404 not_found`), the table's settings are read
+from the campaign, and each call is **reserved** and settled with `ai_reserve` and `ai_settle`
+(`role = 'tool'`, estimate 50 000 micro-USD). The answer is `{ map: { name, schemaVersion, data } }`,
+the columns of a stored map without its background, and nothing is saved.
+
+- The model never writes cells. It describes the place as a `RoomPlan` (`src/domain/board/plan`):
+  `name`; `ambientLight` (`dark`, `dim` or `bright`, `dim` by default); `rooms`, 1 to 12 rectangles
+  `{ id, name, x, y, width, height }` (corridors are rooms 1 or 2 cells wide; `x` and `y` from 0 to 60,
+  sides from 1 to 30, one line of up to 40 characters for the name); `doors`, up to 24
+  `{ from, to, state }` with `state` `closed`, `open` or `locked` (`closed` by default); and `lights`, up
+  to 16 `{ room, kind, x?, y? }` with `kind` `torch`, `lantern`, `candle` or `light-spell` (the middle of the
+  room when there is no cell).
+- `parseRoomPlan` reports every problem at once: figures out of range, repeated ids, rooms that cover
+  each other, a plan more than 58 cells across, a door between rooms that share no wall, a repeated door,
+  a light outside its room, and rooms that cannot be reached from the first one through the doors.
+- `buildMapFromPlan` then works the map out, with no model: the plan is moved to leave a cell of margin,
+  the floor of each room is normal terrain and the rest is impassable, every border between a room and
+  anything else is a wall, each door takes the middle of the wall its two rooms share, each room is an
+  `area` zone with its name and each light takes the preset of its kind. `assertGridMap` checks the
+  result, so the map is one the editor opens. There are no tokens.
+- A plan that fails is asked for **once** more with the problems and the previous answer; the second
+  failure is `502 invalid_draft`. The errors are those of the dossier.
+
+The web app reads it with `CampaignWriter.draftMap`, as it reads the dossier. On the dossier screen each
+place has a «Generar mapa» button: while the AI works the screen says so, and when the map arrives it is
+kept as the local draft of a map that was never stored (`NEVER_SAVED`) and the editor opens it,
+unsaved. Saving creates the map in the game master's library.
+
 ### The `draft-companion` action
 
 `POST /functions/v1/gm` with `{ action: 'draft-companion', campaignId, concept, level }` asks the AI
@@ -535,7 +568,7 @@ are free), listens on `127.0.0.1` only, and nothing of it is in the published bu
    it as `X-Bridge-Token` with the person's JWT; the bridge accepts only the Vite dev origins
    (`localhost:5173`, `127.0.0.1:5173`). `VITE_GM_BRIDGE_URL` overrides the bridge's address.
 
-The bridge answers the `draft-dossier` action as well, with the same model and the same code.
+The bridge answers the `draft-dossier`, `draft-companion` and `draft-map` actions as well, with the same model and the same code.
 
 Claude Code runs with no tools, no MCP servers, no settings and no saved session, in an empty
 temporary folder, with the prompt on its standard input. `tests/architecture.test.ts` builds the web

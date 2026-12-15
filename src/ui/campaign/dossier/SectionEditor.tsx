@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import type { EditorAction } from '../../../application/campaign/dossier/dossierEditor';
 import { describeIssue } from '../../../application/campaign/dossier/dossierIssueMessages';
 import type { DossierIssue } from '../../../domain/campaign/dossier/parseDossier';
@@ -73,6 +74,8 @@ type SectionProps = {
   onAdd(): void;
   onRemove(id: string, index: number): void;
   onMove(id: string, by: -1 | 1, index: number): void;
+  /** More buttons for an item, after the ones every item has. */
+  extraActions?: ((item: Item, name: string) => ComponentChildren) | undefined;
 };
 
 const heading = (spec: SectionSpec, item: Item, index: number): string => {
@@ -91,6 +94,7 @@ export function SectionEditor({
   onAdd,
   onRemove,
   onMove,
+  extraActions,
 }: SectionProps) {
   const full = items.length >= spec.max;
   const limitId = `dossier-limit-${spec.key}`;
@@ -166,6 +170,7 @@ export function SectionEditor({
                   >
                     Quitar
                   </button>
+                  {extraActions?.(item, name)}
                 </div>
               </fieldset>
             </li>
