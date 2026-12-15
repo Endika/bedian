@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.104.0](https://github.com/Endika/bedian/compare/v0.103.1...v0.104.0) (2026-12-15)
+
+
+### Features
+
+* give the three catalog adventures a full dossier ([33df7c1](https://github.com/Endika/bedian/commit/33df7c11b0c8f96f4a88e5892d5ef2c0c004a4a7))
+
 ## [0.103.1](https://github.com/Endika/bedian/compare/v0.103.0...v0.103.1) (2026-12-15)
 
 
