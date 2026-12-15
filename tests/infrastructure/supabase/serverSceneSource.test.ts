@@ -427,6 +427,29 @@ describe('who sees what', () => {
     );
   });
 
+  test('names a roll with no token by the one character of the person who rolled, else by no one', async () => {
+    const { load } = setup(
+      worldWith({
+        tokens: ok([
+          tokenRow({}),
+          tokenRow({ id: 't-bran', character_id: BRAN, label: 'Bran', owner_id: OTHER_USER }),
+          tokenRow({ id: 't-bran-2', character_id: BRAN, label: 'Bran 2', owner_id: OTHER_USER }),
+        ]),
+        characters: ok([characterRow(ALDARA, 'Aldara'), characterRow(BRAN, 'Bran')]),
+        rolls: ok([
+          rollRow('mine', { actor_id: USER }),
+          rollRow('twice', { actor_id: OTHER_USER }),
+          rollRow('stranger', { actor_id: 'f0000000-0000-4000-8000-000000000009' }),
+        ]),
+      }),
+    );
+    const text = sceneOf(await load()) as string;
+    expect(text).toContain('- Aldara rolled 1d20+3 for "prueba mine"');
+    expect(text).toContain('- Someone rolled 1d20+3 for "prueba twice"');
+    expect(text).toContain('- Someone rolled 1d20+3 for "prueba stranger"');
+    expect(text).not.toContain(USER);
+  });
+
   test('keeps the sheets of the characters of the party tokens only', async () => {
     const { load, queries } = setup(
       worldWith({
