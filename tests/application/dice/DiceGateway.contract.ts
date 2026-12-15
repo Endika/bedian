@@ -298,6 +298,29 @@ export function describeDiceGateway(name: string, makeStore: DiceFactory): void 
         expect(gms.ok && gms.value).toHaveLength(1);
       });
 
+      test('a player lists the table with the gm roll sealed, and sees its result only once it is revealed', async () => {
+        const store = table();
+        await store.as(ANA).roll(request({ requestKey: KEY }));
+        const sealed = await store.as(GM).roll(hidden('gm'));
+        const before = await store.as(ANA).listTable(CAMPAIGN);
+        expect(before.ok && before.value.map((roll) => roll.result === null)).toStrictEqual([
+          true,
+          false,
+        ]);
+        if (sealed.ok) await store.as(GM).reveal(sealed.value.id);
+        const after = await store.as(ANA).listTable(CAMPAIGN);
+        expect(after.ok && after.value.map((roll) => roll.result === null)).toStrictEqual([
+          false,
+          false,
+        ]);
+      });
+
+      test('someone who is not at the table lists nothing of it', async () => {
+        const store = table();
+        await store.as(GM).roll(request());
+        expect(await store.as('carol').listTable(CAMPAIGN)).toStrictEqual({ ok: true, value: [] });
+      });
+
       test('the export of rolls holds the sealed rolls of the person with no result', async () => {
         const store = table();
         await store.as(ANA).roll(hidden('self'));

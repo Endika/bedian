@@ -2,11 +2,14 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
 import type { CampaignAccess } from '../../../src/application/campaign/CampaignAccess';
+import type { CampaignSeats, Seat } from '../../../src/application/campaign/CampaignSeats';
 import type { DiceGateway } from '../../../src/application/dice/DiceGateway';
 import { createFakeAccount } from '../../fakes/fakeAccount';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
+import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
+import { createFakeSeatStore } from '../../fakes/fakeSeats';
 import { isLocked } from '../dice/fixtures';
 import { renderApp } from '../renderApp';
 
@@ -166,6 +169,7 @@ describe('a roll at the table', () => {
       },
       reveal: real.reveal,
       readSecret: real.readSecret,
+      listTable: real.listTable,
       exportMine: real.exportMine,
       exportSecretsMine: real.exportSecretsMine,
     };
@@ -616,5 +620,190 @@ describe('the role at the table', () => {
     await screen.findByText(/Los cuervos mensajeros/);
     expect(screen.queryByRole('link', { name: 'Ajustes de la mesa' })).toBeNull();
     expect(screen.queryByText(/En esta mesa/)).toBeNull();
+  });
+});
+
+describe('the log of the table', () => {
+  const REQUEST = {
+    spec: '1d6',
+    purpose: '',
+    requestKey: 'b0000000-0000-4000-8000-0000000000a1',
+  };
+  const asPlayer = async () => {
+    const fixture = await seat();
+    fixture.campaignStore.addPlayer(fixture.id, 'user-pau@example.com');
+    fixture.diceStore.rolls.addMember(fixture.id, USER, 'player');
+    const campaigns: CampaignAccess = {
+      ...fixture.campaignStore.as('user-pau@example.com'),
+      ensureSandbox: async () => ({
+        ok: true,
+        value: {
+          id: fixture.id,
+          title: 'Mesa',
+          profileId: 'srd-5.2',
+          kind: 'sandbox',
+          createdAt: '',
+        },
+      }),
+    };
+    return { ...fixture, campaigns };
+  };
+  const refresh = () =>
+    act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+  test('shows the rolls others made, by their name or as someone of the table', async () => {
+    reduceMotion();
+    const { auth, campaigns, dice, diceStore, id } = await seat();
+    diceStore.rolls.addMember(id, 'pau', 'player');
+    await diceStore.as('pau').roll({ campaignId: id, ...REQUEST, visibility: 'public' });
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    const log = await screen.findByRole('log', { name: 'Tiradas' });
+    await waitFor(() => expect(log.querySelectorAll('.roll-card')).toHaveLength(1));
+    expect(within(log).getByText('Alguien de la mesa')).toBeTruthy();
+    expect(log.querySelector('.roll-card-total')?.textContent).toBe('Total: 2');
+  });
+
+  test('names the roller after the seat they sit in', async () => {
+    reduceMotion();
+    const { auth, campaigns, dice, diceStore, id } = await seat();
+    diceStore.rolls.addMember(id, 'pau', 'player');
+    await diceStore.as('pau').roll({ campaignId: id, ...REQUEST, visibility: 'public' });
+    const pau: Seat = {
+      id: 's1',
+      controller: 'player',
+      position: 1,
+      userId: 'pau',
+      displayName: 'Pau',
+      characters: [],
+      isMe: false,
+    };
+    const seats: CampaignSeats = {
+      ...createFakeSeatStore({
+        campaigns: createFakeCampaignStore(),
+        characters: createFakeCharacterStore(),
+      }).as('ana'),
+      list: async () => ({ ok: true, value: [pau] }),
+    };
+    renderApp('/bedian/mesa', { auth, campaigns, dice, seats });
+    const log = await screen.findByRole('log', { name: 'Tiradas' });
+    expect(await within(log).findByText('Pau')).toBeTruthy();
+  });
+
+  test('a player sees the gm roll sealed with no result, and the result once the gm reveals it', async () => {
+    reduceMotion();
+    const { auth, campaigns, diceStore, id } = await asPlayer();
+    diceStore.rolls.addMember(id, 'gina', 'gm');
+    const sealed = await diceStore
+      .as('gina')
+      .roll({ campaignId: id, ...REQUEST, visibility: 'gm' });
+    renderApp('/bedian/mesa', { auth, campaigns, dice: diceStore.as(USER) });
+    const log = await screen.findByRole('log', { name: 'Tiradas' });
+    await waitFor(() => expect(log.querySelector('.roll-card-sealed')).not.toBeNull());
+    expect(log.querySelector('.roll-card-total')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Revelar/ })).toBeNull();
+    if (!sealed.ok) throw new Error('no roll');
+    await diceStore.as('gina').reveal(sealed.value.id);
+    await refresh();
+    await waitFor(() =>
+      expect(log.querySelector('.roll-card-total')?.textContent).toBe('Total: 2'),
+    );
+    expect(log.querySelector('.roll-card-sealed')).toBeNull();
+    expect(log.querySelectorAll('.roll-card')).toHaveLength(1);
+  });
+
+  test('a gm reads the sealed rolls of another gm, and may reveal them', async () => {
+    reduceMotion();
+    const { auth, campaigns, dice, diceStore, id } = await seat();
+    diceStore.rolls.addMember(id, 'gina', 'gm');
+    await diceStore.as('gina').roll({ campaignId: id, ...REQUEST, visibility: 'gm' });
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    const log = await screen.findByRole('log', { name: 'Tiradas' });
+    await waitFor(() =>
+      expect(log.querySelector('.roll-card-total')?.textContent).toBe('Total: 2'),
+    );
+    expect(within(log).getByText('Oculta')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Revelar/ })).toBeTruthy();
+  });
+
+  test('a gm who cannot read the secret of a roll keeps its sealed card', async () => {
+    reduceMotion();
+    const { auth, campaigns, dice, diceStore, id } = await seat();
+    diceStore.rolls.addMember(id, 'gina', 'gm');
+    await diceStore.as('gina').roll({ campaignId: id, ...REQUEST, visibility: 'gm' });
+    renderApp('/bedian/mesa', {
+      auth,
+      campaigns,
+      dice: { ...dice, readSecret: async () => ({ ok: true, value: null }) },
+    });
+    const log = await screen.findByRole('log', { name: 'Tiradas' });
+    await waitFor(() => expect(log.querySelector('.roll-card-sealed')).not.toBeNull());
+    expect(log.querySelector('.roll-card-total')).toBeNull();
+  });
+
+  test('nobody sees the roll someone else made for themselves', async () => {
+    reduceMotion();
+    const { auth, campaigns, dice, diceStore, id } = await seat();
+    diceStore.rolls.addMember(id, 'pau', 'player');
+    await diceStore.as('pau').roll({ campaignId: id, ...REQUEST, visibility: 'self' });
+    renderApp('/bedian/mesa', { auth, campaigns, dice });
+    await screen.findByRole('log', { name: 'Tiradas' });
+    await waitFor(() => expect(diceStore.rolls.rows).toHaveLength(1));
+    await refresh();
+    expect(document.querySelectorAll('.roll-card')).toHaveLength(0);
+  });
+
+  test('a list that cannot be read leaves the log as it was', async () => {
+    reduceMotion();
+    const { auth, campaigns, dice, diceStore, id } = await seat();
+    await diceStore.as(USER).roll({ campaignId: id, ...REQUEST, visibility: 'public' });
+    renderApp('/bedian/mesa', {
+      auth,
+      campaigns,
+      dice: { ...dice, listTable: async () => ({ ok: false, error: 'network' }) },
+    });
+    await screen.findByRole('log', { name: 'Tiradas' });
+    await refresh();
+    expect(document.querySelectorAll('.roll-card')).toHaveLength(0);
+  });
+
+  test('does not list while a die is in the air, nor keep a list that was asked for before', async () => {
+    reduceMotion();
+    const { auth, campaigns, dice, diceStore, id } = await seat();
+    const real = diceStore.as(USER);
+    let releaseRoll: () => void = () => {};
+    const heldRoll = new Promise<void>((resolve) => (releaseRoll = resolve));
+    let releaseList: () => void = () => {};
+    const heldList = new Promise<void>((resolve) => (releaseList = resolve));
+    let asked = 0;
+    const slow: DiceGateway = {
+      ...dice,
+      roll: async (request) => {
+        await heldRoll;
+        return real.roll(request);
+      },
+      listTable: async (campaign) => {
+        asked += 1;
+        const listed = await real.listTable(campaign);
+        if (asked === 3) await heldList;
+        return listed;
+      },
+    };
+    renderApp('/bedian/mesa', { auth, campaigns, dice: slow });
+    await screen.findByRole('link', { name: 'Ajustes de la mesa' });
+    await waitFor(() => expect(asked).toBe(2));
+    await diceStore.as(USER).roll({ campaignId: id, ...REQUEST, visibility: 'public' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await waitFor(() => expect(asked).toBe(3));
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar un d6' }));
+    await waitFor(() =>
+      expect(isLocked(screen.getByRole('button', { name: 'Tirar un d6' }))).toBe(true),
+    );
+    releaseList();
+    await refresh();
+    expect(asked).toBe(3);
+    expect(document.querySelectorAll('.roll-card')).toHaveLength(0);
+    releaseRoll();
   });
 });

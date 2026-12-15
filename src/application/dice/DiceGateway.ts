@@ -14,6 +14,9 @@ export type DiceError =
   | 'network'
   | 'unknown';
 
+/** How many rolls of a table `listTable` returns at most. */
+export const TABLE_LOG_LIMIT = 50;
+
 export type DiceResult<T> = { ok: true; value: T } | { ok: false; error: DiceError };
 
 export type RollRequest = {
@@ -42,6 +45,11 @@ export type DiceGateway = {
   reveal(rollId: string): Promise<DiceResult<RollMessage>>;
   /** The secret of a hidden roll, if this person may read it (the gm for a gm roll, the roller for a self roll). */
   readSecret(rollId: string): Promise<DiceResult<RollSecret | null>>;
+  /**
+   * The latest rolls of a table, newest first, as the person may read them: public rolls with their
+   * result, hidden ones sealed until a gm reveals them. A table the person is not in gives none.
+   */
+  listTable(campaignId: string): Promise<DiceResult<readonly RollMessage[]>>;
   /** Every roll the person made, for the export of their data. */
   exportMine(): Promise<DiceResult<readonly RollMessage[]>>;
   /** The secrets of the hidden rolls the person made, for the export of their data. */
