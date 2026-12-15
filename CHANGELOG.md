@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.107.0](https://github.com/Endika/bedian/compare/v0.106.0...v0.107.0) (2026-12-15)
+
+
+### Features
+
+* give each map an ambient light ([e31903d](https://github.com/Endika/bedian/commit/e31903ddf30c2525a41bc782bb908ce140e171ca))
+* start the table on your own token at a readable zoom on small screens ([53684a5](https://github.com/Endika/bedian/commit/53684a5c41451463a798b9a80739bb96bc65e7f0))
+
+
+### Bug Fixes
+
+* drop the fixed lights from the map snapshots already saved ([557f7d5](https://github.com/Endika/bedian/commit/557f7d5c557f410942a17a6aee9ba09828592b74))
+* keep the fog memory of big maps on one line ([55be70a](https://github.com/Endika/bedian/commit/55be70aa9efc5e5360c6e222b5313b337178aa32))
+* keep the schema version of a board with the map written to it ([16057ba](https://github.com/Endika/bedian/commit/16057badc5154642c07470ea224367595a7099bf))
+* send players only the lights of what the party has explored ([c2b1f96](https://github.com/Endika/bedian/commit/c2b1f96c1362ffa373b82074570dfa45a7cc7b01))
+
 ## [0.106.0](https://github.com/Endika/bedian/compare/v0.105.0...v0.106.0) (2026-12-15)
 
 
