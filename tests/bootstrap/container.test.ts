@@ -321,6 +321,11 @@ test('a game master and a writer given by the caller replace the function ones, 
   });
   expect(services.gm).toBe(gm);
   expect(services.writer).toBe(writer);
+  // the copilot asks for its proposals through the same function
+  expect(await services.copilot.ask({ campaignId: 'c', boardId: 'b' })).toStrictEqual({
+    ok: false,
+    error: 'unknown',
+  });
   // the companions are drafted through the caller's function and saved by the database
   expect(
     await services.companions.draft({ campaignId: 'c', concept: 'x', level: 1 }),
@@ -333,11 +338,12 @@ test('a game master and a writer given by the caller replace the function ones, 
 });
 
 test('without the variables there is no game master or writer of the caller either', async () => {
-  const { gm, writer, companions } = createServices({}, ORIGIN, () => {
+  const { gm, writer, companions, copilot } = createServices({}, ORIGIN, () => {
     throw new Error('must not be built');
   });
   expect(await gm.takeTurn({} as never)).toStrictEqual({ ok: false, error: 'network' });
   expect(await writer.draft({} as never)).toStrictEqual({ ok: false, error: 'network' });
+  expect(await copilot.pending('c')).toStrictEqual({ ok: false, error: 'network' });
   expect(await companions.draft({} as never)).toStrictEqual({ ok: false, error: 'network' });
   expect(await companions.save('c', {} as never)).toStrictEqual({ ok: false, error: 'network' });
 });

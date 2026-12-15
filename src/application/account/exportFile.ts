@@ -1,3 +1,4 @@
+import type { ExportedCopilot } from '../ai/CopilotGateway';
 import type { OwnAsset } from '../assets/AssetGateway';
 import type { ExportedMap } from '../board/MapRepository';
 import type { ExportedCampaign } from '../campaign/CampaignAccess';
@@ -17,9 +18,10 @@ export function serializeOwnData(
   rolls: readonly RollMessage[],
   rollSecrets: readonly RollSecret[],
   assets: readonly OwnAsset[],
+  copilot: ExportedCopilot,
 ): string {
   return JSON.stringify(
-    { ...data, characters, campaigns, seats, dossiers, maps, rolls, rollSecrets, assets },
+    { ...data, characters, campaigns, seats, dossiers, maps, rolls, rollSecrets, assets, copilot },
     null,
     2,
   );

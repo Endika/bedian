@@ -1,0 +1,258 @@
+import { describe, expect, test } from 'vitest';
+import { GM_TOOLS, validateToolCall } from '../../../src/application/ai/gmTools';
+import { validateNarration } from '../../../src/application/ai/narration';
+import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
+import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
+import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
+import type { ToolCall } from '../../../src/server/ai/gmPorts';
+import { createToolRunner } from '../../../src/server/ai/gmToolRunner';
+import { createProposalHandler } from '../../../src/server/ai/proposalHandler';
+import { createMoveHandler } from '../../../src/server/board/moveHandler';
+import { createRollHandler } from '../../../src/server/dice/rollHandler';
+import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
+import { createFakeRollStore } from '../../fakes/fakeRollStore';
+import { sequenceRng } from '../../fakes/sequenceRng';
+import { board, T1, table } from '../board/boardFixtures';
+
+const CAMPAIGN = board().campaignId;
+const BOARD = board().id;
+const GM = 'gm';
+
+const move = (x: number, y: number): ToolCall => ({
+  id: 'm1',
+  name: 'move_token',
+  args: { tokenId: T1, x, y },
+});
+const roll: ToolCall = {
+  id: 'r1',
+  name: 'request_roll',
+  args: { characterId: 'ch1', dice: '1d20+5>=15', reason: 'Oír', visibility: 'gm' },
+};
+
+function setup() {
+  const boards = table();
+  const rolls = createFakeRollStore();
+  rolls.addMember(CAMPAIGN, GM, 'gm');
+  rolls.addMember(CAMPAIGN, 'u1', 'player');
+  const proposals = createFakeProposalStore(
+    (campaign, user) => campaign === CAMPAIGN && user === GM,
+  );
+  const run = createToolRunner({
+    boards,
+    move: createMoveHandler({
+      store: boards,
+      roles: boards,
+      movementFor: () => srdMovement,
+      visionFor: () => srdVision,
+    }),
+    roll: createRollHandler({
+      store: rolls,
+      membership: rolls,
+      settings: rolls,
+      rng: sequenceRng([14, 123456, 14, 123456]),
+      sha256: webCryptoSha256,
+      newId: () => 'e0000000-0000-4000-8000-000000000002',
+    }),
+    movementFor: () => srdMovement,
+    newId: () => 'e0000000-0000-4000-8000-000000000001',
+  });
+  const handler = createProposalHandler({
+    roles: boards,
+    proposals,
+    tools: GM_TOOLS,
+    validateNarration,
+    validateToolCall,
+    run,
+  });
+  const propose = (
+    calls: ToolCall[] = [],
+    blocks: object[] = [{ kind: 'narration', text: 'La puerta cruje.' }],
+  ) =>
+    proposals.create({
+      campaignId: CAMPAIGN,
+      boardId: BOARD,
+      requestedBy: GM,
+      input: null,
+      blocks: blocks as never,
+      calls,
+      names: { npc1: 'Mara' },
+    });
+  return { handler, proposals, boards, rolls, propose };
+}
+
+const approve = (id: string, extra: object = {}) => ({
+  action: 'approve_proposal',
+  campaignId: CAMPAIGN,
+  proposalId: id,
+  ...extra,
+});
+
+describe('approving a proposal', () => {
+  test('publishes the narration as proposed and says nothing was edited', async () => {
+    const { handler, proposals, propose } = setup();
+    const made = await propose();
+    if (!made.ok) throw new Error('no proposal');
+    expect(await handler(GM, approve(made.id))).toStrictEqual({ ok: true, tools: [] });
+    expect(proposals.published).toStrictEqual([
+      {
+        campaignId: CAMPAIGN,
+        blocks: [{ kind: 'narration', text: 'La puerta cruje.' }],
+        names: {},
+        edited: false,
+      },
+    ]);
+  });
+
+  test('publishes the text the gm settled on, block by block, marked as edited', async () => {
+    const { handler, proposals, propose } = setup();
+    const made = await propose(
+      [],
+      [
+        { kind: 'narration', text: 'La puerta cruje.' },
+        { kind: 'speech', speakerId: 'npc1', text: 'Alto.' },
+      ],
+    );
+    if (!made.ok) throw new Error('no proposal');
+    const reply = await handler(
+      GM,
+      approve(made.id, { texts: ['La puerta se abre.', ' Alto ahí. '] }),
+    );
+    expect(reply.ok).toBe(true);
+    expect(proposals.published[0]).toStrictEqual({
+      campaignId: CAMPAIGN,
+      blocks: [
+        { kind: 'narration', text: 'La puerta se abre.' },
+        { kind: 'speech', speakerId: 'npc1', text: 'Alto ahí.' },
+      ],
+      names: { npc1: 'Mara' },
+      edited: true,
+    });
+  });
+
+  test('texts equal to the proposed ones are not an edit', async () => {
+    const { handler, proposals, propose } = setup();
+    const made = await propose();
+    if (!made.ok) throw new Error('no proposal');
+    await handler(GM, approve(made.id, { texts: ['La puerta cruje.'] }));
+    expect(proposals.published[0]?.edited).toBe(false);
+  });
+
+  test('refuses texts that are not as many as the blocks, or that the narration rules refuse', async () => {
+    const { handler, proposals, propose } = setup();
+    const made = await propose();
+    if (!made.ok) throw new Error('no proposal');
+    for (const texts of [[], ['a', 'b'], [''], ['   '], ['a'.repeat(2001)], ['a\u0007b']]) {
+      expect(await handler(GM, approve(made.id, { texts }))).toStrictEqual({
+        ok: false,
+        error: 'invalid_request',
+      });
+    }
+    expect(proposals.published).toHaveLength(0);
+    expect(proposals.kept[0]?.status).toBe('pending');
+  });
+
+  test('runs the calls that came with it, through the use cases, and reports each one', async () => {
+    const { handler, boards, rolls, propose } = setup();
+    const made = await propose([move(3, 1), roll], []);
+    if (!made.ok) throw new Error('no proposal');
+    const reply = await handler(GM, approve(made.id));
+    expect(reply).toStrictEqual({
+      ok: true,
+      tools: [
+        { id: 'm1', name: 'move_token', ok: true, data: { version: 8, cost: 10 } },
+        {
+          id: 'r1',
+          name: 'request_roll',
+          ok: true,
+          data: {
+            rollId: 'e0000000-0000-4000-8000-000000000002',
+            visibility: 'gm',
+            total: null,
+            success: null,
+          },
+        },
+      ],
+    });
+    expect((await boards.load(BOARD))?.tokens.find((token) => token.id === T1)?.x).toBe(3);
+    expect(rolls.rows).toHaveLength(1);
+  });
+
+  test('a call that fails is reported with its code and the narration still stands', async () => {
+    const { handler, proposals, propose } = setup();
+    const made = await propose([move(1, 1)]);
+    if (!made.ok) throw new Error('no proposal');
+    const reply = await handler(GM, approve(made.id));
+    expect(reply).toStrictEqual({
+      ok: true,
+      tools: [{ id: 'm1', name: 'move_token', ok: false, code: 'already_there', data: {} }],
+    });
+    expect(proposals.published).toHaveLength(1);
+  });
+
+  test('a stored call that no longer fits the catalogue is reported, not run', async () => {
+    const { handler, propose } = setup();
+    const odd: ToolCall = { id: 'x1', name: 'move_token', args: { tokenId: T1 } };
+    const made = await propose([odd]);
+    if (!made.ok) throw new Error('no proposal');
+    const reply = await handler(GM, approve(made.id));
+    expect(reply.ok && reply.tools).toStrictEqual([
+      { id: 'x1', name: null, ok: false, code: 'invalid_call', data: {} },
+    ]);
+  });
+
+  test('a proposal can only be approved once', async () => {
+    const { handler, proposals, propose } = setup();
+    const made = await propose([move(3, 1)]);
+    if (!made.ok) throw new Error('no proposal');
+    expect((await handler(GM, approve(made.id))).ok).toBe(true);
+    expect(await handler(GM, approve(made.id))).toStrictEqual({ ok: false, error: 'not_found' });
+    expect(proposals.published).toHaveLength(1);
+  });
+
+  test('a player, a stranger and a gm of another table get not_found and nothing runs', async () => {
+    const { handler, proposals, boards, propose } = setup();
+    const made = await propose([move(3, 1)]);
+    if (!made.ok) throw new Error('no proposal');
+    for (const user of ['u1', 'nobody']) {
+      expect(await handler(user, approve(made.id))).toStrictEqual({
+        ok: false,
+        error: 'not_found',
+      });
+    }
+    const elsewhere = { ...approve(made.id), campaignId: 'c9000000-0000-4000-8000-000000000009' };
+    expect(await handler(GM, elsewhere)).toStrictEqual({ ok: false, error: 'not_found' });
+    expect(proposals.published).toHaveLength(0);
+    expect((await boards.load(BOARD))?.tokens.find((token) => token.id === T1)?.x).toBe(1);
+  });
+
+  test('a proposal that someone else approved in the meantime publishes nothing and runs nothing', async () => {
+    const { boards, proposals, propose } = setup();
+    const made = await propose([move(3, 1)]);
+    if (!made.ok) throw new Error('no proposal');
+    const stored = await proposals.loadPending(made.id, CAMPAIGN);
+    const racing = {
+      ...proposals,
+      loadPending: async () => stored,
+      approve: async () => false,
+    };
+    const loser = createProposalHandler({
+      roles: boards,
+      proposals: racing,
+      tools: GM_TOOLS,
+      validateNarration,
+      validateToolCall,
+      run: async () => {
+        throw new Error('nothing should run');
+      },
+    });
+    expect(await loser(GM, approve(made.id))).toStrictEqual({ ok: false, error: 'not_found' });
+  });
+
+  test('a body that is not an approval is invalid_request before anything is read', async () => {
+    const { handler } = setup();
+    expect(await handler(GM, { action: 'approve_proposal', campaignId: 'x' })).toStrictEqual({
+      ok: false,
+      error: 'invalid_request',
+    });
+  });
+});

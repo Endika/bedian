@@ -1,8 +1,9 @@
 import { isCleanText } from '../../domain/board/cleanText';
+import { MAX_INPUT_LENGTH } from '../../domain/campaign/proposal/proposalRequest';
 import { isUuid } from '../ids';
 import { isRecord } from '../record';
 
-export const MAX_INPUT_LENGTH = 500;
+export { MAX_INPUT_LENGTH };
 
 export type GmBody = {
   campaignId: string;

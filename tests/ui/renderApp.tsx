@@ -14,6 +14,7 @@ import { createFakeWriterStore } from '../fakes/fakeCampaignWriter';
 import { createFakeCharacterStore } from '../fakes/fakeCharacters';
 import { createFakeCompanionStore } from '../fakes/fakeCompanionWriter';
 import { createFakeCompendium, type FakeCompendium } from '../fakes/fakeCompendium';
+import { createFakeCopilot } from '../fakes/fakeCopilot';
 import { createFakeDiceStore } from '../fakes/fakeDice';
 import { createFakeDossierStore } from '../fakes/fakeDossiers';
 import { createFakeGm } from '../fakes/fakeGm';
@@ -37,6 +38,7 @@ type Setup = {
   companions?: Services['companions'];
   maps?: Services['maps'];
   dice?: Services['dice'];
+  copilot?: Services['copilot'];
   board?: Services['board'];
   ambient?: Services['ambient'];
   movement?: Services['movement'];
@@ -69,6 +71,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     ambient: setup.ambient ?? createContentAmbientLibrary(),
     movement: setup.movement ?? srdMovement,
     gm: createFakeGm(),
+    copilot: setup.copilot ?? createFakeCopilot(),
     writer: setup.writer ?? createFakeWriterStore({ campaigns: campaignStore }).as('ana'),
     companions:
       setup.companions ?? createFakeCompanionStore({ campaigns: campaignStore }).as('ana'),

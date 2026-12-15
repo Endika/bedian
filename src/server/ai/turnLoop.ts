@@ -21,7 +21,7 @@ export type ToolReport =
   | Extract<ToolResult, { ok: true }>
   | Omit<Extract<ToolResult, { ok: false }>, 'detail'>;
 
-const report = (result: ToolResult): ToolReport => {
+export const toolReport = (result: ToolResult): ToolReport => {
   // Stryker disable next-line ConditionalExpression: equivalent, a result that went well has no detail to strip
   if (result.ok) return result;
   const { detail: _detail, ...rest } = result;
@@ -103,7 +103,7 @@ export async function playTurn<Tool extends { name: string }>(
     stop,
     blocks,
     spoke: deps.spokeEvents(blocks),
-    tools: tools.map(report),
+    tools: tools.map(toolReport),
   });
 
   const halt = (stop: AiErrorCode, scope?: BudgetScope): TurnReply => {

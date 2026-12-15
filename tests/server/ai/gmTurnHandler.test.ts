@@ -24,6 +24,7 @@ import {
 import type { NewAiCall, SpendReserver } from '../../../src/server/ai/ports';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
+import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 import { sequenceRng } from '../../fakes/sequenceRng';
@@ -79,6 +80,7 @@ const say = (text: string) => [{ kind: 'narration', text }];
 function setup(options: Options = {}) {
   const boards = table(options.boardOverrides);
   const rolls = createFakeRollStore();
+  const proposals = createFakeProposalStore();
   rolls.addMember(CAMPAIGN, GM, 'gm');
   let time = Date.parse('2026-12-14T10:00:00.000Z');
   const clock = { now: () => new Date(time) };
@@ -145,6 +147,7 @@ function setup(options: Options = {}) {
       },
     },
     boards,
+    proposals,
     roles: options.gmEverywhere ? { roleOf: async () => 'gm' as const } : boards,
     reserver,
     clock,
@@ -178,6 +181,7 @@ function setup(options: Options = {}) {
     handler,
     boards,
     rolls,
+    proposals,
     requests,
     inserted,
     queries,
@@ -189,6 +193,7 @@ function setup(options: Options = {}) {
 const body = (extra: object = {}) => ({ campaignId: CAMPAIGN, boardId: BOARD, ...extra });
 const ok = (reply: GmTurnReply) => {
   if (!reply.ok) throw new Error(`expected an answer, got ${reply.error}`);
+  if ('proposed' in reply) throw new Error('expected a turn played in the open, got a proposal');
   return reply;
 };
 
@@ -217,6 +222,7 @@ describe('a turn with the scripted game master', () => {
       scenes: { load: async () => ({ blocks: [], speakerIds: ['npc-1'], gmMode: 'ia' as const }) },
       boards,
       roles: boards,
+      proposals: createFakeProposalStore(),
       reserver: {
         reserve: async () => ({ ok: true, id: 'reservation' }),
         settle: async (_id, call) => {
@@ -612,6 +618,7 @@ describe('the spend', () => {
       scenes: { load: async () => ({ blocks: [], speakerIds: [], gmMode: 'ia' as const }) },
       boards,
       roles: boards,
+      proposals: createFakeProposalStore(),
       reserver: {
         reserve: async () => ({ ok: false, error: 'unavailable' }),
         settle: async () => ({ ok: true }),
@@ -780,12 +787,13 @@ describe('who may ask for a turn', () => {
     expect(logs).toHaveLength(0);
   });
 
-  test('a table run by the AI or with a copilot plays the turn', async () => {
-    for (const gmMode of ['ia', 'copiloto'] as const) {
-      const { handler, requests } = setup({ scene: { blocks: [], speakerIds: [], gmMode } });
-      ok(await handler(GM, body()));
-      expect(requests).toHaveLength(1);
-    }
+  test('a table run by the AI plays the turn in the open', async () => {
+    const { handler, requests, proposals } = setup({
+      scene: { blocks: [], speakerIds: [], gmMode: 'ia' },
+    });
+    ok(await handler(GM, body()));
+    expect(requests).toHaveLength(1);
+    expect(proposals.kept).toHaveLength(0);
   });
 
   test('a body that is not a turn is invalid_request before anything is read', async () => {
@@ -803,5 +811,150 @@ describe('the limits of one Bedrock call', () => {
     expect(GM_MAX_OUTPUT_TOKENS).toBe(1_024);
     expect(GM_CALL_TIMEOUT_MS).toBe(30_000);
     expect(GM_CALL_TIMEOUT_MS).toBeLessThan(DEFAULT_TURN_LIMITS.timeBudgetMs);
+  });
+});
+
+describe('a table with a copilot', () => {
+  const copilot = (over: Partial<Options> = {}) =>
+    setup({
+      scene: { blocks: [], speakerIds: [T2], gmMode: 'copiloto' },
+      ...over,
+    });
+  const proposed = (reply: GmTurnReply) => {
+    if (!reply.ok || !('proposed' in reply)) throw new Error('expected a proposal');
+    return reply;
+  };
+
+  test('keeps the narration and the calls as a proposal, with the names it mentions, and shows nothing', async () => {
+    const { handler, proposals, boards, rolls } = copilot({
+      steps: [
+        {
+          narration: [
+            { kind: 'narration', text: 'La puerta cruje.' },
+            { kind: 'speech', speakerId: T2, text: 'Alto.' },
+          ],
+          toolCalls: [move('m1', T1, 3, 1), rollCall('r1')],
+        },
+      ],
+    });
+    const reply = proposed(await handler(GM, body({ input: 'Ana abre la puerta.' })));
+    expect(reply).toStrictEqual({
+      ok: true,
+      actor: 'ia',
+      proposed: true,
+      proposalId: proposals.kept[0]?.id,
+      steps: 1,
+      stop: 'max_steps',
+    });
+    expect(proposals.kept).toHaveLength(1);
+    expect(proposals.kept[0]).toMatchObject({
+      campaignId: CAMPAIGN,
+      boardId: BOARD,
+      requestedBy: GM,
+      input: 'Ana abre la puerta.',
+      status: 'pending',
+      blocks: [
+        { kind: 'narration', text: 'La puerta cruje.' },
+        { kind: 'speech', speakerId: T2, text: 'Alto.' },
+      ],
+      calls: [
+        { id: 'm1', name: 'move_token', args: { tokenId: T1, x: 3, y: 1 } },
+        { id: 'r1', name: 'request_roll' },
+      ],
+      names: { [T1]: 'Aldara', [T2]: 'Bran' },
+    });
+    expect(proposals.published).toHaveLength(0);
+    expect(rolls.rows).toHaveLength(0);
+    expect((await boards.load(BOARD))?.tokens.find((token) => token.id === T1)?.x).toBe(1);
+  });
+
+  test('a narration alone is a proposal that is done after one step', async () => {
+    const { handler, requests, proposals } = copilot({ steps: [{ narration: say('Silencio.') }] });
+    const reply = proposed(await handler(GM, body()));
+    expect(reply.stop).toBe('done');
+    expect(requests).toHaveLength(1);
+    expect(proposals.kept[0]?.input).toBeNull();
+  });
+
+  test('asks the model once even when its calls would have asked for another step', async () => {
+    const { handler, requests } = copilot({
+      steps: (index) => ({ narration: say(`Step ${index}`), toolCalls: [move('m1', T1, 3, 1)] }),
+    });
+    proposed(await handler(GM, body()));
+    expect(requests).toHaveLength(1);
+  });
+
+  test('books and settles the spend of the call as any turn', async () => {
+    const { handler, queries, inserted } = copilot({ steps: [{ narration: say('Hola.') }] });
+    proposed(await handler(GM, body()));
+    expect(queries).toHaveLength(1);
+    expect(inserted).toHaveLength(1);
+  });
+
+  test('a new proposal replaces the one that was waiting', async () => {
+    const { handler, proposals } = copilot({
+      steps: [{ narration: say('Una.') }, { narration: say('Otra.') }],
+    });
+    proposed(await handler(GM, body()));
+    proposed(await handler(GM, body()));
+    expect(proposals.kept.map((item) => item.status)).toStrictEqual(['discarded', 'pending']);
+  });
+
+  test('an answer with nothing to propose is invalid_reply and keeps nothing', async () => {
+    const { handler, proposals } = copilot({
+      steps: [{ narration: [{ kind: 'shout', text: 'x' }], toolCalls: [] }],
+    });
+    expect(await handler(GM, body())).toStrictEqual({ ok: false, error: 'invalid_reply' });
+    expect(proposals.kept).toHaveLength(0);
+  });
+
+  test('calls alone are a proposal', async () => {
+    const { handler, proposals } = copilot({
+      steps: [{ narration: [], toolCalls: [move('m1', T1, 3, 1)] }],
+    });
+    proposed(await handler(GM, body()));
+    expect(proposals.kept[0]?.blocks).toStrictEqual([]);
+  });
+
+  test('a call that does not fit its tool is left out, as it would be run', async () => {
+    const { handler, proposals } = copilot({
+      steps: [
+        {
+          narration: say('Hola.'),
+          toolCalls: [{ id: 'bad', name: 'move_token', arguments: { tokenId: T1 } }],
+        },
+      ],
+    });
+    proposed(await handler(GM, body()));
+    expect(proposals.kept[0]?.calls).toStrictEqual([]);
+  });
+
+  test('a model that fails answers its error and keeps nothing', async () => {
+    const { handler, proposals } = copilot({ steps: [{ error: 'timeout' }] });
+    expect(await handler(GM, body())).toStrictEqual({ ok: false, error: 'timeout' });
+    expect(proposals.kept).toHaveLength(0);
+  });
+
+  test('a board that has gone by the time it is kept still gets its proposal, with no names', async () => {
+    const { handler, proposals, boards } = copilot({
+      steps: () => {
+        boards.load = async () => null;
+        return { narration: say('Hola.') };
+      },
+    });
+    proposed(await handler(GM, body()));
+    expect(proposals.kept[0]?.names).toStrictEqual({});
+  });
+
+  test('a store that cannot keep it is unavailable', async () => {
+    const { handler, proposals } = copilot({ steps: [{ narration: say('Hola.') }] });
+    proposals.create = async () => ({ ok: false });
+    expect(await handler(GM, body())).toStrictEqual({ ok: false, error: 'unavailable' });
+  });
+
+  test("a player cannot ask for one, and the board must be the campaign's", async () => {
+    const { handler, proposals } = copilot();
+    expect(await handler('u1', body())).toStrictEqual({ ok: false, error: 'not_found' });
+    expect(proposals.kept).toHaveLength(0);
   });
 });
