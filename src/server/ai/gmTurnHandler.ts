@@ -61,6 +61,7 @@ export function createGmTurnHandler<Tool extends { name: string }>(deps: GmTurnH
     const calls: ToolCall[] = [];
     const defer: ToolRunner = async (_context, call) => {
       calls.push(call);
+      // Stryker disable next-line ObjectLiteral,BooleanLiteral: equivalent, a proposal is one step long, so what a deferred call answers is never read
       return { id: call.id, name: call.name, ok: true, data: { deferred: true } };
     };
     const turn = await playTurn(
@@ -86,7 +87,7 @@ export function createGmTurnHandler<Tool extends { name: string }>(deps: GmTurnH
       input: request.input,
       blocks: turn.blocks,
       calls,
-      names: namesOf(board?.tokens ?? [], turn.blocks, calls),
+      names: board ? namesOf(board.tokens, turn.blocks, calls) : {},
     });
     if (!saved.ok) return { ok: false, error: 'unavailable' };
     return {

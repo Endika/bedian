@@ -70,7 +70,7 @@ const isRows = (data: unknown): data is object[] =>
 
 const yes: Parser<true> = (value) => {
   if (value !== true) throw new Mismatch();
-  return true;
+  return value;
 };
 
 const proposed = shape({

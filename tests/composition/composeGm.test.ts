@@ -13,7 +13,9 @@ const TURN = {
   boardId: '22222222-2222-4222-8222-222222222222',
 };
 
-function setup(options: { role?: string; authStatus?: number } = {}) {
+type Setup = { role?: string; authStatus?: number; proposal?: unknown };
+
+function setup(options: Setup = {}) {
   const tables: string[] = [];
   const jwts: string[] = [];
   const logs: string[] = [];
@@ -22,20 +24,25 @@ function setup(options: { role?: string; authStatus?: number } = {}) {
       throw new Error('the model must not be asked');
     },
   };
-  const chain = {
-    select: () => chain,
-    eq: () => chain,
-    maybeSingle: async () => ({
-      data: options.role === undefined ? null : { role: options.role },
-      error: null,
-    }),
+  const rows: Record<string, unknown> = {
+    campaign_members: options.role === undefined ? null : { role: options.role },
+    gm_proposals: options.proposal ?? null,
+  };
+  const chainOf = (table: string) => {
+    const chain = {
+      select: () => chain,
+      eq: () => chain,
+      maybeSingle: async () => ({ data: rows[table] ?? null, error: null }),
+    };
+    return chain;
   };
   const deps: GmCompositionDeps = {
     admin: {
       from(table: string) {
         tables.push(table);
-        return chain;
+        return chainOf(table);
       },
+      rpc: async () => ({ data: true, error: null }),
     } as unknown as GmCompositionDeps['admin'],
     gm,
     text: noText,
@@ -115,5 +122,34 @@ describe('the composed gm handler', () => {
     expect(response.status).toBe(404);
     expect(await response.json()).toStrictEqual({ error: 'not_found' });
     expect(tables).toStrictEqual(['campaign_members']);
+  });
+
+  test('runs the calls of an approved proposal through the tool runner of the table', async () => {
+    const proposalId = '33333333-3333-4333-8333-333333333333';
+    const { post } = setup({
+      role: 'gm',
+      proposal: {
+        id: proposalId,
+        campaign_id: TURN.campaignId,
+        board_id: TURN.boardId,
+        requested_by: 'user-1',
+        input: null,
+        blocks: [],
+        calls: [{ id: 'm1', name: 'move_token', args: { tokenId: 't1', x: 1, y: 2 } }],
+        names: {},
+        status: 'pending',
+        created_at: '2027-04-10T10:00:00+00:00',
+        decided_at: null,
+      },
+    });
+    const response = await post({
+      action: 'approve_proposal',
+      campaignId: TURN.campaignId,
+      proposalId,
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      tools: [{ id: 'm1', name: 'move_token', ok: false, code: 'board_not_found' }],
+    });
   });
 });

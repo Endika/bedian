@@ -1,9 +1,9 @@
 import {
   boolean,
   dictionary,
+  finite,
   list,
   literal,
-  Mismatch,
   nullable,
   type Parser,
   readOrNull,
@@ -52,9 +52,8 @@ const blocks: Parser<NarrationBlock[]> = list(
 
 const argument: Parser<string | number | boolean | string[]> = (value) => {
   if (typeof value === 'string' || typeof value === 'boolean') return value;
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (Array.isArray(value)) return list(string)(value);
-  throw new Mismatch();
+  return finite(value);
 };
 
 const call = shape({ id: string, name: string, args: dictionary(argument) });

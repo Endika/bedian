@@ -12,10 +12,12 @@ export function namesOf(
 ): Record<string, string> {
   const mentioned = new Set<string>();
   for (const block of blocks) {
+    // Stryker disable next-line ConditionalExpression: equivalent, a narration adds undefined, which is no token id and is never looked up
     if (block.kind === 'speech') mentioned.add(block.speakerId);
   }
   for (const call of calls) {
     const { tokenId } = call.args;
+    // Stryker disable next-line ConditionalExpression: equivalent, an argument that is no string is no token id and is never looked up
     if (typeof tokenId === 'string') mentioned.add(tokenId);
   }
   return Object.fromEntries(

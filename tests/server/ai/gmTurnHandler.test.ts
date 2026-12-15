@@ -889,6 +889,7 @@ describe('a table with a copilot', () => {
     proposed(await handler(GM, body()));
     expect(queries).toHaveLength(1);
     expect(inserted).toHaveLength(1);
+    expect(inserted[0]?.role).toBe('gm');
   });
 
   test('a new proposal replaces the one that was waiting', async () => {
