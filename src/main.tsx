@@ -8,7 +8,9 @@ import { browserStorage } from './application/shared/storage';
 import { applyThemeChoice, readThemeChoice } from './application/theme/theme';
 import type { BridgeGmDeps } from './infrastructure/ai/bridgeGm';
 import { DEFAULT_BRIDGE_URL } from './infrastructure/ai/bridgeProtocol';
+import { staleChunkReload } from './ui/staleChunk';
 
+staleChunkReload.listen(window);
 const root = document.getElementById('app');
 if (!root) throw new Error('Missing #app element');
 applyThemeChoice(document.documentElement, readThemeChoice(browserStorage()));
