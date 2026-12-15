@@ -370,16 +370,22 @@ describe('download my data', () => {
     expect(file.copilot.narrations.map((item: { id: string }) => item.id)).toStrictEqual(['n1']);
   });
 
-  test('does not download a partial file when the proposals cannot be read', async () => {
-    const copilot = {
-      ...createFakeCopilot(),
-      exportMine: async () => ({ ok: false, error: 'network' }) as const,
-    };
-    renderApp('/bedian/cuenta', { ...(await seatsWorld()).props, copilot });
-    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
-    expect(await screen.findByText(/cuervos mensajeros/)).toBeTruthy();
-    expect(downloads).toStrictEqual([]);
-  });
+  test.each([
+    ['network', /cuervos mensajeros/],
+    ['unknown', /algo ha fallado/],
+  ] as const)(
+    'does not download a partial file when the proposals cannot be read (%s)',
+    async (error, message) => {
+      const copilot = {
+        ...createFakeCopilot(),
+        exportMine: async () => ({ ok: false, error }) as const,
+      };
+      renderApp('/bedian/cuenta', { ...(await seatsWorld()).props, copilot });
+      fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+      expect(await screen.findByText(message)).toBeTruthy();
+      expect(downloads).toStrictEqual([]);
+    },
+  );
 
   test('does not download a partial file when the dossiers cannot be read', async () => {
     const world = await seatsWorld();
