@@ -1,0 +1,85 @@
+import type { CampaignRoles } from '../board/ports';
+import type { NarrationBlock, NarrationVerdict, RawToolCall, ToolCallVerdict } from './gmPorts';
+import type { ToolResult, ToolRunner } from './gmToolRunner';
+import { parseApproveBody } from './proposalBody';
+import type { ProposalStore } from './proposalPorts';
+import { type ToolReport, toolReport } from './turnLoop';
+
+export type ProposalError = 'invalid_request' | 'not_found';
+
+export type ProposalReply = { ok: true; tools: ToolReport[] } | { ok: false; error: ProposalError };
+
+export type ProposalHandlerDeps<Tool extends { name: string }> = {
+  roles: CampaignRoles;
+  proposals: ProposalStore;
+  tools: readonly Tool[];
+  validateNarration(raw: unknown, speakerIds: readonly string[]): NarrationVerdict;
+  validateToolCall(call: RawToolCall, catalogue: readonly Tool[]): ToolCallVerdict;
+  run: ToolRunner;
+};
+
+const sameBlocks = (a: readonly NarrationBlock[], b: readonly NarrationBlock[]) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * The gm approves what the copilot proposed. The text may come back corrected, block by block: the
+ * speakers and the kinds stay as proposed. The proposal is claimed and its narration published in
+ * one step, so a second approval finds nothing, and only then are its tool calls run, through the
+ * same use cases as any call of the game master, which decide again whether each one is allowed.
+ * Anyone but a gm of the campaign, and any proposal that is not waiting there, gets `not_found`.
+ */
+export function createProposalHandler<Tool extends { name: string }>(
+  deps: ProposalHandlerDeps<Tool>,
+) {
+  return async (userId: string, body: unknown): Promise<ProposalReply> => {
+    const request = parseApproveBody(body);
+    if (!request) return { ok: false, error: 'invalid_request' };
+    const { campaignId, proposalId } = request;
+    if ((await deps.roles.roleOf(campaignId, userId)) !== 'gm') {
+      return { ok: false, error: 'not_found' };
+    }
+    const proposal = await deps.proposals.loadPending(proposalId, campaignId);
+    if (!proposal) return { ok: false, error: 'not_found' };
+
+    let blocks = proposal.blocks;
+    if (request.texts !== null) {
+      const { texts } = request;
+      if (texts.length !== proposal.blocks.length) return { ok: false, error: 'invalid_request' };
+      const speakers = proposal.blocks.flatMap((block) =>
+        block.kind === 'speech' ? [block.speakerId] : [],
+      );
+      const verdict = deps.validateNarration(
+        proposal.blocks.map((block, index) => ({ ...block, text: texts[index] })),
+        speakers,
+      );
+      if (!verdict.ok) return { ok: false, error: 'invalid_request' };
+      blocks = verdict.blocks;
+    }
+    const edited = !sameBlocks(blocks, proposal.blocks);
+    if (!(await deps.proposals.approve(proposal.id, userId, blocks, edited))) {
+      return { ok: false, error: 'not_found' };
+    }
+
+    const context = { userId, campaignId, boardId: proposal.boardId };
+    const results: ToolResult[] = [];
+    for (const call of proposal.calls) {
+      const verdict = deps.validateToolCall(
+        { id: call.id, name: call.name, arguments: call.args },
+        deps.tools,
+      );
+      results.push(
+        verdict.ok
+          ? await deps.run(context, verdict.call)
+          : {
+              id: verdict.callId,
+              name: null,
+              ok: false,
+              code: 'invalid_call',
+              data: {},
+              detail: verdict.error,
+            },
+      );
+    }
+    return { ok: true, tools: results.map(toolReport) };
+  };
+}

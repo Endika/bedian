@@ -1,0 +1,41 @@
+import { describe, expect, test } from 'vitest';
+import { namesOf } from '../../../src/server/ai/proposalNames';
+
+const tokens = [
+  { id: 't1', label: 'Mara' },
+  { id: 't2', label: 'Orco' },
+  { id: 't3', label: 'Sombra' },
+];
+
+describe('namesOf', () => {
+  test('names whoever speaks and whoever is moved, and nobody else', () => {
+    expect(
+      namesOf(
+        tokens,
+        [
+          { kind: 'narration', text: 'x' },
+          { kind: 'speech', speakerId: 't1', text: 'y' },
+        ],
+        [{ id: 'c1', name: 'move_token', args: { tokenId: 't2', x: 1, y: 1 } }],
+      ),
+    ).toStrictEqual({ t1: 'Mara', t2: 'Orco' });
+  });
+
+  test('leaves out an id that is no token, and an argument that is not an id', () => {
+    expect(
+      namesOf(
+        tokens,
+        [{ kind: 'speech', speakerId: 'zz', text: 'y' }],
+        [
+          { id: 'c1', name: 'move_token', args: { tokenId: 't3' } },
+          { id: 'c2', name: 'start_combat', args: { tokenId: 5 } },
+          { id: 'c3', name: 'request_roll', args: { dice: '1d20' } },
+        ],
+      ),
+    ).toStrictEqual({ t3: 'Sombra' });
+  });
+
+  test('is empty when nothing is mentioned', () => {
+    expect(namesOf(tokens, [{ kind: 'narration', text: 'x' }], [])).toStrictEqual({});
+  });
+});

@@ -1,0 +1,24 @@
+// Generated from src/server/ai/proposalNames.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import type { NarrationBlock, ToolCall } from './gmPorts.ts';
+
+/**
+ * The names, by token id, of the tokens that a proposal has speak or move, so that the gm reads
+ * who is who and the table reads who spoke.
+ */
+export function namesOf(
+  tokens: readonly { id: string; label: string }[],
+  blocks: readonly NarrationBlock[],
+  calls: readonly ToolCall[],
+): Record<string, string> {
+  const mentioned = new Set<string>();
+  for (const block of blocks) {
+    if (block.kind === 'speech') mentioned.add(block.speakerId);
+  }
+  for (const call of calls) {
+    const { tokenId } = call.args;
+    if (typeof tokenId === 'string') mentioned.add(tokenId);
+  }
+  return Object.fromEntries(
+    tokens.filter((token) => mentioned.has(token.id)).map((token) => [token.id, token.label]),
+  );
+}

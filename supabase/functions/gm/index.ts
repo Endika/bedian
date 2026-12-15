@@ -15,6 +15,7 @@ import {
 } from '../_shared/src/infrastructure/supabase/serverAiLedger.ts';
 import type { ServerBoardApi } from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
 import type { ServerCampaignApi } from '../_shared/src/infrastructure/supabase/serverCampaignTable.ts';
+import type { ServerProposalApi } from '../_shared/src/infrastructure/supabase/serverProposalStore.ts';
 import type { ServerRollsApi } from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
 import {
   createServerCompanionSceneSource,
@@ -46,6 +47,7 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerRollsApi &
   ServerSpendApi &
   ServerCampaignApi &
+  ServerProposalApi &
   ServerSceneApi;
 
 const log = (code: string) => console.error(`gm: ${code}`);
