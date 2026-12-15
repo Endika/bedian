@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.112.0](https://github.com/Endika/bedian/compare/v0.111.0...v0.112.0) (2026-12-15)
+
+
+### Features
+
+* let the game master cast the characters of each seat ([2754777](https://github.com/Endika/bedian/commit/2754777c9965a3a1bfc6d5e400607e60c934f127))
+
 ## [0.111.0](https://github.com/Endika/bedian/compare/v0.110.0...v0.111.0) (2026-12-15)
 
 
