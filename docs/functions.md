@@ -320,7 +320,7 @@ to place the picture.
 ## The `gm` function
 
 `POST /functions/v1/gm` with the person's JWT and `{ campaignId, boardId, input? }` (`input` is what
-the person said, at most 500 characters; the body is at most 2 KiB). It plays one turn of the game
+the person said, at most 500 characters; the body is at most 16 KiB, room for the corrected text of an approval). It plays one turn of the game
 master, the AI, on a board. Only a `gm` of the campaign (the owner is one) may ask; anyone else, a
 board of another campaign or a campaign without a scene gets `404 not_found`, so the answer says
 nothing about which.
@@ -365,7 +365,7 @@ asks the AI for the dossier of a campaign (E6.1): `request` is the game master's
 words (at most 500 characters) and `levels` the level of each of the `count` characters (1 to 20, at
 most 12 people). The rule profile and the table's settings (lines, veils, play mode and romance) are
 never sent: the server reads them from the campaign, as it does for a turn. The body is under the same
-2 KiB as a turn's. Only a `gm` of the campaign may ask, anyone else, and a campaign that is not there,
+16 KiB as a turn's. Only a `gm` of the campaign may ask, anyone else, and a campaign that is not there,
 gets `404 not_found`, and a profile the compendium does not have is `400 invalid_request`. The answer
 is `{ dossier }`, which fits the limits of `parseDossier`; the draft is not saved.
 
@@ -436,6 +436,33 @@ only `move_token` and `request_roll`, and only for its own token and character.
 The web app reads it with `CompanionWriter` (`src/infrastructure/supabase/supabaseCompanionWriter.ts`),
 and `Services.companions` holds it. The stored personality and the rules of play of a companion are
 put in front of its turns by `buildCompanionContext`; the turn itself is the `companion-turn` action above. No screen uses either yet.
+
+### With a copilot: proposals and the `approve_proposal` action
+
+At a table whose `gm_mode` is `copiloto` a turn publishes nothing and runs nothing. The model gets
+**one step**; its narration (validated as usual) and its valid tool calls, which are not run, are
+stored in `gm_proposals` as a pending proposal, with the labels of the tokens they mention
+(`names`). The budget is reserved and settled as for any turn. The answer is
+`{ ok, actor: 'ia', proposed: true, proposalId, steps, stop }`. An answer with neither narration nor
+calls is `502 invalid_reply`. A new proposal discards the one that was waiting (one pending per
+campaign, enforced by a unique index).
+
+`gm_proposals` is readable only by a gm of the campaign (RLS) and is written only by the function's
+service role (`create_gm_proposal`, `approve_gm_proposal`). `discard_gm_proposal` is the only RPC the
+gm calls directly, and `gm_proposal_waiting` tells any member whether one is pending, never what is
+in it, so the players see «El máster está pensando…».
+
+`POST /functions/v1/gm` with `{ action: 'approve_proposal', campaignId, proposalId, texts? }`
+approves it. `texts` replaces the text of each block (same count, validated as a narration against
+the speakers of the proposal). The approval marks the proposal approved, publishes the blocks to
+`table_narrations` (readable by the whole table, with only the names of whoever speaks) and then
+runs the stored calls as the gm, each validated again, through the same tool runner as a turn. The
+answer is `{ ok, tools }`. A proposal that is no longer pending, or a person who is not the gm, gets
+`404 not_found`.
+
+The web app uses `CopilotGateway` (`Services.copilot`): `CopilotPanel` for the gm and
+`NarrationLog` for everyone. Proposals and published narrations are not part of the data export.
+The table does not ask for a proposal by itself yet: the gm does, from the panel.
 
 ### Playing the game master locally
 

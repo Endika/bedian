@@ -19,6 +19,8 @@ import { TableBoard } from '../board/TableBoard';
 import { useRefreshWhileVisible } from '../board/useRefreshWhileVisible';
 import { useSeats } from '../board/useSeats';
 import { useSandbox } from '../campaign/useSandbox';
+import { CopilotPanel } from '../copilot/CopilotPanel';
+import { NarrationLog } from '../copilot/NarrationLog';
 import { DiceTray } from '../dice/DiceTray';
 import { DieStage } from '../dice/DieStage';
 import { RollLog } from '../dice/RollLog';
@@ -43,6 +45,7 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   const { displayName } = useProfile();
   const [role, setRole] = useState<CampaignRole | null>(null);
   const isGm = role === 'gm';
+  const [copilot, setCopilot] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
@@ -63,6 +66,7 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
       if (result.ok) {
         setAllowPhysical(result.value.allowPhysicalDice);
         setRole(result.value.role);
+        setCopilot(result.value.gmMode === 'copiloto');
       } else setSettingsError(campaignErrorMessage(result.error));
     });
     return () => {
@@ -142,6 +146,8 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
       <section class="table-board-area" aria-label="Tablero">
         <TableBoard campaignId={campaignId} role={role} userId={userId} />
       </section>
+      <NarrationLog campaignId={campaignId} isGm={isGm} />
+      {isGm && copilot ? <CopilotPanel campaignId={campaignId} /> : null}
       <details class="table-dice" open={!isGm}>
         <summary>Dados y tiradas</summary>
         <div class="table-layout">

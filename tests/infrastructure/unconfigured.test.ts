@@ -7,6 +7,7 @@ import {
   createUnconfiguredBoard,
   createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
+  createUnconfiguredCopilot,
   createUnconfiguredDice,
   createUnconfiguredDossiers,
   createUnconfiguredGm,
@@ -82,6 +83,18 @@ test('the dice adapter answers network to everything', async () => {
   expect(await dice.listTable('c')).toStrictEqual(network);
   expect(await dice.exportMine()).toStrictEqual(network);
   expect(await dice.exportSecretsMine()).toStrictEqual(network);
+});
+
+test('the copilot adapter answers network to everything', async () => {
+  const copilot = createUnconfiguredCopilot();
+  const network = { ok: false, error: 'network' };
+  expect(await copilot.ask({} as never)).toStrictEqual(network);
+  expect(await copilot.pending('c')).toStrictEqual(network);
+  expect(await copilot.approve({} as never)).toStrictEqual(network);
+  expect(await copilot.discard('p')).toStrictEqual(network);
+  expect(await copilot.waiting('c')).toStrictEqual(network);
+  expect(await copilot.narrations('c')).toStrictEqual(network);
+  expect(await copilot.exportMine()).toStrictEqual(network);
 });
 
 test('the board adapter answers network to everything', async () => {

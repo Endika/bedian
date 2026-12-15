@@ -18,6 +18,7 @@ import { createSupabaseCampaigns } from '../infrastructure/supabase/supabaseCamp
 import { createSupabaseCampaignWriter } from '../infrastructure/supabase/supabaseCampaignWriter';
 import { createSupabaseCharacters } from '../infrastructure/supabase/supabaseCharacters';
 import { createSupabaseCompanionWriter } from '../infrastructure/supabase/supabaseCompanionWriter';
+import { createSupabaseCopilot } from '../infrastructure/supabase/supabaseCopilot';
 import { createSupabaseDice } from '../infrastructure/supabase/supabaseDice';
 import { createSupabaseDossiers } from '../infrastructure/supabase/supabaseDossiers';
 import { createSupabaseGm, type SupabaseGmApi } from '../infrastructure/supabase/supabaseGm';
@@ -31,6 +32,7 @@ import {
   createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
   createUnconfiguredCompanions,
+  createUnconfiguredCopilot,
   createUnconfiguredDice,
   createUnconfiguredDossiers,
   createUnconfiguredGm,
@@ -74,6 +76,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       board: createUnconfiguredBoard(),
       movement,
       gm: createUnconfiguredGm(),
+      copilot: createUnconfiguredCopilot(),
       writer: createUnconfiguredWriter(),
       companions: createUnconfiguredCompanions(),
       assets: createUnconfiguredAssets(),
@@ -98,6 +101,10 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
     board: createSupabaseBoard(apis.board),
     movement,
     gm: local?.gm ?? createSupabaseGm(apis.gm),
+    copilot: createSupabaseCopilot({
+      ...apis.copilot,
+      functions: local?.functions ?? apis.copilot.functions,
+    }),
     writer: local?.writer ?? createSupabaseCampaignWriter(apis.gm),
     companions: createSupabaseCompanionWriter({
       ...apis.companions,

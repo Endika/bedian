@@ -11,6 +11,7 @@ import {
   COMPANION_TURN_ACTION,
 } from '../domain/campaign/companion/companionRequest.ts';
 import { DRAFT_ACTION } from '../domain/campaign/dossier/draftRequest.ts';
+import { APPROVE_ACTION } from '../domain/campaign/proposal/proposalRequest.ts';
 import { srdMovement } from '../domain/mechanics/srd/srdMovement.ts';
 import { srdVision } from '../domain/mechanics/srd/srdVision.ts';
 import { cryptoRng } from '../infrastructure/random/cryptoRng.ts';
@@ -23,6 +24,10 @@ import {
   createServerCampaignTables,
   type ServerCampaignApi,
 } from '../infrastructure/supabase/serverCampaignTable.ts';
+import {
+  createServerProposalStore,
+  type ServerProposalApi,
+} from '../infrastructure/supabase/serverProposalStore.ts';
 import {
   createServerMembership,
   createServerRollStore,
@@ -41,8 +46,10 @@ import { createDossierHandler } from '../server/ai/dossierHandler.ts';
 import type { CreatureSource, TextModelPort } from '../server/ai/dossierPorts.ts';
 import { createGmHttpHandler } from '../server/ai/gmHttp.ts';
 import type { SceneSource } from '../server/ai/gmPorts.ts';
+import { createToolRunner } from '../server/ai/gmToolRunner.ts';
 import { createGmTurnHandler, DEFAULT_TURN_LIMITS } from '../server/ai/gmTurnHandler.ts';
 import type { SpendReserver } from '../server/ai/ports.ts';
+import { createProposalHandler } from '../server/ai/proposalHandler.ts';
 import { type AuthApi, createAuthenticator } from '../server/auth.ts';
 import { createMoveHandler } from '../server/board/moveHandler.ts';
 import { createRollHandler } from '../server/dice/rollHandler.ts';
@@ -50,7 +57,7 @@ import { isRecord } from '../server/record.ts';
 
 export type GmCompositionDeps = {
   /** A service-role client: it bypasses row level security, so only a server host may hold it. */
-  admin: ServerBoardApi & ServerRollsApi & ServerCampaignApi;
+  admin: ServerBoardApi & ServerRollsApi & ServerCampaignApi & ServerProposalApi;
   gm: GameMasterAI;
   /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
@@ -107,6 +114,15 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     sha256: async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data)),
     newId,
   });
+  const proposals = createServerProposalStore(admin);
+  const approveProposal = createProposalHandler({
+    roles,
+    proposals,
+    tools: GM_TOOLS,
+    validateNarration,
+    validateToolCall,
+    run: createToolRunner({ boards, move: turnMove, roll: turnRoll, movementFor, newId }),
+  });
   const turn = createGmTurnHandler({
     gm: deps.gm,
     tools: GM_TOOLS,
@@ -116,6 +132,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     scenes: deps.scenes,
     boards,
     roles,
+    proposals,
     reserver: deps.reserver,
     clock: { now: () => new Date() },
     budget: DEFAULT_LIMITS,
@@ -182,6 +199,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       if (action === DRAFT_ACTION) return dossier(userId, body);
       if (action === COMPANION_ACTION) return companion(userId, body);
       if (action === COMPANION_TURN_ACTION) return companionTurn(userId, body);
+      if (action === APPROVE_ACTION) return approveProposal(userId, body);
       return turn(userId, body);
     },
   });

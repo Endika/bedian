@@ -623,6 +623,46 @@ describe('the role at the table', () => {
   });
 });
 
+describe('the copilot at the table', () => {
+  const copilotTable = async () => {
+    const seated = await seat();
+    await seated.campaigns.setTableSettings(seated.id, {
+      playMode: 'normal',
+      gmMode: 'copiloto',
+      lines: [],
+      veils: [],
+      romance: false,
+    });
+    return seated;
+  };
+
+  test('the gm of a table with a copilot gets the panel of proposals', async () => {
+    const { auth, campaigns } = await copilotTable();
+    renderApp('/bedian/mesa', { auth, campaigns });
+    expect(await screen.findByRole('heading', { name: 'Propuestas del copiloto' })).toBeTruthy();
+  });
+
+  test('the gm of a table run by the AI does not', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns });
+    await screen.findByRole('link', { name: 'Ajustes de la mesa' });
+    expect(screen.queryByRole('heading', { name: 'Propuestas del copiloto' })).toBeNull();
+  });
+
+  test('a player of a table with a copilot does not get the panel', async () => {
+    const { auth, campaignStore, campaigns: gmSide, id } = await copilotTable();
+    campaignStore.addPlayer(id, 'user-pau@example.com');
+    const campaigns: CampaignAccess = {
+      ...campaignStore.as('user-pau@example.com'),
+      ensureSandbox: gmSide.ensureSandbox,
+    };
+    renderApp('/bedian/mesa', { auth, campaigns });
+    await screen.findByRole('heading', { level: 2, name: 'Bandeja de dados' });
+    await waitFor(() => expect(campaignStore.calls).toContain('getSettings:user-pau@example.com'));
+    expect(screen.queryByRole('heading', { name: 'Propuestas del copiloto' })).toBeNull();
+  });
+});
+
 describe('the log of the table', () => {
   const REQUEST = {
     spec: '1d6',

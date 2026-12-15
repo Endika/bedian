@@ -1,0 +1,107 @@
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/preact';
+import { afterEach, describe, expect, test } from 'vitest';
+import type { Services } from '../../../src/application/services';
+import { NarrationLog } from '../../../src/ui/copilot/NarrationLog';
+import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
+import { createFakeCopilot } from '../../fakes/fakeCopilot';
+
+afterEach(cleanup);
+
+const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
+const BOARD = 'b0000000-0000-4000-8000-000000000001';
+
+function setup(isGm: boolean) {
+  const copilot = createFakeCopilot();
+  render(
+    <ServicesProvider services={{ copilot } as unknown as Services}>
+      <NarrationLog campaignId={CAMPAIGN} isGm={isGm} />
+    </ServicesProvider>,
+  );
+  return copilot;
+}
+
+const refresh = () =>
+  act(async () => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+
+describe('the narration of the table', () => {
+  test('shows nothing while there is nothing to tell', async () => {
+    const copilot = setup(false);
+    await waitFor(() => expect(copilot.calls).toContain('narrations'));
+    expect(screen.queryByRole('region')).toBeNull();
+  });
+
+  test('tells a player that the master is thinking while a proposal waits, and stops when it is decided', async () => {
+    const copilot = createFakeCopilot();
+    await copilot.ask({ campaignId: CAMPAIGN, boardId: BOARD });
+    render(
+      <ServicesProvider services={{ copilot } as unknown as Services}>
+        <NarrationLog campaignId={CAMPAIGN} isGm={false} />
+      </ServicesProvider>,
+    );
+    expect((await screen.findByRole('status')).textContent).toBe('El máster está pensando…');
+    await copilot.discard('p1');
+    await refresh();
+    await waitFor(() => expect(screen.queryByRole('region')).toBeNull());
+  });
+
+  test('does not tell the gm, who is the one looking at the proposal', async () => {
+    const copilot = createFakeCopilot();
+    await copilot.ask({ campaignId: CAMPAIGN, boardId: BOARD });
+    render(
+      <ServicesProvider services={{ copilot } as unknown as Services}>
+        <NarrationLog campaignId={CAMPAIGN} isGm />
+      </ServicesProvider>,
+    );
+    await waitFor(() => expect(copilot.calls).toContain('waiting'));
+    expect(screen.queryByText('El máster está pensando…')).toBeNull();
+    expect(screen.queryByRole('region')).toBeNull();
+  });
+
+  test('shows what the gm published, newest first, with the name of whoever speaks', async () => {
+    const copilot = createFakeCopilot();
+    copilot.narrations_ = [
+      {
+        id: 'n2',
+        blocks: [
+          { kind: 'narration', text: 'La puerta se abre.' },
+          { kind: 'speech', speakerId: 't1', text: 'Pasad.' },
+        ],
+        names: { t1: 'Mara' },
+        edited: true,
+        createdAt: '2027-04-10T10:02:00+00:00',
+      },
+      {
+        id: 'n1',
+        blocks: [{ kind: 'speech', speakerId: 'zz', text: 'Quién va.' }],
+        names: {},
+        edited: false,
+        createdAt: '2027-04-10T10:01:00+00:00',
+      },
+    ];
+    render(
+      <ServicesProvider services={{ copilot } as unknown as Services}>
+        <NarrationLog campaignId={CAMPAIGN} isGm={false} />
+      </ServicesProvider>,
+    );
+    const log = await screen.findByRole('log', { name: 'Narración' });
+    const items = [...log.querySelectorAll('li')].map((item) => item.textContent);
+    expect(items).toStrictEqual(['La puerta se abre.Mara: «Pasad.»', 'alguien: «Quién va.»']);
+    expect(within(log).getByText('Mara:').tagName).toBe('STRONG');
+    expect(screen.getByRole('region', { name: 'Lo que cuenta el máster' })).toBeTruthy();
+  });
+
+  test('a list that cannot be read leaves the log as it was', async () => {
+    const copilot = createFakeCopilot();
+    copilot.narrations = async () => ({ ok: false, error: 'network' });
+    copilot.waiting = async () => ({ ok: false, error: 'network' });
+    render(
+      <ServicesProvider services={{ copilot } as unknown as Services}>
+        <NarrationLog campaignId={CAMPAIGN} isGm={false} />
+      </ServicesProvider>,
+    );
+    await refresh();
+    expect(screen.queryByRole('region')).toBeNull();
+  });
+});

@@ -46,6 +46,8 @@ const failed = shape({
 const report: Parser<GmToolReport> = (value) =>
   (value as { ok?: unknown } | null)?.ok === true ? succeeded(value) : failed(value);
 
+export const toolReports: Parser<GmToolReport[]> = list(report);
+
 const answer = shape({
   actor: literal('ia'),
   steps: integer,
@@ -65,7 +67,7 @@ const answer = shape({
     }),
   ),
   spoke: list(shape({ type: literal('Spoke'), speakerId: string, text: string })),
-  tools: list(report),
+  tools: toolReports,
 });
 
 /** The answer of a turn as the function sends it, or null if it is not exactly that. */
