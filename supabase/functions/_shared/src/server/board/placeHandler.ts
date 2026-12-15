@@ -54,7 +54,7 @@ export function createPlaceHandler({ store, roles, visionFor, newId }: PlaceHand
     const vision = visionFor(board.profileId);
     if (!vision) return { ok: false, error: 'unavailable' };
 
-    const made = await makeNewTokens(board, roles, [request.token], newId);
+    const made = await makeNewTokens(board, roles, [request.token], newId, []);
     if (!made.ok) return made;
     const { tokens, sight } = observe(board.map, [...board.tokens, ...made.tokens], vision);
     const saved = await store.placeTokens(board.id, made.tokens, board.version, sight);

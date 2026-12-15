@@ -22,7 +22,7 @@ export async function makeNewTokens(
   roles: CampaignRoles,
   wanted: readonly NewToken[],
   newId: () => string,
-  ignoring: readonly string[] = [],
+  ignoring: readonly string[],
 ): Promise<{ ok: true; tokens: BoardToken[] } | { ok: false; error: NewTokensError }> {
   const owners = new Set(
     wanted.flatMap((token) => (token.ownerId === null ? [] : [token.ownerId])),
