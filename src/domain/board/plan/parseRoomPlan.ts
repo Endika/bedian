@@ -51,9 +51,8 @@ function records(
 
 function readRooms(raw: unknown, issues: PlanIssue[]): PlanRoom[] {
   const seen = new Set<string>();
-  return records(raw, 'rooms', PLAN_LIMITS.rooms, issues, 1).flatMap((item, index) => {
+  return records(raw, 'rooms', PLAN_LIMITS.rooms, issues, 1).map((item, index) => {
     const path = `rooms[${index}]`;
-    const before = issues.length;
     const { id, x, y, width, height } = item;
     const name = line(item.name, PLAN_LIMITS.roomName);
     if (typeof id !== 'string' || id.length > PLAN_LIMITS.idLength || !ID.test(id)) {
@@ -78,7 +77,7 @@ function readRooms(raw: unknown, issues: PlanIssue[]): PlanRoom[] {
         });
       }
     }
-    return issues.length > before ? [] : [{ id, name, x, y, width, height } as unknown as PlanRoom];
+    return { id, name, x, y, width, height } as unknown as PlanRoom;
   });
 }
 
@@ -124,7 +123,8 @@ function readDoors(raw: unknown, rooms: readonly PlanRoom[], issues: PlanIssue[]
   const byId = new Map(rooms.map((room) => [room.id, room]));
   const pairs = new Set<string>();
   const items = raw === undefined ? [] : records(raw, 'doors', PLAN_LIMITS.doors, issues);
-  return items.flatMap((item, index) => {
+  const doors: PlanDoor[] = [];
+  items.forEach((item, index) => {
     const path = `doors[${index}]`;
     const from = byId.get(item.from as string);
     const to = byId.get(item.to as string);
@@ -135,7 +135,7 @@ function readDoors(raw: unknown, rooms: readonly PlanRoom[], issues: PlanIssue[]
         reason: 'unknown_room',
         detail: `${String(item.from)}, ${String(item.to)}`,
       });
-      return [];
+      return;
     }
     const key = [from.id, to.id].sort().join('|');
     const problem =
@@ -150,27 +150,29 @@ function readDoors(raw: unknown, rooms: readonly PlanRoom[], issues: PlanIssue[]
               : null;
     if (problem) {
       issues.push({ path, reason: problem, detail: `${from.id}, ${to.id}` });
-      return [];
+      return;
     }
     pairs.add(key);
-    return [{ from: from.id, to: to.id, state: state as DoorState }];
+    doors.push({ from: from.id, to: to.id, state: state as DoorState });
   });
+  return doors;
 }
 
 function readLights(raw: unknown, rooms: readonly PlanRoom[], issues: PlanIssue[]): PlanLight[] {
   const byId = new Map(rooms.map((room) => [room.id, room]));
   const items = raw === undefined ? [] : records(raw, 'lights', PLAN_LIMITS.lights, issues);
-  return items.flatMap((item, index) => {
+  const lights: PlanLight[] = [];
+  items.forEach((item, index) => {
     const path = `lights[${index}]`;
     const room = byId.get(item.room as string);
     const { x, y } = item;
     if (!room) {
       issues.push({ path, reason: 'unknown_room', detail: String(item.room) });
-      return [];
+      return;
     }
     if (!LIGHT_KINDS.includes(item.kind as LightKind)) {
       issues.push({ path: `${path}.kind`, reason: 'invalid_kind' });
-      return [];
+      return;
     }
     const at = x === undefined && y === undefined ? null : { x, y };
     const inside =
@@ -178,10 +180,11 @@ function readLights(raw: unknown, rooms: readonly PlanRoom[], issues: PlanIssue[
       (isInt(x, room.x, room.x + room.width - 1) && isInt(y, room.y, room.y + room.height - 1));
     if (!inside) {
       issues.push({ path, reason: 'outside_its_room', detail: room.id });
-      return [];
+      return;
     }
-    return [{ room: room.id, kind: item.kind as LightKind, at: at as PlanLight['at'] }];
+    lights.push({ room: room.id, kind: item.kind as LightKind, at: at as PlanLight['at'] });
   });
+  return lights;
 }
 
 /** The rooms that cannot be reached from the first one through the doors. */
