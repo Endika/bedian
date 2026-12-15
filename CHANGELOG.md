@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.114.0](https://github.com/Endika/bedian/compare/v0.113.0...v0.114.0) (2026-12-15)
+
+
+### Features
+
+* let the game master add AI companions and let them play their turns ([85e53c0](https://github.com/Endika/bedian/commit/85e53c077a44e7c6de3be009d8a3934ed22d316b))
+
 ## [0.113.0](https://github.com/Endika/bedian/compare/v0.112.1...v0.113.0) (2026-12-15)
 
 
