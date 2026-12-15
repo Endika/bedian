@@ -20,6 +20,6 @@ export const srdVision: VisionPolicy = {
     if (senses.darkvisionFeet > 0 && distanceFeet <= senses.darkvisionFeet) {
       return level === 'dim' ? 'bright' : 'dim';
     }
-    return level === 'dark' && distanceFeet <= NEAR_SIGHT_FEET ? 'dim' : level;
+    return distanceFeet <= NEAR_SIGHT_FEET ? 'dim' : level;
   },
 };

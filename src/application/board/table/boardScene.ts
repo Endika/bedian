@@ -28,7 +28,6 @@ export type BoardScene = {
  * always shown, a foe or a neutral only on a cell in sight, and the scenery wherever it has been explored.
  */
 function isShown(token: MapToken, states: readonly FogCellState[], width: number): boolean {
-  if (token.side === 'party') return true;
   const wanted: readonly FogCellState[] =
     token.side === 'ambient' ? ['visible', 'explored'] : ['visible'];
   return footprintCells(token).some(({ x, y }) =>
