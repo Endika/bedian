@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.103.1](https://github.com/Endika/bedian/compare/v0.103.0...v0.103.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* keep the bridge's module runner open so the rules load lazily ([4e45645](https://github.com/Endika/bedian/commit/4e45645102dd4de8c446504a9ca7a7ee6d96545f))
+
 ## [0.103.0](https://github.com/Endika/bedian/compare/v0.102.0...v0.103.0) (2026-12-15)
 
 
