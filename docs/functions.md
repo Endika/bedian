@@ -377,8 +377,9 @@ is `{ dossier }`, which fits the limits of `parseDossier`; the draft is not save
   of everybody and inserts the row, marked `estimated`, in one transaction under an advisory lock, so
   50 requests at once cannot all pass a cap that together they would break. After the call
   `ai_settle` puts the real usage in that row (`role = 'tool'`). A call that fails or times out keeps
-  its estimate: the money may well have been spent. The turn of the game master still checks and
-  records in two steps; moving it to reservations is pending (see the plan of E5 to E7).
+  its estimate: the money may well have been spent. The turns of the game master and of the
+  companions reserve the same way before each model call and settle it with `ai_settle`, under the
+  role `gm` or `companion` (the dossier and the companions' drafts settle as `tool`).
 - A call gives up after 70 s and writes at most 3 000 tokens, so the two of them fit in the 150 s of
   the function. The errors are `out_of_budget` (with `scope`, `daily` or `monthly`), `unavailable`,
   `invalid_reply` and `timeout` as for a turn.

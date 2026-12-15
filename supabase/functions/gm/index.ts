@@ -9,9 +9,7 @@ import { createSrdProfileSource } from '../_shared/src/infrastructure/character/
 import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
 import { createSrdCreatureSource } from '../_shared/src/infrastructure/compendium/srdCreatureSource.ts';
 import {
-  createServerAiLedger,
   createServerSpendReserver,
-  type ServerAiLedgerApi,
   type ServerSpendApi,
 } from '../_shared/src/infrastructure/supabase/serverAiLedger.ts';
 import type { ServerBoardApi } from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
@@ -44,7 +42,6 @@ const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 // The structural check of supabase-js's generic query builder is too deep, as in the web client.
 const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi &
   ServerRollsApi &
-  ServerAiLedgerApi &
   ServerSpendApi &
   ServerCampaignApi &
   ServerSceneApi;
@@ -108,7 +105,6 @@ Deno.serve(
     text: bedrockTextModel(),
     creatures: createSrdCreatureSource(),
     scenes: createServerSceneSource(admin, createSrdRuleProfiles(createSrdProfileSource())),
-    ledger: createServerAiLedger(admin),
     reserver: createServerSpendReserver(admin),
     prices: PRICES,
     log,

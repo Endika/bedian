@@ -21,10 +21,11 @@ import {
   GM_MAX_OUTPUT_TOKENS,
   type GmTurnReply,
 } from '../../../src/server/ai/gmTurnHandler';
-import type { AiLedgerStore, NewAiCall } from '../../../src/server/ai/ports';
+import type { NewAiCall, SpendReserver } from '../../../src/server/ai/ports';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
+import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 import { sequenceRng } from '../../fakes/sequenceRng';
 import { board, boardToken, T1, T2, table } from '../board/boardFixtures';
 
@@ -90,19 +91,19 @@ function setup(options: Options = {}) {
   const stepAt = (index: number): Step =>
     typeof steps === 'function' ? steps(index) : (steps[index] ?? { narration: say('The end.') });
 
-  const ledger: AiLedgerStore = {
-    async spent(userId) {
-      queries.push({ userId });
-      const mine = inserted.filter((call) => userId === null || call.userId === userId);
-      return {
-        ok: true,
-        microusd:
-          (options.spentToday ?? 0) + mine.reduce((sum, call) => sum + call.costMicrousd, 0),
-      };
+  const base = createFakeSpendReserver({
+    dailySpent: options.spentToday ?? 0,
+    monthlySpent: options.spentToday ?? 0,
+    settleFails: options.insert === 'fail',
+  });
+  const reserver: SpendReserver = {
+    async reserve(request) {
+      queries.push({ userId: request.userId });
+      return base.reserve(request);
     },
-    async insert(call) {
+    async settle(id, call) {
       inserted.push(call);
-      return options.insert === 'fail' ? { ok: false, error: 'unavailable' } : { ok: true };
+      return base.settle(id, call);
     },
   };
   const scene: GmScene | null =
@@ -145,7 +146,7 @@ function setup(options: Options = {}) {
     },
     boards,
     roles: options.gmEverywhere ? { roleOf: async () => 'gm' as const } : boards,
-    ledger,
+    reserver,
     clock,
     budget: options.budget ?? {
       dailyPerPersonMicrousd: 1_000_000,
@@ -216,9 +217,9 @@ describe('a turn with the scripted game master', () => {
       scenes: { load: async () => ({ blocks: [], speakerIds: ['npc-1'], gmMode: 'ia' as const }) },
       boards,
       roles: boards,
-      ledger: {
-        spent: async () => ({ ok: true, microusd: 0 }),
-        insert: async (call) => {
+      reserver: {
+        reserve: async () => ({ ok: true, id: 'reservation' }),
+        settle: async (_id, call) => {
           inserted.push(call);
           return { ok: true };
         },
@@ -594,7 +595,7 @@ describe('the spend', () => {
     });
   });
 
-  test('a ledger that cannot be read is unavailable and calls no one', async () => {
+  test('a reservation that cannot be made is unavailable and calls no one', async () => {
     const boards = table();
     const calls: string[] = [];
     const handler = createGmTurnHandler({
@@ -611,9 +612,9 @@ describe('the spend', () => {
       scenes: { load: async () => ({ blocks: [], speakerIds: [], gmMode: 'ia' as const }) },
       boards,
       roles: boards,
-      ledger: {
-        spent: async () => ({ ok: false, error: 'unavailable' }),
-        insert: async () => ({ ok: true }),
+      reserver: {
+        reserve: async () => ({ ok: false, error: 'unavailable' }),
+        settle: async () => ({ ok: true }),
       },
       clock: { now: () => new Date() },
       budget: { dailyPerPersonMicrousd: 1, monthlyTotalMicrousd: 1 },
@@ -682,7 +683,7 @@ describe('the spend', () => {
     expect(ok(await over.handler(GM, body()))).toMatchObject({ steps: 1, stop: 'out_of_budget' });
   });
 
-  test('a ledger that cannot record is logged by a fixed code and the turn goes on', async () => {
+  test('a settlement that cannot be written is logged by a fixed code and the turn goes on', async () => {
     const { handler, logs } = setup({ insert: 'fail', steps: [{ narration: say('Hi') }] });
     const reply = ok(await handler(GM, body()));
     expect(reply.blocks).toHaveLength(1);

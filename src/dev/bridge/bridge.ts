@@ -25,7 +25,7 @@ import { type BridgeEnv, readBridgeEnv } from './bridgeEnv';
 import { createBridgeGuard, DEV_ORIGINS } from './bridgeGuard';
 import { type CallRecorder, createCallRecorder } from './callRecorder';
 import { withCallsEndpoint } from './callsEndpoint';
-import { createFreeLedger, createFreeReserver } from './freeLedger';
+import { createFreeReserver } from './freeLedger';
 import { LOOPBACK, listenLocal } from './localServer';
 import { createRawCapture } from './rawCapture';
 import { createToken, writeTokenFile } from './token';
@@ -125,7 +125,6 @@ export async function startBridge(deps: BridgeDeps): Promise<{
       admin as unknown as ServerSceneApi,
       createSrdRuleProfiles(createSrdProfileSource()),
     ),
-    ledger: createFreeLedger(),
     reserver: createFreeReserver(),
     prices: freePrices([env.model]),
     log: deps.log,

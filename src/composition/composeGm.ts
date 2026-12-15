@@ -28,7 +28,7 @@ import type { CreatureSource, TextModelPort } from '../server/ai/dossierPorts';
 import { createGmHttpHandler } from '../server/ai/gmHttp';
 import type { SceneSource } from '../server/ai/gmPorts';
 import { createGmTurnHandler, DEFAULT_TURN_LIMITS } from '../server/ai/gmTurnHandler';
-import type { AiLedgerStore, SpendReserver } from '../server/ai/ports';
+import type { SpendReserver } from '../server/ai/ports';
 import { type AuthApi, createAuthenticator } from '../server/auth';
 import { createMoveHandler } from '../server/board/moveHandler';
 import { createRollHandler } from '../server/dice/rollHandler';
@@ -44,8 +44,7 @@ export type GmCompositionDeps = {
   creatures: CreatureSource;
   /** What the model reads each turn and who may speak. */
   scenes: SceneSource;
-  ledger: AiLedgerStore;
-  /** Books the spend of a dossier before it is made; the turn still goes through `ledger`. */
+  /** Books the spend of every model call before it is made, and settles it afterwards. */
   reserver: SpendReserver;
   prices: PriceTable;
   log(code: string): void;
@@ -71,7 +70,7 @@ export function visionFor(profileId: string) {
 
 /**
  * The game master's turn, wired the same way wherever it is served: the `gm` function and the local
- * bridge differ only in the model, the ledger and who holds the clients.
+ * bridge differ only in the model, the reserver and who holds the clients.
  */
 export function composeGm(deps: GmCompositionDeps): (request: Request) => Promise<Response> {
   const { admin } = deps;
@@ -86,7 +85,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     scenes: deps.scenes,
     boards,
     roles,
-    ledger: deps.ledger,
+    reserver: deps.reserver,
     clock: { now: () => new Date() },
     budget: DEFAULT_LIMITS,
     limits: DEFAULT_TURN_LIMITS,

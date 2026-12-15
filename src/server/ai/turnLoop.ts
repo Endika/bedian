@@ -1,4 +1,4 @@
-import { checkBudget, recordCall } from './budget';
+import { costOf, PRICES } from '../../domain/ai/CostLedger';
 import type {
   AiErrorCode,
   ContextBlock,
@@ -48,7 +48,7 @@ export type TurnLoopDeps<Tool extends { name: string }> = Pick<
   | 'tools'
   | 'spokeEvents'
   | 'validateToolCall'
-  | 'ledger'
+  | 'reserver'
   | 'clock'
   | 'budget'
   | 'limits'
@@ -76,8 +76,8 @@ const describe = (result: ToolResult): string => {
 };
 
 /**
- * The loop of a turn of the AI, whoever plays it. Before each model call the spend caps are checked
- * and after it the call is recorded. Each answer is checked by the code: narration that does not fit
+ * The loop of a turn of the AI, whoever plays it. Before each model call its estimate is booked
+ * against the spend caps, and after it the booking is settled with what the call really cost. Each answer is checked by the code: narration that does not fit
  * is refused, and every tool call is validated and then run. Whatever is wrong goes back to the model
  * in the next step, which is bounded by the number of steps and by the time. Effects are saved as
  * they happen, so a turn that stops early still answers with what was done.
@@ -113,14 +113,15 @@ export async function playTurn<Tool extends { name: string }>(
 
   while (steps < limits.maxSteps) {
     if (steps > 0 && now() - startedAt >= limits.timeBudgetMs) return finish('time_budget');
-    const budget = await checkBudget(
-      { store: deps.ledger, clock: deps.clock, limits: deps.budget },
+    const reserved = await deps.reserver.reserve({
       userId,
-      limits.estimateMicrousd,
-    );
-    if (!budget.ok) {
-      return budget.error === 'out_of_budget'
-        ? halt('out_of_budget', budget.scope)
+      campaignId,
+      estimateMicrousd: limits.estimateMicrousd,
+      limits: deps.budget,
+    });
+    if (!reserved.ok) {
+      return reserved.error === 'out_of_budget'
+        ? halt('out_of_budget', reserved.scope)
         : halt('unavailable');
     }
 
@@ -144,19 +145,21 @@ export async function playTurn<Tool extends { name: string }>(
     steps += 1;
     const { usage } = answer.turn;
     const { model, ...tokens } = usage;
-    const recorded = await recordCall(
-      deps.ledger,
-      {
+    const cost = costOf(tokens, model, deps.prices ?? PRICES);
+    if (cost.ok) {
+      const settled = await deps.reserver.settle(reserved.id, {
         userId,
         campaignId,
         role: play.role,
         model,
-        usage: tokens,
+        ...tokens,
+        costMicrousd: cost.microusd,
         durationMs: now() - calledAt,
-      },
-      deps.prices,
-    );
-    if (!recorded.ok) deps.log(`ledger_${recorded.error}`);
+      });
+      if (!settled.ok) deps.log(`ledger_${settled.error}`);
+    } else {
+      deps.log(`ledger_${cost.error}`);
+    }
 
     const lines: string[] = [];
     const narration = play.validateNarration(answer.turn.narration);
