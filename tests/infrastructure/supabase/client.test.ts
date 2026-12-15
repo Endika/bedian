@@ -96,6 +96,19 @@ test('the gm api invokes the gm function', async () => {
   expect(requests[0]?.url).toBe(`${URL_BASE}/functions/v1/gm`);
 });
 
+test('the copilot, companions and assets apis invoke their functions', async () => {
+  const requests = stubFetch();
+  const { copilot, companions, assets } = createSupabaseApis(URL_BASE, 'anon-key');
+  await copilot.functions.invoke('gm', { body: {} });
+  await companions.functions.invoke('gm', { body: {} });
+  await assets.functions.invoke('assets/sign', { body: {} });
+  expect(requests.map((r) => r.url)).toStrictEqual([
+    `${URL_BASE}/functions/v1/gm`,
+    `${URL_BASE}/functions/v1/gm`,
+    `${URL_BASE}/functions/v1/assets/sign`,
+  ]);
+});
+
 test('there is no access token without a session', async () => {
   stubFetch();
   expect(await createSupabaseApis(URL_BASE, 'anon-key').accessToken()).toBeNull();
