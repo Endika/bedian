@@ -16,6 +16,7 @@ const token = (label: string) => ({
   speedFeet: 25,
   hidden: false,
   ownerId: 'u1',
+  characterId: null,
   dx: 1,
   dy: 2,
 });

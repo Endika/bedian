@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { MAX_PASTED_TOKENS } from '../../../src/domain/board/BoardToken';
 import {
   MAX_PATH_STEPS,
+  type NewToken,
   parseActivateBody,
   parseCreateBody,
   parseDoorBody,
@@ -217,6 +218,9 @@ describe('parseCreateBody', () => {
 
 const OWNER = 'D0000000-0000-4000-8000-000000000003';
 
+/** The token of a place body that is a made-up one, as most tests of it are. */
+const ordinary = (body: ReturnType<typeof parsePlaceBody>) => body?.token as NewToken;
+
 describe('parsePlaceBody', () => {
   const token = (overrides: Record<string, unknown> = {}) => ({
     label: ' Orco ',
@@ -261,22 +265,23 @@ describe('parsePlaceBody', () => {
 
   test('reads the owner of a token of the party, in lower case, and takes none as none', () => {
     const party = { side: 'party', hidden: false };
-    expect(parsePlaceBody(place({ ...party, ownerId: OWNER }))?.token.ownerId).toBe(
+    expect(ordinary(parsePlaceBody(place({ ...party, ownerId: OWNER }))).ownerId).toBe(
       OWNER.toLowerCase(),
     );
-    expect(parsePlaceBody(place({ ...party, ownerId: null }))?.token.ownerId).toBeNull();
-    expect(parsePlaceBody(place(party))?.token.ownerId).toBeNull();
+    expect(ordinary(parsePlaceBody(place({ ...party, ownerId: null }))).ownerId).toBeNull();
+    expect(ordinary(parsePlaceBody(place(party))).ownerId).toBeNull();
   });
 
   test('reads the script of a background character, and takes none as none', () => {
     const ambient = { side: 'ambient', hidden: false };
     expect(
-      parsePlaceBody(place({ ...ambient, ambientScript: 'guardia-de-ronda' }))?.token.ambientScript,
+      ordinary(parsePlaceBody(place({ ...ambient, ambientScript: 'guardia-de-ronda' })))
+        .ambientScript,
     ).toBe('guardia-de-ronda');
     expect(
-      parsePlaceBody(place({ ...ambient, ambientScript: null }))?.token.ambientScript,
+      ordinary(parsePlaceBody(place({ ...ambient, ambientScript: null }))).ambientScript,
     ).toBeNull();
-    expect(parsePlaceBody(place(ambient))?.token.ambientScript).toBeNull();
+    expect(ordinary(parsePlaceBody(place(ambient))).ambientScript).toBeNull();
   });
 
   test.each([
@@ -292,24 +297,24 @@ describe('parsePlaceBody', () => {
   });
 
   test.each(['party', 'foe', 'neutral', 'ambient'])('takes the side %s', (side) => {
-    expect(parsePlaceBody(place({ side, hidden: false }))?.token.side).toBe(side);
+    expect(ordinary(parsePlaceBody(place({ side, hidden: false }))).side).toBe(side);
   });
 
   test.each(['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'])(
     'takes the category %s',
     (category) => {
-      expect(parsePlaceBody(place({ category }))?.token.category).toBe(category);
+      expect(ordinary(parsePlaceBody(place({ category }))).category).toBe(category);
     },
   );
 
   test('takes the limits themselves', () => {
-    expect(parsePlaceBody(place({ speedFeet: 0 }))?.token.speedFeet).toBe(0);
-    expect(parsePlaceBody(place({ speedFeet: 1000 }))?.token.speedFeet).toBe(1000);
-    expect(parsePlaceBody(place({ x: -10_000, y: 10_000 }))?.token).toMatchObject({
+    expect(ordinary(parsePlaceBody(place({ speedFeet: 0 }))).speedFeet).toBe(0);
+    expect(ordinary(parsePlaceBody(place({ speedFeet: 1000 }))).speedFeet).toBe(1000);
+    expect(ordinary(parsePlaceBody(place({ x: -10_000, y: 10_000 })))).toMatchObject({
       x: -10_000,
       y: 10_000,
     });
-    expect(parsePlaceBody(place({ hidden: false }))?.token.hidden).toBe(false);
+    expect(ordinary(parsePlaceBody(place({ hidden: false }))).hidden).toBe(false);
     expect(parsePlaceBody({ ...place(), version: 2 ** 31 - 1 })?.version).toBe(2 ** 31 - 1);
     expect(parsePlaceBody({ ...place(), version: 1 })?.version).toBe(1);
   });
@@ -532,9 +537,8 @@ describe('parsePlaceManyBody', () => {
 
   test('refuses them all when one carries a script it should not', () => {
     const guard = token({ side: 'ambient', ambientScript: 'guardia-de-ronda' });
-    expect(parsePlaceManyBody(many([guard, token()]))?.tokens[0]?.ambientScript).toBe(
-      'guardia-de-ronda',
-    );
+    const parsed = parsePlaceManyBody(many([guard, token()]));
+    expect((parsed?.tokens[0] as NewToken | undefined)?.ambientScript).toBe('guardia-de-ronda');
     expect(
       parsePlaceManyBody(many([guard, token({ ambientScript: 'guardia-de-ronda' })])),
     ).toBeNull();

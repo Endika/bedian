@@ -29,6 +29,8 @@ export type BoardToken = {
   ambientScript: string | null;
   /** The most feet one move may cost. */
   speedFeet: number;
+  /** How far it sees in the dark, in feet; 0 when it cannot. */
+  darkvisionFeet: number;
   light: Readonly<Record<string, unknown>> | null;
   /** Whether the party currently sees it; the server decides, never the client. */
   visibleToParty: boolean;

@@ -5,7 +5,7 @@ import { parsePlaceManyBody } from './boardBody.ts';
 import { loadBoardForGm } from './gmBoard.ts';
 import { makeNewTokens } from './newTokens.ts';
 import { PLACE_WRITE_ERRORS, type PlaceError } from './placeHandler.ts';
-import type { BoardStore, CampaignRoles } from './ports.ts';
+import type { BoardStore, CampaignRoles, CastRoster } from './ports.ts';
 import { observe } from './sight.ts';
 
 export type PlaceManyError = PlaceError;
@@ -17,6 +17,7 @@ export type PlaceManyReply =
 export type PlaceManyHandlerDeps = {
   store: BoardStore;
   roles: CampaignRoles;
+  roster: CastRoster;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;
   /** The slugs of the ambient scripts a token may carry. */
@@ -34,6 +35,7 @@ export type PlaceManyHandlerDeps = {
 export function createPlaceManyHandler({
   store,
   roles,
+  roster,
   visionFor,
   ambientScripts,
   newId,
@@ -47,7 +49,13 @@ export function createPlaceManyHandler({
     const vision = visionFor(board.profileId);
     if (!vision) return { ok: false, error: 'unavailable' };
 
-    const made = await makeNewTokens(board, roles, request.tokens, newId, request.ignoring);
+    const made = await makeNewTokens(
+      board,
+      { roles, roster },
+      request.tokens,
+      newId,
+      request.ignoring,
+    );
     if (!made.ok) return made;
     const { tokens, sight } = observe(board.map, [...board.tokens, ...made.tokens], vision);
     const saved = await store.placeTokens(board.id, made.tokens, board.version, sight);

@@ -92,14 +92,21 @@ describe('the panel of pieces', () => {
     expect(panel()).toBeNull();
   });
 
-  test('lists the seats with a character and no token, each with a place button', async () => {
+  test('lists, by person, the characters cast with no token, each with a place button', async () => {
     await table();
-    await within(panel()).findByRole('heading', { name: 'Plazas sin ficha' });
+    await within(panel()).findByRole('heading', { name: 'Colocar personajes' });
     await waitFor(() => expect(chipOf('Bran')).toBeTruthy());
     expect(within(panel()).getByRole('button', { name: 'Colocar a Bran' })).toBeTruthy();
   });
 
-  test('says so when every seat has its token', async () => {
+  test('groups them under the person of the seat and marks the principal', async () => {
+    await table();
+    const group = await within(panel()).findByRole('group', { name: 'Ben' });
+    expect(within(group).getByText('Bran')).toBeTruthy();
+    expect(within(group).getByText('principal')).toBeTruthy();
+  });
+
+  test('says so when every cast character has its token', async () => {
     const world = await tableWorld('gm', [{ id: A, name: 'La cripta' }]);
     renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
       auth: world.auth,
@@ -108,7 +115,7 @@ describe('the panel of pieces', () => {
       seats: world.seats,
     });
     await screen.findByRole('application');
-    expect(await within(panel()).findByText(/ya tiene su ficha/)).toBeTruthy();
+    expect(await within(panel()).findByText(/ya están en el tablero/)).toBeTruthy();
   });
 
   test('floats in the stage, open on a wide screen', async () => {

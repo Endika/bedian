@@ -11,10 +11,12 @@ export type PieceHandlers = {
 export function Draggable({
   piece,
   caption,
+  note,
   props,
 }: {
   piece: NewPiece;
   caption: string;
+  note?: string | undefined;
   props: PieceHandlers;
 }) {
   return (
@@ -32,6 +34,7 @@ export function Draggable({
       >
         {caption}
       </span>
+      {note && <span class="form-note">{note}</span>}
       <button
         type="button"
         class="icon-button"

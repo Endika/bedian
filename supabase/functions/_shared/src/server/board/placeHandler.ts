@@ -4,7 +4,7 @@ import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { parsePlaceBody } from './boardBody.ts';
 import { loadBoardForGm } from './gmBoard.ts';
 import { makeNewTokens } from './newTokens.ts';
-import type { BoardStore, CampaignRoles, PlaceFailure } from './ports.ts';
+import type { BoardStore, CampaignRoles, CastRoster, PlaceFailure } from './ports.ts';
 import { observe } from './sight.ts';
 
 export type PlaceError =
@@ -14,6 +14,8 @@ export type PlaceError =
   | 'out_of_bounds'
   | 'cell_occupied'
   | 'board_full'
+  | 'character_not_cast'
+  | 'character_on_board'
   | 'stale_version'
   | 'unavailable';
 
@@ -24,6 +26,7 @@ export type PlaceReply =
 export type PlaceHandlerDeps = {
   store: BoardStore;
   roles: CampaignRoles;
+  roster: CastRoster;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;
   /** The slugs of the ambient scripts a token may carry. */
@@ -43,12 +46,14 @@ export const PLACE_WRITE_ERRORS = {
  * Puts a new token on a board for the game master of its campaign. The server decides what the
  * client has no say in: the id, the size (from the category) and whether the party sees it. The token must
  * lie wholly on the map and on no other token; the ground under it is the game master's to choose. Its
- * owner, if any, must be a player of the campaign. The party's sight is worked out again with the
+ * owner, if any, must be a player of the campaign. A token made from a character (`readyTokens`) is
+ * all the sheet and the seat say. The party's sight is worked out again with the
  * token there, and saved with it.
  */
 export function createPlaceHandler({
   store,
   roles,
+  roster,
   visionFor,
   ambientScripts,
   newId,
@@ -63,7 +68,7 @@ export function createPlaceHandler({
     if (!vision) return { ok: false, error: 'unavailable' };
 
     // Stryker disable next-line ArrayDeclaration: no token id equals a made-up one, so ignoring it ignores nothing
-    const made = await makeNewTokens(board, roles, [request.token], newId, []);
+    const made = await makeNewTokens(board, { roles, roster }, [request.token], newId, []);
     if (!made.ok) return made;
     const { tokens, sight } = observe(board.map, [...board.tokens, ...made.tokens], vision);
     const saved = await store.placeTokens(board.id, made.tokens, board.version, sight);
