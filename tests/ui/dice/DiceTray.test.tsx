@@ -19,6 +19,7 @@ const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 const UNUSED: Omit<DiceGateway, 'roll'> = {
   reveal: async () => ({ ok: false, error: 'unknown' }),
   readSecret: async () => ({ ok: true, value: null }),
+  listTable: async () => ({ ok: true, value: [] }),
   exportMine: async () => ({ ok: true, value: [] }),
   exportSecretsMine: async () => ({ ok: true, value: [] }),
 };

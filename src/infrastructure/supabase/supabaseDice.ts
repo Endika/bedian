@@ -1,4 +1,9 @@
-import type { DiceError, DiceGateway, DiceResult } from '../../application/dice/DiceGateway';
+import {
+  type DiceError,
+  type DiceGateway,
+  type DiceResult,
+  TABLE_LOG_LIMIT,
+} from '../../application/dice/DiceGateway';
 import {
   type RollMessage,
   type RollSecret,
@@ -18,6 +23,21 @@ export type SupabaseDiceApi = {
   from(table: 'roll_secrets'): {
     select(columns: '*'): {
       eq(column: 'roll_id', value: string): { maybeSingle(): Reply<unknown> };
+    };
+  };
+  from(table: 'rolls'): {
+    select(columns: '*'): {
+      eq(
+        column: 'campaign_id',
+        value: string,
+      ): {
+        order(
+          column: 'created_at',
+          options: { ascending: false },
+        ): {
+          limit(count: number): Reply<unknown>;
+        };
+      };
     };
   };
 };
@@ -98,6 +118,21 @@ export function createSupabaseDice(api: SupabaseDiceApi): DiceGateway {
         if (data === null) return { ok: true as const, value: null };
         const secret = rollSecretFromRow(data);
         return secret ? { ok: true as const, value: secret } : UNKNOWN;
+      }),
+
+    listTable: (campaignId) =>
+      guarded<readonly RollMessage[]>(async () => {
+        const { data, error } = await api
+          .from('rolls')
+          .select('*')
+          .eq('campaign_id', campaignId)
+          .order('created_at', { ascending: false })
+          .limit(TABLE_LOG_LIMIT);
+        if (error || !Array.isArray(data)) return failure(error);
+        const rolls = data.map(rollMessageFromRow);
+        return rolls.every((roll): roll is RollMessage => roll !== null)
+          ? { ok: true as const, value: rolls }
+          : UNKNOWN;
       }),
 
     exportMine: () => exportAll('export_rolls', rollMessageFromRow),

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { useRoute } from 'preact-iso';
 import { UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
@@ -11,11 +11,14 @@ import {
   type RollMessage,
   type RollSecret,
 } from '../../application/dice/RollMessage';
+import { mayReadSecret, mergeTableLog } from '../../application/dice/tableLog';
 import { withBase } from '../../application/navigation/paths';
 import type { GmMode } from '../../domain/campaign/tableSettings';
 import { useProfile } from '../auth/ProfileProvider';
 import { useSessionState } from '../auth/SessionProvider';
 import { TableBoard } from '../board/TableBoard';
+import { useRefreshWhileVisible } from '../board/useRefreshWhileVisible';
+import { useSeats } from '../board/useSeats';
 import { useSandbox } from '../campaign/useSandbox';
 import { DiceTray } from '../dice/DiceTray';
 import { DieStage } from '../dice/DieStage';
@@ -29,6 +32,8 @@ const TITLE = 'Mesa';
 const LEAD =
   'Tira los dados y deja constancia: cada tirada la decide el servidor, no el dado de la pantalla.';
 const YOU = 'Tú';
+const SOMEONE = 'Alguien de la mesa';
+const LOG_REFRESH_MS = 5000;
 
 type Phase = 'idle' | 'waiting' | 'animating';
 
@@ -42,10 +47,13 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   const [turns, setTurns] = useState(0);
   const isGm = role === 'gm';
   const [phase, setPhase] = useState<Phase>('idle');
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
   const [shakeSides, setShakeSides] = useState(20);
   const [active, setActive] = useState<OpenRoll | null>(null);
   const [log, setLog] = useState<readonly RollMessage[]>([]);
   const [secrets, setSecrets] = useState<Readonly<Record<string, RollSecret>>>({});
+  const secretsRef = useRef<Readonly<Record<string, RollSecret>>>({});
   const [revealError, setRevealError] = useState<string | null>(null);
   const [allowPhysical, setAllowPhysical] = useState(false);
   const [settingsError, setSettingsError] = useState<string | null>(null);
@@ -76,11 +84,38 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
     else setSettingsError(campaignErrorMessage(result.error));
   };
 
-  // The log holds only the rolls this person made in this session.
-  const whoOf = () => displayName ?? YOU;
+  const seats = useSeats(campaignId, true, LOG_REFRESH_MS);
+  const whoOf = (roll: RollMessage) =>
+    roll.actorId === userId
+      ? (displayName ?? YOU)
+      : (seats.find((seat) => seat.userId === roll.actorId)?.displayName ?? SOMEONE);
+
+  // Everyone's rolls, so a roll the gm reveals reaches the whole table; the secrets this person may read come with them.
+  // While a die is in the air the list waits: it would write the result into the log before it lands.
+  const refreshLog = async () => {
+    if (phaseRef.current !== 'idle') return;
+    const listed = await dice.listTable(campaignId);
+    if (!listed.ok || phaseRef.current !== 'idle') return;
+    setLog((held) => mergeTableLog(held, listed.value, userId));
+    const unread = listed.value.filter(
+      (roll) => !secretsRef.current[roll.id] && mayReadSecret(roll, userId, isGm),
+    );
+    for (const roll of unread) {
+      const secret = await dice.readSecret(roll.id);
+      if (secret.ok && secret.value) {
+        const kept = secret.value;
+        secretsRef.current = { ...secretsRef.current, [roll.id]: kept };
+        setSecrets(secretsRef.current);
+      }
+    }
+  };
+  useEffect(() => {
+    refreshLog();
+  }, [campaignId, isGm]);
+  useRefreshWhileVisible(refreshLog, LOG_REFRESH_MS);
 
   const settle = (roll: RollMessage) => {
-    setLog((rolls) => [roll, ...rolls.filter((known) => known.id !== roll.id)]);
+    setLog((rolls) => mergeTableLog(rolls, [roll], userId));
     setPhase('idle');
     setTurns((count) => count + 1);
   };
@@ -91,7 +126,8 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
     const secret = await dice.readSecret(roll.id);
     if (secret.ok && secret.value) {
       const kept = secret.value;
-      setSecrets((known) => ({ ...known, [roll.id]: kept }));
+      secretsRef.current = { ...secretsRef.current, [roll.id]: kept };
+      setSecrets(secretsRef.current);
     }
     settle(roll);
   };

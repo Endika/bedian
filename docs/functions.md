@@ -122,6 +122,15 @@ The code is `src/domain/dice/commitment.ts` (shared with the function); the brow
 with `crypto.subtle.digest` (`verifyCommitment`), so the client does not need to trust the server once
 the commitment was published.
 
+### The log of the table
+
+The table reads `rolls` directly (`DiceGateway.listTable`, the latest 50 of the campaign) every few
+seconds while the page is on screen. Row level security lets a member read every row of their table:
+public rolls with their result and sealed rolls with none, so a gm roll reaches the players as a sealed
+card and as a full one once a gm reveals it. The client leaves out the sealed `self` rolls of others
+(`mergeTableLog`). The list is not merged while a die is in the air, so a result never reaches the log
+before the die lands. Names come from the seats of the table.
+
 ### Revealing
 
 `POST /functions/v1/roll` with `{ "action": "reveal", "rollId": "<uuid>" }` (`src/server/dice/revealHandler.ts`).

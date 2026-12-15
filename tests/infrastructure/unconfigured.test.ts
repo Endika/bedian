@@ -81,6 +81,7 @@ test('the dice adapter answers network to everything', async () => {
   expect(await dice.roll({} as never)).toStrictEqual(network);
   expect(await dice.reveal('r')).toStrictEqual(network);
   expect(await dice.readSecret('r')).toStrictEqual(network);
+  expect(await dice.listTable('c')).toStrictEqual(network);
   expect(await dice.exportMine()).toStrictEqual(network);
   expect(await dice.exportSecretsMine()).toStrictEqual(network);
 });
