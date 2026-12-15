@@ -155,8 +155,10 @@ describe('the tokens left once what is out of sight is taken away', () => {
   });
 
   test('the party is always shown, even in the dark', () => {
-    const scene = buildScene(view([party({ x: 6, y: 6 }), foe('o', 7, 7)], cutMap()), 'Cripta', ME);
+    const scene = buildScene(view([party({ x: 6, y: 6 }), foe('o', 1, 6)], cutMap()), 'Cripta', ME);
     expect(ids(scene)).toStrictEqual(['p1']);
+    const near = buildScene(view([party({ x: 6, y: 6 }), foe('o', 7, 7)], cutMap()), 'Cripta', ME);
+    expect(ids(near)).toStrictEqual(['p1', 'o']);
   });
 
   test('a big foe is shown when any cell of its space is in sight', () => {
