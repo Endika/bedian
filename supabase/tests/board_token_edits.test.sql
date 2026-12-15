@@ -147,7 +147,7 @@ select throws_ok(
 
 -- Removing
 select is(
-  public.board_apply_remove((select board_id from made), '22222222-2222-4222-8222-222222222222', public.tmp_version(), null, 'AQ==', '{}'),
+  public.board_apply_remove((select board_id from made), '22222222-2222-4222-8222-222222222222', public.tmp_version(), null, 3, 'AQ==', '{}'),
   public.tmp_version(),
   'removing answers the version of the board'
 );
@@ -163,7 +163,7 @@ select is(
 );
 select is(
   public.board_apply_remove((select board_id from made), '11111111-1111-4111-8111-111111111111', public.tmp_version(),
-    '{"edges":"EQ==","zones":[],"tokens":[],"lights":[]}', 'AQ==', '{}'),
+    '{"edges":"EQ==","zones":[],"tokens":[],"lights":[]}', 3, 'AQ==', '{}'),
   public.tmp_version(),
   'removing a token that carried a light'
 );
@@ -173,14 +173,14 @@ select is(
   'writes the whole map without the light in the same step'
 );
 select throws_ok(
-  format($$ select public.board_apply_remove(%L, %L, %s, null, 'AQ==', '{}') $$,
+  format($$ select public.board_apply_remove(%L, %L, %s, null, 3, 'AQ==', '{}') $$,
     (select board_id from made), '11111111-1111-4111-8111-111111111111', public.tmp_version()),
   'P0002',
   null,
   'removing a token that is not there is refused'
 );
 select throws_ok(
-  format($$ select public.board_apply_remove(%L, %L, %s, null, 'AQ==', '{}') $$,
+  format($$ select public.board_apply_remove(%L, %L, %s, null, 3, 'AQ==', '{}') $$,
     (select board_id from made), '11111111-1111-4111-8111-111111111111', public.tmp_version() - 1),
   '40001',
   null,
@@ -191,7 +191,7 @@ select throws_ok(
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
 select throws_ok(
-  $$ select public.board_apply_remove('0a000000-0000-0000-0000-000000000001', '11111111-1111-4111-8111-111111111111', 1, null, 'AQ==', '{}') $$,
+  $$ select public.board_apply_remove('0a000000-0000-0000-0000-000000000001', '11111111-1111-4111-8111-111111111111', 1, null, 3, 'AQ==', '{}') $$,
   '42501',
   null,
   'a signed-in person, the game master or not, cannot call the functions that write tokens'
@@ -203,13 +203,13 @@ select ok(
      from pg_proc where oid in (
        'public.board_lock_at(uuid, int)'::regprocedure,
        'public.board_apply_place(uuid, int, jsonb, text, uuid[])'::regprocedure,
-       'public.board_apply_remove(uuid, uuid, int, jsonb, text, uuid[])'::regprocedure,
+       'public.board_apply_remove(uuid, uuid, int, jsonb, int, text, uuid[])'::regprocedure,
        'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[])'::regprocedure)),
   'they run as their owner with an empty search path'
 );
 select ok(
   has_function_privilege('service_role', 'public.board_apply_place(uuid, int, jsonb, text, uuid[])', 'execute')
-    and has_function_privilege('service_role', 'public.board_apply_remove(uuid, uuid, int, jsonb, text, uuid[])', 'execute')
+    and has_function_privilege('service_role', 'public.board_apply_remove(uuid, uuid, int, jsonb, int, text, uuid[])', 'execute')
     and has_function_privilege('service_role', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[])', 'execute')
     and not has_function_privilege('authenticated', 'public.board_lock_at(uuid, int)', 'execute')
     and not has_function_privilege('anon', 'public.board_apply_place(uuid, int, jsonb, text, uuid[])', 'execute')

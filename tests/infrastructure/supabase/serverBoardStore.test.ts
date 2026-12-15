@@ -331,6 +331,7 @@ describe('removeToken', () => {
           p_token_id: 't1',
           p_version: 4,
           p_secret: null,
+          p_schema_version: 3,
           p_explored: 'BQ==',
           p_seen: ['f1', 'f2'],
         },
@@ -340,7 +341,10 @@ describe('removeToken', () => {
 
   test('sends the packed whole map when a light went with the token', async () => {
     const { calls } = await remove({ data: 5, error: null }, secretMap);
-    expect(calls[0]?.[2]).toMatchObject({ p_secret: packMap(secretMap) });
+    expect(calls[0]?.[2]).toMatchObject({
+      p_secret: packMap(secretMap),
+      p_schema_version: 3,
+    });
   });
 
   test.each([
