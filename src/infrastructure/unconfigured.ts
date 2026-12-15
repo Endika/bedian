@@ -129,7 +129,7 @@ export function createUnconfiguredGm(): GmGateway {
 }
 
 export function createUnconfiguredWriter(): CampaignWriter {
-  return { draft: async () => UNAVAILABLE };
+  return { draft: async () => UNAVAILABLE, draftMap: async () => UNAVAILABLE };
 }
 
 export function createUnconfiguredCompanions(): CompanionWriter {

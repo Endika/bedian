@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { mapFromJson } from '../../../src/application/board/generated/mapJson';
 import { packMap } from '../../../src/application/board/mapCodec';
 import {
   BRIDGE_CALL_TIMEOUT_MS,
@@ -16,6 +17,7 @@ import type { OllamaFetch } from '../../../src/infrastructure/ai/ollamaChat';
 import { asText, draft } from '../../application/ai/dossierFixtures';
 import { RAW_CLERIC } from '../../application/campaign/companion/companionFixtures';
 import { openMap } from '../../domain/board/moveFixtures';
+import { RAW_PLAN } from '../../domain/board/plan/planFixtures';
 
 const REPLY = JSON.stringify({ narration: [{ kind: 'narration', text: 'Hola' }], toolCalls: [] });
 const request = {
@@ -437,6 +439,55 @@ describe('starting the bridge', () => {
     expect(companion.character.data.classes[0].level).toBe(3);
     expect(stdins).toHaveLength(1);
     expect(stdins[0]).toContain('"Una clériga gruñona."');
+    expect(stdins[0]).toContain('- "arañas"');
+    expect(logs).toStrictEqual([]);
+  });
+
+  test('draws a map with the model of the environment, from the plan it describes', async () => {
+    const admin = {
+      from: () => {
+        const chain: Record<string, unknown> = {
+          select: () => chain,
+          eq: () => chain,
+          maybeSingle: async () => ({
+            data: {
+              role: 'gm',
+              profile_id: 'srd-5.2',
+              play_mode: 'normal',
+              gm_mode: 'ia',
+              lines: ['arañas'],
+              veils: [],
+              romance: false,
+            },
+            error: null,
+          }),
+        };
+        return chain;
+      },
+    };
+    const stdins: string[] = [];
+    const { bridge, call, logs } = await start({
+      createClient: (_url, key) =>
+        key === 'service-key'
+          ? admin
+          : { auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) } },
+      run: async (_args, stdin) => {
+        stdins.push(stdin);
+        return {
+          exitCode: 0,
+          stdout: JSON.stringify({ result: JSON.stringify(RAW_PLAN), usage: { input_tokens: 4 } }),
+          timedOut: false,
+        };
+      },
+    });
+    const response = await call(
+      { 'X-Bridge-Token': bridge.token, Authorization: `Bearer ${JWT}` },
+      { action: 'draft-map', campaignId: TURN.campaignId, request: 'Una cripta.' },
+    );
+    expect(response.status).toBe(200);
+    expect(mapFromJson((await response.json()).map)?.name).toBe('Cripta del pantano');
+    expect(stdins).toHaveLength(1);
+    expect(stdins[0]).toContain('"Una cripta."');
     expect(stdins[0]).toContain('- "arañas"');
     expect(logs).toStrictEqual([]);
   });

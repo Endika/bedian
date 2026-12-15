@@ -1,18 +1,25 @@
 import { draftDossier } from '../../src/application/ai/dossierDraft';
+import { draftMap } from '../../src/application/ai/mapDraft';
+import { mapToJson } from '../../src/application/board/generated/mapJson';
 import type { CampaignWriter } from '../../src/application/campaign/dossier/CampaignWriter';
 import { PRICES } from '../../src/domain/ai/CostLedger';
+import { DRAFT_MAP_ACTION } from '../../src/domain/board/plan/mapRequest';
 import { DEFAULT_TABLE_SETTINGS } from '../../src/domain/campaign/tableSettings';
 import type { SupabaseGmApi } from '../../src/infrastructure/supabase/supabaseGm';
 import { DEFAULT_LIMITS } from '../../src/server/ai/budget';
 import { createDossierHandler } from '../../src/server/ai/dossierHandler';
 import type { TextModelPort } from '../../src/server/ai/dossierPorts';
 import { createGmHttpHandler } from '../../src/server/ai/gmHttp';
+import { createMapDraftHandler } from '../../src/server/ai/mapDraftHandler';
 import { asText, CREATURES } from '../application/ai/dossierFixtures';
 import type { WriterFixture } from '../application/campaign/dossier/CampaignWriter.contract';
 import { createFakeCampaignStore } from './fakeCampaigns';
 import { createScriptedTextModel, SCRIPTED_USAGE, type TextStep } from './scriptedTextModel';
 
 const JWT = 'aaa.bbb.ccc';
+
+const isMapRequest = (body: unknown): boolean =>
+  typeof body === 'object' && body !== null && 'action' in body && body.action === DRAFT_MAP_ACTION;
 const TABLE = { profileId: 'srd-5.2', tableSettings: DEFAULT_TABLE_SETTINGS };
 const SONNET = 'eu.anthropic.claude-sonnet-4-6';
 
@@ -36,32 +43,46 @@ export function makeServerWriterFixture(
       return answer.ok ? { ...answer, usage: { ...SCRIPTED_USAGE, model: SONNET } } : answer;
     },
   };
+  const common = {
+    roles: {
+      roleOf: async (campaignId: string, user: string) =>
+        campaigns.roleOf(campaignId, user) ?? null,
+    },
+    tables: { load: async () => TABLE },
+    model,
+    reserver: {
+      reserve: async () => {
+        const over = blocked;
+        blocked = false;
+        return over
+          ? ({ ok: false, error: 'out_of_budget', scope: 'daily' } as const)
+          : ({ ok: true, id: 'reservation' } as const);
+      },
+      settle: async () => ({ ok: true }) as const,
+    },
+    clock: { now: () => new Date('2026-12-14T10:00:00Z') },
+    budget: DEFAULT_LIMITS,
+    prices: PRICES,
+    log: () => {},
+  };
+  const dossiers = createDossierHandler({
+    ...common,
+    creatures: { load: async (profileId) => (profileId === 'srd-5.2' ? CREATURES : null) },
+    draft: (metered, input) =>
+      draftDossier({ model: metered, newId: () => crypto.randomUUID() }, input),
+  });
+  const maps = createMapDraftHandler({
+    ...common,
+    draft: async (metered, input) => {
+      const drafted = await draftMap({ model: metered, newId: () => crypto.randomUUID() }, input);
+      return drafted.ok ? { ok: true, map: mapToJson(drafted.map) } : drafted;
+    },
+  });
   const apiFor = (userId: string): SupabaseGmApi => {
     const handle = createGmHttpHandler({
       allowedOrigin: 'https://app.example',
       authenticate: async () => userId,
-      turn: createDossierHandler({
-        roles: { roleOf: async (campaignId, user) => campaigns.roleOf(campaignId, user) ?? null },
-        tables: { load: async () => TABLE },
-        creatures: { load: async (profileId) => (profileId === 'srd-5.2' ? CREATURES : null) },
-        model,
-        draft: (metered, input) =>
-          draftDossier({ model: metered, newId: () => crypto.randomUUID() }, input),
-        reserver: {
-          reserve: async () => {
-            const over = blocked;
-            blocked = false;
-            return over
-              ? { ok: false, error: 'out_of_budget', scope: 'daily' }
-              : { ok: true, id: 'reservation' };
-          },
-          settle: async () => ({ ok: true }),
-        },
-        clock: { now: () => new Date('2026-12-14T10:00:00Z') },
-        budget: DEFAULT_LIMITS,
-        prices: PRICES,
-        log: () => {},
-      }),
+      turn: (user, body) => (isMapRequest(body) ? maps(user, body) : dossiers(user, body)),
     });
     return {
       functions: {
@@ -84,8 +105,11 @@ export function makeServerWriterFixture(
     as: (userId) => createWriter(apiFor(userId)),
     campaign: (ownerId) => campaigns.seedCampaign(ownerId, 'La mina'),
     addPlayer: (campaignId, userId) => campaigns.addPlayer(campaignId, userId),
-    willDraft: (...dossiers) => {
-      script.push(...dossiers.map(asText));
+    willDraft: (...drafts) => {
+      script.push(...drafts.map(asText));
+    },
+    willDraftMap: (...plans) => {
+      script.push(...plans.map((plan) => JSON.stringify(plan)));
     },
     willFail(error) {
       if (error === 'out_of_budget') blocked = true;

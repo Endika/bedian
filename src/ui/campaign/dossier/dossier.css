@@ -324,3 +324,9 @@ html:has(.dossier) {
   display: grid;
   gap: var(--space-2);
 }
+
+.dossier-map-notice {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}

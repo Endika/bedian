@@ -4,6 +4,7 @@ import { buildCompanion, readChoices } from '../character/companion/buildCompani
 import { buildCompanionPrompt, type CompanionPromptInput } from './companionPrompt.ts';
 import { buildRetryPrompt, type DraftIssue } from './dossierPrompt.ts';
 import type { AiErrorCode } from './GameMasterAI.ts';
+import { readJson } from './readJson.ts';
 import type { BudgetScope, TextModel, TextRequest } from './TextModel.ts';
 
 export type CompanionOutcome =
@@ -14,19 +15,6 @@ type Attempt =
   | { ok: true; companion: GeneratedCompanion }
   | { ok: false; error: AiErrorCode; scope?: BudgetScope }
   | { ok: false; error: 'invalid_draft'; text: string; issues: readonly DraftIssue[] };
-
-const parse = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    // Not JSON as it is: the caller tries the object inside it.
-  }
-  return undefined;
-};
-
-/** The JSON of the text, or else the object between its first `{` and its last `}`, whatever surrounds it. */
-const readJson = (text: string): unknown =>
-  parse(text) ?? parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
 
 /**
  * Asks the model for a companion and builds it. The model only chooses: its choices must be options

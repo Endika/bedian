@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
+import { mapToJson } from '../../../src/application/board/generated/mapJson';
 import type { DraftRequest } from '../../../src/application/campaign/dossier/CampaignWriter';
 import { createSupabaseCampaignWriter } from '../../../src/infrastructure/supabase/supabaseCampaignWriter';
 import type { SupabaseGmApi } from '../../../src/infrastructure/supabase/supabaseGm';
+import { mapOf } from '../../application/board/generated/generatedMapFixtures';
 import { asJson, makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 
 type Reply = { data?: unknown; error?: unknown } | { throws: unknown };
@@ -116,6 +118,66 @@ describe('draft', () => {
       error: 'unknown',
     });
     expect(await fakeApi({ throws: new Error('x') }).writer.draft(REQUEST)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+  });
+});
+
+describe('draftMap', () => {
+  const MAP_REQUEST = { campaignId: 'c', request: 'Una cripta.' };
+  const sent = () => JSON.parse(JSON.stringify(mapToJson(mapOf())));
+
+  test('calls gm with the map action, the campaign and the request, and nothing else', async () => {
+    const { writer, calls } = fakeApi({ data: { map: sent() } });
+    await writer.draftMap({ ...MAP_REQUEST, players: { count: 1, levels: [1] } } as never);
+    expect(calls).toStrictEqual([
+      { name: 'gm', body: { action: 'draft-map', campaignId: 'c', request: 'Una cripta.' } },
+    ]);
+  });
+
+  test('gives the map the function answered, read again with the rules of every map', async () => {
+    const { writer } = fakeApi({ data: { map: sent() } });
+    expect(await writer.draftMap(MAP_REQUEST)).toStrictEqual({ ok: true, value: mapOf() });
+  });
+
+  test('does not trust an answer that is not a map', async () => {
+    const broken = { ...sent(), name: '  ' };
+    for (const data of [null, {}, { map: null }, { map: broken }, sent()]) {
+      expect(await fakeApi({ data }).writer.draftMap(MAP_REQUEST)).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    }
+  });
+
+  test.each([
+    'invalid_request',
+    'not_found',
+    'out_of_budget',
+    'unavailable',
+    'invalid_reply',
+    'timeout',
+    'invalid_draft',
+  ])('reads the code %s of the function', async (code) => {
+    const { writer } = fakeApi({ error: httpError({ error: code }) });
+    expect(await writer.draftMap(MAP_REQUEST)).toStrictEqual({ ok: false, error: code });
+  });
+
+  test('keeps the spend cap the function hit', async () => {
+    const { writer } = fakeApi({ error: httpError({ error: 'out_of_budget', scope: 'monthly' }) });
+    expect(await writer.draftMap(MAP_REQUEST)).toStrictEqual({
+      ok: false,
+      error: 'out_of_budget',
+      scope: 'monthly',
+    });
+  });
+
+  test('a request that never arrived is network, and anything else that goes wrong is unknown', async () => {
+    expect(
+      await fakeApi({ throws: new TypeError('offline') }).writer.draftMap(MAP_REQUEST),
+    ).toStrictEqual({ ok: false, error: 'network' });
+    expect(await fakeApi({ throws: new Error('x') }).writer.draftMap(MAP_REQUEST)).toStrictEqual({
       ok: false,
       error: 'unknown',
     });

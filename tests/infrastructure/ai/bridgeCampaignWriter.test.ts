@@ -1,9 +1,11 @@
 import { expect, test } from 'vitest';
+import { mapToJson } from '../../../src/application/board/generated/mapJson';
 import { createBridgeCampaignWriter } from '../../../src/infrastructure/ai/bridgeCampaignWriter';
 import {
   BRIDGE_TOKEN_HEADER,
   BRIDGE_TOKEN_PATH,
 } from '../../../src/infrastructure/ai/bridgeProtocol';
+import { mapOf } from '../../application/board/generated/generatedMapFixtures';
 import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 
 const REQUEST = {
@@ -47,4 +49,18 @@ test('reads the token, then posts the draft to the bridge with the token and the
 test('reads the refusals of the bridge as the function reads its own', async () => {
   const { writer } = setup(() => Response.json({ error: 'invalid_draft' }, { status: 502 }));
   expect(await writer.draft(REQUEST)).toStrictEqual({ ok: false, error: 'invalid_draft' });
+});
+
+test('draws a map through the bridge, with the same token and JWT, under the map action', async () => {
+  const { writer, calls } = setup(() => Response.json({ map: mapToJson(mapOf()) }));
+  expect(await writer.draftMap({ campaignId: 'c', request: 'Una cripta.' })).toStrictEqual({
+    ok: true,
+    value: mapOf(),
+  });
+  expect(calls[1]?.init?.headers).toMatchObject({ [BRIDGE_TOKEN_HEADER]: 'the-token' });
+  expect(JSON.parse(calls[1]?.init?.body as string)).toStrictEqual({
+    action: 'draft-map',
+    campaignId: 'c',
+    request: 'Una cripta.',
+  });
 });

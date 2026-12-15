@@ -3,9 +3,12 @@ import { draftCompanion } from '../application/ai/companionDraft.ts';
 import { draftDossier } from '../application/ai/dossierDraft.ts';
 import type { GameMasterAI } from '../application/ai/GameMasterAI.ts';
 import { GM_TOOLS, validateToolCall } from '../application/ai/gmTools.ts';
+import { draftMap } from '../application/ai/mapDraft.ts';
 import { spokeEvents, validateNarration } from '../application/ai/narration.ts';
+import { mapToJson } from '../application/board/generated/mapJson.ts';
 import { companionToJson } from '../application/campaign/companion/companionJson.ts';
 import type { PriceTable } from '../domain/ai/CostLedger.ts';
+import { DRAFT_MAP_ACTION } from '../domain/board/plan/mapRequest.ts';
 import {
   COMPANION_ACTION,
   COMPANION_TURN_ACTION,
@@ -42,6 +45,7 @@ import type { CreatureSource, TextModelPort } from '../server/ai/dossierPorts.ts
 import { createGmHttpHandler } from '../server/ai/gmHttp.ts';
 import type { SceneSource } from '../server/ai/gmPorts.ts';
 import { createGmTurnHandler, DEFAULT_TURN_LIMITS } from '../server/ai/gmTurnHandler.ts';
+import { createMapDraftHandler } from '../server/ai/mapDraftHandler.ts';
 import type { SpendReserver } from '../server/ai/ports.ts';
 import { type AuthApi, createAuthenticator } from '../server/auth.ts';
 import { createMoveHandler } from '../server/board/moveHandler.ts';
@@ -174,12 +178,27 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     prices: deps.prices,
     log: deps.log,
   });
+  const map = createMapDraftHandler({
+    model: deps.text,
+    roles,
+    tables: createServerCampaignTables(admin),
+    draft: async (model, input) => {
+      const drafted = await draftMap({ model, newId }, input);
+      return drafted.ok ? { ok: true, map: mapToJson(drafted.map) } : drafted;
+    },
+    reserver: deps.reserver,
+    clock: { now: () => new Date() },
+    budget: DEFAULT_LIMITS,
+    prices: deps.prices,
+    log: deps.log,
+  });
   return createGmHttpHandler({
     allowedOrigin: deps.allowedOrigin,
     authenticate: (jwt) => createAuthenticator(deps.authApiFor(jwt))(jwt),
     turn: (userId, body) => {
       const action = isRecord(body) ? body.action : undefined;
       if (action === DRAFT_ACTION) return dossier(userId, body);
+      if (action === DRAFT_MAP_ACTION) return map(userId, body);
       if (action === COMPANION_ACTION) return companion(userId, body);
       if (action === COMPANION_TURN_ACTION) return companionTurn(userId, body);
       return turn(userId, body);
