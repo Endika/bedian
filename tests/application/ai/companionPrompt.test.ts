@@ -48,9 +48,8 @@ describe('the instructions', () => {
 });
 
 describe('the prompt', () => {
-  const { user } = buildCompanionPrompt(INPUT);
-
   test('has, in this order, the table settings, the options, the level and the quoted concept', () => {
+    const { user } = buildCompanionPrompt(INPUT);
     expect(user.split('\n\n')).toStrictEqual([
       renderTableSettings(INPUT.tableSettings),
       expect.stringMatching(/^# Options\n/),
@@ -60,11 +59,13 @@ describe('the prompt', () => {
   });
 
   test('quotes the lines and the veils of the table as data', () => {
+    const { user } = buildCompanionPrompt(INPUT);
     expect(user).toContain('- "arañas"');
     expect(user).toContain('- "violencia"');
   });
 
   test('lists every species, class, background, alignment and ability of the profile by id', () => {
+    const { user } = buildCompanionPrompt(INPUT);
     for (const table of [
       profile.species,
       profile.classes,
@@ -77,20 +78,24 @@ describe('the prompt', () => {
   });
 
   test('says for each class how many skills to pick, from which, and its subclasses', () => {
+    const { user } = buildCompanionPrompt(INPUT);
     expect(user).toContain(
       '- cleric (Clérigo): pick 2 skills of history, insight, medicine, persuasion, religion; subclasses: life-domain (Dominio de la vida)',
     );
   });
 
   test('says which abilities each background offers', () => {
+    const { user } = buildCompanionPrompt(INPUT);
     expect(user).toContain('- acolyte (Acólito): abilities int, wis, cha');
   });
 
   test('gives the standard array', () => {
+    const { user } = buildCompanionPrompt(INPUT);
     expect(user).toContain('Standard array of scores: 15, 14, 13, 12, 10, 8');
   });
 
   test('lists the options one line each, with ids and names, in the order of the profile', () => {
+    const { user } = buildCompanionPrompt(INPUT);
     const lines = user.split('\n\n')[1]?.split('\n') as string[];
     expect(lines[0]).toBe('# Options');
     expect(lines[1]).toBe(

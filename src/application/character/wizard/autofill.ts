@@ -115,10 +115,11 @@ function fillOriginFeats(start: WizardDraft, profile: RuleProfile): WizardDraft 
           ? []
           : itemsOfReference(profile, { categoryId: spec.toolCategoryId }).map(({ id }) => id);
       // Stryker restore ConditionalExpression,ArrayDeclaration
+      // The reducer takes picks only up to the count of the feat
       const picks = [
         ...skills.map((id) => ({ field: 'skillIds' as const, id })),
         ...tools.map((id) => ({ field: 'toolIds' as const, id })),
-      ].slice(0, spec.count);
+      ];
       return picks.reduce(
         (next, { field, id }) =>
           run(next, profile, { type: 'toggle-feat-pick', source, field, id }),
