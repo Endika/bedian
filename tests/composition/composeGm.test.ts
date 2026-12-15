@@ -41,10 +41,6 @@ function setup(options: { role?: string; authStatus?: number } = {}) {
     text: noText,
     creatures: noCreatures,
     scenes: { load: async () => ({ blocks: [], speakerIds: [], gmMode: 'ia' as const }) },
-    ledger: {
-      spent: async () => ({ ok: true, microusd: 0 }),
-      insert: async () => ({ ok: true }),
-    },
     reserver: createFakeSpendReserver(),
     prices: PRICES,
     log: (code) => logs.push(code),

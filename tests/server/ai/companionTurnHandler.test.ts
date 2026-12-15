@@ -17,10 +17,11 @@ import type {
   RawToolCall,
   TurnLimits,
 } from '../../../src/server/ai/gmPorts';
-import type { AiLedgerStore, NewAiCall } from '../../../src/server/ai/ports';
+import type { NewAiCall, SpendReserver } from '../../../src/server/ai/ports';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
+import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 import { sequenceRng } from '../../fakes/sequenceRng';
 import { board, T1, T2, table } from '../board/boardFixtures';
 
@@ -82,19 +83,18 @@ function setup(options: Options = {}) {
       ? steps(index)
       : (steps[index] ?? { narration: speech(T1, 'Done.') });
 
-  const ledger: AiLedgerStore = {
-    async spent(userId) {
-      queries.push({ userId });
-      const mine = inserted.filter((call) => userId === null || call.userId === userId);
-      return {
-        ok: true,
-        microusd:
-          (options.spentToday ?? 0) + mine.reduce((sum, call) => sum + call.costMicrousd, 0),
-      };
+  const base = createFakeSpendReserver({
+    dailySpent: options.spentToday ?? 0,
+    monthlySpent: options.spentToday ?? 0,
+  });
+  const reserver: SpendReserver = {
+    async reserve(request) {
+      queries.push({ userId: request.userId });
+      return base.reserve(request);
     },
-    async insert(call) {
+    async settle(id, call) {
       inserted.push(call);
-      return { ok: true };
+      return base.settle(id, call);
     },
   };
   const scene: CompanionScene | null =
@@ -134,7 +134,7 @@ function setup(options: Options = {}) {
     },
     boards,
     roles: options.gmEverywhere ? { roleOf: async () => 'gm' as const } : boards,
-    ledger,
+    reserver,
     clock: { now: () => new Date(time) },
     budget: options.budget ?? {
       dailyPerPersonMicrousd: 1_000_000,

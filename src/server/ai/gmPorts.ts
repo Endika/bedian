@@ -2,7 +2,7 @@ import type { PriceTable, TokenUsage } from '../../domain/ai/CostLedger';
 import type { GmMode } from '../../domain/campaign/tableSettings';
 import type { BoardStore, CampaignRoles } from '../board/ports';
 import type { BudgetLimits } from './budget';
-import type { AiLedgerStore, Clock } from './ports';
+import type { Clock, SpendReserver } from './ports';
 
 /*
  * The server may not import the application layer, so the shapes it shares with `src/application/ai`
@@ -96,7 +96,8 @@ export type GmTurnDeps<Tool extends { name: string }> = {
   scenes: SceneSource;
   boards: BoardStore;
   roles: CampaignRoles;
-  ledger: AiLedgerStore;
+  /** Books the spend of each model call before it is made. */
+  reserver: SpendReserver;
   clock: Clock;
   budget: BudgetLimits;
   limits: TurnLimits;

@@ -61,10 +61,6 @@ function setup(
       },
     },
     scenes: { load: async () => null },
-    ledger: {
-      spent: async () => ({ ok: true, microusd: 0 }),
-      insert: async () => ({ ok: true }),
-    },
     reserver,
     prices: PRICES,
     log: () => {},

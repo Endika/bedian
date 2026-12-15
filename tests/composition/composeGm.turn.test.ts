@@ -17,7 +17,9 @@ import type { PriceTable } from '../../src/domain/ai/CostLedger';
 import { computeCommitment } from '../../src/domain/dice/commitment';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
-import type { AiLedgerStore, NewAiCall } from '../../src/server/ai/ports';
+import { DEFAULT_LIMITS } from '../../src/server/ai/budget';
+import { DEFAULT_TURN_LIMITS } from '../../src/server/ai/gmTurnHandler';
+import type { NewAiCall, SpendReserver } from '../../src/server/ai/ports';
 import { openMap } from '../domain/board/moveFixtures';
 import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
 import { noCreatures, noText } from '../server/ai/noDossier';
@@ -122,7 +124,7 @@ function fakeAdmin(profileId: string) {
 function setup(options: { profile?: string; steps: GameMasterResult[]; ledgerFails?: boolean }) {
   const world = fakeAdmin(options.profile ?? 'srd-5.2');
   const requests: GameMasterRequest[] = [];
-  const spent: [string | null, Date, Date][] = [];
+  const spent: Parameters<SpendReserver['reserve']>[0][] = [];
   const inserted: NewAiCall[] = [];
   const logs: string[] = [];
   const queue = [...options.steps];
@@ -132,14 +134,15 @@ function setup(options: { profile?: string; steps: GameMasterResult[]; ledgerFai
       return queue.shift() as GameMasterResult;
     },
   };
-  const ledger: AiLedgerStore = {
-    spent: async (userId, from, to) => {
-      spent.push([userId, from, to]);
-      return { ok: true, microusd: 0 };
+  const base = createFakeSpendReserver({ settleFails: options.ledgerFails === true });
+  const reserver: SpendReserver = {
+    async reserve(request) {
+      spent.push(request);
+      return base.reserve(request);
     },
-    insert: async (call) => {
+    async settle(id, call) {
       inserted.push(call);
-      return options.ledgerFails ? { ok: false, error: 'unavailable' } : { ok: true };
+      return base.settle(id, call);
     },
   };
   const handle = composeGm({
@@ -148,8 +151,7 @@ function setup(options: { profile?: string; steps: GameMasterResult[]; ledgerFai
     text: noText,
     creatures: noCreatures,
     scenes: { load: async () => ({ blocks: [], speakerIds: [], gmMode: 'ia' as const }) },
-    ledger,
-    reserver: createFakeSpendReserver(),
+    reserver,
     prices: PRICES,
     log: (code) => logs.push(code),
     authApiFor: () => ({ getUser: async () => ({ data: { user: { id: USER } }, error: null }) }),
@@ -304,15 +306,20 @@ describe('a whole turn through the composition', () => {
     expect(logs).toStrictEqual(['ledger_unavailable']);
   });
 
-  test('checks the spend caps against its own clock, for the UTC day of the call', async () => {
-    const { play, spent } = setup({ steps: [answer({})] });
-    const { before, after } = await play();
-    expect(spent.length).toBeGreaterThan(0);
-    const [userId, from, to] = spent[0] as (typeof spent)[number];
-    expect(userId).toBe(USER);
-    const midnight = (at: number) => new Date(at).setUTCHours(0, 0, 0, 0);
-    expect([midnight(before), midnight(after)]).toContain(from.getTime());
-    expect(to.getTime() - from.getTime()).toBe(86_400_000);
+  test('books the estimate of the turn for the person and the table, and settles it as the game master', async () => {
+    const { play, spent, inserted } = setup({ steps: [answer({})] });
+    await play();
+    expect(spent).toStrictEqual([
+      {
+        userId: USER,
+        campaignId: CAMPAIGN,
+        estimateMicrousd: DEFAULT_TURN_LIMITS.estimateMicrousd,
+        limits: DEFAULT_LIMITS,
+      },
+    ]);
+    expect(inserted.map((call) => [call.userId, call.campaignId, call.role])).toStrictEqual([
+      [USER, CAMPAIGN, 'gm'],
+    ]);
   });
 });
 

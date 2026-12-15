@@ -1,5 +1,5 @@
 begin;
-select plan(40);
+select plan(42);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -13,8 +13,8 @@ select col_default_is('public', 'ai_calls', 'estimated', 'false', 'and a call is
 select ok(not has_function_privilege('authenticated', 'public.ai_reserve(uuid, uuid, bigint, bigint, bigint)', 'execute'), 'authenticated cannot reserve');
 select ok(not has_function_privilege('anon', 'public.ai_reserve(uuid, uuid, bigint, bigint, bigint)', 'execute'), 'nor can anon');
 select ok(has_function_privilege('service_role', 'public.ai_reserve(uuid, uuid, bigint, bigint, bigint)', 'execute'), 'the service role can');
-select ok(not has_function_privilege('authenticated', 'public.ai_settle(uuid, uuid, text, int, int, int, int, bigint, int)', 'execute'), 'authenticated cannot settle');
-select ok(has_function_privilege('service_role', 'public.ai_settle(uuid, uuid, text, int, int, int, int, bigint, int)', 'execute'), 'the service role can settle');
+select ok(not has_function_privilege('authenticated', 'public.ai_settle(uuid, uuid, text, int, int, int, int, bigint, int, text)', 'execute'), 'authenticated cannot settle');
+select ok(has_function_privilege('service_role', 'public.ai_settle(uuid, uuid, text, int, int, int, int, bigint, int, text)', 'execute'), 'the service role can settle');
 
 -- caps: 100 a day for a person, 1000 a month for everybody
 select is(
@@ -182,6 +182,16 @@ select is(
   1,
   'a call that is never settled keeps its estimate'
 );
+-- the role of a turn
+delete from public.ai_calls;
+create temp table turn_booking as
+  select (public.ai_reserve('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', null, 10, 100, 1000) ->> 'id')::uuid as id;
+select is(
+  public.ai_settle((select id from turn_booking), 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'sonnet', 1, 1, 1, 1, 1, 1, 'companion'),
+  true,
+  'a reservation is settled under the role of the turn'
+);
+select is((select role from public.ai_calls where id = (select id from turn_booking)), 'companion', 'and keeps that role');
 select ok(not has_table_privilege('authenticated', 'public.ai_calls', 'update'), 'nobody but the service role can edit a call');
 select policies_are('public', 'ai_calls', array['ai_calls_select_own'], 'the policies are still only the read one');
 
