@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.108.0](https://github.com/Endika/bedian/compare/v0.107.0...v0.108.0) (2026-12-15)
+
+
+### Features
+
+* prepare a campaign from an adventure of the catalog ([d8188b8](https://github.com/Endika/bedian/commit/d8188b80f5174022a21ee702dedc38420d332b93))
+
 ## [0.107.0](https://github.com/Endika/bedian/compare/v0.106.0...v0.107.0) (2026-12-15)
 
 
