@@ -148,7 +148,10 @@ describe('the scene of a companion', () => {
   });
 
   test('is not told what only the game master knows: a copy reads as any other token', async () => {
-    const copy = { ...tokenRow('t-copy', ALDARA, 'Aldara'), token_secrets: { copy_of: 't-a' } };
+    const copy = {
+      ...tokenRow('t-copy', ALDARA, 'Aldara'),
+      token_secrets: { copy_of: 't-a', real_label: null, real_side: null },
+    };
     const world = worldWith({
       tokens: ok([tokenRow('t-b', BRUNILDA, 'Brunilda'), tokenRow('t-a', ALDARA, 'Aldara'), copy]),
     });

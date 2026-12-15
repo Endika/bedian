@@ -1,5 +1,5 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
-import { isShownToPlayers } from '../../domain/board/BoardToken';
+import { isShownToPlayers, shownToPlayers } from '../../domain/board/BoardToken';
 import type { Dossier } from '../../domain/campaign/dossier/Dossier';
 import type { PlayMode, TableSettings } from '../../domain/campaign/tableSettings';
 import type { Character } from '../../domain/character/Character';
@@ -256,19 +256,26 @@ function renderRoll(
 
 /** What only the game master knows of the tokens, which the narration must keep from the players. */
 function renderSecrets(tokens: readonly BoardToken[]): string[] {
-  const copies = tokens.filter((token) => token.copyOf !== null);
-  return copies.length === 0
+  const secrets = tokens.flatMap((t) => [
+    ...(t.copyOf === null
+      ? []
+      : [`- token ${t.id} is an illusory copy of token ${t.copyOf}, which is the real one`]),
+    ...(t.cover === null
+      ? []
+      : [
+          `- token ${t.id} is shown to the players as ${quote(t.cover.label)} (${t.cover.side}) but it really is ${quote(t.label)} (${t.side})`,
+        ]),
+  ]);
+  return secrets.length === 0
     ? []
     : [
         'Secrets of the game master (the players do not know them: never reveal them in narration):',
-        ...copies.map(
-          (t) => `- token ${t.id} is an illusory copy of token ${t.copyOf}, which is the real one`,
-        ),
+        ...secrets,
       ];
 }
 
 export function renderScene(scene: SceneView): string {
-  const inSight = scene.tokens.filter(isShownToPlayers);
+  const inSight = scene.tokens.filter(isShownToPlayers).map(shownToPlayers);
   const tokens = inSight.map(
     (t) => `- ${t.id} "${t.label}" (${t.side}) at ${t.x},${t.y}, size ${t.size}`,
   );

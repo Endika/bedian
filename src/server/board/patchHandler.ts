@@ -36,7 +36,8 @@ const WRITE_ERRORS = {
  * Only a token of the party has an owner, who must be a player of the campaign, so one that leaves the
  * party loses it and none can be given to another; and a token of the party is never hidden, as players
  * always see it. A token with copies, or a copy, is not changed (`token_linked`): a difference
- * between the two would tell which is which. Asking for what already is
+ * between the two would tell which is which. Nor is the name or the side of a disguised token, as
+ * the cover and the truth would part: it is uncovered first. Asking for what already is
  * writes nothing and keeps the version. Otherwise the party's sight is worked out again, as a new
  * side may be a new watcher or a new thing to watch, and saved with the change.
  */
@@ -81,9 +82,11 @@ export function createPatchHandler({ store, roles, visionFor }: PatchHandlerDeps
       changed.label === current.label &&
       changed.ownerId === current.ownerId;
     if (same) return { ok: true, version: board.version, tokens: board.tokens };
-    if (current.copyOf !== null || board.tokens.some((token) => token.copyOf === current.id)) {
-      return { ok: false, error: 'token_linked' };
-    }
+    const linked =
+      current.copyOf !== null || board.tokens.some((token) => token.copyOf === current.id);
+    const recovered =
+      current.cover !== null && (changed.label !== current.label || changed.side !== current.side);
+    if (linked || recovered) return { ok: false, error: 'token_linked' };
 
     const { tokens, sight } = observe(
       board.map,

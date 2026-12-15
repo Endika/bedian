@@ -115,6 +115,9 @@ export type CopyRequest = RemoveTokenRequest & { count: number };
 /** The new version, the ids the server gave the copies and every token of the board. */
 export type CopyAnswer = { version: number; tokenIds: string[]; tokens: BoardToken[] };
 
+/** The name and the side the group is to see of a token that is something else. */
+export type DisguiseRequest = RemoveTokenRequest & { label: string; side: 'foe' | 'neutral' };
+
 /** The copies of a token to take away, whether it is the original or one of them; with no token, every copy of the board. */
 export type RemoveCopiesRequest = { boardId: string; version: number; tokenId?: string };
 
@@ -181,6 +184,10 @@ export type BoardGateway = {
   patch(request: PatchTokenRequest): Promise<BoardResult<TokensAnswer>>;
   /** Only for the game master. Makes copies of a token that look exactly like it: only the game master is told which is the real one. */
   copy(request: CopyRequest): Promise<BoardResult<CopyAnswer>>;
+  /** Only for the game master. Makes a token show the group another name and side; the truth stays with the server and the game master. */
+  disguise(request: DisguiseRequest): Promise<BoardResult<TokensAnswer>>;
+  /** Only for the game master. Uncovers a disguised token: the group is shown what it is. */
+  reveal(request: RemoveTokenRequest): Promise<BoardResult<TokensAnswer>>;
   /** Only for the game master. Takes the copies of a token, or all the copies of the board, away at once. */
   removeCopies(request: RemoveCopiesRequest): Promise<BoardResult<TokensAnswer>>;
   /** The boards of a campaign the person is shown, oldest first: a player is shown only the active one. */

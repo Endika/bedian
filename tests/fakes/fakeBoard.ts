@@ -8,6 +8,7 @@ import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
 import { createActivateHandler } from '../../src/server/board/activateHandler';
 import { createCopyHandler } from '../../src/server/board/copyHandler';
 import { createCreateHandler } from '../../src/server/board/createHandler';
+import { createDisguiseHandler } from '../../src/server/board/disguiseHandler';
 import { createDoorHandler } from '../../src/server/board/doorHandler';
 import { createMoveHandler } from '../../src/server/board/moveHandler';
 import { createPatchHandler } from '../../src/server/board/patchHandler';
@@ -16,6 +17,7 @@ import { createPlaceManyHandler } from '../../src/server/board/placeManyHandler'
 import type { LoadedBoard } from '../../src/server/board/ports';
 import { createRemoveCopiesHandler } from '../../src/server/board/removeCopiesHandler';
 import { createRemoveHandler } from '../../src/server/board/removeHandler';
+import { createRevealHandler } from '../../src/server/board/revealHandler';
 import { createViewHandler } from '../../src/server/board/viewHandler';
 import {
   createFakeBoardCreator,
@@ -83,6 +85,8 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
     newId: () => `a6000000-0000-4000-8000-${String(++copied).padStart(12, '0')}`,
   });
   const removeCopies = createRemoveCopiesHandler({ store, roles: store, visionFor });
+  const disguise = createDisguiseHandler({ store, roles: store, visionFor });
+  const reveal = createRevealHandler({ store, roles: store, visionFor });
   const library = createFakeMapLibrary();
   const creator = createFakeBoardCreator([initial.campaignId]);
   let created = 0;
@@ -165,6 +169,18 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
               ok: true,
               value: { version: reply.version, tokenIds: reply.tokenIds, tokens: reply.tokens },
             }
+          : failure(reply);
+      },
+      async disguise({ label, side, ...request }) {
+        const reply = await disguise(userId, { ...request, label, side });
+        return reply.ok
+          ? { ok: true, value: { version: reply.version, tokens: reply.tokens } }
+          : failure(reply);
+      },
+      async reveal(request) {
+        const reply = await reveal(userId, request);
+        return reply.ok
+          ? { ok: true, value: { version: reply.version, tokens: reply.tokens } }
           : failure(reply);
       },
       async removeCopies(request) {

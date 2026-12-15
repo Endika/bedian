@@ -24,7 +24,7 @@ const MESSAGES: Record<BoardError, string> = {
   no_room_for_copies:
     'No hay sitio alrededor de la ficha para tantas copias: haz sitio o pide menos.',
   token_linked:
-    'Esa ficha tiene copias, o es una: quítalas antes de cambiarla, o se notaría cuál es la real.',
+    'Esa ficha tiene copias, es una copia o lleva un disfraz: quita las copias o revélala antes de cambiarla.',
   character_not_cast:
     'Ese personaje ya no está asignado a ninguna plaza de la mesa: asígnalo de nuevo y colócalo.',
   character_on_board: 'Ese personaje ya está en el tablero: no hace falta colocarlo otra vez.',

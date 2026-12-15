@@ -6,6 +6,7 @@ import {
   parseActivateBody,
   parseCopyBody,
   parseCreateBody,
+  parseDisguiseBody,
   parseDoorBody,
   parseMoveBody,
   parsePatchBody,
@@ -400,6 +401,42 @@ describe('parseRemoveCopiesBody', () => {
     ['null', null],
   ])('refuses %s', (_name, value) => {
     expect(parseRemoveCopiesBody(value)).toBeNull();
+  });
+});
+
+describe('parseDisguiseBody', () => {
+  const disguise = (overrides: Record<string, unknown> = {}) => ({
+    boardId: BOARD,
+    tokenId: TOKEN,
+    version: 3,
+    label: '  La posadera ',
+    side: 'neutral',
+    ...overrides,
+  });
+
+  test('reads the token and the cover, with the name trimmed and the ids in lower case', () => {
+    expect(parseDisguiseBody(disguise({ junk: 1 }))).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      tokenId: TOKEN.toLowerCase(),
+      version: 3,
+      cover: { label: 'La posadera', side: 'neutral' },
+    });
+    expect(parseDisguiseBody(disguise({ side: 'foe' }))?.cover.side).toBe('foe');
+  });
+
+  test.each([
+    ['the party as a side', disguise({ side: 'party' })],
+    ['scenery as a side', disguise({ side: 'ambient' })],
+    ['no side', disguise({ side: undefined })],
+    ['no name', disguise({ label: undefined })],
+    ['an empty name', disguise({ label: '   ' })],
+    ['a name that is no text', disguise({ label: 4 })],
+    ['a name with control characters', disguise({ label: 'a\u0007b' })],
+    ['a name too long', disguise({ label: 'a'.repeat(41) })],
+    ['a token that is no uuid', disguise({ tokenId: 'x' })],
+    ['null', null],
+  ])('refuses %s', (_name, body) => {
+    expect(parseDisguiseBody(body)).toBeNull();
   });
 });
 

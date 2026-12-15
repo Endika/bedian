@@ -161,7 +161,7 @@ not used; the function above is the single source of the rolls.
 
 ## The `board` function
 
-`POST /functions/v1/board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies` and `board/activate`, with the person's JWT. The body is at
+`POST /functions/v1/board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal` and `board/activate`, with the person's JWT. The body is at
 most 16 KiB. The server is the authority: it loads the whole map (`board_secrets`, real secret doors
 included) and the tokens, and takes nothing from the client but the cells it wants to walk.
 
@@ -285,6 +285,18 @@ campaign (a player and an outsider are told `404 board_not_found`), and only on 
   the copies of the board without `tokenId`, in one write, one version (`board_apply_remove_many`); no copy
   is `404 token_not_found`. The scene of the game master's AI lists them apart, as data, under
   "Secrets of the game master"; a companion reads the scene as a player does.
+- **Disguises.** `disguise { boardId, tokenId, version, label, side }`, only the `gm`: the group is shown
+  the token as `label` (a clean name of 1 to 40 characters) and `side` (`foe` or `neutral`, never the party or
+  scenery). Only a `foe` or a `neutral` with no character, no copies and not a copy wears one
+  (`400 invalid_request`, `409 token_linked`); a cover equal to what the token is, is `400`, and the cover it has
+  already writes nothing. `public.tokens` holds the cover (what players read, by RLS, by realtime and by every
+  answer), and the truth lives in `public.token_secrets` (`real_label`, `real_side`). The answers to the `gm`
+  carry the truth as `label`/`side` and the cover as `cover`; `tokensFor` replaces the face of the token by
+  its cover for everyone else and answers `cover: null`. `reveal { boardId, tokenId, version }` writes the truth
+  back and drops the secret. `patch` cannot change the name or the side of a disguised token (`409 token_linked`),
+  and a disguised token is not copied. The sight of the party is worked out with the truth: a foe and a
+  neutral are watched the same way. The scene of the game master's AI lists the token as the party sees it and,
+  under "Secrets of the game master", the truth, quoted.
 - `patch`: at least one of the four. `ownerId` (a `player` of the campaign, or `null` to take it away) only
   fits a token that is of the party once the change is made (`400 invalid_request` if not; `422
   owner_not_player` for someone who is not a player); a token that leaves the party loses its owner. A

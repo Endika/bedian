@@ -56,6 +56,7 @@ describe('placing a token', () => {
       speedFeet: 20,
       darkvisionFeet: 0,
       copyOf: null,
+      cover: null,
       light: null,
       visibleToParty: true,
       hidden: true,
@@ -320,6 +321,7 @@ describe('placing a character of the cast', () => {
       speedFeet: 25,
       darkvisionFeet: 60,
       copyOf: null,
+      cover: null,
       light: null,
       visibleToParty: false,
       hidden: false,
@@ -360,6 +362,7 @@ describe('placing a character of the cast', () => {
       speedFeet: 25,
       darkvisionFeet: 60,
       copyOf: null,
+      cover: null,
       hidden: false,
     });
   });

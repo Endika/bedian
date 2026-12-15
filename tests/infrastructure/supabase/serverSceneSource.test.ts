@@ -200,7 +200,10 @@ describe('the scene of a board', () => {
       {
         table: 'tokens',
         steps: [
-          ['select', '*, token_secrets!token_secrets_token_id_fkey(copy_of)'],
+          [
+            'select',
+            '*, token_secrets!token_secrets_token_id_fkey(copy_of, real_label, real_side)',
+          ],
           ['eq', 'board_id', BOARD],
         ],
       },
@@ -329,7 +332,7 @@ describe('who sees what', () => {
     const copy = tokenRow({
       id: 't-copy',
       x: 2,
-      token_secrets: { copy_of: 't-aldara' },
+      token_secrets: { copy_of: 't-aldara', real_label: null, real_side: null },
     });
     const { load } = setup(worldWith({ tokens: ok([tokenRow({}), copy]) }));
     const text = allText(await load()) as string;

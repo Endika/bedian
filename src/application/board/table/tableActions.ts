@@ -86,6 +86,10 @@ function ask(
       return gateway.copy({ ...request, count: command.count });
     case 'removeCopies':
       return gateway.removeCopies(request);
+    case 'disguise':
+      return gateway.disguise({ ...request, label: command.label, side: command.side });
+    case 'reveal':
+      return gateway.reveal(request);
     case 'remove':
       return gateway.remove(request);
   }

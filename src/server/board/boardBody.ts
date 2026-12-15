@@ -1,4 +1,10 @@
-import { MAX_COPIES, MAX_PASTED_TOKENS, MAX_SPEED_FEET } from '../../domain/board/BoardToken';
+import {
+  COVER_SIDES,
+  MAX_COPIES,
+  MAX_PASTED_TOKENS,
+  MAX_SPEED_FEET,
+  type TokenCover,
+} from '../../domain/board/BoardToken';
 import { cleanBoardName } from '../../domain/board/boardName';
 import type { DoorAction } from '../../domain/board/doors';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
@@ -232,6 +238,24 @@ export function parseRemoveCopiesBody(body: unknown): RemoveCopiesBody | null {
         version: body.version,
         tokenId: tokenId === null ? null : tokenId.toLowerCase(),
       }
+    : null;
+}
+
+export type DisguiseBody = {
+  boardId: string;
+  tokenId: string;
+  version: number;
+  cover: TokenCover;
+};
+
+/** Reads the body of a disguise request, or returns null: a clean name and the side the group will see, a foe or a neutral. */
+export function parseDisguiseBody(body: unknown): DisguiseBody | null {
+  const target = parseRemoveBody(body);
+  if (!target) return null;
+  const { label, side } = body as Record<string, unknown>;
+  const clean = typeof label === 'string' ? cleanTokenLabel(label) : null;
+  return clean !== null && COVER_SIDES.some((allowed) => allowed === side)
+    ? { ...target, cover: { label: clean, side: side as TokenCover['side'] } }
     : null;
 }
 

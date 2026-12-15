@@ -16,6 +16,7 @@ import {
 } from '../../application/board/table/tableMessages';
 import { tokenAt } from '../../application/board/table/tokenControl';
 import {
+  coverCommand,
   entriesOf,
   type MenuCommand,
   type MenuEntry,
@@ -202,7 +203,10 @@ export function useGmTools({
       },
       rename(typed) {
         if (control.busy()) return;
-        const command = renameCommand(token, typed);
+        const command =
+          typeof step === 'object' && 'cover' in step
+            ? coverCommand(token, step.cover, typed)
+            : renameCommand(token, typed);
         if (command) run(token, command);
         else dismiss();
       },

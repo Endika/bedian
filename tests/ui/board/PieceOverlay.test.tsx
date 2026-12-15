@@ -218,9 +218,9 @@ describe('what is drawn for a group of tokens', () => {
   });
 
   test('what only the game master knows is dotted over the whole footprint', () => {
-    const marks = show({ secrets: [{ id: 's1', x: 2, y: 1, size: 2 }] }).querySelectorAll(
-      '.piece-secret',
-    );
+    const marks = show({
+      secrets: [{ id: 's1', kind: 'copy', x: 2, y: 1, size: 2 }],
+    }).querySelectorAll('.piece-secret');
     expect([...marks].map((mark) => attrs(mark, ['x', 'y', 'width', 'height']))).toStrictEqual([
       { x: '90', y: '60', width: '80', height: '80' },
     ]);

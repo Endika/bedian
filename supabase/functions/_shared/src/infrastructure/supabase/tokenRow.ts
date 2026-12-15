@@ -1,5 +1,5 @@
 // Generated from src/infrastructure/supabase/tokenRow.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import type { BoardToken } from '../../domain/board/BoardToken.ts';
+import { type BoardToken, shownFace } from '../../domain/board/BoardToken.ts';
 import type { SizeCategory, TokenSide } from '../../domain/board/GridMap.ts';
 
 export type TokenRow = {
@@ -20,47 +20,71 @@ export type TokenRow = {
 };
 
 /** What `public.token_secrets` keeps of a token: only the server reads it, never the web. */
-export type SecretRow = { copy_of: string | null };
+export type SecretRow = {
+  copy_of: string | null;
+  real_label: string | null;
+  real_side: TokenCoverSide | null;
+};
+
+type TokenCoverSide = NonNullable<BoardToken['cover']>['side'];
 
 /** A row of `public.tokens` read by the server, with the secret that goes with it if there is one. */
 export type StoredTokenRow = TokenRow & { token_secrets?: SecretRow | null };
 
 /** The columns the server reads of a token: the row and its secret, which players never read. */
-export const TOKEN_COLUMNS = '*, token_secrets!token_secrets_token_id_fkey(copy_of)';
+export const TOKEN_COLUMNS =
+  '*, token_secrets!token_secrets_token_id_fkey(copy_of, real_label, real_side)';
 
 /** A token as the server writes it: the row, and the secret that goes in its own table. */
 export type TokenWrite = TokenRow & { copy_of: string | null };
 
-/** The token a row of `public.tokens` and its secret stand for. */
-export const toToken = (row: StoredTokenRow): BoardToken => ({
-  id: row.id,
-  side: row.side,
-  ownerId: row.owner_id,
-  characterId: row.character_id,
-  x: row.x,
-  y: row.y,
-  size: row.size,
-  category: row.category,
-  label: row.label,
-  speedFeet: row.speed_feet,
-  darkvisionFeet: row.darkvision_feet,
-  light: row.light,
-  visibleToParty: row.visible_to_party,
-  hidden: row.hidden,
-  copyOf: row.token_secrets?.copy_of ?? null,
-});
+/**
+ * The token a row of `public.tokens` and its secret stand for. The row holds what the group is shown:
+ * for a disguised token that is the cover, and the truth is the one of its secret.
+ */
+export const toToken = (row: StoredTokenRow): BoardToken => {
+  const secret = row.token_secrets;
+  const token: BoardToken = {
+    id: row.id,
+    side: row.side,
+    ownerId: row.owner_id,
+    characterId: row.character_id,
+    x: row.x,
+    y: row.y,
+    size: row.size,
+    category: row.category,
+    label: row.label,
+    speedFeet: row.speed_feet,
+    darkvisionFeet: row.darkvision_feet,
+    light: row.light,
+    visibleToParty: row.visible_to_party,
+    hidden: row.hidden,
+    copyOf: secret?.copy_of ?? null,
+    cover: null,
+  };
+  return secret?.real_label && secret.real_side
+    ? {
+        ...token,
+        label: secret.real_label,
+        side: secret.real_side,
+        cover: { label: row.label, side: row.side as TokenCoverSide },
+      }
+    : token;
+};
 
-/** The row of `public.tokens` a token is stored as, without the board it belongs to, and its secret. */
+/**
+ * The row of `public.tokens` a token is stored as, without the board it belongs to, and its secret.
+ * The row is what players read, so it holds the face the group is shown, never the truth of a disguise.
+ */
 export const toTokenRow = (token: BoardToken): TokenWrite => ({
   id: token.id,
-  side: token.side,
+  ...shownFace(token),
   owner_id: token.ownerId,
   character_id: token.characterId,
   x: token.x,
   y: token.y,
   size: token.size,
   category: token.category,
-  label: token.label,
   speed_feet: token.speedFeet,
   darkvision_feet: token.darkvisionFeet,
   light: token.light as TokenRow['light'],

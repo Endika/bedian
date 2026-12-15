@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import {
+  asksName,
   copiesEntries,
+  coverCommand,
   entriesOf,
   isLinked,
   leaveNotice,
@@ -21,11 +23,12 @@ const labels = (entries: { label: string }[]) => entries.map((entry) => entry.la
 describe('the menu of a token', () => {
   test('of a foe hides it, changes its side, renames it and removes it', () => {
     const entries = rootEntries(foe());
-    expect(ids(entries)).toStrictEqual(['hidden', 'side', 'rename', 'copies', 'remove']);
+    expect(ids(entries)).toStrictEqual(['hidden', 'side', 'rename', 'cover', 'copies', 'remove']);
     expect(labels(entries)).toStrictEqual([
       'Ocultar a los jugadores',
       'Cambiar bando',
       'Renombrar',
+      'Disfrazar',
       'Hacer copias',
       'Quitar',
     ]);
@@ -105,6 +108,59 @@ describe('the menu of a token that has copies, or is one', () => {
     expect(isLinked(original, [original])).toBe(false);
     expect(isLinked(original, [original, twin])).toBe(true);
     expect(isLinked(twin, [])).toBe(true);
+  });
+});
+
+describe('the disguise of a token', () => {
+  const covered = foe({ cover: { label: 'La posadera', side: 'neutral' } });
+
+  test("is offered to a foe or a neutral that is nobody's character, and to nobody else", () => {
+    expect(ids(rootEntries(foe()))).toContain('cover');
+    expect(ids(rootEntries(foe({ side: 'neutral' })))).toContain('cover');
+    expect(ids(rootEntries(ally()))).not.toContain('cover');
+    expect(ids(rootEntries(foe({ side: 'ambient' })))).not.toContain('cover');
+    expect(ids(rootEntries(foe({ characterId: 'c1' })))).not.toContain('cover');
+  });
+
+  test('of a disguised token is changed or taken off, not renamed or given another side', () => {
+    const entries = rootEntries(covered);
+    expect(ids(entries)).toStrictEqual(['hidden', 'cover', 'reveal', 'remove']);
+    expect(entries[2]).toMatchObject({
+      label: 'Revelar',
+      command: { kind: 'reveal', done: 'La ficha «Orco» deja ver quién es.' },
+    });
+  });
+
+  test('first asks which side the group will take the token for, then for a name', () => {
+    expect(labels(entriesOf('cover', foe(), []))).toStrictEqual([
+      'Que parezca hostil',
+      'Que parezca neutral',
+    ]);
+    expect(entriesOf('cover', foe(), [])[1]?.command).toStrictEqual({
+      kind: 'step',
+      step: { cover: 'neutral' },
+    });
+    expect(entriesOf({ cover: 'neutral' }, foe(), [])).toStrictEqual([]);
+    expect(asksName({ cover: 'foe' })).toBe(true);
+    expect(asksName('rename')).toBe(true);
+    expect(asksName('root')).toBe(false);
+    expect(asksName({ leave: 'foe' })).toBe(false);
+  });
+
+  test('is the name typed, trimmed and cut to the length of a name, with the side chosen', () => {
+    expect(coverCommand(foe(), 'neutral', '  La posadera ')).toStrictEqual({
+      kind: 'disguise',
+      label: 'La posadera',
+      side: 'neutral',
+      done: 'La ficha «Orco» se muestra al grupo como «La posadera», neutral: solo tú sabes quién es.',
+    });
+    expect(coverCommand(foe(), 'foe', 'a'.repeat(60))).toMatchObject({ label: 'a'.repeat(40) });
+  });
+
+  test('is nothing when the name is empty or it is what the token already is', () => {
+    expect(coverCommand(foe(), 'neutral', '   ')).toBeNull();
+    expect(coverCommand(foe(), 'foe', 'Orco')).toBeNull();
+    expect(coverCommand(foe(), 'neutral', 'Orco')).not.toBeNull();
   });
 });
 

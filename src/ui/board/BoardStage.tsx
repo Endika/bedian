@@ -165,7 +165,9 @@ function LoadedStage({
   const status = useTransient(control.message, control.messageSeq, STATUS_MS);
   const menuStep = gm.menu.open?.step;
   const menuNotice =
-    gm.menu.open && typeof menuStep === 'object' ? leaveNotice(gm.menu.open.token) : null;
+    gm.menu.open && typeof menuStep === 'object' && 'leave' in menuStep
+      ? leaveNotice(gm.menu.open.token)
+      : null;
   const summaryId = `board-summary-${board.id}`;
   const panelId = `board-pieces-${board.id}`;
   const helpId = `board-help-${board.id}`;
