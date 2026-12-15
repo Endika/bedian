@@ -2,7 +2,11 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
-import { draftKey } from '../../../src/application/board/editor/draftStore';
+import {
+  createDraftStore,
+  draftKey,
+  NEVER_SAVED,
+} from '../../../src/application/board/editor/draftStore';
 import { placeToken } from '../../../src/application/board/editor/EditorCommand';
 import type { MapRepository } from '../../../src/application/board/MapRepository';
 import { DRAFT_KEPT_MESSAGE, mapErrorMessage } from '../../../src/application/board/messages';
@@ -2310,5 +2314,60 @@ describe('the panel and what is selected', () => {
     tap(canvas, 1, 1);
     fireEvent.change(field('Luz brillante (pies)'), { target: { value: '20' } });
     expect(within(inspector()).queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('a map the AI drew, which was never stored', () => {
+  async function openGenerated() {
+    const auth = await signedIn();
+    const store = createFakeMapStore();
+    const maps = store.as(USER);
+    const drafts = createDraftStore(localStorage, USER);
+    drafts.save(ID, { name: 'Cripta generada', map: blankMap(9, 7), baseUpdatedAt: NEVER_SAVED });
+    renderApp(`/bedian/mapas/${ID}`, { auth, maps });
+    await canvasOf();
+    return { maps };
+  }
+
+  test('opens as it was drawn, unsaved, and says so', async () => {
+    const { maps } = await openGenerated();
+    expect(screen.getByText(/Este mapa aún no está guardado/)).toBeTruthy();
+    expect(summary()).toContain('9 por 7');
+    expect(isOff(button('Guardar'))).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Descartar cambios' })).toBeNull();
+    const stored = await maps.get(ID);
+    expect(stored.ok && stored.value).toBeNull();
+  });
+
+  test('saving creates the map in the library with the name it was given, and the note goes away', async () => {
+    const { maps } = await openGenerated();
+    fireEvent.click(button('Guardar'));
+    await waitFor(() => expect(storedDraft()).toBeNull());
+    const stored = await maps.get(ID);
+    expect(stored.ok && stored.value?.name).toBe('Cripta generada');
+    expect(screen.queryByText(/Este mapa aún no está guardado/)).toBeNull();
+    expect(isOff(button('Guardar'))).toBe(true);
+  });
+
+  test('keeps the draft when the library cannot be reached, with the note still there', async () => {
+    const auth = await signedIn();
+    const offline = createFakeMapStore({ failWith: 'network' }).as(USER);
+    createDraftStore(localStorage, USER).save(ID, {
+      name: 'Cripta generada',
+      map: blankMap(9, 7),
+      baseUpdatedAt: NEVER_SAVED,
+    });
+    renderApp(`/bedian/mapas/${ID}`, { auth, maps: offline });
+    await canvasOf();
+    fireEvent.click(button('Guardar'));
+    expect(await screen.findByText(DRAFT_KEPT_MESSAGE)).toBeTruthy();
+    expect(storedDraft()).not.toBeNull();
+    expect(screen.getByText(/Este mapa aún no está guardado/)).toBeTruthy();
+  });
+
+  test('a map that was stored does not carry the note', async () => {
+    await openEditor();
+    await canvasOf();
+    expect(screen.queryByText(/Este mapa aún no está guardado/)).toBeNull();
   });
 });

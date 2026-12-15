@@ -19,6 +19,7 @@ function manualWriter() {
         calls.push(request);
         answers.push(resolve);
       }),
+    draftMap: () => Promise.reject(new Error('a run of dossiers never asks for a map')),
   };
   return {
     writer,

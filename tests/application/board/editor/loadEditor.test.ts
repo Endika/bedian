@@ -3,6 +3,7 @@ import { blankMap } from '../../../../src/application/board/editor/blankMap';
 import {
   createDraftStore,
   type DraftStorage,
+  NEVER_SAVED,
 } from '../../../../src/application/board/editor/draftStore';
 import { paintTerrain } from '../../../../src/application/board/editor/EditorCommand';
 import { loadEditor } from '../../../../src/application/board/editor/loadEditor';
@@ -98,6 +99,25 @@ describe('loadEditor', () => {
       orphan: draft,
     });
     expect(items.size).toBe(1);
+  });
+
+  test('a map that was never stored opens from its draft, which has no stored map to compare with', async () => {
+    const { maps, drafts, items } = setup();
+    const map = blankMap(6, 6);
+    drafts.save(ID, { name: 'Cripta', map, baseUpdatedAt: NEVER_SAVED });
+    expect(await loadEditor(maps, drafts, ID)).toEqual({
+      ok: true,
+      start: { name: 'Cripta', saved: null, map, baseUpdatedAt: NEVER_SAVED, stale: false },
+    });
+    expect(items.size).toBe(1);
+  });
+
+  test('a draft of a map that was never stored, when the map has been stored since, is a change from an older version', async () => {
+    const { maps, drafts } = setup();
+    const { map } = await create(maps);
+    drafts.save(ID, { name: 'Cripta', map, baseUpdatedAt: NEVER_SAVED });
+    const loaded = await loadEditor(maps, drafts, ID);
+    expect(loaded.ok && loaded.start.stale).toBe(true);
   });
 
   test('a map that does not exist and has no draft is just not found', async () => {
