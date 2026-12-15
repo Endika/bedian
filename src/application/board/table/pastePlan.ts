@@ -27,7 +27,7 @@ export function nearestFreeCell(
     let bestDistance = Number.POSITIVE_INFINITY;
     for (let y = origin.y - radius; y <= origin.y + radius; y++) {
       for (let x = origin.x - radius; x <= origin.x + radius; x++) {
-        // Stryker disable next-line EqualityOperator: the cells inside the ring were refused by the rings before it
+        // Stryker disable next-line EqualityOperator,ConditionalExpression: the cells inside the ring were refused by the rings before it, so the test only saves visiting them
         const onRing = Math.max(Math.abs(x - origin.x), Math.abs(y - origin.y)) === radius;
         const distance = (x - origin.x) ** 2 + (y - origin.y) ** 2;
         if (
@@ -73,7 +73,7 @@ export function planPaste(
   const fits = slots.map((slot) => refusalToPlace(map, others, slot.size, slot.wanted) === null);
   const taken: Occupant[] = [
     ...others,
-    ...slots.flatMap((slot, index) => (fits[index] ? [{ ...slot.wanted, size: slot.size }] : [])),
+    ...slots.filter((_, index) => fits[index]).map((slot) => ({ ...slot.wanted, size: slot.size })),
   ];
   const spots: PasteSpot[] = [];
   for (const [index, slot] of slots.entries()) {

@@ -56,6 +56,11 @@ describe('the nearest free cell', () => {
     expect(nearestFreeCell(square(), [], 1, { x: -3, y: -3 })).toStrictEqual({ x: 0, y: 0 });
   });
 
+  test('looks as far as the longer side of the map', () => {
+    const row = [at(0, 0), at(1, 0), at(2, 0), at(0, 1), at(1, 1), at(2, 1)];
+    expect(nearestFreeCell(openMap(6, 2), row, 1, { x: 0, y: 0 })).toStrictEqual({ x: 3, y: 0 });
+  });
+
   test('pulls a big square back from the right edge before it looks for room', () => {
     expect(nearestFreeCell(square(), [at(3, 0, 3)], 3, { x: 9, y: 0 })).toStrictEqual({
       x: 0,
