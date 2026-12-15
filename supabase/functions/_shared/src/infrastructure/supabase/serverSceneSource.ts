@@ -268,6 +268,12 @@ async function readScene(
       cellFeet: map.cellFeet,
       tokens,
       rolls,
+      rollers: new Map(
+        rolls.flatMap(({ actorId }) => {
+          const character = soleCharacterOf(seated, actorId);
+          return character === null ? [] : [[actorId, character.name] as const];
+        }),
+      ),
     },
   };
 }
@@ -275,11 +281,15 @@ async function readScene(
 const partyOf = (seated: SceneData['seated']): PartyMember[] =>
   seated.map(({ character, token, companion }) => ({ character, tokenId: token.id, companion }));
 
-/** Who speaks a turn: the one character of the person who is not a companion, or a neutral label when they have none or several. */
-function authorOf(seated: SceneData['seated'], userId: string): string {
+/** The one character of the person who is not a companion, or null when they have none or several. */
+function soleCharacterOf(seated: SceneData['seated'], userId: string): Character | null {
   const own = seated.filter(({ token, companion }) => !companion && token.ownerId === userId);
-  return own.length === 1 ? (own[0] as { character: Character }).character.name : UNNAMED_AUTHOR;
+  return own.length === 1 ? (own[0] as { character: Character }).character : null;
 }
+
+/** Who speaks a turn: the name of the one character of the person, or a neutral label when they have none or several. */
+const authorOf = (seated: SceneData['seated'], userId: string): string =>
+  soleCharacterOf(seated, userId)?.name ?? UNNAMED_AUTHOR;
 
 const turnsOf = (author: string, input: string | null): Turn[] =>
   input === null ? [] : [{ author, text: input }];

@@ -65,6 +65,7 @@ export const baseInput = (): ContextInput => ({
     cellFeet: 5,
     tokens: [token({})],
     rolls: [],
+    rollers: new Map(),
   },
   turns: [
     { author: 'Aldara', text: 'I open the door.' },

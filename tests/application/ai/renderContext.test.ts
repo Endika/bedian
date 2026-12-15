@@ -251,6 +251,7 @@ describe('rendering the context', () => {
       mapWidth: 20,
       mapHeight: 15,
       cellFeet: 5,
+      rollers: new Map(),
       tokens: [
         token({}),
         token({ id: 't-2', label: 'Goblin', side: 'foe', x: 5, y: 6, size: 2 }),
@@ -328,6 +329,26 @@ describe('rendering the context', () => {
       'Someone',
     ]);
     expect(scene).not.toContain('character-1');
+  });
+
+  test('names a roll with no token by the character of the person, never by their id', () => {
+    const scene = renderScene({
+      ...baseInput().scene,
+      rollers: new Map([['u-1', 'Aldara']]),
+      rolls: [
+        roll({ actorId: 'u-1', actorTokenId: null }),
+        roll({ actorId: 'u-2', actorTokenId: null }),
+        roll({ actorId: 'u-1', actorTokenId: 't-gone' }),
+      ],
+    });
+    const rolled = scene.split('\n').filter((line) => line.includes(' rolled '));
+    expect(rolled.map((line) => line.slice(2, line.indexOf(' rolled ')))).toStrictEqual([
+      'Aldara',
+      'Someone',
+      'Someone',
+    ]);
+    expect(scene).not.toContain('u-1');
+    expect(scene).not.toContain('u-2');
   });
 
   test('writes the summaries and the turns', () => {
