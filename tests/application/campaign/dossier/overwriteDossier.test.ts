@@ -9,7 +9,7 @@ function world(failWith?: 'network') {
   const campaigns = createFakeCampaignStore();
   const store = createFakeDossierStore(failWith ? { campaigns, failWith } : { campaigns });
   const id = campaigns.seedCampaign('ana', 'La mina');
-  return { dossiers: store.as('ana'), id };
+  return { dossiers: store.as('ana'), id, store };
 }
 
 describe('overwriteDossier', () => {
@@ -33,10 +33,11 @@ describe('overwriteDossier', () => {
   });
 
   test('a load that fails is the answer, and nothing is saved', async () => {
-    const { dossiers, id } = world('network');
+    const { dossiers, id, store } = world('network');
     expect(await overwriteDossier(dossiers, id, makeDossier())).toEqual({
       ok: false,
       error: 'network',
     });
+    expect(store.calls).toEqual(['load:ana']);
   });
 });

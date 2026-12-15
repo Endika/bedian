@@ -134,6 +134,10 @@ describe('what cannot be read back is ignored', () => {
       'an item with no id',
       envelope({ dossier: { ...makeDossier(), scenes: [{ title: 'x', summary: '' }] } }),
     ],
+    [
+      'a list where only the first item is valid',
+      envelope({ dossier: { ...makeDossier(), scenes: [makeDossier().scenes[0], 3] } }),
+    ],
     ['an item that is not an object', envelope({ dossier: { ...makeDossier(), scenes: [3] } })],
   ] as [string, unknown][])('%s', (_name, value) => {
     expect(stored(value)).toBeNull();
