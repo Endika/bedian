@@ -8,6 +8,7 @@ const piece = (category: NewPiece['category'] = 'medium'): NewPiece => ({
   side: 'foe',
   category,
   ownerId: null,
+  characterId: null,
 });
 const view = () => ({ cellPx: 40, x: 10, y: 20 });
 const at = (x: number, y: number, category: NewPiece['category'] = 'medium') => ({

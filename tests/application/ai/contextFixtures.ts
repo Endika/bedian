@@ -30,6 +30,7 @@ export const token = (overrides: Partial<BoardToken>): BoardToken => ({
   label: 'Aldara',
   ambientScript: null,
   speedFeet: 30,
+  darkvisionFeet: 0,
   light: null,
   visibleToParty: true,
   hidden: false,

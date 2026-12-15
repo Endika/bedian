@@ -61,6 +61,7 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
   const place = createPlaceHandler({
     store,
     roles: store,
+    roster: store,
     visionFor,
     ambientScripts: AMBIENT_SCRIPTS,
     newId: () => `a4000000-0000-4000-8000-${String(++placed).padStart(12, '0')}`,
@@ -69,6 +70,7 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
   const placeMany = createPlaceManyHandler({
     store,
     roles: store,
+    roster: store,
     visionFor,
     ambientScripts: AMBIENT_SCRIPTS,
     newId: () => `a5000000-0000-4000-8000-${String(++placedMany).padStart(12, '0')}`,

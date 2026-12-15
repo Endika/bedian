@@ -94,6 +94,39 @@ describe('a map with an ambient light', () => {
   });
 });
 
+describe('a party that sees in the dark', () => {
+  const dark = { ...corridor({ lights: [] }), ambientLight: 'dark' as const };
+  const looks = (darkvisionFeet: number, foeAt: number) =>
+    observe(
+      dark,
+      [at(0, { id: T1, side: 'party', darkvisionFeet }), at(foeAt, { id: FOE, side: 'foe' })],
+      srdVision,
+    ).sight;
+
+  test('sees a foe as far as its darkvision reaches, and not beyond', () => {
+    expect(looks(60, 12).seen).toStrictEqual([FOE]);
+    expect(looks(60, 13).seen).toStrictEqual([]);
+  });
+
+  test('explores the cells it sees, where one without darkvision explores only those next to it', () => {
+    expect(Array.from(looks(60, 15).explored.bits)).toStrictEqual([0b11111111, 0b00011111]);
+    expect(Array.from(looks(0, 15).explored.bits)).toStrictEqual([0b00000111, 0]);
+  });
+
+  test('sees in the dark with none no farther than near sight reaches', () => {
+    expect(looks(0, 2).seen).toStrictEqual([FOE]);
+    expect(looks(0, 3).seen).toStrictEqual([]);
+  });
+
+  test('the darkvision of a token that is not of the party looks at nothing', () => {
+    const tokens = [
+      at(0, { id: T1, side: 'foe', darkvisionFeet: 60 }),
+      at(2, { id: FOE, side: 'neutral' }),
+    ];
+    expect(observe(dark, tokens, srdVision).sight.seen).toStrictEqual([]);
+  });
+});
+
 describe('who the party sees', () => {
   const party = at(1, { id: T1, side: 'party' });
 

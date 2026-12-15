@@ -112,6 +112,22 @@ describe('the fog of a map', () => {
   });
 });
 
+describe('a map in the dark', () => {
+  const dark = cutMap({ ambientLight: 'dark', lights: [] });
+  const alphaAt = (darkvisionFeet: number, x: number, y: number) =>
+    buildScene(view([party({ darkvisionFeet })], dark), 'Cripta', ME).fog?.alpha[at(x, y)];
+
+  test('a party without darkvision sees only what is next to it', () => {
+    expect(alphaAt(0, 3, 1)).toBe(0);
+    expect(alphaAt(0, 4, 1)).toBe(255);
+  });
+
+  test('a token that sees in the dark clears the cells within its reach, and not beyond', () => {
+    expect(alphaAt(15, 3, 1)).toBe(0);
+    expect(alphaAt(15, 6, 1)).toBe(255);
+  });
+});
+
 describe('the fog of a cell in the clear that nothing lights', () => {
   test('stays black: sight alone is not enough', () => {
     const small = { ...lamp('near', 2, 1), brightFeet: 5, dimFeet: 5 };

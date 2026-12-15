@@ -62,17 +62,21 @@ export async function sendPaste(
     boardId,
     version,
     ignoring: here ? cut.tokenIds : [],
-    tokens: spots.map(({ token, at }) => ({
-      label: token.label,
-      side: token.side,
-      category: token.category,
-      ambientScript: token.ambientScript,
-      x: at.x,
-      y: at.y,
-      speedFeet: token.speedFeet,
-      hidden: token.hidden,
-      ownerId: token.ownerId,
-    })),
+    tokens: spots.map(({ token, at }) =>
+      token.characterId === null
+        ? {
+            label: token.label,
+            side: token.side,
+            category: token.category,
+            ambientScript: token.ambientScript,
+            x: at.x,
+            y: at.y,
+            speedFeet: token.speedFeet,
+            hidden: token.hidden,
+            ownerId: token.ownerId,
+          }
+        : { characterId: token.characterId, x: at.x, y: at.y },
+    ),
   });
   if (!reply.ok) {
     return {

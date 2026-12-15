@@ -125,7 +125,8 @@ describe('the words for a drop that goes nowhere', () => {
 });
 
 describe('placing a piece', () => {
-  const orc = () => ({ label: 'Orco', side: 'foe', category: 'medium', ownerId: null }) as const;
+  const orc = () =>
+    ({ label: 'Orco', side: 'foe', category: 'medium', ownerId: null, characterId: null }) as const;
 
   test('sends the board, the version on screen and the cell, and says the piece came in', async () => {
     const place = vi.fn(async () => ({

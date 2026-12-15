@@ -17,6 +17,8 @@ export type BoardError =
   | 'not_your_token'
   | 'player_not_found'
   | 'owner_not_player'
+  | 'character_not_cast'
+  | 'character_on_board'
   | 'stale_version'
   | 'move_blocked'
   | 'out_of_bounds'
@@ -50,25 +52,35 @@ export type DoorRequest = { boardId: string; edge: EdgeAddress; action: DoorActi
 
 export type DoorAnswer = { version: number; edge: EdgeAddress; state: 'open' | 'closed' };
 
-/** What the game master asks to put on a board; the server gives it its id and makes its size from its category. */
+/** A token the game master makes up: the server gives it its id and makes its size from its category. */
+export type CustomTokenSpec = {
+  label: string;
+  side: TokenSide;
+  category: SizeCategory;
+  /** The slug of an ambient script, only for a token of the ambient side; none when left out. */
+  ambientScript?: string | null;
+  /** The top left cell of the square it covers. */
+  x: number;
+  y: number;
+  speedFeet: number;
+  hidden: boolean;
+  /** A player of the campaign who moves it, only for a token of the party; none when left out. */
+  ownerId?: string | null;
+};
+
+/** A token made from a character cast at the table: the server reads its name, size, speed and senses from the sheet, and the person in the seat moves it. */
+export type CastTokenSpec = { characterId: string; x: number; y: number };
+
+export type TokenSpec = CustomTokenSpec | CastTokenSpec;
+
+export const isCastSpec = (spec: TokenSpec): spec is CastTokenSpec => 'characterId' in spec;
+
+/** What the game master asks to put on a board. */
 export type PlaceTokenRequest = {
   boardId: string;
   /** The version of the board the screen is showing. */
   version: number;
-  token: {
-    label: string;
-    side: TokenSide;
-    category: SizeCategory;
-    /** The slug of an ambient script, only for a token of the ambient side; none when left out. */
-    ambientScript?: string | null;
-    /** The top left cell of the square it covers. */
-    x: number;
-    y: number;
-    speedFeet: number;
-    hidden: boolean;
-    /** A player of the campaign who moves it, only for a token of the party; none when left out. */
-    ownerId?: string | null;
-  };
+  token: TokenSpec;
 };
 
 /** The new version, the id the server gave the token and every token of the board. */
@@ -78,7 +90,7 @@ export type PlaceTokenAnswer = { version: number; tokenId: string; tokens: Board
 export type PlaceManyRequest = {
   boardId: string;
   version: number;
-  tokens: readonly PlaceTokenRequest['token'][];
+  tokens: readonly TokenSpec[];
   /** Tokens of this board that a cut takes away once these are placed: they do not count as in the way. */
   ignoring?: readonly string[];
 };
