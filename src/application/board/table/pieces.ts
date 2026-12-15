@@ -9,6 +9,7 @@ import {
   type TokenSide,
 } from '../../../domain/board/GridMap';
 import type { Seat } from '../../campaign/CampaignSeats';
+import { principalOf } from '../../campaign/seats';
 import type { PlaceTokenRequest } from '../BoardGateway';
 import { SIDE_LABELS } from '../editor/entities';
 
@@ -63,23 +64,24 @@ export type PendingSeat = { seatId: string; piece: NewPiece };
  * made from the character itself yet, as the server takes no character id when placing.
  */
 export function pendingSeats(seats: readonly Seat[], tokens: readonly BoardToken[]): PendingSeat[] {
-  return seats.flatMap((seat) =>
-    seat.userId !== null &&
-    seat.characterName !== null &&
-    !tokens.some((token) => token.side === 'party' && token.ownerId === seat.userId)
+  return seats.flatMap((seat) => {
+    const principal = principalOf(seat);
+    return seat.userId !== null &&
+      principal !== null &&
+      !tokens.some((token) => token.side === 'party' && token.ownerId === seat.userId)
       ? [
           {
             seatId: seat.id,
             piece: {
-              label: seat.characterName,
+              label: principal.name,
               side: 'party' as const,
               category: 'medium' as const,
               ownerId: seat.userId,
             },
           },
         ]
-      : [],
-  );
+      : [];
+  });
 }
 
 /** The top left cell nearest to `cell` where a piece lies wholly on the map. */

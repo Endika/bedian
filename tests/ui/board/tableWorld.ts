@@ -118,7 +118,7 @@ export async function tableWorld(
       .as(userId)
       .create(fighterCharacter({ id: characterId, name: characterName }), 'srd-5.2');
     if (!created.ok) throw new Error(created.error);
-    await seatStore.as(userId).setSeatCharacter(made.value, characterId);
+    await seats.assignCharacter(made.value, characterId);
   };
   const fakes = new Map<string, FakeBoard>();
   const firstActive = specs.find((spec) => spec.active) ?? specs[0];

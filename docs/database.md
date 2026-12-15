@@ -38,7 +38,7 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
 
 ## Seats and invitations
 
-- `public.campaign_seats (id, campaign_id, controller 'player'|'ai', user_id, character_id, position)`: at
+- `public.campaign_seats (id, campaign_id, controller 'player'|'ai', user_id, character_id (legacy), position)`: at
   most 8 per campaign (trigger with an advisory lock, error `54000`), unique `(campaign_id, position)`,
   one seat per person per campaign, and an `ai` seat never has a person. A `player` seat without
   `user_id` is free. Members read the seats of their campaigns; nobody writes the table directly.
@@ -55,20 +55,44 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
     same order as the gm's functions, and does everything in one transaction. Every failure (unknown, used or expired token, taken seat, a gm
     accepting into their own table, a person who already sits there) is the same error
     `22023 invalid invitation`, so nothing can be enumerated. A signed-out caller gets `42501`.
-  - `set_seat_character(p_seat, p_character)`: only the person in the seat, with their own character of
-    the campaign's profile (`42501` if not theirs, `22023` for another profile); `null` clears it.
   - `leave_seat(p_seat)` (the person in it) and `release_seat(p_seat)` (gm): free a `player` seat and
-    its character, and take the person out of `campaign_members` unless they are a gm. `release_seat`
-    also drops the open invitations; `remove_seat` removes the person the same way.
+    take the person out of `campaign_members` unless they are a gm. `release_seat` also drops the
+    open invitations; `remove_seat` removes the person the same way.
 - `list_seats(p_campaign) returns table (id, controller, position, user_id, display_name,
-  character_id, character_name, is_me)`, ordered by position, members only (`42501` otherwise).
-  Members cannot read each other's `profiles` or `characters`, so this is the one place a table sees
-  who sits where: the `display_name` (null for a free or `ai` seat), never an email, and only the
-  `name` of the seat's character (null when it is not text), not the rest of the sheet.
-- A seat whose person deletes their account keeps its place (`user_id` set to null, character cleared);
+  characters, is_me)`, ordered by position, members only (`42501` otherwise). `characters` is a
+  `jsonb` array of `{id, name, principal}`, the principal first. Members cannot read each other's
+  `profiles` or `characters`, so this is the one place a table sees who sits where: the
+  `display_name` (null for a free or `ai` seat), never an email, and only the `name` of each
+  character (null when it is not text), not the rest of the sheet.
+- A seat whose person deletes their account keeps its place (`user_id` set to null, cast cleared);
   the membership goes with the account as before.
-- `public.export_seats()` returns the caller's own seats (campaign id, controller, position, character
-  id) for the export of their data, next to `export_campaigns()`.
+- `public.export_seats()` returns the caller's own seats (campaign id, controller, position and the
+  `{id, principal}` of the characters cast in them) for the export of their data, next to
+  `export_campaigns()`.
+
+## Casting
+
+- `public.seat_characters (seat_id, character_id, principal, created_at)`: the characters that play
+  each seat (the main one, a spare, a pet, a mount...). Primary key `(seat_id, character_id)`; a
+  partial unique index allows one `principal` per seat. Members read the assignments of their
+  campaigns; nobody writes the table directly. Deleting a seat or a sheet deletes the assignment, and
+  a trigger deletes a seat's assignments when its person goes (they leave, are released, or delete
+  their account): the sheet stays its owner's, only the assignment disappears.
+- Only the gm of the table casts, through `security definer` functions (`42501` for anyone else):
+  - `assign_seat_character(p_seat, p_character)`: a sheet of the person in the seat (the gm's own for an
+    `ai` seat) of the campaign's profile (`22023` for another profile or a sheet already cast in
+    another seat of the table). The first one cast is the principal; casting one again does nothing.
+  - `unassign_seat_character(p_seat, p_character)`: if the principal goes, the one cast longest takes over.
+  - `set_principal_character(p_seat, p_character)`: `22023` if the sheet is not cast in that seat.
+  - `list_castable_characters(p_campaign) returns table (seat_id, character_id, character_name)`: the
+    names of the sheets each seat may be cast with, for the gm only. It is how the gm learns the names of
+    other people's sheets without any read policy on `characters`.
+- The person in a seat no longer picks their character; `set_seat_character` is gone. The column
+  `campaign_seats.character_id` is still there, unread and unwritten, until a later migration drops it
+  (the web deployed before this one still selects it); the migration turned each existing choice into
+  the principal of its seat. `list_seats` and `export_seats` keep answering `character_id` (and
+  `character_name`) with the principal's for that older web. `add_ai_companion` casts its character as
+  the principal of an AI seat, and a free AI seat is one with nobody cast.
 
 ## Rolls
 

@@ -37,8 +37,7 @@ export function seatsApiOverStore(store: FakeSeatStore, userId: string): Supabas
               position: seat.position,
               user_id: seat.userId,
               display_name: seat.displayName,
-              character_id: seat.characterId,
-              character_name: seat.characterName,
+              characters: seat.characters,
               is_me: seat.isMe,
             })),
         );
@@ -52,7 +51,7 @@ export function seatsApiOverStore(store: FakeSeatStore, userId: string): Supabas
               campaign_id: seat.campaignId,
               controller: seat.controller,
               position: seat.position,
-              character_id: seat.characterId,
+              characters: seat.characters,
             })),
         );
       }
@@ -68,9 +67,31 @@ export function seatsApiOverStore(store: FakeSeatStore, userId: string): Supabas
         const accepted = await seats.acceptInvite(args.p_token as string);
         return reply(accepted, accepted.ok && accepted.value);
       }
-      case 'set_seat_character':
+      case 'list_castable_characters': {
+        const castable = await seats.listCastable(args.p_campaign as string);
         return reply(
-          await seats.setSeatCharacter(args.p_seat as string, args.p_character as string | null),
+          castable,
+          castable.ok &&
+            castable.value.map((one) => ({
+              seat_id: one.seatId,
+              character_id: one.characterId,
+              character_name: one.name,
+            })),
+        );
+      }
+      case 'assign_seat_character':
+        return reply(
+          await seats.assignCharacter(args.p_seat as string, args.p_character as string),
+          {},
+        );
+      case 'unassign_seat_character':
+        return reply(
+          await seats.unassignCharacter(args.p_seat as string, args.p_character as string),
+          {},
+        );
+      case 'set_principal_character':
+        return reply(
+          await seats.setPrincipal(args.p_seat as string, args.p_character as string),
           {},
         );
       case 'remove_seat':

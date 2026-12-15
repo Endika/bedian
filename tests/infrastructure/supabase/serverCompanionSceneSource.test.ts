@@ -64,7 +64,7 @@ const ok = (data: unknown): Reply => ({ data, error: null });
 
 function worldWith(over: Record<string, Reply> = {}): Record<string, Reply> {
   return {
-    campaign_seats: ok([{ character_id: BRUNILDA }, { character_id: null }]),
+    seat_characters: ok([{ character_id: BRUNILDA }]),
     boards: ok({
       id: BOARD,
       name: 'La cripta de Arnel',
@@ -129,11 +129,11 @@ describe('the scene of a companion', () => {
     const { load, queries } = setup();
     await load();
     expect(queries).toContainEqual({
-      table: 'campaign_seats',
+      table: 'seat_characters',
       steps: [
-        ['select', 'character_id'],
-        ['eq', 'campaign_id', CAMPAIGN],
-        ['eq', 'controller', 'ai'],
+        ['select', 'character_id, campaign_seats!inner(campaign_id, controller)'],
+        ['eq', 'campaign_seats.campaign_id', CAMPAIGN],
+        ['eq', 'campaign_seats.controller', 'ai'],
       ],
     });
   });
@@ -173,7 +173,7 @@ describe('what the companion hears', () => {
   const pipo = makeCharacter({ id: PIPO, name: 'Pipo' });
   const crowded = () =>
     worldWith({
-      campaign_seats: ok([{ character_id: BRUNILDA }, { character_id: PIPO }]),
+      seat_characters: ok([{ character_id: BRUNILDA }, { character_id: PIPO }]),
       tokens: ok([
         tokenRow('t-b', BRUNILDA, 'Brunilda'),
         tokenRow('t-a', ALDARA, 'Aldara'),
@@ -216,7 +216,7 @@ describe('a companion that is not there', () => {
   });
 
   test('is null when the seats are none', async () => {
-    const { load } = setup(worldWith({ campaign_seats: ok([]) }));
+    const { load } = setup(worldWith({ seat_characters: ok([]) }));
     expect(await load()).toBeNull();
   });
 
@@ -231,7 +231,7 @@ describe('a companion that is not there', () => {
   });
 
   test('fails when the seats cannot be read', async () => {
-    const { load } = setup(worldWith({ campaign_seats: { data: null, error: { code: 'x' } } }));
+    const { load } = setup(worldWith({ seat_characters: { data: null, error: { code: 'x' } } }));
     await expect(load()).rejects.toThrow('scene lookup failed');
   });
 });

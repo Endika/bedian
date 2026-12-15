@@ -23,11 +23,14 @@ describe('the fake store', () => {
     expect(await ana.removeSeat('s')).toStrictEqual(failed);
     expect(await ana.createInvite('s')).toStrictEqual(failed);
     expect(await ana.acceptInvite('t')).toStrictEqual(failed);
-    expect(await ana.setSeatCharacter('s', null)).toStrictEqual(failed);
+    expect(await ana.assignCharacter('s', 'c')).toStrictEqual(failed);
+    expect(await ana.unassignCharacter('s', 'c')).toStrictEqual(failed);
+    expect(await ana.setPrincipal('s', 'c')).toStrictEqual(failed);
+    expect(await ana.listCastable('c')).toStrictEqual(failed);
     expect(await ana.leaveSeat('s')).toStrictEqual(failed);
     expect(await ana.releaseSeat('s')).toStrictEqual(failed);
     expect(await ana.exportMine()).toStrictEqual(failed);
-    expect(store.calls).toHaveLength(9);
+    expect(store.calls).toHaveLength(12);
   });
 
   test('uses the real clock when none is given and the names it was given', async () => {

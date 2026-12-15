@@ -1,18 +1,21 @@
 import { describe, expect, test } from 'vitest';
-import { SEAT_LIMIT, type Seat } from '../../../src/application/campaign/CampaignSeats';
+import {
+  type Castable,
+  SEAT_LIMIT,
+  type Seat,
+} from '../../../src/application/campaign/CampaignSeats';
 import {
   AI_SEAT_LABEL,
-  characterChoices,
-  characterLabel,
+  castableIn,
   FREE_SEAT_LABEL,
+  isCastable,
   isFreePersonSeat,
   isFull,
   isTakenPersonSeat,
-  NO_CHARACTER_LABEL,
   occupantLabel,
+  principalOf,
   seatName,
 } from '../../../src/application/campaign/seats';
-import type { CharacterSummary } from '../../../src/application/character/CharacterRepository';
 
 const seat = (overrides: Partial<Seat> = {}): Seat => ({
   id: 's',
@@ -20,8 +23,7 @@ const seat = (overrides: Partial<Seat> = {}): Seat => ({
   position: 1,
   userId: null,
   displayName: null,
-  characterId: null,
-  characterName: null,
+  characters: [],
   isMe: false,
   ...overrides,
 });
@@ -48,14 +50,23 @@ describe('occupantLabel', () => {
   });
 });
 
-describe('characterLabel', () => {
-  test('a free seat says nothing, any other says the character or that there is none', () => {
-    expect(characterLabel(seat())).toBeNull();
-    expect(characterLabel(seat(sat))).toBe('Sin ficha');
-    expect(NO_CHARACTER_LABEL).toBe('Sin ficha');
-    expect(characterLabel(seat({ ...sat, characterName: 'Aldara' }))).toBe('Aldara');
-    expect(characterLabel(seat({ controller: 'ai' }))).toBe('Sin ficha');
-    expect(characterLabel(seat({ controller: 'ai', characterName: 'Robo' }))).toBe('Robo');
+const cast = (...names: string[]) =>
+  names.map((name, index) => ({ id: name.toLowerCase(), name, principal: index === 1 }));
+
+describe('principalOf', () => {
+  test('is the character marked principal, wherever it is listed', () => {
+    expect(principalOf(seat({ characters: cast('Aldara', 'Boro', 'Cira') }))).toStrictEqual({
+      id: 'boro',
+      name: 'Boro',
+      principal: true,
+    });
+  });
+
+  test('is none for a seat with nobody cast', () => {
+    expect(principalOf(seat())).toBeNull();
+    expect(
+      principalOf(seat({ characters: [{ id: 'a', name: 'A', principal: false }] })),
+    ).toBeNull();
   });
 });
 
@@ -81,48 +92,37 @@ describe('what a seat is', () => {
   });
 });
 
-describe('characterChoices', () => {
-  const summary = (id: string, name: string, profileId: string): CharacterSummary => ({
-    id,
-    name,
-    profileId,
-    classes: [],
-    speciesId: 'human',
-    backgroundId: 'soldier',
-    grammaticalGender: 'feminine',
-    updatedAt: 'x',
+describe('isCastable', () => {
+  test('is every seat but a free person seat', () => {
+    expect(isCastable(seat())).toBe(false);
+    expect(isCastable(seat(sat))).toBe(true);
+    expect(isCastable(seat({ controller: 'ai' }))).toBe(true);
   });
-  const owned = [summary('a', 'Aldara', 'srd-5.2'), summary('b', 'Boro', 'other')];
+});
 
-  test('lists the characters of the ruleset of the campaign, with their names', () => {
-    expect(characterChoices(seat(), owned, 'srd-5.2')).toStrictEqual([{ id: 'a', name: 'Aldara' }]);
-    expect(characterChoices(seat(), owned, 'none')).toStrictEqual([]);
+describe('castableIn', () => {
+  const one = (seatId: string, characterId: string): Castable => ({
+    seatId,
+    characterId,
+    name: characterId,
   });
+  const all = [one('s', 'a'), one('s', 'b'), one('other', 'c'), one('s', 'd')];
 
-  test('keeps the one already chosen when it is among them', () => {
-    expect(characterChoices(seat({ characterId: 'a' }), owned, 'srd-5.2')).toStrictEqual([
-      { id: 'a', name: 'Aldara' },
+  test('keeps the candidates of that seat only', () => {
+    expect(castableIn(seat(), [], all).map(({ characterId }) => characterId)).toStrictEqual([
+      'a',
+      'b',
+      'd',
     ]);
   });
 
-  test('keeps the one already chosen once, wherever it is among several', () => {
-    const several = [...owned, summary('c', 'Cira', 'srd-5.2')];
-    expect(characterChoices(seat({ characterId: 'c' }), several, 'srd-5.2')).toStrictEqual([
-      { id: 'a', name: 'Aldara' },
-      { id: 'c', name: 'Cira' },
+  test('leaves out whoever already plays in any seat of the table', () => {
+    const seats = [
+      seat({ characters: [{ id: 'a', name: 'A', principal: true }] }),
+      seat({ id: 'x', characters: [{ id: 'd', name: 'D', principal: true }] }),
+    ];
+    expect(castableIn(seat(), seats, all).map(({ characterId }) => characterId)).toStrictEqual([
+      'b',
     ]);
-  });
-
-  test('puts the one chosen first when it is not among them', () => {
-    expect(
-      characterChoices(seat({ characterId: 'z', characterName: 'Zeta' }), owned, 'srd-5.2'),
-    ).toStrictEqual([
-      { id: 'z', name: 'Zeta' },
-      { id: 'a', name: 'Aldara' },
-    ]);
-    expect(characterChoices(seat({ characterId: 'z' }), owned, 'srd-5.2')[0]).toStrictEqual({
-      id: 'z',
-      name: 'Sin ficha',
-    });
   });
 });

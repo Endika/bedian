@@ -38,7 +38,12 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
     data: { width: 10 },
   };
   const roll = { id: 'r1', total: 4 } as never;
-  const seat = { campaignId: 'c1', controller: 'player', position: 2, characterId: null } as const;
+  const seat = {
+    campaignId: 'c1',
+    controller: 'player',
+    position: 2,
+    characters: [{ id: 'k1', principal: true }],
+  } as const;
   const dossier = {
     campaignId: 'k1',
     version: 2,

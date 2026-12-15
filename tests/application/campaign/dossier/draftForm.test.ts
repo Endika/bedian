@@ -10,14 +10,16 @@ import {
 } from '../../../../src/application/campaign/dossier/draftForm';
 import type { CharacterSummary } from '../../../../src/application/character/CharacterRepository';
 
-const seat = (characterId: string | null): Seat => ({
+const seat = (characterId: string | null, spare?: string): Seat => ({
   id: `seat-${characterId}`,
   controller: 'player',
   position: 1,
   userId: null,
   displayName: null,
-  characterId,
-  characterName: null,
+  characters: [
+    ...(spare ? [{ id: spare, name: spare, principal: false }] : []),
+    ...(characterId ? [{ id: characterId, name: characterId, principal: true }] : []),
+  ],
   isMe: false,
 });
 
@@ -60,6 +62,11 @@ describe('defaultParty', () => {
       count: '4',
       levels: ['5', '1', '1', '1'],
     });
+  });
+
+  test('takes the level of the principal, not of a spare', () => {
+    const mine = [character('a', 3), character('spare', 9)];
+    expect(defaultParty([seat('a', 'spare')], mine).levels).toStrictEqual(['3']);
   });
 
   test('a level never goes past the highest or under 1', () => {
