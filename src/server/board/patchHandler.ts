@@ -10,6 +10,7 @@ export type PatchError =
   | 'board_not_found'
   | 'token_not_found'
   | 'owner_not_player'
+  | 'token_linked'
   | 'stale_version'
   | 'unavailable';
 
@@ -34,7 +35,8 @@ const WRITE_ERRORS = {
  * Hides, shows, renames, changes the side or the owner of a token for the game master of its campaign.
  * Only a token of the party has an owner, who must be a player of the campaign, so one that leaves the
  * party loses it and none can be given to another; and a token of the party is never hidden, as players
- * always see it. Asking for what already is
+ * always see it. A token with copies, or a copy, is not changed (`token_linked`): a difference
+ * between the two would tell which is which. Asking for what already is
  * writes nothing and keeps the version. Otherwise the party's sight is worked out again, as a new
  * side may be a new watcher or a new thing to watch, and saved with the change.
  */
@@ -80,6 +82,9 @@ export function createPatchHandler({ store, roles, visionFor }: PatchHandlerDeps
       changed.label === current.label &&
       changed.ownerId === current.ownerId;
     if (same) return { ok: true, version: board.version, tokens: board.tokens };
+    if (current.copyOf !== null || board.tokens.some((token) => token.copyOf === current.id)) {
+      return { ok: false, error: 'token_linked' };
+    }
 
     const { tokens, sight } = observe(
       board.map,

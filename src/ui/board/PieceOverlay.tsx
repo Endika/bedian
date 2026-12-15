@@ -18,6 +18,8 @@ type Props = {
   placing: Placing | null;
   /** The background characters that carry a script: only the game master is shown them, as a hint. */
   scripted: readonly (Mark & { id: string })[];
+  /** The tokens that are not what they seem to the group, which only the game master is shown. */
+  secrets: readonly (Mark & { id: string })[];
   /** The tokens chosen for a copy or a cut. */
   chosen: readonly (Mark & { id: string })[];
   /** The box being drawn to choose tokens, in screen pixels. */
@@ -146,6 +148,7 @@ export function PieceOverlay({
   sent,
   placing,
   scripted,
+  secrets,
   chosen,
   marquee,
   landing,
@@ -171,6 +174,9 @@ export function PieceOverlay({
       })}
       {scripted.map((mark) => (
         <ScriptMark key={mark.id} view={view} at={mark} />
+      ))}
+      {secrets.map((mark) => (
+        <rect key={mark.id} class="piece-secret" {...footprint(view, mark, mark.size)} />
       ))}
       {chosen.map((mark) => (
         <rect key={mark.id} class="piece-chosen" {...footprint(view, mark, mark.size)} />

@@ -194,7 +194,7 @@ export function useGmTools({
     return {
       token,
       step,
-      entries: entriesOf(step, token, seatPeople(seats)),
+      entries: entriesOf(step, token, seatPeople(seats), view.tokens),
       choose(entry) {
         if (control.busy()) return;
         if (entry.command.kind === 'step') steer({ type: 'go', step: entry.command.step });

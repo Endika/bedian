@@ -302,6 +302,43 @@ describe('who may move what', () => {
     expect(store.moves).toStrictEqual([]);
   });
 
+  test('the answer to a player holds no sign of which token is a copy', async () => {
+    const { store, move } = setup();
+    store.board.tokens.push(
+      boardToken({
+        id: 'c0000000-0000-4000-8000-000000000001',
+        side: 'foe',
+        ownerId: null,
+        x: 5,
+        y: 4,
+        label: 'Orco',
+        visibleToParty: true,
+        copyOf: FOE,
+      }),
+    );
+    const reply = await move('u1', T1, [[2, 1]]);
+    expect(reply).toMatchObject({ ok: true });
+    expect(JSON.stringify(reply)).not.toContain('"copyOf":"');
+  });
+
+  test('nor a copy of their own token: the answer is the one of a token that is not theirs', async () => {
+    const { store, move } = setup();
+    store.board.tokens.push(
+      boardToken({
+        id: 'c0000000-0000-4000-8000-000000000001',
+        ownerId: 'u1',
+        x: 2,
+        y: 2,
+        copyOf: T1,
+      }),
+    );
+    expect(await move('u1', 'c0000000-0000-4000-8000-000000000001', [[2, 3]])).toStrictEqual({
+      ok: false,
+      error: 'not_your_token',
+    });
+    expect(store.moves).toStrictEqual([]);
+  });
+
   test('nor a foe they can see', async () => {
     const { move } = setup();
     expect(await move('u1', FOE, [[4, 3]])).toStrictEqual({ ok: false, error: 'not_your_token' });

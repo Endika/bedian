@@ -176,6 +176,12 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   character), a light, `visible_to_party` and `hidden`. The game master reads all of them. A player reads the party, the scenery that is not
   hidden, and a foe or a neutral only when the party sees it and it is not hidden. Nobody who is signed
   in inserts, updates or deletes: the `board` function does, with the service role. At most 300 per board. A token outlives the account of its owner (`owner_id` goes to null).
+- `public.token_secrets(token_id, copy_of)` keeps what only the server and the game master's tools know of a
+  token. Row level security is on and no role of the web holds a grant: not even the game master reads it
+  through PostgREST, only the `board` function (service role), which reads it with the token (`token_secrets!token_secrets_token_id_fkey`). `copy_of` names the token
+  an illusory copy is of and cascades, so a copy never outlives its original. The copy row in `tokens` is
+  indistinguishable from the original's. `board_apply_place_many` takes `copy_of` in the token it is given
+  and writes the secret in the same transaction; `board_apply_remove_many` takes several tokens off at once.
 - Players move only through `board_apply_move` and `board_apply_door`, executable by the service role
   alone. The game master places, removes and patches tokens through `board_apply_place_many`,
   `board_apply_remove` and `board_apply_patch`, on the same terms, and `board_create` inserts the tokens

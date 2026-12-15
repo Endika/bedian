@@ -44,7 +44,10 @@ function view(
   const bits = Uint8Array.from(fog.bits);
   for (const index of explored)
     bits[index >> 3] = (bits[index >> 3] as number) | (1 << (index & 7));
-  return { version: 3, viewer: 'party', map, fog: { ...fog, bits }, tokens };
+  const viewers = tokens
+    .filter((token) => token.side === 'party' && token.copyOf === null)
+    .map((token) => token.id);
+  return { version: 3, viewer: 'party', map, fog: { ...fog, bits }, tokens, viewers };
 }
 
 const at = (x: number, y: number) => y * 8 + x;
@@ -317,6 +320,43 @@ describe('the board as the game master sees it', () => {
     const scene = buildScene(asViewer('gm', view([party()], map)), 'Cripta', ME);
     expect(() => assertGridMap(scene.map)).not.toThrow();
     expect(scene.map.lights.map((light) => light.tokenId)).toStrictEqual(['p1']);
+  });
+
+  test('marks the copies apart, for the game master alone, and names them in the summary', () => {
+    const copy = foe('twin', 5, 5);
+    const tokens = [party(), { ...copy, copyOf: 'far-orc' }, foe('far-orc', 4, 5)];
+    const scene = gmScene(tokens);
+    expect(scene.secrets).toStrictEqual([{ id: 'twin', kind: 'copy', x: 5, y: 5, size: 1 }]);
+    expect(scene.summary).toContain('twin (Hostil, copia)');
+    expect(scene.summary).not.toContain('far-orc (Hostil, copia)');
+    expect(buildScene(asViewer('party', view(tokens, lit())), 'Cripta', ME).secrets).toStrictEqual(
+      [],
+    );
+  });
+
+  test('the fog is cleared by the viewers the server names, and by no other token', () => {
+    const dark = { ...lit(), ambientLight: 'dark' as const, lights: [] };
+    const tokens = [party(), party({ id: 'twin', x: 6, y: 6, darkvisionFeet: 60 })];
+    const fogOf = (viewers: string[]) =>
+      buildScene({ ...asViewer('party', view(tokens, dark)), viewers }, 'Cripta', ME).fog?.alpha;
+    expect(fogOf(['p1', 'twin'])?.[at(6, 6)]).toBe(0);
+    expect(fogOf(['p1'])?.[at(6, 6)]).toBe(255);
+  });
+
+  test('the copies of a token of the party light nothing and clear no fog', () => {
+    const dark = { ...lit(), ambientLight: 'dark' as const, lights: [] };
+    const alone = gmScene([party()]);
+    const withCopy = buildScene(
+      asViewer(
+        'gm',
+        view([party(), party({ id: 'twin', x: 6, y: 6, copyOf: 'p1', darkvisionFeet: 60 })], dark),
+      ),
+      'Cripta',
+      ME,
+    );
+    const without = buildScene(asViewer('gm', view([party()], dark)), 'Cripta', ME);
+    expect(withCopy.fog?.alpha).toStrictEqual(without.fog?.alpha);
+    expect(alone.secrets).toStrictEqual([]);
   });
 
   test('names the hidden ones in the summary', () => {

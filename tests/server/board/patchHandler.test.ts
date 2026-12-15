@@ -27,6 +27,35 @@ function setup(deps: { store?: ReturnType<typeof table>; visionFor?: typeof visi
   return { store, handle, patch, tokenOf };
 }
 
+describe('changing a token that has copies, or is one', () => {
+  const COPY = 'c0000000-0000-4000-8000-000000000001';
+  const withCopy = () => {
+    const world = setup();
+    world.store.board.tokens.push(
+      boardToken({ ...world.tokenOf(FOE), id: COPY, x: 5, y: 5, copyOf: FOE }),
+    );
+    return world;
+  };
+
+  test('is refused for the original and for the copy, whatever the change: a difference would tell which is real', async () => {
+    const { store, patch } = withCopy();
+    expect(await patch('gm', { label: 'Otro' }, FOE)).toStrictEqual({
+      ok: false,
+      error: 'token_linked',
+    });
+    expect(await patch('gm', { hidden: true }, COPY)).toStrictEqual({
+      ok: false,
+      error: 'token_linked',
+    });
+    expect(store.board.version).toBe(7);
+  });
+
+  test('asking for what already is changes nothing and is no refusal', async () => {
+    const { patch } = withCopy();
+    expect(await patch('gm', { hidden: false }, FOE)).toMatchObject({ ok: true, version: 7 });
+  });
+});
+
 describe('changing a token', () => {
   test('the game master hides it: the version moves, the answer holds all the tokens and the store the change', async () => {
     const { store, patch, tokenOf } = setup();

@@ -1,6 +1,6 @@
 import type { Cell } from '../../../domain/board/edges';
 import { moveError } from '../../../domain/board/MoveError';
-import type { BoardGateway } from '../BoardGateway';
+import type { BoardGateway, RemoveTokenRequest } from '../BoardGateway';
 import { boardFailureMessage } from '../boardMessages';
 import { type NearDoor, toggleAction } from './nearDoors';
 import { type NewPiece, placeRequest } from './pieces';
@@ -73,6 +73,24 @@ export async function sendPlace(
     : { message: boardFailureMessage(reply), reload: OUT_OF_DATE.has(reply.error) };
 }
 
+/** The request that an entry of the menu of a token makes to the server. */
+function ask(
+  gateway: BoardGateway,
+  request: RemoveTokenRequest,
+  command: Exclude<MenuCommand, { kind: 'step' }>,
+) {
+  switch (command.kind) {
+    case 'patch':
+      return gateway.patch({ ...request, ...command.patch });
+    case 'copy':
+      return gateway.copy({ ...request, count: command.count });
+    case 'removeCopies':
+      return gateway.removeCopies(request);
+    case 'remove':
+      return gateway.remove(request);
+  }
+}
+
 /** Changes or takes away a token as one entry of its menu says, judged against `version`, and says how it went. */
 export async function sendChange(
   gateway: BoardGateway,
@@ -81,11 +99,7 @@ export async function sendChange(
   tokenId: string,
   command: Exclude<MenuCommand, { kind: 'step' }>,
 ): Promise<Outcome> {
-  const request = { boardId, version, tokenId };
-  const reply =
-    command.kind === 'patch'
-      ? await gateway.patch({ ...request, ...command.patch })
-      : await gateway.remove(request);
+  const reply = await ask(gateway, { boardId, version, tokenId }, command);
   return reply.ok
     ? { message: command.done, reload: true, version: reply.value.version }
     : { message: boardFailureMessage(reply), reload: OUT_OF_DATE.has(reply.error) };

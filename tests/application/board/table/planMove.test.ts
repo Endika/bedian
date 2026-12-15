@@ -14,6 +14,7 @@ function view(overrides: Partial<ViewAnswer> = {}): ViewAnswer {
     map: { ...openMap(8, 8), fog: false },
     fog: { explored: [] } as never,
     tokens: [me],
+    viewers: ['me'],
     ...overrides,
   };
 }

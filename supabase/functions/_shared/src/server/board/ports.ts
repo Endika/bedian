@@ -92,6 +92,17 @@ export type BoardStore = {
     sight: Sight,
   ): Promise<WriteResult>;
   /**
+   * Takes several tokens off the board at once and records what the party sees without them, in one
+   * step with one move of the version and only if the board is still at `version`: they all go or
+   * none does. They carry no light of the map.
+   */
+  removeTokens(
+    boardId: string,
+    tokenIds: readonly string[],
+    version: number,
+    sight: Sight,
+  ): Promise<WriteResult>;
+  /**
    * Writes the side, the label, the owner and the hidden flag of a token, and records what the party
    * sees, in one step and only if the board is still at `version`.
    */

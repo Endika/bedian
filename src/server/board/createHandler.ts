@@ -96,6 +96,7 @@ export function createCreateHandler({
       speedFeet: DEFAULT_SPEED_FEET,
       darkvisionFeet: 0,
       light: null,
+      copyOf: null,
       visibleToParty: false,
       hidden: token.side === 'party' ? false : token.hidden,
     }));

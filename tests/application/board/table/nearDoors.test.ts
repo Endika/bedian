@@ -13,7 +13,14 @@ import { boardToken } from '../../../server/board/boardFixtures';
 const door = { kind: 'door', state: 'closed' } as const;
 
 function viewOf(map = openMap(6, 6)): ViewAnswer {
-  return { version: 1, viewer: 'party', map, fog: { explored: [] } as never, tokens: [] };
+  return {
+    version: 1,
+    viewer: 'party',
+    map,
+    fog: { explored: [] } as never,
+    tokens: [],
+    viewers: [],
+  };
 }
 
 describe('the doors a token stands against', () => {

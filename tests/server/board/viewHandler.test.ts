@@ -10,7 +10,17 @@ import { createMoveHandler } from '../../../src/server/board/moveHandler';
 import { projectMapForPlayers } from '../../../src/server/board/playerView';
 import { createViewHandler } from '../../../src/server/board/viewHandler';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
-import { BOARD, HIDDEN_FOE, T1, T2, table, visionFor, walledAcross } from './boardFixtures';
+import {
+  BOARD,
+  boardToken,
+  FOE,
+  HIDDEN_FOE,
+  T1,
+  T2,
+  table,
+  visionFor,
+  walledAcross,
+} from './boardFixtures';
 
 const ANA = 'd0000000-0000-4000-8000-000000000001';
 const encode = { map: packMap, fog: encodeFog };
@@ -47,6 +57,7 @@ describe('the view of the game master', () => {
       backgroundAssetId: null,
       fog: encodeFog(store.fog),
       tokens: [store.board.tokens[0], store.board.tokens[1], store.board.tokens[2]],
+      viewers: [T1, T2],
     });
   });
 
@@ -63,6 +74,32 @@ describe('the view of the game master', () => {
     const party = await view('gm');
     const ana = await view('gm', ANA);
     expect(ana).toStrictEqual({ ...party, viewer: ANA });
+  });
+
+  test('hides which token is a copy from the party and from a player, and shows it to the game master as itself', async () => {
+    const store = table();
+    store.board.tokens.push(
+      boardToken({
+        id: 'c0000000-0000-4000-8000-000000000001',
+        side: 'foe',
+        ownerId: null,
+        x: 5,
+        y: 4,
+        label: 'Orco',
+        visibleToParty: true,
+        copyOf: FOE,
+      }),
+    );
+    const { view } = setup(store);
+    for (const viewer of ['party', ANA]) {
+      const reply = await view('gm', viewer);
+      expect(JSON.stringify(reply)).not.toContain(`"copyOf":"`);
+      expect(reply.ok && reply.tokens.filter((token) => token.label === 'Orco')).toHaveLength(2);
+    }
+    const whole = await view('gm', 'gm');
+    expect(whole.ok && whole.tokens.find((token) => token.copyOf !== null)?.copyOf).toBe(FOE);
+    store.setRole(ANA, 'player');
+    expect(JSON.stringify(await view(ANA))).not.toContain(`"copyOf":"`);
   });
 
   test('answers the background of the board', async () => {
@@ -186,6 +223,7 @@ describe('the whole view of the game master', () => {
       backgroundAssetId: null,
       fog: encodeFog(store.fog),
       tokens: store.board.tokens,
+      viewers: [T1, T2],
     });
   });
 
@@ -199,6 +237,22 @@ describe('the whole view of the game master', () => {
   test('is refused to a player as a board they cannot see', async () => {
     const { view } = setup();
     expect(await view(ANA, 'gm')).toStrictEqual({ ok: false, error: 'board_not_found' });
+  });
+});
+
+describe('the viewers of the view', () => {
+  test('leave the copies out, whoever asks, and are in order of id', async () => {
+    const store = table();
+    store.board.tokens = [
+      boardToken({ id: 'z', side: 'party' }),
+      boardToken({ id: 'twin', side: 'party', copyOf: 'z' }),
+      boardToken({ id: 'a', side: 'party' }),
+    ];
+    const { view } = setup(store);
+    for (const as of ['gm', 'party']) {
+      const reply = await view('gm', as);
+      expect(reply.ok && reply.viewers).toEqual(['a', 'z']);
+    }
   });
 });
 

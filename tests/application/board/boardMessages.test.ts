@@ -15,6 +15,8 @@ const ERRORS: BoardError[] = [
   'not_your_token',
   'player_not_found',
   'owner_not_player',
+  'no_room_for_copies',
+  'token_linked',
   'stale_version',
   'move_blocked',
   'out_of_bounds',

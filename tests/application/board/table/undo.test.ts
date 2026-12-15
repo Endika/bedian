@@ -15,6 +15,7 @@ function view(tokens = [orc(3, 1)], width = 8): ViewAnswer {
     map: { ...openMap(width, 8), fog: false },
     fog: { explored: [] } as never,
     tokens,
+    viewers: [],
   };
 }
 

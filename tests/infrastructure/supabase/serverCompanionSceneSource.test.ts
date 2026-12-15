@@ -148,6 +148,18 @@ describe('the scene of a companion', () => {
     expect(scene).toMatchObject({ tokenId: 't-b', characterId: BRUNILDA });
   });
 
+  test('is not told what only the game master knows: a copy reads as any other token', async () => {
+    const copy = { ...tokenRow('t-copy', ALDARA, 'Aldara'), token_secrets: { copy_of: 't-a' } };
+    const world = worldWith({
+      tokens: ok([tokenRow('t-b', BRUNILDA, 'Brunilda'), tokenRow('t-a', ALDARA, 'Aldara'), copy]),
+    });
+    const scene = await setup(world).load();
+    const text = scene?.blocks.map((b) => b.content).join('\n') as string;
+    expect(text).toContain('t-copy');
+    expect(text).not.toContain('illusory');
+    expect(text).not.toContain('Secrets of the game master');
+  });
+
   test('puts the stored personality, quoted, in the prompt of the turn, with the instructions of a companion', async () => {
     const scene = await setup().load();
     const text = scene?.blocks.map((b) => b.content).join('\n') as string;
