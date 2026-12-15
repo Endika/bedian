@@ -26,6 +26,7 @@ function setup(store = table()) {
   const handle = createPlaceManyHandler({
     store,
     roles: store,
+    roster: store,
     visionFor,
     ambientScripts: new Set(['guardia-de-ronda']),
     newId: () => NEW(++next),
@@ -256,5 +257,73 @@ describe('placing several tokens', () => {
     expect(await place('gm', [foe({ x: 0, y: 0 }), foe({ x: 7, y: 7 })])).toMatchObject({
       ok: true,
     });
+  });
+});
+
+describe('placing characters of the cast together', () => {
+  const ALDARA = 'a1000000-0000-4000-8000-000000000001';
+  const MULA = 'a1000000-0000-4000-8000-000000000002';
+  const DAN = 'd0000000-0000-4000-8000-000000000001';
+  const sheet = (characterId: string, name: string) => ({
+    characterId,
+    name,
+    ownerId: DAN,
+    traits: { category: 'medium' as const, speedFeet: 30, darkvisionFeet: 120 },
+  });
+
+  function cast() {
+    const made = setup();
+    made.store.setRole(DAN, 'player');
+    made.store.cast = [sheet(ALDARA, 'Aldara'), sheet(MULA, 'Mula')];
+    return made;
+  }
+
+  test('puts several characters and made-up tokens on in one write', async () => {
+    const { store, place } = cast();
+    const reply = await place('gm', [
+      { characterId: ALDARA, x: 3, y: 2 },
+      foe({ x: 5, y: 2 }),
+      { characterId: MULA, x: 3, y: 4 },
+    ]);
+    expect(reply).toMatchObject({ ok: true, version: 8 });
+    expect(store.tokenWrites).toBe(1);
+    expect(
+      store.board.tokens.slice(-3).map((t) => [t.label, t.characterId, t.darkvisionFeet]),
+    ).toStrictEqual([
+      ['Aldara', ALDARA, 120],
+      ['Gárgola', null, 0],
+      ['Mula', MULA, 120],
+    ]);
+  });
+
+  test('refuses the same character twice in one request, and writes nothing', async () => {
+    const { store, place } = cast();
+    expect(
+      await place('gm', [
+        { characterId: ALDARA, x: 3, y: 2 },
+        { characterId: ALDARA, x: 5, y: 2 },
+      ]),
+    ).toStrictEqual({ ok: false, error: 'character_on_board' });
+    expect(store.tokenWrites).toBe(0);
+  });
+
+  test('a character standing on a token that a cut takes away is not on the board yet', async () => {
+    const { store, place } = cast();
+    store.board.tokens.push(boardToken({ id: NEW(9), characterId: ALDARA, x: 7, y: 7 }));
+    const reply = await place('gm', [{ characterId: ALDARA, x: 3, y: 2 }], {
+      ignoring: [NEW(9)],
+    });
+    expect(reply).toMatchObject({ ok: true });
+  });
+
+  test('a character not cast refuses the whole request', async () => {
+    const { store, place } = cast();
+    expect(
+      await place('gm', [
+        foe(),
+        { characterId: 'a1000000-0000-4000-8000-0000000000ff', x: 1, y: 3 },
+      ]),
+    ).toStrictEqual({ ok: false, error: 'character_not_cast' });
+    expect(store.tokenWrites).toBe(0);
   });
 });

@@ -4,6 +4,9 @@ import { packMap } from '../_shared/src/application/board/mapCodec.ts';
 import { loadAmbientScripts } from '../_shared/src/content/ambient/index.ts';
 import { srdMovement } from '../_shared/src/domain/mechanics/srd/srdMovement.ts';
 import { srdVision } from '../_shared/src/domain/mechanics/srd/srdVision.ts';
+import { srdTokenTraits } from '../_shared/src/domain/mechanics/srd/tokenTraits.ts';
+import { createSrdProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
+import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
 import {
   createServerBoardActivator,
   createServerBoardCreator,
@@ -12,6 +15,10 @@ import {
   createServerRoles,
   type ServerBoardApi,
 } from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
+import {
+  createServerCastRoster,
+  type ServerCastApi,
+} from '../_shared/src/infrastructure/supabase/serverCastRoster.ts';
 import {
   createServerMapLibrary,
   type ServerMapApi,
@@ -40,11 +47,17 @@ try {
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 // The structural check of supabase-js's generic query builder is too deep, as in the web client.
 const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi &
-  ServerMapApi;
+  ServerMapApi &
+  ServerCastApi;
 const library = createServerMapLibrary(admin);
 const ambientScripts = new Set((await loadAmbientScripts()).map(({ id }) => id));
 const store = createServerBoardStore(admin);
 const roles = createServerRoles(admin);
+const roster = createServerCastRoster(
+  admin,
+  createSrdRuleProfiles(createSrdProfileSource()),
+  (profileId) => (profileId === 'srd-5.2' ? srdTokenTraits : null),
+);
 
 // The only rule profile there is plays by the SRD; a profile with house movement or sight adds its case here.
 const movementFor = (profileId: string) => (profileId === 'srd-5.2' ? srdMovement : null);
@@ -73,6 +86,7 @@ Deno.serve(
     place: createPlaceHandler({
       store,
       roles,
+      roster,
       visionFor,
       ambientScripts,
       newId: () => crypto.randomUUID(),
@@ -80,6 +94,7 @@ Deno.serve(
     placeMany: createPlaceManyHandler({
       store,
       roles,
+      roster,
       visionFor,
       ambientScripts,
       newId: () => crypto.randomUUID(),

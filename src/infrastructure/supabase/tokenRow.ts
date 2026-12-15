@@ -13,6 +13,7 @@ export type TokenRow = {
   label: string;
   ambient_script: string | null;
   speed_feet: number;
+  darkvision_feet: number;
   light: Record<string, unknown> | null;
   visible_to_party: boolean;
   hidden: boolean;
@@ -31,6 +32,7 @@ export const toToken = (row: TokenRow): BoardToken => ({
   label: row.label,
   ambientScript: row.ambient_script,
   speedFeet: row.speed_feet,
+  darkvisionFeet: row.darkvision_feet,
   light: row.light,
   visibleToParty: row.visible_to_party,
   hidden: row.hidden,
@@ -49,6 +51,7 @@ export const toTokenRow = (token: BoardToken): TokenRow => ({
   label: token.label,
   ambient_script: token.ambientScript,
   speed_feet: token.speedFeet,
+  darkvision_feet: token.darkvisionFeet,
   light: token.light as TokenRow['light'],
   visible_to_party: token.visibleToParty,
   hidden: token.hidden,

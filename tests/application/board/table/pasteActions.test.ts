@@ -13,6 +13,7 @@ const spot = (label: string, x: number, y: number, moved = false): PasteSpot => 
     speedFeet: 25,
     hidden: false,
     ownerId: 'u1',
+    characterId: null,
     dx: 0,
     dy: 0,
   },
@@ -27,6 +28,28 @@ const failure = (error: BoardFailure['error']): BoardFailure =>
   ({ ok: false, error }) as BoardFailure;
 const gateway = (parts: Partial<BoardGateway>) => parts as BoardGateway;
 const cut = (boardId: string) => ({ boardId, tokenIds: ['t1', 't2'] });
+
+describe('pasting a character', () => {
+  test('asks for the character and the cell, so the sheet gives the size, the speed and the senses again', async () => {
+    const placeMany = vi.fn(async () => placed(9));
+    const made = { ...spot('Aldara', 4, 5).token, characterId: 'c1' };
+    await sendPaste(
+      gateway({ placeMany }),
+      'b2',
+      8,
+      [{ token: made, at: { x: 4, y: 5 }, moved: false }, spot('Orco', 1, 1)],
+      null,
+    );
+    expect(placeMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tokens: [
+          { characterId: 'c1', x: 4, y: 5 },
+          expect.objectContaining({ label: 'Orco', x: 1, y: 1 }),
+        ],
+      }),
+    );
+  });
+});
 
 describe('pasting a copy', () => {
   test('sends the formation in one request with the version on screen, and says how many came', async () => {

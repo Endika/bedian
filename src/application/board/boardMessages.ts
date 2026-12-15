@@ -21,6 +21,9 @@ const MESSAGES: Record<BoardError, string> = {
   player_not_found: 'Esa persona no juega en esta mesa: no se puede ver lo que ve.',
   owner_not_player:
     'Esa persona no se sienta a esta mesa: solo quienes juegan en ella pueden llevar una ficha del grupo.',
+  character_not_cast:
+    'Ese personaje ya no está asignado a ninguna plaza de la mesa: asígnalo de nuevo y colócalo.',
+  character_on_board: 'Ese personaje ya está en el tablero: no hace falta colocarlo otra vez.',
   stale_version: 'Alguien ha movido la mesa: recargando el tablero.',
   move_blocked: 'Algo te cierra el paso: busca otro camino.',
   too_far_from_door:

@@ -6,7 +6,7 @@ import type { BoardScene } from '../../application/board/table/boardScene';
 import { cellOfPoint, cellUnder } from '../../application/board/table/cellAt';
 import { HOLD_MS, holdsForMenu, movedBeyondSlop } from '../../application/board/table/hold';
 import { type MenuAction, menuReducer } from '../../application/board/table/menuState';
-import { dropOn, type NewPiece, pendingSeats } from '../../application/board/table/pieces';
+import { dropOn, type NewPiece, pendingCast } from '../../application/board/table/pieces';
 import { type Placing, placingKey, placingReducer } from '../../application/board/table/placement';
 import { sendChange, sendPlace, sendUndo } from '../../application/board/table/tableActions';
 import {
@@ -84,7 +84,7 @@ export function useGmTools({
   const holding = useRef<{ timer: ReturnType<typeof setTimeout>; from: Point } | null>(null);
   const isGm = role === 'gm';
   const map = scene.map;
-  const pending = isGm ? pendingSeats(seats, view.tokens) : [];
+  const pending = isGm ? pendingCast(seats, view.tokens) : [];
   const group = useGroupTools({
     board,
     campaignId,

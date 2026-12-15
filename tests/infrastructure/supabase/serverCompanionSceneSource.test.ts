@@ -5,15 +5,18 @@ import {
 } from '../../../src/application/ai/companionInstructions';
 import { packMap } from '../../../src/application/board/mapCodec';
 import { toColumns } from '../../../src/application/character/characterDto';
+import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import {
   createServerCompanionSceneSource,
   type RuleProfiles,
   type ServerSceneApi,
 } from '../../../src/infrastructure/supabase/serverSceneSource';
-import type { TokenRow } from '../../../src/infrastructure/supabase/tokenRow';
+import { type TokenRow, toTokenRow } from '../../../src/infrastructure/supabase/tokenRow';
+import { createPlaceHandler } from '../../../src/server/board/placeHandler';
 import { full } from '../../application/ai/contextFixtures';
 import { openMap } from '../../domain/board/moveFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
+import { table, visionFor } from '../../server/board/boardFixtures';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 const BOARD = 'b0000000-0000-4000-8000-000000000001';
@@ -55,6 +58,7 @@ const tokenRow = (id: string, characterId: string, label: string): TokenRow => (
   label,
   ambient_script: null,
   speed_feet: 30,
+  darkvision_feet: 0,
   light: null,
   visible_to_party: true,
   hidden: false,
@@ -208,6 +212,43 @@ describe('what the companion hears', () => {
     expect(party).toContain(`## "Pipo" (id ${PIPO}, token t-p, AI companion)`);
     expect(party).toContain(`## "Aldara" (id ${ALDARA}, token t-a)`);
     expect(party).not.toContain('Brunilda');
+  });
+});
+
+describe('the token that placing the character of an AI seat makes', () => {
+  test('is the party token the companion needs: it reads its scene with it', async () => {
+    const store = table();
+    store.board.tokens = [];
+    store.setRole(GM, 'gm');
+    store.cast = [
+      {
+        characterId: BRUNILDA,
+        name: 'Brunilda',
+        ownerId: GM,
+        traits: { category: 'medium', speedFeet: 30, darkvisionFeet: 0 },
+      },
+    ];
+    const place = createPlaceHandler({
+      ambientScripts: new Set(),
+      store,
+      roles: store,
+      roster: store,
+      visionFor,
+      newId: () => 'a9000000-0000-4000-8000-000000000001',
+    });
+    const placed = await place(GM, {
+      boardId: store.board.id,
+      version: store.board.version,
+      token: { characterId: BRUNILDA, x: 1, y: 1 },
+    });
+    expect(placed).toMatchObject({ ok: true });
+    const stored: Record<string, unknown> = { ...toTokenRow(store.board.tokens[0] as BoardToken) };
+    delete stored.copy_of;
+    const scene = await setup(worldWith({ tokens: ok([stored]) })).load();
+    expect(scene).toMatchObject({
+      tokenId: 'a9000000-0000-4000-8000-000000000001',
+      characterId: BRUNILDA,
+    });
   });
 });
 

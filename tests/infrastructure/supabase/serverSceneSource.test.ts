@@ -71,6 +71,7 @@ const tokenRow = (over: Partial<TokenRow>): TokenRow => ({
   label: 'Aldara',
   ambient_script: null,
   speed_feet: 30,
+  darkvision_feet: 0,
   light: null,
   visible_to_party: true,
   hidden: false,

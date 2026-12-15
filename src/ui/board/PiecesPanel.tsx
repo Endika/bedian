@@ -3,7 +3,7 @@ import { CATEGORY_LABELS } from '../../application/board/editor/entities';
 import {
   ALLY,
   newPiece,
-  type PendingSeat,
+  type PendingCast,
   PIECE_KINDS,
   type PieceKind,
 } from '../../application/board/table/pieces';
@@ -14,7 +14,7 @@ import { Draggable, type PieceHandlers } from './Draggable';
 
 type Props = PieceHandlers & {
   id: string;
-  pending: readonly PendingSeat[];
+  pending: readonly PendingCast[];
   onClose(): void;
 };
 
@@ -39,13 +39,26 @@ export function PiecesPanel({ id, pending, onPlace, onDragStart, onDragEnd, onCl
           <EditorIcon name="close" />
         </button>
       </header>
-      <section aria-labelledby="pieces-seats">
-        <h3 id="pieces-seats">Plazas sin ficha</h3>
+      <section aria-labelledby="pieces-cast">
+        <h3 id="pieces-cast">Colocar personajes</h3>
         {pending.length === 0 ? (
-          <p class="form-note">Cada plaza con personaje ya tiene su ficha en el tablero.</p>
+          <p class="form-note">
+            Todos los personajes asignados a las plazas ya están en el tablero.
+          </p>
         ) : (
-          pending.map(({ seatId, piece }) => (
-            <Draggable key={seatId} piece={piece} caption={piece.label} props={handlers} />
+          pending.map(({ seatId, person, pieces }) => (
+            <fieldset key={seatId} class="piece-person">
+              <legend>{person}</legend>
+              {pieces.map(({ piece, principal }) => (
+                <Draggable
+                  key={piece.characterId}
+                  piece={piece}
+                  caption={piece.label}
+                  note={principal ? 'principal' : undefined}
+                  props={handlers}
+                />
+              ))}
+            </fieldset>
           ))
         )}
       </section>

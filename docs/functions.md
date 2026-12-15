@@ -196,8 +196,8 @@ included) and the tokens, and takes nothing from the client but the cells it wan
 5. The party's sight is worked out for the board as it will be (`observe`): the party tokens look as one
    group, from their own cells and the lights of the map (`map.lights`, those a token carries move with
    it), over the **whole** map, real secret doors included, with the vision policy of the profile
-   (`srd-5.2`: bright and dim light are seen, darkness is not). Nobody has darkvision yet: the server does
-   not know the senses of a creature. Foes and neutrals in view get `visible_to_party`, the rest lose
+   (`srd-5.2`: bright and dim light are seen, darkness is not, and each party token sees in the dark as far as
+   its `darkvision_feet`, which a token made from a character takes from the sheet). Foes and neutrals in view get `visible_to_party`, the rest lose
    it; the party and the scenery keep their flag. The cells in view are added to the fog of the board
    (`fog`, group `party`), which never forgets a cell. A map without fog shows everything.
 6. The move and the sight are written by one call, `board_apply_move`, which locks the board: the version
@@ -255,12 +255,22 @@ campaign (a player and an outsider are told `404 board_not_found`), and only on 
   (`422 cell_occupied`); the ground is not judged. `ownerId` is only for `side: 'party'` and must be a
   `player` of the campaign (`422 owner_not_player`). A token of the party cannot be hidden
   (`400 invalid_request`). A board with 300 tokens answers `409 board_full`.
-  `sheetId` is not taken yet: a token has no character until the seats can say whose it is.
+  `token` may instead be `{ characterId, x, y }`, a token made from a character cast at the table (see below).
 - `place-many { boardId, version, tokens: [...], ignoring?: [tokenId] }` (1 to 40 tokens of the shape of `place`): what a paste
   sends. `ignoring` names tokens of the board that a cut is taking away (up to 40): they are not in the way of the new ones. All are placed or none (`422 out_of_bounds`, `422 cell_occupied` also against the tokens of the
   same batch, `409 board_full` if the board would pass 300). The sight is worked out once with all of them
   there and the board moves **one** version, so the fog clears at once. It answers `{ version, tokenIds,
   tokens }`. No `p_schema_version` is passed: it never writes `board_secrets`, as the tokens carry no light.
+- **Tokens from the cast.** A token of `place` or `place-many` may be `{ characterId, x, y }` and nothing else (the
+  rest of what is sent is not read). The character must be cast in a seat of the campaign (`seat_characters`),
+  or `422 character_not_cast`, and must not have a token on the board yet (a token of any side counts, except
+  one that `ignoring` names), or `409 character_on_board`. The server reads the sheet with the service role, never
+  opening the RLS of `characters`: the label is the name, the side is `party`, the category is medium (small for a
+  species that can only be small), the speed is the derived one in feet (`srdTokenTraits`) and `darkvision_feet`
+  comes from the species or lineage. The owner is the person of the seat (`seat_characters` →
+  `campaign_seats.user_id`) and must still be a `player` of the campaign (`422 owner_not_player`); for a seat of
+  the AI it is the game master of the campaign, so that the companion (`companion-turn`) has the party token it
+  needs. The player moves their own token like any other.
 - `activate { boardId }`: only the `gm` (anyone else is told `404 board_not_found`). Makes it the board the
   group plays on and answers `{ boardId }`; it takes no version. While it is not the active one, `view-as`,
   `move` and `door` tell a player `404 board_not_found` for a board, as the database does for a read.

@@ -71,7 +71,9 @@ export function buildScene(view: ViewAnswer, name: string, userId: string): Boar
   }
   const visibility = computeVisibility(
     whole,
-    tokens.filter((token) => token.side === 'party').map((token) => ({ tokenId: token.id })),
+    view.tokens
+      .filter((token) => token.side === 'party')
+      .map((token) => ({ tokenId: token.id, senses: { darkvisionFeet: token.darkvisionFeet } })),
     whole.lights,
     srdVision,
   );
