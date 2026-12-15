@@ -19,6 +19,8 @@ import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
 import type { AiLedgerStore, NewAiCall } from '../../src/server/ai/ports';
 import { openMap } from '../domain/board/moveFixtures';
+import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
+import { noCreatures, noText } from '../server/ai/noDossier';
 
 const USER = 'd0000000-0000-4000-8000-000000000001';
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
@@ -143,8 +145,11 @@ function setup(options: { profile?: string; steps: GameMasterResult[]; ledgerFai
   const handle = composeGm({
     admin: world.admin,
     gm,
+    text: noText,
+    creatures: noCreatures,
     scenes: { load: async () => ({ blocks: [], speakerIds: [], gmMode: 'ia' as const }) },
     ledger,
+    reserver: createFakeSpendReserver(),
     prices: PRICES,
     log: (code) => logs.push(code),
     authApiFor: () => ({ getUser: async () => ({ data: { user: { id: USER } }, error: null }) }),

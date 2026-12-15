@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import type { DossierReply } from '../../../src/server/ai/dossierHandler';
 import { createGmHttpHandler, MAX_BODY_BYTES } from '../../../src/server/ai/gmHttp';
 import type { GmTurnReply } from '../../../src/server/ai/gmTurnHandler';
 
@@ -15,7 +16,7 @@ const GOOD: GmTurnReply = {
   tools: [],
 };
 
-type Options = { turn?: GmTurnReply | Error; user?: string | null };
+type Options = { turn?: GmTurnReply | DossierReply | Error; user?: string | null };
 
 function setup({ turn = GOOD, user = 'ana' }: Options = {}) {
   const seen: { jwt?: string; user?: string; body?: unknown } = {};
@@ -74,11 +75,18 @@ describe('a game master turn request', () => {
     ['out_of_budget', 429],
     ['unavailable', 500],
     ['invalid_reply', 502],
+    ['invalid_draft', 502],
     ['timeout', 504],
   ] as const)('a refused turn %s is a %i with only its code', async (error, status) => {
     const response = await setup({ turn: { ok: false, error } }).call();
     expect(response.status).toBe(status);
     expect(await response.json()).toStrictEqual({ error });
+  });
+
+  test('a dossier is answered without its ok flag, like a turn', async () => {
+    const response = await setup({ turn: { ok: true, dossier: { title: 'La mina' } } }).call();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ dossier: { title: 'La mina' } });
   });
 
   test('a spend cap says which one, and nothing else', async () => {

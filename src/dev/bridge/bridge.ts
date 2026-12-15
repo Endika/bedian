@@ -1,25 +1,31 @@
 import { parseEnv } from 'node:util';
 import type { GameMasterAI } from '../../application/ai/GameMasterAI';
+import type { TextModel } from '../../application/ai/TextModel';
 import { composeGm, type GmCompositionDeps } from '../../composition/composeGm';
 import {
   type ClaudeRun,
   createClaudeCodeGameMaster,
 } from '../../infrastructure/ai/claudeCodeGameMaster';
+import { createClaudeCodeTextModel } from '../../infrastructure/ai/claudeCodeTextModel';
 import { freePrices } from '../../infrastructure/ai/freePrices';
-import { createOllamaGameMaster, type OllamaFetch } from '../../infrastructure/ai/ollamaGameMaster';
+import type { OllamaFetch } from '../../infrastructure/ai/ollamaChat';
+import { createOllamaGameMaster } from '../../infrastructure/ai/ollamaGameMaster';
+import { createOllamaTextModel } from '../../infrastructure/ai/ollamaTextModel';
 import { createSrdProfileSource } from '../../infrastructure/character/srdProfileSource';
 import { createSrdRuleProfiles } from '../../infrastructure/character/srdRuleProfiles';
+import { createSrdCreatureSource } from '../../infrastructure/compendium/srdCreatureSource';
 import {
   createServerSceneSource,
   type ServerSceneApi,
 } from '../../infrastructure/supabase/serverSceneSource';
+import { DRAFT_MAX_OUTPUT_TOKENS } from '../../server/ai/dossierHandler';
 import { GM_MAX_OUTPUT_TOKENS } from '../../server/ai/gmTurnHandler';
 import type { AuthApi } from '../../server/auth';
 import { type BridgeEnv, readBridgeEnv } from './bridgeEnv';
 import { createBridgeGuard, DEV_ORIGINS } from './bridgeGuard';
 import { type CallRecorder, createCallRecorder } from './callRecorder';
 import { withCallsEndpoint } from './callsEndpoint';
-import { createFreeLedger } from './freeLedger';
+import { createFreeLedger, createFreeReserver } from './freeLedger';
 import { LOOPBACK, listenLocal } from './localServer';
 import { createRawCapture } from './rawCapture';
 import { createToken, writeTokenFile } from './token';
@@ -45,6 +51,23 @@ export function createBridgeGameMaster(
     });
   }
   return createClaudeCodeGameMaster(deps.run);
+}
+
+/** The same model for the jobs that write text, such as the dossier of a campaign. */
+export function createBridgeTextModel(
+  model: string,
+  deps: { run: ClaudeRun; fetch: OllamaFetch },
+): TextModel {
+  if (model.startsWith(OLLAMA_PREFIX)) {
+    return createOllamaTextModel(deps.fetch, {
+      model: model.slice(OLLAMA_PREFIX.length),
+      url: OLLAMA_URL,
+      maxOutputTokens: DRAFT_MAX_OUTPUT_TOKENS,
+      contextTokens: OLLAMA_CONTEXT_TOKENS,
+      timeoutMs: BRIDGE_CALL_TIMEOUT_MS,
+    });
+  }
+  return createClaudeCodeTextModel(deps.run);
 }
 
 /** Builds a Supabase client; the real one is `createClient` of supabase-js, injected so this code does not import it. */
@@ -96,11 +119,14 @@ export async function startBridge(deps: BridgeDeps): Promise<{
         fetch: capture.fetch(deps.fetch),
       }),
     ),
+    text: createBridgeTextModel(env.model, { run: deps.run, fetch: deps.fetch }),
+    creatures: createSrdCreatureSource(),
     scenes: createServerSceneSource(
       admin as unknown as ServerSceneApi,
       createSrdRuleProfiles(createSrdProfileSource()),
     ),
     ledger: createFreeLedger(),
+    reserver: createFreeReserver(),
     prices: freePrices([env.model]),
     log: deps.log,
     authApiFor: (jwt) =>

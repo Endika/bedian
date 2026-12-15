@@ -5,6 +5,7 @@ import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import {
   createUnconfiguredDossiers,
   createUnconfiguredSeats,
+  createUnconfiguredWriter,
 } from '../../../src/infrastructure/unconfigured';
 import { ProfileProvider, useProfile } from '../../../src/ui/auth/ProfileProvider';
 import { SessionProvider, useSession } from '../../../src/ui/auth/SessionProvider';
@@ -77,6 +78,7 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
     board: createFakeBoard(board()).as('ana'),
     movement: srdMovement,
     gm: createFakeGm(),
+    writer: createUnconfiguredWriter(),
     assets: files.as('ana'),
     uploads: createFakeUploads(files, 'ana'),
     compendium: createFakeCompendium(),
@@ -115,6 +117,7 @@ test('the profile is cleared when the session ends', async () => {
     board: createFakeBoard(board()).as('ana'),
     movement: srdMovement,
     gm: createFakeGm(),
+    writer: createUnconfiguredWriter(),
     assets: files.as('ana'),
     uploads: createFakeUploads(files, 'ana'),
     compendium: createFakeCompendium(),

@@ -310,23 +310,45 @@ test('the browser tools for uploads are there with and without the variables', (
   }
 });
 
-test('a game master gateway given by the caller replaces the function one, and reads the JWT of the client', async () => {
+test('a game master and a writer given by the caller replace the function ones, and read the JWT of the client', async () => {
   const seen: (() => Promise<string | null>)[] = [];
-  const gateway = { takeTurn: async () => ({ ok: false as const, error: 'timeout' as const }) };
-  const { gm } = createServices(CONFIGURED, ORIGIN, (accessToken) => {
+  const gm = { takeTurn: async () => ({ ok: false as const, error: 'timeout' as const }) };
+  const writer = { draft: async () => ({ ok: false as const, error: 'timeout' as const }) };
+  const services = createServices(CONFIGURED, ORIGIN, (accessToken) => {
     seen.push(accessToken);
-    return gateway;
+    return { gm, writer };
   });
-  expect(gm).toBe(gateway);
+  expect(services.gm).toBe(gm);
+  expect(services.writer).toBe(writer);
   expect(seen).toHaveLength(1);
   expect(await seen[0]?.()).toBeNull();
 });
 
-test('without the variables there is no game master of the caller either', async () => {
-  const { gm } = createServices({}, ORIGIN, () => {
+test('without the variables there is no game master or writer of the caller either', async () => {
+  const { gm, writer } = createServices({}, ORIGIN, () => {
     throw new Error('must not be built');
   });
   expect(await gm.takeTurn({} as never)).toStrictEqual({ ok: false, error: 'network' });
+  expect(await writer.draft({} as never)).toStrictEqual({ ok: false, error: 'network' });
+});
+
+test('a dossier is requested through the gm function of the real client', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}:${init?.body}`);
+    return new Response('{"error":"invalid_draft"}', { status: 502 });
+  });
+  const { writer } = createServices(CONFIGURED, ORIGIN);
+  const draft = await writer.draft({
+    campaignId: 'c',
+    request: 'Un pantano.',
+    players: { count: 1, levels: [1] },
+  });
+  vi.unstubAllGlobals();
+  expect(requests).toStrictEqual([
+    'POST:http://localhost:54321/functions/v1/gm:{"action":"draft-dossier","campaignId":"c","request":"Un pantano.","players":{"count":1,"levels":[1]}}',
+  ]);
+  expect(draft).toStrictEqual({ ok: false, error: 'invalid_draft' });
 });
 
 test('the seats are unavailable without the variables', async () => {

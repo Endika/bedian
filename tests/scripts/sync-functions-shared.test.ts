@@ -22,7 +22,10 @@ describe('the committed copies of the shared code', () => {
   test('cover the board and dice domains, the rules and the SRD data, the CSPRNG, the AI ledger and contract with its Bedrock adapter, the scene, the server code and the stores', () => {
     expect(Object.keys(renderShared(REAL_ROOT)).sort()).toStrictEqual([
       'src/application/ai/GameMasterAI.ts',
+      'src/application/ai/TextModel.ts',
       'src/application/ai/buildContext.ts',
+      'src/application/ai/dossierDraft.ts',
+      'src/application/ai/dossierPrompt.ts',
       'src/application/ai/gmInstructions.ts',
       'src/application/ai/gmTools.ts',
       'src/application/ai/narration.ts',
@@ -87,6 +90,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/board/visibility/opacity.ts',
       'src/domain/board/visibility/shadowcast.ts',
       'src/domain/campaign/dossier/Dossier.ts',
+      'src/domain/campaign/dossier/draftRequest.ts',
       'src/domain/campaign/dossier/parseDossier.ts',
       'src/domain/campaign/tableSettings.ts',
       'src/domain/character/Advancement.ts',
@@ -157,18 +161,23 @@ describe('the committed copies of the shared code', () => {
       'src/domain/shared/Rng.ts',
       'src/domain/shared/lists.ts',
       'src/domain/shared/trimSpaces.ts',
+      'src/infrastructure/ai/bedrockConverse.ts',
       'src/infrastructure/ai/bedrockGameMaster.ts',
+      'src/infrastructure/ai/bedrockTextModel.ts',
       'src/infrastructure/ai/jsonShape.ts',
       'src/infrastructure/ai/scriptedGameMaster.ts',
       'src/infrastructure/ai/toolSchema.ts',
       'src/infrastructure/ai/unavailableGameMaster.ts',
+      'src/infrastructure/ai/unavailableTextModel.ts',
       'src/infrastructure/character/srdProfileSource.ts',
       'src/infrastructure/character/srdRuleProfiles.ts',
+      'src/infrastructure/compendium/srdCreatureSource.ts',
       'src/infrastructure/r2/r2ObjectStorage.ts',
       'src/infrastructure/random/cryptoRng.ts',
       'src/infrastructure/supabase/serverAiLedger.ts',
       'src/infrastructure/supabase/serverAssetStore.ts',
       'src/infrastructure/supabase/serverBoardStore.ts',
+      'src/infrastructure/supabase/serverCampaignTable.ts',
       'src/infrastructure/supabase/serverMapLibrary.ts',
       'src/infrastructure/supabase/serverRollStore.ts',
       'src/infrastructure/supabase/serverSceneSource.ts',
@@ -180,12 +189,16 @@ describe('the committed copies of the shared code', () => {
       'src/server/ai/companionPorts.ts',
       'src/server/ai/companionToolRunner.ts',
       'src/server/ai/companionTurnHandler.ts',
+      'src/server/ai/dossierBody.ts',
+      'src/server/ai/dossierHandler.ts',
+      'src/server/ai/dossierPorts.ts',
       'src/server/ai/gmAccess.ts',
       'src/server/ai/gmBody.ts',
       'src/server/ai/gmHttp.ts',
       'src/server/ai/gmPorts.ts',
       'src/server/ai/gmToolRunner.ts',
       'src/server/ai/gmTurnHandler.ts',
+      'src/server/ai/meteredModel.ts',
       'src/server/ai/ports.ts',
       'src/server/ai/turnLoop.ts',
       'src/server/assets/assetsHttp.ts',
@@ -379,7 +392,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(76);
+    expect(changed).toHaveLength(84);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -409,7 +422,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(76);
+    expect(outOfDate(root)).toHaveLength(84);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -421,7 +434,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(76);
-    expect(syncShared(root)).toHaveLength(76);
+    expect(outOfDate(root)).toHaveLength(84);
+    expect(syncShared(root)).toHaveLength(84);
   });
 });

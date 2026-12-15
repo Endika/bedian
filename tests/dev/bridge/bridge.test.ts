@@ -7,11 +7,13 @@ import {
   BRIDGE_CALL_TIMEOUT_MS,
   type BridgeDeps,
   createBridgeGameMaster,
+  createBridgeTextModel,
   OLLAMA_URL,
   startBridge,
 } from '../../../src/dev/bridge/bridge';
 import type { ClaudeRun } from '../../../src/infrastructure/ai/claudeCodeGameMaster';
-import type { OllamaFetch } from '../../../src/infrastructure/ai/ollamaGameMaster';
+import type { OllamaFetch } from '../../../src/infrastructure/ai/ollamaChat';
+import { asText, draft } from '../../application/ai/dossierFixtures';
 import { openMap } from '../../domain/board/moveFixtures';
 
 const REPLY = JSON.stringify({ narration: [{ kind: 'narration', text: 'Hola' }], toolCalls: [] });
@@ -67,6 +69,57 @@ describe('the game master of the bridge', () => {
 
   test('gives a local model two minutes for a call', () => {
     expect(BRIDGE_CALL_TIMEOUT_MS).toBe(120_000);
+  });
+});
+
+describe('the text model of the bridge', () => {
+  const PROMPT = { system: 'S', user: 'U' };
+  const noFetch: OllamaFetch = async () => {
+    throw new Error('Ollama must not be asked');
+  };
+  const noRun: ClaudeRun = async () => {
+    throw new Error('Claude Code must not be asked');
+  };
+
+  test('is Claude Code for claude-code', async () => {
+    const stdins: string[] = [];
+    const run: ClaudeRun = async (_args, stdin) => {
+      stdins.push(stdin);
+      return {
+        exitCode: 0,
+        stdout: JSON.stringify({ result: 'texto', usage: { input_tokens: 4 } }),
+        timedOut: false,
+      };
+    };
+    const answer = await createBridgeTextModel('claude-code', { run, fetch: noFetch }).complete(
+      PROMPT,
+    );
+    expect(stdins).toStrictEqual(['S\n\nU']);
+    expect(answer).toMatchObject({
+      ok: true,
+      text: 'texto',
+      usage: { inputTokens: 4, model: 'claude-code' },
+    });
+  });
+
+  test('is the Ollama model that follows the prefix, with room for a whole dossier', async () => {
+    const calls: { url: string; body: Record<string, unknown> }[] = [];
+    const fetch: OllamaFetch = async (url, init) => {
+      calls.push({ url, body: JSON.parse(init.body) });
+      return new Response(JSON.stringify({ message: { content: 'texto' }, eval_count: 9 }));
+    };
+    const answer = await createBridgeTextModel('ollama:qwen3:4b-instruct', {
+      run: noRun,
+      fetch,
+    }).complete(PROMPT);
+    expect(calls.map((call) => call.url)).toStrictEqual(['http://127.0.0.1:11434/api/chat']);
+    expect(calls[0]?.body.model).toBe('qwen3:4b-instruct');
+    expect(calls[0]?.body.options).toStrictEqual({ num_predict: 3000, num_ctx: 16_384 });
+    expect(answer).toMatchObject({
+      ok: true,
+      text: 'texto',
+      usage: { outputTokens: 9, model: 'ollama:qwen3:4b-instruct' },
+    });
   });
 });
 
@@ -270,6 +323,61 @@ describe('starting the bridge', () => {
       stop: 'done',
       blocks: [{ kind: 'narration', text: 'Hola' }],
     });
+    expect(logs).toStrictEqual([]);
+  });
+
+  test('drafts a dossier with the model of the environment, for free and under the same rules', async () => {
+    const admin = {
+      from: () => {
+        const chain: Record<string, unknown> = {
+          select: () => chain,
+          eq: () => chain,
+          maybeSingle: async () => ({
+            data: {
+              role: 'gm',
+              profile_id: 'srd-5.2',
+              play_mode: 'normal',
+              gm_mode: 'ia',
+              lines: ['arañas'],
+              veils: [],
+              romance: false,
+            },
+            error: null,
+          }),
+        };
+        return chain;
+      },
+    };
+    const stdins: string[] = [];
+    const { bridge, call, logs } = await start({
+      createClient: (_url, key) =>
+        key === 'service-key'
+          ? admin
+          : { auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) } },
+      run: async (_args, stdin) => {
+        stdins.push(stdin);
+        return {
+          exitCode: 0,
+          stdout: JSON.stringify({ result: asText(draft()), usage: { input_tokens: 4 } }),
+          timedOut: false,
+        };
+      },
+    });
+    const response = await call(
+      { 'X-Bridge-Token': bridge.token, Authorization: `Bearer ${JWT}` },
+      {
+        action: 'draft-dossier',
+        campaignId: TURN.campaignId,
+        request: 'Un pantano.',
+        players: { count: 1, levels: [1] },
+      },
+    );
+    expect(response.status).toBe(200);
+    expect((await response.json()).dossier.title).toBe('La mina perdida');
+    expect(stdins).toHaveLength(1);
+    expect(stdins[0]).toContain('"Un pantano."');
+    expect(stdins[0]).toContain('- "arañas"');
+    expect(stdins[0]).toContain('CR 2: ');
     expect(logs).toStrictEqual([]);
   });
 

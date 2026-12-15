@@ -3,6 +3,8 @@ import type { GameMasterAI } from '../../src/application/ai/GameMasterAI';
 import { composeGm, type GmCompositionDeps } from '../../src/composition/composeGm';
 import { PRICES } from '../../src/domain/ai/CostLedger';
 import type { AuthApi } from '../../src/server/auth';
+import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
+import { noCreatures, noText } from '../server/ai/noDossier';
 
 const JWT = 'aaa.bbb.ccc';
 const ORIGIN = 'https://app.example';
@@ -36,11 +38,14 @@ function setup(options: { role?: string; authStatus?: number } = {}) {
       },
     } as unknown as GmCompositionDeps['admin'],
     gm,
+    text: noText,
+    creatures: noCreatures,
     scenes: { load: async () => ({ blocks: [], speakerIds: [], gmMode: 'ia' as const }) },
     ledger: {
       spent: async () => ({ ok: true, microusd: 0 }),
       insert: async () => ({ ok: true }),
     },
+    reserver: createFakeSpendReserver(),
     prices: PRICES,
     log: (code) => logs.push(code),
     authApiFor(jwt): AuthApi {

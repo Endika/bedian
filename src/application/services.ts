@@ -9,6 +9,7 @@ import type { BoardGateway } from './board/BoardGateway';
 import type { MapRepository } from './board/MapRepository';
 import type { CampaignAccess } from './campaign/CampaignAccess';
 import type { CampaignSeats } from './campaign/CampaignSeats';
+import type { CampaignWriter } from './campaign/dossier/CampaignWriter';
 import type { DossierRepository } from './campaign/dossier/DossierRepository';
 import type { CharacterRepository } from './character/CharacterRepository';
 import type { ProfileSource } from './character/wizard/ProfileSource';
@@ -25,6 +26,8 @@ export type Services = {
   campaigns: CampaignAccess;
   seats: CampaignSeats;
   dossiers: DossierRepository;
+  /** Drafts the dossier of a campaign with the AI. */
+  writer: CampaignWriter;
   maps: MapRepository;
   dice: DiceGateway;
   board: BoardGateway;

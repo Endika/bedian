@@ -6,27 +6,9 @@ import type {
   GameMasterTurn,
 } from '../../application/ai/GameMasterAI.ts';
 import type { GmTool, RawToolCall } from '../../application/ai/gmTools.ts';
-import { signHeaders } from '../../server/aws/sigv4.ts';
+import { type BedrockConfig, type BedrockFetch, callConverse } from './bedrockConverse.ts';
 import { count, isRecord } from './jsonShape.ts';
 import { toolInputSchema } from './toolSchema.ts';
-
-export type BedrockConfig = {
-  region: string;
-  accessKeyId: string;
-  secretAccessKey: string;
-  sessionToken?: string;
-  /** The model or inference profile to call, as an id or an ARN. */
-  modelId: string;
-  /** The name the ledger prices the usage by, which an inference profile ARN does not say. */
-  model: string;
-  maxOutputTokens: number;
-  timeoutMs: number;
-};
-
-export type BedrockFetch = (
-  url: string,
-  init: { method: 'POST'; headers: Record<string, string>; body: string; signal: AbortSignal },
-) => Promise<Response>;
 
 const toolSpec = (tool: GmTool) => ({
   toolSpec: {
@@ -55,16 +37,6 @@ function converseBody(
     inferenceConfig: { maxTokens: config.maxOutputTokens },
   };
 }
-
-const parse = (text: string): unknown => {
-  let payload: unknown = null;
-  try {
-    payload = JSON.parse(text);
-  } catch {
-    // Not JSON: there is no payload, and readTurn refuses it as invalid.
-  }
-  return payload;
-};
 
 function readToolCall(item: Record<string, unknown>): RawToolCall | null {
   const use = item.toolUse;
@@ -123,50 +95,16 @@ function readTurn(payload: unknown, model: string): GameMasterResult {
   return { ok: true, turn };
 }
 
-/**
- * A game master that asks Amazon Bedrock, through the Converse API with a signed request. Errors
- * are short codes: nothing the service answered, no key and no prompt is kept in them.
- */
+/** A game master that asks Amazon Bedrock, through the Converse API with a signed request. */
 export function createBedrockGameMaster(
   config: BedrockConfig,
   fetchUrl: BedrockFetch,
   now: () => Date,
 ): GameMasterAI {
-  const url = `https://bedrock-runtime.${config.region}.amazonaws.com/model/${encodeURIComponent(config.modelId)}/converse`;
   return {
     async takeTurn({ context, tools }): Promise<GameMasterResult> {
-      const body = JSON.stringify(converseBody(config, context, tools));
-      const controller = new AbortController();
-      let timedOut = false;
-      const timer = setTimeout(() => {
-        timedOut = true;
-        controller.abort();
-      }, config.timeoutMs);
-      try {
-        const headers = await signHeaders({
-          method: 'POST',
-          url,
-          headers: { 'content-type': 'application/json' },
-          body,
-          region: config.region,
-          service: 'bedrock',
-          at: now(),
-          credentials: config,
-        });
-        const response = await fetchUrl(url, {
-          method: 'POST',
-          headers,
-          body,
-          signal: controller.signal,
-        });
-        if (!response.ok) return { ok: false, error: 'unavailable' };
-        const text = await response.text();
-        return readTurn(parse(text), config.model);
-      } catch {
-        return { ok: false, error: timedOut ? 'timeout' : 'unavailable' };
-      } finally {
-        clearTimeout(timer);
-      }
+      const reply = await callConverse(config, fetchUrl, now, converseBody(config, context, tools));
+      return reply.ok ? readTurn(reply.payload, config.model) : reply;
     },
   };
 }

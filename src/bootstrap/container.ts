@@ -1,4 +1,5 @@
 import type { GmGateway } from '../application/ai/GmGateway';
+import type { CampaignWriter } from '../application/campaign/dossier/CampaignWriter';
 import { appUrl, recoveryUrl } from '../application/navigation/paths';
 import type { Services } from '../application/services';
 import { standardMechanics } from '../domain/mechanics/MechanicsRegistry';
@@ -14,6 +15,7 @@ import { createSupabaseAssets } from '../infrastructure/supabase/supabaseAssets'
 import { createSupabaseAuth } from '../infrastructure/supabase/supabaseAuth';
 import { createSupabaseBoard } from '../infrastructure/supabase/supabaseBoard';
 import { createSupabaseCampaigns } from '../infrastructure/supabase/supabaseCampaigns';
+import { createSupabaseCampaignWriter } from '../infrastructure/supabase/supabaseCampaignWriter';
 import { createSupabaseCharacters } from '../infrastructure/supabase/supabaseCharacters';
 import { createSupabaseDice } from '../infrastructure/supabase/supabaseDice';
 import { createSupabaseDossiers } from '../infrastructure/supabase/supabaseDossiers';
@@ -32,6 +34,7 @@ import {
   createUnconfiguredGm,
   createUnconfiguredMaps,
   createUnconfiguredSeats,
+  createUnconfiguredWriter,
 } from '../infrastructure/unconfigured';
 
 export type ServiceEnv = {
@@ -40,10 +43,13 @@ export type ServiceEnv = {
   VITE_GOOGLE_AUTH?: string | undefined;
 };
 
-/** Builds a game master gateway from the way to read the JWT of the person signed in; for the dev bridge only. */
-export type GmOverride = (accessToken: () => Promise<string | null>) => GmGateway;
+/** Builds the game master and the dossier writer from the way to read the JWT of the person signed in; for the dev bridge only. */
+export type BridgeOverride = (accessToken: () => Promise<string | null>) => {
+  gm: GmGateway;
+  writer: CampaignWriter;
+};
 
-export function createServices(env: ServiceEnv, origin: string, gmOverride?: GmOverride): Services {
+export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeOverride): Services {
   const compendium = createSrdCompendium();
   const profiles = createSrdProfileSource();
   const random = createCryptoRandom();
@@ -64,6 +70,7 @@ export function createServices(env: ServiceEnv, origin: string, gmOverride?: GmO
       board: createUnconfiguredBoard(),
       movement,
       gm: createUnconfiguredGm(),
+      writer: createUnconfiguredWriter(),
       assets: createUnconfiguredAssets(),
       uploads,
       compendium,
@@ -73,6 +80,7 @@ export function createServices(env: ServiceEnv, origin: string, gmOverride?: GmO
     };
   }
   const apis = createSupabaseApis(url, anonKey);
+  const local = bridge?.(apis.accessToken);
   return {
     auth: createSupabaseAuth(apis.auth, appUrl(origin), recoveryUrl(origin)),
     account: createSupabaseAccount(apis.account),
@@ -84,7 +92,8 @@ export function createServices(env: ServiceEnv, origin: string, gmOverride?: GmO
     dice: createSupabaseDice(apis.dice),
     board: createSupabaseBoard(apis.board),
     movement,
-    gm: gmOverride ? gmOverride(apis.accessToken) : createSupabaseGm(apis.gm),
+    gm: local?.gm ?? createSupabaseGm(apis.gm),
+    writer: local?.writer ?? createSupabaseCampaignWriter(apis.gm),
     assets: createSupabaseAssets(apis.assets),
     uploads,
     compendium,

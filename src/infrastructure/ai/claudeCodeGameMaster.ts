@@ -1,4 +1,4 @@
-import type { GameMasterAI, GameMasterResult } from '../../application/ai/GameMasterAI';
+import type { GameMasterAI, GameMasterResult, TokenUsage } from '../../application/ai/GameMasterAI';
 import { buildPrompt, type JsonReply, readReply, replySchema } from './jsonReply';
 import { count, isRecord } from './jsonShape';
 
@@ -14,7 +14,7 @@ const ROLE =
   'You are the engine of a tabletop role-playing game master. You answer only with the JSON asked for.';
 
 /** One print-mode call with no tools, no MCP servers, no settings and no session kept on disk. */
-const claudeArgs = (schema: object): string[] => [
+export const claudeArgs = (schema?: object): string[] => [
   '-p',
   '--output-format',
   'json',
@@ -26,11 +26,22 @@ const claudeArgs = (schema: object): string[] => [
   '--no-session-persistence',
   '--system-prompt',
   ROLE,
-  '--json-schema',
-  JSON.stringify(schema),
+  ...(schema === undefined ? [] : ['--json-schema', JSON.stringify(schema)]),
 ];
 
 const invalid: GameMasterResult = { ok: false, error: 'invalid_reply' };
+
+/** The tokens `claude` reports in its JSON answer; what it did not report is 0. */
+export function claudeUsage(reported: unknown): TokenUsage {
+  const usage = isRecord(reported) ? reported : {};
+  return {
+    inputTokens: count(usage.input_tokens),
+    outputTokens: count(usage.output_tokens),
+    cacheReadTokens: count(usage.cache_read_input_tokens),
+    cacheWriteTokens: count(usage.cache_creation_input_tokens),
+    model: CLAUDE_CODE_MODEL,
+  };
+}
 
 function readTurn(stdout: string): GameMasterResult {
   let payload: unknown = null;
@@ -44,20 +55,7 @@ function readTurn(stdout: string): GameMasterResult {
   const reply: JsonReply | null =
     typeof payload.result === 'string' ? readReply(payload.result) : null;
   if (reply === null) return invalid;
-  const usage = isRecord(payload.usage) ? payload.usage : {};
-  return {
-    ok: true,
-    turn: {
-      ...reply,
-      usage: {
-        inputTokens: count(usage.input_tokens),
-        outputTokens: count(usage.output_tokens),
-        cacheReadTokens: count(usage.cache_read_input_tokens),
-        cacheWriteTokens: count(usage.cache_creation_input_tokens),
-        model: CLAUDE_CODE_MODEL,
-      },
-    },
-  };
+  return { ok: true, turn: { ...reply, usage: claudeUsage(payload.usage) } };
 }
 
 /**

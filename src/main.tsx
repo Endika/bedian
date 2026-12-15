@@ -6,6 +6,7 @@ import './ui/theme/fonts.css';
 import './ui/theme/tokens.css';
 import { browserStorage } from './application/shared/storage';
 import { applyThemeChoice, readThemeChoice } from './application/theme/theme';
+import type { BridgeGmDeps } from './infrastructure/ai/bridgeGm';
 import { DEFAULT_BRIDGE_URL } from './infrastructure/ai/bridgeProtocol';
 
 const root = document.getElementById('app');
@@ -15,7 +16,10 @@ applyThemeChoice(document.documentElement, readThemeChoice(browserStorage()));
 // import, with everything behind it, is gone.
 const bridge =
   import.meta.env.DEV && import.meta.env.VITE_GM === 'bridge'
-    ? await import('./infrastructure/ai/bridgeGm')
+    ? {
+        ...(await import('./infrastructure/ai/bridgeGm')),
+        ...(await import('./infrastructure/ai/bridgeCampaignWriter')),
+      }
     : null;
 const bridgeUrl = import.meta.env.VITE_GM_BRIDGE_URL || DEFAULT_BRIDGE_URL;
 const devRoutes = bridge
@@ -30,12 +34,14 @@ const services = createServices(
   import.meta.env,
   window.location.origin,
   bridge
-    ? (accessToken) =>
-        bridge.createBridgeGm({
+    ? (accessToken) => {
+        const deps: BridgeGmDeps = {
           url: bridgeUrl,
           fetch: (input, init) => fetch(input, init),
           accessToken,
-        })
+        };
+        return { gm: bridge.createBridgeGm(deps), writer: bridge.createBridgeCampaignWriter(deps) };
+      }
     : undefined,
 );
 render(

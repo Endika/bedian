@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { ClaudeRun } from '../../infrastructure/ai/claudeCodeGameMaster';
-import type { OllamaFetch } from '../../infrastructure/ai/ollamaGameMaster';
+import type { OllamaFetch } from '../../infrastructure/ai/ollamaChat';
 
 type Slot = { raw: string | null };
 

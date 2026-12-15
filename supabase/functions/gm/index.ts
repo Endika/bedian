@@ -2,20 +2,30 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { composeGm } from '../_shared/src/composition/composeGm.ts';
 import { PRICES } from '../_shared/src/domain/ai/CostLedger.ts';
 import { createBedrockGameMaster } from '../_shared/src/infrastructure/ai/bedrockGameMaster.ts';
+import { createBedrockTextModel } from '../_shared/src/infrastructure/ai/bedrockTextModel.ts';
 import { createUnavailableGameMaster } from '../_shared/src/infrastructure/ai/unavailableGameMaster.ts';
+import { createUnavailableTextModel } from '../_shared/src/infrastructure/ai/unavailableTextModel.ts';
 import { createSrdProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
 import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
+import { createSrdCreatureSource } from '../_shared/src/infrastructure/compendium/srdCreatureSource.ts';
 import {
   createServerAiLedger,
+  createServerSpendReserver,
   type ServerAiLedgerApi,
+  type ServerSpendApi,
 } from '../_shared/src/infrastructure/supabase/serverAiLedger.ts';
 import type { ServerBoardApi } from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
+import type { ServerCampaignApi } from '../_shared/src/infrastructure/supabase/serverCampaignTable.ts';
 import type { ServerRollsApi } from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
 import {
   createServerSceneSource,
   type ServerSceneApi,
 } from '../_shared/src/infrastructure/supabase/serverSceneSource.ts';
 import { readBedrockEnv } from '../_shared/src/server/ai/bedrockEnv.ts';
+import {
+  DRAFT_CALL_TIMEOUT_MS,
+  DRAFT_MAX_OUTPUT_TOKENS,
+} from '../_shared/src/server/ai/dossierHandler.ts';
 import {
   GM_CALL_TIMEOUT_MS,
   GM_MAX_OUTPUT_TOKENS,
@@ -35,38 +45,71 @@ const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi &
   ServerRollsApi &
   ServerAiLedgerApi &
+  ServerSpendApi &
+  ServerCampaignApi &
   ServerSceneApi;
 
 const log = (code: string) => console.error(`gm: ${code}`);
 
+const MODEL = 'eu.anthropic.claude-sonnet-4-6';
+
 // The game master is Sonnet 4.6 through an application inference profile; without a complete Bedrock
-// setting the function still starts, and every turn answers `unavailable`.
-const bedrockGameMaster = () => {
+// setting the function still starts, and every turn and every dossier answers `unavailable`. The
+// same profile writes the dossiers.
+const bedrock = <T>(
+  build: (settings: NonNullable<ReturnType<typeof readBedrockEnv>>) => T,
+  unavailable: (reason: string) => T,
+): T => {
   try {
-    const bedrock = readBedrockEnv((name) => Deno.env.get(name));
-    if (bedrock === null) return createUnavailableGameMaster(log, 'bedrock not configured');
-    return createBedrockGameMaster(
-      {
-        ...bedrock,
-        model: 'eu.anthropic.claude-sonnet-4-6',
-        maxOutputTokens: GM_MAX_OUTPUT_TOKENS,
-        timeoutMs: GM_CALL_TIMEOUT_MS,
-      },
-      fetch,
-      () => new Date(),
-    );
+    const settings = readBedrockEnv((name) => Deno.env.get(name));
+    return settings === null ? unavailable('bedrock not configured') : build(settings);
   } catch (error) {
     // The message names the variables that are missing or malformed, never their values.
-    return createUnavailableGameMaster(log, `bedrock misconfigured: ${(error as Error).message}`);
+    return unavailable(`bedrock misconfigured: ${(error as Error).message}`);
   }
 };
+
+const bedrockGameMaster = () =>
+  bedrock(
+    (settings) =>
+      createBedrockGameMaster(
+        {
+          ...settings,
+          model: MODEL,
+          maxOutputTokens: GM_MAX_OUTPUT_TOKENS,
+          timeoutMs: GM_CALL_TIMEOUT_MS,
+        },
+        fetch,
+        () => new Date(),
+      ),
+    (reason) => createUnavailableGameMaster(log, reason),
+  );
+
+const bedrockTextModel = () =>
+  bedrock(
+    (settings) =>
+      createBedrockTextModel(
+        {
+          ...settings,
+          model: MODEL,
+          maxOutputTokens: DRAFT_MAX_OUTPUT_TOKENS,
+          timeoutMs: DRAFT_CALL_TIMEOUT_MS,
+        },
+        fetch,
+        () => new Date(),
+      ),
+    (reason) => createUnavailableTextModel(log, reason),
+  );
 
 Deno.serve(
   composeGm({
     admin,
     gm: bedrockGameMaster(),
+    text: bedrockTextModel(),
+    creatures: createSrdCreatureSource(),
     scenes: createServerSceneSource(admin, createSrdRuleProfiles(createSrdProfileSource())),
     ledger: createServerAiLedger(admin),
+    reserver: createServerSpendReserver(admin),
     prices: PRICES,
     log,
     authApiFor: (jwt) =>
