@@ -40,7 +40,11 @@ const services = createServices(
           fetch: (input, init) => fetch(input, init),
           accessToken,
         };
-        return { gm: bridge.createBridgeGm(deps), writer: bridge.createBridgeCampaignWriter(deps) };
+        return {
+          gm: bridge.createBridgeGm(deps),
+          writer: bridge.createBridgeCampaignWriter(deps),
+          functions: bridge.createBridgeFunctions(deps),
+        };
       }
     : undefined,
 );

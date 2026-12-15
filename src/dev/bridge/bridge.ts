@@ -15,6 +15,7 @@ import { createSrdProfileSource } from '../../infrastructure/character/srdProfil
 import { createSrdRuleProfiles } from '../../infrastructure/character/srdRuleProfiles';
 import { createSrdCreatureSource } from '../../infrastructure/compendium/srdCreatureSource';
 import {
+  createServerCompanionSceneSource,
   createServerSceneSource,
   type ServerSceneApi,
 } from '../../infrastructure/supabase/serverSceneSource';
@@ -111,6 +112,7 @@ export async function startBridge(deps: BridgeDeps): Promise<{
     env.serviceRoleKey,
     noSession,
   ) as GmCompositionDeps['admin'];
+  const profiles = createSrdRuleProfiles(createSrdProfileSource());
   const handle = composeGm({
     admin,
     gm: recorder.record(
@@ -121,10 +123,9 @@ export async function startBridge(deps: BridgeDeps): Promise<{
     ),
     text: createBridgeTextModel(env.model, { run: deps.run, fetch: deps.fetch }),
     creatures: createSrdCreatureSource(),
-    scenes: createServerSceneSource(
-      admin as unknown as ServerSceneApi,
-      createSrdRuleProfiles(createSrdProfileSource()),
-    ),
+    profiles,
+    scenes: createServerSceneSource(admin as unknown as ServerSceneApi, profiles),
+    companionScenes: createServerCompanionSceneSource(admin as unknown as ServerSceneApi, profiles),
     reserver: createFreeReserver(),
     prices: freePrices([env.model]),
     log: deps.log,

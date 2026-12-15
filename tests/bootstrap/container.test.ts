@@ -312,24 +312,48 @@ test('the browser tools for uploads are there with and without the variables', (
 
 test('a game master and a writer given by the caller replace the function ones, and read the JWT of the client', async () => {
   const seen: (() => Promise<string | null>)[] = [];
+  const functions = { invoke: async () => ({ data: { companion: 1 }, error: null }) };
   const gm = { takeTurn: async () => ({ ok: false as const, error: 'timeout' as const }) };
   const writer = { draft: async () => ({ ok: false as const, error: 'timeout' as const }) };
   const services = createServices(CONFIGURED, ORIGIN, (accessToken) => {
     seen.push(accessToken);
-    return { gm, writer };
+    return { gm, writer, functions };
   });
   expect(services.gm).toBe(gm);
   expect(services.writer).toBe(writer);
+  // the companions are drafted through the caller's function and saved by the database
+  expect(
+    await services.companions.draft({ campaignId: 'c', concept: 'x', level: 1 }),
+  ).toStrictEqual({
+    ok: false,
+    error: 'unknown',
+  });
   expect(seen).toHaveLength(1);
   expect(await seen[0]?.()).toBeNull();
 });
 
 test('without the variables there is no game master or writer of the caller either', async () => {
-  const { gm, writer } = createServices({}, ORIGIN, () => {
+  const { gm, writer, companions } = createServices({}, ORIGIN, () => {
     throw new Error('must not be built');
   });
   expect(await gm.takeTurn({} as never)).toStrictEqual({ ok: false, error: 'network' });
   expect(await writer.draft({} as never)).toStrictEqual({ ok: false, error: 'network' });
+  expect(await companions.draft({} as never)).toStrictEqual({ ok: false, error: 'network' });
+  expect(await companions.save('c', {} as never)).toStrictEqual({ ok: false, error: 'network' });
+});
+
+test('a companion is requested through the gm function of the real client', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}:${init?.body}`);
+    return new Response('{"error":"invalid_draft"}', { status: 502 });
+  });
+  const { companions } = createServices(CONFIGURED, ORIGIN);
+  const draft = await companions.draft({ campaignId: 'c', concept: 'Una clériga.', level: 3 });
+  expect(draft).toStrictEqual({ ok: false, error: 'invalid_draft' });
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toContain('/functions/v1/gm');
+  expect(requests[0]).toContain('"action":"draft-companion"');
 });
 
 test('a dossier is requested through the gm function of the real client', async () => {

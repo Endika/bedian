@@ -24,6 +24,9 @@ describe('the committed copies of the shared code', () => {
       'src/application/ai/GameMasterAI.ts',
       'src/application/ai/TextModel.ts',
       'src/application/ai/buildContext.ts',
+      'src/application/ai/companionDraft.ts',
+      'src/application/ai/companionInstructions.ts',
+      'src/application/ai/companionPrompt.ts',
       'src/application/ai/dossierDraft.ts',
       'src/application/ai/dossierPrompt.ts',
       'src/application/ai/gmInstructions.ts',
@@ -34,10 +37,57 @@ describe('the committed copies of the shared code', () => {
       'src/application/board/MapRepository.ts',
       'src/application/board/fogCodec.ts',
       'src/application/board/mapCodec.ts',
+      'src/application/campaign/CampaignSeats.ts',
+      'src/application/campaign/companion/CompanionWriter.ts',
+      'src/application/campaign/companion/companionJson.ts',
+      'src/application/campaign/dossier/CampaignWriter.ts',
       'src/application/character/CharacterRepository.ts',
       'src/application/character/characterDto.ts',
+      'src/application/character/companion/buildCompanion.ts',
+      'src/application/character/levelUp/autoLevel.ts',
+      'src/application/character/levelUp/increases.ts',
+      'src/application/character/levelUp/plan.ts',
+      'src/application/character/levelUp/requests.ts',
+      'src/application/character/levelUp/rollSeed.ts',
+      'src/application/character/levelUp/state.ts',
       'src/application/character/schema.ts',
       'src/application/character/wizard/ProfileSource.ts',
+      'src/application/character/wizard/RandomSource.ts',
+      'src/application/character/wizard/abilities.ts',
+      'src/application/character/wizard/autofill.ts',
+      'src/application/character/wizard/books.ts',
+      'src/application/character/wizard/build.ts',
+      'src/application/character/wizard/catalogue.ts',
+      'src/application/character/wizard/classChoices.ts',
+      'src/application/character/wizard/cleared.ts',
+      'src/application/character/wizard/draft.ts',
+      'src/application/character/wizard/draftStorage.ts',
+      'src/application/character/wizard/equipment.ts',
+      'src/application/character/wizard/issueMessages.ts',
+      'src/application/character/wizard/names.ts',
+      'src/application/character/wizard/origin.ts',
+      'src/application/character/wizard/preview.ts',
+      'src/application/character/wizard/reducer.ts',
+      'src/application/character/wizard/spells.ts',
+      'src/application/character/wizard/steps.ts',
+      'src/application/character/wizard/summary.ts',
+      'src/application/character/wizard/validate.ts',
+      'src/application/compendium/CompendiumRepository.ts',
+      'src/application/compendium/categories.ts',
+      'src/application/compendium/classInfo.ts',
+      'src/application/compendium/classTable.ts',
+      'src/application/compendium/criteria.ts',
+      'src/application/compendium/equipment.ts',
+      'src/application/compendium/format.ts',
+      'src/application/compendium/listings.ts',
+      'src/application/compendium/loadListing.ts',
+      'src/application/compendium/messages.ts',
+      'src/application/compendium/normalize.ts',
+      'src/application/compendium/required.ts',
+      'src/application/compendium/richText.ts',
+      'src/application/compendium/rules.ts',
+      'src/application/compendium/spellLinks.ts',
+      'src/application/compendium/spellcastingClasses.ts',
       'src/application/dice/RollMessage.ts',
       'src/composition/composeGm.ts',
       'src/content/srd-5.2/abilities.json',
@@ -89,6 +139,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/board/visibility/lightLevels.ts',
       'src/domain/board/visibility/opacity.ts',
       'src/domain/board/visibility/shadowcast.ts',
+      'src/domain/campaign/companion/companionRequest.ts',
       'src/domain/campaign/dossier/Dossier.ts',
       'src/domain/campaign/dossier/draftRequest.ts',
       'src/domain/campaign/dossier/parseDossier.ts',
@@ -99,6 +150,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/character/DerivedStats.ts',
       'src/domain/character/ValidationIssue.ts',
       'src/domain/character/abilityScoreGeneration.ts',
+      'src/domain/character/companionPersonality.ts',
       'src/domain/character/creation.ts',
       'src/domain/character/deriveStats.ts',
       'src/domain/character/levelUp.ts',
@@ -160,6 +212,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/rules/resolveProfile.ts',
       'src/domain/shared/Rng.ts',
       'src/domain/shared/lists.ts',
+      'src/domain/shared/seededRng.ts',
       'src/domain/shared/trimSpaces.ts',
       'src/infrastructure/ai/bedrockConverse.ts',
       'src/infrastructure/ai/bedrockGameMaster.ts',
@@ -186,6 +239,9 @@ describe('the committed copies of the shared code', () => {
       'src/server/ai/bedrockEnv.ts',
       'src/server/ai/budget.ts',
       'src/server/ai/companionBody.ts',
+      'src/server/ai/companionDraftBody.ts',
+      'src/server/ai/companionDraftHandler.ts',
+      'src/server/ai/companionDraftPorts.ts',
       'src/server/ai/companionPorts.ts',
       'src/server/ai/companionToolRunner.ts',
       'src/server/ai/companionTurnHandler.ts',
@@ -359,6 +415,12 @@ describe('syncShared', () => {
     write('src/domain/mechanics/Other.ts', 'export const o = 1;\n');
     write('src/domain/ai/l.ts', 'export const l = 1;\n');
     write('src/domain/campaign/dossier/d.ts', 'export const d = 1;\n');
+    write('src/application/campaign/companion/x.ts', 'export const x = 1;\n');
+    write('src/application/character/companion/x.ts', 'export const x = 1;\n');
+    write('src/application/character/levelUp/x.ts', 'export const x = 1;\n');
+    write('src/application/character/wizard/x.ts', 'export const x = 1;\n');
+    write('src/application/compendium/x.ts', 'export const x = 1;\n');
+    write('src/domain/campaign/companion/x.ts', 'export const x = 1;\n');
     write('src/domain/assets/h.ts', 'export const h = 1;\n');
     write('src/domain/dice/a.ts', "import { b } from './b';\n");
     write('src/domain/dice/deep/b.ts', 'export const b = 1;\n');
@@ -395,7 +457,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(84);
+    expect(changed).toHaveLength(95);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -425,7 +487,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(84);
+    expect(outOfDate(root)).toHaveLength(95);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -437,7 +499,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(84);
-    expect(syncShared(root)).toHaveLength(84);
+    expect(outOfDate(root)).toHaveLength(95);
+    expect(syncShared(root)).toHaveLength(95);
   });
 });

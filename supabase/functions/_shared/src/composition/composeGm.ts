@@ -1,9 +1,15 @@
 // Generated from src/composition/composeGm.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { draftCompanion } from '../application/ai/companionDraft.ts';
 import { draftDossier } from '../application/ai/dossierDraft.ts';
 import type { GameMasterAI } from '../application/ai/GameMasterAI.ts';
 import { GM_TOOLS, validateToolCall } from '../application/ai/gmTools.ts';
 import { spokeEvents, validateNarration } from '../application/ai/narration.ts';
+import { companionToJson } from '../application/campaign/companion/companionJson.ts';
 import type { PriceTable } from '../domain/ai/CostLedger.ts';
+import {
+  COMPANION_ACTION,
+  COMPANION_TURN_ACTION,
+} from '../domain/campaign/companion/companionRequest.ts';
 import { DRAFT_ACTION } from '../domain/campaign/dossier/draftRequest.ts';
 import { srdMovement } from '../domain/mechanics/srd/srdMovement.ts';
 import { srdVision } from '../domain/mechanics/srd/srdVision.ts';
@@ -24,6 +30,13 @@ import {
   type ServerRollsApi,
 } from '../infrastructure/supabase/serverRollStore.ts';
 import { DEFAULT_LIMITS } from '../server/ai/budget.ts';
+import { createCompanionDraftHandler } from '../server/ai/companionDraftHandler.ts';
+import type { CompanionProfiles } from '../server/ai/companionDraftPorts.ts';
+import type { CompanionSceneSource } from '../server/ai/companionPorts.ts';
+import {
+  createCompanionTurnHandler,
+  DEFAULT_COMPANION_LIMITS,
+} from '../server/ai/companionTurnHandler.ts';
 import { createDossierHandler } from '../server/ai/dossierHandler.ts';
 import type { CreatureSource, TextModelPort } from '../server/ai/dossierPorts.ts';
 import { createGmHttpHandler } from '../server/ai/gmHttp.ts';
@@ -39,12 +52,16 @@ export type GmCompositionDeps = {
   /** A service-role client: it bypasses row level security, so only a server host may hold it. */
   admin: ServerBoardApi & ServerRollsApi & ServerCampaignApi;
   gm: GameMasterAI;
-  /** The same model for the jobs that need no tools: it writes the dossier of a campaign. */
+  /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
   /** The creatures a dossier may name, by rule profile. */
   creatures: CreatureSource;
+  /** The rules of each profile, which a companion is built with. */
+  profiles: CompanionProfiles;
   /** What the model reads each turn and who may speak. */
   scenes: SceneSource;
+  /** What an AI companion reads each turn, with its own personality. */
+  companionScenes: CompanionSceneSource;
   /** Books the spend of every model call before it is made, and settles it afterwards. */
   reserver: SpendReserver;
   prices: PriceTable;
@@ -53,6 +70,9 @@ export type GmCompositionDeps = {
   authApiFor(jwt: string): AuthApi;
   allowedOrigin: string;
 };
+
+/** The only tools a companion is offered: the rest are the game master's. */
+const COMPANION_TOOLS: readonly string[] = ['move_token', 'request_roll'];
 
 const SRD = { movement: srdMovement, vision: srdVision };
 
@@ -77,6 +97,16 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const { admin } = deps;
   const boards = createServerBoardStore(admin);
   const roles = createServerRoles(admin);
+  const newId = () => crypto.randomUUID();
+  const turnMove = createMoveHandler({ store: boards, roles, movementFor, visionFor });
+  const turnRoll = createRollHandler({
+    store: createServerRollStore(admin),
+    membership: createServerMembership(admin),
+    settings: createServerSettings(admin),
+    rng: cryptoRng((array) => crypto.getRandomValues(array)),
+    sha256: async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data)),
+    newId,
+  });
   const turn = createGmTurnHandler({
     gm: deps.gm,
     tools: GM_TOOLS,
@@ -92,24 +122,52 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     limits: DEFAULT_TURN_LIMITS,
     prices: deps.prices,
     log: deps.log,
-    move: createMoveHandler({ store: boards, roles, movementFor, visionFor }),
-    roll: createRollHandler({
-      store: createServerRollStore(admin),
-      membership: createServerMembership(admin),
-      settings: createServerSettings(admin),
-      rng: cryptoRng((array) => crypto.getRandomValues(array)),
-      sha256: async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data)),
-      newId: () => crypto.randomUUID(),
-    }),
+    move: turnMove,
+    roll: turnRoll,
     movementFor,
-    newId: () => crypto.randomUUID(),
+    newId,
+  });
+  const companionTurn = createCompanionTurnHandler({
+    gm: deps.gm,
+    tools: GM_TOOLS.filter((tool) => COMPANION_TOOLS.includes(tool.name)),
+    validateNarration,
+    spokeEvents,
+    validateToolCall,
+    companions: deps.companionScenes,
+    boards,
+    roles,
+    reserver: deps.reserver,
+    clock: { now: () => new Date() },
+    budget: DEFAULT_LIMITS,
+    limits: DEFAULT_COMPANION_LIMITS,
+    prices: deps.prices,
+    log: deps.log,
+    move: turnMove,
+    roll: turnRoll,
+    movementFor,
+    newId,
   });
   const dossier = createDossierHandler({
     model: deps.text,
     roles,
     creatures: deps.creatures,
     tables: createServerCampaignTables(admin),
-    draft: (model, input) => draftDossier({ model, newId: () => crypto.randomUUID() }, input),
+    draft: (model, input) => draftDossier({ model, newId }, input),
+    reserver: deps.reserver,
+    clock: { now: () => new Date() },
+    budget: DEFAULT_LIMITS,
+    prices: deps.prices,
+    log: deps.log,
+  });
+  const companion = createCompanionDraftHandler({
+    model: deps.text,
+    roles,
+    tables: createServerCampaignTables(admin),
+    profiles: deps.profiles,
+    draft: async (model, input) => {
+      const drafted = await draftCompanion({ model, newId }, input);
+      return drafted.ok ? { ok: true, companion: companionToJson(drafted.companion) } : drafted;
+    },
     reserver: deps.reserver,
     clock: { now: () => new Date() },
     budget: DEFAULT_LIMITS,
@@ -119,7 +177,12 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   return createGmHttpHandler({
     allowedOrigin: deps.allowedOrigin,
     authenticate: (jwt) => createAuthenticator(deps.authApiFor(jwt))(jwt),
-    turn: (userId, body) =>
-      isRecord(body) && body.action === DRAFT_ACTION ? dossier(userId, body) : turn(userId, body),
+    turn: (userId, body) => {
+      const action = isRecord(body) ? body.action : undefined;
+      if (action === DRAFT_ACTION) return dossier(userId, body);
+      if (action === COMPANION_ACTION) return companion(userId, body);
+      if (action === COMPANION_TURN_ACTION) return companionTurn(userId, body);
+      return turn(userId, body);
+    },
   });
 }

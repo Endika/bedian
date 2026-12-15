@@ -7,7 +7,8 @@ import { deriveStats } from '../../domain/character/deriveStats';
 import type { CharacterClass, RuleProfile, Species } from '../../domain/rules/RuleProfile';
 import { isOpen, type RollMessage } from '../dice/RollMessage';
 
-export type PartyMember = { character: Character; tokenId: string | null };
+/** `companion` marks a character that an AI plays, so the game master and the other companions know whom they may speak for. */
+export type PartyMember = { character: Character; tokenId: string | null; companion?: boolean };
 
 export type SessionSummary = { session: number; text: string };
 
@@ -186,7 +187,11 @@ export function renderDossier(dossier: Dossier): string {
   ].join('\n');
 }
 
-function renderSheet({ character, tokenId }: PartyMember, profile: RuleProfile): string {
+/** The name and the personality are text a model or a person wrote: they go quoted, as data. */
+export function renderSheet(
+  { character, tokenId, companion }: PartyMember,
+  profile: RuleProfile,
+): string {
   // deriveStats has refused any species or class the profile does not know.
   const stats = deriveStats(character, profile);
   const species = profile.species.find((s) => s.id === character.speciesId) as Species;
@@ -199,7 +204,7 @@ function renderSheet({ character, tokenId }: PartyMember, profile: RuleProfile):
   const temporary =
     character.hitPoints.temporary > 0 ? ` (+${character.hitPoints.temporary} temporary)` : '';
   const lines = [
-    `## ${character.name} (id ${character.id}${tokenId === null ? '' : `, token ${tokenId}`}): ${species.name}, ${classes}`,
+    `## ${JSON.stringify(character.name)} (id ${character.id}${tokenId === null ? '' : `, token ${tokenId}`}${companion === true ? ', AI companion' : ''}): ${species.name}, ${classes}`,
     `HP ${character.hitPoints.current}/${stats.maxHitPoints}${temporary}, AC ${stats.armorClass.value}, speed ${stats.speed} m, initiative ${signed(stats.initiative)}, proficiency ${signed(stats.proficiencyBonus)}, passive Perception ${stats.passivePerception}`,
     list(
       'Abilities',
@@ -221,7 +226,7 @@ function renderSheet({ character, tokenId }: PartyMember, profile: RuleProfile):
     .filter((entry) => entry !== null);
   if (slots.length > 0) lines.push(list('Spell slots', slots));
   if (character.personality !== null) {
-    lines.push(`Personality: ${character.personality.traits}`);
+    lines.push(`Personality: ${JSON.stringify(character.personality.traits)}`);
   }
   return lines.join('\n');
 }

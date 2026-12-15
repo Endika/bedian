@@ -11,6 +11,7 @@ import { createFakeBoard } from '../fakes/fakeBoard';
 import { createFakeCampaignStore } from '../fakes/fakeCampaigns';
 import { createFakeWriterStore } from '../fakes/fakeCampaignWriter';
 import { createFakeCharacterStore } from '../fakes/fakeCharacters';
+import { createFakeCompanionStore } from '../fakes/fakeCompanionWriter';
 import { createFakeCompendium, type FakeCompendium } from '../fakes/fakeCompendium';
 import { createFakeDiceStore } from '../fakes/fakeDice';
 import { createFakeDossierStore } from '../fakes/fakeDossiers';
@@ -32,6 +33,7 @@ type Setup = {
   seats?: Services['seats'];
   dossiers?: Services['dossiers'];
   writer?: Services['writer'];
+  companions?: Services['companions'];
   maps?: Services['maps'];
   dice?: Services['dice'];
   board?: Services['board'];
@@ -65,6 +67,8 @@ export function renderApp(path: string, setup: Setup = {}) {
     movement: setup.movement ?? srdMovement,
     gm: createFakeGm(),
     writer: setup.writer ?? createFakeWriterStore({ campaigns: campaignStore }).as('ana'),
+    companions:
+      setup.companions ?? createFakeCompanionStore({ campaigns: campaignStore }).as('ana'),
     assets: setup.assets ?? files.as('ana'),
     uploads: setup.uploads ?? createFakeUploads(files, 'ana'),
     compendium,

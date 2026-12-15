@@ -101,6 +101,7 @@ type World = {
   tokens: Reply;
   rolls: Reply;
   campaign_members: Reply;
+  campaign_seats: Reply;
   characters: Reply;
 };
 
@@ -113,6 +114,7 @@ function worldWith(over: Partial<World> = {}): World {
     tokens: ok([tokenRow({})]),
     rolls: ok([]),
     campaign_members: ok([{ user_id: USER }, { user_id: OTHER_USER }]),
+    campaign_seats: ok([]),
     characters: ok([characterRow(ALDARA, 'Aldara')]),
     ...over,
   };
@@ -219,6 +221,14 @@ describe('the scene of a board', () => {
         ],
       },
       {
+        table: 'campaign_seats',
+        steps: [
+          ['select', 'character_id'],
+          ['eq', 'campaign_id', CAMPAIGN],
+          ['eq', 'controller', 'ai'],
+        ],
+      },
+      {
         table: 'characters',
         steps: [
           ['select', 'id, profile_id, schema_version, data, updated_at'],
@@ -262,7 +272,7 @@ describe('the scene of a board', () => {
     expect(scene?.blocks.at(-1)?.content).toBe(
       '# Recent turns, oldest first\n[Aldara] Abro la puerta.',
     );
-    expect(allText(scene)).toContain(`## Aldara (id ${ALDARA}, token t-aldara): `);
+    expect(allText(scene)).toContain(`## "Aldara" (id ${ALDARA}, token t-aldara): `);
     expect(scene?.speakerIds).toStrictEqual([]);
   });
 
@@ -354,15 +364,15 @@ describe('who sees what', () => {
       }),
     );
     const scene = await load();
-    expect(queries[5]?.steps[1]).toStrictEqual(['in', 'id', [ALDARA, BRAN]]);
-    expect(allText(scene)).toContain(`## Bran (id ${BRAN}, token t-bran)`);
+    expect(queries[6]?.steps[1]).toStrictEqual(['in', 'id', [ALDARA, BRAN]]);
+    expect(allText(scene)).toContain(`## "Bran" (id ${BRAN}, token t-bran)`);
     expect(allText(scene)).not.toContain('0000000000ff');
   });
 
   test('leaves out a party token whose character is not found', async () => {
     const { load } = setup(worldWith({ characters: ok([]) }));
     const scene = await load();
-    expect(allText(scene)).not.toContain('## Aldara');
+    expect(allText(scene)).not.toContain('## "Aldara"');
     expect(allText(scene)).toContain('- t-aldara "Aldara" (party)');
   });
 
@@ -385,19 +395,52 @@ describe('who sees what', () => {
         ['eq', 'campaign_id', CAMPAIGN],
       ],
     });
-    expect(queries[5]?.steps.slice(1, 3)).toStrictEqual([
+    expect(queries[6]?.steps.slice(1, 3)).toStrictEqual([
       ['in', 'id', [ALDARA, BRAN]],
       ['in', 'owner_id', [USER, OTHER_USER]],
     ]);
-    expect(allText(scene)).toContain(`## Aldara (id ${ALDARA}`);
+    expect(allText(scene)).toContain(`## "Aldara" (id ${ALDARA}`);
     expect(allText(scene)).not.toContain(BRAN);
   });
 
   test('has an empty party when no token is of the party', async () => {
     const { load, queries } = setup(worldWith({ tokens: ok([foe({ id: 't-1' })]) }));
     const scene = await load();
-    expect(queries[5]?.steps[1]).toStrictEqual(['in', 'id', []]);
+    expect(queries[6]?.steps[1]).toStrictEqual(['in', 'id', []]);
     expect(scene?.blocks.find((b) => b.content.startsWith('# Party'))?.content).toBe('# Party');
+  });
+});
+
+describe('the companions of the party', () => {
+  test('are marked as such to the game master, and the humans are not', async () => {
+    const { load } = setup(
+      worldWith({
+        campaign_seats: ok([{ character_id: BRAN }, { character_id: null }]),
+        tokens: ok([
+          tokenRow({}),
+          tokenRow({ id: 't-bran', character_id: BRAN, label: 'Bran', owner_id: USER }),
+        ]),
+        characters: ok([characterRow(ALDARA, 'Aldara'), characterRow(BRAN, 'Bran')]),
+      }),
+    );
+    const party = (await load('Vamos.'))?.blocks.find((b) => b.content.startsWith('# Party'))
+      ?.content as string;
+    expect(party).toContain(`## "Bran" (id ${BRAN}, token t-bran, AI companion)`);
+    expect(party).toContain(`## "Aldara" (id ${ALDARA}, token t-aldara)`);
+  });
+
+  test('do not make the person who owns their tokens a person with several characters', async () => {
+    const { load } = setup(
+      worldWith({
+        campaign_seats: ok([{ character_id: BRAN }]),
+        tokens: ok([
+          tokenRow({}),
+          tokenRow({ id: 't-bran', character_id: BRAN, label: 'Bran', owner_id: USER }),
+        ]),
+        characters: ok([characterRow(ALDARA, 'Aldara'), characterRow(BRAN, 'Bran')]),
+      }),
+    );
+    expect(allText(await load('Vamos.'))).toContain('[Aldara] Vamos.');
   });
 });
 

@@ -28,6 +28,12 @@ const USER = 'd0000000-0000-4000-8000-000000000001';
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 const BOARD = 'b0000000-0000-4000-8000-000000000001';
 const TOKEN = 'a0000000-0000-4000-8000-000000000001';
+const COMPANION = 'e1000000-0000-4000-8000-000000000001';
+const COMPANION_SCENE = {
+  tokenId: TOKEN,
+  characterId: 'ch1',
+  blocks: [{ kind: 'rules' as const, content: 'Your personality: "Refunfuña".', cacheable: false }],
+};
 const JWT = 'aaa.bbb.ccc';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -128,6 +134,7 @@ function setup(options: { profile?: string; steps: GameMasterResult[]; ledgerFai
   const inserted: NewAiCall[] = [];
   const logs: string[] = [];
   const queue = [...options.steps];
+  const companionLoads: unknown[] = [];
   const gm: GameMasterAI = {
     takeTurn: async (request) => {
       requests.push(request);
@@ -150,7 +157,14 @@ function setup(options: { profile?: string; steps: GameMasterResult[]; ledgerFai
     gm,
     text: noText,
     creatures: noCreatures,
+    profiles: { load: async () => null },
     scenes: { load: async () => ({ blocks: [], speakerIds: [], gmMode: 'ia' as const }) },
+    companionScenes: {
+      load: async (request) => {
+        companionLoads.push(request);
+        return COMPANION_SCENE;
+      },
+    },
     reserver,
     prices: PRICES,
     log: (code) => logs.push(code),
@@ -168,7 +182,20 @@ function setup(options: { profile?: string; steps: GameMasterResult[]; ledgerFai
     );
     return { response, before, after: Date.now() };
   };
-  return { ...world, requests, spent, inserted, logs, play };
+  const playCompanion = (body: object = { companionId: COMPANION, input: 'Hola' }) =>
+    handle(
+      new Request('http://gm.local/', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${JWT}` },
+        body: JSON.stringify({
+          action: 'companion-turn',
+          campaignId: CAMPAIGN,
+          boardId: BOARD,
+          ...body,
+        }),
+      }),
+    );
+  return { ...world, requests, spent, inserted, logs, play, playCompanion, companionLoads };
 }
 
 const move = { id: 'm', name: 'move_token', arguments: { tokenId: TOKEN, x: 2, y: 1 } };
@@ -331,5 +358,28 @@ describe('the rule profiles', () => {
     expect(visionFor('house-rules')).toBeNull();
     expect(movementFor('')).toBeNull();
     expect(visionFor('')).toBeNull();
+  });
+});
+
+describe('a companion turn through the composition', () => {
+  test('is read from the scene of the companion, with its personality, and offered only its own tools', async () => {
+    const { playCompanion, requests, companionLoads } = setup({ steps: [answer({})] });
+    const response = await playCompanion();
+    expect(response.status).toBe(200);
+    expect((await response.json()).actor).toBe('ia');
+    expect(companionLoads).toStrictEqual([
+      { userId: USER, campaignId: CAMPAIGN, boardId: BOARD, companionId: COMPANION, input: 'Hola' },
+    ]);
+    expect(requests[0]?.context).toStrictEqual(COMPANION_SCENE.blocks);
+    expect(requests[0]?.tools.map((tool) => tool.name)).toStrictEqual([
+      'move_token',
+      'request_roll',
+    ]);
+  });
+
+  test('refuses a body without the companion', async () => {
+    const { playCompanion, requests } = setup({ steps: [answer({})] });
+    expect((await playCompanion({})).status).toBe(400);
+    expect(requests).toStrictEqual([]);
   });
 });

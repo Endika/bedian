@@ -200,7 +200,7 @@ describe('ids', () => {
     });
     expect(heal('a'.repeat(64)).ok).toBe(true);
     expect(heal('a'.repeat(65)).ok).toBe(false);
-    expect(heal('a'.repeat(64) + ' ').ok).toBe(true);
+    expect(heal(`${'a'.repeat(64)} `).ok).toBe(true);
     expect(heal('').ok).toBe(false);
     expect(heal('  ').ok).toBe(false);
     expect(heal(7).ok).toBe(false);

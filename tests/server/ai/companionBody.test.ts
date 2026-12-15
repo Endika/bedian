@@ -7,12 +7,23 @@ const COMPANION = 'D0000000-0000-4000-8000-000000000001';
 const ids = { campaignId: CAMPAIGN, boardId: BOARD, companionId: COMPANION };
 
 describe('parseCompanionBody', () => {
-  test('reads the three ids in lower case and ignores every other field', () => {
-    expect(parseCompanionBody({ ...ids, userId: 'x', input: 'hi' })).toStrictEqual({
+  test('reads the three ids in lower case and the input, and ignores every other field', () => {
+    expect(parseCompanionBody({ ...ids, userId: 'x', input: ' hi ', extra: 1 })).toStrictEqual({
       campaignId: CAMPAIGN.toLowerCase(),
       boardId: BOARD.toLowerCase(),
       companionId: COMPANION.toLowerCase(),
+      input: 'hi',
     });
+  });
+
+  test('has no input when the body has none', () => {
+    expect(parseCompanionBody(ids)?.input).toBeNull();
+  });
+
+  test("refuses an input that is not one of the game master's", () => {
+    expect(parseCompanionBody({ ...ids, input: 3 })).toBeNull();
+    expect(parseCompanionBody({ ...ids, input: '  ' })).toBeNull();
+    expect(parseCompanionBody({ ...ids, input: 'x'.repeat(501) })).toBeNull();
   });
 
   test.each(['campaignId', 'boardId', 'companionId'])('refuses a missing %s', (key) => {

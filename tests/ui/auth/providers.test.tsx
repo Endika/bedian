@@ -3,6 +3,7 @@ import { afterEach, expect, test } from 'vitest';
 import type { Services } from '../../../src/application/services';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import {
+  createUnconfiguredCompanions,
   createUnconfiguredDossiers,
   createUnconfiguredSeats,
   createUnconfiguredWriter,
@@ -79,6 +80,7 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
     movement: srdMovement,
     gm: createFakeGm(),
     writer: createUnconfiguredWriter(),
+    companions: createUnconfiguredCompanions(),
     assets: files.as('ana'),
     uploads: createFakeUploads(files, 'ana'),
     compendium: createFakeCompendium(),
@@ -118,6 +120,7 @@ test('the profile is cleared when the session ends', async () => {
     movement: srdMovement,
     gm: createFakeGm(),
     writer: createUnconfiguredWriter(),
+    companions: createUnconfiguredCompanions(),
     assets: files.as('ana'),
     uploads: createFakeUploads(files, 'ana'),
     compendium: createFakeCompendium(),

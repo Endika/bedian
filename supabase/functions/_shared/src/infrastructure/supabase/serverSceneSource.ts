@@ -1,13 +1,16 @@
 // Generated from src/infrastructure/supabase/serverSceneSource.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { buildContext, type ContextBudget } from '../../application/ai/buildContext.ts';
+import { buildCompanionContext } from '../../application/ai/companionInstructions.ts';
 import type { PartyMember, SceneView, Turn } from '../../application/ai/renderContext.ts';
 import { migrateMapData } from '../../application/board/mapCodec.ts';
 import { fromRecord } from '../../application/character/characterDto.ts';
 import { rollMessageFromRow } from '../../application/dice/RollMessage.ts';
+import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { Dossier } from '../../domain/campaign/dossier/Dossier.ts';
 import { parseDossier } from '../../domain/campaign/dossier/parseDossier.ts';
 import type { Character } from '../../domain/character/Character.ts';
 import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
+import type { CompanionSceneSource } from '../../server/ai/companionPorts.ts';
 import type { SceneSource } from '../../server/ai/gmPorts.ts';
 import { type TableSettingsColumns, tableSettingsFromRow } from './tableSettingsRow.ts';
 import { type TokenRow, toToken } from './tokenRow.ts';
@@ -85,6 +88,14 @@ export type ServerSceneApi = {
       eq(column: 'campaign_id', value: string): Reply<{ user_id: string }[]>;
     };
   };
+  from(table: 'campaign_seats'): {
+    select(columns: 'character_id'): {
+      eq(
+        column: 'campaign_id',
+        value: string,
+      ): { eq(column: 'controller', value: 'ai'): Reply<{ character_id: string | null }[]> };
+    };
+  };
   from(table: 'characters'): {
     select(columns: typeof CHARACTER_COLUMNS): {
       in(
@@ -139,6 +150,136 @@ async function dossierOf(
   return parsed.ok ? parsed.dossier : 'unreadable';
 }
 
+type SceneData = {
+  profile: RuleProfile;
+  table: NonNullable<ReturnType<typeof tableSettingsFromRow>>;
+  dossier: Dossier | 'unreadable' | null;
+  scene: SceneView;
+  tokens: BoardToken[];
+  seated: { character: Character; token: BoardToken; companion: boolean }[];
+};
+
+/**
+ * Everything both readers of a board share: the snapshot of the map, the tokens, the public rolls
+ * and the sheets of the party, or null when the board, the campaign or its profile is not there.
+ */
+async function readScene(
+  api: ServerSceneApi,
+  profiles: RuleProfiles,
+  campaignId: string,
+  boardId: string,
+): Promise<SceneData | null> {
+  const { data: board, error } = await api
+    .from('boards')
+    .select(BOARD_COLUMNS)
+    .eq('id', boardId)
+    .eq('campaign_id', campaignId)
+    .maybeSingle();
+  if (error) return failed();
+  if (!board?.campaigns) return null;
+  const profile = await profiles.load(board.campaigns.profile_id);
+  if (!profile) return null;
+  const table = tableSettingsFromRow(board.campaigns) ?? failed();
+  const dossier = await dossierOf(api, campaignId);
+  const map = migrateMapData(board.map_snapshot, board.schema_version) ?? failed();
+
+  const tokens = (await rowsOf(api.from('tokens').select('*').eq('board_id', boardId))).map(
+    toToken,
+  );
+
+  const rollRows = await rowsOf(
+    api
+      .from('rolls')
+      .select('*')
+      .eq('campaign_id', campaignId)
+      .eq('visibility', 'public')
+      .order('created_at', { ascending: false })
+      .limit(RECENT_ROLLS),
+  );
+  const rolls = rollRows.map((row) => rollMessageFromRow(row) ?? failed()).reverse();
+
+  const partyTokens = tokens.filter((t) => t.side === 'party' && t.characterId !== null);
+  const members = await rowsOf(
+    api.from('campaign_members').select('user_id').eq('campaign_id', campaignId),
+  );
+  const aiSeats = await rowsOf(
+    api
+      .from('campaign_seats')
+      .select('character_id')
+      .eq('campaign_id', campaignId)
+      .eq('controller', 'ai'),
+  );
+  // Only the sheets of the campaign's own members, and of its own profile: a character of anyone
+  // else, or of another profile, is left out, and so is the token that points at it.
+  const characterRows = await rowsOf(
+    api
+      .from('characters')
+      .select(CHARACTER_COLUMNS)
+      .in(
+        'id',
+        partyTokens.map((t) => t.characterId as string),
+      )
+      .in(
+        'owner_id',
+        members.map((m) => m.user_id),
+      )
+      .eq('profile_id', board.campaigns.profile_id),
+  );
+  // A sheet that can no longer be read is left out like one of another profile, so one person's
+  // old sheet does not stop the table.
+  const characters = new Map<string, Character>(
+    characterRows.flatMap((row) => {
+      const stored = fromRecord({
+        id: row.id,
+        profileId: row.profile_id,
+        schemaVersion: row.schema_version,
+        data: row.data,
+        updatedAt: row.updated_at,
+      });
+      return stored ? [[row.id, stored.character] as const] : [];
+    }),
+  );
+  const seated = partyTokens.flatMap((token) => {
+    const character = characters.get(token.characterId as string);
+    return character
+      ? [
+          {
+            character,
+            token,
+            companion: aiSeats.some((seat) => seat.character_id === character.id),
+          },
+        ]
+      : [];
+  });
+  return {
+    profile,
+    table,
+    dossier,
+    tokens,
+    seated,
+    scene: {
+      location: board.name,
+      mapWidth: map.width,
+      mapHeight: map.height,
+      cellFeet: map.cellFeet,
+      tokens,
+      rolls,
+    },
+  };
+}
+
+const partyOf = (seated: SceneData['seated']): PartyMember[] =>
+  seated.map(({ character, token, companion }) => ({ character, tokenId: token.id, companion }));
+
+/** Who speaks a turn: the one character of the person who is not a companion, or a neutral label when they have none or several. */
+function authorOf(seated: SceneData['seated'], userId: string): string {
+  const own = seated.filter(({ token, companion }) => !companion && token.ownerId === userId);
+  return own.length === 1 ? (own[0] as { character: Character }).character.name : UNNAMED_AUTHOR;
+}
+
+const turnsOf = (author: string, input: string | null): Turn[] =>
+  input === null ? [] : [{ author, text: input }];
+
 /**
  * The scene of a board as the game master reads it: the snapshot of the map, the tokens, the public
  * rolls and the sheets of the party, which a player is shown too, and the dossier of the campaign,
@@ -148,93 +289,13 @@ async function dossierOf(
 export function createServerSceneSource(api: ServerSceneApi, profiles: RuleProfiles): SceneSource {
   return {
     async load({ campaignId, boardId, userId, input }) {
-      const { data: board, error } = await api
-        .from('boards')
-        .select(BOARD_COLUMNS)
-        .eq('id', boardId)
-        .eq('campaign_id', campaignId)
-        .maybeSingle();
-      if (error) return failed();
-      if (!board?.campaigns) return null;
-      const profile = await profiles.load(board.campaigns.profile_id);
-      if (!profile) return null;
-      const table = tableSettingsFromRow(board.campaigns) ?? failed();
-      const dossier = await dossierOf(api, campaignId);
-      const map = migrateMapData(board.map_snapshot, board.schema_version) ?? failed();
-
-      const tokens = (await rowsOf(api.from('tokens').select('*').eq('board_id', boardId))).map(
-        toToken,
-      );
-
-      const rollRows = await rowsOf(
-        api
-          .from('rolls')
-          .select('*')
-          .eq('campaign_id', campaignId)
-          .eq('visibility', 'public')
-          .order('created_at', { ascending: false })
-          .limit(RECENT_ROLLS),
-      );
-      const rolls = rollRows.map((row) => rollMessageFromRow(row) ?? failed()).reverse();
-
-      const partyTokens = tokens.filter((t) => t.side === 'party' && t.characterId !== null);
-      const members = await rowsOf(
-        api.from('campaign_members').select('user_id').eq('campaign_id', campaignId),
-      );
-      // Only the sheets of the campaign's own members, and of its own profile: a character of anyone
-      // else, or of another profile, is left out, and so is the token that points at it.
-      const characterRows = await rowsOf(
-        api
-          .from('characters')
-          .select(CHARACTER_COLUMNS)
-          .in(
-            'id',
-            partyTokens.map((t) => t.characterId as string),
-          )
-          .in(
-            'owner_id',
-            members.map((m) => m.user_id),
-          )
-          .eq('profile_id', board.campaigns.profile_id),
-      );
-      // A sheet that can no longer be read is left out like one of another profile, so one person's
-      // old sheet does not stop the table.
-      const characters = new Map<string, Character>(
-        characterRows.flatMap((row) => {
-          const stored = fromRecord({
-            id: row.id,
-            profileId: row.profile_id,
-            schemaVersion: row.schema_version,
-            data: row.data,
-            updatedAt: row.updated_at,
-          });
-          return stored ? [[row.id, stored.character] as const] : [];
-        }),
-      );
-      const seated = partyTokens.flatMap((token) => {
-        const character = characters.get(token.characterId as string);
-        return character ? [{ character, token }] : [];
-      });
-      const party: PartyMember[] = seated.map(({ character, token }) => ({
-        character,
-        tokenId: token.id,
-      }));
-
-      const [mine, other] = seated.filter(({ token }) => token.ownerId === userId);
-      const author = mine && !other ? mine.character.name : UNNAMED_AUTHOR;
-      const turns: Turn[] = input === null ? [] : [{ author, text: input }];
-
-      const scene: SceneView = {
-        location: board.name,
-        mapWidth: map.width,
-        mapHeight: map.height,
-        cellFeet: map.cellFeet,
-        tokens,
-        rolls,
-      };
+      const data = await readScene(api, profiles, campaignId, boardId);
+      if (!data) return null;
+      const { profile, table, dossier, scene, tokens, seated } = data;
+      const turns = turnsOf(authorOf(seated, userId), input);
       return {
         blocks: buildContext(
-          { profile, table, dossier, party, summaries: [], scene, turns },
+          { profile, table, dossier, party: partyOf(seated), summaries: [], scene, turns },
           SCENE_BUDGET,
         ),
         gmMode: table.gmMode,
@@ -242,6 +303,44 @@ export function createServerSceneSource(api: ServerSceneApi, profiles: RuleProfi
         speakerIds: tokens
           .filter((t) => t.side !== 'party' && t.visibleToParty && !t.hidden)
           .map((t) => t.id),
+      };
+    },
+  };
+}
+
+/**
+ * The scene of a board as one AI companion reads it: what the party sees, without the dossier, and
+ * under the instructions, the sheet and the stored personality of that companion. The character must
+ * sit in an `ai` seat of the campaign and have its token on the board, or there is no such companion.
+ */
+export function createServerCompanionSceneSource(
+  api: ServerSceneApi,
+  profiles: RuleProfiles,
+): CompanionSceneSource {
+  return {
+    async load({ campaignId, boardId, userId, companionId, input }) {
+      const data = await readScene(api, profiles, campaignId, boardId);
+      if (!data) return null;
+      const self = data.seated.find(
+        ({ character, companion }) => companion && character.id === companionId,
+      );
+      if (!self) return null;
+      const { profile, table, scene, seated } = data;
+      return {
+        tokenId: self.token.id,
+        characterId: companionId,
+        blocks: buildCompanionContext(
+          {
+            profile,
+            table,
+            self: { character: self.character, tokenId: self.token.id },
+            others: partyOf(seated.filter((member) => member !== self)),
+            summaries: [],
+            scene,
+            turns: turnsOf(authorOf(seated, userId), input),
+          },
+          SCENE_BUDGET,
+        ),
       };
     },
   };
