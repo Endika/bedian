@@ -43,6 +43,7 @@ describe('the formation of some tokens', () => {
         speedFeet: 25,
         hidden: false,
         ownerId: 'u1',
+        characterId: null,
         dx: 2,
         dy: 0,
       },
@@ -53,6 +54,7 @@ describe('the formation of some tokens', () => {
         speedFeet: 30,
         hidden: true,
         ownerId: null,
+        characterId: 'ch',
         dx: 0,
         dy: 1,
       },
@@ -72,6 +74,7 @@ const formation = (...at: [number, number, 'medium' | 'large'][]): Formation =>
     speedFeet: 30,
     hidden: false,
     ownerId: null,
+    characterId: null,
     dx,
     dy,
   }));

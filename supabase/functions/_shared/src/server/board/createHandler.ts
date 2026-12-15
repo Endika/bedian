@@ -94,6 +94,7 @@ export function createCreateHandler({
       category: token.category,
       label: token.label,
       speedFeet: DEFAULT_SPEED_FEET,
+      darkvisionFeet: 0,
       light: null,
       visibleToParty: false,
       hidden: token.side === 'party' ? false : token.hidden,

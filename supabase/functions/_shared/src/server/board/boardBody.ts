@@ -113,13 +113,20 @@ export type NewToken = {
   ownerId: string | null;
 };
 
-export type PlaceBody = { boardId: string; version: number; token: NewToken };
+/** A token to make from a character cast at the table: the sheet says the rest, and the seat says who moves it. */
+export type NewCastToken = { characterId: string; x: number; y: number };
+
+export type WantedToken = NewToken | NewCastToken;
+
+export const isCastToken = (token: WantedToken): token is NewCastToken => 'characterId' in token;
+
+export type PlaceBody = { boardId: string; version: number; token: WantedToken };
 
 /** Several tokens for one board, to be placed all or none. */
 export type PlaceManyBody = {
   boardId: string;
   version: number;
-  tokens: NewToken[];
+  tokens: WantedToken[];
   /** Tokens of the board that a cut is taking away: they do not count as in the way. */
   ignoring: string[];
 };
@@ -161,10 +168,21 @@ function readNewToken(token: unknown): NewToken | null {
   };
 }
 
+/** Reads a token to make from a character, or returns null: only the character and the cell are read. */
+function readCastToken(token: Record<string, unknown>): NewCastToken | null {
+  const { characterId, x, y } = token;
+  return isUuid(characterId) && isCoordinate(x) && isCoordinate(y)
+    ? { characterId: characterId.toLowerCase(), x, y }
+    : null;
+}
+
+const readWantedToken = (token: unknown): WantedToken | null =>
+  isRecord(token) && 'characterId' in token ? readCastToken(token) : readNewToken(token);
+
 /** Reads the body of a place request, or returns null. The ids come back lowercase. */
 export function parsePlaceBody(body: unknown): PlaceBody | null {
   if (!isRecord(body) || !isUuid(body.boardId) || !isVersion(body.version)) return null;
-  const token = readNewToken(body.token);
+  const token = readWantedToken(body.token);
   return token ? { boardId: body.boardId.toLowerCase(), version: body.version, token } : null;
 }
 
@@ -178,8 +196,8 @@ export function parsePlaceManyBody(body: unknown): PlaceManyBody | null {
   if (!Array.isArray(tokens) || tokens.length < 1 || tokens.length > MAX_PASTED_TOKENS) return null;
   if (!Array.isArray(ignoring) || ignoring.length > MAX_PASTED_TOKENS) return null;
   if (!ignoring.every(isUuid)) return null;
-  const read = tokens.map(readNewToken);
-  return read.every((token): token is NewToken => token !== null)
+  const read = tokens.map(readWantedToken);
+  return read.every((token): token is WantedToken => token !== null)
     ? {
         boardId: body.boardId.toLowerCase(),
         version: body.version,

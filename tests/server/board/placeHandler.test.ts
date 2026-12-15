@@ -14,6 +14,7 @@ function setup(deps: { store?: ReturnType<typeof table>; visionFor?: typeof visi
   const handle = createPlaceHandler({
     store,
     roles: store,
+    roster: store,
     visionFor: deps.visionFor ?? visionFor,
     newId: () => ids.shift() as string,
   });
@@ -53,6 +54,7 @@ describe('placing a token', () => {
       category: 'medium',
       label: 'Gárgola',
       speedFeet: 20,
+      darkvisionFeet: 0,
       light: null,
       visibleToParty: true,
       hidden: true,
@@ -278,5 +280,125 @@ describe('placing a token', () => {
     const first = await place('gm', { x: 2, y: 1 });
     const second = await place('gm', { x: 3, y: 1 }, { version: 8 });
     expect([first, second].map((reply) => reply.ok && reply.tokenId)).toStrictEqual([NEW, NEXT]);
+  });
+});
+
+describe('placing a character of the cast', () => {
+  const ALDARA = 'a1000000-0000-4000-8000-000000000001';
+  const MULA = 'a1000000-0000-4000-8000-000000000002';
+  const sheet = (characterId: string, name: string, ownerId: string) => ({
+    characterId,
+    name,
+    ownerId,
+    traits: { category: 'small' as const, speedFeet: 25, darkvisionFeet: 60 },
+  });
+
+  function cast() {
+    const made = setup();
+    made.store.setRole(DAN, 'player');
+    made.store.cast = [sheet(ALDARA, 'Aldara', DAN), sheet(MULA, 'Mula', 'gm')];
+    const placeCast = (user: string, characterId: string, at = { x: 3, y: 2 }) =>
+      made.handle(user, { boardId: BOARD, version: 7, token: { characterId, ...at } });
+    return { ...made, placeCast };
+  }
+
+  test('makes a token of the party linked to the character, with what the sheet says and carried by the person of the seat', async () => {
+    const { store, placeCast } = cast();
+    const reply = await placeCast('gm', ALDARA);
+    expect(reply).toMatchObject({ ok: true, version: 8, tokenId: NEW });
+    expect(store.board.tokens.at(-1)).toStrictEqual({
+      id: NEW,
+      side: 'party',
+      ownerId: DAN,
+      characterId: ALDARA,
+      x: 3,
+      y: 2,
+      size: 1,
+      category: 'small',
+      label: 'Aldara',
+      speedFeet: 25,
+      darkvisionFeet: 60,
+      light: null,
+      visibleToParty: false,
+      hidden: false,
+    });
+  });
+
+  test('a character of a seat of the AI is a token of the party carried by the game master, so its companion has one', async () => {
+    const { store, placeCast } = cast();
+    expect(await placeCast('gm', MULA)).toMatchObject({ ok: true });
+    expect(store.board.tokens.at(-1)).toMatchObject({
+      side: 'party',
+      characterId: MULA,
+      ownerId: 'gm',
+    });
+  });
+
+  test('nothing the game master sends besides the character and the cell is read', async () => {
+    const { store, handle } = cast();
+    await handle('gm', {
+      boardId: BOARD,
+      version: 7,
+      token: {
+        characterId: ALDARA,
+        x: 3,
+        y: 2,
+        label: 'Rey',
+        side: 'foe',
+        ownerId: 'u2',
+        speedFeet: 900,
+        darkvisionFeet: 900,
+        hidden: true,
+      },
+    });
+    expect(store.board.tokens.at(-1)).toMatchObject({
+      label: 'Aldara',
+      side: 'party',
+      ownerId: DAN,
+      speedFeet: 25,
+      darkvisionFeet: 60,
+      hidden: false,
+    });
+  });
+
+  test('a character that is not cast at this table is refused and nothing is written', async () => {
+    const { store, placeCast } = cast();
+    expect(await placeCast('gm', 'a1000000-0000-4000-8000-0000000000ff')).toStrictEqual({
+      ok: false,
+      error: 'character_not_cast',
+    });
+    expect(store.tokenWrites).toBe(0);
+  });
+
+  test('a character already on the board is refused, even by a token of another side', async () => {
+    const { store, placeCast } = cast();
+    store.board.tokens.push(
+      boardToken({ id: NEXT, characterId: ALDARA, side: 'neutral', x: 7, y: 7 }),
+    );
+    expect(await placeCast('gm', ALDARA)).toStrictEqual({
+      ok: false,
+      error: 'character_on_board',
+    });
+    expect(store.tokenWrites).toBe(0);
+  });
+
+  test('a player cannot place a character', async () => {
+    const { store, placeCast } = cast();
+    expect(await placeCast('u1', ALDARA)).toStrictEqual({ ok: false, error: 'board_not_found' });
+    expect(store.tokenWrites).toBe(0);
+  });
+
+  test('the cell must be free like for any token', async () => {
+    const { placeCast } = cast();
+    expect(await placeCast('gm', ALDARA, { x: 1, y: 1 })).toStrictEqual({
+      ok: false,
+      error: 'cell_occupied',
+    });
+  });
+
+  test('an owner who left the table is refused as for any token', async () => {
+    const { store, placeCast } = cast();
+    store.cast = [sheet(ALDARA, 'Aldara', 'gone')];
+    expect(await placeCast('gm', ALDARA)).toStrictEqual({ ok: false, error: 'owner_not_player' });
   });
 });

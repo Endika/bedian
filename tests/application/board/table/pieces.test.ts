@@ -7,7 +7,7 @@ import {
   newPiece,
   PIECE_KINDS,
   type PieceKind,
-  pendingSeats,
+  pendingCast,
   placeRequest,
 } from '../../../../src/application/board/table/pieces';
 import type { Seat } from '../../../../src/application/campaign/CampaignSeats';
@@ -19,6 +19,7 @@ const piece = (over: Partial<NewPiece> = {}): NewPiece => ({
   side: 'foe',
   category: 'medium',
   ownerId: null,
+  characterId: null,
   ...over,
 });
 
@@ -61,6 +62,7 @@ describe('a new piece', () => {
       side: 'party',
       category: 'large',
       ownerId: null,
+      characterId: null,
     });
     const foe = PIECE_KINDS.find((kind) => kind.id === 'foe') as PieceKind;
     expect(newPiece(foe, 'Orco', 'medium').side).toBe('foe');
@@ -78,37 +80,88 @@ describe('a new piece', () => {
   });
 });
 
-describe('the seats waiting for a token', () => {
-  test('are those with a person and a character and no token of the party of theirs', () => {
-    expect(pendingSeats([seat()], [])).toStrictEqual([
+describe('the cast waiting for a token', () => {
+  const pair = [
+    { id: 'c1', name: 'Aldara', principal: true },
+    { id: 'c2', name: 'Mula', principal: false },
+  ];
+
+  test('lists, by person, every character cast in their seat, as a piece of the party carried by them', () => {
+    expect(pendingCast([seat({ characters: pair })], [])).toStrictEqual([
       {
         seatId: 's1',
-        piece: { label: 'Aldara', side: 'party', category: 'medium', ownerId: 'u1' },
+        person: 'Ana',
+        pieces: [
+          {
+            piece: {
+              label: 'Aldara',
+              side: 'party',
+              category: 'medium',
+              ownerId: 'u1',
+              characterId: 'c1',
+            },
+            principal: true,
+          },
+          {
+            piece: {
+              label: 'Mula',
+              side: 'party',
+              category: 'medium',
+              ownerId: 'u1',
+              characterId: 'c2',
+            },
+            principal: false,
+          },
+        ],
       },
     ]);
   });
 
-  test('leave out those whose person already moves a token of the party', () => {
-    expect(pendingSeats([seat()], [boardToken({ ownerId: 'u1' })])).toStrictEqual([]);
+  test('lists the characters of a seat of the AI too: the companion needs its token', () => {
+    const ai = seat({
+      id: 's2',
+      controller: 'ai',
+      userId: null,
+      displayName: null,
+      characters: [pair[1] as (typeof pair)[number]],
+    });
+    const [pending] = pendingCast([ai], []);
+    expect(pending?.pieces.map(({ piece }) => piece.characterId)).toStrictEqual(['c2']);
+    expect(pending?.pieces[0]?.piece).toMatchObject({ side: 'party', ownerId: null });
   });
 
-  test('count a token of another side or another person as no token of theirs', () => {
-    const tokens = [boardToken({ side: 'neutral', ownerId: 'u1' }), boardToken({ ownerId: 'u2' })];
-    expect(pendingSeats([seat()], tokens)).toHaveLength(1);
+  test('leaves out the characters that already have a token, whoever carries it', () => {
+    const tokens = [boardToken({ characterId: 'c1', ownerId: 'u9', side: 'neutral' })];
+    const [pending] = pendingCast([seat({ characters: pair })], tokens);
+    expect(pending?.pieces.map(({ piece }) => piece.characterId)).toStrictEqual(['c2']);
   });
 
-  test('name the token after the principal, not a spare', () => {
-    const characters = [
-      { id: 'c0', name: 'Mula', principal: false },
-      { id: 'c1', name: 'Aldara', principal: true },
-    ];
-    expect(pendingSeats([seat({ characters })], [])[0]?.piece.label).toBe('Aldara');
-    expect(pendingSeats([seat({ characters: [characters[0]!] })], [])).toStrictEqual([]);
+  test('keeps the principal marked when a spare is the one left', () => {
+    const [pending] = pendingCast(
+      [seat({ characters: pair })],
+      [boardToken({ characterId: 'c1' })],
+    );
+    expect(pending?.pieces).toHaveLength(1);
+    expect(pending?.pieces[0]?.principal).toBe(false);
   });
 
-  test('leave out free seats and seats with no character', () => {
-    expect(pendingSeats([seat({ userId: null })], [])).toStrictEqual([]);
-    expect(pendingSeats([seat({ characters: [] })], [])).toStrictEqual([]);
+  test('is not fooled by a token that is not made from a character', () => {
+    expect(
+      pendingCast([seat({ characters: pair })], [boardToken({ characterId: null })]),
+    ).toHaveLength(1);
+  });
+
+  test('leaves out a seat with every character on the board and one with none cast', () => {
+    expect(pendingCast([seat()], [boardToken({ characterId: 'c1' })])).toStrictEqual([]);
+    expect(pendingCast([seat({ characters: [] })], [])).toStrictEqual([]);
+  });
+
+  test('lists a seat of the AI too, with nobody to carry its tokens', () => {
+    const ai = seat({ controller: 'ai', userId: null, displayName: null });
+    expect(pendingCast([ai], [])[0]).toMatchObject({
+      person: 'Compañero IA',
+      pieces: [{ piece: { ownerId: null, characterId: 'c1' } }],
+    });
   });
 });
 
@@ -164,10 +217,19 @@ describe('the request to place a piece', () => {
     });
   });
 
+  test('asks for a character and a cell only, whatever else the piece says, so the sheet decides the rest', () => {
+    const cast = piece({ side: 'party', ownerId: 'u1', characterId: 'c1', category: 'large' });
+    expect(placeRequest('b1', 4, cast, { x: 2, y: 3 })).toStrictEqual({
+      boardId: 'b1',
+      version: 4,
+      token: { characterId: 'c1', x: 2, y: 3 },
+    });
+  });
+
   test('gives an ally of the party its owner, and none when it has none', () => {
     const owned = piece({ side: 'party', ownerId: 'u1' });
-    expect(placeRequest('b1', 4, owned, { x: 0, y: 0 }).token.ownerId).toBe('u1');
+    expect(placeRequest('b1', 4, owned, { x: 0, y: 0 }).token).toMatchObject({ ownerId: 'u1' });
     const free = piece({ side: 'party' });
-    expect(placeRequest('b1', 4, free, { x: 0, y: 0 }).token.ownerId).toBeNull();
+    expect(placeRequest('b1', 4, free, { x: 0, y: 0 }).token).toMatchObject({ ownerId: null });
   });
 });

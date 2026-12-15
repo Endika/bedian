@@ -2,6 +2,7 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import type { Cell } from '../../domain/board/edges';
 import type { FogMemory } from '../../domain/board/fog/FogMemory';
 import type { GridMap } from '../../domain/board/GridMap';
+import type { TokenTraits } from '../../domain/board/TokenTraits';
 import type { BoardRole } from './playerView';
 
 /**
@@ -106,6 +107,20 @@ export type ActivateResult = { ok: true } | { ok: false; error: 'not_found' | 'u
 
 export type BoardActivator = {
   activate(boardId: string): Promise<ActivateResult>;
+};
+
+/** A character cast in a seat of a campaign, as the board reads it: what its token needs of the sheet and who moves it. */
+export type CastCharacter = {
+  characterId: string;
+  name: string;
+  /** The person in the seat, or the game master for a seat of the AI, whose companion the game master moves. */
+  ownerId: string;
+  traits: TokenTraits;
+};
+
+export type CastRoster = {
+  /** The characters among `characterIds` that are cast in a seat of the campaign, with a sheet the table can read; the rest are left out. */
+  castOf(campaignId: string, characterIds: readonly string[]): Promise<CastCharacter[]>;
 };
 
 export type CampaignRoles = {

@@ -189,7 +189,7 @@ describe('a piece being placed', () => {
   test('is outlined over the cell it would take, as big as the piece', () => {
     const box = show({
       placing: {
-        piece: { label: 'Ogro', side: 'foe', category: 'large', ownerId: null },
+        piece: { label: 'Ogro', side: 'foe', category: 'large', ownerId: null, characterId: null },
         cell: { x: 2, y: 1 },
       },
     }).querySelector('.piece-placing');

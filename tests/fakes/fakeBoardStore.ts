@@ -8,6 +8,8 @@ import type {
   BoardStore,
   CampaignProfiles,
   CampaignRoles,
+  CastCharacter,
+  CastRoster,
   LoadedBoard,
   PlaceFailure,
   Sight,
@@ -17,8 +19,11 @@ import type {
 export type FakeBoardStore = BoardStore &
   BoardActivator &
   CampaignRoles &
-  CampaignProfiles & {
+  CampaignProfiles &
+  CastRoster & {
     board: LoadedBoard;
+    /** The characters cast at the table, which a token may be made from. */
+    cast: CastCharacter[];
     /** What players were last shown of the map, as saved. */
     shown: GridMap | null;
     moves: { tokenId: string; to: Cell; version: number }[];
@@ -66,6 +71,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
   };
   const store: FakeBoardStore = {
     board: structuredClone(initial),
+    cast: [],
     shown: null,
     moves: [],
     fog: emptyFog(initial.map.width, initial.map.height),
@@ -86,6 +92,10 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       campaignId === store.board.campaignId ? (roles.get(userId) ?? null) : null,
     profileOf: async (campaignId) =>
       campaignId === store.board.campaignId ? store.board.profileId : null,
+    castOf: async (campaignId, ids) =>
+      campaignId === store.board.campaignId
+        ? store.cast.filter(({ characterId }) => ids.includes(characterId))
+        : [],
     loadFog: async () => structuredClone(store.fog),
     load: async (boardId) => (boardId === store.board.id ? structuredClone(store.board) : null),
     async moveToken(boardId, tokenId, to, version, sight) {

@@ -1,4 +1,9 @@
-import type { BoardFailure, BoardGateway } from '../../application/board/BoardGateway';
+import {
+  type BoardFailure,
+  type BoardGateway,
+  isCastSpec,
+  type TokenSpec,
+} from '../../application/board/BoardGateway';
 import {
   activatedBoardFromJson,
   boardSummariesFromRows,
@@ -56,6 +61,8 @@ const CODES = [
   'not_your_token',
   'player_not_found',
   'owner_not_player',
+  'character_not_cast',
+  'character_on_board',
   'stale_version',
   'move_blocked',
   'out_of_bounds',
@@ -102,6 +109,20 @@ async function mapBoardError(error: unknown): Promise<BoardFailure> {
   return { ok: false, error: CODES.find((known) => known === code) ?? 'unknown' };
 }
 
+const tokenBody = (token: TokenSpec): object =>
+  isCastSpec(token)
+    ? { characterId: token.characterId, x: token.x, y: token.y }
+    : {
+        label: token.label,
+        side: token.side,
+        category: token.category,
+        x: token.x,
+        y: token.y,
+        speedFeet: token.speedFeet,
+        hidden: token.hidden,
+        ownerId: token.ownerId ?? null,
+      };
+
 const UNKNOWN: BoardFailure = { ok: false, error: 'unknown' };
 
 export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
@@ -134,40 +155,14 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
     create: ({ campaignId, mapId, name }) =>
       call('board/create', { campaignId, mapId, name }, createdBoardFromJson),
     place: ({ boardId, version, token }) =>
-      call(
-        'board/place',
-        {
-          boardId,
-          version,
-          token: {
-            label: token.label,
-            side: token.side,
-            category: token.category,
-            x: token.x,
-            y: token.y,
-            speedFeet: token.speedFeet,
-            hidden: token.hidden,
-            ownerId: token.ownerId ?? null,
-          },
-        },
-        placeAnswerFromJson,
-      ),
+      call('board/place', { boardId, version, token: tokenBody(token) }, placeAnswerFromJson),
     placeMany: ({ boardId, version, tokens, ignoring = [] }) =>
       call(
         'board/place-many',
         {
           boardId,
           version,
-          tokens: tokens.map((token) => ({
-            label: token.label,
-            side: token.side,
-            category: token.category,
-            x: token.x,
-            y: token.y,
-            speedFeet: token.speedFeet,
-            hidden: token.hidden,
-            ownerId: token.ownerId ?? null,
-          })),
+          tokens: tokens.map(tokenBody),
           ignoring,
         },
         placeManyAnswerFromJson,

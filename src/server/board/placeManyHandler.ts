@@ -4,7 +4,7 @@ import { parsePlaceManyBody } from './boardBody';
 import { loadBoardForGm } from './gmBoard';
 import { makeNewTokens } from './newTokens';
 import { PLACE_WRITE_ERRORS, type PlaceError } from './placeHandler';
-import type { BoardStore, CampaignRoles } from './ports';
+import type { BoardStore, CampaignRoles, CastRoster } from './ports';
 import { observe } from './sight';
 
 export type PlaceManyError = PlaceError;
@@ -16,6 +16,7 @@ export type PlaceManyReply =
 export type PlaceManyHandlerDeps = {
   store: BoardStore;
   roles: CampaignRoles;
+  roster: CastRoster;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;
   /** The id of a token that is new. */
@@ -28,7 +29,13 @@ export type PlaceManyHandlerDeps = {
  * on another of the batch. The party's sight is worked out once with all of them there, so that the
  * fog clears at one stroke, and saved with them in one write that moves the version once.
  */
-export function createPlaceManyHandler({ store, roles, visionFor, newId }: PlaceManyHandlerDeps) {
+export function createPlaceManyHandler({
+  store,
+  roles,
+  roster,
+  visionFor,
+  newId,
+}: PlaceManyHandlerDeps) {
   return async (userId: string, body: unknown): Promise<PlaceManyReply> => {
     const request = parsePlaceManyBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
@@ -38,7 +45,13 @@ export function createPlaceManyHandler({ store, roles, visionFor, newId }: Place
     const vision = visionFor(board.profileId);
     if (!vision) return { ok: false, error: 'unavailable' };
 
-    const made = await makeNewTokens(board, roles, request.tokens, newId, request.ignoring);
+    const made = await makeNewTokens(
+      board,
+      { roles, roster },
+      request.tokens,
+      newId,
+      request.ignoring,
+    );
     if (!made.ok) return made;
     const { tokens, sight } = observe(board.map, [...board.tokens, ...made.tokens], vision);
     const saved = await store.placeTokens(board.id, made.tokens, board.version, sight);

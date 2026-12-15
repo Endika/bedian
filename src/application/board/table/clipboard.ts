@@ -43,6 +43,7 @@ const formationToken = shape({
   speedFeet: integer,
   hidden: boolean,
   ownerId: nullable(string),
+  characterId: nullable(string),
   dx: integer,
   dy: integer,
 });

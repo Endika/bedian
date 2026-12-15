@@ -25,6 +25,7 @@ export const boardToken = (overrides: Partial<BoardToken> = {}): BoardToken => (
   category: 'medium',
   label: 'Aldara',
   speedFeet: 30,
+  darkvisionFeet: 0,
   light: null,
   visibleToParty: false,
   hidden: false,

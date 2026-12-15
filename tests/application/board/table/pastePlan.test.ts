@@ -10,6 +10,7 @@ const medium = (label: string, dx: number, dy: number) => ({
   speedFeet: 30,
   hidden: false,
   ownerId: null,
+  characterId: null,
   dx,
   dy,
 });

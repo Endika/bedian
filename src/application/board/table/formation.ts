@@ -15,6 +15,8 @@ export type FormationToken = {
   speedFeet: number;
   hidden: boolean;
   ownerId: string | null;
+  /** The character the token was made from: it is made from it again, and the sheet gives it its size, speed and senses. */
+  characterId: string | null;
   dx: number;
   dy: number;
 };
@@ -23,8 +25,8 @@ export type FormationToken = {
 export type Formation = readonly FormationToken[];
 
 /**
- * The formation of some tokens: the name, the side, the size, the speed, whether they are hidden and who
- * moves each, and the cells between them, counted from the left of the leftmost and the top of the topmost.
+ * The formation of some tokens: the name, the side, the size, the speed, whether they are hidden, who
+ * moves each and the character each was made from, and the cells between them, counted from the left of the leftmost and the top of the topmost.
  * The id, the light and what the party sees of them are not kept: the board they go to makes its own.
  */
 export function formationOf(tokens: readonly BoardToken[]): Formation {
@@ -37,6 +39,7 @@ export function formationOf(tokens: readonly BoardToken[]): Formation {
     speedFeet: token.speedFeet,
     hidden: token.hidden,
     ownerId: token.ownerId,
+    characterId: token.characterId,
     dx: token.x - left,
     dy: token.y - top,
   }));

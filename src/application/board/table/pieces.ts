@@ -9,16 +9,21 @@ import {
   type TokenSide,
 } from '../../../domain/board/GridMap';
 import type { Seat } from '../../campaign/CampaignSeats';
-import { principalOf } from '../../campaign/seats';
+import { occupantLabel } from '../../campaign/seats';
 import type { PlaceTokenRequest } from '../BoardGateway';
 import { SIDE_LABELS } from '../editor/entities';
 
-/** A piece the game master may put on the board: what it is called, whose side it is on, how big, and who moves it. */
+/**
+ * A piece the game master may put on the board: what it is called, whose side it is on, how big, and
+ * who moves it. One made from a character cast at the table has the character's id, and the server
+ * reads the rest from the sheet.
+ */
 export type NewPiece = {
   label: string;
   side: TokenSide;
   category: SizeCategory;
   ownerId: string | null;
+  characterId: string | null;
 };
 
 export type PieceKind = {
@@ -52,35 +57,39 @@ export function newPiece(kind: PieceKind, name: string, category: SizeCategory):
     side: kind.side,
     category,
     ownerId: null,
+    characterId: null,
   };
 }
 
-/** A seat with its character that has no token of the party on the board yet. */
-export type PendingSeat = { seatId: string; piece: NewPiece };
+/** The characters cast in the seat of one person that have no token on the board yet, the principal first. */
+export type PendingCast = {
+  seatId: string;
+  person: string;
+  pieces: { piece: NewPiece; principal: boolean }[];
+};
 
 /**
- * The seats whose character has no token on the board: a person with a character, and no token of the
- * party that they move. The token is theirs and bears the name of the character. A token cannot be
- * made from the character itself yet, as the server takes no character id when placing.
+ * The cast the game master may still put on the board, by person: every character cast in a seat that
+ * no token of the board stands for, the principal first, as the seat lists them. The token bears the
+ * name of the character; the server gives it the size, speed and senses of the sheet and the person
+ * of the seat to move it. A seat with everything on the board is not listed.
  */
-export function pendingSeats(seats: readonly Seat[], tokens: readonly BoardToken[]): PendingSeat[] {
+export function pendingCast(seats: readonly Seat[], tokens: readonly BoardToken[]): PendingCast[] {
+  const placed = new Set(tokens.map(({ characterId }) => characterId));
   return seats.flatMap((seat) => {
-    const principal = principalOf(seat);
-    return seat.userId !== null &&
-      principal !== null &&
-      !tokens.some((token) => token.side === 'party' && token.ownerId === seat.userId)
-      ? [
-          {
-            seatId: seat.id,
-            piece: {
-              label: principal.name,
-              side: 'party' as const,
-              category: 'medium' as const,
-              ownerId: seat.userId,
-            },
-          },
-        ]
-      : [];
+    const pieces = seat.characters
+      .filter(({ id }) => !placed.has(id))
+      .map(({ id, name, principal }) => ({
+        piece: {
+          label: name,
+          side: 'party' as const,
+          category: 'medium' as const,
+          ownerId: seat.userId,
+          characterId: id,
+        },
+        principal,
+      }));
+    return pieces.length === 0 ? [] : [{ seatId: seat.id, person: occupantLabel(seat), pieces }];
   });
 }
 
@@ -106,6 +115,9 @@ export function placeRequest(
   piece: NewPiece,
   at: Cell,
 ): PlaceTokenRequest {
+  if (piece.characterId !== null) {
+    return { boardId, version, token: { characterId: piece.characterId, x: at.x, y: at.y } };
+  }
   return {
     boardId,
     version,

@@ -172,8 +172,8 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
 - `public.board_secrets` holds the whole map (real secret doors and zones). Only the game master reads
   it, and only the `board` function, with the service role, writes it.
 - `public.tokens` holds the pieces and their live position: side, owner, size and category (the check
-  keeps them in agreement), label, the feet one move may cost, a light, `visible_to_party` and
-  `hidden`. The game master reads all of them. A player reads the party, the scenery that is not
+  keeps them in agreement), label, the feet one move may cost, the feet it sees in the dark (`darkvision_feet`, from the sheet of its
+  character), a light, `visible_to_party` and `hidden`. The game master reads all of them. A player reads the party, the scenery that is not
   hidden, and a foe or a neutral only when the party sees it and it is not hidden. Nobody who is signed
   in inserts, updates or deletes: the `board` function does, with the service role. At most 300 per board. A token outlives the account of its owner (`owner_id` goes to null).
 - Players move only through `board_apply_move` and `board_apply_door`, executable by the service role
