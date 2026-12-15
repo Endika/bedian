@@ -86,6 +86,14 @@ describe('the ids', () => {
     expect(dossier.encounters.map((e) => e.id)).toStrictEqual(draft().encounters.map((e) => e.id));
   });
 
+  test('are left alone for an item that is null, which is refused as not an object', async () => {
+    const json = asJson(draft());
+    json.scenes = [null];
+    const { model, run } = setup([asText(json), asText(draft())]);
+    await run();
+    expect(model.requests[1]?.user).toContain('- scenes[0]: not_an_object');
+  });
+
   test('stay where they are in a draft that is refused, so the retry names the real problem', async () => {
     const json = asJson(draft());
     json.scenes = ['no es un objeto'];

@@ -40,6 +40,12 @@ describe('a body that is valid', () => {
     });
   });
 
+  test('has a campaign id with letters in lowercase', () => {
+    expect(
+      parseDossierBody(body({ campaignId: 'ABCDEF01-2345-4ABC-8DEF-ABCDEF012345' }))?.campaignId,
+    ).toBe('abcdef01-2345-4abc-8def-abcdef012345');
+  });
+
   test('has the campaign id in lowercase and the request without the spaces around it', () => {
     const parsed = parseDossierBody(
       body({ campaignId: CAMPAIGN.toUpperCase(), request: '  Un pantano.\n' }),
@@ -123,6 +129,14 @@ describe('a body that is refused', () => {
     refused(
       'with a level above the maximum',
       body({ players: { count: 1, levels: [MAX_CHARACTER_LEVEL + 1] } }),
+    );
+    refused(
+      'with a valid level before an invalid one',
+      body({ players: { count: 2, levels: [1, 0] } }),
+    );
+    refused(
+      'with an invalid level before a valid one',
+      body({ players: { count: 2, levels: [21, 1] } }),
     );
     refused('with a level that is not whole', body({ players: { count: 1, levels: [2.5] } }));
     refused('with a level that is not a number', body({ players: { count: 1, levels: ['2'] } }));
