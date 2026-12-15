@@ -197,8 +197,10 @@ export function createServerSceneSource(api: ServerSceneApi, profiles: RuleProfi
           )
           .eq('profile_id', board.campaigns.profile_id),
       );
+      // A sheet that can no longer be read is left out like one of another profile, so one person's
+      // old sheet does not stop the table.
       const characters = new Map<string, Character>(
-        characterRows.map((row) => {
+        characterRows.flatMap((row) => {
           const stored = fromRecord({
             id: row.id,
             profileId: row.profile_id,
@@ -206,7 +208,7 @@ export function createServerSceneSource(api: ServerSceneApi, profiles: RuleProfi
             data: row.data,
             updatedAt: row.updated_at,
           });
-          return [row.id, (stored ?? failed()).character];
+          return stored ? [[row.id, stored.character] as const] : [];
         }),
       );
       const seated = partyTokens.flatMap((token) => {

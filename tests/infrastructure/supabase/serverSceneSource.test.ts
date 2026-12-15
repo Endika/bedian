@@ -584,12 +584,26 @@ describe('what is missing or broken', () => {
     ).rejects.toThrow('scene lookup failed');
   });
 
-  test('fails on a map, a roll or a character that cannot be read', async () => {
-    const bad = [
-      { boards: ok(boardRow({ schema_version: 99 })) },
-      { rolls: ok([{ id: 'x' }]) },
-      { characters: ok([{ ...characterRow(ALDARA, 'Aldara'), data: {} }]) },
-    ];
+  test('leaves out a sheet that can no longer be read, and keeps the rest of the party', async () => {
+    const { load } = setup(
+      worldWith({
+        tokens: ok([
+          tokenRow({}),
+          tokenRow({ id: 't-bran', character_id: BRAN, label: 'Bran', owner_id: OTHER_USER }),
+        ]),
+        characters: ok([
+          characterRow(BRAN, 'Bran'),
+          { ...characterRow(ALDARA, 'Aldara'), data: {} },
+        ]),
+      }),
+    );
+    const party = (await load())?.blocks.find((b) => b.content.startsWith('# Party'))?.content;
+    expect(party).toContain('Bran');
+    expect(party).not.toContain('Aldara');
+  });
+
+  test('fails on a map or a roll that cannot be read', async () => {
+    const bad = [{ boards: ok(boardRow({ schema_version: 99 })) }, { rolls: ok([{ id: 'x' }]) }];
     for (const over of bad) {
       await expect(setup(worldWith(over)).load()).rejects.toThrow('scene lookup failed');
     }
