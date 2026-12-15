@@ -55,6 +55,10 @@ describe('partyLevel', () => {
     expect(partyLevel([seat({ characterId: 'x' }), seat()], [])).toBe(1);
   });
 
+  test('skips the seats with no character', () => {
+    expect(partyLevel([seat(), seat({ characterId: 'a' })], [summary('a', 4)])).toBe(4);
+  });
+
   test('is the rounded average of the characters at the table that can be read', () => {
     const seats = [
       seat({ characterId: 'a' }),
@@ -123,6 +127,9 @@ describe('readCompanionCount', () => {
     ['-1', 3, 0],
     ['1.5', 3, 0],
     ['abc', 3, 0],
+    ['12', 20, 12],
+    ['123', 200, 123],
+    ['1234', 2000, 0],
   ])('reads %j with room for %i as %i', (text, room, expected) => {
     expect(readCompanionCount(text, room)).toBe(expected);
   });

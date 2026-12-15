@@ -54,5 +54,4 @@ export async function playRound(
 
 /** Whether the token is the one of an AI companion: moving it is not a turn of a person. */
 export const isCompanionToken = (seats: readonly Seat[], token: BoardToken): boolean =>
-  token.characterId !== null &&
   seats.some((seat) => seat.controller === 'ai' && principalOf(seat)?.id === token.characterId);
