@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.113.0](https://github.com/Endika/bedian/compare/v0.112.1...v0.113.0) (2026-12-15)
+
+
+### Features
+
+* let the game master place ambient characters on the board ([c3d0b91](https://github.com/Endika/bedian/commit/c3d0b913cc6e5d27b6f7ec5c69fecfc3d76bf00c))
+
 ## [0.112.1](https://github.com/Endika/bedian/compare/v0.112.0...v0.112.1) (2026-12-15)
 
 
