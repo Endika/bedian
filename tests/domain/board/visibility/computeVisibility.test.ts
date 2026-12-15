@@ -72,8 +72,31 @@ describe('computeVisibility: ambient light', () => {
   it('leaves a map with no lights unseen when it is dark', () => {
     const { map, result } = lit('dark');
     expect(picture(map, result)).toEqual(['xxxx']);
-    expect(result.perceived).toEqual(['dark', 'dark', 'dark', 'dark']);
+    expect(result.perceived).toEqual(['dim', 'dim', 'dim', 'dark']);
     expect(seenTokens(result)).toEqual(['V']);
+  });
+
+  it('makes out what is within two cells in the dark, whoever looks, and not what is three away', () => {
+    const near = strip(4, { 2: 'T', 3: 'U' });
+    const result = sight(near, [eye('V')]);
+    expect(seenTokens(result)).toEqual(['T', 'V']);
+    expect(result.perceived).toEqual(['dim', 'dim', 'dim', 'dark']);
+    expect(seenTokens(sight(near, [eye('V', 0)]))).toEqual(['T', 'V']);
+  });
+
+  it('does not let near sight through a wall, nor reach past ten feet on a slant', () => {
+    const walled = drawMap(['#####', '#V#T#', '#####']);
+    expect(seenTokens(sight(walled, [eye('V')]))).toEqual(['V']);
+    const diagonal = drawMap(['     ', ' V . ', '     ', ' . . ', '     ', ' . T ', '     ']);
+    expect(seenTokens(sight(diagonal, [eye('V')]))).toEqual(['V']);
+    expect(seenTokens(sight(diagonal, [eye('V', 15)]))).toEqual(['T', 'V']);
+  });
+
+  it('lets darkvision that reaches farther win, and a torch add to near sight', () => {
+    const far = strip(14, { 3: 'T', 12: 'B' });
+    expect(seenTokens(sight(far, [eye('V', 60)]))).toEqual(['B', 'T', 'V']);
+    expect(seenTokens(sight(far, [eye('V', 5)]))).toEqual(['V']);
+    expect(seenTokens(sight(far, [eye('V')], [torch(12, 0, 5, 5)]))).toEqual(['B', 'V']);
   });
 
   it('lets the normal sight make out everything in line of sight in dim light', () => {
@@ -243,13 +266,16 @@ describe('computeVisibility: creatures and light', () => {
       '           ',
       ' V . . . W ',
       '           ',
+      ' . . . . . ',
+      '           ',
       ' . . . T . ',
       '           ',
     ]);
     const blind = sight(map, [eye('V'), eye('W')]);
     expect(seenTokens(blind)).toEqual(['V', 'W']);
-    expect(seenTokens(sight(map, [eye('V'), eye('W', 10)]))).toEqual(['T', 'V', 'W']);
-    expect(seenTokens(sight(map, [eye('V', 10), eye('W')]))).toEqual(['V', 'W']);
+    expect(seenTokens(sight(map, [eye('V'), eye('W', 10)]))).toEqual(['V', 'W']);
+    expect(seenTokens(sight(map, [eye('V'), eye('W', 15)]))).toEqual(['T', 'V', 'W']);
+    expect(seenTokens(sight(map, [eye('V', 15), eye('W')]))).toEqual(['V', 'W']);
   });
 
   it('does not let a creature behind a wall be seen even if it is lit', () => {
@@ -319,9 +345,15 @@ describe('computeVisibility: large creatures', () => {
   });
 
   it('measures darkvision from the nearest of its cells', () => {
-    const map = drawMap(['         ', ' V V . T ', '         ', ' V V . . ', '         ']);
-    expect(seenTokens(sight(map, [eye('V', 10)]))).toEqual(['T', 'V']);
-    expect(seenTokens(sight(map, [eye('V', 9)]))).toEqual(['V']);
+    const map = drawMap([
+      '           ',
+      ' V V . . T ',
+      '           ',
+      ' V V . . . ',
+      '           ',
+    ]);
+    expect(seenTokens(sight(map, [eye('V', 15)]))).toEqual(['T', 'V']);
+    expect(seenTokens(sight(map, [eye('V', 14)]))).toEqual(['V']);
   });
 });
 
@@ -330,7 +362,7 @@ describe('computeVisibility: perceived light', () => {
     const map = strip(5);
     const dark = sight(map, [eye('V')]);
     expect(dark.inSight).toEqual([true, true, true, true, true]);
-    expect(dark.perceived).toEqual(['dark', 'dark', 'dark', 'dark', 'dark']);
+    expect(dark.perceived).toEqual(['dim', 'dim', 'dim', 'dark', 'dark']);
     const lit = sight(map, [eye('V')], [torch(2, 0, 5, 5)]);
     expect(lit.light).toEqual(['dim', 'bright', 'bright', 'bright', 'dim']);
     expect(lit.perceived).toEqual(lit.light);
@@ -341,7 +373,7 @@ describe('computeVisibility: perceived light', () => {
     const result = sight(map, [eye('V')], [torch(3, 0, 20, 20)]);
     expect(result.light).toEqual(['dark', 'dark', 'bright', 'bright']);
     expect(result.inSight).toEqual([true, true, false, false]);
-    expect(result.perceived).toEqual(['dark', 'dark', 'dark', 'dark']);
+    expect(result.perceived).toEqual(['dim', 'dim', 'dark', 'dark']);
   });
 
   it('follows what darkvision makes of the light, within its range only', () => {
@@ -353,9 +385,9 @@ describe('computeVisibility: perceived light', () => {
   });
 
   it('takes the best that any viewer with the cell in sight makes out', () => {
-    const map = drawMap(['           ', ' V . . . W ', '           ']);
+    const map = drawMap(['               ', ' V . . . . . W ', '               ']);
     const result = sight(map, [eye('V'), eye('W', 10)]);
-    expect(result.perceived).toEqual(['dark', 'dark', 'dim', 'dim', 'dim']);
+    expect(result.perceived).toEqual(['dim', 'dim', 'dim', 'dark', 'dim', 'dim', 'dim']);
     expect(sight(map, [eye('W', 10), eye('V')]).perceived).toEqual(result.perceived);
   });
 

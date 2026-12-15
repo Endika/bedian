@@ -11,7 +11,8 @@ const isWatched = (token: BoardToken): boolean => token.side === 'foe' || token.
  * What the party sees with the tokens where they are: the whole party looks as one, from the light
  * of the whole map (real secret doors included), and only foes and neutrals are seen or unseen; the
  * party and the scenery keep their flag. Returns the tokens with `visibleToParty` as it now stands
- * and the sight to record. Senses beyond sight are not known to the server yet, so nobody has darkvision.
+ * and the sight to record. Senses beyond sight are not known to the server yet, so nobody has
+ * darkvision, only the near sight every creature has.
  */
 export function observe(
   map: GridMap,

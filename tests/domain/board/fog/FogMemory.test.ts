@@ -142,7 +142,7 @@ describe('mergeFog', () => {
     };
     const start = lookFrom(0);
     const memory = mergeFog(emptyFog(4, 1), start);
-    expect(exploredCells(memory)).toEqual([0, 1]);
+    expect(exploredCells(memory)).toEqual([0, 1, 2]);
     const end = lookFrom(3);
     expect(fogCellState(memory, end, 0)).toBe('explored');
     expect(fogCellState(memory, end, 3)).toBe('visible');

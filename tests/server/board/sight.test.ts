@@ -76,8 +76,8 @@ describe('a map with an ambient light', () => {
   const alone = (ambientLight: GridMap['ambientLight']) =>
     bytesOf([at(2, { id: T1, side: 'party' })], { ...corridor({ lights: [] }), ambientLight });
 
-  test('explores nothing in the dark without lights', () => {
-    expect(alone('dark')).toStrictEqual([0, 0]);
+  test('explores only the two cells around the party in the dark without lights', () => {
+    expect(alone('dark')).toStrictEqual([0b00011111, 0]);
   });
 
   test('explores all that is in line of sight in dim or bright light, lamps or not', () => {

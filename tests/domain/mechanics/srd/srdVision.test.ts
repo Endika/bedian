@@ -1,19 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { srdVision } from '../../../../src/domain/mechanics/srd/srdVision';
+import { NEAR_SIGHT_FEET, srdVision } from '../../../../src/domain/mechanics/srd/srdVision';
 
 const see = (level: 'bright' | 'dim' | 'dark', distance: number, darkvisionFeet: number) =>
   srdVision.perceivedLight(level, distance, { darkvisionFeet });
 
 describe('srdVision', () => {
-  it('sees bright and dim light as they are, and nothing in the dark, without darkvision', () => {
+  it('sees bright and dim light as they are, and nothing far off in the dark, without darkvision', () => {
     expect(see('bright', 5, 0)).toBe('bright');
     expect(see('dim', 5, 0)).toBe('dim');
-    expect(see('dark', 5, 0)).toBe('dark');
+    expect(see('dark', 15, 0)).toBe('dark');
+    expect(see('bright', 15, 0)).toBe('bright');
+    expect(see('dim', 15, 0)).toBe('dim');
   });
 
-  it('is not given darkvision by a distance of zero when it has none', () => {
-    expect(see('dark', 0, 0)).toBe('dark');
+  it('makes out the dark within near sight, with no darkvision, and is not given more by a distance of zero', () => {
+    expect(NEAR_SIGHT_FEET).toBe(10);
+    expect(see('dark', 0, 0)).toBe('dim');
+    expect(see('dark', 10, 0)).toBe('dim');
+    expect(see('dark', 10.5, 0)).toBe('dark');
     expect(see('dim', 0, 0)).toBe('dim');
+    expect(see('dim', 10, 0)).toBe('dim');
+    expect(see('bright', 5, 0)).toBe('bright');
+  });
+
+  it('lets darkvision win when it reaches farther than near sight, and near sight when it does not', () => {
+    expect(see('dark', 40, 60)).toBe('dim');
+    expect(see('dark', 70, 60)).toBe('dark');
+    expect(see('dark', 10, 5)).toBe('dim');
+    expect(see('dark', 12, 5)).toBe('dark');
+    expect(see('dim', 10, 5)).toBe('dim');
   });
 
   it('turns dim light into bright and darkness into dim light within the range of darkvision', () => {
