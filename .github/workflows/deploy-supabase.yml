@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths: ["supabase/**", ".github/workflows/deploy-supabase.yml"]
+  # Every pull request, so the check can be required: one that leaves supabase/ alone passes at once.
   pull_request:
-    paths: ["supabase/**", ".github/workflows/deploy-supabase.yml"]
   workflow_dispatch:
 
 permissions:
@@ -26,12 +26,24 @@ jobs:
       PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Look for changes to the database or the functions
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] || ! git diff --quiet "$BASE"...HEAD -- supabase .github/workflows/deploy-supabase.yml; then
+            echo "supabase=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: supabase/setup-cli@v3
+        if: steps.changes.outputs.supabase == 'true'
         with:
           version: 3.6.0
       - run: supabase link --project-ref "$PROJECT_REF"
+        if: steps.changes.outputs.supabase == 'true'
       - name: Show the pending migrations
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.changes.outputs.supabase == 'true'
         run: supabase db push --remote --dry-run
       - name: Apply the pending migrations
         if: github.event_name != 'pull_request'
