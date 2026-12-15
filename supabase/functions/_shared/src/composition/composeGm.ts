@@ -166,7 +166,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     profiles: deps.profiles,
     draft: async (model, input) => {
       const drafted = await draftCompanion({ model, newId }, input);
-      return drafted.ok ? { ok: true, companion: companionToJson(drafted.companion) } : drafted;
+      return drafted.ok ? { ...drafted, companion: companionToJson(drafted.companion) } : drafted;
     },
     reserver: deps.reserver,
     clock: { now: () => new Date() },

@@ -46,20 +46,19 @@ function pickRequests(
         : view.kind === 'feat'
           ? [
               ...view.feats.filter((feat) => feat.abilityIncrease !== null),
+              // Stryker disable next-line MethodExpression,ConditionalExpression: equivalent, a feat listed twice is picked once, as only the first missing one is taken
               ...view.feats.filter((feat) => feat.abilityIncrease === null),
               ...view.alternatives,
             ].map(({ id }) => id)
           : view.offered;
-    const ids = [
-      ...(view.kind === 'options' ? held : []),
-      ...firstMissing(offered, view.kind === 'options' ? held : [], request.count),
-    ];
+    const ids = [...held, ...firstMissing(offered, held, request.count)];
     const picked = reduce(state, {
       type: 'set-pick',
       featureId: request.featureId,
       choiceId: request.choice.id,
       ids,
     });
+    // Stryker disable next-line ConditionalExpression: equivalent, only the ids of feats raise anything and the picks of the other kinds are not
     return view.kind === 'feat' ? raiseScores(reduce, picked, character, profile, ids) : picked;
   }, start);
 }
@@ -147,7 +146,6 @@ function levelOnce(
   const reduce = createLevelUpReducer(ready, () => option);
   let state = apply(reduce, initialLevelUpState(ready), [
     { type: 'select-class', classId: option.classId },
-    { type: 'set-hit-points', choice: { kind: 'fixed' } },
   ]);
   if (option.subclasses.length > 0) {
     const chosen =

@@ -90,6 +90,46 @@ describe('the prompt', () => {
     expect(user).toContain('Standard array of scores: 15, 14, 13, 12, 10, 8');
   });
 
+  test('lists the options one line each, with ids and names, in the order of the profile', () => {
+    const lines = user.split('\n\n')[1]?.split('\n') as string[];
+    expect(lines[0]).toBe('# Options');
+    expect(lines[1]).toBe(
+      'Species: dragonborn (Dracónido); dwarf (Enano); elf (Elfo); gnome (Gnomo); goliath (Goliat); halfling (Mediano); human (Humano); orc (Orco); tiefling (Tiefling)',
+    );
+    expect(lines[2]).toBe('Classes:');
+    expect(lines.indexOf('Backgrounds:')).toBe(3 + profile.classes.length);
+    expect(lines.slice(-8)).toStrictEqual([
+      'Backgrounds:',
+      '- acolyte (Acólito): abilities int, wis, cha',
+      '- criminal (Criminal): abilities dex, con, int',
+      '- sage (Erudito): abilities con, int, wis',
+      '- soldier (Soldado): abilities str, dex, con',
+      'Alignments: lawful-good (Legal bueno); neutral-good (Neutral bueno); chaotic-good (Caótico bueno); lawful-neutral (Legal neutral); neutral (Neutral); chaotic-neutral (Caótico neutral); lawful-evil (Legal malvado); neutral-evil (Neutral malvado); chaotic-evil (Caótico malvado)',
+      'Abilities: str (Fuerza); dex (Destreza); con (Constitución); int (Inteligencia); wis (Sabiduría); cha (Carisma)',
+      'Standard array of scores: 15, 14, 13, 12, 10, 8',
+    ]);
+  });
+
+  test('separates the subclasses of a class with commas', () => {
+    const [cleric] = profile.classes.filter(({ id }) => id === 'cleric');
+    const two = buildCompanionPrompt({
+      ...INPUT,
+      profile: {
+        ...profile,
+        classes: [
+          {
+            ...cleric,
+            subclasses: [
+              ...(cleric?.subclasses ?? []),
+              { id: 'war', name: { masculine: 'Guerra' } },
+            ],
+          },
+        ],
+      } as unknown as typeof profile,
+    });
+    expect(two.user).toContain('subclasses: life-domain (Dominio de la vida), war (Guerra)');
+  });
+
   test('says nothing of a class without subclasses but "none"', () => {
     const bare = buildCompanionPrompt({
       ...INPUT,

@@ -3,6 +3,7 @@ import { fillDraft } from '../../../../src/application/character/wizard/autofill
 import { buildCharacter } from '../../../../src/application/character/wizard/build';
 import { emptyDraft, type WizardDraft } from '../../../../src/application/character/wizard/draft';
 import type { WizardAction } from '../../../../src/application/character/wizard/reducer';
+import { listOf } from '../../../../src/application/character/wizard/spells';
 import { isError, validateDraft } from '../../../../src/application/character/wizard/validate';
 import { CHARACTER_ID, play, profile, SEED } from './wizardHarness';
 
@@ -190,6 +191,132 @@ describe('what it fills', () => {
   });
 });
 
+describe('what it chooses when the profile leaves room to choose', () => {
+  const withFeats = (feats: typeof profile.feats) => ({ ...profile, feats }) as typeof profile;
+  const featOf = (id: string) =>
+    profile.feats.find((feat) => feat.id === id) as (typeof profile.feats)[number];
+  const asking = { kind: 'proficiencies', skills: true, toolCategoryId: null, count: 1 };
+
+  test('the first of the abilities a spell may use when the character scores the same in all', () => {
+    const even = { ...draftOf('fighter', 'tiefling', 'acolyte'), method: 'point-buy' } as const;
+    const filled = fillDraft(even, profile);
+    expect(filled.speciesAbility).toBe('int');
+    expect(filled.backgroundFeat.abilityId).toBe('int');
+  });
+
+  test('the skills it already is proficient in only when the class has no other left', () => {
+    const wide = {
+      ...profile,
+      classes: profile.classes.map((klass) =>
+        klass.id === 'cleric'
+          ? { ...klass, skillChoices: { ...klass.skillChoices, count: 4 } }
+          : klass,
+      ),
+    } as typeof profile;
+    const filled = fillDraft(draftOf('cleric', 'dwarf', 'acolyte'), wide);
+    expect(filled.skillIds).toStrictEqual(['history', 'medicine', 'persuasion', 'insight']);
+  });
+
+  test('a feat of the species that is of its category, asks nothing and is not the one of the background', () => {
+    const order = ['archery', 'skilled', 'magic-initiate', 'alert', 'savage-attacker'].map(featOf);
+    const rest = profile.feats.filter((feat) => !order.includes(feat));
+    const filled = fillDraft(
+      draftOf('fighter', 'human', 'soldier'),
+      withFeats([...order, ...rest]),
+    );
+    expect(filled.speciesChoices.versatile).toBe('alert');
+  });
+
+  test('a feat of the class that asks nothing', () => {
+    const [first, second] = profile.feats.filter(({ category }) => category === 'fighting-style');
+    const feats = profile.feats.map((feat) =>
+      feat.id === first?.id ? { ...feat, choices: asking } : feat,
+    );
+    const filled = fillDraft(
+      draftOf('fighter', 'human', 'soldier'),
+      withFeats(feats as typeof profile.feats),
+    );
+    expect(filled.featureChoices['fighter-fighting-style']?.style).toStrictEqual([second?.id]);
+  });
+
+  test('as many options of a feature as it asks for, each one different', () => {
+    const asks = {
+      ...profile,
+      classes: profile.classes.map((klass) =>
+        klass.id === 'cleric'
+          ? {
+              ...klass,
+              features: klass.features.map((feature) => ({
+                ...feature,
+                choices: feature.choices.map((choice) =>
+                  choice.kind === 'options' && choice.id === 'order'
+                    ? { ...choice, count: 2 }
+                    : choice,
+                ),
+              })),
+            }
+          : klass,
+      ),
+    } as typeof profile;
+    const filled = fillDraft(draftOf('cleric', 'dwarf', 'acolyte'), asks);
+    const picked = filled.featureChoices['cleric-divine-order']?.order ?? [];
+    expect(new Set(picked).size).toBe(2);
+  });
+
+  test('a species that gives no spells has no ability for them', () => {
+    expect(fillDraft(draftOf('fighter', 'human', 'soldier'), profile).speciesAbility).toBeNull();
+  });
+
+  test('keeps the ability of the species that was already chosen', () => {
+    const draft = play([
+      ...startOf('fighter', 'tiefling', 'acolyte'),
+      ...(['int', 'wis', 'cha', 'str', 'dex', 'con'] as const).map(
+        (abilityId, slot) => ({ type: 'assign-score', abilityId, slot }) as const,
+      ),
+      { type: 'set-species-ability', abilityId: 'cha' },
+    ]).draft;
+    expect(fillDraft(draft, profile).speciesAbility).toBe('cha');
+  });
+
+  test('the species choices of a character that has no background yet', () => {
+    const draft = play([
+      { type: 'select-class', classId: 'fighter' },
+      { type: 'select-species', speciesId: 'human' },
+    ]).draft;
+    expect(fillDraft(draft, profile).speciesChoices.versatile).toBe('alert');
+  });
+
+  test('the spells of a feat of the species, from the list of the background', () => {
+    const draft = play([
+      ...startOf('fighter', 'human', 'sage'),
+      { type: 'set-species-choice', choiceId: 'versatile', optionId: 'magic-initiate' },
+    ]).draft;
+    const { speciesFeat, backgroundFeat } = fillDraft(draft, profile);
+    expect(speciesFeat).toMatchObject({
+      listClassId: 'cleric',
+      cantripIds: ['guidance', 'light'],
+      spellIds: ['bane'],
+    });
+    expect(backgroundFeat).toMatchObject({
+      listClassId: 'wizard',
+      cantripIds: ['acid-splash', 'chill-touch'],
+      spellIds: ['alarm'],
+    });
+  });
+
+  test('the prepared spells among those of a spellbook that was already filled', () => {
+    const base = draftOf('wizard', 'elf', 'sage');
+    const last = listOf(profile, 'wizard')
+      .filter(({ level }) => level === 1)
+      .slice(-6)
+      .map(({ id }) => id);
+    const draft = { ...base, spells: { ...base.spells, spellbookIds: last } };
+    const { spells } = fillDraft(draft, profile);
+    expect(spells.preparedIds.length).toBeGreaterThan(0);
+    for (const id of spells.preparedIds) expect(spells.spellbookIds).toContain(id);
+  });
+});
+
 describe('what it keeps', () => {
   test('the picks the draft already has', () => {
     const picked = play([
@@ -197,12 +324,15 @@ describe('what it keeps', () => {
       { type: 'select-species', speciesId: 'human' },
       { type: 'select-background', backgroundId: 'criminal' },
       { type: 'set-package', which: 'class', id: 'b' },
+      { type: 'set-package', which: 'background', id: 'b' },
       { type: 'toggle', field: 'skillIds', id: 'stealth' },
       { type: 'set-species-choice', choiceId: 'skillful', optionId: 'arcana' },
     ]).draft;
     const filled = fillDraft(picked, profile);
     expect(filled.classPackageId).toBe('b');
+    expect(filled.backgroundPackageId).toBe('b');
     expect(filled.skillIds).toContain('stealth');
+    expect(filled.skillIds).toHaveLength(4);
     expect(filled.speciesChoices.skillful).toBe('arcana');
   });
 

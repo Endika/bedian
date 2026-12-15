@@ -31,6 +31,7 @@ const strongest = (ids: readonly AbilityId[], scores: ByAbility<number | null>):
 /** Runs the actions through the wizard's own reducer, so the profile decides what takes effect. */
 function run(draft: WizardDraft, profile: RuleProfile, ...actions: WizardAction[]): WizardDraft {
   const reduce = createWizardReducer(profile);
+  // Stryker disable next-line ArrayDeclaration: the visited steps only feed the indicator of the wizard, the draft does not depend on them
   const start: WizardState = { draft, cleared: null, step: STEP, visited: [STEP] };
   return actions.reduce(reduce, start).draft;
 }
@@ -38,24 +39,28 @@ function run(draft: WizardDraft, profile: RuleProfile, ...actions: WizardAction[
 const missing = (held: readonly string[], offered: readonly string[]): string[] =>
   offered.filter((id) => !held.includes(id));
 
-/** Picks, in the order they are offered, until the list has as many as it may hold. */
+/** Picks, in the order they are offered or the one `order` gives them, as many as the reducer lets the list hold. */
 function topUpList(
   draft: WizardDraft,
   profile: RuleProfile,
   field: ListField,
-  prefer: readonly string[] = [],
+  order: (ids: string[]) => string[] = (ids) => ids,
 ): WizardDraft {
   const selection = selectionOf(field, draft, profile);
   if (selection === null) return draft;
-  const candidates = missing(draft[field], selection.offered);
-  const ordered = [
-    ...candidates.filter((id) => !prefer.includes(id)),
-    ...candidates.filter((id) => prefer.includes(id)),
-  ];
-  return ordered
-    .slice(0, selection.max - draft[field].length)
-    .reduce((next, id) => run(next, profile, { type: 'toggle', field, id }), draft);
+  return order(missing(draft[field], selection.offered)).reduce(
+    (next, id) => run(next, profile, { type: 'toggle', field, id }),
+    draft,
+  );
 }
+
+/** The skills the character is not proficient in yet go first, so the picks add proficiencies. */
+const newSkillsFirst =
+  (proficient: readonly string[]) =>
+  (ids: string[]): string[] => [
+    ...ids.filter((id) => !proficient.includes(id)),
+    ...ids.filter((id) => proficient.includes(id)),
+  ];
 
 function fillSpecies(draft: WizardDraft, profile: RuleProfile): WizardDraft {
   const species = speciesOf(profile, draft.speciesId);
@@ -95,9 +100,8 @@ function fillSpecies(draft: WizardDraft, profile: RuleProfile): WizardDraft {
 function fillOriginFeats(start: WizardDraft, profile: RuleProfile): WizardDraft {
   const background = backgroundOf(profile, start.backgroundId);
   return (['background', 'species'] as const).reduce((draft, source) => {
-    const found = originFeats(draft, profile).find((feat) => feat.source === source);
-    const spec = found?.spec ?? null;
-    if (found === undefined || spec === null) return draft;
+    const spec = originFeats(draft, profile).find((feat) => feat.source === source)?.spec ?? null;
+    if (spec === null) return draft;
     if (spec.kind === 'proficiencies') {
       const skills = spec.skills
         ? missing(
@@ -105,10 +109,12 @@ function fillOriginFeats(start: WizardDraft, profile: RuleProfile): WizardDraft 
             profile.skills.map(({ id }) => id),
           )
         : [];
+      // Stryker disable ConditionalExpression,ArrayDeclaration: without a category no tool is offered, and the reducer refuses a tool of none
       const tools =
         spec.toolCategoryId === null
           ? []
           : itemsOfReference(profile, { categoryId: spec.toolCategoryId }).map(({ id }) => id);
+      // Stryker restore ConditionalExpression,ArrayDeclaration
       const picks = [
         ...skills.map((id) => ({ field: 'skillIds' as const, id })),
         ...tools.map((id) => ({ field: 'toolIds' as const, id })),
@@ -123,6 +129,7 @@ function fillOriginFeats(start: WizardDraft, profile: RuleProfile): WizardDraft 
     const withFields = run(
       draft,
       profile,
+      // Stryker disable next-line StringLiteral: the reducer takes whatever is not 'abilityId' as 'listClassId'
       { type: 'set-feat-field', source, field: 'listClassId', value: lists[0] as string },
       {
         type: 'set-feat-field',
@@ -137,10 +144,8 @@ function fillOriginFeats(start: WizardDraft, profile: RuleProfile): WizardDraft 
       profile,
     ) as NonNullable<ReturnType<typeof featSpellOptions>>;
     const picks = [
-      ...options.cantrips
-        .slice(0, spec.cantrips)
-        .map(({ id }) => ({ field: 'cantripIds' as const, id })),
-      ...options.spells.slice(0, spec.spells).map(({ id }) => ({ field: 'spellIds' as const, id })),
+      ...options.cantrips.map(({ id }) => ({ field: 'cantripIds' as const, id })),
+      ...options.spells.map(({ id }) => ({ field: 'spellIds' as const, id })),
     ];
     return picks.reduce(
       (next, { field, id }) => run(next, profile, { type: 'toggle-feat-pick', source, field, id }),
@@ -197,20 +202,9 @@ function fillEquipment(start: WizardDraft, profile: RuleProfile): WizardDraft {
         ]
       : []),
   );
-  const tools =
-    background !== null && 'categoryId' in background.toolProficiency
-      ? itemsOfReference(profile, background.toolProficiency)
-      : [];
-  const withTool =
-    withPackages.backgroundToolId === null && tools.length > 0
-      ? run(withPackages, profile, {
-          type: 'set-background-tool',
-          itemId: (tools[0] as { id: string }).id,
-        })
-      : withPackages;
-  const picks = categoryPicks(packagesOf(chosenPackages(withTool, klass, background)), profile);
+  const picks = categoryPicks(packagesOf(chosenPackages(withPackages, klass, background)), profile);
   return picks
-    .filter(({ categoryId }) => !Object.hasOwn(withTool.categoryItems, categoryId))
+    .filter(({ categoryId }) => !Object.hasOwn(withPackages.categoryItems, categoryId))
     .reduce(
       (draft, { categoryId, options }) =>
         run(draft, profile, {
@@ -218,7 +212,7 @@ function fillEquipment(start: WizardDraft, profile: RuleProfile): WizardDraft {
           categoryId,
           itemId: (options[0] as { id: string }).id,
         }),
-      withTool,
+      withPackages,
     );
 }
 
@@ -264,7 +258,7 @@ function fillSpells(start: WizardDraft, profile: RuleProfile): WizardDraft {
 export function fillDraft(draft: WizardDraft, profile: RuleProfile): WizardDraft {
   const species = fillSpecies(draft, profile);
   const proficient = proficientSkills(species, profile);
-  const skills = topUpList(species, profile, 'skillIds', proficient);
+  const skills = topUpList(species, profile, 'skillIds', newSkillsFirst(proficient));
   const expertise = topUpList(skills, profile, 'expertiseSkillIds');
   const tools = topUpList(expertise, profile, 'toolIds');
   const languages = topUpList(tools, profile, 'languageIds');
