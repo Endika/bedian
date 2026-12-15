@@ -255,6 +255,21 @@ describe('parsePlaceBody', () => {
     });
   });
 
+  test('reads a token made from a character, with only the character and the cell', () => {
+    const CHARACTER = 'C0000000-0000-4000-8000-000000000003';
+    const cast = { boardId: BOARD, version: 3, token: { characterId: CHARACTER, x: 3, y: 4 } };
+    expect(
+      parsePlaceBody({ ...cast, token: { ...cast.token, label: 'Orco', side: 'foe' } }),
+    ).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      version: 3,
+      token: { characterId: CHARACTER.toLowerCase(), x: 3, y: 4 },
+    });
+    expect(parsePlaceBody({ ...cast, token: { ...cast.token, characterId: 'c1' } })).toBeNull();
+    expect(parsePlaceBody({ ...cast, token: { ...cast.token, x: 1.5 } })).toBeNull();
+    expect(parsePlaceBody({ ...cast, token: { characterId: CHARACTER, x: 3 } })).toBeNull();
+  });
+
   test('drops what it does not know, as a size, an id or a light', () => {
     expect(
       parsePlaceBody(place({ size: 4, id: 'x', light: {}, visibleToParty: true }, { junk: 1 })),

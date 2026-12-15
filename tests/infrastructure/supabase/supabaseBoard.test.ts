@@ -340,6 +340,21 @@ describe('place', () => {
     });
   });
 
+  test('sends only the character and the cell of a token made from a character', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, tokenId: 't9', tokens: [] } });
+    await gateway.place({
+      boardId: 'b',
+      version: 5,
+      token: { characterId: 'c1', x: 3, y: 4, label: 'extra' } as never,
+    });
+    expect(calls).toStrictEqual([
+      {
+        name: 'board/place',
+        body: { boardId: 'b', version: 5, token: { characterId: 'c1', x: 3, y: 4 } },
+      },
+    ]);
+  });
+
   test('sends the owner of a token of the party', async () => {
     const { gateway, calls } = fakeApi({ data: { version: 6, tokenId: 't9', tokens: [] } });
     await gateway.place({
