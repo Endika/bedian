@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.111.0](https://github.com/Endika/bedian/compare/v0.110.0...v0.111.0) (2026-12-15)
+
+
+### Features
+
+* let the AI create a companion from a free concept ([0c80061](https://github.com/Endika/bedian/commit/0c800610cf75fb2ab0f361127be06aa0f437fa67))
+
+
+### Bug Fixes
+
+* delete the campaigns before the account so its tokens do not block it ([a368b94](https://github.com/Endika/bedian/commit/a368b9431ee5fdc679e1b867b46eab646de05c9a))
+* leave out of the scene a sheet that can no longer be read ([2436e29](https://github.com/Endika/bedian/commit/2436e29493e702f33bfdff980f6842ccffbe3781))
+* reserve the spend of every AI turn ([fd9cc9b](https://github.com/Endika/bedian/commit/fd9cc9b8e89fdef56e4124dca4da5dab52841235))
+
 ## [0.110.0](https://github.com/Endika/bedian/compare/v0.109.0...v0.110.0) (2026-12-15)
 
 
