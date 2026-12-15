@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.112.1](https://github.com/Endika/bedian/compare/v0.112.0...v0.112.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* let every member of the party make out what stands next to them in the dark ([35474b2](https://github.com/Endika/bedian/commit/35474b2d735ee8d9f30709e1ce0bf00f24c512da))
+
 ## [0.112.0](https://github.com/Endika/bedian/compare/v0.111.0...v0.112.0) (2026-12-15)
 
 
