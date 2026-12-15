@@ -64,13 +64,13 @@ export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
       for (let x = room.x; x < room.x + room.width; x++) owner[y * width + x] = index;
     }
   });
-  const ownerAt = (x: number, y: number): number =>
-    x < 0 || y < 0 || x >= width || y >= height ? NO_ROOM : (owner[y * width + x] as number);
+  // The margin leaves the first and last row and column empty, so a cell beside the map reads the same as one outside it.
+  const ownerAt = (x: number, y: number): number => owner[y * width + x] ?? NO_ROOM;
   const border = (a: number, b: number): Edge => (a === b ? NONE : WALL);
 
   const blank = blankMap(width, height);
-  const horizontal = [...blank.edges.horizontal];
-  const vertical = [...blank.edges.vertical];
+  const horizontal: Edge[] = [];
+  const vertical: Edge[] = [];
   for (let y = 0; y <= height; y++) {
     for (let x = 0; x < width; x++) {
       horizontal[horizontalIndex(width, x, y)] = border(ownerAt(x, y - 1), ownerAt(x, y));

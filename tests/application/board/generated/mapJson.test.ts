@@ -4,24 +4,28 @@ import { mapFromJson, mapToJson } from '../../../../src/application/board/genera
 import { MAP_SCHEMA_VERSION } from '../../../../src/application/board/mapCodec';
 import { PLAN } from '../../../domain/board/plan/planFixtures';
 
-let next = 0;
-const generated = { name: 'Cripta', map: buildMapFromPlan(PLAN, () => `id-${++next}`) };
+const makeGenerated = () => {
+  let next = 0;
+  return { name: 'Cripta', map: buildMapFromPlan(PLAN, () => `id-${++next}`) };
+};
 
 describe('the map as it travels', () => {
   test('keeps the name and the stored data of the current schema', () => {
+    const generated = makeGenerated();
     const json = mapToJson(generated);
     expect(json).toMatchObject({ name: 'Cripta', schemaVersion: MAP_SCHEMA_VERSION });
     expect(Object.keys(json).sort()).toStrictEqual(['data', 'name', 'schemaVersion']);
   });
 
   test('is read back as the same map, after going through JSON', () => {
+    const generated = makeGenerated();
     const sent = JSON.parse(JSON.stringify(mapToJson(generated)));
     expect(mapFromJson(sent)).toStrictEqual(generated);
   });
 });
 
 describe('an answer that is not a map', () => {
-  const sent = () => JSON.parse(JSON.stringify(mapToJson(generated)));
+  const sent = () => JSON.parse(JSON.stringify(mapToJson(makeGenerated())));
 
   test.each([null, undefined, 'mapa', 3])('%j is refused', (value) => {
     expect(mapFromJson(value)).toBeNull();
