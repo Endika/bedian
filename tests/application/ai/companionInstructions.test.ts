@@ -85,9 +85,8 @@ describe('the personality of a companion', () => {
 });
 
 describe('what a companion reads', () => {
-  const blocks = buildCompanionContext(input, HUGE);
-
   test('has its own instructions first, then the table settings and the rules, as the cached prefix', () => {
+    const blocks = buildCompanionContext(input, HUGE);
     expect(blocks.slice(0, 3).map((b) => [b.cacheable, b.content])).toStrictEqual([
       [true, COMPANION_INSTRUCTIONS],
       [true, renderTableSettings(input.table)],
@@ -97,6 +96,7 @@ describe('what a companion reads', () => {
   });
 
   test('has no dossier, which is for the game master alone', () => {
+    const blocks = buildCompanionContext(input, HUGE);
     const withDossier = buildContext({ ...shared, dossier: makeDossier(), party }, HUGE);
     expect(withDossier.some((b) => b.content.includes('# Campaign dossier'))).toBe(true);
     expect(blocks.some((b) => b.content.includes('# Campaign dossier'))).toBe(false);
@@ -104,6 +104,7 @@ describe('what a companion reads', () => {
   });
 
   test('has its own sheet and personality after the prefix, not cached, and the others as the party', () => {
+    const blocks = buildCompanionContext(input, HUGE);
     expect(
       blocks.slice(3).map((b) => [b.kind, b.cacheable, b.content.split('\n')[0]]),
     ).toStrictEqual([
@@ -135,6 +136,7 @@ describe('what a companion reads', () => {
   });
 
   test('leaves room for its own sheet in the budget of the turns', () => {
+    const blocks = buildCompanionContext(input, HUGE);
     const own = blocks[3]?.content as string;
     const rest = buildContext({ ...shared, dossier: null, party }, HUGE);
     const fixed = rest.slice(0, -1).reduce((sum, b) => sum + estimateTokens(b.content), 0);
