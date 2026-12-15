@@ -161,17 +161,13 @@ function readNewToken(token: unknown, scripts: ReadonlySet<string>): NewToken | 
   }
   if (ownerId !== null && (!isUuid(ownerId) || side !== 'party')) return null;
   if (side === 'party' && hidden) return null;
-  if (
-    ambientScript !== null &&
-    (typeof ambientScript !== 'string' || side !== 'ambient' || !scripts.has(ambientScript))
-  ) {
-    return null;
-  }
+  const script = ambientScript as string | null;
+  if (script !== null && (side !== 'ambient' || !scripts.has(script))) return null;
   return {
     label: clean,
     side,
     category,
-    ambientScript,
+    ambientScript: script,
     x,
     y,
     speedFeet: speedFeet as number,
