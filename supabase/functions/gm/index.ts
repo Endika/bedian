@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { composeGm } from '../_shared/src/composition/composeGm.ts';
+import { loadAmbientScripts } from '../_shared/src/content/ambient/index.ts';
 import { PRICES } from '../_shared/src/domain/ai/CostLedger.ts';
 import { createBedrockGameMaster } from '../_shared/src/infrastructure/ai/bedrockGameMaster.ts';
 import { createBedrockTextModel } from '../_shared/src/infrastructure/ai/bedrockTextModel.ts';
@@ -100,6 +101,7 @@ const bedrockTextModel = () =>
   );
 
 const profiles = createSrdRuleProfiles(createSrdProfileSource());
+const ambientScripts = await loadAmbientScripts();
 
 Deno.serve(
   composeGm({
@@ -108,7 +110,7 @@ Deno.serve(
     text: bedrockTextModel(),
     creatures: createSrdCreatureSource(),
     profiles,
-    scenes: createServerSceneSource(admin, profiles),
+    scenes: createServerSceneSource(admin, profiles, ambientScripts),
     companionScenes: createServerCompanionSceneSource(admin, profiles),
     reserver: createServerSpendReserver(admin),
     prices: PRICES,

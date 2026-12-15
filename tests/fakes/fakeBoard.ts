@@ -41,6 +41,9 @@ function failure(reply: { error: string; reason?: MoveReason; step?: number }): 
   return { ok: false, error: (reply.error === 'unavailable' ? 'unknown' : reply.error) as never };
 }
 
+/** The slugs of the ambient library the fake server accepts. */
+const AMBIENT_SCRIPTS: ReadonlySet<string> = new Set(['guardia-de-ronda']);
+
 const movementFor = (profileId: string) => (profileId === 'srd-5.2' ? srdMovement : null);
 const visionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdVision : null);
 
@@ -59,6 +62,7 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
     store,
     roles: store,
     visionFor,
+    ambientScripts: AMBIENT_SCRIPTS,
     newId: () => `a4000000-0000-4000-8000-${String(++placed).padStart(12, '0')}`,
   });
   let placedMany = 0;
@@ -66,6 +70,7 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
     store,
     roles: store,
     visionFor,
+    ambientScripts: AMBIENT_SCRIPTS,
     newId: () => `a5000000-0000-4000-8000-${String(++placedMany).padStart(12, '0')}`,
   });
   const activate = createActivateHandler({ store, roles: store, activator: store });

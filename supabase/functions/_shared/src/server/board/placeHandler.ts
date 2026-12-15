@@ -26,6 +26,8 @@ export type PlaceHandlerDeps = {
   roles: CampaignRoles;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;
+  /** The slugs of the ambient scripts a token may carry. */
+  ambientScripts: ReadonlySet<string>;
   /** The id of a token that is new. */
   newId(): string;
 };
@@ -44,9 +46,15 @@ export const PLACE_WRITE_ERRORS = {
  * owner, if any, must be a player of the campaign. The party's sight is worked out again with the
  * token there, and saved with it.
  */
-export function createPlaceHandler({ store, roles, visionFor, newId }: PlaceHandlerDeps) {
+export function createPlaceHandler({
+  store,
+  roles,
+  visionFor,
+  ambientScripts,
+  newId,
+}: PlaceHandlerDeps) {
   return async (userId: string, body: unknown): Promise<PlaceReply> => {
-    const request = parsePlaceBody(body);
+    const request = parsePlaceBody(body, ambientScripts);
     if (!request) return { ok: false, error: 'invalid_request' };
     const loaded = await loadBoardForGm(store, roles, userId, request.boardId, request.version);
     if (!loaded.ok) return loaded;

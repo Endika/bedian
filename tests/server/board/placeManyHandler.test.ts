@@ -27,6 +27,7 @@ function setup(store = table()) {
     store,
     roles: store,
     visionFor,
+    ambientScripts: new Set(['guardia-de-ronda']),
     newId: () => NEW(++next),
   });
   const place = (user: string, tokens: unknown[] = [foe()], extra = {}) =>
@@ -35,6 +36,24 @@ function setup(store = table()) {
 }
 
 describe('placing several tokens', () => {
+  test('puts background characters with their scripts, and a script that is not known refuses the whole paste', async () => {
+    const { store, place } = setup();
+    const guard = foe({ side: 'ambient', ambientScript: 'guardia-de-ronda', hidden: false });
+    expect(await place('gm', [guard, foe({ x: 6, y: 5 })])).toMatchObject({ ok: true });
+    expect(store.board.tokens.slice(-2).map((token) => token.ambientScript)).toStrictEqual([
+      'guardia-de-ronda',
+      null,
+    ]);
+    const writes = store.tokenWrites;
+    expect(
+      await place('gm', [
+        foe({ x: 6, y: 6 }),
+        { ...guard, x: 1, y: 6, ambientScript: 'no-existe' },
+      ]),
+    ).toStrictEqual({ ok: false, error: 'invalid_request' });
+    expect(store.tokenWrites).toBe(writes);
+  });
+
   test('puts them all on the board in one write that moves the version once, stored as the server made them', async () => {
     const { store, place } = setup();
     const reply = await place('gm', [

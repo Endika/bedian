@@ -42,6 +42,7 @@ const token: Parser<BoardToken> = shape({
   size: integer,
   category: literal(...SIZE_CATEGORIES),
   label: string,
+  ambientScript: nullable(string),
   speedFeet: integer,
   light: nullable(plainObject),
   visibleToParty: boolean,

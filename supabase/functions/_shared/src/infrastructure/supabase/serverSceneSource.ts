@@ -1,10 +1,12 @@
 // Generated from src/infrastructure/supabase/serverSceneSource.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { buildContext, type ContextBudget } from '../../application/ai/buildContext.ts';
 import { buildCompanionContext } from '../../application/ai/companionInstructions.ts';
+import { placedAmbientOf, renderAmbient } from '../../application/ai/renderAmbient.ts';
 import type { PartyMember, SceneView, Turn } from '../../application/ai/renderContext.ts';
 import { migrateMapData } from '../../application/board/mapCodec.ts';
 import { fromRecord } from '../../application/character/characterDto.ts';
 import { rollMessageFromRow } from '../../application/dice/RollMessage.ts';
+import type { AmbientScript } from '../../domain/ambient/AmbientScript.ts';
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { Dossier } from '../../domain/campaign/dossier/Dossier.ts';
 import { parseDossier } from '../../domain/campaign/dossier/parseDossier.ts';
@@ -287,10 +289,15 @@ const turnsOf = (author: string, input: string | null): Turn[] =>
 /**
  * The scene of a board as the game master reads it: the snapshot of the map, the tokens, the public
  * rolls and the sheets of the party, which a player is shown too, and the dossier of the campaign,
- * which only the game master is. The location is the name of the board. The game events of a turn
+ * which only the game master is, and the background characters in sight with the script each plays. The
+ * location is the name of the board. The game events of a turn
  * (F) will fill the summaries; until then there are none.
  */
-export function createServerSceneSource(api: ServerSceneApi, profiles: RuleProfiles): SceneSource {
+export function createServerSceneSource(
+  api: ServerSceneApi,
+  profiles: RuleProfiles,
+  ambientScripts: readonly AmbientScript[],
+): SceneSource {
   return {
     async load({ campaignId, boardId, userId, input }) {
       const data = await readScene(api, profiles, campaignId, boardId);
@@ -299,7 +306,16 @@ export function createServerSceneSource(api: ServerSceneApi, profiles: RuleProfi
       const turns = turnsOf(authorOf(seated, userId), input);
       return {
         blocks: buildContext(
-          { profile, table, dossier, party: partyOf(seated), summaries: [], scene, turns },
+          {
+            profile,
+            table,
+            dossier,
+            party: partyOf(seated),
+            summaries: [],
+            scene,
+            ambient: renderAmbient(ambientScripts, placedAmbientOf(tokens)),
+            turns,
+          },
           SCENE_BUDGET,
         ),
         gmMode: table.gmMode,

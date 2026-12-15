@@ -1,3 +1,4 @@
+import type { AmbientScript } from '../../../domain/ambient/AmbientScript';
 import type { BoardToken } from '../../../domain/board/BoardToken';
 import { DEFAULT_SPEED_FEET } from '../../../domain/board/BoardToken';
 import type { Cell } from '../../../domain/board/edges';
@@ -19,6 +20,8 @@ export type NewPiece = {
   side: TokenSide;
   category: SizeCategory;
   ownerId: string | null;
+  /** The slug of the ambient script of a background character. */
+  ambientScript?: string;
 };
 
 export type PieceKind = {
@@ -54,6 +57,15 @@ export function newPiece(kind: PieceKind, name: string, category: SizeCategory):
     ownerId: null,
   };
 }
+
+/** A background character of the library as a piece: it has the name and the size of its script and belongs to the ambient side. */
+export const ambientPiece = (script: AmbientScript): NewPiece => ({
+  label: [...script.name].slice(0, MAX_LABEL_LENGTH).join(''),
+  side: 'ambient',
+  category: script.size,
+  ownerId: null,
+  ambientScript: script.id,
+});
 
 /** A seat with its character that has no token of the party on the board yet. */
 export type PendingSeat = { seatId: string; piece: NewPiece };
@@ -118,6 +130,7 @@ export function placeRequest(
       speedFeet: DEFAULT_SPEED_FEET,
       hidden: false,
       ...(piece.side === 'party' ? { ownerId: piece.ownerId } : {}),
+      ...(piece.ambientScript === undefined ? {} : { ambientScript: piece.ambientScript }),
     },
   };
 }

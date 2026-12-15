@@ -92,6 +92,7 @@ export function createCreateHandler({
       size: token.size,
       category: token.category,
       label: token.label,
+      ambientScript: null,
       speedFeet: DEFAULT_SPEED_FEET,
       light: null,
       visibleToParty: false,

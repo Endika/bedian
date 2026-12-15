@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, expect, test } from 'vitest';
 import type { Services } from '../../../src/application/services';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
+import { createContentAmbientLibrary } from '../../../src/infrastructure/ambient/contentAmbientLibrary';
 import {
   createUnconfiguredCompanions,
   createUnconfiguredDossiers,
@@ -77,6 +78,7 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
     maps: createFakeMapStore().as('ana'),
     dice: createFakeDiceStore().as('ana'),
     board: createFakeBoard(board()).as('ana'),
+    ambient: createContentAmbientLibrary(),
     movement: srdMovement,
     gm: createFakeGm(),
     writer: createUnconfiguredWriter(),
@@ -117,6 +119,7 @@ test('the profile is cleared when the session ends', async () => {
     maps: createFakeMapStore().as('ana'),
     dice: createFakeDiceStore().as('ana'),
     board: createFakeBoard(board()).as('ana'),
+    ambient: createContentAmbientLibrary(),
     movement: srdMovement,
     gm: createFakeGm(),
     writer: createUnconfiguredWriter(),

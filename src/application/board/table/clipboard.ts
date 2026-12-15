@@ -34,12 +34,13 @@ export function standingAfterCut<T extends { id: string }>(
 
 /** One clipboard per table: another campaign has other people to own tokens, so its tokens are not pasted here. */
 export const clipboardKey = (campaignId: string): string =>
-  `bedian.table.clipboard.v1.${campaignId}`;
+  `bedian.table.clipboard.v2.${campaignId}`;
 
 const formationToken = shape({
   label: string,
   side: literal(...TOKEN_SIDES),
   category: literal(...SIZE_CATEGORIES),
+  ambientScript: nullable(string),
   speedFeet: integer,
   hidden: boolean,
   ownerId: nullable(string),

@@ -3,6 +3,7 @@ import { renderDossier } from '../../../src/application/ai/renderContext';
 import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
 import { packMap } from '../../../src/application/board/mapCodec';
 import { toColumns } from '../../../src/application/character/characterDto';
+import type { AmbientScript } from '../../../src/domain/ambient/AmbientScript';
 import {
   createServerSceneSource,
   RECENT_ROLLS,
@@ -24,6 +25,18 @@ const USER = 'd0000000-0000-4000-8000-000000000001';
 const OTHER_USER = 'd0000000-0000-4000-8000-000000000002';
 const ALDARA = 'a1000000-0000-4000-8000-000000000001';
 const BRAN = 'a1000000-0000-4000-8000-000000000002';
+
+const GUARD: AmbientScript = {
+  id: 'guardia-de-ronda',
+  name: 'Guardia de ronda',
+  description: 'Una persona de la guardia que recorre las calles.',
+  category: 'ciudad',
+  size: 'medium',
+  behaviour: { kind: 'patrol' },
+  lines: ['Circulen.', 'Todo en orden.', 'Quien anda ahí.'],
+  reaction: 'watch',
+};
+const ambientScripts = [GUARD];
 
 const campaignRow = (
   over: Partial<NonNullable<SceneBoardRow['campaigns']>> = {},
@@ -56,6 +69,7 @@ const tokenRow = (over: Partial<TokenRow>): TokenRow => ({
   size: 1,
   category: 'medium',
   label: 'Aldara',
+  ambient_script: null,
   speed_feet: 30,
   light: null,
   visible_to_party: true,
@@ -163,7 +177,7 @@ function setup(world: World = worldWith(), profile: 'srd' | 'none' = 'srd') {
       return profile === 'srd' ? full : null;
     },
   };
-  const source = createServerSceneSource(api, profiles);
+  const source = createServerSceneSource(api, profiles, ambientScripts);
   const load = (input: string | null = null, userId = USER) =>
     source.load({ campaignId: CAMPAIGN, boardId: BOARD, userId, input });
   return { load, queries, loaded };
@@ -239,6 +253,52 @@ describe('the scene of a board', () => {
       },
     ]);
     expect(RECENT_ROLLS).toBe(10);
+  });
+
+  describe('with background characters', () => {
+    const guard = (over: Partial<TokenRow> = {}) =>
+      tokenRow({
+        id: 't-guard',
+        side: 'ambient',
+        owner_id: null,
+        character_id: null,
+        label: 'Guardia del puente',
+        ambient_script: 'guardia-de-ronda',
+        ...over,
+      });
+    const ambientBlock = (scene: Awaited<ReturnType<ReturnType<typeof setup>['load']>>) =>
+      scene?.blocks.find((b) => b.content.startsWith('# Ambient characters'));
+
+    test('tells the game master the script of each one in sight, right after the scene', async () => {
+      const { load } = setup(worldWith({ tokens: ok([tokenRow({}), guard()]) }));
+      const scene = await load();
+      const kinds = scene?.blocks.map((b) => b.content.split('\n')[0]);
+      const at = kinds?.indexOf('# Ambient characters') as number;
+      expect(kinds?.[at - 1]).toBe('# Current scene, as the party sees it');
+      expect(ambientBlock(scene)).toMatchObject({ kind: 'scene', cacheable: false });
+      expect(ambientBlock(scene)?.content).toContain(
+        '- t-guard "Guardia del puente": "Guardia de ronda"',
+      );
+      expect(ambientBlock(scene)?.content).toContain('"Circulen."');
+    });
+
+    test('leaves out the one that is hidden and the one the library does not know', async () => {
+      const { load } = setup(
+        worldWith({
+          tokens: ok([
+            tokenRow({}),
+            guard({ hidden: true }),
+            guard({ id: 't-other', ambient_script: 'no-existe' }),
+          ]),
+        }),
+      );
+      expect(ambientBlock(await load())).toBeUndefined();
+    });
+
+    test('says nothing of them when none carries a script', async () => {
+      const { load } = setup();
+      expect(ambientBlock(await load())).toBeUndefined();
+    });
   });
 
   test('asks for the rules of the profile of the campaign', async () => {

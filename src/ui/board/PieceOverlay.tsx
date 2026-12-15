@@ -16,6 +16,8 @@ type Props = {
   carry: Carry | null;
   sent: Sent | null;
   placing: Placing | null;
+  /** The background characters that carry a script: only the game master is shown them, as a hint. */
+  scripted: readonly (Mark & { id: string })[];
   /** The tokens chosen for a copy or a cut. */
   chosen: readonly (Mark & { id: string })[];
   /** The box being drawn to choose tokens, in screen pixels. */
@@ -118,6 +120,18 @@ function Ghost({ view, sent }: { view: View; sent: Sent }) {
   );
 }
 
+/** A speech bubble on the top left corner of a background character, so the game master knows it has a script. */
+function ScriptMark({ view, at }: { view: View; at: Mark }) {
+  const { x, y } = place(view, at.x, at.y);
+  const radius = Math.max(6, Math.min(view.cellPx * 0.2, 10));
+  return (
+    <g class="piece-scripted" transform={`translate(${x + radius}, ${y + radius})`}>
+      <circle r={radius} />
+      <text y={radius * 0.12}>…</text>
+    </g>
+  );
+}
+
 /**
  * What is drawn over the map while pieces are handled: the token in hand with its route and cost, the
  * one waiting for the server's answer, the one chosen, and the doors that it stands against.
@@ -131,6 +145,7 @@ export function PieceOverlay({
   carry,
   sent,
   placing,
+  scripted,
   chosen,
   marquee,
   landing,
@@ -154,6 +169,9 @@ export function PieceOverlay({
           />
         );
       })}
+      {scripted.map((mark) => (
+        <ScriptMark key={mark.id} view={view} at={mark} />
+      ))}
       {chosen.map((mark) => (
         <rect key={mark.id} class="piece-chosen" {...footprint(view, mark, mark.size)} />
       ))}

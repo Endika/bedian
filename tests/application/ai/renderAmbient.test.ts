@@ -1,6 +1,11 @@
 import { expect, test } from 'vitest';
-import { type PlacedAmbient, renderAmbient } from '../../../src/application/ai/renderAmbient';
+import {
+  type PlacedAmbient,
+  placedAmbientOf,
+  renderAmbient,
+} from '../../../src/application/ai/renderAmbient';
 import type { AmbientScript } from '../../../src/domain/ambient/AmbientScript';
+import { boardToken } from '../../server/board/boardFixtures';
 
 const script = (patch: Partial<AmbientScript> = {}): AmbientScript => ({
   id: 'pregonera',
@@ -75,4 +80,25 @@ test('several tokens keep their order, share a script and skip an unknown one', 
     '- t1 "Pregonera": "Persona pregonera" (ciudad, medium): "Anuncia las novedades."',
     '- t4 "Otra": "Guardia de ronda" (ciudad, medium): "Anuncia las novedades."',
   ]);
+});
+
+test('the characters of the scene are the tokens players are shown that carry a script', () => {
+  const guard = (patch = {}) =>
+    boardToken({
+      id: 't1',
+      side: 'ambient',
+      ambientScript: 'pregonera',
+      label: 'Pregonera',
+      ...patch,
+    });
+  expect(placedAmbientOf([guard()])).toStrictEqual([
+    { tokenId: 't1', label: 'Pregonera', scriptId: 'pregonera' },
+  ]);
+  expect(
+    placedAmbientOf([
+      guard({ id: 't2', ambientScript: null }),
+      guard({ id: 't3', hidden: true }),
+      boardToken({ id: 't4', side: 'foe', visibleToParty: true }),
+    ]),
+  ).toStrictEqual([]);
 });

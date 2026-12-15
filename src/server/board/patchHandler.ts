@@ -72,6 +72,7 @@ export function createPatchHandler({ store, roles, visionFor }: PatchHandlerDeps
       hidden,
       label: request.label ?? current.label,
       ownerId: side === 'party' ? kept : null,
+      ambientScript: side === 'ambient' ? current.ambientScript : null,
     };
     const same =
       changed.side === current.side &&

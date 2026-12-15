@@ -15,6 +15,7 @@ function setup(deps: { store?: ReturnType<typeof table>; visionFor?: typeof visi
     store,
     roles: store,
     visionFor: deps.visionFor ?? visionFor,
+    ambientScripts: new Set(['guardia-de-ronda']),
     newId: () => ids.shift() as string,
   });
   const place = (user: string, token: Record<string, unknown> = {}, extra = {}) =>
@@ -52,6 +53,7 @@ describe('placing a token', () => {
       size: 1,
       category: 'medium',
       label: 'Gárgola',
+      ambientScript: null,
       speedFeet: 20,
       light: null,
       visibleToParty: true,
@@ -69,6 +71,26 @@ describe('placing a token', () => {
       'Sombra',
       'Gárgola',
     ]);
+  });
+
+  test('a background character is stored with the script it plays', async () => {
+    const { store, place } = setup();
+    const reply = await place('gm', { side: 'ambient', ambientScript: 'guardia-de-ronda' });
+    expect(reply).toMatchObject({ ok: true });
+    expect(store.board.tokens.at(-1)).toMatchObject({
+      side: 'ambient',
+      ambientScript: 'guardia-de-ronda',
+    });
+    expect(reply.ok && reply.tokens.at(-1)?.ambientScript).toBe('guardia-de-ronda');
+  });
+
+  test.each([
+    ['a script the library does not know', { side: 'ambient', ambientScript: 'no-existe' }],
+    ['a script on a token that is not ambient', { side: 'foe', ambientScript: 'guardia-de-ronda' }],
+  ])('refuses %s and writes nothing', async (_, token) => {
+    const { store, place } = setup();
+    expect(await place('gm', token)).toStrictEqual({ ok: false, error: 'invalid_request' });
+    expect(store.tokenWrites).toBe(0);
   });
 
   test('the size comes from the category, not from the client', async () => {

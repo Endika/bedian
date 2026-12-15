@@ -2,6 +2,7 @@ import { parseEnv } from 'node:util';
 import type { GameMasterAI } from '../../application/ai/GameMasterAI';
 import type { TextModel } from '../../application/ai/TextModel';
 import { composeGm, type GmCompositionDeps } from '../../composition/composeGm';
+import { loadAmbientScripts } from '../../content/ambient/index';
 import {
   type ClaudeRun,
   createClaudeCodeGameMaster,
@@ -124,7 +125,11 @@ export async function startBridge(deps: BridgeDeps): Promise<{
     text: createBridgeTextModel(env.model, { run: deps.run, fetch: deps.fetch }),
     creatures: createSrdCreatureSource(),
     profiles,
-    scenes: createServerSceneSource(admin as unknown as ServerSceneApi, profiles),
+    scenes: createServerSceneSource(
+      admin as unknown as ServerSceneApi,
+      profiles,
+      await loadAmbientScripts(),
+    ),
     companionScenes: createServerCompanionSceneSource(admin as unknown as ServerSceneApi, profiles),
     reserver: createFreeReserver(),
     prices: freePrices([env.model]),

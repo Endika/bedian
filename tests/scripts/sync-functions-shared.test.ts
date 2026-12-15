@@ -32,6 +32,7 @@ describe('the committed copies of the shared code', () => {
       'src/application/ai/gmInstructions.ts',
       'src/application/ai/gmTools.ts',
       'src/application/ai/narration.ts',
+      'src/application/ai/renderAmbient.ts',
       'src/application/ai/renderContext.ts',
       'src/application/ai/tokenEstimate.ts',
       'src/application/board/MapRepository.ts',
@@ -90,6 +91,8 @@ describe('the committed copies of the shared code', () => {
       'src/application/compendium/spellcastingClasses.ts',
       'src/application/dice/RollMessage.ts',
       'src/composition/composeGm.ts',
+      'src/content/ambient/index.ts',
+      'src/content/ambient/scripts.es.json',
       'src/content/srd-5.2/abilities.json',
       'src/content/srd-5.2/backgrounds.json',
       'src/content/srd-5.2/classes.json',
@@ -116,6 +119,7 @@ describe('the committed copies of the shared code', () => {
       'src/content/srd-5.2/terms.json',
       'src/content/srd-5.2/xp.json',
       'src/domain/ai/CostLedger.ts',
+      'src/domain/ambient/AmbientScript.ts',
       'src/domain/assets/imageHeader.ts',
       'src/domain/board/BoardToken.ts',
       'src/domain/board/GridMap.ts',
@@ -399,6 +403,10 @@ describe('syncShared', () => {
     write('src/application/ai/GameMasterAI.ts', 'export const a = 1;\n');
     write('src/application/ai/gmTools.ts', 'export const t = 1;\n');
     write('src/application/ai/narration.ts', 'export const n = 1;\n');
+    write('src/application/ai/renderAmbient.ts', 'export const r = 1;\n');
+    write('src/content/ambient/index.ts', 'export const a = 1;\n');
+    write('src/content/ambient/scripts.es.json', '[]\n');
+    write('src/domain/ambient/x.ts', 'export const x = 1;\n');
     write('src/application/ai/GmGateway.ts', 'export const client = 1;\n');
     write('src/application/board/MapRepository.ts', 'export const r = 1;\n');
     write('src/application/board/fogCodec.ts', 'export const f = 1;\n');
@@ -457,7 +465,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(95);
+    expect(changed).toHaveLength(99);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -487,7 +495,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(95);
+    expect(outOfDate(root)).toHaveLength(99);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -499,7 +507,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(95);
-    expect(syncShared(root)).toHaveLength(95);
+    expect(outOfDate(root)).toHaveLength(99);
+    expect(syncShared(root)).toHaveLength(99);
   });
 });

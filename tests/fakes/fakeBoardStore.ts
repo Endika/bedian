@@ -158,6 +158,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
         hidden: token.hidden,
         label: token.label,
         ownerId: token.ownerId,
+        ambientScript: token.ambientScript,
       });
       store.tokenWrites += 1;
       record(sight);
