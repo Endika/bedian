@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.110.0](https://github.com/Endika/bedian/compare/v0.109.0...v0.110.0) (2026-12-15)
+
+
+### Features
+
+* let the game master choose the board the party plays on and copy tokens between boards ([215e6c2](https://github.com/Endika/bedian/commit/215e6c2a1ba8cfe850ba847fa56d978dd734fa9e))
+
+
+### Bug Fixes
+
+* date the active board migrations after the light ones ([108ac5d](https://github.com/Endika/bedian/commit/108ac5dc1ce348948c1b401377f884a361a4295a))
+
 ## [0.109.0](https://github.com/Endika/bedian/compare/v0.108.0...v0.109.0) (2026-12-15)
 
 
