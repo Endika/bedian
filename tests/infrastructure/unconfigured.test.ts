@@ -7,11 +7,13 @@ import {
   createUnconfiguredBoard,
   createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
+  createUnconfiguredCompanions,
   createUnconfiguredDice,
   createUnconfiguredDossiers,
   createUnconfiguredGm,
   createUnconfiguredMaps,
   createUnconfiguredSeats,
+  createUnconfiguredWriter,
 } from '../../src/infrastructure/unconfigured';
 
 test('the auth adapter answers network and reports no session', async () => {
@@ -108,10 +110,24 @@ test('the assets adapter answers network to everything', async () => {
 });
 
 test('the game master adapter answers network to everything', async () => {
-  expect(await createUnconfiguredGm().takeTurn({} as never)).toStrictEqual({
+  const gm = createUnconfiguredGm();
+  const network = { ok: false, error: 'network' };
+  expect(await gm.takeTurn({} as never)).toStrictEqual(network);
+  expect(await gm.takeCompanionTurn({} as never)).toStrictEqual(network);
+});
+
+test('the campaign writer adapter answers network to everything', async () => {
+  expect(await createUnconfiguredWriter().draft({} as never)).toStrictEqual({
     ok: false,
     error: 'network',
   });
+});
+
+test('the companions adapter answers network to everything', async () => {
+  const companions = createUnconfiguredCompanions();
+  const network = { ok: false, error: 'network' };
+  expect(await companions.draft({} as never)).toStrictEqual(network);
+  expect(await companions.save({} as never, {} as never)).toStrictEqual(network);
 });
 
 test('the seats adapter answers network to everything', async () => {
