@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import type { ActivateReply } from '../../../src/server/board/activateHandler';
 import { createBoardHttpHandler, MAX_BODY_BYTES } from '../../../src/server/board/boardHttp';
+import type { CopyReply } from '../../../src/server/board/copyHandler';
 import type { CreateReply } from '../../../src/server/board/createHandler';
 import type { DoorReply } from '../../../src/server/board/doorHandler';
 import type { MoveReply } from '../../../src/server/board/moveHandler';
 import type { PatchReply } from '../../../src/server/board/patchHandler';
 import type { PlaceReply } from '../../../src/server/board/placeHandler';
 import type { PlaceManyReply } from '../../../src/server/board/placeManyHandler';
+import type { RemoveCopiesReply } from '../../../src/server/board/removeCopiesHandler';
 import type { RemoveReply } from '../../../src/server/board/removeHandler';
 import type { ViewReply } from '../../../src/server/board/viewHandler';
 
@@ -23,6 +25,8 @@ type Options = {
   activate?: ActivateReply | Error;
   remove?: RemoveReply | Error;
   patch?: PatchReply | Error;
+  copy?: CopyReply | Error;
+  removeCopies?: RemoveCopiesReply | Error;
   user?: string | null;
 };
 
@@ -37,6 +41,7 @@ function setup({
     backgroundAssetId: null,
     fog: '',
     tokens: [],
+    viewers: [],
   },
   create = { ok: true, boardId: 'b1', version: 1 },
   place = { ok: true, version: 9, tokenId: 't9', tokens: [] },
@@ -44,6 +49,8 @@ function setup({
   activate = { ok: true, boardId: 'b1' },
   remove = { ok: true, version: 10, tokens: [] },
   patch = { ok: true, version: 11, tokens: [] },
+  copy = { ok: true, version: 13, tokenIds: ['c1'], tokens: [] },
+  removeCopies = { ok: true, version: 14, tokens: [] },
   user = 'ana',
 }: Options = {}) {
   const seen: { jwt?: string; user?: string; body?: unknown; route?: string } = {};
@@ -104,6 +111,16 @@ function setup({
       if (patch instanceof Error) throw patch;
       return patch;
     },
+    async copy(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'copy' });
+      if (copy instanceof Error) throw copy;
+      return copy;
+    },
+    async removeCopies(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'remove-copies' });
+      if (removeCopies instanceof Error) throw removeCopies;
+      return removeCopies;
+    },
   });
   const call = (path = 'move', init: RequestInit = {}) =>
     handle(
@@ -148,6 +165,7 @@ describe('a move or door request', () => {
         backgroundAssetId: null,
         fog: 'AA==',
         tokens: [],
+        viewers: [],
       },
     });
     const response = await call('view-as');
@@ -159,6 +177,7 @@ describe('a move or door request', () => {
       backgroundAssetId: null,
       fog: 'AA==',
       tokens: [],
+      viewers: [],
     });
     expect(seen).toStrictEqual({ jwt: JWT, user: 'ana', body: { hello: 1 }, route: 'view-as' });
   });
@@ -201,6 +220,8 @@ describe('a move or door request', () => {
     ['activate', { boardId: 'b1' }],
     ['remove', { version: 10, tokens: [] }],
     ['patch', { version: 11, tokens: [] }],
+    ['copy', { version: 13, tokenIds: ['c1'], tokens: [] }],
+    ['remove-copies', { version: 14, tokens: [] }],
   ] as const)(
     'to the %s route goes to its handler and answers without the ok flag',
     async (route, answer) => {
@@ -263,6 +284,8 @@ describe('a move or door request', () => {
     ['activate', 'activate'],
     ['remove', 'remove'],
     ['patch', 'patch'],
+    ['copy', 'copy'],
+    ['removeCopies', 'remove-copies'],
   ])('a %s that makes its handler fail answers a generic error', async (option, route) => {
     const response = await setup({ [option]: new Error('tokens table exploded') }).call(route);
     expect(response.status).toBe(500);
@@ -414,6 +437,8 @@ describe('a move or door request', () => {
       activate: async () => ({ ok: false, error: 'unavailable' }),
       remove: async () => ({ ok: false, error: 'unavailable' }),
       patch: async () => ({ ok: false, error: 'unavailable' }),
+      copy: async () => ({ ok: false, error: 'unavailable' }),
+      removeCopies: async () => ({ ok: false, error: 'unavailable' }),
     });
     const response = await handle(
       new Request('https://x/board/move', {

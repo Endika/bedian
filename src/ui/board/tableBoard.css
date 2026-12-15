@@ -232,6 +232,14 @@
   stroke-dasharray: 5 3;
 }
 
+.piece-secret {
+  fill: none;
+  stroke: var(--color-gold);
+  stroke-width: 2;
+  stroke-dasharray: 1 4;
+  stroke-linecap: round;
+}
+
 .piece-chosen {
   fill: color-mix(in srgb, var(--color-gold) 22%, transparent);
   stroke: var(--color-gold);

@@ -15,6 +15,7 @@ import {
 import type {
   ActivatedBoard,
   BoardSummary,
+  CopyAnswer,
   CreatedBoard,
   DoorAnswer,
   MoveAnswer,
@@ -47,6 +48,7 @@ const token: Parser<BoardToken> = shape({
   light: nullable(plainObject),
   visibleToParty: boolean,
   hidden: boolean,
+  copyOf: nullable(string),
 });
 
 const moveAnswer = shape({ version: integer, cost: integer, tokens: list(token) });
@@ -56,6 +58,11 @@ const placeAnswer = shape({ version: integer, tokenId: string, tokens: list(toke
 const placeManyAnswer = shape({ version: integer, tokenIds: list(string), tokens: list(token) });
 
 const tokensAnswer = shape({ version: integer, tokens: list(token) });
+
+const copyAnswer = shape({ version: integer, tokenIds: list(string), tokens: list(token) });
+
+/** The answer of a copy as the function sends it, or null if it is not exactly that. */
+export const copyAnswerFromJson = (raw: unknown): CopyAnswer | null => readOrNull(copyAnswer, raw);
 
 const doorAnswer = shape({
   version: integer,
@@ -87,6 +94,7 @@ const viewAnswer = shape({
   backgroundAssetId: nullable(string),
   fog: string,
   tokens: list(token),
+  viewers: list(string),
 });
 
 /**
@@ -110,6 +118,7 @@ export function viewAnswerFromJson(raw: unknown): ViewAnswer | null {
     },
     fog,
     tokens: answer.tokens,
+    viewers: answer.viewers,
   };
 }
 

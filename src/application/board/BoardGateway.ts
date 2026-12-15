@@ -17,6 +17,8 @@ export type BoardError =
   | 'not_your_token'
   | 'player_not_found'
   | 'owner_not_player'
+  | 'no_room_for_copies'
+  | 'token_linked'
   | 'character_not_cast'
   | 'character_on_board'
   | 'stale_version'
@@ -107,6 +109,15 @@ export type PatchTokenRequest = RemoveTokenRequest & {
   ownerId?: string | null;
 };
 
+/** Copies of a token to make: the server puts each on the free cell nearest to it. */
+export type CopyRequest = RemoveTokenRequest & { count: number };
+
+/** The new version, the ids the server gave the copies and every token of the board. */
+export type CopyAnswer = { version: number; tokenIds: string[]; tokens: BoardToken[] };
+
+/** The copies of a token to take away, whether it is the original or one of them; with no token, every copy of the board. */
+export type RemoveCopiesRequest = { boardId: string; version: number; tokenId?: string };
+
 /** The new version, or the same when nothing changed, and every token of the board. */
 export type TokensAnswer = { version: number; tokens: BoardToken[] };
 
@@ -126,6 +137,8 @@ export type ViewAnswer = {
   map: GridMap;
   fog: FogMemory;
   tokens: BoardToken[];
+  /** The ids of the tokens whose sight counts for the party: no copy is one, so the fog is the server's. */
+  viewers: string[];
 };
 
 /** A board of the game master's own library of maps, made for a campaign: the map is copied, so the library keeps its own. */
@@ -166,6 +179,10 @@ export type BoardGateway = {
   remove(request: RemoveTokenRequest): Promise<BoardResult<TokensAnswer>>;
   /** Only for the game master. A token that leaves the party loses its owner. */
   patch(request: PatchTokenRequest): Promise<BoardResult<TokensAnswer>>;
+  /** Only for the game master. Makes copies of a token that look exactly like it: only the game master is told which is the real one. */
+  copy(request: CopyRequest): Promise<BoardResult<CopyAnswer>>;
+  /** Only for the game master. Takes the copies of a token, or all the copies of the board, away at once. */
+  removeCopies(request: RemoveCopiesRequest): Promise<BoardResult<TokensAnswer>>;
   /** The boards of a campaign the person is shown, oldest first: a player is shown only the active one. */
   listBoards(campaignId: string): Promise<BoardResult<BoardSummary[]>>;
 };

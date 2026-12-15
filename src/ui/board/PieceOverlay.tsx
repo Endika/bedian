@@ -16,6 +16,8 @@ type Props = {
   carry: Carry | null;
   sent: Sent | null;
   placing: Placing | null;
+  /** The tokens that are not what they seem to the group, which only the game master is shown. */
+  secrets: readonly (Mark & { id: string })[];
   /** The tokens chosen for a copy or a cut. */
   chosen: readonly (Mark & { id: string })[];
   /** The box being drawn to choose tokens, in screen pixels. */
@@ -131,6 +133,7 @@ export function PieceOverlay({
   carry,
   sent,
   placing,
+  secrets,
   chosen,
   marquee,
   landing,
@@ -154,6 +157,9 @@ export function PieceOverlay({
           />
         );
       })}
+      {secrets.map((mark) => (
+        <rect key={mark.id} class="piece-secret" {...footprint(view, mark, mark.size)} />
+      ))}
       {chosen.map((mark) => (
         <rect key={mark.id} class="piece-chosen" {...footprint(view, mark, mark.size)} />
       ))}

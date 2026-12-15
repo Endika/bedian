@@ -6,6 +6,7 @@ import type { MoveReason } from '../../src/domain/board/MoveError';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
 import { createActivateHandler } from '../../src/server/board/activateHandler';
+import { createCopyHandler } from '../../src/server/board/copyHandler';
 import { createCreateHandler } from '../../src/server/board/createHandler';
 import { createDoorHandler } from '../../src/server/board/doorHandler';
 import { createMoveHandler } from '../../src/server/board/moveHandler';
@@ -13,6 +14,7 @@ import { createPatchHandler } from '../../src/server/board/patchHandler';
 import { createPlaceHandler } from '../../src/server/board/placeHandler';
 import { createPlaceManyHandler } from '../../src/server/board/placeManyHandler';
 import type { LoadedBoard } from '../../src/server/board/ports';
+import { createRemoveCopiesHandler } from '../../src/server/board/removeCopiesHandler';
 import { createRemoveHandler } from '../../src/server/board/removeHandler';
 import { createViewHandler } from '../../src/server/board/viewHandler';
 import {
@@ -73,6 +75,14 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
   const activate = createActivateHandler({ store, roles: store, activator: store });
   const remove = createRemoveHandler({ store, roles: store, visionFor });
   const patch = createPatchHandler({ store, roles: store, visionFor });
+  let copied = 0;
+  const copy = createCopyHandler({
+    store,
+    roles: store,
+    visionFor,
+    newId: () => `a6000000-0000-4000-8000-${String(++copied).padStart(12, '0')}`,
+  });
+  const removeCopies = createRemoveCopiesHandler({ store, roles: store, visionFor });
   const library = createFakeMapLibrary();
   const creator = createFakeBoardCreator([initial.campaignId]);
   let created = 0;
@@ -144,6 +154,21 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
       },
       async patch(request) {
         const reply = await patch(userId, request);
+        return reply.ok
+          ? { ok: true, value: { version: reply.version, tokens: reply.tokens } }
+          : failure(reply);
+      },
+      async copy(request) {
+        const reply = await copy(userId, request);
+        return reply.ok
+          ? {
+              ok: true,
+              value: { version: reply.version, tokenIds: reply.tokenIds, tokens: reply.tokens },
+            }
+          : failure(reply);
+      },
+      async removeCopies(request) {
+        const reply = await removeCopies(userId, request);
         return reply.ok
           ? { ok: true, value: { version: reply.version, tokens: reply.tokens } }
           : failure(reply);

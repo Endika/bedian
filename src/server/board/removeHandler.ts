@@ -31,7 +31,8 @@ const WRITE_ERRORS = {
 
 /**
  * Takes a token off a board for the game master of its campaign. The light the token carried goes
- * with it, and the party's sight is worked out again without it, all saved in one step.
+ * with it, and so do its illusory copies, which cannot outlast it; the party's sight is worked out
+ * again without them, all saved in one step.
  */
 export function createRemoveHandler({ store, roles, visionFor }: RemoveHandlerDeps) {
   return async (userId: string, body: unknown): Promise<RemoveReply> => {
@@ -47,7 +48,9 @@ export function createRemoveHandler({ store, roles, visionFor }: RemoveHandlerDe
     const whole = { ...board.map, lights };
     const { tokens, sight } = observe(
       whole,
-      board.tokens.filter((token) => token.id !== request.tokenId),
+      board.tokens.filter(
+        (token) => token.id !== request.tokenId && token.copyOf !== request.tokenId,
+      ),
       vision,
     );
     const saved = await store.removeToken(

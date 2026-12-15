@@ -161,7 +161,7 @@ not used; the function above is the single source of the rolls.
 
 ## The `board` function
 
-`POST /functions/v1/board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch` and `board/activate`, with the person's JWT. The body is at
+`POST /functions/v1/board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies` and `board/activate`, with the person's JWT. The body is at
 most 16 KiB. The server is the authority: it loads the whole map (`board_secrets`, real secret doors
 included) and the tokens, and takes nothing from the client but the cells it wants to walk.
 
@@ -213,7 +213,10 @@ board). An outsider, a player asking as someone else and a board that is not the
 answer is what the server sends a player, from the very functions the move and the door answer with, with
 no second copy: `map` (`projectMapForPlayers`, a secret door as a wall, packed as `packMap`), the
 `backgroundAssetId`, `fog` (the stored memory of group `party`, as `encodeFog`; empty when nothing is stored or
-it is for a map of another size), `tokens` (`tokensFor('player', ...)`), the board `version` and `viewer`.
+it is for a map of another size), `tokens` (`tokensFor('player', ...)`, in order of id and not of when they were placed), `viewers` (the ids,
+in order of id, of the party tokens that are no copy: the only ones whose sight clears the fog on the screen, as
+in `observe`; a copy is left out whoever asks, so the screen shows no more map than the server does), the
+board `version` and `viewer`.
 Today every player is shown the same tokens, so the view of a player differs from the party's only in
 `viewer`; a rule that tells players apart goes in `tokensFor`, and both views follow. It writes nothing.
 
@@ -265,7 +268,23 @@ campaign (a player and an outsider are told `404 board_not_found`), and only on 
 - `activate { boardId }`: only the `gm` (anyone else is told `404 board_not_found`). Makes it the board the
   group plays on and answers `{ boardId }`; it takes no version. While it is not the active one, `view-as`,
   `move` and `door` tell a player `404 board_not_found` for a board, as the database does for a read.
-- `remove`: the light the token carried is taken out of the whole map in the same step.
+- `remove`: the light the token carried is taken out of the whole map in the same step, and so are its
+  illusory copies if it has any.
+- **Illusory copies** (Mirror Image, a Simulacrum, a double). `copy { boardId, tokenId, version, count }`,
+  `count` from 1 to 8, only the `gm`. Each copy is the token again in every column a player can read (label, side,
+  owner, character, size, category, speed, darkvision, light, `hidden`) on the free cell nearest to it
+  (`409 no_room_for_copies` if the board has not room for all of them, `409 board_full` past 300 tokens).
+  Which token a copy is of lives only in `public.token_secrets` (`copy_of`), a table nobody signed in can read.
+  Players are always answered with the tokens in order of id. The answer is `{ version, tokenIds, tokens }`; the tokens of the `gm` carry `copyOf` and those of every
+  other answer carry `copyOf: null` (`tokensFor` strips it for a player and for `view-as party` or of a person).
+  A copy cannot be copied, nor can scenery (`400 invalid_request`). A copy looks at nothing: the sight of the
+  party is worked out from the originals alone (`viewers` on the screen too), so a copy neither clears the fog nor shows a foe. A player who
+  moves a copy is told `not_your_token`, as for a token that is not theirs.
+  `patch` of a token that has copies, or is one, is `409 token_linked` (a difference would tell them apart).
+  `remove-copies { boardId, version, tokenId? }` takes the copies of that token (original or copy), or all
+  the copies of the board without `tokenId`, in one write, one version (`board_apply_remove_many`); no copy
+  is `404 token_not_found`. The scene of the game master's AI lists them apart, as data, under
+  "Secrets of the game master"; a companion reads the scene as a player does.
 - `patch`: at least one of the four. `ownerId` (a `player` of the campaign, or `null` to take it away) only
   fits a token that is of the party once the change is made (`400 invalid_request` if not; `422
   owner_not_player` for someone who is not a player); a token that leaves the party loses its owner. A

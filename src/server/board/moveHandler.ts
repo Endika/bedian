@@ -43,7 +43,8 @@ const WRITE_ERRORS = {
  * Moves a token for a signed-in person. The server loads the whole map, with its secret doors, and
  * decides alone: nothing about the path, the cost or the place of the token is taken from the client
  * but the cells it wants to walk. A player moves only their own token, and one they are shown, on the
- * active board of the campaign.
+ * active board of the campaign; a copy is never theirs to move, and they are told what they are told
+ * for a token that is not theirs.
  *
  * A player's move is first judged with only the tokens they are shown, so that no reason to refuse
  * it can come from one they cannot see. If the path is free that way but not with every token, the
@@ -67,7 +68,7 @@ export function createMoveHandler({ store, roles, movementFor, visionFor }: Move
     if (!token || (role === 'player' && !isShownToPlayers(token))) {
       return { ok: false, error: 'token_not_found' };
     }
-    if (role === 'player' && token.ownerId !== userId) {
+    if (role === 'player' && (token.ownerId !== userId || token.copyOf !== null)) {
       return { ok: false, error: 'not_your_token' };
     }
     const policy = movementFor(board.profileId);

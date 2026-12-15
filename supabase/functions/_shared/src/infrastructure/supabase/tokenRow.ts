@@ -19,8 +19,20 @@ export type TokenRow = {
   hidden: boolean;
 };
 
-/** The token a row of `public.tokens` stands for. */
-export const toToken = (row: TokenRow): BoardToken => ({
+/** What `public.token_secrets` keeps of a token: only the server reads it, never the web. */
+export type SecretRow = { copy_of: string | null };
+
+/** A row of `public.tokens` read by the server, with the secret that goes with it if there is one. */
+export type StoredTokenRow = TokenRow & { token_secrets?: SecretRow | null };
+
+/** The columns the server reads of a token: the row and its secret, which players never read. */
+export const TOKEN_COLUMNS = '*, token_secrets!token_secrets_token_id_fkey(copy_of)';
+
+/** A token as the server writes it: the row, and the secret that goes in its own table. */
+export type TokenWrite = TokenRow & { copy_of: string | null };
+
+/** The token a row of `public.tokens` and its secret stand for. */
+export const toToken = (row: StoredTokenRow): BoardToken => ({
   id: row.id,
   side: row.side,
   ownerId: row.owner_id,
@@ -35,10 +47,11 @@ export const toToken = (row: TokenRow): BoardToken => ({
   light: row.light,
   visibleToParty: row.visible_to_party,
   hidden: row.hidden,
+  copyOf: row.token_secrets?.copy_of ?? null,
 });
 
-/** The row of `public.tokens` a token is stored as, without the board it belongs to. */
-export const toTokenRow = (token: BoardToken): TokenRow => ({
+/** The row of `public.tokens` a token is stored as, without the board it belongs to, and its secret. */
+export const toTokenRow = (token: BoardToken): TokenWrite => ({
   id: token.id,
   side: token.side,
   owner_id: token.ownerId,
@@ -53,4 +66,5 @@ export const toTokenRow = (token: BoardToken): TokenRow => ({
   light: token.light as TokenRow['light'],
   visible_to_party: token.visibleToParty,
   hidden: token.hidden,
+  copy_of: token.copyOf,
 });

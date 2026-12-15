@@ -150,8 +150,20 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       const index = store.board.tokens.findIndex((candidate) => candidate.id === tokenId);
       if (boardId !== store.board.id || index < 0) return { ok: false, error: 'not_found' };
       if (version !== store.board.version) return { ok: false, error: 'stale' };
-      store.board.tokens.splice(index, 1);
+      const [removed] = store.board.tokens.splice(index, 1);
+      store.board.tokens = store.board.tokens.filter((token) => token.copyOf !== removed?.id);
       if (whole) store.board.map = structuredClone(whole);
+      store.tokenWrites += 1;
+      record(sight);
+      store.board.version += 1;
+      return { ok: true, version: store.board.version };
+    },
+    async removeTokens(boardId, tokenIds, version, sight) {
+      const error = takeFailure();
+      if (error) return { ok: false, error };
+      if (boardId !== store.board.id) return { ok: false, error: 'not_found' };
+      if (version !== store.board.version) return { ok: false, error: 'stale' };
+      store.board.tokens = store.board.tokens.filter((token) => !tokenIds.includes(token.id));
       store.tokenWrites += 1;
       record(sight);
       store.board.version += 1;

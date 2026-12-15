@@ -225,6 +225,7 @@ function LoadedStage({
           carry={control.carry}
           sent={control.sent}
           placing={gm.placing ?? gm.preview}
+          secrets={scene.secrets}
           chosen={gm.group.chosen}
           marquee={gm.group.marquee}
           landing={gm.group.landing}

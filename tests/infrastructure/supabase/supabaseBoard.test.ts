@@ -258,6 +258,7 @@ describe('viewAs', () => {
       backgroundAssetId: 'asset-1',
       fog: encodeFog(emptyFog(2, 2)),
       tokens: [boardToken()],
+      viewers: ['t1'],
     };
   };
 
@@ -279,6 +280,7 @@ describe('viewAs', () => {
         map: { ...openMap(2, 2), background: { assetId: 'asset-1' } },
         fog: emptyFog(2, 2),
         tokens: [boardToken()],
+        viewers: ['t1'],
       },
     });
   });
@@ -516,6 +518,62 @@ describe('remove', () => {
       ).toStrictEqual({ ok: false, error: code });
     },
   );
+});
+
+describe('copy', () => {
+  const request = { boardId: 'b', tokenId: 't', version: 5, count: 2 };
+
+  test('calls board/copy with the board, the token, the version and the count, and reads the new ids', async () => {
+    const { gateway, calls } = fakeApi({
+      data: { version: 6, tokenIds: ['c1', 'c2'], tokens: [boardToken()] },
+    });
+    const reply = await gateway.copy({ ...request, extra: 1 } as never);
+    expect(calls).toStrictEqual([{ name: 'board/copy', body: request }]);
+    expect(reply).toStrictEqual({
+      ok: true,
+      value: { version: 6, tokenIds: ['c1', 'c2'], tokens: [boardToken()] },
+    });
+  });
+
+  test('does not trust an answer that is not the ids and the tokens', async () => {
+    for (const data of [null, { version: 6 }, { version: 6, tokenIds: [1], tokens: [] }]) {
+      expect(await fakeApi({ data }).gateway.copy(request)).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    }
+  });
+
+  test.each(['no_room_for_copies', 'board_full', 'invalid_request', 'stale_version'])(
+    'reads the code %s of a refusal',
+    async (code) => {
+      expect(
+        await fakeApi({ error: httpError({ error: code }) }).gateway.copy(request),
+      ).toStrictEqual({ ok: false, error: code });
+    },
+  );
+});
+
+describe('removeCopies', () => {
+  test('calls board/remove-copies with the board and the version, and the token when there is one', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [] } });
+    await gateway.removeCopies({ boardId: 'b', version: 5 });
+    await gateway.removeCopies({ boardId: 'b', version: 5, tokenId: 't' });
+    expect(calls.map((call) => call.name)).toStrictEqual([
+      'board/remove-copies',
+      'board/remove-copies',
+    ]);
+    expect(calls[1]?.body).toStrictEqual({ boardId: 'b', version: 5, tokenId: 't' });
+  });
+
+  test('reads the code token_linked of a refusal', async () => {
+    expect(
+      await fakeApi({ error: httpError({ error: 'token_linked' }) }).gateway.removeCopies({
+        boardId: 'b',
+        version: 5,
+      }),
+    ).toStrictEqual({ ok: false, error: 'token_linked' });
+  });
 });
 
 describe('patch', () => {

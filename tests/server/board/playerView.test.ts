@@ -7,6 +7,7 @@ import {
   lightsOfExplored,
   projectMapForPlayers,
   tokensFor,
+  viewersOf,
 } from '../../../src/server/board/playerView';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
 import { boardToken } from './boardFixtures';
@@ -128,8 +129,40 @@ describe('tokensFor', () => {
     expect(tokensFor('player', tokens).map((token) => token.id)).toEqual(['party', 'seen']);
   });
 
+  test('a player is not told which token is a copy, and the game master is', () => {
+    const copy = boardToken({ id: 'copy', side: 'foe', visibleToParty: true, copyOf: 'seen' });
+    const shown = tokensFor('player', [...tokens, copy]);
+    expect(shown.map((token) => token.copyOf)).toEqual([null, null, null]);
+    expect(shown.find((token) => token.id === 'copy')).toEqual({ ...copy, copyOf: null });
+    expect(tokensFor('gm', [copy])[0]?.copyOf).toBe('seen');
+  });
+
+  test('a player gets them in order of id, whatever order they were placed in', () => {
+    const placed = ['c', 'a', 'b'].map((id) => boardToken({ id, side: 'party' }));
+    expect(tokensFor('player', placed).map((token) => token.id)).toEqual(['a', 'b', 'c']);
+    expect(placed.map((token) => token.id)).toEqual(['c', 'a', 'b']);
+    expect(tokensFor('gm', placed).map((token) => token.id)).toEqual(['c', 'a', 'b']);
+  });
+
   test('a player gets none when none is shown', () => {
     expect(tokensFor('player', [boardToken({ side: 'foe' })])).toEqual([]);
+  });
+});
+
+describe('viewersOf', () => {
+  test('are the tokens of the party that are no copy, in order of id', () => {
+    const tokens = [
+      boardToken({ id: 'c', side: 'party' }),
+      boardToken({ id: 'twin', side: 'party', copyOf: 'a' }),
+      boardToken({ id: 'foe', side: 'foe', visibleToParty: true }),
+      boardToken({ id: 'a', side: 'party' }),
+      boardToken({ id: 'b', side: 'party', ownerId: null }),
+    ];
+    expect(viewersOf(tokens)).toEqual(['a', 'b', 'c']);
+  });
+
+  test('are none when nobody of the party looks', () => {
+    expect(viewersOf([boardToken({ id: 'twin', side: 'party', copyOf: 'a' })])).toEqual([]);
   });
 });
 

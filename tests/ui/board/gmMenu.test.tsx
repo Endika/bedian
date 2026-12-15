@@ -96,6 +96,7 @@ describe('opening the menu of a token', () => {
       'Ocultar a los jugadores',
       'Cambiar bando',
       'Renombrar',
+      'Hacer copias',
       'Quitar',
     ]);
   });
@@ -152,6 +153,7 @@ describe('opening the menu of a token', () => {
       'Cambiar bando',
       'Renombrar',
       'Asignar quién la lleva',
+      'Hacer copias',
       'Quitar',
     ]);
   });
@@ -164,7 +166,7 @@ describe('moving about the menu', () => {
     expect(document.activeElement).toBe(items()[1]);
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowUp' });
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(items()[3]);
+    expect(document.activeElement).toBe(items()[4]);
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowDown' });
     expect(document.activeElement).toBe(items()[0]);
   });
@@ -172,7 +174,7 @@ describe('moving about the menu', () => {
   test('Home and End go to the ends', async () => {
     await openOrcMenu();
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'End' });
-    expect(document.activeElement).toBe(items()[3]);
+    expect(document.activeElement).toBe(items()[4]);
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Home' });
     expect(document.activeElement).toBe(items()[0]);
   });
@@ -298,6 +300,46 @@ describe('what the menu does', () => {
     await waitFor(() => expect(token(world, ORC)).toBeUndefined());
     expect(status()).toBe('La ficha «Orco» sale del tablero.');
     expect(document.querySelector('.piece-selected')).toBeNull();
+  });
+
+  test('makes copies of a token, marks them for the game master and takes them away at once', async () => {
+    const world = await openOrcMenu();
+    pick('Hacer copias');
+    expect(names()).toStrictEqual(['1 copia', '2 copias', '3 copias', '4 copias']);
+    pick('2 copias');
+    await waitFor(() => expect(store(world).board.tokens.filter((t) => t.copyOf)).toHaveLength(2));
+    expect(status()).toBe('«Orco» tiene 2 copias a su lado: solo tú sabes cuál es la real.');
+    await waitFor(() => expect(document.querySelectorAll('.piece-secret')).toHaveLength(2));
+    const copy = store(world).board.tokens.find((t) => t.copyOf) as { x: number; y: number };
+    rightClick(copy.x, copy.y);
+    await screen.findByRole('menu', { name: 'Ficha de Orco' });
+    expect(names()).toStrictEqual(['Quitar copias', 'Quitar']);
+    pick('Quitar copias');
+    await waitFor(() => expect(store(world).board.tokens.filter((t) => t.copyOf)).toHaveLength(0));
+    expect(status()).toBe('Las copias de «Orco» se desvanecen.');
+    expect(token(world, ORC)).toBeDefined();
+  });
+
+  test('the original of copies is only copied again, has its copies taken away, or goes with them', async () => {
+    const world = await openOrcMenu();
+    pick('Hacer copias');
+    pick('1 copia');
+    await waitFor(() => expect(store(world).board.tokens.some((t) => t.copyOf)).toBe(true));
+    fireEvent.keyDown(canvas(), { key: 'Escape' });
+    rightClick(4, 4);
+    await screen.findByRole('menu', { name: 'Ficha de Orco' });
+    expect(names()).toStrictEqual(['Hacer más copias', 'Quitar copias', 'Quitar']);
+    pick('Quitar');
+    await waitFor(() => expect(token(world, ORC)).toBeUndefined());
+    expect(store(world).board.tokens.some((t) => t.copyOf)).toBe(false);
+  });
+
+  test('says there is no room for the copies', async () => {
+    const world = await openOrcMenu();
+    vi.spyOn(world.gateway, 'copy').mockResolvedValue({ ok: false, error: 'no_room_for_copies' });
+    pick('Hacer copias');
+    pick('1 copia');
+    await waitFor(() => expect(status()).toContain('No hay sitio alrededor de la ficha'));
   });
 
   test('gives a token of the party to a person, or to nobody', async () => {

@@ -271,6 +271,22 @@ describe('rendering the context', () => {
     );
   });
 
+  test('keeps for the game master, apart, which token is a copy of which', () => {
+    const scene = renderScene({
+      location: 'Nave',
+      mapWidth: 20,
+      mapHeight: 15,
+      cellFeet: 5,
+      tokens: [token({}), token({ id: 't-2', copyOf: 't-1', x: 4 })],
+      rolls: [],
+    });
+    expect(scene.split('\n').slice(-2)).toStrictEqual([
+      'Secrets of the game master (the players do not know them: never reveal them in narration):',
+      '- token t-2 is an illusory copy of token t-1, which is the real one',
+    ]);
+    expect(scene).toContain('- t-2 "Aldara" (party) at 4,4, size 1');
+  });
+
   test('lists only the public rolls that are open', () => {
     const scene = renderScene({
       ...baseInput().scene,

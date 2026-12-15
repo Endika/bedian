@@ -11,6 +11,9 @@ export const MAX_PASTED_TOKENS = 40;
 /** The most feet a token may move in one go, as the database allows. */
 export const MAX_SPEED_FEET = 1000;
 
+/** The most copies one request makes of a token. */
+export const MAX_COPIES = 8;
+
 /** The speed of a token made without one: the walking speed of a medium creature in the SRD. */
 export const DEFAULT_SPEED_FEET = 30;
 
@@ -34,7 +37,19 @@ export type BoardToken = {
   /** Whether the party currently sees it; the server decides, never the client. */
   visibleToParty: boolean;
   hidden: boolean;
+  /**
+   * The token this one is an illusory copy of. Only the game master and the server know it: players
+   * are told `null` of every token (`shownToPlayers`), so a copy reads like the real one.
+   */
+  copyOf: string | null;
 };
+
+/** Whether the token looks for the party: a token of the party that is no copy, as a copy looks at nothing. */
+export const looksForParty = (token: BoardToken): boolean =>
+  token.side === 'party' && token.copyOf === null;
+
+/** The token as a player may read it: nothing that tells a copy from the token it copies. */
+export const shownToPlayers = (token: BoardToken): BoardToken => ({ ...token, copyOf: null });
 
 /**
  * Whether players are shown the token. The party and the scenery are always theirs to see, unless the

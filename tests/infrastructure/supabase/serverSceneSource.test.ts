@@ -12,7 +12,7 @@ import {
   type ServerSceneApi,
   UNNAMED_AUTHOR,
 } from '../../../src/infrastructure/supabase/serverSceneSource';
-import type { TokenRow } from '../../../src/infrastructure/supabase/tokenRow';
+import type { StoredTokenRow } from '../../../src/infrastructure/supabase/tokenRow';
 import { full } from '../../application/ai/contextFixtures';
 import { openMap } from '../../domain/board/moveFixtures';
 import { asJson, makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
@@ -46,7 +46,7 @@ const boardRow = (over: Partial<SceneBoardRow> = {}): SceneBoardRow => ({
   ...over,
 });
 
-const tokenRow = (over: Partial<TokenRow>): TokenRow => ({
+const tokenRow = (over: Partial<StoredTokenRow>): StoredTokenRow => ({
   id: 't-aldara',
   side: 'party',
   owner_id: USER,
@@ -200,7 +200,7 @@ describe('the scene of a board', () => {
       {
         table: 'tokens',
         steps: [
-          ['select', '*'],
+          ['select', '*, token_secrets!token_secrets_token_id_fkey(copy_of)'],
           ['eq', 'board_id', BOARD],
         ],
       },
@@ -295,7 +295,7 @@ describe('the scene of a board', () => {
 });
 
 describe('who sees what', () => {
-  const foe = (over: Partial<TokenRow>) =>
+  const foe = (over: Partial<StoredTokenRow>) =>
     tokenRow({ side: 'foe', owner_id: null, character_id: null, ...over });
 
   test('never lets a player character or a companion speak, even in sight', async () => {
@@ -323,6 +323,18 @@ describe('who sees what', () => {
     for (const secret of ['t-unseen', 'Acechador', 't-hidden', 'Asesino']) {
       expect(text).not.toContain(secret);
     }
+  });
+
+  test('tells the game master which tokens are copies, quoted as data, and counts none of them in the party', async () => {
+    const copy = tokenRow({
+      id: 't-copy',
+      x: 2,
+      token_secrets: { copy_of: 't-aldara' },
+    });
+    const { load } = setup(worldWith({ tokens: ok([tokenRow({}), copy]) }));
+    const text = allText(await load()) as string;
+    expect(text).toContain('token t-copy is an illusory copy of token t-aldara');
+    expect(text.match(/## "Aldara"/g)).toHaveLength(1);
   });
 
   test('never lists a roll of the game master, sealed or revealed', async () => {

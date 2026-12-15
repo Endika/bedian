@@ -55,6 +55,7 @@ describe('placing a token', () => {
       label: 'Gárgola',
       speedFeet: 20,
       darkvisionFeet: 0,
+      copyOf: null,
       light: null,
       visibleToParty: true,
       hidden: true,
@@ -318,6 +319,7 @@ describe('placing a character of the cast', () => {
       label: 'Aldara',
       speedFeet: 25,
       darkvisionFeet: 60,
+      copyOf: null,
       light: null,
       visibleToParty: false,
       hidden: false,
@@ -357,6 +359,7 @@ describe('placing a character of the cast', () => {
       ownerId: DAN,
       speedFeet: 25,
       darkvisionFeet: 60,
+      copyOf: null,
       hidden: false,
     });
   });

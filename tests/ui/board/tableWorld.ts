@@ -200,6 +200,9 @@ export async function tableWorld(
     place: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).place(request),
     remove: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).remove(request),
     patch: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).patch(request),
+    copy: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).copy(request),
+    removeCopies: (request) =>
+      (fakes.get(request.boardId) as FakeBoard).as(USER).removeCopies(request),
     create: (request) => [...fakes.values()][0]?.as(USER).create(request) as never,
   };
   return { gateway, fakes, campaignId, auth, campaignStore, seats, seat };

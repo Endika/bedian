@@ -37,8 +37,8 @@ const fromCharacter = (
  * The tokens a game master asks for, as the table makes them. One made from a character takes its
  * name, size, speed and darkvision from the sheet, which only the server reads, and is carried by the
  * person in the seat the character is cast in (the game master for a seat of the AI, so that
- * its companion has a token of the party). The character must be
- * cast at this table and must not be on the board yet, except in a token that a cut is taking away
+ * its companion has a token of the party). The character must be cast at this table and must not
+ * be on the board yet (its copies do not count), except in a token that a cut is taking away
  * (`ignoring`). Whatever the game master sent besides the character and the cell is not read.
  */
 export async function readyTokens(
@@ -50,7 +50,9 @@ export async function readyTokens(
   const asked = wanted.filter(isCastToken).map(({ characterId }) => characterId);
   const cast = asked.length === 0 ? [] : await roster.castOf(board.campaignId, asked);
   const standing = new Set(
-    board.tokens.filter(({ id }) => !ignoring.includes(id)).map(({ characterId }) => characterId),
+    board.tokens
+      .filter(({ id, copyOf }) => copyOf === null && !ignoring.includes(id))
+      .map(({ characterId }) => characterId),
   );
   const placed = new Set<string>();
   const tokens: ReadyToken[] = [];

@@ -18,6 +18,7 @@ const none = {
   carry: null,
   sent: null,
   placing: null,
+  secrets: [],
   chosen: [],
   marquee: null,
   landing: [],
@@ -213,6 +214,15 @@ describe('what is drawn for a group of tokens', () => {
     expect([...boxes].map((box) => attrs(box, ['x', 'y', 'width', 'height']))).toStrictEqual([
       { x: '50', y: '100', width: '80', height: '80' },
       { x: '170', y: '20', width: '40', height: '40' },
+    ]);
+  });
+
+  test('what only the game master knows is dotted over the whole footprint', () => {
+    const marks = show({ secrets: [{ id: 's1', x: 2, y: 1, size: 2 }] }).querySelectorAll(
+      '.piece-secret',
+    );
+    expect([...marks].map((mark) => attrs(mark, ['x', 'y', 'width', 'height']))).toStrictEqual([
+      { x: '90', y: '60', width: '80', height: '80' },
     ]);
   });
 

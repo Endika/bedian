@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   activatedBoardFromJson,
   boardSummariesFromRows,
+  copyAnswerFromJson,
   createdBoardFromJson,
   doorAnswerFromJson,
   moveAnswerFromJson,
@@ -138,16 +139,18 @@ describe('viewAnswerFromJson', () => {
     backgroundAssetId: null,
     fog: encodeFog(emptyFog(3, 2)),
     tokens: [boardToken()],
+    viewers: ['t1'],
     ...overrides,
   });
 
-  test('reads the version, the viewer, the map without a background, the fog and the tokens', () => {
+  test('reads the version, the viewer, the map without a background, the fog, the tokens and the viewers', () => {
     expect(viewAnswerFromJson(view())).toStrictEqual({
       version: 4,
       viewer: 'party',
       map: { ...openMap(3, 2), background: null },
       fog: emptyFog(3, 2),
       tokens: [boardToken()],
+      viewers: ['t1'],
     });
   });
 
@@ -167,6 +170,8 @@ describe('viewAnswerFromJson', () => {
     ['a fog of another size', view({ fog: encodeFog(emptyFog(9, 9)) })],
     ['a background that is a number', view({ backgroundAssetId: 3 })],
     ['a token that is not one', view({ tokens: [{ id: 'x' }] })],
+    ['no viewers', view({ viewers: undefined })],
+    ['a viewer that is not text', view({ viewers: [1] })],
   ])('is null for %s', (_, raw) => {
     expect(viewAnswerFromJson(raw)).toBeNull();
   });
@@ -256,6 +261,32 @@ describe('placeManyAnswerFromJson', () => {
     ['a token that is not one', { version: 3, tokenIds: [], tokens: [{}] }],
   ])('refuses %s', (_, raw) => {
     expect(placeManyAnswerFromJson(raw)).toBeNull();
+  });
+});
+
+describe('copyAnswerFromJson', () => {
+  test('reads the version, the ids and every token, with the copy it is of', () => {
+    const copy = boardToken({ id: 'c', copyOf: 'o' });
+    expect(copyAnswerFromJson({ version: 3, tokenIds: ['c'], tokens: [copy] })).toStrictEqual({
+      version: 3,
+      tokenIds: ['c'],
+      tokens: [copy],
+    });
+  });
+
+  test.each([
+    ['null', null],
+    ['no ids', { version: 3, tokens: [] }],
+    [
+      'a token without its copy field',
+      { version: 3, tokenIds: [], tokens: [{ ...boardToken(), copyOf: undefined }] },
+    ],
+    [
+      'a copy that is no text',
+      { version: 3, tokenIds: [], tokens: [{ ...boardToken(), copyOf: 4 }] },
+    ],
+  ])('refuses %s', (_, raw) => {
+    expect(copyAnswerFromJson(raw)).toBeNull();
   });
 });
 
