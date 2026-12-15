@@ -19,6 +19,11 @@ git diff --name-only --find-renames --diff-filter=AMD "$base"...HEAD -- src test
         src="${src%.test.*}.$ext"
         [ -f "$src" ] && echo "$src"
         ;;
+      scripts/*.mjs)
+        # A script no test runs, such as the local bridge, has nothing for Stryker to measure.
+        test="tests/${f%.mjs}.test.ts"
+        [ -f "$f" ] && [ -f "$test" ] && echo "$f"
+        ;;
       *) [ -f "$f" ] && echo "$f" ;;
     esac
   done |
