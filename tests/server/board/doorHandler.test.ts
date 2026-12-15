@@ -291,3 +291,19 @@ describe('sight after a door', () => {
     expect(store.saves).toBe(0);
   });
 });
+
+describe('a board that is not the active one', () => {
+  const idle = () => {
+    const store = table({ active: false }, doorMap({ kind: 'door', state: 'closed' }));
+    const handle = createDoorHandler({ store, roles: store, visionFor });
+    return (user: string) => handle(user, { boardId: BOARD, edge: DOOR, action: 'open' });
+  };
+
+  test('a player cannot work its doors, and is told it is not there', async () => {
+    expect(await idle()('u1')).toStrictEqual({ ok: false, error: 'board_not_found' });
+  });
+
+  test('the game master can', async () => {
+    expect(await idle()('gm')).toMatchObject({ ok: true });
+  });
+});

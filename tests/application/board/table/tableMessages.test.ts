@@ -1,20 +1,36 @@
 import { describe, expect, test } from 'vitest';
 import {
   ALREADY_BACK_MESSAGE,
+  activatedMessage,
+  chosenMessage,
+  copiedMessage,
+  cutDoneMessage,
+  cutFailedMessage,
+  cutMessage,
   doorMessage,
   droppedMessage,
   GM_KEYBOARD_HELP,
   gmSelectedMessage,
   movedMessage,
+  NO_GROUP_BOARD_MESSAGE,
+  NO_ROOM_MESSAGE,
   NO_TOKEN_TO_PICK_MESSAGE,
+  NOTHING_CHOSEN_MESSAGE,
+  NOTHING_COPIED_MESSAGE,
+  PASTING_CANCELLED_MESSAGE,
   PICK_FIRST_MESSAGE,
   PLACING_CANCELLED_MESSAGE,
+  pastedMessage,
+  pastingCellMessage,
+  pastingMessage,
   placedMessage,
   placingCellMessage,
   placingMessage,
   selectedMessage,
+  tooManyChosenMessage,
   UNDO_STALE_MESSAGE,
   undoneMessage,
+  WHOLE_BOARD_MESSAGE,
 } from '../../../../src/application/board/table/tableMessages';
 
 describe('what the table says', () => {
@@ -55,7 +71,7 @@ describe('what the game master hears of the keyboard', () => {
 
   test('has its own help and its own words for no token', () => {
     expect(GM_KEYBOARD_HELP).toBe(
-      'Con el teclado: Intro elige una ficha y, otra vez, pasa a la siguiente (con Mayús, a la anterior), las flechas la mueven una casilla, M abre su menú, P abre o cierra la puerta de al lado y Escape suelta la ficha.',
+      'Con el teclado: Intro elige una ficha y, otra vez, pasa a la siguiente (con Mayús, a la anterior), las flechas la mueven una casilla, M abre su menú, P abre o cierra la puerta de al lado y Escape suelta la ficha. Para varias fichas: S suma o quita al grupo la ficha elegida, y con el ratón Mayús y clic o Mayús y un recuadro; Ctrl y C copia el grupo, Ctrl y X lo corta y Ctrl y V lo pega: las flechas mueven las fichas pegadas, Intro las pega y Escape lo deja; Escape también suelta el grupo.',
     );
     expect(NO_TOKEN_TO_PICK_MESSAGE).toBe('No hay ninguna ficha a la vista en este tablero.');
     expect(PICK_FIRST_MESSAGE).toBe(
@@ -79,5 +95,76 @@ describe('what the table says of placing and undoing', () => {
 
   test('a move that cannot be undone because the board changed', () => {
     expect(UNDO_STALE_MESSAGE).toBe('Ya no se puede deshacer: la mesa ha cambiado.');
+  });
+});
+
+describe('what the table says of groups of tokens', () => {
+  test('counts the tokens chosen, copied and cut, in the singular and the plural', () => {
+    expect(chosenMessage(0)).toBe('Ninguna ficha elegida.');
+    expect(chosenMessage(1)).toBe('Elegida 1 ficha.');
+    expect(chosenMessage(3)).toBe('Elegidas 3 fichas.');
+    expect(copiedMessage(1)).toBe('Copiada 1 ficha.');
+    expect(copiedMessage(3)).toBe('Copiadas 3 fichas.');
+    expect(cutMessage(1)).toBe('Cortada 1 ficha: se quitará del tablero cuando la pegues.');
+    expect(cutMessage(3)).toBe('Cortadas 3 fichas: se quitarán del tablero cuando las pegues.');
+  });
+
+  test('says the keys of pasting', () => {
+    expect(pastingMessage(1)).toBe(
+      'Pegando 1 ficha: elige la casilla con las flechas o con un toque, Intro las pega y Escape lo deja.',
+    );
+    expect(pastingMessage(4)).toContain('Pegando 4 fichas:');
+  });
+
+  test('says what was pasted and warns of the tokens that were moved', () => {
+    expect(pastedMessage(1, 0)).toBe('Pegada 1 ficha.');
+    expect(pastedMessage(3, 0)).toBe('Pegadas 3 fichas.');
+    expect(pastedMessage(3, 1)).toBe(
+      'Pegadas 3 fichas. Una no cabía donde tocaba y se ha puesto en la casilla libre más cercana.',
+    );
+    expect(pastedMessage(3, 2)).toBe(
+      'Pegadas 3 fichas. 2 no cabían donde tocaba y se han puesto en la casilla libre más cercana.',
+    );
+  });
+
+  test('says where the paste would land and how many tokens do not fit where they are wanted', () => {
+    expect(pastingCellMessage({ x: 2, y: 4 }, 0)).toBe('Columna 3, fila 5.');
+    expect(pastingCellMessage({ x: 2, y: 4 }, 1)).toBe(
+      'Columna 3, fila 5. Una no cabe donde toca y irá a la casilla libre más cercana.',
+    );
+    expect(pastingCellMessage({ x: 0, y: 0 }, 3)).toBe(
+      'Columna 1, fila 1. 3 no caben donde toca y irán a la casilla libre más cercana.',
+    );
+  });
+
+  test('tells the game master with no board for the group what to do', () => {
+    expect(NO_GROUP_BOARD_MESSAGE).toBe(
+      'El grupo no tiene mesa: elige un tablero y pulsa «Llevar al grupo aquí».',
+    );
+  });
+
+  test('says how taking a cut off its board went', () => {
+    expect(cutDoneMessage(1)).toBe('Se ha quitado del tablero de origen.');
+    expect(cutDoneMessage(2)).toBe('Se han quitado del tablero de origen.');
+    expect(cutFailedMessage(1, 3, 'Algo falló.')).toBe(
+      'No se han podido quitar todas del tablero de origen (1 de 3): quita las que sobran a mano. Algo falló.',
+    );
+  });
+
+  test('says why nothing was done', () => {
+    expect(tooManyChosenMessage(45, 40)).toBe(
+      'Se pueden copiar hasta 40 fichas de una vez y has elegido 45.',
+    );
+    expect(NOTHING_CHOSEN_MESSAGE).toContain('Elige antes alguna ficha');
+    expect(NOTHING_COPIED_MESSAGE).toContain('No hay fichas copiadas');
+    expect(WHOLE_BOARD_MESSAGE).toContain('como Máster');
+    expect(NO_ROOM_MESSAGE).toContain('No queda sitio');
+    expect(PASTING_CANCELLED_MESSAGE).toBe('Has dejado de pegar las fichas.');
+  });
+
+  test('says the board the group plays on', () => {
+    expect(activatedMessage('La cripta')).toBe(
+      'El grupo juega ahora en «La cripta»: lo verá en cuanto se refresque la mesa.',
+    );
   });
 });

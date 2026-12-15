@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'vitest';
+import type { ActivateReply } from '../../../src/server/board/activateHandler';
 import { createBoardHttpHandler, MAX_BODY_BYTES } from '../../../src/server/board/boardHttp';
 import type { CreateReply } from '../../../src/server/board/createHandler';
 import type { DoorReply } from '../../../src/server/board/doorHandler';
 import type { MoveReply } from '../../../src/server/board/moveHandler';
 import type { PatchReply } from '../../../src/server/board/patchHandler';
 import type { PlaceReply } from '../../../src/server/board/placeHandler';
+import type { PlaceManyReply } from '../../../src/server/board/placeManyHandler';
 import type { RemoveReply } from '../../../src/server/board/removeHandler';
 import type { ViewReply } from '../../../src/server/board/viewHandler';
 
@@ -17,6 +19,8 @@ type Options = {
   view?: ViewReply | Error;
   create?: CreateReply | Error;
   place?: PlaceReply | Error;
+  placeMany?: PlaceManyReply | Error;
+  activate?: ActivateReply | Error;
   remove?: RemoveReply | Error;
   patch?: PatchReply | Error;
   user?: string | null;
@@ -36,6 +40,8 @@ function setup({
   },
   create = { ok: true, boardId: 'b1', version: 1 },
   place = { ok: true, version: 9, tokenId: 't9', tokens: [] },
+  placeMany = { ok: true, version: 12, tokenIds: ['t1', 't2'], tokens: [] },
+  activate = { ok: true, boardId: 'b1' },
   remove = { ok: true, version: 10, tokens: [] },
   patch = { ok: true, version: 11, tokens: [] },
   user = 'ana',
@@ -77,6 +83,16 @@ function setup({
       Object.assign(seen, { user: userId, body, route: 'place' });
       if (place instanceof Error) throw place;
       return place;
+    },
+    async placeMany(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'place-many' });
+      if (placeMany instanceof Error) throw placeMany;
+      return placeMany;
+    },
+    async activate(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'activate' });
+      if (activate instanceof Error) throw activate;
+      return activate;
     },
     async remove(userId, body) {
       Object.assign(seen, { user: userId, body, route: 'remove' });
@@ -181,6 +197,8 @@ describe('a move or door request', () => {
 
   test.each([
     ['place', { version: 9, tokenId: 't9', tokens: [] }],
+    ['place-many', { version: 12, tokenIds: ['t1', 't2'], tokens: [] }],
+    ['activate', { boardId: 'b1' }],
     ['remove', { version: 10, tokens: [] }],
     ['patch', { version: 11, tokens: [] }],
   ] as const)(
@@ -204,7 +222,22 @@ describe('a move or door request', () => {
     ['cell_occupied', 422],
     ['unavailable', 500],
   ] as const)('a refused place %s is a %i with only its code', async (error, status) => {
-    const response = await setup({ place: { ok: false, error } }).call('place');
+    for (const [option, route] of [
+      ['place', 'place'],
+      ['placeMany', 'place-many'],
+    ] as const) {
+      const response = await setup({ [option]: { ok: false, error } }).call(route);
+      expect(response.status).toBe(status);
+      expect(await response.json()).toStrictEqual({ error });
+    }
+  });
+
+  test.each([
+    ['invalid_request', 400],
+    ['board_not_found', 404],
+    ['unavailable', 500],
+  ] as const)('a refused activate %s is a %i with only its code', async (error, status) => {
+    const response = await setup({ activate: { ok: false, error } }).call('activate');
     expect(response.status).toBe(status);
     expect(await response.json()).toStrictEqual({ error });
   });
@@ -224,14 +257,17 @@ describe('a move or door request', () => {
     }
   });
 
-  test.each(['place', 'remove', 'patch'])(
-    'a %s that makes its handler fail answers a generic error',
-    async (route) => {
-      const response = await setup({ [route]: new Error('tokens table exploded') }).call(route);
-      expect(response.status).toBe(500);
-      expect(await response.text()).toBe('{"error":"unavailable"}');
-    },
-  );
+  test.each([
+    ['place', 'place'],
+    ['placeMany', 'place-many'],
+    ['activate', 'activate'],
+    ['remove', 'remove'],
+    ['patch', 'patch'],
+  ])('a %s that makes its handler fail answers a generic error', async (option, route) => {
+    const response = await setup({ [option]: new Error('tokens table exploded') }).call(route);
+    expect(response.status).toBe(500);
+    expect(await response.text()).toBe('{"error":"unavailable"}');
+  });
 
   test('a create that makes its handler fail answers a generic error', async () => {
     const response = await setup({ create: new Error('boards table exploded') }).call('create');
@@ -374,6 +410,8 @@ describe('a move or door request', () => {
       view: async () => ({ ok: false, error: 'unavailable' }),
       create: async () => ({ ok: false, error: 'unavailable' }),
       place: async () => ({ ok: false, error: 'unavailable' }),
+      placeMany: async () => ({ ok: false, error: 'unavailable' }),
+      activate: async () => ({ ok: false, error: 'unavailable' }),
       remove: async () => ({ ok: false, error: 'unavailable' }),
       patch: async () => ({ ok: false, error: 'unavailable' }),
     });
@@ -389,8 +427,8 @@ describe('a move or door request', () => {
 });
 
 describe('the size of the body', () => {
-  test('is at most 8 KiB, as read or as declared', async () => {
-    expect(MAX_BODY_BYTES).toBe(8192);
+  test('is at most 16 KiB, as read or as declared', async () => {
+    expect(MAX_BODY_BYTES).toBe(16384);
     const exact = `{"p":"${'x'.repeat(MAX_BODY_BYTES - 8)}"}`;
     const { call, seen } = setup();
     expect((await call('move', { body: exact })).status).toBe(200);

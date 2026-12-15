@@ -660,3 +660,16 @@ describe('tokens a player does not see', () => {
     expect(await move('u1', T1, [[2, 1]])).toMatchObject({ ok: true, cost: 5 });
   });
 });
+
+describe('a board that is not the active one', () => {
+  test('a player cannot move on it, and is told it is not there', async () => {
+    const { store, move } = setup(table({ active: false }));
+    expect(await move('u1', T1, [[2, 1]])).toStrictEqual({ ok: false, error: 'board_not_found' });
+    expect(store.moves).toStrictEqual([]);
+  });
+
+  test('the game master moves on it as on any other', async () => {
+    const { move } = setup(table({ active: false }));
+    expect(await move('gm', T1, [[2, 1]])).toMatchObject({ ok: true });
+  });
+});

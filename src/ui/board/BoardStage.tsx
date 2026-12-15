@@ -118,6 +118,7 @@ type LoadedProps = Props & {
 
 function LoadedStage({
   board,
+  campaignId,
   userId,
   role,
   seats,
@@ -149,6 +150,7 @@ function LoadedStage({
   const stage = useRef<HTMLDivElement>(null);
   const gm = useGmTools({
     board,
+    campaignId,
     view,
     scene,
     role,
@@ -209,7 +211,9 @@ function LoadedStage({
           label={`Tablero ${board.name}, ${map.width} por ${map.height} casillas`}
           describedBy={`${summaryId} ${helpId}`}
           pieces={gm.pieces}
-          takesArrows={control.selected !== null || gm.placing !== null}
+          takesArrows={
+            control.selected !== null || gm.placing !== null || gm.group.pasting !== null
+          }
           onKeyDown={(event) => gm.onKeyDown(event) || control.onKeyDown(event)}
         />
         <PieceOverlay
@@ -221,6 +225,9 @@ function LoadedStage({
           carry={control.carry}
           sent={control.sent}
           placing={gm.placing ?? gm.preview}
+          chosen={gm.group.chosen}
+          marquee={gm.group.marquee}
+          landing={gm.group.landing}
         />
         <div class="table-board-bar">
           {gm.isGm ? (
@@ -255,6 +262,51 @@ function LoadedStage({
                 </select>
               </label>
             </div>
+          ) : null}
+          {gm.isGm ? (
+            <fieldset class="table-board-group">
+              <legend class="visually-hidden">Fichas elegidas</legend>
+              <button
+                type="button"
+                class="icon-button"
+                aria-label="Elegir fichas"
+                aria-pressed={gm.group.choosing}
+                data-tip="Elegir fichas · Mayús y clic"
+                onClick={gm.group.toggleChoosing}
+              >
+                <EditorIcon name="choose" />
+              </button>
+              <button
+                type="button"
+                class="icon-button"
+                aria-label="Copiar las fichas elegidas"
+                aria-disabled={gm.group.chosenCount === 0 ? 'true' : undefined}
+                data-tip="Copiar · Ctrl+C"
+                onClick={gm.group.copy}
+              >
+                <EditorIcon name="copy" />
+              </button>
+              <button
+                type="button"
+                class="icon-button"
+                aria-label="Cortar las fichas elegidas"
+                aria-disabled={gm.group.chosenCount === 0 ? 'true' : undefined}
+                data-tip="Cortar · Ctrl+X"
+                onClick={gm.group.cut}
+              >
+                <EditorIcon name="cut" />
+              </button>
+              <button
+                type="button"
+                class="icon-button"
+                aria-label="Pegar las fichas"
+                aria-disabled={gm.group.clipboard ? undefined : 'true'}
+                data-tip="Pegar · Ctrl+V"
+                onClick={gm.group.startPasting}
+              >
+                <EditorIcon name="paste" />
+              </button>
+            </fieldset>
           ) : null}
           <fieldset class="table-board-tools">
             <legend class="visually-hidden">Vista del tablero</legend>
@@ -355,6 +407,17 @@ function LoadedStage({
               Colocar aquí
             </button>
             <button type="button" class="button button-quiet" onClick={gm.cancelPlacing}>
+              Cancelar
+            </button>
+          </fieldset>
+        ) : null}
+        {gm.group.pasting ? (
+          <fieldset class="table-placing-bar">
+            <legend class="visually-hidden">Pegar las fichas</legend>
+            <button type="button" class="button" onClick={gm.group.confirmPasting}>
+              Pegar aquí
+            </button>
+            <button type="button" class="button button-quiet" onClick={gm.group.cancelPasting}>
               Cancelar
             </button>
           </fieldset>

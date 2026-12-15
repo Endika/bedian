@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { NETWORK_MESSAGE } from '../../../src/application/auth/messages';
+import { NETWORK_MESSAGE, UNKNOWN_MESSAGE } from '../../../src/application/auth/messages';
 import type { ViewAnswer } from '../../../src/application/board/BoardGateway';
 import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
 import { rememberedBoardKey } from '../../../src/application/board/table/boardChoice';
@@ -100,7 +100,7 @@ describe('the route', () => {
     const player = await tableWorld('player', []);
     open(player);
     expect(await screen.findByText(PLAYER_EMPTY)).toBeTruthy();
-    expect(PLAYER_EMPTY).toBe('El máster aún no ha puesto ningún mapa en la mesa.');
+    expect(PLAYER_EMPTY).toBe('El máster aún no ha preparado la mesa.');
     expect(screen.queryByRole('link', { name: GM_EMPTY_LEAD })).toBeNull();
   });
 
@@ -230,13 +230,15 @@ describe('the boards of a table', () => {
   test('a new board shows up on the next refresh, and the open one stays', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const world = await tableWorld('gm', [cripta, bosque]);
-    world.gateway.setBoards([{ id: A, name: 'La cripta', version: 7, createdAt: '' }]);
+    world.gateway.setBoards([
+      { id: A, name: 'La cripta', version: 7, createdAt: '', active: true },
+    ]);
     open(world);
     await screen.findByRole('application');
     expect(screen.queryByRole('combobox', { name: 'Tablero' })).toBeNull();
     world.gateway.setBoards([
-      { id: A, name: 'La cripta', version: 7, createdAt: '' },
-      { id: B, name: 'El bosque', version: 1, createdAt: '' },
+      { id: A, name: 'La cripta', version: 7, createdAt: '', active: true },
+      { id: B, name: 'El bosque', version: 1, createdAt: '', active: false },
     ]);
     await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
     expect(await screen.findByRole('combobox', { name: 'Tablero' })).toBeTruthy();
@@ -714,5 +716,165 @@ describe('looking from another place', () => {
     await act(async () => pending[2]?.settle(party));
     await act(async () => pending[1]?.settle(master));
     expect(summary()).not.toContain('Sombra');
+  });
+});
+
+describe('the board the group plays on', () => {
+  const picker = () => screen.getByRole('combobox', { name: 'Tablero' }) as HTMLSelectElement;
+  const optionNames = () => [...picker().options].map((option) => option.textContent);
+
+  test('the game master finds it marked in the picker and is told the group plays there', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    open(world);
+    await screen.findByRole('application');
+    expect(optionNames()).toStrictEqual(['La cripta (activo)', 'El bosque']);
+    expect(screen.getByText('El grupo juega aquí')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Llevar al grupo aquí' })).toBeNull();
+  });
+
+  test('on another board it offers to take the group there, and once done the mark moves', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    open(world);
+    await screen.findByRole('application');
+    fireEvent.change(picker(), { target: { value: B } });
+    expect(await screen.findByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
+    expect(screen.queryByText('El grupo juega aquí')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Llevar al grupo aquí' }));
+    expect(await screen.findByText(/El grupo juega ahora en «El bosque»/)).toBeTruthy();
+    expect(world.gateway.activations).toStrictEqual([B]);
+    await waitFor(() => expect(optionNames()).toStrictEqual(['La cripta', 'El bosque (activo)']));
+    expect(screen.getByText('El grupo juega aquí')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Llevar al grupo aquí' })).toBeNull();
+  });
+
+  test('a single board that is not active has its button too, beside its name', async () => {
+    const world = await tableWorld('gm', [cripta]);
+    world.gateway.setBoards([
+      { id: A, name: 'La cripta', version: 7, createdAt: '', active: false },
+    ]);
+    open(world);
+    expect(await screen.findByRole('heading', { level: 2, name: 'La cripta' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Llevar al grupo aquí' })).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Tablero' })).toBeNull();
+  });
+
+  test('a refusal is told, and the group stays where it was', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    open(world);
+    await screen.findByRole('application');
+    fireEvent.change(picker(), { target: { value: B } });
+    await screen.findByRole('application', { name: /^Tablero El bosque/ });
+    world.fakes.get(B)?.store.failNextActivate('unavailable');
+    fireEvent.click(screen.getByRole('button', { name: 'Llevar al grupo aquí' }));
+    expect(await screen.findByText(UNKNOWN_MESSAGE)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Llevar al grupo aquí' })).toBeTruthy();
+    expect(optionNames()).toStrictEqual(['La cripta (activo)', 'El bosque']);
+  });
+
+  test('while it is being done a second press does nothing', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    open(world);
+    await screen.findByRole('application');
+    fireEvent.change(picker(), { target: { value: B } });
+    await screen.findByRole('application', { name: /^Tablero El bosque/ });
+    const button = screen.getByRole('button', { name: 'Llevar al grupo aquí' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await screen.findByText(/El grupo juega ahora/);
+    expect(world.gateway.activations).toStrictEqual([B]);
+  });
+
+  test('the notice is there from the start, empty, and only its words change when the group is taken', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    open(world);
+    await screen.findByRole('application');
+    const notice = document.querySelector('.table-board-notice') as HTMLElement;
+    expect(notice.getAttribute('role')).toBe('status');
+    expect(notice.textContent).toBe('');
+    fireEvent.change(picker(), { target: { value: B } });
+    await screen.findByRole('application', { name: /^Tablero El bosque/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Llevar al grupo aquí' }));
+    await waitFor(() => expect(notice.textContent).toMatch(/El grupo juega ahora en «El bosque»/));
+    expect(document.querySelector('.table-board-notice')).toBe(notice);
+    fireEvent.change(picker(), { target: { value: A } });
+    await waitFor(() => expect(notice.textContent).toBe(''));
+  });
+
+  test('the keyboard stays on the boards picker when the button it pressed goes', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    open(world);
+    await screen.findByRole('application');
+    fireEvent.change(picker(), { target: { value: B } });
+    await screen.findByRole('application', { name: /^Tablero El bosque/ });
+    const button = screen.getByRole('button', { name: 'Llevar al grupo aquí' });
+    button.focus();
+    fireEvent.click(button);
+    await waitFor(() => expect(document.activeElement).toBe(picker()));
+  });
+
+  test('with a single board the keyboard goes to the notice, which can be focused for that', async () => {
+    const world = await tableWorld('gm', [cripta]);
+    world.gateway.setBoards([
+      { id: A, name: 'La cripta', version: 7, createdAt: '', active: false },
+    ]);
+    open(world);
+    const button = await screen.findByRole('button', { name: 'Llevar al grupo aquí' });
+    button.focus();
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(document.querySelector('.table-board-notice')),
+    );
+    expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
+  });
+
+  test('the game master of a table with no active board is told what to do, and a player is not', async () => {
+    const gm = await tableWorld('gm', [cripta, bosque]);
+    gm.gateway.setBoards([
+      { id: A, name: 'La cripta', version: 7, createdAt: '', active: false },
+      { id: B, name: 'El bosque', version: 3, createdAt: '', active: false },
+    ]);
+    open(gm);
+    expect(
+      await screen.findByText(
+        'El grupo no tiene mesa: elige un tablero y pulsa «Llevar al grupo aquí».',
+      ),
+    ).toBeTruthy();
+    cleanup();
+    const active = await tableWorld('gm', [cripta, bosque]);
+    open(active);
+    await screen.findByRole('application');
+    expect(screen.queryByText(/El grupo no tiene mesa/)).toBeNull();
+  });
+
+  test('a player has no picker: they are shown the active board, whatever they remembered', async () => {
+    const world = await tableWorld('player', [cripta, bosque]);
+    localStorage.setItem(rememberedBoardKey(world.campaignId), B);
+    open(world);
+    expect(await screen.findByRole('application', { name: /^Tablero La cripta/ })).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Tablero' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'La cripta' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Llevar al grupo aquí' })).toBeNull();
+    expect(screen.queryByText('El grupo juega aquí')).toBeNull();
+  });
+
+  test('a player is told the table is not ready while no board is active', async () => {
+    const world = await tableWorld('player', [cripta]);
+    world.gateway.setBoards([
+      { id: A, name: 'La cripta', version: 7, createdAt: '', active: false },
+    ]);
+    open(world);
+    expect(await screen.findByText(PLAYER_EMPTY)).toBeTruthy();
+    expect(screen.queryByRole('application')).toBeNull();
+  });
+
+  test('a player finds the new board on the next refresh when the game master changes it', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const world = await tableWorld('player', [cripta, bosque]);
+    open(world);
+    await screen.findByRole('application', { name: /^Tablero La cripta/ });
+    world.gateway.moveGroup(B);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
+    expect(await screen.findByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
+    expect(world.gateway.views.at(-1)).toStrictEqual({ boardId: B, viewer: 'party' });
   });
 });

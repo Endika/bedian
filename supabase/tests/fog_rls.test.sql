@@ -16,6 +16,7 @@ insert into public.campaign_members (campaign_id, user_id, role) values
 insert into public.boards (id, campaign_id, map_snapshot, schema_version) values
   ('0a000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', '{"edges":"EQ==","zones":[],"tokens":[]}', 1),
   ('0b000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', '{"edges":"EQ==","zones":[],"tokens":[]}', 1);
+update public.campaigns set active_board_id = '0a000000-0000-0000-0000-000000000001' where id = 'a0000000-0000-0000-0000-000000000001';
 insert into public.board_secrets (board_id, data) values
   ('0a000000-0000-0000-0000-000000000001', '{"edges":"YA==","zones":[],"tokens":[]}');
 

@@ -19,6 +19,7 @@ insert into public.boards (id, campaign_id, map_snapshot, schema_version) values
   ('0b000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', '{"edges":"EQ==","zones":[],"tokens":[]}', 1),
   ('0b000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000001', '{"edges":"EQ==","zones":[],"tokens":[]}', 1),
   ('0b000000-0000-0000-0000-000000000003', 'b0000000-0000-0000-0000-000000000001', '{"edges":"EQ==","zones":[],"tokens":[]}', 1);
+update public.campaigns set active_board_id = '0a000000-0000-0000-0000-000000000001' where id = 'a0000000-0000-0000-0000-000000000001';
 insert into public.board_secrets (board_id, data) values
   ('0a000000-0000-0000-0000-000000000001', '{"edges":"YA==","zones":[{"id":"trap"}],"tokens":[],"marker":"old"}'),
   ('0b000000-0000-0000-0000-000000000001', '{"edges":"YA==","zones":[],"tokens":[]}');
@@ -310,7 +311,7 @@ select is(public.tmp_affected($$ delete from public.boards where id = '0b000000-
 -- Dan is a player of A.
 set local request.jwt.claims = '{"sub":"dddddddd-dddd-dddd-dddd-dddddddddddd","role":"authenticated"}';
 
-select is((select count(*)::int from public.boards), 2, 'a player reads the boards of the campaign');
+select is((select count(*)::int from public.boards), 1, 'a player reads the active board of the campaign and not the others');
 select is((select count(*)::int from public.board_secrets), 0, 'a player reads no secrets');
 select is(
   (select array_agg(id::text order by id) from public.tokens),

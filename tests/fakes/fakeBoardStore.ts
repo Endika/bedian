@@ -3,6 +3,8 @@ import { emptyFog, type FogMemory } from '../../src/domain/board/fog/FogMemory';
 import type { GridMap } from '../../src/domain/board/GridMap';
 import type { BoardRole } from '../../src/server/board/playerView';
 import type {
+  ActivateResult,
+  BoardActivator,
   BoardStore,
   CampaignProfiles,
   CampaignRoles,
@@ -13,14 +15,19 @@ import type {
 } from '../../src/server/board/ports';
 
 export type FakeBoardStore = BoardStore &
+  BoardActivator &
   CampaignRoles &
   CampaignProfiles & {
     board: LoadedBoard;
     /** What players were last shown of the map, as saved. */
     shown: GridMap | null;
     moves: { tokenId: string; to: Cell; version: number }[];
-    /** How many writes took a token on, off or changed it. */
+    /** How many writes took tokens on, off or changed one: a batch is one. */
     tokenWrites: number;
+    /** The boards the campaign was told to play on, in order. */
+    activations: string[];
+    /** The next activation fails in this way. */
+    failNextActivate(error: Extract<ActivateResult, { ok: false }>['error']): void;
     /** What the party remembers of the board: the union of every sight saved so far. */
     fog: FogMemory;
     saves: number;
@@ -40,6 +47,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
   const roles = new Map<string, BoardRole>();
   let failure: WriteFailure | null = null;
   let placeFailure: PlaceFailure | null = null;
+  let activateFailure: Extract<ActivateResult, { ok: false }>['error'] | null = null;
   const takeFailure = () => {
     const taken = failure;
     failure = null;
@@ -63,6 +71,10 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
     fog: emptyFog(initial.map.width, initial.map.height),
     saves: 0,
     tokenWrites: 0,
+    activations: [],
+    failNextActivate: (error) => {
+      activateFailure = error;
+    },
     failNextWrite: (error) => {
       failure = error;
     },
@@ -101,13 +113,22 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       store.board.version += 1;
       return { ok: true, version: store.board.version };
     },
-    async placeToken(boardId, token, version, sight) {
+    async activate(boardId) {
+      const error = activateFailure;
+      activateFailure = null;
+      if (error) return { ok: false, error };
+      if (boardId !== store.board.id) return { ok: false, error: 'not_found' };
+      store.board.active = true;
+      store.activations.push(boardId);
+      return { ok: true };
+    },
+    async placeTokens(boardId, tokens, version, sight) {
       const error = placeFailure ?? takeFailure();
       placeFailure = null;
       if (error) return { ok: false, error };
       if (boardId !== store.board.id) return { ok: false, error: 'not_found' };
       if (version !== store.board.version) return { ok: false, error: 'stale' };
-      store.board.tokens.push(structuredClone(token));
+      store.board.tokens.push(...structuredClone([...tokens]));
       store.tokenWrites += 1;
       record(sight);
       store.board.version += 1;

@@ -161,8 +161,8 @@ not used; the function above is the single source of the rolls.
 
 ## The `board` function
 
-`POST /functions/v1/board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/remove` and `board/patch`, with the person's JWT. The body is at
-most 8 KiB. The server is the authority: it loads the whole map (`board_secrets`, real secret doors
+`POST /functions/v1/board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch` and `board/activate`, with the person's JWT. The body is at
+most 16 KiB. The server is the authority: it loads the whole map (`board_secrets`, real secret doors
 included) and the tokens, and takes nothing from the client but the cells it wants to walk.
 
 `move { boardId, tokenId, path: [{x, y}], version }`:
@@ -231,14 +231,14 @@ snapshot). The party's sight from its tokens is worked out as for a move and wri
 board with party tokens starts with their fog. A token of the party is copied as not hidden, as players always see it. A map with more than 300
 tokens answers `409 map_too_crowded` and nothing is made. The background is the map's, by its asset id; `assets_visible` only
 shows it to the members if its uploader is a `gm` of the campaign. The answer is `{ boardId, version }`;
-a campaign that already has 20 boards answers `409 too_many_boards`. The board's name is the place of the
+a campaign that already has 20 boards answers `409 too_many_boards`. The first board of a campaign with no active board becomes the active one, in the same transaction. The board's name is the place of the
 scene the game master reads.
 
 `place { boardId, version, token: { label, side, category, x, y, speedFeet, hidden, ownerId? } }`, `remove { boardId,
 tokenId, version }` and `patch { boardId, tokenId, version, hidden?, side?, label?, ownerId? }`: only the `gm` of the
 campaign (a player and an outsider are told `404 board_not_found`), and only on the `version` the board has
 (`409 stale_version`). Each is written with the sight of the party worked out again (`observe`) by one call,
-`board_apply_place`, `board_apply_remove` or `board_apply_patch`, which lock the board like a move, and answers
+`board_apply_place_many` (a single `place` is a batch of one), `board_apply_remove` or `board_apply_patch`, which lock the board like a move, and answers
 `{ version, tokens }` (all the tokens, hidden ones included; `place` adds `tokenId`).
 
 - `place`: the server gives the token its id and its size (from `category`), and never marks it as seen.
@@ -247,6 +247,14 @@ campaign (a player and an outsider are told `404 board_not_found`), and only on 
   `player` of the campaign (`422 owner_not_player`). A token of the party cannot be hidden
   (`400 invalid_request`). A board with 300 tokens answers `409 board_full`.
   `sheetId` is not taken yet: a token has no character until the seats can say whose it is.
+- `place-many { boardId, version, tokens: [...], ignoring?: [tokenId] }` (1 to 40 tokens of the shape of `place`): what a paste
+  sends. `ignoring` names tokens of the board that a cut is taking away (up to 40): they are not in the way of the new ones. All are placed or none (`422 out_of_bounds`, `422 cell_occupied` also against the tokens of the
+  same batch, `409 board_full` if the board would pass 300). The sight is worked out once with all of them
+  there and the board moves **one** version, so the fog clears at once. It answers `{ version, tokenIds,
+  tokens }`. No `p_schema_version` is passed: it never writes `board_secrets`, as the tokens carry no light.
+- `activate { boardId }`: only the `gm` (anyone else is told `404 board_not_found`). Makes it the board the
+  group plays on and answers `{ boardId }`; it takes no version. While it is not the active one, `view-as`,
+  `move` and `door` tell a player `404 board_not_found` for a board, as the database does for a read.
 - `remove`: the light the token carried is taken out of the whole map in the same step.
 - `patch`: at least one of the four. `ownerId` (a `player` of the campaign, or `null` to take it away) only
   fits a token that is of the party once the change is made (`400 invalid_request` if not; `422

@@ -4,6 +4,7 @@ import { packMap } from '../../../src/application/board/mapCodec';
 import { emptyFog, fogFromBytes } from '../../../src/domain/board/fog/FogMemory';
 import {
   type BoardRow,
+  createServerBoardActivator,
   createServerBoardCreator,
   createServerBoardStore,
   createServerProfiles,
@@ -31,7 +32,7 @@ const ROW: BoardRow = {
   schema_version: 3,
   background_asset_id: null,
   board_secrets: { data: JSON.parse(JSON.stringify(packMap(secretMap))) },
-  campaigns: { profile_id: 'srd-5.2' },
+  campaigns: { profile_id: 'srd-5.2', active_board_id: BOARD },
 };
 
 const SIGHT: Sight = {
@@ -111,6 +112,7 @@ describe('load', () => {
     const { api, calls } = loaded();
     const board = await createServerBoardStore(api).load(BOARD);
     expect(board).toMatchObject({ id: BOARD, campaignId: 'c1', profileId: 'srd-5.2', version: 4 });
+    expect(board?.active).toBe(true);
     expect(board?.map.edges.vertical.some((edge) => edge.kind === 'secretDoor')).toBe(true);
     expect(board?.map.tokens).toStrictEqual([]);
     expect(board?.map.background).toBeNull();
@@ -133,7 +135,7 @@ describe('load', () => {
     ]);
     expect(calls).toContainEqual([
       'select',
-      'id, campaign_id, version, schema_version, background_asset_id, board_secrets(data), campaigns(profile_id)',
+      'id, campaign_id, version, schema_version, background_asset_id, board_secrets(data), campaigns!boards_campaign_id_fkey(profile_id, active_board_id)',
     ]);
     expect(calls).toContainEqual(['eq', 'id', BOARD]);
     expect(calls).toContainEqual(['eq', 'board_id', BOARD]);
@@ -175,6 +177,22 @@ describe('load', () => {
     await expect(createServerBoardStore(api).load(BOARD)).rejects.toThrow(
       /^board (lookup failed|map unreadable)$/,
     );
+  });
+});
+
+describe('active', () => {
+  test.each([
+    [BOARD, true],
+    ['other', false],
+    [null, false],
+  ])('a board is active when the campaign plays on %s: %s', async (playing, active) => {
+    const { api } = loaded({
+      board: {
+        data: { ...ROW, campaigns: { profile_id: 'srd-5.2', active_board_id: playing } },
+        error: null,
+      },
+    });
+    expect((await createServerBoardStore(api).load(BOARD))?.active).toBe(active);
   });
 });
 
@@ -263,24 +281,29 @@ describe('moveToken', () => {
   });
 });
 
-describe('placeToken', () => {
+describe('placeTokens', () => {
   const place = async (rpc: { data: unknown; error: Error }) => {
     const { api, calls } = fakeApi({ rpc });
-    const result = await createServerBoardStore(api).placeToken(BOARD, toToken(TOKEN), 4, SIGHT);
+    const result = await createServerBoardStore(api).placeTokens(
+      BOARD,
+      [toToken(TOKEN), toToken({ ...TOKEN, id: 't2' })],
+      4,
+      SIGHT,
+    );
     return { result, calls };
   };
 
-  test('adds the token through the database function and answers the new version', async () => {
+  test('adds the tokens through one database function and answers the new version', async () => {
     const { result, calls } = await place({ data: 5, error: null });
     expect(result).toStrictEqual({ ok: true, version: 5 });
     expect(calls).toStrictEqual([
       [
         'rpc',
-        'board_apply_place',
+        'board_apply_place_many',
         {
           p_board_id: BOARD,
           p_version: 4,
-          p_token: TOKEN,
+          p_tokens: [TOKEN, { ...TOKEN, id: 't2' }],
           p_explored: 'BQ==',
           p_seen: ['f1', 'f2'],
         },
@@ -305,6 +328,26 @@ describe('placeToken', () => {
     expect((await place({ data: 'x', error: null })).result).toStrictEqual({
       ok: false,
       error: 'unavailable',
+    });
+  });
+});
+
+describe('activate', () => {
+  test('tells the database function which board the campaign plays on', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: null, error: null as never } });
+    expect(await createServerBoardActivator(api).activate(BOARD)).toStrictEqual({ ok: true });
+    expect(calls).toStrictEqual([['rpc', 'board_activate', { p_board_id: BOARD }]]);
+  });
+
+  test.each([
+    ['P0002', 'not_found'],
+    ['XX000', 'unavailable'],
+    [undefined, 'unavailable'],
+  ] as const)('the error %s is %s', async (code, error) => {
+    const { api } = fakeApi({ rpc: { data: null, error: { code } } });
+    expect(await createServerBoardActivator(api).activate(BOARD)).toStrictEqual({
+      ok: false,
+      error,
     });
   });
 });

@@ -4,6 +4,9 @@ import type { MapToken, SizeCategory, TokenSide } from './GridMap';
 /** The most tokens a board holds, as the database allows. */
 export const MAX_BOARD_TOKENS = 300;
 
+/** The most tokens one paste puts on a board: what the body of the request has room for. */
+export const MAX_PASTED_TOKENS = 40;
+
 /** The most feet a token may move in one go, as the database allows. */
 export const MAX_SPEED_FEET = 1000;
 

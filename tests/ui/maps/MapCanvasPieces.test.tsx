@@ -51,7 +51,7 @@ describe('a canvas whose pieces can be picked up', () => {
     const p = props({ pieces });
     const view = render(<MapCanvas {...p} />);
     fireEvent.pointerDown(canvas(view), { ...mouse, clientX: 110, clientY: 60 });
-    expect(pieces.grab).toHaveBeenCalledWith({ x: 100, y: 50 }, 'mouse');
+    expect(pieces.grab).toHaveBeenCalledWith({ x: 100, y: 50 }, 'mouse', false);
     expect(frame(view).dataset.grab).toBe('grab');
     fireEvent.pointerMove(canvas(view), { ...mouse, clientX: 150, clientY: 90 });
     expect(pieces.drag).toHaveBeenCalledWith({ x: 140, y: 80 });
@@ -72,7 +72,14 @@ describe('a canvas whose pieces can be picked up', () => {
       clientX: 110,
       clientY: 60,
     });
-    expect(pieces.grab).toHaveBeenCalledWith({ x: 100, y: 50 }, 'touch');
+    expect(pieces.grab).toHaveBeenCalledWith({ x: 100, y: 50 }, 'touch', false);
+  });
+
+  test('tells whether Shift was held when the piece was taken', () => {
+    const pieces = handlers(true);
+    const view = render(<MapCanvas {...props({ pieces })} />);
+    fireEvent.pointerDown(canvas(view), { ...mouse, shiftKey: true, clientX: 110, clientY: 60 });
+    expect(pieces.grab).toHaveBeenCalledWith({ x: 100, y: 50 }, 'mouse', true);
   });
 
   test('where no piece is taken the drag pans the map as before', () => {

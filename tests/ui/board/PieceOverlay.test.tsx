@@ -18,6 +18,9 @@ const none = {
   carry: null,
   sent: null,
   placing: null,
+  chosen: [],
+  marquee: null,
+  landing: [],
 };
 
 const show = (over: Partial<Parameters<typeof PieceOverlay>[0]> = {}) =>
@@ -196,5 +199,50 @@ describe('a piece being placed', () => {
       width: '80',
       height: '80',
     });
+  });
+});
+
+describe('what is drawn for a group of tokens', () => {
+  test('every chosen token is boxed over its whole footprint', () => {
+    const boxes = show({
+      chosen: [
+        { id: 'c1', x: 1, y: 2, size: 2 },
+        { id: 'c2', x: 4, y: 0, size: 1 },
+      ],
+    }).querySelectorAll('.piece-chosen');
+    expect([...boxes].map((box) => attrs(box, ['x', 'y', 'width', 'height']))).toStrictEqual([
+      { x: '50', y: '100', width: '80', height: '80' },
+      { x: '170', y: '20', width: '40', height: '40' },
+    ]);
+  });
+
+  test('the box being drawn is where the screen says, with its size', () => {
+    const box = show({ marquee: { x: 30, y: 40, width: 120, height: 90 } }).querySelector(
+      '.piece-marquee',
+    );
+    expect(attrs(box, ['x', 'y', 'width', 'height'])).toStrictEqual({
+      x: '30',
+      y: '40',
+      width: '120',
+      height: '90',
+    });
+  });
+
+  test('the tokens being pasted are drawn where they would land, those that moved set apart', () => {
+    const marks = show({
+      landing: [
+        { x: 2, y: 3, size: 1, moved: false },
+        { x: 5, y: 1, size: 2, moved: true },
+      ],
+    }).querySelectorAll('.piece-pasting');
+    expect(
+      [...marks].map((mark) => ({
+        ...attrs(mark, ['x', 'y', 'width', 'height']),
+        moved: mark.getAttribute('data-moved'),
+      })),
+    ).toStrictEqual([
+      { x: '90', y: '140', width: '40', height: '40', moved: null },
+      { x: '210', y: '60', width: '80', height: '80', moved: 'true' },
+    ]);
   });
 });

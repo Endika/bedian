@@ -385,6 +385,110 @@ describe('place', () => {
   });
 });
 
+describe('placeMany', () => {
+  const request = () => ({
+    boardId: 'b',
+    version: 5,
+    tokens: [
+      placeRequest().token,
+      { ...placeRequest().token, side: 'party' as const, hidden: false, ownerId: 'u2' },
+    ],
+  });
+  const answer = { version: 6, tokenIds: ['t8', 't9'], tokens: [] };
+
+  test('calls board/place-many with the version and every token, with no owner when there is none, and nothing else', async () => {
+    const { gateway, calls } = fakeApi({ data: answer });
+    const reply = await gateway.placeMany({
+      ...request(),
+      tokens: request().tokens.map((token) => ({ ...token, id: 'x' })),
+      extra: 1,
+    } as never);
+    expect(calls).toStrictEqual([
+      {
+        name: 'board/place-many',
+        body: {
+          boardId: 'b',
+          version: 5,
+          tokens: [
+            { ...placeRequest().token, ownerId: null },
+            { ...placeRequest().token, side: 'party', hidden: false, ownerId: 'u2' },
+          ],
+          ignoring: [],
+        },
+      },
+    ]);
+    expect(reply).toStrictEqual({ ok: true, value: answer });
+  });
+
+  test('sends the tokens a cut takes away, so that they are not in the way', async () => {
+    const { gateway, calls } = fakeApi({ data: answer });
+    await gateway.placeMany({ ...request(), ignoring: ['t1', 't2'] });
+    expect(calls[0]?.body).toMatchObject({ ignoring: ['t1', 't2'] });
+  });
+
+  test('does not trust an answer that is not a place of several', async () => {
+    for (const data of [null, {}, { version: 6, tokens: [] }, { ...answer, tokenIds: [1] }]) {
+      expect(await fakeApi({ data }).gateway.placeMany(request())).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    }
+  });
+
+  test.each([
+    'out_of_bounds',
+    'cell_occupied',
+    'board_full',
+    'owner_not_player',
+    'stale_version',
+    'board_not_found',
+    'invalid_request',
+  ])('reads the code %s of a refusal', async (code) => {
+    expect(
+      await fakeApi({ error: httpError({ error: code }) }).gateway.placeMany(request()),
+    ).toStrictEqual({ ok: false, error: code });
+  });
+
+  test('is a network error when there is no connection', async () => {
+    expect(
+      await fakeApi({ throws: new TypeError('x') }).gateway.placeMany(request()),
+    ).toStrictEqual({ ok: false, error: 'network' });
+  });
+});
+
+describe('activate', () => {
+  test('calls board/activate with the board and nothing else, and reads the board', async () => {
+    const { gateway, calls } = fakeApi({ data: { boardId: 'b' } });
+    expect(await gateway.activate('b')).toStrictEqual({ ok: true, value: { boardId: 'b' } });
+    expect(calls).toStrictEqual([{ name: 'board/activate', body: { boardId: 'b' } }]);
+  });
+
+  test('does not trust an answer that is no board', async () => {
+    for (const data of [null, {}, { boardId: 1 }]) {
+      expect(await fakeApi({ data }).gateway.activate('b')).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    }
+  });
+
+  test.each(['board_not_found', 'invalid_request'])(
+    'reads the code %s of a refusal',
+    async (code) => {
+      expect(
+        await fakeApi({ error: httpError({ error: code }) }).gateway.activate('b'),
+      ).toStrictEqual({ ok: false, error: code });
+    },
+  );
+
+  test('is a network error when there is no connection', async () => {
+    expect(await fakeApi({ throws: new TypeError('x') }).gateway.activate('b')).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+  });
+});
+
 describe('remove', () => {
   const removeRequest = () => ({ boardId: 'b', tokenId: 't', version: 5 });
 
@@ -516,8 +620,20 @@ describe('create', () => {
 
 describe('listBoards', () => {
   const ROWS = [
-    { id: 'b1', name: 'Cripta', version: 3, created_at: '2026-12-01T10:00:00Z' },
-    { id: 'b2', name: 'Sala del trono', version: 1, created_at: '2026-12-02T10:00:00Z' },
+    {
+      id: 'b1',
+      name: 'Cripta',
+      version: 3,
+      created_at: '2026-12-01T10:00:00Z',
+      campaigns: { active_board_id: 'b2' },
+    },
+    {
+      id: 'b2',
+      name: 'Sala del trono',
+      version: 1,
+      created_at: '2026-12-02T10:00:00Z',
+      campaigns: { active_board_id: 'b2' },
+    },
   ];
 
   test('selects the boards of the campaign, oldest first, and reads them', async () => {
@@ -525,13 +641,22 @@ describe('listBoards', () => {
     expect(await gateway.listBoards('c1')).toStrictEqual({
       ok: true,
       value: [
-        { id: 'b1', name: 'Cripta', version: 3, createdAt: '2026-12-01T10:00:00Z' },
-        { id: 'b2', name: 'Sala del trono', version: 1, createdAt: '2026-12-02T10:00:00Z' },
+        { id: 'b1', name: 'Cripta', version: 3, createdAt: '2026-12-01T10:00:00Z', active: false },
+        {
+          id: 'b2',
+          name: 'Sala del trono',
+          version: 1,
+          createdAt: '2026-12-02T10:00:00Z',
+          active: true,
+        },
       ],
     });
     expect(queries).toStrictEqual([
       ['from', 'boards'],
-      ['select', 'id, name, version, created_at'],
+      [
+        'select',
+        'id, name, version, created_at, campaigns!boards_campaign_id_fkey(active_board_id)',
+      ],
       ['eq', 'campaign_id', 'c1'],
       ['order', 'created_at', { ascending: true }],
     ]);

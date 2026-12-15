@@ -35,10 +35,17 @@ export function rememberBoard(
   }
 }
 
-/** The remembered board while it is still on the table, else the first one, else none. */
+/**
+ * The board the table opens. The game master gets the remembered one while it is still on the table,
+ * else the one the group plays on, else the first. A player gets the one the group plays on and no
+ * other, whatever they remember: none when there is none.
+ */
 export function chooseBoard(
   boards: readonly BoardSummary[],
   remembered: string | null,
+  isGm: boolean,
 ): string | null {
-  return boards.find((board) => board.id === remembered)?.id ?? boards[0]?.id ?? null;
+  const active = boards.find((board) => board.active);
+  if (!isGm) return active?.id ?? null;
+  return boards.find((board) => board.id === remembered)?.id ?? (active ?? boards[0])?.id ?? null;
 }

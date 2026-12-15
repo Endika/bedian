@@ -5,11 +5,13 @@ import { packMap } from '../../src/application/board/mapCodec';
 import type { MoveReason } from '../../src/domain/board/MoveError';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
+import { createActivateHandler } from '../../src/server/board/activateHandler';
 import { createCreateHandler } from '../../src/server/board/createHandler';
 import { createDoorHandler } from '../../src/server/board/doorHandler';
 import { createMoveHandler } from '../../src/server/board/moveHandler';
 import { createPatchHandler } from '../../src/server/board/patchHandler';
 import { createPlaceHandler } from '../../src/server/board/placeHandler';
+import { createPlaceManyHandler } from '../../src/server/board/placeManyHandler';
 import type { LoadedBoard } from '../../src/server/board/ports';
 import { createRemoveHandler } from '../../src/server/board/removeHandler';
 import { createViewHandler } from '../../src/server/board/viewHandler';
@@ -59,6 +61,14 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
     visionFor,
     newId: () => `a4000000-0000-4000-8000-${String(++placed).padStart(12, '0')}`,
   });
+  let placedMany = 0;
+  const placeMany = createPlaceManyHandler({
+    store,
+    roles: store,
+    visionFor,
+    newId: () => `a5000000-0000-4000-8000-${String(++placedMany).padStart(12, '0')}`,
+  });
+  const activate = createActivateHandler({ store, roles: store, activator: store });
   const remove = createRemoveHandler({ store, roles: store, visionFor });
   const patch = createPatchHandler({ store, roles: store, visionFor });
   const library = createFakeMapLibrary();
@@ -112,6 +122,18 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
           value: { version: reply.version, tokenId: reply.tokenId, tokens: reply.tokens },
         };
       },
+      async placeMany(request) {
+        const reply = await placeMany(userId, request);
+        if (!reply.ok) return failure(reply);
+        return {
+          ok: true,
+          value: { version: reply.version, tokenIds: reply.tokenIds, tokens: reply.tokens },
+        };
+      },
+      async activate(boardId) {
+        const reply = await activate(userId, { boardId });
+        return reply.ok ? { ok: true, value: { boardId: reply.boardId } } : failure(reply);
+      },
       async remove(request) {
         const reply = await remove(userId, request);
         return reply.ok
@@ -137,7 +159,13 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
           ok: true,
           value: creator.made
             .filter((board) => board.campaignId === campaignId)
-            .map(({ id, name, createdAt }) => ({ id, name, version: 1, createdAt })),
+            .map(({ id, name, createdAt }) => ({
+              id,
+              name,
+              version: 1,
+              createdAt,
+              active: id === store.board.id && store.board.active,
+            })),
         };
       },
     }),

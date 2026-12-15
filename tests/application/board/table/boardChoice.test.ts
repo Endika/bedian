@@ -7,7 +7,13 @@ import {
   rememberedBoardKey,
 } from '../../../../src/application/board/table/boardChoice';
 
-const board = (id: string): BoardSummary => ({ id, name: id, version: 1, createdAt: '' });
+const board = (id: string, active = false): BoardSummary => ({
+  id,
+  name: id,
+  version: 1,
+  createdAt: '',
+  active,
+});
 
 describe('the key of the remembered board', () => {
   test('is one per campaign', () => {
@@ -50,20 +56,34 @@ describe('remembering the board', () => {
 });
 
 describe('choosing the board to open', () => {
-  const boards = [board('a'), board('b'), board('c')];
+  const boards = [board('a'), board('b'), board('c', true)];
 
-  test('is the remembered one while it is on the table', () => {
-    expect(chooseBoard(boards, 'b')).toBe('b');
-    expect(chooseBoard(boards, 'c')).toBe('c');
+  test('the game master gets the remembered one while it is on the table', () => {
+    expect(chooseBoard(boards, 'b', true)).toBe('b');
+    expect(chooseBoard(boards, 'a', true)).toBe('a');
   });
 
-  test('is the first one when nothing is remembered or it is gone', () => {
-    expect(chooseBoard(boards, null)).toBe('a');
-    expect(chooseBoard(boards, 'gone')).toBe('a');
+  test('the game master gets the active one when nothing is remembered or it is gone', () => {
+    expect(chooseBoard(boards, null, true)).toBe('c');
+    expect(chooseBoard(boards, 'gone', true)).toBe('c');
   });
 
-  test('is none on an empty table', () => {
-    expect(chooseBoard([], null)).toBeNull();
-    expect(chooseBoard([], 'a')).toBeNull();
+  test('the game master gets the first one when none is active', () => {
+    expect(chooseBoard([board('a'), board('b')], null, true)).toBe('a');
+  });
+
+  test('a player gets the active one, whatever they remember', () => {
+    expect(chooseBoard(boards, 'b', false)).toBe('c');
+    expect(chooseBoard(boards, null, false)).toBe('c');
+  });
+
+  test('a player gets none while no board is active', () => {
+    expect(chooseBoard([board('a'), board('b')], 'a', false)).toBeNull();
+  });
+
+  test('nobody gets one at an empty table', () => {
+    expect(chooseBoard([], null, true)).toBeNull();
+    expect(chooseBoard([], 'a', true)).toBeNull();
+    expect(chooseBoard([], 'a', false)).toBeNull();
   });
 });

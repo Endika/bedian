@@ -15,6 +15,49 @@
   min-width: 0;
 }
 
+.table-board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.table-board-none {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-ui);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+/* Over the stage while the page is scrolled, so that what the button did is seen where the person is. */
+.table-board-notice {
+  position: sticky;
+  top: var(--space-2);
+  z-index: 6;
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--float-surface);
+  box-shadow: var(--float-shadow);
+}
+
+/* Still in the page, so that what it is told is read out, but with nothing to see until there is. */
+.table-board-notice:empty {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.table-board-active {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
 .table-board-name {
   margin: 0;
   font-size: 1.25rem;
@@ -187,6 +230,32 @@
 .piece-selected {
   stroke: var(--color-gold);
   stroke-dasharray: 5 3;
+}
+
+.piece-chosen {
+  fill: color-mix(in srgb, var(--color-gold) 22%, transparent);
+  stroke: var(--color-gold);
+  stroke-width: 3;
+}
+
+.piece-pasting {
+  fill: color-mix(in srgb, var(--color-gold) 18%, transparent);
+  stroke: var(--color-gold);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.piece-pasting[data-moved] {
+  stroke-dasharray: 2 3;
+  fill: color-mix(in srgb, var(--color-danger-line) 22%, transparent);
+  stroke: var(--color-danger-line);
+}
+
+.piece-marquee {
+  fill: color-mix(in srgb, var(--color-gold) 12%, transparent);
+  stroke: var(--color-gold);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
 }
 
 .piece-door {
@@ -440,6 +509,25 @@
   padding: var(--space-1) var(--space-2);
   color: var(--color-text);
   font-size: 0.875rem;
+}
+
+.table-board-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--float-surface);
+  box-shadow: var(--float-shadow);
+}
+
+.table-board-group [aria-pressed='true'] {
+  background: var(--color-action);
+  color: var(--color-on-action);
 }
 
 .table-placing-bar {

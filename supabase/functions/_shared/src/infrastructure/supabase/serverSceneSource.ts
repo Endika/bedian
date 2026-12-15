@@ -36,7 +36,7 @@ type SceneCharacterRow = {
 };
 
 const BOARD_COLUMNS =
-  'id, name, map_snapshot, schema_version, campaigns(profile_id, play_mode, gm_mode, lines, veils, romance)';
+  'id, name, map_snapshot, schema_version, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance)';
 const CHARACTER_COLUMNS = 'id, profile_id, schema_version, data, updated_at';
 
 /**

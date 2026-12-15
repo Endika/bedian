@@ -183,7 +183,7 @@ describe('the scene of a board', () => {
         steps: [
           [
             'select',
-            'id, name, map_snapshot, schema_version, campaigns(profile_id, play_mode, gm_mode, lines, veils, romance)',
+            'id, name, map_snapshot, schema_version, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance)',
           ],
           ['eq', 'id', BOARD],
           ['eq', 'campaign_id', CAMPAIGN],

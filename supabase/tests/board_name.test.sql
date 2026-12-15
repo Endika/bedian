@@ -12,6 +12,7 @@ insert into public.campaign_members (campaign_id, user_id, role) values
 
 insert into public.boards (id, campaign_id, map_snapshot, schema_version) values
   ('0a000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', '{"edges":"EQ==","zones":[],"tokens":[]}', 1);
+update public.campaigns set active_board_id = '0a000000-0000-0000-0000-000000000001' where id = 'a0000000-0000-0000-0000-000000000001';
 
 select has_column('public', 'boards', 'name', 'a board has a name');
 select col_not_null('public', 'boards', 'name', 'the name is required');

@@ -29,10 +29,12 @@ import type { Seat } from '../../application/campaign/CampaignSeats';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { PieceHandlers } from '../maps/MapCanvas';
 import { useServices } from '../services/ServicesProvider';
+import { useGroupTools } from './useGroupTools';
 import type { TableControl } from './useTableControl';
 
 type Inputs = {
   board: BoardSummary;
+  campaignId: string;
   view: ViewAnswer;
   scene: BoardScene;
   role: CampaignRole | null;
@@ -62,6 +64,7 @@ type Origin = { left: number; top: number };
 /** What the game master has besides what a player has: the pieces to put on the board, and the menu of a token. */
 export function useGmTools({
   board,
+  campaignId,
   view,
   scene,
   role,
@@ -82,6 +85,17 @@ export function useGmTools({
   const isGm = role === 'gm';
   const map = scene.map;
   const pending = isGm ? pendingSeats(seats, view.tokens) : [];
+  const group = useGroupTools({
+    board,
+    campaignId,
+    view,
+    scene,
+    isGm,
+    seen,
+    screen,
+    control,
+    focusMap,
+  });
 
   const tokenAtCell = (cell: Point): BoardToken | null => {
     const under = tokenAt(map.tokens, cell);
@@ -130,10 +144,33 @@ export function useGmTools({
     focusMap();
   }
 
+  /** Ctrl and C, X or V copy, cut and paste the tokens chosen. */
+  function onClipboardKey(event: KeyboardEvent): boolean {
+    const action = { c: group.copy, x: group.cut, v: group.startPasting }[
+      event.key.toLowerCase() as 'c' | 'x' | 'v'
+    ];
+    if (!action) return false;
+    event.preventDefault();
+    action();
+    return true;
+  }
+
   function onKeyDown(event: KeyboardEvent): boolean {
-    if (!isGm || event.ctrlKey || event.metaKey || event.altKey) return false;
-    if (!placing) {
-      if (event.key.toLowerCase() !== 'm' || !control.selected) return false;
+    if (!isGm || event.altKey) return false;
+    if (event.ctrlKey || event.metaKey) return onClipboardKey(event);
+    if (!placing && !group.pasting) {
+      const key = event.key.toLowerCase();
+      if (key === 's') {
+        event.preventDefault();
+        group.toggleChosen();
+        return true;
+      }
+      if (event.key === 'Escape' && !control.selected && group.chosenCount > 0) {
+        event.preventDefault();
+        group.clearChosen();
+        return true;
+      }
+      if (key !== 'm' || !control.selected) return false;
       event.preventDefault();
       openMenu(control.selected);
       return true;
@@ -141,9 +178,10 @@ export function useGmTools({
     const key = placingKey(event.key);
     if (!key) return false;
     event.preventDefault();
-    if (key.type === 'confirm') confirmPlacing();
-    else if (key.type === 'cancel') cancelPlacing();
-    else movePlacing({ type: 'step', step: key.step, map });
+    if (key.type === 'confirm') placing ? confirmPlacing() : group.confirmPasting();
+    else if (key.type === 'cancel') placing ? cancelPlacing() : group.cancelPasting();
+    else if (placing) movePlacing({ type: 'step', step: key.step, map });
+    else group.movePasting({ type: 'step', step: key.step, map });
     return true;
   }
 
@@ -189,9 +227,12 @@ export function useGmTools({
 
   /** The handlers of the map: a touch chooses the cell of a piece being placed, and a hold of a finger on a token opens its menu. */
   const pieces: PieceHandlers = {
-    grab(point, pointerType) {
+    grab(point, pointerType, shift) {
       stopHold();
-      const taken = control.pieces.grab(point, pointerType);
+      // While tokens are being pasted a touch picks the cell, even one with a token on it.
+      if (group.pasting) return false;
+      if (!placing && group.takes(shift)) return group.pointer.grab(point);
+      const taken = control.pieces.grab(point, pointerType, shift);
       if (taken && isGm && holdsForMenu(pointerType)) {
         holding.current = {
           from: point,
@@ -205,18 +246,24 @@ export function useGmTools({
       return taken;
     },
     drag(point) {
+      if (group.pointer.busy()) return group.pointer.drag(point);
       if (holding.current && movedBeyondSlop(holding.current.from, point)) stopHold();
       control.pieces.drag(point);
     },
     drop(point) {
       stopHold();
+      if (group.pointer.busy()) return group.pointer.drop(point);
       return control.pieces.drop(point);
     },
     cancel() {
       stopHold();
+      group.pointer.cancel();
       control.pieces.cancel();
     },
     tap(point) {
+      if (group.pasting) {
+        return group.movePasting({ type: 'pick', cell: cellOfPoint(point, seen.cellPx), map });
+      }
       if (!placing) return control.pieces.tap(point);
       movePlacing({ type: 'pick', cell: cellOfPoint(point, seen.cellPx), map });
     },
@@ -287,6 +334,7 @@ export function useGmTools({
     confirmPlacing,
     cancelPlacing,
     onKeyDown,
+    group,
     pieces,
     dragging,
     menu: { open, back, dismiss, onContextMenu },

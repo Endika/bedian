@@ -1,10 +1,12 @@
 import type { BoardFailure, BoardGateway } from '../../application/board/BoardGateway';
 import {
+  activatedBoardFromJson,
   boardSummariesFromRows,
   createdBoardFromJson,
   doorAnswerFromJson,
   moveAnswerFromJson,
   placeAnswerFromJson,
+  placeManyAnswerFromJson,
   tokensAnswerFromJson,
   viewAnswerFromJson,
 } from '../../application/board/boardAnswers';
@@ -19,10 +21,13 @@ type BoardFunction =
   | 'board/view-as'
   | 'board/create'
   | 'board/place'
+  | 'board/place-many'
+  | 'board/activate'
   | 'board/remove'
   | 'board/patch';
 
-const LIST_COLUMNS = 'id, name, version, created_at';
+const LIST_COLUMNS =
+  'id, name, version, created_at, campaigns!boards_campaign_id_fkey(active_board_id)';
 
 export type SupabaseBoardApi = {
   functions: {
@@ -147,6 +152,27 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
         },
         placeAnswerFromJson,
       ),
+    placeMany: ({ boardId, version, tokens, ignoring = [] }) =>
+      call(
+        'board/place-many',
+        {
+          boardId,
+          version,
+          tokens: tokens.map((token) => ({
+            label: token.label,
+            side: token.side,
+            category: token.category,
+            x: token.x,
+            y: token.y,
+            speedFeet: token.speedFeet,
+            hidden: token.hidden,
+            ownerId: token.ownerId ?? null,
+          })),
+          ignoring,
+        },
+        placeManyAnswerFromJson,
+      ),
+    activate: (boardId) => call('board/activate', { boardId }, activatedBoardFromJson),
     remove: ({ boardId, tokenId, version }) =>
       call('board/remove', { boardId, tokenId, version }, tokensAnswerFromJson),
     patch: ({ boardId, tokenId, version, hidden, side, label, ownerId }) =>

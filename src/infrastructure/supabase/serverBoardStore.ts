@@ -5,6 +5,7 @@ import { emptyFog } from '../../domain/board/fog/FogMemory';
 import type { GridMap } from '../../domain/board/GridMap';
 import type { BoardRole } from '../../server/board/playerView';
 import type {
+  BoardActivator,
   BoardCreator,
   BoardStore,
   CampaignProfiles,
@@ -27,11 +28,11 @@ export type BoardRow = {
   schema_version: number;
   background_asset_id: string | null;
   board_secrets: { data: unknown } | null;
-  campaigns: { profile_id: string } | null;
+  campaigns: { profile_id: string; active_board_id: string | null } | null;
 };
 
 const BOARD_COLUMNS =
-  'id, campaign_id, version, schema_version, background_asset_id, board_secrets(data), campaigns(profile_id)';
+  'id, campaign_id, version, schema_version, background_asset_id, board_secrets(data), campaigns!boards_campaign_id_fkey(profile_id, active_board_id)';
 
 /**
  * The slice of a service-role Supabase client the board function uses. It bypasses row level
@@ -96,15 +97,16 @@ export type ServerBoardApi = {
     },
   ): Reply<number>;
   rpc(
-    fn: 'board_apply_place',
+    fn: 'board_apply_place_many',
     args: {
       p_board_id: string;
       p_version: number;
-      p_token: TokenRow;
+      p_tokens: readonly TokenRow[];
       p_explored: string;
       p_seen: readonly string[];
     },
   ): Reply<number>;
+  rpc(fn: 'board_activate', args: { p_board_id: string }): Reply<null>;
   rpc(
     fn: 'board_apply_remove',
     args: {
@@ -193,6 +195,7 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
         campaignId: row.campaign_id,
         profileId: row.campaigns.profile_id,
         version: row.version,
+        active: row.campaigns.active_board_id === row.id,
         map: toMap(row),
         tokens: tokens.map(toToken),
       };
@@ -237,12 +240,12 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
       );
     },
 
-    async placeToken(boardId, token, version, sight) {
+    async placeTokens(boardId, tokens, version, sight) {
       return placed(
-        await api.rpc('board_apply_place', {
+        await api.rpc('board_apply_place_many', {
           p_board_id: boardId,
           p_version: version,
-          p_token: toTokenRow(token),
+          p_tokens: tokens.map(toTokenRow),
           p_explored: encodeFog(sight.explored),
           p_seen: sight.seen,
         }),
@@ -277,6 +280,16 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
           p_seen: sight.seen,
         }),
       );
+    },
+  };
+}
+
+export function createServerBoardActivator(api: ServerBoardApi): BoardActivator {
+  return {
+    async activate(boardId) {
+      const { error } = await api.rpc('board_activate', { p_board_id: boardId });
+      if (!error) return { ok: true };
+      return { ok: false, error: error.code === 'P0002' ? 'not_found' : 'unavailable' };
     },
   };
 }

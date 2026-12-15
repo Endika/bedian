@@ -1,5 +1,5 @@
 // Generated from src/server/board/boardBody.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { MAX_SPEED_FEET } from '../../domain/board/BoardToken.ts';
+import { MAX_PASTED_TOKENS, MAX_SPEED_FEET } from '../../domain/board/BoardToken.ts';
 import { cleanBoardName } from '../../domain/board/boardName.ts';
 import type { DoorAction } from '../../domain/board/doors.ts';
 import type { Cell, EdgeAddress } from '../../domain/board/edges.ts';
@@ -102,19 +102,26 @@ export function parseCreateBody(body: unknown): CreateBody | null {
     : { campaignId: campaignId.toLowerCase(), mapId: mapId.toLowerCase(), name: clean };
 }
 
-export type PlaceBody = {
+export type NewToken = {
+  label: string;
+  side: TokenSide;
+  category: SizeCategory;
+  x: number;
+  y: number;
+  speedFeet: number;
+  hidden: boolean;
+  ownerId: string | null;
+};
+
+export type PlaceBody = { boardId: string; version: number; token: NewToken };
+
+/** Several tokens for one board, to be placed all or none. */
+export type PlaceManyBody = {
   boardId: string;
   version: number;
-  token: {
-    label: string;
-    side: TokenSide;
-    category: SizeCategory;
-    x: number;
-    y: number;
-    speedFeet: number;
-    hidden: boolean;
-    ownerId: string | null;
-  };
+  tokens: NewToken[];
+  /** Tokens of the board that a cut is taking away: they do not count as in the way. */
+  ignoring: string[];
 };
 
 const isSide = (value: unknown): value is TokenSide => TOKEN_SIDES.some((side) => side === value);
@@ -122,13 +129,12 @@ const isCategory = (value: unknown): value is SizeCategory =>
   SIZE_CATEGORIES.some((category) => category === value);
 
 /**
- * Reads the body of a place request, or returns null. Every field of the token is required but the
- * owner, which only a token of the party may have and is none when left out; the size follows from the
- * category, so none is read. A token of the party is never hidden: players always see it. The label comes back trimmed and the ids lowercase.
+ * Reads a token to place, or returns null. Every field is required but the owner, which only a token
+ * of the party may have and is none when left out; the size follows from the category, so none is
+ * read. A token of the party is never hidden: players always see it. The label comes back trimmed and
+ * the owner lowercase.
  */
-export function parsePlaceBody(body: unknown): PlaceBody | null {
-  if (!isRecord(body) || !isUuid(body.boardId) || !isVersion(body.version)) return null;
-  const { token } = body;
+function readNewToken(token: unknown): NewToken | null {
   if (!isRecord(token)) return null;
   const { label, side, category, x, y, speedFeet, hidden, ownerId = null } = token;
   const clean = typeof label === 'string' ? cleanTokenLabel(label) : null;
@@ -144,19 +150,50 @@ export function parsePlaceBody(body: unknown): PlaceBody | null {
   if (ownerId !== null && (!isUuid(ownerId) || side !== 'party')) return null;
   if (side === 'party' && hidden) return null;
   return {
-    boardId: body.boardId.toLowerCase(),
-    version: body.version,
-    token: {
-      label: clean,
-      side,
-      category,
-      x,
-      y,
-      speedFeet: speedFeet as number,
-      hidden,
-      ownerId: ownerId === null ? null : ownerId.toLowerCase(),
-    },
+    label: clean,
+    side,
+    category,
+    x,
+    y,
+    speedFeet: speedFeet as number,
+    hidden,
+    ownerId: ownerId === null ? null : ownerId.toLowerCase(),
   };
+}
+
+/** Reads the body of a place request, or returns null. The ids come back lowercase. */
+export function parsePlaceBody(body: unknown): PlaceBody | null {
+  if (!isRecord(body) || !isUuid(body.boardId) || !isVersion(body.version)) return null;
+  const token = readNewToken(body.token);
+  return token ? { boardId: body.boardId.toLowerCase(), version: body.version, token } : null;
+}
+
+/**
+ * Reads the body of a place-many request, or returns null: from one token up to `MAX_PASTED_TOKENS`,
+ * each as `parsePlaceBody` reads a token, and a single one that is not valid refuses them all.
+ */
+export function parsePlaceManyBody(body: unknown): PlaceManyBody | null {
+  if (!isRecord(body) || !isUuid(body.boardId) || !isVersion(body.version)) return null;
+  const { tokens, ignoring = [] } = body;
+  if (!Array.isArray(tokens) || tokens.length < 1 || tokens.length > MAX_PASTED_TOKENS) return null;
+  if (!Array.isArray(ignoring) || ignoring.length > MAX_PASTED_TOKENS) return null;
+  if (!ignoring.every(isUuid)) return null;
+  const read = tokens.map(readNewToken);
+  return read.every((token): token is NewToken => token !== null)
+    ? {
+        boardId: body.boardId.toLowerCase(),
+        version: body.version,
+        tokens: read,
+        ignoring: ignoring.map((id) => id.toLowerCase()),
+      }
+    : null;
+}
+
+export type ActivateBody = { boardId: string };
+
+/** Reads the body of an activate request, or returns null. The id comes back lowercase. */
+export function parseActivateBody(body: unknown): ActivateBody | null {
+  return isRecord(body) && isUuid(body.boardId) ? { boardId: body.boardId.toLowerCase() } : null;
 }
 
 export type RemoveBody = { boardId: string; tokenId: string; version: number };

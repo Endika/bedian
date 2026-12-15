@@ -310,3 +310,17 @@ describe('the view', () => {
     expect(reply.ok && reply.fog).toBe(encodeFog(store.fog));
   });
 });
+
+describe('a board that is not the active one', () => {
+  test('is not there for a player, who is told nothing of it', async () => {
+    const { view } = setup(table({ active: false }));
+    expect(await view('u1')).toStrictEqual({ ok: false, error: 'board_not_found' });
+  });
+
+  test('the game master sees it as the party, as a player and as themselves', async () => {
+    const { view } = setup(table({ active: false }));
+    for (const as of ['party', 'gm', ANA]) {
+      expect(await view('gm', as)).toMatchObject({ ok: true, viewer: as });
+    }
+  });
+});
