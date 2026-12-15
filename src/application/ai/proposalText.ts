@@ -53,7 +53,7 @@ const REASONS: Readonly<Record<string, string>> = {
 
 /** What each call of an approved proposal came to, in a line each. */
 export function describeReport(report: GmToolReport): string {
-  const name = report.name ?? '';
+  const name = String(report.name);
   if (report.ok) return DONE[name] ?? 'Acción hecha.';
   return `${NOT_DONE[name] ?? 'No se pudo hacer una acción'}: ${REASONS[report.code] ?? 'algo ha fallado'}.`;
 }

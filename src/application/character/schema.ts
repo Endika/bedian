@@ -30,6 +30,9 @@ export const string: Parser<string> = (value) => (typeof value === 'string' ? va
 export const integer: Parser<number> = (value) =>
   Number.isInteger(value) ? (value as number) : fail();
 
+export const finite: Parser<number> = (value) =>
+  Number.isFinite(value) ? (value as number) : fail();
+
 export const boolean: Parser<boolean> = (value) => (typeof value === 'boolean' ? value : fail());
 
 export const literal =

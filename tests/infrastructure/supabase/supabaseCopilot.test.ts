@@ -33,7 +33,9 @@ const narrationRow = {
 
 type Reply = { data?: unknown; error?: unknown } | { throws: unknown };
 
-function fakeApi(replies: { invoke?: Reply; rpc?: Reply; table?: Reply } = {}) {
+function fakeApi(
+  replies: { invoke?: Reply; rpc?: Reply | ((fn: string) => Reply); table?: Reply } = {},
+) {
   const calls: unknown[] = [];
   const settle = async (reply: Reply = { data: null }) => {
     if ('throws' in reply) throw reply.throws;
@@ -48,7 +50,7 @@ function fakeApi(replies: { invoke?: Reply; rpc?: Reply; table?: Reply } = {}) {
     },
     rpc(fn: string, args: unknown) {
       calls.push({ fn, args });
-      return settle(replies.rpc);
+      return settle(typeof replies.rpc === 'function' ? replies.rpc(fn) : replies.rpc);
     },
     from(table: string) {
       return {
@@ -223,6 +225,40 @@ describe('approve', () => {
   });
 });
 
+const BUDGET = { ok: false, error: 'out_of_budget' };
+const budgetError = httpError('out_of_budget');
+
+describe('a failure that has a code keeps it', () => {
+  test('on every question, even when the answer that comes with it would be readable', async () => {
+    const error = budgetError;
+    const approve = createSupabaseCopilot(
+      fakeApi({ invoke: { data: { tools: [] }, error } }).api,
+    ).approve({ campaignId: CAMPAIGN, proposalId: ID });
+    const discard = createSupabaseCopilot(fakeApi({ rpc: { data: true, error } }).api).discard(ID);
+    const waiting = createSupabaseCopilot(fakeApi({ rpc: { data: true, error } }).api).waiting(
+      CAMPAIGN,
+    );
+    const narrations = createSupabaseCopilot(
+      fakeApi({ table: { data: [], error } }).api,
+    ).narrations(CAMPAIGN);
+    expect(await Promise.all([approve, discard, waiting, narrations])).toStrictEqual([
+      BUDGET,
+      BUDGET,
+      BUDGET,
+      BUDGET,
+    ]);
+  });
+
+  test('on either export, even when the rows that come with it are readable', async () => {
+    for (const failing of ['export_gm_proposals', 'export_table_narrations']) {
+      const { api } = fakeApi({
+        rpc: (fn) => (fn === failing ? { data: [], error: budgetError } : { data: [] }),
+      });
+      expect(await createSupabaseCopilot(api).exportMine()).toStrictEqual(BUDGET);
+    }
+  });
+});
+
 describe('discard', () => {
   test('asks the database to throw the proposal away', async () => {
     const { api, calls } = fakeApi({ rpc: { data: true } });
@@ -333,6 +369,16 @@ describe('exportMine', () => {
   test('rows that are not objects, or a failure, are not a partial export', async () => {
     for (const rpc of [{ data: 'x' }, { data: [1] }, { data: [null] }, { error: { code: 'x' } }]) {
       expect(await createSupabaseCopilot(fakeApi({ rpc }).api).exportMine()).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    }
+  });
+
+  test('rows of only one of the two exports are not an export', async () => {
+    for (const odd of ['export_gm_proposals', 'export_table_narrations']) {
+      const { api } = fakeApi({ rpc: (fn) => ({ data: fn === odd ? 'x' : [] }) });
+      expect(await createSupabaseCopilot(api).exportMine()).toStrictEqual({
         ok: false,
         error: 'unknown',
       });

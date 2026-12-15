@@ -103,6 +103,35 @@ describe('approving a proposal', () => {
     ]);
   });
 
+  test('checks the corrected texts against the speakers of the proposal, and only those', async () => {
+    const { proposals, boards, propose } = setup();
+    const made = await propose(
+      [],
+      [
+        { kind: 'narration', text: 'La puerta cruje.' },
+        { kind: 'speech', speakerId: 'npc1', text: 'Alto.' },
+        { kind: 'speech', speakerId: 'npc2', text: 'Quieto.' },
+      ],
+    );
+    if (!made.ok) throw new Error('no proposal');
+    const asked: (readonly string[])[] = [];
+    const handler = createProposalHandler({
+      roles: boards,
+      proposals,
+      tools: GM_TOOLS,
+      validateNarration: (raw, speakerIds) => {
+        asked.push(speakerIds);
+        return validateNarration(raw, speakerIds);
+      },
+      validateToolCall,
+      run: async () => {
+        throw new Error('nothing should run');
+      },
+    });
+    await handler(GM, approve(made.id, { texts: ['a', 'b', 'c'] }));
+    expect(asked).toStrictEqual([['npc1', 'npc2']]);
+  });
+
   test('publishes the text the gm settled on, block by block, marked as edited', async () => {
     const { handler, proposals, propose } = setup();
     const made = await propose(
