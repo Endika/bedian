@@ -1,5 +1,6 @@
 import type { CampaignRole } from '../../campaign/CampaignAccess';
 import type { Seat } from '../../campaign/CampaignSeats';
+import { principalOf } from '../../campaign/seats';
 
 /** The whole board, as only the game master sees it. */
 export const GM_VIEWER = 'gm';
@@ -13,18 +14,17 @@ const PARTY_VIEWPOINT_LABEL = 'El grupo';
 
 /** Where the game master may look from: the whole board, the party, and each person with a character at the table. */
 export function viewpointOptions(seats: readonly Seat[]): ViewpointOption[] {
-  const people = seats.flatMap((seat) =>
-    seat.userId !== null && seat.characterName !== null
+  const people = seats.flatMap((seat) => {
+    const principal = principalOf(seat);
+    return seat.userId !== null && principal !== null
       ? [
           {
             value: seat.userId,
-            label: seat.displayName
-              ? `${seat.characterName} (${seat.displayName})`
-              : seat.characterName,
+            label: seat.displayName ? `${principal.name} (${seat.displayName})` : principal.name,
           },
         ]
-      : [],
-  );
+      : [];
+  });
   return [
     { value: GM_VIEWER, label: GM_VIEWPOINT_LABEL },
     { value: PARTY_VIEWER, label: PARTY_VIEWPOINT_LABEL },

@@ -1,5 +1,5 @@
 begin;
-select plan(92);
+select plan(86);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -126,7 +126,7 @@ select throws_ok($$ select public.remove_seat(current_setting('t.seat2')::uuid) 
 select throws_ok($$ select public.create_invite(current_setting('t.seat2')::uuid) $$, '42501', null, 'nor invite');
 select throws_ok($$ select public.release_seat(current_setting('t.seat2')::uuid) $$, '42501', null, 'nor release');
 select throws_ok($$ select public.leave_seat(current_setting('t.seat2')::uuid) $$, '42501', null, 'nor leave a seat that is not theirs');
-select throws_ok($$ select public.set_seat_character(current_setting('t.seat2')::uuid, null) $$, '42501', null, 'nor set its character');
+select throws_ok($$ select public.assign_seat_character(current_setting('t.seat2')::uuid, 'c1000000-0000-0000-0000-000000000003') $$, '42501', null, 'nor cast it');
 select is(
   (select count(*)::int from public.campaign_seats),
   8,
@@ -141,7 +141,7 @@ select throws_ok($$ select public.remove_seat(current_setting('t.seat2')::uuid) 
 select throws_ok($$ select public.create_invite(current_setting('t.seat2')::uuid) $$, '42501', null, 'nor invite');
 select throws_ok($$ select public.release_seat(current_setting('t.seat2')::uuid) $$, '42501', null, 'nor release');
 select throws_ok($$ select public.leave_seat(current_setting('t.seat2')::uuid) $$, '42501', null, 'nor leave');
-select throws_ok($$ select public.set_seat_character(current_setting('t.seat2')::uuid, null) $$, '42501', null, 'nor set a character');
+select throws_ok($$ select public.assign_seat_character(current_setting('t.seat2')::uuid, 'c1000000-0000-0000-0000-000000000003') $$, '42501', null, 'nor cast it');
 select is((select count(*)::int from public.export_seats()), 0, 'a non-member exports no seats');
 
 -- wrong tokens all fail the same way
@@ -184,22 +184,13 @@ select is(
   'bob still holds one seat'
 );
 
--- bob picks a character
-select throws_ok($$ select public.set_seat_character(current_setting('t.seat1')::uuid, 'c1000000-0000-0000-0000-000000000003') $$, '42501', null, 'someone else''s character is refused');
-select throws_ok($$ select public.set_seat_character(current_setting('t.seat1')::uuid, 'c1000000-0000-0000-0000-000000000002') $$, '22023', null, 'a character of another ruleset is refused');
-select throws_ok($$ select public.set_seat_character(current_setting('t.seat1')::uuid, gen_random_uuid()) $$, '42501', null, 'a character that does not exist is refused');
-select lives_ok($$ select public.set_seat_character(current_setting('t.seat1')::uuid, 'c1000000-0000-0000-0000-000000000001') $$, 'bob picks his own character');
-select is(
-  (select character_id from public.campaign_seats where id = current_setting('t.seat1')::uuid),
-  'c1000000-0000-0000-0000-000000000001'::uuid,
-  'the seat shows it'
-);
-select throws_ok($$ select public.set_seat_character(current_setting('t.seat2')::uuid, null) $$, '42501', null, 'bob cannot touch a free seat');
+-- bob does not pick a character: only the gm casts
+select throws_ok($$ select public.assign_seat_character(current_setting('t.seat1')::uuid, 'c1000000-0000-0000-0000-000000000001') $$, '42501', null, 'bob cannot cast his own seat');
 select is((select count(*)::int from public.export_seats()), 1, 'bob exports his one seat');
 select is(
   (select to_jsonb(s) from public.export_seats() s),
-  jsonb_build_object('campaign_id', 'a0000000-0000-0000-0000-000000000001', 'controller', 'player', 'position', 1, 'character_id', 'c1000000-0000-0000-0000-000000000001'),
-  'with campaign, controller, position and character only'
+  jsonb_build_object('campaign_id', 'a0000000-0000-0000-0000-000000000001', 'controller', 'player', 'position', 1, 'characters', '[]'::jsonb, 'character_id', null),
+  'with campaign, controller, position and the cast only (and the principal for the old web)'
 );
 select throws_ok($$ select public.remove_seat(current_setting('t.seat1')::uuid) $$, '42501', null, 'bob cannot remove his seat');
 select throws_ok($$ select public.release_seat(current_setting('t.seat1')::uuid) $$, '42501', null, 'nor release it');
@@ -248,13 +239,12 @@ select is((select count(*)::int from public.campaign_members where user_id = 'dd
 
 -- leave: carol frees her seat and stops being a member
 set local request.jwt.claims = '{"sub":"cccccccc-cccc-cccc-cccc-cccccccccccc","role":"authenticated"}';
-select lives_ok($$ select public.set_seat_character(current_setting('t.seat2')::uuid, 'c1000000-0000-0000-0000-000000000003') $$, 'carol picks a character');
 select lives_ok($$ select public.leave_seat(current_setting('t.seat2')::uuid) $$, 'carol leaves');
 reset role;
 select is(
-  (select user_id is null and character_id is null from public.campaign_seats where id = current_setting('t.seat2')::uuid),
+  (select user_id is null from public.campaign_seats where id = current_setting('t.seat2')::uuid),
   true,
-  'the seat is free and has no character'
+  'the seat is free'
 );
 set local role authenticated;
 select is((select count(*)::int from public.campaign_members where user_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc'), 0, 'carol is no longer a member');
@@ -266,7 +256,7 @@ set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","r
 select throws_ok($$ select public.release_seat((select id from public.campaign_seats where controller = 'ai' limit 1)) $$, '22023', null, 'an AI seat is not released');
 select lives_ok($$ select public.release_seat(current_setting('t.seat1')::uuid) $$, 'the gm releases bob''s seat');
 select is((select count(*)::int from public.campaign_members where user_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'), 0, 'bob is no longer a member');
-select is((select character_id from public.campaign_seats where id = current_setting('t.seat1')::uuid), null, 'his character left with him');
+select is((select count(*)::int from public.seat_characters where seat_id = current_setting('t.seat1')::uuid), 0, 'his seat has no cast');
 select is((select count(*)::int from public.campaign_members where user_id = 'dddddddd-dddd-dddd-dddd-dddddddddddd'), 1, 'dan, who had no seat, is untouched');
 
 -- release drops the open invites
@@ -317,18 +307,19 @@ select throws_ok(
   '23505', null, 'a person holds one seat per table'
 );
 
--- account deletion frees the seat and drops the character
-update public.campaign_seats set character_id = null where id = current_setting('t.seat2')::uuid;
-update public.campaign_seats set user_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc', character_id = 'c1000000-0000-0000-0000-000000000003'
+-- account deletion frees the seat and drops the cast
+update public.campaign_seats set user_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc'
   where id = current_setting('t.seat2')::uuid;
+insert into public.seat_characters (seat_id, character_id, principal)
+  values (current_setting('t.seat2')::uuid, 'c1000000-0000-0000-0000-000000000003', true);
 insert into public.campaign_members (campaign_id, user_id, role) values ('a0000000-0000-0000-0000-000000000001', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'player');
 set local role service_role;
 select lives_ok($$ select public.delete_account_of('cccccccc-cccc-cccc-cccc-cccccccccccc') $$, 'an account with a seat can be deleted');
 reset role;
 select is(
-  (select user_id is null and character_id is null from public.campaign_seats where id = current_setting('t.seat2')::uuid),
+  (select user_id is null and not exists (select 1 from public.seat_characters where seat_id = current_setting('t.seat2')::uuid) from public.campaign_seats where id = current_setting('t.seat2')::uuid),
   true,
-  'its seat is free and has no character'
+  'its seat is free and has no cast'
 );
 select is((select count(*)::int from public.campaign_members where user_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc'), 0, 'its membership is gone');
 

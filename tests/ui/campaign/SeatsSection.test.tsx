@@ -36,7 +36,7 @@ describe('everybody reads the seats', () => {
     await world.sit(BEN, seats[0] as string, ME);
     await world.sit(BEN, seats[2] as string, CAI);
     const aldara = await world.character(CAI, 'Aldara');
-    value(await world.store.as(CAI).setSeatCharacter(seats[2] as string, aldara));
+    value(await world.store.as(BEN).assignCharacter(seats[2] as string, aldara));
     renderApp(open(id), world.props);
     await screen.findByRole('heading', { level: 3, name: 'Plaza 1' });
     const items = screen.getAllByRole('listitem').filter((item) => item.querySelector('h3'));
@@ -52,6 +52,7 @@ describe('everybody reads the seats', () => {
     expect(within(seatItem(2)).getByText('Sin ficha')).toBeTruthy();
     expect(within(seatItem(3)).getByText('Cai')).toBeTruthy();
     expect(within(seatItem(3)).getByText('Aldara')).toBeTruthy();
+    expect(within(seatItem(3)).getByText('Principal')).toBeTruthy();
     expect(within(seatItem(4)).getByText('Plaza libre')).toBeTruthy();
     expect(within(seatItem(4)).queryByText('Sin ficha')).toBeNull();
   });
@@ -102,7 +103,7 @@ describe('everybody reads the seats', () => {
     await screen.findByRole('heading', { level: 3, name: 'Plaza 2' });
     for (const position of [2, 3]) {
       expect(within(seatItem(position)).queryAllByRole('button')).toHaveLength(0);
-      expect(within(seatItem(position)).queryByLabelText('Elegir ficha')).toBeNull();
+      expect(within(seatItem(position)).queryByLabelText('Añadir personaje')).toBeNull();
     }
     expect(screen.queryByRole('button', { name: /Añadir plaza/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Invitar/ })).toBeNull();
@@ -376,95 +377,13 @@ describe('the gm invites', () => {
   });
 });
 
-describe('the person in a seat', () => {
+describe('the person in a seat leaves', () => {
   async function seated() {
     const world = await seatsWorld();
     const { id, seats } = await world.table(BEN, ['player', 'player']);
     await world.sit(BEN, seats[0] as string, ME);
     return { world, id, seat: seats[0] as string };
   }
-
-  test('chooses among their own characters of the ruleset, and none', async () => {
-    const { world, id, seat } = await seated();
-    const aldara = await world.character(ME, 'Aldara');
-    await world.character(ME, 'Foránea', 'other-rules');
-    await world.character(BEN, 'De Ben');
-    renderApp(open(id), world.props);
-    const select = (await screen.findByLabelText('Elegir ficha')) as HTMLSelectElement;
-    expect([...select.options].map((option) => option.textContent)).toStrictEqual([
-      'Sin ficha',
-      'Aldara',
-    ]);
-    expect(select.value).toBe('');
-    fireEvent.change(select, { target: { value: aldara } });
-    expect(await screen.findByText('Ficha elegida.')).toBeTruthy();
-    await focusOn(() => screen.getByLabelText('Elegir ficha'));
-    await waitFor(() =>
-      expect((screen.getByLabelText('Elegir ficha') as HTMLSelectElement).value).toBe(aldara),
-    );
-    expect(world.store.rows(id)[0]?.characterId).toBe(aldara);
-    expect(within(seatItem(1)).getAllByText('Aldara')).toHaveLength(2);
-    fireEvent.change(screen.getByLabelText('Elegir ficha'), { target: { value: '' } });
-    expect(await screen.findByText('La plaza se queda sin ficha.')).toBeTruthy();
-    await waitFor(() => expect(world.store.rows(id)[0]?.characterId).toBeNull());
-    expect(seat).toBeTruthy();
-  });
-
-  test('a refusal is told', async () => {
-    const { world, id } = await seated();
-    const aldara = await world.character(ME, 'Aldara');
-    const seats: CampaignSeats = {
-      ...world.props.seats,
-      setSeatCharacter: () => Promise.resolve({ ok: false, error: 'forbidden' }),
-    };
-    renderApp(open(id), world.withSeats(seats));
-    fireEvent.change(await screen.findByLabelText('Elegir ficha'), { target: { value: aldara } });
-    expect(await screen.findByText(/Esa jugada no te toca/)).toBeTruthy();
-  });
-
-  test('a list of characters that fails is told, with a retry', async () => {
-    const { world, id } = await seated();
-    let fail = true;
-    const characters = {
-      ...world.props.characters,
-      list: () =>
-        fail
-          ? Promise.resolve({ ok: false as const, error: 'network' as const })
-          : world.props.characters.list(),
-    };
-    renderApp(open(id), { ...world.props, characters });
-    expect(await screen.findByText('Buscando tus fichas…')).toBeTruthy();
-    expect(await screen.findByText(/cuervos mensajeros/)).toBeTruthy();
-    fail = false;
-    fireEvent.click(screen.getAllByRole('button', { name: 'Reintentar' })[0] as HTMLElement);
-    expect(await screen.findByLabelText('Elegir ficha')).toBeTruthy();
-  });
-
-  test('a campaign list that fails, or throws, is told too', async () => {
-    const { world, id } = await seated();
-    const campaigns = {
-      ...world.props.campaigns,
-      exportAll: () => Promise.resolve({ ok: false as const, error: 'network' as const }),
-    };
-    renderApp(open(id), { ...world.props, campaigns });
-    expect(await screen.findByText(/cuervos mensajeros/)).toBeTruthy();
-    cleanup();
-    const throwing = { ...world.props.characters, list: () => Promise.reject(new Error('x')) };
-    renderApp(open(id), { ...world.props, characters: throwing });
-    expect(await screen.findByText(/dragón se ha comido/)).toBeTruthy();
-  });
-
-  test('a table missing from the export offers no characters, only the chosen one stays', async () => {
-    const { world, id } = await seated();
-    await world.character(ME, 'Aldara');
-    const campaigns = {
-      ...world.props.campaigns,
-      exportAll: () => Promise.resolve({ ok: true as const, value: [] }),
-    };
-    renderApp(open(id), { ...world.props, campaigns });
-    const select = (await screen.findByLabelText('Elegir ficha')) as HTMLSelectElement;
-    expect(select.options).toHaveLength(1);
-  });
 
   test('leaves after a confirmation, loses the table and lands on the list with a message', async () => {
     const { world, id } = await seated();
@@ -511,6 +430,173 @@ describe('the person in a seat', () => {
   });
 });
 
+describe('the gm casts the seats', () => {
+  async function cast() {
+    const world = await seatsWorld();
+    const { id, seats } = await world.table(ME, ['player', 'ai', 'player']);
+    await world.sit(ME, seats[0] as string, BEN);
+    const aldara = await world.character(BEN, 'Aldara');
+    const boro = await world.character(BEN, 'Boro');
+    await world.character(BEN, 'Foránea', 'other-rules');
+    await world.character(CAI, 'De Cai');
+    const robo = await world.character(ME, 'Robo');
+    renderApp(open(id), world.props);
+    await screen.findByLabelText('Añadir personaje', { selector: `#seat-${seats[0]}-cast-pick` });
+    return { world, id, seats: seats as string[], aldara, boro, robo };
+  }
+
+  const adder = (position: number) =>
+    within(seatItem(position)).getByLabelText('Añadir personaje') as HTMLSelectElement;
+  const optionNames = (position: number) =>
+    [...adder(position).options].map((option) => option.textContent);
+
+  test('offers the sheets of the person of the ruleset, and none else, and adds one', async () => {
+    const { world, id, aldara } = await cast();
+    expect(optionNames(1)).toStrictEqual(['Elige una ficha', 'Aldara', 'Boro']);
+    const add = within(seatItem(1)).getByRole('button', { name: 'Añadir a la plaza 1' });
+    expect((add as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(adder(1), { target: { value: aldara } });
+    expect((add as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(add);
+    expect(await screen.findByText('Personaje asignado a la plaza 1.')).toBeTruthy();
+    await focusOn(() =>
+      within(seatItem(1)).getByRole('group', { name: 'Personajes de la plaza 1' }),
+    );
+    await waitFor(() => expect(optionNames(1)).toStrictEqual(['Elige una ficha', 'Boro']));
+    expect(adder(1).value).toBe('');
+    expect((add as HTMLButtonElement).disabled).toBe(true);
+    expect(world.store.rows(id)[0]?.cast).toStrictEqual([{ characterId: aldara, principal: true }]);
+    expect(within(seatItem(1)).getByText('Principal')).toBeTruthy();
+    expect(within(seatItem(1)).queryByText('Sin ficha')).toBeNull();
+  });
+
+  test('casts several, makes another the principal and takes one out', async () => {
+    const { world, id, aldara, boro } = await cast();
+    for (const sheet of [aldara, boro]) {
+      fireEvent.change(adder(1), { target: { value: sheet } });
+      fireEvent.click(within(seatItem(1)).getByRole('button', { name: 'Añadir a la plaza 1' }));
+      await waitFor(() => expect(world.store.rows(id)[0]?.cast.at(-1)?.characterId).toBe(sheet));
+    }
+    await screen.findByText('Boro');
+    expect(
+      within(seatItem(1)).queryByRole('button', { name: 'Hacer principal a Aldara' }),
+    ).toBeNull();
+    fireEvent.click(within(seatItem(1)).getByRole('button', { name: 'Hacer principal a Boro' }));
+    expect(
+      await screen.findByText('Boro es ahora el personaje principal de la plaza 1.'),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(world.store.rows(id)[0]?.cast.map((one) => one.principal)).toStrictEqual([
+        false,
+        true,
+      ]),
+    );
+    const names = within(seatItem(1))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent);
+    expect(names[0]).toContain('Boro');
+    expect(names[0]).toContain('Principal');
+    fireEvent.click(within(seatItem(1)).getByRole('button', { name: 'Quitar a Boro de la plaza' }));
+    expect(await screen.findByText('Boro ya no juega en la plaza 1.')).toBeTruthy();
+    await waitFor(() =>
+      expect(world.store.rows(id)[0]?.cast).toStrictEqual([
+        { characterId: aldara, principal: true },
+      ]),
+    );
+  });
+
+  test('an AI seat is cast with the sheets of the gm', async () => {
+    const { world, id, robo } = await cast();
+    expect(optionNames(2)).toStrictEqual(['Elige una ficha', 'Robo']);
+    fireEvent.change(adder(2), { target: { value: robo } });
+    fireEvent.click(within(seatItem(2)).getByRole('button', { name: 'Añadir a la plaza 2' }));
+    await waitFor(() => expect(world.store.rows(id)[1]?.cast).toHaveLength(1));
+    expect(await within(seatItem(2)).findByText('Principal')).toBeTruthy();
+  });
+
+  test('a free seat has nobody to cast', async () => {
+    await cast();
+    const free = seatItem(3);
+    expect(within(free).queryByRole('group')).toBeNull();
+    expect(within(free).queryByLabelText('Añadir personaje')).toBeNull();
+  });
+
+  test('says when no sheet is left to cast', async () => {
+    const world = await seatsWorld();
+    const { id, seats } = await world.table(ME, ['player']);
+    await world.sit(ME, seats[0] as string, BEN);
+    const only = await world.character(BEN, 'Aldara');
+    value(await world.store.as(ME).assignCharacter(seats[0] as string, only));
+    renderApp(open(id), world.props);
+    expect(await screen.findByText(/No quedan fichas por asignar/)).toBeTruthy();
+    expect(screen.queryByLabelText('Añadir personaje')).toBeNull();
+  });
+
+  test('a refusal is told and nothing changes', async () => {
+    const { world, id, seats, aldara } = await cast();
+    cleanup();
+    const refusing: CampaignSeats = {
+      ...world.props.seats,
+      assignCharacter: () => Promise.resolve({ ok: false, error: 'forbidden' }),
+    };
+    renderApp(open(id), world.withSeats(refusing));
+    await screen.findByLabelText('Añadir personaje', { selector: `#seat-${seats[0]}-cast-pick` });
+    fireEvent.change(adder(1), { target: { value: aldara } });
+    fireEvent.click(within(seatItem(1)).getByRole('button', { name: 'Añadir a la plaza 1' }));
+    expect(await screen.findByText(/Esa jugada no te toca/)).toBeTruthy();
+    expect(world.store.rows(id)[0]?.cast).toStrictEqual([]);
+  });
+
+  test('a list of candidates that fails is told, with a retry; one that throws is unknown', async () => {
+    const world = await seatsWorld();
+    const { id } = await world.table(ME, ['player']);
+    let fail = true;
+    const failing: CampaignSeats = {
+      ...world.props.seats,
+      listCastable: (campaignId) =>
+        fail
+          ? Promise.resolve({ ok: false, error: 'network' })
+          : world.props.seats.listCastable(campaignId),
+    };
+    renderApp(open(id), world.withSeats(failing));
+    expect(await screen.findByText(/cuervos mensajeros/)).toBeTruthy();
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    await waitFor(() => expect(screen.queryByText(/cuervos mensajeros/)).toBeNull());
+    cleanup();
+    const throwing: CampaignSeats = {
+      ...world.props.seats,
+      listCastable: () => Promise.reject(new Error('boom')),
+    };
+    renderApp(open(id), world.withSeats(throwing));
+    expect(await screen.findByText(/dragón se ha comido/)).toBeTruthy();
+  });
+
+  test('the person in the seat and the others only read who plays what', async () => {
+    const world = await seatsWorld();
+    const { id, seats } = await world.table(BEN, ['player', 'player']);
+    await world.sit(BEN, seats[0] as string, ME);
+    await world.sit(BEN, seats[1] as string, CAI);
+    const aldara = await world.character(ME, 'Aldara');
+    const mula = await world.character(ME, 'Mula');
+    value(await world.store.as(BEN).assignCharacter(seats[0] as string, aldara));
+    value(await world.store.as(BEN).assignCharacter(seats[0] as string, mula));
+    const listed = vi.spyOn(world.props.seats, 'listCastable');
+    renderApp(open(id), world.props);
+    await screen.findByText('Mula');
+    const mine = within(seatItem(1));
+    expect(mine.getByRole('group', { name: 'Personajes de la plaza 1' })).toBeTruthy();
+    expect(mine.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
+      'AldaraPrincipal',
+      'Mula',
+    ]);
+    expect(mine.queryByRole('button', { name: /principal|Quitar a|Añadir/ })).toBeNull();
+    expect(within(seatItem(2)).getByText('Sin ficha')).toBeTruthy();
+    expect(screen.queryByLabelText('Añadir personaje')).toBeNull();
+    expect(listed).not.toHaveBeenCalled();
+  });
+});
+
 beforeEach(() => {
   cleanup();
 });
@@ -542,5 +628,34 @@ describe('an answer that comes after the table changed', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.getAllByText('Compañero IA')).toHaveLength(2);
     expect(screen.queryByText('Plaza libre')).toBeNull();
+  });
+});
+
+describe('a list of candidates that comes after the table changed', () => {
+  test.each([
+    ['arrives', (resolve: (value: never) => void) => resolve({ ok: true, value: [] } as never)],
+    ['fails', (_: unknown, reject: (reason: Error) => void) => reject(new Error('late'))],
+  ])('is ignored when it %s', async (_name, settle) => {
+    const world = await seatsWorld();
+    const first = await world.table(ME, ['ai'], 'Primera');
+    const second = await world.table(ME, ['ai', 'ai'], 'Segunda');
+    const pending: (() => void)[] = [];
+    const seats: CampaignSeats = {
+      ...world.props.seats,
+      listCastable: (campaignId) =>
+        campaignId === first.id
+          ? new Promise((resolve, reject) => {
+              pending.push(() => settle(resolve as never, reject));
+            })
+          : world.props.seats.listCastable(campaignId),
+    };
+    renderApp(open(first.id), world.withSeats(seats));
+    await waitFor(() => expect(pending.length).toBeGreaterThan(0));
+    window.history.pushState({}, '', open(second.id));
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await screen.findByRole('heading', { level: 3, name: 'Plaza 2' });
+    for (const finish of pending) finish();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByText(/dragón se ha comido/)).toBeNull();
   });
 });

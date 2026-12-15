@@ -12,8 +12,7 @@ const row = (overrides = {}) => ({
   position: 1,
   user_id: 'u1',
   display_name: 'Ben',
-  character_id: 'c1',
-  character_name: 'Aldara',
+  characters: [{ id: 'c1', name: 'Aldara', principal: true }],
   is_me: true,
   ...overrides,
 });
@@ -29,8 +28,7 @@ describe('list', () => {
           position: 2,
           user_id: null,
           display_name: null,
-          character_id: null,
-          character_name: null,
+          characters: [],
           is_me: false,
         }),
       ],
@@ -44,8 +42,7 @@ describe('list', () => {
           position: 1,
           userId: 'u1',
           displayName: 'Ben',
-          characterId: 'c1',
-          characterName: 'Aldara',
+          characters: [{ id: 'c1', name: 'Aldara', principal: true }],
           isMe: true,
         },
         {
@@ -54,13 +51,22 @@ describe('list', () => {
           position: 2,
           userId: null,
           displayName: null,
-          characterId: null,
-          characterName: null,
+          characters: [],
           isMe: false,
         },
       ],
     });
     expect(api.calls).toStrictEqual([{ fn: 'list_seats', args: { p_campaign: CAMPAIGN } }]);
+  });
+
+  test('a character with no name on its sheet is called unnamed', async () => {
+    const api = createFakeSeatsApi({
+      seats: [row({ characters: [{ id: 'c1', name: null, principal: false }] })],
+    });
+    const listed = await createSupabaseSeats(api).list(CAMPAIGN);
+    expect(listed.ok && listed.value[0]?.characters).toStrictEqual([
+      { id: 'c1', name: 'Sin nombre', principal: false },
+    ]);
   });
 
   test('an empty list is a table without seats', async () => {
@@ -77,8 +83,15 @@ describe('list', () => {
     ['a position that is not a number', { position: '1' }],
     ['a user that is not text', { user_id: 1 }],
     ['a display name that is not text', { display_name: 1 }],
-    ['a character that is not text', { character_id: 1 }],
-    ['a character name that is not text', { character_name: 1 }],
+    ['characters that are not a list', { characters: null }],
+    ['a character that is not an object', { characters: ['c1'] }],
+    ['a character that is null', { characters: [null] }],
+    ['a character without an id', { characters: [{ name: 'A', principal: true }] }],
+    ['a character name that is not text', { characters: [{ id: 'c', name: 1, principal: true }] }],
+    [
+      'a principal flag that is not a boolean',
+      { characters: [{ id: 'c', name: 'A', principal: 1 }] },
+    ],
     ['an is_me that is not a boolean', { is_me: 'yes' }],
   ])('a row with %s is unknown, whatever the other rows are', async (_name, bad) => {
     const api = createFakeSeatsApi({ seats: [row(), row(bad as object)] });
@@ -158,14 +171,16 @@ describe('the calls that answer with nothing', () => {
     expect(await seats.removeSeat(ID)).toStrictEqual(done);
     expect(await seats.leaveSeat(ID)).toStrictEqual(done);
     expect(await seats.releaseSeat(ID)).toStrictEqual(done);
-    expect(await seats.setSeatCharacter(ID, 'c1')).toStrictEqual(done);
-    expect(await seats.setSeatCharacter(ID, null)).toStrictEqual(done);
+    expect(await seats.assignCharacter(ID, 'c1')).toStrictEqual(done);
+    expect(await seats.unassignCharacter(ID, 'c1')).toStrictEqual(done);
+    expect(await seats.setPrincipal(ID, 'c1')).toStrictEqual(done);
     expect(api.calls).toStrictEqual([
       { fn: 'remove_seat', args: { p_seat: ID } },
       { fn: 'leave_seat', args: { p_seat: ID } },
       { fn: 'release_seat', args: { p_seat: ID } },
-      { fn: 'set_seat_character', args: { p_seat: ID, p_character: 'c1' } },
-      { fn: 'set_seat_character', args: { p_seat: ID, p_character: null } },
+      { fn: 'assign_seat_character', args: { p_seat: ID, p_character: 'c1' } },
+      { fn: 'unassign_seat_character', args: { p_seat: ID, p_character: 'c1' } },
+      { fn: 'set_principal_character', args: { p_seat: ID, p_character: 'c1' } },
     ]);
   });
 
@@ -174,7 +189,9 @@ describe('the calls that answer with nothing', () => {
     expect(await seats.removeSeat(ID)).toStrictEqual(failed('forbidden'));
     expect(await seats.leaveSeat(ID)).toStrictEqual(failed('forbidden'));
     expect(await seats.releaseSeat(ID)).toStrictEqual(failed('forbidden'));
-    expect(await seats.setSeatCharacter(ID, null)).toStrictEqual(failed('forbidden'));
+    expect(await seats.assignCharacter(ID, 'c1')).toStrictEqual(failed('forbidden'));
+    expect(await seats.unassignCharacter(ID, 'c1')).toStrictEqual(failed('forbidden'));
+    expect(await seats.setPrincipal(ID, 'c1')).toStrictEqual(failed('forbidden'));
     const thrown = createSupabaseSeats(createFakeSeatsApi({ rpcThrows: new TypeError('x') }));
     expect(await thrown.leaveSeat(ID)).toStrictEqual(failed('network'));
   });
@@ -185,17 +202,24 @@ describe('exportMine', () => {
     campaign_id: CAMPAIGN,
     controller: 'player' as const,
     position: 2,
-    character_id: null,
+    characters: [],
     ...overrides,
   });
 
   test('maps the seats of the person', async () => {
-    const api = createFakeSeatsApi({ exported: [exported(), exported({ character_id: 'c1' })] });
+    const api = createFakeSeatsApi({
+      exported: [exported(), exported({ characters: [{ id: 'c1', principal: true }] })],
+    });
     expect(await createSupabaseSeats(api).exportMine()).toStrictEqual({
       ok: true,
       value: [
-        { campaignId: CAMPAIGN, controller: 'player', position: 2, characterId: null },
-        { campaignId: CAMPAIGN, controller: 'player', position: 2, characterId: 'c1' },
+        { campaignId: CAMPAIGN, controller: 'player', position: 2, characters: [] },
+        {
+          campaignId: CAMPAIGN,
+          controller: 'player',
+          position: 2,
+          characters: [{ id: 'c1', principal: true }],
+        },
       ],
     });
     expect(api.calls).toStrictEqual([{ fn: 'export_seats', args: undefined }]);
@@ -205,7 +229,9 @@ describe('exportMine', () => {
     ['a campaign that is not text', { campaign_id: 1 }],
     ['a controller that is neither', { controller: 'x' }],
     ['a position that is not valid', { position: 0 }],
-    ['a character that is not text', { character_id: 1 }],
+    ['characters that are not a list', { characters: {} }],
+    ['a character with an id that is not text', { characters: [{ id: 1, principal: true }] }],
+    ['a character with no principal flag', { characters: [{ id: 'c1' }] }],
   ])('a row with %s is unknown', async (_name, bad) => {
     const api = createFakeSeatsApi({ exported: [exported(), exported(bad as object)] });
     expect(await createSupabaseSeats(api).exportMine()).toStrictEqual(failed('unknown'));
@@ -217,5 +243,49 @@ describe('exportMine', () => {
     );
     const api = createFakeSeatsApi({ exported: [], rpcError: { code: '42501' } });
     expect(await createSupabaseSeats(api).exportMine()).toStrictEqual(failed('forbidden'));
+  });
+});
+
+describe('listCastable', () => {
+  const candidate = (overrides = {}) => ({
+    seat_id: 's1',
+    character_id: 'c1',
+    character_name: 'Aldara',
+    ...overrides,
+  });
+
+  test('asks for the candidates of the campaign and maps them', async () => {
+    const api = createFakeSeatsApi({
+      castable: [candidate(), candidate({ character_id: 'c2', character_name: null })],
+    });
+    expect(await createSupabaseSeats(api).listCastable(CAMPAIGN)).toStrictEqual({
+      ok: true,
+      value: [
+        { seatId: 's1', characterId: 'c1', name: 'Aldara' },
+        { seatId: 's1', characterId: 'c2', name: 'Sin nombre' },
+      ],
+    });
+    expect(api.calls).toStrictEqual([
+      { fn: 'list_castable_characters', args: { p_campaign: CAMPAIGN } },
+    ]);
+  });
+
+  test.each([
+    ['a seat that is not text', { seat_id: 1 }],
+    ['a character that is not text', { character_id: 1 }],
+    ['a name that is not text', { character_name: 1 }],
+  ])('a row with %s is unknown', async (_name, bad) => {
+    const api = createFakeSeatsApi({ castable: [candidate(), candidate(bad as object)] });
+    expect(await createSupabaseSeats(api).listCastable(CAMPAIGN)).toStrictEqual(failed('unknown'));
+  });
+
+  test('an answer without rows, or an error, is a failure', async () => {
+    expect(await createSupabaseSeats(createFakeSeatsApi()).listCastable(CAMPAIGN)).toStrictEqual(
+      failed('unknown'),
+    );
+    const api = createFakeSeatsApi({ castable: [], rpcError: { code: '42501' } });
+    expect(await createSupabaseSeats(api).listCastable(CAMPAIGN)).toStrictEqual(
+      failed('forbidden'),
+    );
   });
 });

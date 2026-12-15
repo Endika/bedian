@@ -52,9 +52,9 @@ select set_config('t.free', public.add_seat('a0000000-0000-0000-0000-00000000000
 select set_config('t.seat1', public.add_ai_companion('a0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 1, '{"name":"Brunilda"}')::text, true);
 select is(current_setting('t.seat1'), current_setting('t.free'), 'the companion takes the free AI seat');
 select is(
-  (select character_id from public.campaign_seats where id = current_setting('t.free')::uuid),
+  (select character_id from public.seat_characters where seat_id = current_setting('t.free')::uuid and principal),
   'c1000000-0000-0000-0000-000000000001'::uuid,
-  'the seat holds the character'
+  'the seat casts the character as its principal'
 );
 select is(
   (select owner_id from public.characters where id = 'c1000000-0000-0000-0000-000000000001'),
@@ -104,7 +104,7 @@ reset role;
 
 -- erasing the gm's account takes the characters, and the seats are left empty
 select is(
-  (select count(*)::int from public.campaign_seats where controller = 'ai' and character_id is not null),
+  (select count(*)::int from public.campaign_seats s where s.controller = 'ai' and exists (select 1 from public.seat_characters sc where sc.seat_id = s.id)),
   3,
   'three AI seats hold a character'
 );
@@ -115,7 +115,7 @@ select is(
   'the account''s erasure takes the companions'
 );
 select is(
-  (select count(*)::int from public.campaign_seats where controller = 'ai' and character_id is not null),
+  (select count(*)::int from public.seat_characters),
   0,
   'no seat keeps a character of the erased account'
 );

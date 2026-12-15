@@ -40,6 +40,8 @@ type SceneCharacterRow = {
 
 const BOARD_COLUMNS =
   'id, name, map_snapshot, schema_version, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance)';
+/** The characters cast in the AI seats of a table: every one of them is played by the AI. */
+const AI_CAST_COLUMNS = 'character_id, campaign_seats!inner(campaign_id, controller)';
 const CHARACTER_COLUMNS = 'id, profile_id, schema_version, data, updated_at';
 
 /**
@@ -88,12 +90,14 @@ export type ServerSceneApi = {
       eq(column: 'campaign_id', value: string): Reply<{ user_id: string }[]>;
     };
   };
-  from(table: 'campaign_seats'): {
-    select(columns: 'character_id'): {
+  from(table: 'seat_characters'): {
+    select(columns: typeof AI_CAST_COLUMNS): {
       eq(
-        column: 'campaign_id',
+        column: 'campaign_seats.campaign_id',
         value: string,
-      ): { eq(column: 'controller', value: 'ai'): Reply<{ character_id: string | null }[]> };
+      ): {
+        eq(column: 'campaign_seats.controller', value: 'ai'): Reply<{ character_id: string }[]>;
+      };
     };
   };
   from(table: 'characters'): {
@@ -202,12 +206,12 @@ async function readScene(
   const members = await rowsOf(
     api.from('campaign_members').select('user_id').eq('campaign_id', campaignId),
   );
-  const aiSeats = await rowsOf(
+  const aiCast = await rowsOf(
     api
-      .from('campaign_seats')
-      .select('character_id')
-      .eq('campaign_id', campaignId)
-      .eq('controller', 'ai'),
+      .from('seat_characters')
+      .select(AI_CAST_COLUMNS)
+      .eq('campaign_seats.campaign_id', campaignId)
+      .eq('campaign_seats.controller', 'ai'),
   );
   // Only the sheets of the campaign's own members, and of its own profile: a character of anyone
   // else, or of another profile, is left out, and so is the token that points at it.
@@ -246,7 +250,7 @@ async function readScene(
           {
             character,
             token,
-            companion: aiSeats.some((seat) => seat.character_id === character.id),
+            companion: aiCast.some((cast) => cast.character_id === character.id),
           },
         ]
       : [];

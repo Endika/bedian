@@ -329,7 +329,7 @@ describe('download my data', () => {
     await waitFor(() => expect(downloads.length).toBe(1));
     const file = JSON.parse((await created[0]?.text()) ?? '');
     expect(file.seats).toStrictEqual([
-      { campaignId: id, controller: 'player', position: 2, characterId: null },
+      { campaignId: id, controller: 'player', position: 2, characters: [] },
     ]);
   });
 

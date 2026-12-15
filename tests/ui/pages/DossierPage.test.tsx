@@ -929,8 +929,7 @@ describe('asking the AI', () => {
     position,
     userId: null,
     displayName: null,
-    characterId,
-    characterName: null,
+    characters: characterId ? [{ id: characterId, name: characterId, principal: true }] : [],
     isMe: false,
   });
 

@@ -30,6 +30,10 @@ export type FakeCharacterStore = {
   overwrite(id: string, data: unknown, schemaVersion?: number): void;
   ownerOf(id: string): string | undefined;
   profileOf(id: string): string | undefined;
+  /** The name on a sheet, whoever owns it: what the database function that lists casts reads. */
+  nameOf(id: string): string;
+  /** The ids of the sheets a person owns, oldest first. */
+  idsOf(userId: string): string[];
   calls: string[];
 };
 
@@ -60,6 +64,11 @@ export function createFakeCharacterStore(options: FakeCharactersOptions = {}): F
     calls,
     ownerOf: (id) => rows.get(id)?.ownerId,
     profileOf: (id) => rows.get(id)?.profileId,
+    nameOf(id) {
+      const row = rows.get(id);
+      return (row && fromRecord({ id, ...row })?.character.name) || '';
+    },
+    idsOf: (userId) => [...rows].filter(([, row]) => row.ownerId === userId).map(([id]) => id),
 
     overwrite(id, data, schemaVersion) {
       const row = rows.get(id) as Row;

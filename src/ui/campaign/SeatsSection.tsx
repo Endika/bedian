@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useLocation } from 'preact-iso';
 import type { CampaignSummary } from '../../application/campaign/CampaignAccess';
-import type { Seat, SeatController, SeatResult } from '../../application/campaign/CampaignSeats';
+import type {
+  Castable,
+  Seat,
+  SeatController,
+  SeatResult,
+} from '../../application/campaign/CampaignSeats';
 import { inviteUrl } from '../../application/campaign/invite';
 import { FULL_TABLE_MESSAGE, seatErrorMessage } from '../../application/campaign/seatMessages';
 import {
-  characterLabel,
+  castableIn,
+  isCastable,
   isFreePersonSeat,
   isFull,
   isTakenPersonSeat,
@@ -16,9 +22,10 @@ import { summaryTitle } from '../../application/campaign/summary';
 import { appUrl, withBase } from '../../application/navigation/paths';
 import { ConfirmDialog } from '../pages/characters/ConfirmDialog';
 import { useServices } from '../services/ServicesProvider';
-import { CharacterPicker, pickerId } from './CharacterPicker';
 import { setFlash } from './flash';
 import { InviteBox } from './InviteBox';
+import { castGroupId, SeatCast } from './SeatCast';
+import { useCastable } from './useCastable';
 import { useSeats } from './useSeats';
 import '../pages/characters/sheet/sheet.css';
 import '../auth/forms.css';
@@ -49,9 +56,11 @@ const CONFIRMS: Record<
   },
 };
 
+const NO_SEATS: readonly Seat[] = [];
+
 const HEADING_ID = 'seats-heading';
 
-/** The seats of a campaign: everybody reads them; the gm manages them and whoever sits in one picks a character or leaves. */
+/** The seats of a campaign: everybody reads them and who plays what; the gm manages them and casts their characters, and whoever sits in one may leave. */
 export function SeatsSection({ campaign }: { readonly campaign: CampaignSummary }) {
   return (
     <section class="section" aria-labelledby={HEADING_ID}>
@@ -67,6 +76,7 @@ function Seats({ campaign }: { readonly campaign: CampaignSummary }) {
   const { seats: api } = useServices();
   const { route } = useLocation();
   const { state, reload } = useSeats(api, campaign.id);
+  const listed = state.status === 'ready' ? state.seats : NO_SEATS;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState('');
@@ -75,6 +85,7 @@ function Seats({ campaign }: { readonly campaign: CampaignSummary }) {
   const [focusId, setFocusId] = useState<string | null>(null);
   const alert = useRef<HTMLParagraphElement>(null);
   const isGm = campaign.role === 'gm';
+  const castable = useCastable(api, campaign.id, isGm, listed);
   const title = summaryTitle(campaign);
 
   useEffect(() => {
@@ -147,12 +158,32 @@ function Seats({ campaign }: { readonly campaign: CampaignSummary }) {
       { onDone: (token) => setInvite({ seatId: seat.id, token }), focus: null },
     );
 
-  const pick = (seat: Seat, characterId: string | null) =>
-    act(
-      () => api.setSeatCharacter(seat.id, characterId),
-      characterId === null ? 'La plaza se queda sin ficha.' : 'Ficha elegida.',
-      { focus: pickerId(seat.id) },
-    );
+  const castActions = (seat: Seat, offered: readonly Castable[]) => {
+    const cast = { focus: castGroupId(seat.id) };
+    const where = seatName(seat).toLowerCase();
+    return {
+      disabled: busy,
+      options: castableIn(seat, seats, offered),
+      onAssign: (characterId: string) =>
+        act(
+          () => api.assignCharacter(seat.id, characterId),
+          `Personaje asignado a la ${where}.`,
+          cast,
+        ),
+      onUnassign: (characterId: string, name: string) =>
+        act(
+          () => api.unassignCharacter(seat.id, characterId),
+          `${name} ya no juega en la ${where}.`,
+          cast,
+        ),
+      onPrincipal: (characterId: string, name: string) =>
+        act(
+          () => api.setPrincipal(seat.id, characterId),
+          `${name} es ahora el personaje principal de la ${where}.`,
+          cast,
+        ),
+    };
+  };
 
   const confirmed = ({ seat, kind }: Confirm) => {
     const closed = () => setConfirm(null);
@@ -194,21 +225,29 @@ function Seats({ campaign }: { readonly campaign: CampaignSummary }) {
           {full ? <p class="form-note">{FULL_TABLE_MESSAGE}</p> : null}
         </div>
       ) : null}
+      {isGm && castable.state.status === 'failed' ? (
+        <div role="alert">
+          <p class="form-error">{seatErrorMessage(castable.state.error)}</p>
+          <button type="button" class="button button-quiet" onClick={castable.retry}>
+            Reintentar
+          </button>
+        </div>
+      ) : null}
       <ul class="seat-list">
         {seats.map((seat) => {
           const name = seatName(seat);
-          const character = characterLabel(seat);
           return (
             <li key={seat.id} class="seat-item">
               <h3>{name}</h3>
               <p class="seat-occupant">{occupantLabel(seat)}</p>
-              {character === null ? null : <p class="seat-character">{character}</p>}
-              {seat.isMe ? (
-                <CharacterPicker
+              {isCastable(seat) ? (
+                <SeatCast
                   seat={seat}
-                  campaignId={campaign.id}
-                  disabled={busy}
-                  onPick={(characterId) => pick(seat, characterId)}
+                  actions={
+                    isGm && castable.state.status === 'ready'
+                      ? castActions(seat, castable.state.castable)
+                      : null
+                  }
                 />
               ) : null}
               <div class="seat-actions">

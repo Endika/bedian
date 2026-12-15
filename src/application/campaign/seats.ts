@@ -1,9 +1,7 @@
-import type { CharacterSummary } from '../character/CharacterRepository';
-import { SEAT_LIMIT, type Seat } from './CampaignSeats';
+import { type Castable, SEAT_LIMIT, type Seat, type SeatCharacter } from './CampaignSeats';
 
 export const FREE_SEAT_LABEL = 'Plaza libre';
 export const AI_SEAT_LABEL = 'Compañero IA';
-export const NO_CHARACTER_LABEL = 'Sin ficha';
 const UNNAMED_PERSON = 'Alguien';
 
 /** Who sits at a seat, as the list says it. */
@@ -12,12 +10,6 @@ export function occupantLabel(seat: Seat): string {
   if (seat.userId === null) return FREE_SEAT_LABEL;
   const name = seat.displayName ?? UNNAMED_PERSON;
   return seat.isMe ? `${name} (tú)` : name;
-}
-
-/** What a seat plays; a free seat plays nothing, so it says nothing. */
-export function characterLabel(seat: Seat): string | null {
-  if (seat.controller === 'player' && seat.userId === null) return null;
-  return seat.characterName ?? NO_CHARACTER_LABEL;
 }
 
 export function isFreePersonSeat(seat: Seat): boolean {
@@ -36,22 +28,22 @@ export function seatName(seat: Pick<Seat, 'position'>): string {
   return `Plaza ${seat.position}`;
 }
 
-export type CharacterChoice = { id: string; name: string };
+/** The character that stands for whoever sits at a seat: the principal, if any is cast. */
+export function principalOf(seat: Pick<Seat, 'characters'>): SeatCharacter | null {
+  return seat.characters.find(({ principal }) => principal) ?? null;
+}
 
-/**
- * The characters a person can bring to a seat: theirs from the campaign's ruleset. The one already
- * chosen stays in the list even when it is not there, so the choice shows what is really set.
- */
-export function characterChoices(
-  seat: Pick<Seat, 'characterId' | 'characterName'>,
-  owned: readonly CharacterSummary[],
-  profileId: string,
-): CharacterChoice[] {
-  const choices = owned
-    .filter((character) => character.profileId === profileId)
-    .map(({ id, name }) => ({ id, name }));
-  if (seat.characterId === null || choices.some(({ id }) => id === seat.characterId)) {
-    return choices;
-  }
-  return [{ id: seat.characterId, name: seat.characterName ?? NO_CHARACTER_LABEL }, ...choices];
+/** Whether the gm may cast a seat: a free seat has nobody whose characters to cast. */
+export function isCastable(seat: Seat): boolean {
+  return !isFreePersonSeat(seat);
+}
+
+/** What can still be cast in `seat`: its own candidates that no seat of the table plays already. */
+export function castableIn(
+  seat: Pick<Seat, 'id'>,
+  seats: readonly Pick<Seat, 'characters'>[],
+  castable: readonly Castable[],
+): Castable[] {
+  const cast = new Set(seats.flatMap(({ characters }) => characters.map(({ id }) => id)));
+  return castable.filter(({ seatId, characterId }) => seatId === seat.id && !cast.has(characterId));
 }

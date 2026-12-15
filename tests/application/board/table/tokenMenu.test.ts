@@ -177,8 +177,7 @@ describe('the people of the table', () => {
     position: 3,
     userId: 'u1',
     displayName: 'Ana',
-    characterId: null,
-    characterName: null,
+    characters: [],
     isMe: false,
     ...over,
   });

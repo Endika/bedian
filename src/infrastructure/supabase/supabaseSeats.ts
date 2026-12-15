@@ -1,9 +1,12 @@
-import type {
-  CampaignSeats,
-  ExportedSeat,
-  Seat,
-  SeatController,
-  SeatError,
+import {
+  type CampaignSeats,
+  type Castable,
+  type ExportedSeat,
+  type Seat,
+  type SeatCharacter,
+  type SeatController,
+  type SeatError,
+  UNNAMED_CHARACTER,
 } from '../../application/campaign/CampaignSeats';
 import {
   attempt as attemptOf,
@@ -19,16 +22,17 @@ export type SeatRow = {
   position: number;
   user_id: string | null;
   display_name: string | null;
-  character_id: string | null;
-  character_name: string | null;
+  characters: unknown;
   is_me: boolean;
 };
+
+export type CastableRow = { seat_id: string; character_id: string; character_name: string | null };
 
 export type ExportedSeatRow = {
   campaign_id: string;
   controller: SeatController;
   position: number;
-  character_id: string | null;
+  characters: unknown;
 };
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
@@ -36,12 +40,13 @@ type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 export type SupabaseSeatsApi = {
   rpc(fn: 'list_seats', args: { p_campaign: string }): Reply<SeatRow[]>;
   rpc(fn: 'export_seats'): Reply<ExportedSeatRow[]>;
+  rpc(fn: 'list_castable_characters', args: { p_campaign: string }): Reply<CastableRow[]>;
   rpc(fn: 'add_seat', args: { p_campaign: string; p_controller: string }): Reply<string>;
   rpc(fn: 'create_invite', args: { p_seat: string }): Reply<string>;
   rpc(fn: 'accept_invite', args: { p_token: string }): Reply<string>;
   rpc(
-    fn: 'set_seat_character',
-    args: { p_seat: string; p_character: string | null },
+    fn: 'assign_seat_character' | 'unassign_seat_character' | 'set_principal_character',
+    args: { p_seat: string; p_character: string },
   ): Reply<unknown>;
   rpc(fn: 'remove_seat' | 'leave_seat' | 'release_seat', args: { p_seat: string }): Reply<unknown>;
 };
@@ -56,6 +61,28 @@ const isController = (value: unknown): value is SeatController =>
 const isPosition = (value: unknown): value is number =>
   Number.isInteger(value) && Number(value) >= 1;
 
+const isRecord = (value: unknown): value is Record<string, unknown> => value instanceof Object;
+
+/** Reads the characters the database lists for a seat; one that does not fit makes the whole list unusable. */
+function toCast<Out>(value: unknown, convert: (item: Record<string, unknown>) => Out | null) {
+  if (!Array.isArray(value)) return null;
+  const cast: Out[] = [];
+  for (const item of value) {
+    const converted = isRecord(item) ? convert(item) : null;
+    if (converted === null) return null;
+    cast.push(converted);
+  }
+  return cast;
+}
+
+const toSeatCharacter = ({ id, name, principal }: Record<string, unknown>): SeatCharacter | null =>
+  isText(id) && isTextOrNull(name) && typeof principal === 'boolean'
+    ? { id, name: name ?? UNNAMED_CHARACTER, principal }
+    : null;
+
+const toExportedCharacter = ({ id, principal }: Record<string, unknown>) =>
+  isText(id) && typeof principal === 'boolean' ? { id, principal } : null;
+
 function toSeat(row: SeatRow): Seat | null {
   const {
     id,
@@ -63,36 +90,38 @@ function toSeat(row: SeatRow): Seat | null {
     position,
     user_id: userId,
     display_name: displayName,
-    character_id: characterId,
-    character_name: characterName,
+    characters: rawCharacters,
     is_me: isMe,
   } = row;
+  const characters = toCast(rawCharacters, toSeatCharacter);
   if (
     !isText(id) ||
     !isController(controller) ||
     !isPosition(position) ||
     !isTextOrNull(userId) ||
     !isTextOrNull(displayName) ||
-    !isTextOrNull(characterId) ||
-    !isTextOrNull(characterName) ||
+    characters === null ||
     typeof isMe !== 'boolean'
   ) {
     return null;
   }
-  return { id, controller, position, userId, displayName, characterId, characterName, isMe };
+  return { id, controller, position, userId, displayName, characters, isMe };
 }
 
 function toExported(row: ExportedSeatRow): ExportedSeat | null {
-  const { campaign_id: campaignId, controller, position, character_id: characterId } = row;
-  if (
-    !isText(campaignId) ||
-    !isController(controller) ||
-    !isPosition(position) ||
-    !isTextOrNull(characterId)
-  ) {
+  const { campaign_id: campaignId, controller, position, characters: rawCharacters } = row;
+  const characters = toCast(rawCharacters, toExportedCharacter);
+  if (!isText(campaignId) || !isController(controller) || !isPosition(position) || !characters) {
     return null;
   }
-  return { campaignId, controller, position, characterId };
+  return { campaignId, controller, position, characters };
+}
+
+function toCastable(row: CastableRow): Castable | null {
+  const { seat_id: seatId, character_id: characterId, character_name: name } = row;
+  return isText(seatId) && isText(characterId) && isTextOrNull(name)
+    ? { seatId, characterId, name: name ?? UNNAMED_CHARACTER }
+    : null;
 }
 
 function mapRows<Row, Out>(rows: readonly Row[], convert: (row: Row) => Out | null) {
@@ -147,8 +176,22 @@ export function createSupabaseSeats(api: SupabaseSeatsApi): CampaignSeats {
     acceptInvite: (token) =>
       text(() => api.rpc('accept_invite', { p_token: token }), mapInviteError),
 
-    setSeatCharacter: (seatId, characterId) =>
-      done(() => api.rpc('set_seat_character', { p_seat: seatId, p_character: characterId })),
+    assignCharacter: (seatId, characterId) =>
+      done(() => api.rpc('assign_seat_character', { p_seat: seatId, p_character: characterId })),
+
+    unassignCharacter: (seatId, characterId) =>
+      done(() => api.rpc('unassign_seat_character', { p_seat: seatId, p_character: characterId })),
+
+    setPrincipal: (seatId, characterId) =>
+      done(() => api.rpc('set_principal_character', { p_seat: seatId, p_character: characterId })),
+
+    listCastable: (campaignId) =>
+      attempt(async () => {
+        const { data, error } = await api.rpc('list_castable_characters', {
+          p_campaign: campaignId,
+        });
+        return error || !data ? failure(error) : mapRows(data, toCastable);
+      }),
 
     leaveSeat: (seatId) => done(() => api.rpc('leave_seat', { p_seat: seatId })),
 

@@ -101,7 +101,7 @@ type World = {
   tokens: Reply;
   rolls: Reply;
   campaign_members: Reply;
-  campaign_seats: Reply;
+  seat_characters: Reply;
   characters: Reply;
 };
 
@@ -114,7 +114,7 @@ function worldWith(over: Partial<World> = {}): World {
     tokens: ok([tokenRow({})]),
     rolls: ok([]),
     campaign_members: ok([{ user_id: USER }, { user_id: OTHER_USER }]),
-    campaign_seats: ok([]),
+    seat_characters: ok([]),
     characters: ok([characterRow(ALDARA, 'Aldara')]),
     ...over,
   };
@@ -221,11 +221,11 @@ describe('the scene of a board', () => {
         ],
       },
       {
-        table: 'campaign_seats',
+        table: 'seat_characters',
         steps: [
-          ['select', 'character_id'],
-          ['eq', 'campaign_id', CAMPAIGN],
-          ['eq', 'controller', 'ai'],
+          ['select', 'character_id, campaign_seats!inner(campaign_id, controller)'],
+          ['eq', 'campaign_seats.campaign_id', CAMPAIGN],
+          ['eq', 'campaign_seats.controller', 'ai'],
         ],
       },
       {
@@ -415,7 +415,7 @@ describe('the companions of the party', () => {
   test('are marked as such to the game master, and the humans are not', async () => {
     const { load } = setup(
       worldWith({
-        campaign_seats: ok([{ character_id: BRAN }, { character_id: null }]),
+        seat_characters: ok([{ character_id: BRAN }]),
         tokens: ok([
           tokenRow({}),
           tokenRow({ id: 't-bran', character_id: BRAN, label: 'Bran', owner_id: USER }),
@@ -432,7 +432,7 @@ describe('the companions of the party', () => {
   test('do not make the person who owns their tokens a person with several characters', async () => {
     const { load } = setup(
       worldWith({
-        campaign_seats: ok([{ character_id: BRAN }]),
+        seat_characters: ok([{ character_id: BRAN }]),
         tokens: ok([
           tokenRow({}),
           tokenRow({ id: 't-bran', character_id: BRAN, label: 'Bran', owner_id: USER }),

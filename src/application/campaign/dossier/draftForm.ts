@@ -6,6 +6,7 @@ import {
 } from '../../../domain/campaign/dossier/draftRequest';
 import type { CharacterSummary } from '../../character/CharacterRepository';
 import type { Seat } from '../CampaignSeats';
+import { principalOf } from '../seats';
 
 /** Ideas that fill in the request when picked, for a game master who does not know where to start. */
 export const SUGGESTIONS: readonly string[] = [
@@ -39,7 +40,7 @@ export function defaultParty(seats: readonly Seat[], mine: readonly CharacterSum
   const levels = seats
     .slice(0, MAX_PLAYERS)
     .map((seat) => {
-      const character = mine.find(({ id }) => id === seat.characterId);
+      const character = mine.find(({ id }) => id === principalOf(seat)?.id);
       return character ? Math.max(1, levelOf(character)) : 1;
     })
     .map(String);

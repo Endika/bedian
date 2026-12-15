@@ -12,11 +12,12 @@ const seat = (over: Partial<Seat> = {}): Seat => ({
   position: 1,
   userId: 'u1',
   displayName: 'Ana',
-  characterId: 'c1',
-  characterName: 'Aldara',
+  characters: [{ id: 'c1', name: 'Aldara', principal: true }],
   isMe: false,
   ...over,
 });
+
+const principal = (name: string) => [{ id: name, name, principal: true }];
 
 describe('where the game master may look from', () => {
   test('is the whole board and the party, with no seats', () => {
@@ -30,7 +31,7 @@ describe('where the game master may look from', () => {
     expect(
       viewpointOptions([
         seat(),
-        seat({ id: 's2', userId: 'u2', displayName: null, characterName: 'Bran' }),
+        seat({ id: 's2', userId: 'u2', displayName: null, characters: principal('Bran') }),
       ]),
     ).toStrictEqual([
       { value: 'gm', label: 'Máster' },
@@ -40,12 +41,19 @@ describe('where the game master may look from', () => {
     ]);
   });
 
+  test('names a person after the principal and leaves out one whose characters are all spares', () => {
+    const spare = [{ id: 'm', name: 'Mula', principal: false }];
+    const both = [...spare, ...principal('Bran')];
+    expect(viewpointOptions([seat({ characters: both })])[2]).toStrictEqual({
+      value: 'u1',
+      label: 'Bran (Ana)',
+    });
+    expect(viewpointOptions([seat({ characters: spare })])).toHaveLength(2);
+  });
+
   test('leaves out free and AI seats and people without a character', () => {
     expect(
-      viewpointOptions([
-        seat({ userId: null, displayName: null }),
-        seat({ characterName: null, characterId: null }),
-      ]),
+      viewpointOptions([seat({ userId: null, displayName: null }), seat({ characters: [] })]),
     ).toHaveLength(2);
   });
 });
@@ -53,7 +61,7 @@ describe('where the game master may look from', () => {
 describe('the letter that says where the table is looked from', () => {
   const options = viewpointOptions([
     seat(),
-    seat({ id: 's2', userId: 'u2', displayName: null, characterName: 'bran' }),
+    seat({ id: 's2', userId: 'u2', displayName: null, characters: principal('bran') }),
   ]);
 
   test.each([
@@ -76,7 +84,7 @@ describe('who the table asks as', () => {
 
   test('the game master, as the master when the person they chose has left', () => {
     expect(activeViewer('gm', 'u1', [])).toBe('gm');
-    expect(activeViewer('gm', 'u1', [seat({ characterName: null })])).toBe('gm');
+    expect(activeViewer('gm', 'u1', [seat({ characters: [] })])).toBe('gm');
   });
 
   test('anyone else, as the party', () => {

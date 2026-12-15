@@ -28,8 +28,7 @@ const seat = (over: Partial<Seat> = {}): Seat => ({
   position: 1,
   userId: 'u1',
   displayName: 'Ana',
-  characterId: 'c1',
-  characterName: 'Aldara',
+  characters: [{ id: 'c1', name: 'Aldara', principal: true }],
   isMe: false,
   ...over,
 });
@@ -98,9 +97,18 @@ describe('the seats waiting for a token', () => {
     expect(pendingSeats([seat()], tokens)).toHaveLength(1);
   });
 
+  test('name the token after the principal, not a spare', () => {
+    const characters = [
+      { id: 'c0', name: 'Mula', principal: false },
+      { id: 'c1', name: 'Aldara', principal: true },
+    ];
+    expect(pendingSeats([seat({ characters })], [])[0]?.piece.label).toBe('Aldara');
+    expect(pendingSeats([seat({ characters: [characters[0]!] })], [])).toStrictEqual([]);
+  });
+
   test('leave out free seats and seats with no character', () => {
     expect(pendingSeats([seat({ userId: null })], [])).toStrictEqual([]);
-    expect(pendingSeats([seat({ characterName: null })], [])).toStrictEqual([]);
+    expect(pendingSeats([seat({ characters: [] })], [])).toStrictEqual([]);
   });
 });
 

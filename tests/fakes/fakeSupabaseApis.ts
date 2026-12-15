@@ -14,6 +14,7 @@ import type {
 } from '../../src/infrastructure/supabase/supabaseCharacters';
 import type { MapRow, SupabaseMapsApi } from '../../src/infrastructure/supabase/supabaseMaps';
 import type {
+  CastableRow,
   ExportedSeatRow,
   SeatRow,
   SupabaseSeatsApi,
@@ -422,6 +423,7 @@ export function createFakeMapsApi(replies: MapReplies = {}): FakeMapsApi {
 type SeatReplies = {
   seats?: SeatRow[] | null;
   exported?: ExportedSeatRow[] | null;
+  castable?: CastableRow[] | null;
   /** What the functions that answer with one text give: an id or a token. */
   text?: string | null;
   rpcError?: unknown;
@@ -442,9 +444,11 @@ export function createFakeSeatsApi(replies: SeatReplies = {}): FakeSeatsApi {
         ? replies.seats
         : fn === 'export_seats'
           ? replies.exported
-          : fn === 'add_seat' || fn === 'create_invite' || fn === 'accept_invite'
-            ? replies.text
-            : {};
+          : fn === 'list_castable_characters'
+            ? replies.castable
+            : fn === 'add_seat' || fn === 'create_invite' || fn === 'accept_invite'
+              ? replies.text
+              : {};
     return { data: data ?? null, error: replies.rpcError ?? null };
   };
   return { calls, rpc: rpc as SupabaseSeatsApi['rpc'] };

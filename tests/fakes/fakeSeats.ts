@@ -1,9 +1,11 @@
 import {
   type CampaignSeats,
+  type Castable,
   type ExportedSeat,
   INVITE_DAYS,
   SEAT_LIMIT,
   type Seat,
+  type SeatCharacter,
   type SeatController,
   type SeatError,
   type SeatResult,
@@ -16,7 +18,8 @@ type SeatRow = {
   campaignId: string;
   controller: SeatController;
   userId: string | null;
-  characterId: string | null;
+  /** What the database keeps in `seat_characters`: in the order they were cast. */
+  cast: { characterId: string; principal: boolean }[];
   position: number;
 };
 
@@ -79,17 +82,22 @@ export function createFakeSeatStore(options: FakeSeatsOptions): FakeSeatStore {
   const free = (seat: SeatRow) => {
     if (seat.userId !== null) campaigns.dropMember(seat.campaignId, seat.userId);
     seat.userId = null;
-    seat.characterId = null;
+    seat.cast = [];
   };
 
   const nameOf = async (userId: string | null): Promise<string | null> =>
     userId === null ? null : (options.names?.[userId] ?? userId);
 
-  const characterNameOf = async (seat: SeatRow): Promise<string | null> => {
-    if (seat.characterId === null) return null;
-    const stored = await characters.as(seat.userId ?? '').get(seat.characterId);
-    return stored.ok && stored.value ? stored.value.character.name : null;
-  };
+  const nameOfCharacter = (characterId: string): string => characters.nameOf(characterId);
+
+  const castOf = (seat: SeatRow): SeatCharacter[] =>
+    [...seat.cast]
+      .sort((a, b) => Number(b.principal) - Number(a.principal))
+      .map(({ characterId, principal }) => ({
+        id: characterId,
+        name: nameOfCharacter(characterId),
+        principal,
+      }));
 
   return {
     calls,
@@ -117,8 +125,7 @@ export function createFakeSeatStore(options: FakeSeatsOptions): FakeSeatStore {
                 position: seat.position,
                 userId: seat.userId,
                 displayName: await nameOf(seat.userId),
-                characterId: seat.characterId,
-                characterName: await characterNameOf(seat),
+                characters: castOf(seat),
                 isMe: seat.userId === userId,
               });
             }
@@ -139,7 +146,7 @@ export function createFakeSeatStore(options: FakeSeatsOptions): FakeSeatStore {
               campaignId,
               controller,
               userId: null,
-              characterId: null,
+              cast: [],
               position,
             });
             return { ok: true, value: id };
@@ -186,18 +193,64 @@ export function createFakeSeatStore(options: FakeSeatsOptions): FakeSeatStore {
             return { ok: true, value: seat.campaignId };
           }),
 
-        setSeatCharacter: (seatId, characterId) =>
-          call('setSeatCharacter', () => {
+        assignCharacter: (seatId, characterId) =>
+          call('assignCharacter', () => {
             const seat = seats.get(seatId);
-            if (!seat || seat.userId !== userId) return NOT_ALLOWED;
-            if (characterId !== null) {
-              if (characters.ownerOf(characterId) !== userId) return NOT_ALLOWED;
-              if (characters.profileOf(characterId) !== campaigns.profileOf(seat.campaignId)) {
-                return INVALID;
+            if (!seat || !gmOf(seat.campaignId)) return NOT_ALLOWED;
+            const player = seat.controller === 'ai' ? userId : seat.userId;
+            if (player === null || characters.ownerOf(characterId) !== player) return NOT_ALLOWED;
+            if (characters.profileOf(characterId) !== campaigns.profileOf(seat.campaignId)) {
+              return INVALID;
+            }
+            const elsewhere = inCampaign(seat.campaignId).some(
+              (other) =>
+                other.id !== seat.id && other.cast.some((one) => one.characterId === characterId),
+            );
+            if (elsewhere) return INVALID;
+            if (!seat.cast.some((one) => one.characterId === characterId)) {
+              seat.cast.push({ characterId, principal: seat.cast.length === 0 });
+            }
+            return NOTHING;
+          }),
+
+        unassignCharacter: (seatId, characterId) =>
+          call('unassignCharacter', () => {
+            const seat = seats.get(seatId);
+            if (!seat || !gmOf(seat.campaignId)) return NOT_ALLOWED;
+            const gone = seat.cast.find((one) => one.characterId === characterId);
+            seat.cast = seat.cast.filter((one) => one !== gone);
+            if (gone?.principal && seat.cast[0]) seat.cast[0].principal = true;
+            return NOTHING;
+          }),
+
+        setPrincipal: (seatId, characterId) =>
+          call('setPrincipal', () => {
+            const seat = seats.get(seatId);
+            if (!seat || !gmOf(seat.campaignId)) return NOT_ALLOWED;
+            if (!seat.cast.some((one) => one.characterId === characterId)) return INVALID;
+            for (const one of seat.cast) one.principal = one.characterId === characterId;
+            return NOTHING;
+          }),
+
+        listCastable: (campaignId) =>
+          call('listCastable', () => {
+            if (!gmOf(campaignId)) return NOT_ALLOWED;
+            const profile = campaigns.profileOf(campaignId);
+            const castable: Castable[] = [];
+            for (const seat of inCampaign(campaignId)) {
+              const player = seat.controller === 'ai' ? userId : seat.userId;
+              if (player === null) continue;
+              for (const characterId of characters.idsOf(player)) {
+                if (characters.profileOf(characterId) === profile) {
+                  castable.push({
+                    seatId: seat.id,
+                    characterId,
+                    name: nameOfCharacter(characterId),
+                  });
+                }
               }
             }
-            seat.characterId = characterId;
-            return NOTHING;
+            return { ok: true, value: castable };
           }),
 
         leaveSeat: (seatId) =>
@@ -227,7 +280,7 @@ export function createFakeSeatStore(options: FakeSeatsOptions): FakeSeatStore {
                 campaignId: seat.campaignId,
                 controller: seat.controller,
                 position: seat.position,
-                characterId: seat.characterId,
+                characters: castOf(seat).map(({ id, principal }) => ({ id, principal })),
               }));
             return { ok: true, value: mine };
           }),
