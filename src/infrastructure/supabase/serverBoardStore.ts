@@ -112,6 +112,7 @@ export type ServerBoardApi = {
       p_token_id: string;
       p_version: number;
       p_secret: unknown;
+      p_schema_version: number;
       p_explored: string;
       p_seen: readonly string[];
     },
@@ -255,6 +256,7 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
           p_token_id: tokenId,
           p_version: version,
           p_secret: whole && packMap(whole),
+          p_schema_version: MAP_SCHEMA_VERSION,
           p_explored: encodeFog(sight.explored),
           p_seen: sight.seen,
         }),
