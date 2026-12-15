@@ -51,18 +51,22 @@ function fakeApi(invoke: Reply, rpc: Reply = { data: [] }, table: Reply = { data
       calls.push({ rpc: fn });
       return settle(rpc);
     },
-    from(name) {
-      return {
-        select: (columns) => ({
-          eq: (column, value) => ({
-            maybeSingle() {
-              calls.push({ from: name, columns, column, value });
+    from: ((name: 'roll_secrets' | 'rolls') => ({
+      select: (columns: '*') => ({
+        eq: (column: string, value: string) => ({
+          maybeSingle() {
+            calls.push({ from: name, columns, column, value });
+            return settle(table);
+          },
+          order: (by: string, options: unknown) => ({
+            limit(count: number) {
+              calls.push({ from: name, columns, column, value, by, options, count });
               return settle(table);
             },
           }),
         }),
-      };
-    },
+      }),
+    })) as SupabaseDiceApi['from'],
   };
   return { api, calls };
 }
@@ -349,5 +353,50 @@ describe('exportMine with hidden rolls', () => {
     const { api } = fakeApi({}, { data: [sealedRow] });
     const result = await createSupabaseDice(api).exportMine();
     expect(result.ok && result.value[0]?.result).toBeNull();
+  });
+});
+
+describe('listTable', () => {
+  test('asks for the newest rolls of the table, which only lets through what the person may read', async () => {
+    const { api, calls } = fakeApi({}, undefined, { data: [row, { ...row, id: 'r2' }] });
+    const result = await createSupabaseDice(api).listTable(CAMPAIGN);
+    expect(result.ok && result.value.map((roll) => roll.id)).toStrictEqual(['r1', 'r2']);
+    expect(calls).toStrictEqual([
+      {
+        from: 'rolls',
+        columns: '*',
+        column: 'campaign_id',
+        value: CAMPAIGN,
+        by: 'created_at',
+        options: { ascending: false },
+        count: 50,
+      },
+    ]);
+  });
+
+  test('refuses the whole list if one row cannot be read, and says unknown for no list', async () => {
+    const bad = fakeApi({}, undefined, { data: [row, { ...row, total: 10 }] });
+    expect(await createSupabaseDice(bad.api).listTable(CAMPAIGN)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    const none = fakeApi({}, undefined, { data: null });
+    expect(await createSupabaseDice(none.api).listTable(CAMPAIGN)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+  });
+
+  test('passes on a failure and a lost connection', async () => {
+    const failed = fakeApi({}, undefined, { error: { code: '42501' } });
+    expect(await createSupabaseDice(failed.api).listTable(CAMPAIGN)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    const offline = fakeApi({}, undefined, { throws: new TypeError('Failed to fetch') });
+    expect(await createSupabaseDice(offline.api).listTable(CAMPAIGN)).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
   });
 });

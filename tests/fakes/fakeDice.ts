@@ -74,6 +74,13 @@ export function createFakeDiceStore(options: Options = {}): FakeDiceStore {
           const read = mayRead ? rollSecretFromRow({ ...secret, created_at: 'now' }) : null;
           return mayRead && !read ? UNKNOWN : { ok: true, value: read };
         },
+        async listTable(campaignId) {
+          // What row level security lets through: the rows of the tables the person sits at.
+          if ((await rolls.roleOf(campaignId, userId)) === null) return { ok: true, value: [] };
+          const here = rolls.rows.filter((row) => row.campaign_id === campaignId);
+          const newest = [...here].reverse().flatMap((row) => rollMessageFromRow(row) ?? []);
+          return { ok: true, value: newest };
+        },
         async exportMine() {
           const mine = rolls.rows.filter((row) => row.actor_id === userId);
           return { ok: true, value: mine.flatMap((row) => rollMessageFromRow(row) ?? []) };

@@ -104,6 +104,7 @@ export function createUnconfiguredDice(): DiceGateway {
     roll: async () => UNAVAILABLE,
     reveal: async () => UNAVAILABLE,
     readSecret: async () => UNAVAILABLE,
+    listTable: async () => UNAVAILABLE,
     exportMine: async () => UNAVAILABLE,
     exportSecretsMine: async () => UNAVAILABLE,
   };
