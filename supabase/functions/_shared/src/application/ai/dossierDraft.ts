@@ -24,7 +24,13 @@ export type DraftOutcome =
 type Attempt =
   | { ok: true; dossier: Dossier }
   | { ok: false; error: AiErrorCode; scope?: BudgetScope }
-  | { ok: false; error: 'invalid_draft'; text: string; issues: readonly DraftIssue[] };
+  | {
+      ok: false;
+      error: 'invalid_draft';
+      scope?: undefined;
+      text: string;
+      issues: readonly DraftIssue[];
+    };
 
 const FOE = /^[1-9]\d? × (\S.*)$/;
 
@@ -35,8 +41,9 @@ const parse = (text: string): unknown => {
   try {
     return JSON.parse(text);
   } catch {
-    return undefined;
+    // Not JSON: there is nothing to return.
   }
+  return undefined;
 };
 
 /** The JSON of the text, or else the object between its first `{` and its last `}`, whatever surrounds it (a code fence, a sentence); undefined if there is none. */
@@ -83,6 +90,10 @@ function foeIssues(dossier: Dossier, known: ReadonlySet<string>): DraftIssue[] {
   );
 }
 
+/** The failure of an attempt without what only the retry needs: the text and the issues. */
+const failure = ({ error, scope }: Extract<Attempt, { ok: false }>): DraftOutcome =>
+  scope === undefined ? { ok: false, error } : { ok: false, error, scope };
+
 function check(text: string, known: ReadonlySet<string>, newId: () => string): Attempt {
   const parsed = parseDossier(withIds(readJson(text), newId));
   const issues = parsed.ok
@@ -115,6 +126,5 @@ export async function draftDossier(
   const first = await attempt(prompt);
   if (first.ok || first.error !== 'invalid_draft') return first;
   const second = await attempt(buildRetryPrompt(prompt, first.text, first.issues));
-  if (second.ok) return second;
-  return second.error === 'invalid_draft' ? { ok: false, error: 'invalid_draft' } : second;
+  return second.ok ? second : failure(second);
 }

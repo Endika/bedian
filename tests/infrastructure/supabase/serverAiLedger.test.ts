@@ -181,6 +181,8 @@ describe('the spend reserver', () => {
       ['an error', { error: { code: '42501' }, data: { id: 'r1' } }],
       ['no data', { data: null }],
       ['text', { data: 'r1' }],
+      ['a number', { data: 5 }],
+      ['a list', { data: [{ id: 'r1' }] }],
       ['an empty object', { data: {} }],
       ['an id that is not text', { data: { id: 5 } }],
       ['a cap that is not one', { data: { refused: 'yearly' } }],

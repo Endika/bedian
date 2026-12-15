@@ -1,4 +1,5 @@
 import type { AiLedgerStore, NewAiCall, SpendReserver } from '../../server/ai/ports';
+import { isRecord } from '../../server/record';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
@@ -105,8 +106,8 @@ export function createServerSpendReserver(api: ServerSpendApi): SpendReserver {
         p_daily_cap: limits.dailyPerPersonMicrousd,
         p_monthly_cap: limits.monthlyTotalMicrousd,
       });
-      if (error || typeof data !== 'object' || data === null) return unavailable;
-      const { id, refused } = data as { id?: unknown; refused?: unknown };
+      if (error || !isRecord(data)) return unavailable;
+      const { id, refused } = data;
       if (typeof id === 'string') return { ok: true, id };
       if (refused === 'daily' || refused === 'monthly') {
         return { ok: false, error: 'out_of_budget', scope: refused };
