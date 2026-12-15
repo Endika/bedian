@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.105.0](https://github.com/Endika/bedian/compare/v0.104.0...v0.105.0) (2026-12-15)
+
+
+### Features
+
+* let the AI draft a campaign dossier from a free request ([1cce327](https://github.com/Endika/bedian/commit/1cce327166a029c07c5cd7157625bd0286b29c22))
+
 ## [0.104.0](https://github.com/Endika/bedian/compare/v0.103.1...v0.104.0) (2026-12-15)
 
 
