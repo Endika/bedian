@@ -144,6 +144,14 @@ describe('tokensFor', () => {
     expect(tokensFor('gm', placed).map((token) => token.id)).toEqual(['c', 'a', 'b']);
   });
 
+  test('tokens with the same id keep the order they came in', () => {
+    const twins = [
+      boardToken({ id: 'a', label: 'first', side: 'party' }),
+      boardToken({ id: 'a', label: 'second', side: 'party' }),
+    ];
+    expect(tokensFor('player', twins).map((token) => token.label)).toEqual(['first', 'second']);
+  });
+
   test('a player gets none when none is shown', () => {
     expect(tokensFor('player', [boardToken({ side: 'foe' })])).toEqual([]);
   });

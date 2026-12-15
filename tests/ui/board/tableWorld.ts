@@ -89,6 +89,8 @@ export type TableWorld = {
   seats: CampaignSeats;
   /** Sits a person at the table with a character of that name, as a seat taken through an invitation. */
   seat(userId: string, characterName: string, displayName?: string): Promise<void>;
+  /** Casts one more character of that name in the seat the person already has. */
+  cast(userId: string, characterName: string): Promise<void>;
 };
 
 /**
@@ -113,20 +115,15 @@ export async function tableWorld(
   const seatStore = createFakeSeatStore({ campaigns: campaignStore, characters, names });
   const seats = seatStore.as(USER);
   let seated = 0;
-  const seat: TableWorld['seat'] = async (userId, characterName, displayName) => {
+  const seatOf: Record<string, string> = {};
+  const cast: TableWorld['cast'] = async (userId, characterName) => {
     seated += 1;
-    names[userId] = displayName ?? userId;
-    const made = await seats.addSeat(campaignId, 'player');
-    if (!made.ok) throw new Error(made.error);
-    const invite = await seats.createInvite(made.value);
-    if (!invite.ok) throw new Error(invite.error);
-    await seatStore.as(userId).acceptInvite(invite.value);
     const characterId = `d0000000-0000-4000-8000-${String(seated).padStart(12, '0')}`;
     const created = await characters
       .as(userId)
       .create(fighterCharacter({ id: characterId, name: characterName }), 'srd-5.2');
     if (!created.ok) throw new Error(created.error);
-    await seats.assignCharacter(made.value, characterId);
+    await seats.assignCharacter(seatOf[userId] as string, characterId);
     for (const fake of fakes.values()) {
       fake.store.cast.push({
         characterId,
@@ -135,6 +132,16 @@ export async function tableWorld(
         traits: { category: 'medium', speedFeet: 30, darkvisionFeet: 0 },
       });
     }
+  };
+  const seat: TableWorld['seat'] = async (userId, characterName, displayName) => {
+    names[userId] = displayName ?? userId;
+    const made = await seats.addSeat(campaignId, 'player');
+    if (!made.ok) throw new Error(made.error);
+    const invite = await seats.createInvite(made.value);
+    if (!invite.ok) throw new Error(invite.error);
+    await seatStore.as(userId).acceptInvite(invite.value);
+    seatOf[userId] = made.value;
+    await cast(userId, characterName);
   };
   const fakes = new Map<string, FakeBoard>();
   const firstActive = specs.find((spec) => spec.active) ?? specs[0];
@@ -215,5 +222,5 @@ export async function tableWorld(
       (fakes.get(request.boardId) as FakeBoard).as(USER).removeCopies(request),
     create: (request) => [...fakes.values()][0]?.as(USER).create(request) as never,
   };
-  return { gateway, fakes, campaignId, auth, campaignStore, seats, seat };
+  return { gateway, fakes, campaignId, auth, campaignStore, seats, seat, cast };
 }
