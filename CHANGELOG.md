@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.115.0](https://github.com/Endika/bedian/compare/v0.114.1...v0.115.0) (2026-12-15)
+
+
+### Features
+
+* let a human game master approve what the AI proposes ([be43b3b](https://github.com/Endika/bedian/commit/be43b3b19513b967e0e93f99cad06579cf53545e))
+* let the game master roll in secret and reveal it later ([200ffaa](https://github.com/Endika/bedian/commit/200ffaa8352084d2d7097a2724eea2ac2343e0de))
+
 ## [0.114.1](https://github.com/Endika/bedian/compare/v0.114.0...v0.114.1) (2026-12-15)
 
 
