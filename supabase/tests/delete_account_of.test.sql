@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(11);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -12,6 +12,21 @@ insert into auth.audit_log_entries (id, payload) values
 insert into public.assets (id, owner_id, key, kind, bytes, width, height)
 values ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
   'u/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/11111111-1111-4111-8111-111111111111.webp', 'image', 10, 100, 50);
+
+-- A character on the board of the campaign of the person who leaves must not stop the deletion.
+insert into auth.users (id, email) values ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'cris@example.com');
+insert into public.campaigns (id, owner_id, title, profile_id, kind)
+values ('c0000000-0000-4000-8000-000000000001', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'Mesa de Cris', 'srd-5.2', 'campaign');
+insert into public.characters (id, owner_id, profile_id, schema_version, data)
+values ('c1000000-0000-4000-8000-000000000001', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'srd-5.2', 1, '{"name":"Brunilda"}');
+create temp table made on commit drop as
+select (public.board_create(
+  'c0000000-0000-4000-8000-000000000001', 'Sala', 2,
+  '{"edges":"EQ==","zones":[],"tokens":[]}', '{"edges":"EQ==","zones":[],"tokens":[]}', null,
+  '[{"id":"c2000000-0000-4000-8000-000000000001","side":"party","owner_id":"cccccccc-cccc-cccc-cccc-cccccccccccc","character_id":"c1000000-0000-4000-8000-000000000001","x":1,"y":1,"size":1,
+     "category":"medium","label":"Brunilda","speed_feet":25,"light":null,"visible_to_party":true,"hidden":false}]',
+  'AQ=='
+)->>'id')::uuid as board_id;
 
 select ok(not has_function_privilege('authenticated', 'public.delete_account_of(uuid)', 'execute'), 'authenticated cannot delete accounts through it');
 select ok(not has_function_privilege('anon', 'public.delete_account_of(uuid)', 'execute'), 'anon cannot either');
@@ -53,6 +68,15 @@ select is(
     + (select count(*)::int from public.profiles where id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'),
   2,
   'B remains'
+);
+
+select lives_ok($$ select public.delete_account_of('cccccccc-cccc-cccc-cccc-cccccccccccc') $$, 'the service role deletes the owner of a table with a character on its board');
+select is(
+  (select count(*)::int from public.characters where id = 'c1000000-0000-4000-8000-000000000001')
+    + (select count(*)::int from public.campaigns where id = 'c0000000-0000-4000-8000-000000000001')
+    + (select count(*)::int from public.tokens where id = 'c2000000-0000-4000-8000-000000000001'),
+  0,
+  'the character, the campaign and its tokens are gone'
 );
 
 select * from finish();
