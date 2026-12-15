@@ -69,7 +69,7 @@ function worldWith(over: Record<string, Reply> = {}): Record<string, Reply> {
       id: BOARD,
       name: 'La cripta de Arnel',
       map_snapshot: JSON.parse(JSON.stringify(packMap(openMap(8, 5)))),
-      schema_version: 2,
+      schema_version: 3,
       campaigns: {
         profile_id: 'srd-5.2',
         play_mode: 'normal',
