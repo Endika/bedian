@@ -40,6 +40,7 @@ describe('the formation of some tokens', () => {
         label: 'Aldara',
         side: 'party',
         category: 'medium',
+        ambientScript: null,
         speedFeet: 25,
         hidden: false,
         ownerId: 'u1',
@@ -50,6 +51,7 @@ describe('the formation of some tokens', () => {
         label: 'Orco',
         side: 'foe',
         category: 'large',
+        ambientScript: null,
         speedFeet: 30,
         hidden: true,
         ownerId: null,
@@ -57,6 +59,11 @@ describe('the formation of some tokens', () => {
         dy: 1,
       },
     ]);
+  });
+
+  test('keeps the script of a background character', () => {
+    const guard = boardToken({ side: 'ambient', ambientScript: 'guardia-de-ronda' });
+    expect(formationOf([guard])).toMatchObject([{ ambientScript: 'guardia-de-ronda' }]);
   });
 
   test('of one token has it at the corner', () => {
@@ -69,6 +76,7 @@ const formation = (...at: [number, number, 'medium' | 'large'][]): Formation =>
     label: 't',
     side: 'foe',
     category,
+    ambientScript: null,
     speedFeet: 30,
     hidden: false,
     ownerId: null,

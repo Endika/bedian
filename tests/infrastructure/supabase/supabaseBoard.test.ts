@@ -329,12 +329,26 @@ describe('place', () => {
     expect(calls).toStrictEqual([
       {
         name: 'board/place',
-        body: { ...placeRequest(), token: { ...placeRequest().token, ownerId: null } },
+        body: {
+          ...placeRequest(),
+          token: { ...placeRequest().token, ownerId: null, ambientScript: null },
+        },
       },
     ]);
     expect(reply).toStrictEqual({
       ok: true,
       value: { version: 6, tokenId: 't9', tokens: [] },
+    });
+  });
+
+  test('sends the ambient script of a background character', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, tokenId: 't9', tokens: [] } });
+    await gateway.place({
+      ...placeRequest(),
+      token: { ...placeRequest().token, side: 'ambient', ambientScript: 'guardia-de-ronda' },
+    });
+    expect(calls[0]?.body).toMatchObject({
+      token: { side: 'ambient', ambientScript: 'guardia-de-ronda' },
     });
   });
 
@@ -410,8 +424,14 @@ describe('placeMany', () => {
           boardId: 'b',
           version: 5,
           tokens: [
-            { ...placeRequest().token, ownerId: null },
-            { ...placeRequest().token, side: 'party', hidden: false, ownerId: 'u2' },
+            { ...placeRequest().token, ownerId: null, ambientScript: null },
+            {
+              ...placeRequest().token,
+              side: 'party',
+              hidden: false,
+              ownerId: 'u2',
+              ambientScript: null,
+            },
           ],
           ignoring: [],
         },

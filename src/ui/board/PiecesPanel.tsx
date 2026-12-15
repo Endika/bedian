@@ -2,7 +2,6 @@ import { useState } from 'preact/hooks';
 import { CATEGORY_LABELS } from '../../application/board/editor/entities';
 import {
   ALLY,
-  type NewPiece,
   newPiece,
   type PendingSeat,
   PIECE_KINDS,
@@ -10,53 +9,14 @@ import {
 } from '../../application/board/table/pieces';
 import { MAX_LABEL_LENGTH, SIZE_CATEGORIES, type SizeCategory } from '../../domain/board/GridMap';
 import { EditorIcon } from '../maps/icons';
+import { AmbientSection } from './AmbientSection';
+import { Draggable, type PieceHandlers } from './Draggable';
 
-type Props = {
+type Props = PieceHandlers & {
   id: string;
   pending: readonly PendingSeat[];
-  onPlace(piece: NewPiece): void;
-  onDragStart(piece: NewPiece): void;
-  onDragEnd(): void;
   onClose(): void;
 };
-
-/** A piece to drag onto the map: pointers drag it, and the button beside it places it from the keyboard or with a touch. */
-function Draggable({
-  piece,
-  caption,
-  props,
-}: {
-  piece: NewPiece;
-  caption: string;
-  props: Pick<Props, 'onPlace' | 'onDragStart' | 'onDragEnd'>;
-}) {
-  return (
-    <div class="piece-row">
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: dragging is a shortcut for the pointer; the button beside it does the same */}
-      <span
-        class="piece-chip"
-        data-side={piece.side}
-        draggable
-        onDragStart={(event) => {
-          event.dataTransfer?.setData('text/plain', piece.label);
-          props.onDragStart(piece);
-        }}
-        onDragEnd={props.onDragEnd}
-      >
-        {caption}
-      </span>
-      <button
-        type="button"
-        class="icon-button"
-        aria-label={`Colocar a ${piece.label}`}
-        data-tip="Colocar"
-        onClick={() => props.onPlace(piece)}
-      >
-        <EditorIcon name="plus" />
-      </button>
-    </div>
-  );
-}
 
 /** The pieces the game master puts on the board: the characters of the seats without a token, and new ones. */
 export function PiecesPanel({ id, pending, onPlace, onDragStart, onDragEnd, onClose }: Props) {
@@ -135,6 +95,7 @@ export function PiecesPanel({ id, pending, onPlace, onDragStart, onDragEnd, onCl
         </label>
         <Draggable piece={made} caption={made.label} props={handlers} />
       </section>
+      <AmbientSection handlers={handlers} />
     </aside>
   );
 }

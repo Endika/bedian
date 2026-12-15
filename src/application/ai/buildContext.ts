@@ -28,6 +28,8 @@ export type ContextInput = {
   /** Oldest first. */
   summaries: readonly SessionSummary[];
   scene: SceneView;
+  /** The background characters of the scene, already written; none when left out. */
+  ambient?: string;
   /** Oldest first. */
   turns: readonly Turn[];
 };
@@ -69,7 +71,11 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
   ];
   const party = block('scene', renderParty(input.party, profile), false);
   const scene = block('scene', renderScene(input.scene), false);
-  const fixed = [...prefix, party, scene].reduce((sum, b) => sum + estimateTokens(b.content), 0);
+  const ambient = input.ambient ? [block('scene', input.ambient, false)] : [];
+  const fixed = [...prefix, party, scene, ...ambient].reduce(
+    (sum, b) => sum + estimateTokens(b.content),
+    0,
+  );
 
   let summaries = newestThatFit(input.summaries, renderSummaries, budget.summaries);
   let turns: readonly Turn[] = [];
@@ -91,6 +97,7 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
     party,
     ...(summaries.length === 0 ? [] : [block('turns', renderSummaries(summaries), false)]),
     scene,
+    ...ambient,
     ...(turns.length === 0 ? [] : [block('turns', renderTurns(turns), false)]),
   ];
 }

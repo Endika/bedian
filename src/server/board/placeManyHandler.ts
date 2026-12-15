@@ -18,6 +18,8 @@ export type PlaceManyHandlerDeps = {
   roles: CampaignRoles;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;
+  /** The slugs of the ambient scripts a token may carry. */
+  ambientScripts: ReadonlySet<string>;
   /** The id of a token that is new. */
   newId(): string;
 };
@@ -28,9 +30,15 @@ export type PlaceManyHandlerDeps = {
  * on another of the batch. The party's sight is worked out once with all of them there, so that the
  * fog clears at one stroke, and saved with them in one write that moves the version once.
  */
-export function createPlaceManyHandler({ store, roles, visionFor, newId }: PlaceManyHandlerDeps) {
+export function createPlaceManyHandler({
+  store,
+  roles,
+  visionFor,
+  ambientScripts,
+  newId,
+}: PlaceManyHandlerDeps) {
   return async (userId: string, body: unknown): Promise<PlaceManyReply> => {
-    const request = parsePlaceManyBody(body);
+    const request = parsePlaceManyBody(body, ambientScripts);
     if (!request) return { ok: false, error: 'invalid_request' };
     const loaded = await loadBoardForGm(store, roles, userId, request.boardId, request.version);
     if (!loaded.ok) return loaded;

@@ -56,6 +56,19 @@ describe('the order of the blocks', () => {
     expect(blocks.map((b) => b.content).indexOf(DOSSIER_UNREADABLE)).toBe(3);
   });
 
+  test('puts the background characters in a scene block right after the scene, and leaves it out when empty', () => {
+    const ambient = '# Ambient characters\n- t1 "Guardia"';
+    const blocks = buildContext({ ...baseInput(), ambient }, HUGE);
+    const heads = blocks.map((b) => b.content.split('\n')[0]);
+    const at = heads.indexOf('# Ambient characters');
+    expect(heads[at - 1]).toBe('# Current scene, as the party sees it');
+    expect(blocks[at]).toStrictEqual({ kind: 'scene', content: ambient, cacheable: false });
+    for (const none of [undefined, '']) {
+      const plain = buildContext({ ...baseInput(), ambient: none as string }, HUGE);
+      expect(plain).toStrictEqual(buildContext(baseInput(), HUGE));
+    }
+  });
+
   test('leaves out the dossier, the summaries and the turns when there are none', () => {
     const blocks = buildContext({ ...baseInput(), dossier: null, summaries: [], turns: [] }, HUGE);
     expect(blocks.map((b) => b.content.split('\n')[0])).toStrictEqual([
@@ -114,6 +127,18 @@ describe('the budget', () => {
     expect(
       summariesOf(buildContext(input(), { ...HUGE, summaries: summariesCost(1) - 1 })),
     ).toBeUndefined();
+  });
+
+  test('counts the background characters among what is always sent whole', () => {
+    const ambient = '# Ambient characters\n- t1 "Guardia"';
+    const withAmbient = { ...input(), ambient };
+    const all = fixedCost() + estimateTokens(ambient) + summariesCost(2) + turnsCost(3);
+    expect(turnsOf(buildContext(withAmbient, { ...HUGE, total: all }))).toBe(
+      renderTurns(input().turns),
+    );
+    expect(turnsOf(buildContext(withAmbient, { ...HUGE, total: all - 1 }))).toBe(
+      renderTurns(input().turns.slice(1)),
+    );
   });
 
   test('keeps everything when the total is exactly enough, and drops the oldest turn one under', () => {

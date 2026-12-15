@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   ALLY,
+  ambientPiece,
   clampCell,
   dropOn,
   type NewPiece,
@@ -11,6 +12,7 @@ import {
   placeRequest,
 } from '../../../../src/application/board/table/pieces';
 import type { Seat } from '../../../../src/application/campaign/CampaignSeats';
+import type { AmbientScript } from '../../../../src/domain/ambient/AmbientScript';
 import { openMap } from '../../../domain/board/moveFixtures';
 import { boardToken } from '../../../server/board/boardFixtures';
 
@@ -169,5 +171,40 @@ describe('the request to place a piece', () => {
     expect(placeRequest('b1', 4, owned, { x: 0, y: 0 }).token.ownerId).toBe('u1');
     const free = piece({ side: 'party' });
     expect(placeRequest('b1', 4, free, { x: 0, y: 0 }).token.ownerId).toBeNull();
+  });
+});
+
+describe('a background character as a piece', () => {
+  const script = (over: Partial<AmbientScript> = {}): AmbientScript => ({
+    id: 'guardia-de-ronda',
+    name: 'Guardia de ronda',
+    description: 'Recorre las calles.',
+    category: 'ciudad',
+    size: 'large',
+    behaviour: { kind: 'patrol' },
+    lines: ['Uno', 'Dos', 'Tres'],
+    reaction: 'watch',
+    ...over,
+  });
+
+  test('takes the name, the size and the script of the library, on the ambient side and moved by nobody', () => {
+    expect(ambientPiece(script())).toStrictEqual({
+      label: 'Guardia de ronda',
+      side: 'ambient',
+      category: 'large',
+      ownerId: null,
+      ambientScript: 'guardia-de-ronda',
+    });
+  });
+
+  test('has its name cut to the longest a token has', () => {
+    expect(ambientPiece(script({ name: 'ñ'.repeat(41) })).label).toBe('ñ'.repeat(40));
+    expect(ambientPiece(script({ name: 'ñ'.repeat(40) })).label).toBe('ñ'.repeat(40));
+  });
+
+  test('is asked for with its script, and a piece with none asks for no script at all', () => {
+    const asked = placeRequest('b1', 4, ambientPiece(script()), { x: 1, y: 2 }).token;
+    expect(asked).toMatchObject({ side: 'ambient', ambientScript: 'guardia-de-ronda' });
+    expect('ambientScript' in placeRequest('b1', 4, piece(), { x: 1, y: 2 }).token).toBe(false);
   });
 });

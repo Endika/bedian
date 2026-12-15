@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { encodeFog } from '../_shared/src/application/board/fogCodec.ts';
 import { packMap } from '../_shared/src/application/board/mapCodec.ts';
+import { loadAmbientScripts } from '../_shared/src/content/ambient/index.ts';
 import { srdMovement } from '../_shared/src/domain/mechanics/srd/srdMovement.ts';
 import { srdVision } from '../_shared/src/domain/mechanics/srd/srdVision.ts';
 import {
@@ -41,6 +42,7 @@ const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi &
   ServerMapApi;
 const library = createServerMapLibrary(admin);
+const ambientScripts = new Set((await loadAmbientScripts()).map(({ id }) => id));
 const store = createServerBoardStore(admin);
 const roles = createServerRoles(admin);
 
@@ -68,11 +70,18 @@ Deno.serve(
       visionFor,
       newId: () => crypto.randomUUID(),
     }),
-    place: createPlaceHandler({ store, roles, visionFor, newId: () => crypto.randomUUID() }),
+    place: createPlaceHandler({
+      store,
+      roles,
+      visionFor,
+      ambientScripts,
+      newId: () => crypto.randomUUID(),
+    }),
     placeMany: createPlaceManyHandler({
       store,
       roles,
       visionFor,
+      ambientScripts,
       newId: () => crypto.randomUUID(),
     }),
     activate: createActivateHandler({ store, roles, activator: createServerBoardActivator(admin) }),

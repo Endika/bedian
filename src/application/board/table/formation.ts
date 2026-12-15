@@ -12,6 +12,7 @@ export type FormationToken = {
   label: string;
   side: TokenSide;
   category: SizeCategory;
+  ambientScript: string | null;
   speedFeet: number;
   hidden: boolean;
   ownerId: string | null;
@@ -23,7 +24,7 @@ export type FormationToken = {
 export type Formation = readonly FormationToken[];
 
 /**
- * The formation of some tokens: the name, the side, the size, the speed, whether they are hidden and who
+ * The formation of some tokens: the name, the side, the size, the ambient script, the speed, whether they are hidden and who
  * moves each, and the cells between them, counted from the left of the leftmost and the top of the topmost.
  * The id, the light and what the party sees of them are not kept: the board they go to makes its own.
  */
@@ -34,6 +35,7 @@ export function formationOf(tokens: readonly BoardToken[]): Formation {
     label: token.label,
     side: token.side,
     category: token.category,
+    ambientScript: token.ambientScript,
     speedFeet: token.speedFeet,
     hidden: token.hidden,
     ownerId: token.ownerId,

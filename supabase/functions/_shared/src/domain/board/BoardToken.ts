@@ -26,6 +26,8 @@ export type BoardToken = {
   size: number;
   category: SizeCategory;
   label: string;
+  /** The slug of the ambient script of a background character, only for a token of the ambient side. */
+  ambientScript: string | null;
   /** The most feet one move may cost. */
   speedFeet: number;
   light: Readonly<Record<string, unknown>> | null;

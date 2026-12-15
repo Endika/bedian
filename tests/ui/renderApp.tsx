@@ -1,6 +1,7 @@
 import { render } from '@testing-library/preact';
 import type { Features, Services } from '../../src/application/services';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
+import { createContentAmbientLibrary } from '../../src/infrastructure/ambient/contentAmbientLibrary';
 import { App } from '../../src/ui/App';
 import type { AppRoute } from '../../src/ui/routes';
 import { ServicesProvider } from '../../src/ui/services/ServicesProvider';
@@ -37,6 +38,7 @@ type Setup = {
   maps?: Services['maps'];
   dice?: Services['dice'];
   board?: Services['board'];
+  ambient?: Services['ambient'];
   movement?: Services['movement'];
   assets?: Services['assets'];
   uploads?: Services['uploads'];
@@ -64,6 +66,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     maps: setup.maps ?? createFakeMapStore().as('ana'),
     dice: setup.dice ?? createFakeDiceStore().as('ana'),
     board: setup.board ?? createFakeBoard(board()).as('ana'),
+    ambient: setup.ambient ?? createContentAmbientLibrary(),
     movement: setup.movement ?? srdMovement,
     gm: createFakeGm(),
     writer: setup.writer ?? createFakeWriterStore({ campaigns: campaignStore }).as('ana'),

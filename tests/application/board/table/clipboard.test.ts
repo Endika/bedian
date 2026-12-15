@@ -12,6 +12,7 @@ const token = (label: string) => ({
   label,
   side: 'party' as const,
   category: 'large' as const,
+  ambientScript: null,
   speedFeet: 25,
   hidden: false,
   ownerId: 'u1',
@@ -20,7 +21,7 @@ const token = (label: string) => ({
 });
 const copy: Clipboard = { formation: [token('Aldara')], cut: null };
 const cut: Clipboard = {
-  formation: [token('Aldara'), token('Bran')],
+  formation: [token('Aldara'), { ...token('Guardia'), ambientScript: 'guardia-de-ronda' }],
   cut: { boardId: 'b1', tokenIds: ['t1', 't2'] },
 };
 
@@ -36,7 +37,7 @@ function memory() {
 
 describe('the clipboard key', () => {
   test('is one per campaign', () => {
-    expect(clipboardKey('c1')).toBe('bedian.table.clipboard.v1.c1');
+    expect(clipboardKey('c1')).toBe('bedian.table.clipboard.v2.c1');
     expect(clipboardKey('c2')).not.toBe(clipboardKey('c1'));
   });
 });
@@ -45,7 +46,7 @@ describe('keeping the clipboard', () => {
   test.each([copy, cut])('is read back as it was written, a copy or a cut', (value) => {
     const storage = memory();
     writeClipboard(storage, 'c1', value);
-    expect(storage.values.get('bedian.table.clipboard.v1.c1')).toBe(JSON.stringify(value));
+    expect(storage.values.get('bedian.table.clipboard.v2.c1')).toBe(JSON.stringify(value));
     expect(readClipboard(storage, 'c1')).toStrictEqual(value);
   });
 
@@ -67,6 +68,10 @@ describe('keeping the clipboard', () => {
     ['text that is no JSON', '{'],
     ['JSON that is no clipboard', '{"formation":3}'],
     ['a formation with a token that is not one', '{"formation":[{"label":"x"}],"cut":null}'],
+    [
+      'a token without its script',
+      JSON.stringify({ formation: [{ ...token('A'), ambientScript: undefined }], cut: null }),
+    ],
     ['a clipboard without a cut', JSON.stringify({ formation: [token('A')] })],
     ['a formation with no tokens', '{"formation":[],"cut":null}'],
     [

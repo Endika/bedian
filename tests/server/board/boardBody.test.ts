@@ -7,11 +7,15 @@ import {
   parseDoorBody,
   parseMoveBody,
   parsePatchBody,
-  parsePlaceBody,
-  parsePlaceManyBody,
+  parsePlaceBody as parsePlaceBodyWith,
+  parsePlaceManyBody as parsePlaceManyBodyWith,
   parseRemoveBody,
   parseViewBody,
 } from '../../../src/server/board/boardBody';
+
+const SCRIPTS = new Set(['guardia-de-ronda', 'esqueleto-centinela']);
+const parsePlaceBody = (body: unknown) => parsePlaceBodyWith(body, SCRIPTS);
+const parsePlaceManyBody = (body: unknown) => parsePlaceManyBodyWith(body, SCRIPTS);
 
 const BOARD = 'B0000000-0000-4000-8000-000000000001';
 const TOKEN = 'A0000000-0000-4000-8000-000000000002';
@@ -239,6 +243,7 @@ describe('parsePlaceBody', () => {
         label: 'Orco',
         side: 'foe',
         category: 'large',
+        ambientScript: null,
         x: 3,
         y: 4,
         speedFeet: 40,
@@ -261,6 +266,29 @@ describe('parsePlaceBody', () => {
     );
     expect(parsePlaceBody(place({ ...party, ownerId: null }))?.token.ownerId).toBeNull();
     expect(parsePlaceBody(place(party))?.token.ownerId).toBeNull();
+  });
+
+  test('reads the script of a background character, and takes none as none', () => {
+    const ambient = { side: 'ambient', hidden: false };
+    expect(
+      parsePlaceBody(place({ ...ambient, ambientScript: 'guardia-de-ronda' }))?.token.ambientScript,
+    ).toBe('guardia-de-ronda');
+    expect(
+      parsePlaceBody(place({ ...ambient, ambientScript: null }))?.token.ambientScript,
+    ).toBeNull();
+    expect(parsePlaceBody(place(ambient))?.token.ambientScript).toBeNull();
+  });
+
+  test.each([
+    ['a script the library does not know', { side: 'ambient', ambientScript: 'no-existe' }],
+    ['a script as a number', { side: 'ambient', ambientScript: 7 }],
+    [
+      'a script on a token of the party',
+      { side: 'party', hidden: false, ambientScript: 'guardia-de-ronda' },
+    ],
+    ['a script on a foe', { side: 'foe', ambientScript: 'guardia-de-ronda' }],
+  ])('refuses %s', (_, over) => {
+    expect(parsePlaceBody(place(over))).toBeNull();
   });
 
   test.each(['party', 'foe', 'neutral', 'ambient'])('takes the side %s', (side) => {
@@ -479,6 +507,7 @@ describe('parsePlaceManyBody', () => {
           label: 'Orco',
           side: 'foe',
           category: 'large',
+          ambientScript: null,
           x: 3,
           y: 4,
           speedFeet: 40,
@@ -489,6 +518,7 @@ describe('parsePlaceManyBody', () => {
           label: 'Orco',
           side: 'party',
           category: 'large',
+          ambientScript: null,
           x: 3,
           y: 4,
           speedFeet: 40,
@@ -498,6 +528,17 @@ describe('parsePlaceManyBody', () => {
       ],
       ignoring: [],
     });
+  });
+
+  test('refuses them all when one carries a script it should not', () => {
+    const guard = token({ side: 'ambient', ambientScript: 'guardia-de-ronda' });
+    expect(parsePlaceManyBody(many([guard, token()]))?.tokens[0]?.ambientScript).toBe(
+      'guardia-de-ronda',
+    );
+    expect(
+      parsePlaceManyBody(many([guard, token({ ambientScript: 'guardia-de-ronda' })])),
+    ).toBeNull();
+    expect(parsePlaceManyBody(many([guard, { ...guard, ambientScript: 'no-existe' }]))).toBeNull();
   });
 
   test('reads the tokens a cut takes away, in lower case, and no more than a paste holds', () => {

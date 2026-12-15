@@ -53,6 +53,7 @@ const tokenRow = (id: string, characterId: string, label: string): TokenRow => (
   size: 1,
   category: 'medium',
   label,
+  ambient_script: null,
   speed_feet: 30,
   light: null,
   visible_to_party: true,

@@ -3,6 +3,8 @@ import type {
   AmbientReaction,
   AmbientScript,
 } from '../../domain/ambient/AmbientScript';
+import type { BoardToken } from '../../domain/board/BoardToken';
+import { isShownToPlayers } from '../../domain/board/BoardToken';
 
 /** A token of the board that carries a script. */
 export type PlacedAmbient = {
@@ -10,6 +12,14 @@ export type PlacedAmbient = {
   label: string;
   scriptId: string;
 };
+
+/** The tokens of a board that players are shown and that carry a script: the background characters of the scene. */
+export const placedAmbientOf = (tokens: readonly BoardToken[]): PlacedAmbient[] =>
+  tokens.flatMap((token) =>
+    token.ambientScript !== null && isShownToPlayers(token)
+      ? [{ tokenId: token.id, label: token.label, scriptId: token.ambientScript }]
+      : [],
+  );
 
 const REACTION_TEXT: Record<AmbientReaction, string> = {
   ignore: 'ignores the party',

@@ -1,6 +1,7 @@
 import type { MovementPolicy } from '../domain/mechanics/MovementPolicy';
 import type { AccountGateway } from './account/AccountGateway';
 import type { GmGateway } from './ai/GmGateway';
+import type { AmbientLibrary } from './ambient/AmbientLibrary';
 import type { AssetGateway } from './assets/AssetGateway';
 import type { ImageEncoder } from './assets/ImageEncoder';
 import type { PutObject } from './assets/uploadImage';
@@ -34,6 +35,8 @@ export type Services = {
   maps: MapRepository;
   dice: DiceGateway;
   board: BoardGateway;
+  /** The background characters the game master places on the board. */
+  ambient: AmbientLibrary;
   /** How the rules of the table price a step, to show a route before the server judges it. */
   movement: MovementPolicy;
   gm: GmGateway;

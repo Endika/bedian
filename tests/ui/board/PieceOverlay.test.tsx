@@ -18,6 +18,7 @@ const none = {
   carry: null,
   sent: null,
   placing: null,
+  scripted: [],
   chosen: [],
   marquee: null,
   landing: [],
@@ -42,6 +43,23 @@ describe('what is drawn over the map', () => {
     const svg = show();
     expect(svg.getAttribute('aria-hidden')).toBe('true');
     expect(svg.children).toHaveLength(0);
+  });
+
+  test('marks a background character with a bubble on the corner of its cell', () => {
+    const bubble = show({ scripted: [{ id: 't1', x: 2, y: 1, size: 1 }] }).querySelector(
+      '.piece-scripted',
+    );
+    expect(bubble?.getAttribute('transform')).toBe('translate(98, 68)');
+    expect(bubble?.querySelector('circle')?.getAttribute('r')).toBe('8');
+  });
+
+  test('keeps the bubble between 6 and 10 pixels, whatever the zoom', () => {
+    const radius = (cellPx: number) =>
+      show({ view: { cellPx, x: 0, y: 0 }, scripted: [{ id: 't1', x: 0, y: 0, size: 1 }] })
+        .querySelector('circle')
+        ?.getAttribute('r');
+    expect(radius(10)).toBe('6');
+    expect(radius(100)).toBe('10');
   });
 
   test('the chosen token is boxed over its whole footprint', () => {

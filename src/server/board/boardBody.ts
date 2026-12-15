@@ -105,6 +105,8 @@ export type NewToken = {
   label: string;
   side: TokenSide;
   category: SizeCategory;
+  /** The slug of a script of the ambient library, only for a token of the ambient side. */
+  ambientScript: string | null;
   x: number;
   y: number;
   speedFeet: number;
@@ -129,13 +131,24 @@ const isCategory = (value: unknown): value is SizeCategory =>
 
 /**
  * Reads a token to place, or returns null. Every field is required but the owner, which only a token
- * of the party may have and is none when left out; the size follows from the category, so none is
- * read. A token of the party is never hidden: players always see it. The label comes back trimmed and
- * the owner lowercase.
+ * of the party may have, and the ambient script, which only a token of the ambient side may have and
+ * which must be one of `scripts`; both are none when left out. The size follows from the category, so
+ * none is read. A token of the party is never hidden: players always see it. The label comes back
+ * trimmed and the owner lowercase.
  */
-function readNewToken(token: unknown): NewToken | null {
+function readNewToken(token: unknown, scripts: ReadonlySet<string>): NewToken | null {
   if (!isRecord(token)) return null;
-  const { label, side, category, x, y, speedFeet, hidden, ownerId = null } = token;
+  const {
+    label,
+    side,
+    category,
+    x,
+    y,
+    speedFeet,
+    hidden,
+    ownerId = null,
+    ambientScript = null,
+  } = token;
   const clean = typeof label === 'string' ? cleanTokenLabel(label) : null;
   if (clean === null || !isSide(side) || !isCategory(category)) return null;
   if (!isCoordinate(x) || !isCoordinate(y) || typeof hidden !== 'boolean') return null;
@@ -148,10 +161,17 @@ function readNewToken(token: unknown): NewToken | null {
   }
   if (ownerId !== null && (!isUuid(ownerId) || side !== 'party')) return null;
   if (side === 'party' && hidden) return null;
+  if (
+    ambientScript !== null &&
+    (typeof ambientScript !== 'string' || side !== 'ambient' || !scripts.has(ambientScript))
+  ) {
+    return null;
+  }
   return {
     label: clean,
     side,
     category,
+    ambientScript,
     x,
     y,
     speedFeet: speedFeet as number,
@@ -161,9 +181,9 @@ function readNewToken(token: unknown): NewToken | null {
 }
 
 /** Reads the body of a place request, or returns null. The ids come back lowercase. */
-export function parsePlaceBody(body: unknown): PlaceBody | null {
+export function parsePlaceBody(body: unknown, scripts: ReadonlySet<string>): PlaceBody | null {
   if (!isRecord(body) || !isUuid(body.boardId) || !isVersion(body.version)) return null;
-  const token = readNewToken(body.token);
+  const token = readNewToken(body.token, scripts);
   return token ? { boardId: body.boardId.toLowerCase(), version: body.version, token } : null;
 }
 
@@ -171,13 +191,16 @@ export function parsePlaceBody(body: unknown): PlaceBody | null {
  * Reads the body of a place-many request, or returns null: from one token up to `MAX_PASTED_TOKENS`,
  * each as `parsePlaceBody` reads a token, and a single one that is not valid refuses them all.
  */
-export function parsePlaceManyBody(body: unknown): PlaceManyBody | null {
+export function parsePlaceManyBody(
+  body: unknown,
+  scripts: ReadonlySet<string>,
+): PlaceManyBody | null {
   if (!isRecord(body) || !isUuid(body.boardId) || !isVersion(body.version)) return null;
   const { tokens, ignoring = [] } = body;
   if (!Array.isArray(tokens) || tokens.length < 1 || tokens.length > MAX_PASTED_TOKENS) return null;
   if (!Array.isArray(ignoring) || ignoring.length > MAX_PASTED_TOKENS) return null;
   if (!ignoring.every(isUuid)) return null;
-  const read = tokens.map(readNewToken);
+  const read = tokens.map((token) => readNewToken(token, scripts));
   return read.every((token): token is NewToken => token !== null)
     ? {
         boardId: body.boardId.toLowerCase(),

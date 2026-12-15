@@ -62,6 +62,20 @@ describe('changing a token', () => {
     expect(tokenOf(FOE)).toMatchObject({ side: 'ambient', hidden: true, label: 'Estatua' });
   });
 
+  test('a background character that leaves the ambient side leaves its script behind, and keeps it otherwise', async () => {
+    const { store, patch, tokenOf } = setup();
+    store.board.tokens[2] = boardToken({
+      id: FOE,
+      side: 'ambient',
+      ownerId: null,
+      ambientScript: 'guardia-de-ronda',
+    });
+    await patch('gm', { label: 'Guardia del puente' });
+    expect(tokenOf(FOE)?.ambientScript).toBe('guardia-de-ronda');
+    await patch('gm', { side: 'neutral' }, FOE, 8);
+    expect(tokenOf(FOE)).toMatchObject({ side: 'neutral', ambientScript: null });
+  });
+
   test('a token that leaves the party loses its owner', async () => {
     const { patch, tokenOf } = setup();
     expect(tokenOf(T1)?.ownerId).toBe('u1');

@@ -50,6 +50,7 @@ const TOKEN: TokenRow = {
   size: 2,
   category: 'large',
   label: 'Ogro',
+  ambient_script: null,
   speed_feet: 40,
   light: { brightFeet: 10 },
   visible_to_party: true,
@@ -127,6 +128,7 @@ describe('load', () => {
         size: 2,
         category: 'large',
         label: 'Ogro',
+        ambientScript: null,
         speedFeet: 40,
         light: { brightFeet: 10 },
         visibleToParty: true,
@@ -309,6 +311,13 @@ describe('placeTokens', () => {
         },
       ],
     ]);
+  });
+
+  test('keeps the script of a background character', async () => {
+    const guard = { ...TOKEN, side: 'ambient' as const, ambient_script: 'guardia-de-ronda' };
+    const { api, calls } = fakeApi({ rpc: { data: 5, error: null } });
+    await createServerBoardStore(api).placeTokens(BOARD, [toToken(guard)], 4, SIGHT);
+    expect(calls[0]?.[2]).toMatchObject({ p_tokens: [guard] });
   });
 
   test.each([

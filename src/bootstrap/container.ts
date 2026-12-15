@@ -4,6 +4,7 @@ import { appUrl, recoveryUrl } from '../application/navigation/paths';
 import type { Services } from '../application/services';
 import { standardMechanics } from '../domain/mechanics/MechanicsRegistry';
 import { SRD_MECHANICS_ID } from '../domain/mechanics/mechanicsIds';
+import { createContentAmbientLibrary } from '../infrastructure/ambient/contentAmbientLibrary';
 import { createCryptoRandom } from '../infrastructure/character/cryptoRandom';
 import { createSrdProfileSource } from '../infrastructure/character/srdProfileSource';
 import { createSrdCompendium } from '../infrastructure/compendium/srdCompendium';
@@ -55,6 +56,7 @@ export type BridgeOverride = (accessToken: () => Promise<string | null>) => {
 
 export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeOverride): Services {
   const compendium = createSrdCompendium();
+  const ambient = createContentAmbientLibrary();
   const profiles = createSrdProfileSource();
   const random = createCryptoRandom();
   const movement = standardMechanics.forProfile({ mechanicsId: SRD_MECHANICS_ID }).movement;
@@ -72,6 +74,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       maps: createUnconfiguredMaps(),
       dice: createUnconfiguredDice(),
       board: createUnconfiguredBoard(),
+      ambient,
       movement,
       gm: createUnconfiguredGm(),
       writer: createUnconfiguredWriter(),
@@ -96,6 +99,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
     maps: createSupabaseMaps(apis.maps),
     dice: createSupabaseDice(apis.dice),
     board: createSupabaseBoard(apis.board),
+    ambient,
     movement,
     gm: local?.gm ?? createSupabaseGm(apis.gm),
     writer: local?.writer ?? createSupabaseCampaignWriter(apis.gm),

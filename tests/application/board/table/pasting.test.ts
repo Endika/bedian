@@ -7,6 +7,7 @@ const piece = (dx: number, dy: number) => ({
   label: 't',
   side: 'foe' as const,
   category: 'medium' as const,
+  ambientScript: null,
   speedFeet: 30,
   hidden: false,
   ownerId: null,

@@ -39,6 +39,14 @@ describe('moveAnswerFromJson', () => {
     expect(moveAnswerFromJson(move({ tokens: [] }))?.tokens).toStrictEqual([]);
   });
 
+  test('reads the script of a background character', () => {
+    const guard = boardToken({ side: 'ambient', ownerId: null, ambientScript: 'guardia-de-ronda' });
+    expect(moveAnswerFromJson(move({ tokens: [guard] }))?.tokens).toStrictEqual([guard]);
+    for (const ambientScript of [undefined, 7]) {
+      expect(moveAnswerFromJson(move({ tokens: [{ ...guard, ambientScript }] }))).toBeNull();
+    }
+  });
+
   test.each([
     ['null', null],
     ['no version', move({ version: undefined })],

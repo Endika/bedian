@@ -59,6 +59,8 @@ export type PlaceTokenRequest = {
     label: string;
     side: TokenSide;
     category: SizeCategory;
+    /** The slug of an ambient script, only for a token of the ambient side; none when left out. */
+    ambientScript?: string | null;
     /** The top left cell of the square it covers. */
     x: number;
     y: number;
