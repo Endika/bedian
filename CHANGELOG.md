@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.106.0](https://github.com/Endika/bedian/compare/v0.105.0...v0.106.0) (2026-12-15)
+
+
+### Features
+
+* let the game master write and edit the campaign dossier ([7b95281](https://github.com/Endika/bedian/commit/7b95281e2fe6ec587869b9dfc306cb1133b2c8e0))
+
 ## [0.105.0](https://github.com/Endika/bedian/compare/v0.104.0...v0.105.0) (2026-12-15)
 
 
