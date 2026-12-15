@@ -12,7 +12,9 @@ const PATH = /^(\w+)(?:\[\d+\])?(?:\.(\w+))?$/;
 
 /** The limit of what the path points at: a general field, a section or a field of an item. */
 function maxAt(path: string): number {
-  const [, head = '', field = ''] = PATH.exec(path)!;
+  const match = PATH.exec(path)!;
+  const head = match[1]!;
+  const field = match[2];
   if (head in DOSSIER_TEXT_BOUNDS)
     return DOSSIER_TEXT_BOUNDS[head as keyof typeof DOSSIER_TEXT_BOUNDS].max;
   const section = DOSSIER_SECTIONS[head as keyof typeof DOSSIER_SECTIONS];

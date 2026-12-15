@@ -63,6 +63,19 @@ describe('openDossier', () => {
     expect(dossiers.calls).toEqual([]);
   });
 
+  test('finds the campaign among several, whichever place it holds', async () => {
+    const { campaigns, dossiers, id } = world();
+    const other = campaigns.seedCampaign('ana', 'La torre');
+    expect(await openDossier(campaigns.as('ana'), dossiers.as('ana'), other)).toMatchObject({
+      kind: 'ready',
+      campaignTitle: 'La torre',
+    });
+    expect(await openDossier(campaigns.as('ana'), dossiers.as('ana'), id)).toMatchObject({
+      kind: 'ready',
+      campaignTitle: 'La mina',
+    });
+  });
+
   test('someone who does not sit at the table finds no campaign', async () => {
     const { campaigns, dossiers, id } = world();
     expect(await openDossier(campaigns.as('eve'), dossiers.as('eve'), id)).toEqual({
