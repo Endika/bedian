@@ -104,4 +104,16 @@ describe('the composed gm handler', () => {
     const { post } = setup();
     expect((await post(TURN)).status).toBe(404);
   });
+
+  test('sends an approval of a proposal to its own handler, which keeps a player out', async () => {
+    const { post, tables } = setup({ role: 'player' });
+    const response = await post({
+      action: 'approve_proposal',
+      campaignId: TURN.campaignId,
+      proposalId: '33333333-3333-4333-8333-333333333333',
+    });
+    expect(response.status).toBe(404);
+    expect(await response.json()).toStrictEqual({ error: 'not_found' });
+    expect(tables).toStrictEqual(['campaign_members']);
+  });
 });

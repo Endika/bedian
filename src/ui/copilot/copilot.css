@@ -1,0 +1,46 @@
+.copilot-panel .field textarea {
+  width: 100%;
+  min-height: 5rem;
+}
+
+.copilot-blocks,
+.copilot-calls,
+.copilot-results,
+.narration-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.copilot-calls li {
+  color: var(--color-text-muted);
+}
+
+.copilot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.narration-list li {
+  padding: var(--space-3);
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+}
+
+.narration-list p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.narration-list p + p {
+  margin-top: var(--space-2);
+}
+
+.narration-thinking {
+  font-style: italic;
+  color: var(--color-text-muted);
+}

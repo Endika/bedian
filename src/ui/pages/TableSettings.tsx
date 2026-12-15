@@ -48,7 +48,10 @@ const GM_MODE_TEXT: Record<GmMode, { label: string; line: string }> = {
     label: 'IA',
     line: 'La IA hace de máster: narra, da voz a los personajes y decide qué pasa según las reglas.',
   },
-  copiloto: { label: 'Copiloto', line: 'Próximamente: la IA propone y una persona decide.' },
+  copiloto: {
+    label: 'Copiloto',
+    line: 'La IA propone y una persona decide: aprueba, corrige o descarta cada propuesta antes de que la vea la mesa.',
+  },
   humano: {
     label: 'Una persona',
     line: 'Una persona de la mesa hace de máster y la IA no narra.',
@@ -61,19 +64,10 @@ type Choice<T extends string> = {
   value: T;
   options: readonly T[];
   text: Record<T, { label: string; line: string }>;
-  locked?: T;
   onChange(value: T): void;
 };
 
-function Choices<T extends string>({
-  name,
-  legend,
-  value,
-  options,
-  text,
-  locked,
-  onChange,
-}: Choice<T>) {
+function Choices<T extends string>({ name, legend, value, options, text, onChange }: Choice<T>) {
   return (
     <fieldset class="settings-group">
       <legend>{legend}</legend>
@@ -85,7 +79,6 @@ function Choices<T extends string>({
             name={name}
             value={option}
             checked={value === option}
-            disabled={option === locked}
             aria-describedby={`${name}-${option}-line`}
             onChange={() => onChange(option)}
           />
@@ -186,7 +179,6 @@ function Editor({ campaignId }: { campaignId: string }) {
           value={draft.gmMode}
           options={GM_MODES}
           text={GM_MODE_TEXT}
-          locked="copiloto"
           onChange={(gmMode) => change({ gmMode })}
         />
         <LimitList

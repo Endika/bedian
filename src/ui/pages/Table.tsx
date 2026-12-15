@@ -20,6 +20,8 @@ import { TableBoard } from '../board/TableBoard';
 import { useRefreshWhileVisible } from '../board/useRefreshWhileVisible';
 import { useSeats } from '../board/useSeats';
 import { useSandbox } from '../campaign/useSandbox';
+import { CopilotPanel } from '../copilot/CopilotPanel';
+import { NarrationLog } from '../copilot/NarrationLog';
 import { DiceTray } from '../dice/DiceTray';
 import { DieStage } from '../dice/DieStage';
 import { RollLog } from '../dice/RollLog';
@@ -153,6 +155,8 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
           turns={turns}
         />
       </section>
+      <NarrationLog campaignId={campaignId} isGm={isGm} />
+      {isGm && gmMode === 'copiloto' ? <CopilotPanel campaignId={campaignId} /> : null}
       <details class="table-dice" open={!isGm}>
         <summary>Dados y tiradas</summary>
         <div class="table-layout">

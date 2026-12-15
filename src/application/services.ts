@@ -1,5 +1,6 @@
 import type { MovementPolicy } from '../domain/mechanics/MovementPolicy';
 import type { AccountGateway } from './account/AccountGateway';
+import type { CopilotGateway } from './ai/CopilotGateway';
 import type { GmGateway } from './ai/GmGateway';
 import type { AmbientLibrary } from './ambient/AmbientLibrary';
 import type { AssetGateway } from './assets/AssetGateway';
@@ -40,6 +41,8 @@ export type Services = {
   /** How the rules of the table price a step, to show a route before the server judges it. */
   movement: MovementPolicy;
   gm: GmGateway;
+  /** The proposals of the AI for a table run by a person, and what the gm publishes from them. */
+  copilot: CopilotGateway;
   assets: AssetGateway;
   /** What the browser does to a file on its way to the bucket: shrinking it and sending it. */
   uploads: { encoder: ImageEncoder; put: PutObject };

@@ -10,6 +10,7 @@ import { createFakeAssetGatewayStore } from '../../fakes/fakeAssetGateway';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
+import { createFakeCopilot } from '../../fakes/fakeCopilot';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { createFakeDossierStore } from '../../fakes/fakeDossiers';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
@@ -183,6 +184,7 @@ describe('download my data', () => {
       rolls: [],
       rollSecrets: [],
       assets: [],
+      copilot: { proposals: [], narrations: [] },
     });
     expect(revoked).toStrictEqual(['blob:fake']);
   });
@@ -353,6 +355,30 @@ describe('download my data', () => {
         dossier,
       },
     ]);
+  });
+
+  test('includes the proposals and narrations of the tables the person runs', async () => {
+    const copilot = createFakeCopilot();
+    await copilot.ask({ campaignId: 'k1', boardId: 'b1' });
+    await copilot.approve({ campaignId: 'k1', proposalId: 'p1' });
+    await copilot.ask({ campaignId: 'k1', boardId: 'b1' });
+    renderApp('/bedian/cuenta', { ...(await seatsWorld()).props, copilot });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    await waitFor(() => expect(downloads.length).toBe(1));
+    const file = JSON.parse((await created[0]?.text()) ?? '');
+    expect(file.copilot.proposals.map((item: { id: string }) => item.id)).toStrictEqual(['p2']);
+    expect(file.copilot.narrations.map((item: { id: string }) => item.id)).toStrictEqual(['n1']);
+  });
+
+  test('does not download a partial file when the proposals cannot be read', async () => {
+    const copilot = {
+      ...createFakeCopilot(),
+      exportMine: async () => ({ ok: false, error: 'network' }) as const,
+    };
+    renderApp('/bedian/cuenta', { ...(await seatsWorld()).props, copilot });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    expect(await screen.findByText(/cuervos mensajeros/)).toBeTruthy();
+    expect(downloads).toStrictEqual([]);
   });
 
   test('does not download a partial file when the dossiers cannot be read', async () => {

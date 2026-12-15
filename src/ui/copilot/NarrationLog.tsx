@@ -1,0 +1,66 @@
+import { useCallback, useEffect, useState } from 'preact/hooks';
+import { THINKING_MESSAGE } from '../../application/ai/copilotMessages';
+import type { PublishedNarration } from '../../application/ai/proposals';
+import { speakerOf } from '../../application/ai/proposalText';
+import { useRefreshWhileVisible } from '../board/useRefreshWhileVisible';
+import { useServices } from '../services/ServicesProvider';
+import './copilot.css';
+
+const REFRESH_MS = 5000;
+
+type Props = {
+  campaignId: string;
+  /** The gm sees the proposal itself, so only the others are told that the narrator is thinking. */
+  isGm: boolean;
+};
+
+/** What the gm has published to the table, and for the players a note while a proposal is waiting. */
+export function NarrationLog({ campaignId, isGm }: Props) {
+  const { copilot } = useServices();
+  const [narrations, setNarrations] = useState<readonly PublishedNarration[]>([]);
+  const [thinking, setThinking] = useState(false);
+
+  const load = useCallback(async () => {
+    const [published, waiting] = await Promise.all([
+      copilot.narrations(campaignId),
+      copilot.waiting(campaignId),
+    ]);
+    if (published.ok) setNarrations(published.value);
+    if (waiting.ok) setThinking(waiting.value);
+  }, [copilot, campaignId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+  useRefreshWhileVisible(load, REFRESH_MS);
+
+  const showThinking = thinking && !isGm;
+  if (narrations.length === 0 && !showThinking) return null;
+  return (
+    <section class="section narration-log" aria-labelledby="narration-title">
+      <h2 id="narration-title">Lo que cuenta el máster</h2>
+      <p class="narration-thinking" role="status">
+        {showThinking ? THINKING_MESSAGE : ''}
+      </p>
+      <div role="log" aria-live="polite" aria-relevant="additions" aria-label="Narración">
+        <ol class="narration-list">
+          {narrations.map((narration) => (
+            <li key={narration.id}>
+              {narration.blocks.map((block, index) => (
+                <p key={index}>
+                  {block.kind === 'speech' ? (
+                    <>
+                      <strong>{speakerOf(block, narration.names)}:</strong> «{block.text}»
+                    </>
+                  ) : (
+                    block.text
+                  )}
+                </p>
+              ))}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}

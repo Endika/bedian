@@ -324,29 +324,19 @@ describe('the gm', () => {
     expect(screen.queryByText('Ajustes guardados.')).toBeNull();
   });
 
-  test('a copilot is not offered: disabled and marked as coming soon', async () => {
-    await open();
-    const copilot = radio('Copiloto');
-    expect(copilot.disabled).toBe(true);
-    expect(copilot.checked).toBe(false);
-    expect(screen.getByText('Próximamente: la IA propone y una persona decide.')).toBeTruthy();
-  });
-
-  test('a table that already has a copilot shows it selected but still disabled', async () => {
-    const { auth, campaigns } = await seat();
-    const withCopilot: CampaignAccess = {
-      ...campaigns,
-      getSettings: async (id) => {
-        const result = await campaigns.getSettings(id);
-        return result.ok ? { ok: true, value: { ...result.value, gmMode: 'copiloto' } } : result;
-      },
-    };
-    renderApp(PATH, { auth, campaigns: withCopilot });
+  test('a copilot can be chosen and saved, with its line read by the radio', async () => {
+    const { auth, campaigns, id } = await seat();
+    renderApp(PATH, { auth, campaigns });
     await screen.findByRole('group', { name: 'Modo de juego' });
-    expect(radio('Copiloto').checked).toBe(true);
-    expect(radio('Copiloto').disabled).toBe(true);
-    expect(radio('IA').disabled).toBe(false);
-    expect(radio('Copiloto').getAttribute('aria-describedby')).toBe('gm-mode-copiloto-line');
+    const copilot = radio('Copiloto');
+    expect(copilot.disabled).toBe(false);
+    expect(copilot.checked).toBe(false);
+    expect(copilot.getAttribute('aria-describedby')).toBe('gm-mode-copiloto-line');
+    expect(screen.getByText(/aprueba, corrige o descarta cada propuesta/)).toBeTruthy();
+    fireEvent.click(copilot);
+    fireEvent.click(save());
+    expect(await screen.findByText('Ajustes guardados.')).toBeTruthy();
+    expect((await stored(campaigns, id)).gmMode).toBe('copiloto');
   });
 
   test('a failed save says why, focuses the message and leaves the form usable', async () => {

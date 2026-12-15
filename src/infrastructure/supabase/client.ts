@@ -6,6 +6,7 @@ import type { SupabaseBoardApi } from './supabaseBoard';
 import type { SupabaseCampaignsApi } from './supabaseCampaigns';
 import type { SupabaseCharactersApi } from './supabaseCharacters';
 import type { SupabaseCompanionApi } from './supabaseCompanionWriter';
+import type { SupabaseCopilotApi } from './supabaseCopilot';
 import type { SupabaseDiceApi } from './supabaseDice';
 import type { SupabaseDossiersApi } from './supabaseDossiers';
 import type { SupabaseGmApi } from './supabaseGm';
@@ -26,6 +27,7 @@ export function createSupabaseApis(
   dice: SupabaseDiceApi;
   board: SupabaseBoardApi;
   gm: SupabaseGmApi;
+  copilot: SupabaseCopilotApi;
   companions: SupabaseCompanionApi;
   assets: SupabaseAssetsApi;
   /** The JWT of the person signed in, or null. */
@@ -69,6 +71,11 @@ export function createSupabaseApis(
     },
     gm: {
       functions: { invoke: (name, options) => client.functions.invoke(name, options) },
+    },
+    copilot: {
+      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
+      rpc: client.rpc.bind(client) as unknown as SupabaseCopilotApi['rpc'],
+      from: client.from.bind(client) as unknown as SupabaseCopilotApi['from'],
     },
     companions: {
       functions: { invoke: (name, options) => client.functions.invoke(name, options) },
