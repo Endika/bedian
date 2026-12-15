@@ -106,6 +106,23 @@ describe('the panel of pieces', () => {
     expect(within(group).getByText('principal')).toBeTruthy();
   });
 
+  test('marks only the principal of a seat with several characters cast', async () => {
+    const world = await tableWorld('gm', [{ id: A, name: 'La cripta' }]);
+    await world.seat(BEN, 'Bran', 'Ben');
+    await world.cast(BEN, 'Cora');
+    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
+      auth: world.auth,
+      campaigns: world.campaignStore.as(USER),
+      board: world.gateway,
+      seats: world.seats,
+    });
+    await screen.findByRole('application');
+    const group = await within(panel()).findByRole('group', { name: 'Ben' });
+    await waitFor(() => expect(within(group).getByText('Cora')).toBeTruthy());
+    expect(within(group).getAllByText('principal')).toHaveLength(1);
+    expect(group.textContent).toMatch(/Bran.*principal.*Cora/s);
+  });
+
   test('says so when every cast character has its token', async () => {
     const world = await tableWorld('gm', [{ id: A, name: 'La cripta' }]);
     renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
