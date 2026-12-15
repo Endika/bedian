@@ -3,6 +3,7 @@ import { bearerJwt, createResponder, parseJson, readLimited } from '../http.ts';
 import type { ActivateError, ActivateReply } from './activateHandler.ts';
 import type { CopyError, CopyReply } from './copyHandler.ts';
 import type { CreateError, CreateReply } from './createHandler.ts';
+import type { DisguiseError, DisguiseReply } from './disguiseHandler.ts';
 import type { DoorError, DoorReply } from './doorHandler.ts';
 import type { MoveError, MoveReply } from './moveHandler.ts';
 import type { PatchError, PatchReply } from './patchHandler.ts';
@@ -10,6 +11,7 @@ import type { PlaceError, PlaceReply } from './placeHandler.ts';
 import type { PlaceManyError, PlaceManyReply } from './placeManyHandler.ts';
 import type { RemoveCopiesError, RemoveCopiesReply } from './removeCopiesHandler.ts';
 import type { RemoveError, RemoveReply } from './removeHandler.ts';
+import type { RevealError, RevealReply } from './revealHandler.ts';
 import type { ViewError, ViewReply } from './viewHandler.ts';
 
 export type BoardHttpDeps = {
@@ -26,6 +28,8 @@ export type BoardHttpDeps = {
   patch(userId: string, body: unknown): Promise<PatchReply>;
   copy(userId: string, body: unknown): Promise<CopyReply>;
   removeCopies(userId: string, body: unknown): Promise<RemoveCopiesReply>;
+  disguise(userId: string, body: unknown): Promise<DisguiseReply>;
+  reveal(userId: string, body: unknown): Promise<RevealReply>;
   /** The one web origin allowed to call the function from a browser. */
   allowedOrigin: string;
 };
@@ -44,6 +48,8 @@ const STATUS: Record<
   | PatchError
   | CopyError
   | RemoveCopiesError
+  | DisguiseError
+  | RevealError
   | 'unauthorized'
   | 'method_not_allowed'
   | 'payload_too_large'
@@ -91,6 +97,8 @@ const ROUTES = [
   'patch',
   'copy',
   'remove-copies',
+  'disguise',
+  'reveal',
   'activate',
 ] as const;
 type Route = (typeof ROUTES)[number];
@@ -106,6 +114,8 @@ const HANDLER_OF = {
   patch: 'patch',
   copy: 'copy',
   'remove-copies': 'removeCopies',
+  disguise: 'disguise',
+  reveal: 'reveal',
   activate: 'activate',
 } as const satisfies Record<Route, keyof BoardHttpDeps>;
 
@@ -115,7 +125,7 @@ const routeOf = (request: Request): Route | null => {
 };
 
 /**
- * Turns a request to `board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies` or `board/activate` into a response. An error carries a short code, and
+ * Turns a request to `board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal` or `board/activate` into a response. An error carries a short code, and
  * a refused move also the rule it broke and the step: never a message, a table or a provider.
  */
 export function createBoardHttpHandler(deps: BoardHttpDeps) {

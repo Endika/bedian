@@ -1,4 +1,5 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
+import { COVER_SIDES } from '../../domain/board/BoardToken';
 import { SIZE_CATEGORIES, TOKEN_SIDES } from '../../domain/board/GridMap';
 import {
   boolean,
@@ -50,6 +51,7 @@ const token: Parser<BoardToken> = shape({
   visibleToParty: boolean,
   hidden: boolean,
   copyOf: nullable(string),
+  cover: nullable(shape({ label: string, side: literal(...COVER_SIDES) })),
 });
 
 const moveAnswer = shape({ version: integer, cost: integer, tokens: list(token) });

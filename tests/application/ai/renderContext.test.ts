@@ -287,6 +287,34 @@ describe('rendering the context', () => {
     expect(scene).toContain('- t-2 "Aldara" (party) at 4,4, size 1');
   });
 
+  test('lists a disguised token as the party sees it and keeps the truth apart, quoted', () => {
+    const scene = renderScene({
+      location: 'Nave',
+      mapWidth: 20,
+      mapHeight: 15,
+      cellFeet: 5,
+      tokens: [
+        token({
+          id: 't-2',
+          label: 'Doppelganger',
+          side: 'foe',
+          visibleToParty: true,
+          cover: { label: 'La "posadera"', side: 'neutral' },
+        }),
+      ],
+      rolls: [],
+    });
+    const [listed, secret] = [
+      scene.split('\n').find((line) => line.startsWith('- t-2')),
+      scene.split('\n').at(-1),
+    ];
+    expect(listed).toBe('- t-2 "La "posadera"" (neutral) at 3,4, size 1');
+    expect(listed).not.toContain('Doppelganger');
+    expect(secret).toBe(
+      '- token t-2 is shown to the players as "La \\"posadera\\"" (neutral) but it really is "Doppelganger" (foe)',
+    );
+  });
+
   test('lists only the public rolls that are open', () => {
     const scene = renderScene({
       ...baseInput().scene,

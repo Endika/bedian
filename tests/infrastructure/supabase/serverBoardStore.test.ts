@@ -15,6 +15,7 @@ import {
   type StoredTokenRow,
   type TokenRow,
   toToken,
+  toTokenRow,
 } from '../../../src/infrastructure/supabase/tokenRow';
 import type { Sight } from '../../../src/server/board/ports';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
@@ -140,6 +141,7 @@ describe('load', () => {
         visibleToParty: true,
         hidden: false,
         copyOf: null,
+        cover: null,
       },
     ]);
     expect(calls).toContainEqual([
@@ -151,14 +153,21 @@ describe('load', () => {
     expect(calls).toContainEqual(['from', 'tokens']);
     expect(calls).toContainEqual([
       'select',
-      '*, token_secrets!token_secrets_token_id_fkey(copy_of)',
+      '*, token_secrets!token_secrets_token_id_fkey(copy_of, real_label, real_side)',
     ]);
   });
 
   test('reads which token a token is a copy of from its secret, and none for one without', async () => {
     const { api } = loaded({
       tokens: {
-        data: [TOKEN, { ...TOKEN, id: 't2', token_secrets: { copy_of: 't1' } }],
+        data: [
+          TOKEN,
+          {
+            ...TOKEN,
+            id: 't2',
+            token_secrets: { copy_of: 't1', real_label: null, real_side: null },
+          },
+        ],
         error: null,
       },
     });
@@ -439,6 +448,77 @@ describe('removeToken', () => {
     expect((await remove({ data: null, error: null })).result).toStrictEqual({
       ok: false,
       error: 'unavailable',
+    });
+  });
+});
+
+describe('what players read of a disguised token', () => {
+  const disguised = {
+    ...toToken({
+      ...TOKEN,
+      label: 'La posadera',
+      side: 'neutral',
+      token_secrets: { copy_of: null, real_label: 'Doppelganger', real_side: 'foe' },
+    }),
+  };
+
+  test('is read as the truth with the cover apart: the row holds the cover', () => {
+    expect(disguised).toMatchObject({
+      label: 'Doppelganger',
+      side: 'foe',
+      cover: { label: 'La posadera', side: 'neutral' },
+    });
+  });
+
+  test('is written as the cover alone, in the row that players read', () => {
+    expect(toTokenRow(disguised)).toMatchObject({ label: 'La posadera', side: 'neutral' });
+    expect(JSON.stringify(toTokenRow(disguised))).not.toContain('Doppelganger');
+  });
+
+  test('a secret that holds no disguise leaves the token as it is', () => {
+    const plain = toToken({
+      ...TOKEN,
+      token_secrets: { copy_of: 't0', real_label: null, real_side: null },
+    });
+    expect(plain).toMatchObject({ label: 'Ogro', side: 'foe', cover: null, copyOf: 't0' });
+  });
+
+  test('the cover goes to the database function with the truth apart, and a token with none clears it', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: 5, error: null } });
+    const store = createServerBoardStore(api);
+    await store.coverToken(BOARD, disguised, 4, SIGHT);
+    await store.coverToken(BOARD, { ...disguised, cover: null }, 4, SIGHT);
+    expect(calls.map((call) => call[2])).toMatchObject([
+      {
+        p_label: 'La posadera',
+        p_side: 'neutral',
+        p_real_label: 'Doppelganger',
+        p_real_side: 'foe',
+      },
+      { p_label: 'Doppelganger', p_side: 'foe', p_real_label: null, p_real_side: null },
+    ]);
+  });
+
+  test('a patch writes the cover to the label and the side that players read', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: 5, error: null } });
+    await createServerBoardStore(api).patchToken(BOARD, { ...disguised, hidden: true }, 4, SIGHT);
+    expect(calls[0]?.[2]).toMatchObject({
+      p_label: 'La posadera',
+      p_side: 'neutral',
+      p_hidden: true,
+    });
+    expect(JSON.stringify(calls)).not.toContain('Doppelganger');
+  });
+
+  test.each([
+    ['40001', 'stale'],
+    ['P0002', 'not_found'],
+    ['XX000', 'unavailable'],
+  ] as const)('the error %s of the cover is %s', async (code, error) => {
+    const { api } = fakeApi({ rpc: { data: null, error: { code } } });
+    expect(await createServerBoardStore(api).coverToken(BOARD, disguised, 4, SIGHT)).toStrictEqual({
+      ok: false,
+      error,
     });
   });
 });

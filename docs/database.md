@@ -179,7 +179,9 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
 - `public.token_secrets(token_id, copy_of)` keeps what only the server and the game master's tools know of a
   token. Row level security is on and no role of the web holds a grant: not even the game master reads it
   through PostgREST, only the `board` function (service role), which reads it with the token (`token_secrets!token_secrets_token_id_fkey`). `copy_of` names the token
-  an illusory copy is of and cascades, so a copy never outlives its original. The copy row in `tokens` is
+  an illusory copy is of and cascades, so a copy never outlives its original; `real_label` and `real_side`
+  hold the truth of a disguised token, whose row in `tokens` holds the cover (`board_apply_cover` swaps them
+  in one write; a token is either a copy or disguised, never both). The copy row in `tokens` is
   indistinguishable from the original's. `board_apply_place_many` takes `copy_of` in the token it is given
   and writes the secret in the same transaction; `board_apply_remove_many` takes several tokens off at once.
 - Players move only through `board_apply_move` and `board_apply_door`, executable by the service role

@@ -3,6 +3,7 @@ import type { ActivateReply } from '../../../src/server/board/activateHandler';
 import { createBoardHttpHandler, MAX_BODY_BYTES } from '../../../src/server/board/boardHttp';
 import type { CopyReply } from '../../../src/server/board/copyHandler';
 import type { CreateReply } from '../../../src/server/board/createHandler';
+import type { DisguiseReply } from '../../../src/server/board/disguiseHandler';
 import type { DoorReply } from '../../../src/server/board/doorHandler';
 import type { MoveReply } from '../../../src/server/board/moveHandler';
 import type { PatchReply } from '../../../src/server/board/patchHandler';
@@ -10,6 +11,7 @@ import type { PlaceReply } from '../../../src/server/board/placeHandler';
 import type { PlaceManyReply } from '../../../src/server/board/placeManyHandler';
 import type { RemoveCopiesReply } from '../../../src/server/board/removeCopiesHandler';
 import type { RemoveReply } from '../../../src/server/board/removeHandler';
+import type { RevealReply } from '../../../src/server/board/revealHandler';
 import type { ViewReply } from '../../../src/server/board/viewHandler';
 
 const JWT = 'aaa.bbb.ccc';
@@ -26,6 +28,8 @@ type Options = {
   remove?: RemoveReply | Error;
   patch?: PatchReply | Error;
   copy?: CopyReply | Error;
+  disguise?: DisguiseReply | Error;
+  reveal?: RevealReply | Error;
   removeCopies?: RemoveCopiesReply | Error;
   user?: string | null;
 };
@@ -49,6 +53,8 @@ function setup({
   activate = { ok: true, boardId: 'b1' },
   remove = { ok: true, version: 10, tokens: [] },
   patch = { ok: true, version: 11, tokens: [] },
+  disguise = { ok: true, version: 15, tokens: [] },
+  reveal = { ok: true, version: 16, tokens: [] },
   copy = { ok: true, version: 13, tokenIds: ['c1'], tokens: [] },
   removeCopies = { ok: true, version: 14, tokens: [] },
   user = 'ana',
@@ -110,6 +116,16 @@ function setup({
       Object.assign(seen, { user: userId, body, route: 'patch' });
       if (patch instanceof Error) throw patch;
       return patch;
+    },
+    async disguise(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'disguise' });
+      if (disguise instanceof Error) throw disguise;
+      return disguise;
+    },
+    async reveal(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'reveal' });
+      if (reveal instanceof Error) throw reveal;
+      return reveal;
     },
     async copy(userId, body) {
       Object.assign(seen, { user: userId, body, route: 'copy' });
@@ -222,6 +238,8 @@ describe('a move or door request', () => {
     ['patch', { version: 11, tokens: [] }],
     ['copy', { version: 13, tokenIds: ['c1'], tokens: [] }],
     ['remove-copies', { version: 14, tokens: [] }],
+    ['disguise', { version: 15, tokens: [] }],
+    ['reveal', { version: 16, tokens: [] }],
   ] as const)(
     'to the %s route goes to its handler and answers without the ok flag',
     async (route, answer) => {
@@ -286,6 +304,8 @@ describe('a move or door request', () => {
     ['patch', 'patch'],
     ['copy', 'copy'],
     ['removeCopies', 'remove-copies'],
+    ['disguise', 'disguise'],
+    ['reveal', 'reveal'],
   ])('a %s that makes its handler fail answers a generic error', async (option, route) => {
     const response = await setup({ [option]: new Error('tokens table exploded') }).call(route);
     expect(response.status).toBe(500);
@@ -438,6 +458,8 @@ describe('a move or door request', () => {
       remove: async () => ({ ok: false, error: 'unavailable' }),
       patch: async () => ({ ok: false, error: 'unavailable' }),
       copy: async () => ({ ok: false, error: 'unavailable' }),
+      disguise: async () => ({ ok: false, error: 'unavailable' }),
+      reveal: async () => ({ ok: false, error: 'unavailable' }),
       removeCopies: async () => ({ ok: false, error: 'unavailable' }),
     });
     const response = await handle(

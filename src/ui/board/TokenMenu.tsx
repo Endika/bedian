@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MENU_WIDTH } from '../../application/board/table/menuPosition';
-import type { MenuEntry, MenuStep } from '../../application/board/table/tokenMenu';
+import { asksName, type MenuEntry, type MenuStep } from '../../application/board/table/tokenMenu';
 import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap';
 
 type Props = {
@@ -41,16 +41,18 @@ export function TokenMenu({
   const [active, setActive] = useState(0);
   const latest = useRef({ onBack, onDismiss });
   latest.current = { onBack, onDismiss };
-  const renaming = step === 'rename';
+  const renaming = asksName(step);
+  const covering = renaming && step !== 'rename';
 
   useLayoutEffect(() => {
     setActive(0);
+    setTyped(covering ? '' : label);
     const first = root.current?.querySelector<HTMLInputElement | HTMLButtonElement>(
       renaming ? 'input' : '[role="menuitem"]',
     );
     first?.focus();
     if (first instanceof HTMLInputElement) first.select();
-  }, [step, renaming]);
+  }, [step, renaming, covering, label]);
 
   useEffect(() => {
     const away = (event: PointerEvent) => {
@@ -106,7 +108,7 @@ export function TokenMenu({
     >
       {renaming ? (
         <form
-          aria-label={`Renombrar la ficha de ${label}`}
+          aria-label={`${covering ? 'Disfrazar' : 'Renombrar'} la ficha de ${label}`}
           onKeyDown={onKeyDown}
           onSubmit={(event) => {
             event.preventDefault();
@@ -114,7 +116,7 @@ export function TokenMenu({
           }}
         >
           <label>
-            Nombre nuevo
+            {covering ? 'Nombre que verá el grupo' : 'Nombre nuevo'}
             <input
               type="text"
               class="control"

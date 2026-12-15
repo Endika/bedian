@@ -41,7 +41,7 @@ const WRITE_ERRORS = {
  * double. Each copy is the token again in everything a player can read (name, side, size, owner,
  * character, speed, senses, whether it is hidden) and stands on the free cell nearest to it. The
  * server alone keeps which is the original, apart from the tokens: the answer is for the game
- * master, and a player is never told. A copy cannot be made of a copy or of scenery, and the board
+ * master, and a player is never told. A copy cannot be made of a copy, of a disguised token or of scenery, and the board
  * must have the room for all of them, in tokens and in cells. The copies do not look: the sight of the
  * party is worked out as before, from the original alone.
  */
@@ -56,7 +56,7 @@ export function createCopyHandler({ store, roles, visionFor, newId }: CopyHandle
     if (!vision) return { ok: false, error: 'unavailable' };
     const original = board.tokens.find((token) => token.id === request.tokenId);
     if (!original) return { ok: false, error: 'token_not_found' };
-    if (original.copyOf !== null || original.side === 'ambient') {
+    if (original.copyOf !== null || original.cover !== null || original.side === 'ambient') {
       return { ok: false, error: 'invalid_request' };
     }
     if (board.tokens.length + request.count > MAX_BOARD_TOKENS) {

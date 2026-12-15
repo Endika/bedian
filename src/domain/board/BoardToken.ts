@@ -16,6 +16,12 @@ export const MAX_COPIES = 8;
 /** The speed of a token made without one: the walking speed of a medium creature in the SRD. */
 export const DEFAULT_SPEED_FEET = 30;
 
+/** The sides a disguise shows: the party and the scenery are what they are. */
+export const COVER_SIDES = ['foe', 'neutral'] as const;
+
+/** What the group is shown of a token that is something else: a name and a side. */
+export type TokenCover = { label: string; side: (typeof COVER_SIDES)[number] };
+
 /** A piece on a board, as the table of tokens keeps it: the live position lives here, not in the map. */
 export type BoardToken = {
   id: string;
@@ -43,14 +49,32 @@ export type BoardToken = {
    * are told `null` of every token (`shownToPlayers`), so a copy reads like the real one.
    */
   copyOf: string | null;
+  /**
+   * What the group is shown instead of the `label` and `side` of the token, which are then the truth.
+   * Only the game master and the server know it: players are told `null` and the cover as the
+   * label and the side (`shownToPlayers`).
+   */
+  cover: TokenCover | null;
 };
+
+/** The label and the side the group sees of a token, whatever it really is. */
+export const shownFace = (token: BoardToken): { label: string; side: TokenSide } =>
+  token.cover ?? { label: token.label, side: token.side };
 
 /** Whether the token looks for the party: a token of the party that is no copy, as a copy looks at nothing. */
 export const looksForParty = (token: BoardToken): boolean =>
   token.side === 'party' && token.copyOf === null;
 
-/** The token as a player may read it: nothing that tells a copy from the token it copies. */
-export const shownToPlayers = (token: BoardToken): BoardToken => ({ ...token, copyOf: null });
+/**
+ * The token as a player may read it: nothing that tells a copy from the token it copies, and the
+ * face of the cover where the token wears one.
+ */
+export const shownToPlayers = (token: BoardToken): BoardToken => ({
+  ...token,
+  ...shownFace(token),
+  copyOf: null,
+  cover: null,
+});
 
 /**
  * Whether players are shown the token. The party and the scenery are always theirs to see, unless the

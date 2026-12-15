@@ -55,6 +55,7 @@ export async function makeNewTokens(
       size,
       light: null,
       copyOf: null,
+      cover: null,
       visibleToParty: false,
     });
   }

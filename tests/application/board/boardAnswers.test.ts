@@ -272,6 +272,23 @@ describe('placeManyAnswerFromJson', () => {
   });
 });
 
+describe('a token with a cover', () => {
+  test('is read with the cover, and without one as null', () => {
+    const covered = boardToken({ cover: { label: 'La posadera', side: 'neutral' } });
+    expect(
+      tokensAnswerFromJson({ version: 3, tokens: [covered, boardToken()] })?.tokens,
+    ).toStrictEqual([covered, boardToken()]);
+  });
+
+  test.each([
+    ['a side that is not a foe or a neutral', { label: 'a', side: 'party' }],
+    ['no name', { side: 'foe' }],
+    ['a name that is no text', { label: 3, side: 'foe' }],
+  ])('refuses a cover with %s', (_, cover) => {
+    expect(tokensAnswerFromJson({ version: 3, tokens: [{ ...boardToken(), cover }] })).toBeNull();
+  });
+});
+
 describe('copyAnswerFromJson', () => {
   test('reads the version, the ids and every token, with the copy it is of', () => {
     const copy = boardToken({ id: 'c', copyOf: 'o' });
