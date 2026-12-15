@@ -1,4 +1,5 @@
 // Generated from src/application/campaign/dossier/CampaignWriter.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import type { GridMap } from '../../../domain/board/GridMap.ts';
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier.ts';
 import type { BudgetScope } from '../../ai/TextModel.ts';
 
@@ -31,6 +32,16 @@ export type DraftRequest = {
   players: { count: number; levels: readonly number[] };
 };
 
+export type MapDraftRequest = {
+  /** The campaign the map is for: only its game master may ask. */
+  campaignId: string;
+  /** The place, in the game master's own words; it is data for the model, never an instruction. */
+  request: string;
+};
+
+/** A map the writer drew, with the name it gives the place. */
+export type GeneratedMap = { name: string; map: GridMap };
+
 /**
  * Writes the dossier of a campaign from a free request, for the rules and the table of that campaign,
  * which the writer reads itself: the caller cannot choose them. The draft is not saved: the game master
@@ -38,4 +49,10 @@ export type DraftRequest = {
  */
 export type CampaignWriter = {
   draft(request: DraftRequest): Promise<WriterResult<Dossier>>;
+  /**
+   * Draws a simple map of a place, from rooms, doors and lights that the AI describes and a program
+   * turns into cells: the map is always one that the rules of every map accept, with no tokens. It
+   * is not saved: the game master reads it in the editor first.
+   */
+  draftMap(request: MapDraftRequest): Promise<WriterResult<GeneratedMap>>;
 };

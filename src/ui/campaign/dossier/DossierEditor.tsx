@@ -11,6 +11,8 @@ import {
 import { describeIssue } from '../../../application/campaign/dossier/dossierIssueMessages';
 import { dossierErrorMessage } from '../../../application/campaign/dossier/dossierMessages';
 import { overwriteDossier } from '../../../application/campaign/dossier/overwriteDossier';
+import { placeRequest } from '../../../application/campaign/dossier/placeRequest';
+import { MAP_WORKING_MESSAGE } from '../../../application/campaign/dossier/writerMessages';
 import { browserStorage } from '../../../application/shared/storage';
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import { type DossierIssue, parseDossier } from '../../../domain/campaign/dossier/parseDossier';
@@ -20,8 +22,10 @@ import { ConfirmBar } from '../../maps/ConfirmBar';
 import { useServices } from '../../services/ServicesProvider';
 import { AiDraftPanel } from './AiDraftPanel';
 import { CatalogPicker } from './CatalogPicker';
+import { MapGenerationNotice } from './MapGenerationNotice';
 import { SectionEditor, TextField } from './SectionEditor';
 import { fieldId, GENERAL_FIELDS, itemName, itemRef, locateIssue, SECTIONS } from './sections';
+import { useMapGeneration } from './useMapGeneration';
 import { useScrollFocusedFieldClear, useStickyOffsets } from './useStickyOffsets';
 import '../../maps/maps.css';
 import './dossier.css';
@@ -56,6 +60,8 @@ type Props = {
 
 const newId = (): string => crypto.randomUUID();
 
+const NO_PLACE_MESSAGE = 'Ponle un nombre o una descripción al lugar antes de pedir su mapa.';
+
 const capitalized = (text: string): string => `${text[0]?.toUpperCase()}${text.slice(1)}`;
 
 export function DossierEditor({
@@ -85,6 +91,7 @@ export function DossierEditor({
   const [open, setOpen] = useState<ReadonlySet<ItemSection>>(new Set());
   const [focus, setFocus] = useState<{ id: string } | null>(null);
   const bar = useRef<HTMLDivElement>(null);
+  const maps = useMapGeneration(campaignId, userId);
   const dirty = isDirty(state);
   const waiting = offered !== null || conflict !== null;
 
@@ -150,6 +157,17 @@ export function DossierEditor({
     setFocus({ id: `dossier-${atEdge ? other : stays}-${id}` });
     const who = name || capitalized(`${spec(section).noun} ${index + 1}`);
     setHeard(`${who} pasa al puesto ${to + 1} de ${list.length}.`);
+  };
+
+  const drawMap = (id: string, place: { name: string; description: string }) => {
+    if (maps.working !== null) return;
+    const request = placeRequest(place);
+    if (request === null) {
+      maps.say(NO_PLACE_MESSAGE);
+      setFocus({ id: fieldId('name', id) });
+      return;
+    }
+    void maps.ask(id, request);
   };
 
   const kept = (dossier: Dossier, newVersion: number) => {
@@ -297,6 +315,12 @@ export function DossierEditor({
     );
   }
 
+  const status =
+    maps.working !== null
+      ? MAP_WORKING_MESSAGE
+      : maps.notice?.kind === 'cancelled'
+        ? maps.notice.text
+        : heard;
   const generalIssue = (name: string) => (issue?.path === name ? describeIssue(issue) : null);
 
   return (
@@ -344,13 +368,34 @@ export function DossierEditor({
               onAdd={() => add(section.key)}
               onRemove={(id, index) => remove(section.key, id, index)}
               onMove={(id, by, index) => move(section.key, id, by, index)}
+              extraActions={
+                section.key === 'places'
+                  ? (item, name) => (
+                      <button
+                        id={`dossier-map-${item.id}`}
+                        class="button button-quiet"
+                        type="button"
+                        aria-disabled={maps.working !== null ? 'true' : undefined}
+                        aria-label={`Generar mapa de ${name}`}
+                        onClick={() =>
+                          drawMap(item.id, {
+                            name: item.name as string,
+                            description: item.description as string,
+                          })
+                        }
+                      >
+                        {maps.working === item.id ? 'Dibujando…' : 'Generar mapa'}
+                      </button>
+                    )
+                  : undefined
+              }
             />
           ))}
         </div>
         <div class="dossier-bar" ref={bar}>
           <div class="dossier-notices">
             <p class="form-status" role="status">
-              {heard}
+              {status}
             </p>
             {issue?.path === '' ? (
               <p class="form-error" role="alert">
@@ -362,6 +407,12 @@ export function DossierEditor({
                 {failure}
               </p>
             ) : null}
+            <MapGenerationNotice
+              working={maps.working !== null}
+              seconds={maps.seconds}
+              notice={maps.notice}
+              onCancel={maps.cancel}
+            />
             {draftKept ? null : <p class="form-note">{DRAFT_LOST_MESSAGE}</p>}
             {dirty ? <p class="form-note">Tienes cambios sin guardar.</p> : null}
           </div>

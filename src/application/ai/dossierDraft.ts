@@ -12,6 +12,7 @@ import {
   offeredCreatures,
 } from './dossierPrompt';
 import type { AiErrorCode } from './GameMasterAI';
+import { readJson } from './readJson';
 import type { BudgetScope, TextModel, TextRequest } from './TextModel';
 
 export type DraftFailure = 'invalid_draft' | AiErrorCode;
@@ -35,19 +36,6 @@ const FOE = /^[1-9]\d? × (\S.*)$/;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const parse = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    // Not JSON: there is nothing to return.
-  }
-  return undefined;
-};
-
-/** The JSON of the text, or else the object between its first `{` and its last `}`, whatever surrounds it (a code fence, a sentence); undefined if there is none. */
-const readJson = (text: string): unknown =>
-  parse(text) ?? parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
 
 /** Gives a new id to every item whose id is not a UUID or repeats one before it, as the model cannot make UUIDs. */
 function withIds(draft: unknown, newId: () => string): unknown {

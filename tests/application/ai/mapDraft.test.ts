@@ -1,0 +1,105 @@
+import { describe, expect, test } from 'vitest';
+import { buildRetryPrompt } from '../../../src/application/ai/dossierPrompt';
+import { draftMap } from '../../../src/application/ai/mapDraft';
+import { buildMapPrompt } from '../../../src/application/ai/mapPrompt';
+import { buildMapFromPlan } from '../../../src/application/board/generated/buildMap';
+import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
+import { PLAN, RAW_PLAN, rawWith } from '../../domain/board/plan/planFixtures';
+import { createScriptedTextModel, type TextStep } from '../../fakes/scriptedTextModel';
+
+const INPUT = { request: 'Una cripta bajo el pantano.', tableSettings: DEFAULT_TABLE_SETTINGS };
+const text = (value: unknown) => JSON.stringify(value);
+const sequence = () => {
+  let next = 0;
+  return () => `id-${++next}`;
+};
+const expected = () => ({ name: PLAN.name, map: buildMapFromPlan(PLAN, sequence()) });
+
+function setup(script: readonly TextStep[]) {
+  const model = createScriptedTextModel(script);
+  return { model, run: () => draftMap({ model, newId: sequence() }, INPUT) };
+}
+
+const OVERLAPPING = rawWith({
+  rooms: [
+    { id: 'r1', name: 'A', x: 0, y: 0, width: 4, height: 4 },
+    { id: 'r2', name: 'B', x: 2, y: 2, width: 4, height: 4 },
+  ],
+  doors: [],
+  lights: [],
+});
+
+describe('a plan that is valid the first time', () => {
+  test('is drawn, after one call with the prompt of the request', async () => {
+    const { model, run } = setup([text(RAW_PLAN)]);
+    expect(await run()).toStrictEqual({ ok: true, map: expected() });
+    expect(model.requests).toStrictEqual([buildMapPrompt(INPUT)]);
+  });
+
+  test('may come inside a code fence and a sentence', async () => {
+    const { run } = setup([`Aquí tienes:\n\`\`\`json\n${text(RAW_PLAN)}\n\`\`\`\nSuerte.`]);
+    expect(await run()).toStrictEqual({ ok: true, map: expected() });
+  });
+
+  test('has the ids of its zones and lights made by the code, whatever the model wrote', async () => {
+    const { run } = setup([text({ ...RAW_PLAN, id: 'otro' })]);
+    const result = await run();
+    expect(result.ok && result.map.map.zones.map((zone) => zone.id)).toStrictEqual([
+      'id-1',
+      'id-2',
+      'id-3',
+    ]);
+  });
+});
+
+describe('a plan that is refused', () => {
+  test('is asked for again once, with the prompt, what was wrong and the answer', async () => {
+    const { model, run } = setup([text(OVERLAPPING), text(RAW_PLAN)]);
+    expect(await run()).toStrictEqual({ ok: true, map: expected() });
+    expect(model.requests).toHaveLength(2);
+    expect(model.requests[1]).toStrictEqual(
+      buildRetryPrompt(buildMapPrompt(INPUT), text(OVERLAPPING), [
+        { path: 'rooms[1]', reason: 'overlaps_a_room', detail: 'r1' },
+        { path: 'rooms[1]', reason: 'not_reachable_through_doors', detail: 'r2' },
+      ]),
+    );
+  });
+
+  test('is asked for again when the answer is not even JSON', async () => {
+    const { model, run } = setup(['no sé dibujarlo', text(RAW_PLAN)]);
+    expect(await run()).toStrictEqual({ ok: true, map: expected() });
+    expect(model.requests[1]?.user).toContain('- the answer: expected_an_object');
+  });
+
+  test('is invalid_draft when the second one is refused too, and no third call is made', async () => {
+    const { model, run } = setup([text(OVERLAPPING), text(OVERLAPPING), text(RAW_PLAN)]);
+    expect(await run()).toStrictEqual({ ok: false, error: 'invalid_draft' });
+    expect(model.requests).toHaveLength(2);
+  });
+});
+
+describe('an error of the model', () => {
+  test.each(['unavailable', 'timeout', 'invalid_reply'] as const)(
+    '%s is not asked for again',
+    async (error) => {
+      const { model, run } = setup([{ error }, text(RAW_PLAN)]);
+      expect(await run()).toStrictEqual({ ok: false, error });
+      expect(model.requests).toHaveLength(1);
+    },
+  );
+
+  test('out of budget keeps the cap that was hit', async () => {
+    const { run } = setup([{ error: 'out_of_budget', scope: 'monthly' }]);
+    expect(await run()).toStrictEqual({ ok: false, error: 'out_of_budget', scope: 'monthly' });
+  });
+
+  test('on the second call it is the error, not invalid_draft', async () => {
+    const { run } = setup([text(OVERLAPPING), { error: 'out_of_budget', scope: 'daily' }]);
+    expect(await run()).toStrictEqual({ ok: false, error: 'out_of_budget', scope: 'daily' });
+  });
+
+  test('on the second call it is the error of a model that gave no cap, with no cap', async () => {
+    const { run } = setup([text(OVERLAPPING), { error: 'timeout' }]);
+    expect(await run()).toStrictEqual({ ok: false, error: 'timeout' });
+  });
+});

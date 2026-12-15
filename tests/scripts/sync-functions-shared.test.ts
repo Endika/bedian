@@ -31,13 +31,20 @@ describe('the committed copies of the shared code', () => {
       'src/application/ai/dossierPrompt.ts',
       'src/application/ai/gmInstructions.ts',
       'src/application/ai/gmTools.ts',
+      'src/application/ai/mapDraft.ts',
+      'src/application/ai/mapPrompt.ts',
       'src/application/ai/narration.ts',
       'src/application/ai/proposals.ts',
+      'src/application/ai/readJson.ts',
       'src/application/ai/renderAmbient.ts',
       'src/application/ai/renderContext.ts',
       'src/application/ai/tokenEstimate.ts',
       'src/application/board/MapRepository.ts',
+      'src/application/board/editor/blankMap.ts',
+      'src/application/board/editor/entities.ts',
       'src/application/board/fogCodec.ts',
+      'src/application/board/generated/buildMap.ts',
+      'src/application/board/generated/mapJson.ts',
       'src/application/board/mapCodec.ts',
       'src/application/campaign/CampaignSeats.ts',
       'src/application/campaign/companion/CompanionWriter.ts',
@@ -139,6 +146,10 @@ describe('the committed copies of the shared code', () => {
       'src/domain/board/gridLine.ts',
       'src/domain/board/lights.ts',
       'src/domain/board/moveStep.ts',
+      'src/domain/board/plan/RoomPlan.ts',
+      'src/domain/board/plan/mapRequest.ts',
+      'src/domain/board/plan/parseRoomPlan.ts',
+      'src/domain/board/plan/sharedWall.ts',
       'src/domain/board/privacy.ts',
       'src/domain/board/tokenLabel.ts',
       'src/domain/board/validateMove.ts',
@@ -265,6 +276,9 @@ describe('the committed copies of the shared code', () => {
       'src/server/ai/gmPorts.ts',
       'src/server/ai/gmToolRunner.ts',
       'src/server/ai/gmTurnHandler.ts',
+      'src/server/ai/mapDraftBody.ts',
+      'src/server/ai/mapDraftHandler.ts',
+      'src/server/ai/mapDraftPorts.ts',
       'src/server/ai/meteredModel.ts',
       'src/server/ai/ports.ts',
       'src/server/ai/proposalBody.ts',
@@ -440,6 +454,7 @@ describe('syncShared', () => {
     write('src/domain/ai/l.ts', 'export const l = 1;\n');
     write('src/domain/campaign/dossier/d.ts', 'export const d = 1;\n');
     write('src/domain/campaign/proposal/p.ts', 'export const p = 1;\n');
+    write('src/application/board/generated/x.ts', 'export const x = 1;\n');
     write('src/application/campaign/companion/x.ts', 'export const x = 1;\n');
     write('src/application/character/companion/x.ts', 'export const x = 1;\n');
     write('src/application/character/levelUp/x.ts', 'export const x = 1;\n');
@@ -482,7 +497,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(103);
+    expect(changed).toHaveLength(109);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -512,7 +527,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(103);
+    expect(outOfDate(root)).toHaveLength(109);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -524,7 +539,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(103);
-    expect(syncShared(root)).toHaveLength(103);
+    expect(outOfDate(root)).toHaveLength(109);
+    expect(syncShared(root)).toHaveLength(109);
   });
 });

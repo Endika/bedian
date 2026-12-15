@@ -13,6 +13,9 @@ import type { MapRepository, MapStoreError } from '../MapRepository';
 import { fromRecord, isMapName, type MapRecord, toColumns } from '../mapCodec';
 import { DRAFT_KEPT_MESSAGE, mapErrorMessage } from '../messages';
 
+/** The version a draft starts from when its map was never stored, as one the AI drew: saving it creates the map. */
+export const NEVER_SAVED = '';
+
 /** What the editor keeps between visits: the map and the version of the stored map it started from. */
 export type MapDraftRecord = { name: string; map: GridMap; baseUpdatedAt: string };
 
@@ -119,8 +122,9 @@ export type SaveOutcome =
   | { ok: false; error: MapStoreError | 'invalid'; message: string };
 
 /**
- * Saves the draft as a new version of the stored map `draft.baseUpdatedAt`. The map is checked first;
- * with no connection the draft stays where it is and the message says so.
+ * Saves the draft as a new version of the stored map `draft.baseUpdatedAt`, or as the map itself
+ * when it was `NEVER_SAVED`. The map is checked first; with no connection the draft stays where it
+ * is and the message says so.
  */
 export async function saveMap(
   maps: MapRepository,
@@ -135,10 +139,11 @@ export async function saveMap(
     }
     throw error;
   }
-  const result = await maps.update(
-    { id: mapId, name: draft.name, map: draft.map },
-    draft.baseUpdatedAt,
-  );
+  const stored = { id: mapId, name: draft.name, map: draft.map };
+  const result =
+    draft.baseUpdatedAt === NEVER_SAVED
+      ? await maps.create(stored)
+      : await maps.update(stored, draft.baseUpdatedAt);
   return result.ok ? { ok: true, updatedAt: result.value.updatedAt } : failure(result.error);
 }
 
