@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.114.1](https://github.com/Endika/bedian/compare/v0.114.0...v0.114.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* reload once when a page of an older version is gone ([378f4f6](https://github.com/Endika/bedian/commit/378f4f60caa3735db0ef13376758e080bcea535f))
+
 ## [0.114.0](https://github.com/Endika/bedian/compare/v0.113.0...v0.114.0) (2026-12-15)
 
 
