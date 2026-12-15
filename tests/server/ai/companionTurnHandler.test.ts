@@ -213,7 +213,7 @@ describe('a turn of a companion', () => {
     expect(boards.board.tokens.find((token) => token.id === T1)).toMatchObject({ x: 2, y: 1 });
     expect(rolls.rows).toHaveLength(1);
     expect(loads).toStrictEqual([
-      { userId: GM, campaignId: CAMPAIGN, boardId: BOARD, companionId: COMPANION },
+      { userId: GM, campaignId: CAMPAIGN, boardId: BOARD, companionId: COMPANION, input: null },
     ]);
     expect(requests[0]?.context).toStrictEqual([{ kind: 'scene', content: 'S', cacheable: false }]);
     expect(requests[0]?.tools).toBe(COMPANION_TOOLS);

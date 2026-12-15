@@ -387,6 +387,47 @@ is `{ dossier }`, which fits the limits of `parseDossier`; the draft is not save
 The web app reads it with `CampaignWriter` (`src/infrastructure/supabase/supabaseCampaignWriter.ts`;
 `createBridgeCampaignWriter` when `VITE_GM=bridge`), and `Services.writer` holds it.
 
+### The `draft-companion` action
+
+`POST /functions/v1/gm` with `{ action: 'draft-companion', campaignId, concept, level }` asks the AI
+for a companion that it will play beside the people (E7.1): `concept` is the game master's idea in
+their own words (at most 300 characters) and `level` goes from 1 to 20. As with the dossier, only a
+`gm` of the campaign may ask (anyone else gets `404 not_found`), the profile, the lines, the veils and
+the play mode are read from the campaign, and the call is **reserved** and settled with
+`ai_reserve` and `ai_settle` (`role = 'tool'`, estimate 50 000 micro-USD). The answer is
+`{ companion: { character, personality } }` and nothing is saved.
+
+- The model only chooses the identity and the build: name, gender, species, class, subclass,
+  background, alignment, order of the abilities, the two increases, the class skills and the
+  personality (traits, ideals, bonds, flaws, fears and a line about the group, up to 280 characters
+  each, cleaned with `removeUncleanText`). The ids must be among those the prompt lists.
+- The rest is derived by the same engine as the wizard (`createWizardReducer`, `validateDraft`,
+  `buildCharacter`): `fillDraft` takes the first valid option for every other choice, and for a level
+  above 1 `levelUpTo` applies one level at a time with the level-up engine (fixed hit points, the
+  subclass the model chose or the first one, the first valid options). A draft that fails is asked for
+  **once** more with the problems; the second failure is `502 invalid_draft`.
+- Saving is `add_ai_companion(p_campaign, p_character, p_schema_version, p_data) returns uuid` (gm
+  only, `42501`; data that is not a sheet of schema 1 with a name, `22023`; at most 3 companions per table, `54000`). It creates the
+  character, owned by the gm, with the profile of the campaign, and fills a free `ai` seat or adds
+  one (the 8 seats limit still applies). The personality is kept in `characters.data.personality` with
+  the sheet, so it is exported and deleted with the character; the fears go after the flaws and the
+  line about the group in the relationships.
+
+### The `companion-turn` action
+
+`POST /functions/v1/gm` with `{ action: 'companion-turn', campaignId, boardId, companionId, input? }`
+plays one turn of an AI companion (`companionId` is the id of its character, which sits in an `ai`
+seat of the campaign). Only the game master of the campaign may ask, and the budget is reserved and
+settled as for the game master's turn, under the role `companion`. The companion reads
+`buildCompanionContext`: its own instructions, the table's settings and rules, its sheet and its stored
+personality (quoted as data), the rest of the party (the other companions marked `AI companion`), the
+scene as the party sees it and what the person said (`input`), but never the dossier. It is offered
+only `move_token` and `request_roll`, and only for its own token and character.
+
+The web app reads it with `CompanionWriter` (`src/infrastructure/supabase/supabaseCompanionWriter.ts`),
+and `Services.companions` holds it. The stored personality and the rules of play of a companion are
+put in front of its turns by `buildCompanionContext`; the turn itself is the `companion-turn` action above. No screen uses either yet.
+
 ### Playing the game master locally
 
 For trying the turn without Bedrock, a development-only bridge plays the whole turn on your machine

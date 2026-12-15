@@ -6,6 +6,7 @@ import type { BoardGateway } from '../application/board/BoardGateway';
 import type { MapRepository } from '../application/board/MapRepository';
 import type { CampaignAccess } from '../application/campaign/CampaignAccess';
 import type { CampaignSeats } from '../application/campaign/CampaignSeats';
+import type { CompanionWriter } from '../application/campaign/companion/CompanionWriter';
 import type { CampaignWriter } from '../application/campaign/dossier/CampaignWriter';
 import type { DossierRepository } from '../application/campaign/dossier/DossierRepository';
 import type { CharacterRepository } from '../application/character/CharacterRepository';
@@ -126,6 +127,13 @@ export function createUnconfiguredGm(): GmGateway {
 
 export function createUnconfiguredWriter(): CampaignWriter {
   return { draft: async () => UNAVAILABLE };
+}
+
+export function createUnconfiguredCompanions(): CompanionWriter {
+  return {
+    draft: async () => UNAVAILABLE,
+    save: async () => UNAVAILABLE,
+  };
 }
 
 export function createUnconfiguredAssets(): AssetGateway {

@@ -47,6 +47,8 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
 - Every change is a `security definer` function (empty `search_path`, executable only by
   `authenticated`). Role failures are `42501`; a wrong state (an `ai` seat, a taken seat) is `22023`.
   - `add_seat(p_campaign, p_controller) returns uuid` and `remove_seat(p_seat)`: gm only.
+  - `add_ai_companion(p_campaign, p_character, p_schema_version, p_data) returns uuid`: gm only. Creates a
+    character owned by the gm and puts it in a free `ai` seat (or a new one), at most 3 per campaign (`54000`).
   - `create_invite(p_seat) returns text`: gm only, on a free `player` seat. Deletes the seat's earlier
     open invitations and returns a 32 byte token, base64url without padding, valid for 7 days.
   - `accept_invite(p_token) returns uuid` (the campaign id) locks the seat and then the invitation, the

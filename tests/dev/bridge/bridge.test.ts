@@ -14,6 +14,7 @@ import {
 import type { ClaudeRun } from '../../../src/infrastructure/ai/claudeCodeGameMaster';
 import type { OllamaFetch } from '../../../src/infrastructure/ai/ollamaChat';
 import { asText, draft } from '../../application/ai/dossierFixtures';
+import { RAW_CLERIC } from '../../application/campaign/companion/companionFixtures';
 import { openMap } from '../../domain/board/moveFixtures';
 
 const REPLY = JSON.stringify({ narration: [{ kind: 'narration', text: 'Hola' }], toolCalls: [] });
@@ -378,6 +379,65 @@ describe('starting the bridge', () => {
     expect(stdins[0]).toContain('"Un pantano."');
     expect(stdins[0]).toContain('- "arañas"');
     expect(stdins[0]).toContain('CR 2: ');
+    expect(logs).toStrictEqual([]);
+  });
+
+  test('drafts a companion with the model of the environment, built by the rules of the profile', async () => {
+    const admin = {
+      from: () => {
+        const chain: Record<string, unknown> = {
+          select: () => chain,
+          eq: () => chain,
+          maybeSingle: async () => ({
+            data: {
+              role: 'gm',
+              profile_id: 'srd-5.2',
+              play_mode: 'normal',
+              gm_mode: 'ia',
+              lines: ['arañas'],
+              veils: [],
+              romance: false,
+            },
+            error: null,
+          }),
+        };
+        return chain;
+      },
+    };
+    const stdins: string[] = [];
+    const { bridge, call, logs } = await start({
+      createClient: (_url, key) =>
+        key === 'service-key'
+          ? admin
+          : { auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) } },
+      run: async (_args, stdin) => {
+        stdins.push(stdin);
+        return {
+          exitCode: 0,
+          stdout: JSON.stringify({
+            result: JSON.stringify(RAW_CLERIC),
+            usage: { input_tokens: 4 },
+          }),
+          timedOut: false,
+        };
+      },
+    });
+    const response = await call(
+      { 'X-Bridge-Token': bridge.token, Authorization: `Bearer ${JWT}` },
+      {
+        action: 'draft-companion',
+        campaignId: TURN.campaignId,
+        concept: 'Una clériga gruñona.',
+        level: 3,
+      },
+    );
+    expect(response.status).toBe(200);
+    const { companion } = await response.json();
+    expect(companion.character.data.name).toBe('Brunilda');
+    expect(companion.character.data.classes[0].level).toBe(3);
+    expect(stdins).toHaveLength(1);
+    expect(stdins[0]).toContain('"Una clériga gruñona."');
+    expect(stdins[0]).toContain('- "arañas"');
     expect(logs).toStrictEqual([]);
   });
 

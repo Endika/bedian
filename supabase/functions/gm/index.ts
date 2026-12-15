@@ -16,6 +16,7 @@ import type { ServerBoardApi } from '../_shared/src/infrastructure/supabase/serv
 import type { ServerCampaignApi } from '../_shared/src/infrastructure/supabase/serverCampaignTable.ts';
 import type { ServerRollsApi } from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
 import {
+  createServerCompanionSceneSource,
   createServerSceneSource,
   type ServerSceneApi,
 } from '../_shared/src/infrastructure/supabase/serverSceneSource.ts';
@@ -98,13 +99,17 @@ const bedrockTextModel = () =>
     (reason) => createUnavailableTextModel(log, reason),
   );
 
+const profiles = createSrdRuleProfiles(createSrdProfileSource());
+
 Deno.serve(
   composeGm({
     admin,
     gm: bedrockGameMaster(),
     text: bedrockTextModel(),
     creatures: createSrdCreatureSource(),
-    scenes: createServerSceneSource(admin, createSrdRuleProfiles(createSrdProfileSource())),
+    profiles,
+    scenes: createServerSceneSource(admin, profiles),
+    companionScenes: createServerCompanionSceneSource(admin, profiles),
     reserver: createServerSpendReserver(admin),
     prices: PRICES,
     log,

@@ -1,0 +1,237 @@
+import { describe, expect, test } from 'vitest';
+import {
+  COMPANION_INSTRUCTIONS,
+  renderCompanionPersonality,
+} from '../../../src/application/ai/companionInstructions';
+import { packMap } from '../../../src/application/board/mapCodec';
+import { toColumns } from '../../../src/application/character/characterDto';
+import {
+  createServerCompanionSceneSource,
+  type RuleProfiles,
+  type ServerSceneApi,
+} from '../../../src/infrastructure/supabase/serverSceneSource';
+import type { TokenRow } from '../../../src/infrastructure/supabase/tokenRow';
+import { full } from '../../application/ai/contextFixtures';
+import { openMap } from '../../domain/board/moveFixtures';
+import { makeCharacter } from '../../domain/character/characterFixtures';
+
+const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
+const BOARD = 'b0000000-0000-4000-8000-000000000001';
+const GM = 'd0000000-0000-4000-8000-000000000001';
+const BRUNILDA = 'a1000000-0000-4000-8000-000000000001';
+const ALDARA = 'a1000000-0000-4000-8000-000000000002';
+
+const PERSONALITY = {
+  traits: 'Refunfuña por todo.',
+  ideals: 'Cuidar de quien sangra.',
+  bonds: 'Su templo de la montaña.',
+  flaws: 'No sube a los barcos. Miedos: el mar.',
+  relationships: 'Protege al grupo aunque se queje.',
+};
+
+const brunilda = makeCharacter({ id: BRUNILDA, name: 'Brunilda', personality: PERSONALITY });
+const aldara = makeCharacter({ id: ALDARA, name: 'Aldara' });
+
+const characterRow = (character: typeof brunilda) => {
+  const { schemaVersion, data } = toColumns(character);
+  return {
+    id: character.id,
+    profile_id: 'srd-5.2',
+    schema_version: schemaVersion,
+    data,
+    updated_at: '2026-12-13T00:00:00Z',
+  };
+};
+
+const tokenRow = (id: string, characterId: string, label: string): TokenRow => ({
+  id,
+  side: 'party',
+  owner_id: GM,
+  character_id: characterId,
+  x: 1,
+  y: 2,
+  size: 1,
+  category: 'medium',
+  label,
+  speed_feet: 30,
+  light: null,
+  visible_to_party: true,
+  hidden: false,
+});
+
+type Reply = { data: unknown; error: { code?: string } | null };
+const ok = (data: unknown): Reply => ({ data, error: null });
+
+function worldWith(over: Record<string, Reply> = {}): Record<string, Reply> {
+  return {
+    campaign_seats: ok([{ character_id: BRUNILDA }, { character_id: null }]),
+    boards: ok({
+      id: BOARD,
+      name: 'La cripta de Arnel',
+      map_snapshot: JSON.parse(JSON.stringify(packMap(openMap(8, 5)))),
+      schema_version: 2,
+      campaigns: {
+        profile_id: 'srd-5.2',
+        play_mode: 'normal',
+        gm_mode: 'ia',
+        lines: ['arañas'],
+        veils: [],
+        romance: false,
+      },
+    }),
+    campaign_dossiers: ok({ data: { title: 'Secreto del máster' } }),
+    tokens: ok([tokenRow('t-b', BRUNILDA, 'Brunilda'), tokenRow('t-a', ALDARA, 'Aldara')]),
+    rolls: ok([]),
+    campaign_members: ok([{ user_id: GM }]),
+    characters: ok([characterRow(brunilda), characterRow(aldara)]),
+    ...over,
+  };
+}
+
+function setup(world: Record<string, Reply> = worldWith(), hasRules = true) {
+  const queries: { table: string; steps: unknown[][] }[] = [];
+  const api = {
+    from(table: string) {
+      const query = { table, steps: [] as unknown[][] };
+      queries.push(query);
+      const reply = world[table];
+      const chain: Record<string, unknown> = new Proxy(
+        {},
+        {
+          get: (_, method: string) => {
+            if (method === 'then')
+              return (resolve: (v: Reply) => unknown) => resolve(reply as Reply);
+            if (method === 'maybeSingle') {
+              return () => {
+                query.steps.push([method]);
+                return Promise.resolve(reply);
+              };
+            }
+            return (...args: unknown[]) => {
+              query.steps.push([method, ...args]);
+              return chain;
+            };
+          },
+        },
+      );
+      return chain;
+    },
+  } as unknown as ServerSceneApi;
+  const profiles: RuleProfiles = { load: async () => (hasRules ? full : null) };
+  const source = createServerCompanionSceneSource(api, profiles);
+  const load = (companionId = BRUNILDA, input: string | null = null) =>
+    source.load({ userId: GM, campaignId: CAMPAIGN, boardId: BOARD, companionId, input });
+  return { load, queries };
+}
+
+describe('the scene of a companion', () => {
+  test('asks for the AI seats of the campaign', async () => {
+    const { load, queries } = setup();
+    await load();
+    expect(queries).toContainEqual({
+      table: 'campaign_seats',
+      steps: [
+        ['select', 'character_id'],
+        ['eq', 'campaign_id', CAMPAIGN],
+        ['eq', 'controller', 'ai'],
+      ],
+    });
+  });
+
+  test('is the one the companion reads, with its own token and character', async () => {
+    const scene = await setup().load();
+    expect(scene).toMatchObject({ tokenId: 't-b', characterId: BRUNILDA });
+  });
+
+  test('puts the stored personality, quoted, in the prompt of the turn, with the instructions of a companion', async () => {
+    const scene = await setup().load();
+    const text = scene?.blocks.map((b) => b.content).join('\n') as string;
+    expect(scene?.blocks[0]?.content).toBe(COMPANION_INSTRUCTIONS);
+    expect(text).toContain(renderCompanionPersonality(PERSONALITY));
+    expect(text).toContain('Refunfuña por todo.');
+  });
+
+  test('has the others as the party and no dossier, which is for the game master alone', async () => {
+    const scene = await setup().load();
+    expect(scene?.blocks.map((b) => b.content.split('\n')[0])).toStrictEqual([
+      COMPANION_INSTRUCTIONS.split('\n')[0],
+      '# Table settings',
+      expect.stringMatching(/^# Rules in play/),
+      '# Your character',
+      '# Party',
+      '# Current scene, as the party sees it',
+    ]);
+    const text = scene?.blocks.map((b) => b.content).join('\n') as string;
+    expect(text).not.toContain('Secreto del máster');
+    expect(text).toContain('Aldara');
+    expect(scene?.blocks[4]?.content).not.toContain('Brunilda');
+  });
+});
+
+describe('what the companion hears', () => {
+  const PIPO = 'a1000000-0000-4000-8000-000000000003';
+  const pipo = makeCharacter({ id: PIPO, name: 'Pipo' });
+  const crowded = () =>
+    worldWith({
+      campaign_seats: ok([{ character_id: BRUNILDA }, { character_id: PIPO }]),
+      tokens: ok([
+        tokenRow('t-b', BRUNILDA, 'Brunilda'),
+        tokenRow('t-a', ALDARA, 'Aldara'),
+        tokenRow('t-p', PIPO, 'Pipo'),
+      ]),
+      characters: ok([characterRow(brunilda), characterRow(aldara), characterRow(pipo)]),
+    });
+  const textOf = (scene: Awaited<ReturnType<ReturnType<typeof setup>['load']>>, head: string) =>
+    scene?.blocks.find((b) => b.content.startsWith(head))?.content;
+
+  test('is what was said, as the game master hears it, by the one character of the person that is not a companion', async () => {
+    const scene = await setup(crowded()).load(BRUNILDA, 'Vamos a la cripta.');
+    expect(textOf(scene, '# Recent turns')).toBe(
+      '# Recent turns, oldest first\n[Aldara] Vamos a la cripta.',
+    );
+  });
+
+  test('is a neutral label when the person has no single character of their own', async () => {
+    const world = crowded();
+    world.tokens = ok([tokenRow('t-b', BRUNILDA, 'Brunilda'), tokenRow('t-p', PIPO, 'Pipo')]);
+    const scene = await setup(world).load(BRUNILDA, 'Hola.');
+    expect(textOf(scene, '# Recent turns')).toBe('# Recent turns, oldest first\n[Jugador] Hola.');
+  });
+
+  test('is nothing when the turn just goes on', async () => {
+    expect(textOf(await setup(crowded()).load(), '# Recent turns')).toBeUndefined();
+  });
+
+  test('marks the other companions of the party, and nobody else', async () => {
+    const party = textOf(await setup(crowded()).load(), '# Party') as string;
+    expect(party).toContain(`## "Pipo" (id ${PIPO}, token t-p, AI companion)`);
+    expect(party).toContain(`## "Aldara" (id ${ALDARA}, token t-a)`);
+    expect(party).not.toContain('Brunilda');
+  });
+});
+
+describe('a companion that is not there', () => {
+  test('is null when the character sits in no AI seat', async () => {
+    expect(await setup().load(ALDARA)).toBeNull();
+  });
+
+  test('is null when the seats are none', async () => {
+    const { load } = setup(worldWith({ campaign_seats: ok([]) }));
+    expect(await load()).toBeNull();
+  });
+
+  test('is null when its token is not on the board', async () => {
+    const { load } = setup(worldWith({ tokens: ok([tokenRow('t-a', ALDARA, 'Aldara')]) }));
+    expect(await load()).toBeNull();
+  });
+
+  test('is null when the board or its rules are missing', async () => {
+    expect(await setup(worldWith({ boards: ok(null) })).load()).toBeNull();
+    expect(await setup(worldWith(), false).load()).toBeNull();
+  });
+
+  test('fails when the seats cannot be read', async () => {
+    const { load } = setup(worldWith({ campaign_seats: { data: null, error: { code: 'x' } } }));
+    await expect(load()).rejects.toThrow('scene lookup failed');
+  });
+});

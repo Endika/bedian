@@ -60,7 +60,9 @@ function setup(
         return CREATURES;
       },
     },
+    profiles: { load: async () => null },
     scenes: { load: async () => null },
+    companionScenes: { load: async () => null },
     reserver,
     prices: PRICES,
     log: () => {},

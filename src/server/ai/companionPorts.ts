@@ -17,5 +17,7 @@ export type CompanionSceneSource = {
     campaignId: string;
     boardId: string;
     companionId: string;
+    /** What the person said or did to prompt the turn, or null for a turn that just goes on. */
+    input: string | null;
   }): Promise<CompanionScene | null>;
 };

@@ -1,12 +1,13 @@
 // Generated from src/server/ai/gmHttp.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { bearerJwt, createResponder, parseJson, readLimited } from '../http.ts';
+import type { CompanionDraftError, CompanionDraftReply } from './companionDraftHandler.ts';
 import type { DossierError, DossierReply } from './dossierHandler.ts';
 import type { GmTurnError, GmTurnReply } from './gmTurnHandler.ts';
 
 export type GmHttpDeps = {
   /** The id of the person a JWT belongs to, or null if it is not a valid session. */
   authenticate(jwt: string): Promise<string | null>;
-  turn(userId: string, body: unknown): Promise<GmTurnReply | DossierReply>;
+  turn(userId: string, body: unknown): Promise<GmTurnReply | DossierReply | CompanionDraftReply>;
   /** The one web origin allowed to call the function from a browser. */
   allowedOrigin: string;
 };
@@ -14,7 +15,12 @@ export type GmHttpDeps = {
 export const MAX_BODY_BYTES = 2048;
 
 const STATUS: Record<
-  GmTurnError | DossierError | 'unauthorized' | 'method_not_allowed' | 'payload_too_large',
+  | GmTurnError
+  | DossierError
+  | CompanionDraftError
+  | 'unauthorized'
+  | 'method_not_allowed'
+  | 'payload_too_large',
   number
 > = {
   invalid_request: 400,

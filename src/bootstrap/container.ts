@@ -17,9 +17,10 @@ import { createSupabaseBoard } from '../infrastructure/supabase/supabaseBoard';
 import { createSupabaseCampaigns } from '../infrastructure/supabase/supabaseCampaigns';
 import { createSupabaseCampaignWriter } from '../infrastructure/supabase/supabaseCampaignWriter';
 import { createSupabaseCharacters } from '../infrastructure/supabase/supabaseCharacters';
+import { createSupabaseCompanionWriter } from '../infrastructure/supabase/supabaseCompanionWriter';
 import { createSupabaseDice } from '../infrastructure/supabase/supabaseDice';
 import { createSupabaseDossiers } from '../infrastructure/supabase/supabaseDossiers';
-import { createSupabaseGm } from '../infrastructure/supabase/supabaseGm';
+import { createSupabaseGm, type SupabaseGmApi } from '../infrastructure/supabase/supabaseGm';
 import { createSupabaseMaps } from '../infrastructure/supabase/supabaseMaps';
 import { createSupabaseSeats } from '../infrastructure/supabase/supabaseSeats';
 import {
@@ -29,6 +30,7 @@ import {
   createUnconfiguredBoard,
   createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
+  createUnconfiguredCompanions,
   createUnconfiguredDice,
   createUnconfiguredDossiers,
   createUnconfiguredGm,
@@ -47,6 +49,8 @@ export type ServiceEnv = {
 export type BridgeOverride = (accessToken: () => Promise<string | null>) => {
   gm: GmGateway;
   writer: CampaignWriter;
+  /** The `gm` function as the bridge answers it: the companions are drafted through it and saved in the database. */
+  functions: SupabaseGmApi['functions'];
 };
 
 export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeOverride): Services {
@@ -71,6 +75,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       movement,
       gm: createUnconfiguredGm(),
       writer: createUnconfiguredWriter(),
+      companions: createUnconfiguredCompanions(),
       assets: createUnconfiguredAssets(),
       uploads,
       compendium,
@@ -94,6 +99,10 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
     movement,
     gm: local?.gm ?? createSupabaseGm(apis.gm),
     writer: local?.writer ?? createSupabaseCampaignWriter(apis.gm),
+    companions: createSupabaseCompanionWriter({
+      ...apis.companions,
+      functions: local?.functions ?? apis.companions.functions,
+    }),
     assets: createSupabaseAssets(apis.assets),
     uploads,
     compendium,

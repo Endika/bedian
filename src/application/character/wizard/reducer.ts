@@ -104,7 +104,11 @@ const without = (ids: readonly string[], id: string): string[] =>
 const NO_SPELLS = { cantripIds: [], preparedIds: [], spellbookIds: [] } as const;
 
 /** What a list of the draft may hold, from the class the draft has; null while there is no class. */
-function selectionOf(field: ListField, draft: WizardDraft, profile: RuleProfile): Selection | null {
+export function selectionOf(
+  field: ListField,
+  draft: WizardDraft,
+  profile: RuleProfile,
+): Selection | null {
   const klass = classOf(profile, draft.classId);
   if (field === 'languageIds') return languageSelection(klass, profile);
   if (klass === null) return null;
