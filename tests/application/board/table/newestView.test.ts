@@ -10,6 +10,7 @@ const view = (version: number, viewer = 'party'): ViewAnswer => ({
   map: openMap(5, 5),
   fog: emptyFog(5, 5),
   tokens: [],
+  viewers: [],
 });
 
 describe('the view to keep', () => {

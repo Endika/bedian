@@ -1,4 +1,5 @@
 import type { BoardToken } from '../../../domain/board/BoardToken';
+import { MAX_COPIES } from '../../../domain/board/BoardToken';
 import { MAX_LABEL_LENGTH, type TokenSide } from '../../../domain/board/GridMap';
 import type { Seat } from '../../campaign/CampaignSeats';
 import type { PatchTokenRequest } from '../BoardGateway';
@@ -9,13 +10,15 @@ import { PIECE_KINDS } from './pieces';
 export type TokenPatch = Pick<PatchTokenRequest, 'hidden' | 'side' | 'label' | 'ownerId'>;
 
 /** `leave` asks, before a token of the party leaves it for `leave`. */
-export type MenuStep = 'root' | 'side' | 'owner' | 'rename' | { leave: TokenSide };
+export type MenuStep = 'root' | 'side' | 'owner' | 'rename' | 'copies' | { leave: TokenSide };
 
 export type PatchCommand = { kind: 'patch'; patch: TokenPatch; done: string };
 
 export type MenuCommand =
   | { kind: 'step'; step: MenuStep }
   | PatchCommand
+  | { kind: 'copy'; count: number; done: string }
+  | { kind: 'removeCopies'; done: string }
   | { kind: 'remove'; done: string };
 
 export type MenuEntry = { id: string; label: string; command: MenuCommand };
@@ -39,11 +42,53 @@ const going = (id: string, label: string, step: MenuStep): MenuEntry => ({
 
 const quoted = (token: BoardToken): string => `La ficha «${token.label}»`;
 
+/** How many copies the menu offers to make at once: more are made in more goes. */
+const COPY_CHOICES = [1, 2, 3, 4] as const;
+
+const copiesWord = (count: number): string => (count === 1 ? '1 copia' : `${count} copias`);
+
+/** Whether the token is a copy or has copies: a difference between them would tell which is real. */
+export const isLinked = (token: BoardToken, tokens: readonly BoardToken[]): boolean =>
+  token.copyOf !== null || tokens.some((other) => other.copyOf === token.id);
+
+/** The entries of the menu of a token with copies, or of a copy: it is not changed until the copies are gone. */
+function linkedEntries(token: BoardToken): MenuEntry[] {
+  return [
+    ...(token.copyOf === null ? [going('copies', 'Hacer más copias', 'copies')] : []),
+    {
+      id: 'remove-copies',
+      label: 'Quitar copias',
+      command: { kind: 'removeCopies', done: `Las copias de «${token.label}» se desvanecen.` },
+    },
+    removeEntry(token),
+  ];
+}
+
+const removeEntry = (token: BoardToken): MenuEntry => ({
+  id: 'remove',
+  label: 'Quitar',
+  command: { kind: 'remove', done: `${quoted(token)} sale del tablero.` },
+});
+
+/** How many copies to make of a token, as many as the menu offers. */
+export const copiesEntries = (token: BoardToken): MenuEntry[] =>
+  COPY_CHOICES.filter((count) => count <= MAX_COPIES).map((count) => ({
+    id: `copies-${count}`,
+    label: copiesWord(count),
+    command: {
+      kind: 'copy',
+      count,
+      done: `«${token.label}» tiene ${copiesWord(count)} a su lado: solo tú sabes cuál es la real.`,
+    },
+  }));
+
 /**
  * The entries of the menu of a token. Hiding is not offered for a token of the party, which players
- * always see, and an owner only for one that is.
+ * always see, and an owner only for one that is. A token that is a copy, or has copies, is only
+ * copied again or has its copies taken away, or is removed. Scenery is not copied.
  */
-export function rootEntries(token: BoardToken): MenuEntry[] {
+export function rootEntries(token: BoardToken, tokens: readonly BoardToken[] = []): MenuEntry[] {
+  if (isLinked(token, tokens)) return linkedEntries(token);
   const party = token.side === 'party';
   return [
     ...(party
@@ -64,11 +109,8 @@ export function rootEntries(token: BoardToken): MenuEntry[] {
     going('side', 'Cambiar bando', 'side'),
     going('rename', 'Renombrar', 'rename'),
     ...(party ? [going('owner', 'Asignar quién la lleva', 'owner')] : []),
-    {
-      id: 'remove',
-      label: 'Quitar',
-      command: { kind: 'remove', done: `${quoted(token)} sale del tablero.` },
-    },
+    ...(token.side === 'ambient' ? [] : [going('copies', 'Hacer copias', 'copies')]),
+    removeEntry(token),
   ];
 }
 
@@ -136,6 +178,7 @@ export function entriesOf(
   step: MenuStep,
   token: BoardToken,
   people: readonly Person[],
+  tokens: readonly BoardToken[] = [],
 ): MenuEntry[] {
   if (typeof step === 'object') {
     return [
@@ -145,7 +188,8 @@ export function entriesOf(
   }
   if (step === 'side') return sideEntries(token);
   if (step === 'owner') return ownerEntries(token, people);
-  return step === 'root' ? rootEntries(token) : [];
+  if (step === 'copies') return copiesEntries(token);
+  return step === 'root' ? rootEntries(token, tokens) : [];
 }
 
 /** The change that a typed name makes, or null when it is empty or the name it already has. */

@@ -17,7 +17,13 @@ import type {
   WriteFailure,
   WriteResult,
 } from '../../server/board/ports';
-import { type TokenRow, toToken, toTokenRow } from './tokenRow';
+import {
+  type StoredTokenRow,
+  TOKEN_COLUMNS,
+  type TokenWrite,
+  toToken,
+  toTokenRow,
+} from './tokenRow';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
@@ -45,7 +51,9 @@ export type ServerBoardApi = {
     };
   };
   from(table: 'tokens'): {
-    select(columns: '*'): { eq(column: 'board_id', value: string): Reply<TokenRow[]> };
+    select(columns: typeof TOKEN_COLUMNS): {
+      eq(column: 'board_id', value: string): Reply<StoredTokenRow[]>;
+    };
   };
   from(table: 'fog'): {
     select(columns: 'explored'): {
@@ -101,7 +109,17 @@ export type ServerBoardApi = {
     args: {
       p_board_id: string;
       p_version: number;
-      p_tokens: readonly TokenRow[];
+      p_tokens: readonly TokenWrite[];
+      p_explored: string;
+      p_seen: readonly string[];
+    },
+  ): Reply<number>;
+  rpc(
+    fn: 'board_apply_remove_many',
+    args: {
+      p_board_id: string;
+      p_version: number;
+      p_token_ids: readonly string[];
       p_explored: string;
       p_seen: readonly string[];
     },
@@ -142,7 +160,7 @@ export type ServerBoardApi = {
       p_snapshot: unknown;
       p_secret: unknown;
       p_background_asset_id: string | null;
-      p_tokens: readonly TokenRow[];
+      p_tokens: readonly TokenWrite[];
       p_explored: string;
     },
   ): Reply<unknown>;
@@ -187,7 +205,7 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
       if (!row) return null;
       const { data: tokens, error: tokensError } = await api
         .from('tokens')
-        .select('*')
+        .select(TOKEN_COLUMNS)
         .eq('board_id', boardId);
       if (tokensError || !tokens || !row.campaigns) throw new Error('board lookup failed');
       return {
@@ -260,6 +278,18 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
           p_version: version,
           p_secret: whole && packMap(whole),
           p_schema_version: MAP_SCHEMA_VERSION,
+          p_explored: encodeFog(sight.explored),
+          p_seen: sight.seen,
+        }),
+      );
+    },
+
+    async removeTokens(boardId, tokenIds, version, sight) {
+      return written(
+        await api.rpc('board_apply_remove_many', {
+          p_board_id: boardId,
+          p_version: version,
+          p_token_ids: tokenIds,
           p_explored: encodeFog(sight.explored),
           p_seen: sight.seen,
         }),

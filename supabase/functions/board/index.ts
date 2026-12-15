@@ -26,12 +26,14 @@ import {
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { createActivateHandler } from '../_shared/src/server/board/activateHandler.ts';
 import { createBoardHttpHandler } from '../_shared/src/server/board/boardHttp.ts';
+import { createCopyHandler } from '../_shared/src/server/board/copyHandler.ts';
 import { createCreateHandler } from '../_shared/src/server/board/createHandler.ts';
 import { createDoorHandler } from '../_shared/src/server/board/doorHandler.ts';
 import { createMoveHandler } from '../_shared/src/server/board/moveHandler.ts';
 import { createPatchHandler } from '../_shared/src/server/board/patchHandler.ts';
 import { createPlaceHandler } from '../_shared/src/server/board/placeHandler.ts';
 import { createPlaceManyHandler } from '../_shared/src/server/board/placeManyHandler.ts';
+import { createRemoveCopiesHandler } from '../_shared/src/server/board/removeCopiesHandler.ts';
 import { createRemoveHandler } from '../_shared/src/server/board/removeHandler.ts';
 import { createViewHandler } from '../_shared/src/server/board/viewHandler.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
@@ -102,6 +104,8 @@ Deno.serve(
     activate: createActivateHandler({ store, roles, activator: createServerBoardActivator(admin) }),
     remove: createRemoveHandler({ store, roles, visionFor }),
     patch: createPatchHandler({ store, roles, visionFor }),
+    copy: createCopyHandler({ store, roles, visionFor, newId: () => crypto.randomUUID() }),
+    removeCopies: createRemoveCopiesHandler({ store, roles, visionFor }),
     view: createViewHandler({ store, roles, visionFor, encode: { map: packMap, fog: encodeFog } }),
   }),
 );

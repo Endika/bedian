@@ -1,5 +1,5 @@
 // Generated from src/server/board/boardBody.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { MAX_PASTED_TOKENS, MAX_SPEED_FEET } from '../../domain/board/BoardToken.ts';
+import { MAX_COPIES, MAX_PASTED_TOKENS, MAX_SPEED_FEET } from '../../domain/board/BoardToken.ts';
 import { cleanBoardName } from '../../domain/board/boardName.ts';
 import type { DoorAction } from '../../domain/board/doors.ts';
 import type { Cell, EdgeAddress } from '../../domain/board/edges.ts';
@@ -222,6 +222,35 @@ export function parsePlaceManyBody(
         version: body.version,
         tokens: read,
         ignoring: ignoring.map((id) => id.toLowerCase()),
+      }
+    : null;
+}
+
+export type CopyBody = { boardId: string; tokenId: string; version: number; count: number };
+
+/** Reads the body of a copy request, or returns null: from one copy up to `MAX_COPIES`. The ids come back lowercase. */
+export function parseCopyBody(body: unknown): CopyBody | null {
+  const target = parseRemoveBody(body);
+  const { count } = (body ?? {}) as Record<string, unknown>;
+  return target &&
+    Number.isInteger(count) &&
+    (count as number) >= 1 &&
+    (count as number) <= MAX_COPIES
+    ? { ...target, count: count as number }
+    : null;
+}
+
+export type RemoveCopiesBody = { boardId: string; version: number; tokenId: string | null };
+
+/** Reads the body of a request to take copies away, or returns null. Without a token it is every copy of the board. */
+export function parseRemoveCopiesBody(body: unknown): RemoveCopiesBody | null {
+  if (!isRecord(body) || !isUuid(body.boardId) || !isVersion(body.version)) return null;
+  const { tokenId = null } = body;
+  return tokenId === null || isUuid(tokenId)
+    ? {
+        boardId: body.boardId.toLowerCase(),
+        version: body.version,
+        tokenId: tokenId === null ? null : tokenId.toLowerCase(),
       }
     : null;
 }

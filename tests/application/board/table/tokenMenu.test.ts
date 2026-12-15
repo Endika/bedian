@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import {
+  copiesEntries,
   entriesOf,
+  isLinked,
   leaveNotice,
   ownerEntries,
   renameCommand,
@@ -19,11 +21,12 @@ const labels = (entries: { label: string }[]) => entries.map((entry) => entry.la
 describe('the menu of a token', () => {
   test('of a foe hides it, changes its side, renames it and removes it', () => {
     const entries = rootEntries(foe());
-    expect(ids(entries)).toStrictEqual(['hidden', 'side', 'rename', 'remove']);
+    expect(ids(entries)).toStrictEqual(['hidden', 'side', 'rename', 'copies', 'remove']);
     expect(labels(entries)).toStrictEqual([
       'Ocultar a los jugadores',
       'Cambiar bando',
       'Renombrar',
+      'Hacer copias',
       'Quitar',
     ]);
   });
@@ -45,18 +48,63 @@ describe('the menu of a token', () => {
 
   test('of a token of the party cannot hide it and can say who carries it', () => {
     const entries = rootEntries(ally());
-    expect(ids(entries)).toStrictEqual(['side', 'rename', 'owner', 'remove']);
+    expect(ids(entries)).toStrictEqual(['side', 'rename', 'owner', 'copies', 'remove']);
     expect(entries[2]?.label).toBe('Asignar quién la lleva');
   });
 
-  test('goes to a step with the first three and takes the token away with the last', () => {
+  test('goes to a step with the first four and takes the token away with the last', () => {
     const entries = rootEntries(ally());
     expect(entries.map((entry) => entry.command)).toStrictEqual([
       { kind: 'step', step: 'side' },
       { kind: 'step', step: 'rename' },
       { kind: 'step', step: 'owner' },
+      { kind: 'step', step: 'copies' },
       { kind: 'remove', done: 'La ficha «Aldara» sale del tablero.' },
     ]);
+  });
+});
+
+describe('the menu of a token that has copies, or is one', () => {
+  const original = foe({ id: 'o' });
+  const twin = foe({ id: 'c', copyOf: 'o' });
+
+  test('of the original copies again, takes the copies away and removes it: nothing that would tell them apart', () => {
+    const entries = rootEntries(original, [original, twin]);
+    expect(ids(entries)).toStrictEqual(['copies', 'remove-copies', 'remove']);
+    expect(entries[1]?.command).toStrictEqual({
+      kind: 'removeCopies',
+      done: 'Las copias de «Orco» se desvanecen.',
+    });
+  });
+
+  test('of a copy is not copied again, and it offers the same to the game master as the original', () => {
+    expect(ids(rootEntries(twin, [original, twin]))).toStrictEqual(['remove-copies', 'remove']);
+  });
+
+  test('of scenery has no copies', () => {
+    expect(ids(rootEntries(foe({ side: 'ambient' })))).toStrictEqual([
+      'hidden',
+      'side',
+      'rename',
+      'remove',
+    ]);
+  });
+
+  test('the copies offered go from one to four, saying how many and that only the game master knows', () => {
+    const entries = copiesEntries(foe());
+    expect(labels(entries)).toStrictEqual(['1 copia', '2 copias', '3 copias', '4 copias']);
+    expect(entries[0]?.command).toStrictEqual({
+      kind: 'copy',
+      count: 1,
+      done: '«Orco» tiene 1 copia a su lado: solo tú sabes cuál es la real.',
+    });
+    expect(entriesOf('copies', foe(), [])).toStrictEqual(entries);
+  });
+
+  test('a token with no copies among the tokens of the board is an ordinary one', () => {
+    expect(isLinked(original, [original])).toBe(false);
+    expect(isLinked(original, [original, twin])).toBe(true);
+    expect(isLinked(twin, [])).toBe(true);
   });
 });
 

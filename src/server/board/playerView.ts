@@ -1,4 +1,9 @@
-import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken';
+import {
+  type BoardToken,
+  isShownToPlayers,
+  looksForParty,
+  shownToPlayers,
+} from '../../domain/board/BoardToken';
 import { type FogMemory, isExplored } from '../../domain/board/fog/FogMemory';
 import type { Edge, GridMap, Light } from '../../domain/board/GridMap';
 import { isZoneVisibleToPlayers } from '../../domain/board/privacy';
@@ -48,9 +53,21 @@ export function lightsOfExplored(map: GridMap, explored: FogMemory, vision: Visi
 
 /**
  * The tokens a person may be told about. The game master gets all of them; a player only those
- * players are shown. `observe` has decided `visibleToParty` by sight before this runs, so this is the
- * one place where the answer to a player is cut down.
+ * players are shown, as players read them. `observe` has decided `visibleToParty` by sight before this
+ * runs, so this is the one place where the answer to a player is cut down, and where what only the
+ * game master knows of a token is taken away.
  */
 export function tokensFor(role: BoardRole, tokens: readonly BoardToken[]): BoardToken[] {
-  return role === 'gm' ? [...tokens] : tokens.filter(isShownToPlayers);
+  return role === 'gm' ? [...tokens] : byId(tokens.filter(isShownToPlayers).map(shownToPlayers));
 }
+
+const byId = (tokens: BoardToken[]): BoardToken[] =>
+  tokens.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
+/**
+ * The ids of the tokens whose sight counts for the party, for the fog a player's screen draws: a copy
+ * is left out whoever asks, so the screen reveals no more of the map than the server does. In order of id,
+ * which says nothing of when they were placed.
+ */
+export const viewersOf = (tokens: readonly BoardToken[]): string[] =>
+  byId(tokens.filter(looksForParty)).map(({ id }) => id);

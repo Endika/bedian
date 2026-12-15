@@ -6,7 +6,7 @@ import { migrateMapData } from '../../application/board/mapCodec';
 import { fromRecord } from '../../application/character/characterDto';
 import { rollMessageFromRow } from '../../application/dice/RollMessage';
 import type { AmbientScript } from '../../domain/ambient/AmbientScript';
-import type { BoardToken } from '../../domain/board/BoardToken';
+import { type BoardToken, shownToPlayers } from '../../domain/board/BoardToken';
 import type { Dossier } from '../../domain/campaign/dossier/Dossier';
 import { parseDossier } from '../../domain/campaign/dossier/parseDossier';
 import type { Character } from '../../domain/character/Character';
@@ -14,7 +14,7 @@ import type { RuleProfile } from '../../domain/rules/RuleProfile';
 import type { CompanionSceneSource } from '../../server/ai/companionPorts';
 import type { SceneSource } from '../../server/ai/gmPorts';
 import { type TableSettingsColumns, tableSettingsFromRow } from './tableSettingsRow';
-import { type TokenRow, toToken } from './tokenRow';
+import { type StoredTokenRow, TOKEN_COLUMNS, toToken } from './tokenRow';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
@@ -66,7 +66,9 @@ export type ServerSceneApi = {
     };
   };
   from(table: 'tokens'): {
-    select(columns: '*'): { eq(column: 'board_id', value: string): Reply<TokenRow[]> };
+    select(columns: typeof TOKEN_COLUMNS): {
+      eq(column: 'board_id', value: string): Reply<StoredTokenRow[]>;
+    };
   };
   from(table: 'rolls'): {
     select(columns: '*'): {
@@ -188,9 +190,9 @@ async function readScene(
   const dossier = await dossierOf(api, campaignId);
   const map = migrateMapData(board.map_snapshot, board.schema_version) ?? failed();
 
-  const tokens = (await rowsOf(api.from('tokens').select('*').eq('board_id', boardId))).map(
-    toToken,
-  );
+  const tokens = (
+    await rowsOf(api.from('tokens').select(TOKEN_COLUMNS).eq('board_id', boardId))
+  ).map(toToken);
 
   const rollRows = await rowsOf(
     api
@@ -203,7 +205,10 @@ async function readScene(
   );
   const rolls = rollRows.map((row) => rollMessageFromRow(row) ?? failed()).reverse();
 
-  const partyTokens = tokens.filter((t) => t.side === 'party' && t.characterId !== null);
+  // A copy bears the character of the token it copies, but is nobody of the party.
+  const partyTokens = tokens.filter(
+    (t) => t.side === 'party' && t.characterId !== null && t.copyOf === null,
+  );
   const members = await rowsOf(
     api.from('campaign_members').select('user_id').eq('campaign_id', campaignId),
   );
@@ -344,7 +349,9 @@ export function createServerCompanionSceneSource(
         ({ character, companion }) => companion && character.id === companionId,
       );
       if (!self) return null;
-      const { profile, table, scene, seated } = data;
+      // A companion is a player at the table: it reads the scene as the players do, not the secrets of the game master.
+      const { profile, table, seated } = data;
+      const scene = { ...data.scene, tokens: data.scene.tokens.map(shownToPlayers) };
       return {
         tokenId: self.token.id,
         characterId: companionId,

@@ -12,6 +12,9 @@ import { SIDE_LABELS } from '../editor/entities';
 import { type FogShade, fogShadeOf, GM_FOG_ALPHA } from './fogShade';
 import { GM_VIEWER, PARTY_VIEWER } from './viewpoints';
 
+/** A token that is not what it seems to the group, and where it stands. */
+export type SecretMark = { id: string; kind: 'copy'; x: number; y: number; size: number };
+
 /** What the screen draws of a view: the map with the tokens and lights that are to be seen, and the fog over it. */
 export type BoardScene = {
   map: GridMap;
@@ -19,6 +22,8 @@ export type BoardScene = {
   fog: FogShade | null;
   /** The token the person moves, the first one if they have several. */
   mine: BoardToken | null;
+  /** What only the game master knows of the tokens, to mark them apart on screen; none for anyone else. */
+  secrets: readonly SecretMark[];
   /** The board in words, for those who cannot see the canvas. */
   summary: string;
 };
@@ -63,16 +68,22 @@ const isSeenLight = (
 export function buildScene(view: ViewAnswer, name: string, userId: string): BoardScene {
   const tokens = view.tokens.map(toMapToken);
   const whole: GridMap = { ...view.map, tokens };
+  const secrets: SecretMark[] =
+    view.viewer === GM_VIEWER
+      ? view.tokens.flatMap(({ id, copyOf, x, y, size }) =>
+          copyOf === null ? [] : [{ id, kind: 'copy' as const, x, y, size }],
+        )
+      : [];
   const looker = view.viewer === GM_VIEWER || view.viewer === PARTY_VIEWER ? userId : view.viewer;
   const mine =
     view.tokens.find((token) => token.side === 'party' && token.ownerId === looker) ?? null;
   if (!whole.fog) {
-    return { map: whole, fog: null, mine, summary: summaryOf(name, whole) };
+    return { map: whole, fog: null, mine, secrets, summary: summaryOf(name, whole, secrets) };
   }
   const visibility = computeVisibility(
     whole,
     view.tokens
-      .filter((token) => token.side === 'party')
+      .filter((token) => view.viewers.includes(token.id))
       .map((token) => ({ tokenId: token.id, senses: { darkvisionFeet: token.darkvisionFeet } })),
     whole.lights,
     srdVision,
@@ -85,7 +96,8 @@ export function buildScene(view: ViewAnswer, name: string, userId: string): Boar
       map: whole,
       fog: fogShadeOf(states, whole.width, whole.height, GM_FOG_ALPHA),
       mine,
-      summary: summaryOf(name, whole),
+      secrets,
+      summary: summaryOf(name, whole, secrets),
     };
   }
   const opacity = buildOpacity(whole, SIGHT_SCALE);
@@ -98,13 +110,16 @@ export function buildScene(view: ViewAnswer, name: string, userId: string): Boar
     map,
     fog: fogShadeOf(states, whole.width, whole.height),
     mine,
-    summary: summaryOf(name, map),
+    secrets,
+    summary: summaryOf(name, map, secrets),
   };
 }
 
-function summaryOf(name: string, map: GridMap): string {
+function summaryOf(name: string, map: GridMap, secrets: readonly SecretMark[]): string {
+  const copies = new Set(secrets.map(({ id }) => id));
   const shown = map.tokens.map(
-    (token) => `${token.label} (${SIDE_LABELS[token.side]}${token.hidden ? ', oculta' : ''})`,
+    (token) =>
+      `${token.label} (${SIDE_LABELS[token.side]}${token.hidden ? ', oculta' : ''}${copies.has(token.id) ? ', copia' : ''})`,
   );
   const who = shown.length === 0 ? 'Ninguna ficha a la vista.' : `A la vista: ${shown.join(', ')}.`;
   return `Tablero «${name}». ${describeMap(map)} ${who}`;
