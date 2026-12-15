@@ -44,10 +44,12 @@ jobs:
         if: steps.changes.outputs.supabase == 'true'
       - name: Show the pending migrations
         if: github.event_name == 'pull_request' && steps.changes.outputs.supabase == 'true'
-        run: supabase db push --remote --dry-run
+        # The CLI logs in through a temporary role whose password each run resets, so two runs at once
+        # can lock each other out: try again a little later.
+        run: for try in 1 2 3; do supabase db push --remote --dry-run && exit 0; sleep $((try * 20)); done; exit 1
       - name: Apply the pending migrations
         if: github.event_name != 'pull_request'
-        run: supabase db push --remote --yes
+        run: for try in 1 2 3; do supabase db push --remote --yes && exit 0; sleep $((try * 20)); done; exit 1
       - name: Deploy the functions
         if: github.event_name != 'pull_request' && hashFiles('supabase/functions/*/index.ts') != ''
         run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api --yes
