@@ -220,6 +220,15 @@ describe('the rooms', () => {
 });
 
 describe('the layout', () => {
+  test('is checked along with a name that is refused, but not along with a room that is', () => {
+    const rooms = [room('a', 0, 0, 4, 4), room('b', 3, 3)];
+    expect(issuesOf(rawWith({ name: '', rooms, doors: [], lights: [] }))).toStrictEqual([
+      { path: 'name', reason: 'invalid_name' },
+      { path: 'rooms[1]', reason: 'overlaps_a_room', detail: 'a' },
+      { path: 'rooms[1]', reason: 'not_reachable_through_doors', detail: 'b' },
+    ]);
+  });
+
   test('a room that covers a cell of an earlier one is refused, naming that one', () => {
     expect(
       issuesOf(rawWith({ rooms: [room('a', 0, 0, 4, 4), room('b', 3, 3)], doors: [], lights: [] })),
@@ -262,6 +271,13 @@ describe('the layout', () => {
     expect(
       issuesOf(rawWith({ rooms: tall, doors: [{ from: 'a', to: 'b' }], lights: [] })),
     ).toStrictEqual([{ path: 'rooms', reason: 'plan_too_big', detail: '58 cells at most' }]);
+  });
+
+  test('a plan as tall as a map can take with its margin is accepted', () => {
+    const rooms = [room('a', 0, 0, 1, 30), room('b', 0, 30, 1, 28)];
+    expect(parseRoomPlan(rawWith({ rooms, doors: [{ from: 'a', to: 'b' }], lights: [] })).ok).toBe(
+      true,
+    );
   });
 
   test('a plan is measured from its first room, wherever it starts', () => {
@@ -355,6 +371,16 @@ describe('the doors', () => {
       ok: true,
       plan: { doors: [{ from: 'a', to: 'b', state }] },
     });
+  });
+
+  test('two pairs of ids that spell the same when joined are not the same pair', () => {
+    const rooms = [room('a', 0, 0), room('bc', 2, 0), room('ab', 4, 0), room('c', 6, 0)];
+    const doors = [
+      { from: 'a', to: 'bc' },
+      { from: 'bc', to: 'ab' },
+      { from: 'ab', to: 'c' },
+    ];
+    expect(parseRoomPlan(rawWith({ rooms, doors, lights: [] })).ok).toBe(true);
   });
 
   test('a door that is refused does not count as a repeat of the next one', () => {

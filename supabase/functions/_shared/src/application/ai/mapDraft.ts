@@ -40,6 +40,7 @@ export async function draftMap(
   const first = await attempt(prompt);
   if (first.ok || first.error !== 'invalid_draft') return first;
   const second = await attempt(buildRetryPrompt(prompt, first.text, first.issues));
-  if (second.ok) return second;
-  return second.error === 'invalid_draft' ? { ok: false, error: 'invalid_draft' } : second;
+  return !second.ok && second.error === 'invalid_draft'
+    ? { ok: false, error: 'invalid_draft' }
+    : second;
 }

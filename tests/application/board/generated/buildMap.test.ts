@@ -36,9 +36,10 @@ const single = (over: Partial<RoomPlan['rooms'][number]> = {}): RoomPlan => ({
 });
 
 describe('the map of a plan', () => {
-  const map = buildMapFromPlan(PLAN, counter());
+  const planMap = () => buildMapFromPlan(PLAN, counter());
 
   test('is as big as the rooms with a cell of margin around them, on a smooth grid, with fog', () => {
+    const map = planMap();
     expect([map.width, map.height]).toStrictEqual([20, 8]);
     expect(map).toMatchObject({
       cellFeet: 5,
@@ -52,10 +53,12 @@ describe('the map of a plan', () => {
   });
 
   test('is one that the rules of every map accept', () => {
+    const map = planMap();
     expect(() => assertGridMap(map)).not.toThrow();
   });
 
   test('has normal terrain on the floor of the rooms and rock everywhere else', () => {
+    const map = planMap();
     const floor = map.terrain.flatMap((terrain, index) => (terrain === 'normal' ? [index] : []));
     const expected = PLAN.rooms.flatMap((room) =>
       Array.from({ length: room.width * room.height }, (_, n) =>
@@ -69,6 +72,7 @@ describe('the map of a plan', () => {
   });
 
   test('has walls around every room, and nothing inside a room or in the rock', () => {
+    const map = planMap();
     expect(edgeOf(map, { x: 1, y: 1 }, { x: 1, y: 0 })).toStrictEqual({ kind: 'wall' });
     expect(edgeOf(map, { x: 1, y: 1 }, { x: 0, y: 1 })).toStrictEqual({ kind: 'wall' });
     expect(edgeOf(map, { x: 3, y: 4 }, { x: 3, y: 5 })).toStrictEqual({ kind: 'wall' });
@@ -78,6 +82,7 @@ describe('the map of a plan', () => {
   });
 
   test('has a door in the middle of the wall that two rooms share, in the state of the plan', () => {
+    const map = planMap();
     expect(edgeOf(map, { x: 6, y: 2 }, { x: 7, y: 2 })).toStrictEqual({
       kind: 'door',
       state: 'open',
@@ -121,6 +126,7 @@ describe('the map of a plan', () => {
   });
 
   test('has one area zone for each room, with its name and its cells in order', () => {
+    const map = planMap();
     expect(
       map.zones.map(({ id, kind, name, dc, skillId }) => ({ id, kind, name, dc, skillId })),
     ).toStrictEqual([
@@ -134,6 +140,7 @@ describe('the map of a plan', () => {
   });
 
   test('has its lights with the preset of their kind: in the middle of the room, or in the cell asked', () => {
+    const map = planMap();
     expect(map.lights).toStrictEqual([
       {
         id: 'id-4',
@@ -157,6 +164,53 @@ describe('the map of a plan', () => {
       },
     ]);
   });
+});
+
+describe('a room of one cell', () => {
+  const built = () => buildMapFromPlan(single({ x: 3, y: 4, width: 1, height: 1 }), counter());
+
+  test('is the only floor of the map, as the only cell of its zone', () => {
+    const map = built();
+    expect(
+      map.terrain.flatMap((terrain, index) => (terrain === 'normal' ? [index] : [])),
+    ).toStrictEqual([cell(map, 1, 1)]);
+    expect(map.terrain).toHaveLength(25);
+    expect(map.zones[0]?.cells).toStrictEqual([cell(map, 1, 1)]);
+  });
+
+  test('has four walls, and no other edge in the map is anything', () => {
+    const map = built();
+    const walls = (['horizontal', 'vertical'] as const).map((axis) =>
+      map.edges[axis].flatMap((edge, index) => (edge.kind === 'wall' ? [index] : [])),
+    );
+    const around = [
+      edgeBetween(5, 5, { x: 1, y: 0 }, { x: 1, y: 1 }),
+      edgeBetween(5, 5, { x: 1, y: 1 }, { x: 1, y: 2 }),
+      edgeBetween(5, 5, { x: 0, y: 1 }, { x: 1, y: 1 }),
+      edgeBetween(5, 5, { x: 1, y: 1 }, { x: 2, y: 1 }),
+    ];
+    expect(walls).toStrictEqual(
+      (['horizontal', 'vertical'] as const).map((axis) =>
+        around.flatMap((edge) => (edge?.axis === axis ? [edge.index] : [])).sort((a, b) => a - b),
+      ),
+    );
+    expect(map.edges.horizontal.every((edge) => edge.kind !== 'door')).toBe(true);
+    expect(map.edges.vertical.every((edge) => edge.kind !== 'door')).toBe(true);
+    expect(map.edges.horizontal).toHaveLength(5 * 6);
+    expect(map.edges.vertical).toHaveLength(6 * 5);
+  });
+
+  test('has edges of rock that are none, also along the last row and column', () => {
+    const map = built();
+    expect(edgeOf(map, { x: 4, y: 4 }, { x: 3, y: 4 })).toStrictEqual({ kind: 'none' });
+    expect(edgeOf(map, { x: 4, y: 4 }, { x: 4, y: 3 })).toStrictEqual({ kind: 'none' });
+    expect(map.edges.horizontal.at(-1)).toStrictEqual({ kind: 'none' });
+    expect(map.edges.vertical.at(-1)).toStrictEqual({ kind: 'none' });
+  });
+});
+
+test('a plan that makes a map the rules refuse is not drawn', () => {
+  expect(() => buildMapFromPlan(single({ name: '' }), counter())).toThrow();
 });
 
 describe('the size', () => {

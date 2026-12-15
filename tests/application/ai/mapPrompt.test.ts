@@ -54,6 +54,13 @@ describe('the prompt', () => {
     );
   });
 
+  test('has the settings of the table and the request apart by one empty line', () => {
+    const { user } = buildMapPrompt({ request, tableSettings: DEFAULT_TABLE_SETTINGS });
+    expect(user.startsWith(`${renderTableSettings(DEFAULT_TABLE_SETTINGS)}\n\n# Request\n`)).toBe(
+      true,
+    );
+  });
+
   test('carries the lines and veils of the table, quoted', () => {
     const { user } = buildMapPrompt({
       request,
