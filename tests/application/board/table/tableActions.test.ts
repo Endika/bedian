@@ -213,6 +213,27 @@ describe('changing a token', () => {
     expect(outcome.reload).toBe(true);
   });
 
+  test('asks to disguise with the name and the side, and to reveal', async () => {
+    const answer = async () => ({ ok: true as const, value: { version: 8, tokens: [] } });
+    const disguise = vi.fn(answer);
+    const reveal = vi.fn(answer);
+    await sendChange(gateway({ disguise }), 'b1', 7, 't1', {
+      kind: 'disguise',
+      label: 'La posadera',
+      side: 'neutral',
+      done: 'Hecho.',
+    });
+    expect(disguise).toHaveBeenCalledWith({
+      boardId: 'b1',
+      version: 7,
+      tokenId: 't1',
+      label: 'La posadera',
+      side: 'neutral',
+    });
+    await sendChange(gateway({ reveal }), 'b1', 7, 't1', { kind: 'reveal', done: 'Revelada.' });
+    expect(reveal).toHaveBeenCalledWith({ boardId: 'b1', version: 7, tokenId: 't1' });
+  });
+
   test('a refusal says why and leaves the board as it is', async () => {
     const failure: BoardFailure = { ok: false, error: 'owner_not_player' };
     const outcome = await sendChange(

@@ -1,5 +1,5 @@
 import type { BoardToken } from '../../../domain/board/BoardToken';
-import { MAX_COPIES } from '../../../domain/board/BoardToken';
+import { COVER_SIDES, MAX_COPIES } from '../../../domain/board/BoardToken';
 import { MAX_LABEL_LENGTH, type TokenSide } from '../../../domain/board/GridMap';
 import type { Seat } from '../../campaign/CampaignSeats';
 import type { PatchTokenRequest } from '../BoardGateway';
@@ -9,8 +9,21 @@ import { PIECE_KINDS } from './pieces';
 /** What the game master changes of a token with one entry of its menu. */
 export type TokenPatch = Pick<PatchTokenRequest, 'hidden' | 'side' | 'label' | 'ownerId'>;
 
-/** `leave` asks, before a token of the party leaves it for `leave`. */
-export type MenuStep = 'root' | 'side' | 'owner' | 'rename' | 'copies' | { leave: TokenSide };
+/**
+ * `leave` asks, before a token of the party leaves it for `leave`; `cover` asks the name that the
+ * group will see of a token that is shown as that side.
+ */
+export type MenuStep =
+  | 'root'
+  | 'side'
+  | 'owner'
+  | 'rename'
+  | 'copies'
+  | 'cover'
+  | { leave: TokenSide }
+  | { cover: CoverSide };
+
+type CoverSide = (typeof COVER_SIDES)[number];
 
 export type PatchCommand = { kind: 'patch'; patch: TokenPatch; done: string };
 
@@ -19,6 +32,8 @@ export type MenuCommand =
   | PatchCommand
   | { kind: 'copy'; count: number; done: string }
   | { kind: 'removeCopies'; done: string }
+  | { kind: 'disguise'; label: string; side: CoverSide; done: string }
+  | { kind: 'reveal'; done: string }
   | { kind: 'remove'; done: string };
 
 export type MenuEntry = { id: string; label: string; command: MenuCommand };
@@ -82,6 +97,65 @@ export const copiesEntries = (token: BoardToken): MenuEntry[] =>
     },
   }));
 
+/** Whether the menu asks for a name, not for an entry: to rename the token or to give it a disguise. */
+export const asksName = (step: MenuStep): boolean =>
+  step === 'rename' || (typeof step === 'object' && 'cover' in step);
+
+/** Whether a token may wear a disguise: a foe or a neutral that is nobody's character. */
+const canBeDisguised = (token: BoardToken): boolean =>
+  (token.side === 'foe' || token.side === 'neutral') && token.characterId === null;
+
+/** The entries of a disguised token: its name and side are not changed, but its cover or the truth is. */
+function disguisedEntries(token: BoardToken): MenuEntry[] {
+  return [
+    hiddenEntry(token),
+    going('cover', 'Cambiar disfraz', 'cover'),
+    {
+      id: 'reveal',
+      label: 'Revelar',
+      command: { kind: 'reveal', done: `${quoted(token)} deja ver quién es.` },
+    },
+    removeEntry(token),
+  ];
+}
+
+const hiddenEntry = (token: BoardToken): MenuEntry => ({
+  id: 'hidden',
+  label: token.hidden ? 'Mostrar a los jugadores' : 'Ocultar a los jugadores',
+  command: {
+    kind: 'patch',
+    patch: { hidden: !token.hidden },
+    done: token.hidden
+      ? `${quoted(token)} se muestra a los jugadores.`
+      : `${quoted(token)} queda oculta a los jugadores.`,
+  },
+});
+
+/** The sides a disguise may show, as the menu says them: the group will take the token for one of them. */
+const coverEntries = (): MenuEntry[] =>
+  COVER_SIDES.map((side) => ({
+    id: `cover-${side}`,
+    label: `Que parezca ${SIDE_LABELS[side].toLowerCase()}`,
+    command: { kind: 'step', step: { cover: side } },
+  }));
+
+/** The disguise that a typed name makes, or null when it is empty or is what the token is already. */
+export function coverCommand(
+  token: BoardToken,
+  side: CoverSide,
+  typed: string,
+): Extract<MenuCommand, { kind: 'disguise' }> | null {
+  const label = [...typed.trim()].slice(0, MAX_LABEL_LENGTH).join('');
+  return label === '' || (label === token.label && side === token.side)
+    ? null
+    : {
+        kind: 'disguise',
+        label,
+        side,
+        done: `${quoted(token)} se muestra al grupo como «${label}», ${SIDE_LABELS[side].toLowerCase()}: solo tú sabes quién es.`,
+      };
+}
+
 /**
  * The entries of the menu of a token. Hiding is not offered for a token of the party, which players
  * always see, and an owner only for one that is. A token that is a copy, or has copies, is only
@@ -89,26 +163,14 @@ export const copiesEntries = (token: BoardToken): MenuEntry[] =>
  */
 export function rootEntries(token: BoardToken, tokens: readonly BoardToken[] = []): MenuEntry[] {
   if (isLinked(token, tokens)) return linkedEntries(token);
+  if (token.cover) return disguisedEntries(token);
   const party = token.side === 'party';
   return [
-    ...(party
-      ? []
-      : [
-          {
-            id: 'hidden',
-            label: token.hidden ? 'Mostrar a los jugadores' : 'Ocultar a los jugadores',
-            command: {
-              kind: 'patch' as const,
-              patch: { hidden: !token.hidden },
-              done: token.hidden
-                ? `${quoted(token)} se muestra a los jugadores.`
-                : `${quoted(token)} queda oculta a los jugadores.`,
-            },
-          },
-        ]),
+    ...(party ? [] : [hiddenEntry(token)]),
     going('side', 'Cambiar bando', 'side'),
     going('rename', 'Renombrar', 'rename'),
     ...(party ? [going('owner', 'Asignar quién la lleva', 'owner')] : []),
+    ...(canBeDisguised(token) ? [going('cover', 'Disfrazar', 'cover')] : []),
     ...(token.side === 'ambient' ? [] : [going('copies', 'Hacer copias', 'copies')]),
     removeEntry(token),
   ];
@@ -173,7 +235,7 @@ export function ownerEntries(token: BoardToken, people: readonly Person[]): Menu
   ];
 }
 
-/** The entries of a step of the menu; renaming has none, it asks for a name. */
+/** The entries of a step of the menu; renaming and naming a disguise have none, they ask for a name. */
 export function entriesOf(
   step: MenuStep,
   token: BoardToken,
@@ -181,6 +243,7 @@ export function entriesOf(
   tokens: readonly BoardToken[] = [],
 ): MenuEntry[] {
   if (typeof step === 'object') {
+    if ('cover' in step) return [];
     return [
       { id: 'leave-confirm', label: 'Cambiar', command: sideCommand(token, step.leave) },
       { id: 'leave-cancel', label: 'Cancelar', command: { kind: 'step', step: 'root' } },
@@ -189,6 +252,7 @@ export function entriesOf(
   if (step === 'side') return sideEntries(token);
   if (step === 'owner') return ownerEntries(token, people);
   if (step === 'copies') return copiesEntries(token);
+  if (step === 'cover') return coverEntries();
   return step === 'root' ? rootEntries(token, tokens) : [];
 }
 

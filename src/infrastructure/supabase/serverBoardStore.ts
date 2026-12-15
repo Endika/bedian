@@ -1,6 +1,7 @@
 import { decodeFog, encodeFog } from '../../application/board/fogCodec';
 import { MAP_SCHEMA_VERSION, migrateMapData, packMap } from '../../application/board/mapCodec';
 import { integer, readOrNull, shape, string } from '../../application/character/schema';
+import { shownFace } from '../../domain/board/BoardToken';
 import { emptyFog } from '../../domain/board/fog/FogMemory';
 import type { GridMap } from '../../domain/board/GridMap';
 import type { BoardRole } from '../../server/board/playerView';
@@ -110,6 +111,20 @@ export type ServerBoardApi = {
       p_board_id: string;
       p_version: number;
       p_tokens: readonly TokenWrite[];
+      p_explored: string;
+      p_seen: readonly string[];
+    },
+  ): Reply<number>;
+  rpc(
+    fn: 'board_apply_cover',
+    args: {
+      p_board_id: string;
+      p_version: number;
+      p_token_id: string;
+      p_label: string;
+      p_side: string;
+      p_real_label: string | null;
+      p_real_side: string | null;
       p_explored: string;
       p_seen: readonly string[];
     },
@@ -296,14 +311,32 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
       );
     },
 
+    async coverToken(boardId, token, version, sight) {
+      const shown = shownFace(token);
+      return written(
+        await api.rpc('board_apply_cover', {
+          p_board_id: boardId,
+          p_version: version,
+          p_token_id: token.id,
+          p_label: shown.label,
+          p_side: shown.side,
+          p_real_label: token.cover ? token.label : null,
+          p_real_side: token.cover ? token.side : null,
+          p_explored: encodeFog(sight.explored),
+          p_seen: sight.seen,
+        }),
+      );
+    },
+
     async patchToken(boardId, token, version, sight) {
+      const shown = shownFace(token);
       return written(
         await api.rpc('board_apply_patch', {
           p_board_id: boardId,
           p_token_id: token.id,
-          p_side: token.side,
+          p_side: shown.side,
           p_hidden: token.hidden,
-          p_label: token.label,
+          p_label: shown.label,
           p_owner_id: token.ownerId,
           p_version: version,
           p_explored: encodeFog(sight.explored),

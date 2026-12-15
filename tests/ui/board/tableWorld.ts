@@ -209,6 +209,8 @@ export async function tableWorld(
     remove: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).remove(request),
     patch: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).patch(request),
     copy: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).copy(request),
+    disguise: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).disguise(request),
+    reveal: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).reveal(request),
     removeCopies: (request) =>
       (fakes.get(request.boardId) as FakeBoard).as(USER).removeCopies(request),
     create: (request) => [...fakes.values()][0]?.as(USER).create(request) as never,
