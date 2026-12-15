@@ -53,6 +53,7 @@ export function createPlaceHandler({ store, roles, visionFor, newId }: PlaceHand
     const vision = visionFor(board.profileId);
     if (!vision) return { ok: false, error: 'unavailable' };
 
+    // Stryker disable next-line ArrayDeclaration: no token id equals a made-up one, so ignoring it ignores nothing
     const made = await makeNewTokens(board, roles, [request.token], newId, []);
     if (!made.ok) return made;
     const { tokens, sight } = observe(board.map, [...board.tokens, ...made.tokens], vision);
