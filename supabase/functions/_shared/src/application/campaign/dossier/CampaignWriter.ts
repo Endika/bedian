@@ -1,5 +1,6 @@
 // Generated from src/application/campaign/dossier/CampaignWriter.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier.ts';
+import type { BudgetScope } from '../../ai/TextModel.ts';
 
 export type WriterError =
   | 'invalid_request'
@@ -12,7 +13,14 @@ export type WriterError =
   | 'network'
   | 'unknown';
 
-export type WriterResult<T> = { ok: true; value: T } | { ok: false; error: WriterError };
+export type WriterFailure = {
+  ok: false;
+  error: WriterError;
+  /** Which spend cap was hit, with `out_of_budget`, when the writer knows. */
+  scope?: BudgetScope;
+};
+
+export type WriterResult<T> = { ok: true; value: T } | WriterFailure;
 
 export type DraftRequest = {
   /** The campaign the dossier is for: only its game master may ask. */
