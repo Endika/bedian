@@ -8,9 +8,9 @@ export function readAutoCompanions(
   storage: Pick<Storage, 'getItem'> | null,
   campaignId: string,
 ): boolean {
-  if (storage === null) return true;
   try {
-    return storage.getItem(autoCompanionsKey(campaignId)) !== OFF;
+    // A missing storage throws here and takes the same path as a refusing one.
+    return storage!.getItem(autoCompanionsKey(campaignId)) !== OFF;
   } catch {
     return true;
   }
@@ -22,9 +22,9 @@ export function rememberAutoCompanions(
   campaignId: string,
   on: boolean,
 ): void {
-  if (storage === null) return;
   try {
-    storage.setItem(autoCompanionsKey(campaignId), on ? 'on' : OFF);
+    // A missing storage throws here and takes the same path as a refusing one.
+    storage!.setItem(autoCompanionsKey(campaignId), on ? 'on' : OFF);
   } catch {
     // Nothing to do: the choice is only a convenience.
   }
