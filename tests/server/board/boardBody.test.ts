@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { MAX_PASTED_TOKENS } from '../../../src/domain/board/BoardToken';
+import { MAX_COPIES, MAX_PASTED_TOKENS } from '../../../src/domain/board/BoardToken';
 import {
   MAX_PATH_STEPS,
   type NewToken,
   parseActivateBody,
+  parseCopyBody,
   parseCreateBody,
   parseDoorBody,
   parseMoveBody,
@@ -11,6 +12,7 @@ import {
   parsePlaceBody as parsePlaceBodyWith,
   parsePlaceManyBody as parsePlaceManyBodyWith,
   parseRemoveBody,
+  parseRemoveCopiesBody,
   parseViewBody,
 } from '../../../src/server/board/boardBody';
 
@@ -360,6 +362,73 @@ describe('parsePlaceBody', () => {
     ['a token of the party that is hidden', place({ side: 'party', hidden: true })],
   ])('refuses %s', (_, body) => {
     expect(parsePlaceBody(body)).toBeNull();
+  });
+});
+
+describe('parseCopyBody', () => {
+  const copy = (overrides: Record<string, unknown> = {}) => ({
+    boardId: BOARD,
+    tokenId: TOKEN,
+    version: 3,
+    count: 2,
+    ...overrides,
+  });
+
+  test('reads the known fields, with the ids in lower case', () => {
+    expect(parseCopyBody(copy({ junk: 1 }))).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      tokenId: TOKEN.toLowerCase(),
+      version: 3,
+      count: 2,
+    });
+  });
+
+  test('takes from one copy to the most there are', () => {
+    expect(parseCopyBody(copy({ count: 1 }))?.count).toBe(1);
+    expect(parseCopyBody(copy({ count: MAX_COPIES }))?.count).toBe(MAX_COPIES);
+  });
+
+  test.each([
+    ['no count', copy({ count: undefined })],
+    ['a count of 0', copy({ count: 0 })],
+    ['one over the most', copy({ count: MAX_COPIES + 1 })],
+    ['a count with a fraction', copy({ count: 1.5 })],
+    ['a count that is text', copy({ count: '2' })],
+    ['a token that is no uuid', copy({ tokenId: 'x' })],
+    ['null', null],
+  ])('refuses %s', (_name, body) => {
+    expect(parseCopyBody(body)).toBeNull();
+  });
+});
+
+describe('parseRemoveCopiesBody', () => {
+  const body = (overrides: Record<string, unknown> = {}) => ({
+    boardId: BOARD,
+    version: 3,
+    ...overrides,
+  });
+
+  test('without a token it is every copy of the board', () => {
+    expect(parseRemoveCopiesBody(body())).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      version: 3,
+      tokenId: null,
+    });
+    expect(parseRemoveCopiesBody(body({ tokenId: null }))?.tokenId).toBeNull();
+  });
+
+  test('with a token it is the copies of that one, in lower case', () => {
+    expect(parseRemoveCopiesBody(body({ tokenId: TOKEN }))?.tokenId).toBe(TOKEN.toLowerCase());
+  });
+
+  test.each([
+    ['a token that is no uuid', body({ tokenId: 5 })],
+    ['a board that is no uuid', body({ boardId: 'b' })],
+    ['no version', body({ version: undefined })],
+    ['a list', []],
+    ['null', null],
+  ])('refuses %s', (_name, value) => {
+    expect(parseRemoveCopiesBody(value)).toBeNull();
   });
 });
 

@@ -53,6 +53,7 @@ export async function makeNewTokens(
       id: newId(),
       size,
       light: null,
+      copyOf: null,
       visibleToParty: false,
     });
   }

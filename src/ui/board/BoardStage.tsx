@@ -234,6 +234,7 @@ function LoadedStage({
           sent={control.sent}
           placing={gm.placing ?? gm.preview}
           scripted={gm.isGm ? view.tokens.filter((token) => token.ambientScript !== null) : []}
+          secrets={scene.secrets}
           chosen={gm.group.chosen}
           marquee={gm.group.marquee}
           landing={gm.group.landing}

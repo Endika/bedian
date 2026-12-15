@@ -4,7 +4,7 @@ import type { FogMemory } from '../../domain/board/fog/FogMemory.ts';
 import type { GridMap } from '../../domain/board/GridMap.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { parseViewBody } from './boardBody.ts';
-import { lightsOfExplored, projectMapForPlayers, tokensFor } from './playerView.ts';
+import { lightsOfExplored, projectMapForPlayers, tokensFor, viewersOf } from './playerView.ts';
 import type { BoardStore, CampaignRoles } from './ports.ts';
 
 export type ViewError = 'invalid_request' | 'board_not_found' | 'player_not_found' | 'unavailable';
@@ -22,6 +22,7 @@ export type ViewReply =
       backgroundAssetId: string | null;
       fog: string;
       tokens: BoardToken[];
+      viewers: string[];
     }
   | { ok: false; error: ViewError };
 
@@ -82,6 +83,7 @@ export function createViewHandler({ store, roles, visionFor, encode }: ViewHandl
       fog: encode.fog(fog),
       // Stryker disable next-line StringLiteral: equivalent, every role but the game master gets the players' cut
       tokens: tokensFor(whole ? 'gm' : 'player', board.tokens),
+      viewers: viewersOf(board.tokens),
     };
   };
 }

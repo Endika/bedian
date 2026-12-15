@@ -1,12 +1,14 @@
 // Generated from src/server/board/boardHttp.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { bearerJwt, createResponder, parseJson, readLimited } from '../http.ts';
 import type { ActivateError, ActivateReply } from './activateHandler.ts';
+import type { CopyError, CopyReply } from './copyHandler.ts';
 import type { CreateError, CreateReply } from './createHandler.ts';
 import type { DoorError, DoorReply } from './doorHandler.ts';
 import type { MoveError, MoveReply } from './moveHandler.ts';
 import type { PatchError, PatchReply } from './patchHandler.ts';
 import type { PlaceError, PlaceReply } from './placeHandler.ts';
 import type { PlaceManyError, PlaceManyReply } from './placeManyHandler.ts';
+import type { RemoveCopiesError, RemoveCopiesReply } from './removeCopiesHandler.ts';
 import type { RemoveError, RemoveReply } from './removeHandler.ts';
 import type { ViewError, ViewReply } from './viewHandler.ts';
 
@@ -22,6 +24,8 @@ export type BoardHttpDeps = {
   activate(userId: string, body: unknown): Promise<ActivateReply>;
   remove(userId: string, body: unknown): Promise<RemoveReply>;
   patch(userId: string, body: unknown): Promise<PatchReply>;
+  copy(userId: string, body: unknown): Promise<CopyReply>;
+  removeCopies(userId: string, body: unknown): Promise<RemoveCopiesReply>;
   /** The one web origin allowed to call the function from a browser. */
   allowedOrigin: string;
 };
@@ -38,6 +42,8 @@ const STATUS: Record<
   | ActivateError
   | RemoveError
   | PatchError
+  | CopyError
+  | RemoveCopiesError
   | 'unauthorized'
   | 'method_not_allowed'
   | 'payload_too_large'
@@ -61,6 +67,8 @@ const STATUS: Record<
   too_many_boards: 409,
   map_too_crowded: 409,
   board_full: 409,
+  no_room_for_copies: 409,
+  token_linked: 409,
   character_on_board: 409,
   payload_too_large: 413,
   move_refused: 422,
@@ -81,6 +89,8 @@ const ROUTES = [
   'place-many',
   'remove',
   'patch',
+  'copy',
+  'remove-copies',
   'activate',
 ] as const;
 type Route = (typeof ROUTES)[number];
@@ -94,6 +104,8 @@ const HANDLER_OF = {
   'place-many': 'placeMany',
   remove: 'remove',
   patch: 'patch',
+  copy: 'copy',
+  'remove-copies': 'removeCopies',
   activate: 'activate',
 } as const satisfies Record<Route, keyof BoardHttpDeps>;
 
@@ -103,7 +115,7 @@ const routeOf = (request: Request): Route | null => {
 };
 
 /**
- * Turns a request to `board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch` or `board/activate` into a response. An error carries a short code, and
+ * Turns a request to `board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies` or `board/activate` into a response. An error carries a short code, and
  * a refused move also the rule it broke and the step: never a message, a table or a provider.
  */
 export function createBoardHttpHandler(deps: BoardHttpDeps) {

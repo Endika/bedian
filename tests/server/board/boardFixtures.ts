@@ -30,6 +30,7 @@ export const boardToken = (overrides: Partial<BoardToken> = {}): BoardToken => (
   light: null,
   visibleToParty: false,
   hidden: false,
+  copyOf: null,
   ...overrides,
 });
 

@@ -127,6 +127,19 @@ describe('a party that sees in the dark', () => {
   });
 });
 
+describe('a copy of a token of the party', () => {
+  const dark = { ...corridor({ lights: [] }), ambientLight: 'dark' as const };
+
+  test('looks at nothing: a foe only it could see stays unseen', () => {
+    const tokens = [
+      at(0, { id: T1, side: 'party', darkvisionFeet: 0 }),
+      at(2, { id: T2, side: 'party', darkvisionFeet: 60, copyOf: T1 }),
+      at(4, { id: FOE, side: 'foe' }),
+    ];
+    expect(observe(dark, tokens, srdVision).sight.seen).toStrictEqual([]);
+  });
+});
+
 describe('who the party sees', () => {
   const party = at(1, { id: T1, side: 'party' });
 

@@ -254,6 +254,19 @@ function renderRoll(
   return `- ${rollerOf(roll, shown)} rolled ${roll.spec} for "${roll.purpose}": ${roll.result.total}${verdict}`;
 }
 
+/** What only the game master knows of the tokens, which the narration must keep from the players. */
+function renderSecrets(tokens: readonly BoardToken[]): string[] {
+  const copies = tokens.filter((token) => token.copyOf !== null);
+  return copies.length === 0
+    ? []
+    : [
+        'Secrets of the game master (the players do not know them: never reveal them in narration):',
+        ...copies.map(
+          (t) => `- token ${t.id} is an illusory copy of token ${t.copyOf}, which is the real one`,
+        ),
+      ];
+}
+
 export function renderScene(scene: SceneView): string {
   const inSight = scene.tokens.filter(isShownToPlayers);
   const tokens = inSight.map(
@@ -271,6 +284,7 @@ export function renderScene(scene: SceneView): string {
     'Tokens in sight (id, label, side, column and row of the top left cell):',
     ...tokens,
     ...(rolls.length > 0 ? ['Recent public rolls:', ...rolls] : []),
+    ...renderSecrets(scene.tokens),
   ].join('\n');
 }
 

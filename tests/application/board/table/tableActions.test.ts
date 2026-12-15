@@ -186,6 +186,33 @@ describe('changing a token', () => {
     expect(outcome).toStrictEqual({ message: 'Fuera.', reload: true, version: 8 });
   });
 
+  test('asks for the copies of a token, as many as the entry says', async () => {
+    const copy = vi.fn(async () => ({
+      ok: true as const,
+      value: { version: 8, tokenIds: ['c1'], tokens: [] },
+    }));
+    const outcome = await sendChange(gateway({ copy }), 'b1', 7, 't1', {
+      kind: 'copy',
+      count: 3,
+      done: 'Tres.',
+    });
+    expect(copy).toHaveBeenCalledWith({ boardId: 'b1', version: 7, tokenId: 't1', count: 3 });
+    expect(outcome).toStrictEqual({ message: 'Tres.', reload: true, version: 8 });
+  });
+
+  test('asks to take the copies away for that entry', async () => {
+    const removeCopies = vi.fn(async () => ({
+      ok: true as const,
+      value: { version: 8, tokens: [] },
+    }));
+    const outcome = await sendChange(gateway({ removeCopies }), 'b1', 7, 't1', {
+      kind: 'removeCopies',
+      done: 'Fuera.',
+    });
+    expect(removeCopies).toHaveBeenCalledWith({ boardId: 'b1', version: 7, tokenId: 't1' });
+    expect(outcome.reload).toBe(true);
+  });
+
   test('a refusal says why and leaves the board as it is', async () => {
     const failure: BoardFailure = { ok: false, error: 'owner_not_player' };
     const outcome = await sendChange(

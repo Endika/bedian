@@ -11,7 +11,11 @@ import {
   createServerRoles,
   type ServerBoardApi,
 } from '../../../src/infrastructure/supabase/serverBoardStore';
-import { type TokenRow, toToken } from '../../../src/infrastructure/supabase/tokenRow';
+import {
+  type StoredTokenRow,
+  type TokenRow,
+  toToken,
+} from '../../../src/infrastructure/supabase/tokenRow';
 import type { Sight } from '../../../src/server/board/ports';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
 
@@ -60,7 +64,7 @@ const TOKEN: TokenRow = {
 
 type Replies = {
   board?: { data: BoardRow | null; error: Error };
-  tokens?: { data: TokenRow[] | null; error: Error };
+  tokens?: { data: StoredTokenRow[] | null; error: Error };
   fog?: { data: { explored: string } | null; error: Error };
   member?: { data: { role: string } | null; error: Error };
   campaign?: { data: { profile_id: string } | null; error: Error };
@@ -135,6 +139,7 @@ describe('load', () => {
         light: { brightFeet: 10 },
         visibleToParty: true,
         hidden: false,
+        copyOf: null,
       },
     ]);
     expect(calls).toContainEqual([
@@ -144,7 +149,21 @@ describe('load', () => {
     expect(calls).toContainEqual(['eq', 'id', BOARD]);
     expect(calls).toContainEqual(['eq', 'board_id', BOARD]);
     expect(calls).toContainEqual(['from', 'tokens']);
-    expect(calls).toContainEqual(['select', '*']);
+    expect(calls).toContainEqual([
+      'select',
+      '*, token_secrets!token_secrets_token_id_fkey(copy_of)',
+    ]);
+  });
+
+  test('reads which token a token is a copy of from its secret, and none for one without', async () => {
+    const { api } = loaded({
+      tokens: {
+        data: [TOKEN, { ...TOKEN, id: 't2', token_secrets: { copy_of: 't1' } }],
+        error: null,
+      },
+    });
+    const board = await createServerBoardStore(api).load(BOARD);
+    expect(board?.tokens.map((token) => token.copyOf)).toStrictEqual([null, 't1']);
   });
 
   test('puts the background of the board on the map', async () => {
@@ -307,7 +326,10 @@ describe('placeTokens', () => {
         {
           p_board_id: BOARD,
           p_version: 4,
-          p_tokens: [TOKEN, { ...TOKEN, id: 't2' }],
+          p_tokens: [
+            { ...TOKEN, copy_of: null },
+            { ...TOKEN, id: 't2', copy_of: null },
+          ],
           p_explored: 'BQ==',
           p_seen: ['f1', 'f2'],
         },
@@ -417,6 +439,43 @@ describe('removeToken', () => {
     expect((await remove({ data: null, error: null })).result).toStrictEqual({
       ok: false,
       error: 'unavailable',
+    });
+  });
+});
+
+describe('removeTokens', () => {
+  const remove = async (rpc: { data: unknown; error: Error }) => {
+    const { api, calls } = fakeApi({ rpc });
+    const result = await createServerBoardStore(api).removeTokens(BOARD, ['t1', 't2'], 4, SIGHT);
+    return { result, calls };
+  };
+
+  test('takes them all off through one database function', async () => {
+    const { result, calls } = await remove({ data: 5, error: null });
+    expect(result).toStrictEqual({ ok: true, version: 5 });
+    expect(calls).toStrictEqual([
+      [
+        'rpc',
+        'board_apply_remove_many',
+        {
+          p_board_id: BOARD,
+          p_version: 4,
+          p_token_ids: ['t1', 't2'],
+          p_explored: 'BQ==',
+          p_seen: ['f1', 'f2'],
+        },
+      ],
+    ]);
+  });
+
+  test('tells a stale version and an unknown token as they are', async () => {
+    expect((await remove({ data: null, error: { code: '40001' } })).result).toStrictEqual({
+      ok: false,
+      error: 'stale',
+    });
+    expect((await remove({ data: null, error: { code: 'P0002' } })).result).toStrictEqual({
+      ok: false,
+      error: 'not_found',
     });
   });
 });
@@ -601,7 +660,7 @@ describe('create', () => {
           p_snapshot: packMap(newBoard().shown),
           p_secret: packMap(whole),
           p_background_asset_id: 'a1',
-          p_tokens: [TOKEN],
+          p_tokens: [{ ...TOKEN, copy_of: null }],
           p_explored: encodeFog(SIGHT.explored),
         },
       ],

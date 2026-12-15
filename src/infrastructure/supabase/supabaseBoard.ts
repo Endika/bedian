@@ -7,6 +7,7 @@ import {
 import {
   activatedBoardFromJson,
   boardSummariesFromRows,
+  copyAnswerFromJson,
   createdBoardFromJson,
   doorAnswerFromJson,
   moveAnswerFromJson,
@@ -29,7 +30,9 @@ type BoardFunction =
   | 'board/place-many'
   | 'board/activate'
   | 'board/remove'
-  | 'board/patch';
+  | 'board/patch'
+  | 'board/copy'
+  | 'board/remove-copies';
 
 const LIST_COLUMNS =
   'id, name, version, created_at, campaigns!boards_campaign_id_fkey(active_board_id)';
@@ -61,6 +64,8 @@ const CODES = [
   'not_your_token',
   'player_not_found',
   'owner_not_player',
+  'no_room_for_copies',
+  'token_linked',
   'character_not_cast',
   'character_on_board',
   'stale_version',
@@ -177,6 +182,10 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
         { boardId, tokenId, version, hidden, side, label, ownerId },
         tokensAnswerFromJson,
       ),
+    copy: ({ boardId, tokenId, version, count }) =>
+      call('board/copy', { boardId, tokenId, version, count }, copyAnswerFromJson),
+    removeCopies: ({ boardId, version, tokenId }) =>
+      call('board/remove-copies', { boardId, version, tokenId }, tokensAnswerFromJson),
     listBoards: (campaignId) =>
       attempt(async () => {
         const { data, error } = await api
