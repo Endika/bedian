@@ -97,3 +97,52 @@ describe('takeTurn', () => {
     });
   });
 });
+
+describe('takeCompanionTurn', () => {
+  const COMPANION = { ...REQUEST, companionId: '0f8fad5b-d9cb-469f-a165-70867728950e' };
+
+  test('calls gm with the companion action, the ids and the input, and nothing else', async () => {
+    const { gateway, calls } = fakeApi({ data: GOOD });
+    const reply = await gateway.takeCompanionTurn({
+      ...COMPANION,
+      input: 'Entramos.',
+      extra: 1,
+    } as never);
+    expect(calls).toStrictEqual([
+      {
+        name: 'gm',
+        body: {
+          action: 'companion-turn',
+          campaignId: 'c',
+          boardId: 'b',
+          companionId: COMPANION.companionId,
+          input: 'Entramos.',
+        },
+      },
+    ]);
+    expect(reply).toStrictEqual({ ok: true, value: GOOD });
+  });
+
+  test('leaves the input out when there is none', async () => {
+    const { gateway, calls } = fakeApi({ data: GOOD });
+    await gateway.takeCompanionTurn(COMPANION);
+    expect(calls[0]?.body).toStrictEqual({
+      action: 'companion-turn',
+      campaignId: 'c',
+      boardId: 'b',
+      companionId: COMPANION.companionId,
+    });
+  });
+
+  test('reads the failures as a turn does', async () => {
+    expect(
+      await fakeApi({ error: httpError({ error: 'out_of_budget' }) }).gateway.takeCompanionTurn(
+        COMPANION,
+      ),
+    ).toStrictEqual({ ok: false, error: 'out_of_budget' });
+    expect(await fakeApi({ data: {} }).gateway.takeCompanionTurn(COMPANION)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+  });
+});

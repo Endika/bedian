@@ -28,7 +28,12 @@ export type TableBoardSpec = {
 };
 
 /** A board that the party stands on: the person's own token at (1, 1) and a foe in plain sight. */
-function loaded(spec: TableBoardSpec, campaignId: string, active: boolean) {
+function loaded(
+  spec: TableBoardSpec,
+  campaignId: string,
+  active: boolean,
+  mineCharacterId: string | null,
+) {
   return board(
     {
       id: spec.id,
@@ -38,6 +43,7 @@ function loaded(spec: TableBoardSpec, campaignId: string, active: boolean) {
         boardToken({
           id: 'a0000000-0000-4000-8000-0000000000a1',
           ownerId: USER,
+          characterId: mineCharacterId,
           x: 1,
           y: 1,
           label: 'Aldara',
@@ -92,6 +98,8 @@ export type TableWorld = {
 export async function tableWorld(
   role: 'gm' | 'player',
   specs: TableBoardSpec[],
+  /** The character the person's own token stands for, when it is one. */
+  mineCharacterId: string | null = null,
 ): Promise<TableWorld> {
   const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
   await auth.signIn('ana@example.com', 'secret123');
@@ -124,7 +132,7 @@ export async function tableWorld(
   const firstActive = specs.find((spec) => spec.active) ?? specs[0];
   let activeId = firstActive?.id ?? null;
   for (const spec of specs) {
-    const fake = createFakeBoard(loaded(spec, campaignId, spec.id === activeId));
+    const fake = createFakeBoard(loaded(spec, campaignId, spec.id === activeId, mineCharacterId));
     fake.store.setRole(USER, role);
     fakes.set(spec.id, fake);
   }

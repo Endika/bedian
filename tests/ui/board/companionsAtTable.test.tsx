@@ -1,0 +1,389 @@
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type {
+  CompanionTurnRequest,
+  GmResult,
+  GmTurnAnswer,
+} from '../../../src/application/ai/GmGateway';
+import type { Seat } from '../../../src/application/campaign/CampaignSeats';
+import { autoCompanionsKey } from '../../../src/application/campaign/companionTable/autoCompanions';
+import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
+import { createFakeDiceStore } from '../../fakes/fakeDice';
+import { createFakeGm } from '../../fakes/fakeGm';
+import { recordingContext } from '../maps/fakeContext';
+import { renderApp } from '../renderApp';
+import { type TableWorld, tableWorld, USER } from './tableWorld';
+
+const A = 'b0000000-0000-4000-8000-00000000000a';
+const ADA = 'c0000000-0000-4000-8000-0000000000a1';
+const MINE_CHARACTER = 'c0000000-0000-4000-8000-0000000000c1';
+const BRUNO = 'c0000000-0000-4000-8000-0000000000b1';
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} })),
+  );
+  vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+    () => recordingContext() as never,
+  );
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
+  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const seat = (
+  position: number,
+  characterId: string | null,
+  characterName: string | null,
+): Seat => ({
+  id: `seat-${position}`,
+  controller: 'ai',
+  position,
+  userId: null,
+  displayName: null,
+  characters:
+    characterId === null ? [] : [{ id: characterId, name: characterName ?? '', principal: true }],
+  isMe: false,
+});
+
+const say = (text: string): GmResult<GmTurnAnswer> => ({
+  ok: true,
+  value: {
+    actor: 'ia',
+    steps: 1,
+    stop: 'done',
+    blocks: [{ kind: 'narration', text }],
+    spoke: [],
+    tools: [],
+  },
+});
+
+async function table(
+  options: {
+    role?: 'gm' | 'player';
+    seats?: readonly Seat[];
+    gm?: ReturnType<typeof createFakeGm>;
+    gmMode?: 'ia' | 'copiloto' | 'humano';
+    diceStore?: ReturnType<typeof createFakeDiceStore>;
+  } = {},
+) {
+  const world = await tableWorld(
+    options.role ?? 'gm',
+    [{ id: A, name: 'La cripta' }],
+    MINE_CHARACTER,
+  );
+  const seats = options.seats ?? [seat(1, ADA, 'Ada'), seat(2, BRUNO, 'Bruno')];
+  const gm = options.gm ?? createFakeGm();
+  const diceStore = options.diceStore ?? createFakeDiceStore();
+  diceStore.rolls.addMember(world.campaignId, USER, options.role ?? 'gm');
+  const campaigns = world.campaignStore.as(USER);
+  if (options.gmMode) {
+    await campaigns.setTableSettings(world.campaignId, {
+      ...DEFAULT_TABLE_SETTINGS,
+      gmMode: options.gmMode,
+    });
+  }
+  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
+    auth: world.auth,
+    campaigns,
+    board: world.gateway,
+    dice: diceStore.as(USER),
+    seats: { ...world.seats, list: async () => ({ ok: true, value: seats }) },
+    gm,
+  });
+  await screen.findByRole('application');
+  return { world, gm };
+}
+
+const panel = () => screen.getByRole('region', { name: 'Compañeros IA' });
+const play = (name: string) => screen.getByRole('button', { name: `Que actúe ${name}` });
+const log = () => screen.getByRole('log', { name: 'Crónica de los compañeros' });
+const roll = () => fireEvent.click(screen.getByRole('button', { name: 'Tirar un d6' }));
+const rolled = () => waitFor(() => expect(document.querySelector('.roll-card-total')).toBeTruthy());
+const auto = () => screen.getByRole('checkbox', { name: 'Los compañeros actúan solos' });
+
+/** A gm that answers each companion turn when the test says so. */
+function slowGm() {
+  const gm = createFakeGm();
+  const waiting: ((result: GmResult<GmTurnAnswer>) => void)[] = [];
+  const requests: CompanionTurnRequest[] = [];
+  gm.takeCompanionTurn = (request) =>
+    new Promise((resolve) => {
+      requests.push(request);
+      waiting.push(resolve);
+    });
+  return {
+    gm,
+    requests,
+    answer: (index: number, result: GmResult<GmTurnAnswer>) => waiting[index]?.(result),
+  };
+}
+
+describe('who is shown', () => {
+  test('the game master of a table the AI runs sees its companions, with the automatic play on', async () => {
+    await table();
+    await screen.findByRole('button', { name: 'Que actúe Ada' });
+    expect(within(panel()).getByText('Bruno')).toBeTruthy();
+    expect((auto() as HTMLInputElement).checked).toBe(true);
+    expect(
+      within(panel()).getByText(/cada compañero juega el suyo, una vez y por orden/),
+    ).toBeTruthy();
+  });
+
+  test('a copilot table has them too', async () => {
+    await table({ gmMode: 'copiloto' });
+    expect(await screen.findByRole('button', { name: 'Que actúe Ada' })).toBeTruthy();
+  });
+
+  test('a table run by a person has no companions panel', async () => {
+    await table({ gmMode: 'humano' });
+    await screen.findByRole('heading', { level: 2, name: 'La cripta' });
+    expect(screen.queryByRole('region', { name: 'Compañeros IA' })).toBeNull();
+  });
+
+  test('a player does not see it', async () => {
+    await table({ role: 'player' });
+    await screen.findByRole('application');
+    expect(screen.queryByRole('region', { name: 'Compañeros IA' })).toBeNull();
+  });
+
+  test('without companions it says where to ask for them', async () => {
+    await table({ seats: [seat(1, null, null)] });
+    const link = await screen.findByRole('link', { name: 'Pídelos desde la campaña' });
+    expect(link.getAttribute('href')).toMatch(/^\/bedian\/campanas\/[^/]+$/);
+    expect(screen.queryByRole('button', { name: /Que actúe/ })).toBeNull();
+  });
+
+  test('works with the automatic play off', async () => {
+    localStorage.setItem(autoCompanionsKey('x'), 'off');
+    const gm = createFakeGm();
+    await table({ gm });
+    fireEvent.click(await screen.findByRole('button', { name: 'Que actúe Bruno' }));
+    await waitFor(() => expect(gm.companionRequests).toHaveLength(1));
+    expect(gm.companionRequests[0]?.companionId).toBe(BRUNO);
+  });
+
+  test('a speech is shown with the name of who says it', async () => {
+    const speech: GmResult<GmTurnAnswer> = {
+      ok: true,
+      value: {
+        actor: 'ia',
+        steps: 1,
+        stop: 'done',
+        blocks: [{ kind: 'speech', speakerId: 't', text: 'Odio los barcos.' }],
+        spoke: [],
+        tools: [],
+      },
+    };
+    await table({ gm: createFakeGm([], [speech]) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Que actúe Ada' }));
+    await waitFor(() => expect(within(log()).getByText('Ada:')).toBeTruthy());
+    expect(log().textContent).toContain('«Odio los barcos.»');
+  });
+
+  test('says when it is thinking and locks the buttons meanwhile', async () => {
+    const { gm, requests, answer } = slowGm();
+    await table({ gm });
+    fireEvent.click(await screen.findByRole('button', { name: 'Que actúe Ada' }));
+    expect(await screen.findByText('Ada está pensando su turno…')).toBeTruthy();
+    expect(play('Bruno').getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(play('Bruno'));
+    expect(requests).toHaveLength(1);
+    answer(0, say('Listo.'));
+    await waitFor(() => expect(within(log()).getByText('Listo.')).toBeTruthy());
+    expect(play('Bruno').getAttribute('aria-disabled')).toBeNull();
+    expect(screen.queryByText('Ada está pensando su turno…')).toBeNull();
+  });
+
+  test('a failure is told, with its reason, and nothing else is asked', async () => {
+    const gm = createFakeGm([], [{ ok: false, error: 'out_of_budget' }]);
+    await table({ gm });
+    fireEvent.click(await screen.findByRole('button', { name: 'Que actúe Ada' }));
+    const alert = await screen.findByText(/Ada no ha podido jugar\./);
+    expect(alert.getAttribute('role')).toBe('alert');
+    expect(alert.textContent).toContain('Se ha gastado lo previsto para la IA');
+    expect(gm.companionRequests).toHaveLength(1);
+  });
+
+  test('a companion with no token on the board is asked to be placed, by name', async () => {
+    const gm = createFakeGm([], [{ ok: false, error: 'not_found' }]);
+    await table({ gm });
+    fireEvent.click(await screen.findByRole('button', { name: 'Que actúe Ada' }));
+    expect(
+      await screen.findByText(
+        'Ada no ha podido jugar. Coloca a Ada en el tablero para que pueda actuar.',
+      ),
+    ).toBeTruthy();
+  });
+
+  test('a turn that told nothing says so', async () => {
+    const quiet: GmResult<GmTurnAnswer> = {
+      ok: true,
+      value: { actor: 'ia', steps: 1, stop: 'done', blocks: [], spoke: [], tools: [] },
+    };
+    await table({ gm: createFakeGm([], [quiet]) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Que actúe Ada' }));
+    expect(await screen.findByText('Ada no dice nada en este turno.')).toBeTruthy();
+  });
+});
+
+describe('after the turn of a person', () => {
+  test('a roll gives each companion one turn, in order, one after the other', async () => {
+    const { gm, requests, answer } = slowGm();
+    await table({ gm });
+    await screen.findByRole('button', { name: 'Que actúe Ada' });
+    roll();
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0]?.companionId).toBe(ADA);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(requests).toHaveLength(1);
+    answer(0, say('Ada mira alrededor.'));
+    await waitFor(() => expect(requests).toHaveLength(2));
+    expect(requests[1]?.companionId).toBe(BRUNO);
+    answer(1, say('Bruno afila la espada.'));
+    await waitFor(() => expect(within(log()).getByText('Bruno afila la espada.')).toBeTruthy());
+    expect(
+      within(log())
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toStrictEqual(['Ada mira alrededor.', 'Bruno afila la espada.']);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(requests).toHaveLength(2);
+  });
+
+  test('a turn that comes while the companions play is dropped, so they never loop', async () => {
+    const { gm, requests, answer } = slowGm();
+    await table({ gm });
+    await screen.findByRole('button', { name: 'Que actúe Ada' });
+    roll();
+    await waitFor(() => expect(requests).toHaveLength(1));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Tirar' }).getAttribute('aria-disabled'),
+      ).toBeNull(),
+    );
+    roll();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    answer(0, say('uno'));
+    await waitFor(() => expect(requests).toHaveLength(2));
+    answer(1, say('dos'));
+    await waitFor(() => expect(within(log()).getByText('dos')).toBeTruthy());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(requests).toHaveLength(2);
+  });
+
+  test('moving their own piece is a turn too', async () => {
+    const gm = createFakeGm();
+    await table({ gm });
+    await screen.findByRole('button', { name: 'Que actúe Ada' });
+    const canvas = screen.getByRole('application');
+    fireEvent.keyDown(canvas, { key: 'Enter' });
+    fireEvent.keyDown(canvas, { key: 'ArrowRight' });
+    await waitFor(() => expect(gm.companionRequests).toHaveLength(2));
+    expect(gm.companionRequests.map(({ companionId }) => companionId)).toStrictEqual([ADA, BRUNO]);
+  });
+
+  test('with the automatic play off the companions wait, and the choice is kept', async () => {
+    const gm = createFakeGm();
+    await table({ gm });
+    await screen.findByRole('button', { name: 'Que actúe Ada' });
+    fireEvent.click(auto());
+    expect((auto() as HTMLInputElement).checked).toBe(false);
+    expect(within(panel()).getByText(/dales la palabra tú con su botón/)).toBeTruthy();
+    roll();
+    await rolled();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(gm.companionRequests).toHaveLength(0);
+    expect(
+      Object.entries(localStorage).some(
+        ([key, value]) => key.includes('companions.auto') && value === 'off',
+      ),
+    ).toBe(true);
+  });
+
+  test('a table that remembers the automatic play off starts with it off', async () => {
+    const { world } = await table();
+    cleanup();
+    localStorage.setItem(autoCompanionsKey(world.campaignId), 'off');
+    await table();
+    await screen.findByRole('button', { name: 'Que actúe Ada' });
+    expect((auto() as HTMLInputElement).checked).toBe(false);
+  });
+
+  test('a failure ends the round: the rest of the companions are not asked', async () => {
+    const gm = createFakeGm([], [{ ok: false, error: 'timeout' }]);
+    await table({ gm });
+    await screen.findByRole('button', { name: 'Que actúe Ada' });
+    roll();
+    expect(await screen.findByText(/Ada no ha podido jugar\./)).toBeTruthy();
+    expect(gm.companionRequests).toHaveLength(1);
+  });
+
+  test('the game master can stop the turns that are left', async () => {
+    const { gm, requests, answer } = slowGm();
+    await table({ gm });
+    await screen.findByRole('button', { name: 'Que actúe Ada' });
+    roll();
+    await waitFor(() => expect(requests).toHaveLength(1));
+    fireEvent.click(await screen.findByRole('button', { name: 'Parar los turnos que faltan' }));
+    answer(0, say('Ada termina.'));
+    expect(await screen.findByText(/Has parado los turnos que faltaban/)).toBeTruthy();
+    expect(requests).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Parar los turnos que faltan' })).toBeNull();
+  });
+
+  test('with no companions nothing is asked', async () => {
+    const gm = createFakeGm();
+    await table({ gm, seats: [] });
+    await screen.findByRole('link', { name: 'Pídelos desde la campaña' });
+    roll();
+    await rolled();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(gm.companionRequests).toHaveLength(0);
+  });
+
+  test('moving the piece of a companion is not a turn of a person', async () => {
+    const gm = createFakeGm();
+    await table({ gm, seats: [seat(1, MINE_CHARACTER, 'Aldara')] });
+    await screen.findByRole('button', { name: 'Que actúe Aldara' });
+    const canvas = screen.getByRole('application');
+    fireEvent.keyDown(canvas, { key: 'Enter' });
+    fireEvent.keyDown(canvas, { key: 'ArrowRight' });
+    await waitFor(() =>
+      expect(document.querySelector('.table-board-status')?.textContent).toBe('Te mueves 5 pies.'),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(gm.companionRequests).toHaveLength(0);
+  });
+});
+
+describe('without a board for the group', () => {
+  test('says to take the group to one', async () => {
+    const world: TableWorld = await tableWorld('gm', [{ id: A, name: 'La cripta' }]);
+    world.gateway.setBoards([
+      {
+        id: A,
+        name: 'La cripta',
+        version: 1,
+        createdAt: '2026-12-01T10:00:00.000Z',
+        active: false,
+      },
+    ]);
+    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
+      auth: world.auth,
+      campaigns: world.campaignStore.as(USER),
+      board: world.gateway,
+      seats: world.seats,
+    });
+    expect(await screen.findByText(/lleva primero al grupo a un tablero/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Que actúe/ })).toBeNull();
+  });
+});

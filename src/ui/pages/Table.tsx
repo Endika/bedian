@@ -12,6 +12,7 @@ import {
   type RollSecret,
 } from '../../application/dice/RollMessage';
 import { withBase } from '../../application/navigation/paths';
+import type { GmMode } from '../../domain/campaign/tableSettings';
 import { useProfile } from '../auth/ProfileProvider';
 import { useSessionState } from '../auth/SessionProvider';
 import { TableBoard } from '../board/TableBoard';
@@ -37,6 +38,8 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   const { campaigns, dice } = useServices();
   const { displayName } = useProfile();
   const [role, setRole] = useState<CampaignRole | null>(null);
+  const [gmMode, setGmMode] = useState<GmMode | null>(null);
+  const [turns, setTurns] = useState(0);
   const isGm = role === 'gm';
   const [phase, setPhase] = useState<Phase>('idle');
   const [shakeSides, setShakeSides] = useState(20);
@@ -55,6 +58,7 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
       if (result.ok) {
         setAllowPhysical(result.value.allowPhysicalDice);
         setRole(result.value.role);
+        setGmMode(result.value.gmMode);
       } else setSettingsError(campaignErrorMessage(result.error));
     });
     return () => {
@@ -78,6 +82,7 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   const settle = (roll: RollMessage) => {
     setLog((rolls) => [roll, ...rolls.filter((known) => known.id !== roll.id)]);
     setPhase('idle');
+    setTurns((count) => count + 1);
   };
 
   // A sealed roll is never thrown on the stage, which would draw its real face: the roller reads
@@ -104,7 +109,13 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   return (
     <div class="table-stage">
       <section class="table-board-area" aria-label="Tablero">
-        <TableBoard campaignId={campaignId} role={role} userId={userId} />
+        <TableBoard
+          campaignId={campaignId}
+          role={role}
+          userId={userId}
+          gmMode={gmMode}
+          turns={turns}
+        />
       </section>
       <details class="table-dice" open={!isGm}>
         <summary>Dados y tiradas</summary>

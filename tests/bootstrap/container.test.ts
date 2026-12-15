@@ -313,7 +313,8 @@ test('the browser tools for uploads are there with and without the variables', (
 test('a game master and a writer given by the caller replace the function ones, and read the JWT of the client', async () => {
   const seen: (() => Promise<string | null>)[] = [];
   const functions = { invoke: async () => ({ data: { companion: 1 }, error: null }) };
-  const gm = { takeTurn: async () => ({ ok: false as const, error: 'timeout' as const }) };
+  const timedOut = async () => ({ ok: false as const, error: 'timeout' as const });
+  const gm = { takeTurn: timedOut, takeCompanionTurn: timedOut };
   const writer = { draft: async () => ({ ok: false as const, error: 'timeout' as const }) };
   const services = createServices(CONFIGURED, ORIGIN, (accessToken) => {
     seen.push(accessToken);

@@ -1,8 +1,10 @@
+import { useState } from 'preact/hooks';
 import { useRoute } from 'preact-iso';
 import type { CampaignStoreError } from '../../application/campaign/CampaignAccess';
 import { campaignLoadMessage } from '../../application/campaign/messages';
 import { roleLead, summaryTitle } from '../../application/campaign/summary';
 import { withBase } from '../../application/navigation/paths';
+import { CompanionsSection } from '../campaign/companion/CompanionsSection';
 import { SeatsSection } from '../campaign/SeatsSection';
 import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
@@ -15,6 +17,7 @@ const TITLE = 'Campaña';
 function Opened({ id }: { id: string }) {
   const { campaigns } = useServices();
   const { state, retry } = useLoad(() => campaigns.listMine(), [campaigns, id]);
+  const [seatsChanged, setSeatsChanged] = useState(0);
 
   if (state.status === 'loading') {
     return (
@@ -66,7 +69,11 @@ function Opened({ id }: { id: string }) {
           <a href={withBase(`/campanas/${found.id}/dosier`)}>Dosier del máster</a>
         </p>
       ) : null}
-      <SeatsSection campaign={found} />
+      <SeatsSection campaign={found} changed={seatsChanged} />
+      <CompanionsSection
+        campaign={found}
+        onSeatsChanged={() => setSeatsChanged((count) => count + 1)}
+      />
       <p>
         <a href={withBase('/campanas')}>Volver a tus campañas</a>
       </p>

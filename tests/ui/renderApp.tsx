@@ -35,6 +35,7 @@ type Setup = {
   dossiers?: Services['dossiers'];
   writer?: Services['writer'];
   companions?: Services['companions'];
+  gm?: Services['gm'];
   maps?: Services['maps'];
   dice?: Services['dice'];
   board?: Services['board'];
@@ -68,7 +69,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     board: setup.board ?? createFakeBoard(board()).as('ana'),
     ambient: setup.ambient ?? createContentAmbientLibrary(),
     movement: setup.movement ?? srdMovement,
-    gm: createFakeGm(),
+    gm: setup.gm ?? createFakeGm(),
     writer: setup.writer ?? createFakeWriterStore({ campaigns: campaignStore }).as('ana'),
     companions:
       setup.companions ?? createFakeCompanionStore({ campaigns: campaignStore }).as('ana'),

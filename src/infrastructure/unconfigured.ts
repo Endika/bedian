@@ -125,7 +125,7 @@ export function createUnconfiguredBoard(): BoardGateway {
 }
 
 export function createUnconfiguredGm(): GmGateway {
-  return { takeTurn: async () => UNAVAILABLE };
+  return { takeTurn: async () => UNAVAILABLE, takeCompanionTurn: async () => UNAVAILABLE };
 }
 
 export function createUnconfiguredWriter(): CampaignWriter {

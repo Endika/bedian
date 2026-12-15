@@ -426,7 +426,20 @@ only `move_token` and `request_roll`, and only for its own token and character.
 
 The web app reads it with `CompanionWriter` (`src/infrastructure/supabase/supabaseCompanionWriter.ts`),
 and `Services.companions` holds it. The stored personality and the rules of play of a companion are
-put in front of its turns by `buildCompanionContext`; the turn itself is the `companion-turn` action above. No screen uses either yet.
+put in front of its turns by `buildCompanionContext`; the turn itself is the `companion-turn` action above, which the web app asks of `GmGateway.takeCompanionTurn`.
+
+Two screens use them (E7.2), only for the game master of a table the AI runs or helps to run:
+
+- On the campaign page, «Compañeros IA» asks how many companions (up to the room left of the three)
+  and an idea for each, drafts them one at a time at the level of the party, and shows the sheet and
+  the personality. Nothing is saved until the game master presses «Aceptar» (`add_ai_companion`);
+  «Otra idea» drafts the same idea again.
+- At the table, after a person finishes a turn on the game master's screen (a roll or a move of their
+  own piece), each companion plays one turn, in the order of the seats and one after the other; the
+  first failure ends the round, and a turn that arrives during a round is dropped, so they never loop.
+  «Los compañeros actúan solos» (on by default, kept in the browser per table) switches that off, and
+  each companion has a «Que actúe» button. What they say and do is kept in the log of the table in
+  this browser.
 
 ### Playing the game master locally
 
