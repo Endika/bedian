@@ -97,5 +97,11 @@ describe('the view the table starts with', () => {
       expect(startView(map, token, phone, { width: 320, height: 500 })).toBeNull();
       expect(startView(map, token, phone, phone)).toBeNull();
     });
+
+    test('takes a square screen for a landscape one, so growing flatter from it is not a turn', () => {
+      expect(
+        startView(map, token, { width: 400, height: 300 }, { width: 400, height: 400 }),
+      ).toBeNull();
+    });
   });
 });

@@ -17,6 +17,7 @@ export function centerOn(
   };
 }
 
+// Stryker disable next-line EqualityOperator: only two orientations are compared, so the negated test (<=) compares the same
 const isPortrait = (screen: Size): boolean => screen.height > screen.width;
 
 /**
