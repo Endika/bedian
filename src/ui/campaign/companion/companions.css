@@ -1,0 +1,121 @@
+.companions-form,
+.companions-flow {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.companions .field {
+  min-width: 0;
+}
+
+.companions .field input,
+.companions .field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+  box-shadow: inset 0 1px 3px var(--color-shadow);
+  color: var(--color-text);
+  font: inherit;
+  caret-color: var(--color-gold);
+}
+
+.companions .field textarea {
+  resize: vertical;
+}
+
+.companions .field input:focus-visible,
+.companions .field textarea:focus-visible {
+  outline-offset: 1px;
+  border-color: var(--color-focus);
+}
+
+.companions .field [aria-invalid='true'] {
+  border-color: var(--color-action);
+  border-width: 2px;
+}
+
+.companions-ideas {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  min-width: 0;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.companions-ideas legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+.companions-ideas .button {
+  max-width: 100%;
+  text-align: left;
+  white-space: normal;
+}
+
+.companions-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.companions-notices {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.companions h3,
+.companions p {
+  margin: 0;
+}
+
+.companion-card {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--color-table);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+}
+
+.companion-card h4,
+.companion-card p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.companion-card-line {
+  color: var(--color-text-muted);
+}
+
+.companion-card-abilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.companion-card-personality {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.companion-card-personality dt {
+  font-weight: 600;
+}
+
+.companion-card-personality dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

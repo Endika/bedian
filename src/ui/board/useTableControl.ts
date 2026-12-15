@@ -84,6 +84,8 @@ type Inputs = {
   onMoved(move: LastMove): void;
   /** Something was accepted by the server, so any move recorded to undo is out of date. */
   onChanged(): void;
+  /** The person moved the token that is theirs: a turn of theirs is done. */
+  onOwnMove(token: BoardToken): void;
 };
 
 /**
@@ -101,6 +103,7 @@ export function useTableControl({
   reload,
   onMoved,
   onChanged,
+  onOwnMove,
 }: Inputs): TableControl {
   const { board: gateway, movement } = useServices();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -151,6 +154,7 @@ export function useTableControl({
     const outcome = await settle({ token, goal }, () =>
       sendMove(gateway, board.id, version, token.id, plan.path, mover),
     );
+    if (mover === null && outcome.version !== undefined) onOwnMove(token);
     if (role === 'gm' && outcome.version !== undefined) {
       onMoved({ tokenId: token.id, from: { x: token.x, y: token.y }, version: outcome.version });
     }

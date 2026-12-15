@@ -22,6 +22,9 @@ export type GmTurnRequest = {
   input?: string;
 };
 
+/** A companion's turn: the id is that of its character, which sits in an AI seat of the campaign. */
+export type CompanionTurnRequest = GmTurnRequest & { companionId: string };
+
 export type GmToolData = Readonly<Record<string, string | number | boolean | null>>;
 
 /** What one tool call came to: a short code when it failed, never the model's own words. */
@@ -49,7 +52,9 @@ export type GmTurnAnswer = {
   tools: GmToolReport[];
 };
 
-/** The game master's turn is played on the server; the screen asks for it and shows what came back. */
+/** The turns are played on the server; the screen asks for them and shows what came back. */
 export type GmGateway = {
   takeTurn(request: GmTurnRequest): Promise<GmResult<GmTurnAnswer>>;
+  /** One turn of an AI companion; only the game master of the campaign may ask. */
+  takeCompanionTurn(request: CompanionTurnRequest): Promise<GmResult<GmTurnAnswer>>;
 };

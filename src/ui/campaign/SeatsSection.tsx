@@ -61,21 +61,34 @@ const NO_SEATS: readonly Seat[] = [];
 const HEADING_ID = 'seats-heading';
 
 /** The seats of a campaign: everybody reads them and who plays what; the gm manages them and casts their characters, and whoever sits in one may leave. */
-export function SeatsSection({ campaign }: { readonly campaign: CampaignSummary }) {
+export function SeatsSection({
+  campaign,
+  changed = 0,
+}: {
+  readonly campaign: CampaignSummary;
+  /** Changes when another section changed the seats. */
+  readonly changed?: number;
+}) {
   return (
     <section class="section" aria-labelledby={HEADING_ID}>
       <h2 id={HEADING_ID} tabIndex={-1}>
         Plazas
       </h2>
-      <Seats campaign={campaign} />
+      <Seats campaign={campaign} changed={changed} />
     </section>
   );
 }
 
-function Seats({ campaign }: { readonly campaign: CampaignSummary }) {
+function Seats({
+  campaign,
+  changed,
+}: {
+  readonly campaign: CampaignSummary;
+  readonly changed: number;
+}) {
   const { seats: api } = useServices();
   const { route } = useLocation();
-  const { state, reload } = useSeats(api, campaign.id);
+  const { state, reload } = useSeats(api, campaign.id, changed);
   const listed = state.status === 'ready' ? state.seats : NO_SEATS;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

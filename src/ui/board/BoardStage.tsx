@@ -25,6 +25,7 @@ import {
 } from '../../application/board/table/viewpoints';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import type { Seat } from '../../application/campaign/CampaignSeats';
+import { isCompanionToken } from '../../application/campaign/companionTable/companionRound';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { EditorIcon } from '../maps/icons';
 import { FIRST_VIEW, MapCanvas } from '../maps/MapCanvas';
@@ -68,10 +69,12 @@ type Props = {
   campaignId: string;
   userId: string;
   role: CampaignRole | null;
+  /** A person moved their own piece, which is a turn done. */
+  onHumanMove(): void;
 };
 
 /** One board of the table, as the person is shown it: loaded from the server, refreshed, and worked with their own pieces. */
-export function BoardStage({ board, campaignId, userId, role }: Props) {
+export function BoardStage({ board, campaignId, userId, role, onHumanMove }: Props) {
   const [chosen, setChosen] = useState(GM_VIEWER);
   const seats = useSeats(campaignId, role === 'gm', REFRESH_MS);
   const viewer = activeViewer(role, chosen, seats);
@@ -97,6 +100,7 @@ export function BoardStage({ board, campaignId, userId, role }: Props) {
       campaignId={campaignId}
       userId={userId}
       role={role}
+      onHumanMove={onHumanMove}
       seats={seats}
       viewer={viewer}
       onViewer={setChosen}
@@ -121,6 +125,7 @@ function LoadedStage({
   campaignId,
   userId,
   role,
+  onHumanMove,
   seats,
   viewer,
   onViewer,
@@ -146,6 +151,9 @@ function LoadedStage({
     reload,
     onMoved: setLastMove,
     onChanged: () => setLastMove(null),
+    onOwnMove: (token) => {
+      if (!isCompanionToken(seats, token)) onHumanMove();
+    },
   });
   const stage = useRef<HTMLDivElement>(null);
   const gm = useGmTools({

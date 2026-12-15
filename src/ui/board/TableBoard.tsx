@@ -13,8 +13,10 @@ import {
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import { withBase } from '../../application/navigation/paths';
 import { browserStorage } from '../../application/shared/storage';
+import type { GmMode } from '../../domain/campaign/tableSettings';
 import { useServices } from '../services/ServicesProvider';
 import { BoardStage, REFRESH_MS } from './BoardStage';
+import { CompanionsAtTable } from './CompanionsAtTable';
 import { useRefreshWhileVisible } from './useRefreshWhileVisible';
 
 export const GM_EMPTY_LEAD = 'Lleva un mapa a la mesa desde tu biblioteca';
@@ -25,16 +27,21 @@ type Props = {
   /** What the person is at this table, once known: the empty table says something different to each. */
   role: CampaignRole | null;
   userId: string;
+  /** How the table is run, once known: only a table the AI runs or helps to run has companions. */
+  gmMode: GmMode | null;
+  /** Goes up by one each time a person finishes a turn away from the board, such as a roll. */
+  turns: number;
 };
 
 /** The boards of a table: which one is open, remembered for next time, and what to show when there is none. */
-export function TableBoard({ campaignId, role, userId }: Props) {
+export function TableBoard({ campaignId, role, userId, gmMode, turns }: Props) {
   const { board } = useServices();
   const [boards, setBoards] = useState<BoardSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState(() => readRememberedBoard(browserStorage(), campaignId));
   const [activating, setActivating] = useState(false);
   const [said, setSaid] = useState('');
+  const [moves, setMoves] = useState(0);
   const pickRef = useRef<HTMLSelectElement>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
   const focusNext = useRef(false);
@@ -166,7 +173,15 @@ export function TableBoard({ campaignId, role, userId }: Props) {
         campaignId={campaignId}
         userId={userId}
         role={role}
+        onHumanMove={() => setMoves((count) => count + 1)}
       />
+      {isGm && gmMode !== null && gmMode !== 'humano' ? (
+        <CompanionsAtTable
+          campaignId={campaignId}
+          boardId={boards.find((candidate) => candidate.active)?.id ?? null}
+          turn={turns + moves}
+        />
+      ) : null}
     </div>
   );
 }

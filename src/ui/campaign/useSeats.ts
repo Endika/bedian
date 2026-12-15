@@ -10,6 +10,8 @@ export type SeatsState =
 export function useSeats(
   api: CampaignSeats,
   campaignId: string,
+  /** Changes when the seats were changed from outside this hook, so they are read again. */
+  changed = 0,
 ): { state: SeatsState; reload: () => Promise<void> } {
   const [state, setState] = useState<SeatsState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -33,7 +35,7 @@ export function useSeats(
     return () => {
       current = false;
     };
-  }, [api, campaignId, attempt]);
+  }, [api, campaignId, attempt, changed]);
 
   return {
     state,

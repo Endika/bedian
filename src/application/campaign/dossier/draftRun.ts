@@ -1,37 +1,26 @@
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
+import { createWriterRun } from '../writerRun';
 import type { CampaignWriter, WriterFailure } from './CampaignWriter';
 import type { DraftInput } from './draftForm';
 
 export type DraftOutcome =
   | { kind: 'drafted'; dossier: Dossier }
   | { kind: 'failed'; failure: WriterFailure }
-  /** The person cancelled while the writer worked: its answer, whatever it was, is dropped. */
   | { kind: 'ignored' };
 
-/**
- * One request at a time. Cancelling frees the table to ask again, but cannot stop the writer: the
- * server keeps working and spending, and what it answers is dropped.
- */
+/** The writer's requests for the dossier of one campaign, one at a time. */
 export function createDraftRun(writer: CampaignWriter, campaignId: string) {
-  let current: object | null = null;
+  const run = createWriterRun((input: DraftInput) => writer.draft({ campaignId, ...input }));
   return {
     get busy(): boolean {
-      return current !== null;
+      return run.busy;
     },
     /** `null` when a request is already running. */
     async start(input: DraftInput): Promise<DraftOutcome | null> {
-      if (current !== null) return null;
-      const mine = {};
-      current = mine;
-      const result = await writer.draft({ campaignId, ...input });
-      if (current !== mine) return { kind: 'ignored' };
-      current = null;
-      return result.ok
-        ? { kind: 'drafted', dossier: result.value }
-        : { kind: 'failed', failure: result };
+      const outcome = await run.start(input);
+      if (outcome === null || outcome.kind !== 'done') return outcome;
+      return { kind: 'drafted', dossier: outcome.value };
     },
-    cancel(): void {
-      current = null;
-    },
+    cancel: run.cancel,
   };
 }
