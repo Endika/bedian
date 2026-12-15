@@ -116,6 +116,7 @@ describe('the in-memory fake making boards', () => {
         name: 'Sala del trono',
         version: 1,
         createdAt: expect.any(String),
+        active: false,
       },
     ]);
   });

@@ -1,11 +1,14 @@
 import { describe, expect, test } from 'vitest';
+import { MAX_PASTED_TOKENS } from '../../../src/domain/board/BoardToken';
 import {
   MAX_PATH_STEPS,
+  parseActivateBody,
   parseCreateBody,
   parseDoorBody,
   parseMoveBody,
   parsePatchBody,
   parsePlaceBody,
+  parsePlaceManyBody,
   parseRemoveBody,
   parseViewBody,
 } from '../../../src/server/board/boardBody';
@@ -444,5 +447,108 @@ describe('parsePatchBody', () => {
     ['a good change beside a bad label', patch({ hidden: true, label: '' })],
   ])('refuses %s', (_, body) => {
     expect(parsePatchBody(body)).toBeNull();
+  });
+});
+
+describe('parsePlaceManyBody', () => {
+  const token = (overrides: Record<string, unknown> = {}) => ({
+    label: ' Orco ',
+    side: 'foe',
+    category: 'large',
+    x: 3,
+    y: 4,
+    speedFeet: 40,
+    hidden: true,
+    ...overrides,
+  });
+  const many = (tokens: unknown, extra: Record<string, unknown> = {}) => ({
+    boardId: BOARD,
+    version: 3,
+    tokens,
+    ...extra,
+  });
+
+  test('reads every token as a single place does, with the board in lower case', () => {
+    expect(
+      parsePlaceManyBody(many([token(), token({ side: 'party', hidden: false, ownerId: OWNER })])),
+    ).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      version: 3,
+      tokens: [
+        {
+          label: 'Orco',
+          side: 'foe',
+          category: 'large',
+          x: 3,
+          y: 4,
+          speedFeet: 40,
+          hidden: true,
+          ownerId: null,
+        },
+        {
+          label: 'Orco',
+          side: 'party',
+          category: 'large',
+          x: 3,
+          y: 4,
+          speedFeet: 40,
+          hidden: false,
+          ownerId: OWNER.toLowerCase(),
+        },
+      ],
+      ignoring: [],
+    });
+  });
+
+  test('reads the tokens a cut takes away, in lower case, and no more than a paste holds', () => {
+    expect(parsePlaceManyBody(many([token()], { ignoring: [TOKEN] }))?.ignoring).toStrictEqual([
+      TOKEN.toLowerCase(),
+    ]);
+    const most = Array.from({ length: MAX_PASTED_TOKENS }, () => TOKEN);
+    expect(parsePlaceManyBody(many([token()], { ignoring: most }))?.ignoring).toHaveLength(
+      MAX_PASTED_TOKENS,
+    );
+    expect(parsePlaceManyBody(many([token()], { ignoring: [...most, TOKEN] }))).toBeNull();
+    expect(parsePlaceManyBody(many([token()], { ignoring: ['t1'] }))).toBeNull();
+    expect(parsePlaceManyBody(many([token()], { ignoring: TOKEN }))).toBeNull();
+  });
+
+  test('takes from one token to the most a paste holds', () => {
+    expect(parsePlaceManyBody(many([token()]))?.tokens).toHaveLength(1);
+    const most = Array.from({ length: MAX_PASTED_TOKENS }, () => token());
+    expect(parsePlaceManyBody(many(most))?.tokens).toHaveLength(MAX_PASTED_TOKENS);
+    expect(parsePlaceManyBody(many([...most, token()]))).toBeNull();
+  });
+
+  test.each([
+    ['null', null],
+    ['a list', []],
+    ['a board that is no uuid', many([token()], { boardId: 'b1' })],
+    ['no version', many([token()], { version: 0 })],
+    ['no tokens', { boardId: BOARD, version: 3 }],
+    ['tokens that are no list', many(token())],
+    ['an empty list', many([])],
+    ['a token that is not valid among good ones', many([token(), token({ label: ' ' })])],
+    ['a token of the party that is hidden', many([token({ side: 'party', hidden: true })])],
+  ])('refuses %s', (_name, body) => {
+    expect(parsePlaceManyBody(body)).toBeNull();
+  });
+});
+
+describe('parseActivateBody', () => {
+  test('reads the board, in lower case, and nothing else', () => {
+    expect(parseActivateBody({ boardId: BOARD, version: 3 })).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+    });
+  });
+
+  test.each([
+    ['null', null],
+    ['a list', []],
+    ['text', 'b'],
+    ['no board', {}],
+    ['a board that is no uuid', { boardId: 'b1' }],
+  ])('refuses %s', (_name, body) => {
+    expect(parseActivateBody(body)).toBeNull();
   });
 });

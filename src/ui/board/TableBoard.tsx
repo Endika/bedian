@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { BoardSummary } from '../../application/board/BoardGateway';
 import { boardFailureMessage } from '../../application/board/boardMessages';
 import {
@@ -6,6 +6,10 @@ import {
   readRememberedBoard,
   rememberBoard,
 } from '../../application/board/table/boardChoice';
+import {
+  activatedMessage,
+  NO_GROUP_BOARD_MESSAGE,
+} from '../../application/board/table/tableMessages';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import { withBase } from '../../application/navigation/paths';
 import { browserStorage } from '../../application/shared/storage';
@@ -14,7 +18,7 @@ import { BoardStage, REFRESH_MS } from './BoardStage';
 import { useRefreshWhileVisible } from './useRefreshWhileVisible';
 
 export const GM_EMPTY_LEAD = 'Lleva un mapa a la mesa desde tu biblioteca';
-export const PLAYER_EMPTY = 'El máster aún no ha puesto ningún mapa en la mesa.';
+export const PLAYER_EMPTY = 'El máster aún no ha preparado la mesa.';
 
 type Props = {
   campaignId: string;
@@ -29,6 +33,19 @@ export function TableBoard({ campaignId, role, userId }: Props) {
   const [boards, setBoards] = useState<BoardSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState(() => readRememberedBoard(browserStorage(), campaignId));
+  const [activating, setActivating] = useState(false);
+  const [said, setSaid] = useState('');
+  const pickRef = useRef<HTMLSelectElement>(null);
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  const focusNext = useRef(false);
+
+  // The button that was pressed is gone once its board is the active one: the keyboard goes on from the
+  // boards, or from the notice when there is only one, never back to the top of the page.
+  useEffect(() => {
+    if (!focusNext.current) return;
+    focusNext.current = false;
+    (pickRef.current ?? noticeRef.current)?.focus();
+  });
 
   const load = useCallback(async () => {
     const reply = await board.listBoards(campaignId);
@@ -45,6 +62,21 @@ export function TableBoard({ campaignId, role, userId }: Props) {
   }, [load]);
   useRefreshWhileVisible(load, REFRESH_MS);
 
+  const activate = async (summary: BoardSummary) => {
+    if (activating) return;
+    setActivating(true);
+    setSaid('');
+    const reply = await board.activate(summary.id);
+    if (reply.ok) {
+      await load();
+      focusNext.current = true;
+      setSaid(activatedMessage(summary.name));
+    } else {
+      setError(boardFailureMessage(reply));
+    }
+    setActivating(false);
+  };
+
   if (boards === null) {
     return error ? (
       <div class="panel" role="alert">
@@ -60,13 +92,14 @@ export function TableBoard({ campaignId, role, userId }: Props) {
     );
   }
 
-  const activeId = chooseBoard(boards, picked);
-  const active = boards.find((candidate) => candidate.id === activeId);
-  if (!active) {
-    if (role === null) return null;
+  if (role === null) return null;
+  const isGm = role === 'gm';
+  const shownId = chooseBoard(boards, picked, isGm);
+  const shown = boards.find((candidate) => candidate.id === shownId);
+  if (!shown) {
     return (
       <p class="panel">
-        {role === 'gm' ? (
+        {isGm ? (
           <>
             <a href={withBase('/mapas')}>{GM_EMPTY_LEAD}</a>.
           </>
@@ -79,6 +112,7 @@ export function TableBoard({ campaignId, role, userId }: Props) {
 
   const choose = (id: string) => {
     setPicked(id);
+    setSaid('');
     rememberBoard(browserStorage(), campaignId, id);
   };
   return (
@@ -88,27 +122,47 @@ export function TableBoard({ campaignId, role, userId }: Props) {
           {error}
         </p>
       ) : null}
-      {boards.length > 1 ? (
-        <label class="table-board-pick">
-          Tablero{' '}
-          <select
-            class="control"
-            value={active.id}
-            onChange={(event) => choose(event.currentTarget.value)}
+      <div class="table-board-head">
+        {isGm && boards.length > 1 ? (
+          <label class="table-board-pick">
+            Tablero{' '}
+            <select
+              ref={pickRef}
+              class="control"
+              value={shown.id}
+              onChange={(event) => choose(event.currentTarget.value)}
+            >
+              {boards.map((candidate) => (
+                <option key={candidate.id} value={candidate.id}>
+                  {candidate.active ? `${candidate.name} (activo)` : candidate.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <h2 class="table-board-name">{shown.name}</h2>
+        )}
+        {isGm && shown.active ? <p class="table-board-active">El grupo juega aquí</p> : null}
+        {isGm && !shown.active ? (
+          <button
+            type="button"
+            class="button"
+            aria-disabled={activating ? 'true' : undefined}
+            onClick={() => activate(shown)}
           >
-            {boards.map((candidate) => (
-              <option key={candidate.id} value={candidate.id}>
-                {candidate.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : (
-        <h2 class="table-board-name">{active.name}</h2>
-      )}
+            Llevar al grupo aquí
+          </button>
+        ) : null}
+      </div>
+      {isGm && !boards.some((candidate) => candidate.active) ? (
+        <p class="table-board-none">{NO_GROUP_BOARD_MESSAGE}</p>
+      ) : null}
+      <p class="form-note table-board-notice" role="status" tabIndex={-1} ref={noticeRef}>
+        {said}
+      </p>
       <BoardStage
-        key={active.id}
-        board={active}
+        key={shown.id}
+        board={shown}
         campaignId={campaignId}
         userId={userId}
         role={role}

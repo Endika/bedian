@@ -38,6 +38,7 @@ export function board(overrides: Partial<LoadedBoard> = {}, map?: GridMap): Load
     campaignId: CAMPAIGN,
     profileId: 'srd-5.2',
     version: 7,
+    active: true,
     map: map ?? { ...openMap(8, 8), fog: false },
     tokens: [
       boardToken({ id: T1, ownerId: 'u1', x: 1, y: 1 }),

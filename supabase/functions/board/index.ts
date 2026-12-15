@@ -4,6 +4,7 @@ import { packMap } from '../_shared/src/application/board/mapCodec.ts';
 import { srdMovement } from '../_shared/src/domain/mechanics/srd/srdMovement.ts';
 import { srdVision } from '../_shared/src/domain/mechanics/srd/srdVision.ts';
 import {
+  createServerBoardActivator,
   createServerBoardCreator,
   createServerBoardStore,
   createServerProfiles,
@@ -15,12 +16,14 @@ import {
   type ServerMapApi,
 } from '../_shared/src/infrastructure/supabase/serverMapLibrary.ts';
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
+import { createActivateHandler } from '../_shared/src/server/board/activateHandler.ts';
 import { createBoardHttpHandler } from '../_shared/src/server/board/boardHttp.ts';
 import { createCreateHandler } from '../_shared/src/server/board/createHandler.ts';
 import { createDoorHandler } from '../_shared/src/server/board/doorHandler.ts';
 import { createMoveHandler } from '../_shared/src/server/board/moveHandler.ts';
 import { createPatchHandler } from '../_shared/src/server/board/patchHandler.ts';
 import { createPlaceHandler } from '../_shared/src/server/board/placeHandler.ts';
+import { createPlaceManyHandler } from '../_shared/src/server/board/placeManyHandler.ts';
 import { createRemoveHandler } from '../_shared/src/server/board/removeHandler.ts';
 import { createViewHandler } from '../_shared/src/server/board/viewHandler.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
@@ -66,6 +69,13 @@ Deno.serve(
       newId: () => crypto.randomUUID(),
     }),
     place: createPlaceHandler({ store, roles, visionFor, newId: () => crypto.randomUUID() }),
+    placeMany: createPlaceManyHandler({
+      store,
+      roles,
+      visionFor,
+      newId: () => crypto.randomUUID(),
+    }),
+    activate: createActivateHandler({ store, roles, activator: createServerBoardActivator(admin) }),
     remove: createRemoveHandler({ store, roles, visionFor }),
     patch: createPatchHandler({ store, roles, visionFor }),
     view: createViewHandler({ store, roles, visionFor, encode: { map: packMap, fog: encodeFog } }),

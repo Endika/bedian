@@ -13,10 +13,12 @@ import {
   string,
 } from '../character/schema';
 import type {
+  ActivatedBoard,
   BoardSummary,
   CreatedBoard,
   DoorAnswer,
   MoveAnswer,
+  PlaceManyAnswer,
   PlaceTokenAnswer,
   TokensAnswer,
   ViewAnswer,
@@ -50,6 +52,8 @@ const moveAnswer = shape({ version: integer, cost: integer, tokens: list(token) 
 
 const placeAnswer = shape({ version: integer, tokenId: string, tokens: list(token) });
 
+const placeManyAnswer = shape({ version: integer, tokenIds: list(string), tokens: list(token) });
+
 const tokensAnswer = shape({ version: integer, tokens: list(token) });
 
 const doorAnswer = shape({
@@ -64,6 +68,10 @@ export const moveAnswerFromJson = (raw: unknown): MoveAnswer | null => readOrNul
 /** The answer of a place as the function sends it, or null if it is not exactly that. */
 export const placeAnswerFromJson = (raw: unknown): PlaceTokenAnswer | null =>
   readOrNull(placeAnswer, raw);
+
+/** The answer of a place-many as the function sends it, or null if it is not exactly that. */
+export const placeManyAnswerFromJson = (raw: unknown): PlaceManyAnswer | null =>
+  readOrNull(placeManyAnswer, raw);
 
 /** The answer of a remove or a patch as the function sends it, or null if it is not exactly that. */
 export const tokensAnswerFromJson = (raw: unknown): TokensAnswer | null =>
@@ -110,17 +118,28 @@ const createdBoard = shape({ boardId: string, version: integer });
 export const createdBoardFromJson = (raw: unknown): CreatedBoard | null =>
   readOrNull(createdBoard, raw);
 
-const boardRow = shape({ id: string, name: string, version: integer, created_at: string });
+/** The answer of an activate as the function sends it, or null if it is not exactly that. */
+export const activatedBoardFromJson = (raw: unknown): ActivatedBoard | null =>
+  readOrNull(shape({ boardId: string }), raw);
+
+const boardRow = shape({
+  id: string,
+  name: string,
+  version: integer,
+  created_at: string,
+  campaigns: nullable(shape({ active_board_id: nullable(string) })),
+});
 
 /** The boards as the table sends them, or null if any row is not exactly a board. */
 export function boardSummariesFromRows(raw: unknown): BoardSummary[] | null {
   const rows = readOrNull(list(boardRow), raw);
   return (
-    rows?.map(({ id, name, version, created_at }) => ({
+    rows?.map(({ id, name, version, created_at, campaigns }) => ({
       id,
       name,
       version,
       createdAt: created_at,
+      active: campaigns?.active_board_id === id,
     })) ?? null
   );
 }

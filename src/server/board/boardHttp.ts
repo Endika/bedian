@@ -1,9 +1,11 @@
 import { bearerJwt, createResponder, parseJson, readLimited } from '../http';
+import type { ActivateError, ActivateReply } from './activateHandler';
 import type { CreateError, CreateReply } from './createHandler';
 import type { DoorError, DoorReply } from './doorHandler';
 import type { MoveError, MoveReply } from './moveHandler';
 import type { PatchError, PatchReply } from './patchHandler';
 import type { PlaceError, PlaceReply } from './placeHandler';
+import type { PlaceManyError, PlaceManyReply } from './placeManyHandler';
 import type { RemoveError, RemoveReply } from './removeHandler';
 import type { ViewError, ViewReply } from './viewHandler';
 
@@ -15,13 +17,15 @@ export type BoardHttpDeps = {
   view(userId: string, body: unknown): Promise<ViewReply>;
   create(userId: string, body: unknown): Promise<CreateReply>;
   place(userId: string, body: unknown): Promise<PlaceReply>;
+  placeMany(userId: string, body: unknown): Promise<PlaceManyReply>;
+  activate(userId: string, body: unknown): Promise<ActivateReply>;
   remove(userId: string, body: unknown): Promise<RemoveReply>;
   patch(userId: string, body: unknown): Promise<PatchReply>;
   /** The one web origin allowed to call the function from a browser. */
   allowedOrigin: string;
 };
 
-export const MAX_BODY_BYTES = 8192;
+export const MAX_BODY_BYTES = 16384;
 
 const STATUS: Record<
   | MoveError
@@ -29,6 +33,8 @@ const STATUS: Record<
   | ViewError
   | CreateError
   | PlaceError
+  | PlaceManyError
+  | ActivateError
   | RemoveError
   | PatchError
   | 'unauthorized'
@@ -63,8 +69,30 @@ const STATUS: Record<
   unavailable: 500,
 };
 
-const ROUTES = ['move', 'door', 'view-as', 'create', 'place', 'remove', 'patch'] as const;
+const ROUTES = [
+  'move',
+  'door',
+  'view-as',
+  'create',
+  'place',
+  'place-many',
+  'remove',
+  'patch',
+  'activate',
+] as const;
 type Route = (typeof ROUTES)[number];
+
+const HANDLER_OF = {
+  move: 'move',
+  door: 'door',
+  'view-as': 'view',
+  create: 'create',
+  place: 'place',
+  'place-many': 'placeMany',
+  remove: 'remove',
+  patch: 'patch',
+  activate: 'activate',
+} as const satisfies Record<Route, keyof BoardHttpDeps>;
 
 const routeOf = (request: Request): Route | null => {
   const last = new URL(request.url).pathname.split('/').filter(Boolean).at(-1);
@@ -72,7 +100,7 @@ const routeOf = (request: Request): Route | null => {
 };
 
 /**
- * Turns a request to `board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/remove` or `board/patch` into a response. An error carries a short code, and
+ * Turns a request to `board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch` or `board/activate` into a response. An error carries a short code, and
  * a refused move also the rule it broke and the step: never a message, a table or a provider.
  */
 export function createBoardHttpHandler(deps: BoardHttpDeps) {
@@ -92,7 +120,7 @@ export function createBoardHttpHandler(deps: BoardHttpDeps) {
       const text = await readLimited(request, MAX_BODY_BYTES);
       if (text === null) return fail('payload_too_large');
       const body = parseJson(text);
-      const reply = await deps[route === 'view-as' ? 'view' : route](userId, body);
+      const reply = await deps[HANDLER_OF[route]](userId, body);
       if (reply.ok) {
         const { ok: _ok, ...answer } = reply;
         return json(200, answer);

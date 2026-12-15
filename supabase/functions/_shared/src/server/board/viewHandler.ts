@@ -37,7 +37,8 @@ export type ViewHandlerDeps = {
  * Answers with what the server sends a player of a campaign: the map as players hold it
  * (`projectMapForPlayers`) with the lights of what the party has explored, the fog the party remembers and the tokens a player is shown
  * (`tokensFor`), the same functions the move and the door answer with. The game master may ask as the
- * party or as any player of the campaign; a player may ask only as the party, which is what they see.
+ * party or as any player of the campaign; a player may ask only as the party, which is what they see,
+ * and only of the active board of the campaign: the others are the game master's to prepare.
  * The game master may also ask as `'gm'`: the whole map, secrets included, and every token, over the
  * fog of the party. Anyone else, or a board that is not there, gets `board_not_found`. It writes nothing.
  */
@@ -47,7 +48,11 @@ export function createViewHandler({ store, roles, visionFor, encode }: ViewHandl
     if (!request) return { ok: false, error: 'invalid_request' };
     const board = await store.load(request.boardId);
     const role = board ? await roles.roleOf(board.campaignId, userId) : null;
-    if (!board || role === null || (role === 'player' && request.viewer !== 'party')) {
+    if (
+      !board ||
+      role === null ||
+      (role === 'player' && (request.viewer !== 'party' || !board.active))
+    ) {
       return { ok: false, error: 'board_not_found' };
     }
     const whole = request.viewer === 'gm';

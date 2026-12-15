@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import {
+  activatedBoardFromJson,
   boardSummariesFromRows,
   createdBoardFromJson,
   doorAnswerFromJson,
   moveAnswerFromJson,
   placeAnswerFromJson,
+  placeManyAnswerFromJson,
   tokensAnswerFromJson,
   viewAnswerFromJson,
 } from '../../../src/application/board/boardAnswers';
@@ -193,22 +195,76 @@ describe('boardSummariesFromRows', () => {
   test('reads the rows in order and names the date as the screen does', () => {
     expect(
       boardSummariesFromRows([
-        { id: 'a', name: 'Uno', version: 2, created_at: 'ayer' },
-        { id: 'b', name: 'Dos', version: 1, created_at: 'hoy' },
+        {
+          id: 'a',
+          name: 'Uno',
+          version: 2,
+          created_at: 'ayer',
+          campaigns: { active_board_id: 'b' },
+        },
+        {
+          id: 'b',
+          name: 'Dos',
+          version: 1,
+          created_at: 'hoy',
+          campaigns: { active_board_id: 'b' },
+        },
       ]),
     ).toStrictEqual([
-      { id: 'a', name: 'Uno', version: 2, createdAt: 'ayer' },
-      { id: 'b', name: 'Dos', version: 1, createdAt: 'hoy' },
+      { id: 'a', name: 'Uno', version: 2, createdAt: 'ayer', active: false },
+      { id: 'b', name: 'Dos', version: 1, createdAt: 'hoy', active: true },
     ]);
     expect(boardSummariesFromRows([])).toStrictEqual([]);
   });
 
+  test.each([null, { active_board_id: null }])(
+    'a campaign with %j plays on no board',
+    (campaigns) => {
+      expect(
+        boardSummariesFromRows([
+          { id: 'a', name: 'Uno', version: 2, created_at: 'ayer', campaigns },
+        ]),
+      ).toStrictEqual([{ id: 'a', name: 'Uno', version: 2, createdAt: 'ayer', active: false }]);
+    },
+  );
+
+  const row = { id: 'a', name: 'n', version: 1, created_at: 'x', campaigns: null };
+
   test.each([
     ['null', null],
     ['an object', {}],
-    ['a row with no name', [{ id: 'a', version: 1, created_at: 'x' }]],
-    ['one bad row among good ones', [{ id: 'a', name: 'n', version: 1, created_at: 'x' }, 3]],
+    ['a row with no name', [{ ...row, name: undefined }]],
+    ['a row with no campaign', [{ ...row, campaigns: undefined }]],
+    ['a campaign with no active board', [{ ...row, campaigns: {} }]],
+    ['one bad row among good ones', [row, 3]],
   ])('refuses %s', (_, raw) => {
     expect(boardSummariesFromRows(raw)).toBeNull();
+  });
+});
+
+describe('placeManyAnswerFromJson', () => {
+  test('reads the version, the ids and every token', () => {
+    expect(
+      placeManyAnswerFromJson({ version: 3, tokenIds: ['x', 'y'], tokens: [boardToken()] }),
+    ).toStrictEqual({ version: 3, tokenIds: ['x', 'y'], tokens: [boardToken()] });
+  });
+
+  test.each([
+    ['null', null],
+    ['no ids', { version: 3, tokens: [] }],
+    ['ids that are no text', { version: 3, tokenIds: [1], tokens: [] }],
+    ['a token that is not one', { version: 3, tokenIds: [], tokens: [{}] }],
+  ])('refuses %s', (_, raw) => {
+    expect(placeManyAnswerFromJson(raw)).toBeNull();
+  });
+});
+
+describe('activatedBoardFromJson', () => {
+  test('reads the board', () => {
+    expect(activatedBoardFromJson({ boardId: 'b1' })).toStrictEqual({ boardId: 'b1' });
+  });
+
+  test.each([null, {}, { boardId: 3 }])('refuses %j', (raw) => {
+    expect(activatedBoardFromJson(raw)).toBeNull();
   });
 });

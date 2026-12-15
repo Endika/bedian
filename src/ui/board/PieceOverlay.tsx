@@ -16,7 +16,15 @@ type Props = {
   carry: Carry | null;
   sent: Sent | null;
   placing: Placing | null;
+  /** The tokens chosen for a copy or a cut. */
+  chosen: readonly (Mark & { id: string })[];
+  /** The box being drawn to choose tokens, in screen pixels. */
+  marquee: { x: number; y: number; width: number; height: number } | null;
+  /** Where the tokens being pasted would land, and which of them are not where the formation has them. */
+  landing: readonly (Mark & { moved: boolean })[];
 };
+
+type Mark = { x: number; y: number; size: number };
 
 const LABEL_HEIGHT = 24;
 const LABEL_PADDING = 8;
@@ -123,6 +131,9 @@ export function PieceOverlay({
   carry,
   sent,
   placing,
+  chosen,
+  marquee,
+  landing,
 }: Props) {
   return (
     <svg class="piece-overlay" aria-hidden="true">
@@ -143,11 +154,24 @@ export function PieceOverlay({
           />
         );
       })}
+      {chosen.map((mark) => (
+        <rect key={mark.id} class="piece-chosen" {...footprint(view, mark, mark.size)} />
+      ))}
       {selected ? (
         <rect class="piece-selected" {...footprint(view, selected, selected.size)} />
       ) : null}
       {carry ? <CarryMark view={view} screen={screen} carry={carry} /> : null}
       {sent ? <Ghost view={view} sent={sent} /> : null}
+      {landing.map((mark, index) => (
+        <rect
+          // The marks have no identity but their place in the formation.
+          key={index}
+          class="piece-pasting"
+          data-moved={mark.moved ? 'true' : undefined}
+          {...footprint(view, mark, mark.size)}
+        />
+      ))}
+      {marquee ? <rect class="piece-marquee" {...marquee} /> : null}
       {placing ? (
         <rect
           class="piece-placing"

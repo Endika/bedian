@@ -127,6 +127,15 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
 
 ## Boards
 
+- `public.campaigns.active_board_id` is the board the group plays on. A composite foreign key
+  `(id, active_board_id)` to `boards (campaign_id, id)` keeps it to a board of that very campaign, and
+  deleting the board sets only the column to null. Nobody writes it through the API: `board_activate`,
+  executable by the service role alone, does, for the game master through the `board` function. Players
+  read **only the active board** (policy `boards_select`), and the tokens and fog policies, which look
+  boards up, follow: a board the game master is still preparing is not readable before the group is
+  brought to it. The game master reads every board of the campaign. Tables that already had boards were
+  given the oldest one as active, and `board_create` makes the new board the active one when the
+  campaign has none (a table whose active board was deleted shows the game master a notice to pick another).
 - `public.boards` is one scene of a campaign: `map_snapshot` is the map as players may hold it, in the
   shape of `maps.data` and read with `schema_version`; `version` starts at 1 and moves with every
   change of the board or its tokens (the triggers `boards_touch_version` and
@@ -142,7 +151,7 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   hidden, and a foe or a neutral only when the party sees it and it is not hidden. Nobody who is signed
   in inserts, updates or deletes: the `board` function does, with the service role. At most 300 per board. A token outlives the account of its owner (`owner_id` goes to null).
 - Players move only through `board_apply_move` and `board_apply_door`, executable by the service role
-  alone. The game master places, removes and patches tokens through `board_apply_place`,
+  alone. The game master places, removes and patches tokens through `board_apply_place_many`,
   `board_apply_remove` and `board_apply_patch`, on the same terms, and `board_create` inserts the tokens
   of a new board with the first row of fog. Each write locks the board (the token ones through
   `board_lock_at`), refuses a version other than the one the caller saw (error `40001`) and answers the

@@ -43,7 +43,8 @@ const WRITE_ERRORS = {
 /**
  * Moves a token for a signed-in person. The server loads the whole map, with its secret doors, and
  * decides alone: nothing about the path, the cost or the place of the token is taken from the client
- * but the cells it wants to walk. A player moves only their own token, and one they are shown.
+ * but the cells it wants to walk. A player moves only their own token, and one they are shown, on the
+ * active board of the campaign.
  *
  * A player's move is first judged with only the tokens they are shown, so that no reason to refuse
  * it can come from one they cannot see. If the path is free that way but not with every token, the
@@ -58,7 +59,9 @@ export function createMoveHandler({ store, roles, movementFor, visionFor }: Move
     if (!request) return { ok: false, error: 'invalid_request' };
     const board = await store.load(request.boardId);
     const role = board ? await roles.roleOf(board.campaignId, userId) : null;
-    if (!board || !role) return { ok: false, error: 'board_not_found' };
+    if (!board || !role || (role === 'player' && !board.active)) {
+      return { ok: false, error: 'board_not_found' };
+    }
     if (board.version !== request.version) return { ok: false, error: 'stale_version' };
 
     const token = board.tokens.find((candidate) => candidate.id === request.tokenId);

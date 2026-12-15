@@ -16,7 +16,11 @@ type EditorIconName =
   | 'eye'
   | 'pieces'
   | 'plus'
-  | 'back';
+  | 'back'
+  | 'choose'
+  | 'copy'
+  | 'cut'
+  | 'paste';
 
 const DASHED = { 'stroke-dasharray': '3 2.6' };
 
@@ -108,6 +112,31 @@ const PATHS: Record<EditorIconName, ComponentChildren> = {
   ),
   plus: <path d="M12 5v14M5 12h14" />,
   back: <path d="m14.5 5.5-6.5 6.5 6.5 6.5" />,
+  choose: (
+    <>
+      <path d="M4 4h16v16H4Z" {...DASHED} />
+      <path d="m9 8 7 3.4-3 1-1 3Z" />
+    </>
+  ),
+  copy: (
+    <>
+      <path d="M8 8h12v12H8Z" />
+      <path d="M16 8V4H4v12h4" />
+    </>
+  ),
+  cut: (
+    <>
+      <circle cx="6" cy="18" r="2.5" />
+      <circle cx="18" cy="18" r="2.5" />
+      <path d="M7.7 16.2 18 4M16.3 16.2 6 4" />
+    </>
+  ),
+  paste: (
+    <>
+      <path d="M9 4h6v3H9ZM15 5.5h2.5V21h-11V5.5H9" />
+      <path d="M9.5 12h5M9.5 16h5" />
+    </>
+  ),
 };
 
 /** The icons of the map editor, drawn on the same 24 px grid and stroke as the rest of the app. */

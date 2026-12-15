@@ -25,7 +25,7 @@ export type Outcome = {
 };
 
 /** Failures that mean that what the screen shows is no longer the board. */
-const OUT_OF_DATE = new Set(['stale_version', 'token_not_found']);
+export const OUT_OF_DATE = new Set(['stale_version', 'token_not_found']);
 
 /** The words for a drop that leads nowhere. */
 export function refusalOf(plan: Extract<MovePlan, { kind: 'blocked' | 'far' }>): string {

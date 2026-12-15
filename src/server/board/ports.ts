@@ -14,6 +14,8 @@ export type LoadedBoard = {
   /** The rule profile of the campaign, which decides how movement is priced. */
   profileId: string;
   version: number;
+  /** Whether the campaign plays on this board now: players are only given the active one. */
+  active: boolean;
   map: GridMap;
   tokens: BoardToken[];
 };
@@ -23,7 +25,7 @@ export type WriteFailure = 'stale' | 'not_found' | 'unavailable';
 
 export type WriteResult = { ok: true; version: number } | { ok: false; error: WriteFailure };
 
-/** Placing a token may also meet the most tokens a board holds. */
+/** Placing tokens may also meet the most tokens a board holds. */
 export type PlaceFailure = WriteFailure | 'limit';
 
 export type PlaceResult = { ok: true; version: number } | { ok: false; error: PlaceFailure };
@@ -65,12 +67,13 @@ export type BoardStore = {
     sight: Sight,
   ): Promise<WriteResult>;
   /**
-   * Adds a token and records what the party sees with it there, in one step and only if the board is
-   * still at `version`. The token is stored as not seen: `sight` says whether it is.
+   * Adds the tokens and records what the party sees with them there, in one step, with one move of the
+   * version, and only if the board is still at `version`: all of them go on or none does. They are
+   * stored as not seen: `sight` says which are.
    */
-  placeToken(
+  placeTokens(
     boardId: string,
-    token: BoardToken,
+    tokens: readonly BoardToken[],
     version: number,
     sight: Sight,
   ): Promise<PlaceResult>;
@@ -96,6 +99,13 @@ export type BoardStore = {
     version: number,
     sight: Sight,
   ): Promise<WriteResult>;
+};
+
+/** The campaign of the board plays on it from now on; `not_found` is a board that is not there. */
+export type ActivateResult = { ok: true } | { ok: false; error: 'not_found' | 'unavailable' };
+
+export type BoardActivator = {
+  activate(boardId: string): Promise<ActivateResult>;
 };
 
 export type CampaignRoles = {

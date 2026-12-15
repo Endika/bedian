@@ -1,0 +1,60 @@
+import type { BoardToken } from '../../../domain/board/BoardToken';
+import type { Cell } from '../../../domain/board/edges';
+import {
+  FOOTPRINT_OF,
+  type GridMap,
+  type SizeCategory,
+  type TokenSide,
+} from '../../../domain/board/GridMap';
+
+/** One token of a formation: what is kept of it, and where it stands from the corner of the group. */
+export type FormationToken = {
+  label: string;
+  side: TokenSide;
+  category: SizeCategory;
+  speedFeet: number;
+  hidden: boolean;
+  ownerId: string | null;
+  dx: number;
+  dy: number;
+};
+
+/** Tokens as they stand with respect to each other, with no board: what a copy keeps. */
+export type Formation = readonly FormationToken[];
+
+/**
+ * The formation of some tokens: the name, the side, the size, the speed, whether they are hidden and who
+ * moves each, and the cells between them, counted from the left of the leftmost and the top of the topmost.
+ * The id, the light and what the party sees of them are not kept: the board they go to makes its own.
+ */
+export function formationOf(tokens: readonly BoardToken[]): Formation {
+  const left = Math.min(...tokens.map((token) => token.x));
+  const top = Math.min(...tokens.map((token) => token.y));
+  return tokens.map((token) => ({
+    label: token.label,
+    side: token.side,
+    category: token.category,
+    speedFeet: token.speedFeet,
+    hidden: token.hidden,
+    ownerId: token.ownerId,
+    dx: token.x - left,
+    dy: token.y - top,
+  }));
+}
+
+/** The cells a formation spans from its corner. */
+export function extentOf(formation: Formation): { width: number; height: number } {
+  return {
+    width: Math.max(...formation.map((token) => token.dx + FOOTPRINT_OF[token.category])),
+    height: Math.max(...formation.map((token) => token.dy + FOOTPRINT_OF[token.category])),
+  };
+}
+
+/** The cell nearest to `cell` for the corner of a formation to lie wholly on the map, where the map is big enough. */
+export function clampCorner(cell: Cell, formation: Formation, map: GridMap): Cell {
+  const { width, height } = extentOf(formation);
+  return {
+    x: Math.max(0, Math.min(cell.x, map.width - width)),
+    y: Math.max(0, Math.min(cell.y, map.height - height)),
+  };
+}

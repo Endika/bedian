@@ -25,9 +25,9 @@ $$;
 
 -- Placing
 select is(
-  public.board_apply_place((select board_id from made), public.tmp_version(),
-    '{"id":"22222222-2222-4222-8222-222222222222","side":"party","owner_id":"dddddddd-dddd-dddd-dddd-dddddddddddd","character_id":null,
-      "x":1,"y":1,"size":2,"category":"large","label":"Aldara","speed_feet":25,"light":null,"visible_to_party":true,"hidden":false}',
+  public.board_apply_place_many((select board_id from made), public.tmp_version(),
+    '[{"id":"22222222-2222-4222-8222-222222222222","side":"party","owner_id":"dddddddd-dddd-dddd-dddd-dddddddddddd","character_id":null,
+      "x":1,"y":1,"size":2,"category":"large","label":"Aldara","speed_feet":25,"light":null,"visible_to_party":true,"hidden":false}]',
     'Ag==', array['11111111-1111-4111-8111-111111111111']::uuid[]),
   public.tmp_version(),
   'placing answers the version of the board once it is written'
@@ -54,8 +54,8 @@ select is(
   'what the party sees is added to what it remembered'
 );
 select throws_ok(
-  format($$ select public.board_apply_place(%L, %s, '{"id":"33333333-3333-4333-8333-333333333333","side":"foe","x":2,"y":2,"size":1,
-    "category":"medium","label":"Rata","speed_feet":30,"visible_to_party":false,"hidden":false}', 'AQ==', '{}') $$,
+  format($$ select public.board_apply_place_many(%L, %s, '[{"id":"33333333-3333-4333-8333-333333333333","side":"foe","x":2,"y":2,"size":1,
+    "category":"medium","label":"Rata","speed_feet":30,"visible_to_party":false,"hidden":false}]', 'AQ==', '{}') $$,
     (select board_id from made), public.tmp_version() - 1),
   '40001',
   null,
@@ -67,15 +67,15 @@ select is(
   'and writes nothing'
 );
 select throws_ok(
-  $$ select public.board_apply_place('b0000000-0000-0000-0000-0000000000ff', 1, '{}', 'AQ==', '{}') $$,
+  $$ select public.board_apply_place_many('b0000000-0000-0000-0000-0000000000ff', 1, '[]', 'AQ==', '{}') $$,
   'P0002',
   null,
   'placing on a board that is not there is refused'
 );
 -- A token the table refuses leaves nothing behind
 select throws_ok(
-  format($$ select public.board_apply_place(%L, %s, '{"id":"44444444-4444-4444-8444-444444444444","side":"foe","x":70,"y":2,"size":1,
-    "category":"medium","label":"Fuera","speed_feet":30,"visible_to_party":false,"hidden":false}', 'AQ==', '{}') $$,
+  format($$ select public.board_apply_place_many(%L, %s, '[{"id":"44444444-4444-4444-8444-444444444444","side":"foe","x":70,"y":2,"size":1,
+    "category":"medium","label":"Fuera","speed_feet":30,"visible_to_party":false,"hidden":false}]', 'AQ==', '{}') $$,
     (select board_id from made), public.tmp_version()),
   '23514',
   null,
@@ -87,8 +87,8 @@ insert into public.tokens (board_id, side, x, y, size, category, label)
 select (select board_id from made), 'neutral', n % 60, 10 + n / 60, 1, 'medium', 'Rata'
   from generate_series(1, 298) n;
 select throws_ok(
-  format($$ select public.board_apply_place(%L, %s, '{"id":"55555555-5555-4555-8555-555555555555","side":"foe","x":2,"y":2,"size":1,
-    "category":"medium","label":"Una más","speed_feet":30,"visible_to_party":false,"hidden":false}', 'AQ==', '{}') $$,
+  format($$ select public.board_apply_place_many(%L, %s, '[{"id":"55555555-5555-4555-8555-555555555555","side":"foe","x":2,"y":2,"size":1,
+    "category":"medium","label":"Una más","speed_feet":30,"visible_to_party":false,"hidden":false}]', 'AQ==', '{}') $$,
     (select board_id from made), public.tmp_version()),
   '54000',
   null,
@@ -202,17 +202,17 @@ select ok(
   (select bool_and(prosecdef and proconfig = array['search_path=""'])
      from pg_proc where oid in (
        'public.board_lock_at(uuid, int)'::regprocedure,
-       'public.board_apply_place(uuid, int, jsonb, text, uuid[])'::regprocedure,
+       'public.board_apply_place_many(uuid, int, jsonb, text, uuid[])'::regprocedure,
        'public.board_apply_remove(uuid, uuid, int, jsonb, int, text, uuid[])'::regprocedure,
        'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[])'::regprocedure)),
   'they run as their owner with an empty search path'
 );
 select ok(
-  has_function_privilege('service_role', 'public.board_apply_place(uuid, int, jsonb, text, uuid[])', 'execute')
+  has_function_privilege('service_role', 'public.board_apply_place_many(uuid, int, jsonb, text, uuid[])', 'execute')
     and has_function_privilege('service_role', 'public.board_apply_remove(uuid, uuid, int, jsonb, int, text, uuid[])', 'execute')
     and has_function_privilege('service_role', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[])', 'execute')
     and not has_function_privilege('authenticated', 'public.board_lock_at(uuid, int)', 'execute')
-    and not has_function_privilege('anon', 'public.board_apply_place(uuid, int, jsonb, text, uuid[])', 'execute')
+    and not has_function_privilege('anon', 'public.board_apply_place_many(uuid, int, jsonb, text, uuid[])', 'execute')
     and not has_function_privilege('authenticated', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[])', 'execute'),
   'only the service role calls the writes, and no signed-in person the lock they share'
 );

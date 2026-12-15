@@ -10,6 +10,7 @@ insert into public.campaign_members (campaign_id, user_id, role) values
   ('a0000000-0000-0000-0000-000000000001', 'dddddddd-dddd-dddd-dddd-dddddddddddd', 'player');
 insert into public.boards (id, campaign_id, map_snapshot, schema_version) values
   ('0a000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', '{"edges":"EQ==","zones":[],"tokens":[]}', 1);
+update public.campaigns set active_board_id = '0a000000-0000-0000-0000-000000000001' where id = 'a0000000-0000-0000-0000-000000000001';
 insert into public.board_secrets (board_id, data) values
   ('0a000000-0000-0000-0000-000000000001', '{"edges":"YA==","zones":[],"tokens":[]}');
 insert into public.tokens (id, board_id, side, x, y, size, visible_to_party, hidden) values
@@ -84,9 +85,9 @@ select is(
   'nothing was written'
 );
 select cmp_ok(
-  (select public.board_apply_place('0a000000-0000-0000-0000-000000000001', s.v,
-     '{"id":"22222222-2222-4222-8222-222222222222","side":"foe","x":6,"y":6,"size":1,"category":"medium","label":"Rata",
-       "speed_feet":30,"visible_to_party":false,"hidden":false}', 'AQ==', '{}') - s.v
+  (select public.board_apply_place_many('0a000000-0000-0000-0000-000000000001', s.v,
+     '[{"id":"22222222-2222-4222-8222-222222222222","side":"foe","x":6,"y":6,"size":1,"category":"medium","label":"Rata",
+       "speed_feet":30,"visible_to_party":false,"hidden":false}]', 'AQ==', '{}') - s.v
      from (select version as v from public.boards) s),
   '>', 0,
   'the board function still writes them, and the version moves'

@@ -72,6 +72,18 @@ export type PlaceTokenRequest = {
 /** The new version, the id the server gave the token and every token of the board. */
 export type PlaceTokenAnswer = { version: number; tokenId: string; tokens: BoardToken[] };
 
+/** Tokens to put on one board together, each as `PlaceTokenRequest` has it: all of them go on or none. */
+export type PlaceManyRequest = {
+  boardId: string;
+  version: number;
+  tokens: readonly PlaceTokenRequest['token'][];
+  /** Tokens of this board that a cut takes away once these are placed: they do not count as in the way. */
+  ignoring?: readonly string[];
+};
+
+/** The new version, the ids the server gave the tokens (in the order asked) and every token of the board. */
+export type PlaceManyAnswer = { version: number; tokenIds: string[]; tokens: BoardToken[] };
+
 export type RemoveTokenRequest = { boardId: string; tokenId: string; version: number };
 
 /** What the game master changes of a token: what is left out stays as it is, and one must be given. A token of the party is never hidden. */
@@ -109,8 +121,17 @@ export type CreateBoardRequest = { campaignId: string; mapId: string; name: stri
 
 export type CreatedBoard = { boardId: string; version: number };
 
-/** What the table lists of a board before opening it. */
-export type BoardSummary = { id: string; name: string; version: number; createdAt: string };
+/** What the table lists of a board before opening it; `active` is the board the campaign plays on. */
+export type BoardSummary = {
+  id: string;
+  name: string;
+  version: number;
+  createdAt: string;
+  active: boolean;
+};
+
+/** The board the campaign plays on is now this one. */
+export type ActivatedBoard = { boardId: string };
 
 /**
  * Moves happen on the server, never here: the screen shows the walk, sends it, and goes back to what
@@ -125,10 +146,14 @@ export type BoardGateway = {
   create(request: CreateBoardRequest): Promise<BoardResult<CreatedBoard>>;
   /** Only for the game master. The token must lie on the map and on no other token; the party sees at once what it sees from there. */
   place(request: PlaceTokenRequest): Promise<BoardResult<PlaceTokenAnswer>>;
+  /** Only for the game master. As `place` for several tokens, all or none, with the party's sight worked out once with every one there. */
+  placeMany(request: PlaceManyRequest): Promise<BoardResult<PlaceManyAnswer>>;
+  /** Only for the game master. The group is shown this board from the next time the table asks; no board changes. */
+  activate(boardId: string): Promise<BoardResult<ActivatedBoard>>;
   /** Only for the game master. The light the token carried goes with it. */
   remove(request: RemoveTokenRequest): Promise<BoardResult<TokensAnswer>>;
   /** Only for the game master. A token that leaves the party loses its owner. */
   patch(request: PatchTokenRequest): Promise<BoardResult<TokensAnswer>>;
-  /** The boards of a campaign the person belongs to, oldest first. */
+  /** The boards of a campaign the person is shown, oldest first: a player is shown only the active one. */
   listBoards(campaignId: string): Promise<BoardResult<BoardSummary[]>>;
 };

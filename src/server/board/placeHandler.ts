@@ -1,9 +1,8 @@
-import { type BoardToken, MAX_BOARD_TOKENS } from '../../domain/board/BoardToken';
-import { refusalToPlace } from '../../domain/board/footprint';
-import { FOOTPRINT_OF } from '../../domain/board/GridMap';
+import type { BoardToken } from '../../domain/board/BoardToken';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { parsePlaceBody } from './boardBody';
 import { loadBoardForGm } from './gmBoard';
+import { makeNewTokens } from './newTokens';
 import type { BoardStore, CampaignRoles, PlaceFailure } from './ports';
 import { observe } from './sight';
 
@@ -30,14 +29,12 @@ export type PlaceHandlerDeps = {
   newId(): string;
 };
 
-const WRITE_ERRORS = {
+export const PLACE_WRITE_ERRORS = {
   stale: 'stale_version',
   not_found: 'board_not_found',
   limit: 'board_full',
   unavailable: 'unavailable',
 } as const satisfies Record<PlaceFailure, PlaceError>;
-
-const REFUSALS = { out_of_bounds: 'out_of_bounds', occupied: 'cell_occupied' } as const;
 
 /**
  * Puts a new token on a board for the game master of its campaign. The server decides what the
@@ -56,30 +53,12 @@ export function createPlaceHandler({ store, roles, visionFor, newId }: PlaceHand
     const vision = visionFor(board.profileId);
     if (!vision) return { ok: false, error: 'unavailable' };
 
-    const { token: wanted } = request;
-    if (
-      wanted.ownerId !== null &&
-      (await roles.roleOf(board.campaignId, wanted.ownerId)) !== 'player'
-    ) {
-      return { ok: false, error: 'owner_not_player' };
-    }
-    if (board.tokens.length >= MAX_BOARD_TOKENS) return { ok: false, error: 'board_full' };
-    const size = FOOTPRINT_OF[wanted.category];
-    const refusal = refusalToPlace(board.map, board.tokens, size, wanted);
-    if (refusal) return { ok: false, error: REFUSALS[refusal] };
-
-    const token: BoardToken = {
-      ...wanted,
-      id: newId(),
-      size,
-      characterId: null,
-      light: null,
-      visibleToParty: false,
-    };
-    const { tokens, sight } = observe(board.map, [...board.tokens, token], vision);
-    const saved = await store.placeToken(board.id, token, board.version, sight);
+    const made = await makeNewTokens(board, roles, [request.token], newId);
+    if (!made.ok) return made;
+    const { tokens, sight } = observe(board.map, [...board.tokens, ...made.tokens], vision);
+    const saved = await store.placeTokens(board.id, made.tokens, board.version, sight);
     return saved.ok
-      ? { ok: true, version: saved.version, tokenId: token.id, tokens }
-      : { ok: false, error: WRITE_ERRORS[saved.error] };
+      ? { ok: true, version: saved.version, tokenId: (made.tokens[0] as BoardToken).id, tokens }
+      : { ok: false, error: PLACE_WRITE_ERRORS[saved.error] };
   };
 }

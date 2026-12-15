@@ -19,14 +19,21 @@ import { board, boardToken } from '../../server/board/boardFixtures';
 
 export const USER = 'user-ana@example.com';
 
-export type TableBoardSpec = { id: string; name: string; map?: GridMap };
+export type TableBoardSpec = {
+  id: string;
+  name: string;
+  map?: GridMap;
+  /** The board the group plays on; the first one when none says so. */
+  active?: boolean;
+};
 
 /** A board that the party stands on: the person's own token at (1, 1) and a foe in plain sight. */
-function loaded(spec: TableBoardSpec, campaignId: string) {
+function loaded(spec: TableBoardSpec, campaignId: string, active: boolean) {
   return board(
     {
       id: spec.id,
       campaignId,
+      active,
       tokens: [
         boardToken({
           id: 'a0000000-0000-4000-8000-0000000000a1',
@@ -61,7 +68,12 @@ export type TableWorld = {
     failViews(failure: BoardFailure | null): void;
     /** From now on views wait for the test to settle them. */
     holdViews(): Pending[];
+    /** Replaces what the list answers, whatever the boards are. */
     setBoards(boards: BoardSummary[]): void;
+    /** Every request to make a board the active one. */
+    activations: string[];
+    /** The game master, from elsewhere, makes a board the active one. */
+    moveGroup(boardId: string): void;
   };
   fakes: Map<string, FakeBoard>;
   campaignId: string;
@@ -109,17 +121,27 @@ export async function tableWorld(
     await seatStore.as(userId).setSeatCharacter(made.value, characterId);
   };
   const fakes = new Map<string, FakeBoard>();
+  const firstActive = specs.find((spec) => spec.active) ?? specs[0];
+  let activeId = firstActive?.id ?? null;
   for (const spec of specs) {
-    const fake = createFakeBoard(loaded(spec, campaignId));
+    const fake = createFakeBoard(loaded(spec, campaignId, spec.id === activeId));
     fake.store.setRole(USER, role);
     fakes.set(spec.id, fake);
   }
-  let listed: BoardSummary[] = specs.map((spec, index) => ({
-    id: spec.id,
-    name: spec.name,
-    version: 7,
-    createdAt: `2026-12-1${index}T10:00:00.000Z`,
-  }));
+  function setActive(boardId: string) {
+    activeId = boardId;
+    for (const [id, fake] of fakes) fake.store.board.active = id === boardId;
+    listed = null;
+  }
+  const summaries = (): BoardSummary[] =>
+    specs.map((spec, index) => ({
+      id: spec.id,
+      name: spec.name,
+      version: 7,
+      createdAt: `2026-12-1${index}T10:00:00.000Z`,
+      active: spec.id === activeId,
+    }));
+  let listed: BoardSummary[] | null = null;
   let listFailure: BoardFailure | null = null;
   let viewFailure: BoardFailure | null = null;
   let held: Pending[] | null = null;
@@ -140,9 +162,19 @@ export async function tableWorld(
     setBoards: (boards) => {
       listed = boards;
     },
+    activations: [],
+    moveGroup: setActive,
     async listBoards() {
       gateway.lists += 1;
-      return listFailure ?? { ok: true, value: listed };
+      const all = listed ?? summaries();
+      return listFailure ?? { ok: true, value: role === 'gm' ? all : all.filter((b) => b.active) };
+    },
+    async activate(boardId) {
+      gateway.activations.push(boardId);
+      const reply = await (fakes.get(boardId) as FakeBoard).as(USER).activate(boardId);
+      if (!reply.ok) return reply;
+      setActive(boardId);
+      return reply;
     },
     async viewAs(request) {
       views.push(request);
@@ -156,6 +188,7 @@ export async function tableWorld(
     },
     move: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).move(request),
     door: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).door(request),
+    placeMany: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).placeMany(request),
     place: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).place(request),
     remove: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).remove(request),
     patch: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).patch(request),

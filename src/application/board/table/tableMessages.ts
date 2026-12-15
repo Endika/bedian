@@ -36,7 +36,7 @@ export const PLACING_CANCELLED_MESSAGE = 'Has dejado de colocar la ficha.';
 
 /** What the keyboard does at the table for the game master, who may pick any token. */
 export const GM_KEYBOARD_HELP =
-  'Con el teclado: Intro elige una ficha y, otra vez, pasa a la siguiente (con Mayús, a la anterior), las flechas la mueven una casilla, M abre su menú, P abre o cierra la puerta de al lado y Escape suelta la ficha.';
+  'Con el teclado: Intro elige una ficha y, otra vez, pasa a la siguiente (con Mayús, a la anterior), las flechas la mueven una casilla, M abre su menú, P abre o cierra la puerta de al lado y Escape suelta la ficha. Para varias fichas: S suma o quita al grupo la ficha elegida, y con el ratón Mayús y clic o Mayús y un recuadro; Ctrl y C copia el grupo, Ctrl y X lo corta y Ctrl y V lo pega: las flechas mueven las fichas pegadas, Intro las pega y Escape lo deja; Escape también suelta el grupo.';
 
 export const undoneMessage = (label: string): string =>
   `Movimiento deshecho: ${label} vuelve a su casilla.`;
@@ -47,3 +47,66 @@ export const UNDO_STALE_MESSAGE = 'Ya no se puede deshacer: la mesa ha cambiado.
 /** Where the piece being placed would land, for those who cannot see it. */
 export const placingCellMessage = (cell: { x: number; y: number }): string =>
   `Columna ${cell.x + 1}, fila ${cell.y + 1}.`;
+
+/** Where the tokens being pasted would land, and how many of them do not fit where the formation has them. */
+export const pastingCellMessage = (cell: { x: number; y: number }, moved: number): string => {
+  const where = placingCellMessage(cell);
+  if (moved === 0) return where;
+  return isOne(moved)
+    ? `${where} Una no cabe donde toca y irá a la casilla libre más cercana.`
+    : `${where} ${moved} no caben donde toca y irán a la casilla libre más cercana.`;
+};
+
+export const NO_GROUP_BOARD_MESSAGE =
+  'El grupo no tiene mesa: elige un tablero y pulsa «Llevar al grupo aquí».';
+
+export const activatedMessage = (name: string): string =>
+  `El grupo juega ahora en «${name}»: lo verá en cuanto se refresque la mesa.`;
+
+const plurals = new Intl.PluralRules('es');
+/** Whether a count above zero is one: the grammar says it, so no comparison is left to get wrong. */
+const isOne = (count: number): boolean => plurals.select(count) === 'one';
+
+const fichas = (count: number): string => (count === 1 ? '1 ficha' : `${count} fichas`);
+
+export const chosenMessage = (count: number): string =>
+  count === 0
+    ? 'Ninguna ficha elegida.'
+    : `${count === 1 ? 'Elegida' : 'Elegidas'} ${fichas(count)}.`;
+
+export const NOTHING_CHOSEN_MESSAGE =
+  'Elige antes alguna ficha: Mayús y clic, un recuadro con Mayús o el modo «Elegir fichas».';
+export const NOTHING_COPIED_MESSAGE = 'No hay fichas copiadas: elige algunas y pulsa Copiar.';
+export const WHOLE_BOARD_MESSAGE =
+  'Para elegir, copiar o pegar fichas mira el tablero como Máster: desde otro punto de vista faltan fichas.';
+export const PASTING_CANCELLED_MESSAGE = 'Has dejado de pegar las fichas.';
+export const NO_ROOM_MESSAGE = 'No queda sitio en este tablero para pegar todas las fichas.';
+
+export const tooManyChosenMessage = (count: number, most: number): string =>
+  `Se pueden copiar hasta ${most} fichas de una vez y has elegido ${count}.`;
+
+export const copiedMessage = (count: number): string =>
+  `${count === 1 ? 'Copiada' : 'Copiadas'} ${fichas(count)}.`;
+
+export const cutMessage = (count: number): string =>
+  count === 1
+    ? 'Cortada 1 ficha: se quitará del tablero cuando la pegues.'
+    : `Cortadas ${count} fichas: se quitarán del tablero cuando las pegues.`;
+
+export const pastingMessage = (count: number): string =>
+  `Pegando ${fichas(count)}: elige la casilla con las flechas o con un toque, Intro las pega y Escape lo deja.`;
+
+export const pastedMessage = (count: number, moved: number): string => {
+  const base = `${count === 1 ? 'Pegada' : 'Pegadas'} ${fichas(count)}.`;
+  if (moved === 0) return base;
+  const where = 'en la casilla libre más cercana';
+  return isOne(moved)
+    ? `${base} Una no cabía donde tocaba y se ha puesto ${where}.`
+    : `${base} ${moved} no cabían donde tocaba y se han puesto ${where}.`;
+};
+
+export const cutDoneMessage = (count: number): string =>
+  count === 1 ? 'Se ha quitado del tablero de origen.' : 'Se han quitado del tablero de origen.';
+
+export const cutFailedMessage = (removed: number, total: number, reason: string): string =>
+  `No se han podido quitar todas del tablero de origen (${removed} de ${total}): quita las que sobran a mano. ${reason}`;

@@ -43,7 +43,8 @@ const WRITE_ERRORS = {
 const STATES: Record<DoorAction, 'open' | 'closed'> = { open: 'open', close: 'closed' };
 
 /**
- * Opens or closes a door for a signed-in person: a player needs a token of their own against it, and
+ * Opens or closes a door for a signed-in person: a player needs a token of their own against it, on the
+ * active board of the campaign, and
  * nobody works a door that is locked. A secret door answers as the wall that players see, and
  * only once the person stands next to it, so asking from afar tells nothing about the map. A change
  * is saved together with what the party sees through the doors as they now are.
@@ -54,7 +55,9 @@ export function createDoorHandler({ store, roles, visionFor }: DoorHandlerDeps) 
     if (!request) return { ok: false, error: 'invalid_request' };
     const board = await store.load(request.boardId);
     const role = board ? await roles.roleOf(board.campaignId, userId) : null;
-    if (!board || !role) return { ok: false, error: 'board_not_found' };
+    if (!board || !role || (role === 'player' && !board.active)) {
+      return { ok: false, error: 'board_not_found' };
+    }
     const vision = visionFor(board.profileId);
     if (!vision) return { ok: false, error: 'unavailable' };
 
