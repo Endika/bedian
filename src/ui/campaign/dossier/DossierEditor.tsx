@@ -18,6 +18,7 @@ import type { CatalogEntry } from '../../../domain/catalog/CatalogEntry';
 import { focusField } from '../../auth/focusField';
 import { ConfirmBar } from '../../maps/ConfirmBar';
 import { useServices } from '../../services/ServicesProvider';
+import { AiDraftPanel } from './AiDraftPanel';
 import { CatalogPicker } from './CatalogPicker';
 import { SectionEditor, TextField } from './SectionEditor';
 import { fieldId, GENERAL_FIELDS, itemName, itemRef, locateIssue, SECTIONS } from './sections';
@@ -72,6 +73,7 @@ export function DossierEditor({
   const [state, dispatch] = useReducer(editorReducer, startEditing(stored ?? emptyDossier()));
   const [writing, setWriting] = useState(stored !== null || unreadable || offered !== null);
   const [choosing, setChoosing] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [broken, setBroken] = useState(unreadable);
   const [version, setVersion] = useState(firstVersion);
   const [issue, setIssue] = useState<DossierIssue | null>(null);
@@ -217,6 +219,14 @@ export function DossierEditor({
     setFocus({ id: fieldId('title') });
   };
 
+  const loadFromAi = (dossier: Dossier) => {
+    setAsking(false);
+    setWriting(true);
+    dispatch({ type: 'restore', dossier });
+    setHeard('El máster ha preparado el dosier: revísalo y guarda cuando quieras.');
+    setFocus({ id: fieldId('title') });
+  };
+
   const discard = () => {
     drafts.clear(campaignId);
     setOffered(null);
@@ -251,10 +261,18 @@ export function DossierEditor({
           >
             Preparar desde el catálogo
           </button>
-          <button class="button button-quiet" type="button" disabled aria-describedby="soon-ai">
+          <button
+            id="dossier-from-ai"
+            class="button button-quiet"
+            type="button"
+            aria-expanded={asking}
+            onClick={() => {
+              setAsking(true);
+              setFocus({ id: 'dossier-ai-title' });
+            }}
+          >
             Que lo prepare la IA
           </button>
-          <small id="soon-ai">Próximamente</small>
         </div>
         {choosing ? (
           <CatalogPicker
@@ -262,6 +280,16 @@ export function DossierEditor({
             onCancel={() => {
               setChoosing(false);
               setFocus({ id: 'dossier-from-catalog' });
+            }}
+          />
+        ) : null}
+        {asking ? (
+          <AiDraftPanel
+            campaignId={campaignId}
+            onDrafted={loadFromAi}
+            onCancel={() => {
+              setAsking(false);
+              setFocus({ id: 'dossier-from-ai' });
             }}
           />
         ) : null}

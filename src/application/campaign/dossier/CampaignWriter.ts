@@ -1,4 +1,5 @@
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
+import type { BudgetScope } from '../../ai/TextModel';
 
 export type WriterError =
   | 'invalid_request'
@@ -11,7 +12,14 @@ export type WriterError =
   | 'network'
   | 'unknown';
 
-export type WriterResult<T> = { ok: true; value: T } | { ok: false; error: WriterError };
+export type WriterFailure = {
+  ok: false;
+  error: WriterError;
+  /** Which spend cap was hit, with `out_of_budget`, when the writer knows. */
+  scope?: BudgetScope;
+};
+
+export type WriterResult<T> = { ok: true; value: T } | WriterFailure;
 
 export type DraftRequest = {
   /** The campaign the dossier is for: only its game master may ask. */
