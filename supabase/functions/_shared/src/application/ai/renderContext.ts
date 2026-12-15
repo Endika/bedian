@@ -25,6 +25,8 @@ export type SceneView = {
   tokens: readonly BoardToken[];
   /** Recent rolls; only the public ones that are open are written. */
   rolls: readonly RollMessage[];
+  /** The name of the one character each person plays, by the id of the person, for the rolls they make with no token. */
+  rollers: ReadonlyMap<string, string>;
 };
 
 const signed = (value: number): string => (value >= 0 ? `+${value}` : `${value}`);
@@ -239,20 +241,28 @@ export const renderSummaries = (summaries: readonly SessionSummary[]): string =>
   ['# Earlier sessions', ...summaries.map((s) => `Session ${s.session}: ${s.text}`)].join('\n');
 
 /**
- * Who rolled, as the party knows them: the label of the token they rolled for when the party sees it.
- * A roll with no token, for a token out of sight or for one with no label is someone's.
+ * Who rolled, as the party knows them: the label of the token they rolled for when the party sees it,
+ * and for a roll with no token the character the person plays, when it is only one. A token out of
+ * sight, one with no label, or a person with no single character is someone's, never a person's id.
  */
-function rollerOf(roll: RollMessage, shown: ReadonlyMap<string | null, string>): string {
-  return shown.get(roll.actorTokenId) || 'Someone';
+function rollerOf(
+  roll: RollMessage,
+  shown: ReadonlyMap<string | null, string>,
+  rollers: ReadonlyMap<string, string>,
+): string {
+  const name =
+    roll.actorTokenId === null ? rollers.get(roll.actorId) : shown.get(roll.actorTokenId);
+  return name || 'Someone';
 }
 
 function renderRoll(
   roll: RollMessage & { result: NonNullable<RollMessage['result']> },
   shown: ReadonlyMap<string | null, string>,
+  rollers: ReadonlyMap<string, string>,
 ): string {
   const verdict =
     roll.result.success === null ? '' : roll.result.success ? ', success' : ', failure';
-  return `- ${rollerOf(roll, shown)} rolled ${roll.spec} for "${roll.purpose}": ${roll.result.total}${verdict}`;
+  return `- ${rollerOf(roll, shown, rollers)} rolled ${roll.spec} for "${roll.purpose}": ${roll.result.total}${verdict}`;
 }
 
 /** What only the game master knows of the tokens, which the narration must keep from the players. */
@@ -284,7 +294,7 @@ export function renderScene(scene: SceneView): string {
   const rolls = scene.rolls
     .filter(isOpen)
     .filter((r) => r.visibility === 'public')
-    .map((r) => renderRoll(r, shown));
+    .map((r) => renderRoll(r, shown, scene.rollers));
   return [
     '# Current scene, as the party sees it',
     `Location: ${scene.location}`,
