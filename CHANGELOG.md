@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.109.0](https://github.com/Endika/bedian/compare/v0.108.0...v0.109.0) (2026-12-15)
+
+
+### Features
+
+* let the game master ask the AI for a campaign dossier ([0640a9e](https://github.com/Endika/bedian/commit/0640a9e8751e089fb1fc3016e7b51c29eea3e422))
+
+
+### Bug Fixes
+
+* date the light migrations after the last one applied in production ([42f90de](https://github.com/Endika/bedian/commit/42f90de22330ffb34664a3fa9801e69fb786f856))
+
 ## [0.108.0](https://github.com/Endika/bedian/compare/v0.107.0...v0.108.0) (2026-12-15)
 
 
