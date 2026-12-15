@@ -34,6 +34,7 @@ export async function mapFunctionFailure<E extends string = never>(
   const code = body?.error;
   const known = codes?.find((candidate) => candidate === code);
   if (known === undefined) return { error: 'unknown' };
+  // Stryker disable next-line OptionalChaining: a known code means the body was read, so it is never null here
   const scope = SCOPES.find((candidate) => candidate === body?.scope);
   return scope === undefined ? { error: known } : { error: known, scope };
 }

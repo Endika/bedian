@@ -85,6 +85,19 @@ describe('editing the form', () => {
     );
   });
 
+  test('withCount grows from the last of several levels', () => {
+    expect(withCount(form({ count: '3', levels: ['1', '2', '5'] }), '4').levels).toStrictEqual([
+      '1',
+      '2',
+      '5',
+      '5',
+    ]);
+  });
+
+  test('withCount reads a count with spaces around it', () => {
+    expect(withCount(form(), ' 3 ')).toStrictEqual(form({ count: ' 3 ', levels: ['1', '3', '3'] }));
+  });
+
   test('withCount grows from nothing with level 1', () => {
     expect(withCount(form({ levels: [] }), '2').levels).toStrictEqual(['1', '1']);
   });
