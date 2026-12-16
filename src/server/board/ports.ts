@@ -171,6 +171,8 @@ export type NewBoard = {
   shown: GridMap;
   tokens: BoardToken[];
   explored: FogMemory;
+  /** The map of the game master's library the board was copied from. */
+  sourceMapId: string;
 };
 
 /** `limit` is a campaign that has all the boards it may have; `not_found` a campaign that is not there. */
@@ -185,7 +187,15 @@ export type BoardCreator = {
   create(board: NewBoard): Promise<CreateResult>;
 };
 
+/** A map of a library with the name its owner gave it. */
+export type LibraryMap = { name: string; map: GridMap };
+
 export type MapLibrary = {
   /** A map of the person's own library, read and checked, or null if there is none such or it cannot be read. */
-  load(ownerId: string, mapId: string): Promise<GridMap | null>;
+  load(ownerId: string, mapId: string): Promise<LibraryMap | null>;
+};
+
+export type BoardSources = {
+  /** The newest board of the campaign made from the map, or null if there is none. */
+  newestFrom(campaignId: string, mapId: string): Promise<string | null>;
 };

@@ -8,6 +8,7 @@ import {
   parseCreateBody,
   parseDisguiseBody,
   parseDoorBody,
+  parseGoToMapBody,
   parseMoveBody,
   parsePatchBody,
   parsePlaceBody as parsePlaceBodyWith,
@@ -716,5 +717,29 @@ describe('parseActivateBody', () => {
     ['a board that is no uuid', { boardId: 'b1' }],
   ])('refuses %s', (_name, body) => {
     expect(parseActivateBody(body)).toBeNull();
+  });
+});
+
+describe('parseGoToMapBody', () => {
+  const CAMPAIGN = 'C0000000-0000-4000-8000-000000000001';
+  const MAP = 'E0000000-0000-4000-8000-000000000001';
+
+  test('reads the campaign and the map, in lower case, and nothing else', () => {
+    expect(parseGoToMapBody({ campaignId: CAMPAIGN, mapId: MAP, name: 'x' })).toStrictEqual({
+      campaignId: CAMPAIGN.toLowerCase(),
+      mapId: MAP.toLowerCase(),
+    });
+  });
+
+  test.each([
+    ['null', null],
+    ['a list', []],
+    ['text', 'b'],
+    ['no campaign', { mapId: MAP }],
+    ['no map', { campaignId: CAMPAIGN }],
+    ['a campaign that is no uuid', { campaignId: 'c1', mapId: MAP }],
+    ['a map that is no uuid', { campaignId: CAMPAIGN, mapId: 'm1' }],
+  ])('refuses %s', (_name, body) => {
+    expect(parseGoToMapBody(body)).toBeNull();
   });
 });

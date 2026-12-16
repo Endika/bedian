@@ -137,3 +137,45 @@ describe('the in-memory fake making boards', () => {
     ).toStrictEqual({ ok: false, error: 'unknown' });
   });
 });
+
+describe('the in-memory fake going to a map', () => {
+  const CAMPAIGN = board().campaignId;
+  const MAP = 'e0000000-0000-4000-8000-000000000001';
+
+  function start() {
+    const fake = createFakeBoard(board());
+    fake.store.setRole('gm', 'gm');
+    fake.store.setRole('u1', 'player');
+    fake.library.add('gm', MAP, openMap(8, 8), 'Cripta');
+    return fake;
+  }
+
+  test('the game master goes to the map: the board is made, then found, and made the active one', async () => {
+    const fake = start();
+    const first = await fake.as('gm').goToMap(CAMPAIGN, MAP);
+    expect(first).toMatchObject({ ok: true, value: { created: true } });
+    const second = await fake.as('gm').goToMap(CAMPAIGN, MAP);
+    expect(second).toStrictEqual({
+      ok: true,
+      value: { boardId: first.ok && first.value.boardId, created: false },
+    });
+    expect(fake.creator.made.map((made) => made.name)).toStrictEqual(['Cripta']);
+    expect(fake.goneTo.activations).toStrictEqual([
+      fake.creator.made[0]?.id,
+      fake.creator.made[0]?.id,
+    ]);
+  });
+
+  test('a player is refused and the failure of the server is unknown', async () => {
+    const fake = start();
+    expect(await fake.as('u1').goToMap(CAMPAIGN, MAP)).toStrictEqual({
+      ok: false,
+      error: 'campaign_not_found',
+    });
+    fake.creator.failNext('unavailable');
+    expect(await fake.as('gm').goToMap(CAMPAIGN, MAP)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+  });
+});

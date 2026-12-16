@@ -123,6 +123,7 @@ export function createUnconfiguredBoard(): BoardGateway {
     place: async () => UNAVAILABLE,
     placeMany: async () => UNAVAILABLE,
     activate: async () => UNAVAILABLE,
+    goToMap: async () => UNAVAILABLE,
     remove: async () => UNAVAILABLE,
     patch: async () => UNAVAILABLE,
     copy: async () => UNAVAILABLE,

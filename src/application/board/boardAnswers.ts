@@ -24,6 +24,7 @@ import type {
   PlaceTokenAnswer,
   TokensAnswer,
   ViewAnswer,
+  WentToMap,
 } from './BoardGateway';
 import { decodeFog } from './fogCodec';
 import { MAP_SCHEMA_VERSION, migrateMapData } from './mapCodec';
@@ -134,6 +135,16 @@ export const createdBoardFromJson = (raw: unknown): CreatedBoard | null =>
 /** The answer of an activate as the function sends it, or null if it is not exactly that. */
 export const activatedBoardFromJson = (raw: unknown): ActivatedBoard | null =>
   readOrNull(shape({ boardId: string }), raw);
+
+/** Read loosely, as the answer is new: more fields than these are ignored and a missing `created` is read as no. */
+const wentToMap: Parser<WentToMap> = (value) => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Mismatch();
+  const { boardId, created } = value as Record<string, unknown>;
+  return { boardId: string(boardId), created: created === true };
+};
+
+/** The answer of a go-to-map as the function sends it, or null if it names no board. */
+export const wentToMapFromJson = (raw: unknown): WentToMap | null => readOrNull(wentToMap, raw);
 
 const boardRow = shape({
   id: string,

@@ -10,6 +10,7 @@ import {
   placeManyAnswerFromJson,
   tokensAnswerFromJson,
   viewAnswerFromJson,
+  wentToMapFromJson,
 } from '../../../src/application/board/boardAnswers';
 import { encodeFog } from '../../../src/application/board/fogCodec';
 import { packMap } from '../../../src/application/board/mapCodec';
@@ -322,5 +323,34 @@ describe('activatedBoardFromJson', () => {
 
   test.each([null, {}, { boardId: 3 }])('refuses %j', (raw) => {
     expect(activatedBoardFromJson(raw)).toBeNull();
+  });
+});
+
+describe('wentToMapFromJson', () => {
+  test('reads the board and whether it was made', () => {
+    expect(wentToMapFromJson({ boardId: 'b1', created: true })).toStrictEqual({
+      boardId: 'b1',
+      created: true,
+    });
+    expect(wentToMapFromJson({ boardId: 'b1', created: false })).toStrictEqual({
+      boardId: 'b1',
+      created: false,
+    });
+  });
+
+  test('is tolerant: a missing or odd created reads as no, and more fields are ignored', () => {
+    expect(wentToMapFromJson({ boardId: 'b1' })).toStrictEqual({ boardId: 'b1', created: false });
+    expect(wentToMapFromJson({ boardId: 'b1', created: 'yes' })).toStrictEqual({
+      boardId: 'b1',
+      created: false,
+    });
+    expect(wentToMapFromJson({ boardId: 'b1', created: true, more: 1 })).toStrictEqual({
+      boardId: 'b1',
+      created: true,
+    });
+  });
+
+  test.each([null, [], 'b1', {}, { boardId: 3 }, { created: true }])('refuses %j', (raw) => {
+    expect(wentToMapFromJson(raw)).toBeNull();
   });
 });

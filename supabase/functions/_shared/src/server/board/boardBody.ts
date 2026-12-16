@@ -108,6 +108,14 @@ export function parseCreateBody(body: unknown): CreateBody | null {
     : { campaignId: campaignId.toLowerCase(), mapId: mapId.toLowerCase(), name: clean };
 }
 
+export type GoToMapBody = { campaignId: string; mapId: string };
+
+/** Reads the body of a go-to-map request, or returns null. The ids come back lowercase. */
+export function parseGoToMapBody(body: unknown): GoToMapBody | null {
+  if (!isRecord(body) || !isUuid(body.campaignId) || !isUuid(body.mapId)) return null;
+  return { campaignId: body.campaignId.toLowerCase(), mapId: body.mapId.toLowerCase() };
+}
+
 export type NewToken = {
   label: string;
   side: TokenSide;

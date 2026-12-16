@@ -8,6 +8,7 @@ import type { BoardRole } from '../../server/board/playerView';
 import type {
   BoardActivator,
   BoardCreator,
+  BoardSources,
   BoardStore,
   CampaignProfiles,
   CampaignRoles,
@@ -50,6 +51,22 @@ export type ServerBoardApi = {
   from(table: 'boards'): {
     select(columns: typeof BOARD_COLUMNS): {
       eq(column: 'id', value: string): { maybeSingle(): Reply<BoardRow> };
+    };
+    select(columns: 'id'): {
+      eq(
+        column: 'campaign_id',
+        value: string,
+      ): {
+        eq(
+          column: 'source_map_id',
+          value: string,
+        ): {
+          order(
+            column: 'created_at',
+            options: { ascending: false },
+          ): { limit(count: 1): Reply<{ id: string }[]> };
+        };
+      };
     };
   };
   from(table: 'tokens'): {
@@ -188,6 +205,7 @@ export type ServerBoardApi = {
       p_background_asset_id: string | null;
       p_tokens: readonly TokenWrite[];
       p_explored: string;
+      p_source_map_id: string;
     },
   ): Reply<unknown>;
 };
@@ -368,6 +386,22 @@ export function createServerBoardActivator(api: ServerBoardApi): BoardActivator 
   };
 }
 
+export function createServerBoardSources(api: ServerBoardApi): BoardSources {
+  return {
+    async newestFrom(campaignId, mapId) {
+      const { data, error } = await api
+        .from('boards')
+        .select('id')
+        .eq('campaign_id', campaignId)
+        .eq('source_map_id', mapId)
+        .order('created_at', { ascending: false })
+        .limit(1);
+      if (error) throw new Error('board lookup failed');
+      return data?.[0]?.id ?? null;
+    },
+  };
+}
+
 export function createServerRoles(api: ServerBoardApi): CampaignRoles {
   return {
     async roleOf(campaignId, userId): Promise<BoardRole | null> {
@@ -421,7 +455,15 @@ const createdBoard = shape({ id: string, version: integer });
 
 export function createServerBoardCreator(api: ServerBoardApi): BoardCreator {
   return {
-    async create({ campaignId, name, whole, shown, tokens, explored }): Promise<CreateResult> {
+    async create({
+      campaignId,
+      name,
+      whole,
+      shown,
+      tokens,
+      explored,
+      sourceMapId,
+    }): Promise<CreateResult> {
       const { data, error } = await api.rpc('board_create', {
         p_campaign_id: campaignId,
         p_name: name,
@@ -431,6 +473,7 @@ export function createServerBoardCreator(api: ServerBoardApi): BoardCreator {
         p_background_asset_id: whole.background?.assetId ?? null,
         p_tokens: tokens.map(toTokenRow),
         p_explored: encodeFog(explored),
+        p_source_map_id: sourceMapId,
       });
       const created = error ? null : readOrNull(createdBoard, data);
       return created

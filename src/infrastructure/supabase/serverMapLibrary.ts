@@ -42,16 +42,15 @@ export function createServerMapLibrary(api: ServerMapApi): MapLibrary {
         .maybeSingle();
       if (error) throw new Error('map lookup failed');
       if (!row) return null;
-      return (
-        fromRecord({
-          id: row.id,
-          name: row.name,
-          schemaVersion: row.schema_version,
-          data: row.data,
-          backgroundAssetId: row.background_asset_id,
-          updatedAt: row.updated_at,
-        })?.map ?? null
-      );
+      const stored = fromRecord({
+        id: row.id,
+        name: row.name,
+        schemaVersion: row.schema_version,
+        data: row.data,
+        backgroundAssetId: row.background_asset_id,
+        updatedAt: row.updated_at,
+      });
+      return stored && { name: stored.name, map: stored.map };
     },
   };
 }
