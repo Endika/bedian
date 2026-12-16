@@ -17,7 +17,7 @@ export function sizeNotice(dossier: Dossier): string | null {
   if (bytes > MAX_DOSSIER_BYTES) {
     return `El dosier pesa ${kilobytes(bytes)} KB y el máximo es ${limit} KB: acorta textos o quita elementos para poder guardarlo.`;
   }
-  if (bytes >= MAX_DOSSIER_BYTES * NEAR) {
+  if (bytes >= Math.ceil(MAX_DOSSIER_BYTES * NEAR)) {
     return `El dosier ocupa ${kilobytes(bytes)} de ${limit} KB: te queda poco margen.`;
   }
   return null;
