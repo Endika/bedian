@@ -462,12 +462,12 @@ is `{ dossier }`, which fits the limits of `parseDossier`; the draft is not save
 
 How the web app words a failure of the AI (`src/application/ai/aiFailure.ts`, one classifier for the
 turn, the copilot, the companions, the dossier and the maps): `out_of_budget` is a spent budget (it
-says when it comes back if the answer has a `scope`), `unavailable` is an AI that cannot answer now,
+says when it comes back if the answer has a `scope`, which every reply of the AI carries: the turn, the proposal, the companions' turns, the drafts; a client that reads none says «más tarde»), `unavailable` is an AI that cannot answer now,
 `network` a request that never arrived, and the rest (`timeout`, `invalid_reply`, `invalid_draft`...)
 a failure of the moment, worth asking again. The server has no code of its own for an AI that is not
 configured: it answers `unavailable`. Two codes exist only in the client: `not_configured` (no
 Supabase here, so no AI) and `bridge_down` (`VITE_GM=bridge` and nothing listens, or the dev server
-has no token yet; its message adds "npm run gm:bridge" only in `npm run dev`). A `502`, `503` or `504`
+has no token yet: the AI is set up but the bridge does not answer; its message adds "npm run gm:bridge" only in `npm run dev`). A `502`, `503` or `504`
 without a code (a gateway with no function behind it) is also read as `unavailable`.
 
 The web app reads it with `CampaignWriter` (`src/infrastructure/supabase/supabaseCampaignWriter.ts`;

@@ -1,7 +1,7 @@
 import type { GmError, GmGateway, GmResult, GmTurnAnswer } from '../../application/ai/GmGateway';
 import { gmAnswerFromJson } from '../../application/ai/gmAnswers';
 import { COMPANION_TURN_ACTION } from '../../domain/campaign/companion/companionRequest';
-import { mapFunctionError } from './functionErrors';
+import { mapFunctionFailure } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -24,11 +24,11 @@ export function createSupabaseGm(api: SupabaseGmApi): GmGateway {
   async function ask(body: object): Promise<GmResult<GmTurnAnswer>> {
     try {
       const { data, error } = await api.functions.invoke('gm', { body });
-      if (error) return { ok: false, error: await mapFunctionError(error, CODES) };
+      if (error) return { ok: false, ...(await mapFunctionFailure(error, CODES)) };
       const value = gmAnswerFromJson(data);
       return value ? { ok: true, value } : { ok: false, error: 'unknown' };
     } catch (error) {
-      return { ok: false, error: await mapFunctionError(error, CODES) };
+      return { ok: false, ...(await mapFunctionFailure(error, CODES)) };
     }
   }
 

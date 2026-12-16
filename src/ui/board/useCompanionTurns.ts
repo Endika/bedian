@@ -72,7 +72,7 @@ export function useCompanionTurns({ campaignId, boardId, companions, auto, turn 
       if (end.kind === 'failed') {
         setNote('');
         setError(
-          `${end.companion.name} no ha podido jugar. ${companionTurnMessage(end.error, end.companion.name)}`,
+          `${end.companion.name} no ha podido jugar. ${companionTurnMessage(end.error, end.companion.name, end.scope)}`,
         );
         setFinished((count) => count + 1);
       } else {

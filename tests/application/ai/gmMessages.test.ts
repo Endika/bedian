@@ -17,8 +17,8 @@ const ERRORS: GmError[] = [
 ];
 
 test('every error has its own sentence in Spanish and none shows a code', () => {
-  const texts = ERRORS.map(gmErrorMessage);
-  expect(new Set(texts).size).toBe(ERRORS.length - 1);
+  const texts = ERRORS.map((error) => gmErrorMessage(error));
+  expect(new Set(texts).size).toBe(ERRORS.length);
   for (const text of texts) expect(text).toMatch(/^[A-ZÁÉÍÓÚ¡¿].*[.:!?]$/);
   for (const [index, text] of texts.entries()) expect(text).not.toContain(ERRORS[index] as string);
 });
@@ -27,6 +27,11 @@ test('running out of budget says so plainly and offers to go on by hand', () => 
   expect(gmErrorMessage('out_of_budget')).toBe(
     'Se ha gastado lo previsto para la IA: vuelve más tarde, o sigue la partida a mano.',
   );
+});
+
+test('a spent budget says when it comes back, if the server said which cap', () => {
+  expect(gmErrorMessage('out_of_budget', 'daily')).toMatch(/vuelve mañana/);
+  expect(gmErrorMessage('out_of_budget', 'monthly')).toMatch(/el mes que viene/);
 });
 
 test('an AI that cannot answer now is told apart from a failure of the moment', () => {

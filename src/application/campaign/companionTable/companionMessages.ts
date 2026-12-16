@@ -1,6 +1,7 @@
 import { type AvailabilityError, isMomentFailure } from '../../ai/aiFailure';
 import { aiFailureMessage } from '../../ai/aiFailureMessages';
 import type { GmError } from '../../ai/GmGateway';
+import type { BudgetScope } from '../../ai/TextModel';
 import { NETWORK_MESSAGE, UNKNOWN_MESSAGE } from '../../auth/messages';
 import type { SeatError } from '../CampaignSeats';
 import type { WriterFailure } from '../dossier/CampaignWriter';
@@ -43,12 +44,12 @@ const TURN: Record<Exclude<GmError, 'not_found' | AvailabilityError>, string> = 
 };
 
 /** What to tell the game master when a companion could not take its turn. */
-export const companionTurnMessage = (error: GmError, name: string): string =>
+export const companionTurnMessage = (error: GmError, name: string, scope?: BudgetScope): string =>
   error === 'not_found'
     ? `Coloca a ${name} en el tablero para que pueda actuar.`
     : isMomentFailure(error)
       ? TURN[error]
-      : aiFailureMessage({ error }, INSTEAD);
+      : aiFailureMessage({ error, scope }, INSTEAD);
 
 export const WORKING_MESSAGE = 'El máster está dando vida al compañero…';
 export const WORKING_NOTE =

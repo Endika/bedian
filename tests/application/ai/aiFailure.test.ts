@@ -36,14 +36,15 @@ describe('aiFailureMessage', () => {
 
   test('an AI that is not set up says so, and the bridge hint shows only in development', () => {
     const plain = 'La IA no está configurada en este entorno: no se puede usar aquí.';
+    const down = 'El puente de IA no responde: no se puede usar ahora.';
     expect(aiFailureMessage({ error: 'not_configured' }, INSTEAD)).toBe(plain);
     vi.stubEnv('DEV', true);
     expect(aiFailureMessage({ error: 'bridge_down' }, INSTEAD)).toBe(
-      `${plain} Arranca el puente con npm run gm:bridge.`,
+      `${down} Arranca el puente con npm run gm:bridge.`,
     );
     expect(aiFailureMessage({ error: 'not_configured' }, INSTEAD)).toBe(plain);
     vi.stubEnv('DEV', false);
-    expect(aiFailureMessage({ error: 'bridge_down' }, INSTEAD)).toBe(plain);
+    expect(aiFailureMessage({ error: 'bridge_down' }, INSTEAD)).toBe(down);
   });
 
   test('an AI that cannot answer now offers the alternative', () => {

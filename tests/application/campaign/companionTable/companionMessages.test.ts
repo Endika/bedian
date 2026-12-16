@@ -73,6 +73,7 @@ describe('companionTurnMessage', () => {
     );
     expect(companionTurnMessage('unavailable', 'Ada')).toMatch(/no está disponible ahora mismo/);
     expect(companionTurnMessage('out_of_budget', 'Ada')).toMatch(/sin compañeros/);
+    expect(companionTurnMessage('out_of_budget', 'Ada', 'monthly')).toMatch(/el mes que viene/);
   });
 
   test('a companion that is not on the board is asked to be placed, by name', () => {
