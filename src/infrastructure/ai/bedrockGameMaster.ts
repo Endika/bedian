@@ -3,10 +3,12 @@ import type {
   GameMasterAI,
   GameMasterResult,
   GameMasterTurn,
+  TurnRole,
 } from '../../application/ai/GameMasterAI';
 import type { GmTool, RawToolCall } from '../../application/ai/gmTools';
 import { type BedrockConfig, type BedrockFetch, callConverse } from './bedrockConverse';
 import { count, isRecord } from './jsonShape';
+import { readNarration } from './narrationReply';
 import { toolInputSchema } from './toolSchema';
 
 const toolSpec = (tool: GmTool) => ({
@@ -45,17 +47,7 @@ function readToolCall(item: Record<string, unknown>): RawToolCall | null {
   return { id: use.toolUseId, name: use.name, arguments: use.input };
 }
 
-/** What the model said as plain text is a JSON list of blocks; text that is not JSON is left for validation to refuse. */
-function readNarration(text: string): unknown {
-  if (text === '') return [];
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
-}
-
-function readTurn(payload: unknown, model: string): GameMasterResult {
+function readTurn(payload: unknown, model: string, role: TurnRole): GameMasterResult {
   const invalid: GameMasterResult = { ok: false, error: 'invalid_reply' };
   if (!isRecord(payload)) return invalid;
   const { output, usage } = payload;
@@ -68,12 +60,12 @@ function readTurn(payload: unknown, model: string): GameMasterResult {
   ) {
     return invalid;
   }
-  let text = '';
+  const texts: string[] = [];
   const toolCalls: RawToolCall[] = [];
   for (const item of content) {
     if (!isRecord(item)) return invalid;
     if (typeof item.text === 'string') {
-      text += item.text;
+      texts.push(item.text);
     } else if ('toolUse' in item) {
       const call = readToolCall(item);
       if (call === null) return invalid;
@@ -81,7 +73,7 @@ function readTurn(payload: unknown, model: string): GameMasterResult {
     }
   }
   const turn: GameMasterTurn = {
-    narration: readNarration(text),
+    ...readNarration(texts.join('\n'), role),
     toolCalls,
     usage: {
       inputTokens: usage.inputTokens,
@@ -101,9 +93,9 @@ export function createBedrockGameMaster(
   now: () => Date,
 ): GameMasterAI {
   return {
-    async takeTurn({ context, tools }): Promise<GameMasterResult> {
+    async takeTurn({ role, context, tools }): Promise<GameMasterResult> {
       const reply = await callConverse(config, fetchUrl, now, converseBody(config, context, tools));
-      return reply.ok ? readTurn(reply.payload, config.model) : reply;
+      return reply.ok ? readTurn(reply.payload, config.model, role) : reply;
     },
   };
 }

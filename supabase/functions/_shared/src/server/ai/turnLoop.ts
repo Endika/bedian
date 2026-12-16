@@ -7,9 +7,9 @@ import type {
   NarrationBlock,
   NarrationVerdict,
   SpokeEvent,
+  TurnRole,
 } from './gmPorts.ts';
 import type { ToolContext, ToolResult, ToolRunner } from './gmToolRunner.ts';
-import type { AiRole } from './ports.ts';
 
 type BudgetScope = 'daily' | 'monthly';
 
@@ -37,6 +37,8 @@ export type TurnReply =
       steps: number;
       stop: TurnStop;
       blocks: NarrationBlock[];
+      /** Whether the code refused the narration of any step: a turn with no blocks that did, did not choose to be silent. */
+      refused: boolean;
       spoke: SpokeEvent[];
       tools: ToolReport[];
     }
@@ -59,8 +61,8 @@ export type TurnLoopDeps<Tool extends { name: string }> = Pick<
 
 /** One turn to play, once the caller is known to be allowed to ask for it. */
 export type TurnPlay = ToolContext & {
-  /** The role the calls are recorded under in the ledger. */
-  role: AiRole;
+  /** Who plays: the role the calls are recorded under in the ledger, and how strictly the model's text is read. */
+  role: TurnRole;
   blocks: readonly ContextBlock[];
   validateNarration(raw: unknown): NarrationVerdict;
   run: ToolRunner;
@@ -94,6 +96,7 @@ export async function playTurn<Tool extends { name: string }>(
   const blocks: NarrationBlock[] = [];
   const tools: ToolResult[] = [];
   const feedback: string[] = [];
+  let refused = false;
   const startedAt = now();
   let steps = 0;
 
@@ -103,6 +106,7 @@ export async function playTurn<Tool extends { name: string }>(
     steps,
     stop,
     blocks,
+    refused,
     spoke: deps.spokeEvents(blocks),
     tools: tools.map(toolReport),
   });
@@ -128,6 +132,7 @@ export async function playTurn<Tool extends { name: string }>(
 
     const calledAt = now();
     const answer = await deps.gm.takeTurn({
+      role: play.role,
       context: [
         ...play.blocks,
         ...(feedback.length === 0
@@ -163,9 +168,15 @@ export async function playTurn<Tool extends { name: string }>(
     }
 
     const lines: string[] = [];
+    if (answer.turn.read !== undefined) deps.log(`narration_read: ${answer.turn.read}`);
     const narration = play.validateNarration(answer.turn.narration);
-    if (narration.ok) blocks.push(...narration.blocks);
-    else lines.push(`- narration refused: ${narration.error}`);
+    if (narration.ok) {
+      blocks.push(...narration.blocks);
+    } else {
+      refused = true;
+      deps.log(`narration_refused: ${narration.error}`);
+      lines.push(`- narration refused: ${narration.error}`);
+    }
 
     const results: ToolResult[] = [];
     for (const [index, raw] of answer.turn.toolCalls.entries()) {

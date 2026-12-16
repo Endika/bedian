@@ -91,6 +91,7 @@ export const SHARED_SOURCES = [
   'src/infrastructure/ai/bedrockGameMaster.ts',
   'src/infrastructure/ai/bedrockTextModel.ts',
   'src/infrastructure/ai/jsonShape.ts',
+  'src/infrastructure/ai/narrationReply.ts',
   'src/infrastructure/ai/scriptedGameMaster.ts',
   'src/infrastructure/ai/toolSchema.ts',
   'src/infrastructure/ai/unavailableGameMaster.ts',

@@ -45,14 +45,15 @@ const answering = (response: Response | (() => Response)) =>
   setup(async () => (typeof response === 'function' ? response() : response));
 
 const request = (over: Partial<GameMasterRequest> = {}): GameMasterRequest => ({
+  role: 'gm',
   context: [{ kind: 'scene', content: 'scene', cacheable: false }],
   tools: [],
   ...over,
 });
 
-const turnOf = async (payload: unknown) => {
+const turnOf = async (payload: unknown, role: 'gm' | 'companion' = 'gm') => {
   const { master } = answering(json(payload));
-  return master.takeTurn(request());
+  return master.takeTurn(request({ role }));
 };
 
 afterEach(() => {
@@ -230,6 +231,7 @@ describe('the answer', () => {
       ok: true,
       turn: {
         narration,
+        read: 'json',
         toolCalls: [],
         usage: {
           inputTokens: 100,
@@ -270,11 +272,57 @@ describe('the answer', () => {
     expect(result).toMatchObject({ turn: { narration: [{ kind: 'narration' }] } });
   });
 
-  test('hands over text that is not JSON as it is, for validation to refuse', async () => {
+  test('joins the text blocks with a new line, so words are not run together', async () => {
+    const result = await turnOf(
+      reply({ output: { message: { content: [{ text: 'Me acerco.' }, { text: 'Y miro.' }] } } }),
+      'companion',
+    );
+    expect(result).toMatchObject({ turn: { narration: [{ text: 'Me acerco.\nY miro.' }] } });
+  });
+
+  test('keeps the text of the game master that is not a list as it is, for validation to refuse', async () => {
     const result = await turnOf(
       reply({ output: { message: { content: [{ text: 'Érase una vez' }] } } }),
     );
-    expect(result).toMatchObject({ ok: true, turn: { narration: 'Érase una vez' } });
+    expect(result).toMatchObject({
+      ok: true,
+      turn: { narration: 'Érase una vez', read: 'refused:not_json' },
+    });
+  });
+
+  test('reads the words of a companion before a tool call as its narration', async () => {
+    const result = await turnOf(
+      reply({
+        output: {
+          message: {
+            content: [
+              { text: 'Me acerco a Bruna.' },
+              { toolUse: { toolUseId: 't1', name: 'heal', input: {} } },
+            ],
+          },
+        },
+      }),
+      'companion',
+    );
+    expect(result).toMatchObject({
+      turn: {
+        narration: [{ kind: 'narration', text: 'Me acerco a Bruna.' }],
+        read: 'prose',
+        toolCalls: [{ id: 't1' }],
+      },
+    });
+  });
+
+  test('reads the role of the request, which the game master and a companion are not alike in', async () => {
+    const payload = reply({
+      output: { message: { content: [{ text: 'Voy a la puerta.' }] } },
+    });
+    const as = async (role: 'gm' | 'companion') =>
+      (await answering(json(payload)).master.takeTurn(request({ role }))) as {
+        turn: { read: string };
+      };
+    expect((await as('gm')).turn.read).toBe('refused:not_json');
+    expect((await as('companion')).turn.read).toBe('prose');
   });
 
   test('has an empty narration when the model sent no text', async () => {
@@ -291,6 +339,7 @@ describe('the answer', () => {
       ok: true,
       turn: {
         narration: [],
+        read: 'empty',
         toolCalls: [{ id: 't1', name: 'heal', arguments: { amount: 3 } }],
         usage: expect.any(Object),
       },

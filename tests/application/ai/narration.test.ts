@@ -111,6 +111,13 @@ describe('validating narration', () => {
     });
   });
 
+  test('turns a tab into a space and a CRLF or a lone CR into a new line before checking', () => {
+    expect(validateNarration([{ kind: 'narration', text: 'a\tb\r\nc\rd' }], SCENE)).toStrictEqual({
+      ok: true,
+      blocks: [{ kind: 'narration', text: 'a b\nc\nd' }],
+    });
+  });
+
   test('refuses empty, blank, non-string and unclean text', () => {
     for (const text of ['', '   \n ', 4, undefined, 'a\u0000b', 'a\nb\u0000', 'a‮b', '\ud800']) {
       expect(validateNarration([{ kind: 'narration', text }], SCENE)).toStrictEqual({

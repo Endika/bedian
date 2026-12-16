@@ -238,6 +238,7 @@ describe('the committed copies of the shared code', () => {
       'src/infrastructure/ai/bedrockGameMaster.ts',
       'src/infrastructure/ai/bedrockTextModel.ts',
       'src/infrastructure/ai/jsonShape.ts',
+      'src/infrastructure/ai/narrationReply.ts',
       'src/infrastructure/ai/scriptedGameMaster.ts',
       'src/infrastructure/ai/toolSchema.ts',
       'src/infrastructure/ai/unavailableGameMaster.ts',
@@ -267,6 +268,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/ai/companionPorts.ts',
       'src/server/ai/companionToolRunner.ts',
       'src/server/ai/companionTurnHandler.ts',
+      'src/server/ai/companionVoice.ts',
       'src/server/ai/dossierBody.ts',
       'src/server/ai/dossierHandler.ts',
       'src/server/ai/dossierPorts.ts',
@@ -468,6 +470,7 @@ describe('syncShared', () => {
     write('src/domain/shared/lists.ts', 'export const sum = 1;\n');
     write('src/domain/shared/other.ts', 'export const other = 1;\n');
     write('src/infrastructure/ai/jsonShape.ts', 'export const j = 1;\n');
+    write('src/infrastructure/ai/narrationReply.ts', 'export const n = 1;\n');
     write('src/infrastructure/ai/toolSchema.ts', 'export const ts = 1;\n');
     write('src/infrastructure/ai/scriptedGameMaster.ts', 'export const g = 1;\n');
     write('src/infrastructure/ai/unavailableGameMaster.ts', 'export const u = 1;\n');
@@ -497,7 +500,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(109);
+    expect(changed).toHaveLength(110);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -527,7 +530,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(109);
+    expect(outOfDate(root)).toHaveLength(110);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -539,7 +542,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(109);
-    expect(syncShared(root)).toHaveLength(109);
+    expect(outOfDate(root)).toHaveLength(110);
+    expect(syncShared(root)).toHaveLength(110);
   });
 });

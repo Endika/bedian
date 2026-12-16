@@ -12,6 +12,7 @@ import { buildPrompt, replySchema } from '../../../src/infrastructure/ai/jsonRep
 const end: GmTool = { name: 'end', description: 'End it', args: {} };
 
 const request = (over: Partial<GameMasterRequest> = {}): GameMasterRequest => ({
+  role: 'gm',
   context: [
     { kind: 'rules', content: 'R', cacheable: true },
     { kind: 'scene', content: 'S', cacheable: false },

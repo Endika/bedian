@@ -84,7 +84,11 @@ function setup(options: Options = {}) {
   rolls.addMember(CAMPAIGN, GM, 'gm');
   let time = Date.parse('2026-12-14T10:00:00.000Z');
   const clock = { now: () => new Date(time) };
-  const requests: { context: readonly ContextBlock[]; tools: readonly unknown[] }[] = [];
+  const requests: {
+    role: string;
+    context: readonly ContextBlock[];
+    tools: readonly unknown[];
+  }[] = [];
   const inserted: NewAiCall[] = [];
   const queries: { userId: string | null }[] = [];
   const logs: string[] = [];
@@ -273,6 +277,7 @@ describe('a turn with the scripted game master', () => {
         { kind: 'speech', speakerId: 'npc-1', text: 'Halt!' },
         { kind: 'narration', text: 'Aldara slips past the guard.' },
       ],
+      refused: false,
       spoke: [{ type: 'Spoke', speakerId: 'npc-1', text: 'Halt!' }],
       tools: [
         { id: 'm1', name: 'move_token', ok: true, data: { version: 8, cost: 10 } },
@@ -309,6 +314,12 @@ describe('what the model is given', () => {
       { kind: 'scene', content: 'S', cacheable: false },
     ]);
     expect(requests[0]?.tools).toBe(GM_TOOLS);
+  });
+
+  test('is the game master to the model, which reads its text strictly', async () => {
+    const { handler, requests } = setup();
+    await handler(GM, body());
+    expect(requests[0]?.role).toBe('gm');
   });
 
   test('a null input is asked for as null', async () => {
