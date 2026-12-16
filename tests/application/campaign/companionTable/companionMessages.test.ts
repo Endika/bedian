@@ -15,6 +15,8 @@ const WRITER: WriterError[] = [
   'invalid_reply',
   'timeout',
   'invalid_draft',
+  'not_configured',
+  'bridge_down',
   'network',
   'unknown',
 ];
@@ -24,9 +26,9 @@ describe('companionDraftMessage', () => {
     const messages = WRITER.map((error) => companionDraftMessage({ ok: false, error }));
     expect(
       new Set(
-        messages.filter((_, i) => WRITER[i] !== 'unavailable' && WRITER[i] !== 'invalid_reply'),
+        messages.filter((_, i) => WRITER[i] !== 'invalid_reply' && WRITER[i] !== 'bridge_down'),
       ).size,
-    ).toBe(7);
+    ).toBe(9);
     for (const message of messages) expect(message).not.toMatch(/dosier|modelo|Bedrock|Claude/i);
   });
 
@@ -69,9 +71,8 @@ describe('companionTurnMessage', () => {
     expect(new Set(errors.map((error) => companionTurnMessage(error, 'Ada'))).size).toBe(
       errors.length,
     );
-    expect(companionTurnMessage('unavailable', 'Ada')).toBe(
-      companionTurnMessage('invalid_reply', 'Ada'),
-    );
+    expect(companionTurnMessage('unavailable', 'Ada')).toMatch(/no está disponible ahora mismo/);
+    expect(companionTurnMessage('out_of_budget', 'Ada')).toMatch(/sin compañeros/);
   });
 
   test('a companion that is not on the board is asked to be placed, by name', () => {

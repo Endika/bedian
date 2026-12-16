@@ -35,7 +35,11 @@ describe('writerErrorMessage', () => {
   test.each<[WriterError, string]>([
     ['invalid_request', 'El máster no ha entendido la petición: revísala y vuelve a probar.'],
     ['not_found', 'Solo quien dirige la mesa puede pedirle un dosier a la IA.'],
-    ['unavailable', FOG],
+    [
+      'unavailable',
+      'La IA no está disponible ahora mismo: vuelve a probar dentro de un rato, o prepara el dosier a mano o desde el catálogo.',
+    ],
+    ['not_configured', 'La IA no está configurada en este entorno: no se puede usar aquí.'],
     ['invalid_reply', FOG],
     ['timeout', 'El máster se ha quedado pensando demasiado rato: inténtalo de nuevo.'],
     ['invalid_draft', 'La IA no ha conseguido un dosier válido; prueba con otra petición.'],
@@ -72,7 +76,10 @@ describe('mapWriterErrorMessage', () => {
       'El máster no ha entendido el lugar: revisa su nombre y su descripción y vuelve a probar.',
     ],
     ['not_found', 'Solo quien dirige la mesa puede pedirle un mapa a la IA.'],
-    ['unavailable', FOG],
+    [
+      'unavailable',
+      'La IA no está disponible ahora mismo: vuelve a probar dentro de un rato, o dibuja el mapa a mano en el editor.',
+    ],
     ['invalid_reply', FOG],
     ['timeout', 'El máster se ha quedado pensando demasiado rato: inténtalo de nuevo.'],
     [

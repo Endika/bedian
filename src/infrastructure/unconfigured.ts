@@ -16,6 +16,7 @@ import type { DiceGateway } from '../application/dice/DiceGateway';
 function noop(): void {}
 
 const UNAVAILABLE = { ok: false, error: 'network' } as const;
+const NO_AI = { ok: false, error: 'not_configured' } as const;
 
 export function createUnconfiguredAuth(): AuthGateway {
   return {
@@ -132,15 +133,15 @@ export function createUnconfiguredBoard(): BoardGateway {
 }
 
 export function createUnconfiguredGm(): GmGateway {
-  return { takeTurn: async () => UNAVAILABLE, takeCompanionTurn: async () => UNAVAILABLE };
+  return { takeTurn: async () => NO_AI, takeCompanionTurn: async () => NO_AI };
 }
 
 export function createUnconfiguredCopilot(): CopilotGateway {
   return {
-    ask: async () => UNAVAILABLE,
+    ask: async () => NO_AI,
     pending: async () => UNAVAILABLE,
-    approve: async () => UNAVAILABLE,
-    discard: async () => UNAVAILABLE,
+    approve: async () => NO_AI,
+    discard: async () => NO_AI,
     waiting: async () => UNAVAILABLE,
     narrations: async () => UNAVAILABLE,
     exportMine: async () => UNAVAILABLE,
@@ -148,12 +149,12 @@ export function createUnconfiguredCopilot(): CopilotGateway {
 }
 
 export function createUnconfiguredWriter(): CampaignWriter {
-  return { draft: async () => UNAVAILABLE, draftMap: async () => UNAVAILABLE };
+  return { draft: async () => NO_AI, draftMap: async () => NO_AI };
 }
 
 export function createUnconfiguredCompanions(): CompanionWriter {
   return {
-    draft: async () => UNAVAILABLE,
+    draft: async () => NO_AI,
     save: async () => UNAVAILABLE,
   };
 }

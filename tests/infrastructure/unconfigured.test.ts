@@ -87,13 +87,14 @@ test('the dice adapter answers network to everything', async () => {
   expect(await dice.exportSecretsMine()).toStrictEqual(network);
 });
 
-test('the copilot adapter answers network to everything', async () => {
+test('the copilot adapter has no AI, and answers network to the rest', async () => {
   const copilot = createUnconfiguredCopilot();
   const network = { ok: false, error: 'network' };
-  expect(await copilot.ask({} as never)).toStrictEqual(network);
+  const noAi = { ok: false, error: 'not_configured' };
+  expect(await copilot.ask({} as never)).toStrictEqual(noAi);
+  expect(await copilot.approve({} as never)).toStrictEqual(noAi);
+  expect(await copilot.discard('p')).toStrictEqual(noAi);
   expect(await copilot.pending('c')).toStrictEqual(network);
-  expect(await copilot.approve({} as never)).toStrictEqual(network);
-  expect(await copilot.discard('p')).toStrictEqual(network);
   expect(await copilot.waiting('c')).toStrictEqual(network);
   expect(await copilot.narrations('c')).toStrictEqual(network);
   expect(await copilot.exportMine()).toStrictEqual(network);
@@ -127,25 +128,27 @@ test('the assets adapter answers network to everything', async () => {
   expect(await assets.exportMine()).toStrictEqual(network);
 });
 
-test('the game master adapter answers network to everything', async () => {
+test('the game master adapter says there is no AI', async () => {
   const gm = createUnconfiguredGm();
-  const network = { ok: false, error: 'network' };
-  expect(await gm.takeTurn({} as never)).toStrictEqual(network);
-  expect(await gm.takeCompanionTurn({} as never)).toStrictEqual(network);
+  const noAi = { ok: false, error: 'not_configured' };
+  expect(await gm.takeTurn({} as never)).toStrictEqual(noAi);
+  expect(await gm.takeCompanionTurn({} as never)).toStrictEqual(noAi);
 });
 
-test('the campaign writer adapter answers network to everything', async () => {
-  expect(await createUnconfiguredWriter().draft({} as never)).toStrictEqual({
+test('the campaign writer adapter says there is no AI', async () => {
+  const writer = createUnconfiguredWriter();
+  const noAi = { ok: false, error: 'not_configured' };
+  expect(await writer.draft({} as never)).toStrictEqual(noAi);
+  expect(await writer.draftMap({} as never)).toStrictEqual(noAi);
+});
+
+test('the companions adapter has no AI to draft, and no network to save', async () => {
+  const companions = createUnconfiguredCompanions();
+  expect(await companions.draft({} as never)).toStrictEqual({ ok: false, error: 'not_configured' });
+  expect(await companions.save({} as never, {} as never)).toStrictEqual({
     ok: false,
     error: 'network',
   });
-});
-
-test('the companions adapter answers network to everything', async () => {
-  const companions = createUnconfiguredCompanions();
-  const network = { ok: false, error: 'network' };
-  expect(await companions.draft({} as never)).toStrictEqual(network);
-  expect(await companions.save({} as never, {} as never)).toStrictEqual(network);
 });
 
 test('the seats adapter answers network to everything', async () => {

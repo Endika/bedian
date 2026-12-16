@@ -118,9 +118,19 @@ describe('asking for a proposal', () => {
 
   test('a failure is told in the narrator voice and nothing is shown', async () => {
     const { copilot } = setup();
+    copilot.failure = 'invalid_reply';
+    fireEvent.click(screen.getByRole('button', { name: 'Pedir una propuesta' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/farfullado/);
+    expect(screen.queryByRole('heading', { name: 'Propuesta pendiente' })).toBeNull();
+  });
+
+  test('an AI that cannot answer now is told as such, and nothing is shown', async () => {
+    const { copilot } = setup();
     copilot.failure = 'unavailable';
     fireEvent.click(screen.getByRole('button', { name: 'Pedir una propuesta' }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/se ha perdido en la niebla/);
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /no está disponible ahora mismo/,
+    );
     expect(screen.queryByRole('heading', { name: 'Propuesta pendiente' })).toBeNull();
   });
 

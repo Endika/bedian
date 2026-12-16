@@ -1,4 +1,6 @@
-import { NETWORK_MESSAGE, UNKNOWN_MESSAGE } from '../../auth/messages';
+import { type AvailabilityError, isMomentFailure } from '../../ai/aiFailure';
+import { aiFailureMessage } from '../../ai/aiFailureMessages';
+import { UNKNOWN_MESSAGE } from '../../auth/messages';
 import type { WriterFailure } from './CampaignWriter';
 
 const FOG = 'El máster se ha perdido en la niebla: inténtalo de nuevo en un momento.';
@@ -13,23 +15,18 @@ type Job = {
 };
 
 const messages = (job: Job) => {
-  const budget = {
-    daily: `Hoy ya se ha gastado lo previsto para la IA: vuelve mañana, o ${job.instead}.`,
-    monthly: `Este mes ya se ha gastado lo previsto para la IA: vuelve el mes que viene, o ${job.instead}.`,
-    unknown: `Se ha gastado lo previsto para la IA: vuelve más tarde, o ${job.instead}.`,
-  } as const;
-  const others: Record<Exclude<WriterFailure['error'], 'out_of_budget'>, string> = {
+  const others: Record<Exclude<WriterFailure['error'], AvailabilityError>, string> = {
     invalid_request: job.invalidRequest,
     not_found: job.notFound,
-    unavailable: FOG,
     invalid_reply: FOG,
     timeout: 'El máster se ha quedado pensando demasiado rato: inténtalo de nuevo.',
     invalid_draft: job.invalidDraft,
-    network: NETWORK_MESSAGE,
     unknown: UNKNOWN_MESSAGE,
   };
   return ({ error, scope }: WriterFailure): string =>
-    error === 'out_of_budget' ? budget[scope ?? 'unknown'] : others[error];
+    isMomentFailure(error)
+      ? others[error]
+      : aiFailureMessage({ error, scope }, { instead: job.instead });
 };
 
 /** What to tell the game master when the AI could not draft the dossier. */

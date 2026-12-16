@@ -115,19 +115,19 @@ describe('takeTurn', () => {
     expect(await gateway.takeTurn(REQUEST)).toStrictEqual({ ok: false, error: 'unknown' });
   });
 
-  test('is a network error when the dev server has no token to give', async () => {
+  test('says the bridge is down when the dev server has no token to give', async () => {
     const { gateway, calls } = setup({ token: new Response('', { status: 404 }) });
-    expect(await gateway.takeTurn(REQUEST)).toStrictEqual({ ok: false, error: 'network' });
+    expect(await gateway.takeTurn(REQUEST)).toStrictEqual({ ok: false, error: 'bridge_down' });
     expect(calls).toHaveLength(1);
   });
 
-  test('is a network error when the bridge is not running', async () => {
+  test('says the bridge is down when nothing listens where it should', async () => {
     const { gateway } = setup({
       turn: async () => {
         throw new TypeError('fetch failed');
       },
     });
-    expect(await gateway.takeTurn(REQUEST)).toStrictEqual({ ok: false, error: 'network' });
+    expect(await gateway.takeTurn(REQUEST)).toStrictEqual({ ok: false, error: 'bridge_down' });
   });
 
   test('is unknown when the bridge answers ok with something that is not JSON', async () => {

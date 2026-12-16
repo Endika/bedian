@@ -17,6 +17,7 @@ const CODES = [
   'unavailable',
   'invalid_reply',
   'timeout',
+  'bridge_down',
 ] as const satisfies readonly GmError[];
 
 export function createSupabaseGm(api: SupabaseGmApi): GmGateway {
