@@ -1,5 +1,6 @@
 import { CREATURE_ICON_IDS } from '../../application/assets/creatureIcon';
 import { ICON_LICENSE, iconPageUrl, icons } from '../../content/icons';
+import { LICENSE_URL, SOURCE_URL } from '../../content/source';
 import { PageHeader } from '../layout/PageHeader';
 import './credits.css';
 
@@ -10,6 +11,14 @@ export function Credits() {
         title="Créditos"
         lead="Las imágenes y los textos de otras personas que hacen posible Bedian."
       />
+
+      <h2>Código fuente</h2>
+      <p>
+        Bedian es software libre con la licencia <a href={LICENSE_URL}>GNU AGPL 3.0</a>: puedes
+        leer, copiar y modificar su código en <a href={SOURCE_URL}>GitHub</a>. Si ofreces a otras
+        personas una versión modificada, también tienes que compartir su código con la misma
+        licencia.
+      </p>
 
       <h2>Iconos de criaturas</h2>
       <p>
