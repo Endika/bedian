@@ -12,7 +12,7 @@ import type { GridMap, Light } from '../../domain/board/GridMap';
 import { lightCell } from '../../domain/board/lights';
 import { drawAmbience, drawAmbienceGuide } from './drawAmbience';
 import { drawGlows, drawLightGlyphs, drawLightRings, drawTokens, GLOW_CAP } from './drawEntities';
-import { drawSoftFog, paintFog, SOFT_SCALE, softenFog } from './drawFog';
+import { drawHardFog, drawSoftFog, hiddenRects, paintFog, SOFT_SCALE, softenFog } from './drawFog';
 import {
   type BackgroundLayer,
   type DrawContext,
@@ -23,7 +23,7 @@ import {
   type Textures,
 } from './drawMap';
 import { drawOverlay, type Overlay } from './drawOverlay';
-import { createGlowReach } from './glowReach';
+import { type CellRect, createGlowReach } from './glowReach';
 import type { MakeSurface, Surface } from './textures';
 
 /** The glows are smooth, so they are drawn at half the size and stretched: a quarter of the pixels. */
@@ -84,7 +84,7 @@ export function createRenderer(make: MakeSurface): Renderer {
   let cache: Sized | null = null;
   let glow: Sized | null = null;
   let key: LayerKey | null = null;
-  let fogLayer: { shade: FogShade; look: string; soft: Sized } | null = null;
+  let fogLayer: { shade: FogShade; look: string; soft: Sized; hidden: CellRect[] } | null = null;
   const stats: RenderStats = { whole: 0, part: 0 };
   const glowReach = createGlowReach();
 
@@ -117,17 +117,17 @@ export function createRenderer(make: MakeSurface): Renderer {
   }
 
   /** The fog softened, drawn again only when the shade or its colour is not the one it was made from; null when no surface can be made. */
-  function softFog(shade: FogShade, palette: Palette, dark: boolean): Sized | null {
+  function softFog(shade: FogShade, palette: Palette, dark: boolean) {
     const look = `${palette.fog}|${dark}`;
-    if (fogLayer?.shade === shade && fogLayer.look === look) return fogLayer.soft;
+    if (fogLayer?.shade === shade && fogLayer.look === look) return fogLayer;
     const mask = make(shade.width, shade.height);
     const soft = make(shade.width * SOFT_SCALE, shade.height * SOFT_SCALE);
     if (!mask || !soft) return null;
     paintFog(mask.ctx, shade, palette, 1, dark);
     softenFog(soft.ctx, mask.canvas, shade);
     const kept = { ...soft, width: shade.width * SOFT_SCALE, height: shade.height * SOFT_SCALE };
-    fogLayer = { shade, look, soft: kept };
-    return kept;
+    fogLayer = { shade, look, soft: kept, hidden: hiddenRects(shade) };
+    return fogLayer;
   }
 
   function drawFogLayer(ctx: DrawContext, input: RenderInput, shade: FogShade, frame: Frame) {
@@ -135,9 +135,11 @@ export function createRenderer(make: MakeSurface): Renderer {
     ctx.save();
     ctx.scale(pixelRatio, pixelRatio);
     ctx.translate(view.x, view.y);
-    const soft = softFog(shade, palette, dark);
-    if (soft) drawSoftFog(ctx, soft.canvas, shade, view.cellPx);
-    else paintFog(ctx, shade, palette, view.cellPx, dark);
+    const layer = softFog(shade, palette, dark);
+    if (layer) {
+      drawSoftFog(ctx, layer.soft.canvas, shade, view.cellPx);
+      drawHardFog(ctx, layer.hidden, palette, view.cellPx);
+    } else paintFog(ctx, shade, palette, view.cellPx, dark);
     if (dark) drawMemoryTrace(ctx, input.map, frame, palette, shade);
     ctx.restore();
   }

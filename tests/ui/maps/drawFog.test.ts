@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import { fogShadeOf } from '../../../src/application/board/table/fogShade';
-import { drawSoftFog, paintFog, SOFT_SCALE, softenFog } from '../../../src/ui/maps/drawFog';
+import {
+  drawHardFog,
+  drawSoftFog,
+  hiddenRects,
+  paintFog,
+  SOFT_SCALE,
+  softenFog,
+} from '../../../src/ui/maps/drawFog';
 import { PALETTE, recordingContext } from './fakeContext';
 
 const shade = fogShadeOf(
@@ -63,5 +70,42 @@ describe('drawSoftFog', () => {
     expect(lay?.args).toStrictEqual([soft, 0, 0, 96, 64]);
     expect(lay?.smoothing).toBe('high');
     expect(ctx.imageSmoothingQuality).toBe('low');
+  });
+});
+
+describe('hiddenRects', () => {
+  test('are the unexplored cells only, not the remembered, the clear or the faint fog of the game master', () => {
+    expect(hiddenRects(shade)).toEqual([{ x: 0, y: 0, width: 1, height: 2 }]);
+    const master = fogShadeOf(['unexplored', 'explored'], 2, 1, {
+      unexplored: 110,
+      explored: 60,
+      visible: 0,
+    });
+    expect(hiddenRects(master)).toEqual([]);
+  });
+});
+
+describe('drawHardFog', () => {
+  test('after the soft layer, covers each unexplored cell of a clear, unexplored, unexplored row in full', () => {
+    const row = fogShadeOf(['visible', 'unexplored', 'unexplored'], 3, 1);
+    const ctx = recordingContext();
+    drawSoftFog(ctx, { soft: true } as unknown as CanvasImageSource, row, 10);
+    drawHardFog(ctx, hiddenRects(row), PALETTE, 10);
+    const names = ctx.calls.map((call) => call.name);
+    expect(names.indexOf('fillRect')).toBeGreaterThan(names.indexOf('drawImage'));
+    const squares = ctx.calls.filter((call) => call.name === 'fillRect');
+    expect(squares.map((call) => call.args)).toStrictEqual([[10, 0, 20, 10]]);
+    expect(squares.every((call) => call.alpha === 1 && call.fillStyle === 'fog')).toBe(true);
+  });
+
+  test('scales the blocks to the zoom, and leaves the context as it found it', () => {
+    const ctx = recordingContext();
+    ctx.globalAlpha = 0.5;
+    drawHardFog(ctx, [{ x: 2, y: 3, width: 4, height: 5 }], PALETTE, 7);
+    expect(ctx.calls.find((call) => call.name === 'fillRect')?.args).toStrictEqual([
+      14, 21, 28, 35,
+    ]);
+    expect(ctx.globalAlpha).toBe(0.5);
+    expect(ctx.calls.at(-1)?.name).toBe('restore');
   });
 });

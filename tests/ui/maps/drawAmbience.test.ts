@@ -68,13 +68,13 @@ describe('the whole of it', () => {
     }
   });
 
-  test('keeps the state: one save and one restore around the layers', () => {
+  test('keeps the state: a save and a restore around all and around each layer', () => {
     const map = mapOf(layer('rain', all(0, 60)), layer('dust', all(60, 90)));
     const calls = draw(map, 1);
     expect(calls[0]?.name).toBe('save');
     expect(calls.at(-1)?.name).toBe('restore');
-    expect(named(calls, 'save')).toHaveLength(1);
-    expect(named(calls, 'restore')).toHaveLength(1);
+    expect(named(calls, 'save')).toHaveLength(3);
+    expect(named(calls, 'restore')).toHaveLength(3);
   });
 
   test('draws the layers in order', () => {
@@ -219,7 +219,7 @@ describe('mist', () => {
 describe('rain', () => {
   test('is one path of slanted streaks stroked once, in light blue', () => {
     const calls = draw(mapOf(layer('rain', all(0, 100), 3)), 2.1);
-    expect(named(calls, 'beginPath')).toHaveLength(1);
+    expect(named(calls, 'beginPath')).toHaveLength(2);
     expect(named(calls, 'stroke')).toHaveLength(1);
     const stroke = named(calls, 'stroke')[0] as Call;
     expect(stroke.strokeStyle).toBe('#bcd4f2');
@@ -376,5 +376,36 @@ describe('the guide for the ambience tool', () => {
       (kind) => named(guide(mapOf(layer(kind, [0]))), 'fillRect')[0]?.fillStyle,
     );
     expect(colours).toStrictEqual(['#3f8fe8', '#9fb0bc', '#6a7fd6', '#d9a93a']);
+  });
+});
+
+describe('the clip of each layer', () => {
+  test('is set to the cells of the layer before anything is drawn, as one block per run', () => {
+    const map = mapOf(layer('mist', [21, 22, 41, 42]));
+    const calls = draw(map, 3);
+    const clip = calls.findIndex((c) => c.name === 'clip');
+    expect(clip).toBeGreaterThan(-1);
+    expect(calls.findIndex((c) => c.name === 'arc')).toBeGreaterThan(clip);
+    expect(named(calls.slice(0, clip), 'rect').map((c) => c.args)).toStrictEqual([
+      [40, 40, 80, 80],
+    ]);
+    expect(calls[clip - 1]?.name).toBe('rect');
+  });
+
+  test('is its own for every layer, and the blocks follow the zoom', () => {
+    const map = mapOf(layer('dust', [0]), layer('rain', [5, 6]));
+    const calls = draw(map, 1, frameOf(map, { cellPx: 10 }));
+    expect(named(calls, 'clip')).toHaveLength(2);
+    expect(named(calls, 'rect').map((c) => c.args)).toStrictEqual([
+      [0, 0, 10, 10],
+      [50, 0, 20, 10],
+    ]);
+  });
+
+  test('is worked out again when the map is of another width', () => {
+    const mist = layer('mist', [21]);
+    draw(mapOf(mist), 0);
+    const wide = { ...blankMap(10, 10), ambience: [mist] };
+    expect(named(draw(wide, 0), 'rect').map((c) => c.args)).toStrictEqual([[40, 80, 40, 40]]);
   });
 });
