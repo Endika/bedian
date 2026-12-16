@@ -453,17 +453,16 @@ describe('removeToken', () => {
 });
 
 describe('what players read of a disguised token', () => {
-  const disguised = {
-    ...toToken({
+  const readDisguised = () =>
+    toToken({
       ...TOKEN,
       label: 'La posadera',
       side: 'neutral',
       token_secrets: { copy_of: null, real_label: 'Doppelganger', real_side: 'foe' },
-    }),
-  };
+    });
 
   test('is read as the truth with the cover apart: the row holds the cover', () => {
-    expect(disguised).toMatchObject({
+    expect(readDisguised()).toMatchObject({
       label: 'Doppelganger',
       side: 'foe',
       cover: { label: 'La posadera', side: 'neutral' },
@@ -471,6 +470,7 @@ describe('what players read of a disguised token', () => {
   });
 
   test('is written as the cover alone, in the row that players read', () => {
+    const disguised = readDisguised();
     expect(toTokenRow(disguised)).toMatchObject({ label: 'La posadera', side: 'neutral' });
     expect(JSON.stringify(toTokenRow(disguised))).not.toContain('Doppelganger');
   });
@@ -486,6 +486,7 @@ describe('what players read of a disguised token', () => {
   test('the cover goes to the database function with the truth apart, and a token with none clears it', async () => {
     const { api, calls } = fakeApi({ rpc: { data: 5, error: null } });
     const store = createServerBoardStore(api);
+    const disguised = readDisguised();
     await store.coverToken(BOARD, disguised, 4, SIGHT);
     await store.coverToken(BOARD, { ...disguised, cover: null }, 4, SIGHT);
     expect(calls.map((call) => call[1])).toStrictEqual(['board_apply_cover', 'board_apply_cover']);
@@ -502,7 +503,12 @@ describe('what players read of a disguised token', () => {
 
   test('a patch writes the cover to the label and the side that players read', async () => {
     const { api, calls } = fakeApi({ rpc: { data: 5, error: null } });
-    await createServerBoardStore(api).patchToken(BOARD, { ...disguised, hidden: true }, 4, SIGHT);
+    await createServerBoardStore(api).patchToken(
+      BOARD,
+      { ...readDisguised(), hidden: true },
+      4,
+      SIGHT,
+    );
     expect(calls[0]?.[2]).toMatchObject({
       p_label: 'La posadera',
       p_side: 'neutral',
@@ -517,7 +523,9 @@ describe('what players read of a disguised token', () => {
     ['XX000', 'unavailable'],
   ] as const)('the error %s of the cover is %s', async (code, error) => {
     const { api } = fakeApi({ rpc: { data: null, error: { code } } });
-    expect(await createServerBoardStore(api).coverToken(BOARD, disguised, 4, SIGHT)).toStrictEqual({
+    expect(
+      await createServerBoardStore(api).coverToken(BOARD, readDisguised(), 4, SIGHT),
+    ).toStrictEqual({
       ok: false,
       error,
     });
