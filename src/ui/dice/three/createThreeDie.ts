@@ -2,6 +2,7 @@ import {
   AmbientLight,
   BufferGeometry,
   CanvasTexture,
+  Color,
   DirectionalLight,
   EdgesGeometry,
   Float32BufferAttribute,
@@ -15,9 +16,18 @@ import {
   SRGBColorSpace,
   WebGLRenderer,
 } from 'three';
+import { dieColorOf, inkOn } from '../../../application/dice/dieColor';
 import { type DieSides, dieShape } from '../../../application/dice/dieFaces';
 import { faceLayouts, type LabelVariant } from '../../../application/dice/dieLabels';
-import type { DieFrame, DieRenderer } from '../../../application/dice/dieScene';
+import {
+  cameraFov,
+  type DieFrame,
+  type DieRenderer,
+  LIFT,
+  pixelRatioFor,
+  ZONE_DEPTH,
+  ZONE_WIDTH,
+} from '../../../application/dice/dieScene';
 import { cross, dot, sub, type Vec3 } from '../../../application/dice/vector';
 import { ATLAS_SIZE, atlasColumns, type Paint, paintAtlas } from './paintAtlas';
 
@@ -26,14 +36,12 @@ export type GlRenderer = {
   render(scene: Scene, camera: PerspectiveCamera): void;
   setSize(width: number, height: number, updateStyle: boolean): void;
   setPixelRatio(ratio: number): void;
+  /** Gives the GPU context back: a browser keeps only a few alive, and the table has a board of its own. */
+  forceContextLoss(): void;
   dispose(): void;
 };
 
 const RADIUS = 0.85;
-const ZONE_WIDTH = 6;
-const ZONE_DEPTH = 4;
-const LIFT = 2.5;
-const MAX_PIXEL_RATIO = 2;
 
 /** A 2D canvas to paint the faces on, or null when the browser gives none (jsdom, for one). */
 export type AtlasFactory = () => { canvas: HTMLCanvasElement; paint: Paint } | null;
@@ -54,7 +62,13 @@ type Model = {
   rest: number;
 };
 
-function buildModel(sides: DieSides, labels: LabelVariant, makeAtlas: AtlasFactory): Model {
+function buildModel(
+  sides: DieSides,
+  labels: LabelVariant,
+  colorId: string,
+  makeAtlas: AtlasFactory,
+): Model {
+  const { body: bodyColor } = dieColorOf(colorId);
   const shape = dieShape(sides);
   const layouts = faceLayouts(sides, labels);
   const columns = atlasColumns(layouts.length);
@@ -90,12 +104,12 @@ function buildModel(sides: DieSides, labels: LabelVariant, makeAtlas: AtlasFacto
   const atlas = makeAtlas();
   let texture: CanvasTexture | null = null;
   if (atlas) {
-    paintAtlas(atlas.paint, sides, layouts);
+    paintAtlas(atlas.paint, sides, layouts, { body: bodyColor, ink: inkOn(bodyColor) });
     texture = new CanvasTexture(atlas.canvas);
     texture.colorSpace = SRGBColorSpace;
   }
   const material = new MeshStandardMaterial({
-    color: texture ? 0xffffff : 0xe8dcc0,
+    color: texture ? 0xffffff : new Color(bodyColor),
     roughness: 0.55,
     flatShading: true,
     map: texture,
@@ -124,7 +138,7 @@ export function createThreeDie(
   makeAtlas: AtlasFactory = defaultAtlas,
 ): DieRenderer {
   const gl = makeGl(canvas);
-  gl.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, MAX_PIXEL_RATIO));
+  gl.setPixelRatio(pixelRatioFor(1, 1, globalThis.devicePixelRatio));
 
   const scene = new Scene();
   scene.add(new AmbientLight(0xffffff, 0.8));
@@ -141,11 +155,11 @@ export function createThreeDie(
   const slots: { group: Group; body: Mesh; edges: LineSegments; model: string | null }[] = [];
   let last: readonly DieFrame[] = [];
 
-  const modelFor = (sides: DieSides, labels: LabelVariant): [string, Model] => {
-    const key = `${sides}:${labels}`;
+  const modelFor = (sides: DieSides, labels: LabelVariant, color: string): [string, Model] => {
+    const key = `${sides}:${labels}:${color}`;
     const known = models.get(key);
     if (known) return [key, known];
-    const built = buildModel(sides, labels, makeAtlas);
+    const built = buildModel(sides, labels, color, makeAtlas);
     models.set(key, built);
     return [key, built];
   };
@@ -167,7 +181,7 @@ export function createThreeDie(
     last = frames;
     frames.forEach((frame, index) => {
       const slot = slotAt(index);
-      const [key, model] = modelFor(frame.sides, frame.labels);
+      const [key, model] = modelFor(frame.sides, frame.labels, frame.color);
       if (slot.model !== key) {
         slot.body.geometry = model.body;
         slot.body.material = model.material;
@@ -196,7 +210,9 @@ export function createThreeDie(
     draw,
     resize(width, height) {
       camera.aspect = width / height;
+      camera.fov = cameraFov(camera.aspect);
       camera.updateProjectionMatrix();
+      gl.setPixelRatio(pixelRatioFor(width, height, globalThis.devicePixelRatio));
       gl.setSize(width, height, false);
       redraw();
     },
@@ -210,6 +226,7 @@ export function createThreeDie(
         model.texture?.dispose();
       }
       edgeMaterial.dispose();
+      gl.forceContextLoss();
       gl.dispose();
     },
   };

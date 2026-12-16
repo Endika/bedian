@@ -4,6 +4,8 @@ import { faceLayouts } from '../../../../src/application/dice/dieLabels';
 import { ATLAS_SIZE, atlasColumns, paintAtlas } from '../../../../src/ui/dice/three/paintAtlas';
 import { recordingPaint } from '../../../fakes/recordingPaint';
 
+const PAINT = { body: '#e8dcc0', ink: '#2b2217' };
+
 describe('atlasColumns', () => {
   test('is the side of the smallest square grid that holds the faces', () => {
     expect([4, 6, 8, 10, 12, 20].map(atlasColumns)).toEqual([2, 3, 3, 4, 4, 5]);
@@ -17,9 +19,16 @@ describe('atlasColumns', () => {
 });
 
 describe('paintAtlas', () => {
+  test('paints with the body and the ink it is given', () => {
+    const { paint, calls } = recordingPaint();
+    paintAtlas(paint, 6, faceLayouts(6, 'number'), { body: '#b3262e', ink: '#fffaf0' });
+    expect(calls[0]).toEqual(['fillRect', 0, 0, 512, 512, '#b3262e']);
+    expect(paint.fillStyle).toBe('#fffaf0');
+  });
+
   test('fills the body colour first, then draws the numbers in ink', () => {
     const { paint, calls } = recordingPaint();
-    paintAtlas(paint, 6, faceLayouts(6, 'number'));
+    paintAtlas(paint, 6, faceLayouts(6, 'number'), PAINT);
     expect(calls[0]).toEqual(['fillRect', 0, 0, 512, 512, '#e8dcc0']);
     expect(paint.fillStyle).toBe('#2b2217');
     expect(paint.textAlign).toBe('center');
@@ -29,7 +38,7 @@ describe('paintAtlas', () => {
   test('draws every number once, each in its own cell and between save and restore', () => {
     const { paint, calls } = recordingPaint();
     const layouts = faceLayouts(6, 'number');
-    paintAtlas(paint, 6, layouts);
+    paintAtlas(paint, 6, layouts, PAINT);
     const texts = calls.filter((c) => c[0] === 'fillText');
     expect(texts.map((c) => c[1]).sort()).toEqual(['1', '2', '3', '4', '5', '6']);
     for (const call of texts) expect(call.slice(2)).toEqual([0, 0]);
@@ -45,10 +54,15 @@ describe('paintAtlas', () => {
 
   test('moves a label off the middle up and to the right as the layout says (y is up)', () => {
     const { paint, calls } = recordingPaint();
-    paintAtlas(paint, 4, [
-      { value: 1, corners: [], labels: [{ text: '3', x: 0.5, y: 0.5, angle: 1 }] },
-      ...faceLayouts(4, 'number').slice(1),
-    ]);
+    paintAtlas(
+      paint,
+      4,
+      [
+        { value: 1, corners: [], labels: [{ text: '3', x: 0.5, y: 0.5, angle: 1 }] },
+        ...faceLayouts(4, 'number').slice(1),
+      ],
+      PAINT,
+    );
     const cell = 512 / 2;
     expect(calls[1]).toEqual(['save']);
     expect(calls[2]).toEqual([
@@ -63,7 +77,7 @@ describe('paintAtlas', () => {
     const sizes = Object.fromEntries(
       DIE_SIDES.map((sides) => {
         const { paint } = recordingPaint();
-        paintAtlas(paint, sides, faceLayouts(sides, 'number'));
+        paintAtlas(paint, sides, faceLayouts(sides, 'number'), PAINT);
         return [sides, paint.font];
       }),
     );

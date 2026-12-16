@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { BoardSummary, ViewAnswer } from '../../application/board/BoardGateway';
 import {
   fitView,
@@ -80,6 +80,9 @@ function secretMenuAt(view: View, screen: Size, mapWidth: number, edge: EdgeAddr
 const NO_SCREEN: Size = { width: 0, height: 0 };
 const fitInset = () => NO_INSET;
 
+/** What goes over the board, given the tokens it shows; the table puts its die there. */
+export type BoardOverlay = (tokens: readonly BoardToken[]) => ComponentChildren;
+
 type Props = {
   board: BoardSummary;
   campaignId: string;
@@ -89,10 +92,23 @@ type Props = {
   onHumanMove(): void;
   /** Goes with the tools of the game master in the bar over the board, so only the game master has it. */
   floating?: ComponentChildren;
+  /** Drawn over the map and its pieces, without taking clicks. */
+  overlay?: BoardOverlay | undefined;
+  /** Told when a board is on screen, and when it goes: the table keeps its die elsewhere while there is none. */
+  onShown?: ((shown: boolean) => void) | undefined;
 };
 
 /** One board of the table, as the person is shown it: loaded from the server, refreshed, and worked with their own pieces. */
-export function BoardStage({ board, campaignId, userId, role, onHumanMove, floating }: Props) {
+export function BoardStage({
+  board,
+  campaignId,
+  userId,
+  role,
+  onHumanMove,
+  floating,
+  overlay,
+  onShown,
+}: Props) {
   const [chosen, setChosen] = useState(GM_VIEWER);
   const seats = useSeats(campaignId, role === 'gm', REFRESH_MS);
   const viewer = activeViewer(role, chosen, seats);
@@ -120,6 +136,8 @@ export function BoardStage({ board, campaignId, userId, role, onHumanMove, float
       role={role}
       onHumanMove={onHumanMove}
       floating={floating}
+      overlay={overlay}
+      onShown={onShown}
       seats={seats}
       viewer={viewer}
       onViewer={setChosen}
@@ -146,6 +164,8 @@ function LoadedStage({
   role,
   onHumanMove,
   floating,
+  overlay,
+  onShown,
   seats,
   viewer,
   onViewer,
@@ -154,6 +174,12 @@ function LoadedStage({
   reload,
 }: LoadedProps) {
   const [attempt, setAttempt] = useState(0);
+  const shown = useRef(onShown);
+  shown.current = onShown;
+  useEffect(() => {
+    shown.current?.(true);
+    return () => shown.current?.(false);
+  }, []);
   const options = viewpointOptions(seats);
   const [seen, setSeen] = useState<View>(FIRST_VIEW);
   const [screen, setScreen] = useState<Size>(NO_SCREEN);
@@ -263,6 +289,7 @@ function LoadedStage({
           marquee={gm.group.marquee}
           landing={gm.group.landing}
         />
+        {overlay?.(view.tokens)}
         <div class="table-board-bar">
           {gm.isGm ? (
             <div class="table-board-start">

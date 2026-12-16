@@ -11,8 +11,10 @@ import {
   type RollMessage,
   type RollSecret,
 } from '../../application/dice/RollMessage';
-import { mayReadSecret, mergeTableLog } from '../../application/dice/tableLog';
+import { rollerPiece } from '../../application/dice/rollerToken';
+import { mayReadSecret, mergeTableLog, unseenRolls } from '../../application/dice/tableLog';
 import { withBase } from '../../application/navigation/paths';
+import type { BoardToken } from '../../domain/board/BoardToken';
 import type { GmMode } from '../../domain/campaign/tableSettings';
 import { useProfile } from '../auth/ProfileProvider';
 import { useSessionState } from '../auth/SessionProvider';
@@ -39,11 +41,16 @@ const LOG_REFRESH_MS = 5000;
 
 type Phase = 'idle' | 'waiting' | 'animating';
 
+/** A die to throw: what it shows, what goes to the log once it lands, and the secret that comes with it. */
+type Landing = Pick<Throw, 'logged' | 'secret'>;
+
+type Throw = { shown: OpenRoll; logged: RollMessage; secret?: RollSecret };
+
 type SeatProps = { campaignId: string; settingsPath: string; userId: string };
 
 function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   const { campaigns, dice } = useServices();
-  const { displayName } = useProfile();
+  const { displayName, dieColor } = useProfile();
   const [role, setRole] = useState<CampaignRole | null>(null);
   const [gmMode, setGmMode] = useState<GmMode | null>(null);
   const [turns, setTurns] = useState(0);
@@ -52,8 +59,23 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
   const [shakeSides, setShakeSides] = useState(20);
-  const [active, setActive] = useState<OpenRoll | null>(null);
+  // What the stage plays, and keeps showing once it has landed until it fades or the next one comes.
+  const [stage, setStage] = useState<Throw | null>(null);
+  // A throw made for others is in the air: it is not in the log yet.
+  const [flying, setFlying] = useState(false);
+  const [queue, setQueue] = useState<readonly Throw[]>([]);
+  const stageRef = useRef(stage);
+  stageRef.current = stage;
+  const flyingRef = useRef(flying);
+  flyingRef.current = flying;
+  const queueRef = useRef(queue);
+  queueRef.current = queue;
+  const [colors, setColors] = useState<Readonly<Record<string, string>>>({});
+  const seen = useRef(new Set<string>());
+  const hidden = useRef(false);
   const [log, setLog] = useState<readonly RollMessage[]>([]);
+  const listedOnce = useRef(false);
+  const [boardShown, setBoardShown] = useState(false);
   const [secrets, setSecrets] = useState<Readonly<Record<string, RollSecret>>>({});
   const secretsRef = useRef<Readonly<Record<string, RollSecret>>>({});
   const [revealError, setRevealError] = useState<string | null>(null);
@@ -92,46 +114,158 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
       ? (displayName ?? YOU)
       : (seats.find((seat) => seat.userId === roll.actorId)?.displayName ?? SOMEONE);
 
+  const land = ({ logged, secret }: Landing) => {
+    if (secret) {
+      secretsRef.current = { ...secretsRef.current, [logged.id]: secret };
+      setSecrets(secretsRef.current);
+    }
+    setLog((rolls) => mergeTableLog(rolls, [logged], userId));
+  };
+
+  const enqueue = (throws: readonly Throw[]) => {
+    queueRef.current = [...queueRef.current, ...throws];
+    setQueue(queueRef.current);
+  };
+
+  // What was thrown for others while someone rolls here is not lost: it goes to the log at once.
+  const dropSpectating = () => {
+    const thrown = flyingRef.current ? [stageRef.current as Throw] : [];
+    for (const roll of [...thrown, ...queueRef.current]) land(roll);
+    flyingRef.current = false;
+    queueRef.current = [];
+    setFlying(false);
+    setQueue([]);
+  };
+
   // Everyone's rolls, so a roll the gm reveals reaches the whole table; the secrets this person may read come with them.
-  // While a die is in the air the list waits: it would write the result into the log before it lands.
+  // While one of this person's own dice is in the air the list waits: it would write the result into the log before it lands.
   const refreshLog = async () => {
     if (phaseRef.current !== 'idle') return;
-    const listed = await dice.listTable(campaignId);
+    const [listed, palette] = await Promise.all([
+      dice.listTable(campaignId),
+      dice.tableDieColors(campaignId),
+    ]);
     if (!listed.ok || phaseRef.current !== 'idle') return;
-    setLog((held) => mergeTableLog(held, listed.value, userId));
+    if (palette.ok) setColors(palette.value);
+    // What others rolled since the last listing is thrown here too, from the same seed. The first
+    // listing is the history of the table, and a tab that was hidden missed the throws: both only log.
+    const quiet = !listedOnce.current || hidden.current;
+    listedOnce.current = true;
+    hidden.current = false;
+    const fresh = unseenRolls(seen.current, listed.value, userId);
+    for (const roll of listed.value) seen.current.add(roll.id);
+    const toThrow = quiet ? [] : fresh;
+    const open = toThrow.filter(isOpen);
+    const sealed = toThrow.filter((roll) => !isOpen(roll) && mayReadSecret(roll, userId, isGm));
+    const held = new Set(
+      [...(flyingRef.current ? [stageRef.current as Throw] : []), ...queueRef.current].map(
+        (thrown) => thrown.logged.id,
+      ),
+    );
+    for (const roll of [...open, ...sealed]) held.add(roll.id);
+    setLog((rolls) =>
+      mergeTableLog(
+        rolls,
+        listed.value.filter((roll) => !held.has(roll.id)),
+        userId,
+      ),
+    );
+    enqueue(open.map((roll) => ({ shown: roll, logged: roll })));
     const unread = listed.value.filter(
       (roll) => !secretsRef.current[roll.id] && mayReadSecret(roll, userId, isGm),
     );
     for (const roll of unread) {
       const secret = await dice.readSecret(roll.id);
-      if (secret.ok && secret.value) {
-        const kept = secret.value;
-        secretsRef.current = { ...secretsRef.current, [roll.id]: kept };
-        setSecrets(secretsRef.current);
+      const read = secret.ok ? secret.value : null;
+      if (!read) {
+        if (sealed.includes(roll)) land({ logged: roll });
+        continue;
       }
+      if (held.has(roll.id)) {
+        if (sealed.includes(roll)) {
+          enqueue([{ shown: { ...roll, result: read.result }, logged: roll, secret: read }]);
+        }
+        continue;
+      }
+      secretsRef.current = { ...secretsRef.current, [roll.id]: read };
+      setSecrets(secretsRef.current);
     }
   };
   useEffect(() => {
     refreshLog();
   }, [campaignId, isGm]);
   useRefreshWhileVisible(refreshLog, LOG_REFRESH_MS);
+  useEffect(() => {
+    const note = () => {
+      if (document.hidden) hidden.current = true;
+    };
+    document.addEventListener('visibilitychange', note);
+    return () => document.removeEventListener('visibilitychange', note);
+  }, []);
 
-  const settle = (roll: RollMessage) => {
-    setLog((rolls) => mergeTableLog(rolls, [roll], userId));
+  // The throws of others wait for the own die: only a roll of this person locks the tray.
+  useEffect(() => {
+    const [next, ...rest] = queue;
+    if (phase !== 'idle' || flying || !next) return;
+    flyingRef.current = true;
+    queueRef.current = rest;
+    setStage(next);
+    setFlying(true);
+    setQueue(rest);
+  }, [queue, flying, phase]);
+
+  const settle = (thrown: Landing) => {
+    land(thrown);
     setPhase('idle');
     setTurns((count) => count + 1);
   };
 
-  // A sealed roll is never thrown on the stage, which would draw its real face: the roller reads
-  // the result from the secret, and everyone else only sees the sealed card.
+  // Only a die on the stage lands, so there is a throw whenever this runs.
+  const landed = () => {
+    const done = stage as Throw;
+    if (phase === 'animating') {
+      settle(done);
+      return;
+    }
+    land(done);
+    flyingRef.current = false;
+    setFlying(false);
+  };
+
+  const thrown = phase === 'waiting' ? null : stage;
+  const colorOf = (roll: RollMessage | undefined) => {
+    if (!roll || roll.source === 'ai') return null;
+    return roll.actorId === userId ? dieColor : (colors[roll.actorId] ?? null);
+  };
+
+  const die = (overlay: boolean, tokens: readonly BoardToken[]) => (
+    <DieStage
+      overlay={overlay}
+      roll={thrown?.shown ?? null}
+      waiting={phase === 'waiting'}
+      waitingSides={shakeSides}
+      waitingColor={dieColor}
+      color={colorOf(thrown?.logged)}
+      piece={rollerPiece(
+        { actorId: thrown?.shown.actorId ?? userId, actorTokenId: thrown?.shown.actorTokenId },
+        tokens,
+        seats,
+      )}
+      onSettled={landed}
+    />
+  );
+
+  // A sealed roll is thrown only for the person who may read it, with the face from the secret; the
+  // log keeps the sealed card until it lands, and everyone else only ever sees that card.
   const keepSealed = async (roll: RollMessage) => {
     const secret = await dice.readSecret(roll.id);
-    if (secret.ok && secret.value) {
-      const kept = secret.value;
-      secretsRef.current = { ...secretsRef.current, [roll.id]: kept };
-      setSecrets(secretsRef.current);
+    const read = secret.ok ? secret.value : null;
+    if (!read) {
+      settle({ logged: roll });
+      return;
     }
-    settle(roll);
+    setStage({ shown: { ...roll, result: read.result }, logged: roll, secret: read });
+    setPhase('animating');
   };
 
   const reveal = async (roll: RollMessage) => {
@@ -153,6 +287,8 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
           userId={userId}
           gmMode={gmMode}
           turns={turns}
+          overlay={(tokens) => die(true, tokens)}
+          onShown={setBoardShown}
         />
       </section>
       <NarrationLog campaignId={campaignId} isGm={isGm} />
@@ -191,37 +327,33 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
                 </p>
               ) : null}
             </div>
-            <DieStage
-              roll={phase === 'waiting' ? null : active}
-              waiting={phase === 'waiting'}
-              waitingSides={shakeSides}
-              onSettled={() => active && settle(active)}
-            />
+            {boardShown ? null : die(false, [])}
             <DiceTray
               campaignId={campaignId}
               isGm={isGm}
               allowPhysical={allowPhysical}
               disabled={phase !== 'idle'}
               onStart={(spec) => {
-                setActive(null);
+                dropSpectating();
+                setStage(null);
                 setShakeSides(firstSides(spec));
                 setPhase('waiting');
               }}
               onResult={(roll) => {
                 if (roll.source === 'physical') {
                   // Real dice have nothing to throw: the log card is the whole answer.
-                  setActive(null);
-                  settle(roll);
+                  setStage(null);
+                  settle({ logged: roll });
                 } else if (isOpen(roll)) {
-                  setActive(roll);
+                  setStage({ shown: roll, logged: roll });
                   setPhase('animating');
                 } else {
-                  setActive(null);
+                  setStage(null);
                   keepSealed(roll);
                 }
               }}
               onFail={() => {
-                setActive(null);
+                setStage(null);
                 setPhase('idle');
               }}
             />

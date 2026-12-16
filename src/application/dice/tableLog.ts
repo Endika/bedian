@@ -26,3 +26,18 @@ export function mergeTableLog(
 /** Whether this person may read the secret of a sealed roll: a gm reads gm rolls, a roller their own self rolls. */
 export const mayReadSecret = (roll: RollMessage, userId: string, isGm: boolean) =>
   roll.result === null && (roll.visibility === 'gm' ? isGm : roll.actorId === userId);
+
+/**
+ * The rolls of others that this screen has not listed before, oldest first: the ones to throw (or
+ * to log, when they cannot be thrown). Rolls made with real dice have no die to throw, and a person
+ * sees their own rolls as they make them.
+ */
+export function unseenRolls(
+  seen: ReadonlySet<string>,
+  listed: readonly RollMessage[],
+  userId: string,
+): RollMessage[] {
+  return listed
+    .filter((roll) => !seen.has(roll.id) && roll.actorId !== userId && roll.source !== 'physical')
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+}

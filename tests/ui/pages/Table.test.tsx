@@ -271,14 +271,14 @@ describe('a hidden roll at the table', () => {
     fireEvent.click(screen.getByRole('button', { name: die }));
   };
 
-  test('is never thrown on the stage: the roller gets a card with the secret, an «Oculta» badge and the seal', async () => {
+  test('is thrown only for the roller, from the secret: the card keeps the secret, an «Oculta» badge and the seal', async () => {
     reduceMotion();
     const { auth, campaigns, dice, diceStore } = await seat();
     renderApp('/bedian/mesa', { auth, campaigns, dice });
     await choose('Para el máster');
     const log = screen.getByRole('log', { name: 'Tiradas' });
     await waitFor(() => expect(log.querySelector('.roll-card')).not.toBeNull());
-    expect(document.querySelector('.flat-die-value')).toBeNull();
+    expect(document.querySelector('.flat-die-value')?.textContent).toBe('2');
     expect(log.querySelector('.roll-card-total')?.textContent).toBe('Total: 2');
     expect([...log.querySelectorAll('.roll-badge')].map((n) => n.textContent?.trim())).toContain(
       'Oculta',
