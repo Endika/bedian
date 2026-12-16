@@ -38,7 +38,7 @@ describe.each(catalog.map((entry) => [entry.slug, entry] as const))('%s dossier'
 
   test('parses unchanged and fits in 24 KB', () => {
     const parsed = parseDossier(dossier);
-    expect(parsed).toEqual({ ok: true, dossier });
+    expect(parsed).toEqual({ ok: true, dossier, cleaned: [] });
     expect(new TextEncoder().encode(JSON.stringify(dossier)).length).toBeLessThanOrEqual(
       MAX_DOSSIER_BYTES,
     );
