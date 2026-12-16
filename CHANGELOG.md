@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.121.0](https://github.com/Endika/bedian/compare/v0.120.0...v0.121.0) (2026-12-16)
+
+
+### Features
+
+* **board:** search the bestiary for a new piece and the sheets to cast ([7233374](https://github.com/Endika/bedian/commit/7233374b4dd48c3ec4aa6a08919df29924ef6924))
+* **maps:** search the bestiary with an accessible combobox ([0e2cef7](https://github.com/Endika/bedian/commit/0e2cef7a72f6543b8180d3836e6dfba63fdc79df))
+
+
+### Bug Fixes
+
+* **search:** cover the highlight bounds and own the seat box text from the caller ([3110855](https://github.com/Endika/bedian/commit/3110855698587cfe8c379fe451967ea8cfcaec78))
+* **search:** keep the combobox highlight in range and drop the duplicated map styles ([9a83383](https://github.com/Endika/bedian/commit/9a8338337ba2e75b39e385f6638f0ce25803d922))
+
 ## [0.120.0](https://github.com/Endika/bedian/compare/v0.119.2...v0.120.0) (2026-12-16)
 
 
