@@ -629,6 +629,36 @@ describe('the links of the dossier', () => {
   });
 });
 
+describe('compactDossier', () => {
+  test('leaves out each link that holds nothing and keeps the ones that hold something', () => {
+    const base = makeDossier();
+    const place = base.places[0]!.id;
+    const compact = compactDossier(
+      makeDossier({
+        scenes: [{ ...base.scenes[0]!, placeIds: [place] }],
+        places: [{ ...base.places[0]!, mapId: null }],
+        encounters: [
+          { ...base.encounters[0]!, placeId: null, foeList: [{ monsterId: 'rat', count: 1 }] },
+          { ...base.encounters[0]!, id: id(8), placeId: place, foeList: [] },
+        ],
+      }),
+    );
+    expect(compact.scenes).toStrictEqual([{ ...oldShape(asJson().scenes)[0], placeIds: [place] }]);
+    expect(compact.places).toStrictEqual(oldShape(asJson().places));
+    expect(compact.encounters).toStrictEqual([
+      { ...oldShape(asJson().encounters)[0], foeList: [{ monsterId: 'rat', count: 1 }] },
+      { ...oldShape(asJson().encounters)[0], id: id(8), placeId: place },
+    ]);
+  });
+
+  test('keeps a text that is empty', () => {
+    const compact = compactDossier(
+      makeDossier({ scenes: [{ ...makeDossier().scenes[0]!, summary: '' }] }),
+    );
+    expect(compact.scenes).toStrictEqual([{ ...oldShape(asJson().scenes)[0], summary: '' }]);
+  });
+});
+
 describe('dropDanglingLinks', () => {
   test('keeps what points at a place of the dossier and drops the rest, with where it was', () => {
     const base = makeDossier();
