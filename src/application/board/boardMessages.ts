@@ -34,6 +34,8 @@ const MESSAGES: Record<BoardError, string> = {
     'La puerta queda lejos: acércate con una de tus fichas para abrirla o cerrarla.',
   not_a_door: 'Ahí no hay puerta que valga: solo piedra, o lo que lo parece.',
   door_locked: 'La puerta está cerrada con llave: hará falta una ganzúa o una buena excusa.',
+  forbidden: 'Eso solo puede hacerlo quien dirige la partida.',
+  not_a_secret_door: 'Esa puerta ya no es secreta: la mesa ha cambiado.',
   network: NETWORK_MESSAGE,
   unknown: UNKNOWN_MESSAGE,
 };

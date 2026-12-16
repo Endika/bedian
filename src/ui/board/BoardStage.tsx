@@ -14,6 +14,7 @@ import {
 } from '../../application/board/editor/viewport';
 import { buildScene } from '../../application/board/table/boardScene';
 import { centerOn, startView } from '../../application/board/table/centerView';
+import { edgeSegment } from '../../application/board/table/edgeSegment';
 import { MENU_WIDTH, menuHeight, menuPosition } from '../../application/board/table/menuPosition';
 import { GM_KEYBOARD_HELP, KEYBOARD_HELP } from '../../application/board/table/tableMessages';
 import { leaveNotice } from '../../application/board/table/tokenMenu';
@@ -28,6 +29,7 @@ import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import type { Seat } from '../../application/campaign/CampaignSeats';
 import { isCompanionToken } from '../../application/campaign/companionTable/companionRound';
 import type { BoardToken } from '../../domain/board/BoardToken';
+import type { EdgeAddress } from '../../domain/board/edges';
 import { EditorIcon } from '../maps/icons';
 import { FIRST_VIEW, MapCanvas } from '../maps/MapCanvas';
 import { Minimap } from '../maps/Minimap';
@@ -37,6 +39,7 @@ import './tableBoard.css';
 import { isNarrow, opensWide } from './opensWide';
 import { PieceOverlay } from './PieceOverlay';
 import { PiecesPanel } from './PiecesPanel';
+import { SecretDoorMenu } from './SecretDoorMenu';
 import { TokenMenu } from './TokenMenu';
 import { useBoardView } from './useBoardView';
 import { useGmTools } from './useGmTools';
@@ -60,6 +63,18 @@ function menuAt(view: View, screen: Size, token: BoardToken, items: number) {
     height: token.size * view.cellPx,
   };
   return menuPosition(box, { width: MENU_WIDTH, height: menuHeight(items) }, screen);
+}
+
+/** Where the choice for a secret door opens, beside the door as it is seen. */
+function secretMenuAt(view: View, screen: Size, mapWidth: number, edge: EdgeAddress) {
+  const { x1, y1, x2, y2 } = edgeSegment(mapWidth, edge);
+  const box = {
+    x: x1 * view.cellPx + view.x,
+    y: y1 * view.cellPx + view.y,
+    width: (x2 - x1) * view.cellPx,
+    height: (y2 - y1) * view.cellPx,
+  };
+  return menuPosition(box, { width: MENU_WIDTH, height: menuHeight(2) }, screen);
 }
 
 const NO_SCREEN: Size = { width: 0, height: 0 };
@@ -161,6 +176,7 @@ function LoadedStage({
     },
   });
   const stage = useRef<HTMLDivElement>(null);
+  const focusMap = () => stage.current?.querySelector('canvas')?.focus();
   const gm = useGmTools({
     board,
     campaignId,
@@ -173,7 +189,7 @@ function LoadedStage({
     control,
     lastMove,
     forgetMove: () => setLastMove(null),
-    focusMap: () => stage.current?.querySelector('canvas')?.focus(),
+    focusMap,
   });
   const status = useTransient(control.message, control.messageSeq, STATUS_MS);
   const menuStep = gm.menu.open?.step;
@@ -186,6 +202,7 @@ function LoadedStage({
   const helpId = `board-help-${board.id}`;
 
   const { map, mine } = scene;
+  const { secretDoor } = control;
   const zoomTo = (next: View) => setSeen(keepInReach(next, map, screen));
   return (
     <div class="table-board">
@@ -416,6 +433,19 @@ function LoadedStage({
             onRename={gm.menu.open.rename}
             onBack={gm.menu.back}
             onDismiss={gm.menu.dismiss}
+          />
+        ) : null}
+        {secretDoor ? (
+          <SecretDoorMenu
+            at={secretMenuAt(seen, screen, map.width, secretDoor)}
+            onChoose={(open) => {
+              control.reveal(secretDoor, open);
+              focusMap();
+            }}
+            onDismiss={() => {
+              control.dismissSecretDoor();
+              focusMap();
+            }}
           />
         ) : null}
         {gm.placing ? (

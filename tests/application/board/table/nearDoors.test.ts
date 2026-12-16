@@ -32,14 +32,30 @@ describe('the doors a token stands against', () => {
     map = withEdge(map, { x: 2, y: 2 }, { x: 3, y: 2 }, door);
     const found = nearDoors(viewOf(map), boardToken({ x: 2, y: 2 }));
     expect(found).toStrictEqual([
-      { edge: { axis: 'horizontal', index: horizontalIndex(6, 2, 2) }, state: 'open', side: 'up' },
+      {
+        edge: { axis: 'horizontal', index: horizontalIndex(6, 2, 2) },
+        state: 'open',
+        side: 'up',
+        secret: false,
+      },
       {
         edge: { axis: 'horizontal', index: horizontalIndex(6, 2, 3) },
         state: 'closed',
         side: 'down',
+        secret: false,
       },
-      { edge: { axis: 'vertical', index: verticalIndex(6, 2, 2) }, state: 'locked', side: 'left' },
-      { edge: { axis: 'vertical', index: verticalIndex(6, 3, 2) }, state: 'closed', side: 'right' },
+      {
+        edge: { axis: 'vertical', index: verticalIndex(6, 2, 2) },
+        state: 'locked',
+        side: 'left',
+        secret: false,
+      },
+      {
+        edge: { axis: 'vertical', index: verticalIndex(6, 3, 2) },
+        state: 'closed',
+        side: 'right',
+        secret: false,
+      },
     ]);
   });
 
@@ -49,6 +65,49 @@ describe('the doors a token stands against', () => {
     map = withEdge(map, { x: 1, y: 2 }, { x: 2, y: 2 }, { kind: 'secretDoor', state: 'closed' });
     map = withEdge(map, { x: 4, y: 4 }, { x: 4, y: 5 }, door);
     expect(nearDoors(viewOf(map), boardToken({ x: 2, y: 2 }))).toStrictEqual([]);
+  });
+
+  test('finds a secret door only when asked to, and says it is one', () => {
+    let map = withEdge(
+      openMap(6, 6),
+      { x: 1, y: 2 },
+      { x: 2, y: 2 },
+      {
+        kind: 'secretDoor',
+        state: 'locked',
+      },
+    );
+    map = withEdge(map, { x: 2, y: 2 }, { x: 3, y: 2 }, door);
+    const token = boardToken({ x: 2, y: 2 });
+    expect(nearDoors(viewOf(map), token, true)).toStrictEqual([
+      {
+        edge: { axis: 'vertical', index: verticalIndex(6, 2, 2) },
+        state: 'locked',
+        side: 'left',
+        secret: true,
+      },
+      {
+        edge: { axis: 'vertical', index: verticalIndex(6, 3, 2) },
+        state: 'closed',
+        side: 'right',
+        secret: false,
+      },
+    ]);
+    expect(nearDoors(viewOf(map), token, false)).toHaveLength(1);
+    expect(nearDoors(viewOf(map), token)).toHaveLength(1);
+  });
+
+  test('a secret door that is not touched is left out even for the game master', () => {
+    const map = withEdge(
+      openMap(6, 6),
+      { x: 4, y: 4 },
+      { x: 4, y: 5 },
+      {
+        kind: 'secretDoor',
+        state: 'closed',
+      },
+    );
+    expect(nearDoors(viewOf(map), boardToken({ x: 2, y: 2 }), true)).toStrictEqual([]);
   });
 
   test('a big token touches the doors along all its sides', () => {
@@ -65,8 +124,18 @@ describe('the doors a token stands against', () => {
 });
 
 describe('choosing a door', () => {
-  const up: NearDoor = { edge: { axis: 'horizontal', index: 1 }, state: 'closed', side: 'up' };
-  const left: NearDoor = { edge: { axis: 'vertical', index: 2 }, state: 'open', side: 'left' };
+  const up: NearDoor = {
+    edge: { axis: 'horizontal', index: 1 },
+    state: 'closed',
+    side: 'up',
+    secret: false,
+  };
+  const left: NearDoor = {
+    edge: { axis: 'vertical', index: 2 },
+    state: 'open',
+    side: 'left',
+    secret: false,
+  };
 
   test('with no door there is nothing to work', () => {
     expect(chooseDoor([], 'up')).toStrictEqual({ ok: false, reason: 'none' });

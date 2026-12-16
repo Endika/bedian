@@ -2,11 +2,14 @@ import { type Cell, type EdgeAddress, horizontalCount, verticalCount } from './e
 import { footprintCells } from './footprint';
 import type { Edge, GridMap, MapToken } from './GridMap';
 
-export type DoorAction = 'open' | 'close';
+/** What can be asked of a door; the two that reveal are for a secret door and for the game master. */
+export type DoorAction = 'open' | 'close' | 'reveal' | 'reveal_open';
+
+type PlainDoor = Extract<Edge, { kind: 'door' }>;
 
 export type DoorResult =
-  | { ok: true; edge: Edge; changed: boolean }
-  | { ok: false; reason: 'not_a_door' | 'locked' };
+  | { ok: true; edge: PlainDoor; changed: boolean }
+  | { ok: false; reason: 'not_a_door' | 'locked' | 'not_secret' };
 
 const isInteger = Number.isInteger;
 
@@ -63,13 +66,25 @@ export function touchesEdge(map: GridMap, token: MapToken, address: EdgeAddress)
 }
 
 /**
- * What opening or closing the edge does. Only a plain door can be worked: a secret door is no door
- * to whoever has not found it, and one that is locked does not move for either action. A door that
- * is already as asked stays as it is and is said not to have changed.
+ * What the action does to the edge. Only a plain door can be opened or closed: a secret door is no door
+ * to whoever has not found it, and one that is locked does not move for either action. A door that is
+ * already as asked is said not to have changed.
  */
 export function workDoor(edge: Edge, action: DoorAction): DoorResult {
+  if (action === 'reveal' || action === 'reveal_open')
+    return revealDoor(edge, action === 'reveal_open');
   if (edge.kind !== 'door') return { ok: false, reason: 'not_a_door' };
   if (edge.state === 'locked') return { ok: false, reason: 'locked' };
   const state = action === 'open' ? 'open' : 'closed';
   return { ok: true, edge: { kind: 'door', state }, changed: edge.state !== state };
+}
+
+/**
+ * A secret door found: it becomes a plain door that keeps its state. Asked to open it as well, a closed
+ * one opens and a locked one stays locked, as any locked door does.
+ */
+function revealDoor(edge: Edge, open: boolean): DoorResult {
+  if (edge.kind !== 'secretDoor') return { ok: false, reason: 'not_secret' };
+  const state = open && edge.state === 'closed' ? 'open' : edge.state;
+  return { ok: true, edge: { kind: 'door', state }, changed: true };
 }

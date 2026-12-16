@@ -8,8 +8,10 @@ import {
   sendDoor,
   sendMove,
   sendPlace,
+  sendReveal,
   sendUndo,
 } from '../../../../src/application/board/table/tableActions';
+import { REVEAL_UNSUPPORTED_MESSAGE } from '../../../../src/application/board/table/tableMessages';
 import { boardToken } from '../../../server/board/boardFixtures';
 
 const edge = { axis: 'horizontal', index: 5 } as const;
@@ -307,5 +309,50 @@ describe('sending a move back', () => {
     const failure: BoardFailure = { ok: false, error: 'token_not_found' };
     const outcome = await sendUndo(gateway({ move: async () => failure }), 'b1', plan());
     expect(outcome.reload).toBe(true);
+  });
+});
+
+describe('finding a secret door', () => {
+  const answer = (state: 'open' | 'closed' | 'locked') =>
+    vi.fn(async () => ({ ok: true as const, value: { version: 10, edge, state } }));
+
+  test('asks to reveal, and says it was found', async () => {
+    const door = answer('closed');
+    const outcome = await sendReveal(gateway({ door }), 'b1', edge, false);
+    expect(door).toHaveBeenCalledWith({ boardId: 'b1', edge, action: 'reveal' });
+    expect(outcome).toStrictEqual({
+      message: 'Has descubierto la puerta secreta.',
+      reload: true,
+      version: 10,
+    });
+  });
+
+  test('asks to reveal and open, and says both were done', async () => {
+    const door = answer('open');
+    const outcome = await sendReveal(gateway({ door }), 'b1', edge, true);
+    expect(door).toHaveBeenCalledWith({ boardId: 'b1', edge, action: 'reveal_open' });
+    expect(outcome.message).toBe('Has descubierto y abierto la puerta secreta.');
+  });
+
+  test('a locked one is found and said to stay locked', async () => {
+    const outcome = await sendReveal(gateway({ door: answer('locked') }), 'b1', edge, true);
+    expect(outcome.message).toContain('sigue cerrada');
+  });
+
+  test('a function that does not know the action is told apart from any other refusal', async () => {
+    const failure: BoardFailure = { ok: false, error: 'invalid_request' };
+    const outcome = await sendReveal(gateway({ door: async () => failure }), 'b1', edge, false);
+    expect(outcome).toStrictEqual({ message: REVEAL_UNSUPPORTED_MESSAGE, reload: false });
+  });
+
+  test.each([
+    ['forbidden', false],
+    ['not_a_secret_door', true],
+    ['stale_version', true],
+    ['network', false],
+  ] as const)('a refusal %s says why (reload: %s)', async (error, reload) => {
+    const failure: BoardFailure = { ok: false, error };
+    const outcome = await sendReveal(gateway({ door: async () => failure }), 'b1', edge, true);
+    expect(outcome).toStrictEqual({ message: boardFailureMessage(failure), reload });
   });
 });

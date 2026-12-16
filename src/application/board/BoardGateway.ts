@@ -2,7 +2,7 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import type { DoorAction } from '../../domain/board/doors';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import type { FogMemory } from '../../domain/board/fog/FogMemory';
-import type { GridMap, SizeCategory, TokenSide } from '../../domain/board/GridMap';
+import type { DoorState, GridMap, SizeCategory, TokenSide } from '../../domain/board/GridMap';
 import type { MoveReason } from '../../domain/board/MoveError';
 
 export type BoardError =
@@ -28,6 +28,8 @@ export type BoardError =
   | 'too_far_from_door'
   | 'not_a_door'
   | 'door_locked'
+  | 'forbidden'
+  | 'not_a_secret_door'
   | 'network'
   | 'unknown';
 
@@ -52,7 +54,7 @@ export type MoveAnswer = { version: number; cost: number; tokens: BoardToken[] }
 
 export type DoorRequest = { boardId: string; edge: EdgeAddress; action: DoorAction };
 
-export type DoorAnswer = { version: number; edge: EdgeAddress; state: 'open' | 'closed' };
+export type DoorAnswer = { version: number; edge: EdgeAddress; state: DoorState };
 
 /** A token the game master makes up: the server gives it its id and makes its size from its category. */
 export type CustomTokenSpec = {

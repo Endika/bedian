@@ -104,6 +104,8 @@ describe('move', () => {
     'too_far_from_door',
     'not_a_door',
     'door_locked',
+    'forbidden',
+    'not_a_secret_door',
   ])('reads the code %s of a refusal', async (code) => {
     const { gateway } = fakeApi({ error: httpError({ error: code }) });
     expect(await gateway.move(MOVE)).toStrictEqual({ ok: false, error: code });

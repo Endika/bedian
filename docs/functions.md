@@ -206,13 +206,22 @@ included) and the tokens, and takes nothing from the client but the cells it wan
 7. The answer is `{ version, cost, tokens }`, the tokens cut down to what the person may see after the
    move (`tokensFor`): a foe that has left sight is no longer in it, in the same reply.
 
-`door { boardId, edge: { axis, index }, action: 'open' | 'close' }`: a player needs a token of their own
+`door { boardId, edge: { axis, index }, action: 'open' | 'close' | 'reveal' | 'reveal_open' }`: a player needs a token of their own
 beside the edge (`403 too_far_from_door`, checked before looking at what is there, so asking from afar
 tells nothing). A secret door answers `422 not_a_door`, as a wall does; a locked door `422 door_locked`,
 for everyone. A door already as asked is not written. A change saves the whole map and the projection for
 players (`projectMapForPlayers`) in one call, `board_apply_door`, and answers `{ version, edge, state }`.
 The same call records the sight of the party through the doors as they now are (fog and `visible_to_party`,
 as in step 5 above); a door left as it was writes nothing.
+
+`door` also takes `action: 'reveal' | 'reveal_open'`, for the game master only (`403 forbidden` for a player, beside the
+edge or not, checked before looking at what is there): the secret door at the edge becomes a plain door that keeps its
+state (closed stays closed, locked stays locked) in the whole map and in the projection for players, so everyone sees a
+door from then on. `reveal_open` also opens it if it was closed; a locked one is found and stays locked and closed,
+and the answer's `state` says `locked`. It works from anywhere, and it records the sight of the party as for an opened
+door. An edge that holds no secret door answers `422 not_a_secret_door`. `board_apply_door` needs no change: it
+replaces the snapshot and the secret copy as a whole. A function that predates these actions refuses them with
+`400 invalid_request`, and the table says so instead of failing.
 
 `view-as { boardId, as: 'party' | <member id> }`: the `gm` of the campaign of the board may ask as the party or as
 any member; a player may ask only as `'party'`, which is what they are shown (this is how the table loads a

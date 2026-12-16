@@ -8,21 +8,26 @@ import { edgeSegment } from './edgeSegment';
 
 export type Side = 'up' | 'down' | 'left' | 'right';
 
-/** A door a token stands against, and on which side of it. */
-export type NearDoor = { edge: EdgeAddress; state: DoorState; side: Side };
+/** A door a token stands against, and on which side of it; `secret` for one that nobody has found yet. */
+export type NearDoor = { edge: EdgeAddress; state: DoorState; side: Side; secret: boolean };
 
-/** The doors that a token touches: the ones it can open or close from where it stands. */
-export function nearDoors(view: ViewAnswer, token: BoardToken): NearDoor[] {
+/**
+ * The doors that a token touches: the ones it can open or close from where it stands, and with
+ * `withSecret` the secret ones too, which only the game master sees.
+ */
+export function nearDoors(view: ViewAnswer, token: BoardToken, withSecret = false): NearDoor[] {
   const { map } = view;
   const mapToken = toMapToken(token);
   const found: NearDoor[] = [];
   const scan = (axis: EdgeAddress['axis']) => {
     for (const [index, edge] of map.edges[axis].entries()) {
-      if (edge.kind !== 'door' || !touchesEdge(map, mapToken, { axis, index })) continue;
+      const secret = edge.kind === 'secretDoor';
+      if (!(edge.kind === 'door' || (secret && withSecret))) continue;
+      if (!touchesEdge(map, mapToken, { axis, index })) continue;
       const { x1, y1 } = edgeSegment(map.width, { axis, index });
       const side: Side =
         axis === 'horizontal' ? (y1 <= token.y ? 'up' : 'down') : x1 <= token.x ? 'left' : 'right';
-      found.push({ edge: { axis, index }, state: edge.state, side });
+      found.push({ edge: { axis, index }, state: edge.state, side, secret });
     }
   };
   scan('horizontal');

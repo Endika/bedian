@@ -24,6 +24,9 @@ const MAX_COORDINATE = 10_000;
 const MAX_VERSION = 2 ** 31 - 1;
 
 export type MoveBody = { boardId: string; tokenId: string; path: Cell[]; version: number };
+const DOOR_ACTIONS: readonly unknown[] = ['open', 'close', 'reveal', 'reveal_open'];
+const isDoorAction = (value: unknown): value is DoorAction => DOOR_ACTIONS.includes(value);
+
 export type DoorBody = { boardId: string; edge: EdgeAddress; action: DoorAction };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -76,7 +79,7 @@ function readEdge(value: unknown): EdgeAddress | null {
 export function parseDoorBody(body: unknown): DoorBody | null {
   if (!isRecord(body)) return null;
   const { boardId, edge, action } = body;
-  if (!isUuid(boardId) || (action !== 'open' && action !== 'close')) return null;
+  if (!isUuid(boardId) || !isDoorAction(action)) return null;
   const address = readEdge(edge);
   return address ? { boardId: boardId.toLowerCase(), edge: address, action } : null;
 }

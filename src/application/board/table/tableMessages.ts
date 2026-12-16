@@ -1,10 +1,24 @@
+import type { DoorState } from '../../../domain/board/GridMap';
+
 /** What the table says aloud, and shows, of a move or a door that the server accepted. */
 /** `mover` names the token when it is not the person's own, as when the game master moves it. */
 export const movedMessage = (cost: number, mover: string | null): string =>
   mover === null ? `Te mueves ${cost} pies.` : `${mover} se mueve ${cost} pies.`;
 
-export const doorMessage = (state: 'open' | 'closed'): string =>
+export const doorMessage = (state: DoorState): string =>
   state === 'open' ? 'Puerta abierta.' : 'Puerta cerrada.';
+
+/** What the game master hears on finding a secret door, and on opening it as well when it was asked. */
+export const revealMessage = (opened: boolean, state: DoorState): string => {
+  if (!opened) return 'Has descubierto la puerta secreta.';
+  return state === 'open'
+    ? 'Has descubierto y abierto la puerta secreta.'
+    : 'Has descubierto la puerta secreta, pero está cerrada con llave y sigue cerrada.';
+};
+
+/** A function that does not yet know how to reveal a door refuses the request as malformed. */
+export const REVEAL_UNSUPPORTED_MESSAGE =
+  'El servidor aún no sabe descubrir puertas secretas: vuelve a intentarlo en unos minutos.';
 
 export const NO_ROUTE_MESSAGE = 'No hay camino hasta ahí.';
 export const FAR_DOOR_MESSAGE = 'Acércate a la puerta.';
@@ -36,7 +50,7 @@ export const PLACING_CANCELLED_MESSAGE = 'Has dejado de colocar la ficha.';
 
 /** What the keyboard does at the table for the game master, who may pick any token. */
 export const GM_KEYBOARD_HELP =
-  'Con el teclado: Intro elige una ficha y, otra vez, pasa a la siguiente (con Mayús, a la anterior), las flechas la mueven una casilla, M abre su menú, P abre o cierra la puerta de al lado y Escape suelta la ficha. Para varias fichas: S suma o quita al grupo la ficha elegida, y con el ratón Mayús y clic o Mayús y un recuadro; Ctrl y C copia el grupo, Ctrl y X lo corta y Ctrl y V lo pega: las flechas mueven las fichas pegadas, Intro las pega y Escape lo deja; Escape también suelta el grupo.';
+  'Con el teclado: Intro elige una ficha y, otra vez, pasa a la siguiente (con Mayús, a la anterior), las flechas la mueven una casilla, M abre su menú, P abre o cierra la puerta de al lado (o descubre una secreta), y Escape suelta la ficha. Para varias fichas: S suma o quita al grupo la ficha elegida, y con el ratón Mayús y clic o Mayús y un recuadro; Ctrl y C copia el grupo, Ctrl y X lo corta y Ctrl y V lo pega: las flechas mueven las fichas pegadas, Intro las pega y Escape lo deja; Escape también suelta el grupo.';
 
 export const undoneMessage = (label: string): string =>
   `Movimiento deshecho: ${label} vuelve a su casilla.`;

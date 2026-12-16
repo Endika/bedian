@@ -72,7 +72,7 @@ export const copyAnswerFromJson = (raw: unknown): CopyAnswer | null => readOrNul
 const doorAnswer = shape({
   version: integer,
   edge: shape({ axis: literal('horizontal', 'vertical'), index: integer }),
-  state: literal('open', 'closed'),
+  state: literal('open', 'closed', 'locked'),
 });
 
 /** The answer of a move as the function sends it, or null if it is not exactly that. */
