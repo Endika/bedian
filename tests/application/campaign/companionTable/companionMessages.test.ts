@@ -50,7 +50,7 @@ describe('companionSaveMessage', () => {
   });
 
   test('has a message for every seat error', () => {
-    for (const error of ['invalid_invitation', 'network', 'unknown'] as const) {
+    for (const error of ['invalid_invitation', 'own_campaign', 'network', 'unknown'] as const) {
       expect(companionSaveMessage(error)).not.toBe('');
     }
   });

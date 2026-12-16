@@ -193,6 +193,11 @@ describe('mapInviteError', () => {
     expect(mapInviteError({ code: '23514' })).toBe('invalid_invitation');
   });
 
+  test('the gm of the table is told the invitation is to their own', () => {
+    expect(mapInviteError({ code: 'BD001' })).toBe('own_campaign');
+    expect(mapSeatError({ code: 'BD001' })).toBe('unknown');
+  });
+
   test('the rest is as for any seat call', () => {
     expect(mapInviteError({ code: '42501' })).toBe('forbidden');
     expect(mapInviteError(new TypeError('x'))).toBe('network');

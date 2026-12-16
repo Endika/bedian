@@ -257,13 +257,15 @@ describe('signed in', () => {
     expect(await screen.findByText(/dragón se ha comido/)).toBeTruthy();
   });
 
-  test('the gm of the table cannot take a seat at it', async () => {
+  test('the gm of the table is sent to sit from the seats instead', async () => {
     const world = await seatsWorld();
-    const { seats } = await world.table(ME, ['player']);
+    const { id, seats } = await world.table(ME, ['player']);
     const token = value(await world.store.as(ME).createInvite(seats[0] as string));
     renderApp(`${PATH}#${token}`, world.props);
     fireEvent.click(await screen.findByRole('button', { name: 'Unirme' }));
-    expect(await screen.findByText(/Este pergamino ha caducado/)).toBeTruthy();
+    expect(await screen.findByText(/siéntate desde Plazas con "Sentarme aquí"/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Unirme' })).toBeNull();
+    expect(world.store.rows(id)[0]?.userId).toBeNull();
   });
 
   test('the token is gone from the tab once it has been used', async () => {

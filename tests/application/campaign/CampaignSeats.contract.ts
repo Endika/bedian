@@ -231,9 +231,20 @@ export function describeCampaignSeats(name: string, makeFixture: () => SeatFixtu
       });
 
       test('the gm cannot take a seat at their own table', async () => {
-        const { fixture, ids } = await table(['player']);
+        const { fixture, campaignId, ids } = await table(['player']);
         const token = value(await fixture.as(GM).createInvite(ids[0] as string));
-        expect(await fixture.as(GM).acceptInvite(token)).toStrictEqual(fail('invalid_invitation'));
+        expect(await fixture.as(GM).acceptInvite(token)).toStrictEqual(fail('own_campaign'));
+        await sit(fixture, campaignId, ids[0] as string, BEN);
+      });
+
+      test('the gm is not told of an invitation that is no longer good', async () => {
+        const { fixture, ids } = await table(['player']);
+        const old = value(await fixture.as(GM).createInvite(ids[0] as string));
+        value(await fixture.as(GM).createInvite(ids[0] as string));
+        expect(await fixture.as(GM).acceptInvite(old)).toStrictEqual(fail('invalid_invitation'));
+        expect(await fixture.as(GM).acceptInvite('x'.repeat(43))).toStrictEqual(
+          fail('invalid_invitation'),
+        );
       });
 
       test('nobody takes a second seat at the same table', async () => {
@@ -386,6 +397,73 @@ export function describeCampaignSeats(name: string, makeFixture: () => SeatFixtu
         expect(castable).toHaveLength(3);
         expect(await fixture.as(BEN).listCastable(campaignId)).toStrictEqual(fail('forbidden'));
         expect(await fixture.as('zoe').listCastable(campaignId)).toStrictEqual(fail('forbidden'));
+      });
+    });
+
+    describe('the gm sits at their own table', () => {
+      test('takes a free person seat, keeps the table, and offers their own sheets', async () => {
+        const { fixture, campaignId, ids } = await table(['player', 'player']);
+        const mine = await fixture.character(GM, 'srd-5.2');
+        await fixture.character(GM, 'other-rules');
+        expect(value(await fixture.as(GM).listCastable(campaignId))).toStrictEqual([]);
+        value(await fixture.as(GM).takeSeat(ids[0] as string));
+        expect(fixture.roleOf(campaignId, GM)).toBe('gm');
+        expect(value(await fixture.as(GM).list(campaignId))[0]).toMatchObject({
+          userId: GM,
+          isMe: true,
+        });
+        expect(value(await fixture.as(GM).listCastable(campaignId))).toMatchObject([
+          { seatId: ids[0], characterId: mine },
+        ]);
+        value(await fixture.as(GM).assignCharacter(ids[0] as string, mine));
+      });
+
+      test('takes the seat of an open invitation, which then no longer works', async () => {
+        const { fixture, ids } = await table(['player']);
+        const token = value(await fixture.as(GM).createInvite(ids[0] as string));
+        value(await fixture.as(GM).takeSeat(ids[0] as string));
+        expect(await fixture.as(BEN).acceptInvite(token)).toStrictEqual(fail('invalid_invitation'));
+      });
+
+      test('holds one person seat only', async () => {
+        const { fixture, ids } = await table(['player', 'player']);
+        value(await fixture.as(GM).takeSeat(ids[0] as string));
+        expect(await fixture.as(GM).takeSeat(ids[1] as string)).toStrictEqual(fail('invalid'));
+        expect(await fixture.as(GM).takeSeat(ids[0] as string)).toStrictEqual(fail('invalid'));
+      });
+
+      test('does not take an AI seat or one somebody holds', async () => {
+        const { fixture, campaignId, ids } = await table(['player', 'ai']);
+        await sit(fixture, campaignId, ids[0] as string, BEN);
+        expect(await fixture.as(GM).takeSeat(ids[0] as string)).toStrictEqual(fail('invalid'));
+        expect(await fixture.as(GM).takeSeat(ids[1] as string)).toStrictEqual(fail('invalid'));
+      });
+
+      test('is for the gm of that table alone', async () => {
+        const { fixture, campaignId, ids } = await table(['player', 'player']);
+        await sit(fixture, campaignId, ids[0] as string, BEN);
+        expect(await fixture.as(BEN).takeSeat(ids[1] as string)).toStrictEqual(fail('forbidden'));
+        expect(await fixture.as(CAI).takeSeat(ids[1] as string)).toStrictEqual(fail('forbidden'));
+        expect(await fixture.as(GM).takeSeat('5ea70000-0000-4000-8000-ffffffffffff')).toStrictEqual(
+          fail('forbidden'),
+        );
+      });
+
+      test('leaving frees the seat and its cast and the gm still runs the table', async () => {
+        const { fixture, campaignId, ids } = await table(['player']);
+        value(await fixture.as(GM).takeSeat(ids[0] as string));
+        value(
+          await fixture
+            .as(GM)
+            .assignCharacter(ids[0] as string, await fixture.character(GM, 'srd-5.2')),
+        );
+        value(await fixture.as(GM).leaveSeat(ids[0] as string));
+        expect(fixture.roleOf(campaignId, GM)).toBe('gm');
+        expect(value(await fixture.as(GM).list(campaignId))[0]).toMatchObject({
+          userId: null,
+          characters: [],
+        });
+        value(await fixture.as(GM).takeSeat(ids[0] as string));
       });
     });
 

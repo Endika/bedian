@@ -96,7 +96,7 @@ export function Join() {
       route(withBase(`/campanas/${result.value}`));
       return;
     }
-    setRefused(result.error === 'invalid_invitation');
+    setRefused(result.error === 'invalid_invitation' || result.error === 'own_campaign');
     setBusy(false);
     setError(seatErrorMessage(result.error));
   };

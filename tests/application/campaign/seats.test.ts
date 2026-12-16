@@ -15,6 +15,7 @@ import {
   occupantLabel,
   principalOf,
   seatName,
+  sitsAtTable,
 } from '../../../src/application/campaign/seats';
 
 const seat = (overrides: Partial<Seat> = {}): Seat => ({
@@ -89,6 +90,14 @@ describe('what a seat is', () => {
 
   test('a seat is named by its position', () => {
     expect(seatName({ position: 3 })).toBe('Plaza 3');
+  });
+});
+
+describe('sitsAtTable', () => {
+  test("is whether any seat is the asker's", () => {
+    expect(sitsAtTable([])).toBe(false);
+    expect(sitsAtTable([seat(), seat({ isMe: false })])).toBe(false);
+    expect(sitsAtTable([seat(), seat({ isMe: true })])).toBe(true);
   });
 });
 

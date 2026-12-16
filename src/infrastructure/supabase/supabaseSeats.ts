@@ -48,7 +48,10 @@ export type SupabaseSeatsApi = {
     fn: 'assign_seat_character' | 'unassign_seat_character' | 'set_principal_character',
     args: { p_seat: string; p_character: string },
   ): Reply<unknown>;
-  rpc(fn: 'remove_seat' | 'leave_seat' | 'release_seat', args: { p_seat: string }): Reply<unknown>;
+  rpc(
+    fn: 'remove_seat' | 'leave_seat' | 'release_seat' | 'take_seat',
+    args: { p_seat: string },
+  ): Reply<unknown>;
 };
 
 const failure = (error: unknown): Failure<SeatError> => failureOf(error, mapSeatError);
@@ -192,6 +195,8 @@ export function createSupabaseSeats(api: SupabaseSeatsApi): CampaignSeats {
         });
         return error || !data ? failure(error) : mapRows(data, toCastable);
       }),
+
+    takeSeat: (seatId) => done(() => api.rpc('take_seat', { p_seat: seatId })),
 
     leaveSeat: (seatId) => done(() => api.rpc('leave_seat', { p_seat: seatId })),
 

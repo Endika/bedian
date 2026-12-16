@@ -7,6 +7,7 @@ const CODES: Record<SeatError, string> = {
   invalid: '22023',
   too_many: '54000',
   invalid_invitation: '22023',
+  own_campaign: 'BD001',
   network: '',
   unknown: 'XX000',
 };
@@ -98,6 +99,8 @@ export function seatsApiOverStore(store: FakeSeatStore, userId: string): Supabas
         return reply(await seats.removeSeat(args.p_seat as string), {});
       case 'leave_seat':
         return reply(await seats.leaveSeat(args.p_seat as string), {});
+      case 'take_seat':
+        return reply(await seats.takeSeat(args.p_seat as string), {});
       case 'release_seat':
         return reply(await seats.releaseSeat(args.p_seat as string), {});
       default:

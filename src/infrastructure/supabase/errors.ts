@@ -83,6 +83,8 @@ export function mapCampaignError(error: unknown): CampaignStoreError {
   return 'unknown';
 }
 
+const OWN_CAMPAIGN_CODE = 'BD001';
+
 export function mapSeatError(error: unknown): SeatError {
   if (isNetworkError(error)) return 'network';
   const code = field(error, 'code');
@@ -101,8 +103,12 @@ export function mapDossierError(error: unknown): DossierError {
   return 'unknown';
 }
 
-/** Whatever refuses an invitation is the same answer, so that a token cannot be probed. */
+/**
+ * Whatever refuses an invitation is the same answer, so that a token cannot be probed; only the gm
+ * of the table, who needs no probing, is told the invitation is to their own.
+ */
 export function mapInviteError(error: unknown): SeatError {
+  if (field(error, 'code') === OWN_CAMPAIGN_CODE) return 'own_campaign';
   const mapped = mapSeatError(error);
   return mapped === 'invalid' ? 'invalid_invitation' : mapped;
 }
