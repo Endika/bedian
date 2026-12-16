@@ -386,6 +386,199 @@ fieldset.tool-group {
   align-items: end;
 }
 
+.tool-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.map-create .field,
+.map-rename .field {
+  min-width: 0;
+}
+
+.map-create .field input,
+.map-rename .field input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+
+.tool-primary[aria-disabled='true'] {
+  border-color: var(--color-line);
+  background: var(--color-panel);
+  color: var(--color-text-muted);
+}
+
+/* Guardar with nothing to save: a quiet word in the bar, not a button asking to be pressed. */
+.tool-quiet,
+.tool-quiet[aria-disabled='true'] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+
+.fog-switch {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fog-track {
+  position: relative;
+  width: 3rem;
+  height: 1.75rem;
+  border: 2px solid var(--color-gold);
+  border-radius: 1rem;
+  background: var(--color-table);
+}
+
+.fog-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--color-text);
+  color: var(--color-table);
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.fog-switch[aria-checked='true'] .fog-track {
+  background: var(--color-action);
+}
+
+.fog-switch[aria-checked='true'] .fog-knob {
+  left: calc(100% - 1.25rem - 2px);
+  background: var(--color-on-action);
+  color: var(--color-action);
+}
+
+
+.tool-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.map-notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  border: 1px solid var(--color-action);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-action) 10%, var(--color-panel));
+}
+
+.map-notice::before {
+  content: '';
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: var(--color-action);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.map-notice[role='status'] {
+  border-color: var(--color-line);
+  background: var(--color-panel);
+}
+
+.map-notice[role='status']::before {
+  background: var(--color-gold);
+}
+
+.map-notice > p {
+  flex: 1 1 10rem;
+  margin: 0;
+}
+
+.field-inline {
+  display: grid;
+  gap: var(--space-1);
+  font-weight: 700;
+}
+
+.field-inline input:not([type='color']) {
+  box-sizing: border-box;
+  min-width: 10rem;
+  min-height: 2.75rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-table);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.field-inline .control {
+  --control-padding: var(--space-2);
+
+  min-width: 10rem;
+}
+
+.field-inline input[type='color'] {
+  width: 4rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-table);
+}
+
+.field-inline input[aria-invalid='true'] {
+  border: 2px solid var(--color-action);
+}
+
+.field-inline [role='alert'] {
+  font-weight: 400;
+}
+
+.check-inline {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 700;
+}
+
+.check-inline input {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.token-tool,
+.token-picker {
+  display: grid;
+  gap: var(--space-2);
+  flex-basis: 100%;
+}
+
+.token-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: end;
+}
+
 .picker-list {
   display: grid;
   gap: var(--space-1);

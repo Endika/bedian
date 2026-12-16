@@ -1,14 +1,15 @@
-import { useState } from 'preact/hooks';
+import { creatureIconId } from '../../../application/assets/creatureIcon';
 import {
   CATEGORY_LABELS,
   PLACEABLE_SIDES,
   type PlaceableSide,
   SIDE_LABELS,
 } from '../../../application/board/editor/entities';
-import { categoryOfMonster, findMonsters } from '../../../application/board/editor/monsterPicker';
+import { categoryOfMonster } from '../../../application/board/editor/monsterPicker';
 import type { ToolSettings } from '../../../application/board/editor/tools';
 import { monsterListing } from '../../../application/compendium/listings';
 import { LOAD_ERROR } from '../../../application/compendium/messages';
+import { icons } from '../../../content/icons';
 import {
   FOOTPRINT_OF,
   MAX_LABEL_LENGTH,
@@ -16,6 +17,7 @@ import {
   type SizeCategory,
 } from '../../../domain/board/GridMap';
 import { useLoad } from '../../pages/compendium/useLoad';
+import { SearchCombobox } from '../../search/SearchCombobox';
 import { useServices } from '../../services/ServicesProvider';
 
 type Props = { settings: ToolSettings; onChange(settings: ToolSettings): void };
@@ -30,7 +32,6 @@ function MonsterPicker({ settings, onChange }: Props) {
     async () => monsterListing(await compendium.monsters()),
     [compendium],
   );
-  const [query, setQuery] = useState('');
   const token = settings.token;
 
   if (state.status === 'failed') {
@@ -50,51 +51,31 @@ function MonsterPicker({ settings, onChange }: Props) {
       </p>
     );
   }
-  const { shown, total } = findMonsters(state.data.entries, query);
   return (
     <div class="token-picker">
-      <label class="field-inline">
-        Buscar monstruo
-        <input
-          type="search"
-          value={query}
-          autocomplete="off"
-          onInput={(event) => setQuery(event.currentTarget.value)}
-        />
-      </label>
-      <p class="tool-hint" role="status">
-        {total === 0
-          ? 'Ningún monstruo se llama así.'
-          : total > shown.length
-            ? `Mostrando ${shown.length} de ${total}: escribe más para acotar.`
-            : `${total} ${total === 1 ? 'monstruo' : 'monstruos'}.`}
-      </p>
-      <ul class="picker-list" aria-label="Monstruos del bestiario">
-        {shown.map((monster) => (
-          <li key={monster.id}>
-            <button
-              type="button"
-              class="tool picker-item"
-              aria-pressed={token.monsterId === monster.id}
-              onClick={() =>
-                onChange({
-                  ...settings,
-                  token: {
-                    ...token,
-                    source: 'compendium',
-                    monsterId: monster.id,
-                    name: monster.name,
-                    category: categoryOfMonster(monster),
-                  },
-                })
-              }
-            >
-              <span>{monster.name}</span>
-              <span class="picker-meta">{monster.summary}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <SearchCombobox
+        label="Buscar monstruo"
+        items={state.data.entries}
+        keyOf={(monster) => monster.id}
+        textOf={(monster) => monster.name}
+        describe={(monster) => ({
+          icon: icons[creatureIconId(monster.type)].src,
+          detail: monster.summary,
+        })}
+        selectedKey={token.monsterId}
+        onPick={(monster) =>
+          onChange({
+            ...settings,
+            token: {
+              ...token,
+              source: 'compendium',
+              monsterId: monster.id,
+              name: monster.name,
+              category: categoryOfMonster(monster),
+            },
+          })
+        }
+      />
     </div>
   );
 }
