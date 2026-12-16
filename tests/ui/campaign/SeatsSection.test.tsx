@@ -393,7 +393,9 @@ describe('the gm sits at their own table', () => {
     expect(world.store.rows(table.id)[0]?.userId).toBe(ME);
     expect(within(seatItem(1)).getByText('Ana (tú)')).toBeTruthy();
     expect(within(seatItem(1)).queryByRole('button', { name: /Invitar/ })).toBeNull();
-    const box = await within(seatItem(1)).findByRole('combobox', { name: /Añadir personaje/ });
+    const box = await within(seatItem(1)).findByRole('combobox', {
+      name: 'Añadir personaje a la plaza 1',
+    });
     fireEvent.focus(box);
     expect(
       within(seatItem(1))
@@ -540,7 +542,7 @@ describe('the gm casts the seats', () => {
 
   const adder = (position: number) =>
     within(seatItem(position)).getByRole('combobox', {
-      name: /Añadir personaje/,
+      name: `Añadir personaje a la plaza ${position}`,
     }) as HTMLInputElement;
   const optionNames = (position: number) => {
     fireEvent.focus(adder(position));

@@ -72,21 +72,25 @@ export function SeatCast({
 }
 
 function CastAdder({ seat, actions }: { readonly seat: Seat; readonly actions: CastActions }) {
-  const [chosen, setChosen] = useState('');
-  const [fresh, setFresh] = useState(0);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [text, setText] = useState('');
   const still = actions.options.some(({ characterId }) => characterId === chosen);
   if (actions.options.length === 0) return <p class="form-note">{NOTHING_TO_ADD}</p>;
   return (
     <div class="cast-add">
       <div class="field">
         <SearchCombobox
-          key={fresh}
           label="Añadir personaje"
           hiddenLabel={`a la ${seatName(seat).toLowerCase()}`}
           items={actions.options}
           keyOf={({ characterId }) => characterId}
           textOf={({ name }) => name}
           describe={() => ({})}
+          query={text}
+          onQuery={(typed) => {
+            setText(typed);
+            setChosen(null);
+          }}
           selectedKey={still ? chosen : null}
           disabled={actions.disabled}
           onPick={({ characterId }) => setChosen(characterId)}
@@ -97,9 +101,9 @@ function CastAdder({ seat, actions }: { readonly seat: Seat; readonly actions: C
         class="button"
         disabled={actions.disabled || !still}
         onClick={() => {
-          setFresh(fresh + 1);
-          setChosen('');
-          actions.onAssign(chosen);
+          setText('');
+          setChosen(null);
+          actions.onAssign(chosen as string);
         }}
       >
         Añadir <span class="visually-hidden">a la {seatName(seat).toLowerCase()}</span>

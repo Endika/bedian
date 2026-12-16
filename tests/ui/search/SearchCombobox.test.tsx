@@ -132,6 +132,15 @@ test('a highlight past the end of a shorter list is dropped, and Enter does not 
   expect(onPick).not.toHaveBeenCalled();
 });
 
+test('a highlight equal to the new length is dropped as well', () => {
+  const { box, again } = setup();
+  fireEvent.focus(box);
+  fireEvent.keyDown(box, { key: 'ArrowUp' });
+  expect(activeName(box)).toBe('Orco');
+  again({ items: [items[0] as Item, items[1] as Item] });
+  expect(box.getAttribute('aria-activedescendant')).toBeNull();
+});
+
 test('the arrow keys do not move the cursor of the text and open a closed list', () => {
   const { box, list } = setup();
   expect(fireEvent.keyDown(box, { key: 'ArrowDown' })).toBe(false);
@@ -153,6 +162,22 @@ test('the arrow keys scroll the active option into view, the mouse does not', ()
   );
   scroll.mockClear();
   fireEvent.mouseEnter(screen.getAllByRole('option')[0] as HTMLElement);
+  expect(scroll).not.toHaveBeenCalled();
+  fireEvent.keyDown(box, { key: 'Escape' });
+  fireEvent.blur(box);
+  expect(scroll).not.toHaveBeenCalled();
+  scroll.mockRestore();
+});
+
+test('a list closed by Escape does not scroll again on the next render', () => {
+  const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+  const { box } = setup();
+  fireEvent.focus(box);
+  fireEvent.keyDown(box, { key: 'ArrowDown' });
+  scroll.mockClear();
+  fireEvent.keyDown(box, { key: 'Escape' });
+  fireEvent.input(box, { target: { value: '' } });
+  fireEvent.keyDown(box, { key: 'Escape' });
   expect(scroll).not.toHaveBeenCalled();
   scroll.mockRestore();
 });
@@ -186,8 +211,8 @@ test('typing then Enter picks the first result', () => {
 test('the hidden part of the label names the box and its list', () => {
   const { box } = setup({ hiddenLabel: 'a la plaza 1' });
   fireEvent.focus(box);
-  expect(screen.getByRole('combobox', { name: /Buscar\s*a la plaza 1/ })).toBeTruthy();
-  expect(screen.getByRole('listbox', { name: /Buscar\s*a la plaza 1/ })).toBeTruthy();
+  expect(screen.getByRole('combobox', { name: 'Buscar a la plaza 1' })).toBeTruthy();
+  expect(screen.getByRole('listbox', { name: 'Buscar a la plaza 1' })).toBeTruthy();
 });
 
 test('can empty the box after a pick', () => {
