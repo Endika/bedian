@@ -1,9 +1,8 @@
-import type { GmError } from '../../src/application/ai/GmGateway';
-import type { BudgetScope } from '../../src/application/ai/TextModel';
 import type { CopilotGateway } from '../../src/application/ai/CopilotGateway';
-import type { GmToolReport } from '../../src/application/ai/GmGateway';
+import type { GmError, GmToolReport } from '../../src/application/ai/GmGateway';
 import type { NarrationBlock } from '../../src/application/ai/narration';
 import type { Proposal, PublishedNarration } from '../../src/application/ai/proposals';
+import type { BudgetScope } from '../../src/application/ai/TextModel';
 
 export type FakeCopilot = CopilotGateway & {
   calls: string[];

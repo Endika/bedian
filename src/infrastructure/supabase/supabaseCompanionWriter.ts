@@ -5,7 +5,7 @@ import type { WriterError } from '../../application/campaign/dossier/CampaignWri
 import { toValidColumns } from '../../application/character/characterDto';
 import { COMPANION_ACTION } from '../../domain/campaign/companion/companionRequest';
 import { attempt, failure, mapSeatError } from './errors';
-import { mapFunctionError } from './functionErrors';
+import { mapFunctionFailure } from './functionErrors';
 import type { SupabaseGmApi } from './supabaseGm';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
@@ -37,11 +37,11 @@ export function createSupabaseCompanionWriter(api: SupabaseCompanionApi): Compan
       const body = { action: COMPANION_ACTION, campaignId, concept, level };
       try {
         const { data, error } = await api.functions.invoke('gm', { body });
-        if (error) return { ok: false, error: await mapFunctionError(error, CODES) };
+        if (error) return { ok: false, ...(await mapFunctionFailure(error, CODES)) };
         const companion = companionFromJson((data as { companion?: unknown } | null)?.companion);
         return companion ? { ok: true, value: companion } : { ok: false, error: 'unknown' };
       } catch (error) {
-        return { ok: false, error: await mapFunctionError(error, CODES) };
+        return { ok: false, ...(await mapFunctionFailure(error, CODES)) };
       }
     },
 

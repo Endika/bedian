@@ -80,7 +80,7 @@ export function describeCompanionWriter(name: string, makeFixture: () => Compani
       async (error) => {
         const { fixture, gm, request } = table();
         fixture.willFail(error);
-        expect(await gm.draft(request())).toStrictEqual(fail(error));
+        expect(await gm.draft(request())).toMatchObject(fail(error));
       },
     );
 

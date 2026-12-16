@@ -399,8 +399,8 @@ describe('when it goes wrong', () => {
 
   test('a spent budget says whether it is the day or the month', async () => {
     for (const [scope, text] of [
-      ['daily', /Hoy ya se ha gastado/],
-      ['monthly', /Este mes ya se ha gastado/],
+      ['daily', /hoy ya se ha gastado/],
+      ['monthly', /este mes ya se ha gastado/],
     ] as const) {
       cleanup();
       await page({

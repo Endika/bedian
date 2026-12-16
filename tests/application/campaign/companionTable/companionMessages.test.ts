@@ -36,8 +36,8 @@ describe('companionDraftMessage', () => {
     const daily = companionDraftMessage({ ok: false, error: 'out_of_budget', scope: 'daily' });
     const monthly = companionDraftMessage({ ok: false, error: 'out_of_budget', scope: 'monthly' });
     const unknown = companionDraftMessage({ ok: false, error: 'out_of_budget' });
-    expect(daily).toMatch(/Hoy/);
-    expect(monthly).toMatch(/Este mes/);
+    expect(daily).toMatch(/hoy/);
+    expect(monthly).toMatch(/este mes/);
     expect(new Set([daily, monthly, unknown]).size).toBe(3);
   });
 });

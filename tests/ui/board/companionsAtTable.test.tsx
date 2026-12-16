@@ -217,7 +217,7 @@ describe('who is shown', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Que actúe Ada' }));
     const alert = await screen.findByText(/Ada no ha podido jugar\./);
     expect(alert.getAttribute('role')).toBe('alert');
-    expect(alert.textContent).toContain('Se ha gastado lo previsto para la IA');
+    expect(alert.textContent).toContain('ya se ha gastado lo previsto para la IA');
     expect(gm.companionRequests).toHaveLength(1);
   });
 
@@ -538,6 +538,14 @@ describe('after the turn of a person', () => {
     roll();
     expect(await screen.findByText(/Ada no ha podido jugar\./)).toBeTruthy();
     expect(gm.companionRequests).toHaveLength(1);
+  });
+
+  test('a spent budget in a turn says when it comes back', async () => {
+    const gm = createFakeGm([], [{ ok: false, error: 'out_of_budget', scope: 'monthly' }]);
+    await table({ gm });
+    await screen.findByRole('button', { name: 'Que actúe Ada' });
+    roll();
+    expect(await screen.findByText(/Vuelve el mes que viene/)).toBeTruthy();
   });
 
   test('the game master can stop the turns that are left', async () => {
