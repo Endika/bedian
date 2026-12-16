@@ -930,7 +930,7 @@ describe('the person in a seat picks their character', () => {
     const table = await world.table(ME, ['player']);
     await world.sit(ME, table.seats[0] as string, BEN);
     const bens = await world.character(BEN, 'Bran');
-    const other = await world.character(BEN, 'Mula');
+    await world.character(BEN, 'Mula');
     value(await world.store.as(BEN).pickCharacter(table.seats[0] as string, bens));
     renderApp(open(table.id), world.props);
     expect(
@@ -938,11 +938,15 @@ describe('the person in a seat picks their character', () => {
         await screen.findByRole('heading', { level: 3, name: 'Plaza 1' }).then(() => seatItem(1)),
       ).findByText('Bran'),
     ).toBeTruthy();
-    const item = seatItem(1);
-    fireEvent.change(await within(item).findByLabelText('Añadir personaje'), {
-      target: { value: other },
+    const box = await within(seatItem(1)).findByRole('combobox', {
+      name: 'Añadir personaje a la plaza 1',
     });
-    fireEvent.click(within(item).getByRole('button', { name: /^Añadir/ }));
+    await waitFor(() => {
+      fireEvent.focus(box);
+      expect(within(seatItem(1)).getByRole('option', { name: 'Mula' })).toBeTruthy();
+    });
+    fireEvent.click(within(seatItem(1)).getByRole('option', { name: 'Mula' }));
+    fireEvent.click(within(seatItem(1)).getByRole('button', { name: 'Añadir a la plaza 1' }));
     expect(await within(seatItem(1)).findByText('Mula')).toBeTruthy();
   });
 });
