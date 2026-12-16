@@ -867,6 +867,8 @@ describe('the person in a seat picks their character', () => {
     }) as HTMLInputElement;
     expect(current.checked).toBe(true);
     expect(current.name).toBe(`pick-${page.id}`);
+    const names = [...picker.querySelectorAll('.pick-name')].map((name) => name.textContent);
+    expect(names).toEqual(['Borja', 'Aldara (actual)']);
     expect(within(picker).queryByRole('button', { name: /^Elegir/ })).toBeNull();
     fireEvent.click(within(picker).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('group', { name: 'Cambiar de personaje' })).toBeNull();
