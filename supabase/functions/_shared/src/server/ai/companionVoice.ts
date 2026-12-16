@@ -1,8 +1,8 @@
 // Generated from src/server/ai/companionVoice.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { CompanionSelf } from './companionPorts.ts';
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isSpeech = (block: unknown): block is Record<string, unknown> =>
+  (block as { kind?: unknown } | null | undefined)?.kind === 'speech';
 
 /**
  * A companion speaks as itself and nobody else, so a speech block with no speaker, a null or empty
@@ -12,8 +12,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export function ownVoice(raw: unknown, self: CompanionSelf): unknown {
   if (!Array.isArray(raw)) return raw;
   return raw.map((block: unknown) =>
-    isRecord(block) &&
-    block.kind === 'speech' &&
+    isSpeech(block) &&
     [undefined, null, '', self.characterId].includes(block.speakerId as string | null | undefined)
       ? { ...block, speakerId: self.tokenId }
       : block,
