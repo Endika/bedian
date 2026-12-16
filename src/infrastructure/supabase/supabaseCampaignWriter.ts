@@ -18,6 +18,7 @@ const CODES = [
   'invalid_reply',
   'timeout',
   'invalid_draft',
+  'bridge_down',
 ] as const satisfies readonly WriterError[];
 
 /** Asks the `gm` function and reads its answer; an answer that does not read is `unknown`. */

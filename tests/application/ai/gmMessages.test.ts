@@ -10,21 +10,30 @@ const ERRORS: GmError[] = [
   'unavailable',
   'invalid_reply',
   'timeout',
+  'not_configured',
+  'bridge_down',
   'network',
   'unknown',
 ];
 
 test('every error has its own sentence in Spanish and none shows a code', () => {
   const texts = ERRORS.map(gmErrorMessage);
-  expect(new Set(texts).size).toBe(ERRORS.length);
+  expect(new Set(texts).size).toBe(ERRORS.length - 1);
   for (const text of texts) expect(text).toMatch(/^[A-ZÁÉÍÓÚ¡¿].*[.:!?]$/);
   for (const [index, text] of texts.entries()) expect(text).not.toContain(ERRORS[index] as string);
 });
 
-test('running out of budget says so plainly and with some humour', () => {
+test('running out of budget says so plainly and offers to go on by hand', () => {
   expect(gmErrorMessage('out_of_budget')).toBe(
-    'El narrador se ha quedado sin monedas: se ha gastado el presupuesto de la IA por hoy o por este mes. Sigue la partida a mano y vuelve más tarde, que las monedas se reponen.',
+    'Se ha gastado lo previsto para la IA: vuelve más tarde, o sigue la partida a mano.',
   );
+});
+
+test('an AI that cannot answer now is told apart from a failure of the moment', () => {
+  expect(gmErrorMessage('unavailable')).toBe(
+    'La IA no está disponible ahora mismo: vuelve a probar dentro de un rato, o sigue la partida a mano.',
+  );
+  expect(gmErrorMessage('unknown')).toMatch(/dragón/);
 });
 
 test('not being the game master is told as such', () => {

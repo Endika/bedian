@@ -8,6 +8,8 @@ export type GmError =
   | 'unavailable'
   | 'invalid_reply'
   | 'timeout'
+  | 'not_configured'
+  | 'bridge_down'
   | 'network'
   | 'unknown';
 

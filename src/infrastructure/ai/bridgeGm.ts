@@ -1,4 +1,5 @@
 import type { GmGateway } from '../../application/ai/GmGateway';
+import { BRIDGE_UNREACHABLE } from '../supabase/functionErrors';
 import { createSupabaseGm, type SupabaseGmApi } from '../supabase/supabaseGm';
 import { BRIDGE_TOKEN_HEADER, BRIDGE_TOKEN_PATH } from './bridgeProtocol';
 
@@ -19,17 +20,24 @@ export function createBridgeFunctions(deps: BridgeGmDeps): SupabaseGmApi['functi
   return {
     async invoke(_name, { body }) {
       const tokenResponse = await deps.fetch(BRIDGE_TOKEN_PATH);
-      if (!tokenResponse.ok) throw new TypeError('the bridge token is not served');
+      // The dev server has no token to give while the bridge has not started.
+      if (!tokenResponse.ok) return { data: null, error: { name: BRIDGE_UNREACHABLE } };
       const jwt = await deps.accessToken();
-      const response = await deps.fetch(deps.url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          [BRIDGE_TOKEN_HEADER]: await tokenResponse.text(),
-          ...(jwt === null ? {} : { Authorization: `Bearer ${jwt}` }),
-        },
-        body: JSON.stringify(body),
-      });
+      const headers = {
+        'Content-Type': 'application/json',
+        [BRIDGE_TOKEN_HEADER]: await tokenResponse.text(),
+        ...(jwt === null ? {} : { Authorization: `Bearer ${jwt}` }),
+      };
+      let response: Response;
+      try {
+        response = await deps.fetch(deps.url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body),
+        });
+      } catch {
+        return { data: null, error: { name: BRIDGE_UNREACHABLE } };
+      }
       if (!response.ok)
         return { data: null, error: { name: 'FunctionsHttpError', context: response } };
       return { data: await response.json(), error: null };

@@ -237,7 +237,7 @@ test('a move and a door are requested through the board function of the real cli
 
 test('the game master is unavailable without the variables', async () => {
   const { gm } = createServices({}, ORIGIN);
-  expect(await gm.takeTurn({} as never)).toStrictEqual({ ok: false, error: 'network' });
+  expect(await gm.takeTurn({} as never)).toStrictEqual({ ok: false, error: 'not_configured' });
 });
 
 test('a turn is requested through the gm function of the real client', async () => {
@@ -342,11 +342,11 @@ test('without the variables there is no game master or writer of the caller eith
   const { gm, writer, companions, copilot } = createServices({}, ORIGIN, () => {
     throw new Error('must not be built');
   });
-  expect(await gm.takeTurn({} as never)).toStrictEqual({ ok: false, error: 'network' });
-  expect(await writer.draft({} as never)).toStrictEqual({ ok: false, error: 'network' });
+  expect(await gm.takeTurn({} as never)).toStrictEqual({ ok: false, error: 'not_configured' });
+  expect(await writer.draft({} as never)).toStrictEqual({ ok: false, error: 'not_configured' });
   expect(await copilot.pending('c')).toStrictEqual({ ok: false, error: 'network' });
-  expect(await writer.draftMap({} as never)).toStrictEqual({ ok: false, error: 'network' });
-  expect(await companions.draft({} as never)).toStrictEqual({ ok: false, error: 'network' });
+  expect(await writer.draftMap({} as never)).toStrictEqual({ ok: false, error: 'not_configured' });
+  expect(await companions.draft({} as never)).toStrictEqual({ ok: false, error: 'not_configured' });
   expect(await companions.save('c', {} as never)).toStrictEqual({ ok: false, error: 'network' });
 });
 

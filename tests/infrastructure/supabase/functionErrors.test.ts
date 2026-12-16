@@ -83,3 +83,43 @@ describe('mapFunctionFailure', () => {
     expect(await mapFunctionFailure(new Error('x'), CODES)).toStrictEqual({ error: 'unknown' });
   });
 });
+
+describe('an AI that cannot be reached', () => {
+  const CODES_AI = ['conflict', 'unavailable', 'bridge_down'] as const;
+  const withStatus = (status: number) => ({
+    name: 'FunctionsHttpError',
+    context: {
+      status,
+      json: async () => {
+        throw new SyntaxError('not json');
+      },
+    },
+  });
+
+  test('a gateway with no function behind it is unavailable, if the caller knows that code', async () => {
+    for (const status of [502, 503, 504]) {
+      expect(await mapFunctionError(withStatus(status), CODES_AI)).toBe('unavailable');
+      expect(await mapFunctionError(withStatus(status), CODES)).toBe('unknown');
+    }
+    expect(await mapFunctionError(withStatus(500), CODES_AI)).toBe('unknown');
+    expect(await mapFunctionError(withStatus(404), CODES_AI)).toBe('unknown');
+    expect(await mapFunctionError({ name: 'FunctionsHttpError', context: {} }, CODES_AI)).toBe(
+      'unknown',
+    );
+    expect(await mapFunctionError({ name: 'FunctionsRelayError' }, CODES_AI)).toBe('unavailable');
+    expect(await mapFunctionError({ name: 'FunctionsRelayError' }, CODES)).toBe('unknown');
+  });
+
+  test('a code the function does say wins over its status', async () => {
+    const error = { ...httpError({ error: 'conflict' }), status: 503 };
+    error.context = { ...error.context, status: 503 } as typeof error.context;
+    expect(await mapFunctionError(error, CODES_AI)).toBe('conflict');
+  });
+
+  test('a bridge nobody listens to is bridge_down, or a network error for who does not know it', async () => {
+    const error = { name: 'BridgeUnreachableError' };
+    expect(await mapFunctionError(error, CODES_AI)).toBe('bridge_down');
+    expect(await mapFunctionError(error, CODES)).toBe('network');
+    expect(await mapFunctionError(error)).toBe('network');
+  });
+});

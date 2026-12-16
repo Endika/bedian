@@ -63,6 +63,7 @@ const CODES = [
   'unavailable',
   'invalid_reply',
   'timeout',
+  'bridge_down',
 ] as const satisfies readonly CopilotError[];
 
 const isRows = (data: unknown): data is object[] =>

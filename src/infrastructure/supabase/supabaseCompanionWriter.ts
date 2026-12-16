@@ -25,6 +25,7 @@ const CODES = [
   'invalid_reply',
   'timeout',
   'invalid_draft',
+  'bridge_down',
 ] as const satisfies readonly WriterError[];
 
 const INVALID = { ok: false, error: 'invalid' } as const satisfies { ok: false; error: SeatError };
