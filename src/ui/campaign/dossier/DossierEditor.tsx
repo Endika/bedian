@@ -26,6 +26,7 @@ import {
   orphanMapMessage,
   pickedMessage,
   SAVE_WAITS_FOR_MAP_MESSAGE,
+  UNSAVED_BLOCKS_MESSAGE,
   unlinkedMessage,
 } from '../../../application/campaign/dossier/placeMapMessages';
 import { placeRequest } from '../../../application/campaign/dossier/placeRequest';
@@ -283,7 +284,7 @@ export function DossierEditor({
       shelf={library.shelf}
       busy={saving}
       drawing={maps.working === place.id}
-      drawingAny={maps.working !== null}
+      drawingAny={maps.working !== null || maps.unsaved}
       onGenerate={() => drawMap(place.id, place)}
       onRetry={library.retry}
       onPick={(map) => {
@@ -312,13 +313,17 @@ export function DossierEditor({
 
   const drawMap = (id: string, place: { name: string; description: string }) => {
     if (maps.working !== null) return;
+    if (maps.unsaved) {
+      maps.say(UNSAVED_BLOCKS_MESSAGE);
+      return;
+    }
     const request = placeRequest(place);
     if (request === null) {
       maps.say(NO_PLACE_MESSAGE);
       setFocus({ id: fieldId('name', id) });
       return;
     }
-    void maps.ask(id, request);
+    void maps.ask(id, request, place.name.trim());
   };
 
   const cancelRemoval = () => {
@@ -578,6 +583,7 @@ export function DossierEditor({
               unsaved={maps.unsaved}
               onCancel={maps.cancel}
               onRetry={maps.retrySave}
+              onDiscard={maps.discard}
             />
             {size ? <p class="form-note">{size}</p> : null}
             {draftKept ? null : <p class="form-note">{DRAFT_LOST_MESSAGE}</p>}

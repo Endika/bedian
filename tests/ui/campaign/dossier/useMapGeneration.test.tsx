@@ -94,15 +94,15 @@ function gated(maps: MapRepository) {
 
 const ask = (ctl: () => Hook, placeId = 'place', request = 'El pozo') =>
   act(async () => {
-    void ctl().ask(placeId, request);
+    void ctl().ask(placeId, request, 'El pozo');
   });
 
 test('asks the writer once while a map is being drawn', async () => {
   const { writer, requests } = manualWriter();
   const { ctl } = setup(createFakeMapStore().as('ana'), writer);
   await act(async () => {
-    void ctl().ask('place', 'El pozo');
-    void ctl().ask('other', 'La torre');
+    void ctl().ask('place', 'El pozo', 'El pozo');
+    void ctl().ask('other', 'La torre', 'La torre');
   });
   await settle();
   await ask(ctl, 'other', 'La torre');
@@ -206,7 +206,7 @@ test('a map that the library refuses is kept, and kept again on request, as the 
   await settle();
   expect(ctl().notice).toStrictEqual({
     kind: 'failed',
-    text: unsavedMapMessage(mapErrorMessage('network')),
+    text: unsavedMapMessage('El pozo', mapErrorMessage('network')),
   });
   expect(ctl().unsaved).toBe(true);
   expect(ctl().working).toBeNull();
@@ -245,36 +245,94 @@ test('a retry that fails again keeps the map to try once more, and a retry needs
   });
   await settle();
   expect(ctl().unsaved).toBe(true);
-  expect(ctl().notice?.text).toBe(unsavedMapMessage(mapErrorMessage('too_many')));
+  expect(ctl().notice?.text).toBe(unsavedMapMessage('El pozo', mapErrorMessage('too_many')));
   expect(made).toStrictEqual([]);
 });
 
-test('a retry is ignored while something else is going on', async () => {
-  const { writer, pending } = manualWriter();
+test('a map that is not kept blocks drawing another one until it is kept or given up', async () => {
+  const { writer, pending, requests } = manualWriter();
   const store = createFakeMapStore().as('ana');
-  let refuse = true;
-  const calls: string[] = [];
-  const flaky = {
-    ...store,
-    create: (draft: MapDraft) => {
-      calls.push(draft.id);
-      return refuse ? Promise.resolve({ ok: false, error: 'network' }) : store.create(draft);
-    },
-  } as unknown as MapRepository;
-  const { ctl } = setup(flaky, writer);
+  const refusing = { ...store, create: async () => ({ ok: false, error: 'network' }) };
+  const { ctl } = setup(refusing as unknown as MapRepository, writer);
   await ask(ctl);
   await settle();
   await act(async () => pending[0]?.({ ok: true, value: mapOf() }));
   await settle();
-  refuse = false;
   await ask(ctl, 'other', 'La torre');
+  await settle();
+  expect(requests).toHaveLength(1);
+  expect(ctl().working).toBeNull();
+  expect(ctl().unsaved).toBe(true);
+  await act(async () => ctl().discard());
+  expect(ctl().unsaved).toBe(false);
+  expect(ctl().notice).toBeNull();
+  await act(async () => {
+    void ctl().retrySave();
+  });
+  expect(ctl().working).toBeNull();
+  await ask(ctl, 'other', 'La torre');
+  await settle();
+  expect(requests).toHaveLength(2);
+  expect(ctl().working).toBe('other');
+});
+
+test('a retry is ignored while another one is going on', async () => {
+  const { writer, pending } = manualWriter();
+  const store = createFakeMapStore().as('ana');
+  const calls: string[] = [];
+  const releases: (() => void)[] = [];
+  const flaky = {
+    ...store,
+    create: (draft: MapDraft) => {
+      calls.push(draft.id);
+      if (calls.length === 1) return Promise.resolve({ ok: false, error: 'network' });
+      return new Promise((resolve) => releases.push(() => resolve(store.create(draft))));
+    },
+  } as unknown as MapRepository;
+  const { ctl, made } = setup(flaky, writer);
+  await ask(ctl);
+  await settle();
+  await act(async () => pending[0]?.({ ok: true, value: mapOf() }));
   await settle();
   await act(async () => {
     void ctl().retrySave();
   });
+  await act(async () => {
+    void ctl().retrySave();
+  });
+  expect(calls).toHaveLength(2);
+  expect(ctl().working).toBe('place');
+  await act(async () => releases[0]?.());
   await settle();
-  expect(calls).toHaveLength(1);
-  expect(ctl().working).toBe('other');
+  expect(made).toHaveLength(1);
+});
+
+test('a save that went through but whose answer was lost is found saved on retry, once', async () => {
+  const { writer, pending } = manualWriter();
+  const store = createFakeMapStore().as('ana');
+  let lose = true;
+  const lossy = {
+    ...store,
+    create: async (draft: MapDraft) => {
+      const result = await store.create(draft);
+      return lose ? { ok: false, error: 'network' } : result;
+    },
+  } as unknown as MapRepository;
+  const { ctl, made } = setup(lossy, writer);
+  await ask(ctl);
+  await settle();
+  await act(async () => pending[0]?.({ ok: true, value: mapOf() }));
+  await settle();
+  expect(ctl().unsaved).toBe(true);
+  lose = false;
+  await act(async () => {
+    void ctl().retrySave();
+  });
+  await settle();
+  const listed = await store.list();
+  expect(listed.ok && listed.value.maps).toHaveLength(1);
+  expect(made).toHaveLength(1);
+  expect(made[0]?.[1].id).toBe(listed.ok && listed.value.maps[0]?.id);
   expect(ctl().unsaved).toBe(false);
 });
 

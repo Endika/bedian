@@ -22,7 +22,12 @@ export const orphanMapMessage = (mapName: string): string =>
 export const cancelledButKeptMessage = (mapName: string): string =>
   `Has cancelado la espera, pero el mapa «${mapName}» ya se había guardado en tu mapoteca: queda sin enlazar a ningún lugar.`;
 
-export const unsavedMapMessage = (reason: string): string =>
-  `El mapa está dibujado, pero no se ha guardado. ${reason} Puedes reintentar el guardado sin volver a pedirlo a la IA.`;
+export const unsavedMapMessage = (placeName: string, reason: string): string =>
+  `El mapa de ${placeName ? `«${placeName}»` : 'este lugar'} está dibujado, pero no se ha guardado. ${reason} Puedes reintentar el guardado sin volver a pedirlo a la IA.`;
+
+export const UNSAVED_BLOCKS_MESSAGE =
+  'Hay un mapa dibujado sin guardar: reintenta guardarlo o descártalo antes de generar otro.';
+
+export const DISCARD_MAP_LABEL = 'Descartar el mapa';
 
 export const RETRY_SAVE_LABEL = 'Reintentar guardar el mapa';
