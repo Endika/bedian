@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.122.0](https://github.com/Endika/bedian/compare/v0.121.1...v0.122.0) (2026-12-16)
+
+
+### Features
+
+* **dossier:** edit the place, enemies and places of encounters and scenes ([4baca3c](https://github.com/Endika/bedian/commit/4baca3c6737eac4dee637f0cb2dfbeff84f0674d))
+* **seats:** let the invited player pick their own character for the seat ([425019e](https://github.com/Endika/bedian/commit/425019e074ff98a251013383359221e565dcc92a))
+* **seats:** let the player change their seat's character whenever they like ([055b5f4](https://github.com/Endika/bedian/commit/055b5f4db09b7e6bb8c25a13b761d7134b0d50c0))
+
+
+### Bug Fixes
+
+* **dossier:** count only encounter paths and compare the size against whole bytes ([634845d](https://github.com/Endika/bedian/commit/634845d01892edfc31de6dede04f8b6bc67b23ca))
+* **dossier:** keep linked dossiers from writing drafts, link loaded ones and say what was cleaned ([8d37cfd](https://github.com/Endika/bedian/commit/8d37cfdf00e90c93f48076bf5377f29924743399))
+* **dossier:** rank the bestiary search with rankMatches after the rebase ([370af02](https://github.com/Endika/bedian/commit/370af02781df5d4681610d2b9555be9b9341c8ba))
+* **dossier:** write no draft for a dossier that equals what is stored ([be192d8](https://github.com/Endika/bedian/commit/be192d84b3dc871762b6840a78a132a6cf87d44d))
+
 ## [0.121.1](https://github.com/Endika/bedian/compare/v0.121.0...v0.121.1) (2026-12-16)
 
 
