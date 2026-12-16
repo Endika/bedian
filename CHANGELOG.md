@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.126.0](https://github.com/Endika/bedian/compare/v0.125.0...v0.126.0) (2026-12-16)
+
+
+### Features
+
+* **board:** let the game master discover a secret door, and open it as well ([c5a9d76](https://github.com/Endika/bedian/commit/c5a9d768523a40bd7d3b8f081298c9880e5be099))
+
+
+### Bug Fixes
+
+* **minimap:** cover unexplored cells in solid blocks so no seam shows the map ([e6ed4ce](https://github.com/Endika/bedian/commit/e6ed4ce5142a8f141839e0e3ce77ebbedffd5330))
+* **table:** cover unexplored fog cells in full and clip ambience to its cells ([f8d99d8](https://github.com/Endika/bedian/commit/f8d99d8c053c689be1c722b5779924e150cee3c8))
+
 ## [0.125.0](https://github.com/Endika/bedian/compare/v0.124.0...v0.125.0) (2026-12-16)
 
 
