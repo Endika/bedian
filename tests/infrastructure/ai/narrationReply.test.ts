@@ -64,6 +64,22 @@ describe('a companion', () => {
     ).toStrictEqual({ narration: [narration, speech], read: 'slice+rest' });
   });
 
+  test('skips an empty list, which is no blocks, and logs it as left out', () => {
+    expect(companion(`${list} []`)).toStrictEqual({
+      narration: [narration, speech],
+      read: 'slice+rest',
+    });
+  });
+
+  test('skips a list that mixes a block with what is not one, and refuses it if nothing else is', () => {
+    expect(companion(`Digo [${JSON.stringify(narration)}, 1]`)).toStrictEqual(refused);
+    expect(companion(`Digo [1, ${JSON.stringify(narration)}]`)).toStrictEqual(refused);
+  });
+
+  test('reads text that is not JSON as prose, not as JSON of another kind', () => {
+    expect(companion('Brunhilda mira.')).toStrictEqual(prose('Brunhilda mira.'));
+  });
+
   test('a list that never closes refuses the lot, so no part is shown as the whole', () => {
     expect(companion(`${list}\n[{"kind":"narration","text":"cor`)).toStrictEqual(refused);
   });

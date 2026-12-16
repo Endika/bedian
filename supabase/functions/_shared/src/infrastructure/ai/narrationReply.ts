@@ -10,11 +10,14 @@ const CLOSERS: Readonly<Record<string, string>> = { '[': ']', '{': '}' };
 /** Text that shows it means to be blocks, so that if it cannot be read as them it is not shown as prose. */
 const LOOKS_LIKE_BLOCKS = /\{|"kind"/;
 
+/** What `parse` gives for a text that is not JSON: no JSON value is this. */
+const NOT_JSON = Symbol('not json');
+
 function parse(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
-    return undefined;
+    return NOT_JSON;
   }
 }
 
@@ -79,7 +82,7 @@ function readCompanion(text: string): NarrationReading {
       narration: found.blocks,
       read: found.rest.trim() === '' ? 'slice' : 'slice+rest',
     };
-  return whole !== undefined || LOOKS_LIKE_BLOCKS.test(text)
+  return whole !== NOT_JSON || LOOKS_LIKE_BLOCKS.test(text)
     ? { narration: text, read: 'refused:unparsed' }
     : { narration: [{ kind: 'narration', text }], read: 'prose' };
 }
@@ -96,7 +99,7 @@ export function readNarration(text: string, role: TurnRole): NarrationReading {
   if (trimmed === '') return { narration: [], read: 'empty' };
   if (role === 'companion') return readCompanion(trimmed);
   const parsed = parse(trimmed);
-  return parsed === undefined
+  return parsed === NOT_JSON
     ? { narration: trimmed, read: 'refused:not_json' }
     : { narration: parsed, read: 'json' };
 }
