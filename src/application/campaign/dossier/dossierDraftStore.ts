@@ -1,4 +1,5 @@
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
+import { compactDossier } from '../../../domain/campaign/dossier/parseDossier';
 import { type DraftStorage, guarded } from '../../shared/draftStorage';
 import { ITEM_FIELDS, ITEM_SECTIONS, NO_LINKS } from './dossierEditor';
 
@@ -9,7 +10,7 @@ const KEY_PREFIX = 'bedian.dossierDraft.v1';
 
 export const dossierDraftPrefix = (ownerId: string): string => `${KEY_PREFIX}.${ownerId}.`;
 
-type Envelope = { campaignId: string; ownerId: string; baseVersion: number; dossier: Dossier };
+type Envelope = { campaignId: string; ownerId: string; baseVersion: number; dossier: unknown };
 
 // An array passes here and fails every check of the fields that follows.
 const isObject = (value: unknown): value is Record<string, unknown> => value instanceof Object;
@@ -115,7 +116,12 @@ export function createDossierDraftStore(
     },
 
     save(campaignId, draft) {
-      const envelope: Envelope = { campaignId, ownerId, ...draft };
+      const envelope: Envelope = {
+        campaignId,
+        ownerId,
+        baseVersion: draft.baseVersion,
+        dossier: compactDossier(draft.dossier),
+      };
       return attempt((target) => {
         target.setItem(keyOf(campaignId), JSON.stringify(envelope));
         return true;

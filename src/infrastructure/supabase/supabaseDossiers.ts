@@ -3,8 +3,7 @@ import type {
   ExportedDossier,
   StoredDossier,
 } from '../../application/campaign/dossier/DossierRepository';
-import type { Dossier } from '../../domain/campaign/dossier/Dossier';
-import { parseDossier } from '../../domain/campaign/dossier/parseDossier';
+import { compactDossier, parseDossier } from '../../domain/campaign/dossier/parseDossier';
 import { attempt as attemptOf, failure as failureOf, mapDossierError } from './errors';
 
 export type DossierRow = { data: unknown; version: number };
@@ -21,7 +20,7 @@ export type SupabaseDossiersApi = {
   };
   rpc(
     fn: 'dossier_save',
-    args: { p_campaign: string; p_data: Dossier; p_version: number },
+    args: { p_campaign: string; p_data: Record<string, unknown>; p_version: number },
   ): Reply<number>;
   rpc(fn: 'export_dossiers'): Reply<ExportedDossierRow[]>;
 };
@@ -74,7 +73,7 @@ export function createSupabaseDossiers(api: SupabaseDossiersApi): DossierReposit
         if (!parsed.ok) return invalid;
         const { data, error } = await api.rpc('dossier_save', {
           p_campaign: campaignId,
-          p_data: parsed.dossier,
+          p_data: compactDossier(parsed.dossier),
           p_version: version,
         });
         if (error) return failure(error);

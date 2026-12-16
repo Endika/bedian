@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
+  compactDossier,
   DOSSIER_SECTIONS,
   DOSSIER_TEXT_BOUNDS,
   type DossierIssue,
@@ -15,6 +16,12 @@ const issueOf = (input: unknown): DossierIssue | null => {
   const parsed = parseDossier(input);
   return parsed.ok ? null : parsed.issue;
 };
+
+const LINK_KEYS = ['placeIds', 'mapId', 'placeId', 'foeList'];
+const oldShape = (items: unknown) =>
+  (items as Record<string, unknown>[]).map((item) =>
+    Object.fromEntries(Object.entries(item).filter(([key]) => !LINK_KEYS.includes(key))),
+  );
 
 describe('parseDossier', () => {
   test('a whole dossier is kept as it is', () => {
@@ -302,6 +309,42 @@ describe('parseDossier', () => {
     expect(issueOf(withAscii(exact))).toBeNull();
     expect(issueOf(withAscii(exact - 1))).toStrictEqual({ path: '', reason: 'too_big' });
   });
+
+  describe('a dossier written before the links existed', () => {
+    const size = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
+    const [secret] = asJson().secrets as Record<string, unknown>[];
+    const withAscii = (count: number) => {
+      const json = asJson();
+      return {
+        ...json,
+        scenes: oldShape(json.scenes),
+        places: oldShape(json.places),
+        encounters: oldShape(json.encounters),
+        secrets: Array.from({ length: 20 }, (_, n) => {
+          const ascii = Math.min(1000, Math.max(0, count - n * 1000));
+          return {
+            ...secret,
+            id: id(n + 1),
+            revealWhen: 'a'.repeat(ascii) + 'ñ'.repeat(1000 - ascii),
+          };
+        }),
+      };
+    };
+    const exact = size(withAscii(0)) - MAX_DOSSIER_BYTES;
+
+    test('measures what it did, so one that fits to the byte still fits and one more byte does not', () => {
+      expect(size(withAscii(exact))).toBe(MAX_DOSSIER_BYTES);
+      expect(issueOf(withAscii(exact))).toBeNull();
+      expect(issueOf(withAscii(exact - 1))).toStrictEqual({ path: '', reason: 'too_big' });
+    });
+
+    test('is stored as the same bytes it came in', () => {
+      const parsed = parseDossier(withAscii(exact));
+      expect(parsed.ok && JSON.stringify(compactDossier(parsed.dossier))).toBe(
+        JSON.stringify(withAscii(exact)),
+      );
+    });
+  });
 });
 
 describe('what a writer needs to know', () => {
@@ -521,7 +564,33 @@ describe('the links of the dossier', () => {
   });
 
   test('the size is measured once the dangling links are gone', () => {
-    expect(parseDossier(link(null, id(91), [], [id(91)])).ok).toBe(true);
+    const json = asJson(
+      makeDossier({ npcs: [], places: [], encounters: [], treasures: [], secrets: [] }),
+    );
+    const [scene] = oldShape(json.scenes);
+    const size = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
+    // 25 secrets share the filler, as one text holds at most 1 000 characters.
+    const secrets = (filler: number) =>
+      Array.from({ length: 25 }, (_, n) => ({
+        id: id(n + 1),
+        text: 'x',
+        revealWhen: 'a'.repeat(Math.floor(filler / 25) + (n < filler % 25 ? 1 : 0)),
+      }));
+    const base = { ...json, scenes: [scene], secrets: secrets(0) };
+    const room = MAX_DOSSIER_BYTES - size(base);
+    const dangling = (filler: number) => ({
+      ...base,
+      scenes: [{ ...scene, placeIds: [id(91)] }],
+      secrets: secrets(filler),
+    });
+    expect(size(dangling(room))).toBeGreaterThan(MAX_DOSSIER_BYTES);
+    expect(issueOf(dangling(room))).toBeNull();
+    const parsed = parseDossier(dangling(room));
+    expect(parsed.ok && parsed.cleaned).toStrictEqual(['scenes[0].placeIds[0]']);
+    expect(issueOf(dangling(room + 1))).toStrictEqual({
+      path: '',
+      reason: 'too_big',
+    });
   });
 
   /** A dossier with `places` places, as many encounters (three creatures each) and `scenes` scenes of two places, every link filled in. */

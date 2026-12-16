@@ -176,6 +176,25 @@ function readItems(value: unknown, section: Section, name: string) {
   return { ok: true, value: items } as const;
 }
 
+const isNoLink = (value: unknown): boolean =>
+  value === null || (Array.isArray(value) && value.length === 0);
+
+/**
+ * The dossier as it is stored: a link that holds nothing is left out, since a missing one reads as
+ * none. A dossier without links is the same bytes it was before they existed.
+ */
+export function compactDossier(dossier: Dossier): Record<string, unknown> {
+  const compact: Record<string, unknown> = { ...dossier };
+  for (const [name, links] of Object.entries(LINKS)) {
+    compact[name] = (compact[name] as readonly object[]).map((item) =>
+      Object.fromEntries(
+        Object.entries(item).filter(([field, value]) => !(field in links && isNoLink(value))),
+      ),
+    );
+  }
+  return compact;
+}
+
 /**
  * Takes out the links to places that are not in the dossier, as one that was deleted leaves them,
  * and tells where they were, by the paths of the original.
@@ -224,7 +243,7 @@ export function parseDossier(input: unknown): DossierParse {
     dossier[name] = items.value;
   }
   const { dossier: linked, cleaned } = dropDanglingLinks(dossier as Dossier);
-  if (encoder.encode(JSON.stringify(linked)).length > MAX_DOSSIER_BYTES) {
+  if (encoder.encode(JSON.stringify(compactDossier(linked))).length > MAX_DOSSIER_BYTES) {
     return bad('', 'too_big');
   }
   return { ok: true, dossier: linked, cleaned };
