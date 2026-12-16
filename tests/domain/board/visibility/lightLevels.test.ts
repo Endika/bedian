@@ -263,6 +263,17 @@ describe('lightReach', () => {
     expect(reached(openMap(3, 3), lost)).toEqual(['...', '...', '...']);
   });
 
+  it('reaches `extraCells` farther when asked', () => {
+    const map = openMap(9, 1);
+    const cells = (extra: number) =>
+      Array.from(
+        lightReach(map, buildOpacity(map, SIGHT_SCALE), torch(4, 0, 5, 5), extra),
+        String,
+      ).join('');
+    expect(cells(0)).toBe('001111100');
+    expect(cells(1)).toBe('011111110');
+  });
+
   it('stays inside the map at its edges', () => {
     expect(reached(openMap(3, 3), torch(0, 0, 100, 100))).toEqual(['xxx', 'xxx', 'xxx']);
   });

@@ -1,3 +1,4 @@
+import { FLICKER_REACH } from '../../application/board/flicker';
 import type { GridMap, Light } from '../../domain/board/GridMap';
 import { lightReach } from '../../domain/board/visibility/lightLevels';
 import { buildOpacity, type Opacity, SIGHT_SCALE } from '../../domain/board/visibility/opacity';
@@ -35,17 +36,29 @@ export function cellRects(mask: Uint8Array, width: number): CellRect[] {
   return rects;
 }
 
+/** What a light's blocks were worked out from: the walls and size of the map, and the tokens for a carried light. */
 type Kept = {
-  opacity: Opacity;
+  edges: GridMap['edges'];
+  width: number;
+  height: number;
   tokens: GridMap['tokens'] | null;
-  cellFeet: number;
   rects: CellRect[];
 };
 
 /**
+ * How many cells past its outer radius a light is worked out, so that a flickering glow, which swells
+ * by up to `FLICKER_REACH`, never meets the straight edge of the reach in the open: the glow is a
+ * circle of up to `outer * (1 + FLICKER_REACH)` cells and the reach a square that ends half a cell
+ * past its last cell.
+ */
+const flickerCells = (map: GridMap, light: Light): number =>
+  Math.ceil(((light.brightFeet + light.dimFeet) / map.cellFeet) * FLICKER_REACH + 0.5);
+
+/**
  * The reach of each light, worked out from the walls with the domain's own sight and kept while the
- * edges, the grid, the light and (for a carried light) the tokens stay the same objects, so a frame
- * that only flickers the lights costs a lookup.
+ * edges, the size and (for a carried light) the tokens stay the same objects, so a frame that only
+ * flickers the lights costs a lookup. A kept entry holds only what the editor history already keeps,
+ * never the sight grid, which is big.
  */
 export function createGlowReach(): GlowReach {
   let sight: { edges: GridMap['edges']; width: number; height: number; opacity: Opacity } | null =
@@ -62,14 +75,20 @@ export function createGlowReach(): GlowReach {
   }
 
   return (map, light) => {
-    const opacity = opacityOf(map);
+    const { edges, width, height } = map;
     const tokens = light.tokenId === null ? null : map.tokens;
     const known = kept.get(light);
-    if (known?.opacity === opacity && known.tokens === tokens && known.cellFeet === map.cellFeet) {
+    if (
+      known?.edges === edges &&
+      known.width === width &&
+      known.height === height &&
+      known.tokens === tokens
+    ) {
       return known.rects;
     }
-    const rects = cellRects(lightReach(map, opacity, light), map.width);
-    kept.set(light, { opacity, tokens, cellFeet: map.cellFeet, rects });
+    const mask = lightReach(map, opacityOf(map), light, flickerCells(map, light));
+    const rects = cellRects(mask, width);
+    kept.set(light, { edges, width, height, tokens, rects });
     return rects;
   };
 }

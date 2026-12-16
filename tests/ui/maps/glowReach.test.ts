@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { FLICKER_REACH } from '../../../src/application/board/flicker';
 import type { Light } from '../../../src/domain/board/GridMap';
 import { cellRects, createGlowReach } from '../../../src/ui/maps/glowReach';
 import { openMap } from '../../domain/board/moveFixtures';
@@ -52,17 +53,52 @@ describe('createGlowReach', () => {
     expect(reach({ ...walled, terrain: [...walled.terrain] }, lamp)).toBe(first);
   });
 
-  test('works it out again when the walls, the size, the grid feet or the light change', () => {
+  test('works it out again when the walls or the light change', () => {
     const reach = createGlowReach();
     const first = reach(walled, lamp);
     const open = { ...walled, edges: openMap(5, 1).edges };
     expect(reach(open, lamp)).toEqual([{ x: 0, y: 0, width: 5, height: 1 }]);
     expect(reach(walled, lamp)).toEqual(first);
     expect(reach(walled, lamp)).not.toBe(reach(walled, { ...lamp }));
-    expect(reach({ ...walled, cellFeet: 10 }, lamp)).toEqual([{ x: 0, y: 0, width: 3, height: 1 }]);
-    expect(reach({ ...walled, cellFeet: 5 }, { ...lamp, dimFeet: 5 })).toEqual([
-      { x: 0, y: 0, width: 3, height: 1 },
-    ]);
+  });
+
+  test('keeps a light for the walls it was worked out from, as long as the history keeps them', () => {
+    const reach = createGlowReach();
+    const other = torch(4, 0, 20, 20);
+    const first = reach(walled, lamp);
+    reach({ ...walled, edges: openMap(5, 1).edges }, other);
+    expect(reach(walled, lamp)).toBe(first);
+  });
+
+  const touched = (feet: { bright: number; dim: number }, size: number, at: number) => {
+    const map = openMap(size, size);
+    const light: Light = { ...torch(at, at, feet.bright, feet.dim), flicker: 'torch' };
+    const covered = new Set<number>();
+    for (const r of createGlowReach()(map, light)) {
+      for (let y = r.y; y < r.y + r.height; y++) {
+        for (let x = r.x; x < r.x + r.width; x++) covered.add(y * size + x);
+      }
+    }
+    const widest = ((feet.bright + feet.dim) / map.cellFeet) * (1 + FLICKER_REACH);
+    const missed: string[] = [];
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const near = Math.hypot(
+          Math.max(Math.abs(x - at) - 0.5, 0),
+          Math.max(Math.abs(y - at) - 0.5, 0),
+        );
+        if (near < widest && !covered.has(y * size + x)) missed.push(`${x},${y}`);
+      }
+    }
+    return missed;
+  };
+
+  test('covers every cell a big light touches at its widest flicker when nothing is in the way', () => {
+    expect(touched({ bright: 60, dim: 60 }, 55, 27)).toEqual([]);
+  });
+
+  test('covers the cell that only the swell of a small light reaches', () => {
+    expect(touched({ bright: 10, dim: 2 }, 9, 4)).toEqual([]);
   });
 
   test('works out the walls again when the map is as wide as before but not as tall, or the other way round', () => {
