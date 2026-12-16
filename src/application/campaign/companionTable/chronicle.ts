@@ -10,13 +10,21 @@ export type ChronicleEntry = {
   text: string;
 };
 
-/** What a turn told, as the log shows it; a turn that told nothing says so. */
+const refusedText = (author: string): string => `La respuesta de ${author} no era válida.`;
+
+/** What a turn told, as the log shows it; a turn that told nothing says so, and says whether its answer was refused as invalid. */
 export function chronicleOf(author: string, answer: GmTurnAnswer): ChronicleEntry[] {
   const told = answer.blocks.map(({ kind, text }): ChronicleEntry => ({ author, kind, text }));
-  return told.length > 0
-    ? told
-    : [{ author, kind: 'narration', text: `${author} no dice nada en este turno.` }];
+  if (told.length > 0) return told;
+  const text = answer.refused ? refusedText(author) : `${author} no dice nada en este turno.`;
+  return [{ author, kind: 'narration', text }];
 }
+
+/** What the table says when a companion ends its turn, so that it is noticed with the log out of sight. */
+export const turnNotice = (author: string, answer: GmTurnAnswer): string =>
+  answer.refused && answer.blocks.length === 0
+    ? refusedText(author)
+    : `${author} ha terminado su turno.`;
 
 /** The log with new entries at the end, trimmed to `CHRONICLE_LIMIT`. */
 export const appendChronicle = (

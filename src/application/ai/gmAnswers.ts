@@ -1,4 +1,5 @@
 import {
+  boolean,
   dictionary,
   integer,
   list,
@@ -70,5 +71,11 @@ const answer = shape({
   tools: toolReports,
 });
 
-/** The answer of a turn as the function sends it, or null if it is not exactly that. */
-export const gmAnswerFromJson = (raw: unknown): GmTurnAnswer | null => readOrNull(answer, raw);
+const withRefused: Parser<GmTurnAnswer> = (value) => {
+  if (typeof value !== 'object' || value === null) throw new Mismatch();
+  const { refused = false, ...rest } = value as Record<string, unknown>;
+  return { ...answer(rest), refused: boolean(refused) };
+};
+
+/** The answer of a turn as the function sends it, or null if it is not exactly that; an older function sends no `refused`, which is false. */
+export const gmAnswerFromJson = (raw: unknown): GmTurnAnswer | null => readOrNull(withRefused, raw);

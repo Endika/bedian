@@ -5,13 +5,15 @@ import {
   CHRONICLE_LIMIT,
   type ChronicleEntry,
   chronicleOf,
+  turnNotice,
 } from '../../../../src/application/campaign/companionTable/chronicle';
 
-const answer = (blocks: GmTurnAnswer['blocks']): GmTurnAnswer => ({
+const answer = (blocks: GmTurnAnswer['blocks'], refused = false): GmTurnAnswer => ({
   actor: 'ia',
   steps: 1,
   stop: 'done',
   blocks,
+  refused,
   spoke: [],
   tools: [],
 });
@@ -36,6 +38,35 @@ describe('chronicleOf', () => {
     expect(chronicleOf('Ada', answer([]))).toStrictEqual([
       { author: 'Ada', kind: 'narration', text: 'Ada no dice nada en este turno.' },
     ]);
+  });
+});
+
+describe('a refused answer', () => {
+  const told = [{ kind: 'narration' as const, text: 'Ada mira.' }];
+
+  test('is told as not valid, not as a silence the companion chose', () => {
+    expect(chronicleOf('Ada', answer([], true))).toStrictEqual([
+      { author: 'Ada', kind: 'narration', text: 'La respuesta de Ada no era válida.' },
+    ]);
+  });
+
+  test('what another step did tell is still told', () => {
+    expect(chronicleOf('Ada', answer(told, true))).toStrictEqual([
+      { author: 'Ada', kind: 'narration', text: 'Ada mira.' },
+    ]);
+  });
+});
+
+describe('turnNotice', () => {
+  test('says the companion has finished', () => {
+    expect(turnNotice('Ada', answer([]))).toBe('Ada ha terminado su turno.');
+    expect(turnNotice('Ada', answer([{ kind: 'narration', text: 'x' }], true))).toBe(
+      'Ada ha terminado su turno.',
+    );
+  });
+
+  test('says when the answer was not valid and told nothing', () => {
+    expect(turnNotice('Ada', answer([], true))).toBe('La respuesta de Ada no era válida.');
   });
 });
 

@@ -106,7 +106,15 @@ describe('playRound', () => {
       [
         {
           ok: true,
-          value: { actor: 'ia', steps: 1, stop: 'done', blocks: [], spoke: [], tools: [] },
+          value: {
+            actor: 'ia',
+            steps: 1,
+            stop: 'done',
+            blocks: [],
+            refused: false,
+            spoke: [],
+            tools: [],
+          },
         },
         { ok: false, error: 'timeout' },
       ],

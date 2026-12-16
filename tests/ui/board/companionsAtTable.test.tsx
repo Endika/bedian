@@ -8,6 +8,7 @@ import type {
 import type { Seat } from '../../../src/application/campaign/CampaignSeats';
 import { autoCompanionsKey } from '../../../src/application/campaign/companionTable/autoCompanions';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
+import { NOTICE_MS } from '../../../src/ui/board/useCompanionTurns';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { createFakeGm } from '../../fakes/fakeGm';
 import { recordingContext } from '../maps/fakeContext';
@@ -17,6 +18,7 @@ import { type TableWorld, tableWorld, USER } from './tableWorld';
 const A = 'b0000000-0000-4000-8000-00000000000a';
 const ADA = 'c0000000-0000-4000-8000-0000000000a1';
 const MINE_CHARACTER = 'c0000000-0000-4000-8000-0000000000c1';
+const B = 'b0000000-0000-4000-8000-00000000000b';
 const BRUNO = 'c0000000-0000-4000-8000-0000000000b1';
 
 beforeEach(() => {
@@ -61,6 +63,7 @@ const say = (text: string): GmResult<GmTurnAnswer> => ({
     steps: 1,
     stop: 'done',
     blocks: [{ kind: 'narration', text }],
+    refused: false,
     spoke: [],
     tools: [],
   },
@@ -73,11 +76,12 @@ async function table(
     gm?: ReturnType<typeof createFakeGm>;
     gmMode?: 'ia' | 'copiloto' | 'humano';
     diceStore?: ReturnType<typeof createFakeDiceStore>;
+    boards?: { id: string; name: string }[];
   } = {},
 ) {
   const world = await tableWorld(
     options.role ?? 'gm',
-    [{ id: A, name: 'La cripta' }],
+    options.boards ?? [{ id: A, name: 'La cripta' }],
     MINE_CHARACTER,
   );
   const seats = options.seats ?? [seat(1, ADA, 'Ada'), seat(2, BRUNO, 'Bruno')];
@@ -179,6 +183,7 @@ describe('who is shown', () => {
         steps: 1,
         stop: 'done',
         blocks: [{ kind: 'speech', speakerId: 't', text: 'Odio los barcos.' }],
+        refused: false,
         spoke: [],
         tools: [],
       },
@@ -227,11 +232,198 @@ describe('who is shown', () => {
   test('a turn that told nothing says so', async () => {
     const quiet: GmResult<GmTurnAnswer> = {
       ok: true,
-      value: { actor: 'ia', steps: 1, stop: 'done', blocks: [], spoke: [], tools: [] },
+      value: {
+        actor: 'ia',
+        steps: 1,
+        stop: 'done',
+        blocks: [],
+        refused: false,
+        spoke: [],
+        tools: [],
+      },
     };
     await table({ gm: createFakeGm([], [quiet]) });
     fireEvent.click(await screen.findByRole('button', { name: 'Que actúe Ada' }));
     expect(await screen.findByText('Ada no dice nada en este turno.')).toBeTruthy();
+  });
+});
+
+const refusedAnswer: GmResult<GmTurnAnswer> = {
+  ok: true,
+  value: {
+    actor: 'ia',
+    steps: 2,
+    stop: 'done',
+    blocks: [],
+    refused: true,
+    spoke: [],
+    tools: [],
+  },
+};
+
+const status = () => within(panel()).getByRole('status');
+const toggle = () => within(panel()).getByRole('button', { name: /^Compañeros IA/ });
+const fold = () => fireEvent.click(toggle());
+const ask = async (name: string) =>
+  fireEvent.click(await screen.findByRole('button', { name: `Que actúe ${name}` }));
+
+describe('a refused answer', () => {
+  test('is told as not valid, apart from a turn that chose to say nothing', async () => {
+    await table({ gm: createFakeGm([], [refusedAnswer]) });
+    await ask('Ada');
+    expect(await within(log()).findByText('La respuesta de Ada no era válida.')).toBeTruthy();
+    expect(status().textContent).toBe('La respuesta de Ada no era válida.');
+    expect(screen.queryByText('Ada no dice nada en este turno.')).toBeNull();
+  });
+});
+
+describe('the panel over the board', () => {
+  test('floats in the bar of the board, open on a wide screen, and folds', async () => {
+    await table();
+    await screen.findByRole('button', { name: 'Que actúe Ada' });
+    expect(panel().closest('.table-board-bar')).not.toBeNull();
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    fold();
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('log', { name: 'Crónica de los compañeros' })).toBeNull();
+    fold();
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('log', { name: 'Crónica de los compañeros' })).toBeTruthy();
+  });
+
+  test('starts folded on a small screen', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })),
+    );
+    await table();
+    await waitFor(() => expect(toggle().getAttribute('aria-expanded')).toBe('false'));
+    expect(screen.queryByRole('button', { name: 'Que actúe Ada' })).toBeNull();
+  });
+
+  test('keeps the right click to itself, so no menu of a token opens behind it', async () => {
+    await table();
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    const stage = panel().closest('.table-board-stage') as HTMLElement;
+    const seen = vi.fn();
+    stage.addEventListener('contextmenu', seen);
+    panel().dispatchEvent(event);
+    expect(seen).not.toHaveBeenCalled();
+  });
+
+  test('has its live region from the start, empty, and hides the quiet popover', async () => {
+    await table();
+    await screen.findByRole('button', { name: 'Que actúe Ada' });
+    fold();
+    expect(status().textContent).toBe('');
+    expect(panel().querySelector('.table-companions-pop')?.getAttribute('data-quiet')).toBe('true');
+  });
+
+  test('tells each companion that finishes, with the panel folded, and counts them unread', async () => {
+    const { gm, answer } = slowGm();
+    await table({ gm });
+    await ask('Ada');
+    fold();
+    answer(0, say('Listo.'));
+    await waitFor(() => expect(status().textContent).toBe('Ada ha terminado su turno.'));
+    expect(toggle().textContent).toContain('1');
+    expect(toggle().textContent).toContain('sin leer');
+    expect(panel().querySelector('.table-companions-pop')?.getAttribute('data-quiet')).toBe(
+      'false',
+    );
+    fold();
+    expect(toggle().textContent).toBe('Compañeros IA');
+    expect(within(log()).getByText('Listo.')).toBeTruthy();
+  });
+
+  test('counts only what came after the panel was last folded', async () => {
+    const { gm, answer } = slowGm();
+    await table({ gm });
+    await ask('Ada');
+    fold();
+    answer(0, say('Uno.'));
+    await waitFor(() => expect(toggle().textContent).toContain('1'));
+    fold();
+    fold();
+    expect(toggle().textContent).toBe('Compañeros IA');
+    fold();
+    fireEvent.click(play('Ada'));
+    fold();
+    answer(1, say('Dos.'));
+    await waitFor(() => expect(toggle().textContent).toContain('sin leer'));
+    expect(toggle().textContent).toBe('Compañeros IA1, 1 sin leer');
+  });
+
+  test('keeps the notice of every companion of a round, so a refused one is not swallowed', async () => {
+    const { gm, requests, answer } = slowGm();
+    await table({ gm });
+    await screen.findByRole('button', { name: 'Que actúe Ada' });
+    fold();
+    roll();
+    await waitFor(() => expect(requests).toHaveLength(1));
+    answer(0, refusedAnswer);
+    await waitFor(() => expect(requests).toHaveLength(2));
+    answer(1, say('Bruno afila la espada.'));
+    await waitFor(() => expect(status().textContent).toContain('Bruno ha terminado su turno.'));
+    expect(
+      within(status())
+        .getAllByText(/./)
+        .map((line) => line.textContent),
+    ).toStrictEqual(['La respuesta de Ada no era válida.', 'Bruno ha terminado su turno.']);
+    expect(toggle().textContent).toContain('2');
+  });
+
+  test('shows a failed turn with the panel folded, and counts it', async () => {
+    const gm = createFakeGm([], [{ ok: false, error: 'out_of_budget' }]);
+    await table({ gm });
+    await screen.findByRole('button', { name: 'Que actúe Ada' });
+    const ada = play('Ada');
+    fireEvent.click(ada);
+    fold();
+    const alert = await within(panel()).findByRole('alert');
+    expect(alert.textContent).toContain('Ada no ha podido jugar.');
+    expect(toggle().textContent).toContain('sin leer');
+  });
+
+  test('lets the notices go after a while', async () => {
+    const { gm, answer } = slowGm();
+    await table({ gm });
+    await ask('Ada');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    answer(0, say('Listo.'));
+    await waitFor(() => expect(status().textContent).toBe('Ada ha terminado su turno.'));
+    await vi.advanceTimersByTimeAsync(NOTICE_MS - 1);
+    expect(status().textContent).toBe('Ada ha terminado su turno.');
+    await vi.advanceTimersByTimeAsync(1);
+    expect(status().textContent).toBe('');
+    vi.useRealTimers();
+  });
+});
+
+describe('browsing another board during a round', () => {
+  test('keeps the one round, its stop button and its result', async () => {
+    const { gm, requests, answer } = slowGm();
+    await table({
+      gm,
+      boards: [
+        { id: A, name: 'La cripta' },
+        { id: B, name: 'El bosque' },
+      ],
+    });
+    await ask('Ada');
+    expect(await screen.findByText('Ada está pensando su turno…')).toBeTruthy();
+    const picker = screen.getByRole('combobox', { name: 'Tablero' }) as HTMLSelectElement;
+    fireEvent.change(picker, { target: { value: B } });
+    await screen.findByRole('application', { name: /^Tablero El bosque/ });
+    expect(screen.getByText('Ada está pensando su turno…')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Parar los turnos que faltan' })).toBeTruthy();
+    expect(play('Bruno').getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(play('Bruno'));
+    expect(requests).toHaveLength(1);
+    answer(0, say('Listo.'));
+    await waitFor(() => expect(within(log()).getByText('Listo.')).toBeTruthy());
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.boardId).toBe(A);
   });
 });
 
