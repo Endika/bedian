@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { edgeAt } from '../../../src/domain/board/doors';
+import { edgeAt, withEdgeAt } from '../../../src/domain/board/doors';
 import { horizontalIndex, verticalIndex } from '../../../src/domain/board/edges';
 import type { Edge, GridMap } from '../../../src/domain/board/GridMap';
 import { createDoorHandler } from '../../../src/server/board/doorHandler';
@@ -281,6 +281,20 @@ describe('sight after a door', () => {
     expect(Array.from(store.fog.bits)).toStrictEqual([0]);
   });
 
+  test('finding a secret door and opening it shows what is behind it, and only finding it does not', async () => {
+    for (const [action, seen] of [
+      ['reveal_open', true],
+      ['reveal', false],
+    ] as const) {
+      const { store } = corridorSetup('closed', false);
+      const edge = { axis: 'vertical', index: verticalIndex(8, 2, 0) } as const;
+      store.board.map = withEdgeAt(store.board.map, edge, { kind: 'secretDoor', state: 'closed' });
+      const handle = createDoorHandler({ store, roles: store, visionFor });
+      await handle('gm', { boardId: BOARD, edge, action });
+      expect(store.board.tokens[1]?.visibleToParty).toBe(seen);
+    }
+  });
+
   test('a profile the server does not know cannot be played', async () => {
     const store = table({ profileId: 'unknown' }, doorMap({ kind: 'door', state: 'closed' }));
     const handle = createDoorHandler({ store, roles: store, visionFor });
@@ -305,5 +319,63 @@ describe('a board that is not the active one', () => {
 
   test('the game master can', async () => {
     expect(await idle()('gm')).toMatchObject({ ok: true });
+  });
+});
+
+describe('finding a secret door', () => {
+  const secret = (state: 'closed' | 'open' | 'locked'): Edge => ({ kind: 'secretDoor', state });
+
+  test('the game master makes it a plain door that keeps its state, for the players too', async () => {
+    const { store, door } = setup(doorMap(secret('closed')));
+    expect(await door('gm', 'reveal')).toStrictEqual({
+      ok: true,
+      version: 8,
+      edge: DOOR,
+      state: 'closed',
+    });
+    expect(edgeAt(store.board.map, DOOR)).toStrictEqual({ kind: 'door', state: 'closed' });
+    expect(store.shown && edgeAt(store.shown, DOOR)).toStrictEqual({
+      kind: 'door',
+      state: 'closed',
+    });
+  });
+
+  test('from anywhere, with no token beside it', async () => {
+    const far = withEdge(openMap(8, 8), { x: 5, y: 5 }, { x: 6, y: 5 }, secret('closed'));
+    const { store, door } = setup(far);
+    const edge = { axis: 'vertical', index: verticalIndex(8, 6, 5) } as const;
+    expect(await door('gm', 'reveal', edge)).toMatchObject({ ok: true, state: 'closed' });
+    expect(edgeAt(store.board.map, edge)).toStrictEqual({ kind: 'door', state: 'closed' });
+  });
+
+  test('and opens it when asked, which lets the party see through', async () => {
+    const { store, door } = setup(doorMap(secret('closed')));
+    expect(await door('gm', 'reveal_open')).toMatchObject({ ok: true, state: 'open' });
+    expect(edgeAt(store.board.map, DOOR)).toStrictEqual({ kind: 'door', state: 'open' });
+    expect(store.shown && edgeAt(store.shown, DOOR)).toStrictEqual({ kind: 'door', state: 'open' });
+  });
+
+  test('a locked one is found and stays locked, whatever was asked', async () => {
+    for (const action of ['reveal', 'reveal_open']) {
+      const { store, door } = setup(doorMap(secret('locked')));
+      expect(await door('gm', action)).toMatchObject({ ok: true, state: 'locked' });
+      expect(edgeAt(store.board.map, DOOR)).toStrictEqual({ kind: 'door', state: 'locked' });
+    }
+  });
+
+  test('a player is refused, beside it or not, and the board is not touched', async () => {
+    const { store, door } = setup(doorMap(secret('closed')));
+    expect(await door('u1', 'reveal')).toStrictEqual({ ok: false, error: 'forbidden' });
+    expect(await door('u1', 'reveal_open', FAR)).toStrictEqual({ ok: false, error: 'forbidden' });
+    expect(store.saves).toBe(0);
+    expect(edgeAt(store.board.map, DOOR)).toStrictEqual(secret('closed'));
+  });
+
+  test('what is not a secret door is refused as such', async () => {
+    for (const edge of [{ kind: 'door', state: 'closed' }, { kind: 'wall' }] as Edge[]) {
+      const { store, door } = setup(doorMap(edge));
+      expect(await door('gm', 'reveal')).toStrictEqual({ ok: false, error: 'not_a_secret_door' });
+      expect(store.saves).toBe(0);
+    }
   });
 });

@@ -412,6 +412,8 @@ describe('a move or door request', () => {
     ['too_far_from_door', 403],
     ['not_a_door', 422],
     ['door_locked', 422],
+    ['forbidden', 403],
+    ['not_a_secret_door', 422],
     ['stale_version', 409],
     ['unavailable', 500],
   ] as const)('a refused door %s is a %i with only its code', async (error, status) => {

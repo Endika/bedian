@@ -128,6 +128,7 @@ describe('doorAnswerFromJson', () => {
   test('reads a door', () => {
     expect(doorAnswerFromJson(door)).toStrictEqual(door);
     expect(doorAnswerFromJson({ ...door, state: 'open' })?.state).toBe('open');
+    expect(doorAnswerFromJson({ ...door, state: 'locked' })?.state).toBe('locked');
   });
 
   test.each([

@@ -75,8 +75,13 @@ describe('what is drawn over the map', () => {
 
   test('a door is a line along its edge', () => {
     const doors: NearDoor[] = [
-      { edge: { axis: 'horizontal', index: 2 * 8 + 3 }, state: 'closed', side: 'up' },
-      { edge: { axis: 'vertical', index: 1 * 9 + 4 }, state: 'open', side: 'left' },
+      {
+        edge: { axis: 'horizontal', index: 2 * 8 + 3 },
+        state: 'closed',
+        side: 'up',
+        secret: false,
+      },
+      { edge: { axis: 'vertical', index: 1 * 9 + 4 }, state: 'open', side: 'left', secret: false },
     ];
     const lines = show({ doors }).querySelectorAll('.piece-door');
     expect(lines).toHaveLength(2);

@@ -1,4 +1,4 @@
-import type { Cell } from '../../../domain/board/edges';
+import type { Cell, EdgeAddress } from '../../../domain/board/edges';
 import { moveError } from '../../../domain/board/MoveError';
 import type { BoardGateway, RemoveTokenRequest } from '../BoardGateway';
 import { boardFailureMessage } from '../boardMessages';
@@ -10,6 +10,8 @@ import {
   movedMessage,
   NO_ROUTE_MESSAGE,
   placedMessage,
+  REVEAL_UNSUPPORTED_MESSAGE,
+  revealMessage,
   UNDO_STALE_MESSAGE,
   undoneMessage,
 } from './tableMessages';
@@ -25,7 +27,7 @@ export type Outcome = {
 };
 
 /** Failures that mean that what the screen shows is no longer the board. */
-export const OUT_OF_DATE = new Set(['stale_version', 'token_not_found']);
+export const OUT_OF_DATE = new Set(['stale_version', 'token_not_found', 'not_a_secret_door']);
 
 /** The words for a drop that leads nowhere. */
 export function refusalOf(plan: Extract<MovePlan, { kind: 'blocked' | 'far' }>): string {
@@ -57,6 +59,31 @@ export async function sendDoor(
   return reply.ok
     ? { message: doorMessage(reply.value.state), reload: true, version: reply.value.version }
     : { message: boardFailureMessage(reply), reload: OUT_OF_DATE.has(reply.error) };
+}
+
+/**
+ * Finds the secret door, and opens it as well if asked, and says how it went. The game master does this
+ * with a choice, not a toggle, so the action is not drawn from the door's state.
+ */
+export async function sendReveal(
+  gateway: BoardGateway,
+  boardId: string,
+  edge: EdgeAddress,
+  open: boolean,
+): Promise<Outcome> {
+  const reply = await gateway.door({ boardId, edge, action: open ? 'reveal_open' : 'reveal' });
+  if (reply.ok) {
+    return {
+      message: revealMessage(open, reply.value.state),
+      reload: true,
+      version: reply.value.version,
+    };
+  }
+  return {
+    message:
+      reply.error === 'invalid_request' ? REVEAL_UNSUPPORTED_MESSAGE : boardFailureMessage(reply),
+    reload: OUT_OF_DATE.has(reply.error),
+  };
 }
 
 /** Puts a new piece on the board, judged against `version`, and says how it went. */

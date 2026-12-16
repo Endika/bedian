@@ -62,6 +62,7 @@ const STATUS: Record<
   unauthorized: 401,
   not_your_token: 403,
   too_far_from_door: 403,
+  forbidden: 403,
   board_not_found: 404,
   campaign_not_found: 404,
   map_not_found: 404,
@@ -85,6 +86,7 @@ const STATUS: Record<
   cell_occupied: 422,
   not_a_door: 422,
   door_locked: 422,
+  not_a_secret_door: 422,
   unavailable: 500,
 };
 

@@ -144,4 +144,29 @@ describe('workDoor', () => {
     expect(workDoor(edge, 'open')).toEqual({ ok: false, reason: 'not_a_door' });
     expect(workDoor(edge, 'close')).toEqual({ ok: false, reason: 'not_a_door' });
   });
+
+  describe('revealing a secret door', () => {
+    const secret = (state: 'closed' | 'open' | 'locked'): Edge => ({ kind: 'secretDoor', state });
+
+    test.each([
+      ['closed', 'reveal', 'closed'],
+      ['open', 'reveal', 'open'],
+      ['locked', 'reveal', 'locked'],
+      ['closed', 'reveal_open', 'open'],
+      ['open', 'reveal_open', 'open'],
+      ['locked', 'reveal_open', 'locked'],
+    ] as const)('a %s secret door asked to %s becomes a %s door', (state, action, end) => {
+      expect(workDoor(secret(state), action)).toEqual({ ok: true, edge: door(end), changed: true });
+    });
+
+    test.each<Edge>([
+      { kind: 'none' },
+      { kind: 'wall' },
+      { kind: 'window' },
+      { kind: 'door', state: 'closed' },
+    ])('%j is no secret door', (edge) => {
+      expect(workDoor(edge, 'reveal')).toEqual({ ok: false, reason: 'not_secret' });
+      expect(workDoor(edge, 'reveal_open')).toEqual({ ok: false, reason: 'not_secret' });
+    });
+  });
 });

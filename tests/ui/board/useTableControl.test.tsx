@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { BoardFailure } from '../../../src/application/board/BoardGateway';
 import { boardFailureMessage } from '../../../src/application/board/boardMessages';
 import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
+import { withEdgeAt } from '../../../src/domain/board/doors';
 import { horizontalIndex, verticalIndex } from '../../../src/domain/board/edges';
 import type { Edge } from '../../../src/domain/board/GridMap';
 import { openMap, withEdge, withWall } from '../../domain/board/moveFixtures';
@@ -654,5 +655,133 @@ describe('the keyboard', () => {
     expect(status()).toBe('');
     expect(overlay('.piece-selected')).toBeNull();
     expect(store(world).moves).toStrictEqual([]);
+  });
+});
+
+describe('a secret door', () => {
+  const eastOfMine = verticalIndex(8, 2, 1);
+  const secret = (state: 'closed' | 'open' | 'locked' = 'closed'): Edge => ({
+    kind: 'secretDoor',
+    state,
+  });
+  const withSecret = (edge: Edge = secret()) => ({
+    ...withEdge(openMap(8, 8), { x: 1, y: 1 }, { x: 2, y: 1 }, edge),
+    fog: false,
+  });
+  const edgeOf = (world: TableWorld) => store(world).board.map.edges.vertical[eastOfMine];
+  const tapAt = async (x: number, y: number) => {
+    fireEvent.pointerDown(canvas(), { ...mouse, ...at(x, y) });
+    await act(async () => {
+      fireEvent.pointerUp(canvas(), { ...mouse, ...at(x, y) });
+    });
+  };
+  const choices = () => screen.queryAllByRole('menuitem').map((item) => item.textContent);
+
+  test('a touch from the game master offers to find it, or to find it and open it', async () => {
+    const world = await table('gm', withSecret());
+    await tapAt(2, 1.5);
+    expect(screen.getByRole('menu', { name: 'Puerta secreta' })).toBeTruthy();
+    expect(choices()).toStrictEqual(['Descubrir la puerta secreta', 'Descubrir y abrir']);
+    expect(document.activeElement?.textContent).toBe('Descubrir la puerta secreta');
+    expect(edgeOf(world)).toStrictEqual(secret());
+  });
+
+  test('finding it makes it a closed door and says so', async () => {
+    const world = await table('gm', withSecret());
+    await tapAt(2, 1.5);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Descubrir la puerta secreta' }));
+    await waitFor(() => expect(status()).toBe('Has descubierto la puerta secreta.'));
+    expect(edgeOf(world)).toStrictEqual({ kind: 'door', state: 'closed' });
+    expect(choices()).toStrictEqual([]);
+  });
+
+  test('finding and opening it leaves it an open door', async () => {
+    const world = await table('gm', withSecret());
+    await tapAt(2, 1.5);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Descubrir y abrir' }));
+    await waitFor(() => expect(status()).toBe('Has descubierto y abierto la puerta secreta.'));
+    expect(edgeOf(world)).toStrictEqual({ kind: 'door', state: 'open' });
+  });
+
+  test('a locked one is found and says that it stays locked', async () => {
+    const world = await table('gm', withSecret(secret('locked')));
+    await tapAt(2, 1.5);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Descubrir y abrir' }));
+    await waitFor(() => expect(status()).toContain('sigue cerrada'));
+    expect(edgeOf(world)).toStrictEqual({ kind: 'door', state: 'locked' });
+  });
+
+  test('the next touch works it as any door', async () => {
+    await table('gm', withSecret());
+    await tapAt(2, 1.5);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Descubrir la puerta secreta' }));
+    await waitFor(() => expect(status()).toBe('Has descubierto la puerta secreta.'));
+    await tapAt(2, 1.5);
+    await waitFor(() => expect(status()).toBe('Puerta abierta.'));
+  });
+
+  test('Escape closes the choice and leaves the door secret', async () => {
+    const world = await table('gm', withSecret());
+    await tapAt(2, 1.5);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(choices()).toStrictEqual([]));
+    expect(edgeOf(world)).toStrictEqual(secret());
+  });
+
+  test('the arrows move between the two choices, and other keys leave the focus', async () => {
+    const world = await table('gm', withSecret());
+    await tapAt(2, 1.5);
+    const menu = screen.getByRole('menu');
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(document.activeElement?.textContent).toBe('Descubrir y abrir');
+    fireEvent.keyDown(menu, { key: 'ArrowUp' });
+    expect(document.activeElement?.textContent).toBe('Descubrir la puerta secreta');
+    fireEvent.keyDown(menu, { key: 'x' });
+    expect(document.activeElement?.textContent).toBe('Descubrir la puerta secreta');
+    expect(edgeOf(world)).toStrictEqual(secret());
+  });
+
+  test('Tab and a press elsewhere leave the choice', async () => {
+    await table('gm', withSecret());
+    await tapAt(2, 1.5);
+    fireEvent.pointerDown(screen.getByRole('menuitem', { name: 'Descubrir y abrir' }));
+    expect(choices()).toHaveLength(2);
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Tab' });
+    await waitFor(() => expect(choices()).toStrictEqual([]));
+    await tapAt(2, 1.5);
+    fireEvent.pointerDown(document.body);
+    await waitFor(() => expect(choices()).toStrictEqual([]));
+  });
+
+  test('P with a token chosen offers the same choice', async () => {
+    const world = await table('gm', withSecret());
+    fireEvent.keyDown(canvas(), { key: 'Enter' });
+    fireEvent.keyDown(canvas(), { key: 'p' });
+    expect(choices()).toStrictEqual(['Descubrir la puerta secreta', 'Descubrir y abrir']);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Descubrir y abrir' }));
+    await waitFor(() => expect(status()).toBe('Has descubierto y abierto la puerta secreta.'));
+    expect(edgeOf(world)).toStrictEqual({ kind: 'door', state: 'open' });
+  });
+
+  test('the choice goes if the door is no longer secret', async () => {
+    const world = await table('gm', withSecret());
+    await tapAt(2, 1.5);
+    store(world).board.map = withEdgeAt(
+      store(world).board.map,
+      { axis: 'vertical', index: eastOfMine },
+      door,
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Descubrir y abrir' }));
+    await waitFor(() => expect(status()).toContain('ya no es secreta'));
+  });
+
+  test('a player sees a wall: touching it, or P, says nothing and asks nothing', async () => {
+    const world = await table('player', withSecret());
+    const asked = vi.spyOn(world.gateway, 'door');
+    await tapAt(2, 1.5);
+    fireEvent.keyDown(canvas(), { key: 'p' });
+    expect(asked).not.toHaveBeenCalled();
+    expect(choices()).toStrictEqual([]);
+    expect(status()).toBe('No tienes ninguna puerta al lado.');
   });
 });

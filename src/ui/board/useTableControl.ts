@@ -17,6 +17,7 @@ import {
   refusalOf,
   sendDoor,
   sendMove,
+  sendReveal,
 } from '../../application/board/table/tableActions';
 import {
   droppedMessage,
@@ -33,7 +34,8 @@ import { arrowStep, mayMove, nextToken, tokenAt } from '../../application/board/
 import type { LastMove } from '../../application/board/table/undo';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import type { BoardToken } from '../../domain/board/BoardToken';
-import type { Cell } from '../../domain/board/edges';
+import { edgeAt } from '../../domain/board/doors';
+import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import type { PieceHandlers } from '../maps/MapCanvas';
 import { useServices } from '../services/ServicesProvider';
 
@@ -55,6 +57,11 @@ export type TableControl = {
   sent: Sent | null;
   /** The doors that the chosen token, or else the person's own, stands against. */
   doors: NearDoor[];
+  /** The secret door that the game master has touched and has yet to decide on. */
+  secretDoor: EdgeAddress | null;
+  /** Finds the secret door at `edge`, and opens it too when `open`. */
+  reveal(edge: EdgeAddress, open: boolean): Promise<Outcome>;
+  dismissSecretDoor(): void;
   /** What happened last, for everyone, with the screen reader as well. */
   message: string;
   /** Changes each time something is said, even the same words. */
@@ -112,11 +119,13 @@ export function useTableControl({
   const [note, setNote] = useState({ text: '', seq: 0 });
   const setMessage = (text: string) => setNote((last) => ({ text, seq: last.seq + 1 }));
   const [facing, setFacing] = useState<Side | null>(null);
+  const [asked, setAsked] = useState<EdgeAddress | null>(null);
   const working = useRef(false);
 
   const selected = view.tokens.find((token) => token.id === selectedId) ?? null;
   const actor = selected ?? scene.mine;
-  const doors = actor ? nearDoors(view, actor) : [];
+  const doors = actor ? nearDoors(view, actor, role === 'gm') : [];
+  const secretDoor = asked && edgeAt(view.map, asked)?.kind === 'secretDoor' ? asked : null;
   const cellOf = (point: Point): Cell => cellOfPoint(point, cellPx);
 
   /** The top left cell that a token held by `grip` cells from its corner has under a point. */
@@ -161,8 +170,12 @@ export function useTableControl({
   }
 
   function workDoorAt(point: Point) {
-    const door = doorAtPoint(view.map, point, cellPx);
+    const door = doorAtPoint(view.map, point, cellPx, role === 'gm');
     if (!door) return;
+    if (door.secret) {
+      setAsked(door.edge);
+      return;
+    }
     const reachable = doors.some(
       ({ edge }) => edge.axis === door.edge.axis && edge.index === door.edge.index,
     );
@@ -267,7 +280,17 @@ export function useTableControl({
       setMessage(chosen.reason === 'none' ? NO_DOOR_MESSAGE : WHICH_DOOR_MESSAGE);
       return;
     }
+    if (chosen.door.secret) {
+      setAsked(chosen.door.edge);
+      return;
+    }
     return settle(null, () => sendDoor(gateway, board.id, chosen.door));
+  }
+
+  /** Finds the secret door at `edge`, and opens it as well if `open`. */
+  function reveal(edge: EdgeAddress, open: boolean) {
+    setAsked(null);
+    return settle(null, () => sendReveal(gateway, board.id, edge, open));
   }
 
   return {
@@ -275,6 +298,9 @@ export function useTableControl({
     carry,
     sent,
     doors,
+    secretDoor,
+    reveal,
+    dismissSecretDoor: () => setAsked(null),
     message: note.text,
     messageSeq: note.seq,
     pieces,

@@ -129,6 +129,8 @@ describe('parseDoorBody', () => {
       action: 'open',
     });
     expect(parseDoorBody(door({ action: 'close' }))?.action).toBe('close');
+    expect(parseDoorBody(door({ action: 'reveal' }))?.action).toBe('reveal');
+    expect(parseDoorBody(door({ action: 'reveal_open' }))?.action).toBe('reveal_open');
   });
 
   test.each([

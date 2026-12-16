@@ -26,6 +26,8 @@ import {
   placedMessage,
   placingCellMessage,
   placingMessage,
+  REVEAL_UNSUPPORTED_MESSAGE,
+  revealMessage,
   selectedMessage,
   tooManyChosenMessage,
   UNDO_STALE_MESSAGE,
@@ -42,6 +44,16 @@ describe('what the table says', () => {
   test('a door says its new state', () => {
     expect(doorMessage('open')).toBe('Puerta abierta.');
     expect(doorMessage('closed')).toBe('Puerta cerrada.');
+  });
+
+  test('finding a secret door says what was done, and when it stays locked', () => {
+    expect(revealMessage(false, 'closed')).toBe('Has descubierto la puerta secreta.');
+    expect(revealMessage(false, 'open')).toBe('Has descubierto la puerta secreta.');
+    expect(revealMessage(true, 'open')).toBe('Has descubierto y abierto la puerta secreta.');
+    expect(revealMessage(true, 'locked')).toBe(
+      'Has descubierto la puerta secreta, pero está cerrada con llave y sigue cerrada.',
+    );
+    expect(REVEAL_UNSUPPORTED_MESSAGE).toMatch(/servidor/);
   });
 
   test('selecting a token names it and says the keys', () => {
@@ -71,7 +83,7 @@ describe('what the game master hears of the keyboard', () => {
 
   test('has its own help and its own words for no token', () => {
     expect(GM_KEYBOARD_HELP).toBe(
-      'Con el teclado: Intro elige una ficha y, otra vez, pasa a la siguiente (con Mayús, a la anterior), las flechas la mueven una casilla, M abre su menú, P abre o cierra la puerta de al lado y Escape suelta la ficha. Para varias fichas: S suma o quita al grupo la ficha elegida, y con el ratón Mayús y clic o Mayús y un recuadro; Ctrl y C copia el grupo, Ctrl y X lo corta y Ctrl y V lo pega: las flechas mueven las fichas pegadas, Intro las pega y Escape lo deja; Escape también suelta el grupo.',
+      'Con el teclado: Intro elige una ficha y, otra vez, pasa a la siguiente (con Mayús, a la anterior), las flechas la mueven una casilla, M abre su menú, P abre o cierra la puerta de al lado (o descubre una secreta), y Escape suelta la ficha. Para varias fichas: S suma o quita al grupo la ficha elegida, y con el ratón Mayús y clic o Mayús y un recuadro; Ctrl y C copia el grupo, Ctrl y X lo corta y Ctrl y V lo pega: las flechas mueven las fichas pegadas, Intro las pega y Escape lo deja; Escape también suelta el grupo.',
     );
     expect(NO_TOKEN_TO_PICK_MESSAGE).toBe('No hay ninguna ficha a la vista en este tablero.');
     expect(PICK_FIRST_MESSAGE).toBe(

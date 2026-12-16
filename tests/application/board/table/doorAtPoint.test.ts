@@ -13,14 +13,17 @@ describe('the door under a touch', () => {
     expect(doorAtPoint(map, { x: 2.5 * CELL, y: 2 * CELL }, CELL)).toStrictEqual({
       edge: { axis: 'horizontal', index: index },
       state: 'closed',
+      secret: false,
     });
     expect(doorAtPoint(map, { x: 2.5 * CELL, y: 2.2 * CELL }, CELL)).toStrictEqual({
       edge: { axis: 'horizontal', index: index },
       state: 'closed',
+      secret: false,
     });
     expect(doorAtPoint(map, { x: 2.5 * CELL, y: 1.8 * CELL }, CELL)).toStrictEqual({
       edge: { axis: 'horizontal', index: index },
       state: 'closed',
+      secret: false,
     });
   });
 
@@ -29,6 +32,7 @@ describe('the door under a touch', () => {
     expect(doorAtPoint(map, { x: 2.2 * CELL, y: 3.5 * CELL }, CELL)).toStrictEqual({
       edge: { axis: 'vertical', index: verticalIndex(6, 2, 3) },
       state: 'closed',
+      secret: false,
     });
   });
 
@@ -59,10 +63,12 @@ describe('the door under a touch', () => {
     expect(doorAtPoint(map, { x: 2.5 * CELL, y: 2.75 * CELL }, CELL)).toStrictEqual({
       edge: { axis: 'horizontal', index: horizontalIndex(6, 2, 3) },
       state: 'closed',
+      secret: false,
     });
     expect(doorAtPoint(map, { x: 2.5 * CELL, y: 2.25 * CELL }, CELL)).toStrictEqual({
       edge: { axis: 'horizontal', index: horizontalIndex(6, 2, 2) },
       state: 'closed',
+      secret: false,
     });
   });
 
@@ -79,8 +85,13 @@ describe('the door under a touch', () => {
     const across = {
       edge: { axis: 'horizontal', index: horizontalIndex(6, 2, 2) },
       state: 'closed',
+      secret: false,
     };
-    const along = { edge: { axis: 'vertical', index: verticalIndex(6, 3, 2) }, state: 'closed' };
+    const along = {
+      edge: { axis: 'vertical', index: verticalIndex(6, 3, 2) },
+      state: 'closed',
+      secret: false,
+    };
     expect(doorAtPoint(map, { x: 2.85 * CELL, y: 2.05 * CELL }, CELL)).toStrictEqual(across);
     expect(doorAtPoint(map, { x: 2.95 * CELL, y: 2.25 * CELL }, CELL)).toStrictEqual(along);
     expect(doorAtPoint(map, { x: 2.75 * CELL, y: 2.25 * CELL }, CELL)).toStrictEqual(along);
@@ -91,5 +102,26 @@ describe('the door under a touch', () => {
     expect(map.edges.horizontal[horizontalIndex(6, 2, 0)]).toStrictEqual(door);
     expect(doorAtPoint(map, { x: 2.5 * 10, y: 3 }, 10)).not.toBeNull();
     expect(doorAtPoint(map, { x: 2.5 * 10, y: 3.01 }, 10)).toBeNull();
+  });
+});
+
+describe('a secret door under a touch', () => {
+  const secret = { kind: 'secretDoor', state: 'locked' } as const;
+  const map = withEdge(openMap(6, 6), { x: 2, y: 1 }, { x: 2, y: 2 }, secret);
+  const at = { x: 2.5 * CELL, y: 2 * CELL };
+
+  test('is found only for whoever may see it, and says it is secret', () => {
+    expect(doorAtPoint(map, at, CELL, true)).toStrictEqual({
+      edge: { axis: 'horizontal', index: horizontalIndex(6, 2, 2) },
+      state: 'locked',
+      secret: true,
+    });
+    expect(doorAtPoint(map, at, CELL, false)).toBeNull();
+    expect(doorAtPoint(map, at, CELL)).toBeNull();
+  });
+
+  test('a wall is no door even then', () => {
+    const wall = withEdge(openMap(6, 6), { x: 2, y: 1 }, { x: 2, y: 2 }, { kind: 'wall' });
+    expect(doorAtPoint(wall, at, CELL, true)).toBeNull();
   });
 });
