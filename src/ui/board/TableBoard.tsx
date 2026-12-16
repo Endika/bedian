@@ -179,17 +179,14 @@ export function TableBoard({ campaignId, role, userId, gmMode, turns }: Props) {
       <p class="form-note table-board-notice" role="status" tabIndex={-1} ref={noticeRef}>
         {said}
       </p>
-      {isGm && gmMode !== null && gmMode !== 'humano' ? (
-        <CompanionsAtTable
-          campaignId={campaignId}
-          boardId={boards.find((candidate) => candidate.active)?.id ?? null}
-          turn={turns + moves}
-        >
-          {stage}
-        </CompanionsAtTable>
-      ) : (
-        stage(null)
-      )}
+      <CompanionsAtTable
+        campaignId={campaignId}
+        boardId={boards.find((candidate) => candidate.active)?.id ?? null}
+        enabled={isGm && gmMode !== null && gmMode !== 'humano'}
+        turn={turns + moves}
+      >
+        {stage}
+      </CompanionsAtTable>
     </div>
   );
 }

@@ -102,6 +102,7 @@ export function useCompanionTurns({ campaignId, boardId, companions, auto, turn 
     finished,
     thinking,
     play,
+    dismissError: () => setError(null),
     stop: () => {
       stopAsked.current = true;
     },

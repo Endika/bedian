@@ -50,6 +50,21 @@ describe('a refused answer', () => {
     ]);
   });
 
+  test('says the companion acted when tools ran but the words were not valid', () => {
+    const acted = {
+      ...answer([], true),
+      tools: [{ id: 't', name: 'move', ok: true as const, data: {} }],
+    };
+    expect(chronicleOf('Ada', acted)).toStrictEqual([
+      {
+        author: 'Ada',
+        kind: 'narration',
+        text: 'Ada ha actuado, pero sus palabras no eran válidas.',
+      },
+    ]);
+    expect(turnNotice('Ada', acted)).toBe('Ada ha actuado, pero sus palabras no eran válidas.');
+  });
+
   test('what another step did tell is still told', () => {
     expect(chronicleOf('Ada', answer(told, true))).toStrictEqual([
       { author: 'Ada', kind: 'narration', text: 'Ada mira.' },
