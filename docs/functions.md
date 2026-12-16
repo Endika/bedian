@@ -131,6 +131,28 @@ card and as a full one once a gm reveals it. The client leaves out the sealed `s
 (`mergeTableLog`). The list is not merged while a die is in the air, so a result never reaches the log
 before the die lands. Names come from the seats of the table.
 
+A roll made by someone else that this screen lists for the first time is thrown on the board too,
+with the same seed, so every screen sees the same die (`unseenRolls`: new by id, not by clock). The
+first listing is the history of the table, and a tab that was hidden only logs what it missed. The
+throws wait in a queue, oldest first, and only a roll of the person locks the tray: starting one drops
+the queue into the log. A roll is not in the log until its die lands.
+
+A sealed roll is thrown only for whoever may read its secret: the roller (`self`, or `gm` by a gm) and,
+for a `gm` roll, the gms of the table. They throw the face of the secret while the log keeps the sealed
+card; nobody else sees a die. Realtime does not carry rolls yet, so another screen sees a throw up to
+12 s after it was made.
+
+### The colour of the dice
+
+A person chooses the colour of their dice in their account (`profiles.die_color`, one of the ids of
+`src/application/dice/dieColor.ts`, null for the default; a test keeps the check of the migration and
+the palette equal). Nothing is added to `rolls`: web and functions deploy in parallel, and every reader
+of a roll is strict. The table asks `table_die_colors(p_campaign)` with each listing: a security definer
+call for the members of the campaign, the gm included even without a seat, that returns the colour of
+every member who chose one and nothing to anyone else. A roll is drawn in the colour of its `actor_id`;
+a roll of the table's AI, a person who chose none, an id the client does not know and a database
+without the call all draw the default die.
+
 ### Revealing
 
 `POST /functions/v1/roll` with `{ "action": "reveal", "rollId": "<uuid>" }` (`src/server/dice/revealHandler.ts`).

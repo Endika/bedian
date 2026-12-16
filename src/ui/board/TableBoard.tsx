@@ -16,7 +16,7 @@ import { withBase } from '../../application/navigation/paths';
 import { browserStorage } from '../../application/shared/storage';
 import type { GmMode } from '../../domain/campaign/tableSettings';
 import { useServices } from '../services/ServicesProvider';
-import { BoardStage, REFRESH_MS } from './BoardStage';
+import { type BoardOverlay, BoardStage, REFRESH_MS } from './BoardStage';
 import { CompanionsAtTable } from './CompanionsAtTable';
 import { useRefreshWhileVisible } from './useRefreshWhileVisible';
 
@@ -32,10 +32,14 @@ type Props = {
   gmMode: GmMode | null;
   /** Goes up by one each time a person finishes a turn away from the board, such as a roll. */
   turns: number;
+  /** What goes over the board that is shown, such as the die; see `BoardStage`. */
+  overlay?: BoardOverlay | undefined;
+  /** Told when there is a board on screen and when there is none. */
+  onShown?: ((shown: boolean) => void) | undefined;
 };
 
 /** The boards of a table: which one is open, remembered for next time, and what to show when there is none. */
-export function TableBoard({ campaignId, role, userId, gmMode, turns }: Props) {
+export function TableBoard({ campaignId, role, userId, gmMode, turns, overlay, onShown }: Props) {
   const { board } = useServices();
   const [boards, setBoards] = useState<BoardSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -132,6 +136,8 @@ export function TableBoard({ campaignId, role, userId, gmMode, turns }: Props) {
       role={role}
       onHumanMove={() => setMoves((count) => count + 1)}
       floating={floating}
+      overlay={overlay}
+      onShown={onShown}
     />
   );
   return (

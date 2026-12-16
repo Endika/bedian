@@ -1,10 +1,14 @@
 import { describe, expect, test, vi } from 'vitest';
 import {
+  cameraFov,
   type DieFrame,
   type DieRenderer,
   type FrameLoop,
+  mainDie,
+  pixelRatioFor,
   playRoll,
   playShake,
+  projectDie,
   rollFrames,
   shakeFrames,
   stageDiceFor,
@@ -54,13 +58,13 @@ function fakeLoop() {
 describe('stageDiceFor', () => {
   test('animates the first die that counts, and leaves the rest to the card', () => {
     expect(stageDiceFor([die(20, 3, true), die(20, 17), die(20, 9)], 77)).toEqual([
-      { sides: 20, value: 17, seed: 77, labels: 'number' },
+      { sides: 20, value: 17, seed: 77, labels: 'number', color: 'bone' },
     ]);
   });
 
   test('falls back to the first die when all are discarded', () => {
     expect(stageDiceFor([die(6, 2, true)], 5)).toEqual([
-      { sides: 6, value: 2, seed: 5, labels: 'number' },
+      { sides: 6, value: 2, seed: 5, labels: 'number', color: 'bone' },
     ]);
   });
 
@@ -77,7 +81,7 @@ describe('stageDiceFor', () => {
   test('plays every polyhedral die', () => {
     for (const sides of [4, 6, 8, 10, 12, 20]) {
       expect(stageDiceFor([die(sides, 1)], 1)).toEqual([
-        { sides, value: 1, seed: 1, labels: 'number' },
+        { sides, value: 1, seed: 1, labels: 'number', color: 'bone' },
       ]);
     }
   });
@@ -86,8 +90,8 @@ describe('stageDiceFor', () => {
     const pair = (value: number) => stageDiceFor([die(100, value)], 10);
     const read = (value: number) => pair(value).map((d) => [d.labels, d.value]);
     expect(pair(57)).toEqual([
-      { sides: 10, value: 5, seed: 10, labels: 'tens' },
-      { sides: 10, value: 7, seed: 11, labels: 'units' },
+      { sides: 10, value: 5, seed: 10, labels: 'tens', color: 'bone' },
+      { sides: 10, value: 7, seed: 11, labels: 'units', color: 'bone' },
     ]);
     expect(read(1)).toEqual([
       ['tens', 10],
@@ -119,12 +123,15 @@ describe('stageDiceFor', () => {
 
 describe('rollFrames', () => {
   test('puts each die where its path says, with the face on top at the end', () => {
-    const dice = [{ sides: 20 as const, value: 13, seed: 99, labels: 'number' as const }];
+    const dice = [
+      { sides: 20 as const, value: 13, seed: 99, labels: 'number' as const, color: 'bone' },
+    ];
     const [frame] = rollFrames(dice, ROLL_DURATION_MS * 0.5);
     const pose = posePath(99, 0.5);
     expect(frame).toEqual({
       sides: 20,
       labels: 'number',
+      color: 'bone',
       position: [pose.x, pose.y, pose.z],
       orientation: orientDie(20, 13, pose),
     });
@@ -135,8 +142,8 @@ describe('rollFrames', () => {
 
   test('spreads two dice side by side', () => {
     const dice = [
-      { sides: 10 as const, value: 1, seed: 4, labels: 'tens' as const },
-      { sides: 10 as const, value: 2, seed: 4, labels: 'units' as const },
+      { sides: 10 as const, value: 1, seed: 4, labels: 'tens' as const, color: 'bone' },
+      { sides: 10 as const, value: 2, seed: 4, labels: 'units' as const, color: 'bone' },
     ];
     const [left, right] = rollFrames(dice, 800);
     const pose = posePath(4, 0.5);
@@ -189,7 +196,9 @@ describe('shakeFrames', () => {
 });
 
 describe('playRoll', () => {
-  const diceOf = () => [{ sides: 6 as const, value: 4, seed: 3, labels: 'number' as const }];
+  const diceOf = () => [
+    { sides: 6 as const, value: 4, seed: 3, labels: 'number' as const, color: 'bone' },
+  ];
 
   test('draws every frame, ends on the last pose and calls done once', () => {
     const { renderer, drawn } = fakeRenderer();
@@ -249,5 +258,107 @@ describe('playShake', () => {
     expect(drawn).toEqual([shakeFrames(12, 0), shakeFrames(12, 150), shakeFrames(12, 99700)]);
     stop();
     expect(clock.pending.size).toBe(0);
+  });
+});
+
+describe('the colour of the dice', () => {
+  test('goes to every die of the stage, the default for a colour that is not known', () => {
+    expect(stageDiceFor([die(20, 5)], 1, 'crimson')[0]?.color).toBe('crimson');
+    expect(stageDiceFor([die(20, 5)], 1)[0]?.color).toBe('bone');
+    expect(stageDiceFor([die(20, 5)], 1, 'chartreuse')[0]?.color).toBe('bone');
+    expect(stageDiceFor([die(100, 57)], 1, 'azure').map((d) => d.color)).toEqual([
+      'azure',
+      'azure',
+    ]);
+  });
+
+  test('goes to the die that shakes while the server answers', () => {
+    expect(shakeFrames(20, 100, 'violet')[0]?.color).toBe('violet');
+    expect(shakeFrames(20, 100)[0]?.color).toBe('bone');
+  });
+});
+
+describe('mainDie', () => {
+  test('is the first die that counts, or the first one when none does', () => {
+    expect(mainDie([die(6, 2, true), die(6, 4)])).toEqual(die(6, 4));
+    expect(mainDie([die(6, 2, true), die(6, 3, true)])).toEqual(die(6, 2, true));
+    expect(mainDie([])).toBeUndefined();
+  });
+});
+
+describe('the camera over the play zone', () => {
+  test('keeps its field of view on a stage as wide as the zone and widens it on a narrower one', () => {
+    expect(cameraFov(1.5)).toBeCloseTo(30, 5);
+    expect(cameraFov(3)).toBeCloseTo(30, 5);
+    expect(cameraFov(0.75)).toBeGreaterThan(30);
+  });
+
+  test('projects the middle of the zone to the middle of the stage, a little above it for a die that has height', () => {
+    const rest = projectDie([0.5, 0.5, 0], 1.5);
+    expect(rest.x).toBeCloseTo(0.5, 5);
+    expect(rest.y).toBeLessThan(0.5);
+    expect(rest.y).toBeGreaterThan(0.4);
+  });
+
+  test('moves right with x, down with y and up with the lift', () => {
+    const base = projectDie([0.5, 0.5, 0], 1.5);
+    expect(projectDie([0.8, 0.5, 0], 1.5).x).toBeGreaterThan(base.x);
+    expect(projectDie([0.2, 0.5, 0], 1.5).x).toBeLessThan(base.x);
+    expect(projectDie([0.5, 0.8, 0], 1.5).y).toBeGreaterThan(base.y);
+    expect(projectDie([0.5, 0.5, 0.8], 1.5).y).toBeLessThan(base.y);
+  });
+
+  test('keeps the whole zone in sight on a tall stage', () => {
+    for (const x of [0.08, 0.92]) {
+      const seen = projectDie([x, 0.5, 0], 0.5).x;
+      expect(seen).toBeGreaterThan(0);
+      expect(seen).toBeLessThan(1);
+    }
+  });
+});
+
+describe('the listener of frames', () => {
+  test('hears each frame of a roll and of a shake', () => {
+    const { renderer } = fakeRenderer();
+    const clock = fakeLoop();
+    const heard: number[] = [];
+    const dice = [
+      { sides: 6 as const, value: 4, seed: 3, labels: 'number' as const, color: 'bone' },
+    ];
+    playRoll(
+      renderer,
+      dice,
+      clock.loop,
+      () => {},
+      (frames) => heard.push(frames.length),
+    );
+    clock.tick(0);
+    clock.tick(100);
+    expect(heard).toEqual([1, 1]);
+    playShake(renderer, 6, clock.loop, 'rose', (frames) =>
+      heard.push(frames[0]?.color === 'rose' ? 9 : 0),
+    );
+    clock.tick(200);
+    expect(heard.at(-1)).toBe(9);
+  });
+});
+
+describe('pixelRatioFor', () => {
+  test('gives the ratio of the screen, never more than two, on a small stage', () => {
+    expect(pixelRatioFor(400, 300, 1)).toBe(1);
+    expect(pixelRatioFor(400, 300, 1.5)).toBe(1.5);
+    expect(pixelRatioFor(300, 200, 3)).toBe(2);
+    expect(pixelRatioFor(400, 300, 0)).toBe(1);
+  });
+
+  test('keeps the pixels drawn within a budget on a big stage, as a whole board is', () => {
+    const ratio = pixelRatioFor(1086, 592, 1);
+    expect(ratio).toBeLessThan(1);
+    expect(1086 * ratio * 592 * ratio).toBeLessThanOrEqual(450_000 + 1);
+    expect(pixelRatioFor(1086, 592, 2)).toBe(ratio);
+  });
+
+  test('never goes below half, so the die stays readable', () => {
+    expect(pixelRatioFor(4000, 3000, 2)).toBe(0.5);
   });
 });

@@ -29,6 +29,7 @@ function fakeGl() {
     render: (scene, camera) => void renders.push({ scene, camera }),
     setSize: vi.fn(),
     setPixelRatio: vi.fn(),
+    forceContextLoss: vi.fn(),
     dispose: vi.fn(),
   };
   return { gl, renders };
@@ -48,6 +49,7 @@ const frame = (
 ): DieFrame => ({
   sides,
   labels: 'number',
+  color: 'bone',
   position,
   orientation: [0, 0, 0, 1],
 });
@@ -156,12 +158,45 @@ describe('the scene', () => {
     expect(bodyOf(group!).geometry).toBe(cube);
   });
 
+  test('draws fewer pixels per pixel on a stage as big as a board', () => {
+    const { die, gl } = build();
+    die.resize(1086, 592);
+    const calls = vi.mocked(gl.setPixelRatio).mock.calls;
+    expect(calls.at(-1)?.[0]).toBeLessThan(1);
+    die.resize(300, 200);
+    expect(vi.mocked(gl.setPixelRatio).mock.calls.at(-1)?.[0]).toBe(1);
+  });
+
   test('resizes the camera and the context without touching the style', () => {
     const { die, gl, renders } = build();
     die.resize(600, 300);
     expect(gl.setSize).toHaveBeenCalledWith(600, 300, false);
     die.draw([frame(4)]);
     expect(renders[0]?.camera.aspect).toBe(2);
+  });
+
+  test('widens the field of view on a stage narrower than the zone', () => {
+    const { die, renders } = build();
+    die.resize(300, 600);
+    die.draw([frame(4)]);
+    expect(renders[0]?.camera.fov).toBeGreaterThan(30);
+    die.resize(600, 300);
+    die.draw([frame(4)]);
+    expect(renders[1]?.camera.fov).toBeCloseTo(30, 5);
+  });
+
+  test('colours the body of a die with its colour, and keeps a model for each', () => {
+    const { gl, renders } = fakeGl();
+    const die = createThreeDie(
+      canvas(),
+      () => gl,
+      () => null,
+    );
+    die.draw([frame(6), { ...frame(6), color: 'crimson' }]);
+    const [plain, red] = groups(renders[0]!.scene);
+    const material = (group: Group) => bodyOf(group).material as MeshStandardMaterial;
+    expect(material(plain!).color.getHex()).toBe(0xe8dcc0);
+    expect(material(red!).color.getHex()).toBe(0xb3262e);
   });
 
   test('frees geometries, materials, textures and the context', () => {
@@ -184,6 +219,7 @@ describe('the scene', () => {
     expect(disposed).toHaveBeenCalledTimes(4);
     expect(materialDisposed).toHaveBeenCalledTimes(2);
     expect(textureDisposed).toHaveBeenCalledTimes(2);
+    expect(gl.forceContextLoss).toHaveBeenCalledTimes(1);
     expect(gl.dispose).toHaveBeenCalledTimes(1);
   });
 

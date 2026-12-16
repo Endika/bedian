@@ -4,11 +4,12 @@ import {
   type DieFrame,
   type DieRenderer,
   type FrameLoop,
+  projectDie,
   rollFrames,
   shakeFrames,
 } from '../../../src/application/dice/dieScene';
 import { ROLL_DURATION_MS } from '../../../src/application/dice/posePath';
-import { DieStage, type LoadRenderer } from '../../../src/ui/dice/DieStage';
+import { DieStage, FADE_MS, LINGER_MS, type LoadRenderer } from '../../../src/ui/dice/DieStage';
 import { rollMessage } from './fixtures';
 
 afterEach(() => {
@@ -119,14 +120,20 @@ describe('the 3D die', () => {
     const roll = rollMessage({ animSeed: 777 });
     render(<DieStage {...props({ loadRenderer, loop: clock.loop, roll, onSettled })} />);
     await waitFor(() => expect(clock.pending.size).toBe(1));
-    const stage = rollFrames([{ sides: 20, value: 14, seed: 777, labels: 'number' }], 0);
+    const stage = rollFrames(
+      [{ sides: 20, value: 14, seed: 777, labels: 'number', color: 'bone' }],
+      0,
+    );
     clock.tick(1000);
     expect(drawn[0]).toEqual(stage);
     expect(onSettled).not.toHaveBeenCalled();
     expect(document.querySelector('.stage-readout')).toBeNull();
     clock.tick(1000 + ROLL_DURATION_MS);
     expect(drawn[1]).toEqual(
-      rollFrames([{ sides: 20, value: 14, seed: 777, labels: 'number' }], ROLL_DURATION_MS),
+      rollFrames(
+        [{ sides: 20, value: 14, seed: 777, labels: 'number', color: 'bone' }],
+        ROLL_DURATION_MS,
+      ),
     );
     expect(onSettled).toHaveBeenCalledTimes(1);
     const readout = document.querySelector('.stage-readout');
@@ -222,7 +229,7 @@ describe('the 3D die', () => {
     clock.tick(0);
     expect(drawn).toHaveLength(1);
     expect(drawn[0]).toEqual(
-      rollFrames([{ sides: 20, value: 14, seed: 1234, labels: 'number' }], 0),
+      rollFrames([{ sides: 20, value: 14, seed: 1234, labels: 'number', color: 'bone' }], 0),
     );
     expect(renderer.dispose).not.toHaveBeenCalled();
   });
@@ -488,5 +495,364 @@ describe('the flat die for each roll', () => {
     await waitFor(() => expect(onSettled).toHaveBeenCalledTimes(1));
     view.rerender(<DieStage {...props({ roll: rollMessage({ id: 'b' }), onSettled })} />);
     await waitFor(() => expect(onSettled).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe('over the board', () => {
+  const overlay = (extra: Partial<Parameters<typeof DieStage>[0]> = {}) =>
+    props({ overlay: true, ...extra });
+
+  test('is a transparent layer, hidden while there is nothing to throw, with no idle text', () => {
+    const { loadRenderer, clock } = setup();
+    const { container } = render(<DieStage {...overlay({ loadRenderer, loop: clock.loop })} />);
+    const layer = container.querySelector('.die-overlay');
+    expect(layer?.hasAttribute('hidden')).toBe(true);
+    expect(container.querySelector('.stage')).toBeNull();
+    expect(screen.queryByText('La mesa espera tu tirada.')).toBeNull();
+  });
+
+  test('shows while the die shakes and while it rolls', async () => {
+    const { loadRenderer, clock } = setup();
+    const view = render(
+      <DieStage {...overlay({ loadRenderer, loop: clock.loop, waiting: true })} />,
+    );
+    expect(view.container.querySelector('.die-overlay')?.hasAttribute('hidden')).toBe(false);
+    view.rerender(
+      <DieStage {...overlay({ loadRenderer, loop: clock.loop, roll: rollMessage() })} />,
+    );
+    expect(view.container.querySelector('.die-overlay')?.hasAttribute('hidden')).toBe(false);
+  });
+
+  test('lingers with the result once it has landed, then fades, then goes', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const { loadRenderer, clock } = setup();
+    const { container } = render(
+      <DieStage {...overlay({ loadRenderer, loop: clock.loop, roll: rollMessage() })} />,
+    );
+    await vi.waitFor(() => expect(clock.pending.size).toBe(1));
+    clock.tick(0);
+    clock.tick(ROLL_DURATION_MS);
+    const layer = container.querySelector('.die-overlay') as HTMLElement;
+    expect(container.querySelector('.stage-readout')?.textContent).toBe('14');
+    act(() => {
+      vi.advanceTimersByTime(LINGER_MS - 1);
+    });
+    expect(layer.hasAttribute('data-fading')).toBe(false);
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(layer.getAttribute('data-fading')).toBe('true');
+    expect(layer.hasAttribute('hidden')).toBe(false);
+    act(() => {
+      vi.advanceTimersByTime(FADE_MS - 1);
+    });
+    expect(layer.hasAttribute('hidden')).toBe(false);
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(layer.hasAttribute('hidden')).toBe(true);
+    vi.useRealTimers();
+  });
+
+  test('gives the GPU context back once it has faded, and takes a new one for the next roll', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const { loadRenderer, clock, renderer } = setup();
+    const view = render(
+      <DieStage {...overlay({ loadRenderer, loop: clock.loop, roll: rollMessage({ id: 'a' }) })} />,
+    );
+    await vi.waitFor(() => expect(clock.pending.size).toBe(1));
+    clock.tick(0);
+    clock.tick(ROLL_DURATION_MS);
+    const first = view.container.querySelector('canvas');
+    act(() => {
+      vi.advanceTimersByTime(LINGER_MS + FADE_MS - 1);
+    });
+    expect(renderer.dispose).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(renderer.dispose).toHaveBeenCalledTimes(1);
+    expect(loadRenderer).toHaveBeenCalledTimes(1);
+    expect(view.container.querySelector('canvas')).not.toBe(first);
+    view.rerender(
+      <DieStage {...overlay({ loadRenderer, loop: clock.loop, roll: rollMessage({ id: 'b' }) })} />,
+    );
+    await vi.waitFor(() => expect(loadRenderer).toHaveBeenCalledTimes(2));
+    expect(loadRenderer.mock.calls[1]?.[0]).toBe(view.container.querySelector('canvas'));
+    vi.useRealTimers();
+  });
+
+  test('comes back for the next roll after it had gone', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const { loadRenderer, clock } = setup();
+    const first = rollMessage({ id: 'a' });
+    const view = render(<DieStage {...overlay({ loadRenderer, loop: clock.loop, roll: first })} />);
+    await vi.waitFor(() => expect(clock.pending.size).toBe(1));
+    clock.tick(0);
+    clock.tick(ROLL_DURATION_MS);
+    act(() => {
+      vi.advanceTimersByTime(LINGER_MS + FADE_MS);
+    });
+    const layer = view.container.querySelector('.die-overlay') as HTMLElement;
+    expect(layer.hasAttribute('hidden')).toBe(true);
+    view.rerender(
+      <DieStage {...overlay({ loadRenderer, loop: clock.loop, roll: rollMessage({ id: 'b' }) })} />,
+    );
+    expect(layer.hasAttribute('hidden')).toBe(false);
+    expect(layer.hasAttribute('data-fading')).toBe(false);
+    vi.useRealTimers();
+  });
+
+  test('a stage that is not over the board never fades', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const { loadRenderer, clock } = setup();
+    const { container } = render(
+      <DieStage {...props({ loadRenderer, loop: clock.loop, roll: rollMessage() })} />,
+    );
+    await vi.waitFor(() => expect(clock.pending.size).toBe(1));
+    clock.tick(0);
+    clock.tick(ROLL_DURATION_MS);
+    act(() => {
+      vi.advanceTimersByTime(LINGER_MS + FADE_MS + 100);
+    });
+    const layer = container.querySelector('.stage') as HTMLElement;
+    expect(layer.hasAttribute('data-fading')).toBe(false);
+    expect(layer.hasAttribute('hidden')).toBe(false);
+    vi.useRealTimers();
+  });
+
+  test('with less motion it is the flat die in the overlay, with no throw and no token', async () => {
+    stubReducedMotion(true);
+    const { loadRenderer, clock } = setup();
+    const onSettled = vi.fn();
+    const { container } = render(
+      <DieStage
+        {...overlay({
+          loadRenderer,
+          loop: clock.loop,
+          roll: rollMessage(),
+          onSettled,
+          piece: { label: 'Aldara', side: 'party' },
+        })}
+      />,
+    );
+    expect(container.querySelector('.die-overlay .flat-die-value')?.textContent).toBe('14');
+    expect(container.querySelector('.die-token')).toBeNull();
+    expect(loadRenderer).not.toHaveBeenCalled();
+    await waitFor(() => expect(onSettled).toHaveBeenCalledTimes(1));
+  });
+
+  test('draws the die in the colour of the roll, and the shaking one in the given colour', async () => {
+    const { loadRenderer, clock, drawn } = setup();
+    const view = render(
+      <DieStage
+        {...overlay({ loadRenderer, loop: clock.loop, waiting: true, waitingColor: 'rose' })}
+      />,
+    );
+    await waitFor(() => expect(clock.pending.size).toBe(1));
+    clock.tick(0);
+    expect(drawn[0]?.[0]?.color).toBe('rose');
+    view.rerender(
+      <DieStage
+        {...overlay({
+          loadRenderer,
+          loop: clock.loop,
+          roll: rollMessage(),
+          color: 'azure',
+        })}
+      />,
+    );
+    clock.tick(0);
+    expect(drawn.at(-1)?.[0]?.color).toBe('azure');
+  });
+
+  test('carries the faint piece of the roller with the die, where the camera sees it', async () => {
+    const { loadRenderer, clock } = setup();
+    const roll = rollMessage({ animSeed: 777 });
+    const { container } = render(
+      <DieStage
+        {...overlay({
+          loadRenderer,
+          loop: clock.loop,
+          roll,
+          piece: { label: 'aldara', side: 'party' },
+        })}
+      />,
+    );
+    const token = container.querySelector('.die-token') as HTMLElement;
+    expect(token.textContent).toBe('A');
+    expect(token.style.visibility).toBe('hidden');
+    await waitFor(() => expect(clock.pending.size).toBe(1));
+    clock.tick(0);
+    expect(token.style.visibility).toBe('visible');
+    const [frame] = rollFrames(
+      [{ sides: 20, value: 14, seed: 777, labels: 'number', color: 'bone' }],
+      0,
+    );
+    const at = projectDie(frame!.position, 1.5);
+    expect(Number.parseFloat(token.style.left)).toBeCloseTo(at.x * 100, 3);
+    expect(Number.parseFloat(token.style.top)).toBeCloseTo(at.y * 100, 3);
+  });
+
+  test('uses the real shape of the stage for where the piece goes', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(800);
+    const { loadRenderer, clock } = setup();
+    const { container } = render(
+      <DieStage
+        {...overlay({
+          loadRenderer,
+          loop: clock.loop,
+          roll: rollMessage({ animSeed: 5 }),
+          piece: { label: 'B', side: 'foe' },
+        })}
+      />,
+    );
+    await waitFor(() => expect(clock.pending.size).toBe(1));
+    clock.tick(0);
+    const [frame] = rollFrames(
+      [{ sides: 20, value: 14, seed: 5, labels: 'number', color: 'bone' }],
+      0,
+    );
+    const token = container.querySelector('.die-token') as HTMLElement;
+    expect(Number.parseFloat(token.style.left)).toBeCloseTo(
+      projectDie(frame!.position, 0.5).x * 100,
+      3,
+    );
+  });
+
+  test('has no piece when there is none, and none for a flat die', () => {
+    const { loadRenderer, clock } = setup();
+    const { container } = render(
+      <DieStage {...overlay({ loadRenderer, loop: clock.loop, roll: rollMessage() })} />,
+    );
+    expect(container.querySelector('.die-token')).toBeNull();
+    cleanup();
+    const flat = render(
+      <DieStage
+        {...overlay({
+          loadRenderer,
+          loop: clock.loop,
+          roll: rollMessage({ dice: [], total: 7 }),
+          piece: { label: 'A', side: 'party' },
+        })}
+      />,
+    );
+    expect(flat.container.querySelector('.die-token')).toBeNull();
+  });
+});
+
+describe('bringing the die into sight', () => {
+  const scrolling = () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    return scroll;
+  };
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  });
+
+  test('scrolls to the die over the board when a roll starts, and not for the block under it', () => {
+    const scroll = scrolling();
+    const { loadRenderer, clock } = setup();
+    render(
+      <DieStage {...props({ loadRenderer, loop: clock.loop, waiting: true, overlay: true })} />,
+    );
+    expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+    cleanup();
+    scroll.mockClear();
+    render(<DieStage {...props({ loadRenderer, loop: clock.loop, waiting: true })} />);
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  test('does not scroll with nothing to throw, and does not animate the scroll with less motion', () => {
+    const scroll = scrolling();
+    const { loadRenderer, clock } = setup();
+    render(<DieStage {...props({ loadRenderer, loop: clock.loop, overlay: true })} />);
+    expect(scroll).not.toHaveBeenCalled();
+    cleanup();
+    stubReducedMotion(true);
+    render(
+      <DieStage
+        {...props({ loadRenderer, loop: clock.loop, roll: rollMessage(), overlay: true })}
+      />,
+    );
+    expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior: 'auto' });
+  });
+});
+
+describe('a natural 20 or a 1', () => {
+  const landed = async (roll: ReturnType<typeof rollMessage>, overlay = true) => {
+    const { loadRenderer, clock } = setup();
+    const view = render(<DieStage {...props({ loadRenderer, loop: clock.loop, roll, overlay })} />);
+    await waitFor(() => expect(clock.pending.size).toBe(1));
+    clock.tick(0);
+    return { ...view, land: () => clock.tick(ROLL_DURATION_MS), clock };
+  };
+  const layer = (container: Element) => container.querySelector('.die-overlay') as HTMLElement;
+  const label = (container: Element) => container.querySelector('.die-flair-label');
+
+  test('is shown only once the die has landed: a gold «¡Crítico!» with sparks for a 20', async () => {
+    const { container, land } = await landed(
+      rollMessage({ dice: [{ term: 0, sides: 20, value: 20, discarded: false }], total: 20 }),
+    );
+    expect(layer(container).hasAttribute('data-flair')).toBe(false);
+    expect(label(container)?.textContent).toBe('');
+    land();
+    expect(layer(container).getAttribute('data-flair')).toBe('critical');
+    expect(label(container)?.textContent).toBe('¡Crítico!');
+    expect(container.querySelectorAll('.die-sparks span').length).toBeGreaterThan(0);
+  });
+
+  test('a 1 is a «¡Pifia!», with no sparks', async () => {
+    const { container, land } = await landed(
+      rollMessage({ dice: [{ term: 0, sides: 20, value: 1, discarded: false }], total: 1 }),
+    );
+    land();
+    expect(layer(container).getAttribute('data-flair')).toBe('fumble');
+    expect(label(container)?.textContent).toBe('¡Pifia!');
+    expect(container.querySelector('.die-sparks')).toBeNull();
+  });
+
+  test('is announced as a status, and the word is there from the start for the screen reader', async () => {
+    const { container } = await landed(rollMessage());
+    expect(label(container)?.getAttribute('role')).toBe('status');
+  });
+
+  test('no other die, and no other face, has it', async () => {
+    const eight = await landed(
+      rollMessage({ dice: [{ term: 0, sides: 8, value: 8, discarded: false }], total: 8 }),
+    );
+    eight.land();
+    expect(layer(eight.container).hasAttribute('data-flair')).toBe(false);
+    cleanup();
+    const middle = await landed(rollMessage());
+    middle.land();
+    expect(layer(middle.container).hasAttribute('data-flair')).toBe(false);
+  });
+
+  test('with less motion the word and the colour stay and the sparks do not', async () => {
+    stubReducedMotion(true);
+    const { loadRenderer, clock } = setup();
+    const roll = rollMessage({
+      dice: [{ term: 0, sides: 20, value: 20, discarded: false }],
+      total: 20,
+    });
+    const { container } = render(
+      <DieStage {...props({ loadRenderer, loop: clock.loop, roll, overlay: true })} />,
+    );
+    await waitFor(() => expect(label(container)?.textContent).toBe('¡Crítico!'));
+    expect(layer(container).getAttribute('data-flair')).toBe('critical');
+    expect(container.querySelector('.die-sparks')).toBeNull();
+  });
+
+  test('is not a thing of the stage outside the board: it still lands with its word', async () => {
+    const { container, land } = await landed(
+      rollMessage({ dice: [{ term: 0, sides: 20, value: 20, discarded: false }], total: 20 }),
+      false,
+    );
+    land();
+    expect(container.querySelector('.stage')?.getAttribute('data-flair')).toBe('critical');
+    expect(label(container)).toBeNull();
   });
 });

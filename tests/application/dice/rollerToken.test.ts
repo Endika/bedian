@@ -1,0 +1,64 @@
+import { describe, expect, test } from 'vitest';
+import type { Seat } from '../../../src/application/campaign/CampaignSeats';
+import { rollerPiece } from '../../../src/application/dice/rollerToken';
+import { token } from '../ai/contextFixtures';
+
+const seat = (userId: string, characters: Seat['characters']): Seat => ({
+  id: `seat-${userId}`,
+  controller: 'player',
+  position: 1,
+  userId,
+  displayName: userId,
+  characters,
+  isMe: false,
+});
+
+describe('rollerPiece', () => {
+  const aldara = token({ id: 't-a', label: 'Aldara', characterId: 'c-a', ownerId: 'u-1' });
+  const brann = token({ id: 't-b', label: 'Brann', characterId: 'c-b', ownerId: 'u-1' });
+
+  test('is the token the roll names, whoever owns it', () => {
+    expect(rollerPiece({ actorId: 'u-9', actorTokenId: 't-b' }, [aldara, brann], [])).toEqual({
+      label: 'Brann',
+      side: 'party',
+    });
+  });
+
+  test('is the main character of the seat when the roll names none', () => {
+    const seats = [
+      seat('u-1', [
+        { id: 'c-a', name: 'Aldara', principal: false },
+        { id: 'c-b', name: 'Brann', principal: true },
+      ]),
+    ];
+    expect(rollerPiece({ actorId: 'u-1' }, [aldara, brann], seats)?.label).toBe('Brann');
+  });
+
+  test('is the party token they move when there is no seat or no main character on the board', () => {
+    expect(rollerPiece({ actorId: 'u-1' }, [aldara], [])?.label).toBe('Aldara');
+    const seats = [seat('u-1', [{ id: 'c-z', name: 'Zed', principal: true }])];
+    expect(rollerPiece({ actorId: 'u-1', actorTokenId: null }, [aldara], seats)?.label).toBe(
+      'Aldara',
+    );
+  });
+
+  test('has none for a person with no piece, such as the game master, and none of a foe they own', () => {
+    expect(rollerPiece({ actorId: 'u-gm' }, [aldara, brann], [])).toBeNull();
+    const foe = token({ id: 't-f', side: 'foe', ownerId: 'u-gm', characterId: null });
+    expect(rollerPiece({ actorId: 'u-gm' }, [foe], [])).toBeNull();
+    expect(rollerPiece({ actorId: 'u-1', actorTokenId: 'gone' }, [], [])).toBeNull();
+  });
+
+  test('shows what the group is shown of a disguised token', () => {
+    const disguised = token({
+      id: 't-d',
+      label: 'Verdadero',
+      side: 'party',
+      cover: { label: 'Mercader', side: 'neutral' },
+    });
+    expect(rollerPiece({ actorId: 'u-1' }, [disguised], [])).toEqual({
+      label: 'Mercader',
+      side: 'neutral',
+    });
+  });
+});

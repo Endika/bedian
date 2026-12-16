@@ -17,8 +17,6 @@ export type Paint = Pick<
 >;
 
 export const ATLAS_SIZE = 512;
-const BODY = '#e8dcc0';
-const INK = '#2b2217';
 const FONT = "Cinzel, Georgia, 'Times New Roman', serif";
 
 /** Share of a cell that the height of the digits takes, by die. */
@@ -31,13 +29,18 @@ export function atlasColumns(faces: number): number {
   return Math.ceil(Math.sqrt(faces));
 }
 
-/** Paints the faces of a die in a grid of square cells, one per face, with the number over the body colour. */
-export function paintAtlas(paint: Paint, sides: DieSides, layouts: readonly FaceLayout[]): void {
+/** Paints the faces of a die in a grid of square cells, one per face, with the number in `ink` over the `body` colour. */
+export function paintAtlas(
+  paint: Paint,
+  sides: DieSides,
+  layouts: readonly FaceLayout[],
+  { body, ink }: { body: string; ink: string },
+): void {
   const columns = atlasColumns(layouts.length);
   const cell = ATLAS_SIZE / columns;
-  paint.fillStyle = BODY;
+  paint.fillStyle = body;
   paint.fillRect(0, 0, ATLAS_SIZE, ATLAS_SIZE);
-  paint.fillStyle = INK;
+  paint.fillStyle = ink;
   paint.textAlign = 'center';
   paint.textBaseline = 'middle';
   paint.font = `700 ${Math.round(cell * TEXT[sides])}px ${FONT}`;
