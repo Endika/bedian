@@ -26,6 +26,7 @@ import {
   drawZoneLabel,
   drawZones,
   GLOW_CAP,
+  type GlowOptions,
   glowStops,
   glyphOf,
   LABEL_FONT,
@@ -64,7 +65,16 @@ function frameOf(map: GridMap, over: Over = {}): Frame {
   };
 }
 
-type Options = { selection?: Selection | null; time?: number | null; dark?: boolean };
+type Options = {
+  selection?: Selection | null;
+  time?: number | null;
+  dark?: boolean;
+  reach?: GlowOptions['reach'];
+};
+
+const everywhere =
+  (map: GridMap): GlowOptions['reach'] =>
+  () => [{ x: 0, y: 0, width: map.width, height: map.height }];
 
 function draw(map: GridMap, over: Over = {}, options: Options = {}) {
   const ctx = recordingContext();
@@ -76,6 +86,7 @@ function draw(map: GridMap, over: Over = {}, options: Options = {}) {
     dark,
     blend: dark ? 'screen' : 'multiply',
     gain: 1,
+    reach: options.reach ?? everywhere(map),
   });
   drawLightRings(ctx, map, frame, PALETTE, options.selection ?? null);
   drawTokens(ctx, map, frame, PALETTE);
@@ -492,7 +503,7 @@ describe('glows', () => {
       .map((c) => c.fillStyle as FakeGradient)
       .filter((style) => typeof style === 'object' && style.kind === 'gradient');
 
-  test('are a radial gradient from the cell centre to the dim limit, clipped to the map', () => {
+  test('are a radial gradient from the cell centre to the dim limit, clipped to the cells it reaches', () => {
     const calls = draw(light());
     expect(gradients(calls).map((c) => c.args)).toEqual([[100, 60, 0, 100, 60, 240]]);
     const [gradient] = stopsOf(calls);
@@ -506,6 +517,32 @@ describe('glows', () => {
     const clip = calls.findIndex((c) => c.name === 'clip');
     expect(calls[clip - 1]).toMatchObject({ name: 'rect', args: [0, 0, 320, 240] });
     expect(calls.slice(clip).find((c) => c.name === 'restore')).toBeDefined();
+  });
+
+  test('are cut to the blocks the light reaches, one clip each', () => {
+    const map = light();
+    const reach = () => [
+      { x: 1, y: 2, width: 3, height: 1 },
+      { x: 2, y: 3, width: 1, height: 2 },
+    ];
+    const calls = draw(map, {}, { reach });
+    const clip = calls.findIndex((c) => c.name === 'clip');
+    const rects = named(calls.slice(0, clip), 'rect').map((c) => c.args);
+    expect(rects).toEqual([
+      [40, 80, 120, 40],
+      [80, 120, 40, 80],
+    ]);
+    expect(calls[clip - 1]).toMatchObject({ name: 'rect', args: [80, 120, 40, 80] });
+    const fill = calls.findIndex((c) => c.name === 'fill' && typeof c.fillStyle === 'object');
+    expect(fill).toBeGreaterThan(clip);
+    expect(calls.slice(fill).find((c) => c.name === 'restore')).toBeDefined();
+    expect(calls[fill]?.composite).toBe('multiply');
+  });
+
+  test('a light that reaches no cell has no glow', () => {
+    const calls = draw(light(), {}, { reach: () => [] });
+    expect(gradients(calls)).toHaveLength(0);
+    expect(named(calls, 'clip')).toHaveLength(0);
   });
 
   test('a map without lights has no glow and no clip', () => {
@@ -538,7 +575,13 @@ describe('glows', () => {
     const strength = (gain: number) => {
       const ctx = recordingContext();
       const map = light();
-      drawGlows(ctx, map, frameOf(map), { time: null, dark: false, blend: 'screen', gain });
+      drawGlows(ctx, map, frameOf(map), {
+        time: null,
+        dark: false,
+        blend: 'screen',
+        gain,
+        reach: everywhere(map),
+      });
       return stopsOf(ctx.calls)[0]?.stops[0]?.[1];
     };
     expect(strength(1 / GLOW_CAP)).toBe('rgb(255 204 102 / 0.560)');

@@ -8,7 +8,7 @@ import {
 import { isEdgeTool } from '../../application/board/editor/tools';
 import { type Size, type View, visibleWindow } from '../../application/board/editor/viewport';
 import { type FogShade, isClearCell } from '../../application/board/table/fogShade';
-import type { GridMap } from '../../domain/board/GridMap';
+import type { GridMap, Light } from '../../domain/board/GridMap';
 import { lightCell } from '../../domain/board/lights';
 import { drawAmbience, drawAmbienceGuide } from './drawAmbience';
 import { drawGlows, drawLightGlyphs, drawLightRings, drawTokens, GLOW_CAP } from './drawEntities';
@@ -23,6 +23,7 @@ import {
   type Textures,
 } from './drawMap';
 import { drawOverlay, type Overlay } from './drawOverlay';
+import { createGlowReach } from './glowReach';
 import type { MakeSurface, Surface } from './textures';
 
 /** The glows are smooth, so they are drawn at half the size and stretched: a quarter of the pixels. */
@@ -85,10 +86,12 @@ export function createRenderer(make: MakeSurface): Renderer {
   let key: LayerKey | null = null;
   let fogLayer: { shade: FogShade; look: string; soft: Sized } | null = null;
   const stats: RenderStats = { whole: 0, part: 0 };
+  const glowReach = createGlowReach();
 
   function drawGlowLayer(ctx: DrawContext, input: RenderInput, frame: Frame) {
     const { map, view, screen, pixelRatio, dark, time } = input;
     const blend = dark ? 'screen' : 'multiply';
+    const reach = (light: Light) => glowReach(map, light);
     const width = Math.ceil(screen.width * GLOW_SCALE);
     const height = Math.ceil(screen.height * GLOW_SCALE);
     glow = sized(make, glow, width, height);
@@ -96,7 +99,7 @@ export function createRenderer(make: MakeSurface): Renderer {
     ctx.scale(pixelRatio, pixelRatio);
     if (!glow) {
       ctx.translate(view.x, view.y);
-      drawGlows(ctx, map, frame, { time, dark, blend, gain: 1 });
+      drawGlows(ctx, map, frame, { time, dark, blend, gain: 1, reach });
       ctx.restore();
       return;
     }
@@ -105,7 +108,7 @@ export function createRenderer(make: MakeSurface): Renderer {
     small.clearRect(0, 0, width, height);
     small.scale(GLOW_SCALE, GLOW_SCALE);
     small.translate(view.x, view.y);
-    drawGlows(small, map, frame, { time, dark, blend: 'screen', gain: 1 / GLOW_CAP });
+    drawGlows(small, map, frame, { time, dark, blend: 'screen', gain: 1 / GLOW_CAP, reach });
     small.restore();
     ctx.globalCompositeOperation = blend;
     ctx.globalAlpha = GLOW_CAP;

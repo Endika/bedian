@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { GridMap, Light } from '../../../../src/domain/board/GridMap';
-import { type LightLevel, lightLevels } from '../../../../src/domain/board/visibility/lightLevels';
+import {
+  type LightLevel,
+  lightLevels,
+  lightReach,
+} from '../../../../src/domain/board/visibility/lightLevels';
 import { buildOpacity, SIGHT_SCALE } from '../../../../src/domain/board/visibility/opacity';
 import { srdVision } from '../../../../src/domain/mechanics/srd/srdVision';
 import type { VisionPolicy } from '../../../../src/domain/mechanics/VisionPolicy';
@@ -202,5 +206,64 @@ describe('lightLevels', () => {
     const lights = deepFreeze([torch(2, 2)]);
     const opacity = buildOpacity(map, SIGHT_SCALE);
     expect(() => lightLevels(map, opacity, lights, srdVision)).not.toThrow();
+  });
+});
+
+describe('lightReach', () => {
+  const reached = (map: GridMap, light: Light): string[] => {
+    const cells = lightReach(map, buildOpacity(map, SIGHT_SCALE), light);
+    return Array.from({ length: map.height }, (_, y) =>
+      Array.from(cells.slice(y * map.width, (y + 1) * map.width), (c) => (c ? 'x' : '.')).join(''),
+    );
+  };
+
+  it('is every cell within the outer radius, and no more', () => {
+    expect(reached(openMap(9, 1), torch(4, 0, 5, 5))).toEqual(['..xxxxx..']);
+    expect(reached(openMap(9, 1), torch(4, 0, 0, 0))).toEqual(['....x....']);
+  });
+
+  it('stops at walls, closed, locked and secret doors, and passes windows, open doors and gaps', () => {
+    const room = (edge: string) => drawMap(['           ', ` . . .${edge}. . `, '           ']);
+    const light = torch(0, 0, 20, 20);
+    for (const edge of ['#', 'd', 'l', 's', 'u'])
+      expect(reached(room(edge), light)).toEqual(['xxx..']);
+    for (const edge of ['~', 'o', ' ']) expect(reached(room(edge), light)).toEqual(['xxxxx']);
+  });
+
+  it('follows the token that carries the light, from every cell of its footprint', () => {
+    const map = drawMap([
+      '           ',
+      ' . A A . . ',
+      '           ',
+      ' . A A . . ',
+      '           ',
+      ' . . . . . ',
+      '           ',
+    ]);
+    const carried: Light = { ...torch(4, 2, 0, 0), tokenId: 'A' };
+    expect(reached(map, carried)).toEqual(['.xx..', '.xx..', '.....']);
+  });
+
+  it('keeps the cells that only some origin of a large token sees', () => {
+    const map = drawMap([
+      '           ',
+      ' A A . . . ',
+      '           ',
+      ' A A#. . . ',
+      '           ',
+      ' . . . . . ',
+      '           ',
+    ]);
+    const carried: Light = { ...torch(0, 0, 15, 0), tokenId: 'A' };
+    expect(reached(map, carried)).toEqual(['xxxxx', 'xx.xx', 'xxx.x']);
+  });
+
+  it('reaches nothing when the token that carries it is not on the map', () => {
+    const lost: Light = { ...torch(1, 1, 20, 20), tokenId: 'gone' };
+    expect(reached(openMap(3, 3), lost)).toEqual(['...', '...', '...']);
+  });
+
+  it('stays inside the map at its edges', () => {
+    expect(reached(openMap(3, 3), torch(0, 0, 100, 100))).toEqual(['xxx', 'xxx', 'xxx']);
   });
 });

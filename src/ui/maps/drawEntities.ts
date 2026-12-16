@@ -12,6 +12,7 @@ import type {
 } from '../../domain/board/GridMap';
 import { lightCell } from '../../domain/board/lights';
 import { type DrawContext, doorBadge, type Frame, type Palette, wallWidth } from './drawMap';
+import type { CellRect } from './glowReach';
 
 const FULL = Math.PI * 2;
 const ZONE_FILL_ALPHA = 0.24;
@@ -467,27 +468,26 @@ export type GlowOptions = {
   blend: GlobalCompositeOperation;
   /** How much stronger to draw each glow, for a buffer that is laid at `GLOW_CAP`. */
   gain: number;
+  /** The cells each light reaches: the glow is cut to them, so a wall stops it and a window lets it through. */
+  reach: (light: Light) => readonly CellRect[];
 };
 
 /**
  * The light of each lamp as a real glow: a radial gradient in its colour, full in the bright radius and
- * easing out (smoothstep) to nothing at the dim one, clipped to the map. A light that flickers moves
+ * easing out (smoothstep) to nothing at the dim one, clipped to the cells the light reaches. A light that flickers moves
  * within ±5 % while `time` runs. The renderer draws them into a buffer ('screen', so overlaps saturate)
  * and lays the buffer over the map as light on the dark ground ('screen') or as a wash on the
- * parchment ('multiply'). Not yet cut by the walls: that comes with the light levels in C14.
+ * parchment ('multiply').
  */
 export function drawGlows(
   ctx: DrawContext,
   map: GridMap,
   frame: Frame,
-  { time, dark, blend, gain }: GlowOptions,
+  { time, dark, blend, gain, reach }: GlowOptions,
 ) {
   if (map.lights.length === 0) return;
   const { cellPx, range } = frame;
   ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, map.width * cellPx, map.height * cellPx);
-  ctx.clip();
   ctx.globalCompositeOperation = blend;
   const core = (dark ? GLOW_CORE.dark : GLOW_CORE.light) * gain;
   for (const light of map.lights) {
@@ -495,6 +495,8 @@ export function drawGlows(
     const outer = ((light.brightFeet + light.dimFeet) / map.cellFeet) * cellPx;
     const at = lightCell(map, light);
     if (outer <= 0 || !reaches(at, (outer * 1.05) / cellPx, range)) continue;
+    const lit = reach(light);
+    if (lit.length === 0) continue;
     const glow = time === null ? STEADY : flicker(light.flicker, seedOf(light.id), time);
     const radius = outer * glow.radius;
     const cx = (at.x + 0.5) * cellPx;
@@ -505,8 +507,15 @@ export function drawGlows(
       gradient.addColorStop(offset, withAlpha(light.color, strength * share));
     }
     ctx.fillStyle = gradient as CanvasGradient;
+    ctx.save();
+    ctx.beginPath();
+    for (const cell of lit) {
+      ctx.rect(cell.x * cellPx, cell.y * cellPx, cell.width * cellPx, cell.height * cellPx);
+    }
+    ctx.clip();
     circle(ctx, cx, cy, radius);
     ctx.fill();
+    ctx.restore();
   }
   ctx.restore();
 }

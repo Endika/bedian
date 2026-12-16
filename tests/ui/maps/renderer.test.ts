@@ -8,6 +8,7 @@ import {
 } from '../../../src/application/board/editor/EditorCommand';
 import { flicker, seedOf } from '../../../src/application/board/flicker';
 import { fogShadeOf } from '../../../src/application/board/table/fogShade';
+import { verticalIndex } from '../../../src/domain/board/edges';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import { withAlpha } from '../../../src/ui/maps/drawEntities';
 import { createRenderer, type RenderInput } from '../../../src/ui/maps/renderer';
@@ -284,6 +285,26 @@ describe('the live layers', () => {
     renderer.render(ctx, input({ map: lit }));
     expect(named(made[1]?.calls ?? [], 'createRadialGradient')[0]?.args[5]).toBe(128);
     expect(named(ctx.calls, 'drawImage')[1]?.composite).toBe('multiply');
+  });
+
+  test('cuts each glow to the cells the light reaches, so a wall stops it and a window does not', () => {
+    const wallOf = (kind: 'wall' | 'window') =>
+      Array.from({ length: map.height }, (_, y) => y).reduce(
+        (walled, y) =>
+          paintEdge(walled, { axis: 'vertical', index: verticalIndex(map.width, 3, y) }, { kind }),
+        lit,
+      );
+    const reachedRight = (drawn: GridMap) => {
+      const { made, renderer } = setup();
+      renderer.render(recordingContext(), input({ map: drawn }));
+      const calls = made[1]?.calls ?? [];
+      const clip = calls.findIndex((c) => c.name === 'clip');
+      return named(calls.slice(0, clip), 'rect').map(
+        (c) => (c.args[0] as number) + (c.args[2] as number),
+      );
+    };
+    expect(Math.max(...reachedRight(wallOf('wall')))).toBe(3 * 32);
+    expect(Math.max(...reachedRight(wallOf('window')))).toBeGreaterThan(3 * 32);
   });
 
   test('no lights, no buffer', () => {
