@@ -3,6 +3,7 @@ import { buildMapPrompt, MAP_INSTRUCTIONS } from '../../../src/application/ai/ma
 import { renderTableSettings } from '../../../src/application/ai/renderContext';
 import { parseRoomPlan } from '../../../src/domain/board/plan/parseRoomPlan';
 import { LIGHT_KINDS, PLAN_LIMITS } from '../../../src/domain/board/plan/RoomPlan';
+import { PLAN_MATERIALS } from '../../../src/domain/board/plan/roomMaterial';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 
 describe('the instructions', () => {
@@ -20,6 +21,9 @@ describe('the instructions', () => {
     expect(MAP_INSTRUCTIONS).toContain(`from 0 to ${PLAN_LIMITS.coordinate}`);
     expect(MAP_INSTRUCTIONS).toContain(`from 1 to ${PLAN_LIMITS.roomSide}`);
     for (const kind of LIGHT_KINDS) expect(MAP_INSTRUCTIONS).toContain(`"${kind}"`);
+    for (const material of PLAN_MATERIALS) expect(MAP_INSTRUCTIONS).toContain(`"${material}"`);
+    expect(MAP_INSTRUCTIONS).toContain('a cave is "cave"');
+    expect(MAP_INSTRUCTIONS).not.toContain('"lava"');
   });
 
   test('state the rules about walls, the way through the doors and the table', () => {

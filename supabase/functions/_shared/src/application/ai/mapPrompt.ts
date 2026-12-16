@@ -1,5 +1,6 @@
 // Generated from src/application/ai/mapPrompt.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { LIGHT_KINDS, PLAN_LIMITS } from '../../domain/board/plan/RoomPlan.ts';
+import { PLAN_MATERIALS } from '../../domain/board/plan/roomMaterial.ts';
 import type { TableSettings } from '../../domain/campaign/tableSettings.ts';
 import { renderTableSettings } from './renderContext.ts';
 import type { TextRequest } from './TextModel.ts';
@@ -10,9 +11,9 @@ const EXAMPLE = {
   name: 'Cripta del pantano',
   ambientLight: 'dark',
   rooms: [
-    { id: 'r1', name: 'Entrada', x: 0, y: 0, width: 6, height: 4 },
-    { id: 'r2', name: 'Pasillo', x: 6, y: 1, width: 5, height: 2 },
-    { id: 'r3', name: 'Sala del altar', x: 11, y: 0, width: 7, height: 6 },
+    { id: 'r1', name: 'Entrada', x: 0, y: 0, width: 6, height: 4, material: 'cobble' },
+    { id: 'r2', name: 'Pasillo', x: 6, y: 1, width: 5, height: 2, material: 'mud' },
+    { id: 'r3', name: 'Sala del altar', x: 11, y: 0, width: 7, height: 6, material: 'stone' },
   ],
   doors: [
     { from: 'r1', to: 'r2', state: 'open' },
@@ -31,7 +32,7 @@ export const MAP_INSTRUCTIONS = [
   'Answer with one JSON object and nothing else: no Markdown, no code fence, no comment. The fields are exactly these:',
   `- "name": the name of the place (one line, up to ${PLAN_LIMITS.mapName} characters).`,
   '- "ambientLight": "dark", "dim" or "bright": the light the place has before any lamp. Optional, "dim" by default.',
-  `- "rooms": from 1 to ${PLAN_LIMITS.rooms} rectangles of floor. Each is {"id", "name", "x", "y", "width", "height"}: "id" is a short unique word of letters and digits (up to ${PLAN_LIMITS.idLength} characters) that the doors and the lights use, "name" is one line of up to ${PLAN_LIMITS.roomName} characters, and (x, y) is the top left cell, whole numbers from 0 to ${PLAN_LIMITS.coordinate}, with x growing to the right and y growing down. "width" and "height" go from 1 to ${PLAN_LIMITS.roomSide}. A corridor is a room that is 1 or 2 cells wide.`,
+  `- "rooms": from 1 to ${PLAN_LIMITS.rooms} rectangles of floor. Each is {"id", "name", "x", "y", "width", "height"}: "id" is a short unique word of letters and digits (up to ${PLAN_LIMITS.idLength} characters) that the doors and the lights use, "name" is one line of up to ${PLAN_LIMITS.roomName} characters, and (x, y) is the top left cell, whole numbers from 0 to ${PLAN_LIMITS.coordinate}, with x growing to the right and y growing down. "width" and "height" go from 1 to ${PLAN_LIMITS.roomSide}. A corridor is a room that is 1 or 2 cells wide. Optionally, "material" is what its floor is made of: ${PLAN_MATERIALS.map((material) => `"${material}"`).join(', ')} (cobble is cobblestones, cave is bare cave rock, shallow is shallow water). Choose what fits the place: a cave is "cave", a forest "grass" or "dirt", a swamp "mud" or "shallow", a tavern "wood", a throne room "carpet", a frozen lake "ice". Mud, ice, snow and shallow water slow down whoever crosses them. Without a material the program guesses one from the name of the room, and leaves plain floor when it cannot.`,
   `- "doors": up to ${PLAN_LIMITS.doors}. Each is {"from", "to", "state"}: the ids of two rooms and "closed", "open" (an archway or a door left open) or "locked". "state" is optional, "closed" by default. The program puts the door in the middle of the wall the two rooms share.`,
   `- "lights": up to ${PLAN_LIMITS.lights}. Each is {"room", "kind", "x", "y"}: the id of the room, the kind (${LIGHT_KINDS.map((kind) => `"${kind}"`).join(', ')}) and, optionally, the cell inside the room; without it the light goes in the middle of the room.`,
   '',

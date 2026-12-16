@@ -22,7 +22,7 @@ export const RAW_PLAN = {
 export const PLAN: RoomPlan = {
   name: 'Cripta del pantano',
   ambientLight: 'dark',
-  rooms: RAW_PLAN.rooms,
+  rooms: RAW_PLAN.rooms.map((room) => ({ ...room, material: null })),
   doors: [
     { from: 'r1', to: 'r2', state: 'open' },
     { from: 'r2', to: 'r3', state: 'locked' },

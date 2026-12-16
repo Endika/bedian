@@ -52,6 +52,42 @@ describe('a plan that is valid the first time', () => {
   });
 });
 
+describe('a plan with materials', () => {
+  const raw = () =>
+    rawWith({
+      rooms: [
+        { id: 'r1', name: 'Entrada', x: 0, y: 0, width: 4, height: 3, material: 'wood' },
+        { id: 'r2', name: 'Cueva del oso', x: 4, y: 0, width: 4, height: 3 },
+      ],
+      doors: [{ from: 'r1', to: 'r2' }],
+      lights: [],
+    });
+
+  test('paints the floor of each room, with the one written or the one guessed from the name', async () => {
+    const { run } = setup([text(raw())]);
+    const result = await run();
+    expect(result.ok).toBe(true);
+    const map = result.ok ? result.map.map : null;
+    expect(map?.floor.filter((material) => material === 'wood')).toHaveLength(12);
+    expect(map?.floor.filter((material) => material === 'cave')).toHaveLength(12);
+    expect(map?.floor.filter((material) => material === null)).toHaveLength(
+      (map?.floor.length ?? 0) - 24,
+    );
+  });
+
+  test('is not refused, nor asked again, because of a material it does not know', async () => {
+    const odd = rawWith({
+      rooms: [{ id: 'r1', name: 'Entrada', x: 0, y: 0, width: 4, height: 3, material: 'platino' }],
+      doors: [],
+      lights: [],
+    });
+    const { model, run } = setup([text(odd)]);
+    const result = await run();
+    expect(result.ok).toBe(true);
+    expect(model.requests).toHaveLength(1);
+  });
+});
+
 describe('a plan that is refused', () => {
   test('is asked for again once, with the prompt, what was wrong and the answer', async () => {
     const { model, run } = setup([text(OVERLAPPING), text(RAW_PLAN)]);

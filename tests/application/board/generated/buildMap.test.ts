@@ -30,9 +30,44 @@ const cell = (map: GridMap, x: number, y: number) => y * map.width + x;
 const single = (over: Partial<RoomPlan['rooms'][number]> = {}): RoomPlan => ({
   name: 'Celda',
   ambientLight: 'dim',
-  rooms: [{ id: 'a', name: 'Celda', x: 3, y: 4, width: 2, height: 2, ...over }],
+  rooms: [{ id: 'a', name: 'Celda', x: 3, y: 4, width: 2, height: 2, material: null, ...over }],
   doors: [],
   lights: [],
+});
+
+describe('the floor of a plan', () => {
+  test('has no material where the plan has none, rooms or rock', () => {
+    const map = buildMapFromPlan(PLAN, counter());
+    expect(map.floor).toHaveLength(map.width * map.height);
+    expect(map.floor.every((material) => material === null)).toBe(true);
+  });
+
+  test('is the material of each room on its cells and the rule that comes with it', () => {
+    const plan: RoomPlan = {
+      ...PLAN,
+      rooms: PLAN.rooms.map((one, at) => ({
+        ...one,
+        material: (['cobble', 'mud', 'carpet'] as const)[at] ?? null,
+      })),
+    };
+    const map = buildMapFromPlan(plan, counter());
+    const at = (x: number, y: number) => cell(map, x + 1, y + 1);
+    expect(map.floor[at(0, 0)]).toBe('cobble');
+    expect(map.terrain[at(0, 0)]).toBe('normal');
+    expect(map.floor[at(6, 1)]).toBe('mud');
+    expect(map.terrain[at(6, 1)]).toBe('difficult');
+    expect(map.floor[at(11, 0)]).toBe('carpet');
+    expect(map.floor[cell(map, 0, 0)]).toBeNull();
+    expect(map.terrain[cell(map, 0, 0)]).toBe('impassable');
+    expect(map.floor.filter((material) => material === 'mud')).toHaveLength(10);
+    expect(() => assertGridMap(map)).not.toThrow();
+  });
+
+  test('a map with materials is one that the codec stores as version 4', () => {
+    const map = buildMapFromPlan(single({ material: 'ice' }), counter());
+    expect(map.floor.filter((material) => material === 'ice')).toHaveLength(4);
+    expect(map.terrain.filter((terrain) => terrain === 'difficult')).toHaveLength(4);
+  });
 });
 
 describe('the map of a plan', () => {
@@ -99,8 +134,8 @@ describe('the map of a plan', () => {
     const touching: RoomPlan = {
       ...single(),
       rooms: [
-        { id: 'a', name: 'A', x: 0, y: 0, width: 2, height: 2 },
-        { id: 'b', name: 'B', x: 2, y: 0, width: 2, height: 2 },
+        { id: 'a', name: 'A', x: 0, y: 0, width: 2, height: 2, material: null },
+        { id: 'b', name: 'B', x: 2, y: 0, width: 2, height: 2, material: null },
       ],
     };
     const built = buildMapFromPlan(touching, counter());
@@ -111,8 +146,8 @@ describe('the map of a plan', () => {
     const stacked: RoomPlan = {
       ...single(),
       rooms: [
-        { id: 'a', name: 'A', x: 0, y: 0, width: 3, height: 2 },
-        { id: 'b', name: 'B', x: 0, y: 2, width: 3, height: 2 },
+        { id: 'a', name: 'A', x: 0, y: 0, width: 3, height: 2, material: null },
+        { id: 'b', name: 'B', x: 0, y: 2, width: 3, height: 2, material: null },
       ],
       doors: [{ from: 'b', to: 'a', state: 'closed' }],
     };

@@ -1,5 +1,6 @@
 // Generated from src/domain/board/plan/RoomPlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { AmbientLight, DoorState } from '../GridMap.ts';
+import type { PlanMaterial } from './roomMaterial.ts';
 
 export const LIGHT_KINDS = ['torch', 'lantern', 'candle', 'light-spell'] as const;
 export type LightKind = (typeof LIGHT_KINDS)[number];
@@ -28,6 +29,8 @@ export type PlanRoom = {
   y: number;
   width: number;
   height: number;
+  /** What the floor of the room is made of, or null for the plain ground of the map. */
+  material: PlanMaterial | null;
 };
 
 /** A door in the wall that two rooms share. */
