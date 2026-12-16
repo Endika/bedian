@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.126.1](https://github.com/Endika/bedian/compare/v0.126.0...v0.126.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ai:** tell the game master which tokens may speak, so a line is never refused for its speaker ([6d0cf81](https://github.com/Endika/bedian/commit/6d0cf813b009bc98df37c66a8efc26d3d81804cf))
+
 ## [0.126.0](https://github.com/Endika/bedian/compare/v0.125.0...v0.126.0) (2026-12-16)
 
 
