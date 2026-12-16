@@ -70,10 +70,12 @@
   text-overflow: ellipsis;
 }
 
-.invite-actions a.button {
+.invite-actions a.button,
+.seat-actions a.button {
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
+  color: var(--color-text);
   text-decoration: none;
 }
 

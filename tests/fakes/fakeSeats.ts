@@ -220,7 +220,15 @@ export function createFakeSeatStore(options: FakeSeatsOptions): FakeSeatStore {
             if (seat?.controller !== 'player' || seat.userId !== userId) {
               return NOT_ALLOWED;
             }
-            return seat.cast.length > 0 ? INVALID : cast(seat, userId, characterId);
+            const before = seat.cast;
+            seat.cast = before.filter((one) => !one.principal || one.characterId === characterId);
+            const result = cast(seat, userId, characterId);
+            if (!result.ok) {
+              seat.cast = before;
+              return result;
+            }
+            for (const one of seat.cast) one.principal = one.characterId === characterId;
+            return result;
           }),
 
         unassignCharacter: (seatId, characterId) =>

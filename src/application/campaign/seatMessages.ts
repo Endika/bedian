@@ -27,6 +27,11 @@ export const FULL_TABLE_MESSAGE = `La mesa está llena: ${SEAT_LIMIT} plazas es 
 export const PICK_TITLE = 'Elige tu personaje';
 export const PICK_LEAD =
   'Tu plaza aún no tiene personaje. Elige una de tus fichas o crea una nueva; quien dirige la mesa podrá cambiarla después.';
+export const CHANGE_TITLE = 'Cambiar de personaje';
+export const CHANGE_LEAD =
+  'Elige otra de tus fichas para esta plaza; la que juega ahora dejará de jugarla. Quien dirige la mesa también puede cambiarla.';
+export const PICK_CURRENT = '(actual)';
+export const PICK_CANCEL = 'Cancelar';
 export const PICK_NONE =
   'No tienes ninguna ficha disponible para esta mesa. Crea una y volverás aquí con ella elegida.';
 export const PICK_CREATE = 'Crear uno nuevo';

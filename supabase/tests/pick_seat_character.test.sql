@@ -1,5 +1,5 @@
 begin;
-select plan(21);
+select plan(33);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -21,6 +21,7 @@ insert into public.characters (id, owner_id, profile_id, schema_version, data) v
 select ok(has_function_privilege('authenticated', 'public.pick_seat_character(uuid, uuid)', 'execute'), 'a signed-in person can pick');
 select ok(not has_function_privilege('anon', 'public.pick_seat_character(uuid, uuid)', 'execute'), 'anon cannot pick');
 select ok(not has_function_privilege('authenticated', 'public.cast_seat_character(public.campaign_seats, uuid, uuid)', 'execute'), 'the shared casting is not callable');
+select ok(not has_function_privilege('anon', 'public.cast_seat_character(public.campaign_seats, uuid, uuid)', 'execute'), 'nor by anon');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}';
@@ -54,7 +55,49 @@ select results_eq(
   $$ values ('c1000000-0000-0000-0000-000000000001'::uuid, true) $$,
   'and it is the principal of his seat'
 );
-select throws_ok($$ select public.pick_seat_character(current_setting('t.seat1')::uuid, 'c1000000-0000-0000-0000-000000000002') $$, '22023', null, 'with a character already cast the seat is the gm''s to change');
+select lives_ok($$ select public.pick_seat_character(current_setting('t.seat1')::uuid, 'c1000000-0000-0000-0000-000000000001') $$, 'picking the one already played changes nothing');
+select lives_ok($$ select public.pick_seat_character(current_setting('t.seat1')::uuid, 'c1000000-0000-0000-0000-000000000002') $$, 'he changes his mind and picks another sheet');
+select results_eq(
+  $$ select character_id, principal from public.seat_characters where seat_id = current_setting('t.seat1')::uuid $$,
+  $$ values ('c1000000-0000-0000-0000-000000000002'::uuid, true) $$,
+  'the new one is the principal and the old one stopped playing'
+);
+select throws_ok($$ select public.pick_seat_character(current_setting('t.seat1')::uuid, 'c1000000-0000-0000-0000-000000000003') $$, '22023', null, 'a refused change is refused with the old one still playing');
+select is((select count(*)::int from public.seat_characters where seat_id = current_setting('t.seat1')::uuid and principal and character_id = 'c1000000-0000-0000-0000-000000000002'), 1, 'it is still the principal after the refusal');
+reset role;
+insert into public.characters (id, owner_id, profile_id, schema_version, data) values
+  ('c1000000-0000-0000-0000-000000000006', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'srd-5.2', 1, '{"name":"Mascota"}');
+insert into public.seat_characters (seat_id, character_id, principal)
+  values (current_setting('t.seat1')::uuid, 'c1000000-0000-0000-0000-000000000006', false);
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}';
+select lives_ok($$ select public.pick_seat_character(current_setting('t.seat1')::uuid, 'c1000000-0000-0000-0000-000000000001') $$, 'a change with a secondary character in the seat works');
+select results_eq(
+  $$ select character_id, principal from public.seat_characters where seat_id = current_setting('t.seat1')::uuid order by character_id $$,
+  $$ values ('c1000000-0000-0000-0000-000000000001'::uuid, true), ('c1000000-0000-0000-0000-000000000006'::uuid, false) $$,
+  'the secondary stays, the old principal is gone'
+);
+select lives_ok($$ select public.pick_seat_character(current_setting('t.seat1')::uuid, 'c1000000-0000-0000-0000-000000000006') $$, 'a secondary can be picked');
+select results_eq(
+  $$ select character_id, principal from public.seat_characters where seat_id = current_setting('t.seat1')::uuid order by character_id $$,
+  $$ values ('c1000000-0000-0000-0000-000000000006'::uuid, true) $$,
+  'it becomes the principal and the former one stops playing'
+);
+select lives_ok($$ select public.pick_seat_character(current_setting('t.seat1')::uuid, 'c1000000-0000-0000-0000-000000000001') $$, 'and back');
+
+-- a change to a sheet that plays elsewhere is refused too
+reset role;
+insert into public.characters (id, owner_id, profile_id, schema_version, data) values
+  ('c1000000-0000-0000-0000-000000000007', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'srd-5.2', 1, '{"name":"Prestada"}');
+insert into public.seat_characters (seat_id, character_id, principal)
+  values (current_setting('t.seat2')::uuid, 'c1000000-0000-0000-0000-000000000007', true);
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}';
+select throws_ok($$ select public.pick_seat_character(current_setting('t.seat1')::uuid, 'c1000000-0000-0000-0000-000000000007') $$, '22023', null, 'bob cannot change to a sheet that plays in another seat');
+select is((select principal from public.seat_characters where seat_id = current_setting('t.seat1')::uuid and character_id = 'c1000000-0000-0000-0000-000000000001'), true, 'and keeps his own');
+reset role;
+delete from public.seat_characters where seat_id = current_setting('t.seat2')::uuid;
+set local role authenticated;
 
 -- a sheet plays in one seat only
 reset role;
