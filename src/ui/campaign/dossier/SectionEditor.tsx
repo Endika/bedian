@@ -74,12 +74,10 @@ type SectionProps = {
   onAdd(): void;
   onRemove(id: string, index: number): void;
   onMove(id: string, by: -1 | 1, index: number): void;
-  /** More buttons for an item, after the ones every item has. */
-  extraActions?: ((item: Item, name: string) => ComponentChildren) | undefined;
   /** What goes in the item before the text field of that name, such as the link that belongs next to it. */
   beforeField?: ((field: string, item: Item) => ComponentChildren) | undefined;
   /** What goes in the item after its text fields. */
-  afterFields?: ((item: Item) => ComponentChildren) | undefined;
+  afterFields?: ((item: Item, name: string) => ComponentChildren) | undefined;
 };
 
 const heading = (spec: SectionSpec, item: Item, index: number): string => {
@@ -98,7 +96,6 @@ export function SectionEditor({
   onAdd,
   onRemove,
   onMove,
-  extraActions,
   beforeField,
   afterFields,
 }: SectionProps) {
@@ -149,7 +146,7 @@ export function SectionEditor({
                     />
                   </Fragment>
                 ))}
-                {afterFields?.(item)}
+                {afterFields?.(item, name)}
                 <div class="dossier-actions">
                   <button
                     id={`dossier-up-${item.id}`}
@@ -180,7 +177,6 @@ export function SectionEditor({
                   >
                     Quitar
                   </button>
-                  {extraActions?.(item, name)}
                 </div>
               </fieldset>
             </li>

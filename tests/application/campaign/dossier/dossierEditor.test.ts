@@ -351,6 +351,17 @@ describe('the links', () => {
     expect(freed.draft.encounters[1]!.placeId).toBeNull();
   });
 
+  test('a place takes a map and lets it go, and no other item changes', () => {
+    const MAP = '00000000-0000-4000-8000-0000000000aa';
+    const mapped = run(start(), { type: 'set-place-map', id: POZO, mapId: MAP });
+    expect(mapped.draft.places.map((place) => place.mapId)).toStrictEqual([MAP, null]);
+    expect(mapped.draft.places[0]).toEqual({ ...dossier().places[0], mapId: MAP });
+    expect(mapped.draft.places[1]).toEqual(dossier().places[1]);
+    expect(mapped.draft.encounters).toEqual(dossier().encounters);
+    const freed = run(mapped, { type: 'set-place-map', id: POZO, mapId: null });
+    expect(freed.draft.places).toEqual(dossier().places);
+  });
+
   test('picking a creature adds it once, with one', () => {
     const added = run(start(), { type: 'add-foe', id: id(31), monsterId: 'goblin' });
     expect(foes(added, 1)).toEqual([{ monsterId: 'goblin', count: 1 }]);

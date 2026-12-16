@@ -14,7 +14,7 @@ const TERRAIN_COLOUR: Readonly<Record<Exclude<Terrain, 'normal'>, keyof Palette>
 
 /**
  * The whole map, small: ground, terrain and zones as flat colour, the walls as one line, tokens and
- * lights as dots, and the part on the screen as a gold frame. No textures or grid: at a few pixels a
+ * lights as dots, and the part on the screen, when there is one, as a gold frame. No textures or grid: at a few pixels a
  * cell they would only be noise. With a fog, what the party has not seen stays hidden here too, one
  * square a cell.
  */
@@ -22,7 +22,7 @@ export function drawMinimap(
   ctx: DrawContext,
   map: GridMap,
   frame: MinimapFrame,
-  shown: Rect,
+  shown: Rect | null,
   palette: Palette,
   pixelRatio: number,
   fog: FogShade | null = null,
@@ -101,11 +101,13 @@ export function drawMinimap(
     ctx.stroke();
   }
 
-  ctx.strokeStyle = palette.wallCase;
-  ctx.lineWidth = 3.5;
-  ctx.strokeRect(shown.x, shown.y, shown.width, shown.height);
-  ctx.strokeStyle = palette.gold;
-  ctx.lineWidth = 1.75;
-  ctx.strokeRect(shown.x, shown.y, shown.width, shown.height);
+  if (shown) {
+    ctx.strokeStyle = palette.wallCase;
+    ctx.lineWidth = 3.5;
+    ctx.strokeRect(shown.x, shown.y, shown.width, shown.height);
+    ctx.strokeStyle = palette.gold;
+    ctx.lineWidth = 1.75;
+    ctx.strokeRect(shown.x, shown.y, shown.width, shown.height);
+  }
   ctx.restore();
 }

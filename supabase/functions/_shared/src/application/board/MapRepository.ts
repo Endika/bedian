@@ -29,6 +29,10 @@ export type MapListing = {
   unreadableIds: readonly string[];
 };
 
+/** How many maps the person has, the ones that cannot be read included: what the limit counts. */
+export const mapTotal = ({ maps, unreadableIds }: MapListing): number =>
+  maps.length + unreadableIds.length;
+
 /** A map as the person names and edits it; the name has its own column, the rest is the map. */
 export type MapDraft = { id: string; name: string; map: GridMap };
 

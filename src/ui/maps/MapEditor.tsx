@@ -72,7 +72,7 @@ import {
   zoomPercent,
 } from '../../application/board/editor/viewport';
 import { isMapId } from '../../application/board/mapCodec';
-import { withBase } from '../../application/navigation/paths';
+import { editorBack } from '../../application/navigation/dossierReturn';
 import { browserStorage } from '../../application/shared/storage';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import type { GridMap, Light, MapToken, Zone } from '../../domain/board/GridMap';
@@ -169,6 +169,7 @@ function anchorOf(map: GridMap, selection: Selection): Cell {
 
 function Workbench({ id, start, userId, onDiscard }: Props) {
   const { maps } = useServices();
+  const back = editorBack(useRoute().query);
   const drafts = useMemo(() => createDraftStore(browserStorage(), userId), [userId]);
   const [history, setHistory] = useState(() => startHistory(start.map));
   const [saved, setSaved] = useState<GridMap | null>(start.saved);
@@ -654,9 +655,9 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
 
         <div class="map-topbar">
           <div class="map-title">
-            <a class="map-back" href={withBase('/mapas')}>
+            <a class="map-back" href={back.href}>
               <EditorIcon name="back" size={18} />
-              Mapas
+              {back.label}
             </a>
             <PageHeader title={start.name} />
             <p class="map-state" role="status" data-dirty={dirty ? 'true' : undefined}>
