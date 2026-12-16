@@ -404,6 +404,7 @@ describe('items', () => {
           id: `d0551e00-0000-4000-8000-0000000001${n}0`,
           title,
           summary: '',
+          placeIds: [],
         })),
       });
     const order = () =>
@@ -543,8 +544,8 @@ describe('saving', () => {
       save: () => new Promise((resolve) => (finish = (value) => resolve({ ok: true, value }))),
     };
     const two = [
-      { id: id(30), title: 'Uno', summary: '' },
-      { id: id(31), title: 'Dos', summary: '' },
+      { id: id(30), title: 'Uno', summary: '', placeIds: [] },
+      { id: id(31), title: 'Dos', summary: '', placeIds: [] },
     ];
     await seated.dossiers.save(seated.id, makeDossier({ scenes: two }), NO_DOSSIER_VERSION);
     await open(seated, dossiers);
@@ -829,6 +830,7 @@ describe('limits in sight', () => {
       id: `d0551e00-0000-4000-8000-0000000004${String(n).padStart(2, '0')}`,
       title: `Escena ${n}`,
       summary: '',
+      placeIds: [],
     }));
     await openWith(makeDossier({ scenes, places: [] }));
     await ready();

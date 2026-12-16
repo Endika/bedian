@@ -4,7 +4,7 @@ import {
   type DossierResult,
   NO_DOSSIER_VERSION,
 } from '../../../../src/application/campaign/dossier/DossierRepository';
-import { makeDossier } from '../../../domain/campaign/dossier/dossierFixtures';
+import { makeDossier, makeLinkedDossier } from '../../../domain/campaign/dossier/dossierFixtures';
 
 export type DossierFixture = {
   as(userId: string): DossierRepository;
@@ -49,6 +49,15 @@ export function describeDossierRepository(name: string, makeFixture: () => Dossi
       expect(value(await gm.save(campaignId, makeDossier(), NO_DOSSIER_VERSION))).toBe(1);
       expect(value(await gm.load(campaignId))).toStrictEqual({
         dossier: makeDossier(),
+        version: 1,
+      });
+    });
+
+    test('the links of the dossier come back as they were saved', async () => {
+      const { campaignId, gm } = table();
+      await gm.save(campaignId, makeLinkedDossier(), NO_DOSSIER_VERSION);
+      expect(value(await gm.load(campaignId))).toStrictEqual({
+        dossier: makeLinkedDossier(),
         version: 1,
       });
     });

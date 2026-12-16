@@ -3,7 +3,8 @@ import {
   createDossierDraftStore,
   dossierDraftPrefix,
 } from '../../../../src/application/campaign/dossier/dossierDraftStore';
-import { makeDossier } from '../../../domain/campaign/dossier/dossierFixtures';
+import type { Dossier } from '../../../../src/domain/campaign/dossier/Dossier';
+import { id, makeDossier } from '../../../domain/campaign/dossier/dossierFixtures';
 
 const CAMPAIGN = 'camp-1';
 
@@ -56,7 +57,7 @@ describe('save and load', () => {
     const half = makeDossier({
       title: '',
       premise: '',
-      scenes: [{ id: 'x', title: '', summary: '' }],
+      scenes: [{ id: 'x', title: '', summary: '', placeIds: [] }],
     });
     store.save(CAMPAIGN, { dossier: half, baseVersion: 0 });
     expect(store.load(CAMPAIGN)).toEqual({ dossier: half, baseVersion: 0 });
@@ -102,6 +103,61 @@ describe('clear', () => {
     expect(store.load(CAMPAIGN)).toBeNull();
     expect(store.load('camp-2')).not.toBeNull();
   });
+});
+
+describe('the links of the items', () => {
+  const linked = makeDossier({
+    places: [{ ...makeDossier().places[0]!, mapId: id(90) }],
+    encounters: [
+      {
+        ...makeDossier().encounters[0]!,
+        placeId: id(2),
+        foeList: [{ monsterId: 'giant-rat', count: 3 }],
+      },
+    ],
+    scenes: [{ ...makeDossier().scenes[0]!, placeIds: [id(2)] }],
+  });
+  const bare = (dossier: Dossier) => ({
+    ...dossier,
+    places: dossier.places.map(({ mapId: _m, ...rest }) => rest),
+    encounters: dossier.encounters.map(({ placeId: _p, foeList: _f, ...rest }) => rest),
+    scenes: dossier.scenes.map(({ placeIds: _i, ...rest }) => rest),
+  });
+
+  test('are kept', () => {
+    expect(stored(envelope({ dossier: linked }))).toEqual({ dossier: linked, baseVersion: 2 });
+  });
+
+  test('a draft from before they existed reads with none', () => {
+    expect(stored(envelope({ dossier: bare(linked) }))).toEqual({
+      dossier: makeDossier(),
+      baseVersion: 2,
+    });
+  });
+
+  test.each([
+    ['a map that is not text', 'places', { mapId: 5 }],
+    ['a place that is not text', 'encounters', { placeId: 5 }],
+    ['places that are not a list', 'scenes', { placeIds: 'x' }],
+    ['places that are not text', 'scenes', { placeIds: [1] }],
+    ['places that are null', 'scenes', { placeIds: null }],
+    ['creatures that are null', 'encounters', { foeList: null }],
+    ['a creature that is not an object', 'encounters', { foeList: [null] }],
+    ['a creature with no id', 'encounters', { foeList: [{ count: 1 }] }],
+    ['a creature with no count', 'encounters', { foeList: [{ monsterId: 'rat' }] }],
+    [
+      'a creature with a count that is text',
+      'encounters',
+      { foeList: [{ monsterId: 'rat', count: '1' }] },
+    ],
+  ] as [string, 'places' | 'encounters' | 'scenes', object][])(
+    'are ignored with %s',
+    (_name, section, change) => {
+      const item = linked[section][0]!;
+      const dossier = { ...linked, [section]: [item, { ...item, id: id(50), ...change }] };
+      expect(stored(envelope({ dossier }))).toBeNull();
+    },
+  );
 });
 
 describe('what cannot be read back is ignored', () => {

@@ -18,30 +18,35 @@ export const criptaDeArnel: CatalogEntry = {
     scenes: [
       {
         id: '32d95b31-54e3-4b7a-99dc-f831ba312259',
+        placeIds: [],
         title: 'El pueblo de Arnel',
         summary:
           'Un caserío de piedra gris entre colinas, con la ermita en lo alto. Ismena Corvo recibe al grupo en la plaza y repite el encargo con prisa. Quien pregunte oirá versiones contradictorias: luces azuladas, un canto sin letra, huellas de pies descalzos. Nadie menciona que la piedra de custodia ya no está. Marga Peñalta, la sepulturera, puede contar que la tierra del camposanto se ha removido desde dentro.',
       },
       {
         id: 'b9d27448-531c-4d13-bb82-af97ffd5d833',
+        placeIds: [],
         title: 'La ermita y la sacristana',
         summary:
           'La ermita está abierta y limpia, con cera fresca en el altar. Odila, la sacristana, atiende al grupo con amabilidad tensa y niega haber visto nada. Si la siguen o vigilan de noche, la verán bajar a la cripta con una cesta de velas. Una losa del suelo, tras el altar, da acceso a la escalera. Un hallazgo claro: el hueco vacío de la piedra de custodia en el pedestal.',
       },
       {
         id: '2e19fbd3-80b2-4365-b795-bfe17adcbb92',
+        placeIds: [],
         title: 'El osario',
         summary:
           'Primera sala de la cripta: nichos abiertos, huesos apilados y telarañas rotas por el paso reciente. Los esqueletos solo se mueven cuando alguien cruza la sala sin llevar una vela encendida. Una puerta de hierro lleva el emblema de Arnel; la llave cuelga del cuello de un esqueleto del fondo. Si el grupo trae una vela de la ermita, la sala queda en calma.',
       },
       {
         id: 'df061487-9f26-4c6b-aa25-342317ff773a',
+        placeIds: [],
         title: 'La galería de las velas',
         summary:
           'Un pasillo con doce hornacinas, cada una con el nombre de una persona enterrada y una vela. Seis están apagadas y sus muertos se agitan en los nichos. Encender cada vela y decir en voz alta el nombre de su ocupante la aquieta. Hay que hacerlo antes de cruzar, o el pasillo se llena de zombis. Cinco nombres están escritos en la pared; el sexto solo figura en el registro de la sacristía.',
       },
       {
         id: 'b1c50fdd-617b-418a-bccd-333aa16ad6cb',
+        placeIds: [],
         title: 'La cámara de Brann',
         summary:
           'Una sala redonda con un sarcófago abierto y una cama de mantas viejas: Odila cuidaba allí a su hermano. Brann, el gul, ronda con hambre, acompañado de dos sombras que se alimentan de la fuerza de quien se acerca. El grupo puede combatir, o hablar con Odila (si la han ganado) para que lo calme una última vez. Sin la piedra de custodia, acabará rompiendo el encierro.',
@@ -50,6 +55,7 @@ export const criptaDeArnel: CatalogEntry = {
     places: [
       {
         id: '4a589153-c951-46e3-be0a-73091ef729f7',
+        mapId: null,
         name: 'La ermita de Arnel',
         description:
           'Pequeña, de granito, con un campanario sin campana y un altar sencillo bajo un tragaluz. Huele a cera y a humedad.',
@@ -58,6 +64,7 @@ export const criptaDeArnel: CatalogEntry = {
       },
       {
         id: 'ab1bee2f-aa40-49b0-a5e9-7bb447dffac3',
+        mapId: null,
         name: 'El osario',
         description:
           'Sala baja y abovedada con nichos en las paredes. Cada tantos pasos hay un candelabro de hierro, vacío.',
@@ -66,6 +73,7 @@ export const criptaDeArnel: CatalogEntry = {
       },
       {
         id: '07e46326-f9b6-447c-bf98-d0aa200ce20a',
+        mapId: null,
         name: 'La galería de las velas',
         description:
           'Un pasillo largo y estrecho con doce hornacinas talladas. El aire se mueve aunque no haya corriente.',
@@ -74,6 +82,7 @@ export const criptaDeArnel: CatalogEntry = {
       },
       {
         id: 'e1816f9a-1011-43fd-97be-949093c361c4',
+        mapId: null,
         name: 'La cámara de Brann',
         description:
           'Sala circular de techo bajo, con un sarcófago abierto, cadenas rotas y restos de mantas y comida.',
@@ -125,6 +134,8 @@ export const criptaDeArnel: CatalogEntry = {
     encounters: [
       {
         id: '6a16e1f7-c604-440e-a7fc-63e489037f64',
+        placeId: null,
+        foeList: [],
         title: 'Los huesos del osario',
         where: 'El osario',
         foes: '3 × Esqueleto',
@@ -133,6 +144,8 @@ export const criptaDeArnel: CatalogEntry = {
       },
       {
         id: 'c155753d-e98a-4c91-bbb1-3bea699797a2',
+        placeId: null,
+        foeList: [],
         title: 'Las ratas del pasaje',
         where: 'El pasaje entre el osario y la galería',
         foes: '2 × Enjambre de ratas',
@@ -141,6 +154,8 @@ export const criptaDeArnel: CatalogEntry = {
       },
       {
         id: '6d90f013-78ad-4939-a9ca-f5798b8af749',
+        placeId: null,
+        foeList: [],
         title: 'El pasillo que se levanta',
         where: 'La galería de las velas',
         foes: '2 × Zombi',
@@ -149,6 +164,8 @@ export const criptaDeArnel: CatalogEntry = {
       },
       {
         id: '644143d1-8987-4f47-8ab7-95047168c479',
+        placeId: null,
+        foeList: [],
         title: 'El hambre de Brann',
         where: 'La cámara de Brann',
         foes: '1 × Gul; 2 × Sombra',

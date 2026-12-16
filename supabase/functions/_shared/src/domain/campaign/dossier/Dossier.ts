@@ -1,7 +1,20 @@
 // Generated from src/domain/campaign/dossier/Dossier.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 /** What the game master knows about a campaign and the group does not. The ids are UUIDs made by the client. */
-export type DossierScene = { id: string; title: string; summary: string };
-export type DossierPlace = { id: string; name: string; description: string; secret: string };
+export type DossierScene = {
+  id: string;
+  title: string;
+  summary: string;
+  /** The places of this dossier where the scene happens. */
+  placeIds: readonly string[];
+};
+export type DossierPlace = {
+  id: string;
+  name: string;
+  description: string;
+  secret: string;
+  /** The map of the game master's library that shows the place. */
+  mapId: string | null;
+};
 export type DossierNpc = {
   id: string;
   name: string;
@@ -10,15 +23,25 @@ export type DossierNpc = {
   goal: string;
   secret: string;
 };
+/** A creature of the compendium, by its id, and how many of it. */
+export type DossierFoe = { monsterId: string; count: number };
 export type DossierEncounter = {
   id: string;
   title: string;
   where: string;
-  /** Free text until encounters link to the compendium. */
+  /** Free text, kept next to `foeList`. */
   foes: string;
   notes: string;
+  /** The place of this dossier where the encounter happens. */
+  placeId: string | null;
+  foeList: readonly DossierFoe[];
 };
-export type DossierTreasure = { id: string; name: string; where: string; notes: string };
+export type DossierTreasure = {
+  id: string;
+  name: string;
+  where: string;
+  notes: string;
+};
 export type DossierSecret = { id: string; text: string; revealWhen: string };
 
 export type Dossier = {

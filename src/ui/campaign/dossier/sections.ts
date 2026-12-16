@@ -194,7 +194,7 @@ export const fieldId = (name: string, itemId?: string): string =>
   itemId === undefined ? `dossier-${name}` : `dossier-${itemId}-${name}`;
 
 /** What an item is called in its own words: the first of its fields, which is its name. */
-export const itemName = (spec: SectionSpec, item: Record<string, string>): string =>
+export const itemName = (spec: SectionSpec, item: Record<string, unknown>): string =>
   (item[spec.fields[0]!.name] as string).trim();
 
 /** "la escena 2", for a sentence. */

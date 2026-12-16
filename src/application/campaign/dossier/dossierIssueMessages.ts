@@ -4,6 +4,7 @@ import {
   type DossierIssue,
   type DossierIssueReason,
   MAX_DOSSIER_BYTES,
+  MAX_LINKED,
 } from '../../../domain/campaign/dossier/parseDossier';
 
 const CROOKED = () => 'Este dato ha llegado torcido: recarga el dosier e inténtalo de nuevo.';
@@ -15,6 +16,7 @@ function maxAt(path: string): number {
   const match = PATH.exec(path)!;
   const head = match[1]!;
   const field = match[2];
+  if (field === 'placeIds' || field === 'foeList') return MAX_LINKED;
   if (head in DOSSIER_TEXT_BOUNDS)
     return DOSSIER_TEXT_BOUNDS[head as keyof typeof DOSSIER_TEXT_BOUNDS].max;
   const section = DOSSIER_SECTIONS[head as keyof typeof DOSSIER_SECTIONS];
@@ -28,6 +30,7 @@ const MESSAGES: Record<DossierIssueReason, (path: string) => string> = {
   bad_id: CROOKED,
   repeated_id: CROOKED,
   not_a_list: CROOKED,
+  bad_count: () => 'La cantidad de cada enemigo va de 1 a 20.',
   new_line: () => 'Este campo es de una sola línea: quita los saltos de línea.',
   too_short: () => 'Este campo no puede quedarse en blanco: escribe algo.',
   too_long: (path) => `Este texto no cabe: como mucho ${maxAt(path)} caracteres.`,

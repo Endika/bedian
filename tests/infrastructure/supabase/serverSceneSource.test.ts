@@ -16,7 +16,11 @@ import {
 import type { StoredTokenRow } from '../../../src/infrastructure/supabase/tokenRow';
 import { full } from '../../application/ai/contextFixtures';
 import { openMap } from '../../domain/board/moveFixtures';
-import { asJson, makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
+import {
+  asJson,
+  makeDossier,
+  makeLinkedDossier,
+} from '../../domain/campaign/dossier/dossierFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
@@ -671,6 +675,13 @@ describe('the dossier of the campaign', () => {
       }),
     ).load();
     expect(dossierBlock(scene)?.content).toContain('Title: "La mina"');
+  });
+
+  test('reads a dossier with links as the game master renders it', async () => {
+    const scene = await setup(
+      worldWith({ campaign_dossiers: ok({ data: asJson(makeLinkedDossier()) }) }),
+    ).load();
+    expect(dossierBlock(scene)?.content).toBe(renderDossier(makeLinkedDossier()));
   });
 
   test('goes on without a dossier that cannot be read, and says so', async () => {

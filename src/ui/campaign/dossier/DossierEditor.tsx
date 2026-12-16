@@ -138,7 +138,7 @@ export function DossierEditor({
 
   const remove = (section: ItemSection, id: string, index: number) => {
     if (saving) return;
-    const item = state.draft[section][index] as Record<string, string>;
+    const item = state.draft[section][index] as Record<string, unknown>;
     const name = itemName(spec(section), item);
     change({ type: 'remove', section, id });
     setFocus({ id: `dossier-add-${section}` });
@@ -147,9 +147,9 @@ export function DossierEditor({
 
   const move = (section: ItemSection, id: string, by: -1 | 1, index: number) => {
     if (saving) return;
-    const list = state.draft[section] as readonly Record<string, string>[];
+    const list = state.draft[section] as readonly Record<string, unknown>[];
     const to = index + by;
-    const name = itemName(spec(section), list[index] as Record<string, string>);
+    const name = itemName(spec(section), list[index] as Record<string, unknown>);
     change({ type: 'move', section, id, by });
     const atEdge = by === -1 ? to === 0 : to === list.length - 1;
     const stays = by === -1 ? 'up' : 'down';

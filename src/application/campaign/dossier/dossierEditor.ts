@@ -12,7 +12,12 @@ export const ITEM_SECTIONS = [
 export type ItemSection = (typeof ITEM_SECTIONS)[number];
 export type GeneralField = 'title' | 'premise' | 'hook';
 export type DossierItem<S extends ItemSection> = Dossier[S][number];
-export type ItemField<S extends ItemSection> = Exclude<Extract<keyof DossierItem<S>, string>, 'id'>;
+type LinkField = 'placeIds' | 'mapId' | 'placeId' | 'foeList';
+/** The text fields of an item: the ones a person types. */
+export type ItemField<S extends ItemSection> = Exclude<
+  Extract<keyof DossierItem<S>, string>,
+  'id' | LinkField
+>;
 
 /** What the person has typed and what the database holds, side by side. */
 export type EditorState = { saved: Dossier; draft: Dossier };
@@ -29,7 +34,7 @@ export type EditorAction =
   | { type: 'restore'; dossier: Dossier }
   | { type: 'saved'; dossier: Dossier };
 
-type Item = { id: string } & Record<string, string>;
+type Item = { id: string } & Record<string, unknown>;
 
 const BLANK = {
   scenes: { title: '', summary: '' },
@@ -39,6 +44,16 @@ const BLANK = {
   treasures: { name: '', where: '', notes: '' },
   secrets: { text: '', revealWhen: '' },
 } as const satisfies { [S in ItemSection]: Record<ItemField<S>, ''> };
+
+/** What the links of a new item hold; the editor only types text, so the links are kept as they are. */
+export const NO_LINKS = {
+  scenes: { placeIds: [] },
+  places: { mapId: null },
+  npcs: {},
+  encounters: { placeId: null, foeList: [] },
+  treasures: {},
+  secrets: {},
+} as const;
 
 /** The names of the text fields of each section, in the order of the form. */
 export const ITEM_FIELDS: Record<ItemSection, readonly string[]> = {
@@ -110,7 +125,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
   const list = items(state.draft, section);
   const next =
     action.type === 'add'
-      ? [...list, { id: action.id, ...BLANK[section] }]
+      ? [...list, { id: action.id, ...BLANK[section], ...NO_LINKS[section] }]
       : action.type === 'remove'
         ? list.filter((item) => item.id !== action.id)
         : list.map((item) =>

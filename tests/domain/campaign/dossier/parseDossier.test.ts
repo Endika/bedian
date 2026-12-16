@@ -3,8 +3,10 @@ import {
   DOSSIER_SECTIONS,
   DOSSIER_TEXT_BOUNDS,
   type DossierIssue,
+  dropDanglingLinks,
   isDossierId,
   MAX_DOSSIER_BYTES,
+  MAX_LINKED,
   parseDossier,
 } from '../../../../src/domain/campaign/dossier/parseDossier';
 import { asJson, id, makeDossier } from './dossierFixtures';
@@ -17,7 +19,7 @@ const issueOf = (input: unknown): DossierIssue | null => {
 describe('parseDossier', () => {
   test('a whole dossier is kept as it is', () => {
     const dossier = makeDossier();
-    expect(parseDossier(asJson(dossier))).toStrictEqual({ ok: true, dossier });
+    expect(parseDossier(asJson(dossier))).toStrictEqual({ ok: true, dossier, cleaned: [] });
   });
 
   test('an empty dossier with only a title and a premise is fine', () => {
@@ -30,7 +32,7 @@ describe('parseDossier', () => {
       treasures: [],
       secrets: [],
     });
-    expect(parseDossier(asJson(empty))).toStrictEqual({ ok: true, dossier: empty });
+    expect(parseDossier(asJson(empty))).toStrictEqual({ ok: true, dossier: empty, cleaned: [] });
   });
 
   test('anything that is not an object is refused', () => {
@@ -133,7 +135,8 @@ describe('parseDossier', () => {
     for (const [name, fields] of Object.entries(lines)) {
       if (name === 'title') continue;
       const [item] = asJson()[name] as Record<string, unknown>[];
-      for (const field of Object.keys(item as object).filter((key) => key !== 'id')) {
+      const texts = Object.keys(DOSSIER_SECTIONS[name as keyof typeof DOSSIER_SECTIONS].fields);
+      for (const field of texts) {
         const result = issueOf({ ...asJson(), [name]: [{ ...item, [field]: 'a\nb' }] });
         expect(result).toStrictEqual(
           fields.includes(field) ? { path: `${name}[0].${field}`, reason: 'new_line' } : null,
@@ -258,7 +261,7 @@ describe('parseDossier', () => {
       scenes: [{ ...scene, title: ' La\u0000 entrada ', extra: 'y' }],
     });
     expect(parsed.ok && parsed.dossier.scenes).toStrictEqual([
-      { id: id(1), title: 'La entrada', summary: 'Un portón podrido.' },
+      { id: id(1), title: 'La entrada', summary: 'Un portón podrido.', placeIds: [] },
     ]);
     expect(parsed.ok && Object.keys(parsed.dossier)).toStrictEqual([
       'title',
@@ -338,5 +341,256 @@ describe('what a writer needs to know', () => {
     expect(isDossierId('s1')).toBe(false);
     expect(isDossierId(5)).toBe(false);
     expect(isDossierId(undefined)).toBe(false);
+  });
+});
+
+describe('the links of the dossier', () => {
+  const PLACE = id(2);
+  const link = (mapId: unknown, placeId: unknown, foeList: unknown, placeIds: unknown) => {
+    const json = asJson();
+    return {
+      ...json,
+      places: [{ ...(json.places as object[])[0], mapId }],
+      encounters: [{ ...(json.encounters as object[])[0], placeId, foeList }],
+      scenes: [{ ...(json.scenes as object[])[0], placeIds }],
+    };
+  };
+  const withFoes = (foeList: unknown) => link(null, null, foeList, []);
+  const withPlaceIds = (placeIds: unknown, count = 12) => {
+    const json = link(null, null, [], placeIds);
+    const places = Array.from({ length: count }, (_, n) => ({
+      ...(json.places[0] as object),
+      id: id(100 + n),
+    }));
+    return { ...json, places };
+  };
+  const without = (field: string) => (items: unknown) =>
+    (items as Record<string, unknown>[]).map(({ [field]: _gone, ...rest }) => rest);
+
+  test('a dossier without links reads as one with none', () => {
+    const json = asJson();
+    const old = {
+      ...json,
+      scenes: without('placeIds')(json.scenes),
+      places: without('mapId')(json.places),
+      encounters: without('foeList')(without('placeId')(json.encounters)),
+    };
+    expect(parseDossier(old)).toStrictEqual({ ok: true, dossier: makeDossier(), cleaned: [] });
+  });
+
+  test('the links are kept, and a null link is none', () => {
+    const foeList = [{ monsterId: 'giant-rat', count: 3 }];
+    const parsed = parseDossier(link(id(90), PLACE, foeList, [PLACE]));
+    expect(parsed.ok && parsed.dossier.places[0]!.mapId).toBe(id(90));
+    expect(parsed.ok && parsed.dossier.encounters[0]!.placeId).toBe(PLACE);
+    expect(parsed.ok && parsed.dossier.encounters[0]!.foeList).toStrictEqual(foeList);
+    expect(parsed.ok && parsed.dossier.scenes[0]!.placeIds).toStrictEqual([PLACE]);
+    expect(parsed.ok && parsed.cleaned).toStrictEqual([]);
+    const none = parseDossier(link(null, null, [], []));
+    expect(none.ok && none.dossier.places[0]!.mapId).toBeNull();
+    expect(none.ok && none.dossier.encounters[0]!.placeId).toBeNull();
+  });
+
+  test('a link to a place or a map is a lowercase UUID or nothing', () => {
+    for (const bad of [7, 'x', id(90).toUpperCase(), '', {}, false]) {
+      expect(issueOf(link(bad, null, [], []))).toStrictEqual({
+        path: 'places[0].mapId',
+        reason: 'bad_id',
+      });
+      expect(issueOf(link(null, bad, [], []))).toStrictEqual({
+        path: 'encounters[0].placeId',
+        reason: 'bad_id',
+      });
+    }
+  });
+
+  test('the places of a scene are a list of UUIDs without repeats, of up to 12', () => {
+    expect(issueOf(withPlaceIds('x'))).toStrictEqual({
+      path: 'scenes[0].placeIds',
+      reason: 'not_a_list',
+    });
+    expect(issueOf(withPlaceIds(null))).toStrictEqual({
+      path: 'scenes[0].placeIds',
+      reason: 'not_a_list',
+    });
+    expect(issueOf(withPlaceIds([id(100), 'x']))).toStrictEqual({
+      path: 'scenes[0].placeIds[1]',
+      reason: 'bad_id',
+    });
+    expect(issueOf(withPlaceIds([id(100), id(101), id(100)]))).toStrictEqual({
+      path: 'scenes[0].placeIds[2]',
+      reason: 'repeated_id',
+    });
+    const ids = Array.from({ length: MAX_LINKED + 1 }, (_, n) => id(100 + n));
+    expect(MAX_LINKED).toBe(12);
+    expect(issueOf(withPlaceIds(ids.slice(0, 12), 13))).toBeNull();
+    expect(issueOf(withPlaceIds(ids, 13))).toStrictEqual({
+      path: 'scenes[0].placeIds',
+      reason: 'too_many',
+    });
+  });
+
+  test('the creatures of an encounter are a list of up to 12', () => {
+    const foes = (n: number) =>
+      Array.from({ length: n }, (_, k) => ({ monsterId: `rat-${k}`, count: 1 }));
+    expect(issueOf(withFoes('x'))).toStrictEqual({
+      path: 'encounters[0].foeList',
+      reason: 'not_a_list',
+    });
+    expect(issueOf(withFoes(null))).toStrictEqual({
+      path: 'encounters[0].foeList',
+      reason: 'not_a_list',
+    });
+    expect(issueOf(withFoes(foes(12)))).toBeNull();
+    expect(issueOf(withFoes(foes(13)))).toStrictEqual({
+      path: 'encounters[0].foeList',
+      reason: 'too_many',
+    });
+    expect(issueOf(withFoes([null]))).toStrictEqual({
+      path: 'encounters[0].foeList[0]',
+      reason: 'not_an_object',
+    });
+    expect(issueOf(withFoes([[]]))).toStrictEqual({
+      path: 'encounters[0].foeList[0]',
+      reason: 'not_an_object',
+    });
+  });
+
+  test('a creature is a lowercase slug of up to 64 characters, once in the list', () => {
+    const at = (monsterId: unknown) => issueOf(withFoes([{ monsterId, count: 1 }]));
+    for (const ok of ['a', 'giant-rat', 'a1-b2-c3', '0', 'a'.repeat(64)]) {
+      expect(at(ok)).toBeNull();
+    }
+    for (const bad of [
+      '',
+      'Rat',
+      'giant_rat',
+      'a--b',
+      '-a',
+      'a-',
+      'a b',
+      'a'.repeat(65),
+      4,
+      null,
+    ]) {
+      expect(at(bad)).toStrictEqual({
+        path: 'encounters[0].foeList[0].monsterId',
+        reason: 'bad_id',
+      });
+    }
+    expect(
+      issueOf(
+        withFoes([
+          { monsterId: 'rat', count: 1 },
+          { monsterId: 'wolf', count: 1 },
+          { monsterId: 'rat', count: 2 },
+        ]),
+      ),
+    ).toStrictEqual({ path: 'encounters[0].foeList[2].monsterId', reason: 'repeated_id' });
+  });
+
+  test('how many of a creature is a whole number from 1 to 20', () => {
+    const at = (count: unknown) => issueOf(withFoes([{ monsterId: 'rat', count }]));
+    for (const ok of [1, 2, 19, 20]) expect(at(ok)).toBeNull();
+    for (const bad of [0, -1, 21, 1.5, '2', null, undefined, Number.NaN, Infinity]) {
+      expect(at(bad)).toStrictEqual({
+        path: 'encounters[0].foeList[0].count',
+        reason: 'bad_count',
+      });
+    }
+  });
+
+  test('a creature keeps only its id and its count', () => {
+    const parsed = parseDossier(withFoes([{ monsterId: 'rat', count: 2, extra: 'x' }]));
+    expect(parsed.ok && parsed.dossier.encounters[0]!.foeList).toStrictEqual([
+      { monsterId: 'rat', count: 2 },
+    ]);
+  });
+
+  test('a link to a place that is not in the dossier is dropped and reported, not refused', () => {
+    const gone = id(91);
+    const json = link(null, gone, [], [PLACE, gone, id(92)]);
+    const parsed = parseDossier(json);
+    expect(parsed.ok && parsed.dossier.encounters[0]!.placeId).toBeNull();
+    expect(parsed.ok && parsed.dossier.scenes[0]!.placeIds).toStrictEqual([PLACE]);
+    expect(parsed.ok && parsed.cleaned).toStrictEqual([
+      'encounters[0].placeId',
+      'scenes[0].placeIds[1]',
+      'scenes[0].placeIds[2]',
+    ]);
+  });
+
+  test('the size is measured once the dangling links are gone', () => {
+    expect(parseDossier(link(null, id(91), [], [id(91)])).ok).toBe(true);
+  });
+
+  /** A dossier with `places` places, as many encounters (three creatures each) and `scenes` scenes of two places, every link filled in. */
+  const linked = (places: number, scenes: number, text: number) => ({
+    ...asJson(),
+    places: Array.from({ length: places }, (_, n) => ({
+      id: id(1000 + n),
+      name: `Lugar ${n}`,
+      description: 'd'.repeat(text),
+      secret: 's'.repeat(text),
+      mapId: id(2000 + n),
+    })),
+    encounters: Array.from({ length: places }, (_, n) => ({
+      id: id(3000 + n),
+      title: `Encuentro ${n}`,
+      where: 'w'.repeat(text / 4),
+      foes: '2 × Esqueleto; 1 × Gul; 3 × Zombi',
+      notes: 'n'.repeat(text),
+      placeId: id(1000 + n),
+      foeList: ['skeleton', 'ghoul', 'zombie'].map((monsterId, k) => ({ monsterId, count: k + 1 })),
+    })),
+    scenes: Array.from({ length: scenes }, (_, n) => ({
+      id: id(4000 + n),
+      title: `Escena ${n}`,
+      summary: 'x'.repeat(text),
+      placeIds: [id(1000 + n), id(1001 + n)],
+    })),
+  });
+
+  test('a dossier of the size of those of the catalog, every link filled in, fits', () => {
+    expect(issueOf(linked(12, 10, 150))).toBeNull();
+  });
+
+  test('the most of every section, every link filled in, fits with texts of a few characters', () => {
+    expect(issueOf(linked(40, 30, 5))).toBeNull();
+  });
+});
+
+describe('dropDanglingLinks', () => {
+  test('keeps what points at a place of the dossier and drops the rest, with where it was', () => {
+    const base = makeDossier();
+    const place = base.places[0]!.id;
+    const gone = id(91);
+    const dossier = makeDossier({
+      scenes: [
+        { ...base.scenes[0]!, placeIds: [gone, place] },
+        { ...base.scenes[0]!, id: id(7), placeIds: [place, gone] },
+      ],
+      encounters: [
+        { ...base.encounters[0]!, placeId: place },
+        { ...base.encounters[0]!, id: id(8), placeId: gone },
+      ],
+    });
+    const result = dropDanglingLinks(dossier);
+    expect(result.cleaned).toStrictEqual([
+      'encounters[1].placeId',
+      'scenes[0].placeIds[0]',
+      'scenes[1].placeIds[1]',
+    ]);
+    expect(result.dossier.scenes.map((scene) => scene.placeIds)).toStrictEqual([[place], [place]]);
+    expect(result.dossier.encounters.map((encounter) => encounter.placeId)).toStrictEqual([
+      place,
+      null,
+    ]);
+    expect(result.dossier.places).toBe(dossier.places);
+  });
+
+  test('leaves a dossier with no dangling links as it is', () => {
+    const dossier = makeDossier();
+    expect(dropDanglingLinks(dossier)).toStrictEqual({ dossier, cleaned: [] });
   });
 });

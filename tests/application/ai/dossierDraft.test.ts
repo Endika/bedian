@@ -65,6 +65,34 @@ describe('a draft that is valid the first time', () => {
   });
 });
 
+describe('the links', () => {
+  test('a draft without them reads with none, and one that has them keeps them', async () => {
+    const json = asJson(draft());
+    const strip = (name: string, ...fields: string[]) =>
+      (json[name] as Record<string, unknown>[]).map((item) =>
+        Object.fromEntries(Object.entries(item).filter(([key]) => !fields.includes(key))),
+      );
+    const bare = {
+      ...json,
+      scenes: strip('scenes', 'placeIds'),
+      places: strip('places', 'mapId'),
+      encounters: strip('encounters', 'placeId', 'foeList'),
+    };
+    expect(await setup([asText(bare)]).run()).toStrictEqual({ ok: true, dossier: draft() });
+
+    const place = draft().places[0]!.id;
+    const linked = {
+      ...json,
+      encounters: [{ ...(json.encounters as object[])[0], placeId: place }],
+      scenes: [{ ...(json.scenes as object[])[0], placeIds: [place] }],
+    };
+    const result = await setup([asText(linked)]).run();
+    const dossier = (result as { dossier: Dossier }).dossier;
+    expect(dossier.encounters[0]?.placeId).toBe(place);
+    expect(dossier.scenes[0]?.placeIds).toStrictEqual([place]);
+  });
+});
+
 describe('the ids', () => {
   test('are made again when they are not UUIDs, are missing or repeat one, in every section', async () => {
     const json = asJson(draft());

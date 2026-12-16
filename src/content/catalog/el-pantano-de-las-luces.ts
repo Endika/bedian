@@ -18,30 +18,35 @@ export const pantanoDeLasLuces: CatalogEntry = {
     scenes: [
       {
         id: '81555340-1fff-4a34-83ec-3cd21d08364e',
+        placeIds: [],
         title: 'El embarcadero de Cañamar',
         summary:
           'Un muelle de madera hinchada con cuatro barcazas y una taberna flotante. Nerea Vado reúne a su gente: todas dicen lo mismo, luces verdes que se mueven despacio entre la niebla y que parecen invitar. Tomeu Garza, un mercader que escapó, tiembla y no recuerda más que el olor a humo de turba. Quien pregunte por el barón oirá que sus agrimensores pasaron por aquí hace dos semanas.',
       },
       {
         id: 'e4821432-64a7-4fc0-b393-66c8fc95a7a8',
+        placeIds: [],
         title: 'La orilla de las botas',
         summary:
           'En una lengua de fango firme hay seis pares de botas alineadas, con los cordones atados. Dentro de cada una hay una ficha de junco con una marca diferente. Del suelo salen huellas descalzas hacia la ciénaga que la marea borra pronto. Quien registre con paciencia encontrará un hilo de lana verde, el mismo en todas las botas.',
       },
       {
         id: 'd5a3f71a-5507-4367-94e2-0c4774f242bc',
+        placeIds: [],
         title: 'Los bajíos',
         summary:
           'Una travesía a pie o en barca por aguas poco profundas, de noche o con niebla. Las luces verdes aparecen y se alejan. Quien las siga sin pensar pierde el rumbo; quien camine con una cuerda o una vara de sondeo lo conserva. Hay tres tramos y en cada uno una complicación: ranas enormes, juncos que enredan, un cocodrilo en un canal estrecho.',
       },
       {
         id: 'ea02da9b-09c9-4e33-85be-5f12130bb95c',
+        placeIds: [],
         title: 'La ermita hundida',
         summary:
           'Una capilla medio engullida por el pantano, con las vigas negras. Dentro hay un altar con ofrendas de pan y miel. Un duende vigila, amable y burlón, y ofrece trato: un paso seguro a cambio de un recuerdo. Es la primera ocasión de hablar con la corte, y un buen lugar para descansar si se paga en miel.',
       },
       {
         id: 'bbb4cb5a-a62d-4ce2-b6a2-bee4781e9cdb',
+        placeIds: [],
         title: 'La cabaña de Abuela Junco',
         summary:
           'En una isla de sauces se alza una cabaña sobre pilotes. Dentro, seis personas duermen sobre camastros de paja, con los pies descalzos y cubiertos de lana. Abuela Junco las vigila. Se puede combatir, negociar o engañar: ella cede si el grupo promete que el barón dejará en paz la ciénaga, o si se le devuelven sus botas vacías, que usa como ancla del hechizo.',
@@ -50,6 +55,7 @@ export const pantanoDeLasLuces: CatalogEntry = {
     places: [
       {
         id: '89e5f270-3ad8-4833-931a-c0d7d4ba9146',
+        mapId: null,
         name: 'Cañamar',
         description:
           'Embarcadero y aldea de palafitos. Huele a anguila ahumada. Las barqueras no salen de noche desde hace dos semanas.',
@@ -58,6 +64,7 @@ export const pantanoDeLasLuces: CatalogEntry = {
       },
       {
         id: 'c4be1f69-584a-4def-bae1-61e16e8d09d1',
+        mapId: null,
         name: 'La orilla de las botas',
         description:
           'Una franja de barro endurecido, con seis pares de botas alineadas y atadas. Las huellas se pierden en el agua.',
@@ -66,6 +73,7 @@ export const pantanoDeLasLuces: CatalogEntry = {
       },
       {
         id: 'c8ae69b7-c8c9-4c14-a7e8-cd1a7964c86a',
+        mapId: null,
         name: 'La ermita hundida',
         description:
           'Capilla semihundida, medio cubierta de musgo. Un altar de piedra conserva panes secos y panales.',
@@ -74,6 +82,7 @@ export const pantanoDeLasLuces: CatalogEntry = {
       },
       {
         id: '6f7169e0-96da-4804-95eb-9813b913010a',
+        mapId: null,
         name: 'La isla de los sauces',
         description:
           'Terreno firme rodeado de agua oscura. Una cabaña sobre pilotes, una hoguera apagada y seis pares de huellas que entran y ninguna que sale.',
@@ -123,6 +132,8 @@ export const pantanoDeLasLuces: CatalogEntry = {
     encounters: [
       {
         id: '83709877-0123-4a46-8d85-43bed8fdc1ee',
+        placeId: null,
+        foeList: [],
         title: 'Las ranas del canal',
         where: 'Primer tramo de los bajíos',
         foes: '3 × Rana gigante',
@@ -131,6 +142,8 @@ export const pantanoDeLasLuces: CatalogEntry = {
       },
       {
         id: 'f8527452-5687-40c4-8d24-1f4ddb01722f',
+        placeId: null,
+        foeList: [],
         title: 'El canal estrecho',
         where: 'Segundo tramo de los bajíos',
         foes: '1 × Cocodrilo',
@@ -139,6 +152,8 @@ export const pantanoDeLasLuces: CatalogEntry = {
       },
       {
         id: '46cecbbd-00fd-4a7b-a419-0ae9b9c474e7',
+        placeId: null,
+        foeList: [],
         title: 'Las luces que guían',
         where: 'Tercer tramo de los bajíos',
         foes: '1 × Fuego fatuo; 2 × Duende',
@@ -147,6 +162,8 @@ export const pantanoDeLasLuces: CatalogEntry = {
       },
       {
         id: 'f9b274a6-2394-41e6-a4a0-2158ebba98a1',
+        placeId: null,
+        foeList: [],
         title: 'La guardiana de la ciénaga',
         where: 'La cabaña de Abuela Junco',
         foes: '1 × Saga cetrina; 2 × Fuego fatuo',

@@ -1,6 +1,6 @@
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import { type DraftStorage, guarded } from '../../shared/draftStorage';
-import { ITEM_FIELDS, ITEM_SECTIONS } from './dossierEditor';
+import { ITEM_FIELDS, ITEM_SECTIONS, NO_LINKS } from './dossierEditor';
 
 /** What the editor keeps between visits: the dossier as written, even if not yet valid, and the version it started from. */
 export type DossierDraft = { dossier: Dossier; baseVersion: number };
@@ -16,6 +16,34 @@ const isObject = (value: unknown): value is Record<string, unknown> => value ins
 
 const hasTexts = (value: unknown, names: readonly string[]): value is Record<string, string> =>
   isObject(value) && names.every((name) => typeof value[name] === 'string');
+
+const isNullableText = (value: unknown) => value === null || typeof value === 'string';
+const isList = (check: (entry: unknown) => boolean) => (value: unknown) =>
+  Array.isArray(value) && value.every(check);
+const isFoe = (value: unknown) =>
+  isObject(value) && typeof value.monsterId === 'string' && typeof value.count === 'number';
+
+/** What a draft may hold in each link, as the editor keeps them: the checks are of shape, the limits are `parseDossier`'s. */
+const LINK_SHAPES: Record<string, (value: unknown) => boolean> = {
+  placeIds: isList((id) => typeof id === 'string'),
+  mapId: isNullableText,
+  placeId: isNullableText,
+  foeList: isList(isFoe),
+};
+
+/** The links of an item as the draft holds them: a draft from before they existed has none, which reads as none; null when one is not what it should be. */
+function readLinks(
+  section: (typeof ITEM_SECTIONS)[number],
+  item: Record<string, unknown>,
+): Record<string, unknown> | null {
+  const links: Record<string, unknown> = {};
+  for (const [name, none] of Object.entries(NO_LINKS[section])) {
+    const value = item[name] === undefined ? none : item[name];
+    if (!LINK_SHAPES[name]!(value)) return null;
+    links[name] = value;
+  }
+  return links;
+}
 
 function pick(value: Record<string, string>, names: readonly string[]): Record<string, string> {
   return Object.fromEntries(names.map((name) => [name, value[name] as string]));
@@ -33,7 +61,12 @@ function readDossier(value: unknown): Dossier | null {
     const names = ['id', ...ITEM_FIELDS[section]];
     const list = (value as Record<string, unknown>)[section];
     if (!Array.isArray(list) || !list.every((item) => hasTexts(item, names))) return null;
-    dossier[section] = list.map((item) => pick(item, names));
+    const items = list.map((item) => {
+      const links = readLinks(section, item);
+      return links && { ...pick(item, names), ...links };
+    });
+    if (items.includes(null)) return null;
+    dossier[section] = items;
   }
   return dossier as Dossier;
 }

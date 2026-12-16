@@ -4,7 +4,7 @@ import { describeIssue } from '../../../application/campaign/dossier/dossierIssu
 import type { DossierIssue } from '../../../domain/campaign/dossier/parseDossier';
 import { type FieldSpec, fieldId, itemName, SECRET_MARK, type SectionSpec } from './sections';
 
-type Item = { id: string } & Record<string, string>;
+type Item = { id: string } & Record<string, unknown>;
 
 function SecretMark() {
   return <span class="dossier-secret">{SECRET_MARK}</span>;

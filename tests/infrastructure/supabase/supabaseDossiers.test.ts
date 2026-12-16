@@ -5,7 +5,11 @@ import {
   type ExportedDossierRow,
   type SupabaseDossiersApi,
 } from '../../../src/infrastructure/supabase/supabaseDossiers';
-import { asJson, makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
+import {
+  asJson,
+  makeDossier,
+  makeLinkedDossier,
+} from '../../domain/campaign/dossier/dossierFixtures';
 
 const CAMPAIGN = '22222222-2222-4222-8222-222222222222';
 const failed = (error: string) => ({ ok: false, error });
@@ -69,6 +73,18 @@ describe('load', () => {
     ]);
   });
 
+  test('reads the links, and a row from before them as one with none', async () => {
+    const linked = await createSupabaseDossiers(
+      fakeApi({ row: row({ data: asJson(makeLinkedDossier()) }) }).api,
+    ).load(CAMPAIGN);
+    expect(linked.ok && linked.value?.dossier).toStrictEqual(makeLinkedDossier());
+    const { placeIds: _a, ...scene } = makeDossier().scenes[0]!;
+    const old = await createSupabaseDossiers(
+      fakeApi({ row: row({ data: { ...asJson(), scenes: [scene] } }) }).api,
+    ).load(CAMPAIGN);
+    expect(old.ok && old.value?.dossier).toStrictEqual(makeDossier());
+  });
+
   test('no row is no dossier', async () => {
     expect(await createSupabaseDossiers(fakeApi({ row: null }).api).load(CAMPAIGN)).toStrictEqual({
       ok: true,
@@ -123,6 +139,12 @@ describe('save', () => {
         },
       },
     ]);
+  });
+
+  test('sends the links', async () => {
+    const { api, calls } = fakeApi({ saved: 4 });
+    await createSupabaseDossiers(api).save(CAMPAIGN, makeLinkedDossier(), 3);
+    expect(calls[0]).toMatchObject({ args: { p_data: makeLinkedDossier() } });
   });
 
   test('a dossier the limits refuse is invalid and never reaches the database', async () => {

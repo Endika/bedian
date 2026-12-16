@@ -7,8 +7,10 @@ export const makeDossier = (overrides: Partial<Dossier> = {}): Dossier => ({
   title: 'La mina perdida',
   premise: 'Una mina sellada hace cien años.',
   hook: 'Un minero llama a la puerta.',
-  scenes: [{ id: id(1), title: 'La entrada', summary: 'Un portón podrido.' }],
-  places: [{ id: id(2), name: 'El pozo', description: 'Hondo.', secret: 'Hay un pasaje.' }],
+  scenes: [{ id: id(1), title: 'La entrada', summary: 'Un portón podrido.', placeIds: [] }],
+  places: [
+    { id: id(2), name: 'El pozo', description: 'Hondo.', secret: 'Hay un pasaje.', mapId: null },
+  ],
   npcs: [
     {
       id: id(3),
@@ -20,12 +22,36 @@ export const makeDossier = (overrides: Partial<Dossier> = {}): Dossier => ({
     },
   ],
   encounters: [
-    { id: id(4), title: 'Ratas', where: 'El pozo', foes: '3 ratas gigantes', notes: 'Huyen.' },
+    {
+      id: id(4),
+      title: 'Ratas',
+      where: 'El pozo',
+      foes: '3 ratas gigantes',
+      notes: 'Huyen.',
+      placeId: null,
+      foeList: [],
+    },
   ],
   treasures: [{ id: id(5), name: 'Pico de plata', where: 'Bajo el altar', notes: 'Brilla.' }],
   secrets: [{ id: id(6), text: 'Marta lo sabe todo.', revealWhen: 'Si la presionan.' }],
   ...overrides,
 });
+
+/** The dossier of the fixtures with every link filled in. */
+export const makeLinkedDossier = (): Dossier => {
+  const base = makeDossier();
+  return makeDossier({
+    scenes: [{ ...base.scenes[0]!, placeIds: [base.places[0]!.id] }],
+    places: [{ ...base.places[0]!, mapId: id(90) }],
+    encounters: [
+      {
+        ...base.encounters[0]!,
+        placeId: base.places[0]!.id,
+        foeList: [{ monsterId: 'giant-rat', count: 3 }],
+      },
+    ],
+  });
+};
 
 /** The same dossier as plain JSON, to be changed before parsing. */
 export const asJson = (dossier: Dossier = makeDossier()): Record<string, unknown> =>

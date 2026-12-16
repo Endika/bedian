@@ -124,7 +124,7 @@ describe('rendering the context', () => {
       makeDossier({
         hook: '',
         scenes: [],
-        places: [{ id: 'p', name: 'El pozo', description: '', secret: '' }],
+        places: [{ id: 'p', name: 'El pozo', description: '', secret: '', mapId: null }],
         npcs: [],
         encounters: [],
         treasures: [],
