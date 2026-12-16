@@ -16,15 +16,15 @@ describe('writerErrorMessage', () => {
   test.each([
     [
       'daily',
-      'El narrador se ha quedado sin monedas: hoy ya se ha gastado lo previsto para la IA. Vuelve mañana, o prepara el dosier a mano o desde el catálogo.',
+      'El narrador se ha quedado sin monedas: hoy ya se ha gastado lo previsto para la IA. Vuelve mañana, o prepara tú el dosier, a mano o desde el catálogo.',
     ],
     [
       'monthly',
-      'El narrador se ha quedado sin monedas: este mes ya se ha gastado lo previsto para la IA. Vuelve el mes que viene, o prepara el dosier a mano o desde el catálogo.',
+      'El narrador se ha quedado sin monedas: este mes ya se ha gastado lo previsto para la IA. Vuelve el mes que viene, o prepara tú el dosier, a mano o desde el catálogo.',
     ],
     [
       undefined,
-      'El narrador se ha quedado sin monedas: ya se ha gastado lo previsto para la IA. Vuelve más tarde, o prepara el dosier a mano o desde el catálogo.',
+      'El narrador se ha quedado sin monedas: ya se ha gastado lo previsto para la IA. Vuelve más tarde, o prepara tú el dosier, a mano o desde el catálogo.',
     ],
   ] as const)('out of budget, cap %s', (scope, message) => {
     expect(
@@ -37,11 +37,11 @@ describe('writerErrorMessage', () => {
     ['not_found', 'Solo quien dirige la mesa puede pedirle un dosier a la IA.'],
     [
       'unavailable',
-      'La taberna del narrador está cerrada: la IA no está disponible ahora mismo. Vuelve a probar dentro de un rato, o prepara el dosier a mano o desde el catálogo.',
+      'La taberna del narrador está cerrada: la IA no está disponible ahora mismo. Vuelve a probar dentro de un rato, o prepara tú el dosier, a mano o desde el catálogo.',
     ],
     [
       'not_configured',
-      'La taberna aún no tiene narrador: la IA no está activada en esta instalación. Mientras tanto, prepara el dosier a mano o desde el catálogo.',
+      'La taberna aún no tiene narrador: la IA no está activada en esta instalación. Mientras tanto, prepara tú el dosier, a mano o desde el catálogo.',
     ],
     ['invalid_reply', FOG],
     ['timeout', 'El máster se ha quedado pensando demasiado rato: inténtalo de nuevo.'],

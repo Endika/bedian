@@ -37,12 +37,11 @@ describe('aiFailureMessage', () => {
   test('an AI that is not set up says so, and the bridge hint shows only in development', () => {
     const plain =
       'La taberna aún no tiene narrador: la IA no está activada en esta instalación. Mientras tanto, haz otra cosa.';
-    const down =
-      'El puente de la taberna está cortado: el puente de IA no responde. Vuelve a probar dentro de un rato.';
+    const down = 'Nadie espera al otro lado del río: el puente de IA local no responde.';
     expect(aiFailureMessage({ error: 'not_configured' }, INSTEAD)).toBe(plain);
     vi.stubEnv('DEV', true);
     expect(aiFailureMessage({ error: 'bridge_down' }, INSTEAD)).toBe(
-      `${down} Arranca el puente con npm run gm:bridge y abre la web en http://localhost:5173.`,
+      `${down} Arráncalo con npm run gm:bridge y abre la web en http://localhost:5173.`,
     );
     expect(aiFailureMessage({ error: 'not_configured' }, INSTEAD)).toBe(plain);
     vi.stubEnv('DEV', false);
