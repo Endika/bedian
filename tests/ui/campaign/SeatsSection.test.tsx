@@ -837,21 +837,58 @@ describe('the person in a seat picks their character', () => {
     );
   });
 
-  test('the person at another seat, the gm and a seat with a character see no picker', async () => {
+  test('the gm and the other seats see no picker, nor a button to change', async () => {
     const page = await playerPage();
     await page.world.character(ME, 'Aldara');
-    value(
-      await page.world.store
-        .as(BEN)
-        .assignCharacter(page.seats[0] as string, await page.world.character(ME, 'Ya')),
-    );
     page.open();
-    await screen.findByRole('heading', { level: 3, name: 'Plaza 1' });
-    expect(screen.queryByRole('group', { name: 'Elige tu personaje' })).toBeNull();
+    await screen.findByRole('group', { name: 'Elige tu personaje' });
+    expect(within(seatItem(2)).queryByRole('group', { name: 'Elige tu personaje' })).toBeNull();
+    expect(within(seatItem(2)).queryByRole('button', { name: 'Cambiar de personaje' })).toBeNull();
     cleanup();
     const gm = await gmPage(['player']);
     await gm.world.character(ME, 'Mía');
     expect(screen.queryByRole('group', { name: 'Elige tu personaje' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cambiar de personaje' })).toBeNull();
+  });
+
+  test('with a character playing, the person changes it whenever they like, or leaves it', async () => {
+    const page = await playerPage();
+    const first = await page.world.character(ME, 'Aldara');
+    await page.world.character(ME, 'Borja');
+    value(await page.world.store.as(BEN).assignCharacter(page.seats[0] as string, first));
+    page.open();
+    const change = await screen.findByRole('button', { name: 'Cambiar de personaje' });
+    expect(screen.queryByRole('group', { name: /^Cambiar de personaje/ })).toBeNull();
+    fireEvent.click(change);
+    const picker = await screen.findByRole('group', { name: 'Cambiar de personaje' });
+    expect(screen.queryByRole('button', { name: 'Cambiar de personaje' })).toBeNull();
+    const current = within(picker).getByRole('radio', {
+      name: /Aldara \(actual\)/,
+    }) as HTMLInputElement;
+    expect(current.checked).toBe(true);
+    expect(current.name).toBe(`pick-${page.id}`);
+    expect(within(picker).queryByRole('button', { name: /^Elegir/ })).toBeNull();
+    fireEvent.click(within(picker).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('group', { name: 'Cambiar de personaje' })).toBeNull();
+    fireEvent.click(button('Cambiar de personaje'));
+    fireEvent.click(await screen.findByRole('radio', { name: /Borja/ }));
+    fireEvent.click(button('Elegir a Borja'));
+    expect(await screen.findByText('Borja ya juega en tu plaza.')).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: 'Cambiar de personaje' })).toBeNull(),
+    );
+    const mine = value(await page.world.store.as(BEN).list(page.id))[0];
+    expect(mine?.characters.map(({ name }) => name)).toStrictEqual(['Borja']);
+    expect(within(seatItem(1)).getByText('Borja')).toBeTruthy();
+    expect(within(seatItem(1)).getByRole('button', { name: 'Cambiar de personaje' })).toBeTruthy();
+  });
+
+  test('an address that is not a character id suggests nothing', async () => {
+    const page = await playerPage();
+    await page.world.character(ME, 'Aldara');
+    renderApp(`${open(page.id)}?personaje=../x`, page.world.props);
+    const picker = await screen.findByRole('group', { name: 'Elige tu personaje' });
+    expect(within(picker).queryByRole('button', { name: /^Elegir/ })).toBeNull();
   });
 
   test('says when the sheets cannot be read, and tries again', async () => {
@@ -877,10 +914,13 @@ describe('the person in a seat picks their character', () => {
       pickCharacter: async () => ({ ok: false, error: 'invalid' }) as const,
     };
     renderApp(open(page.id), page.world.withSeats(failing));
+    const listed = () => page.world.store.calls.filter((call) => call === `list:${ME}`).length;
     fireEvent.click(await screen.findByRole('radio', { name: /Aldara/ }));
+    const before = listed();
     fireEvent.click(button('Elegir a Aldara'));
     expect(await screen.findByText(/La plaza ya no está como la recordabas/)).toBeTruthy();
     expect(screen.getByRole('group', { name: 'Elige tu personaje' })).toBeTruthy();
+    await waitFor(() => expect(listed()).toBe(before + 1));
   });
 
   test('the gm sees the choice and can still change it', async () => {

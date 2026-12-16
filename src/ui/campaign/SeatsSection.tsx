@@ -20,8 +20,8 @@ import {
   isFreePersonSeat,
   isFull,
   isTakenPersonSeat,
-  needsOwnCharacter,
   occupantLabel,
+  picksOwnCharacter,
   seatName,
   sitsAtTable,
 } from '../../application/campaign/seats';
@@ -119,6 +119,7 @@ function Seats({
   const [invite, setInvite] = useState<{ seatId: string; token: string } | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [changing, setChanging] = useState<string | null>(null);
   const alert = useRef<HTMLParagraphElement>(null);
   const isGm = campaign.role === 'gm';
   const castable = useCastable(api, campaign.id, isGm, listed);
@@ -292,19 +293,24 @@ function Seats({
                   }
                 />
               ) : null}
-              {needsOwnCharacter(seat, isGm) ? (
+              {picksOwnCharacter(seat, isGm) &&
+              (seat.characters.length === 0 || changing === seat.id) ? (
                 <SeatPicker
                   campaignId={campaign.id}
+                  seat={seat}
                   seats={seats}
                   suggested={suggestedCharacter(query)}
                   busy={busy}
-                  onPick={(characterId, characterName) =>
-                    act(
+                  onCancel={seat.characters.length === 0 ? null : () => setChanging(null)}
+                  onPick={async (characterId, characterName) => {
+                    const picked = await act(
                       () => api.pickCharacter(seat.id, characterId),
                       pickedMessage(characterName),
                       { focus: castGroupId(seat.id) },
-                    )
-                  }
+                    );
+                    if (picked) setChanging(null);
+                    else await reload();
+                  }}
                 />
               ) : null}
               <div class="seat-actions">
@@ -341,6 +347,18 @@ function Seats({
                     onClick={() => remove(seat)}
                   >
                     Quitar plaza <span class="visually-hidden">{seat.position}</span>
+                  </button>
+                ) : null}
+                {picksOwnCharacter(seat, isGm) &&
+                seat.characters.length > 0 &&
+                changing !== seat.id ? (
+                  <button
+                    type="button"
+                    class="button button-quiet"
+                    disabled={busy}
+                    onClick={() => setChanging(seat.id)}
+                  >
+                    Cambiar de personaje
                   </button>
                 ) : null}
                 {seat.isMe ? (

@@ -12,9 +12,9 @@ import {
   isFreePersonSeat,
   isFull,
   isTakenPersonSeat,
-  needsOwnCharacter,
   occupantLabel,
   pickableIn,
+  picksOwnCharacter,
   principalOf,
   seatName,
   sitsAtTable,
@@ -138,30 +138,29 @@ describe('castableIn', () => {
   });
 });
 
-describe('needsOwnCharacter', () => {
+describe('picksOwnCharacter', () => {
   const mine = seat({ ...sat, isMe: true });
-  test('is for the person in a person seat with no character, never the gm', () => {
-    expect(needsOwnCharacter(mine, false)).toBe(true);
-    expect(needsOwnCharacter(mine, true)).toBe(false);
-    expect(needsOwnCharacter(seat({ ...sat }), false)).toBe(false);
-    expect(needsOwnCharacter(seat({ isMe: true, controller: 'ai' }), false)).toBe(false);
+  test('is for the person in a person seat, with or without a character, never the gm', () => {
+    expect(picksOwnCharacter(mine, false)).toBe(true);
     expect(
-      needsOwnCharacter(
+      picksOwnCharacter(
         seat({ ...sat, isMe: true, characters: [{ id: 'c', name: 'A', principal: true }] }),
         false,
       ),
-    ).toBe(false);
+    ).toBe(true);
+    expect(picksOwnCharacter(mine, true)).toBe(false);
+    expect(picksOwnCharacter(seat({ ...sat }), false)).toBe(false);
+    expect(picksOwnCharacter(seat({ isMe: true, controller: 'ai' }), false)).toBe(false);
   });
 });
 
 describe('pickableIn', () => {
-  test('leaves out the sheets some seat plays already', () => {
+  const cast = (id: string) => [{ id, name: id, principal: true }];
+  test('leaves out the sheets another seat plays, and keeps the ones this seat does', () => {
     const sheets = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
-    const seats = [
-      seat({ characters: [{ id: 'b', name: 'B', principal: true }] }),
-      seat({ characters: [] }),
-    ];
-    expect(pickableIn(sheets, seats)).toStrictEqual([{ id: 'a' }, { id: 'c' }]);
-    expect(pickableIn(sheets, [])).toStrictEqual(sheets);
+    const here = seat({ id: 'here', characters: cast('a') });
+    const seats = [here, seat({ id: 'there', characters: cast('b') }), seat({ id: 'none' })];
+    expect(pickableIn(sheets, here, seats)).toStrictEqual([{ id: 'a' }, { id: 'c' }]);
+    expect(pickableIn(sheets, here, [])).toStrictEqual(sheets);
   });
 });

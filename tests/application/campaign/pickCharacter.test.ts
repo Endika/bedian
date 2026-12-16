@@ -24,7 +24,8 @@ describe('the way to a new character and back', () => {
   });
 
   test('suggests the character the address carries', () => {
-    expect(suggestedCharacter({ personaje: 'c1' })).toBe('c1');
+    expect(suggestedCharacter({ personaje: ID })).toBe(ID);
+    expect(suggestedCharacter({ personaje: 'c1' })).toBeNull();
     expect(suggestedCharacter({})).toBeNull();
   });
 });
