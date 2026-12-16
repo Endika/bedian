@@ -37,6 +37,8 @@ export function createUnconfiguredAccount(): AccountGateway {
   return {
     getProfile: async () => UNAVAILABLE,
     updateDisplayName: async () => UNAVAILABLE,
+    getDieColor: async () => UNAVAILABLE,
+    updateDieColor: async () => UNAVAILABLE,
     deleteOwnAccount: async () => UNAVAILABLE,
     exportOwnData: async () => UNAVAILABLE,
   };
@@ -110,6 +112,7 @@ export function createUnconfiguredDice(): DiceGateway {
     reveal: async () => UNAVAILABLE,
     readSecret: async () => UNAVAILABLE,
     listTable: async () => UNAVAILABLE,
+    tableDieColors: async () => UNAVAILABLE,
     exportMine: async () => UNAVAILABLE,
     exportSecretsMine: async () => UNAVAILABLE,
   };

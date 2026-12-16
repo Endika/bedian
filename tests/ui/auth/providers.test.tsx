@@ -50,10 +50,15 @@ test('useServices fails loudly outside the provider', () => {
 test('the profile context is inert without its provider', () => {
   function Setter() {
     useProfile().setDisplayName('x');
-    return <p>{String(useProfile().displayName)}</p>;
+    useProfile().setDieColor('rose');
+    return (
+      <p>
+        {String(useProfile().displayName)}:{String(useProfile().dieColor)}
+      </p>
+    );
   }
   render(<Setter />);
-  expect(screen.getByText('null')).toBeTruthy();
+  expect(screen.getByText('null:null')).toBeTruthy();
 });
 
 test('a profile answer that arrives after unmounting is ignored', async () => {

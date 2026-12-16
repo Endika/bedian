@@ -97,11 +97,13 @@ export function createFakeAuthApi(
 }
 
 type Row = { display_name: string; created_at: string };
+type DieRow = { die_color: string | null };
 type AccountReplies = {
   user?: { id: string; email?: string | undefined } | null;
   userError?: unknown;
   getUserThrows?: unknown;
   row?: Row | null;
+  dieRow?: DieRow | null;
   selectError?: unknown;
   selectThrows?: unknown;
   updateError?: unknown;
@@ -130,14 +132,15 @@ export function createFakeAccountApi(replies: AccountReplies = {}): FakeAccountA
     },
     from(table) {
       return {
-        select(columns) {
+        select(columns: string) {
           return {
-            eq(column, value) {
+            eq(column: string, value: string) {
               return {
                 async maybeSingle() {
                   calls.push({ method: 'select', args: { table, columns, column, value } });
                   if (replies.selectThrows) throw replies.selectThrows;
-                  return { data: replies.row ?? null, error: replies.selectError ?? null };
+                  const data = columns === 'die_color' ? replies.dieRow : replies.row;
+                  return { data: data ?? null, error: replies.selectError ?? null };
                 },
               };
             },
@@ -151,7 +154,7 @@ export function createFakeAccountApi(replies: AccountReplies = {}): FakeAccountA
             },
           };
         },
-      };
+      } as ReturnType<SupabaseAccountApi['from']>;
     },
     functions: {
       async invoke(name, options) {

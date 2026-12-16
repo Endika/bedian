@@ -1,5 +1,6 @@
 import type {
   AccountGateway,
+  DieColorResult,
   ExportResult,
   ProfileResult,
   Result,
@@ -24,7 +25,15 @@ export type SupabaseAccountApi = {
         value: string,
       ): { maybeSingle(): PromiseLike<{ data: ProfileRow | null; error: unknown }> };
     };
-    update(values: { display_name: string }): {
+    select(columns: 'die_color'): {
+      eq(
+        column: 'id',
+        value: string,
+      ): {
+        maybeSingle(): PromiseLike<{ data: { die_color: string | null } | null; error: unknown }>;
+      };
+    };
+    update(values: { display_name: string } | { die_color: string | null }): {
       eq(column: 'id', value: string): PromiseLike<{ error: unknown }>;
     };
   };
@@ -53,6 +62,17 @@ export function createSupabaseAccount(api: SupabaseAccountApi): AccountGateway {
       return { ok: true, profile: { displayName: data.display_name, createdAt: data.created_at } };
     });
 
+  const readDieColor = (userId: string): Promise<DieColorResult> =>
+    attempt(async () => {
+      const { data, error } = await api
+        .from('profiles')
+        .select('die_color')
+        .eq('id', userId)
+        .maybeSingle();
+      if (error || !data) return failure(error);
+      return { ok: true, dieColor: data.die_color };
+    });
+
   return {
     getProfile,
 
@@ -61,6 +81,17 @@ export function createSupabaseAccount(api: SupabaseAccountApi): AccountGateway {
         const { error } = await api
           .from('profiles')
           .update({ display_name: displayName })
+          .eq('id', userId);
+        return error ? failure(error) : { ok: true };
+      }),
+
+    getDieColor: readDieColor,
+
+    updateDieColor: (userId, dieColor): Promise<Result> =>
+      attempt(async () => {
+        const { error } = await api
+          .from('profiles')
+          .update({ die_color: dieColor })
           .eq('id', userId);
         return error ? failure(error) : { ok: true };
       }),
@@ -83,6 +114,8 @@ export function createSupabaseAccount(api: SupabaseAccountApi): AccountGateway {
         if (error || !data.user) return failure(error);
         const profile = await getProfile(data.user.id);
         if (!profile.ok) return profile;
+        // Read apart and best effort: the export of the rest of the data does not depend on the colour.
+        const color = await readDieColor(data.user.id);
         return {
           ok: true,
           data: {
@@ -90,6 +123,7 @@ export function createSupabaseAccount(api: SupabaseAccountApi): AccountGateway {
             email: data.user.email ?? '',
             displayName: profile.profile.displayName,
             createdAt: profile.profile.createdAt,
+            dieColor: color.ok ? color.dieColor : null,
           },
         };
       }),

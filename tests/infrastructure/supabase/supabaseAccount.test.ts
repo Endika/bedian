@@ -5,6 +5,59 @@ import { createFakeAccountApi } from '../../fakes/fakeSupabaseApis';
 const row = { display_name: 'ana', created_at: '2026-12-11T10:00:00Z' };
 const user = { id: 'u1', email: 'ana@example.com' };
 
+describe('the colour of the dice', () => {
+  test('reads it apart from the profile, null being the default', async () => {
+    const api = createFakeAccountApi({ dieRow: { die_color: 'azure' } });
+    expect(await createSupabaseAccount(api).getDieColor('u1')).toStrictEqual({
+      ok: true,
+      dieColor: 'azure',
+    });
+    expect(api.calls).toStrictEqual([
+      {
+        method: 'select',
+        args: { table: 'profiles', columns: 'die_color', column: 'id', value: 'u1' },
+      },
+    ]);
+    const none = createFakeAccountApi({ dieRow: { die_color: null } });
+    expect(await createSupabaseAccount(none).getDieColor('u1')).toStrictEqual({
+      ok: true,
+      dieColor: null,
+    });
+  });
+
+  test('fails when the profile is missing or the column is not there yet', async () => {
+    expect(
+      await createSupabaseAccount(createFakeAccountApi({ dieRow: null })).getDieColor('u1'),
+    ).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    const old = createFakeAccountApi({ selectError: { code: '42703' } });
+    expect(await createSupabaseAccount(old).getDieColor('u1')).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+  });
+
+  test('writes it to the own profile, and reports a refusal', async () => {
+    const api = createFakeAccountApi();
+    expect(await createSupabaseAccount(api).updateDieColor('u1', 'rose')).toStrictEqual({
+      ok: true,
+    });
+    expect(api.calls).toStrictEqual([
+      {
+        method: 'update',
+        args: { table: 'profiles', values: { die_color: 'rose' }, column: 'id', value: 'u1' },
+      },
+    ]);
+    const denied = createFakeAccountApi({ updateError: { code: '42501' } });
+    expect(await createSupabaseAccount(denied).updateDieColor('u1', null)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+  });
+});
+
 describe('getProfile', () => {
   test('reads the profile of the user', async () => {
     const api = createFakeAccountApi({ row });
@@ -123,8 +176,8 @@ describe('deleteOwnAccount', () => {
 });
 
 describe('exportOwnData', () => {
-  test('joins the email and the profile', async () => {
-    const api = createFakeAccountApi({ user, row });
+  test('joins the email, the profile and the colour of the dice', async () => {
+    const api = createFakeAccountApi({ user, row, dieRow: { die_color: 'azure' } });
     expect(await createSupabaseAccount(api).exportOwnData()).toStrictEqual({
       ok: true,
       data: {
@@ -132,8 +185,16 @@ describe('exportOwnData', () => {
         email: 'ana@example.com',
         displayName: 'ana',
         createdAt: '2026-12-11T10:00:00Z',
+        dieColor: 'azure',
       },
     });
+  });
+
+  test('leaves the colour null when it cannot be read, and still exports the rest', async () => {
+    const api = createFakeAccountApi({ user, row });
+    const result = await createSupabaseAccount(api).exportOwnData();
+    expect(result.ok && result.data.dieColor).toBeNull();
+    expect(result.ok && result.data.displayName).toBe('ana');
   });
 
   test('uses an empty email when the user has none', async () => {

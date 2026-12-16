@@ -5,11 +5,16 @@ type FakeAccountOptions = {
   email?: string;
   displayName?: string;
   createdAt?: string;
+  dieColor?: string | null;
   failWith?: AccountError;
   onDeleted?: () => void;
 };
 
-export type FakeAccount = AccountGateway & { calls: string[]; displayName(): string };
+export type FakeAccount = AccountGateway & {
+  calls: string[];
+  displayName(): string;
+  dieColor(): string | null;
+};
 
 export function createFakeAccount(options: FakeAccountOptions = {}): FakeAccount {
   const userId = options.userId ?? 'user-ana@example.com';
@@ -17,11 +22,13 @@ export function createFakeAccount(options: FakeAccountOptions = {}): FakeAccount
   const createdAt = options.createdAt ?? '2026-12-11T10:00:00.000Z';
   const calls: string[] = [];
   let displayName = options.displayName ?? 'ana';
+  let dieColor = options.dieColor ?? null;
   const failure = options.failWith ? ({ ok: false, error: options.failWith } as const) : null;
 
   return {
     calls,
     displayName: () => displayName,
+    dieColor: () => dieColor,
 
     async getProfile(id) {
       calls.push(`getProfile:${id}`);
@@ -35,6 +42,18 @@ export function createFakeAccount(options: FakeAccountOptions = {}): FakeAccount
       return { ok: true };
     },
 
+    async getDieColor(id) {
+      calls.push(`getDieColor:${id}`);
+      return failure ?? { ok: true, dieColor };
+    },
+
+    async updateDieColor(id, color) {
+      calls.push(`updateDieColor:${id}:${color}`);
+      if (failure) return failure;
+      dieColor = color;
+      return { ok: true };
+    },
+
     async deleteOwnAccount() {
       calls.push('deleteOwnAccount');
       if (failure) return failure;
@@ -44,7 +63,7 @@ export function createFakeAccount(options: FakeAccountOptions = {}): FakeAccount
 
     async exportOwnData() {
       calls.push('exportOwnData');
-      return failure ?? { ok: true, data: { userId, email, displayName, createdAt } };
+      return failure ?? { ok: true, data: { userId, email, displayName, createdAt, dieColor } };
     },
   };
 }

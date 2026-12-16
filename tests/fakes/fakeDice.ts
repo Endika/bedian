@@ -10,6 +10,8 @@ export type FakeDiceStore = {
   /** The gateway as one person sees it: the same handlers the function runs, over an in-memory store. */
   as(userId: string): DiceGateway;
   rolls: FakeRollStore;
+  /** What a person chose for their dice, as `profiles.die_color` would hold it. */
+  setDieColor(userId: string, color: string | null): void;
 };
 
 type Options = { rng?: Rng; perMinute?: number; perCampaign?: number };
@@ -47,8 +49,11 @@ export function createFakeDiceStore(options: Options = {}): FakeDiceStore {
     error: error === 'unavailable' ? 'unknown' : (error as DiceError),
   });
 
+  const colors = new Map<string, string>();
   return {
     rolls,
+    setDieColor: (userId, color) =>
+      void (color === null ? colors.delete(userId) : colors.set(userId, color)),
     as: (userId) => {
       const answer = (reply: Awaited<ReturnType<typeof handle>>) => {
         if (!reply.ok) return toError(reply.error);
@@ -80,6 +85,16 @@ export function createFakeDiceStore(options: Options = {}): FakeDiceStore {
           const here = rolls.rows.filter((row) => row.campaign_id === campaignId);
           const newest = [...here].reverse().flatMap((row) => rollMessageFromRow(row) ?? []);
           return { ok: true, value: newest };
+        },
+        async tableDieColors(campaignId) {
+          // What table_die_colors lets through: only members of the table read it.
+          if ((await rolls.roleOf(campaignId, userId)) === null) return { ok: true, value: {} };
+          const seated = await Promise.all(
+            [...colors].map(async (entry) =>
+              (await rolls.roleOf(campaignId, entry[0])) ? [entry] : [],
+            ),
+          );
+          return { ok: true, value: Object.fromEntries(seated.flat()) };
         },
         async exportMine() {
           const mine = rolls.rows.filter((row) => row.actor_id === userId);

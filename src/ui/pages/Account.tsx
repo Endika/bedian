@@ -23,6 +23,7 @@ import { focusField } from '../auth/focusField';
 import { NewPasswordForm } from '../auth/NewPasswordForm';
 import { useProfile } from '../auth/ProfileProvider';
 import { useSessionState } from '../auth/SessionProvider';
+import { DieColorPicker } from '../dice/DieColorPicker';
 import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
 
@@ -44,7 +45,8 @@ export function Account() {
     features,
   } = useServices();
   const { session, ready } = useSessionState();
-  const { displayName, setDisplayName } = useProfile();
+  const { displayName, setDisplayName, dieColor, setDieColor } = useProfile();
+  const [colorError, setColorError] = useState<string | null>(null);
   const [name, setName] = useState(displayName ?? '');
   const [nameError, setNameError] = useState<string | undefined>(undefined);
   const [nameSaved, setNameSaved] = useState(false);
@@ -112,6 +114,15 @@ export function Account() {
     } else {
       setNameError(accountErrorMessage(result.error));
     }
+  };
+
+  const saveDieColor = async (id: string | null) => {
+    setColorError(null);
+    setBusy(true);
+    const result = await account.updateDieColor(session.userId, id);
+    setBusy(false);
+    if (result.ok) setDieColor(id);
+    else setColorError(accountErrorMessage(result.error));
   };
 
   const exportData = async () => {
@@ -229,6 +240,13 @@ export function Account() {
             Guardar nombre
           </button>
         </form>
+      </section>
+
+      <section class="section" aria-labelledby="dice-heading">
+        <h2 id="dice-heading">Tus dados</h2>
+        <p>Toda la mesa verá tus tiradas con este color.</p>
+        <DieColorPicker value={dieColor} disabled={busy} onChange={saveDieColor} />
+        <div role="alert">{colorError ? <p class="form-error">{colorError}</p> : null}</div>
       </section>
 
       <section class="section" aria-labelledby="password-heading">

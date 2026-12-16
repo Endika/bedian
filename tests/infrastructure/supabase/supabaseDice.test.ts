@@ -47,8 +47,8 @@ function fakeApi(invoke: Reply, rpc: Reply = { data: [] }, table: Reply = { data
         return settle(invoke);
       },
     },
-    rpc(fn) {
-      calls.push({ rpc: fn });
+    rpc(fn: string, args?: unknown) {
+      calls.push(args === undefined ? { rpc: fn } : { rpc: fn, args });
       return settle(rpc);
     },
     from: ((name: 'roll_secrets' | 'rolls') => ({
@@ -353,6 +353,78 @@ describe('exportMine with hidden rolls', () => {
     const { api } = fakeApi({}, { data: [sealedRow] });
     const result = await createSupabaseDice(api).exportMine();
     expect(result.ok && result.value[0]?.result).toBeNull();
+  });
+});
+
+describe('tableDieColors', () => {
+  const USER = 'a0000000-0000-4000-8000-0000000000aa';
+
+  test('asks the table for the colours its people chose, by user', async () => {
+    const { api, calls } = fakeApi(
+      {},
+      {
+        data: [
+          { user_id: USER, die_color: 'azure' },
+          { user_id: 'b', die_color: null },
+          { user_id: 'c', die_color: 'rose' },
+        ],
+      },
+    );
+    expect(await createSupabaseDice(api).tableDieColors(CAMPAIGN)).toStrictEqual({
+      ok: true,
+      value: { [USER]: 'azure', c: 'rose' },
+    });
+    expect(calls).toStrictEqual([{ rpc: 'table_die_colors', args: { p_campaign: CAMPAIGN } }]);
+  });
+
+  test('is an empty palette for a table where nobody chose, and unknown for a malformed list', async () => {
+    const none = fakeApi({}, { data: [] });
+    expect(await createSupabaseDice(none.api).tableDieColors(CAMPAIGN)).toStrictEqual({
+      ok: true,
+      value: {},
+    });
+    const bad = fakeApi({}, { data: [{ user_id: USER, die_color: 3 }] });
+    expect(await createSupabaseDice(bad.api).tableDieColors(CAMPAIGN)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    const nothing = fakeApi({}, { data: null });
+    expect(await createSupabaseDice(nothing.api).tableDieColors(CAMPAIGN)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+  });
+
+  test('passes on a failure and a lost connection', async () => {
+    const failed = fakeApi({}, { error: { code: '42501' } });
+    expect(await createSupabaseDice(failed.api).tableDieColors(CAMPAIGN)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    const offline = fakeApi({}, { throws: new TypeError('Failed to fetch') });
+    expect(await createSupabaseDice(offline.api).tableDieColors(CAMPAIGN)).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+  });
+
+  test.each([{ code: 'PGRST202' }, { status: 404 }])(
+    'an old database without the call is an empty palette, asked only once (%o)',
+    async (error) => {
+      const old = fakeApi({}, { error });
+      const dice = createSupabaseDice(old.api);
+      expect(await dice.tableDieColors(CAMPAIGN)).toStrictEqual({ ok: true, value: {} });
+      expect(await dice.tableDieColors(CAMPAIGN)).toStrictEqual({ ok: true, value: {} });
+      expect(old.calls).toHaveLength(1);
+    },
+  );
+
+  test('other errors, even a null or a text one, are asked again', async () => {
+    const odd = fakeApi({}, { error: 'boom' });
+    const dice = createSupabaseDice(odd.api);
+    await dice.tableDieColors(CAMPAIGN);
+    await dice.tableDieColors(CAMPAIGN);
+    expect(odd.calls).toHaveLength(2);
   });
 });
 
