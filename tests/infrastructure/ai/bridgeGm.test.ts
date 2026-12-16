@@ -47,7 +47,7 @@ describe('takeTurn', () => {
   test('reads the token, then posts the turn with the token and the JWT', async () => {
     const { gateway, calls } = setup();
     const reply = await gateway.takeTurn({ ...REQUEST, input: 'Entramos.' });
-    expect(reply).toStrictEqual({ ok: true, value: GOOD });
+    expect(reply).toStrictEqual({ ok: true, value: { ...GOOD, refused: false } });
     expect(calls.map((call) => call.input)).toStrictEqual([
       '/__gm-bridge/token',
       'http://127.0.0.1:9999',

@@ -26,7 +26,7 @@ const answer = (overrides: object = {}) => ({
 
 describe('gmAnswerFromJson', () => {
   test('reads a whole answer as it is', () => {
-    expect(gmAnswerFromJson(answer())).toStrictEqual(answer());
+    expect(gmAnswerFromJson(answer())).toStrictEqual({ ...answer(), refused: false });
   });
 
   test.each([
@@ -61,9 +61,16 @@ describe('gmAnswerFromJson', () => {
     ],
     ['tool data that is an object', { tools: [{ id: 'a', name: 'x', ok: true, data: { a: {} } }] }],
     ['a tool that is not an object', { tools: [null] }],
+    ['a refused that is not a boolean', { refused: 'no' }],
     ['an extra field', { extra: 1 }],
   ])('refuses %s', (_name, overrides) => {
     expect(gmAnswerFromJson(answer(overrides))).toBeNull();
+  });
+
+  test('reads the refused flag when the function sends it, and takes it as false when it does not', () => {
+    expect(gmAnswerFromJson(answer({ refused: true }))?.refused).toBe(true);
+    expect(gmAnswerFromJson(answer({ refused: false }))?.refused).toBe(false);
+    expect(gmAnswerFromJson(answer())?.refused).toBe(false);
   });
 
   test('refuses what is not an object', () => {

@@ -98,7 +98,7 @@
   top: var(--float-gap);
   right: var(--float-gap);
   left: var(--float-gap);
-  z-index: 3;
+  z-index: 4;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -648,21 +648,82 @@
   height: 2.75rem;
 }
 
-.companions-table {
-  display: grid;
-  gap: var(--space-2);
+.table-companions {
   min-width: 0;
-  margin-top: var(--space-3);
-  padding: var(--space-3);
-  background: var(--color-panel);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius);
 }
 
-.companions-table h3,
-.companions-table h4,
-.companions-table p {
+.table-companions h3,
+.table-companions p {
   margin: 0;
+}
+
+.table-companions-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  white-space: nowrap;
+}
+
+.table-companions-badge {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 var(--space-1);
+  border-radius: 999px;
+  background: var(--color-focus);
+  color: light-dark(#fff, #14100b);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+/* Under the bar, whatever the rows it takes, and right-aligned with it: the stage is the viewport less 13rem (24rem at least), and the bar and the margins take 5.5rem (14.5rem on a phone). */
+.table-companions-pop {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  display: grid;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: min(22rem, 100%);
+  max-height: calc(max(24rem, 100dvh - 13rem) - 5.5rem);
+  padding: var(--space-2);
+  overflow: hidden auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--float-surface);
+  box-shadow: var(--float-shadow);
+}
+
+@media (max-width: 40rem) {
+  .table-companions-pop {
+    max-height: calc(max(24rem, 100dvh - 13rem) - 14.5rem);
+  }
+}
+
+.table-companions-pop[data-quiet='true'],
+.table-board-stage:has(.table-placing-bar) .table-companions-pop {
+  display: none;
+}
+
+.table-companions-status:empty {
+  display: none;
+}
+
+.table-companions-status {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.table-companions-body {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.companions-log {
+  min-width: 0;
 }
 
 .companions-list {

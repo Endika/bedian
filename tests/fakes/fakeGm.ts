@@ -18,6 +18,7 @@ const QUIET: GmTurnAnswer = {
   steps: 1,
   stop: 'done',
   blocks: [{ kind: 'narration', text: 'The scene falls quiet.' }],
+  refused: false,
   spoke: [],
   tools: [],
 };

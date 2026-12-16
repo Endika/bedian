@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import {
   readAutoCompanions,
@@ -7,6 +8,7 @@ import { EMPTY_CHRONICLE } from '../../application/campaign/companionTable/chron
 import { tableCompanions } from '../../application/campaign/companionTable/companionRound';
 import { withBase } from '../../application/navigation/paths';
 import { browserStorage } from '../../application/shared/storage';
+import { opensWide } from './opensWide';
 import { useCompanionTurns } from './useCompanionTurns';
 import { useSeats } from './useSeats';
 
@@ -18,48 +20,47 @@ type Props = {
   boardId: string | null;
   /** Goes up by one each time a person finishes a turn. */
   turn: number;
+  /** The board, given the panel to float over it: this stays mounted when another board is shown. */
+  children(panel: ComponentChildren): ComponentChildren;
 };
 
-type PlayProps = Props & { boardId: string };
+type PanelProps = {
+  campaignId: string;
+  hasBoard: boolean;
+  companions: ReturnType<typeof tableCompanions>;
+  auto: boolean;
+  onAuto(on: boolean): void;
+  turns: ReturnType<typeof useCompanionTurns>;
+  open: boolean;
+  unread: number;
+  onToggle(): void;
+};
 
-function Companions({ campaignId, boardId, turn }: PlayProps) {
-  const seats = useSeats(campaignId, true, REFRESH_MS);
-  const companions = tableCompanions(seats);
-  const [auto, setAuto] = useState(() => readAutoCompanions(browserStorage(), campaignId));
-  const { log, error, note, thinking, play, stop } = useCompanionTurns({
-    campaignId,
-    boardId,
-    companions,
-    auto,
-    turn,
-  });
+function Roster({ campaignId, hasBoard, companions, auto, onAuto, turns }: PanelProps) {
+  const { log, thinking, play, stop } = turns;
   const busy = thinking !== null;
-
-  const toggle = (on: boolean) => {
-    setAuto(on);
-    rememberAutoCompanions(browserStorage(), campaignId, on);
-  };
-
-  if (companions.length === 0) {
+  if (!hasBoard) {
     return (
-      <section class="companions-table" aria-labelledby="companions-title">
-        <h3 id="companions-title">Compañeros IA</h3>
-        <p class="form-note">
-          Esta mesa aún no tiene compañeros de la IA.{' '}
-          <a href={withBase(`/campanas/${campaignId}`)}>Pídelos desde la campaña</a>.
-        </p>
-      </section>
+      <p class="form-note">
+        Los compañeros juegan en el tablero del grupo: lleva primero al grupo a un tablero.
+      </p>
     );
   }
-
+  if (companions.length === 0) {
+    return (
+      <p class="form-note">
+        Esta mesa aún no tiene compañeros de la IA.{' '}
+        <a href={withBase(`/campanas/${campaignId}`)}>Pídelos desde la campaña</a>.
+      </p>
+    );
+  }
   return (
-    <section class="companions-table" aria-labelledby="companions-title">
-      <h3 id="companions-title">Compañeros IA</h3>
+    <>
       <label class="companions-auto">
         <input
           type="checkbox"
           checked={auto}
-          onChange={(event) => toggle(event.currentTarget.checked)}
+          onChange={(event) => onAuto(event.currentTarget.checked)}
         />{' '}
         Los compañeros actúan solos
       </label>
@@ -84,20 +85,12 @@ function Companions({ campaignId, boardId, turn }: PlayProps) {
           </li>
         ))}
       </ul>
-      <p class="form-status" role="status">
-        {note}
-      </p>
       {busy ? (
         <button type="button" class="button button-quiet" onClick={stop}>
           Parar los turnos que faltan
         </button>
       ) : null}
-      {error ? (
-        <p class="form-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-      <h4 id="companions-log-title">Crónica de los compañeros</h4>
+      <h3 id="companions-log-title">Crónica de los compañeros</h3>
       <div class="companions-log" role="log" aria-labelledby="companions-log-title">
         {log.length === 0 ? (
           <p class="form-note">{EMPTY_CHRONICLE}</p>
@@ -117,21 +110,90 @@ function Companions({ campaignId, boardId, turn }: PlayProps) {
           </ol>
         )}
       </div>
+    </>
+  );
+}
+
+/**
+ * The companions of the table, floating over the board in its bar: a button that opens the panel,
+ * and under it what the companions did last, which is on screen even with the panel folded.
+ */
+function Panel(props: PanelProps) {
+  const { open, unread, onToggle, turns } = props;
+  const { error, note, notices } = turns;
+  const quiet = !open && note === '' && notices.length === 0 && error === null;
+  return (
+    <section class="table-companions" aria-label="Compañeros IA" onContextMenu={stopEvent}>
+      <button
+        type="button"
+        class="button button-quiet table-companions-toggle"
+        aria-expanded={open}
+        aria-controls="companions-body"
+        onClick={onToggle}
+      >
+        Compañeros IA
+        {unread > 0 ? (
+          <span class="table-companions-badge">
+            <span aria-hidden="true">{unread}</span>
+            <span class="visually-hidden">{`, ${unread} sin leer`}</span>
+          </span>
+        ) : null}
+      </button>
+      <div class="table-companions-pop" data-quiet={quiet}>
+        <div class="table-companions-status" role="status">
+          {note === '' ? null : <p>{note}</p>}
+          {notices.map((text, index) => (
+            <p key={index}>{text}</p>
+          ))}
+        </div>
+        {error === null ? null : (
+          <p class="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        {open ? (
+          <div class="table-companions-body" id="companions-body">
+            <Roster {...props} />
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }
 
-/** What the game master of a table played by the AI has for its companions: who they are, when they play, and what they told. */
-export function CompanionsAtTable(props: Props) {
-  if (props.boardId === null) {
-    return (
-      <section class="companions-table" aria-labelledby="companions-title">
-        <h3 id="companions-title">Compañeros IA</h3>
-        <p class="form-note">
-          Los compañeros juegan en el tablero del grupo: lleva primero al grupo a un tablero.
-        </p>
-      </section>
-    );
-  }
-  return <Companions {...props} boardId={props.boardId} />;
+const stopEvent = (event: Event) => event.stopPropagation();
+
+/**
+ * What the game master of a table played by the AI has for its companions: who they are, when they
+ * play, and what they told. The turns are one per table, whichever board the game master looks at.
+ */
+export function CompanionsAtTable({ campaignId, boardId, turn, children }: Props) {
+  const seats = useSeats(campaignId, true, REFRESH_MS);
+  const companions = tableCompanions(seats);
+  const [auto, setAuto] = useState(() => readAutoCompanions(browserStorage(), campaignId));
+  const turns = useCompanionTurns({ campaignId, boardId, companions, auto, turn });
+  const [open, setOpen] = useState(opensWide);
+  const [read, setRead] = useState(0);
+
+  const toggle = () => {
+    if (open) setRead(turns.finished);
+    setOpen(!open);
+  };
+  const choose = (on: boolean) => {
+    setAuto(on);
+    rememberAutoCompanions(browserStorage(), campaignId, on);
+  };
+  return children(
+    <Panel
+      campaignId={campaignId}
+      hasBoard={boardId !== null}
+      companions={companions}
+      auto={auto}
+      onAuto={choose}
+      turns={turns}
+      open={open}
+      unread={open ? 0 : turns.finished - read}
+      onToggle={toggle}
+    />,
+  );
 }

@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import type { BoardSummary, ViewAnswer } from '../../application/board/BoardGateway';
 import {
@@ -71,10 +72,12 @@ type Props = {
   role: CampaignRole | null;
   /** A person moved their own piece, which is a turn done. */
   onHumanMove(): void;
+  /** Goes with the tools of the game master in the bar over the board, so only the game master has it. */
+  floating?: ComponentChildren;
 };
 
 /** One board of the table, as the person is shown it: loaded from the server, refreshed, and worked with their own pieces. */
-export function BoardStage({ board, campaignId, userId, role, onHumanMove }: Props) {
+export function BoardStage({ board, campaignId, userId, role, onHumanMove, floating }: Props) {
   const [chosen, setChosen] = useState(GM_VIEWER);
   const seats = useSeats(campaignId, role === 'gm', REFRESH_MS);
   const viewer = activeViewer(role, chosen, seats);
@@ -101,6 +104,7 @@ export function BoardStage({ board, campaignId, userId, role, onHumanMove }: Pro
       userId={userId}
       role={role}
       onHumanMove={onHumanMove}
+      floating={floating}
       seats={seats}
       viewer={viewer}
       onViewer={setChosen}
@@ -126,6 +130,7 @@ function LoadedStage({
   userId,
   role,
   onHumanMove,
+  floating,
   seats,
   viewer,
   onViewer,
@@ -273,6 +278,7 @@ function LoadedStage({
                   ))}
                 </select>
               </label>
+              {floating}
             </div>
           ) : null}
           {gm.isGm ? (

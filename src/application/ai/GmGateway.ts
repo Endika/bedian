@@ -48,6 +48,8 @@ export type GmTurnAnswer = {
   steps: number;
   stop: GmStop;
   blocks: NarrationBlock[];
+  /** The server refused the narration of some step as invalid; with no blocks, the AI did not choose to say nothing. */
+  refused: boolean;
   spoke: SpokeEvent[];
   tools: GmToolReport[];
 };

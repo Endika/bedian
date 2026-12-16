@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { BoardSummary } from '../../application/board/BoardGateway';
 import { boardFailureMessage } from '../../application/board/boardMessages';
@@ -122,6 +123,17 @@ export function TableBoard({ campaignId, role, userId, gmMode, turns }: Props) {
     setSaid('');
     rememberBoard(browserStorage(), campaignId, id);
   };
+  const stage = (floating: ComponentChildren) => (
+    <BoardStage
+      key={shown.id}
+      board={shown}
+      campaignId={campaignId}
+      userId={userId}
+      role={role}
+      onHumanMove={() => setMoves((count) => count + 1)}
+      floating={floating}
+    />
+  );
   return (
     <div class="table-boards">
       {error ? (
@@ -167,21 +179,17 @@ export function TableBoard({ campaignId, role, userId, gmMode, turns }: Props) {
       <p class="form-note table-board-notice" role="status" tabIndex={-1} ref={noticeRef}>
         {said}
       </p>
-      <BoardStage
-        key={shown.id}
-        board={shown}
-        campaignId={campaignId}
-        userId={userId}
-        role={role}
-        onHumanMove={() => setMoves((count) => count + 1)}
-      />
       {isGm && gmMode !== null && gmMode !== 'humano' ? (
         <CompanionsAtTable
           campaignId={campaignId}
           boardId={boards.find((candidate) => candidate.active)?.id ?? null}
           turn={turns + moves}
-        />
-      ) : null}
+        >
+          {stage}
+        </CompanionsAtTable>
+      ) : (
+        stage(null)
+      )}
     </div>
   );
 }

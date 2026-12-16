@@ -43,7 +43,7 @@ describe('takeTurn', () => {
     expect(calls).toStrictEqual([
       { name: 'gm', body: { campaignId: 'c', boardId: 'b', input: 'Entramos.' } },
     ]);
-    expect(reply).toStrictEqual({ ok: true, value: GOOD });
+    expect(reply).toStrictEqual({ ok: true, value: { ...GOOD, refused: false } });
   });
 
   test('leaves the input out when there is none', async () => {
@@ -120,7 +120,7 @@ describe('takeCompanionTurn', () => {
         },
       },
     ]);
-    expect(reply).toStrictEqual({ ok: true, value: GOOD });
+    expect(reply).toStrictEqual({ ok: true, value: { ...GOOD, refused: false } });
   });
 
   test('leaves the input out when there is none', async () => {
