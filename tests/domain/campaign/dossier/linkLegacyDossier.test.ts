@@ -200,8 +200,24 @@ describe('the rest of the dossier', () => {
   });
 
   test.each([
-    ['a place of a scene', { scenes: [{ ...makeDossier().scenes[0]!, placeIds: [id(2)] }] }],
-    ['the map of a place', { places: [{ ...makeDossier().places[0]!, mapId: id(90) }] }],
+    [
+      'a place of a scene',
+      {
+        scenes: [
+          makeDossier().scenes[0]!,
+          { ...makeDossier().scenes[0]!, id: id(91), placeIds: [id(2)] },
+        ],
+      },
+    ],
+    [
+      'the map of a place',
+      {
+        places: [
+          ...makeDossier().places,
+          { ...makeDossier().places[0]!, id: id(92), name: 'La torre', mapId: id(90) },
+        ],
+      },
+    ],
   ])('is left as it was when it has a link: %s', (_, patch) => {
     const dossier = makeDossier({
       ...patch,
