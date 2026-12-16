@@ -561,16 +561,20 @@ the columns of a stored map without its background, and nothing is saved.
 
 - The model never writes cells. It describes the place as a `RoomPlan` (`src/domain/board/plan`):
   `name`; `ambientLight` (`dark`, `dim` or `bright`, `dim` by default); `rooms`, 1 to 12 rectangles
-  `{ id, name, x, y, width, height }` (corridors are rooms 1 or 2 cells wide; `x` and `y` from 0 to 60,
+  `{ id, name, x, y, width, height, material? }` (corridors are rooms 1 or 2 cells wide; `x` and `y` from 0 to 60,
   sides from 1 to 30, one line of up to 40 characters for the name); `doors`, up to 24
   `{ from, to, state }` with `state` `closed`, `open` or `locked` (`closed` by default); and `lights`, up
   to 16 `{ room, kind, x?, y? }` with `kind` `torch`, `lantern`, `candle` or `light-spell` (the middle of the
   room when there is no cell).
+- `material` is what the floor of a room is made of: `stone`, `cobble`, `dirt`, `grass`, `sand`, `wood`,
+  `carpet`, `cave`, `mud`, `ice`, `snow` or `shallow` (never deep water or lava). It is never a reason to
+  refuse a plan: a missing or unknown one is guessed from the name of the room (`materialForRoomName`), or
+  left as plain floor.
 - `parseRoomPlan` reports every problem at once: figures out of range, repeated ids, rooms that cover
   each other, a plan more than 58 cells across, a door between rooms that share no wall, a repeated door,
   a light outside its room, and rooms that cannot be reached from the first one through the doors.
 - `buildMapFromPlan` then works the map out, with no model: the plan is moved to leave a cell of margin,
-  the floor of each room is normal terrain and the rest is impassable, every border between a room and
+  the floor of each room is its material, with the rule that comes with it, or normal terrain, and the rest is impassable, every border between a room and
   anything else is a wall, each door takes the middle of the wall its two rooms share, each room is an
   `area` zone with its name and each light takes the preset of its kind. `assertGridMap` checks the
   result, so the map is one the editor opens. There are no tokens.

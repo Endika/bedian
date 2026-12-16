@@ -18,6 +18,50 @@ const issuesOf = (raw: unknown) => {
   return result.issues;
 };
 
+describe('the material of a room', () => {
+  const planWith = (rooms: object[]) => parseRoomPlan(rawWith({ rooms, doors: [], lights: [] }));
+  const materialsOf = (rooms: object[]) => {
+    const result = planWith(rooms);
+    if (!result.ok) throw new Error('the plan was refused');
+    return result.plan.rooms.map((one) => one.material);
+  };
+
+  test('is the one the model chose, when a room may have it', () => {
+    expect(materialsOf([{ ...room('a', 0, 0), material: 'grass' }])).toStrictEqual(['grass']);
+    expect(materialsOf([{ ...room('a', 0, 0), material: 'shallow' }])).toStrictEqual(['shallow']);
+  });
+
+  test('is guessed from the name of the room when the model leaves it out', () => {
+    expect(materialsOf([{ ...room('a', 0, 0), name: 'Cueva del oso' }])).toStrictEqual(['cave']);
+    expect(materialsOf([{ ...room('a', 0, 0), name: 'Sala' }])).toStrictEqual([null]);
+  });
+
+  test('is guessed too when the one written is not one a room may have, instead of refusing the plan', () => {
+    for (const material of ['lava', 'deep', 'platinum', 7, null, {}, '']) {
+      expect(
+        materialsOf([{ ...room('a', 0, 0), name: 'Taberna', material }]),
+        String(material),
+      ).toStrictEqual(['wood']);
+    }
+    expect(materialsOf([{ ...room('a', 0, 0), name: 'Sala', material: 'lava' }])).toStrictEqual([
+      null,
+    ]);
+  });
+
+  test('a room whose name is wrong and that has no material is refused for the name alone', () => {
+    expect(issuesOf(rawWith({ rooms: [{ ...room('a', 0, 0), name: '' }] }))).toContainEqual({
+      path: 'rooms[0].name',
+      reason: 'invalid_name',
+    });
+  });
+
+  test('is not asked of a room whose name is wrong, which is refused for the name', () => {
+    expect(
+      issuesOf(rawWith({ rooms: [{ ...room('a', 0, 0), name: '', material: 'grass' }] })),
+    ).toContainEqual({ path: 'rooms[0].name', reason: 'invalid_name' });
+  });
+});
+
 describe('a plan that is valid', () => {
   test('is read as it is, with the lights without a cell in the middle of their room', () => {
     expect(parseRoomPlan(RAW_PLAN)).toStrictEqual({ ok: true, plan: PLAN });
@@ -35,7 +79,7 @@ describe('a plan that is valid', () => {
       plan: {
         name: RAW_PLAN.name,
         ambientLight: 'dim',
-        rooms: raw.rooms,
+        rooms: raw.rooms.map((one) => ({ ...one, material: null })),
         doors: [{ from: 'a', to: 'b', state: 'closed' }],
         lights: [],
       },

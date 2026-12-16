@@ -5,7 +5,9 @@ import {
   type Edge,
   type GridMap,
   type Light,
+  type Material,
   MIN_SIDE,
+  RULE_OF_MATERIAL,
   type Terrain,
   type Zone,
 } from '../../../domain/board/GridMap.ts';
@@ -42,7 +44,7 @@ const lightOf = (
 
 /**
  * The map of a plan, worked out and not drawn: the plan is moved to leave a cell of margin, the
- * floor of every room is normal terrain and the rest solid rock, every border between a room and
+ * floor of every room is normal terrain, or the material of the room with the rule it brings, and the rest solid rock, every border between a room and
  * anything else is a wall, and each door takes the middle of the wall its two rooms share. A room
  * is a zone of its own with its name, and a light stands in its room. The map is checked with the
  * rules of every map, so what comes out is one the editor opens.
@@ -68,6 +70,9 @@ export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
   // The margin leaves the first and last row and column empty, so a cell beside the map reads the same as one outside it.
   const ownerAt = (x: number, y: number): number => owner[y * width + x] ?? NO_ROOM;
   const border = (a: number, b: number): Edge => (a === b ? NONE : WALL);
+
+  const materialAt = (who: number): Material | null =>
+    who === NO_ROOM ? null : (rooms[who] as PlanRoom).material;
 
   const blank = blankMap(width, height);
   const horizontal: Edge[] = blank.edges.horizontal.map((_, index) => {
@@ -103,7 +108,15 @@ export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
   const map: GridMap = {
     ...blank,
     edges: { horizontal, vertical },
-    terrain: owner.map((who): Terrain => (who === NO_ROOM ? 'impassable' : 'normal')),
+    terrain: owner.map((who): Terrain => {
+      const material = materialAt(who);
+      return who === NO_ROOM
+        ? 'impassable'
+        : material === null
+          ? 'normal'
+          : RULE_OF_MATERIAL[material];
+    }),
+    floor: owner.map((who): Material | null => materialAt(who)),
     zones,
     lights: lights.map((light) => lightOf(light, rooms, newId)),
     ambientLight: plan.ambientLight,

@@ -11,6 +11,7 @@ import {
   type PlanRoom,
   type RoomPlan,
 } from './RoomPlan';
+import { materialForRoomName, PLAN_MATERIALS, type PlanMaterial } from './roomMaterial';
 import { sharedWall } from './sharedWall';
 
 export type PlanResult = { ok: true; plan: RoomPlan } | { ok: false; issues: readonly PlanIssue[] };
@@ -49,6 +50,15 @@ function records(
   });
 }
 
+/**
+ * The material the model chose for a room. It is the model's guess at a detail, so a missing or unknown
+ * one is not an error: the name of the room says what is likely, or nothing, and the floor stays plain.
+ */
+function materialOf(chosen: unknown, name: string | null): PlanMaterial | null {
+  const known = PLAN_MATERIALS.find((material) => material === chosen);
+  return known ?? (name === null ? null : materialForRoomName(name));
+}
+
 function readRooms(raw: unknown, issues: PlanIssue[]): PlanRoom[] {
   const seen = new Set<string>();
   return records(raw, 'rooms', PLAN_LIMITS.rooms, issues, 1).map((item, index) => {
@@ -77,7 +87,15 @@ function readRooms(raw: unknown, issues: PlanIssue[]): PlanRoom[] {
         });
       }
     }
-    return { id, name, x, y, width, height } as unknown as PlanRoom;
+    return {
+      id,
+      name,
+      x,
+      y,
+      width,
+      height,
+      material: materialOf(item.material, name),
+    } as unknown as PlanRoom;
   });
 }
 
