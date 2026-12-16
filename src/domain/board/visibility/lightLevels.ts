@@ -25,11 +25,17 @@ const reachCells = (map: GridMap, light: Light): number =>
 
 /**
  * The cells a light reaches, as 1s by `y * width + x`: those that can be seen from any cell it
- * shines from, up to its outer radius. Walls and closed doors cut it; windows and open doors do not.
+ * shines from, up to its outer radius plus `extraCells`. Walls and closed doors cut it; windows and
+ * open doors do not.
  */
-export function lightReach(map: GridMap, opacity: Opacity, light: Light): Uint8Array {
+export function lightReach(
+  map: GridMap,
+  opacity: Opacity,
+  light: Light,
+  extraCells = 0,
+): Uint8Array {
   const reached = new Uint8Array(map.width * map.height);
-  const reach = reachCells(map, light);
+  const reach = reachCells(map, light) + extraCells;
   for (const origin of lightOrigins(map, light)) {
     shadowcast(opacity, origin, reach).forEach((isSeen, index) => {
       if (isSeen === 1) reached[index] = 1;
