@@ -1,10 +1,12 @@
 import type { ComponentChildren } from 'preact';
-import { useId, useState } from 'preact/hooks';
+import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import './searchCombobox.css';
 import { rankMatches } from '../../application/search/rankMatches';
 
 type Props<T> = {
   label: string;
+  /** Said to screen readers after the label, e.g. whose list this is. */
+  hiddenLabel?: string | undefined;
   items: readonly T[];
   keyOf(item: T): string;
   textOf(item: T): string;
@@ -13,6 +15,11 @@ type Props<T> = {
   selectedKey?: string | null | undefined;
   limit?: number | undefined;
   disabled?: boolean | undefined;
+  /** Empties the box after a pick instead of showing the name picked. */
+  clearOnPick?: boolean | undefined;
+  /** The text of the box when the caller owns it; with `onQuery` to hear what is typed. */
+  query?: string | undefined;
+  onQuery?: ((text: string) => void) | undefined;
   onPick(item: T): void;
 };
 
@@ -21,11 +28,12 @@ const hint = (shown: number, total: number): string => {
   return total > shown ? `Mostrando ${shown} de ${total}: escribe para afinar.` : '';
 };
 
-const STEP = { ArrowDown: 1, ArrowUp: -1 } as const;
+const NONE = -1;
 
 /** A search box with a list of results under it that is walked with the arrow keys and picked with Enter or a tap. */
 export function SearchCombobox<T>({
   label,
+  hiddenLabel,
   items,
   keyOf,
   textOf,
@@ -33,44 +41,67 @@ export function SearchCombobox<T>({
   selectedKey = null,
   limit,
   disabled = false,
+  clearOnPick = false,
+  query: given,
+  onQuery,
   onPick,
 }: Props<T>): ComponentChildren {
   const id = useId();
-  const [query, setQuery] = useState('');
+  const [own, setOwn] = useState('');
+  const query = given ?? own;
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
-  const { shown, total } = rankMatches(items, query, textOf, limit);
+  const [highlighted, setHighlighted] = useState(NONE);
+  const byKeyboard = useRef(false);
+  const { shown, total } = useMemo(
+    () => rankMatches(items, query, textOf, limit),
+    [items, query, limit],
+  );
   const listing = open && shown.length > 0;
+  const active = highlighted < shown.length ? highlighted : NONE;
   const optionId = (index: number) => `${id}-option-${index}`;
 
+  useEffect(() => {
+    if (listing && byKeyboard.current && active !== NONE) {
+      document.getElementById(optionId(active))?.scrollIntoView({ block: 'nearest' });
+    }
+  });
+
+  const write = (text: string) => {
+    setOwn(text);
+    onQuery?.(text);
+  };
   const pick = (item: T) => {
-    setQuery(textOf(item));
+    write(clearOnPick ? '' : textOf(item));
     setOpen(false);
+    setHighlighted(NONE);
     onPick(item);
   };
-  const type = (text: string) => {
-    setQuery(text);
-    setActive(0);
-    setOpen(true);
+  const walk = (step: number) => {
+    byKeyboard.current = true;
+    const from = active === NONE ? (step > 0 ? NONE : shown.length) : active;
+    setHighlighted((from + step + shown.length) % shown.length);
   };
   const press = (key: string) => {
-    if (key === 'Escape') {
-      setOpen(false);
+    if (key === 'Enter') {
+      if (listing && active !== NONE) pick(shown[active] as T);
       return true;
     }
-    if (key === 'Enter') {
-      if (listing) pick(shown[active] as T);
-      return listing;
+    if (key === 'Escape') {
+      setOpen(false);
+      return open;
     }
     if (key !== 'ArrowDown' && key !== 'ArrowUp') return false;
-    if (!open) setOpen(true);
-    else setActive((active + STEP[key] + shown.length) % shown.length);
+    if (!listing) setOpen(true);
+    else walk(key === 'ArrowDown' ? 1 : -1);
     return true;
   };
 
   return (
     <div class="search-combobox">
-      <label for={`${id}-input`}>{label}</label>
+      <label for={`${id}-input`}>
+        {label}
+        {hiddenLabel ? <span class="visually-hidden">{` ${hiddenLabel}`}</span> : null}
+      </label>
       <input
         id={`${id}-input`}
         class="control"
@@ -81,10 +112,17 @@ export function SearchCombobox<T>({
         aria-expanded={listing}
         aria-controls={`${id}-list`}
         aria-autocomplete="list"
-        aria-activedescendant={listing ? optionId(active) : undefined}
+        aria-activedescendant={listing && active !== NONE ? optionId(active) : undefined}
         value={query}
-        onInput={(event) => type(event.currentTarget.value)}
-        onFocus={() => setOpen(true)}
+        onInput={(event) => {
+          write(event.currentTarget.value);
+          setHighlighted(0);
+          setOpen(true);
+        }}
+        onFocus={() => {
+          setHighlighted(NONE);
+          setOpen(true);
+        }}
         onBlur={() => setOpen(false)}
         onKeyDown={(event) => {
           if (press(event.key)) event.preventDefault();
@@ -94,7 +132,7 @@ export function SearchCombobox<T>({
         class="search-combobox-list"
         id={`${id}-list`}
         role="listbox"
-        aria-label={label}
+        aria-label={hiddenLabel ? `${label} ${hiddenLabel}` : label}
         hidden={!listing}
       >
         {shown.map((item, index) => {
@@ -110,7 +148,10 @@ export function SearchCombobox<T>({
               aria-selected={keyOf(item) === selectedKey}
               data-active={index === active}
               onMouseDown={(event) => event.preventDefault()}
-              onMouseEnter={() => setActive(index)}
+              onMouseEnter={() => {
+                byKeyboard.current = false;
+                setHighlighted(index);
+              }}
               onClick={() => pick(item)}
             >
               {icon ? (
