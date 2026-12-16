@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.118.0](https://github.com/Endika/bedian/compare/v0.117.0...v0.118.0) (2026-12-16)
+
+
+### Features
+
+* let the gm sit at a free seat of their own table ([6904d25](https://github.com/Endika/bedian/commit/6904d254a67ca15ecad674ef0b64e9e966cdb7a8))
+
+
+### Bug Fixes
+
+* let the seated gm be looked from and tidy their own seat's copy ([921f83a](https://github.com/Endika/bedian/commit/921f83a1bdd1e44b4ac13d01d7295e405a74fec8))
+
 ## [0.117.0](https://github.com/Endika/bedian/compare/v0.116.0...v0.117.0) (2026-12-16)
 
 
