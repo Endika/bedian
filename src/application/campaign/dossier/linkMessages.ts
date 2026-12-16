@@ -7,7 +7,12 @@ const CLEANED_PATH = /^(encounters|scenes)\[(\d+)\]/;
 
 /** The notice for the encounters that were linked on opening, or null when none were. */
 export function linkedNotice(paths: readonly string[]): string | null {
-  const encounters = new Set(paths.map((path) => ENCOUNTER_PATH.exec(path)?.[1]));
+  const encounters = new Set(
+    paths.flatMap((path) => {
+      const match = ENCOUNTER_PATH.exec(path);
+      return match ? [match[1]] : [];
+    }),
+  );
   if (encounters.size === 0) return null;
   return encounters.size === 1
     ? 'Hemos enlazado 1 encuentro con su lugar o sus enemigos a partir del texto. Revisa y guarda.'
