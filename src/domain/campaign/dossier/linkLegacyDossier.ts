@@ -40,8 +40,9 @@ function foesOf(encounter: DossierEncounter, ids: Map<string, string | null>): D
   const counts = new Map<string, number>();
   for (const part of encounter.foes.split(FOE_SEPARATOR)) {
     const foe = parseFoePart(part);
-    const monsterId = foe && ids.get(squash(foe.name));
-    if (!foe || !monsterId) continue;
+    if (foe === null) continue;
+    const monsterId = ids.get(squash(foe.name));
+    if (!monsterId) continue;
     counts.set(monsterId, (counts.get(monsterId) ?? 0) + foe.count);
   }
   return [...counts]
