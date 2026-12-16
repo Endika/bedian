@@ -418,8 +418,9 @@ The text items of a reply are joined with a new line, and then:
   `refused:not_json`. Prose of the model never reaches the table.
 
 The reply carries `refused: true` only when the code refused the narration of some step; otherwise
-it has no `refused` key (a client that does not know the key, and one that gets none, read it as
-false).
+it has no `refused` key. The current client reads a missing key as false. A client from before
+the key existed reads an answer without it as it always did, but rejects one that carries
+`refused: true` (as an unreadable answer), and that happens only on a turn that was refused.
 
 The web app reads it with `GmGateway` (`src/infrastructure/supabase/supabaseGm.ts`), and
 `gmErrorMessage` has the text for each error.
