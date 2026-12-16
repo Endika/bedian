@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.121.1](https://github.com/Endika/bedian/compare/v0.121.0...v0.121.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ai:** tell an AI that is not available from a failure worth retrying ([214a6de](https://github.com/Endika/bedian/commit/214a6de31c29c9c19a117547d13b93ad8bc244ec))
+* **ai:** word a down bridge as a missing person and share the dev origin ([e73a62e](https://github.com/Endika/bedian/commit/e73a62e0c715fe2c0446cc1233c0287fd2c79c89))
+* **ai:** word a down bridge on its own and carry the spend cap of turns and proposals ([3834667](https://github.com/Endika/bedian/commit/3834667abee2ed167f6c8c861e10e027811a7d31))
+* **ai:** word the AI failures in the tavern voice and carry the cap of the companion drafts ([cdc8aa4](https://github.com/Endika/bedian/commit/cdc8aa4cacdecc8d67bddf2d8a484b2c7f181473))
+
 ## [0.121.0](https://github.com/Endika/bedian/compare/v0.120.0...v0.121.0) (2026-12-16)
 
 
