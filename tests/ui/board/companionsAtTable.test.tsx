@@ -296,6 +296,7 @@ describe('the panel over the board', () => {
     await within(panel()).findByRole('alert');
     fireEvent.click(within(panel()).getByRole('button', { name: 'Cerrar el aviso' }));
     expect(within(panel()).queryByRole('alert')).toBeNull();
+    expect(document.activeElement).toBe(toggle());
   });
 
   test('floats in the bar of the board, open on a wide screen, and folds', async () => {
@@ -621,5 +622,28 @@ describe('the host of the board', () => {
     view.rerender(host(false));
     expect(screen.getByTestId('stage')).toBe(stage);
     expect(within(stage).queryByRole('region', { name: 'Compañeros IA' })).toBeNull();
+  });
+
+  test('stops a round under way when the companions go away', async () => {
+    const { gm, requests, answer } = slowGm();
+    const seats = {
+      list: async () => ({ ok: true, value: [seat(1, ADA, 'Ada'), seat(2, BRUNO, 'Bruno')] }),
+    };
+    const services = { seats, gm } as unknown as Services;
+    const hostOf = (enabled: boolean, turn = 0) => (
+      <ServicesProvider services={services}>
+        <CompanionsAtTable campaignId="c" boardId={A} enabled={enabled} turn={turn}>
+          {(floating) => <div>{floating}</div>}
+        </CompanionsAtTable>
+      </ServicesProvider>
+    );
+    const view = render(hostOf(true));
+    await screen.findByRole('button', { name: 'Que actúe Ada' });
+    view.rerender(hostOf(true, 1));
+    await waitFor(() => expect(requests).toHaveLength(1));
+    view.rerender(hostOf(false, 1));
+    answer(0, say('Listo.'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(requests).toHaveLength(1);
   });
 });

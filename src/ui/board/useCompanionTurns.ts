@@ -89,6 +89,10 @@ export function useCompanionTurns({ campaignId, boardId, companions, auto, turn 
   }, [turn, auto, play, companions]);
 
   useEffect(() => {
+    if (boardId === null) stopAsked.current = true;
+  }, [boardId]);
+
+  useEffect(() => {
     if (notices.length === 0) return;
     const timer = setTimeout(() => setNotices([]), NOTICE_MS);
     return () => clearTimeout(timer);
