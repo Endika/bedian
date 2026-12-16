@@ -23,6 +23,36 @@ function draw(map: GridMap) {
 
 const named = (calls: Call[], name: string) => calls.filter((c) => c.name === name);
 
+describe('drawMinimap floor', () => {
+  test('a material is a flat cell of its colour, by day', () => {
+    const map = blankMap(10, 8);
+    const painted = { ...map, floor: map.floor.map((m, i) => (i === 11 || i === 12 ? 'sand' : m)) };
+    const calls = draw(painted);
+    const fill = calls.findIndex((c) => c.name === 'fill' && c.fillStyle === '#dcc58d');
+    expect(fill).toBeGreaterThan(-1);
+    const rects = calls
+      .slice(0, fill)
+      .filter((c) => c.name === 'rect')
+      .slice(-2);
+    expect(rects.map((c) => c.args)).toEqual([
+      [4, 4, 4, 4],
+      [8, 4, 4, 4],
+    ]);
+  });
+
+  test('one fill for each material, and none when there are none', () => {
+    const map = blankMap(10, 8);
+    const two = {
+      ...map,
+      floor: map.floor.map((m, i) => (i === 0 ? 'sand' : i === 1 ? 'wood' : m)),
+    };
+    const fills = (calls: Call[]) =>
+      calls.filter((c) => c.name === 'fill' && String(c.fillStyle).startsWith('#'));
+    expect(fills(draw(two)).map((c) => c.fillStyle)).toEqual(['#dcc58d', '#a2713f']);
+    expect(fills(draw(map))).toEqual([]);
+  });
+});
+
 describe('drawMinimap', () => {
   test('scales for the pixel ratio, clears and lays the ground over the whole frame', () => {
     const calls = draw(blankMap(10, 8));

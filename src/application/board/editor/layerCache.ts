@@ -1,5 +1,6 @@
 import type { Cell } from '../../../domain/board/edges';
-import type { GridMap, Zone } from '../../../domain/board/GridMap';
+import type { GridMap, Light, MapToken, Zone } from '../../../domain/board/GridMap';
+import { lightCell } from '../../../domain/board/lights';
 import type { Size, View, Window } from './viewport';
 
 /** Backing pixels the cache of the whole map may take; past it, only what is on the screen is cached. */
@@ -52,6 +53,7 @@ const sameStill = (a: GridMap, b: GridMap): boolean =>
   a.width === b.width &&
   a.height === b.height &&
   a.terrain === b.terrain &&
+  a.floor === b.floor &&
   a.edges === b.edges &&
   a.zones === b.zones &&
   a.tokens === b.tokens &&
@@ -119,6 +121,59 @@ const cellOf = (index: number, width: number): Cell => ({
   y: Math.floor(index / width),
 });
 
+const footprint = (map: GridMap, token: MapToken): number[] => {
+  const cells: number[] = [];
+  for (let y = token.y; y < token.y + token.size; y++) {
+    for (let x = token.x; x < token.x + token.size; x++) cells.push(y * map.width + x);
+  }
+  return cells;
+};
+
+/** The cells under the tokens and lights that were added, removed or changed, before and after. */
+function piecesCells(before: GridMap, after: GridMap): Set<number> {
+  const touched = new Set<number>();
+  const differing = <T>(a: readonly T[], b: readonly T[]) => [
+    ...a.filter((item) => !b.includes(item)).map((item) => [before, item] as const),
+    ...b.filter((item) => !a.includes(item)).map((item) => [after, item] as const),
+  ];
+  for (const [map, token] of differing(before.tokens, after.tokens)) {
+    for (const index of footprint(map, token)) touched.add(index);
+  }
+  const indexOf = (map: GridMap, light: Light): number => {
+    const at = lightCell(map, light);
+    return at.y * map.width + at.x;
+  };
+  for (const [map, light] of differing(before.lights, after.lights)) {
+    touched.add(indexOf(map, light));
+  }
+  for (const light of after.lights) {
+    const was = before.lights.find((one) => one.id === light.id);
+    if (was && indexOf(before, was) !== indexOf(after, light)) {
+      touched.add(indexOf(before, was)).add(indexOf(after, light));
+    }
+  }
+  return touched;
+}
+
+/**
+ * The zones whose label may have moved because a piece came or went: those with a touched cell, and,
+ * since a label takes the cells another zone's label did not, those that share cells with them.
+ */
+function zonesNear(zones: readonly Zone[], touched: ReadonlySet<number>): Zone[] {
+  const near = new Set(zones.filter((zone) => zone.cells.some((index) => touched.has(index))));
+  let grown = true;
+  while (grown) {
+    grown = false;
+    const cellsNear = new Set([...near].flatMap((zone) => zone.cells));
+    for (const zone of zones) {
+      if (near.has(zone) || !zone.cells.some((index) => cellsNear.has(index))) continue;
+      near.add(zone);
+      grown = true;
+    }
+  }
+  return [...near];
+}
+
 /** The cells whose look changed between two maps of the same size, or null when the size, the grid or the background changed, which touch every cell. */
 export function changedCells(before: GridMap, after: GridMap): Cell[] | null {
   const { width, height } = after;
@@ -128,6 +183,11 @@ export function changedCells(before: GridMap, after: GridMap): Cell[] | null {
   if (before.terrain !== after.terrain) {
     after.terrain.forEach((terrain, index) => {
       if (terrain !== before.terrain[index]) cells.push(cellOf(index, width));
+    });
+  }
+  if (before.floor !== after.floor) {
+    after.floor.forEach((material, index) => {
+      if (material !== before.floor[index]) cells.push(cellOf(index, width));
     });
   }
   if (before.edges !== after.edges) {
@@ -143,12 +203,12 @@ export function changedCells(before: GridMap, after: GridMap): Cell[] | null {
       cells.push({ x: Math.min(x, width - 1), y }, { x: Math.max(x - 1, 0), y });
     });
   }
-  const pieces = before.tokens !== after.tokens || before.lights !== after.lights;
-  if (before.zones !== after.zones || pieces) {
-    const changed = (zone: Zone, others: readonly Zone[]) => pieces || !others.includes(zone);
-    for (const zone of [...before.zones, ...after.zones]) {
-      const others = before.zones.includes(zone) ? after.zones : before.zones;
-      if (!changed(zone, others)) continue;
+  const touched = piecesCells(before, after);
+  if (before.zones !== after.zones || touched.size > 0) {
+    const old = new Set(before.zones);
+    const now = new Set(after.zones);
+    const moved = [...old, ...now].filter((zone) => !(old.has(zone) && now.has(zone)));
+    for (const zone of [...moved, ...zonesNear(after.zones, touched)]) {
       for (const index of zone.cells) cells.push(cellOf(index, width));
     }
   }
