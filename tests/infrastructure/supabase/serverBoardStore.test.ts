@@ -9,6 +9,7 @@ import {
   createServerBoardStore,
   createServerProfiles,
   createServerRoles,
+  createServerSeatHolders,
   type ServerBoardApi,
 } from '../../../src/infrastructure/supabase/serverBoardStore';
 import {
@@ -69,6 +70,7 @@ type Replies = {
   fog?: { data: { explored: string } | null; error: Error };
   member?: { data: { role: string } | null; error: Error };
   campaign?: { data: { profile_id: string } | null; error: Error };
+  seats?: { data: { id: string }[] | null; error: Error };
   rpc?: { data: unknown; error: Error };
 };
 
@@ -86,6 +88,10 @@ function fakeApi(replies: Replies) {
         calls.push(['eq', ...args]);
         return terminal === 'eq' && args[0] === 'board_id' ? reply(key)() : query;
       },
+      limit: (...args: unknown[]) => {
+        calls.push(['limit', ...args]);
+        return reply(key)();
+      },
       maybeSingle: reply(key),
     };
     return query;
@@ -96,6 +102,7 @@ function fakeApi(replies: Replies) {
       if (table === 'boards') return chain('board', 'maybeSingle');
       if (table === 'tokens') return chain('tokens', 'eq');
       if (table === 'fog') return chain('fog', 'maybeSingle');
+      if (table === 'campaign_seats') return chain('seats', 'maybeSingle');
       if (table === 'campaigns') return chain('campaign', 'maybeSingle');
       return chain('member', 'maybeSingle');
     },
@@ -690,6 +697,34 @@ describe('roleOf', () => {
     const { api } = fakeApi({ member: { data: null, error: { code: 'XX000' } } });
     await expect(createServerRoles(api).roleOf('c1', 'u1')).rejects.toThrow(
       'membership lookup failed',
+    );
+  });
+});
+
+describe('holdsSeat', () => {
+  const holds = async (replies: Replies) => {
+    const { api, calls } = fakeApi(replies);
+    return { held: await createServerSeatHolders(api).holdsSeat('c1', 'u1'), calls };
+  };
+
+  test('is whether the person has a seat in that campaign', async () => {
+    const found = await holds({ seats: { data: [{ id: 's1' }], error: null } });
+    expect(found.held).toBe(true);
+    expect(found.calls).toStrictEqual([
+      ['from', 'campaign_seats'],
+      ['select', 'id'],
+      ['eq', 'campaign_id', 'c1'],
+      ['eq', 'user_id', 'u1'],
+      ['limit', 1],
+    ]);
+    expect((await holds({ seats: { data: [], error: null } })).held).toBe(false);
+    expect((await holds({ seats: { data: null, error: null } })).held).toBe(false);
+  });
+
+  test('fails without a detail when the lookup does', async () => {
+    const { api } = fakeApi({ seats: { data: null, error: { code: 'XX000' } } });
+    await expect(createServerSeatHolders(api).holdsSeat('c1', 'u1')).rejects.toThrow(
+      'seat lookup failed',
     );
   });
 });

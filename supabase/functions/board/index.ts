@@ -13,6 +13,7 @@ import {
   createServerBoardStore,
   createServerProfiles,
   createServerRoles,
+  createServerSeatHolders,
   type ServerBoardApi,
 } from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
 import {
@@ -57,6 +58,7 @@ const library = createServerMapLibrary(admin);
 const ambientScripts = new Set((await loadAmbientScripts()).map(({ id }) => id));
 const store = createServerBoardStore(admin);
 const roles = createServerRoles(admin);
+const seatHolders = createServerSeatHolders(admin);
 const roster = createServerCastRoster(
   admin,
   createSrdRuleProfiles(createSrdProfileSource()),
@@ -110,6 +112,12 @@ Deno.serve(
     removeCopies: createRemoveCopiesHandler({ store, roles, visionFor }),
     disguise: createDisguiseHandler({ store, roles, visionFor }),
     reveal: createRevealHandler({ store, roles, visionFor }),
-    view: createViewHandler({ store, roles, visionFor, encode: { map: packMap, fog: encodeFog } }),
+    view: createViewHandler({
+      store,
+      roles,
+      seats: seatHolders,
+      visionFor,
+      encode: { map: packMap, fog: encodeFog },
+    }),
   }),
 );

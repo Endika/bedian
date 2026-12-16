@@ -150,6 +150,11 @@ export type CampaignRoles = {
   roleOf(campaignId: string, userId: string): Promise<BoardRole | null>;
 };
 
+export type SeatHolders = {
+  /** Whether a person holds a person seat of the campaign, whatever their role in it. */
+  holdsSeat(campaignId: string, userId: string): Promise<boolean>;
+};
+
 export type CampaignProfiles = {
   /** The rule profile of a campaign, or null if there is no such campaign. */
   profileOf(campaignId: string): Promise<string | null>;

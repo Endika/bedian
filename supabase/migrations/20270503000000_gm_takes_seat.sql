@@ -56,6 +56,8 @@ begin
     raise exception 'invalid invitation' using errcode = '22023';
   end if;
   hash := pg_catalog.sha256(convert_to(p_token, 'UTF8'));
+  -- Seat before invitation, the order create_invite, release_seat and remove_seat lock in, so a
+  -- gm re-inviting while someone accepts waits instead of deadlocking.
   select * into seat from public.campaign_seats
   where id = (select i.seat_id from public.campaign_invites i where i.token_hash = hash)
   for update;

@@ -15,6 +15,7 @@ import type {
   LoadedBoard,
   PlaceFailure,
   PlaceResult,
+  SeatHolders,
   WriteFailure,
   WriteResult,
 } from '../../server/board/ports';
@@ -73,6 +74,16 @@ export type ServerBoardApi = {
         value: string,
       ): {
         eq(column: 'user_id', value: string): { maybeSingle(): Reply<{ role: string }> };
+      };
+    };
+  };
+  from(table: 'campaign_seats'): {
+    select(columns: 'id'): {
+      eq(
+        column: 'campaign_id',
+        value: string,
+      ): {
+        eq(column: 'user_id', value: string): { limit(count: 1): Reply<{ id: string }[]> };
       };
     };
   };
@@ -368,6 +379,21 @@ export function createServerRoles(api: ServerBoardApi): CampaignRoles {
         .maybeSingle();
       if (error) throw new Error('membership lookup failed');
       return data?.role === 'gm' || data?.role === 'player' ? data.role : null;
+    },
+  };
+}
+
+export function createServerSeatHolders(api: ServerBoardApi): SeatHolders {
+  return {
+    async holdsSeat(campaignId, userId) {
+      const { data, error } = await api
+        .from('campaign_seats')
+        .select('id')
+        .eq('campaign_id', campaignId)
+        .eq('user_id', userId)
+        .limit(1);
+      if (error) throw new Error('seat lookup failed');
+      return (data?.length ?? 0) > 0;
     },
   };
 }

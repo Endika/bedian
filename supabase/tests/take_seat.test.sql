@@ -1,5 +1,5 @@
 begin;
-select plan(29);
+select plan(33);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -73,6 +73,17 @@ set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","r
 select lives_ok($$ select public.leave_seat(current_setting('t.seat1')::uuid) $$, 'the gm leaves once more');
 select throws_ok($$ select public.take_seat(current_setting('t.seat4')::uuid) $$, '22023', null, 'an occupied seat refuses the gm');
 
+-- a used invitation stays on its seat when the gm sits there: only the open ones go
+set local request.jwt.claims = '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}';
+select lives_ok($$ select public.leave_seat(current_setting('t.seat4')::uuid) $$, 'bob leaves the seat his invitation filled');
+set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}';
+select lives_ok($$ select public.take_seat(current_setting('t.seat4')::uuid) $$, 'the gm sits there');
+reset role;
+select is((select count(*)::int from public.campaign_invites where seat_id = current_setting('t.seat4')::uuid and used_at is not null), 1, 'and the used invitation of that seat is kept');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}';
+select lives_ok($$ select public.leave_seat(current_setting('t.seat4')::uuid) $$, 'and leaves it again');
+
 -- the gm opening an invitation of their own table is told, and the invitation is not spent
 select throws_ok($$ select public.accept_invite(current_setting('t.tok2')) $$, 'BD001', 'own_campaign', 'the gm opening their own invitation is told so');
 select throws_ok($$ select public.accept_invite('nope') $$, '22023', 'invalid invitation', 'a made-up token still gives the usual answer');
@@ -84,7 +95,7 @@ set local request.jwt.claims = '{"sub":"eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee","r
 select throws_ok($$ select public.take_seat(current_setting('t.seat2')::uuid) $$, '42501', null, 'the gm of another table cannot use it');
 
 reset role;
-select is((select count(*)::int from public.campaign_invites where used_at is not null), 1, 'only bob''s acceptance spent an invitation');
+select is((select count(*)::int from public.campaign_invites i join public.campaign_seats s on s.id = i.seat_id where s.campaign_id = 'a0000000-0000-0000-0000-000000000001' and i.used_at is not null), 1, 'only bob''s acceptance spent an invitation');
 select is((select count(*)::int from public.campaign_invites where seat_id = current_setting('t.seat2')::uuid and used_at is null), 1, 'and the gm''s refusal left theirs open');
 
 select * from finish();

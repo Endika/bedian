@@ -103,7 +103,14 @@ export function Join() {
 
   return (
     <div class="page-narrow">
-      <PageHeader title={TITLE} lead="Hay una plaza esperándote. Pulsa para sentarte a la mesa." />
+      {refused ? (
+        <PageHeader title={TITLE} />
+      ) : (
+        <PageHeader
+          title={TITLE}
+          lead="Hay una plaza esperándote. Pulsa para sentarte a la mesa."
+        />
+      )}
       <div class="panel">
         <div role="alert">
           {error === null ? null : (

@@ -111,7 +111,7 @@ select throws_ok(
 );
 reset role;
 select is(
-  (select count(*)::int from public.campaign_invites where used_at is not null),
+  (select count(*)::int from public.campaign_invites i join public.campaign_seats st on st.id = i.seat_id where st.campaign_id = 'a0000000-0000-0000-0000-000000000001' and i.used_at is not null),
   0,
   'and the refused invitation stays unused'
 );

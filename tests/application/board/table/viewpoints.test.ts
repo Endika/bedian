@@ -51,6 +51,16 @@ describe('where the game master may look from', () => {
     expect(viewpointOptions([seat({ characters: spare })])).toHaveLength(2);
   });
 
+  test('includes the game master themselves once they sit with a character, and looks from there', () => {
+    const mine = seat({ userId: 'gm1', displayName: 'Ana', isMe: true });
+    expect(viewpointOptions([mine]).at(-1)).toStrictEqual({
+      value: 'gm1',
+      label: 'Aldara (Ana)',
+    });
+    expect(activeViewer('gm', 'gm1', [mine])).toBe('gm1');
+    expect(activeViewer('gm', 'gm1', [])).toBe('gm');
+  });
+
   test('leaves out free and AI seats and people without a character', () => {
     expect(
       viewpointOptions([seat({ userId: null, displayName: null }), seat({ characters: [] })]),
