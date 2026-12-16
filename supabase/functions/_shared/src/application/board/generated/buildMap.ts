@@ -1,6 +1,6 @@
 // Generated from src/application/board/generated/buildMap.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { assertGridMap } from '../../../domain/board/assertGridMap.ts';
-import { edgeBetween, horizontalIndex, verticalIndex } from '../../../domain/board/edges.ts';
+import { edgeBetween } from '../../../domain/board/edges.ts';
 import {
   type Edge,
   type GridMap,
@@ -70,18 +70,16 @@ export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
   const border = (a: number, b: number): Edge => (a === b ? NONE : WALL);
 
   const blank = blankMap(width, height);
-  const horizontal: Edge[] = [...blank.edges.horizontal];
-  const vertical: Edge[] = [...blank.edges.vertical];
-  for (let y = 0; y <= height; y++) {
-    for (let x = 0; x < width; x++) {
-      horizontal[horizontalIndex(width, x, y)] = border(ownerAt(x, y - 1), ownerAt(x, y));
-    }
-  }
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x <= width; x++) {
-      vertical[verticalIndex(width, x, y)] = border(ownerAt(x - 1, y), ownerAt(x, y));
-    }
-  }
+  const horizontal: Edge[] = blank.edges.horizontal.map((_, index) => {
+    const x = index % width;
+    const y = Math.floor(index / width);
+    return border(ownerAt(x, y - 1), ownerAt(x, y));
+  });
+  const vertical: Edge[] = blank.edges.vertical.map((_, index) => {
+    const x = index % (width + 1);
+    const y = Math.floor(index / (width + 1));
+    return border(ownerAt(x - 1, y), ownerAt(x, y));
+  });
   for (const { from, to, state } of plan.doors) {
     const walls = sharedWall(
       rooms.find((room) => room.id === from) as PlanRoom,
