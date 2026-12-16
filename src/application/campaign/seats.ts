@@ -52,3 +52,17 @@ export function castableIn(
   const cast = new Set(seats.flatMap(({ characters }) => characters.map(({ id }) => id)));
   return castable.filter(({ seatId, characterId }) => seatId === seat.id && !cast.has(characterId));
 }
+
+/** Whether the person at this seat still has to pick their character: the gm casts their own seat like any other. */
+export function needsOwnCharacter(seat: Seat, isGm: boolean): boolean {
+  return !isGm && seat.isMe && seat.controller === 'player' && seat.characters.length === 0;
+}
+
+/** What the person may still pick: their sheets that no seat of the table plays. */
+export function pickableIn<Sheet extends { id: string }>(
+  sheets: readonly Sheet[],
+  seats: readonly Pick<Seat, 'characters'>[],
+): Sheet[] {
+  const cast = new Set(seats.flatMap(({ characters }) => characters.map(({ id }) => id)));
+  return sheets.filter(({ id }) => !cast.has(id));
+}

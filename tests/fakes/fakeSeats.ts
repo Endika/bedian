@@ -100,6 +100,19 @@ export function createFakeSeatStore(options: FakeSeatsOptions): FakeSeatStore {
         principal,
       }));
 
+  const cast = (seat: SeatRow, player: string | null, characterId: string): SeatResult<null> => {
+    if (player === null || characters.ownerOf(characterId) !== player) return NOT_ALLOWED;
+    if (characters.profileOf(characterId) !== campaigns.profileOf(seat.campaignId)) return INVALID;
+    const elsewhere = inCampaign(seat.campaignId).some(
+      (other) => other.id !== seat.id && other.cast.some((one) => one.characterId === characterId),
+    );
+    if (elsewhere) return INVALID;
+    if (!seat.cast.some((one) => one.characterId === characterId)) {
+      seat.cast.push({ characterId, principal: seat.cast.length === 0 });
+    }
+    return NOTHING;
+  };
+
   return {
     calls,
     advance: (milliseconds) => {
@@ -198,20 +211,16 @@ export function createFakeSeatStore(options: FakeSeatsOptions): FakeSeatStore {
           call('assignCharacter', () => {
             const seat = seats.get(seatId);
             if (!seat || !gmOf(seat.campaignId)) return NOT_ALLOWED;
-            const player = seat.controller === 'ai' ? userId : seat.userId;
-            if (player === null || characters.ownerOf(characterId) !== player) return NOT_ALLOWED;
-            if (characters.profileOf(characterId) !== campaigns.profileOf(seat.campaignId)) {
-              return INVALID;
+            return cast(seat, seat.controller === 'ai' ? userId : seat.userId, characterId);
+          }),
+
+        pickCharacter: (seatId, characterId) =>
+          call('pickCharacter', () => {
+            const seat = seats.get(seatId);
+            if (seat?.controller !== 'player' || seat.userId !== userId) {
+              return NOT_ALLOWED;
             }
-            const elsewhere = inCampaign(seat.campaignId).some(
-              (other) =>
-                other.id !== seat.id && other.cast.some((one) => one.characterId === characterId),
-            );
-            if (elsewhere) return INVALID;
-            if (!seat.cast.some((one) => one.characterId === characterId)) {
-              seat.cast.push({ characterId, principal: seat.cast.length === 0 });
-            }
-            return NOTHING;
+            return seat.cast.length > 0 ? INVALID : cast(seat, userId, characterId);
           }),
 
         unassignCharacter: (seatId, characterId) =>

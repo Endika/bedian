@@ -85,6 +85,11 @@ export function seatsApiOverStore(store: FakeSeatStore, userId: string): Supabas
           await seats.assignCharacter(args.p_seat as string, args.p_character as string),
           {},
         );
+      case 'pick_seat_character':
+        return reply(
+          await seats.pickCharacter(args.p_seat as string, args.p_character as string),
+          {},
+        );
       case 'unassign_seat_character':
         return reply(
           await seats.unassignCharacter(args.p_seat as string, args.p_character as string),

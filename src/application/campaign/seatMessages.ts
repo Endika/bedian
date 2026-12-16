@@ -23,3 +23,13 @@ export const MISSING_INVITE_MESSAGE =
   'Este enlace no trae ninguna invitación: está incompleto. Pide a quien dirige la mesa que te lo envíe otra vez.';
 
 export const FULL_TABLE_MESSAGE = `La mesa está llena: ${SEAT_LIMIT} plazas es el máximo. Quita una para añadir otra.`;
+
+export const PICK_TITLE = 'Elige tu personaje';
+export const PICK_LEAD =
+  'Tu plaza aún no tiene personaje. Elige una de tus fichas o crea una nueva; quien dirige la mesa podrá cambiarla después.';
+export const PICK_NONE =
+  'No tienes ninguna ficha disponible para esta mesa. Crea una y volverás aquí con ella elegida.';
+export const PICK_CREATE = 'Crear uno nuevo';
+export const PICK_LOAD_ERROR =
+  'No he podido abrir tus personajes. Comprueba tu conexión e inténtalo de nuevo.';
+export const pickedMessage = (name: string) => `${name} ya juega en tu plaza.`;
