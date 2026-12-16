@@ -70,8 +70,8 @@ export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
   const border = (a: number, b: number): Edge => (a === b ? NONE : WALL);
 
   const blank = blankMap(width, height);
-  const horizontal: Edge[] = [];
-  const vertical: Edge[] = [];
+  const horizontal: Edge[] = [...blank.edges.horizontal];
+  const vertical: Edge[] = [...blank.edges.vertical];
   for (let y = 0; y <= height; y++) {
     for (let x = 0; x < width; x++) {
       horizontal[horizontalIndex(width, x, y)] = border(ownerAt(x, y - 1), ownerAt(x, y));
