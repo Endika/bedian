@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.118.1](https://github.com/Endika/bedian/compare/v0.118.0...v0.118.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **board:** cut each light's glow to the cells it reaches ([d079ce0](https://github.com/Endika/bedian/commit/d079ce0067b7ae821c64383963d85f1cc4429775))
+* **board:** keep glow reach light on memory and wide enough for the flicker ([97d4ba9](https://github.com/Endika/bedian/commit/97d4ba9f4fac50996023be5bbfb7bbf3f9a1e6e7))
+
 ## [0.118.0](https://github.com/Endika/bedian/compare/v0.117.0...v0.118.0) (2026-12-16)
 
 
