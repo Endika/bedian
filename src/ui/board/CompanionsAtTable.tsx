@@ -18,6 +18,8 @@ type Props = {
   campaignId: string;
   /** The board the group plays on; none while the game master has not taken the group to one. */
   boardId: string | null;
+  /** Whether this table has companions at all: when it has not, the panel is not given and nothing runs. */
+  enabled: boolean;
   /** Goes up by one each time a person finishes a turn. */
   turn: number;
   /** The board, given the panel to float over it: this stays mounted when another board is shown. */
@@ -128,7 +130,7 @@ function Panel(props: PanelProps) {
         type="button"
         class="button button-quiet table-companions-toggle"
         aria-expanded={open}
-        aria-controls="companions-body"
+        aria-controls={open ? 'companions-body' : undefined}
         onClick={onToggle}
       >
         Compañeros IA
@@ -147,9 +149,14 @@ function Panel(props: PanelProps) {
           ))}
         </div>
         {error === null ? null : (
-          <p class="form-error" role="alert">
-            {error}
-          </p>
+          <div class="table-companions-error">
+            <p class="form-error" role="alert">
+              {error}
+            </p>
+            <button type="button" class="button button-quiet" onClick={turns.dismissError}>
+              Cerrar el aviso
+            </button>
+          </div>
         )}
         {open ? (
           <div class="table-companions-body" id="companions-body">
@@ -167,11 +174,17 @@ const stopEvent = (event: Event) => event.stopPropagation();
  * What the game master of a table played by the AI has for its companions: who they are, when they
  * play, and what they told. The turns are one per table, whichever board the game master looks at.
  */
-export function CompanionsAtTable({ campaignId, boardId, turn, children }: Props) {
-  const seats = useSeats(campaignId, true, REFRESH_MS);
+export function CompanionsAtTable({ campaignId, boardId, enabled, turn, children }: Props) {
+  const seats = useSeats(campaignId, enabled, REFRESH_MS);
   const companions = tableCompanions(seats);
   const [auto, setAuto] = useState(() => readAutoCompanions(browserStorage(), campaignId));
-  const turns = useCompanionTurns({ campaignId, boardId, companions, auto, turn });
+  const turns = useCompanionTurns({
+    campaignId,
+    boardId: enabled ? boardId : null,
+    companions,
+    auto,
+    turn,
+  });
   const [open, setOpen] = useState(opensWide);
   const [read, setRead] = useState(0);
 
@@ -184,16 +197,18 @@ export function CompanionsAtTable({ campaignId, boardId, turn, children }: Props
     rememberAutoCompanions(browserStorage(), campaignId, on);
   };
   return children(
-    <Panel
-      campaignId={campaignId}
-      hasBoard={boardId !== null}
-      companions={companions}
-      auto={auto}
-      onAuto={choose}
-      turns={turns}
-      open={open}
-      unread={open ? 0 : turns.finished - read}
-      onToggle={toggle}
-    />,
+    !enabled ? null : (
+      <Panel
+        campaignId={campaignId}
+        hasBoard={boardId !== null}
+        companions={companions}
+        auto={auto}
+        onAuto={choose}
+        turns={turns}
+        open={open}
+        unread={open ? 0 : turns.finished - read}
+        onToggle={toggle}
+      />
+    ),
   );
 }

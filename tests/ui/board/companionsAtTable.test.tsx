@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type {
   CompanionTurnRequest,
@@ -7,8 +7,11 @@ import type {
 } from '../../../src/application/ai/GmGateway';
 import type { Seat } from '../../../src/application/campaign/CampaignSeats';
 import { autoCompanionsKey } from '../../../src/application/campaign/companionTable/autoCompanions';
+import type { Services } from '../../../src/application/services';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
+import { CompanionsAtTable } from '../../../src/ui/board/CompanionsAtTable';
 import { NOTICE_MS } from '../../../src/ui/board/useCompanionTurns';
+import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { createFakeGm } from '../../fakes/fakeGm';
 import { recordingContext } from '../maps/fakeContext';
@@ -278,6 +281,23 @@ describe('a refused answer', () => {
 });
 
 describe('the panel over the board', () => {
+  test('points to its body only while the body is there', async () => {
+    await table();
+    await screen.findByRole('button', { name: 'Que actúe Ada' });
+    expect(toggle().getAttribute('aria-controls')).toBe('companions-body');
+    fold();
+    expect(toggle().hasAttribute('aria-controls')).toBe(false);
+  });
+
+  test('lets a failed turn be dismissed', async () => {
+    const gm = createFakeGm([], [{ ok: false, error: 'out_of_budget' }]);
+    await table({ gm });
+    await ask('Ada');
+    await within(panel()).findByRole('alert');
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Cerrar el aviso' }));
+    expect(within(panel()).queryByRole('alert')).toBeNull();
+  });
+
   test('floats in the bar of the board, open on a wide screen, and folds', async () => {
     await table();
     await screen.findByRole('button', { name: 'Que actúe Ada' });
@@ -577,5 +597,29 @@ describe('without a board for the group', () => {
     });
     expect(await screen.findByText(/lleva primero al grupo a un tablero/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Que actúe/ })).toBeNull();
+  });
+});
+
+describe('the host of the board', () => {
+  const noSeats = { list: async () => ({ ok: true, value: [] }) };
+
+  const host = (enabled: boolean) => (
+    <ServicesProvider services={{ seats: noSeats, gm: createFakeGm() } as unknown as Services}>
+      <CompanionsAtTable campaignId="c" boardId={A} enabled={enabled} turn={0}>
+        {(floating) => <div data-testid="stage">{floating}</div>}
+      </CompanionsAtTable>
+    </ServicesProvider>
+  );
+
+  test('keeps the stage it wraps when companions come and go', async () => {
+    const view = render(host(false));
+    const stage = screen.getByTestId('stage');
+    expect(within(stage).queryByRole('region', { name: 'Compañeros IA' })).toBeNull();
+    view.rerender(host(true));
+    expect(await within(stage).findByRole('region', { name: 'Compañeros IA' })).toBeTruthy();
+    expect(screen.getByTestId('stage')).toBe(stage);
+    view.rerender(host(false));
+    expect(screen.getByTestId('stage')).toBe(stage);
+    expect(within(stage).queryByRole('region', { name: 'Compañeros IA' })).toBeNull();
   });
 });

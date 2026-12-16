@@ -703,13 +703,47 @@
   }
 }
 
-.table-companions-pop[data-quiet='true'],
-.table-board-stage:has(.table-placing-bar) .table-companions-pop {
+.table-companions-pop[data-quiet='true'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.table-board-stage:has(.table-placing-bar) .table-companions-body {
   display: none;
 }
 
-.table-companions-status:empty {
-  display: none;
+.table-companions-error {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+
+/* Under its button, so it leaves the minimap at the right alone; with the pieces panel open the button is behind it, so it sits by the panel. */
+@media (min-width: 40.0625rem) {
+  .table-companions {
+    position: relative;
+  }
+
+  .table-companions-pop {
+    right: auto;
+    left: 0;
+  }
+
+  .table-board-stage:has(.table-pieces) .table-companions {
+    position: static;
+  }
+
+  .table-board-stage:has(.table-pieces) .table-companions-pop {
+    left: calc(16rem + var(--space-2));
+    width: min(22rem, 100% - 16.5rem);
+  }
 }
 
 .table-companions-status {
