@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MapSummary } from '../../../application/board/MapRepository';
 import { mapErrorMessage } from '../../../application/board/messages';
-import { libraryFullMessage } from '../../../application/campaign/dossier/placeMap';
+import type { GeneratedMap } from '../../../application/campaign/dossier/CampaignWriter';
+import { libraryFullMessage, type Shelf } from '../../../application/campaign/dossier/placeMap';
+import {
+  cancelledButKeptMessage,
+  unsavedMapMessage,
+} from '../../../application/campaign/dossier/placeMapMessages';
 import { mapWriterErrorMessage } from '../../../application/campaign/dossier/writerMessages';
 import { createWriterRun } from '../../../application/campaign/writerRun';
 import { useServices } from '../../services/ServicesProvider';
@@ -11,15 +16,23 @@ export const CANCELLED_MESSAGE =
 
 export type MapNotice = { kind: 'failed' | 'cancelled'; text: string };
 
+/** A map the AI drew that the library has not kept yet. */
+type Unsaved = { placeId: string; id: string; generated: GeneratedMap };
+
+type Handlers = {
+  /** The map is in the library: it belongs to `placeId`. */
+  onMade(placeId: string, map: MapSummary): void;
+  /** The map is in the library but nobody is waiting for it any more. */
+  onStray(map: MapSummary): void;
+};
+
 /**
  * Asks the AI for the map of a place and, when it arrives, keeps it in the map library and says which
  * map it is. One request at a time; the person may stop waiting. Nothing is asked when the library is
- * full, so that a map that would not fit is never paid for.
+ * full, so that a map that would not fit is never paid for, and a map that was drawn but could not
+ * be kept stays here to try again.
  */
-export function useMapGeneration(
-  campaignId: string,
-  onMade: (placeId: string, map: MapSummary) => void,
-) {
+export function useMapGeneration(campaignId: string, shelf: Shelf, { onMade, onStray }: Handlers) {
   const { writer, maps } = useServices();
   const run = useMemo(
     () => createWriterRun((request: string) => writer.draftMap({ campaignId, request })),
@@ -28,9 +41,17 @@ export function useMapGeneration(
   const [working, setWorking] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [notice, setNotice] = useState<MapNotice | null>(null);
-  const checking = useRef(false);
+  const [unsaved, setUnsaved] = useState<Unsaved | null>(null);
+  /** The call in charge of the screen; a call that is no longer it has been cancelled and must change nothing. */
+  const current = useRef<object | null>(null);
 
-  useEffect(() => () => run.cancel(), [run]);
+  useEffect(
+    () => () => {
+      current.current = null;
+      run.cancel();
+    },
+    [run],
+  );
 
   useEffect(() => {
     if (working === null) return;
@@ -38,9 +59,55 @@ export function useMapGeneration(
     return () => clearInterval(timer);
   }, [working]);
 
-  const fail = (text: string) => {
+  const begin = (placeId: string): object => {
+    const mine = {};
+    current.current = mine;
+    setNotice(null);
+    setUnsaved(null);
+    setSeconds(0);
+    setWorking(placeId);
+    return mine;
+  };
+
+  /** Frees the screen if `mine` still has it. */
+  const end = (mine: object, text: string | null): boolean => {
+    if (current.current !== mine) return false;
+    current.current = null;
     setWorking(null);
-    setNotice({ kind: 'failed', text });
+    if (text !== null) setNotice({ kind: 'failed', text });
+    return true;
+  };
+
+  const keep = async (mine: object, pending: Unsaved) => {
+    const { name, map } = pending.generated;
+    const stored = await maps.create({ id: pending.id, name, map });
+    if (!stored.ok) {
+      if (end(mine, unsavedMapMessage(mapErrorMessage(stored.error)))) setUnsaved(pending);
+      return;
+    }
+    const saved: MapSummary = {
+      id: pending.id,
+      name,
+      width: map.width,
+      height: map.height,
+      updatedAt: stored.value.updatedAt,
+    };
+    if (end(mine, null)) {
+      onMade(pending.placeId, saved);
+      return;
+    }
+    if (current.current === null) {
+      setNotice({ kind: 'cancelled', text: cancelledButKeptMessage(name) });
+    }
+    onStray(saved);
+  };
+
+  const guarded = async (mine: object, task: () => Promise<void>) => {
+    try {
+      await task();
+    } catch {
+      end(mine, mapWriterErrorMessage({ ok: false, error: 'unknown' }));
+    }
   };
 
   return {
@@ -48,35 +115,35 @@ export function useMapGeneration(
     working,
     seconds,
     notice,
+    /** Whether a map was drawn that the library has not kept. */
+    unsaved: unsaved !== null,
     say: (text: string) => setNotice({ kind: 'failed', text }),
     async ask(placeId: string, request: string) {
-      if (run.busy || checking.current) return;
-      checking.current = true;
-      setNotice(null);
-      setSeconds(0);
-      setWorking(placeId);
-      const full = await libraryFullMessage(maps);
-      if (!checking.current) return;
-      checking.current = false;
-      if (full !== null) return fail(full);
-      const outcome = await run.start(request);
-      if (outcome === null || outcome.kind === 'ignored') return;
-      if (outcome.kind === 'failed') return fail(mapWriterErrorMessage(outcome.failure));
-      const { name, map } = outcome.value;
-      const id = crypto.randomUUID();
-      const stored = await maps.create({ id, name, map });
-      if (!stored.ok) return fail(mapErrorMessage(stored.error));
-      setWorking(null);
-      onMade(placeId, {
-        id,
-        name,
-        width: map.width,
-        height: map.height,
-        updatedAt: stored.value.updatedAt,
+      if (current.current !== null) return;
+      const mine = begin(placeId);
+      await guarded(mine, async () => {
+        const full = await libraryFullMessage(shelf, maps);
+        if (current.current !== mine) return;
+        if (full !== null) {
+          end(mine, full);
+          return;
+        }
+        const outcome = await run.start(request);
+        if (outcome === null || outcome.kind === 'ignored') return;
+        if (outcome.kind === 'failed') {
+          end(mine, mapWriterErrorMessage(outcome.failure));
+          return;
+        }
+        await keep(mine, { placeId, id: crypto.randomUUID(), generated: outcome.value });
       });
     },
+    async retrySave() {
+      if (current.current !== null || unsaved === null) return;
+      const mine = begin(unsaved.placeId);
+      await guarded(mine, () => keep(mine, unsaved));
+    },
     cancel() {
-      checking.current = false;
+      current.current = null;
       run.cancel();
       setWorking(null);
       setNotice({ kind: 'cancelled', text: CANCELLED_MESSAGE });

@@ -15,3 +15,14 @@ export const unlinkedMessage = 'Se ha quitado el enlace al mapa. El mapa sigue e
 
 export const SAVE_WAITS_FOR_MAP_MESSAGE =
   'El máster aún está dibujando un mapa: espera a que termine, o cancela la espera, para guardar.';
+
+export const orphanMapMessage = (mapName: string): string =>
+  `El mapa «${mapName}» se ha guardado en tu mapoteca, pero el lugar ya no está en el dosier: queda sin enlazar.`;
+
+export const cancelledButKeptMessage = (mapName: string): string =>
+  `Has cancelado la espera, pero el mapa «${mapName}» ya se había guardado en tu mapoteca: queda sin enlazar a ningún lugar.`;
+
+export const unsavedMapMessage = (reason: string): string =>
+  `El mapa está dibujado, pero no se ha guardado. ${reason} Puedes reintentar el guardado sin volver a pedirlo a la IA.`;
+
+export const RETRY_SAVE_LABEL = 'Reintentar guardar el mapa';

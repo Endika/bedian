@@ -23,6 +23,7 @@ import { creaturesOrNone } from '../../../application/campaign/dossier/openDossi
 import { overwriteDossier } from '../../../application/campaign/dossier/overwriteDossier';
 import {
   madeMessage,
+  orphanMapMessage,
   pickedMessage,
   SAVE_WAITS_FOR_MAP_MESSAGE,
   unlinkedMessage,
@@ -147,11 +148,20 @@ export function DossierEditor({
   const [focus, setFocus] = useState<{ id: string } | null>(null);
   const bar = useRef<HTMLDivElement>(null);
   const library = useMapShelf();
-  const maps = useMapGeneration(campaignId, (placeId, map) => {
-    dispatch({ type: 'set-place-map', id: placeId, mapId: map.id });
-    library.added(map);
-    setHeard(madeMessage(map.name));
-    setFocus({ id: mapButtonId('open', placeId) });
+  const draftNow = useRef(state.draft);
+  draftNow.current = state.draft;
+  const maps = useMapGeneration(campaignId, library.shelf, {
+    onMade: (placeId, map) => {
+      library.added(map);
+      if (!draftNow.current.places.some((place) => place.id === placeId)) {
+        setHeard(orphanMapMessage(map.name));
+        return;
+      }
+      dispatch({ type: 'set-place-map', id: placeId, mapId: map.id });
+      setHeard(madeMessage(map.name));
+      setFocus({ id: mapButtonId('open', placeId) });
+    },
+    onStray: library.added,
   });
   const dirty = isDirty(state);
   const waiting = offered !== null || conflict !== null || removing !== null;
@@ -565,7 +575,9 @@ export function DossierEditor({
               working={maps.working !== null}
               seconds={maps.seconds}
               notice={maps.notice}
+              unsaved={maps.unsaved}
               onCancel={maps.cancel}
+              onRetry={maps.retrySave}
             />
             {size ? <p class="form-note">{size}</p> : null}
             {draftKept ? null : <p class="form-note">{DRAFT_LOST_MESSAGE}</p>}

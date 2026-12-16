@@ -9,6 +9,7 @@ import { mapErrorMessage } from '../../../../src/application/board/messages';
 import {
   libraryFullMessage,
   placeMapState,
+  type Shelf,
 } from '../../../../src/application/campaign/dossier/placeMap';
 
 const summary = (n: number): MapSummary => ({
@@ -45,29 +46,36 @@ describe('mapTotal', () => {
 });
 
 describe('libraryFullMessage', () => {
-  const library = (maps: number, unreadable = 0): MapRepository =>
-    ({
-      list: async () => ({
-        ok: true,
-        value: {
-          maps: Array.from({ length: maps }, (_, n) => summary(n)),
-          unreadableIds: Array.from({ length: unreadable }, (_, n) => `bad-${n}`),
-        },
-      }),
-    }) as unknown as MapRepository;
+  const ready = (total: number): Shelf => ({ status: 'ready', maps: [], total });
+  const outlineOf = (total: number) => ({
+    outline: async () => ({ ok: true, value: { maps: [], total } }),
+  });
+  const never = {
+    outline: async () => {
+      throw new Error('the library must not be read when the shelf is there');
+    },
+  } as unknown as MapRepository;
 
-  test('says nothing while there is room for one more', async () => {
-    expect(await libraryFullMessage(library(0))).toBeNull();
-    expect(await libraryFullMessage(library(MAP_LIMIT - 1))).toBeNull();
+  test('goes by the shelf when it is there, and does not read the library', async () => {
+    expect(await libraryFullMessage(ready(0), never)).toBeNull();
+    expect(await libraryFullMessage(ready(MAP_LIMIT - 1), never)).toBeNull();
+    expect(await libraryFullMessage(ready(MAP_LIMIT), never)).toBe(mapErrorMessage('too_many'));
+    expect(await libraryFullMessage(ready(MAP_LIMIT + 1), never)).toBe(mapErrorMessage('too_many'));
   });
 
-  test('says the library is full at the limit, and counts the unreadable maps', async () => {
-    expect(await libraryFullMessage(library(MAP_LIMIT))).toBe(mapErrorMessage('too_many'));
-    expect(await libraryFullMessage(library(MAP_LIMIT - 1, 1))).toBe(mapErrorMessage('too_many'));
-  });
+  test.each([[{ status: 'loading' }], [{ status: 'failed', message: 'x' }]] as const)(
+    'reads the outline of the library when the shelf is %o',
+    async (shelf) => {
+      const at = (total: number) => outlineOf(total) as unknown as MapRepository;
+      expect(await libraryFullMessage(shelf, at(MAP_LIMIT - 1))).toBeNull();
+      expect(await libraryFullMessage(shelf, at(MAP_LIMIT))).toBe(mapErrorMessage('too_many'));
+    },
+  );
 
   test('says why the library could not be read', async () => {
-    const broken = { list: async () => ({ ok: false, error: 'network' }) } as MapRepository;
-    expect(await libraryFullMessage(broken)).toBe(mapErrorMessage('network'));
+    const broken = { outline: async () => ({ ok: false, error: 'network' }) } as MapRepository;
+    expect(await libraryFullMessage({ status: 'loading' }, broken)).toBe(
+      mapErrorMessage('network'),
+    );
   });
 });

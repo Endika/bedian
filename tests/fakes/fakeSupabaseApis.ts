@@ -12,7 +12,11 @@ import type {
   CharacterRow,
   SupabaseCharactersApi,
 } from '../../src/infrastructure/supabase/supabaseCharacters';
-import type { MapRow, SupabaseMapsApi } from '../../src/infrastructure/supabase/supabaseMaps';
+import type {
+  MapRow,
+  OutlineRow,
+  SupabaseMapsApi,
+} from '../../src/infrastructure/supabase/supabaseMaps';
 import type {
   CastableRow,
   ExportedSeatRow,
@@ -327,6 +331,7 @@ export function createFakeCampaignsApi(replies: CampaignReplies = {}): FakeCampa
 
 type MapReplies = {
   rows?: MapRow[] | null;
+  outlineRows?: OutlineRow[] | null;
   row?: MapRow | null;
   selectError?: unknown;
   selectThrows?: unknown;
@@ -349,12 +354,14 @@ export function createFakeMapsApi(replies: MapReplies = {}): FakeMapsApi {
     calls,
     from(table) {
       return {
-        select(columns) {
+        select(columns: string) {
           return {
-            async order(column, options) {
-              record('list', { table, columns, column, options });
+            async order(column: 'updated_at', options: { ascending: false }) {
+              const outline = columns.startsWith('id, name, updated_at');
+              record(outline ? 'outline' : 'list', { table, columns, column, options });
               if (replies.selectThrows) throw replies.selectThrows;
-              return { data: replies.rows ?? null, error: replies.selectError ?? null };
+              const data = outline ? replies.outlineRows : replies.rows;
+              return { data: (data ?? null) as never, error: replies.selectError ?? null };
             },
             eq(column, value) {
               return {

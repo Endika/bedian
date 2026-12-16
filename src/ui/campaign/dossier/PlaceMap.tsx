@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { MapSummary } from '../../../application/board/MapRepository';
+import type { Shelf } from '../../../application/campaign/dossier/placeMap';
 import { placeMapState } from '../../../application/campaign/dossier/placeMap';
 import {
   EMPTY_LIBRARY_MESSAGE,
@@ -11,7 +12,6 @@ import type { DossierPlace } from '../../../domain/campaign/dossier/Dossier';
 import { focusField } from '../../auth/focusField';
 import { SearchCombobox } from '../../search/SearchCombobox';
 import { MapThumbnail } from './MapThumbnail';
-import type { Shelf } from './useMapShelf';
 
 type Props = {
   campaignId: string;
@@ -136,9 +136,7 @@ export function PlaceMap({
         </div>
       ) : null}
       {state?.kind === 'missing' ? (
-        <p class="form-error dossier-map-missing" role="alert">
-          {MISSING_MAP_MESSAGE}
-        </p>
+        <p class="form-error dossier-map-missing">{MISSING_MAP_MESSAGE}</p>
       ) : null}
       {state?.kind === 'none' ? <p class="form-note">Este lugar aún no tiene mapa.</p> : null}
       <div class="dossier-actions">

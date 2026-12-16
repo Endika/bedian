@@ -28,6 +28,12 @@ export type MapListing = {
   unreadableIds: readonly string[];
 };
 
+/**
+ * The maps of the person without their data: what a picker needs, read cheaply. `total` counts every
+ * map, the ones whose size cannot be read included, because that is what the limit counts.
+ */
+export type MapOutline = { maps: readonly MapSummary[]; total: number };
+
 /** How many maps the person has, the ones that cannot be read included: what the limit counts. */
 export const mapTotal = ({ maps, unreadableIds }: MapListing): number =>
   maps.length + unreadableIds.length;
@@ -57,6 +63,8 @@ export type SavedMap = { updatedAt: string };
  */
 export type MapRepository = {
   list(): Promise<MapStoreResult<MapListing>>;
+  /** The name and size of each map, with none of the data: for pickers, which must not read every map in full. */
+  outline(): Promise<MapStoreResult<MapOutline>>;
   /** Every map of the person, raw, the unreadable ones included. */
   exportAll(): Promise<MapStoreResult<readonly ExportedMap[]>>;
   /** Null when there is no such map for this person. */
