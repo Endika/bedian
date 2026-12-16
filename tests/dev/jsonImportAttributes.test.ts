@@ -1,18 +1,18 @@
 import { describe, expect, test } from 'vitest';
 import {
   devJsonImports,
-  JSON_IMPORT_END,
+  jsonImportEnd,
   stripJsonImportAttributes,
 } from '../../src/dev/jsonImportAttributes';
 
 type Transform = (code: string, id: string) => { code: string; map: null } | null;
 const transform = devJsonImports().transform as Transform;
 // Built in pieces: the plugin runs on this file under Vitest and would rewrite the literal calls.
-const json = (path: string, end = JSON_IMPORT_END) => `import('${path}'${end}`;
+const json = (path: string, end = jsonImportEnd()) => `import('${path}'${end}`;
 
 describe('stripJsonImportAttributes', () => {
   test('the end it drops is the one the formatter writes', () => {
-    expect(JSON_IMPORT_END).toBe([', { with: {', "type: 'json'", '} })'].join(' '));
+    expect(jsonImportEnd()).toBe([', { with: {', "type: 'json'", '} })'].join(' '));
   });
 
   test('drops the json attribute of every import of the code', () => {
