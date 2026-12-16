@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.120.0](https://github.com/Endika/bedian/compare/v0.119.2...v0.120.0) (2026-12-16)
+
+
+### Features
+
+* **dossier:** link old dossiers by exact place and creature names when they are opened ([d40ba40](https://github.com/Endika/bedian/commit/d40ba40378527d931c6d910201bcc213233b3bb5))
+* **dossier:** optional place, map and creature link fields kept by every layer ([38f7aa3](https://github.com/Endika/bedian/commit/38f7aa3b10d3618cf43c2bbad70d09e40400c9af))
+
+
+### Bug Fixes
+
+* **dossier:** link only dossiers without links and sum repeated creatures ([ba20767](https://github.com/Endika/bedian/commit/ba20767357533eb32c1eaa5434ef59dbf51a5ea5))
+* **dossier:** measure and store dossiers without empty links so old ones keep their size ([9e88a41](https://github.com/Endika/bedian/commit/9e88a41264a74a8048d1933dbf646fee44dbcb66))
+
 ## [0.119.2](https://github.com/Endika/bedian/compare/v0.119.1...v0.119.2) (2026-12-16)
 
 
