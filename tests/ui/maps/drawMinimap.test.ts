@@ -112,6 +112,13 @@ describe('drawMinimap', () => {
       ['gold', [2, 3, 20, 10]],
     ]);
   });
+
+  test('with no part on the screen, there is no frame at all', () => {
+    const ctx = recordingContext();
+    drawMinimap(ctx, blankMap(10, 8), frame, null, PALETTE, 2);
+    expect(named(ctx.calls, 'strokeRect')).toEqual([]);
+    expect(ctx.calls.at(-1)?.name).toBe('restore');
+  });
 });
 
 describe('drawMinimap with a fog', () => {

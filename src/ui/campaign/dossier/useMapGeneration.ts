@@ -1,28 +1,26 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import { useLocation } from 'preact-iso';
-import { createDraftStore } from '../../../application/board/editor/draftStore';
-import { keepGeneratedMap } from '../../../application/board/editor/generatedMap';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { MapSummary } from '../../../application/board/MapRepository';
+import { mapErrorMessage } from '../../../application/board/messages';
+import { libraryFullMessage } from '../../../application/campaign/dossier/placeMap';
 import { mapWriterErrorMessage } from '../../../application/campaign/dossier/writerMessages';
 import { createWriterRun } from '../../../application/campaign/writerRun';
-import { withBase } from '../../../application/navigation/paths';
-import { browserStorage } from '../../../application/shared/storage';
 import { useServices } from '../../services/ServicesProvider';
 
 export const CANCELLED_MESSAGE =
   'Has cancelado la espera. La IA puede seguir trabajando en el servidor, y su respuesta se descarta.';
-export const NOT_KEPT_MESSAGE =
-  'El mapa está listo, pero este navegador no deja guardar el borrador para abrirlo. Prueba en otra pestaña o con otro navegador.';
 
 export type MapNotice = { kind: 'failed' | 'cancelled'; text: string };
 
 /**
- * Asks the AI for the map of a place and, when it arrives, opens it in the map editor as a draft
- * that is not saved. One request at a time; the person may stop waiting.
+ * Asks the AI for the map of a place and, when it arrives, keeps it in the map library and says which
+ * map it is. One request at a time; the person may stop waiting. Nothing is asked when the library is
+ * full, so that a map that would not fit is never paid for.
  */
-export function useMapGeneration(campaignId: string, userId: string) {
-  const { writer } = useServices();
-  const { route } = useLocation();
-  const drafts = useMemo(() => createDraftStore(browserStorage(), userId), [userId]);
+export function useMapGeneration(
+  campaignId: string,
+  onMade: (placeId: string, map: MapSummary) => void,
+) {
+  const { writer, maps } = useServices();
   const run = useMemo(
     () => createWriterRun((request: string) => writer.draftMap({ campaignId, request })),
     [writer, campaignId],
@@ -30,6 +28,7 @@ export function useMapGeneration(campaignId: string, userId: string) {
   const [working, setWorking] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [notice, setNotice] = useState<MapNotice | null>(null);
+  const checking = useRef(false);
 
   useEffect(() => () => run.cancel(), [run]);
 
@@ -39,6 +38,11 @@ export function useMapGeneration(campaignId: string, userId: string) {
     return () => clearInterval(timer);
   }, [working]);
 
+  const fail = (text: string) => {
+    setWorking(null);
+    setNotice({ kind: 'failed', text });
+  };
+
   return {
     /** The id of the place being drawn, if there is one. */
     working,
@@ -46,22 +50,33 @@ export function useMapGeneration(campaignId: string, userId: string) {
     notice,
     say: (text: string) => setNotice({ kind: 'failed', text }),
     async ask(placeId: string, request: string) {
-      if (run.busy) return;
+      if (run.busy || checking.current) return;
+      checking.current = true;
       setNotice(null);
       setSeconds(0);
       setWorking(placeId);
+      const full = await libraryFullMessage(maps);
+      if (!checking.current) return;
+      checking.current = false;
+      if (full !== null) return fail(full);
       const outcome = await run.start(request);
       if (outcome === null || outcome.kind === 'ignored') return;
-      setWorking(null);
-      if (outcome.kind === 'failed') {
-        setNotice({ kind: 'failed', text: mapWriterErrorMessage(outcome.failure) });
-        return;
-      }
+      if (outcome.kind === 'failed') return fail(mapWriterErrorMessage(outcome.failure));
+      const { name, map } = outcome.value;
       const id = crypto.randomUUID();
-      if (keepGeneratedMap(drafts, outcome.value, id)) route(withBase(`/mapas/${id}`));
-      else setNotice({ kind: 'failed', text: NOT_KEPT_MESSAGE });
+      const stored = await maps.create({ id, name, map });
+      if (!stored.ok) return fail(mapErrorMessage(stored.error));
+      setWorking(null);
+      onMade(placeId, {
+        id,
+        name,
+        width: map.width,
+        height: map.height,
+        updatedAt: stored.value.updatedAt,
+      });
     },
     cancel() {
+      checking.current = false;
       run.cancel();
       setWorking(null);
       setNotice({ kind: 'cancelled', text: CANCELLED_MESSAGE });

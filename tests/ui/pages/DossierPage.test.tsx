@@ -1,6 +1,9 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
+import { blankMap } from '../../../src/application/board/editor/blankMap';
+import { MAP_LIMIT, type MapRepository } from '../../../src/application/board/MapRepository';
+import { mapErrorMessage } from '../../../src/application/board/messages';
 import type {
   CampaignSeats,
   Seat as TableSeat,
@@ -22,6 +25,15 @@ import {
 } from '../../../src/application/campaign/dossier/dossierDraftStore';
 import { dossierErrorMessage } from '../../../src/application/campaign/dossier/dossierMessages';
 import {
+  EMPTY_LIBRARY_MESSAGE,
+  LOADING_MAPS_MESSAGE,
+  MISSING_MAP_MESSAGE,
+  madeMessage,
+  pickedMessage,
+  SAVE_WAITS_FOR_MAP_MESSAGE,
+  unlinkedMessage,
+} from '../../../src/application/campaign/dossier/placeMapMessages';
+import {
   FLOURISH_SECONDS,
   MAP_FLOURISHES,
   MAP_WORKING_MESSAGE,
@@ -41,10 +53,7 @@ import {
   MAX_DOSSIER_BYTES,
 } from '../../../src/domain/campaign/dossier/parseDossier';
 import type { CatalogEntry } from '../../../src/domain/catalog/CatalogEntry';
-import {
-  CANCELLED_MESSAGE,
-  NOT_KEPT_MESSAGE,
-} from '../../../src/ui/campaign/dossier/useMapGeneration';
+import { CANCELLED_MESSAGE } from '../../../src/ui/campaign/dossier/useMapGeneration';
 import { mapOf } from '../../application/board/generated/generatedMapFixtures';
 import { makeDossier as fixture, id } from '../../domain/campaign/dossier/dossierFixtures';
 import { createFakeAuth } from '../../fakes/fakeAuth';
@@ -52,9 +61,15 @@ import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCompendium } from '../../fakes/fakeCompendium';
 import { createFakeDossierStore } from '../../fakes/fakeDossiers';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
+import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
 
+beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(recordingContext() as never);
+});
+
 afterEach(() => {
+  vi.restoreAllMocks();
   cleanup();
   localStorage.clear();
   vi.unstubAllGlobals();
@@ -1304,20 +1319,26 @@ describe('drawing the map of a place', () => {
   }
 
   const draw = () => screen.getByRole('button', { name: `Generar mapa de ${PLACE}` });
+  const answerFirst = async (pending: PendingMap[], result: WriterResult<GeneratedMap>) => {
+    await waitFor(() => expect(pending.length).toBeGreaterThan(0));
+    await answerMap(pending[0] as PendingMap, result);
+  };
   const answerMap = (call: PendingMap, result: WriterResult<GeneratedMap>) =>
     act(async () => {
       call.answer(result);
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-  test('every place has its button, next to the others of its item, and no other section has one', async () => {
+  test('every place has its button in its map box, and no other section has one', async () => {
     await drawing();
     const group = within(screen.getByRole('group', { name: PLACE }));
+    await group.findByRole('button', { name: /^Elegir mapa/ });
     expect(group.getAllByRole('button').map((button) => button.textContent)).toStrictEqual([
+      'Generar mapa',
+      'Elegir mapa',
       'Subir',
       'Bajar',
       'Quitar',
-      'Generar mapa',
     ]);
     expect(screen.getAllByRole('button', { name: /^Generar mapa/ })).toHaveLength(1);
   });
@@ -1326,6 +1347,7 @@ describe('drawing the map of a place', () => {
     const { pending } = await drawing();
     typeIn(PLACE, 'Descripción', 'Hondo\ny frío.');
     fireEvent.click(draw());
+    await waitFor(() => expect(pending).toHaveLength(1));
     expect(pending.map((call) => call.request)).toStrictEqual([
       { campaignId: expect.any(String), request: 'El pozo: Hondo y frío.' },
     ]);
@@ -1359,32 +1381,71 @@ describe('drawing the map of a place', () => {
     }
   });
 
-  test('opens the editor with the map unsaved, as the draft of a map that was never stored', async () => {
-    const { pending } = await drawing();
-    fireEvent.click(draw());
-    await answerMap(pending[0] as PendingMap, { ok: true, value: mapOf() });
-    expect(
-      await screen.findByText(/Este mapa aún no está guardado/, {}, { timeout: 10_000 }),
-    ).toBeTruthy();
-    expect(location.pathname).toMatch(/^\/bedian\/mapas\/[0-9a-f-]{36}$/);
-    const key = Object.keys(localStorage).find((name) => name.startsWith('bedian.mapDraft.v1.'));
-    expect(key?.endsWith(location.pathname.split('/').pop() as string)).toBe(true);
-  }, 20_000);
-
-  test('saving the map in the editor adds it to the library of the game master', async () => {
+  test('keeps the map in the library, links it to the place and stays on the dossier', async () => {
     const maps = createFakeMapStore().as(USER);
-    const { pending } = await drawing(makeDossier(), { maps });
+    const { seated, pending } = await drawing(makeDossier(), { maps });
     fireEvent.click(draw());
-    await answerMap(pending[0] as PendingMap, { ok: true, value: mapOf() });
-    await screen.findByText(/Este mapa aún no está guardado/, {}, { timeout: 10_000 });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(async () => expect((await maps.list()).ok && (await maps.list())).toBeTruthy());
+    await answerFirst(pending, { ok: true, value: mapOf() });
+    const group = screen.getByRole('group', { name: PLACE });
+    expect(await within(group).findByText('Cripta del pantano')).toBeTruthy();
     const listed = await maps.list();
     expect(listed.ok && listed.value.maps.map((map) => map.name)).toStrictEqual([
       'Cripta del pantano',
     ]);
-    expect(screen.queryByText(/Este mapa aún no está guardado/)).toBeNull();
-  }, 20_000);
+    expect(location.pathname).toContain('/dosier');
+    expect(
+      within(group)
+        .getByRole('link', { name: `Abrir en el editor el mapa de ${PLACE}` })
+        .getAttribute('href'),
+    ).toBe(`/bedian/mapas/${listed.ok && listed.value.maps[0]?.id}?dosier=${seated.id}`);
+    expect(within(group).queryByRole('button', { name: /^Generar mapa/ })).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe(madeMessage('Cripta del pantano'));
+    expect(document.activeElement).toBe(
+      within(group).getByRole('link', { name: /^Abrir en el editor/ }),
+    );
+    expect(saveOff()).toBe(false);
+    expect(localStorage.getItem('bedian.mapDraft.v1.user-ana@example.com')).toBeNull();
+  });
+
+  test('the link is saved with the dossier, and the map is the one in the library', async () => {
+    const maps = createFakeMapStore().as(USER);
+    const { seated, pending } = await drawing(makeDossier(), { maps });
+    fireEvent.click(draw());
+    await answerFirst(pending, { ok: true, value: mapOf() });
+    await screen.findByText('Cripta del pantano');
+    press('Guardar');
+    await screen.findByText('Dosier guardado.');
+    const listed = await maps.list();
+    const mapId = listed.ok ? listed.value.maps[0]?.id : null;
+    expect((await saved(seated))?.dossier?.places[0]?.mapId).toBe(mapId);
+  });
+
+  test('a library that is full is told before the AI is asked', async () => {
+    const maps = createFakeMapStore().as(USER);
+    for (let n = 0; n < MAP_LIMIT; n++) {
+      await maps.create({
+        id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+        name: `Mapa ${n}`,
+        map: blankMap(5, 5),
+      });
+    }
+    const { pending } = await drawing(makeDossier(), { maps });
+    fireEvent.click(draw());
+    expect((await screen.findByRole('alert')).textContent).toBe(mapErrorMessage('too_many'));
+    expect(pending).toHaveLength(0);
+    expect(draw().textContent).toBe('Generar mapa');
+  });
+
+  test('the save waits while a map is being drawn, and says so', async () => {
+    const { seated, pending } = await drawing();
+    typeIn(PLACE, 'Descripción', 'Hondo y frío.');
+    fireEvent.click(draw());
+    await screen.findByText(MAP_WORKING_MESSAGE);
+    press('Guardar');
+    expect((await screen.findByRole('alert')).textContent).toBe(SAVE_WAITS_FOR_MAP_MESSAGE);
+    expect((await saved(seated))?.dossier?.places[0]?.description).toBe('Hondo.');
+    expect(pending).toHaveLength(1);
+  });
 
   test.each([
     [
@@ -1399,20 +1460,17 @@ describe('drawing the map of a place', () => {
     async (error, scope, message) => {
       const { pending } = await drawing();
       fireEvent.click(draw());
-      await answerMap(
-        pending[0] as PendingMap,
-        {
-          ok: false,
-          error,
-          ...(scope ? { scope } : {}),
-        } as WriterResult<GeneratedMap>,
-      );
+      await answerFirst(pending, {
+        ok: false,
+        error,
+        ...(scope ? { scope } : {}),
+      } as WriterResult<GeneratedMap>);
       expect((await screen.findByRole('alert')).textContent).toBe(message);
       expect(draw().textContent).toBe('Generar mapa');
       expect(draw().getAttribute('aria-disabled')).toBeNull();
       expect(location.pathname).toBe(pathOf(location.pathname.split('/')[3] as string));
       fireEvent.click(draw());
-      expect(pending).toHaveLength(2);
+      await waitFor(() => expect(pending).toHaveLength(2));
       expect(screen.queryByRole('alert')).toBeNull();
     },
   );
@@ -1424,9 +1482,10 @@ describe('drawing the map of a place', () => {
     expect(screen.getByText(CANCELLED_MESSAGE)).toBeTruthy();
     expect(screen.queryByText(MAP_WORKING_MESSAGE)).toBeNull();
     expect(draw().textContent).toBe('Generar mapa');
-    await answerMap(pending[0] as PendingMap, { ok: true, value: mapOf() });
+    await answerFirst(pending, { ok: true, value: mapOf() });
     expect(location.pathname).toContain('/dosier');
     expect(localStorage.length).toBe(0);
+    expect(screen.queryByText('Cripta del pantano')).toBeNull();
   });
 
   test('a place with neither name nor description is not sent, and the focus goes to its name', async () => {
@@ -1439,18 +1498,6 @@ describe('drawing the map of a place', () => {
     );
     expect(pending).toHaveLength(0);
     expect(document.activeElement).toBe(itemField('Lugar 1', 'Nombre'));
-  });
-
-  test('a browser that keeps no drafts says the map is ready and stays on the dossier', async () => {
-    const { pending } = await drawing();
-    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('full');
-    });
-    fireEvent.click(draw());
-    await answerMap(pending[0] as PendingMap, { ok: true, value: mapOf() });
-    expect((await screen.findByRole('alert')).textContent).toBe(NOT_KEPT_MESSAGE);
-    expect(location.pathname).toContain('/dosier');
-    setItem.mockRestore();
   });
 });
 
@@ -1966,5 +2013,273 @@ describe('the links', () => {
       await ready();
       expect(screen.queryByText(/te queda poco margen/)).toBeNull();
     });
+  });
+});
+
+describe('the map of a place', () => {
+  const PLACE = 'Lugar 1: El pozo';
+  const MAP = '00000000-0000-4000-8000-0000000000a1';
+  const OTHER = '00000000-0000-4000-8000-0000000000a2';
+
+  async function library(...names: string[]) {
+    const maps = createFakeMapStore().as(USER);
+    for (const [n, name] of names.entries()) {
+      await maps.create({
+        id: n === 0 ? MAP : OTHER.replace(/.$/, String(n + 1)),
+        name,
+        map: blankMap(20, 15),
+      });
+    }
+    return maps;
+  }
+
+  const linkedTo = (mapId: string | null) =>
+    makeDossier({ places: [{ ...makeDossier().places[0]!, mapId }] });
+
+  async function show(dossier: Dossier, maps: MapRepository) {
+    const seated = await seat();
+    await seated.dossiers.save(seated.id, dossier, NO_DOSSIER_VERSION);
+    await open(seated, seated.dossiers, { maps });
+    await ready();
+    showSection('Lugares');
+    return seated;
+  }
+
+  const box = () => within(screen.getByRole('group', { name: PLACE }));
+  const buttons = () =>
+    within(box().getByRole('group', { name: 'Mapa' }))
+      .getAllByRole('button')
+      .map((button) => button.textContent);
+  const linkedName = (name: string) => box().findByText(name);
+  const pickMap = (name: RegExp) => {
+    fireEvent.focus(box().getByRole('combobox', { name: 'Buscar en tus mapas' }));
+    fireEvent.click(box().getByRole('option', { name }));
+  };
+
+  test('a place with no map says so and offers to draw one or pick one', async () => {
+    await show(linkedTo(null), await library('Cripta'));
+    expect(await box().findByRole('button', { name: `Elegir mapa para ${PLACE}` })).toBeTruthy();
+    expect(box().getByText('Este lugar aún no tiene mapa.')).toBeTruthy();
+    expect(buttons()).toStrictEqual(['Generar mapa', 'Elegir mapa']);
+    expect(box().queryByRole('link')).toBeNull();
+  });
+
+  test('a place with a map shows its picture, its name and its size, and what can be done', async () => {
+    await show(linkedTo(MAP), await library('Cripta'));
+    expect(await linkedName('Cripta')).toBeTruthy();
+    expect(box().getByText('20 × 15 casillas')).toBeTruthy();
+    expect(await box().findByRole('img', { name: 'Vista previa del mapa Cripta' })).toBeTruthy();
+    expect(buttons()).toStrictEqual(['Cambiar mapa', 'Quitar mapa']);
+    expect(box().queryByText('Este lugar aún no tiene mapa.')).toBeNull();
+    expect(box().queryByRole('alert')).toBeNull();
+  });
+
+  test('opens the map in the editor, which can come back to this dossier', async () => {
+    const seated = await show(linkedTo(MAP), await library('Cripta'));
+    const link = await box().findByRole('link', {
+      name: `Abrir en el editor el mapa de ${PLACE}`,
+    });
+    expect(link.getAttribute('href')).toBe(`/bedian/mapas/${MAP}?dosier=${seated.id}`);
+    expect(link.textContent).toBe('Abrir en el editor');
+  });
+
+  test('a map that is gone is told on its place, kept as it is, and can be replaced', async () => {
+    const seated = await show(linkedTo(MAP), await library());
+    expect((await box().findByRole('alert')).textContent).toBe(MISSING_MAP_MESSAGE);
+    expect(buttons()).toStrictEqual(['Generar mapa', 'Elegir otro', 'Quitar mapa']);
+    expect(saveOff()).toBe(true);
+    expect(screen.queryByText(/Tienes cambios sin guardar/)).toBeNull();
+    expect((await saved(seated))?.dossier?.places[0]?.mapId).toBe(MAP);
+    expect(box().queryByRole('img')).toBeNull();
+  });
+
+  test('a map of another account is just as missing', async () => {
+    const store = createFakeMapStore();
+    await store.as('user-ben@example.com').create({ id: MAP, name: 'De Ben', map: blankMap(8, 8) });
+    await show(linkedTo(MAP), store.as(USER));
+    expect((await box().findByRole('alert')).textContent).toBe(MISSING_MAP_MESSAGE);
+    expect(screen.queryByText('De Ben')).toBeNull();
+  });
+
+  test('says there is no picture when the map cannot be read', async () => {
+    const maps = await library('Cripta');
+    const unreadable: MapRepository = {
+      ...maps,
+      get: async () => ({ ok: false, error: 'invalid' }),
+    };
+    await show(linkedTo(MAP), unreadable);
+    expect(await box().findByText('Sin vista previa')).toBeTruthy();
+    expect(await linkedName('Cripta')).toBeTruthy();
+  });
+
+  test('picks a map from the library by name, and the pick is announced and focused', async () => {
+    await show(linkedTo(null), await library('Cripta', 'Mina vieja', 'Torre'));
+    const choose = await box().findByRole('button', { name: `Elegir mapa para ${PLACE}` });
+    expect(choose.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(choose);
+    expect(choose.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(box().getByRole('combobox'));
+    const search = box().getByRole('combobox', { name: 'Buscar en tus mapas' });
+    fireEvent.input(search, { target: { value: 'mina' } });
+    const option = box().getByRole('option', { name: /Mina vieja/ });
+    expect(option.textContent).toContain('20 × 15 casillas');
+    expect(box().queryByRole('option', { name: /Torre/ })).toBeNull();
+    fireEvent.click(option);
+    expect(await linkedName('Mina vieja')).toBeTruthy();
+    expect(box().queryByRole('combobox')).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe(pickedMessage('Mina vieja'));
+    expect(document.activeElement).toBe(box().getByRole('link', { name: /^Abrir en el editor/ }));
+    expect(saveOff()).toBe(false);
+  });
+
+  test('the map that is linked is the one marked in the list', async () => {
+    await show(linkedTo(MAP), await library('Cripta', 'Mina vieja'));
+    fireEvent.click(await box().findByRole('button', { name: `Cambiar mapa para ${PLACE}` }));
+    fireEvent.focus(box().getByRole('combobox'));
+    expect(
+      box()
+        .getAllByRole('option', { hidden: true })
+        .map((item) => [item.textContent?.slice(0, 5), item.getAttribute('aria-selected')]),
+    ).toStrictEqual([
+      ['Cript', 'true'],
+      ['Mina ', 'false'],
+    ]);
+  });
+
+  test('a link made by a pick is saved with the dossier', async () => {
+    const seated = await show(linkedTo(null), await library('Cripta'));
+    fireEvent.click(await box().findByRole('button', { name: `Elegir mapa para ${PLACE}` }));
+    pickMap(/Cripta/);
+    press('Guardar');
+    await screen.findByText('Dosier guardado.');
+    expect((await saved(seated))?.dossier?.places[0]?.mapId).toBe(MAP);
+  });
+
+  test('cancelling the pick closes the list and gives the focus back', async () => {
+    await show(linkedTo(null), await library('Cripta'));
+    const choose = await box().findByRole('button', { name: `Elegir mapa para ${PLACE}` });
+    fireEvent.click(choose);
+    fireEvent.click(box().getByRole('button', { name: 'Cancelar' }));
+    expect(box().queryByRole('combobox')).toBeNull();
+    expect(choose.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(choose);
+    fireEvent.click(choose);
+    fireEvent.click(choose);
+    expect(box().queryByRole('combobox')).toBeNull();
+  });
+
+  test('with an empty library it says so instead of an empty list', async () => {
+    await show(linkedTo(null), await library());
+    fireEvent.click(await box().findByRole('button', { name: `Elegir mapa para ${PLACE}` }));
+    expect(box().getByText(EMPTY_LIBRARY_MESSAGE)).toBeTruthy();
+    expect(box().queryByRole('combobox')).toBeNull();
+  });
+
+  test('replaces a map that is gone with another one', async () => {
+    await show(linkedTo(OTHER), await library('Cripta'));
+    fireEvent.click(await box().findByRole('button', { name: `Elegir otro para ${PLACE}` }));
+    pickMap(/Cripta/);
+    expect(await linkedName('Cripta')).toBeTruthy();
+    expect(box().queryByRole('alert')).toBeNull();
+  });
+
+  test('unlinking takes the map off the place and never deletes it', async () => {
+    const maps = await library('Cripta');
+    await show(linkedTo(MAP), maps);
+    const unlink = await box().findByRole('button', { name: `Quitar el mapa de ${PLACE}` });
+    fireEvent.click(unlink);
+    expect(box().getByText('Este lugar aún no tiene mapa.')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe(unlinkedMessage);
+    expect(document.activeElement).toBe(
+      box().getByRole('button', { name: `Elegir mapa para ${PLACE}` }),
+    );
+    expect(box().queryByRole('button', { name: /^Quitar el mapa/ })).toBeNull();
+    const kept = await maps.get(MAP);
+    expect(kept.ok && kept.value?.name).toBe('Cripta');
+    expect(saveOff()).toBe(false);
+  });
+
+  test('unlinking closes an open list', async () => {
+    await show(linkedTo(MAP), await library('Cripta'));
+    fireEvent.click(await box().findByRole('button', { name: `Cambiar mapa para ${PLACE}` }));
+    fireEvent.click(box().getByRole('button', { name: `Quitar el mapa de ${PLACE}` }));
+    expect(box().queryByRole('combobox')).toBeNull();
+  });
+
+  test('a map that is gone can be unlinked too', async () => {
+    await show(linkedTo(MAP), await library());
+    fireEvent.click(await box().findByRole('button', { name: `Quitar el mapa de ${PLACE}` }));
+    expect(box().queryByRole('alert')).toBeNull();
+    expect(box().getByText('Este lugar aún no tiene mapa.')).toBeTruthy();
+  });
+
+  test('while the library is being read, a place that has a map only offers to unlink it', async () => {
+    let release: () => void = () => {};
+    const maps = await library('Cripta');
+    const slow: MapRepository = {
+      ...maps,
+      list: () => new Promise((resolve) => (release = () => resolve(maps.list()))),
+    };
+    await show(linkedTo(MAP), slow);
+    expect(box().getByText(LOADING_MAPS_MESSAGE)).toBeTruthy();
+    expect(buttons()).toStrictEqual(['Quitar mapa']);
+    expect(box().queryByText('Este lugar aún no tiene mapa.')).toBeNull();
+    expect(box().queryByRole('alert')).toBeNull();
+    await act(async () => release());
+    expect(await linkedName('Cripta')).toBeTruthy();
+    expect(box().queryByText(LOADING_MAPS_MESSAGE)).toBeNull();
+  });
+
+  test('while the library is being read, a place with no map can already be drawn', async () => {
+    const maps = await library('Cripta');
+    const slow: MapRepository = { ...maps, list: () => new Promise(() => {}) };
+    await show(linkedTo(null), slow);
+    expect(box().getByText('Este lugar aún no tiene mapa.')).toBeTruthy();
+    expect(buttons()).toStrictEqual(['Generar mapa']);
+  });
+
+  test.each([
+    ['says why', async () => ({ ok: false, error: 'network' }) as const],
+    ['says it is unknown', () => Promise.reject(new Error('boom'))],
+  ])('a library that cannot be read %s, and reading it again works', async (_name, failing) => {
+    const maps = await library('Cripta');
+    let broken = true;
+    const flaky = {
+      ...maps,
+      list: () => (broken ? (failing() as ReturnType<MapRepository['list']>) : maps.list()),
+    } as MapRepository;
+    await show(linkedTo(MAP), flaky);
+    const alert = await box().findByRole('alert');
+    expect(alert.textContent).toBe(mapErrorMessage(_name === 'says why' ? 'network' : 'unknown'));
+    expect(box().queryByText(MISSING_MAP_MESSAGE)).toBeNull();
+    expect(box().queryByRole('button', { name: /^Elegir/ })).toBeNull();
+    broken = false;
+    fireEvent.click(box().getByRole('button', { name: 'Reintentar' }));
+    expect(await linkedName('Cripta')).toBeTruthy();
+    expect(box().queryByRole('alert')).toBeNull();
+  });
+
+  test('while saving, the map cannot be changed', async () => {
+    let finish: (version: number) => void = () => {};
+    const seated = await seat();
+    await seated.dossiers.save(seated.id, linkedTo(MAP), NO_DOSSIER_VERSION);
+    const dossiers: DossierRepository = {
+      ...seated.dossiers,
+      save: () => new Promise((resolve) => (finish = (value) => resolve({ ok: true, value }))),
+    };
+    await open(seated, dossiers, { maps: await library('Cripta') });
+    await ready();
+    showSection('Lugares');
+    typeIn(PLACE, 'Descripción', 'Otra');
+    await linkedName('Cripta');
+    fireEvent.click(box().getByRole('button', { name: `Cambiar mapa para ${PLACE}` }));
+    press('Guardar');
+    await screen.findByRole('button', { name: 'Guardando…' });
+    expect((box().getByRole('combobox') as HTMLInputElement).disabled).toBe(true);
+    for (const name of [`Cambiar mapa para ${PLACE}`, `Quitar el mapa de ${PLACE}`]) {
+      expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true);
+    }
+    await act(async () => finish(2));
+    await screen.findByText('Dosier guardado.');
   });
 });

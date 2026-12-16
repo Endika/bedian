@@ -12,6 +12,7 @@ import {
   MAP_LIMIT,
   MAP_NAME_MAX_LENGTH,
   type MapListing,
+  mapTotal,
 } from '../../application/board/MapRepository';
 import { isMapName } from '../../application/board/mapCodec';
 import {
@@ -104,7 +105,7 @@ function Library({ userId }: { userId: string }) {
   }
 
   const { listing } = load;
-  const total = listing.maps.length + listing.unreadableIds.length;
+  const total = mapTotal(listing);
   const full = total >= MAP_LIMIT;
 
   const create = (event: Event) => {

@@ -21,6 +21,12 @@ import {
 } from '../../../application/campaign/dossier/linkMessages';
 import { creaturesOrNone } from '../../../application/campaign/dossier/openDossier';
 import { overwriteDossier } from '../../../application/campaign/dossier/overwriteDossier';
+import {
+  madeMessage,
+  pickedMessage,
+  SAVE_WAITS_FOR_MAP_MESSAGE,
+  unlinkedMessage,
+} from '../../../application/campaign/dossier/placeMapMessages';
 import { placeRequest } from '../../../application/campaign/dossier/placeRequest';
 import { MAP_WORKING_MESSAGE } from '../../../application/campaign/dossier/writerMessages';
 import { monsterListing } from '../../../application/compendium/listings';
@@ -28,6 +34,7 @@ import { browserStorage } from '../../../application/shared/storage';
 import type {
   Dossier,
   DossierEncounter,
+  DossierPlace,
   DossierScene,
 } from '../../../domain/campaign/dossier/Dossier';
 import {
@@ -44,9 +51,11 @@ import { AiDraftPanel } from './AiDraftPanel';
 import { CatalogPicker } from './CatalogPicker';
 import { type Bestiary, FoePicker, PlaceSelect, ScenePlaces } from './LinkFields';
 import { MapGenerationNotice } from './MapGenerationNotice';
+import { mapButtonId, PlaceMap } from './PlaceMap';
 import { SectionEditor, TextField } from './SectionEditor';
 import { fieldId, GENERAL_FIELDS, itemName, itemRef, locateIssue, SECTIONS } from './sections';
 import { useMapGeneration } from './useMapGeneration';
+import { useMapShelf } from './useMapShelf';
 import { useScrollFocusedFieldClear, useStickyOffsets } from './useStickyOffsets';
 import '../../maps/maps.css';
 import './dossier.css';
@@ -137,7 +146,13 @@ export function DossierEditor({
   const [open, setOpen] = useState<ReadonlySet<ItemSection>>(new Set());
   const [focus, setFocus] = useState<{ id: string } | null>(null);
   const bar = useRef<HTMLDivElement>(null);
-  const maps = useMapGeneration(campaignId, userId);
+  const library = useMapShelf();
+  const maps = useMapGeneration(campaignId, (placeId, map) => {
+    dispatch({ type: 'set-place-map', id: placeId, mapId: map.id });
+    library.added(map);
+    setHeard(madeMessage(map.name));
+    setFocus({ id: mapButtonId('open', placeId) });
+  });
   const dirty = isDirty(state);
   const waiting = offered !== null || conflict !== null || removing !== null;
   const size = useMemo(() => sizeNotice(state.draft), [state.draft]);
@@ -250,7 +265,34 @@ export function DossierEditor({
     ) : null;
   };
 
-  const afterFields = (section: ItemSection, id: string) => {
+  const placeMap = (place: DossierPlace, name: string) => (
+    <PlaceMap
+      campaignId={campaignId}
+      place={place}
+      name={name}
+      shelf={library.shelf}
+      busy={saving}
+      drawing={maps.working === place.id}
+      drawingAny={maps.working !== null}
+      onGenerate={() => drawMap(place.id, place)}
+      onRetry={library.retry}
+      onPick={(map) => {
+        change({ type: 'set-place-map', id: place.id, mapId: map.id });
+        setHeard(pickedMessage(map.name));
+        setFocus({ id: mapButtonId('open', place.id) });
+      }}
+      onUnlink={() => {
+        change({ type: 'set-place-map', id: place.id, mapId: null });
+        setHeard(unlinkedMessage);
+        setFocus({ id: mapButtonId('choose', place.id) });
+      }}
+    />
+  );
+
+  const afterFields = (section: ItemSection, id: string, name: string) => {
+    if (section === 'places') {
+      return placeMap(state.draft.places.find((item) => item.id === id) as DossierPlace, name);
+    }
     if (section !== 'scenes') return null;
     const scene = state.draft.scenes.find((item) => item.id === id) as DossierScene;
     return (
@@ -292,6 +334,10 @@ export function DossierEditor({
   const save = async (event: Event) => {
     event.preventDefault();
     if (saving || waiting || !dirty) return;
+    if (maps.working !== null) {
+      maps.say(SAVE_WAITS_FOR_MAP_MESSAGE);
+      return;
+    }
     const parsed = parseDossier(state.draft);
     if (!parsed.ok) {
       const place = locateIssue(state.draft, parsed.issue.path);
@@ -496,28 +542,7 @@ export function DossierEditor({
               onRemove={(id, index) => remove(section.key, id, index)}
               onMove={(id, by, index) => move(section.key, id, by, index)}
               beforeField={(name, item) => beforeField(section.key, name, item.id)}
-              afterFields={(item) => afterFields(section.key, item.id)}
-              extraActions={
-                section.key === 'places'
-                  ? (item, name) => (
-                      <button
-                        id={`dossier-map-${item.id}`}
-                        class="button button-quiet"
-                        type="button"
-                        aria-disabled={maps.working !== null ? 'true' : undefined}
-                        aria-label={`Generar mapa de ${name}`}
-                        onClick={() =>
-                          drawMap(item.id, {
-                            name: item.name as string,
-                            description: item.description as string,
-                          })
-                        }
-                      >
-                        {maps.working === item.id ? 'Dibujando…' : 'Generar mapa'}
-                      </button>
-                    )
-                  : undefined
-              }
+              afterFields={(item, name) => afterFields(section.key, item.id, name)}
             />
           ))}
         </div>

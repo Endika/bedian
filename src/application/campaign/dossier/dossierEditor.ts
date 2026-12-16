@@ -30,6 +30,7 @@ type ItemAction<S extends ItemSection> =
   | { type: 'remove'; section: S; id: string };
 
 type LinkAction =
+  | { type: 'set-place-map'; id: string; mapId: string | null }
   | { type: 'set-place'; id: string; placeId: string | null }
   | { type: 'add-foe'; id: string; monsterId: string }
   | { type: 'set-foe-count'; id: string; monsterId: string; count: number }
@@ -179,8 +180,16 @@ function toggledPlace(placeIds: readonly string[], placeId: string): readonly st
   return placeIds.length >= MAX_LINKED ? placeIds : [...placeIds, placeId];
 }
 
-/** Only encounters take a place and foes, and only scenes take places. */
+/** Only places take a map, only encounters take a place and foes, and only scenes take places. */
 function linked(dossier: Dossier, action: LinkAction): Dossier {
+  if (action.type === 'set-place-map') {
+    return {
+      ...dossier,
+      places: dossier.places.map((place) =>
+        place.id === action.id ? { ...place, mapId: action.mapId } : place,
+      ),
+    };
+  }
   if (action.type === 'toggle-scene-place') {
     return {
       ...dossier,
@@ -202,6 +211,7 @@ function linked(dossier: Dossier, action: LinkAction): Dossier {
 }
 
 const LINK_ACTIONS: ReadonlySet<string> = new Set([
+  'set-place-map',
   'set-place',
   'add-foe',
   'set-foe-count',

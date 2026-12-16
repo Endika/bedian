@@ -64,6 +64,7 @@ type Setup = {
   seed?: boolean;
   compendium?: FakeCompendium;
   map?: GridMap;
+  query?: string;
 };
 
 async function openEditor({
@@ -72,13 +73,14 @@ async function openEditor({
   seed = true,
   compendium: given,
   map = blankMap(8, 6),
+  query = '',
 }: Setup = {}) {
   const auth = await signedIn();
   const store = createFakeMapStore();
   const maps = store.as(USER);
   if (seed) await maps.create({ id: ID, name: 'Cripta', map });
   const repo = wrap ? wrap(maps) : maps;
-  const { view, compendium } = renderApp(`/bedian/mapas/${id}`, {
+  const { view, compendium } = renderApp(`/bedian/mapas/${id}${query}`, {
     auth,
     maps: repo,
     ...(given ? { compendium: given } : {}),
@@ -179,6 +181,32 @@ describe('access', () => {
     failing = false;
     fireEvent.click(button('Reintentar'));
     await canvasOf();
+  });
+});
+
+describe('the way back', () => {
+  const back = () => document.querySelector('.map-back') as HTMLAnchorElement;
+  const CAMPAIGN = '00000000-0000-4000-8000-000000000001';
+
+  test('goes to the library when nobody sent the person', async () => {
+    await openEditor();
+    await canvasOf();
+    expect(back().getAttribute('href')).toBe('/bedian/mapas');
+    expect(back().textContent).toBe('Mapas');
+  });
+
+  test('goes back to the dossier that opened the map', async () => {
+    await openEditor({ query: `?dosier=${CAMPAIGN}` });
+    await canvasOf();
+    expect(back().getAttribute('href')).toBe(`/bedian/campanas/${CAMPAIGN}/dosier`);
+    expect(back().textContent).toBe('Dosier');
+  });
+
+  test('ignores a way back that is not a campaign', async () => {
+    await openEditor({ query: '?dosier=https://example.com' });
+    await canvasOf();
+    expect(back().getAttribute('href')).toBe('/bedian/mapas');
+    expect(back().textContent).toBe('Mapas');
   });
 });
 
