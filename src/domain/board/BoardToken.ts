@@ -84,6 +84,10 @@ export const shownToPlayers = (token: BoardToken): BoardToken => ({
 export const isShownToPlayers = (token: BoardToken): boolean =>
   token.side === 'party' || (!token.hidden && (token.side === 'ambient' || token.visibleToParty));
 
+/** Whom the game master may give a voice: what the party sees, never a player character or a companion. */
+export const mayBeVoiced = (token: BoardToken): boolean =>
+  token.side !== 'party' && token.visibleToParty && !token.hidden;
+
 /** Only foes are hostile to the party: the rest can be walked through like allies. */
 export const allegianceOf = (side: TokenSide): Allegiance => (side === 'foe' ? 'foe' : 'party');
 

@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { allegianceOf, isShownToPlayers, toMapToken } from '../../../src/domain/board/BoardToken';
+import {
+  allegianceOf,
+  isShownToPlayers,
+  mayBeVoiced,
+  toMapToken,
+} from '../../../src/domain/board/BoardToken';
 import { boardToken } from '../../server/board/boardFixtures';
 
 describe('isShownToPlayers', () => {
@@ -19,6 +24,20 @@ describe('isShownToPlayers', () => {
     ['neutral', true, true, false],
   ] as const)('%s, seen %s, hidden %s: %s', (side, visibleToParty, hidden, shown) => {
     expect(isShownToPlayers(boardToken({ side, visibleToParty, hidden }))).toBe(shown);
+  });
+});
+
+describe('mayBeVoiced', () => {
+  test.each([
+    ['party', true, false, false],
+    ['foe', true, false, true],
+    ['foe', false, false, false],
+    ['foe', true, true, false],
+    ['neutral', true, false, true],
+    ['ambient', false, false, false],
+    ['ambient', true, false, true],
+  ] as const)('%s, seen %s, hidden %s: %s', (side, visibleToParty, hidden, voiced) => {
+    expect(mayBeVoiced(boardToken({ side, visibleToParty, hidden }))).toBe(voiced);
   });
 });
 

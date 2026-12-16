@@ -1,6 +1,6 @@
 // Generated from src/application/ai/renderContext.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
-import { isShownToPlayers, shownToPlayers } from '../../domain/board/BoardToken.ts';
+import { isShownToPlayers, mayBeVoiced, shownToPlayers } from '../../domain/board/BoardToken.ts';
 import type { Dossier } from '../../domain/campaign/dossier/Dossier.ts';
 import type { PlayMode, TableSettings } from '../../domain/campaign/tableSettings.ts';
 import type { Character } from '../../domain/character/Character.ts';
@@ -286,10 +286,13 @@ function renderSecrets(tokens: readonly BoardToken[]): string[] {
 }
 
 export function renderScene(scene: SceneView): string {
-  const inSight = scene.tokens.filter(isShownToPlayers).map(shownToPlayers);
-  const tokens = inSight.map(
-    (t) => `- ${t.id} "${t.label}" (${t.side}) at ${t.x},${t.y}, size ${t.size}`,
-  );
+  const seen = scene.tokens.filter(isShownToPlayers);
+  const inSight = seen.map(shownToPlayers);
+  const tokens = seen.map((token) => {
+    const t = shownToPlayers(token);
+    const voice = mayBeVoiced(token) ? ', may speak' : '';
+    return `- ${t.id} "${t.label}" (${t.side}) at ${t.x},${t.y}, size ${t.size}${voice}`;
+  });
   const shown = new Map<string | null, string>(inSight.map((t) => [t.id, t.label]));
   const rolls = scene.rolls
     .filter(isOpen)

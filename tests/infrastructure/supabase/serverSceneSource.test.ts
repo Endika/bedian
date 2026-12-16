@@ -386,7 +386,7 @@ describe('who sees what', () => {
     const scene = await load('Miro.');
     expect(scene?.speakerIds).toStrictEqual(['t-seen']);
     const text = allText(scene) as string;
-    expect(text).toContain('- t-seen "Ogro" (foe)');
+    expect(text).toContain('- t-seen "Ogro" (foe) at 1,2, size 1, may speak');
     for (const secret of ['t-unseen', 'Acechador', 't-hidden', 'Asesino']) {
       expect(text).not.toContain(secret);
     }

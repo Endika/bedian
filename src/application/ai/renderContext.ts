@@ -1,5 +1,5 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
-import { isShownToPlayers, shownToPlayers } from '../../domain/board/BoardToken';
+import { isShownToPlayers, mayBeVoiced, shownToPlayers } from '../../domain/board/BoardToken';
 import type { Dossier } from '../../domain/campaign/dossier/Dossier';
 import type { PlayMode, TableSettings } from '../../domain/campaign/tableSettings';
 import type { Character } from '../../domain/character/Character';
@@ -285,10 +285,13 @@ function renderSecrets(tokens: readonly BoardToken[]): string[] {
 }
 
 export function renderScene(scene: SceneView): string {
-  const inSight = scene.tokens.filter(isShownToPlayers).map(shownToPlayers);
-  const tokens = inSight.map(
-    (t) => `- ${t.id} "${t.label}" (${t.side}) at ${t.x},${t.y}, size ${t.size}`,
-  );
+  const seen = scene.tokens.filter(isShownToPlayers);
+  const inSight = seen.map(shownToPlayers);
+  const tokens = seen.map((token) => {
+    const t = shownToPlayers(token);
+    const voice = mayBeVoiced(token) ? ', may speak' : '';
+    return `- ${t.id} "${t.label}" (${t.side}) at ${t.x},${t.y}, size ${t.size}${voice}`;
+  });
   const shown = new Map<string | null, string>(inSight.map((t) => [t.id, t.label]));
   const rolls = scene.rolls
     .filter(isOpen)

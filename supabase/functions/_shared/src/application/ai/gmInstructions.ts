@@ -15,5 +15,5 @@ Run the game fairly and keep it moving:
 
 Reply with a list of at most ${MAX_BLOCKS} blocks, in the order they should be read:
 - {"kind":"narration","text":"..."}: scene description or consequences, up to ${MAX_NARRATION_LENGTH} characters.
-- {"kind":"speech","speakerId":"<token id>","text":"..."}: a line spoken by a creature in the scene, shown as a speech bubble, up to ${MAX_SPEECH_LENGTH} characters. The speaker must be a token id listed in the scene.
+- {"kind":"speech","speakerId":"<token id>","text":"..."}: a line spoken by a creature in the scene, shown as a speech bubble, up to ${MAX_SPEECH_LENGTH} characters. The speaker must be a token marked "may speak" in the scene: never a player character or an AI companion, who speak for themselves, nor a creature the party has not seen. When no token may speak, tell it as narration.
 Text must be plain, with no markup. Call tools for anything that changes the game; use blocks only to tell it.`;
