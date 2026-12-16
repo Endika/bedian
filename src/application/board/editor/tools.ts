@@ -40,6 +40,7 @@ import {
   pickedMessage,
   type Selection,
 } from './entities';
+import { type FloorChoice, fillFloor, paintFloor } from './floor';
 
 export type ToolId =
   | 'select'
@@ -49,6 +50,7 @@ export type ToolId =
   | 'secretDoor'
   | 'eraser'
   | 'terrain'
+  | 'floor'
   | 'zone'
   | 'light'
   | 'token'
@@ -69,6 +71,10 @@ export type ToolSettings = {
   tool: ToolId;
   doorState: DoorState;
   terrain: Terrain;
+  /** The material the floor tool lays: none takes the material away, back to the plain ground. */
+  material: FloorChoice;
+  /** Whether the floor tool paints cell by cell under the brush or fills the whole area that joins the cell. */
+  floorMode: 'brush' | 'fill';
   brush: Brush;
   zoneKind: ZoneKind;
   /** Whether the zone tool adds cells to the selected zone or takes them away. */
@@ -85,6 +91,8 @@ export const DEFAULT_SETTINGS: ToolSettings = {
   tool: 'wall',
   doorState: 'closed',
   terrain: 'difficult',
+  material: 'stone',
+  floorMode: 'brush',
   brush: 1,
   zoneKind: 'trap',
   zoneMode: 'paint',
@@ -110,6 +118,7 @@ export const TOOL_LABELS: Readonly<Record<ToolId, string>> = {
   secretDoor: 'Puerta secreta',
   eraser: 'Goma',
   terrain: 'Terreno',
+  floor: 'Suelo',
   zone: 'Zona',
   light: 'Luz',
   token: 'Ficha',
@@ -124,6 +133,7 @@ export const TOOL_ORDER: readonly ToolId[] = [
   'secretDoor',
   'eraser',
   'terrain',
+  'floor',
   'zone',
   'light',
   'token',
@@ -149,7 +159,7 @@ export const isEdgeTool = (tool: ToolId): boolean => EDGE_TOOLS.includes(tool);
 
 /** The tools that work on whole things instead of on edges or terrain. */
 export const isEntityTool = (tool: ToolId): boolean =>
-  tool !== 'terrain' && tool !== 'ambience' && !isEdgeTool(tool);
+  tool !== 'terrain' && tool !== 'floor' && tool !== 'ambience' && !isEdgeTool(tool);
 
 /** The edge an edge tool lays down (nothing, for the eraser). */
 export function edgeOfTool({ tool, doorState }: ToolSettings): Edge {
@@ -188,15 +198,35 @@ export const paintAmbienceWith = (
     : paintAmbience(map, cells, settings.ambienceKind, settings.ambienceIntensity);
 };
 
-/** What the tools that paint cells do on one: terrain or ambience. */
-export const paintCellWith = (
+/** Lays the material of the settings: under the brush, or over the whole area that joins the cell. */
+const paintFloorWith = (
   map: GridMap,
   settings: ToolSettings,
   cell: { x: number; y: number },
 ): GridMap =>
-  settings.tool === 'ambience'
-    ? paintAmbienceWith(map, settings, cell)
-    : paintTerrainWith(map, settings, cell);
+  settings.floorMode === 'fill'
+    ? fillFloor(map, cell, settings.material)
+    : paintFloor(map, cell, settings.material, settings.brush);
+
+/** Whether a stroke of the tool goes on painting as the pointer moves: a fill is one touch, not a drag. */
+export const paintsAlongStroke = ({ tool, floorMode }: ToolSettings): boolean =>
+  !(tool === 'floor' && floorMode === 'fill');
+
+/** What the tools that paint cells do on one: terrain, floor or ambience. */
+export function paintCellWith(
+  map: GridMap,
+  settings: ToolSettings,
+  cell: { x: number; y: number },
+): GridMap {
+  switch (settings.tool) {
+    case 'ambience':
+      return paintAmbienceWith(map, settings, cell);
+    case 'floor':
+      return paintFloorWith(map, settings, cell);
+    default:
+      return paintTerrainWith(map, settings, cell);
+  }
+}
 
 export type ToolOutcome = { map: GridMap; selection: Selection | null; message: string };
 

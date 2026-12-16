@@ -10,6 +10,7 @@ import {
   setBackground,
   toggleFog,
 } from '../../../../src/application/board/editor/EditorCommand';
+import { setFloor } from '../../../../src/application/board/editor/floor';
 import { horizontalIndex, verticalIndex } from '../../../../src/domain/board/edges';
 import type { GridMap } from '../../../../src/domain/board/GridMap';
 
@@ -80,6 +81,29 @@ describe('describeMap', () => {
     const more = paintTerrain(map, { x: 0, y: 1 }, 'difficult', 1);
     expect(describeMap(more)).toContain('2 casillas de terreno difícil');
     expect(describeMap(more)).toContain('2 casillas de agua'.replace('2', '9'));
+  });
+});
+
+describe('the floor in words', () => {
+  test('the map counts the cells that have a material', () => {
+    const map = setFloor(blankMap(8, 8), [0], 'grass');
+    expect(describeMap(map)).toContain('1 casilla con suelo pintado');
+    expect(describeMap(setFloor(map, [1, 2], 'sand'))).toContain('3 casillas con suelo pintado');
+    expect(describeMap(blankMap(8, 8))).not.toContain('suelo');
+  });
+
+  test('a cell says its material after its terrain', () => {
+    const map = setFloor(blankMap(8, 8), [0], 'cave');
+    expect(describeCell(map, { x: 0, y: 0 })).toBe(
+      'columna 1, fila 1: terreno normal, suelo de roca de cueva; sin bordes',
+    );
+    const mud = setFloor(blankMap(8, 8), [9], 'mud');
+    expect(describeCell(mud, { x: 1, y: 1 })).toBe(
+      'columna 2, fila 2: terreno difícil, suelo de barro; sin bordes',
+    );
+    expect(describeCell(blankMap(8, 8), { x: 1, y: 1 })).toBe(
+      'columna 2, fila 2: terreno normal; sin bordes',
+    );
   });
 });
 

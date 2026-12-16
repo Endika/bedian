@@ -392,6 +392,12 @@ const SEED_OF: Readonly<Record<Material, number>> = Object.fromEntries(
   (Object.keys(PAINTERS) as Material[]).map((material, at) => [material, 101 + at]),
 ) as Record<Material, number>;
 
+/** A swatch of a material for the palette of the editor: its three shades, as CSS. */
+export function swatchOf(material: Material): string {
+  const { light, base, dark } = DAY[material];
+  return `linear-gradient(135deg, ${light}, ${base} 55%, ${dark})`;
+}
+
 export type Floor = {
   /** What fills a cell of the material: its tile as a repeating pattern, or its plain colour when the browser cannot make one. */
   paint(material: Material): Paint;

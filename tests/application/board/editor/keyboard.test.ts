@@ -325,6 +325,58 @@ describe('Space and Enter paint terrain', () => {
   });
 });
 
+describe('the floor tool by keyboard', () => {
+  const grass = { tool: 'floor', material: 'grass' } as const;
+
+  test('Shift and an arrow point to Space', () => {
+    const outcome = pressKey(state({ x: 2, y: 2 }, grass), key('ArrowUp', { shift: true }));
+    expect(outcome.map).toBe(BLANK);
+    expect(outcome.message).toBe('Con el suelo, pinta con Espacio o Intro.');
+  });
+
+  test.each([' ', 'Enter'])('%j lays the material on the cursor cell, with its rule', (name) => {
+    const outcome = pressKey(state({ x: 2, y: 2 }, { ...grass, material: 'mud' }), key(name));
+    expect(outcome.map.floor[2 * 6 + 2]).toBe('mud');
+    expect(outcome.map.terrain[2 * 6 + 2]).toBe('difficult');
+    expect(outcome.message).toBe('Suelo (barro) en la columna 3, fila 3.');
+    expect(outcome.handled).toBe(true);
+  });
+
+  test('uses the brush', () => {
+    const outcome = pressKey(state({ x: 2, y: 2 }, { ...grass, brush: 3 }), key(' '));
+    expect(outcome.map.floor.filter((m) => m === 'grass')).toHaveLength(9);
+  });
+
+  test('fills the area when the mode says so', () => {
+    const outcome = pressKey(state({ x: 2, y: 2 }, { ...grass, floorMode: 'fill' }), key(' '));
+    expect(outcome.map.floor.every((m) => m === 'grass')).toBe(true);
+    expect(outcome.message).toBe('Zona rellenada (hierba) en la columna 3, fila 3.');
+  });
+
+  test('says so when there is no material, and when nothing changes', () => {
+    const none = pressKey(state({ x: 2, y: 2 }, { ...grass, material: null }), key(' '));
+    expect(none.map).toBe(BLANK);
+    expect(none.message).toBe('Ya estaba así: columna 3, fila 3.');
+    const bare = pressKey(
+      state({ x: 2, y: 2 }, { ...grass, material: null, floorMode: 'fill' }),
+      key(' '),
+    );
+    expect(bare.map).toBe(BLANK);
+    const painted = pressKey(state({ x: 2, y: 2 }, grass), key(' ')).map;
+    const again = pressKey({ ...state({ x: 2, y: 2 }, grass), map: painted }, key(' '));
+    expect(again.message).toBe('Ya estaba así: columna 3, fila 3.');
+    const erased = pressKey(
+      { ...state({ x: 2, y: 2 }, { ...grass, material: null }), map: painted },
+      key(' '),
+    );
+    expect(erased.message).toBe('Suelo (sin material) en la columna 3, fila 3.');
+  });
+
+  test('U chooses the tool', () => {
+    expect(pressKey(state(), key('u')).message).toBe('Herramienta: Suelo.');
+  });
+});
+
 describe('letters', () => {
   test('choose a tool, in either case', () => {
     expect(TOOL_KEYS).toEqual({
@@ -338,6 +390,7 @@ describe('letters', () => {
       s: 'secretDoor',
       g: 'eraser',
       t: 'terrain',
+      u: 'floor',
       a: 'ambience',
     });
     for (const [letter, tool] of Object.entries(TOOL_KEYS)) {

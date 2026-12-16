@@ -35,7 +35,7 @@ const GROUPS: readonly { title: string; shortcuts: readonly Shortcut[] }[] = [
     ],
   },
   {
-    title: 'Terreno',
+    title: 'Terreno y suelo',
     shortcuts: [
       { keys: [['Espacio'], ['Intro']], does: 'Pintan la casilla del cursor.' },
       { keys: [['B']], does: 'Cambia el pincel entre 1 y 3 casillas.' },

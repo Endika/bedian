@@ -8,6 +8,7 @@ import type { GridMap, Light, MapToken } from '../../../domain/board/GridMap';
 import { AMBIENCE_LABELS, INTENSITY_LABELS } from '../ambience/AmbienceLayer';
 import { describeCell } from './describeMap';
 import { type Selection, selectionExists, selectionName } from './entities';
+import { MATERIAL_LABELS } from './floor';
 import {
   applyToolAt,
   isEdgeTool,
@@ -67,10 +68,18 @@ export const TOOL_KEYS: Readonly<Record<string, ToolId>> = {
   s: 'secretDoor',
   g: 'eraser',
   t: 'terrain',
+  u: 'floor',
   a: 'ambience',
 };
 
 export const BRUSH_KEY = 'b';
+
+/** What a tool that paints cells paints, for the message when an arrow is pressed with Shift. */
+const PAINTED_THING = {
+  terrain: 'el terreno',
+  floor: 'el suelo',
+  ambience: 'el ambiente',
+} as const;
 
 /** The border of a cell on one of its sides. */
 export function sideAddress(width: number, cell: Cell, side: Side): EdgeAddress {
@@ -131,8 +140,8 @@ export function pressKey(state: EditorState, input: KeyInput, newId: () => strin
   }
 
   if (arrow) {
-    if (settings.tool === 'terrain' || settings.tool === 'ambience') {
-      const what = settings.tool === 'terrain' ? 'el terreno' : 'el ambiente';
+    if (settings.tool === 'terrain' || settings.tool === 'floor' || settings.tool === 'ambience') {
+      const what = PAINTED_THING[settings.tool];
       return { ...idle, handled: true, message: `Con ${what}, pinta con Espacio o Intro.` };
     }
     if (isEntityTool(settings.tool)) return nudge(idle, arrow);
@@ -171,6 +180,20 @@ export function pressKey(state: EditorState, input: KeyInput, newId: () => strin
             ? `Se quita ${kind} de la ${place(cursor)}.`
             : `${AMBIENCE_LABELS[settings.ambienceKind]} (${(INTENSITY_LABELS[settings.ambienceIntensity] as string).toLowerCase()}) en la ${place(cursor)}.`;
       return { ...idle, map: next, handled: true, message };
+    }
+    if (settings.tool === 'floor') {
+      const label =
+        settings.material === null
+          ? 'sin material'
+          : MATERIAL_LABELS[settings.material].toLowerCase();
+      const done = settings.floorMode === 'fill' ? `Zona rellenada (${label})` : `Suelo (${label})`;
+      return {
+        ...idle,
+        map: next,
+        handled: true,
+        message:
+          next === map ? `Ya estaba así: ${place(cursor)}.` : `${done} en la ${place(cursor)}.`,
+      };
     }
     const label = TERRAIN_LABELS[settings.terrain].toLowerCase();
     return {

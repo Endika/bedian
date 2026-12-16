@@ -17,6 +17,7 @@ import {
   paintAmbienceWith,
   paintCellWith,
   paintEdgeWith,
+  paintsAlongStroke,
   paintTerrainWith,
   placementMessage,
   removeSelection,
@@ -47,6 +48,7 @@ describe('tools', () => {
     expect(TOOL_ORDER.filter((tool) => !isEdgeTool(tool))).toEqual([
       'select',
       'terrain',
+      'floor',
       'zone',
       'light',
       'token',
@@ -113,6 +115,54 @@ describe('tools', () => {
     );
     expect(terrain.terrain[6]).toBe('water');
     expect(terrain.ambience).toBe(map.ambience);
+  });
+});
+
+describe('the floor tool', () => {
+  const lay = (over: Partial<ToolSettings> = {}) => ({
+    ...DEFAULT_SETTINGS,
+    tool: 'floor' as const,
+    ...over,
+  });
+
+  test('is not a tool of things and is the one after terrain in the rail', () => {
+    expect(isEntityTool('floor')).toBe(false);
+    expect(TOOL_ORDER.indexOf('floor')).toBe(TOOL_ORDER.indexOf('terrain') + 1);
+    expect(TOOL_LABELS.floor).toBe('Suelo');
+    expect(DEFAULT_SETTINGS).toMatchObject({ material: 'stone', floorMode: 'brush' });
+  });
+
+  test('paintCellWith lays the material under the brush and the rule it brings', () => {
+    const map = blankMap(5, 5);
+    const one = paintCellWith(map, lay({ material: 'mud' }), { x: 1, y: 1 });
+    expect(one.floor[6]).toBe('mud');
+    expect(one.terrain[6]).toBe('difficult');
+    expect(one.ambience).toBe(map.ambience);
+    const nine = paintCellWith(map, lay({ material: 'grass', brush: 3 }), { x: 2, y: 2 });
+    expect(nine.floor.filter((m) => m === 'grass')).toHaveLength(9);
+  });
+
+  test('in fill mode it floods the area that joins the cell', () => {
+    const map = blankMap(5, 5);
+    const filled = paintCellWith(map, lay({ material: 'sand', floorMode: 'fill', brush: 3 }), {
+      x: 0,
+      y: 0,
+    });
+    expect(filled.floor.every((m) => m === 'sand')).toBe(true);
+  });
+
+  test('with no material it takes the material away', () => {
+    const map = paintCellWith(blankMap(5, 5), lay({ material: 'grass' }), { x: 0, y: 0 });
+    const bare = paintCellWith(map, lay({ material: null }), { x: 0, y: 0 });
+    expect(bare.floor[0]).toBeNull();
+  });
+
+  test('a stroke goes on painting as the pointer moves, unless it fills', () => {
+    expect(paintsAlongStroke(lay())).toBe(true);
+    expect(paintsAlongStroke(lay({ floorMode: 'fill' }))).toBe(false);
+    expect(paintsAlongStroke({ ...DEFAULT_SETTINGS, tool: 'terrain', floorMode: 'fill' })).toBe(
+      true,
+    );
   });
 });
 
