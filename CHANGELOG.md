@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.119.0](https://github.com/Endika/bedian/compare/v0.118.1...v0.119.0) (2026-12-16)
+
+
+### Features
+
+* **ui:** float the companions panel over the board and show refused turns ([c8f1a89](https://github.com/Endika/bedian/commit/c8f1a89a563390f540e745deb6e6e942d7543c3e))
+
+
+### Bug Fixes
+
+* **table:** keep the companions live region and the board stage stable ([0ec8ab2](https://github.com/Endika/bedian/commit/0ec8ab2875e97ebb6f52e1743723ba362fd48c88))
+* **table:** widen the companions popover, stop a round when they go, refocus on dismiss ([17b07a3](https://github.com/Endika/bedian/commit/17b07a35c772294c041f2d293f703e67ee0b1cd4))
+
 ## [0.118.1](https://github.com/Endika/bedian/compare/v0.118.0...v0.118.1) (2026-12-16)
 
 
