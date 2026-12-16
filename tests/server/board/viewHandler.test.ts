@@ -27,7 +27,7 @@ const encode = { map: packMap, fog: encodeFog };
 
 function setup(store = table()) {
   store.setRole(ANA, 'player');
-  const handle = createViewHandler({ store, roles: store, visionFor, encode });
+  const handle = createViewHandler({ store, roles: store, seats: store, visionFor, encode });
   const view = (user: string, as: string = 'party', boardId: string = BOARD) =>
     handle(user, { boardId, as });
   return { store, view, handle };
@@ -203,7 +203,7 @@ describe('the lights a player is sent', () => {
   test('cannot be worked out for a profile the server does not know', async () => {
     const store = table({ profileId: 'house' });
     store.setRole(ANA, 'player');
-    const handle = createViewHandler({ store, roles: store, visionFor, encode });
+    const handle = createViewHandler({ store, roles: store, seats: store, visionFor, encode });
     expect(await handle('gm', { boardId: BOARD, as: 'party' })).toStrictEqual({
       ok: false,
       error: 'unavailable',
@@ -286,6 +286,16 @@ describe('who may ask', () => {
     expect(await view('gm', 'a0000000-0000-4000-8000-0000000000ee')).toStrictEqual(missing);
     store.setRole('d0000000-0000-4000-8000-0000000000aa', 'gm');
     expect(await view('gm', 'd0000000-0000-4000-8000-0000000000aa')).toStrictEqual(missing);
+  });
+
+  test('a game master who holds a person seat can be looked from, as any player', async () => {
+    const { view, store } = setup();
+    const seated = 'd0000000-0000-4000-8000-0000000000aa';
+    store.setRole(seated, 'gm');
+    store.seat(seated);
+    const reply = await view('gm', seated);
+    expect(reply).toMatchObject({ ok: true, viewer: seated });
+    expect(reply).toStrictEqual({ ...(await view('gm', ANA)), viewer: seated });
   });
 
   test('a body that is not a view is invalid', async () => {

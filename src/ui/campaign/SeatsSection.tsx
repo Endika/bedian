@@ -34,7 +34,10 @@ import './seats.css';
 
 const LEFT_MESSAGE = 'Has dejado la plaza. Para volver a esa mesa necesitarás otra invitación.';
 
-type Confirm = { readonly seat: Seat; readonly kind: 'release' | 'remove' | 'leave' | 'rise' };
+type Confirm = {
+  readonly seat: Seat;
+  readonly kind: 'release' | 'remove' | 'removeOwn' | 'leave' | 'rise';
+};
 
 const CONFIRMS: Record<
   Confirm['kind'],
@@ -50,6 +53,11 @@ const CONFIRMS: Record<
     body: 'La plaza desaparece y quien se sienta ahí se levanta de la mesa y pierde el acceso a la campaña.',
     label: 'Sí, quitar la plaza',
   },
+  removeOwn: {
+    title: (seat) => `¿Quitar la ${seatName(seat).toLowerCase()}?`,
+    body: 'La plaza desaparece y sus personajes dejan de jugarla. Seguirás dirigiendo la mesa.',
+    label: 'Sí, quitar la plaza',
+  },
   leave: {
     title: () => '¿Dejar la plaza?',
     body: 'Te levantarás de la mesa y perderás el acceso a esta campaña. Para volver necesitarás otra invitación.',
@@ -57,7 +65,7 @@ const CONFIRMS: Record<
   },
   rise: {
     title: () => '¿Dejar la plaza?',
-    body: 'Te levantarás de la plaza y su personaje dejará de jugarla. Seguirás dirigiendo la mesa y podrás sentarte de nuevo.',
+    body: 'Te levantarás de la plaza y sus personajes dejarán de jugarla. Seguirás dirigiendo la mesa y podrás sentarte de nuevo.',
     label: 'Sí, dejar la plaza',
   },
 };
@@ -230,7 +238,7 @@ function Seats({
 
   const remove = (seat: Seat) =>
     isTakenPersonSeat(seat)
-      ? setConfirm({ seat, kind: 'remove' })
+      ? setConfirm({ seat, kind: seat.isMe ? 'removeOwn' : 'remove' })
       : act(() => api.removeSeat(seat.id), `${seatName(seat)} quitada.`);
 
   return (
@@ -293,7 +301,7 @@ function Seats({
                     Sentarme aquí <span class="visually-hidden">en la {name.toLowerCase()}</span>
                   </button>
                 ) : null}
-                {isGm && isTakenPersonSeat(seat) ? (
+                {isGm && isTakenPersonSeat(seat) && !seat.isMe ? (
                   <button
                     type="button"
                     class="button button-quiet"

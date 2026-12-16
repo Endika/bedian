@@ -25,7 +25,7 @@ test('every error has its own message', () => {
     'Este pergamino ha caducado o ya se usó: pide otra invitación a quien dirige la mesa.',
   );
   expect(seatErrorMessage('own_campaign')).toBe(
-    'Eres el máster de esta campaña: siéntate desde Plazas con "Sentarme aquí".',
+    'Eres el máster de esta campaña: tu plaza se gestiona desde Plazas, no con una invitación.',
   );
   expect(seatErrorMessage('too_many')).toContain('8');
   expect(seatErrorMessage('forbidden')).toMatch(/quien dirige la mesa/);

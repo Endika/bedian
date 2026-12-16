@@ -263,8 +263,10 @@ describe('signed in', () => {
     const token = value(await world.store.as(ME).createInvite(seats[0] as string));
     renderApp(`${PATH}#${token}`, world.props);
     fireEvent.click(await screen.findByRole('button', { name: 'Unirme' }));
-    expect(await screen.findByText(/siéntate desde Plazas con "Sentarme aquí"/)).toBeTruthy();
+    expect(await screen.findByText(/tu plaza se gestiona desde Plazas/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Unirme' })).toBeNull();
+    expect(screen.queryByText(/Hay una plaza esperándote/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Ir a tus campañas' })).toBeTruthy();
     expect(world.store.rows(id)[0]?.userId).toBeNull();
   });
 

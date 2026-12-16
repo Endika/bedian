@@ -63,6 +63,7 @@ describe('disguising a token', () => {
     const view = createViewHandler({
       store,
       roles: store,
+      seats: store,
       visionFor,
       encode: { map: packMap, fog: encodeFog },
     });

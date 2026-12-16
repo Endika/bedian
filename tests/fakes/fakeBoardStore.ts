@@ -12,6 +12,7 @@ import type {
   CastRoster,
   LoadedBoard,
   PlaceFailure,
+  SeatHolders,
   Sight,
   WriteFailure,
 } from '../../src/server/board/ports';
@@ -19,6 +20,7 @@ import type {
 export type FakeBoardStore = BoardStore &
   BoardActivator &
   CampaignRoles &
+  SeatHolders &
   CampaignProfiles &
   CastRoster & {
     board: LoadedBoard;
@@ -41,6 +43,8 @@ export type FakeBoardStore = BoardStore &
     /** The next token to be placed fails in this way, the limit of the database included. */
     failNextPlace(error: PlaceFailure): void;
     setRole(userId: string, role: BoardRole): void;
+    /** Gives the person a person seat of the campaign, whatever their role. */
+    seat(userId: string): void;
   };
 
 /**
@@ -50,6 +54,7 @@ export type FakeBoardStore = BoardStore &
  */
 export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
   const roles = new Map<string, BoardRole>();
+  const seated = new Set<string>();
   let failure: WriteFailure | null = null;
   let placeFailure: PlaceFailure | null = null;
   let activateFailure: Extract<ActivateResult, { ok: false }>['error'] | null = null;
@@ -88,6 +93,9 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       placeFailure = error;
     },
     setRole: (userId, role) => roles.set(userId, role),
+    seat: (userId) => seated.add(userId),
+    holdsSeat: async (campaignId, userId) =>
+      campaignId === store.board.campaignId && seated.has(userId),
     roleOf: async (campaignId, userId) =>
       campaignId === store.board.campaignId ? (roles.get(userId) ?? null) : null,
     profileOf: async (campaignId) =>

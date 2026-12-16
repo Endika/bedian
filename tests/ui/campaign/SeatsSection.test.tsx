@@ -434,6 +434,23 @@ describe('the gm sits at their own table', () => {
     expect(world.store.rows(table.id)[0]?.userId).toBeNull();
   });
 
+  test('has no emptying, and removing the seat says the gm keeps running the table', async () => {
+    const world = await seatsWorld();
+    const { id, seats } = await world.table(ME, ['player']);
+    value(await world.store.as(ME).takeSeat(seats[0] as string));
+    renderApp(open(id), world.props);
+    await screen.findByRole('button', { name: 'Dejar la plaza' });
+    expect(screen.queryByRole('button', { name: /Vaciar plaza/ })).toBeNull();
+    fireEvent.click(button(/Quitar plaza/));
+    const dialog = screen.getByRole('alertdialog');
+    expect(within(dialog).getByText(/Seguirás dirigiendo la mesa/)).toBeTruthy();
+    expect(within(dialog).queryByText(/pierde el acceso/)).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Sí, quitar la plaza' }));
+    expect(await screen.findByText('Plaza 1 quitada.')).toBeTruthy();
+    expect(world.campaigns.roleOf(id, ME)).toBe('gm');
+    expect(world.store.rows(id)).toStrictEqual([]);
+  });
+
   test('leaves after a confirmation, stays on the table as its gm and can sit again', async () => {
     const world = await seatsWorld();
     const { id, seats } = await world.table(ME, ['player']);
