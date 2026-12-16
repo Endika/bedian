@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import {
   readAutoCompanions,
   rememberAutoCompanions,
@@ -122,6 +122,7 @@ function Roster({ campaignId, hasBoard, companions, auto, onAuto, turns }: Panel
  */
 function Panel(props: PanelProps) {
   const { open, unread, onToggle, turns } = props;
+  const toggleButton = useRef<HTMLButtonElement>(null);
   const { error, note, notices } = turns;
   const quiet = !open && note === '' && notices.length === 0 && error === null;
   return (
@@ -132,6 +133,7 @@ function Panel(props: PanelProps) {
         aria-expanded={open}
         aria-controls={open ? 'companions-body' : undefined}
         onClick={onToggle}
+        ref={toggleButton}
       >
         Compañeros IA
         {unread > 0 ? (
@@ -153,7 +155,14 @@ function Panel(props: PanelProps) {
             <p class="form-error" role="alert">
               {error}
             </p>
-            <button type="button" class="button button-quiet" onClick={turns.dismissError}>
+            <button
+              type="button"
+              class="button button-quiet"
+              onClick={() => {
+                turns.dismissError();
+                toggleButton.current?.focus();
+              }}
+            >
               Cerrar el aviso
             </button>
           </div>

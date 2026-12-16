@@ -126,6 +126,11 @@
   box-shadow: var(--float-shadow);
 }
 
+/* Above the tools when the popover of the companions, which hangs from this group, runs under them. */
+.table-board-start {
+  z-index: 1;
+}
+
 .table-board-tools {
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -734,6 +739,7 @@
   .table-companions-pop {
     right: auto;
     left: 0;
+    width: min(22rem, 60vw);
   }
 
   .table-board-stage:has(.table-pieces) .table-companions {
