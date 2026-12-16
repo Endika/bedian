@@ -34,6 +34,7 @@ const SAVE: Record<SeatError, string> = {
   invalid: 'No se ha podido guardar esa ficha: pide otra idea al máster.',
   too_many: 'La mesa ya está completa: no caben más compañeros.',
   invalid_invitation: UNKNOWN_MESSAGE,
+  own_campaign: UNKNOWN_MESSAGE,
   network: NETWORK_MESSAGE,
   unknown: UNKNOWN_MESSAGE,
 };

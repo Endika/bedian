@@ -20,6 +20,11 @@ export function isTakenPersonSeat(seat: Seat): boolean {
   return seat.controller === 'player' && seat.userId !== null;
 }
 
+/** Whether the person asking already sits at a person seat of the table. */
+export function sitsAtTable(seats: readonly Pick<Seat, 'isMe'>[]): boolean {
+  return seats.some(({ isMe }) => isMe);
+}
+
 export function isFull(seats: readonly Seat[]): boolean {
   return seats.length >= SEAT_LIMIT;
 }
@@ -33,7 +38,7 @@ export function principalOf(seat: Pick<Seat, 'characters'>): SeatCharacter | nul
   return seat.characters.find(({ principal }) => principal) ?? null;
 }
 
-/** Whether the gm may cast a seat: a free seat has nobody whose characters to cast. */
+/** Whether the gm may cast a seat: a free seat has nobody whose characters to cast, the gm's own included until they sit. */
 export function isCastable(seat: Seat): boolean {
   return !isFreePersonSeat(seat);
 }

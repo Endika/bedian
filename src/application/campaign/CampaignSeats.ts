@@ -14,6 +14,7 @@ export type SeatError =
   | 'invalid'
   | 'too_many'
   | 'invalid_invitation'
+  | 'own_campaign'
   | 'network'
   | 'unknown';
 
@@ -63,8 +64,16 @@ export type CampaignSeats = {
    * use; it cancels the earlier open ones of that seat. An AI seat or a taken one is `invalid`.
    */
   createInvite(seatId: string): Promise<SeatResult<string>>;
-  /** Sits the signed in person at the invited seat and gives the campaign. Every refusal is `invalid_invitation`. */
+  /**
+   * Sits the signed in person at the invited seat and gives the campaign. Every refusal is
+   * `invalid_invitation`, except the gm of that very table opening a valid one: `own_campaign`.
+   */
   acceptInvite(token: string): Promise<SeatResult<string>>;
+  /**
+   * The gm sits at a free person seat of their own table, with no invitation, to play there. Only
+   * the gm; an AI seat, a taken one, or a second seat for the gm is `invalid`.
+   */
+  takeSeat(seatId: string): Promise<SeatResult<null>>;
   /**
    * The gm casts a character of the person in the seat (the gm's own for an AI seat), from the
    * campaign's ruleset. The first one cast is the principal. A sheet already cast in another seat

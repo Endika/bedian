@@ -149,6 +149,12 @@ describe('addSeat, createInvite and acceptInvite', () => {
     }
   });
 
+  test('the gm opening an invitation to their own table is told, whatever else is refused', async () => {
+    const seats = createSupabaseSeats(createFakeSeatsApi({ rpcError: { code: 'BD001' } }));
+    expect(await seats.acceptInvite('tok')).toStrictEqual(failed('own_campaign'));
+    expect(await seats.createInvite(ID)).toStrictEqual(failed('unknown'));
+  });
+
   test('the ninth seat and a missing session are told apart', async () => {
     const full = createSupabaseSeats(createFakeSeatsApi({ rpcError: { code: '54000' } }));
     expect(await full.addSeat(CAMPAIGN, 'player')).toStrictEqual(failed('too_many'));
@@ -169,6 +175,7 @@ describe('the calls that answer with nothing', () => {
     const seats = createSupabaseSeats(api);
     const done = { ok: true, value: null };
     expect(await seats.removeSeat(ID)).toStrictEqual(done);
+    expect(await seats.takeSeat(ID)).toStrictEqual(done);
     expect(await seats.leaveSeat(ID)).toStrictEqual(done);
     expect(await seats.releaseSeat(ID)).toStrictEqual(done);
     expect(await seats.assignCharacter(ID, 'c1')).toStrictEqual(done);
@@ -176,6 +183,7 @@ describe('the calls that answer with nothing', () => {
     expect(await seats.setPrincipal(ID, 'c1')).toStrictEqual(done);
     expect(api.calls).toStrictEqual([
       { fn: 'remove_seat', args: { p_seat: ID } },
+      { fn: 'take_seat', args: { p_seat: ID } },
       { fn: 'leave_seat', args: { p_seat: ID } },
       { fn: 'release_seat', args: { p_seat: ID } },
       { fn: 'assign_seat_character', args: { p_seat: ID, p_character: 'c1' } },
@@ -187,6 +195,7 @@ describe('the calls that answer with nothing', () => {
   test('say why they did not', async () => {
     const seats = createSupabaseSeats(createFakeSeatsApi({ rpcError: { code: '42501' } }));
     expect(await seats.removeSeat(ID)).toStrictEqual(failed('forbidden'));
+    expect(await seats.takeSeat(ID)).toStrictEqual(failed('forbidden'));
     expect(await seats.leaveSeat(ID)).toStrictEqual(failed('forbidden'));
     expect(await seats.releaseSeat(ID)).toStrictEqual(failed('forbidden'));
     expect(await seats.assignCharacter(ID, 'c1')).toStrictEqual(failed('forbidden'));

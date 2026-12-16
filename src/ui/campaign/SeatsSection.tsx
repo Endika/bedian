@@ -17,6 +17,7 @@ import {
   isTakenPersonSeat,
   occupantLabel,
   seatName,
+  sitsAtTable,
 } from '../../application/campaign/seats';
 import { summaryTitle } from '../../application/campaign/summary';
 import { appUrl, withBase } from '../../application/navigation/paths';
@@ -33,7 +34,7 @@ import './seats.css';
 
 const LEFT_MESSAGE = 'Has dejado la plaza. Para volver a esa mesa necesitarás otra invitación.';
 
-type Confirm = { readonly seat: Seat; readonly kind: 'release' | 'remove' | 'leave' };
+type Confirm = { readonly seat: Seat; readonly kind: 'release' | 'remove' | 'leave' | 'rise' };
 
 const CONFIRMS: Record<
   Confirm['kind'],
@@ -54,7 +55,14 @@ const CONFIRMS: Record<
     body: 'Te levantarás de la mesa y perderás el acceso a esta campaña. Para volver necesitarás otra invitación.',
     label: 'Sí, dejar la plaza',
   },
+  rise: {
+    title: () => '¿Dejar la plaza?',
+    body: 'Te levantarás de la plaza y su personaje dejará de jugarla. Seguirás dirigiendo la mesa y podrás sentarte de nuevo.',
+    label: 'Sí, dejar la plaza',
+  },
 };
+
+const ROSE_MESSAGE = 'Te has levantado de la plaza. Sigues dirigiendo la mesa.';
 
 const NO_SEATS: readonly Seat[] = [];
 
@@ -198,8 +206,14 @@ function Seats({
     };
   };
 
+  const sit = (seat: Seat) =>
+    act(() => api.takeSeat(seat.id), `Te has sentado en la ${seatName(seat).toLowerCase()}.`);
+
   const confirmed = ({ seat, kind }: Confirm) => {
     const closed = () => setConfirm(null);
+    if (kind === 'rise') {
+      return act(() => api.leaveSeat(seat.id), ROSE_MESSAGE, { onDone: closed });
+    }
     if (kind === 'leave') {
       return act(() => api.leaveSeat(seat.id), LEFT_MESSAGE, {
         onDone: () => {
@@ -274,6 +288,11 @@ function Seats({
                     Invitar <span class="visually-hidden">a la {name.toLowerCase()}</span>
                   </button>
                 ) : null}
+                {isGm && isFreePersonSeat(seat) && !sitsAtTable(seats) ? (
+                  <button type="button" class="button" disabled={busy} onClick={() => sit(seat)}>
+                    Sentarme aquí <span class="visually-hidden">en la {name.toLowerCase()}</span>
+                  </button>
+                ) : null}
                 {isGm && isTakenPersonSeat(seat) ? (
                   <button
                     type="button"
@@ -299,7 +318,7 @@ function Seats({
                     type="button"
                     class="button button-quiet"
                     disabled={busy}
-                    onClick={() => setConfirm({ seat, kind: 'leave' })}
+                    onClick={() => setConfirm({ seat, kind: isGm ? 'rise' : 'leave' })}
                   >
                     Dejar la plaza
                   </button>

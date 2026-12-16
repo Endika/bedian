@@ -377,6 +377,82 @@ describe('the gm invites', () => {
   });
 });
 
+describe('the gm sits at their own table', () => {
+  const sitButton = (position: number) =>
+    within(seatItem(position)).queryByRole('button', {
+      name: `Sentarme aquí en la plaza ${position}`,
+    });
+
+  test('offers it on free person seats only, next to inviting, and sits there', async () => {
+    const { world, table } = await gmPage(['player', 'ai', 'player']);
+    await world.character(ME, 'Robo');
+    expect(within(seatItem(2)).queryByRole('button', { name: /Sentarme aquí/ })).toBeNull();
+    fireEvent.click(sitButton(1) as HTMLElement);
+    expect(await screen.findByText('Te has sentado en la plaza 1.')).toBeTruthy();
+    await focusOn(plazas);
+    expect(world.store.rows(table.id)[0]?.userId).toBe(ME);
+    expect(within(seatItem(1)).getByText('Ana (tú)')).toBeTruthy();
+    expect(within(seatItem(1)).queryByRole('button', { name: /Invitar/ })).toBeNull();
+    const adder = (await within(seatItem(1)).findByLabelText(
+      'Añadir personaje',
+    )) as HTMLSelectElement;
+    expect([...adder.options].map((option) => option.textContent)).toStrictEqual([
+      'Elige una ficha',
+      'Robo',
+    ]);
+  });
+
+  test('is hidden on every seat once the gm holds one', async () => {
+    const world = await seatsWorld();
+    const { id, seats } = await world.table(ME, ['player', 'player']);
+    value(await world.store.as(ME).takeSeat(seats[0] as string));
+    renderApp(open(id), world.props);
+    await screen.findByRole('heading', { level: 3, name: 'Plaza 2' });
+    expect(within(seatItem(2)).getByRole('button', { name: /Invitar/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Sentarme aquí/ })).toBeNull();
+  });
+
+  test('is not offered to a player', async () => {
+    const world = await seatsWorld();
+    const { id, seats } = await world.table(BEN, ['player', 'player']);
+    await world.sit(BEN, seats[0] as string, ME);
+    renderApp(open(id), world.props);
+    await screen.findByRole('heading', { level: 3, name: 'Plaza 2' });
+    expect(screen.queryByRole('button', { name: /Sentarme aquí/ })).toBeNull();
+  });
+
+  test('a refusal is told and the seat stays free', async () => {
+    const { world, table } = await gmPage(['player']);
+    const seats: CampaignSeats = {
+      ...world.props.seats,
+      takeSeat: () => Promise.resolve({ ok: false, error: 'invalid' }),
+    };
+    cleanup();
+    renderApp(open(table.id), world.withSeats(seats));
+    fireEvent.click(await screen.findByRole('button', { name: /Sentarme aquí/ }));
+    expect(await screen.findByText(/otra persona la ha movido/)).toBeTruthy();
+    expect(world.store.rows(table.id)[0]?.userId).toBeNull();
+  });
+
+  test('leaves after a confirmation, stays on the table as its gm and can sit again', async () => {
+    const world = await seatsWorld();
+    const { id, seats } = await world.table(ME, ['player']);
+    value(await world.store.as(ME).takeSeat(seats[0] as string));
+    renderApp(open(id), world.props);
+    fireEvent.click(await screen.findByRole('button', { name: 'Dejar la plaza' }));
+    const dialog = screen.getByRole('alertdialog');
+    expect(within(dialog).getByText(/Seguirás dirigiendo la mesa/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Sí, dejar la plaza' }));
+    expect(
+      await screen.findByText('Te has levantado de la plaza. Sigues dirigiendo la mesa.'),
+    ).toBeTruthy();
+    expect(location.pathname).toBe(open(id));
+    expect(world.campaigns.roleOf(id, ME)).toBe('gm');
+    expect(world.store.rows(id)[0]?.userId).toBeNull();
+    expect(await screen.findByRole('button', { name: /Sentarme aquí/ })).toBeTruthy();
+  });
+});
+
 describe('the person in a seat leaves', () => {
   async function seated() {
     const world = await seatsWorld();

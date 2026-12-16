@@ -9,6 +9,7 @@ const MESSAGES: Record<SeatError, string> = {
   too_many: `La mesa está llena: caben ${SEAT_LIMIT} plazas y no hay sitio para más.`,
   invalid_invitation:
     'Este pergamino ha caducado o ya se usó: pide otra invitación a quien dirige la mesa.',
+  own_campaign: 'Eres el máster de esta campaña: siéntate desde Plazas con "Sentarme aquí".',
   network: NETWORK_MESSAGE,
   unknown: UNKNOWN_MESSAGE,
 };

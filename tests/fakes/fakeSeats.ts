@@ -48,6 +48,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const NOT_ALLOWED = { ok: false, error: 'forbidden' } as const;
 const INVALID = { ok: false, error: 'invalid' } as const;
 const REFUSED = { ok: false, error: 'invalid_invitation' } as const;
+const OWN_CAMPAIGN = { ok: false, error: 'own_campaign' } as const;
 const NOTHING = { ok: true, value: null } as const;
 
 const pad = (n: number, width: number) => String(n).padStart(width, '0');
@@ -179,10 +180,10 @@ export function createFakeSeatStore(options: FakeSeatsOptions): FakeSeatStore {
             const invite = invites.get(token);
             const seat = invite ? seats.get(invite.seatId) : undefined;
             if (!invite || !seat || invite.used || invite.expiresAt <= now()) return REFUSED;
+            if (gmOf(seat.campaignId)) return OWN_CAMPAIGN;
             if (
               seat.controller !== 'player' ||
               seat.userId !== null ||
-              gmOf(seat.campaignId) ||
               inCampaign(seat.campaignId).some((other) => other.userId === userId)
             ) {
               return REFUSED;
@@ -251,6 +252,22 @@ export function createFakeSeatStore(options: FakeSeatsOptions): FakeSeatStore {
               }
             }
             return { ok: true, value: castable };
+          }),
+
+        takeSeat: (seatId) =>
+          call('takeSeat', () => {
+            const seat = seats.get(seatId);
+            if (!seat || !gmOf(seat.campaignId)) return NOT_ALLOWED;
+            if (
+              seat.controller !== 'player' ||
+              seat.userId !== null ||
+              inCampaign(seat.campaignId).some((other) => other.userId === userId)
+            ) {
+              return INVALID;
+            }
+            seat.userId = userId;
+            dropOpenInvites(seatId);
+            return NOTHING;
           }),
 
         leaveSeat: (seatId) =>

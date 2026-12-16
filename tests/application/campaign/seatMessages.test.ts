@@ -13,6 +13,7 @@ test('every error has its own message', () => {
     'invalid',
     'too_many',
     'invalid_invitation',
+    'own_campaign',
     'network',
     'unknown',
   ];
@@ -22,6 +23,9 @@ test('every error has its own message', () => {
   expect(seatErrorMessage('unknown')).toBe(UNKNOWN_MESSAGE);
   expect(seatErrorMessage('invalid_invitation')).toBe(
     'Este pergamino ha caducado o ya se usó: pide otra invitación a quien dirige la mesa.',
+  );
+  expect(seatErrorMessage('own_campaign')).toBe(
+    'Eres el máster de esta campaña: siéntate desde Plazas con "Sentarme aquí".',
   );
   expect(seatErrorMessage('too_many')).toContain('8');
   expect(seatErrorMessage('forbidden')).toMatch(/quien dirige la mesa/);

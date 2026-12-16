@@ -107,7 +107,7 @@ select is(
 -- gm cannot take a player seat of their own table
 select throws_ok(
   $$ select public.accept_invite(current_setting('t.tok2')) $$,
-  '22023', 'invalid invitation', 'the gm cannot accept an invitation to their own table'
+  'BD001', 'own_campaign', 'the gm opening an invitation to their own table is told so'
 );
 reset role;
 select is(
