@@ -36,7 +36,9 @@ const isVersion = (value: unknown): value is number =>
 function toStored(row: DossierRow): StoredDossier | null {
   if (!isVersion(row.version)) return null;
   const parsed = parseDossier(row.data);
-  return { dossier: parsed.ok ? parsed.dossier : null, version: row.version };
+  if (!parsed.ok) return { dossier: null, version: row.version };
+  const { dossier, cleaned } = parsed;
+  return { dossier, version: row.version, ...(cleaned.length > 0 ? { cleaned } : {}) };
 }
 
 function toExported(row: ExportedDossierRow): ExportedDossier | null {

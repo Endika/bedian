@@ -9,7 +9,12 @@ export type DossierResult<T> = { ok: true; value: T } | { ok: false; error: Doss
  * what is stored can no longer be read (it was written around the app): the version is still there,
  * so the game master may save a new dossier over it.
  */
-export type StoredDossier = { dossier: Dossier | null; version: number };
+export type StoredDossier = {
+  dossier: Dossier | null;
+  version: number;
+  /** The paths of the links to places that were not there and were taken out when it was read; missing when none were. */
+  cleaned?: readonly string[];
+};
 
 /** A dossier as the export of the person's own data shows it: what is stored, as it is, readable or not. */
 export type ExportedDossier = {

@@ -460,3 +460,7 @@ html:has(.dossier) {
   padding-left: var(--space-2);
   border-left: 4px solid var(--color-gold);
 }
+
+.dossier-checks .check-inline input {
+  flex-shrink: 0;
+}

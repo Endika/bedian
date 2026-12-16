@@ -63,10 +63,15 @@ export function createFakeDossierStore(options: FakeDossiersOptions): FakeDossie
             const row = rows.get(campaignId);
             const seen = row && gmOf(campaignId) ? row : null;
             const parsed = seen ? parseDossier(seen.data) : null;
+            const cleaned = parsed?.ok ? parsed.cleaned : [];
             return {
               ok: true,
               value: seen
-                ? { dossier: parsed?.ok ? parsed.dossier : null, version: seen.version }
+                ? {
+                    dossier: parsed?.ok ? parsed.dossier : null,
+                    version: seen.version,
+                    ...(cleaned.length > 0 ? { cleaned } : {}),
+                  }
                 : null,
             };
           }),

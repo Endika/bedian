@@ -108,6 +108,7 @@ function Opened({ id, userId }: { id: string; userId: string }) {
         opened={opened.dossier}
         linked={opened.linked}
         linkSkipped={opened.linkSkipped}
+        cleaned={opened.cleaned}
         version={opened.version}
         unreadable={opened.unreadable}
         reload={reload}

@@ -3,6 +3,7 @@ import {
   cleanedNotice,
   linkedNotice,
   monsterResultsText,
+  openedCleanedNotice,
   removePlaceQuestion,
   skippedNotice,
 } from '../../../../src/application/campaign/dossier/linkMessages';
@@ -94,5 +95,19 @@ describe('monsterResultsText', () => {
     expect(monsterResultsText(1, 1)).toBe('1 resultado.');
     expect(monsterResultsText(5, 5)).toBe('5 resultados.');
     expect(monsterResultsText(40, 41)).toBe('Mostrando 40 de 41: escribe más para acotar.');
+  });
+});
+
+describe('openedCleanedNotice', () => {
+  const dossier = makeDossier();
+
+  test('says nothing when nothing was dropped', () => {
+    expect(openedCleanedNotice(dossier, [])).toBeNull();
+  });
+
+  test('says what went and that the change is saved with the next one', () => {
+    expect(openedCleanedNotice(dossier, ['encounters[0].placeId'])).toBe(
+      'Se ha quitado 1 enlace a un lugar que ya no existe (encuentro «Ratas»). Se guardará con tu próximo cambio.',
+    );
   });
 });

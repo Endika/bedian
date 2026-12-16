@@ -93,6 +93,17 @@ describe('load', () => {
     });
   });
 
+  test('says which links to places that were gone it took out', async () => {
+    const data = JSON.parse(JSON.stringify(makeDossier()));
+    data.encounters[0].placeId = id(77);
+    expect(
+      await createSupabaseDossiers(fakeApi({ row: row({ data }) }).api).load(CAMPAIGN),
+    ).toStrictEqual({
+      ok: true,
+      value: { dossier: makeDossier(), version: 3, cleaned: ['encounters[0].placeId'] },
+    });
+  });
+
   test('a row the limits refuse is loaded as unreadable, with its version', async () => {
     for (const data of [{ ...asJson(), title: '' }, 'text', { junk: 1 }, null]) {
       expect(
