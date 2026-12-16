@@ -101,6 +101,20 @@ describe('ask', () => {
     ]);
   });
 
+  test('carries the spend cap that was hit', async () => {
+    const capped = fakeApi({
+      invoke: {
+        error: {
+          name: 'FunctionsHttpError',
+          context: { json: async () => ({ error: 'out_of_budget', scope: 'daily' }) },
+        },
+      },
+    });
+    expect(
+      await createSupabaseCopilot(capped.api).ask({ campaignId: CAMPAIGN, boardId: BOARD }),
+    ).toStrictEqual({ ok: false, error: 'out_of_budget', scope: 'daily' });
+  });
+
   test('reads the code of the failure, and a lost connection', async () => {
     const budget = fakeApi({ invoke: { error: httpError('out_of_budget') } });
     expect(

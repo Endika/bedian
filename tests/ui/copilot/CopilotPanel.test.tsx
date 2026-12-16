@@ -134,6 +134,14 @@ describe('asking for a proposal', () => {
     expect(screen.queryByRole('heading', { name: 'Propuesta pendiente' })).toBeNull();
   });
 
+  test('a spent budget says when it comes back', async () => {
+    const { copilot } = setup();
+    copilot.failure = 'out_of_budget';
+    copilot.scope = 'daily';
+    fireEvent.click(screen.getByRole('button', { name: 'Pedir una propuesta' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/vuelve mañana/);
+  });
+
   test('while it is asking the button says so and a second click does nothing', async () => {
     const { copilot } = setup();
     let release: () => void = () => {};

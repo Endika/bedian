@@ -13,10 +13,10 @@ const BRIDGE_HINT = ' Arranca el puente con npm run gm:bridge.';
  */
 export function aiFailureMessage(failure: AiFailureInput, { instead }: AiFallback): string {
   switch (classifyAiFailure(failure)) {
-    case 'not_configured': {
-      const hint = import.meta.env.DEV && failure.error === 'bridge_down' ? BRIDGE_HINT : '';
-      return `La IA no está configurada en este entorno: no se puede usar aquí.${hint}`;
-    }
+    case 'not_configured':
+      return failure.error === 'bridge_down'
+        ? `El puente de IA no responde: no se puede usar ahora.${import.meta.env.DEV ? BRIDGE_HINT : ''}`
+        : 'La IA no está configurada en este entorno: no se puede usar aquí.';
     case 'unavailable':
       return `La IA no está disponible ahora mismo: vuelve a probar dentro de un rato, o ${instead}.`;
     case 'budget':

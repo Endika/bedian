@@ -87,6 +87,15 @@ describe('playRound', () => {
     ]);
   });
 
+  test('a failure carries the spend cap the server named', async () => {
+    const gm = createFakeGm([], [{ ok: false, error: 'out_of_budget', scope: 'daily' }]);
+    const { hooks: listener } = hooks();
+    expect(await playRound(gm, TABLE, [A], listener)).toMatchObject({
+      kind: 'failed',
+      scope: 'daily',
+    });
+  });
+
   test('ends at the first failure and does not ask the rest', async () => {
     const gm = createFakeGm([], [{ ok: false, error: 'out_of_budget' }]);
     const { events, hooks: listener } = hooks();

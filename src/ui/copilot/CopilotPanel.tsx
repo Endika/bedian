@@ -76,7 +76,7 @@ export function CopilotPanel({ campaignId }: Props) {
     busyRef.current = null;
     setBusy(null);
     if (!reply.ok) {
-      setError(proposalErrorMessage(reply.error));
+      setError(proposalErrorMessage(reply.error, reply.scope));
       return;
     }
     setInput('');
@@ -115,7 +115,7 @@ export function CopilotPanel({ campaignId }: Props) {
     busyRef.current = null;
     setBusy(null);
     if (!reply.ok) {
-      setError(decisionErrorMessage(reply.error));
+      setError(decisionErrorMessage(reply.error, reply.scope));
       return;
     }
     finish('Publicado en la mesa.', reply.value.map(describeReport));
@@ -129,7 +129,7 @@ export function CopilotPanel({ campaignId }: Props) {
     busyRef.current = null;
     setBusy(null);
     if (!reply.ok) {
-      setError(decisionErrorMessage(reply.error));
+      setError(decisionErrorMessage(reply.error, reply.scope));
       return;
     }
     finish('Propuesta descartada.');

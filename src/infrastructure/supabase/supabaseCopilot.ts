@@ -20,7 +20,7 @@ import {
   string,
 } from '../../application/character/schema';
 import { APPROVE_ACTION } from '../../domain/campaign/proposal/proposalRequest';
-import { mapFunctionError } from './functionErrors';
+import { mapFunctionFailure } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -91,13 +91,13 @@ export function createSupabaseCopilot(api: SupabaseCopilotApi): CopilotGateway {
     try {
       return await run();
     } catch (error) {
-      return { ok: false, error: await mapFunctionError(error, CODES) };
+      return { ok: false, ...(await mapFunctionFailure(error, CODES)) };
     }
   };
 
   const failed = async (error: unknown): Promise<CopilotResult<never>> => ({
     ok: false,
-    error: await mapFunctionError(error, CODES),
+    ...(await mapFunctionFailure(error, CODES)),
   });
 
   return {

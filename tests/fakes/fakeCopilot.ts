@@ -1,3 +1,5 @@
+import type { GmError } from '../../src/application/ai/GmGateway';
+import type { BudgetScope } from '../../src/application/ai/TextModel';
 import type { CopilotGateway } from '../../src/application/ai/CopilotGateway';
 import type { GmToolReport } from '../../src/application/ai/GmGateway';
 import type { NarrationBlock } from '../../src/application/ai/narration';
@@ -12,7 +14,9 @@ export type FakeCopilot = CopilotGateway & {
   /** What each tool call of an approval comes to. */
   reports: GmToolReport[];
   /** The failure every call answers with, while there is one. */
-  failure: 'network' | 'unavailable' | 'not_found' | null;
+  failure: GmError | null;
+  /** The spend cap that comes with `out_of_budget`. */
+  scope?: BudgetScope;
 };
 
 export function createFakeCopilot(): FakeCopilot {
@@ -26,7 +30,8 @@ export function createFakeCopilot(): FakeCopilot {
     failure: null,
     async ask(request) {
       fake.calls.push(`ask:${request.boardId}:${request.input ?? ''}`);
-      if (fake.failure) return { ok: false, error: fake.failure };
+      if (fake.failure)
+        return { ok: false, error: fake.failure, ...(fake.scope ? { scope: fake.scope } : {}) };
       ids += 1;
       fake.proposal = {
         id: `p${ids}`,
@@ -46,7 +51,8 @@ export function createFakeCopilot(): FakeCopilot {
     },
     async approve({ proposalId, texts }) {
       fake.calls.push(`approve:${proposalId}:${texts ? texts.join('|') : '-'}`);
-      if (fake.failure) return { ok: false, error: fake.failure };
+      if (fake.failure)
+        return { ok: false, error: fake.failure, ...(fake.scope ? { scope: fake.scope } : {}) };
       const proposal = fake.proposal;
       if (!proposal || proposal.id !== proposalId) return { ok: false, error: 'not_found' };
       const blocks = proposal.blocks.map((block, index) => ({
@@ -65,7 +71,8 @@ export function createFakeCopilot(): FakeCopilot {
     },
     async discard(proposalId) {
       fake.calls.push(`discard:${proposalId}`);
-      if (fake.failure) return { ok: false, error: fake.failure };
+      if (fake.failure)
+        return { ok: false, error: fake.failure, ...(fake.scope ? { scope: fake.scope } : {}) };
       if (fake.proposal?.id !== proposalId) return { ok: false, error: 'not_found' };
       fake.proposal = null;
       return { ok: true, value: null };

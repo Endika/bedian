@@ -1,4 +1,5 @@
 import type { NarrationBlock, SpokeEvent } from './narration';
+import type { BudgetScope } from './TextModel';
 
 export type GmError =
   | 'invalid_request'
@@ -13,7 +14,12 @@ export type GmError =
   | 'network'
   | 'unknown';
 
-export type GmFailure = { ok: false; error: GmError };
+export type GmFailure = {
+  ok: false;
+  error: GmError;
+  /** Which spend cap was hit, with `out_of_budget`, when the server says. */
+  scope?: BudgetScope;
+};
 
 export type GmResult<T> = { ok: true; value: T } | GmFailure;
 

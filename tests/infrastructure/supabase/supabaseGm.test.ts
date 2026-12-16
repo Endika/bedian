@@ -134,6 +134,14 @@ describe('takeCompanionTurn', () => {
     });
   });
 
+  test('carries the spend cap that was hit', async () => {
+    expect(
+      await fakeApi({
+        error: httpError({ error: 'out_of_budget', scope: 'monthly' }),
+      }).gateway.takeTurn({ campaignId: 'c', boardId: 'b' }),
+    ).toStrictEqual({ ok: false, error: 'out_of_budget', scope: 'monthly' });
+  });
+
   test('reads the failures as a turn does', async () => {
     expect(
       await fakeApi({ error: httpError({ error: 'out_of_budget' }) }).gateway.takeCompanionTurn(

@@ -1,5 +1,6 @@
 import type { BoardToken } from '../../../domain/board/BoardToken';
 import type { GmError, GmGateway, GmTurnAnswer } from '../../ai/GmGateway';
+import type { BudgetScope } from '../../ai/TextModel';
 import type { Seat } from '../CampaignSeats';
 import { principalOf } from '../seats';
 
@@ -27,7 +28,13 @@ export type RoundHooks = {
 export type RoundEnd =
   | { kind: 'done'; played: number }
   | { kind: 'stopped'; played: number }
-  | { kind: 'failed'; played: number; companion: TableCompanion; error: GmError };
+  | {
+      kind: 'failed';
+      played: number;
+      companion: TableCompanion;
+      error: GmError;
+      scope?: BudgetScope | undefined;
+    };
 
 /**
  * The turns of some companions, one after the other and each at most once: the next one is not
@@ -45,7 +52,14 @@ export async function playRound(
     if (hooks.stopped()) return { kind: 'stopped', played };
     hooks.started(companion);
     const result = await gm.takeCompanionTurn({ ...table, companionId: companion.id });
-    if (!result.ok) return { kind: 'failed', played, companion, error: result.error };
+    if (!result.ok)
+      return {
+        kind: 'failed',
+        played,
+        companion,
+        error: result.error,
+        ...(result.scope ? { scope: result.scope } : {}),
+      };
     played += 1;
     hooks.played(companion, result.value);
   }

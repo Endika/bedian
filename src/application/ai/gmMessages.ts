@@ -2,6 +2,7 @@ import { UNKNOWN_MESSAGE } from '../auth/messages';
 import { type AvailabilityError, isMomentFailure } from './aiFailure';
 import { aiFailureMessage } from './aiFailureMessages';
 import type { GmError } from './GmGateway';
+import type { BudgetScope } from './TextModel';
 
 const MOMENT: Record<Exclude<GmError, AvailabilityError>, string> = {
   invalid_request: 'El pergamino ha llegado emborronado: el narrador no ha entendido la petición.',
@@ -15,7 +16,7 @@ const MOMENT: Record<Exclude<GmError, AvailabilityError>, string> = {
 };
 
 /** What to tell the person when the narrator could not take its turn. */
-export const gmErrorMessage = (error: GmError): string =>
+export const gmErrorMessage = (error: GmError, scope?: BudgetScope): string =>
   isMomentFailure(error)
     ? MOMENT[error]
-    : aiFailureMessage({ error }, { instead: 'sigue la partida a mano' });
+    : aiFailureMessage({ error, scope }, { instead: 'sigue la partida a mano' });
