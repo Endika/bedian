@@ -22,7 +22,7 @@ const fail = (): never => {
   throw new Mismatch();
 };
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
+export const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export const string: Parser<string> = (value) => (typeof value === 'string' ? value : fail());
