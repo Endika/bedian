@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.119.2](https://github.com/Endika/bedian/compare/v0.119.1...v0.119.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ai:** keep every list a companion sends, read in one pass, and send refused only when true ([9443b6a](https://github.com/Endika/bedian/commit/9443b6a349f9b49c3c367cc00e44fce5c5035d03))
+* **ai:** read companion replies leniently, keep the game master strict and log what was read ([b1ffecc](https://github.com/Endika/bedian/commit/b1ffecc02d62922c3a36473075b56dd8dd6ff288))
+
 ## [0.119.1](https://github.com/Endika/bedian/compare/v0.119.0...v0.119.1) (2026-12-16)
 
 
