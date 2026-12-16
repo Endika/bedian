@@ -170,6 +170,7 @@ describe('a roll at the table', () => {
       reveal: real.reveal,
       readSecret: real.readSecret,
       listTable: real.listTable,
+      tableDieColors: real.tableDieColors,
       exportMine: real.exportMine,
       exportSecretsMine: real.exportSecretsMine,
     };

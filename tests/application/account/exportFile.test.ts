@@ -2,7 +2,13 @@ import { expect, test } from 'vitest';
 import { serializeOwnData } from '../../../src/application/account/exportFile';
 import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 
-const data = { userId: 'u1', email: 'a@b', displayName: 'ana', createdAt: '2026-12-11' };
+const data = {
+  userId: 'u1',
+  email: 'a@b',
+  displayName: 'ana',
+  createdAt: '2026-12-11',
+  dieColor: 'azure',
+};
 
 test('serializes the own data, the characters, the campaigns, the maps, the rolls and the files as indented JSON', () => {
   const character = {
@@ -95,6 +101,6 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
   expect(
     serializeOwnData(data, [], [], [], [], [], [], [], [], { proposals: [], narrations: [] }),
   ).toBe(
-    '{\n  "userId": "u1",\n  "email": "a@b",\n  "displayName": "ana",\n  "createdAt": "2026-12-11",\n  "characters": [],\n  "campaigns": [],\n  "seats": [],\n  "dossiers": [],\n  "maps": [],\n  "rolls": [],\n  "rollSecrets": [],\n  "assets": [],\n  "copilot": {\n    "proposals": [],\n    "narrations": []\n  }\n}',
+    '{\n  "userId": "u1",\n  "email": "a@b",\n  "displayName": "ana",\n  "createdAt": "2026-12-11",\n  "dieColor": "azure",\n  "characters": [],\n  "campaigns": [],\n  "seats": [],\n  "dossiers": [],\n  "maps": [],\n  "rolls": [],\n  "rollSecrets": [],\n  "assets": [],\n  "copilot": {\n    "proposals": [],\n    "narrations": []\n  }\n}',
   );
 });

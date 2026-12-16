@@ -20,6 +20,7 @@ const UNUSED: Omit<DiceGateway, 'roll'> = {
   reveal: async () => ({ ok: false, error: 'unknown' }),
   readSecret: async () => ({ ok: true, value: null }),
   listTable: async () => ({ ok: true, value: [] }),
+  tableDieColors: async () => ({ ok: true, value: {} }),
   exportMine: async () => ({ ok: true, value: [] }),
   exportSecretsMine: async () => ({ ok: true, value: [] }),
 };

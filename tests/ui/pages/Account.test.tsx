@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { accountErrorMessage } from '../../../src/application/account/messages';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
 import { DRAFT_STORAGE_KEY } from '../../../src/application/character/wizard/draftStorage';
 import { draftOf } from '../../application/board/MapRepository.contract';
@@ -79,6 +80,49 @@ describe('access', () => {
     renderApp('/bedian/');
     const nav = screen.getByRole('navigation', { name: 'Principal' });
     expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toContain('Entrar');
+  });
+});
+
+describe('the colour of the dice', () => {
+  test('shows the stored colour as chosen and the default when there is none', async () => {
+    await openAccount({ dieColor: 'azure' });
+    await waitFor(() =>
+      expect((screen.getByLabelText('Azur') as HTMLInputElement).checked).toBe(true),
+    );
+    cleanup();
+    await openAccount();
+    expect((screen.getByLabelText('Hueso') as HTMLInputElement).checked).toBe(true);
+  });
+
+  test('has one heading and tells the whole table sees the colour', async () => {
+    await openAccount();
+    expect(screen.getAllByRole('heading', { name: 'Tus dados' })).toHaveLength(1);
+    expect(screen.getByText('Toda la mesa verá tus tiradas con este color.')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Color de tus dados' })).toBeTruthy();
+  });
+
+  test('saves a colour of the palette, and the default as none', async () => {
+    const { account } = await openAccount();
+    fireEvent.click(screen.getByLabelText('Carmesí'));
+    await waitFor(() => expect(account.dieColor()).toBe('crimson'));
+    await waitFor(() =>
+      expect((screen.getByLabelText('Carmesí') as HTMLInputElement).checked).toBe(true),
+    );
+    fireEvent.click(screen.getByLabelText('Hueso'));
+    await waitFor(() => expect(account.dieColor()).toBeNull());
+  });
+
+  test('says so when it cannot be saved, and keeps the colour it had', async () => {
+    const { account } = await openAccount();
+    account.calls.length = 0;
+    const failing = {
+      ...account,
+      updateDieColor: async () => ({ ok: false, error: 'network' }) as const,
+    };
+    Object.assign(account, failing);
+    fireEvent.click(screen.getByLabelText('Carmesí'));
+    expect(await screen.findByText(accountErrorMessage('network'))).toBeTruthy();
+    expect((screen.getByLabelText('Hueso') as HTMLInputElement).checked).toBe(true);
   });
 });
 
@@ -176,6 +220,7 @@ describe('download my data', () => {
       email: 'ana@example.com',
       displayName: 'ana',
       createdAt: '2026-12-11T10:00:00.000Z',
+      dieColor: null,
       characters: [],
       campaigns: [],
       seats: [],

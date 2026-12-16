@@ -50,6 +50,12 @@ export type DiceGateway = {
    * result, hidden ones sealed until a gm reveals them. A table the person is not in gives none.
    */
   listTable(campaignId: string): Promise<DiceResult<readonly RollMessage[]>>;
+  /**
+   * The colour id each person of the table chose for their dice, by user id: only those who chose
+   * one, and only if this person sits at the table. The roll does not carry it, so the table asks
+   * for it with the log. Anyone missing, and an old database that has no such call, roll the default die.
+   */
+  tableDieColors(campaignId: string): Promise<DiceResult<Readonly<Record<string, string>>>>;
   /** Every roll the person made, for the export of their data. */
   exportMine(): Promise<DiceResult<readonly RollMessage[]>>;
   /** The secrets of the hidden rolls the person made, for the export of their data. */

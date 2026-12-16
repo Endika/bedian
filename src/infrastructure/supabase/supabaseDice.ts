@@ -1,3 +1,4 @@
+import { list, nullable, readOrNull, shape, string } from '../../application/character/schema';
 import {
   type DiceError,
   type DiceGateway,
@@ -19,6 +20,7 @@ export type SupabaseDiceApi = {
     invoke(name: 'roll', options: { body: Record<string, unknown> }): Reply<unknown>;
   };
   rpc(fn: 'export_rolls' | 'export_roll_secrets'): Reply<unknown>;
+  rpc(fn: 'table_die_colors', args: { p_campaign: string }): Reply<unknown>;
   /** Row level security decides which secrets come back. */
   from(table: 'roll_secrets'): {
     select(columns: '*'): {
@@ -62,6 +64,15 @@ const failure = async (error: unknown): Promise<Failure> => ({
   error: await mapFunctionError(error, CODES),
 });
 
+const dieColorRows = list(shape({ user_id: string, die_color: nullable(string) }));
+
+/** What PostgREST answers for a function the database does not have: an old database before the migration. */
+const isMissingFunction = (error: unknown) =>
+  typeof error === 'object' &&
+  error !== null &&
+  ((error as { code?: unknown }).code === 'PGRST202' ||
+    (error as { status?: unknown }).status === 404);
+
 const UNKNOWN: Failure = { ok: false, error: 'unknown' };
 
 export function createSupabaseDice(api: SupabaseDiceApi): DiceGateway {
@@ -93,6 +104,8 @@ export function createSupabaseDice(api: SupabaseDiceApi): DiceGateway {
         ? { ok: true as const, value: items }
         : UNKNOWN;
     });
+
+  let colorsMissing = false;
 
   return {
     roll: ({ campaignId, spec, purpose, requestKey, visibility, faces }) =>
@@ -133,6 +146,24 @@ export function createSupabaseDice(api: SupabaseDiceApi): DiceGateway {
         return rolls.every((roll): roll is RollMessage => roll !== null)
           ? { ok: true as const, value: rolls }
           : UNKNOWN;
+      }),
+
+    tableDieColors: (campaignId) =>
+      guarded<Readonly<Record<string, string>>>(async () => {
+        // An old database never gets the call: nobody chose a colour there, so it is not asked again.
+        if (colorsMissing) return { ok: true as const, value: {} };
+        const { data, error } = await api.rpc('table_die_colors', { p_campaign: campaignId });
+        if (isMissingFunction(error)) {
+          colorsMissing = true;
+          return { ok: true as const, value: {} };
+        }
+        if (error) return failure(error);
+        const rows = readOrNull(dieColorRows, data);
+        if (!rows) return UNKNOWN;
+        const chosen = rows.flatMap((row) =>
+          row.die_color === null ? [] : [[row.user_id, row.die_color]],
+        );
+        return { ok: true as const, value: Object.fromEntries(chosen) };
       }),
 
     exportMine: () => exportAll('export_rolls', rollMessageFromRow),
