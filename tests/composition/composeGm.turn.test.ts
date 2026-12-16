@@ -215,7 +215,6 @@ describe('a whole turn through the composition', () => {
       steps: 1,
       stop: 'done',
       blocks: [{ kind: 'narration', text: 'La puerta cruje.' }],
-      refused: false,
       spoke: [],
       tools: [],
     });

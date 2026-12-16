@@ -22,6 +22,7 @@ export type NarrationRead =
   | 'json'
   | 'fence'
   | 'slice'
+  | 'slice+rest'
   | 'object'
   | 'prose'
   | 'empty'

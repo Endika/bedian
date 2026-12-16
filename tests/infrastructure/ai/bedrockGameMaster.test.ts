@@ -280,6 +280,20 @@ describe('the answer', () => {
     expect(result).toMatchObject({ turn: { narration: [{ text: 'Me acerco.\nY miro.' }] } });
   });
 
+  test('keeps the lists a companion sends in separate text items, in order', async () => {
+    const one = { kind: 'narration', text: 'Uno.' };
+    const two = { kind: 'narration', text: 'Dos.' };
+    const result = await turnOf(
+      reply({
+        output: {
+          message: { content: [{ text: JSON.stringify([one]) }, { text: JSON.stringify([two]) }] },
+        },
+      }),
+      'companion',
+    );
+    expect(result).toMatchObject({ turn: { narration: [one, two], read: 'slice' } });
+  });
+
   test('keeps the text of the game master that is not a list as it is, for validation to refuse', async () => {
     const result = await turnOf(
       reply({ output: { message: { content: [{ text: 'Érase una vez' }] } } }),

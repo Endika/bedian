@@ -28,45 +28,43 @@ function blocksOf(value: unknown): unknown[] | null {
 }
 
 /**
- * Where the JSON value that starts at `from` ends (the index after its closing bracket), looking at
- * strings so that a bracket inside one is no bracket; null if the text ends before it closes.
+ * Every span of the text that is a list of blocks or a block, in its order, read in one pass: a
+ * span is what a bracket opens to the one that closes it, looking at strings so that a bracket
+ * inside one is no bracket, and a span that is not blocks is skipped whole. `rest` is the text
+ * outside the blocks found. Null when there are none, or when a span never closes, since what
+ * follows it may be the middle of a list that was cut off, and a part of it must never be shown
+ * as the whole.
  */
-function spanEnd(text: string, from: number): number | null {
+function findBlocks(text: string): { blocks: unknown[]; rest: string } | null {
+  const blocks: unknown[] = [];
   const open: string[] = [];
+  let rest = '';
+  let start = 0;
+  let kept = 0;
   let inString = false;
   let escaped = false;
-  for (const [offset, char] of text.slice(from).split('').entries()) {
+  for (const [index, char] of text.split('').entries()) {
     if (escaped) {
       escaped = false;
     } else if (inString) {
       escaped = char === '\\';
       inString = escaped || char !== '"';
-    } else if (char === '"') {
+    } else if (open.length > 0 && char === '"') {
       inString = true;
     } else if (CLOSERS[char] !== undefined) {
+      if (open.length === 0) start = index;
       open.push(CLOSERS[char]);
     } else if (char === open.at(-1)) {
       open.pop();
-      if (open.length === 0) return from + offset + 1;
+      const found = open.length === 0 ? blocksOf(parse(text.slice(start, index + 1))) : null;
+      if (found !== null) {
+        blocks.push(...found);
+        rest += text.slice(kept, start);
+        kept = index + 1;
+      }
     }
   }
-  return null;
-}
-
-/**
- * The first span of the text, in its order, that is blocks. The search ends at a span that never
- * closes, since what follows it may be the middle of a list that was cut off, and a part of it must
- * never be shown as the whole.
- */
-function findBlocks(text: string): unknown[] | null {
-  for (const [from, char] of text.split('').entries()) {
-    if (CLOSERS[char] === undefined) continue;
-    const end = spanEnd(text, from);
-    if (end === null) return null;
-    const blocks = blocksOf(parse(text.slice(from, end)));
-    if (blocks !== null) return blocks;
-  }
-  return null;
+  return open.length > 0 || blocks.length === 0 ? null : { blocks, rest: rest + text.slice(kept) };
 }
 
 function readCompanion(text: string): NarrationReading {
@@ -76,8 +74,12 @@ function readCompanion(text: string): NarrationReading {
     return { narration: whole, read: fenced === undefined ? 'json' : 'fence' };
   if (isBlock(whole)) return { narration: [whole], read: 'object' };
   const found = findBlocks(text);
-  if (found !== null) return { narration: found, read: 'slice' };
-  return LOOKS_LIKE_BLOCKS.test(text)
+  if (found !== null)
+    return {
+      narration: found.blocks,
+      read: found.rest.trim() === '' ? 'slice' : 'slice+rest',
+    };
+  return whole !== undefined || LOOKS_LIKE_BLOCKS.test(text)
     ? { narration: text, read: 'refused:unparsed' }
     : { narration: [{ kind: 'narration', text }], read: 'prose' };
 }

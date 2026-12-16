@@ -200,7 +200,6 @@ describe('a turn of a companion', () => {
         { kind: 'speech', speakerId: T1, text: 'Careful!' },
         { kind: 'speech', speakerId: T1, text: 'Made it.' },
       ],
-      refused: false,
       spoke: [
         { type: 'Spoke', speakerId: T1, text: 'Careful!' },
         { type: 'Spoke', speakerId: T1, text: 'Made it.' },
@@ -296,7 +295,9 @@ describe('what a companion may not do', () => {
 
   test('does not call a turn refused when the model chose to say nothing', async () => {
     const { handler, logs } = setup({ steps: [{ narration: [] }] });
-    expect(ok(await handler(GM, body()))).toMatchObject({ blocks: [], refused: false });
+    const reply = ok(await handler(GM, body()));
+    expect(reply).toMatchObject({ blocks: [] });
+    expect('refused' in reply).toBe(false);
     expect(logs).toStrictEqual([]);
   });
 
@@ -376,7 +377,8 @@ describe('a companion answering through Bedrock', () => {
     );
     const { handler, logs } = setup({ gm, limits: { maxSteps: 2 } });
     const reply = ok(await handler(GM, body()));
-    expect(reply).toMatchObject({ refused: false, steps: 2, stop: 'done' });
+    expect(reply).toMatchObject({ steps: 2, stop: 'done' });
+    expect('refused' in reply).toBe(false);
     expect(reply.blocks).toStrictEqual([
       { kind: 'narration', text: 'Me acerco a Bruna con el ceño fruncido.' },
       { kind: 'speech', speakerId: T1, text: 'Ya os lo dije. No me hagáis caso.' },

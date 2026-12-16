@@ -277,7 +277,6 @@ describe('a turn with the scripted game master', () => {
         { kind: 'speech', speakerId: 'npc-1', text: 'Halt!' },
         { kind: 'narration', text: 'Aldara slips past the guard.' },
       ],
-      refused: false,
       spoke: [{ type: 'Spoke', speakerId: 'npc-1', text: 'Halt!' }],
       tools: [
         { id: 'm1', name: 'move_token', ok: true, data: { version: 8, cost: 10 } },

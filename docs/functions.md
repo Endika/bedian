@@ -390,20 +390,36 @@ Each turn is a loop of at most **4 steps** (`DEFAULT_TURN_LIMITS`):
    turn ends with that as `stop` and keeps what was already done; only a failure in the first step
    is an error of the request (`500`, `429`, `502`, `504`).
 
-The answer is `{ actor: 'ia', steps, stop, blocks, refused, spoke, tools }`: the narration blocks, one
-`Spoke` event per speech block, whether the narration of any step was refused (`refused`, so that a
-turn with no blocks that was refused is told from one that chose to say nothing; a client that gets
-an answer with no `refused` takes it as false), and a report per tool call (`id`, `name`, `ok`, `data` and, on
+The answer is `{ actor: 'ia', steps, stop, blocks, refused?, spoke, tools }`: the narration blocks, one
+`Spoke` event per speech block, `refused: true` when the narration of any step was refused (so that a
+turn with no blocks that was refused is told from one that chose to say nothing; it is left out
+otherwise), and a report per tool call (`id`, `name`, `ok`, `data` and, on
 failure, a short `code`). What only the model should read (the reason a call was invalid) never
 leaves the server. Moves and rolls are saved as they happen, so each tool call is its own write;
 a turn is not atomic. Two turns at once are not serialised: the board version protects the moves.
 
 What the Bedrock adapter read from the text of the model is logged with a fixed code and never the
-text: `narration_read: json | fence | slice | object | prose | empty | refused:unparsed |
-refused:not_json`, and `narration_refused: <reason>` when the validation refuses it. A companion's
-text is read leniently (words before a tool call are its narration; a list may be fenced, cut out of
-the text, or a lone block), and a list that is cut off is refused, never shown in part. The game
-master's text is read strictly, as a JSON value: prose of the model never reaches the table.
+text: `narration_read: <code>`, and `narration_refused: <reason>` when the validation refuses it.
+The text items of a reply are joined with a new line, and then:
+
+- A companion's text is read as follows, the first rule that fits winning. A text with nothing but blanks
+  is `empty`: no blocks. The whole text, or the whole of a fence that is all of it, is a JSON list:
+  `json` or `fence`. The whole text is a lone block (an object with a `kind`): `object`, a list of
+  one. The whole text is JSON of another kind (`null`, a number, a string, an object with no `kind`):
+  `refused:unparsed`. Otherwise every list of blocks and every lone block that is found in the text,
+  in order, is one narration: `slice` when only blanks are left of the text, and `slice+rest` when
+  words or fence marks were left out, which are dropped and not narration. A bracket pair that is
+  not blocks (`[1d20]`) is skipped. If a bracket never closes, nothing is taken, since a part of a
+  list that was cut off must never be shown as the whole: it is `refused:unparsed` if the text
+  looks like blocks (it has a `{` or a `"kind"`), and `prose` if it does not. Text that has no
+  list of blocks and does not look like blocks is `prose`, and is one narration block of that text.
+  The text is read in one pass.
+- The game master's text is read strictly: a JSON value, `json`, which the validation judges, or
+  `refused:not_json`. Prose of the model never reaches the table.
+
+The reply carries `refused: true` only when the code refused the narration of some step; otherwise
+it has no `refused` key (a client that does not know the key, and one that gets none, read it as
+false).
 
 The web app reads it with `GmGateway` (`src/infrastructure/supabase/supabaseGm.ts`), and
 `gmErrorMessage` has the text for each error.
