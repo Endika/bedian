@@ -163,6 +163,9 @@ export type BoardSummary = {
 /** The board the campaign plays on is now this one. */
 export type ActivatedBoard = { boardId: string };
 
+/** The board the table is on now, and whether the trip made it from the map (false when it was already there). */
+export type WentToMap = { boardId: string; created: boolean };
+
 /**
  * Moves happen on the server, never here: the screen shows the walk, sends it, and goes back to what
  * the server says if it refuses or if there is no connection. Nothing is applied beforehand.
@@ -174,6 +177,8 @@ export type BoardGateway = {
   viewAs(request: ViewRequest): Promise<BoardResult<ViewAnswer>>;
   /** Only for the game master of the campaign, from a map of their own. The new board has the tokens of the map, none of them owned by anyone, with what the party sees from them. */
   create(request: CreateBoardRequest): Promise<BoardResult<CreatedBoard>>;
+  /** Only for the game master of the campaign, from a map of their own library: the table goes to the board of the campaign made from that map, which is made first if there is none, and the group is shown it from the next time the table asks. */
+  goToMap(campaignId: string, mapId: string): Promise<BoardResult<WentToMap>>;
   /** Only for the game master. The token must lie on the map and on no other token; the party sees at once what it sees from there. */
   place(request: PlaceTokenRequest): Promise<BoardResult<PlaceTokenAnswer>>;
   /** Only for the game master. As `place` for several tokens, all or none, with the party's sight worked out once with every one there. */

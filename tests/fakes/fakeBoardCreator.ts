@@ -1,7 +1,11 @@
 import type { GridMap } from '../../src/domain/board/GridMap';
 import type {
+  ActivateResult,
+  BoardActivator,
   BoardCreator,
+  BoardSources,
   CreateFailure,
+  LibraryMap,
   MapLibrary,
   NewBoard,
 } from '../../src/server/board/ports';
@@ -44,15 +48,52 @@ export function createFakeBoardCreator(campaigns: readonly string[]): FakeBoardC
   return creator;
 }
 
+/** The boards of the creator that were made from a map: the newest is the last made. */
+export function createFakeBoardSources(creator: FakeBoardCreator): BoardSources {
+  return {
+    newestFrom: async (campaignId, mapId) =>
+      [...creator.made]
+        .reverse()
+        .find((b) => b.campaignId === campaignId && b.sourceMapId === mapId)?.id ?? null,
+  };
+}
+
 export type FakeMapLibrary = MapLibrary & {
-  /** Puts a map in the library of a person. */
-  add(ownerId: string, mapId: string, map: GridMap): void;
+  /** Puts a map in the library of a person, with the name they gave it. */
+  add(ownerId: string, mapId: string, map: GridMap, name?: string): void;
 };
 
 export function createFakeMapLibrary(): FakeMapLibrary {
-  const maps = new Map<string, GridMap>();
+  const maps = new Map<string, LibraryMap>();
   return {
-    add: (ownerId, mapId, map) => maps.set(`${ownerId}/${mapId}`, structuredClone(map)),
+    add: (ownerId, mapId, map, name = 'Mapa') =>
+      maps.set(`${ownerId}/${mapId}`, structuredClone({ name, map })),
     load: async (ownerId, mapId) => structuredClone(maps.get(`${ownerId}/${mapId}`) ?? null),
   };
+}
+
+export type FakeActivator = BoardActivator & {
+  /** The boards the campaign was told to play on, in order. */
+  activations: string[];
+  /** The next activation fails in this way. */
+  failNext(error: Extract<ActivateResult, { ok: false }>['error']): void;
+};
+
+/** Activates any board, as the boards made by a creator are not in the store of the fake table. */
+export function createFakeActivator(): FakeActivator {
+  let failure: Extract<ActivateResult, { ok: false }>['error'] | null = null;
+  const activator: FakeActivator = {
+    activations: [],
+    failNext: (error) => {
+      failure = error;
+    },
+    async activate(boardId) {
+      const error = failure;
+      failure = null;
+      if (error) return { ok: false, error };
+      activator.activations.push(boardId);
+      return { ok: true };
+    },
+  };
+  return activator;
 }

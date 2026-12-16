@@ -48,7 +48,10 @@ function fakeApi(reply: { data: LibraryMapRow | null; error: { code?: string } |
 describe('load', () => {
   test('reads the map by its id and by its owner, both, and answers it as a map', async () => {
     const { api, calls } = fakeApi({ data: rowOf(), error: null });
-    expect(await createServerMapLibrary(api).load('u1', MAP)).toStrictEqual(openMap(6, 5));
+    expect(await createServerMapLibrary(api).load('u1', MAP)).toStrictEqual({
+      name: 'Cripta',
+      map: openMap(6, 5),
+    });
     expect(calls).toStrictEqual([
       ['from', 'maps'],
       ['select', 'id, name, schema_version, data, background_asset_id, updated_at'],
@@ -59,7 +62,7 @@ describe('load', () => {
 
   test('puts the background of the row on the map', async () => {
     const { api } = fakeApi({ data: rowOf({ background_asset_id: ASSET }), error: null });
-    expect((await createServerMapLibrary(api).load('u1', MAP))?.background).toStrictEqual({
+    expect((await createServerMapLibrary(api).load('u1', MAP))?.map.background).toStrictEqual({
       assetId: ASSET,
     });
   });

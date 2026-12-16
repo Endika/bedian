@@ -526,6 +526,44 @@ describe('activate', () => {
   });
 });
 
+describe('goToMap', () => {
+  test('calls board/go-to-map with the campaign and the map only, and reads the answer', async () => {
+    const { gateway, calls } = fakeApi({ data: { boardId: 'b', created: true } });
+    expect(await gateway.goToMap('c', 'm')).toStrictEqual({
+      ok: true,
+      value: { boardId: 'b', created: true },
+    });
+    expect(calls).toStrictEqual([
+      { name: 'board/go-to-map', body: { campaignId: 'c', mapId: 'm' } },
+    ]);
+  });
+
+  test('does not trust an answer that names no board', async () => {
+    for (const data of [null, {}, { boardId: 1 }]) {
+      expect(await fakeApi({ data }).gateway.goToMap('c', 'm')).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    }
+  });
+
+  test.each(['map_not_found', 'too_many_boards', 'campaign_not_found', 'map_too_crowded'])(
+    'reads the code %s of a refusal',
+    async (code) => {
+      expect(
+        await fakeApi({ error: httpError({ error: code }) }).gateway.goToMap('c', 'm'),
+      ).toStrictEqual({ ok: false, error: code });
+    },
+  );
+
+  test('is a network error when there is no connection', async () => {
+    expect(await fakeApi({ throws: new TypeError('x') }).gateway.goToMap('c', 'm')).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+  });
+});
+
 describe('remove', () => {
   const removeRequest = () => ({ boardId: 'b', tokenId: 't', version: 5 });
 

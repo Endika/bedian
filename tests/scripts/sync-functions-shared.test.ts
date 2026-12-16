@@ -313,6 +313,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/board/disguiseHandler.ts',
       'src/server/board/doorHandler.ts',
       'src/server/board/gmBoard.ts',
+      'src/server/board/goToMapHandler.ts',
       'src/server/board/moveHandler.ts',
       'src/server/board/newTokens.ts',
       'src/server/board/patchHandler.ts',

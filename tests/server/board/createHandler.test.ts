@@ -5,6 +5,7 @@ import type { GridMap } from '../../../src/domain/board/GridMap';
 import { isZoneVisibleToPlayers } from '../../../src/domain/board/privacy';
 import {
   type CreateHandlerDeps,
+  createBoardMaker,
   createCreateHandler,
 } from '../../../src/server/board/createHandler';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
@@ -124,6 +125,12 @@ describe('making a board from a map', () => {
     expect(reply.ok && reply.boardId).toBe(boards.made[0]?.id);
     expect(boards.made).toHaveLength(1);
     expect(boards.made[0]).toMatchObject({ campaignId: CAMPAIGN, name: 'Sala del trono' });
+  });
+
+  test('the board remembers the map it was copied from', async () => {
+    const { boards, create } = setup();
+    await create('gm');
+    expect(boards.made[0]?.sourceMapId).toBe(MAP);
   });
 
   test('players are shown the map projection: secret doors as walls, no zones, no tokens', async () => {
@@ -347,5 +354,43 @@ describe('making a board from a map', () => {
     const { create } = setup();
     for (let i = 0; i < 20; i += 1) expect(await create('gm')).toMatchObject({ ok: true });
     expect(await create('gm')).toStrictEqual({ ok: false, error: 'too_many_boards' });
+  });
+});
+
+describe('making a board named after its map', () => {
+  test.each([
+    ['the name of the map', 'Cripta', 'Cripta'],
+    ['no more than sixty characters of it', 'ñ'.repeat(70), 'ñ'.repeat(60)],
+    ['a plain name when nothing of it is fit', '   ', 'Tablero'],
+  ])('with no name given the board takes %s', async (_, mapName, expected) => {
+    const boards = createFakeBoardCreator([CAMPAIGN]);
+    const library = createFakeMapLibrary();
+    library.add('gm', MAP, openMap(8, 8), mapName);
+    const roles = createFakeBoardStore(board());
+    await createBoardMaker({
+      boards,
+      roles,
+      library,
+      profiles: roles,
+      visionFor,
+      newId: newId({ n: 0 }),
+    })('gm', { campaignId: CAMPAIGN, mapId: MAP, name: null });
+    expect(boards.made[0]?.name).toBe(expected);
+  });
+
+  test('a name that is given wins over the one of the map', async () => {
+    const boards = createFakeBoardCreator([CAMPAIGN]);
+    const library = createFakeMapLibrary();
+    library.add('gm', MAP, openMap(8, 8), 'Cripta');
+    const roles = createFakeBoardStore(board());
+    await createBoardMaker({
+      boards,
+      roles,
+      library,
+      profiles: roles,
+      visionFor,
+      newId: newId({ n: 0 }),
+    })('gm', { campaignId: CAMPAIGN, mapId: MAP, name: 'Otra' });
+    expect(boards.made[0]?.name).toBe('Otra');
   });
 });

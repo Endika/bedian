@@ -10,6 +10,7 @@ import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/s
 import {
   createServerBoardActivator,
   createServerBoardCreator,
+  createServerBoardSources,
   createServerBoardStore,
   createServerProfiles,
   createServerRoles,
@@ -28,9 +29,13 @@ import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { createActivateHandler } from '../_shared/src/server/board/activateHandler.ts';
 import { createBoardHttpHandler } from '../_shared/src/server/board/boardHttp.ts';
 import { createCopyHandler } from '../_shared/src/server/board/copyHandler.ts';
-import { createCreateHandler } from '../_shared/src/server/board/createHandler.ts';
+import {
+  createBoardMaker,
+  createCreateHandler,
+} from '../_shared/src/server/board/createHandler.ts';
 import { createDisguiseHandler } from '../_shared/src/server/board/disguiseHandler.ts';
 import { createDoorHandler } from '../_shared/src/server/board/doorHandler.ts';
+import { createGoToMapHandler } from '../_shared/src/server/board/goToMapHandler.ts';
 import { createMoveHandler } from '../_shared/src/server/board/moveHandler.ts';
 import { createPatchHandler } from '../_shared/src/server/board/patchHandler.ts';
 import { createPlaceHandler } from '../_shared/src/server/board/placeHandler.ts';
@@ -69,6 +74,15 @@ const roster = createServerCastRoster(
 const movementFor = (profileId: string) => (profileId === 'srd-5.2' ? srdMovement : null);
 const visionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdVision : null);
 
+const boardMaking = {
+  boards: createServerBoardCreator(admin),
+  roles,
+  library,
+  profiles: createServerProfiles(admin),
+  visionFor,
+  newId: () => crypto.randomUUID(),
+};
+
 Deno.serve(
   createBoardHttpHandler({
     allowedOrigin: env.allowedOrigin,
@@ -81,14 +95,7 @@ Deno.serve(
       )(jwt),
     move: createMoveHandler({ store, roles, movementFor, visionFor }),
     door: createDoorHandler({ store, roles, visionFor }),
-    create: createCreateHandler({
-      boards: createServerBoardCreator(admin),
-      roles,
-      library,
-      profiles: createServerProfiles(admin),
-      visionFor,
-      newId: () => crypto.randomUUID(),
-    }),
+    create: createCreateHandler(boardMaking),
     place: createPlaceHandler({
       store,
       roles,
@@ -106,6 +113,12 @@ Deno.serve(
       newId: () => crypto.randomUUID(),
     }),
     activate: createActivateHandler({ store, roles, activator: createServerBoardActivator(admin) }),
+    goToMap: createGoToMapHandler({
+      roles,
+      sources: createServerBoardSources(admin),
+      make: createBoardMaker(boardMaking),
+      activator: createServerBoardActivator(admin),
+    }),
     remove: createRemoveHandler({ store, roles, visionFor }),
     patch: createPatchHandler({ store, roles, visionFor }),
     copy: createCopyHandler({ store, roles, visionFor, newId: () => crypto.randomUUID() }),

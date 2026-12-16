@@ -5,6 +5,7 @@ import type { CopyReply } from '../../../src/server/board/copyHandler';
 import type { CreateReply } from '../../../src/server/board/createHandler';
 import type { DisguiseReply } from '../../../src/server/board/disguiseHandler';
 import type { DoorReply } from '../../../src/server/board/doorHandler';
+import type { GoToMapReply } from '../../../src/server/board/goToMapHandler';
 import type { MoveReply } from '../../../src/server/board/moveHandler';
 import type { PatchReply } from '../../../src/server/board/patchHandler';
 import type { PlaceReply } from '../../../src/server/board/placeHandler';
@@ -25,6 +26,7 @@ type Options = {
   place?: PlaceReply | Error;
   placeMany?: PlaceManyReply | Error;
   activate?: ActivateReply | Error;
+  goToMap?: GoToMapReply | Error;
   remove?: RemoveReply | Error;
   patch?: PatchReply | Error;
   copy?: CopyReply | Error;
@@ -51,6 +53,7 @@ function setup({
   place = { ok: true, version: 9, tokenId: 't9', tokens: [] },
   placeMany = { ok: true, version: 12, tokenIds: ['t1', 't2'], tokens: [] },
   activate = { ok: true, boardId: 'b1' },
+  goToMap = { ok: true, boardId: 'b2', created: true },
   remove = { ok: true, version: 10, tokens: [] },
   patch = { ok: true, version: 11, tokens: [] },
   disguise = { ok: true, version: 15, tokens: [] },
@@ -101,6 +104,11 @@ function setup({
       Object.assign(seen, { user: userId, body, route: 'place-many' });
       if (placeMany instanceof Error) throw placeMany;
       return placeMany;
+    },
+    async goToMap(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'go-to-map' });
+      if (goToMap instanceof Error) throw goToMap;
+      return goToMap;
     },
     async activate(userId, body) {
       Object.assign(seen, { user: userId, body, route: 'activate' });
@@ -234,6 +242,7 @@ describe('a move or door request', () => {
     ['place', { version: 9, tokenId: 't9', tokens: [] }],
     ['place-many', { version: 12, tokenIds: ['t1', 't2'], tokens: [] }],
     ['activate', { boardId: 'b1' }],
+    ['go-to-map', { boardId: 'b2', created: true }],
     ['remove', { version: 10, tokens: [] }],
     ['patch', { version: 11, tokens: [] }],
     ['copy', { version: 13, tokenIds: ['c1'], tokens: [] }],
@@ -283,6 +292,20 @@ describe('a move or door request', () => {
 
   test.each([
     ['invalid_request', 400],
+    ['campaign_not_found', 404],
+    ['map_not_found', 404],
+    ['board_not_found', 404],
+    ['too_many_boards', 409],
+    ['map_too_crowded', 409],
+    ['unavailable', 500],
+  ] as const)('a refused go-to-map %s is a %i with only its code', async (error, status) => {
+    const response = await setup({ goToMap: { ok: false, error } }).call('go-to-map');
+    expect(response.status).toBe(status);
+    expect(await response.json()).toStrictEqual({ error });
+  });
+
+  test.each([
+    ['invalid_request', 400],
     ['board_not_found', 404],
     ['token_not_found', 404],
     ['owner_not_player', 422],
@@ -300,6 +323,7 @@ describe('a move or door request', () => {
     ['place', 'place'],
     ['placeMany', 'place-many'],
     ['activate', 'activate'],
+    ['goToMap', 'go-to-map'],
     ['remove', 'remove'],
     ['patch', 'patch'],
     ['copy', 'copy'],
@@ -455,6 +479,7 @@ describe('a move or door request', () => {
       place: async () => ({ ok: false, error: 'unavailable' }),
       placeMany: async () => ({ ok: false, error: 'unavailable' }),
       activate: async () => ({ ok: false, error: 'unavailable' }),
+      goToMap: async () => ({ ok: false, error: 'unavailable' }),
       remove: async () => ({ ok: false, error: 'unavailable' }),
       patch: async () => ({ ok: false, error: 'unavailable' }),
       copy: async () => ({ ok: false, error: 'unavailable' }),

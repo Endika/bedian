@@ -15,6 +15,7 @@ import {
   placeManyAnswerFromJson,
   tokensAnswerFromJson,
   viewAnswerFromJson,
+  wentToMapFromJson,
 } from '../../application/board/boardAnswers';
 import type { MoveReason } from '../../domain/board/MoveError';
 import { attempt, failure, mapNetworkError } from './errors';
@@ -29,6 +30,7 @@ type BoardFunction =
   | 'board/place'
   | 'board/place-many'
   | 'board/activate'
+  | 'board/go-to-map'
   | 'board/remove'
   | 'board/patch'
   | 'board/copy'
@@ -176,6 +178,8 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
         placeManyAnswerFromJson,
       ),
     activate: (boardId) => call('board/activate', { boardId }, activatedBoardFromJson),
+    goToMap: (campaignId, mapId) =>
+      call('board/go-to-map', { campaignId, mapId }, wentToMapFromJson),
     remove: ({ boardId, tokenId, version }) =>
       call('board/remove', { boardId, tokenId, version }, tokensAnswerFromJson),
     patch: ({ boardId, tokenId, version, hidden, side, label, ownerId }) =>

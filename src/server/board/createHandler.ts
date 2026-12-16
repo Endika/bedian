@@ -3,6 +3,11 @@ import {
   DEFAULT_SPEED_FEET,
   MAX_BOARD_TOKENS,
 } from '../../domain/board/BoardToken';
+import {
+  BOARD_NAME_MAX_LENGTH,
+  cleanBoardName,
+  DEFAULT_BOARD_NAME,
+} from '../../domain/board/boardName';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { parseCreateBody } from './boardBody';
 import { projectMapForPlayers } from './playerView';
@@ -44,6 +49,17 @@ const FAILURES = {
   unavailable: 'unavailable',
 } as const satisfies Record<CreateFailure, CreateError>;
 
+export type BoardRequest = {
+  campaignId: string;
+  mapId: string;
+  /** What to call the board, or null to call it after the map. */
+  name: string | null;
+};
+
+/** The name of a map as a board's name: cut where it is too long, and plain when nothing of it is fit. */
+const nameOfMap = (name: string): string =>
+  cleanBoardName([...name].slice(0, BOARD_NAME_MAX_LENGTH).join('')) ?? DEFAULT_BOARD_NAME;
+
 /**
  * Makes a board of a campaign from a map of the game master's own library. The board is a copy: the whole map
  * (secret doors and zones included) goes to the secrets, and players are shown what `projectMapForPlayers`
@@ -53,22 +69,33 @@ const FAILURES = {
  * token carries goes with it, kept in the secrets under the new id, and the party sees from the start what
  * its tokens see. Anyone who is not the game master of the campaign is told it is not there.
  */
-export function createCreateHandler({
+export function createCreateHandler(deps: CreateHandlerDeps) {
+  const make = createBoardMaker(deps);
+  return async (userId: string, body: unknown): Promise<CreateReply> => {
+    const request = parseCreateBody(body);
+    if (!request) return { ok: false, error: 'invalid_request' };
+    if ((await deps.roles.roleOf(request.campaignId, userId)) !== 'gm') {
+      return { ok: false, error: 'campaign_not_found' };
+    }
+    return make(userId, request);
+  };
+}
+
+/**
+ * The making of a board once it is known that the person is the game master of the campaign, for the
+ * handlers that make boards: the board remembers the map it was copied from.
+ */
+export function createBoardMaker({
   boards,
-  roles,
   library,
   profiles,
   visionFor,
   newId,
 }: CreateHandlerDeps) {
-  return async (userId: string, body: unknown): Promise<CreateReply> => {
-    const request = parseCreateBody(body);
-    if (!request) return { ok: false, error: 'invalid_request' };
-    if ((await roles.roleOf(request.campaignId, userId)) !== 'gm') {
-      return { ok: false, error: 'campaign_not_found' };
-    }
-    const stored = await library.load(userId, request.mapId);
-    if (!stored) return { ok: false, error: 'map_not_found' };
+  return async (userId: string, request: BoardRequest): Promise<CreateReply> => {
+    const loaded = await library.load(userId, request.mapId);
+    if (!loaded) return { ok: false, error: 'map_not_found' };
+    const { map: stored } = loaded;
     if (stored.tokens.length > MAX_BOARD_TOKENS) return { ok: false, error: 'map_too_crowded' };
     const profileId = await profiles.profileOf(request.campaignId);
     const vision = profileId === null ? null : visionFor(profileId);
@@ -104,7 +131,8 @@ export function createCreateHandler({
     const { tokens, sight } = observe(whole, placed, vision);
     const created = await boards.create({
       campaignId: request.campaignId,
-      name: request.name,
+      name: request.name ?? nameOfMap(loaded.name),
+      sourceMapId: request.mapId,
       whole,
       shown: projectMapForPlayers(whole),
       tokens,

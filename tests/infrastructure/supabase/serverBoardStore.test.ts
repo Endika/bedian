@@ -6,6 +6,7 @@ import {
   type BoardRow,
   createServerBoardActivator,
   createServerBoardCreator,
+  createServerBoardSources,
   createServerBoardStore,
   createServerProfiles,
   createServerRoles,
@@ -761,6 +762,7 @@ describe('create', () => {
     shown: openMap(6, 5),
     tokens: [],
     explored: emptyFog(6, 5),
+    sourceMapId: 'm1',
   });
 
   test('makes the board in one call with both maps, the name and the background, and answers its id and version', async () => {
@@ -786,6 +788,7 @@ describe('create', () => {
           p_background_asset_id: 'a1',
           p_tokens: [{ ...TOKEN, copy_of: null }],
           p_explored: encodeFog(SIGHT.explored),
+          p_source_map_id: 'm1',
         },
       ],
     ]);
@@ -830,5 +833,57 @@ describe('create', () => {
       ok: false,
       error: 'limit',
     });
+  });
+});
+
+describe('the board made from a map', () => {
+  function sourcesApi(reply: { data: { id: string }[] | null; error: Error }) {
+    const calls: unknown[][] = [];
+    const query: Record<string, unknown> = {};
+    for (const step of ['select', 'eq', 'order']) {
+      query[step] = (...args: unknown[]) => {
+        calls.push([step, ...args]);
+        return query;
+      };
+    }
+    query.limit = async (...args: unknown[]) => {
+      calls.push(['limit', ...args]);
+      return reply;
+    };
+    const api = {
+      from: (table: string) => {
+        calls.push(['from', table]);
+        return query;
+      },
+    } as unknown as ServerBoardApi;
+    return { api, calls };
+  }
+
+  test('asks for the newest board of the campaign with that source map, and only one', async () => {
+    const { api, calls } = sourcesApi({ data: [{ id: BOARD }], error: null });
+    expect(await createServerBoardSources(api).newestFrom('c1', 'm1')).toBe(BOARD);
+    expect(calls).toStrictEqual([
+      ['from', 'boards'],
+      ['select', 'id'],
+      ['eq', 'campaign_id', 'c1'],
+      ['eq', 'source_map_id', 'm1'],
+      ['order', 'created_at', { ascending: false }],
+      ['limit', 1],
+    ]);
+  });
+
+  test.each([
+    ['no board', []],
+    ['no answer', null],
+  ])('is null when there is %s', async (_, data) => {
+    const { api } = sourcesApi({ data, error: null });
+    expect(await createServerBoardSources(api).newestFrom('c1', 'm1')).toBeNull();
+  });
+
+  test('fails loudly when the database does, so no second board is made on a guess', async () => {
+    const { api } = sourcesApi({ data: [{ id: BOARD }], error: { code: 'XX000' } });
+    await expect(createServerBoardSources(api).newestFrom('c1', 'm1')).rejects.toThrow(
+      'board lookup failed',
+    );
   });
 });

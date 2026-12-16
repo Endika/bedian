@@ -7,9 +7,10 @@ import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
 import { createActivateHandler } from '../../src/server/board/activateHandler';
 import { createCopyHandler } from '../../src/server/board/copyHandler';
-import { createCreateHandler } from '../../src/server/board/createHandler';
+import { createBoardMaker, createCreateHandler } from '../../src/server/board/createHandler';
 import { createDisguiseHandler } from '../../src/server/board/disguiseHandler';
 import { createDoorHandler } from '../../src/server/board/doorHandler';
+import { createGoToMapHandler } from '../../src/server/board/goToMapHandler';
 import { createMoveHandler } from '../../src/server/board/moveHandler';
 import { createPatchHandler } from '../../src/server/board/patchHandler';
 import { createPlaceHandler } from '../../src/server/board/placeHandler';
@@ -20,8 +21,11 @@ import { createRemoveHandler } from '../../src/server/board/removeHandler';
 import { createRevealHandler } from '../../src/server/board/revealHandler';
 import { createViewHandler } from '../../src/server/board/viewHandler';
 import {
+  createFakeActivator,
   createFakeBoardCreator,
+  createFakeBoardSources,
   createFakeMapLibrary,
+  type FakeActivator,
   type FakeBoardCreator,
   type FakeMapLibrary,
 } from './fakeBoardCreator';
@@ -35,6 +39,8 @@ export type FakeBoard = {
   library: FakeMapLibrary;
   /** The boards made since the start, besides the one the fake began with. */
   creator: FakeBoardCreator;
+  /** The boards `goToMap` made the active one, in order. */
+  goneTo: FakeActivator;
 };
 
 /** What the function would answer, as the gateway reads it: a failure of the server is just unknown. */
@@ -96,16 +102,25 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
   const library = createFakeMapLibrary();
   const creator = createFakeBoardCreator([initial.campaignId]);
   let created = 0;
-  const create = createCreateHandler({
+  const making = {
     boards: creator,
     roles: store,
     library,
     profiles: store,
     visionFor,
     newId: () => `a2000000-0000-4000-8000-${String(++created).padStart(12, '0')}`,
+  };
+  const create = createCreateHandler(making);
+  const goneTo = createFakeActivator();
+  const goToMap = createGoToMapHandler({
+    roles: store,
+    sources: createFakeBoardSources(creator),
+    make: createBoardMaker(making),
+    activator: goneTo,
   });
   return {
     store,
+    goneTo,
     library,
     creator,
     as: (userId) => ({
@@ -155,6 +170,12 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
       async activate(boardId) {
         const reply = await activate(userId, { boardId });
         return reply.ok ? { ok: true, value: { boardId: reply.boardId } } : failure(reply);
+      },
+      async goToMap(campaignId, mapId) {
+        const reply = await goToMap(userId, { campaignId, mapId });
+        return reply.ok
+          ? { ok: true, value: { boardId: reply.boardId, created: reply.created } }
+          : failure(reply);
       },
       async remove(request) {
         const reply = await remove(userId, request);
