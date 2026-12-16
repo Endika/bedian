@@ -143,10 +143,32 @@ describe('drawMinimap with a fog', () => {
     const ctx = recordingContext();
     drawMinimap(ctx, map, frame, shown, PALETTE, 2, fogged);
     const squares = named(ctx.calls, 'fillRect').filter((c) => c.fillStyle === 'fog');
-    expect(squares.map((c) => c.args)).toEqual([[0, 0, 4, 4]]);
+    expect(squares.map((c) => c.args)).toEqual([
+      [0, 0, 4, 4],
+      [0, 0, 4, 4],
+    ]);
     const fogAt = ctx.calls.findIndex((c) => c.fillStyle === 'fog' && c.name === 'fillRect');
     const dotAt = ctx.calls.findIndex((c) => c.name === 'arc');
     expect(dotAt).toBeGreaterThan(fogAt);
+  });
+
+  test('lays the unexplored over again as one solid block a run, so that no seam between cells shows the map', () => {
+    const row = fogShadeOf(
+      Array.from({ length: 80 }, (_, i) => (i < 3 ? 'unexplored' : 'visible')),
+      10,
+      8,
+    );
+    const ctx = recordingContext();
+    drawMinimap(ctx, blankMap(10, 8), frame, shown, PALETTE, 2, row);
+    const solid = named(ctx.calls, 'fillRect').filter(
+      (c) => c.fillStyle === 'fog' && c.alpha === 1,
+    );
+    expect(solid.map((c) => c.args)).toEqual([
+      [0, 0, 4, 4],
+      [4, 0, 4, 4],
+      [8, 0, 4, 4],
+      [0, 0, 12, 4],
+    ]);
   });
 
   test('shows the dot of a light only on a clear cell', () => {

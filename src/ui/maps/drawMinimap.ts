@@ -3,7 +3,7 @@ import { type FogShade, isClearCell } from '../../application/board/table/fogSha
 import type { Edge, GridMap, Terrain } from '../../domain/board/GridMap';
 import { lightCell } from '../../domain/board/lights';
 import { SIDE_COLOURS, withAlpha, ZONE_COLOURS } from './drawEntities';
-import { paintFog } from './drawFog';
+import { drawHardFog, hiddenRects, paintFog } from './drawFog';
 import type { DrawContext, Palette } from './drawMap';
 
 const TERRAIN_COLOUR: Readonly<Record<Exclude<Terrain, 'normal'>, keyof Palette>> = {
@@ -74,7 +74,10 @@ export function drawMinimap(
   ctx.lineCap = 'round';
   ctx.stroke();
 
-  if (fog) paintFog(ctx, fog, palette, scale);
+  if (fog) {
+    paintFog(ctx, fog, palette, scale);
+    drawHardFog(ctx, hiddenRects(fog), palette, scale);
+  }
 
   for (const light of map.lights) {
     const at = lightCell(map, light);
