@@ -39,26 +39,53 @@ describe('a companion', () => {
     });
   });
 
-  test('may write words around its list, and the first list is the one', () => {
+  test('may write words around its list, which are left out and logged as such', () => {
     expect(companion(`Voy a hablar.\n${list}\nEso es todo.`)).toStrictEqual({
       narration: [narration, speech],
-      read: 'slice',
+      read: 'slice+rest',
     });
-    expect(companion(`Voy a hablar.\n\`\`\`json\n${list}\n\`\`\`\nFin.`).read).toBe('slice');
+    expect(companion(`Voy a hablar.\n\`\`\`json\n${list}\n\`\`\`\nFin.`).read).toBe('slice+rest');
     expect(companion(`${list}\nNota: [sic]`)).toStrictEqual({
+      narration: [narration, speech],
+      read: 'slice+rest',
+    });
+  });
+
+  test('keeps every list it sends, in order, and is a plain slice when only blanks are left', () => {
+    expect(companion(`[${JSON.stringify(narration)}][${JSON.stringify(speech)}]`)).toStrictEqual({
       narration: [narration, speech],
       read: 'slice',
     });
-    expect(companion(`[${JSON.stringify(narration)}][${JSON.stringify(speech)}]`)).toStrictEqual({
-      narration: [narration],
-      read: 'slice',
+    expect(
+      companion(`[${JSON.stringify(narration)}]\n\n  ${JSON.stringify(speech)} \n`),
+    ).toStrictEqual({ narration: [narration, speech], read: 'slice' });
+    expect(
+      companion(`Uno: [${JSON.stringify(narration)}] Dos: [${JSON.stringify(speech)}]`),
+    ).toStrictEqual({ narration: [narration, speech], read: 'slice+rest' });
+  });
+
+  test('a list that never closes refuses the lot, so no part is shown as the whole', () => {
+    expect(companion(`${list}\n[{"kind":"narration","text":"cor`)).toStrictEqual(refused);
+  });
+
+  test('a quote in the words before the list opens no string', () => {
+    expect(companion(`Dijo "hola ${list}`)).toStrictEqual({
+      narration: [narration, speech],
+      read: 'slice+rest',
     });
+  });
+
+  test('reads a long text in one pass, not once per bracket', () => {
+    const nested = `Ada: ${'['.repeat(10_000)}${']'.repeat(10_000)}`;
+    const started = performance.now();
+    expect(companion(nested).read).toBe('prose');
+    expect(performance.now() - started).toBeLessThan(500);
   });
 
   test('skips the brackets before its list that are no blocks', () => {
     expect(companion(`Tiro [1d20]:\n${list}`)).toStrictEqual({
       narration: [narration, speech],
-      read: 'slice',
+      read: 'slice+rest',
     });
     expect(
       companion(`Tiro [2, 3] y [{"a":1}]:\n${JSON.stringify([narration])}`).narration,
@@ -68,7 +95,7 @@ describe('a companion', () => {
   test('reads a block in the middle of a text', () => {
     expect(companion(`Digo esto: ${JSON.stringify(speech)} y listo.`)).toStrictEqual({
       narration: [speech],
-      read: 'slice',
+      read: 'slice+rest',
     });
   });
 
@@ -76,10 +103,10 @@ describe('a companion', () => {
     const tricky = { kind: 'speech', speakerId: 't', text: 'Cierra ] y } y \\" así [' };
     expect(companion(`Antes ${JSON.stringify([tricky])} después`)).toStrictEqual({
       narration: [tricky],
-      read: 'slice',
+      read: 'slice+rest',
     });
     expect(companion('Antes [{"kind":"narration","text":"a\\\\"}] y "x" después').read).toBe(
-      'slice',
+      'slice+rest',
     );
   });
 
@@ -96,7 +123,6 @@ describe('a companion', () => {
     );
     expect(companion('Dice ] y se va')).toStrictEqual(prose('Dice ] y se va'));
     expect(companion('Abre [ y no cierra')).toStrictEqual(prose('Abre [ y no cierra'));
-    expect(companion('"hola"')).toStrictEqual(prose('"hola"'));
   });
 
   test('keeps prose with an empty list around it as prose, never as a silence', () => {
@@ -111,6 +137,11 @@ describe('a companion', () => {
     expect(companion('Hace {algo raro} aquí.')).toStrictEqual(refused);
     expect(companion('"kind": "speech", sin llaves')).toStrictEqual(refused);
     expect(companion('Mira [ y luego {"kind":"narration","text":"x"}')).toStrictEqual(refused);
+  });
+
+  test('is refused when the whole reply is JSON that is neither a list nor a block', () => {
+    for (const text of ['null', '42', '"hola"', 'true', '{"a":1}'])
+      expect(companion(text)).toStrictEqual({ narration: text, read: 'refused:unparsed' });
   });
 
   test('hands a JSON list that is no blocks to the validation', () => {

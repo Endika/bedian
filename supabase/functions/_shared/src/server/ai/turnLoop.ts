@@ -38,7 +38,7 @@ export type TurnReply =
       stop: TurnStop;
       blocks: NarrationBlock[];
       /** Whether the code refused the narration of any step: a turn with no blocks that did, did not choose to be silent. */
-      refused: boolean;
+      refused?: true;
       spoke: SpokeEvent[];
       tools: ToolReport[];
     }
@@ -106,7 +106,7 @@ export async function playTurn<Tool extends { name: string }>(
     steps,
     stop,
     blocks,
-    refused,
+    ...(refused ? { refused: true } : {}),
     spoke: deps.spokeEvents(blocks),
     tools: tools.map(toolReport),
   });

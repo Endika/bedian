@@ -12,7 +12,6 @@ const GOOD: GmTurnReply = {
   steps: 1,
   stop: 'done',
   blocks: [{ kind: 'narration', text: 'Hi' }],
-  refused: false,
   spoke: [],
   tools: [],
 };
@@ -55,7 +54,6 @@ describe('a game master turn request', () => {
       steps: 1,
       stop: 'done',
       blocks: [{ kind: 'narration', text: 'Hi' }],
-      refused: false,
       spoke: [],
       tools: [],
     });
