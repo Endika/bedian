@@ -3,7 +3,7 @@ import { CELL_FEET, type GridMap } from '../../../domain/board/GridMap';
 
 const DEFAULT_CELL_PX = 64;
 
-/** A plain map on a smooth grid: no walls, normal terrain, nothing on it, with fog. */
+/** A plain map on a smooth grid: no walls, normal terrain, no material, nothing on it, with fog. */
 export function blankMap(width: number, height: number): GridMap {
   return {
     width,
@@ -12,6 +12,7 @@ export function blankMap(width: number, height: number): GridMap {
     grid: { cellPx: DEFAULT_CELL_PX, offsetX: 0, offsetY: 0 },
     edges: emptyEdges(width, height),
     terrain: Array.from({ length: width * height }, () => 'normal'),
+    floor: Array.from({ length: width * height }, () => null),
     zones: [],
     lights: [],
     tokens: [],

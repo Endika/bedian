@@ -28,6 +28,7 @@ const sized = (width: number, height: number, extra: Partial<GridMap> = {}): Gri
   height,
   edges: emptyEdges(width, height),
   terrain: Array.from({ length: width * height }, () => 'normal' as const),
+  floor: Array.from({ length: width * height }, () => null),
   ...extra,
 });
 
@@ -147,6 +148,12 @@ describe('the edges and the terrain', () => {
     const { terrain } = simpleMap();
     rejects(simpleMap({ terrain: terrain.slice(1) }), 'terrain-size-mismatch', 'terrain');
     rejects(simpleMap({ terrain: [...terrain, 'normal'] }), 'terrain-size-mismatch', 'terrain');
+  });
+
+  test('a floor one cell short or long is refused', () => {
+    const { floor } = simpleMap();
+    rejects(simpleMap({ floor: floor.slice(1) }), 'floor-size-mismatch', 'floor');
+    rejects(simpleMap({ floor: [...floor, null] }), 'floor-size-mismatch', 'floor');
   });
 });
 

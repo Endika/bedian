@@ -1,6 +1,11 @@
 // Generated from src/infrastructure/supabase/serverBoardStore.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { decodeFog, encodeFog } from '../../application/board/fogCodec.ts';
-import { MAP_SCHEMA_VERSION, migrateMapData, packMap } from '../../application/board/mapCodec.ts';
+import {
+  MAP_SCHEMA_VERSION,
+  migrateMapData,
+  packMap,
+  schemaVersionOf,
+} from '../../application/board/mapCodec.ts';
 import { integer, readOrNull, shape, string } from '../../application/character/schema.ts';
 import { shownFace } from '../../domain/board/BoardToken.ts';
 import { emptyFog } from '../../domain/board/fog/FogMemory.ts';
@@ -294,7 +299,7 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
         await api.rpc('board_apply_door', {
           p_board_id: boardId,
           p_version: version,
-          p_schema_version: MAP_SCHEMA_VERSION,
+          p_schema_version: schemaVersionOf(whole),
           p_snapshot: packMap(shown),
           p_secret: packMap(whole),
           p_explored: encodeFog(sight.explored),
@@ -322,7 +327,7 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
           p_token_id: tokenId,
           p_version: version,
           p_secret: whole && packMap(whole),
-          p_schema_version: MAP_SCHEMA_VERSION,
+          p_schema_version: whole ? schemaVersionOf(whole) : MAP_SCHEMA_VERSION,
           p_explored: encodeFog(sight.explored),
           p_seen: sight.seen,
         }),
@@ -468,7 +473,7 @@ export function createServerBoardCreator(api: ServerBoardApi): BoardCreator {
       const { data, error } = await api.rpc('board_create', {
         p_campaign_id: campaignId,
         p_name: name,
-        p_schema_version: MAP_SCHEMA_VERSION,
+        p_schema_version: schemaVersionOf(whole),
         p_snapshot: packMap(shown),
         p_secret: packMap(whole),
         p_background_asset_id: whole.background?.assetId ?? null,

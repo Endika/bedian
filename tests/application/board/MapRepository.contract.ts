@@ -4,7 +4,7 @@ import {
   type MapDraft,
   type MapRepository,
 } from '../../../src/application/board/MapRepository';
-import { packMap } from '../../../src/application/board/mapCodec';
+import { packMap, schemaVersionOf } from '../../../src/application/board/mapCodec';
 import type { MapToken } from '../../../src/domain/board/GridMap';
 import { simpleMap } from '../../domain/board/mapFixtures';
 
@@ -100,7 +100,7 @@ export function describeMapRepository(name: string, makeStore: RepositoryFactory
           {
             id: crypt.id,
             name: 'Cripta',
-            schemaVersion: 3,
+            schemaVersion: schemaVersionOf(crypt.map),
             backgroundAssetId: crypt.map.background?.assetId,
             createdAt: versionOf(created as never),
             updatedAt: versionOf(created as never),

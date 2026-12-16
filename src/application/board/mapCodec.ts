@@ -10,8 +10,10 @@ import {
   type Edge,
   type GridMap,
   type Light,
+  MATERIALS,
   MAX_SIDE,
   type MapToken,
+  type Material,
   SIZE_CATEGORIES,
   type Terrain,
   TOKEN_SIDES,
@@ -31,9 +33,17 @@ import {
 } from '../character/schema';
 import { MAP_NAME_MAX_LENGTH, type MapSummary, type StoredMap } from './MapRepository';
 
-export const MAP_SCHEMA_VERSION = 3;
+/** The newest version of the stored data; see `schemaVersionOf` for the one a map is written with. */
+export const MAP_SCHEMA_VERSION = 4;
 
-/** The map without what has a column of its own, as `data` keeps it: edges and terrain packed in base64. */
+/** The version without a floor: what a client from before the materials reads. */
+const FLOORLESS_VERSION = 3;
+
+/**
+ * The map without what has a column of its own, as `data` keeps it: edges, terrain and floor packed
+ * in base64. The floor is left out while no cell has a material, so that a map that does not use them
+ * is exactly what a client from before the floor reads.
+ */
 export type MapData = {
   width: number;
   height: number;
@@ -41,6 +51,7 @@ export type MapData = {
   grid: GridMap['grid'];
   edges: string;
   terrain: string;
+  floor?: string;
   zones: Zone[];
   lights: Light[];
   tokens: MapToken[];
@@ -49,8 +60,11 @@ export type MapData = {
   fog: boolean;
 };
 
+/** What version 3 stored: the map before it had a floor. */
+type MapDataV3 = Omit<MapData, 'floor'>;
+
 /** What version 2 stored: the map before it had an ambient light. */
-type MapDataV2 = Omit<MapData, 'ambientLight'>;
+type MapDataV2 = Omit<MapDataV3, 'ambientLight'>;
 
 /** What version 1 stored: the map before it had ambience. */
 type MapDataV1 = Omit<MapDataV2, 'ambience'>;
@@ -81,11 +95,15 @@ const EDGE_VALUES: readonly Edge[] = [
 /** The value of each kind of terrain in its four bits: its position in this list. */
 const TERRAIN_VALUES: readonly Terrain[] = ['normal', 'difficult', 'water', 'impassable'];
 
+/** The value of each material in its four bits: its position in this list plus one, zero being no material. */
+const FLOOR_VALUES: readonly (Material | null)[] = [null, ...MATERIALS];
+
 const edgeKey = (edge: Edge): string =>
   'state' in edge ? `${edge.kind}:${edge.state}` : edge.kind;
 
 const EDGE_CODES = new Map(EDGE_VALUES.map((edge, code) => [edgeKey(edge), code]));
 const TERRAIN_CODES = new Map(TERRAIN_VALUES.map((terrain, code) => [terrain, code]));
+const FLOOR_CODES = new Map(FLOOR_VALUES.map((material, code) => [material, code]));
 
 function toBase64(bytes: Uint8Array): string {
   return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
@@ -222,12 +240,18 @@ const parseMapDataV2: Parser<MapDataV2> = shape({
   fog: boolean,
 });
 
-const parseMapDataV3: Parser<MapData> = shape({
+const parseMapDataV3: Parser<MapDataV3> = shape({
   ...parseGeometry,
   ambience: parseAmbience,
   ambientLight: literal(...AMBIENT_LIGHTS),
   fog: boolean,
 });
+
+const parseMapDataV4: Parser<MapData> = (raw) => {
+  if (!isRecord(raw) || !Object.hasOwn(raw, 'floor')) return parseMapDataV3(raw);
+  const { floor, ...rest } = raw;
+  return { ...parseMapDataV3(rest), floor: string(floor) };
+};
 
 type MapBody = Omit<GridMap, 'background'>;
 
@@ -243,10 +267,17 @@ function unpack(data: MapData): MapBody | null {
   const horizontalLength = horizontalCount(width, height);
   const edgeCodes = unpackNibbles(data.edges, horizontalLength + verticalCount(width, height));
   const terrainCodes = unpackNibbles(data.terrain, width * height);
-  if (!edgeCodes || !terrainCodes) return null;
+  const floorCodes =
+    data.floor === undefined
+      ? Array.from({ length: width * height }, () => 0)
+      : unpackNibbles(data.floor, width * height);
+  if (!edgeCodes || !terrainCodes || !floorCodes) return null;
   const edges: (Edge | undefined)[] = edgeCodes.map((code) => EDGE_VALUES[code]);
   const terrain: (Terrain | undefined)[] = terrainCodes.map((code) => TERRAIN_VALUES[code]);
-  if (edges.includes(undefined) || terrain.includes(undefined)) return null;
+  const floor: (Material | null | undefined)[] = floorCodes.map((code) => FLOOR_VALUES[code]);
+  if (edges.includes(undefined) || terrain.includes(undefined) || floor.includes(undefined)) {
+    return null;
+  }
   return {
     width,
     height,
@@ -257,6 +288,7 @@ function unpack(data: MapData): MapBody | null {
       vertical: edges.slice(horizontalLength) as Edge[],
     },
     terrain: terrain as Terrain[],
+    floor: floor as (Material | null)[],
     zones: data.zones,
     lights: data.lights,
     tokens: data.tokens,
@@ -271,6 +303,7 @@ function unpack(data: MapData): MapBody | null {
  * A new version of the map adds its case here, upgrading what the older cases read. Maps from
  * before the ambient light read as dark, as they were played: the snapshot players are shown has no
  * carried lights, so no rule on whether a map has any could give the same answer for both copies.
+ * Maps from before the floor have no material anywhere, which draws them as they always were.
  */
 export function migrateMapData(raw: unknown, schemaVersion: number): MapBody | null {
   switch (schemaVersion) {
@@ -286,13 +319,18 @@ export function migrateMapData(raw: unknown, schemaVersion: number): MapBody | n
       const data = readOrNull(parseMapDataV3, fillOlderFields(raw));
       return data && unpack(data);
     }
+    case 4: {
+      const data = readOrNull(parseMapDataV4, fillOlderFields(raw));
+      return data && unpack(data);
+    }
     default:
       return null;
   }
 }
 
-/** The data of the map as the column keeps it: its edges and terrain packed, without the background. */
+/** The data of the map as the column keeps it: its edges, terrain and floor packed, without the background. */
 export function packMap(map: GridMap): MapData {
+  const painted = map.floor.some((material) => material !== null);
   return {
     width: map.width,
     height: map.height,
@@ -304,6 +342,9 @@ export function packMap(map: GridMap): MapData {
       ),
     ),
     terrain: packNibbles(map.terrain.map((terrain) => TERRAIN_CODES.get(terrain) as number)),
+    ...(painted && {
+      floor: packNibbles(map.floor.map((material) => FLOOR_CODES.get(material) as number)),
+    }),
     zones: [...map.zones],
     lights: [...map.lights],
     tokens: [...map.tokens],
@@ -313,10 +354,17 @@ export function packMap(map: GridMap): MapData {
   };
 }
 
+/**
+ * The version to write a map with: the one with the floor only when some cell has a material, so a
+ * client from before it keeps reading every map that has none, and refuses the ones that do.
+ */
+export const schemaVersionOf = (map: GridMap): number =>
+  map.floor.some((material) => material !== null) ? MAP_SCHEMA_VERSION : FLOORLESS_VERSION;
+
 /** The map as a list of columns: the data, what version of the data it is, and the background, which has a column. */
 export function toColumns(map: GridMap): MapColumns {
   return {
-    schemaVersion: MAP_SCHEMA_VERSION,
+    schemaVersion: schemaVersionOf(map),
     data: packMap(map),
     backgroundAssetId: map.background?.assetId ?? null,
   };
