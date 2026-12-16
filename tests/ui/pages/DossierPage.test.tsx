@@ -1213,6 +1213,21 @@ describe('asking the AI', () => {
       expect(keys).toHaveLength(1);
     });
 
+    test('a dossier it writes is linked by its texts, says so, and saves the links', async () => {
+      const { writer, pending } = manualWriter();
+      const seated = await asking({ writer });
+      ask();
+      await answer(pending[0]!, { ok: true, value: fixture() });
+      expect(
+        screen.getByText(
+          'Hemos enlazado 1 encuentro con su lugar o sus enemigos a partir del texto. Revisa y guarda.',
+        ),
+      ).toBeTruthy();
+      press('Guardar');
+      await screen.findByText('Dosier guardado.');
+      expect((await saved(seated))!.dossier!.encounters[0]!.placeId).toBe(id(2));
+    });
+
     test('saving keeps it', async () => {
       const { writer, pending } = manualWriter();
       const seated = await asking({ writer });
@@ -1461,6 +1476,7 @@ describe('the links', () => {
   };
   const foeRow = (name: string) => within(encounter()).getByText(name).closest('li')!;
   const draftKeys = () => Object.keys(localStorage);
+  const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
   const savedDossier = async (seated: Seat) => (await saved(seated))!.dossier!;
 
   test('an encounter picks the place of the dossier, or none', async () => {
@@ -1793,15 +1809,26 @@ describe('the links', () => {
     test('opening one that was linked writes no draft, so coming back asks nothing', async () => {
       const seated = await openWith(fixture());
       await ready();
-      await act(async () => {});
+      await settle();
       expect(draftKeys()).toEqual([]);
       cleanup();
       await open(seated);
       await ready();
-      await act(async () => {});
+      await settle();
       expect(screen.queryByRole('alertdialog')).toBeNull();
       expect(draftKeys()).toEqual([]);
       expect(saveOff()).toBe(false);
+    });
+
+    test('removing every link that was made on opening leaves no draft, as it equals what is stored', async () => {
+      await openWith(fixture());
+      await ready();
+      showSection('Encuentros');
+      fireEvent.change(within(encounter()).getByLabelText('Lugar'), { target: { value: '' } });
+      await settle();
+      expect(saveOff()).toBe(true);
+      expect(screen.queryByText('Tienes cambios sin guardar.')).toBeNull();
+      expect(draftKeys()).toEqual([]);
     });
 
     test('a change on top of what was linked is kept as a draft, and undoing it clears it', async () => {
