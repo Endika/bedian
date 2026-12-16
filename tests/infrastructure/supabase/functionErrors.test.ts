@@ -82,6 +82,11 @@ describe('mapFunctionFailure', () => {
     expect(await mapFunctionFailure(new TypeError('x'), CODES)).toStrictEqual({ error: 'network' });
     expect(await mapFunctionFailure(new Error('x'), CODES)).toStrictEqual({ error: 'unknown' });
   });
+
+  test('reads no code from an error that is not an answer of the function', async () => {
+    const other = { name: 'OtherError', context: { json: async () => ({ error: 'conflict' }) } };
+    expect(await mapFunctionFailure(other, CODES)).toStrictEqual({ error: 'unknown' });
+  });
 });
 
 describe('an AI that cannot be reached', () => {
