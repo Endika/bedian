@@ -1,5 +1,6 @@
 import type { FogShade } from '../../application/board/table/fogShade';
 import type { DrawContext, Palette } from './drawMap';
+import { type CellRect, cellRects } from './glowReach';
 
 /** Pixels per cell of the softened fog: enough for the second smoothing to round the corners of the first. */
 export const SOFT_SCALE = 4;
@@ -51,5 +52,33 @@ export function drawSoftFog(
   ctx.save();
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(soft, 0, 0, shade.width * cellPx, shade.height * cellPx);
+  ctx.restore();
+}
+
+/** The unexplored cells, which the fog covers in full, as blocks of cells. */
+export function hiddenRects(shade: FogShade): CellRect[] {
+  return cellRects(
+    Uint8Array.from(shade.alpha, (alpha) => (alpha === 255 ? 1 : 0)),
+    shade.width,
+  );
+}
+
+/**
+ * Repaints the unexplored as solid squares over the softened fog, so that its gradient, which runs from
+ * the middle of a cell to the middle of the next, stays on the seen side and nothing of the hidden
+ * cell, nor of the walls beyond it, shows through.
+ */
+export function drawHardFog(
+  ctx: DrawContext,
+  rects: readonly CellRect[],
+  palette: Palette,
+  cellPx: number,
+) {
+  ctx.save();
+  ctx.fillStyle = palette.fog;
+  ctx.globalAlpha = 1;
+  for (const { x, y, width, height } of rects) {
+    ctx.fillRect(x * cellPx, y * cellPx, width * cellPx, height * cellPx);
+  }
   ctx.restore();
 }

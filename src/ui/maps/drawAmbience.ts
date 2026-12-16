@@ -1,5 +1,6 @@
 import type { AmbienceLayer, GridMap } from '../../domain/board/GridMap';
 import type { DrawContext, Frame } from './drawMap';
+import { type CellRect, cellRects } from './glowReach';
 
 const TAU = Math.PI * 2;
 
@@ -203,8 +204,35 @@ const DRAWERS = { water: drawWater, mist: drawMist, rain: drawRain, dust: drawDu
  */
 export function drawAmbience(ctx: DrawContext, map: GridMap, frame: Frame, time: number): void {
   ctx.save();
-  for (const layer of map.ambience) DRAWERS[layer.kind](ctx, layer, map, frame, time);
+  for (const layer of map.ambience) {
+    ctx.save();
+    clipToCells(ctx, layer, map, frame.cellPx);
+    DRAWERS[layer.kind](ctx, layer, map, frame, time);
+    ctx.restore();
+  }
   ctx.restore();
+}
+
+const blocks = new WeakMap<AmbienceLayer, { width: number; rects: CellRect[] }>();
+
+/** The blocks of a layer's cells, worked out once per layer and map width. */
+function blocksOf(layer: AmbienceLayer, width: number, height: number): CellRect[] {
+  const known = blocks.get(layer);
+  if (known?.width === width) return known.rects;
+  const mask = new Uint8Array(width * height);
+  for (const cell of layer.cells) mask[cell] = 1;
+  const rects = cellRects(mask, width);
+  blocks.set(layer, { width, rects });
+  return rects;
+}
+
+/** Keeps what a layer draws, mist that drifts past its cell or rain that falls below it, inside its own cells, so that it never spills over a wall. */
+function clipToCells(ctx: DrawContext, layer: AmbienceLayer, map: GridMap, cellPx: number) {
+  ctx.beginPath();
+  for (const { x, y, width, height } of blocksOf(layer, map.width, map.height)) {
+    ctx.rect(x * cellPx, y * cellPx, width * cellPx, height * cellPx);
+  }
+  ctx.clip();
 }
 
 const GUIDE_COLORS = {

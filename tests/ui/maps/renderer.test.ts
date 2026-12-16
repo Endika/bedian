@@ -467,6 +467,21 @@ describe('the fog', () => {
     expect(at).toBeDefined();
   });
 
+  test('repaints every unexplored cell solid over the softened layer, from the blocks kept with it', () => {
+    const { renderer } = setup();
+    const ctx = recordingContext();
+    renderer.render(ctx, input({ fog: shade }));
+    const laid = ctx.calls.findIndex((c) => c.name === 'drawImage' && surfaceOf(c) === 3);
+    const solid = ctx.calls.filter(
+      (c, at) => at > laid && c.name === 'fillRect' && c.fillStyle === 'fog' && c.alpha === 1,
+    );
+    expect(solid).toHaveLength(27);
+    expect(solid[0]?.args).toEqual([0, 0, 32, 32]);
+    const again = recordingContext();
+    renderer.render(again, input({ fog: shade }));
+    expect(named(again.calls, 'fillRect').filter((c) => c.args[2] === 32)).toHaveLength(27);
+  });
+
   test('goes over the glows and under the tokens', () => {
     const { renderer } = setup();
     const lit = placeToken(placeLight(map, lamp), orc);
