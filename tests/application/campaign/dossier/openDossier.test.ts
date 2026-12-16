@@ -30,6 +30,7 @@ describe('openDossier', () => {
       unreadable: false,
       linked: [],
       linkSkipped: null,
+      cleaned: [],
     });
   });
 
@@ -48,6 +49,7 @@ describe('openDossier', () => {
       unreadable: false,
       linked: [],
       linkSkipped: null,
+      cleaned: [],
     });
   });
 
@@ -64,6 +66,7 @@ describe('openDossier', () => {
       unreadable: true,
       linked: [],
       linkSkipped: null,
+      cleaned: [],
     });
   });
 
@@ -142,6 +145,27 @@ describe('openDossier', () => {
       expect(await dossiers.as('ana').load(id)).toEqual({
         ok: true,
         value: { dossier: legacy, version: 1 },
+      });
+    });
+
+    test('one whose links were to places that are gone is not linked again, and says what went', async () => {
+      const { campaigns, dossiers, id } = world();
+      const dangling = JSON.parse(JSON.stringify(legacy));
+      dangling.encounters[0].placeId = itemId(77);
+      await dossiers.as('ana').save(id, legacy, NO_DOSSIER_VERSION);
+      dossiers.corrupt(id, dangling);
+      const result = await openDossier(
+        campaigns.as('ana'),
+        dossiers.as('ana'),
+        id,
+        async () => rats,
+      );
+      expect(result).toMatchObject({
+        kind: 'ready',
+        linked: [],
+        linkSkipped: null,
+        cleaned: ['encounters[0].placeId'],
+        dossier: { encounters: [{ placeId: null, foeList: [] }] },
       });
     });
 

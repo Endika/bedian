@@ -22,6 +22,8 @@ export type OpenedDossier =
       linked: readonly string[];
       /** Why the links were left out of a dossier that could have had them, if they were. */
       linkSkipped: LinkedDossier['skipped'];
+      /** The paths of the links to places that were not there and were taken out on reading. */
+      cleaned: readonly string[];
     }
   | { kind: 'not_gm'; campaignTitle: string }
   | { kind: 'campaign_error'; error: CampaignStoreError }
@@ -31,7 +33,7 @@ export type OpenedDossier =
 export type CreatureNames = () => Promise<readonly CreatureName[]>;
 
 /** The creatures, or none when they cannot be had: a dossier is still opened, only without those links. */
-async function creaturesOrNone(creatures: CreatureNames): Promise<readonly CreatureName[]> {
+export async function creaturesOrNone(creatures: CreatureNames): Promise<readonly CreatureName[]> {
   try {
     return await creatures();
   } catch {
@@ -41,7 +43,8 @@ async function creaturesOrNone(creatures: CreatureNames): Promise<readonly Creat
 
 /**
  * What the dossier page needs: the campaign, whether the person runs it and, if they do, its
- * dossier, linked as far as its texts allow. Nothing is saved: the links stay in the dossier until
+ * dossier, linked as far as its texts allow (one that had links, even to places that were gone, is
+ * left as it is). Nothing is saved: the links stay in the dossier until
  * the game master saves it.
  */
 export async function openDossier(
@@ -58,7 +61,12 @@ export async function openDossier(
   const stored = await dossiers.load(campaignId);
   if (!stored.ok) return { kind: 'dossier_error', error: stored.error };
   const opened = stored.value?.dossier ?? null;
-  const legacy = opened && linkLegacyDossier(opened, await creaturesOrNone(creatures));
+  const cleaned = stored.value?.cleaned ?? [];
+  const legacy =
+    opened &&
+    (cleaned.length > 0
+      ? { dossier: opened, linked: [], skipped: null }
+      : linkLegacyDossier(opened, await creaturesOrNone(creatures)));
   return {
     kind: 'ready',
     campaignTitle: campaign.title,
@@ -68,5 +76,6 @@ export async function openDossier(
     unreadable: stored.value !== null && stored.value.dossier === null,
     linked: legacy?.linked ?? [],
     linkSkipped: legacy?.skipped ?? null,
+    cleaned,
   };
 }

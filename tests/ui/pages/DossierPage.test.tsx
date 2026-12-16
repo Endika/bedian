@@ -272,21 +272,26 @@ describe('no dossier yet', () => {
 
   test('picking an adventure loads its dossier unsaved, then saving keeps it', async () => {
     const seated = await openWith(null);
-    const [, second] = catalog as [CatalogEntry, CatalogEntry, CatalogEntry];
+    const [first] = catalog as [CatalogEntry, CatalogEntry, CatalogEntry];
     fireEvent.click(await screen.findByRole('button', { name: 'Preparar desde el catálogo' }));
-    fireEvent.click(screen.getByRole('button', { name: `Cargar el dosier de ${second.title}` }));
+    fireEvent.click(screen.getByRole('button', { name: `Cargar el dosier de ${first.title}` }));
+    expect(await screen.findByText(/^Hemos enlazado \d+ encuentros? /)).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Aún no hay dosier' })).toBeNull();
-    expect(field('Título').value).toBe(second.dossier.title);
-    expect(document.activeElement).toBe(field('Título'));
+    expect(field('Título').value).toBe(first.dossier.title);
+    await waitFor(() => expect(document.activeElement).toBe(field('Título')));
     expect(screen.getByText('Tienes cambios sin guardar.')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe(
-      `Se ha cargado el dosier de ${second.title}: revísalo y guarda cuando quieras.`,
+      `Se ha cargado el dosier de ${first.title}: revísalo y guarda cuando quieras.`,
     );
     expect(await saved(seated)).toBeNull();
 
     press('Guardar');
     await screen.findByText('Dosier guardado.');
-    expect(await saved(seated)).toEqual({ dossier: second.dossier, version: 1 });
+    const kept = (await saved(seated))!.dossier!;
+    expect(kept.encounters.some((item) => item.placeId !== null)).toBe(true);
+    expect(kept.encounters.map((item) => item.where)).toEqual(
+      first.dossier.encounters.map((item) => item.where),
+    );
   });
 
   test('writing it by hand opens the form and puts focus on the title', async () => {
@@ -1455,6 +1460,7 @@ describe('the links', () => {
     fireEvent.keyDown(search(), { key: 'Enter' });
   };
   const foeRow = (name: string) => within(encounter()).getByText(name).closest('li')!;
+  const draftKeys = () => Object.keys(localStorage);
   const savedDossier = async (seated: Seat) => (await saved(seated))!.dossier!;
 
   test('an encounter picks the place of the dossier, or none', async () => {
@@ -1507,9 +1513,9 @@ describe('the links', () => {
     expect(search().value).toBe('');
     pickFoe('gob');
     expect(within(foeRow('Goblin')).getByText('2')).toBeTruthy();
-    fireEvent.click(within(foeRow('Goblin')).getByRole('button', { name: 'Un Goblin más' }));
+    fireEvent.click(within(foeRow('Goblin')).getByRole('button', { name: 'Añadir uno: Goblin' }));
     expect(within(foeRow('Goblin')).getByText('3')).toBeTruthy();
-    fireEvent.click(within(foeRow('Goblin')).getByRole('button', { name: 'Un Goblin menos' }));
+    fireEvent.click(within(foeRow('Goblin')).getByRole('button', { name: 'Quitar uno: Goblin' }));
     expect(within(foeRow('Goblin')).getByText('2')).toBeTruthy();
     pickFoe('band');
     expect(within(foeRow('Bandido')).getByText('1')).toBeTruthy();
@@ -1531,11 +1537,11 @@ describe('the links', () => {
     showSection('Encuentros');
     await within(encounter()).findByRole('combobox', { name: 'Buscar enemigo del bestiario' });
     pickFoe('gob');
-    const less = within(foeRow('Goblin')).getByRole('button', { name: 'Un Goblin menos' });
+    const less = within(foeRow('Goblin')).getByRole('button', { name: 'Quitar uno: Goblin' });
     expect(less.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(less);
     expect(within(foeRow('Goblin')).getByText('1')).toBeTruthy();
-    const more = within(foeRow('Goblin')).getByRole('button', { name: 'Un Goblin más' });
+    const more = within(foeRow('Goblin')).getByRole('button', { name: 'Añadir uno: Goblin' });
     for (let at = 0; at < 25; at++) fireEvent.click(more);
     expect(within(foeRow('Goblin')).getByText('20')).toBeTruthy();
     expect(more.getAttribute('aria-disabled')).toBe('true');
@@ -1630,6 +1636,86 @@ describe('the links', () => {
     expect(box('Sala 13').disabled).toBe(false);
   });
 
+  test('while saving, the links cannot be changed and nothing is announced', async () => {
+    const seated = await seat();
+    let finish: (value: number) => void = () => {};
+    const dossiers = {
+      ...seated.dossiers,
+      save: () =>
+        new Promise<never>(
+          (resolve) => (finish = (value) => resolve({ ok: true, value } as never)),
+        ),
+    } as DossierRepository;
+    await seated.dossiers.save(
+      seated.id,
+      makeDossier({
+        places: withPlaces().places,
+        encounters: [
+          { ...makeDossier().encounters[0]!, foeList: [{ monsterId: 'goblin', count: 2 }] },
+        ],
+      }),
+      NO_DOSSIER_VERSION,
+    );
+    await open(seated, dossiers);
+    await ready();
+    showSection('Encuentros');
+    showSection('Escenas');
+    await within(encounter()).findByRole('combobox', { name: 'Buscar enemigo del bestiario' });
+    type('Título', 'Otro');
+    press('Guardar');
+    await screen.findByRole('button', { name: 'Guardando…' });
+    const row = foeRow('Goblin');
+    expect(search().disabled).toBe(true);
+    for (const name of [
+      'Quitar uno: Goblin',
+      'Añadir uno: Goblin',
+      'Quitar Goblin de los enemigos',
+    ]) {
+      const button = within(row).getByRole('button', { name });
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      fireEvent.click(button);
+    }
+    expect(within(row).getByText('2')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('');
+    const scene = screen.getByRole('group', { name: 'Escena 1: La entrada' });
+    expect(
+      (within(scene).getByRole('checkbox', { name: 'El pozo' }) as HTMLInputElement).disabled,
+    ).toBe(true);
+    await act(async () => finish(2));
+  });
+
+  test('the enemies show a loading note, not their ids, until the bestiary is open', async () => {
+    const book = await createFakeCompendium().monsters();
+    let release: () => void = () => {};
+    let calls = 0;
+    const compendium = createFakeCompendium({
+      monsters: () =>
+        ++calls === 1
+          ? Promise.resolve(book)
+          : new Promise((resolve) => (release = () => resolve(book))),
+    });
+    const seated = await seat();
+    await seated.dossiers.save(
+      seated.id,
+      makeDossier({
+        encounters: [
+          { ...makeDossier().encounters[0]!, foeList: [{ monsterId: 'goblin', count: 2 }] },
+        ],
+      }),
+      NO_DOSSIER_VERSION,
+    );
+    await open(seated, seated.dossiers, { compendium });
+    await ready();
+    showSection('Encuentros');
+    expect(within(encounter()).getByText('Abriendo el bestiario…')).toBeTruthy();
+    expect(within(encounter()).queryByText('goblin')).toBeNull();
+    expect(
+      within(encounter()).queryByText('Aún no hay enemigos elegidos del bestiario.'),
+    ).toBeNull();
+    await act(async () => release());
+    expect(await within(encounter()).findByText('Goblin')).toBeTruthy();
+  });
+
   test('a scene without places points at the section of places', async () => {
     await openWith(makeDossier({ places: [] }));
     await ready();
@@ -1704,6 +1790,47 @@ describe('the links', () => {
   });
 
   describe('on opening', () => {
+    test('opening one that was linked writes no draft, so coming back asks nothing', async () => {
+      const seated = await openWith(fixture());
+      await ready();
+      await act(async () => {});
+      expect(draftKeys()).toEqual([]);
+      cleanup();
+      await open(seated);
+      await ready();
+      await act(async () => {});
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(draftKeys()).toEqual([]);
+      expect(saveOff()).toBe(false);
+    });
+
+    test('a change on top of what was linked is kept as a draft, and undoing it clears it', async () => {
+      await openWith(fixture());
+      await ready();
+      type('Título', 'Otro');
+      await waitFor(() => expect(draftKeys()).toHaveLength(1));
+      type('Título', 'La mina perdida');
+      await waitFor(() => expect(draftKeys()).toEqual([]));
+    });
+
+    test('links to places that were gone are said to be taken out, and the dossier is not linked again', async () => {
+      const seated = await openWith(makeDossier());
+      const dangling = JSON.parse(JSON.stringify(fixture()));
+      dangling.encounters[0].placeId = id(77);
+      seated.dossierStore.corrupt(seated.id, dangling);
+      cleanup();
+      await open(seated);
+      await ready();
+      expect(
+        screen.getByText(
+          'Se ha quitado 1 enlace a un lugar que ya no existe (encuentro «Ratas»). Se guardará con tu próximo cambio.',
+        ),
+      ).toBeTruthy();
+      expect(screen.queryByText(/Hemos enlazado/)).toBeNull();
+      showSection('Encuentros');
+      expect((within(encounter()).getByLabelText('Lugar') as HTMLSelectElement).value).toBe('');
+    });
+
     test('a dossier of the old kind is linked by its texts, says so and asks to save', async () => {
       const seated = await openWith(fixture());
       await ready();

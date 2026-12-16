@@ -25,7 +25,7 @@ describe('sizeNotice', () => {
 
   test('says how much it takes from 80 % of the limit on', () => {
     expect(sizeNotice(weighing(Math.ceil(MAX_DOSSIER_BYTES * 0.8)))).toBe(
-      'El dosier ocupa 19,2 de 24 KB: te queda poco margen.',
+      'El dosier ocupa 19,3 de 24 KB: te queda poco margen.',
     );
     expect(sizeNotice(weighing(MAX_DOSSIER_BYTES))).toBe(
       'El dosier ocupa 24,0 de 24 KB: te queda poco margen.',
@@ -34,7 +34,7 @@ describe('sizeNotice', () => {
 
   test('says it cannot be saved once it is over the limit', () => {
     expect(sizeNotice(weighing(MAX_DOSSIER_BYTES + 1))).toBe(
-      'El dosier pesa 24,0 KB y el máximo es 24: acorta textos o quita elementos para poder guardarlo.',
+      'El dosier pesa 24,1 KB y el máximo es 24: acorta textos o quita elementos para poder guardarlo.',
     );
   });
 

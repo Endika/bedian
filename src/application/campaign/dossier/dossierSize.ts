@@ -6,7 +6,9 @@ const NEAR = 0.8;
 
 const encoder = new TextEncoder();
 
-const kilobytes = (bytes: number): string => (bytes / 1024).toFixed(1).replace('.', ',');
+/** Rounded up, so that a dossier over the limit never reads as exactly the limit. */
+const kilobytes = (bytes: number): string =>
+  (Math.ceil((bytes * 10) / 1024) / 10).toFixed(1).replace('.', ',');
 
 /** What the dossier takes of the room it may have, as a sentence, or null while there is plenty. */
 export function sizeNotice(dossier: Dossier): string | null {

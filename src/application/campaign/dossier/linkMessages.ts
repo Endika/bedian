@@ -68,3 +68,9 @@ export function monsterResultsText(shown: number, total: number): string {
   if (total > shown) return `Mostrando ${shown} de ${total}: escribe más para acotar.`;
   return `${total} ${total === 1 ? 'resultado' : 'resultados'}.`;
 }
+
+/** The same, for a dossier that was opened with them already gone. */
+export function openedCleanedNotice(dossier: Dossier, cleaned: readonly string[]): string | null {
+  const notice = cleanedNotice(dossier, cleaned);
+  return notice && `${notice} Se guardará con tu próximo cambio.`;
+}

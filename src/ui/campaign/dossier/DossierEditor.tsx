@@ -15,9 +15,11 @@ import { sizeNotice } from '../../../application/campaign/dossier/dossierSize';
 import {
   cleanedNotice,
   linkedNotice,
+  openedCleanedNotice,
   removePlaceQuestion,
   skippedNotice,
 } from '../../../application/campaign/dossier/linkMessages';
+import { creaturesOrNone } from '../../../application/campaign/dossier/openDossier';
 import { overwriteDossier } from '../../../application/campaign/dossier/overwriteDossier';
 import { placeRequest } from '../../../application/campaign/dossier/placeRequest';
 import { MAP_WORKING_MESSAGE } from '../../../application/campaign/dossier/writerMessages';
@@ -28,7 +30,10 @@ import type {
   DossierEncounter,
   DossierScene,
 } from '../../../domain/campaign/dossier/Dossier';
-import type { LinkedDossier } from '../../../domain/campaign/dossier/linkLegacyDossier';
+import {
+  type LinkedDossier,
+  linkLegacyDossier,
+} from '../../../domain/campaign/dossier/linkLegacyDossier';
 import { type DossierIssue, parseDossier } from '../../../domain/campaign/dossier/parseDossier';
 import type { CatalogEntry } from '../../../domain/catalog/CatalogEntry';
 import { focusField } from '../../auth/focusField';
@@ -71,6 +76,8 @@ type Props = {
   linked: readonly string[];
   /** Why a dossier that could have been linked was not. */
   linkSkipped: LinkedDossier['skipped'];
+  /** The paths of the links to places that were gone and were taken out of `stored` on reading. */
+  cleaned: readonly string[];
   version: number;
   /** What is stored cannot be read: the form starts empty and saving replaces it. */
   unreadable: boolean;
@@ -95,6 +102,7 @@ export function DossierEditor({
   opened,
   linked,
   linkSkipped,
+  cleaned,
   version: firstVersion,
   unreadable,
   reload,
@@ -117,8 +125,12 @@ export function DossierEditor({
   const [conflict, setConflict] = useState<{ dossier: Dossier; saved: string } | null>(null);
   const [removing, setRemoving] = useState<PlaceRemoval | null>(null);
   const [openNotice, setOpenNotice] = useState<string | null>(
-    () => linkedNotice(linked) ?? skippedNotice(linkSkipped),
+    () =>
+      linkedNotice(linked) ??
+      skippedNotice(linkSkipped) ??
+      (opened && openedCleanedNotice(opened, cleaned)),
   );
+  const baseline = useRef(opened ?? stored ?? emptyDossier());
   const [saving, setSaving] = useState(false);
   const [draftKept, setDraftKept] = useState(true);
   const [heard, setHeard] = useState('');
@@ -149,10 +161,10 @@ export function DossierEditor({
 
   useEffect(() => {
     if (offered !== null) return;
-    if (dirty)
+    if (JSON.stringify(state.draft) !== JSON.stringify(baseline.current))
       setDraftKept(drafts.save(campaignId, { dossier: state.draft, baseVersion: version }));
     else drafts.clear(campaignId);
-  }, [offered, dirty, state.draft, version, drafts, campaignId]);
+  }, [offered, state.draft, version, drafts, campaignId]);
 
   const toggle = (section: ItemSection, shown: boolean) =>
     setOpen((now) => {
@@ -241,7 +253,9 @@ export function DossierEditor({
   const afterFields = (section: ItemSection, id: string) => {
     if (section !== 'scenes') return null;
     const scene = state.draft.scenes.find((item) => item.id === id) as DossierScene;
-    return <ScenePlaces scene={scene} places={state.draft.places} dispatch={change} />;
+    return (
+      <ScenePlaces scene={scene} places={state.draft.places} busy={saving} dispatch={change} />
+    );
   };
 
   const drawMap = (id: string, place: { name: string; description: string }) => {
@@ -270,6 +284,7 @@ export function DossierEditor({
     setVersion(newVersion);
     setBroken(false);
     setOpenNotice(null);
+    baseline.current = dossier;
     dispatch({ type: 'saved', dossier });
     setHeard(message);
   };
@@ -330,18 +345,28 @@ export function DossierEditor({
     focusTitle();
   };
 
-  const loadFromCatalog = (entry: CatalogEntry) => {
+  /** A dossier that comes from outside is linked by its texts, as one that is opened. */
+  const linkedFromText = async (dossier: Dossier): Promise<Dossier> => {
+    const result = linkLegacyDossier(
+      dossier,
+      await creaturesOrNone(async () => (await compendium.monsters()).entries),
+    );
+    setOpenNotice(linkedNotice(result.linked) ?? skippedNotice(result.skipped));
+    return result.dossier;
+  };
+
+  const loadFromCatalog = async (entry: CatalogEntry) => {
     setChoosing(false);
     setWriting(true);
-    dispatch({ type: 'restore', dossier: entry.dossier });
+    dispatch({ type: 'restore', dossier: await linkedFromText(entry.dossier) });
     setHeard(`Se ha cargado el dosier de ${entry.title}: revísalo y guarda cuando quieras.`);
     setFocus({ id: fieldId('title') });
   };
 
-  const loadFromAi = (dossier: Dossier) => {
+  const loadFromAi = async (dossier: Dossier) => {
     setAsking(false);
     setWriting(true);
-    dispatch({ type: 'restore', dossier });
+    dispatch({ type: 'restore', dossier: await linkedFromText(dossier) });
     setHeard('El máster ha preparado el dosier: revísalo y guarda cuando quieras.');
     setFocus({ id: fieldId('title') });
   };

@@ -149,13 +149,14 @@ export function FoePicker({
         dispatch={dispatch}
         announce={announce}
       />
-      {encounter.foeList.length === 0 ? (
+      {bestiary.status === 'loading' ? null : encounter.foeList.length === 0 ? (
         <p class="form-note">Aún no hay enemigos elegidos del bestiario.</p>
       ) : (
         <ul class="dossier-foes">
           {encounter.foeList.map((foe) => {
             const name = names.get(foe.monsterId) ?? foe.monsterId;
             const set = (count: number) => {
+              if (busy) return;
               dispatch({
                 type: 'set-foe-count',
                 id: encounter.id,
@@ -171,7 +172,7 @@ export function FoePicker({
                   <button
                     type="button"
                     class="tool"
-                    aria-label={`Un ${name} menos`}
+                    aria-label={`Quitar uno: ${name}`}
                     aria-disabled={busy || foe.count <= 1 ? 'true' : undefined}
                     onClick={() => foe.count > 1 && set(foe.count - 1)}
                   >
@@ -181,7 +182,7 @@ export function FoePicker({
                   <button
                     type="button"
                     class="tool"
-                    aria-label={`Un ${name} más`}
+                    aria-label={`Añadir uno: ${name}`}
                     aria-disabled={busy || foe.count >= MAX_FOE_COUNT ? 'true' : undefined}
                     onClick={() => foe.count < MAX_FOE_COUNT && set(foe.count + 1)}
                   >
@@ -192,7 +193,9 @@ export function FoePicker({
                   type="button"
                   class="button button-quiet"
                   aria-label={`Quitar ${name} de los enemigos`}
+                  aria-disabled={busy ? 'true' : undefined}
                   onClick={() => {
+                    if (busy) return;
                     dispatch({ type: 'remove-foe', id: encounter.id, monsterId: foe.monsterId });
                     announce(`Se ha quitado ${name} de los enemigos.`);
                   }}
@@ -214,8 +217,9 @@ export function FoePicker({
 export function ScenePlaces({
   scene,
   places,
+  busy,
   dispatch,
-}: Pick<Shared, 'dispatch'> & {
+}: Pick<Shared, 'busy' | 'dispatch'> & {
   scene: DossierScene;
   places: readonly DossierPlace[];
 }) {
@@ -235,7 +239,7 @@ export function ScenePlaces({
                   <input
                     type="checkbox"
                     checked={checked}
-                    disabled={full && !checked}
+                    disabled={busy || (full && !checked)}
                     onChange={() =>
                       dispatch({ type: 'toggle-scene-place', id: scene.id, placeId: place.id })
                     }
