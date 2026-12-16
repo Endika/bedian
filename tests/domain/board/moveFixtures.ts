@@ -66,6 +66,7 @@ export function openMap(width: number, height: number, tokens: readonly MapToken
     grid: { cellPx: 70, offsetX: 0, offsetY: 0 },
     edges: emptyEdges(width, height),
     terrain: Array.from({ length: width * height }, (): Terrain => 'normal'),
+    floor: Array.from({ length: width * height }, () => null),
     zones: [],
     lights: [],
     tokens,

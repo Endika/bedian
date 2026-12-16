@@ -26,7 +26,7 @@ const COLUMNS = 'id, name, schema_version, data, background_asset_id, created_at
 const row = (overrides = {}) => ({
   id: ID,
   name: 'Cripta',
-  schema_version: 3,
+  schema_version: 4,
   data,
   background_asset_id: ASSET_ID,
   created_at: CREATED,
@@ -167,7 +167,7 @@ describe('exportAll', () => {
         {
           id: ID,
           name: 'Cripta',
-          schemaVersion: 3,
+          schemaVersion: 4,
           backgroundAssetId: ASSET_ID,
           createdAt: CREATED,
           updatedAt: TIME,
@@ -212,7 +212,7 @@ describe('get', () => {
   });
 
   test('is invalid when the data does not fit its version', async () => {
-    for (const bad of [row({ data: {} }), row({ schema_version: 4 })]) {
+    for (const bad of [row({ data: {} }), row({ schema_version: 5 })]) {
       expect(await maps({ row: bad }).get(ID)).toStrictEqual(failed('invalid'));
     }
   });
@@ -246,7 +246,7 @@ describe('create', () => {
           values: {
             id: ID,
             name: 'Cripta',
-            schema_version: 3,
+            schema_version: 4,
             data,
             background_asset_id: ASSET_ID,
           },
@@ -288,7 +288,7 @@ describe('update', () => {
         method: 'update',
         args: {
           table: 'maps',
-          values: { name: 'Cripta', schema_version: 3, data, background_asset_id: ASSET_ID },
+          values: { name: 'Cripta', schema_version: 4, data, background_asset_id: ASSET_ID },
           idColumn: 'id',
           id: ID,
           versionColumn: 'updated_at',
@@ -404,7 +404,7 @@ describe('a retried create', () => {
       failed('conflict'),
     );
     expect(await create({ row: row({ name: 'Otra' }) })).toStrictEqual(failed('conflict'));
-    expect(await create({ row: row({ schema_version: 4 }) })).toStrictEqual(failed('conflict'));
+    expect(await create({ row: row({ schema_version: 5 }) })).toStrictEqual(failed('conflict'));
     expect(await create({ row: row({ background_asset_id: null }) })).toStrictEqual(
       failed('conflict'),
     );

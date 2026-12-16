@@ -126,6 +126,7 @@ export function assertGridMap(map: GridMap): void {
     'vertical',
   );
   ensure(map.terrain.length === width * height, 'terrain-size-mismatch', 'terrain');
+  ensure(map.floor.length === width * height, 'floor-size-mismatch', 'floor');
 
   const zoneIds = new Set<string>();
   for (const zone of map.zones) {

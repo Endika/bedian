@@ -32,6 +32,43 @@ export type MapEdges = { horizontal: readonly Edge[]; vertical: readonly Edge[] 
 
 export type Terrain = 'normal' | 'difficult' | 'water' | 'impassable';
 
+/** What a cell looks like underfoot, apart from the rule of its terrain; the rule each one brings when painted is in `RULE_OF_MATERIAL`. */
+export const MATERIALS = [
+  'stone',
+  'cobble',
+  'dirt',
+  'grass',
+  'sand',
+  'wood',
+  'carpet',
+  'cave',
+  'mud',
+  'ice',
+  'snow',
+  'shallow',
+  'deep',
+  'lava',
+] as const;
+export type Material = (typeof MATERIALS)[number];
+
+/** The rule a material sets on the cell it is painted on; the game master may change it afterwards. */
+export const RULE_OF_MATERIAL: Readonly<Record<Material, Terrain>> = {
+  stone: 'normal',
+  cobble: 'normal',
+  dirt: 'normal',
+  grass: 'normal',
+  sand: 'normal',
+  wood: 'normal',
+  carpet: 'normal',
+  cave: 'normal',
+  mud: 'difficult',
+  ice: 'difficult',
+  snow: 'difficult',
+  shallow: 'difficult',
+  deep: 'water',
+  lava: 'impassable',
+};
+
 export type ZoneKind = 'trap' | 'secret' | 'trigger' | 'area';
 
 /** A set of cells, as indices `y * width + x` without repeats, with what the game needs when someone crosses it. */
@@ -132,6 +169,8 @@ export type GridMap = {
   edges: MapEdges;
   /** One per cell, by `y * width + x`. */
   terrain: readonly Terrain[];
+  /** One per cell, by `y * width + x`: the material painted there, or null for the plain ground that the terrain of the cell draws. */
+  floor: readonly (Material | null)[];
   zones: readonly Zone[];
   lights: readonly Light[];
   tokens: readonly MapToken[];

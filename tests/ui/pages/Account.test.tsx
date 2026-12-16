@@ -234,7 +234,7 @@ describe('download my data', () => {
     const crypt = file.maps.find((m: { name: string }) => m.name === 'Cripta');
     expect(crypt.data.width).toBe(10);
     expect(crypt.createdAt).toBe(crypt.updatedAt);
-    expect(crypt.schemaVersion).toBe(3);
+    expect(crypt.schemaVersion).toBe(4);
     const broken = file.maps.find((m: { name: string }) => m.name === 'Torre');
     expect(broken.data).toStrictEqual({ broken: true });
   });

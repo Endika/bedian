@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { buildMapFromPlan } from '../../../../src/application/board/generated/buildMap';
 import { mapFromJson, mapToJson } from '../../../../src/application/board/generated/mapJson';
-import { MAP_SCHEMA_VERSION } from '../../../../src/application/board/mapCodec';
+import { schemaVersionOf } from '../../../../src/application/board/mapCodec';
 import { PLAN } from '../../../domain/board/plan/planFixtures';
 
 const makeGenerated = () => {
@@ -13,7 +13,7 @@ describe('the map as it travels', () => {
   test('keeps the name and the stored data of the current schema', () => {
     const generated = makeGenerated();
     const json = mapToJson(generated);
-    expect(json).toMatchObject({ name: 'Cripta', schemaVersion: MAP_SCHEMA_VERSION });
+    expect(json).toMatchObject({ name: 'Cripta', schemaVersion: schemaVersionOf(generated.map) });
     expect(Object.keys(json).sort()).toStrictEqual(['data', 'name', 'schemaVersion']);
   });
 

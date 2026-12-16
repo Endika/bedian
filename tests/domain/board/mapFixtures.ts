@@ -8,7 +8,9 @@ import {
   type Edge,
   type GridMap,
   type Light,
+  MATERIALS,
   type MapToken,
+  type Material,
   type Terrain,
   type Zone,
 } from '../../../src/domain/board/GridMap';
@@ -25,6 +27,9 @@ export function simpleMap(overrides: Partial<GridMap> = {}): GridMap {
   horizontal[15] = { kind: 'door', state: 'locked' };
   const terrain: Terrain[] = Array.from({ length: 80 }, () => 'normal');
   terrain[12] = 'water';
+  const floor: (Material | null)[] = Array.from({ length: 80 }, () => null);
+  floor[12] = 'shallow';
+  floor[13] = 'grass';
   return {
     width: 10,
     height: 8,
@@ -32,6 +37,7 @@ export function simpleMap(overrides: Partial<GridMap> = {}): GridMap {
     grid: { cellPx: 70, offsetX: 12, offsetY: 3 },
     edges: { horizontal, vertical: edges.vertical },
     terrain,
+    floor,
     zones: [
       { id: 'z1', kind: 'trap', name: 'Dardos', dc: 13, skillId: 'perception', cells: [4, 5] },
     ],
@@ -74,6 +80,7 @@ export function simpleMap(overrides: Partial<GridMap> = {}): GridMap {
 }
 
 const DOORS: readonly DoorState[] = ['closed', 'open', 'locked'];
+const FLOORS: readonly (Material | null)[] = [null, ...MATERIALS];
 const TERRAINS: readonly Terrain[] = ['normal', 'difficult', 'water', 'impassable'];
 
 function randomEdge(rng: Rng): Edge {
@@ -154,6 +161,10 @@ export function randomMap(seed: number): GridMap {
       vertical: Array.from({ length: verticalCount(width, height) }, () => randomEdge(rng)),
     },
     terrain: Array.from({ length: cellCount }, () => TERRAINS[rng.nextInt(0, 3)] as Terrain),
+    floor: Array.from(
+      { length: cellCount },
+      () => FLOORS[rng.nextInt(0, MATERIALS.length)] as Material | null,
+    ),
     zones,
     lights,
     tokens,

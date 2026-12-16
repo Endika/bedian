@@ -424,7 +424,7 @@ describe('removeToken', () => {
           p_token_id: 't1',
           p_version: 4,
           p_secret: null,
-          p_schema_version: 3,
+          p_schema_version: 4,
           p_explored: 'BQ==',
           p_seen: ['f1', 'f2'],
         },
@@ -634,6 +634,17 @@ describe('patchToken', () => {
 });
 
 describe('saveMap', () => {
+  test('writes the version with the floor when some cell has a material, and 3 otherwise', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: 9, error: null } });
+    const painted = {
+      ...secretMap,
+      floor: secretMap.floor.map((_, i) => (i === 0 ? 'lava' : null)) as typeof secretMap.floor,
+    };
+    await createServerBoardStore(api).saveMap(BOARD, painted, painted, 8, SIGHT);
+    expect(calls[0]?.[2]).toMatchObject({ p_schema_version: 4 });
+    expect(packMap(painted)).toHaveProperty('floor');
+  });
+
   test('writes the packed map for players and the packed whole one, with the schema version', async () => {
     const { api, calls } = fakeApi({ rpc: { data: 9, error: null } });
     const shown = openMap(6, 5);

@@ -8,13 +8,24 @@ import {
   type MapRecord,
   migrateMapData,
   packMap,
+  schemaVersionOf,
   summarize,
   toColumns,
   toValidColumns,
 } from '../../../src/application/board/mapCodec';
 import { emptyEdges, horizontalCount, verticalCount } from '../../../src/domain/board/edges';
-import type { Edge, GridMap, Terrain } from '../../../src/domain/board/GridMap';
-import { ASSET_ID, randomMap, simpleMap } from '../../domain/board/mapFixtures';
+import {
+  type Edge,
+  type GridMap,
+  MATERIALS,
+  type Material,
+  type Terrain,
+} from '../../../src/domain/board/GridMap';
+import { ASSET_ID, simpleMap as paintedMap, randomMap } from '../../domain/board/mapFixtures';
+
+/** The fixture map with no material anywhere, which is what versions before 4 could store. */
+const simpleMap = (overrides: Partial<GridMap> = {}): GridMap =>
+  paintedMap({ floor: Array.from({ length: 80 }, () => null), ...overrides });
 
 const ID = '11111111-1111-4111-8111-111111111111';
 
@@ -44,9 +55,11 @@ const retouched = (text: string, change: (bytes: number[]) => void): string => {
 const withData = (map: GridMap, changes: Record<string, unknown>): MapRecord =>
   record(map, { data: { ...dataOf(map), ...changes } });
 
-test('the schema version is 3', () => {
-  expect(MAP_SCHEMA_VERSION).toBe(3);
+test('the schema version is 4, and a map with no material is still written as 3', () => {
+  expect(MAP_SCHEMA_VERSION).toBe(4);
   expect(toColumns(simpleMap()).schemaVersion).toBe(3);
+  expect(toColumns(paintedMap()).schemaVersion).toBe(4);
+  expect(schemaVersionOf(paintedMap())).toBe(4);
 });
 
 describe('decoding what was encoded', () => {
@@ -331,7 +344,7 @@ describe('a record that cannot be read', () => {
   });
 
   test('is null when the version is not one it knows', () => {
-    for (const schemaVersion of [0, 4, -1, 1.5]) {
+    for (const schemaVersion of [0, 5, -1, 1.5]) {
       expect(fromRecord(record(map, { schemaVersion }))).toBeNull();
     }
   });
@@ -410,6 +423,7 @@ describe('a record that cannot be read', () => {
       height: 5,
       edges: emptyEdges(5, 5),
       terrain: Array.from({ length: 25 }, () => 'normal' as const),
+      floor: Array.from({ length: 25 }, () => null),
     };
     expect(fromRecord(record(odd))?.map).toStrictEqual(odd);
     const { terrain } = dataOf(odd) as MapData;
@@ -473,8 +487,17 @@ describe('migrateMapData', () => {
     expect(migrateMapData({ ...dataOf(simpleMap()), ambientLight: 'pitch' }, 3)).toBeNull();
   });
 
+  test('refuses, in every version it reads, what is not the data of a map', () => {
+    for (const version of [1, 2, 3, 4]) {
+      for (const raw of [null, undefined, 'floor', 7, [], {}]) {
+        expect(migrateMapData(raw, version), `${version} ${String(raw)}`).toBeNull();
+      }
+    }
+    expect(migrateMapData({ ...dataOf(paintedMap()), floor: 7 }, 4)).toBeNull();
+  });
+
   test('knows no other version', () => {
-    for (const version of [0, 4, 99]) {
+    for (const version of [0, 5, 99]) {
       expect(migrateMapData(dataOf(simpleMap()), version)).toBeNull();
     }
   });
@@ -485,7 +508,7 @@ describe('toValidColumns', () => {
     const map = randomMap(3);
     const columns = toValidColumns(map);
     expect(columns).toStrictEqual({
-      schemaVersion: 3,
+      schemaVersion: 4,
       data: JSON.parse(JSON.stringify(packMap(map))),
       backgroundAssetId: map.background?.assetId ?? null,
     });
@@ -532,6 +555,7 @@ test('maps of the smallest and the largest size read back', () => {
       height,
       edges: emptyEdges(width, height),
       terrain: Array.from({ length: width * height }, () => 'water' as const),
+      floor: Array.from({ length: width * height }, () => 'deep' as const),
     };
     expect(fromRecord(record(map))?.map, `${width}x${height}`).toStrictEqual(map);
   }
@@ -565,5 +589,74 @@ test('the summary is the id, the name, the size and the version', () => {
     width: 10,
     height: 8,
     updatedAt: 'v3',
+  });
+});
+
+describe('the floor', () => {
+  const unpainted = (width: number, height: number): GridMap => ({
+    ...simpleMap({ zones: [], lights: [], tokens: [], background: null }),
+    width,
+    height,
+    edges: emptyEdges(width, height),
+    terrain: Array.from({ length: width * height }, () => 'normal' as const),
+    floor: Array.from({ length: width * height }, () => null),
+  });
+
+  test('is left out of the data while no cell has a material', () => {
+    expect(dataOf(simpleMap())).not.toHaveProperty('floor');
+    expect(dataOf(paintedMap())).toHaveProperty('floor');
+  });
+
+  test('round trips every material and the absence of one', () => {
+    const base = unpainted(6, 5);
+    const kinds = [null, ...MATERIALS];
+    const floor = base.floor.map((_, index) => kinds[index % kinds.length] as Material | null);
+    expect(fromRecord(record({ ...base, floor }))?.map.floor).toStrictEqual(floor);
+  });
+
+  test('reads a version 3 map as one with no material', () => {
+    const stored = fromRecord(record(simpleMap(), { schemaVersion: 3 }));
+    expect(stored?.map.floor).toStrictEqual(Array.from({ length: 80 }, () => null));
+  });
+
+  test('is refused by version 3, which does not know the key', () => {
+    expect(migrateMapData(dataOf(paintedMap()), 3)).toBeNull();
+  });
+
+  test('reads version 4 data with or without the key', () => {
+    expect(migrateMapData(dataOf(simpleMap()), 4)).not.toBeNull();
+    expect(migrateMapData(dataOf(paintedMap()), 4)).not.toBeNull();
+  });
+
+  test('is refused when it is not text, has the wrong size, a spare nibble or an unknown code', () => {
+    const map = paintedMap();
+    const { floor } = dataOf(map) as MapData;
+    expect(fromRecord(withData(map, { floor: 5 }))).toBeNull();
+    expect(fromRecord(withData(map, { floor: 'AAAA' }))).toBeNull();
+    expect(fromRecord(withData(map, { floor: '!!' }))).toBeNull();
+    const unknown = retouched(floor as string, (bytes) => {
+      bytes[0] = 0xf0;
+    });
+    expect(fromRecord(withData(map, { floor: unknown }))).toBeNull();
+  });
+
+  test('weighs at most 2400 characters at 60 by 60, and the worst map fits the 64 KB column', () => {
+    const wall: Edge = { kind: 'wall' };
+    const base = unpainted(60, 60);
+    const worst: GridMap = {
+      ...base,
+      edges: {
+        horizontal: base.edges.horizontal.map(() => wall),
+        vertical: base.edges.vertical.map(() => wall),
+      },
+      terrain: base.terrain.map(
+        (_, i) => (['normal', 'difficult', 'water', 'impassable'] as const)[i % 4] as Terrain,
+      ),
+      floor: base.floor.map((_, i) => MATERIALS[i % MATERIALS.length] as Material),
+    };
+    const data = packMap(worst);
+    expect(data.floor).toHaveLength(2400);
+    expect(JSON.stringify(data).length).toBeLessThan(15_000);
+    expect(fromRecord(record(worst))?.map).toStrictEqual(worst);
   });
 });

@@ -151,6 +151,7 @@ describe('the size of the data', () => {
       height: 60,
       edges: empty,
       terrain: Array.from({ length: 3600 }, () => 'normal' as const),
+      floor: Array.from({ length: 3600 }, () => null),
     };
     const zones: Zone[] = [];
     while (sizeOf({ ...big, zones: [...zones, zone('w', everyCell)] }) < target - 100) {

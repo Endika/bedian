@@ -251,6 +251,16 @@ describe('resizeMap', () => {
     expect(() => assertGridMap(next)).not.toThrow();
   });
 
+  test('keeps the material of the cells that stay and leaves the new ones bare', () => {
+    const base = { ...blankMap(5, 5), floor: Array.from({ length: 25 }, () => 'grass' as const) };
+    const next = resizeMap(base, 7, 6);
+    for (let y = 0; y < 6; y++) {
+      for (let x = 0; x < 7; x++) {
+        expect(next.floor[y * 7 + x]).toBe(x < 5 && y < 5 ? 'grass' : null);
+      }
+    }
+  });
+
   test('new cells are normal terrain and never borrow from the next row', () => {
     const base = { ...blankMap(5, 5), terrain: Array.from({ length: 25 }, (): Terrain => 'water') };
     const next = resizeMap(base, 7, 7);

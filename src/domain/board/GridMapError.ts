@@ -6,6 +6,7 @@ export type GridMapReason =
   | 'grid-offset-invalid'
   | 'edges-size-mismatch'
   | 'terrain-size-mismatch'
+  | 'floor-size-mismatch'
   | 'zone-id-invalid'
   | 'zone-id-duplicate'
   | 'text-invalid'
