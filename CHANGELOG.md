@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.119.1](https://github.com/Endika/bedian/compare/v0.119.0...v0.119.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* load the rules in the dev server, which refused their JSON imports ([1a1afd7](https://github.com/Endika/bedian/commit/1a1afd7ff9935f257584d064807c255aec2ea118))
+
 ## [0.119.0](https://github.com/Endika/bedian/compare/v0.118.1...v0.119.0) (2026-12-16)
 
 
