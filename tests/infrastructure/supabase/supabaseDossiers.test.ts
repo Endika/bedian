@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { compactDossier } from '../../../src/domain/campaign/dossier/parseDossier';
 import {
   createSupabaseDossiers,
   type DossierRow,
@@ -134,7 +135,7 @@ describe('save', () => {
         call: 'dossier_save',
         args: {
           p_campaign: CAMPAIGN,
-          p_data: makeDossier({ title: 'La mina' }),
+          p_data: JSON.parse(JSON.stringify(compactDossier(makeDossier({ title: 'La mina' })))),
           p_version: 3,
         },
       },
@@ -145,6 +146,15 @@ describe('save', () => {
     const { api, calls } = fakeApi({ saved: 4 });
     await createSupabaseDossiers(api).save(CAMPAIGN, makeLinkedDossier(), 3);
     expect(calls[0]).toMatchObject({ args: { p_data: makeLinkedDossier() } });
+  });
+
+  test('leaves out the links that hold nothing, so a dossier of before them is stored as it was', async () => {
+    const { api, calls } = fakeApi({ saved: 4 });
+    await createSupabaseDossiers(api).save(CAMPAIGN, makeDossier(), 3);
+    const sent = JSON.stringify((calls[0] as { args: { p_data: unknown } }).args.p_data);
+    for (const key of ['placeIds', 'mapId', 'placeId', 'foeList']) {
+      expect(sent).not.toContain(key);
+    }
   });
 
   test('a dossier the limits refuse is invalid and never reaches the database', async () => {

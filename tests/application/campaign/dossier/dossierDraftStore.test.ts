@@ -128,6 +128,19 @@ describe('the links of the items', () => {
     expect(stored(envelope({ dossier: linked }))).toEqual({ dossier: linked, baseVersion: 2 });
   });
 
+  test('are left out of the stored text when they hold nothing', () => {
+    const storage = memory();
+    const store = createDossierDraftStore(storage, 'ana');
+    store.save(CAMPAIGN, { dossier: makeDossier(), baseVersion: 1 });
+    const text = storage.data.get(keyOf())!;
+    for (const key of ['placeIds', 'mapId', 'placeId', 'foeList']) {
+      expect(text).not.toContain(key);
+    }
+    expect(store.load(CAMPAIGN)?.dossier).toEqual(makeDossier());
+    store.save(CAMPAIGN, { dossier: linked, baseVersion: 1 });
+    expect(store.load(CAMPAIGN)?.dossier).toEqual(linked);
+  });
+
   test('a draft from before they existed reads with none', () => {
     expect(stored(envelope({ dossier: bare(linked) }))).toEqual({
       dossier: makeDossier(),
