@@ -21,7 +21,9 @@ describe('makeTextures', () => {
     const textures = makeTextures(target, make, PALETTE);
     expect(made.map((m) => m.width)).toEqual([128, 64, 64, 64]);
     expect(made.map((m) => m.height)).toEqual([128, 64, 64, 64]);
-    expect(textures).toEqual({
+    const { floor, ...tiles } = textures;
+    expect(floor.tint('grass')).toBe('#6a9a4a');
+    expect(tiles).toEqual({
       ground: { pattern: { tile: 0 } },
       difficult: { pattern: { tile: 1 } },
       water: { pattern: { tile: 2 } },
@@ -133,15 +135,25 @@ describe('makeTextures', () => {
   });
 
   test('without an offscreen canvas or a pattern, the plain colours stand in', () => {
-    expect(makeTextures(recordingContext(), () => null, PALETTE)).toEqual({
+    const { floor, ...tiles } = makeTextures(recordingContext(), () => null, PALETTE);
+    expect(tiles).toEqual({
       ground: 'ground',
       difficult: 'difficult',
       water: 'water',
       impassable: 'impassable',
     });
+    expect(floor.paint('grass')).toBe('#6a9a4a');
     const { make } = surfaces();
     expect(makeTextures(recordingContext({ patterns: false }), make, PALETTE).water).toBe('water');
   });
+});
+
+test('the floor is by night when the ground is dark, and makes no tile until it is asked', () => {
+  const { made, make } = surfaces();
+  const night = makeTextures(recordingContext(), make, { ...PALETTE, ground: 'rgb(20, 18, 16)' });
+  expect(made).toHaveLength(4);
+  expect(night.floor.tint('grass')).not.toBe('#6a9a4a');
+  expect(makeTextures(recordingContext(), make, PALETTE).floor.tint('grass')).toBe('#6a9a4a');
 });
 
 describe('browserSurface', () => {

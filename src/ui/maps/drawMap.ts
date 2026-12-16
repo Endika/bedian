@@ -2,8 +2,11 @@ import { placeBackground } from '../../application/board/editor/calibration';
 import type { Window } from '../../application/board/editor/viewport';
 import type { FogShade } from '../../application/board/table/fogShade';
 import { horizontalIndex, verticalIndex } from '../../domain/board/edges';
-import type { Edge, GridMap, Terrain } from '../../domain/board/GridMap';
+import type { Edge, GridMap, Material, Terrain } from '../../domain/board/GridMap';
 import { drawZones } from './drawEntities';
+import { drawFloor } from './drawFloor';
+import type { Floor } from './floorTextures';
+import { fillScaled } from './tileKit';
 
 /** What a fill or a stroke can be painted with. */
 export type Paint = string | CanvasPattern | CanvasGradient;
@@ -49,6 +52,7 @@ export type DrawContext = {
   translate(x: number, y: number): void;
   scale(x: number, y: number): void;
   createPattern(image: CanvasImageSource, repetition: 'repeat'): CanvasPattern | null;
+  createLinearGradient(x0: number, y0: number, x1: number, y1: number): Gradient;
   createRadialGradient(
     x0: number,
     y0: number,
@@ -115,6 +119,8 @@ export type Textures = {
   difficult: Paint;
   water: Paint;
   impassable: Paint;
+  /** The fills of the materials of the floor, made the first time each is asked for. */
+  floor: Floor;
 };
 
 /** Where the map is drawn: its top left corner on the surface, the size of a cell and the cells to draw. */
@@ -297,37 +303,31 @@ const MARK_COLOUR: Readonly<Record<Exclude<Terrain, 'normal'>, keyof Palette>> =
   impassable: 'impassableDetail',
 };
 
-/** Calls `visit` for each cell in the range that has `terrain`. */
+/** Calls `visit` for each cell in the range that has `terrain`, and for which `only` holds. */
 function eachOf(
   map: GridMap,
   range: Window,
   terrain: Terrain,
   visit: (x: number, y: number) => void,
+  only: (index: number) => boolean,
 ) {
   for (let y = range.row0; y < range.row1; y++) {
     for (let x = range.column0; x < range.column1; x++) {
-      if (map.terrain[y * map.width + x] === terrain) visit(x, y);
+      const index = y * map.width + x;
+      if (map.terrain[index] === terrain && only(index)) visit(x, y);
     }
   }
 }
 
-/** A fill scaled with the zoom, over a rectangle in map pixels. */
-function fillScaled(
-  ctx: DrawContext,
-  paint: Paint,
-  scale: number,
-  path: (ctx: DrawContext, k: number) => void,
-) {
-  ctx.save();
-  ctx.scale(scale, scale);
-  ctx.fillStyle = paint;
-  ctx.beginPath();
-  path(ctx, 1 / scale);
-  ctx.fill();
-  ctx.restore();
-}
+/** The materials that already look like hard going, where the hatching of difficult terrain would only dirty them. */
+const SLOW_LOOKING = new Set<Material | null>(['ice', 'snow', 'shallow']);
+/** How much of its mark difficult terrain keeps over those materials. */
+const SOFT_MARK_ALPHA = 0.3;
 
-/** Each terrain in one path: its texture, then its mark. */
+/**
+ * The texture of each terrain on the cells that have no material, then the materials with their soft
+ * edges, then the mark each terrain keeps on all of its cells so that it reads without colour.
+ */
 function drawTerrain(
   ctx: DrawContext,
   map: GridMap,
@@ -339,23 +339,41 @@ function drawTerrain(
   const { cellPx, range } = frame;
   const scale = cellPx / TEXTURE_CELL_PX;
   for (const terrain of TERRAINS) {
-    let any = false;
     ctx.globalAlpha = fillAlpha;
     fillScaled(ctx, textures[terrain], scale, (c, k) =>
-      eachOf(map, range, terrain, (x, y) => {
-        any = true;
-        c.rect(x * cellPx * k, y * cellPx * k, cellPx * k, cellPx * k);
-      }),
+      eachOf(
+        map,
+        range,
+        terrain,
+        (x, y) => c.rect(x * cellPx * k, y * cellPx * k, cellPx * k, cellPx * k),
+        (index) => map.floor[index] === null,
+      ),
     );
     ctx.globalAlpha = 1;
-    if (!any) continue;
-    ctx.beginPath();
-    eachOf(map, range, terrain, (x, y) =>
-      terrainMark(ctx, terrain, x * cellPx, y * cellPx, cellPx),
-    );
-    ctx.strokeStyle = palette[MARK_COLOUR[terrain]];
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+  }
+  drawFloor(ctx, map, frame, palette, textures, scale, fillAlpha);
+  for (const terrain of TERRAINS) {
+    for (const soft of [false, true]) {
+      let any = false;
+      ctx.beginPath();
+      const slow = (index: number) => SLOW_LOOKING.has(map.floor[index] ?? null) === soft;
+      eachOf(
+        map,
+        range,
+        terrain,
+        (x, y) => {
+          any = true;
+          terrainMark(ctx, terrain, x * cellPx, y * cellPx, cellPx);
+        },
+        (index) => (terrain === 'difficult' ? slow(index) : !soft),
+      );
+      if (!any) continue;
+      ctx.strokeStyle = palette[MARK_COLOUR[terrain]];
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = soft ? SOFT_MARK_ALPHA : 1;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
   }
 }
 

@@ -1,41 +1,11 @@
 import type { DrawContext, Palette, Textures } from './drawMap';
+import { makeFloor } from './floorTextures';
 import { isDark } from './palette';
+import { blot, type MakeSurface, sequence, wrapped } from './tileKit';
 
-/** A small offscreen canvas and its context; null when the browser cannot make one. */
-export type Surface = { canvas: CanvasImageSource; ctx: DrawContext };
-export type MakeSurface = (width: number, height: number) => Surface | null;
-
-const FULL = Math.PI * 2;
-
-/** A fixed sequence of numbers from 0 to 1, so that the textures are the same on every load. */
-function sequence(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
-
-/** A soft blot repeated across the borders of the tile, so the tile repeats without a seam. */
-function blot(ctx: DrawContext, size: number, x: number, y: number, radius: number) {
-  ctx.beginPath();
-  for (const dx of [-size, 0, size]) {
-    for (const dy of [-size, 0, size]) {
-      ctx.moveTo(x + dx + radius, y + dy);
-      ctx.arc(x + dx, y + dy, radius, 0, FULL);
-    }
-  }
-  ctx.fill();
-}
+export type { MakeSurface, Surface } from './tileKit';
 
 type Painter = (ctx: DrawContext, size: number, palette: Palette, next: () => number) => void;
-
-/** Calls `draw` at the point and at its copies across each border of the tile, so the tile repeats without a seam. */
-function wrapped(size: number, draw: (dx: number, dy: number) => void) {
-  for (const dx of [-size, 0, size]) {
-    for (const dy of [-size, 0, size]) draw(dx, dy);
-  }
-}
 
 /** Parchment: a fine grain and short fibres, dark and light, faint enough to read as paper and not as dirt. */
 const paintParchment: Painter = (ctx, size, palette, next) => {
@@ -189,7 +159,7 @@ const paintRock: Painter = (ctx, size, palette, next) => {
   ctx.globalAlpha = 1;
 };
 
-const TILES: readonly [keyof Textures, number, Painter, keyof Palette][] = [
+const TILES: readonly [Exclude<keyof Textures, 'floor'>, number, Painter, keyof Palette][] = [
   ['ground', 128, paintGround, 'ground'],
   ['difficult', 64, paintRubble, 'difficult'],
   ['water', 64, paintWater, 'water'],
@@ -202,7 +172,7 @@ const TILES: readonly [keyof Textures, number, Painter, keyof Palette][] = [
  * Without an offscreen canvas or a pattern, the plain colour stands in.
  */
 export function makeTextures(target: DrawContext, make: MakeSurface, palette: Palette): Textures {
-  const textures = {} as Textures;
+  const textures = { floor: makeFloor(target, make, isDark(palette.ground)) } as Textures;
   TILES.forEach(([name, size, paint, fallback], at) => {
     const surface = make(size, size);
     if (surface) paint(surface.ctx, size, palette, sequence(at + 7));

@@ -19,7 +19,7 @@ import {
   staticLayerKey,
 } from '../../../../src/application/board/editor/layerCache';
 import { horizontalIndex, verticalIndex } from '../../../../src/domain/board/edges';
-import type { GridMap } from '../../../../src/domain/board/GridMap';
+import type { GridMap, MapToken } from '../../../../src/domain/board/GridMap';
 
 describe('cachePlan', () => {
   test('the pixel ratio multiplies each side', () => {
@@ -233,6 +233,7 @@ describe('refreshOf', () => {
       width: { ...map, width: 11 },
       height: { ...map, height: 9 },
       terrain: { ...map, terrain: [...map.terrain] },
+      floor: { ...map, floor: [...map.floor] },
       edges: { ...map, edges: { ...map.edges } },
       zones: { ...map, zones: [...map.zones] },
       tokens: { ...map, tokens: [...map.tokens] },
@@ -357,6 +358,16 @@ describe('changedCells', () => {
     expect(changedCells(map, painted)).toEqual([{ x: 2, y: 1 }]);
   });
 
+  test('floor: the cells that got or lost a material', () => {
+    const painted = {
+      ...map,
+      floor: map.floor.map((m, i) => (i === map.width * 1 + 2 ? 'grass' : m)),
+    };
+    expect(changedCells(map, painted)).toEqual([{ x: 2, y: 1 }]);
+    expect(changedCells(painted, map)).toEqual([{ x: 2, y: 1 }]);
+    expect(changedCells(painted, { ...painted, floor: [...painted.floor] })).toEqual([]);
+  });
+
   test('a horizontal edge: the cells above and below it, or the one cell at the border', () => {
     expect(changedCells(map, paintEdge(map, H(3, 2), { kind: 'wall' }))).toEqual([
       { x: 3, y: 2 },
@@ -416,35 +427,121 @@ describe('changedCells', () => {
     ]);
   });
 
-  test('a token or a light moved can move a zone label: every zone is redrawn', () => {
-    const withToken = placeToken(twoZones, {
-      id: 't',
-      x: 0,
-      y: 0,
-      category: 'medium',
-      label: 'Orco',
-      kind: 'monster',
-      side: 'foe',
-      hidden: false,
-      monsterId: null,
+  const orc = (x: number, y: number) => ({
+    id: 't',
+    x,
+    y,
+    category: 'medium' as const,
+    label: 'Orco',
+    kind: 'monster' as const,
+    side: 'foe' as const,
+    hidden: false,
+    monsterId: null,
+  });
+  const lamp = (x: number, y: number) => ({
+    id: 'l',
+    x,
+    y,
+    brightFeet: 5,
+    dimFeet: 5,
+    color: '#ffcc66',
+    flicker: 'none' as const,
+  });
+  const ZONE_A = [
+    { x: 2, y: 1 },
+    { x: 3, y: 1 },
+  ];
+
+  test('a token or a light away from every zone repaints no zone', () => {
+    expect(changedCells(twoZones, placeToken(twoZones, orc(0, 0)))).toEqual([]);
+    expect(changedCells(twoZones, placeLight(twoZones, lamp(0, 0)))).toEqual([]);
+  });
+
+  test('a token or a light on a zone can move its label: only that zone is redrawn', () => {
+    const onA = placeToken(twoZones, orc(2, 1));
+    expect(changedCells(twoZones, onA)).toEqual(ZONE_A);
+    expect(changedCells(onA, twoZones)).toEqual(ZONE_A);
+    expect(changedCells(twoZones, placeLight(twoZones, lamp(5, 5)))).toEqual([{ x: 5, y: 5 }]);
+  });
+
+  test('a token that moves between two zones redraws both, and nothing else', () => {
+    const from = placeToken(twoZones, orc(2, 1));
+    const to = placeToken(twoZones, orc(5, 5));
+    expect(changedCells(from, to)).toEqual([...ZONE_A, { x: 5, y: 5 }]);
+  });
+
+  test('a token of one size covers every cell of its footprint', () => {
+    const big = placeToken(twoZones, { ...orc(4, 4), category: 'large' as const });
+    expect(changedCells(twoZones, big)).toEqual([{ x: 5, y: 5 }]);
+  });
+
+  test.each([
+    [24, true],
+    [25, true],
+    [34, true],
+    [35, true],
+    [23, false],
+    [33, false],
+    [14, false],
+    [15, false],
+    [26, false],
+    [36, false],
+    [44, false],
+    [45, false],
+    [42, false],
+    [52, false],
+    [43, false],
+    [53, false],
+  ])(
+    'a large token at (4, 2) covers exactly a 2 by 2 footprint: the cell %i is redrawn: %s',
+    (index, redrawn) => {
+      const zone = createZone(map, { id: 'z', kind: 'area', name: 'Z', cells: [index] });
+      const cell = { x: index % 10, y: Math.floor(index / 10) };
+      const placed = placeToken(zone, { ...orc(4, 2), category: 'large' as const });
+      expect(changedCells(zone, placed)).toEqual(redrawn ? [cell] : []);
+    },
+  );
+
+  test('a token or a light that stayed as it was repaints nothing, whatever else came', () => {
+    const settled = placeLight(placeToken(twoZones, orc(2, 1)), lamp(3, 1));
+    const another = placeLight(placeToken(settled, { ...orc(0, 0), id: 'u' }), {
+      ...lamp(0, 1),
+      id: 'm',
     });
-    const cells = [
-      { x: 2, y: 1 },
+    expect(changedCells(settled, another)).toEqual([]);
+    expect(changedCells(another, settled)).toEqual([]);
+  });
+
+  test('a zone that shares cells with one touched is redrawn too, as its label takes what the other left', () => {
+    const crossing = createZone(twoZones, { id: 'c', kind: 'area', name: 'C', cells: [13, 14] });
+    const cells = changedCells(crossing, placeToken(crossing, orc(2, 1)));
+    expect(cells).toEqual([...ZONE_A, { x: 3, y: 1 }, { x: 4, y: 1 }]);
+    expect(changedCells(map, { ...map, tokens: [] })).toEqual([]);
+  });
+
+  test('a zone reaches others through a chain of shared cells, whatever the order of the zones', () => {
+    const chained = createZone(
+      createZone(zoned, { id: 'd', kind: 'area', name: 'D', cells: [14, 15] }),
+      { id: 'c', kind: 'area', name: 'C', cells: [13, 14] },
+    );
+    const cells = changedCells(chained, placeToken(chained, orc(2, 1)));
+    expect(cells).toEqual([
+      ...ZONE_A,
       { x: 3, y: 1 },
-      { x: 5, y: 5 },
-    ];
-    expect(changedCells(twoZones, withToken)).toEqual([...cells, ...cells]);
-    const lit = placeLight(twoZones, {
-      id: 'l',
-      x: 0,
-      y: 0,
-      brightFeet: 5,
-      dimFeet: 5,
-      color: '#ffcc66',
-      flicker: 'none',
-    });
-    expect(changedCells(twoZones, lit)).toEqual([...cells, ...cells]);
-    const empty: GridMap = { ...map, tokens: [] };
-    expect(changedCells(map, empty)).toEqual([]);
+      { x: 4, y: 1 },
+      { x: 4, y: 1 },
+      { x: 5, y: 1 },
+    ]);
+  });
+
+  test('a light left without its carrier, which stays where it was dropped, repaints the zone it lands on', () => {
+    const carried = {
+      ...twoZones,
+      tokens: [{ ...placeToken(twoZones, orc(8, 6)).tokens[0] } as MapToken],
+      lights: [{ ...lamp(2, 1), tokenId: 't' }],
+    };
+    const orphan = { ...carried, tokens: [] };
+    expect(changedCells(carried, orphan)).toEqual(ZONE_A);
+    expect(changedCells(orphan, carried)).toEqual(ZONE_A);
   });
 });
