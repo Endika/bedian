@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.124.0](https://github.com/Endika/bedian/compare/v0.123.0...v0.124.0) (2026-12-16)
+
+
+### Features
+
+* **dossier:** link each place to a map of the library, generated or chosen ([f1edd80](https://github.com/Endika/bedian/commit/f1edd80c92e018860bdb8d11481a0164be6f7a57))
+
+
+### Bug Fixes
+
+* **dossier:** block drawing while a map is unsaved, let it be given up and name its place ([6de2423](https://github.com/Endika/bedian/commit/6de2423f87e51a334e943232bf33ae18445fb161))
+* **dossier:** keep drawn maps that fail to save, guard cancels with a token and read maps lightly ([0650367](https://github.com/Endika/bedian/commit/06503673d25487eeaf058e353f27ffdf39d49f30))
+
 ## [0.123.0](https://github.com/Endika/bedian/compare/v0.122.0...v0.123.0) (2026-12-16)
 
 
