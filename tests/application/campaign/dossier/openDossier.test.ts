@@ -28,7 +28,7 @@ describe('openDossier', () => {
       version: NO_DOSSIER_VERSION,
       unreadable: false,
       linked: [],
-      linkSkipped: false,
+      linkSkipped: null,
     });
   });
 
@@ -45,7 +45,7 @@ describe('openDossier', () => {
       version: 1,
       unreadable: false,
       linked: [],
-      linkSkipped: false,
+      linkSkipped: null,
     });
   });
 
@@ -60,7 +60,7 @@ describe('openDossier', () => {
       version: 1,
       unreadable: true,
       linked: [],
-      linkSkipped: false,
+      linkSkipped: null,
     });
   });
 
@@ -130,7 +130,7 @@ describe('openDossier', () => {
         kind: 'ready',
         version: 1,
         linked: ['encounters[0].placeId', 'encounters[0].foeList'],
-        linkSkipped: false,
+        linkSkipped: null,
         dossier: {
           encounters: [{ placeId: itemId(2), foeList: [{ monsterId: 'giant-rat', count: 3 }] }],
         },

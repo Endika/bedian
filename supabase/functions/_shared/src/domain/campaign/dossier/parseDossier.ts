@@ -62,7 +62,7 @@ export type DossierParse =
 
 /** How many places a scene has, and how many kinds of creature an encounter. */
 export const MAX_LINKED = 12;
-const MAX_FOE_COUNT = 20;
+export const MAX_FOE_COUNT = 20;
 const MAX_MONSTER_ID = 64;
 const MONSTER_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 

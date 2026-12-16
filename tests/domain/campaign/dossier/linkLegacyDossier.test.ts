@@ -4,6 +4,7 @@ import { loadMonsterIndex } from '../../../../src/content/srd-5.2';
 import type { Dossier, DossierEncounter } from '../../../../src/domain/campaign/dossier/Dossier';
 import { linkLegacyDossier } from '../../../../src/domain/campaign/dossier/linkLegacyDossier';
 import {
+  compactDossier,
   MAX_DOSSIER_BYTES,
   parseDossier,
 } from '../../../../src/domain/campaign/dossier/parseDossier';
@@ -34,11 +35,17 @@ describe('the place of an encounter', () => {
     ['accents and punctuation around', '  «El pozo». '],
     ['no article', 'pozo'],
     ['another article', 'Un pozo'],
+    ['a separator run inside', 'El  -  pozo'],
+    ['accents of the text', 'EL PÓZO'],
+    ['the article los', 'Los pozo'],
+    ['the article la', 'La pozo'],
+    ['the article las', 'Las pozo'],
+    ['the article una', 'Una pozo'],
   ])('is linked by %s', (_, where) => {
     const result = link(withEncounters(encounter({ where })));
     expect(result.dossier.encounters[0]!.placeId).toBe(id(2));
     expect(result.linked).toEqual(['encounters[0].placeId']);
-    expect(result.tooBig).toBe(false);
+    expect(result.skipped).toBeNull();
   });
 
   test.each([
@@ -70,15 +77,17 @@ describe('the place of an encounter', () => {
     expect(first(dossier).placeId).toBeNull();
   });
 
-  test('is never replaced', () => {
-    const kept = encounter({ where: 'El pozo', placeId: id(11) });
+  test('is linked whatever the accents of the place', () => {
     const dossier = makeDossier({
-      places: [...makeDossier().places, { ...makeDossier().places[0]!, id: id(11), name: 'Otro' }],
-      encounters: [kept],
+      places: [{ ...makeDossier().places[0]!, name: 'La cámara' }],
+      encounters: [encounter({ where: 'La camara' })],
     });
-    const result = link(dossier);
-    expect(result.dossier.encounters[0]!.placeId).toBe(id(11));
-    expect(result.linked).toEqual([]);
+    expect(first(dossier).placeId).toBe(id(2));
+  });
+
+  test('is linked with a dash or a run of spaces inside the name', () => {
+    expect(first(withEncounters(encounter({ where: 'El - pozo' }))).placeId).toBe(id(2));
+    expect(first(withEncounters(encounter({ where: 'El  pozo' }))).placeId).toBe(id(2));
   });
 });
 
@@ -115,9 +124,28 @@ describe('the creatures of an encounter', () => {
     expect(result.dossier.encounters[0]!.foeList).toEqual([{ monsterId: 'skeleton', count: 20 }]);
   });
 
-  test('a creature named twice is listed once, with the first count', () => {
-    const result = link(withEncounters(encounter({ foes: '2 × Gul; 3 × Gul' })));
-    expect(result.dossier.encounters[0]!.foeList).toEqual([{ monsterId: 'ghoul', count: 2 }]);
+  test('a creature named twice is listed once, with the sum of the counts', () => {
+    const result = link(withEncounters(encounter({ foes: '2 × Gul; 1 × Esqueleto; 3 × Gul' })));
+    expect(result.dossier.encounters[0]!.foeList).toEqual([
+      { monsterId: 'ghoul', count: 5 },
+      { monsterId: 'skeleton', count: 1 },
+    ]);
+  });
+
+  test('a creature whose counts add up to more than a list takes is left to the text', () => {
+    const result = link(withEncounters(encounter({ foes: '11 × Gul; 10 × Gul; 20 × Esqueleto' })));
+    expect(result.dossier.encounters[0]!.foeList).toEqual([{ monsterId: 'skeleton', count: 20 }]);
+  });
+
+  test('a creature is matched whatever the accents of its name', () => {
+    const gargoyle = [{ id: 'gargoyle', name: 'Gárgola' }];
+    const result = linkLegacyDossier(withEncounters(encounter({ foes: '1 × Gargola' })), gargoyle);
+    expect(result.dossier.encounters[0]!.foeList).toEqual([{ monsterId: 'gargoyle', count: 1 }]);
+  });
+
+  test('a creature is matched with the accents of the text only', () => {
+    const result = link(withEncounters(encounter({ foes: '1 × Gül' })));
+    expect(result.dossier.encounters[0]!.foeList).toEqual([{ monsterId: 'ghoul', count: 1 }]);
   });
 
   test('a name that two creatures share is not linked', () => {
@@ -140,13 +168,6 @@ describe('the creatures of an encounter', () => {
     const foes = many.map((creature) => `1 × ${creature.name}`).join('; ');
     const result = linkLegacyDossier(withEncounters(encounter({ foes })), many);
     expect(result.dossier.encounters[0]!.foeList).toHaveLength(12);
-  });
-
-  test('are never replaced', () => {
-    const kept = [{ monsterId: 'skeleton', count: 9 }];
-    const result = link(withEncounters(encounter({ foes: '3 × Gul', foeList: kept })));
-    expect(result.dossier.encounters[0]!.foeList).toEqual(kept);
-    expect(result.linked).toEqual([]);
   });
 });
 
@@ -178,19 +199,56 @@ describe('the rest of the dossier', () => {
     expect(twice.linked).toEqual([]);
   });
 
+  test.each([
+    ['a place of a scene', { scenes: [{ ...makeDossier().scenes[0]!, placeIds: [id(2)] }] }],
+    ['the map of a place', { places: [{ ...makeDossier().places[0]!, mapId: id(90) }] }],
+  ])('is left as it was when it has a link: %s', (_, patch) => {
+    const dossier = makeDossier({
+      ...patch,
+      encounters: [encounter({ where: 'El pozo', foes: '3 × Gul' })],
+    });
+    expect(link(dossier)).toEqual({ dossier, linked: [], skipped: null });
+  });
+
+  test.each([
+    ['the place of an encounter', { placeId: id(2) }],
+    ['the creatures of an encounter', { foeList: [{ monsterId: 'skeleton', count: 9 }] }],
+  ])('is left as it was when it has a link: %s', (_, patch) => {
+    const dossier = withEncounters(
+      encounter({ where: 'El pozo', foes: '3 × Gul' }),
+      encounter({ id: id(20), where: 'El pozo', foes: '3 × Gul', ...patch }),
+    );
+    expect(link(dossier)).toEqual({ dossier, linked: [], skipped: null });
+  });
+
+  test('is left as it was, and said to be invalid, when it cannot be read', () => {
+    const dossier = withEncounters(
+      encounter({ where: 'El pozo' }),
+      encounter({ where: 'El pozo' }),
+    );
+    expect(link(dossier)).toEqual({ dossier, linked: [], skipped: 'invalid' });
+  });
+
   test('is left as it was when it would not fit its limit with the links', () => {
     const padded = (size: number): Dossier =>
       withEncounters(
-        ...Array.from({ length: 40 }, () =>
-          encounter({ where: 'El pozo', foes: '1 × Gul', notes: 'x'.repeat(size) }),
+        ...Array.from({ length: 40 }, (_, n) =>
+          encounter({
+            id: id(100 + n),
+            where: 'El pozo',
+            foes: '1 × Gul',
+            notes: 'x'.repeat(size),
+          }),
         ),
       );
     let size = 0;
     while (parseDossier(padded(size + 1)).ok) size += 1;
     const dossier = padded(size);
-    expect(Buffer.byteLength(JSON.stringify(dossier))).toBeLessThanOrEqual(MAX_DOSSIER_BYTES);
+    expect(Buffer.byteLength(JSON.stringify(compactDossier(dossier)))).toBeLessThanOrEqual(
+      MAX_DOSSIER_BYTES,
+    );
     const result = link(dossier);
-    expect(result).toEqual({ dossier, linked: [], tooBig: true });
+    expect(result).toEqual({ dossier, linked: [], skipped: 'too_big' });
   });
 });
 
@@ -198,8 +256,8 @@ describe('the example adventures', () => {
   test('are linked as far as their texts name a place and a creature of the SRD', async () => {
     const index = await loadMonsterIndex();
     const report = catalog.map((entry) => {
-      const { dossier, linked, tooBig } = linkLegacyDossier(entry.dossier, index);
-      expect(tooBig).toBe(false);
+      const { dossier, linked, skipped } = linkLegacyDossier(entry.dossier, index);
+      expect(skipped).toBeNull();
       expect(parseDossier(dossier).ok).toBe(true);
       return {
         slug: entry.slug,

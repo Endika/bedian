@@ -1,6 +1,7 @@
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import {
   type CreatureName,
+  type LinkedDossier,
   linkLegacyDossier,
 } from '../../../domain/campaign/dossier/linkLegacyDossier';
 import type { CampaignAccess, CampaignStoreError } from '../CampaignAccess';
@@ -16,8 +17,8 @@ export type OpenedDossier =
       unreadable: boolean;
       /** The paths of the links made to a dossier that had none; they are saved with the next save. */
       linked: readonly string[];
-      /** The links were left out because the dossier would not fit its limit with them. */
-      linkSkipped: boolean;
+      /** Why the links were left out of a dossier that could have had them, if they were. */
+      linkSkipped: LinkedDossier['skipped'];
     }
   | { kind: 'not_gm'; campaignTitle: string }
   | { kind: 'campaign_error'; error: CampaignStoreError }
@@ -62,6 +63,6 @@ export async function openDossier(
     version: stored.value?.version ?? NO_DOSSIER_VERSION,
     unreadable: stored.value !== null && stored.value.dossier === null,
     linked: legacy?.linked ?? [],
-    linkSkipped: legacy?.tooBig ?? false,
+    linkSkipped: legacy?.skipped ?? null,
   };
 }
