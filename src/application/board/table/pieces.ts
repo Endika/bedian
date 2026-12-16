@@ -45,9 +45,16 @@ export const ALLY: PieceKind = {
   name: 'Ficha del grupo',
 };
 
+export const FOE: PieceKind = {
+  id: 'foe',
+  label: SIDE_LABELS.foe,
+  side: 'foe',
+  name: 'Ficha hostil',
+};
+
 export const PIECE_KINDS: readonly PieceKind[] = [
   ALLY,
-  { id: 'foe', label: SIDE_LABELS.foe, side: 'foe', name: 'Ficha hostil' },
+  FOE,
   { id: 'neutral', label: SIDE_LABELS.neutral, side: 'neutral', name: 'Ficha neutral' },
   { id: 'scenery', label: SIDE_LABELS.ambient, side: 'ambient', name: 'Ficha de escenario' },
 ];

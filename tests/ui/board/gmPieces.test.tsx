@@ -211,6 +211,76 @@ describe('the panel of pieces', () => {
   });
 });
 
+describe('a new piece from the bestiary', () => {
+  const box = () => within(panel()).findByRole('combobox', { name: 'Buscar monstruo' });
+  const origin = (name: string) => within(panel()).getByRole('button', { name });
+
+  test('is generic until the bestiary is asked for, and it is loaded only then', async () => {
+    await table();
+    expect(origin('Genérico').getAttribute('aria-pressed')).toBe('true');
+    expect(origin('Del bestiario').getAttribute('aria-pressed')).toBe('false');
+    expect(within(panel()).queryByRole('combobox', { name: 'Buscar monstruo' })).toBeNull();
+    fireEvent.click(origin('Del bestiario'));
+    expect(within(panel()).getByText('Abriendo el bestiario…')).toBeTruthy();
+    expect(await box()).toBeTruthy();
+    expect(origin('Del bestiario').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  test('a monster fills the name, the size and the hostile kind', async () => {
+    await table();
+    fireEvent.click(origin('Del bestiario'));
+    const search = await box();
+    fireEvent.focus(search);
+    fireEvent.click(within(panel()).getByRole('option', { name: /Dragón rojo adulto/ }));
+    expect((within(panel()).getByLabelText('Nombre') as HTMLInputElement).value).toBe(
+      'Dragón rojo adulto',
+    );
+    expect((within(panel()).getByLabelText('Tamaño') as HTMLSelectElement).value).toBe('huge');
+    expect((within(panel()).getByLabelText('Tipo') as HTMLSelectElement).value).toBe('foe');
+    expect(chipOf('Dragón rojo adulto')).toBeTruthy();
+    fireEvent.keyDown(search, { key: 'ArrowDown' });
+    expect(
+      within(panel())
+        .getByRole('option', { name: /Dragón rojo adulto/ })
+        .getAttribute('aria-selected'),
+    ).toBe('true');
+  });
+
+  test('the piece made from a monster is placed with its name and size', async () => {
+    const world = await table();
+    fireEvent.click(origin('Del bestiario'));
+    fireEvent.focus(await box());
+    fireEvent.click(within(panel()).getByRole('option', { name: /Goblin/ }));
+    fireEvent.dragStart(chipOf('Goblin'));
+    dropAt(stageBox(), cell(2, 2));
+    await waitFor(() => expect(tokens(world).some((token) => token.label === 'Goblin')).toBe(true));
+    expect(tokens(world).find((token) => token.label === 'Goblin')).toMatchObject({
+      side: 'foe',
+      category: 'small',
+    });
+  });
+
+  test('changing the origin clears the name and the chosen monster; pressing the same keeps them', async () => {
+    await table();
+    fireEvent.click(origin('Del bestiario'));
+    fireEvent.focus(await box());
+    fireEvent.click(within(panel()).getByRole('option', { name: /Goblin/ }));
+    fireEvent.click(origin('Del bestiario'));
+    expect((within(panel()).getByLabelText('Nombre') as HTMLInputElement).value).toBe('Goblin');
+    fireEvent.click(origin('Genérico'));
+    expect((within(panel()).getByLabelText('Nombre') as HTMLInputElement).value).toBe('');
+    expect(within(panel()).queryByRole('combobox', { name: 'Buscar monstruo' })).toBeNull();
+    fireEvent.click(origin('Del bestiario'));
+    const search = await box();
+    fireEvent.focus(search);
+    expect(
+      within(panel())
+        .getByRole('option', { name: /Goblin/ })
+        .getAttribute('aria-selected'),
+    ).toBe('false');
+  });
+});
+
 describe('dragging a piece onto the map', () => {
   test('places the character of a seat on the cell it is dropped on, owned by the person', async () => {
     const world = await table();
