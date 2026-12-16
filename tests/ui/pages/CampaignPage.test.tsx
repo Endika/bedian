@@ -1,9 +1,12 @@
-import { cleanup, fireEvent, screen } from '@testing-library/preact';
-import { afterEach, describe, expect, test } from 'vitest';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
+import { NO_DOSSIER_VERSION } from '../../../src/application/campaign/dossier/DossierRepository';
+import { id as dossierId, makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
+import { createFakeDossierStore } from '../../fakes/fakeDossiers';
 import { createFakeSeatStore } from '../../fakes/fakeSeats';
 import { renderApp } from '../renderApp';
 
@@ -64,6 +67,9 @@ describe('the campaign', () => {
     expect(screen.getByRole('link', { name: 'Ir a la mesa' }).getAttribute('href')).toBe(
       `/bedian/campanas/${created.value.id}/mesa`,
     );
+    expect(screen.getByRole('link', { name: 'Jugar' }).getAttribute('href')).toBe(
+      `/bedian/campanas/${created.value.id}/jugar`,
+    );
     expect(screen.getByRole('link', { name: 'Volver a tus campañas' }).getAttribute('href')).toBe(
       PATH,
     );
@@ -77,6 +83,91 @@ describe('the campaign', () => {
     expect(screen.getByText('Juegas en esta campaña.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ajustes de la mesa' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Dosier del máster' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Jugar' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Ir a la mesa' })).toBeTruthy();
+  });
+
+  describe('where the group left off', () => {
+    const scene = (n: number, title: string) => ({
+      id: dossierId(n),
+      title,
+      summary: '',
+      placeIds: [],
+    });
+
+    async function withDossier(current: string | null) {
+      const { auth, store, campaigns, seats } = await seat();
+      const created = await campaigns.create('La mina');
+      if (!created.ok) throw new Error('no campaign');
+      const dossierStore = createFakeDossierStore({ campaigns: store });
+      const dossiers = dossierStore.as(USER);
+      await dossiers.save(
+        created.value.id,
+        makeDossier({ scenes: [scene(10, 'El puerto'), scene(11, 'La cripta')] }),
+        NO_DOSSIER_VERSION,
+      );
+      if (current !== null) await dossiers.setCurrentScene(created.value.id, current);
+      return { auth, store, campaigns, seats, dossierStore, dossiers, id: created.value.id };
+    }
+
+    test('offers the game master to continue from the scene the group is in', async () => {
+      const seated = await withDossier(dossierId(11));
+      renderApp(`${PATH}/${seated.id}`, { ...seated });
+      const link = await screen.findByRole('link', { name: 'Continuar · Escena 2: La cripta' });
+      expect(link.getAttribute('href')).toBe(`/bedian/campanas/${seated.id}/jugar`);
+      expect(screen.getByRole('link', { name: 'Jugar' })).toBeTruthy();
+    });
+
+    test.each([
+      ['no scene is noted', null],
+      ['the noted scene is gone from the dossier', dossierId(55)],
+    ])('offers nothing when %s', async (_name, current) => {
+      const seated = await withDossier(current);
+      const asked = vi.fn(seated.dossiers.currentScene);
+      renderApp(`${PATH}/${seated.id}`, {
+        ...seated,
+        dossiers: { ...seated.dossiers, currentScene: asked },
+      });
+      await screen.findByRole('link', { name: 'Jugar' });
+      await waitFor(() => expect(asked).toHaveBeenCalled());
+      await act(async () => {});
+      expect(screen.queryByRole('link', { name: /^Continuar/ })).toBeNull();
+    });
+
+    test('offers nothing when the dossier cannot be read', async () => {
+      const seated = await withDossier(dossierId(10));
+      const broken = {
+        ...seated.dossiers,
+        load: async () => ({ ok: false as const, error: 'network' as const }),
+      };
+      renderApp(`${PATH}/${seated.id}`, { ...seated, dossiers: broken });
+      await screen.findByRole('link', { name: 'Jugar' });
+      expect(screen.queryByRole('link', { name: /^Continuar/ })).toBeNull();
+    });
+
+    test('offers nothing when no scene can be told', async () => {
+      const seated = await withDossier(dossierId(10));
+      const unsure = {
+        ...seated.dossiers,
+        currentScene: async () => ({ ok: false as const, error: 'network' as const }),
+      };
+      renderApp(`${PATH}/${seated.id}`, { ...seated, dossiers: unsure });
+      await screen.findByRole('link', { name: 'Jugar' });
+      expect(screen.queryByRole('link', { name: /^Continuar/ })).toBeNull();
+    });
+
+    test('is never offered to a player, whose dossier is closed to them', async () => {
+      const seated = await withDossier(dossierId(10));
+      const asked = vi.fn(seated.dossiers.currentScene);
+      const joined = seated.store.withPlayer('ben', USER);
+      renderApp(`${PATH}/${joined}`, {
+        ...seated,
+        dossiers: { ...seated.dossiers, currentScene: asked },
+      });
+      await screen.findByText('Juegas en esta campaña.');
+      expect(screen.queryByRole('link', { name: /^Continuar/ })).toBeNull();
+      expect(asked).not.toHaveBeenCalled();
+    });
   });
 
   test('says it is loading', async () => {

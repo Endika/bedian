@@ -19,7 +19,7 @@ import { useLoad } from './compendium/useLoad';
 import '../campaign/campaigns.css';
 import '../auth/forms.css';
 
-const TITLE = 'Campañas';
+const TITLE = 'Tus partidas';
 const LEAD = 'Las mesas que diriges y aquellas en las que juegas.';
 
 function NewCampaign() {

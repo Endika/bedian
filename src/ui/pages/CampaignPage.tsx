@@ -14,6 +14,28 @@ import '../auth/forms.css';
 
 const TITLE = 'Campaña';
 
+/** Where the group left off, for the game master only: the title of a scene is the game master's own and no player is ever sent it. */
+function Continue({ id }: { id: string }) {
+  const { dossiers } = useServices();
+  const { state } = useLoad(async () => {
+    const current = await dossiers.currentScene(id);
+    if (!current.ok || current.value === null) return null;
+    const stored = await dossiers.load(id);
+    const scenes = stored.ok ? (stored.value?.dossier?.scenes ?? []) : [];
+    const position = scenes.findIndex((scene) => scene.id === current.value);
+    const scene = scenes[position];
+    return scene ? { number: position + 1, title: scene.title } : null;
+  }, [dossiers, id]);
+  if (state.status !== 'ready' || state.data === null) return null;
+  return (
+    <p>
+      <a class="cta" href={withBase(`/campanas/${id}/jugar`)}>
+        Continuar · Escena {state.data.number}: {state.data.title}
+      </a>
+    </p>
+  );
+}
+
 function Opened({ id }: { id: string }) {
   const { campaigns } = useServices();
   const { state, retry } = useLoad(() => campaigns.listMine(), [campaigns, id]);
@@ -56,8 +78,21 @@ function Opened({ id }: { id: string }) {
   return (
     <>
       <PageHeader title={summaryTitle(found)} lead={roleLead(found.role)} />
+      {found.role === 'gm' ? (
+        <>
+          <Continue id={found.id} />
+          <p>
+            <a class="cta" href={withBase(`/campanas/${found.id}/jugar`)}>
+              Jugar
+            </a>
+          </p>
+        </>
+      ) : null}
       <p>
-        <a class="cta" href={withBase(`/campanas/${found.id}/mesa`)}>
+        <a
+          class={found.role === 'gm' ? 'button' : 'cta'}
+          href={withBase(`/campanas/${found.id}/mesa`)}
+        >
           Ir a la mesa
         </a>
       </p>

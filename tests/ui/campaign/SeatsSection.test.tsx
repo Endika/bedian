@@ -491,7 +491,7 @@ describe('the person in a seat leaves', () => {
     expect(world.campaigns.roleOf(id, ME)).toBe('player');
     fireEvent.click(screen.getByRole('button', { name: 'Dejar la plaza' }));
     fireEvent.click(screen.getByRole('button', { name: 'Sí, dejar la plaza' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Campañas' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tus partidas' })).toBeTruthy();
     expect(location.pathname).toBe('/bedian/campanas');
     expect(await screen.findByText(/Has dejado la plaza/)).toBeTruthy();
     expect(world.campaigns.roleOf(id, ME)).toBeUndefined();
@@ -503,11 +503,11 @@ describe('the person in a seat leaves', () => {
     renderApp(open(id), world.props);
     fireEvent.click(await screen.findByRole('button', { name: 'Dejar la plaza' }));
     fireEvent.click(screen.getByRole('button', { name: 'Sí, dejar la plaza' }));
-    await screen.findByRole('heading', { level: 1, name: 'Campañas' });
+    await screen.findByRole('heading', { level: 1, name: 'Tus partidas' });
     expect(await screen.findByText(/Has dejado la plaza/)).toBeTruthy();
     cleanup();
     renderApp('/bedian/campanas', world.props);
-    await screen.findByRole('heading', { level: 1, name: 'Campañas' });
+    await screen.findByRole('heading', { level: 1, name: 'Tus partidas' });
     expect(screen.queryByText(/Has dejado la plaza/)).toBeNull();
   });
 
