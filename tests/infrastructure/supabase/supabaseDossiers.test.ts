@@ -16,7 +16,7 @@ const CAMPAIGN = '22222222-2222-4222-8222-222222222222';
 const failed = (error: string) => ({ ok: false, error });
 
 type Replies = {
-  row?: DossierRow | null;
+  row?: DossierRow | null | { current_scene_id: unknown };
   saved?: unknown;
   exported?: ExportedDossierRow[] | null;
   error?: unknown;
@@ -276,5 +276,67 @@ describe('exportMine', () => {
     expect(await answer({ exported: null })).toStrictEqual(failed('unknown'));
     expect(await answer({ error: { code: '42501' } })).toStrictEqual(failed('forbidden'));
     expect(await answer({ throws: new TypeError('x') })).toStrictEqual(failed('network'));
+  });
+});
+
+describe('currentScene', () => {
+  const read = (replies: Replies) =>
+    createSupabaseDossiers(fakeApi(replies).api).currentScene(CAMPAIGN);
+
+  test('reads the scene of the campaign by its id, naming only that column', async () => {
+    const { api, calls } = fakeApi({ row: { current_scene_id: 'scene-1' } });
+    expect(await createSupabaseDossiers(api).currentScene(CAMPAIGN)).toStrictEqual({
+      ok: true,
+      value: 'scene-1',
+    });
+    expect(calls).toStrictEqual([
+      {
+        call: 'select',
+        args: { table: 'campaigns', columns: 'current_scene_id', column: 'id', value: CAMPAIGN },
+      },
+    ]);
+  });
+
+  test('is none for no scene and for a campaign the person cannot see', async () => {
+    expect(await read({ row: { current_scene_id: null } })).toStrictEqual({
+      ok: true,
+      value: null,
+    });
+    expect(await read({ row: null })).toStrictEqual({ ok: true, value: null });
+  });
+
+  test('is none, not a failure, while the database has no such column yet', async () => {
+    expect(await read({ error: { code: '42703' } })).toStrictEqual({ ok: true, value: null });
+  });
+
+  test('fails with the error of the database or when the answer is not a scene id', async () => {
+    expect(await read({ error: { code: 'XX000' } })).toStrictEqual(failed('unknown'));
+    expect(await read({ row: { current_scene_id: 7 } })).toStrictEqual(failed('unknown'));
+    expect(await read({ throws: new TypeError('x') })).toStrictEqual(failed('network'));
+  });
+});
+
+describe('setCurrentScene', () => {
+  test('asks the function with the campaign and the scene', async () => {
+    const { api, calls } = fakeApi();
+    expect(await createSupabaseDossiers(api).setCurrentScene(CAMPAIGN, 'scene-1')).toStrictEqual({
+      ok: true,
+      value: null,
+    });
+    expect(await createSupabaseDossiers(api).setCurrentScene(CAMPAIGN, null)).toStrictEqual({
+      ok: true,
+      value: null,
+    });
+    expect(calls).toStrictEqual([
+      { call: 'campaign_set_current_scene', args: { p_campaign: CAMPAIGN, p_scene: 'scene-1' } },
+      { call: 'campaign_set_current_scene', args: { p_campaign: CAMPAIGN, p_scene: null } },
+    ]);
+  });
+
+  test('says forbidden to anyone but the gm and fails on any other error', async () => {
+    const set = (error: unknown) =>
+      createSupabaseDossiers(fakeApi({ error }).api).setCurrentScene(CAMPAIGN, 's');
+    expect(await set({ code: '42501' })).toStrictEqual(failed('forbidden'));
+    expect(await set({ message: 'TypeError: Failed to fetch' })).toStrictEqual(failed('network'));
   });
 });

@@ -42,4 +42,8 @@ export type DossierRepository = {
   save(campaignId: string, dossier: Dossier, version: number): Promise<DossierResult<number>>;
   /** The dossiers of the campaigns the person runs, for the export of their data. */
   exportMine(): Promise<DossierResult<readonly ExportedDossier[]>>;
+  /** The id of the scene the group is in; null when none, when the campaign is not the person's, and when the server does not keep it yet. It may name a scene the dossier no longer has. */
+  currentScene(campaignId: string): Promise<DossierResult<string | null>>;
+  /** Only a gm may, or `forbidden`; null says the group is in no scene. */
+  setCurrentScene(campaignId: string, sceneId: string | null): Promise<DossierResult<null>>;
 };

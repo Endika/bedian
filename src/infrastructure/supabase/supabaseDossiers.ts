@@ -12,12 +12,27 @@ export type ExportedDossierRow = DossierRow & { campaign_id: string; updated_at:
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
-export type SupabaseDossiersApi = {
-  from(table: 'campaign_dossiers'): {
-    select(columns: 'data, version'): {
-      eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<DossierRow> };
-    };
+export type SceneRow = { current_scene_id: unknown };
+
+type FromDossiers = {
+  select(columns: 'data, version'): {
+    eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<DossierRow> };
   };
+};
+
+type FromCampaigns = {
+  select(columns: 'current_scene_id'): {
+    eq(column: 'id', value: string): { maybeSingle(): Reply<SceneRow> };
+  };
+};
+
+export type SupabaseDossiersApi = {
+  from(table: 'campaign_dossiers'): FromDossiers;
+  from(table: 'campaigns'): FromCampaigns;
+  rpc(
+    fn: 'campaign_set_current_scene',
+    args: { p_campaign: string; p_scene: string | null },
+  ): Reply<unknown>;
   rpc(
     fn: 'dossier_save',
     args: { p_campaign: string; p_data: Record<string, unknown>; p_version: number },
@@ -28,6 +43,9 @@ export type SupabaseDossiersApi = {
 const failure = (error: unknown) => failureOf(error, mapDossierError);
 const attempt = <T>(run: () => Promise<T>) => attemptOf(run, mapDossierError);
 const invalid = { ok: false, error: 'invalid' } as const;
+
+/** The database has no such column yet: the web is deployed before its migration. */
+const MISSING_COLUMN = '42703';
 
 const isVersion = (value: unknown): value is number =>
   Number.isInteger(value) && Number(value) >= 1;
@@ -80,6 +98,32 @@ export function createSupabaseDossiers(api: SupabaseDossiersApi): DossierReposit
         });
         if (error) return failure(error);
         return isVersion(data) ? { ok: true, value: data } : failure(null);
+      }),
+
+    currentScene: (campaignId) =>
+      attempt(async () => {
+        const { data, error } = await api
+          .from('campaigns')
+          .select('current_scene_id')
+          .eq('id', campaignId)
+          .maybeSingle();
+        if ((error as { code?: unknown } | null)?.code === MISSING_COLUMN) {
+          return { ok: true, value: null };
+        }
+        if (error) return failure(error);
+        const scene = data?.current_scene_id ?? null;
+        return scene === null || typeof scene === 'string'
+          ? { ok: true, value: scene }
+          : failure(null);
+      }),
+
+    setCurrentScene: (campaignId, sceneId) =>
+      attempt(async () => {
+        const { error } = await api.rpc('campaign_set_current_scene', {
+          p_campaign: campaignId,
+          p_scene: sceneId,
+        });
+        return error ? failure(error) : { ok: true, value: null };
       }),
 
     exportMine: () =>
