@@ -6,7 +6,7 @@ import { migrateMapData } from '../../application/board/mapCodec';
 import { fromRecord } from '../../application/character/characterDto';
 import { rollMessageFromRow } from '../../application/dice/RollMessage';
 import type { AmbientScript } from '../../domain/ambient/AmbientScript';
-import { type BoardToken, shownToPlayers } from '../../domain/board/BoardToken';
+import { type BoardToken, mayBeVoiced, shownToPlayers } from '../../domain/board/BoardToken';
 import type { Dossier } from '../../domain/campaign/dossier/Dossier';
 import { parseDossier } from '../../domain/campaign/dossier/parseDossier';
 import type { Character } from '../../domain/character/Character';
@@ -334,9 +334,7 @@ export function createServerSceneSource(
         ),
         gmMode: table.gmMode,
         // The game master gives voice to what the party sees, never to a player character or a companion.
-        speakerIds: tokens
-          .filter((t) => t.side !== 'party' && t.visibleToParty && !t.hidden)
-          .map((t) => t.id),
+        speakerIds: tokens.filter(mayBeVoiced).map((t) => t.id),
       };
     },
   };

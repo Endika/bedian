@@ -267,7 +267,7 @@ describe('rendering the context', () => {
         'Map: 20 by 15 cells, 5 feet each.',
         'Tokens in sight (id, label, side, column and row of the top left cell):',
         '- t-1 "Aldara" (party) at 3,4, size 1',
-        '- t-2 "Goblin" (foe) at 5,6, size 2',
+        '- t-2 "Goblin" (foe) at 5,6, size 2, may speak',
       ].join('\n'),
     );
   });
@@ -311,7 +311,7 @@ describe('rendering the context', () => {
       scene.split('\n').find((line) => line.startsWith('- t-2')),
       scene.split('\n').at(-1),
     ];
-    expect(listed).toBe('- t-2 "La "posadera"" (neutral) at 3,4, size 1');
+    expect(listed).toBe('- t-2 "La "posadera"" (neutral) at 3,4, size 1, may speak');
     expect(listed).not.toContain('Doppelganger');
     expect(secret).toBe(
       '- token t-2 is shown to the players as "La \\"posadera\\"" (neutral) but it really is "Doppelganger" (foe)',
