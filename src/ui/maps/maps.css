@@ -392,6 +392,37 @@ fieldset.tool-group {
   gap: var(--space-2);
 }
 
+.floor-palette {
+  display: grid;
+  grid-template-columns: repeat(2, 11rem);
+}
+
+@media (min-width: 48.0625rem) {
+  .map-options:has(.floor-palette) {
+    top: var(--rail-top);
+    max-height: calc(100% - var(--rail-top) - var(--float-gap));
+  }
+}
+
+.floor-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: left;
+}
+
+.floor-swatch {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--color-text);
+  border-radius: 0.25rem;
+}
+
+.floor-swatch-none {
+  background: repeating-linear-gradient(45deg, transparent 0 4px, var(--color-line) 4px 6px);
+}
+
 /* The editor takes the whole window: the plan is the page, the app header steps aside, and the controls float on the plan. */
 :root:has(.map-editor) .shell-header {
   display: none;
@@ -1247,7 +1278,8 @@ main .map-back:not(.cta) {
   }
 
   .map-options,
-  .map-options:has(.token-tool) {
+  .map-options:has(.token-tool),
+  .map-options:has(.floor-palette) {
     top: auto;
     bottom: calc(var(--float-gap) * 2 + 3.25rem + 2px);
     left: var(--float-gap);
@@ -1257,6 +1289,20 @@ main .map-back:not(.cta) {
 
   .minimap {
     display: none;
+  }
+
+  .map-options:has(.floor-palette) {
+    width: calc(100% - 2 * var(--float-gap));
+  }
+
+  .floor-palette {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Focusing a tool far along the rail must not slide the plan and the flyout sideways. */
+  .map-stage {
+    overflow: hidden;
+    overflow: clip;
   }
 }
 

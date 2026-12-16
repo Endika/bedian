@@ -55,6 +55,7 @@ import {
   moveSelection,
   paintCellWith,
   paintEdgeWith,
+  paintsAlongStroke,
   type ToolSettings,
 } from '../../application/board/editor/tools';
 import {
@@ -434,7 +435,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
       } else {
         current.map = paintRun(current, current.last, point, current.map);
       }
-    } else {
+    } else if (paintsAlongStroke(settings)) {
       current.map = cellsAlong(current.last, point, layout).reduce(
         (map, cell) => paintCellWith(map, settings, cell),
         current.map,

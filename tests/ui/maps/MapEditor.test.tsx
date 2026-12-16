@@ -351,6 +351,36 @@ describe('the editor', () => {
     expect(summary()).toContain('4 casillas intransitables');
   });
 
+  test('the floor tool lays a material with its swatch, fills a room, and undoes as one step', async () => {
+    await openEditor();
+    const canvas = await canvasOf();
+    fireEvent.click(button('Suelo'));
+    const palette = within(screen.getByRole('group', { name: 'Material del suelo' }));
+    expect(palette.getAllByRole('button')).toHaveLength(15);
+    expect(button('Piedra').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(button('Barro'));
+    drag(canvas, point(0.5, 0.5), point(0.5, 0.5));
+    expect(summary()).toContain('1 casilla con suelo pintado');
+    expect(summary()).toContain('1 casilla de terreno difícil');
+    fireEvent.click(button('Pincel de 3×3'));
+    drag(canvas, point(5.5, 3.5), point(6.5, 3.5));
+    expect(summary()).toContain('13 casillas con suelo pintado');
+    fireEvent.click(button('Rellenar zona'));
+    expect(button('Pincel de 3×3').getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(button('Pincel de 1 casilla'));
+    expect(button('Pincel de 3×3').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(button('Hierba'));
+    drag(canvas, point(2.5, 2.5), point(4.5, 4.5));
+    expect(summary()).toContain('48 casillas con suelo pintado');
+    fireEvent.click(button('Deshacer'));
+    expect(summary()).toContain('13 casillas con suelo pintado');
+    fireEvent.click(button('Sin material'));
+    fireEvent.click(button('Pincel'));
+    fireEvent.click(button('Pincel de 1 casilla'));
+    drag(canvas, point(0.5, 0.5), point(0.5, 0.5));
+    expect(summary()).toContain('12 casillas con suelo pintado');
+  });
+
   test('the ambience tool paints cells with a kind and strength, erases only the kind in hand, and undoes as one step', async () => {
     vi.spyOn(window, 'matchMedia').mockImplementation(
       () =>
@@ -870,10 +900,11 @@ describe('fog, size and zoom', () => {
     for (const [name, row] of [
       ['Puerta', '2'],
       ['Terreno', '6'],
-      ['Zona', '7'],
-      ['Luz', '8'],
-      ['Ficha', '9'],
-      ['Ambiente', '10'],
+      ['Suelo', '7'],
+      ['Zona', '8'],
+      ['Luz', '9'],
+      ['Ficha', '10'],
+      ['Ambiente', '11'],
     ] as const) {
       fireEvent.click(button(name));
       expect(options()?.getAttribute('aria-label')).toBe(`Opciones de ${name.toLowerCase()}`);
@@ -1975,6 +2006,7 @@ describe('the palette keeps its other tools', () => {
       'Puerta secreta',
       'Goma',
       'Terreno',
+      'Suelo',
       'Zona',
       'Luz',
       'Ficha',
@@ -1985,7 +2017,7 @@ describe('the palette keeps its other tools', () => {
     );
     expect(tools.map((tool) => tool.getAttribute('aria-label'))).toEqual(labels);
     expect(tools.map((tool) => tool.getAttribute('aria-keyshortcuts')).join('')).toBe(
-      'EMPVSGTZLFA',
+      'EMPVSGTUZLFA',
     );
     expect(tools[1]?.dataset.tip).toBe('Muro · M');
     fireEvent.click(button('Elegir'));

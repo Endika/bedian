@@ -11,6 +11,7 @@ import type { DoorState, Terrain } from '../../../domain/board/GridMap';
 import { EditorIcon } from '../icons';
 
 import { AmbienceTool } from './AmbienceTool';
+import { FloorTool } from './FloorTool';
 import { LightTool } from './LightTool';
 import { TokenTool } from './TokenTool';
 import { ZoneTool } from './ZoneTool';
@@ -27,6 +28,8 @@ const TOOL_HINTS: Readonly<Record<ToolId, string>> = {
   secretDoor: EDGE_HINT,
   eraser: 'Arrastra sobre muros, puertas y ventanas para quitarlos.',
   terrain: 'Toca o arrastra por las casillas para pintar el terreno elegido.',
+  floor:
+    'Toca o arrastra para pintar el suelo; con «Rellenar zona», toca una casilla y se llena la sala entera.',
   zone: 'Arrastra por las casillas para pintar la zona.',
   light: 'Toca una casilla para poner la luz.',
   token: 'Toca una casilla para poner la ficha.',
@@ -40,6 +43,7 @@ const WITH_OPTIONS: ReadonlySet<ToolId> = new Set([
   'door',
   'secretDoor',
   'terrain',
+  'floor',
   'zone',
   'light',
   'token',
@@ -144,6 +148,7 @@ export function ToolPalette({ settings, activeZone, onChange, onNewZone }: Props
               </fieldset>
             </>
           ) : null}
+          {tool === 'floor' ? <FloorTool settings={settings} onChange={onChange} /> : null}
           {tool === 'zone' ? (
             <ZoneTool
               settings={settings}

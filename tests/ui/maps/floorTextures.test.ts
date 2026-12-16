@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { MATERIALS } from '../../../src/domain/board/GridMap';
-import { makeFloor, tonesOf } from '../../../src/ui/maps/floorTextures';
+import { makeFloor, swatchOf, tonesOf } from '../../../src/ui/maps/floorTextures';
 import type { MakeSurface } from '../../../src/ui/maps/tileKit';
 import { type Call, recordingContext } from './fakeContext';
 
@@ -42,6 +42,10 @@ describe('tonesOf', () => {
       }
     }
   });
+});
+
+test('a swatch runs from the light of a material to its dark', () => {
+  expect(swatchOf('grass')).toBe('linear-gradient(135deg, #8dbb62, #6a9a4a 55%, #3f6b2c)');
 });
 
 describe('makeFloor', () => {

@@ -1,7 +1,8 @@
 import { type Cell, horizontalIndex, verticalIndex } from '../../../domain/board/edges';
-import type { Edge, GridMap, Terrain } from '../../../domain/board/GridMap';
+import type { Edge, GridMap, Material, Terrain } from '../../../domain/board/GridMap';
 import { describeAmbience } from '../ambience/AmbienceLayer';
 import { CATEGORY_LABELS, SIDE_LABELS, ZONE_KIND_LABELS } from './entities';
+import { MATERIAL_LABELS } from './floor';
 
 const plural = (count: number, one: string, many: string): string =>
   `${count} ${count === 1 ? one : many}`;
@@ -33,6 +34,11 @@ export function describeMap(map: GridMap): string {
   add(countTerrain(map, 'water'), 'casilla de agua', 'casillas de agua');
   add(countTerrain(map, 'impassable'), 'casilla intransitable', 'casillas intransitables');
 
+  add(
+    map.floor.filter((material) => material !== null).length,
+    'casilla con suelo pintado',
+    'casillas con suelo pintado',
+  );
   add(map.zones.length, 'zona', 'zonas');
   add(map.lights.length, 'luz', 'luces');
   add(map.tokens.length, 'ficha', 'fichas');
@@ -80,7 +86,10 @@ export function describeCell(map: GridMap, cell: Cell): string {
     const words = edgeWords(edge as Edge);
     return words ? [`${words} al ${side}`] : [];
   });
-  const terrain = TERRAIN_WORDS[map.terrain[cell.y * width + cell.x] as Terrain];
+  const material = map.floor[cell.y * width + cell.x] as Material | null;
+  const ground = TERRAIN_WORDS[map.terrain[cell.y * width + cell.x] as Terrain];
+  const terrain =
+    material === null ? ground : `${ground}, suelo de ${MATERIAL_LABELS[material].toLowerCase()}`;
   const here = [...thingsAt(map, cell)];
   const tail = here.length > 0 ? `; ${here.join('; ')}` : '';
   return `columna ${cell.x + 1}, fila ${cell.y + 1}: ${terrain}; ${found.length > 0 ? found.join(', ') : 'sin bordes'}${tail}`;
