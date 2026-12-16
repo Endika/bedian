@@ -146,8 +146,8 @@ export const SECTIONS: readonly SectionSpec[] = [
     },
     [
       field('encounters', 'title', 'Título'),
-      field('encounters', 'where', 'Dónde'),
-      field('encounters', 'foes', 'Rivales', { long: true }),
+      field('encounters', 'where', 'Notas de lugar'),
+      field('encounters', 'foes', 'Notas de enemigos', { long: true }),
       field('encounters', 'notes', 'Notas', { long: true }),
     ],
   ),

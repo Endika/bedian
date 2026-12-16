@@ -24,6 +24,7 @@ describe('openDossier', () => {
     expect(await openDossier(campaigns.as('ana'), dossiers.as('ana'), id, none)).toEqual({
       kind: 'ready',
       campaignTitle: 'La mina',
+      stored: null,
       dossier: null,
       version: NO_DOSSIER_VERSION,
       unreadable: false,
@@ -41,6 +42,7 @@ describe('openDossier', () => {
     expect(await openDossier(campaigns.as('ana'), dossiers.as('ana'), id, none)).toEqual({
       kind: 'ready',
       campaignTitle: 'La mina',
+      stored,
       dossier: stored,
       version: 1,
       unreadable: false,
@@ -56,6 +58,7 @@ describe('openDossier', () => {
     expect(await openDossier(campaigns.as('ana'), dossiers.as('ana'), id, none)).toEqual({
       kind: 'ready',
       campaignTitle: 'La mina',
+      stored: null,
       dossier: null,
       version: 1,
       unreadable: true,
@@ -131,6 +134,7 @@ describe('openDossier', () => {
         version: 1,
         linked: ['encounters[0].placeId', 'encounters[0].foeList'],
         linkSkipped: null,
+        stored: legacy,
         dossier: {
           encounters: [{ placeId: itemId(2), foeList: [{ monsterId: 'giant-rat', count: 3 }] }],
         },

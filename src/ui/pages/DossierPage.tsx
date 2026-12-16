@@ -104,7 +104,10 @@ function Opened({ id, userId }: { id: string; userId: string }) {
         campaignId={id}
         userId={userId}
         focusTitle={() => (heading.current as HTMLHeadingElement).focus()}
-        stored={opened.dossier}
+        stored={opened.stored}
+        opened={opened.dossier}
+        linked={opened.linked}
+        linkSkipped={opened.linkSkipped}
         version={opened.version}
         unreadable={opened.unreadable}
         reload={reload}

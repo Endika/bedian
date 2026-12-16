@@ -1,4 +1,5 @@
-import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
+import type { Dossier, DossierEncounter } from '../../../domain/campaign/dossier/Dossier';
+import { MAX_FOE_COUNT, MAX_LINKED } from '../../../domain/campaign/dossier/parseDossier';
 
 export const ITEM_SECTIONS = [
   'scenes',
@@ -28,7 +29,15 @@ type ItemAction<S extends ItemSection> =
   | { type: 'move'; section: S; id: string; by: -1 | 1 }
   | { type: 'remove'; section: S; id: string };
 
+type LinkAction =
+  | { type: 'set-place'; id: string; placeId: string | null }
+  | { type: 'add-foe'; id: string; monsterId: string }
+  | { type: 'set-foe-count'; id: string; monsterId: string; count: number }
+  | { type: 'remove-foe'; id: string; monsterId: string }
+  | { type: 'toggle-scene-place'; id: string; placeId: string };
+
 export type EditorAction =
+  | LinkAction
   | { type: 'edit-general'; field: GeneralField; value: string }
   | { [S in ItemSection]: ItemAction<S> }[ItemSection]
   | { type: 'restore'; dossier: Dossier }
@@ -110,6 +119,98 @@ function moved(state: EditorState, section: ItemSection, id: string, by: -1 | 1)
   };
 }
 
+/** How many encounters and scenes point at a place. */
+export function placeLinks(
+  dossier: Dossier,
+  placeId: string,
+): { encounters: number; scenes: number } {
+  return {
+    encounters: dossier.encounters.filter((encounter) => encounter.placeId === placeId).length,
+    scenes: dossier.scenes.filter((scene) => scene.placeIds.includes(placeId)).length,
+  };
+}
+
+/** The dossier without the place and without any link to it; the texts that named it stay. */
+function withoutPlace(dossier: Dossier, placeId: string): Dossier {
+  return {
+    ...dossier,
+    places: dossier.places.filter((place) => place.id !== placeId),
+    encounters: dossier.encounters.map((encounter) =>
+      encounter.placeId === placeId ? { ...encounter, placeId: null } : encounter,
+    ),
+    scenes: dossier.scenes.map((scene) =>
+      scene.placeIds.includes(placeId)
+        ? { ...scene, placeIds: scene.placeIds.filter((id) => id !== placeId) }
+        : scene,
+    ),
+  };
+}
+
+const clampCount = (count: number): number =>
+  Math.min(MAX_FOE_COUNT, Math.max(1, Math.trunc(count)));
+
+function changedFoes(
+  encounter: DossierEncounter,
+  action: Extract<LinkAction, { monsterId: string }>,
+): DossierEncounter['foeList'] {
+  const foes = encounter.foeList;
+  const known = foes.some((foe) => foe.monsterId === action.monsterId);
+  switch (action.type) {
+    case 'add-foe':
+      if (known) {
+        return foes.map((foe) =>
+          foe.monsterId === action.monsterId ? { ...foe, count: clampCount(foe.count + 1) } : foe,
+        );
+      }
+      return foes.length >= MAX_LINKED
+        ? foes
+        : [...foes, { monsterId: action.monsterId, count: 1 }];
+    case 'set-foe-count':
+      return foes.map((foe) =>
+        foe.monsterId === action.monsterId ? { ...foe, count: clampCount(action.count) } : foe,
+      );
+    case 'remove-foe':
+      return foes.filter((foe) => foe.monsterId !== action.monsterId);
+  }
+}
+
+function toggledPlace(placeIds: readonly string[], placeId: string): readonly string[] {
+  if (placeIds.includes(placeId)) return placeIds.filter((id) => id !== placeId);
+  return placeIds.length >= MAX_LINKED ? placeIds : [...placeIds, placeId];
+}
+
+/** Only encounters take a place and foes, and only scenes take places. */
+function linked(dossier: Dossier, action: LinkAction): Dossier {
+  if (action.type === 'toggle-scene-place') {
+    return {
+      ...dossier,
+      scenes: dossier.scenes.map((scene) =>
+        scene.id === action.id
+          ? { ...scene, placeIds: toggledPlace(scene.placeIds, action.placeId) }
+          : scene,
+      ),
+    };
+  }
+  return {
+    ...dossier,
+    encounters: dossier.encounters.map((encounter) => {
+      if (encounter.id !== action.id) return encounter;
+      if (action.type === 'set-place') return { ...encounter, placeId: action.placeId };
+      return { ...encounter, foeList: changedFoes(encounter, action) };
+    }),
+  };
+}
+
+const LINK_ACTIONS: ReadonlySet<string> = new Set([
+  'set-place',
+  'add-foe',
+  'set-foe-count',
+  'remove-foe',
+  'toggle-scene-place',
+]);
+
+const isLinkAction = (action: EditorAction): action is LinkAction => LINK_ACTIONS.has(action.type);
+
 /** Every change the editor makes to the dossier, as a pure step; the moves that cannot happen answer the same state. */
 export function editorReducer(state: EditorState, action: EditorAction): EditorState {
   if (action.type === 'saved') return startEditing(action.dossier);
@@ -120,7 +221,11 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       draft: { ...state.draft, [action.field]: action.value },
     };
   }
+  if (isLinkAction(action)) return { ...state, draft: linked(state.draft, action) };
   if (action.type === 'move') return moved(state, action.section, action.id, action.by);
+  if (action.type === 'remove' && action.section === 'places') {
+    return { ...state, draft: withoutPlace(state.draft, action.id) };
+  }
   const { section } = action;
   const list = items(state.draft, section);
   const next =
