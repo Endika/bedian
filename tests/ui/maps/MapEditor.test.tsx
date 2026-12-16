@@ -103,6 +103,11 @@ function drag(canvas: HTMLElement, from: object, to: object) {
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 /** What a screen reader is told by the live region, without the invisible character that makes repeats count. */
+const search = () => screen.findByRole('combobox', { name: 'Buscar monstruo' });
+const monsters = () =>
+  within(screen.getByRole('listbox', { name: 'Buscar monstruo' })).getAllByRole('option');
+const option = (name: RegExp) =>
+  within(screen.getByRole('listbox', { name: 'Buscar monstruo' })).getByRole('option', { name });
 const heard = () =>
   (document.querySelector('[aria-live="polite"]')?.textContent ?? '').replace(/\u200b/g, '');
 const isOff = (element: HTMLElement) => element.getAttribute('aria-disabled') === 'true';
@@ -1612,7 +1617,7 @@ describe('tokens', () => {
     expect(compendium.calls).not.toContain('monsters');
     fireEvent.click(button('Del bestiario'));
     expect(screen.getByText('Abriendo el bestiario…')).toBeTruthy();
-    expect(await screen.findByRole('button', { name: /Goblin/ })).toBeTruthy();
+    expect(await screen.findByRole('combobox', { name: 'Buscar monstruo' })).toBeTruthy();
     expect(compendium.calls).toContain('monsters');
   });
 
@@ -1621,14 +1626,15 @@ describe('tokens', () => {
     const canvas = await canvasOf();
     fireEvent.click(button('Ficha'));
     fireEvent.click(button('Del bestiario'));
-    await screen.findByRole('button', { name: /Goblin/ });
-    expect(screen.getByText('5 monstruos.')).toBeTruthy();
-    fireEvent.input(field('Buscar monstruo'), { target: { value: 'DRAGON' } });
-    expect(screen.queryByRole('button', { name: /Goblin/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Dragón rojo adulto/ }));
-    expect(
-      screen.getByRole('button', { name: /Dragón rojo adulto/ }).getAttribute('aria-pressed'),
-    ).toBe('true');
+    const box = await search();
+    fireEvent.focus(box);
+    expect(monsters()).toHaveLength(5);
+    fireEvent.input(box, { target: { value: 'DRAGON' } });
+    expect(monsters().map((o) => o.textContent)).toHaveLength(1);
+    fireEvent.click(option(/Dragón rojo adulto/));
+    expect((box as HTMLInputElement).value).toBe('Dragón rojo adulto');
+    fireEvent.keyDown(box, { key: 'ArrowDown' });
+    expect(option(/Dragón rojo adulto/).getAttribute('aria-selected')).toBe('true');
     expect(field('Tamaño de la ficha nueva').value).toBe('huge');
     tap(canvas, 1, 1);
     expect(stored().tokens[0]).toMatchObject({
@@ -1639,17 +1645,29 @@ describe('tokens', () => {
     });
   });
 
+  test('a monster is picked from the keyboard', async () => {
+    await openEditor();
+    await canvasOf();
+    fireEvent.click(button('Ficha'));
+    fireEvent.click(button('Del bestiario'));
+    const box = await search();
+    fireEvent.input(box, { target: { value: 'gob' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(field('Tamaño de la ficha nueva').value).toBe('small');
+    expect(screen.getByText(/Se pondrá «Goblin»/)).toBeTruthy();
+  });
+
   test('no monster matches, and the picker says so', async () => {
     await openEditor();
     await canvasOf();
     fireEvent.click(button('Ficha'));
     fireEvent.click(button('Del bestiario'));
-    await screen.findByRole('button', { name: /Goblin/ });
-    fireEvent.input(field('Buscar monstruo'), { target: { value: 'zzz' } });
-    expect(screen.getByText('Ningún monstruo se llama así.')).toBeTruthy();
-    fireEvent.input(field('Buscar monstruo'), { target: { value: 'orco' } });
-    fireEvent.input(field('Buscar monstruo'), { target: { value: 'gob' } });
-    expect(screen.getByText('1 monstruo.')).toBeTruthy();
+    const box = await search();
+    fireEvent.input(box, { target: { value: 'zzz' } });
+    expect(screen.getByText('Sin resultados')).toBeTruthy();
+    fireEvent.input(box, { target: { value: 'gob' } });
+    expect(screen.queryByText('Sin resultados')).toBeNull();
+    expect(monsters()).toHaveLength(1);
   });
 
   test('a bestiary that does not load can be tried again', async () => {
@@ -1662,7 +1680,7 @@ describe('tokens', () => {
       /Los cuervos mensajeros no llegan/,
     );
     fireEvent.click(button('Reintentar'));
-    await screen.findByRole('button', { name: /Goblin/ });
+    await search();
   });
 
   test('switching between the bestiary and generic clears the name; pressing the same one keeps it', async () => {
@@ -1672,12 +1690,12 @@ describe('tokens', () => {
     fireEvent.click(button('Genérico'));
     expect(field('Nombre de la ficha').value).toBe('Guardia');
     fireEvent.click(button('Del bestiario'));
-    await screen.findByRole('button', { name: /Goblin/ });
-    fireEvent.click(screen.getByRole('button', { name: /Goblin/ }));
+    const box = await search();
+    fireEvent.focus(box);
+    fireEvent.click(option(/Goblin/));
     fireEvent.click(button('Del bestiario'));
-    expect(screen.getByRole('button', { name: /Goblin/ }).getAttribute('aria-pressed')).toBe(
-      'true',
-    );
+    fireEvent.keyDown(box, { key: 'ArrowDown' });
+    expect(option(/Goblin/).getAttribute('aria-selected')).toBe('true');
     fireEvent.click(button('Genérico'));
     expect(field('Nombre de la ficha').value).toBe('');
   });
@@ -2043,10 +2061,11 @@ describe('what the panels do not reach by pointer', () => {
     await canvasOf();
     fireEvent.click(button('Ficha'));
     fireEvent.click(button('Del bestiario'));
-    expect(await screen.findByText('Mostrando 40 de 55: escribe más para acotar.')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /Bicho/ })).toHaveLength(40);
-    fireEvent.input(field('Buscar monstruo'), { target: { value: 'bicho 5' } });
-    expect(screen.getByText('10 monstruos.')).toBeTruthy();
+    fireEvent.focus(await search());
+    expect(screen.getByText('Mostrando 30 de 55: escribe para afinar.')).toBeTruthy();
+    expect(monsters()).toHaveLength(30);
+    fireEvent.input(await search(), { target: { value: 'bicho 5' } });
+    expect(monsters()).toHaveLength(10);
   });
 
   test('Pintar casillas goes back to painting', async () => {
