@@ -81,6 +81,12 @@ export type CampaignSeats = {
    * of the table is `invalid`; someone else's sheet is `forbidden`.
    */
   assignCharacter(seatId: string, characterId: string): Promise<SeatResult<null>>;
+  /**
+   * The person in a seat casts one of their own characters there, as its principal, when the seat
+   * has none yet; after that the seat is the gm's to change. Another person's seat or sheet is
+   * `forbidden`; a sheet of another ruleset, already cast elsewhere or on a seat that has one, `invalid`.
+   */
+  pickCharacter(seatId: string, characterId: string): Promise<SeatResult<null>>;
   /** The gm takes a character out of a seat; if it was the principal, the one cast longest takes over. */
   unassignCharacter(seatId: string, characterId: string): Promise<SeatResult<null>>;
   /** The gm makes a character cast in the seat its principal; one not cast there is `invalid`. */
