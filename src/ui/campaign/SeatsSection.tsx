@@ -8,13 +8,19 @@ import type {
   SeatResult,
 } from '../../application/campaign/CampaignSeats';
 import { inviteUrl } from '../../application/campaign/invite';
-import { FULL_TABLE_MESSAGE, seatErrorMessage } from '../../application/campaign/seatMessages';
+import { suggestedCharacter } from '../../application/campaign/pickCharacter';
+import {
+  FULL_TABLE_MESSAGE,
+  pickedMessage,
+  seatErrorMessage,
+} from '../../application/campaign/seatMessages';
 import {
   castableIn,
   isCastable,
   isFreePersonSeat,
   isFull,
   isTakenPersonSeat,
+  needsOwnCharacter,
   occupantLabel,
   seatName,
   sitsAtTable,
@@ -26,6 +32,7 @@ import { useServices } from '../services/ServicesProvider';
 import { setFlash } from './flash';
 import { InviteBox } from './InviteBox';
 import { castGroupId, SeatCast } from './SeatCast';
+import { SeatPicker } from './SeatPicker';
 import { useCastable } from './useCastable';
 import { useSeats } from './useSeats';
 import '../pages/characters/sheet/sheet.css';
@@ -103,7 +110,7 @@ function Seats({
   readonly changed: number;
 }) {
   const { seats: api } = useServices();
-  const { route } = useLocation();
+  const { route, query } = useLocation();
   const { state, reload } = useSeats(api, campaign.id, changed);
   const listed = state.status === 'ready' ? state.seats : NO_SEATS;
   const [busy, setBusy] = useState(false);
@@ -282,6 +289,21 @@ function Seats({
                     isGm && castable.state.status === 'ready'
                       ? castActions(seat, castable.state.castable)
                       : null
+                  }
+                />
+              ) : null}
+              {needsOwnCharacter(seat, isGm) ? (
+                <SeatPicker
+                  campaignId={campaign.id}
+                  seats={seats}
+                  suggested={suggestedCharacter(query)}
+                  busy={busy}
+                  onPick={(characterId, characterName) =>
+                    act(
+                      () => api.pickCharacter(seat.id, characterId),
+                      pickedMessage(characterName),
+                      { focus: castGroupId(seat.id) },
+                    )
                   }
                 />
               ) : null}

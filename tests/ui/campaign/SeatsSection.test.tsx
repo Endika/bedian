@@ -2,6 +2,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/pr
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { CampaignSeats } from '../../../src/application/campaign/CampaignSeats';
 import { inviteTokenFromHash } from '../../../src/application/campaign/invite';
+import { castGroupId } from '../../../src/ui/campaign/SeatCast';
 import { renderApp } from '../renderApp';
 import { BEN, CAI, ME, seatsWorld, value } from '../seatsWorld';
 
@@ -768,5 +769,138 @@ describe('a list of candidates that comes after the table changed', () => {
     for (const finish of pending) finish();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.queryByText(/dragón se ha comido/)).toBeNull();
+  });
+});
+
+describe('the person in a seat picks their character', () => {
+  async function playerPage() {
+    const world = await seatsWorld();
+    const { id, seats } = await world.table(BEN, ['player', 'player']);
+    await world.sit(BEN, seats[0] as string, ME);
+    await world.sit(BEN, seats[1] as string, CAI);
+    return { world, id, seats, open: () => renderApp(open(id), world.props) };
+  }
+
+  test('offers their own sheets of the ruleset that no seat plays, and casts the one chosen', async () => {
+    const page = await playerPage();
+    const aldara = await page.world.character(ME, 'Aldara');
+    await page.world.character(ME, 'Foránea', 'other-rules');
+    const taken = await page.world.character(ME, 'Ocupada');
+    await page.world.character(CAI, 'De Cai');
+    value(
+      await page.world.store
+        .as(BEN)
+        .assignCharacter(page.seats[1] as string, await page.world.character(CAI, 'Cira')),
+    );
+    value(await page.world.store.as(BEN).assignCharacter(page.seats[0] as string, taken));
+    value(await page.world.store.as(BEN).unassignCharacter(page.seats[0] as string, taken));
+    page.open();
+    const picker = await screen.findByRole('group', { name: 'Elige tu personaje' });
+    expect(
+      within(picker)
+        .getAllByRole('radio')
+        .map((radio) => radio.id)
+        .sort(),
+    ).toStrictEqual([`pick-${aldara}`, `pick-${taken}`].sort());
+    expect(within(picker).queryByRole('button')).toBeNull();
+    fireEvent.click(within(picker).getByRole('radio', { name: /Aldara/ }));
+    fireEvent.click(within(picker).getByRole('button', { name: 'Elegir a Aldara' }));
+    expect(await screen.findByText('Aldara ya juega en tu plaza.')).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.queryByRole('group', { name: 'Elige tu personaje' })).toBeNull(),
+    );
+    expect(within(seatItem(1)).getByText('Principal')).toBeTruthy();
+    const mine = value(await page.world.store.as(BEN).list(page.id))[0];
+    expect(mine?.characters.map(({ id }) => id)).toStrictEqual([aldara]);
+    await focusOn(() => document.getElementById(castGroupId(page.seats[0] as string)) as Element);
+  });
+
+  test('a character just made arrives chosen', async () => {
+    const page = await playerPage();
+    const fresh = await page.world.character(ME, 'Nueva');
+    await page.world.character(ME, 'Aldara');
+    renderApp(`${open(page.id)}?personaje=${fresh}`, page.world.props);
+    const picker = await screen.findByRole('group', { name: 'Elige tu personaje' });
+    expect((within(picker).getByRole('radio', { name: /Nueva/ }) as HTMLInputElement).checked).toBe(
+      true,
+    );
+    expect(within(picker).getByRole('button', { name: 'Elegir a Nueva' })).toBeTruthy();
+  });
+
+  test('without sheets it says so and sends them to create one from this table', async () => {
+    const page = await playerPage();
+    page.open();
+    const picker = await screen.findByRole('group', { name: 'Elige tu personaje' });
+    expect(within(picker).getByText(/No tienes ninguna ficha disponible/)).toBeTruthy();
+    expect(within(picker).getByRole('link', { name: 'Crear uno nuevo' }).getAttribute('href')).toBe(
+      `/bedian/personajes/nuevo?campana=${page.id}`,
+    );
+  });
+
+  test('the person at another seat, the gm and a seat with a character see no picker', async () => {
+    const page = await playerPage();
+    await page.world.character(ME, 'Aldara');
+    value(
+      await page.world.store
+        .as(BEN)
+        .assignCharacter(page.seats[0] as string, await page.world.character(ME, 'Ya')),
+    );
+    page.open();
+    await screen.findByRole('heading', { level: 3, name: 'Plaza 1' });
+    expect(screen.queryByRole('group', { name: 'Elige tu personaje' })).toBeNull();
+    cleanup();
+    const gm = await gmPage(['player']);
+    await gm.world.character(ME, 'Mía');
+    expect(screen.queryByRole('group', { name: 'Elige tu personaje' })).toBeNull();
+  });
+
+  test('says when the sheets cannot be read, and tries again', async () => {
+    const page = await playerPage();
+    const listing = page.world.characters.as(ME);
+    let fail = true;
+    const characters = {
+      ...listing,
+      list: async () => (fail ? ({ ok: false, error: 'network' } as const) : listing.list()),
+    };
+    renderApp(open(page.id), { ...page.world.props, characters });
+    expect(await screen.findByText(/No he podido abrir tus personajes/)).toBeTruthy();
+    fail = false;
+    fireEvent.click(button('Reintentar'));
+    expect(await screen.findByRole('group', { name: 'Elige tu personaje' })).toBeTruthy();
+  });
+
+  test('says why when the table refuses the pick', async () => {
+    const page = await playerPage();
+    await page.world.character(ME, 'Aldara');
+    const failing = {
+      ...page.world.store.as(ME),
+      pickCharacter: async () => ({ ok: false, error: 'invalid' }) as const,
+    };
+    renderApp(open(page.id), page.world.withSeats(failing));
+    fireEvent.click(await screen.findByRole('radio', { name: /Aldara/ }));
+    fireEvent.click(button('Elegir a Aldara'));
+    expect(await screen.findByText(/La plaza ya no está como la recordabas/)).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Elige tu personaje' })).toBeTruthy();
+  });
+
+  test('the gm sees the choice and can still change it', async () => {
+    const world = await seatsWorld();
+    const table = await world.table(ME, ['player']);
+    await world.sit(ME, table.seats[0] as string, BEN);
+    const bens = await world.character(BEN, 'Bran');
+    const other = await world.character(BEN, 'Mula');
+    value(await world.store.as(BEN).pickCharacter(table.seats[0] as string, bens));
+    renderApp(open(table.id), world.props);
+    expect(
+      await within(
+        await screen.findByRole('heading', { level: 3, name: 'Plaza 1' }).then(() => seatItem(1)),
+      ).findByText('Bran'),
+    ).toBeTruthy();
+    const item = seatItem(1);
+    fireEvent.change(await within(item).findByLabelText('Añadir personaje'), {
+      target: { value: other },
+    });
+    fireEvent.click(within(item).getByRole('button', { name: /^Añadir/ }));
+    expect(await within(seatItem(1)).findByText('Mula')).toBeTruthy();
   });
 });

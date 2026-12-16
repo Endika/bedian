@@ -37,9 +37,13 @@ async function signedIn() {
   return auth;
 }
 
-async function openWizard(setup: Parameters<typeof renderApp>[1] = {}, opening = /^1\. Clase/) {
+async function openWizard(
+  setup: Parameters<typeof renderApp>[1] = {},
+  opening = /^1\. Clase/,
+  path = PATH,
+) {
   const auth = setup.auth ?? (await signedIn());
-  const rendered = renderApp(PATH, { ...setup, auth });
+  const rendered = renderApp(path, { ...setup, auth });
   await screen.findByRole('heading', { level: 2, name: opening });
   return rendered;
 }
@@ -243,6 +247,20 @@ describe('the whole way', () => {
     expect(store.calls).toContain(`create:ana:${FAKE_CHARACTER_ID}`);
     expect(localStorage.getItem(DRAFT_STORAGE_KEY)).toBeNull();
     expect(location.pathname).toBe(`/bedian/personajes/${FAKE_CHARACTER_ID}`);
+  });
+
+  test('started from a seat it goes back to that table with the new character waiting', async () => {
+    const campaign = 'a0000000-0000-4000-8000-000000000001';
+    await openWizard({}, /^1\. Clase/, `${PATH}?campana=${campaign}`);
+    await playFighter();
+    next();
+    fireEvent.input(screen.getByLabelText('Nombre del personaje'), { target: { value: 'Aldara' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar personaje' }));
+    await waitFor(() =>
+      expect(location.pathname + location.search).toBe(
+        `/bedian/campanas/${campaign}?personaje=${FAKE_CHARACTER_ID}`,
+      ),
+    );
   });
 
   test('a wizard sees the spells step', async () => {

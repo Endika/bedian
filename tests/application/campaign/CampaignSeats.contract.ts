@@ -381,6 +381,42 @@ export function describeCampaignSeats(name: string, makeFixture: () => SeatFixtu
         );
       });
 
+      test('the person in a seat picks one of their own sheets, the principal, and only while it has none', async () => {
+        const { fixture, campaignId, ids } = await seated();
+        const first = await fixture.character(BEN, 'srd-5.2');
+        const second = await fixture.character(BEN, 'srd-5.2');
+        value(await fixture.as(BEN).pickCharacter(ids[0] as string, first));
+        expect(await listedCast(fixture, campaignId, 0)).toStrictEqual([[first, true]]);
+        expect(await fixture.as(BEN).pickCharacter(ids[0] as string, second)).toStrictEqual(
+          fail('invalid'),
+        );
+        value(await fixture.as(GM).unassignCharacter(ids[0] as string, first));
+        value(await fixture.as(GM).assignCharacter(ids[0] as string, second));
+        expect(await listedCast(fixture, campaignId, 0)).toStrictEqual([[second, true]]);
+      });
+
+      test("nobody picks for another person's seat, with another person's sheet, or one of another ruleset or already cast", async () => {
+        const { fixture, ids } = await seated();
+        const bens = await fixture.character(BEN, 'srd-5.2');
+        const cais = await fixture.character(CAI, 'srd-5.2');
+        const ben = fixture.as(BEN);
+        expect(await ben.pickCharacter(ids[1] as string, bens)).toStrictEqual(fail('forbidden'));
+        expect(await ben.pickCharacter(ids[0] as string, cais)).toStrictEqual(fail('forbidden'));
+        expect(await ben.pickCharacter(ids[2] as string, bens)).toStrictEqual(fail('forbidden'));
+        expect(await fixture.as(GM).pickCharacter(ids[0] as string, bens)).toStrictEqual(
+          fail('forbidden'),
+        );
+        expect(await fixture.as('zoe').pickCharacter(ids[0] as string, bens)).toStrictEqual(
+          fail('forbidden'),
+        );
+        expect(
+          await ben.pickCharacter(ids[0] as string, await fixture.character(BEN, 'other-rules')),
+        ).toStrictEqual(fail('invalid'));
+        expect(
+          await ben.pickCharacter(ids[0] as string, '00000000-0000-4000-8000-000000000000'),
+        ).toStrictEqual(fail('forbidden'));
+      });
+
       test('the gm lists what each seat may be cast with, and nobody else does', async () => {
         const { fixture, campaignId, ids } = await seated();
         const bens = await fixture.character(BEN, 'srd-5.2');

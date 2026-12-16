@@ -160,6 +160,7 @@ test('the seats adapter answers network to everything', async () => {
   expect(await seats.createInvite('s')).toStrictEqual(network);
   expect(await seats.acceptInvite('t')).toStrictEqual(network);
   expect(await seats.assignCharacter('s', 'c')).toStrictEqual(network);
+  expect(await seats.pickCharacter('s', 'c')).toStrictEqual(network);
   expect(await seats.unassignCharacter('s', 'c')).toStrictEqual(network);
   expect(await seats.setPrincipal('s', 'c')).toStrictEqual(network);
   expect(await seats.listCastable('c')).toStrictEqual(network);

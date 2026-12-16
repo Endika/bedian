@@ -45,7 +45,11 @@ export type SupabaseSeatsApi = {
   rpc(fn: 'create_invite', args: { p_seat: string }): Reply<string>;
   rpc(fn: 'accept_invite', args: { p_token: string }): Reply<string>;
   rpc(
-    fn: 'assign_seat_character' | 'unassign_seat_character' | 'set_principal_character',
+    fn:
+      | 'assign_seat_character'
+      | 'pick_seat_character'
+      | 'unassign_seat_character'
+      | 'set_principal_character',
     args: { p_seat: string; p_character: string },
   ): Reply<unknown>;
   rpc(
@@ -181,6 +185,9 @@ export function createSupabaseSeats(api: SupabaseSeatsApi): CampaignSeats {
 
     assignCharacter: (seatId, characterId) =>
       done(() => api.rpc('assign_seat_character', { p_seat: seatId, p_character: characterId })),
+
+    pickCharacter: (seatId, characterId) =>
+      done(() => api.rpc('pick_seat_character', { p_seat: seatId, p_character: characterId })),
 
     unassignCharacter: (seatId, characterId) =>
       done(() => api.rpc('unassign_seat_character', { p_seat: seatId, p_character: characterId })),

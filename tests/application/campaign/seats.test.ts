@@ -12,7 +12,9 @@ import {
   isFreePersonSeat,
   isFull,
   isTakenPersonSeat,
+  needsOwnCharacter,
   occupantLabel,
+  pickableIn,
   principalOf,
   seatName,
   sitsAtTable,
@@ -133,5 +135,33 @@ describe('castableIn', () => {
     expect(castableIn(seat(), seats, all).map(({ characterId }) => characterId)).toStrictEqual([
       'b',
     ]);
+  });
+});
+
+describe('needsOwnCharacter', () => {
+  const mine = seat({ ...sat, isMe: true });
+  test('is for the person in a person seat with no character, never the gm', () => {
+    expect(needsOwnCharacter(mine, false)).toBe(true);
+    expect(needsOwnCharacter(mine, true)).toBe(false);
+    expect(needsOwnCharacter(seat({ ...sat }), false)).toBe(false);
+    expect(needsOwnCharacter(seat({ isMe: true, controller: 'ai' }), false)).toBe(false);
+    expect(
+      needsOwnCharacter(
+        seat({ ...sat, isMe: true, characters: [{ id: 'c', name: 'A', principal: true }] }),
+        false,
+      ),
+    ).toBe(false);
+  });
+});
+
+describe('pickableIn', () => {
+  test('leaves out the sheets some seat plays already', () => {
+    const sheets = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    const seats = [
+      seat({ characters: [{ id: 'b', name: 'B', principal: true }] }),
+      seat({ characters: [] }),
+    ];
+    expect(pickableIn(sheets, seats)).toStrictEqual([{ id: 'a' }, { id: 'c' }]);
+    expect(pickableIn(sheets, [])).toStrictEqual(sheets);
   });
 });

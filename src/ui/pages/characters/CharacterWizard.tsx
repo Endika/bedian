@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { useLocation } from 'preact-iso';
+import { backToCampaign, campaignToReturnTo } from '../../../application/campaign/pickCharacter';
 import { characterErrorMessage } from '../../../application/character/messages';
 import { withProfileCheck } from '../../../application/character/profileChecked';
 import { buildCharacter } from '../../../application/character/wizard/build';
@@ -83,7 +84,7 @@ function restore(
 
 function Wizard({ profile, userId }: { readonly profile: RuleProfile; readonly userId: string }) {
   const { characters, random } = useServices();
-  const { route } = useLocation();
+  const { route, query } = useLocation();
   const [restored] = useState(() => restore(random, userId));
   const reducer = useMemo(() => createWizardReducer(profile), [profile]);
   const [state, dispatch] = useReducer(reducer, restored.state);
@@ -124,7 +125,12 @@ function Wizard({ profile, userId }: { readonly profile: RuleProfile; readonly u
     const result = await guarded.create(character, profile.id);
     if (result.ok) {
       clearDraft(browserStorage());
-      route(withBase(`/personajes/${character.id}`));
+      const campaignId = campaignToReturnTo(query);
+      route(
+        campaignId === null
+          ? withBase(`/personajes/${character.id}`)
+          : backToCampaign(campaignId, character.id),
+      );
     } else {
       setSaving(false);
       setConflict(result.error === 'conflict');

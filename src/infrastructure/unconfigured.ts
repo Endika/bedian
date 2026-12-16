@@ -73,6 +73,7 @@ export function createUnconfiguredSeats(): CampaignSeats {
     createInvite: async () => UNAVAILABLE,
     acceptInvite: async () => UNAVAILABLE,
     assignCharacter: async () => UNAVAILABLE,
+    pickCharacter: async () => UNAVAILABLE,
     unassignCharacter: async () => UNAVAILABLE,
     setPrincipal: async () => UNAVAILABLE,
     listCastable: async () => UNAVAILABLE,

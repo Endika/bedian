@@ -179,6 +179,7 @@ describe('the calls that answer with nothing', () => {
     expect(await seats.leaveSeat(ID)).toStrictEqual(done);
     expect(await seats.releaseSeat(ID)).toStrictEqual(done);
     expect(await seats.assignCharacter(ID, 'c1')).toStrictEqual(done);
+    expect(await seats.pickCharacter(ID, 'c1')).toStrictEqual(done);
     expect(await seats.unassignCharacter(ID, 'c1')).toStrictEqual(done);
     expect(await seats.setPrincipal(ID, 'c1')).toStrictEqual(done);
     expect(api.calls).toStrictEqual([
@@ -187,6 +188,7 @@ describe('the calls that answer with nothing', () => {
       { fn: 'leave_seat', args: { p_seat: ID } },
       { fn: 'release_seat', args: { p_seat: ID } },
       { fn: 'assign_seat_character', args: { p_seat: ID, p_character: 'c1' } },
+      { fn: 'pick_seat_character', args: { p_seat: ID, p_character: 'c1' } },
       { fn: 'unassign_seat_character', args: { p_seat: ID, p_character: 'c1' } },
       { fn: 'set_principal_character', args: { p_seat: ID, p_character: 'c1' } },
     ]);
@@ -199,6 +201,7 @@ describe('the calls that answer with nothing', () => {
     expect(await seats.leaveSeat(ID)).toStrictEqual(failed('forbidden'));
     expect(await seats.releaseSeat(ID)).toStrictEqual(failed('forbidden'));
     expect(await seats.assignCharacter(ID, 'c1')).toStrictEqual(failed('forbidden'));
+    expect(await seats.pickCharacter(ID, 'c1')).toStrictEqual(failed('forbidden'));
     expect(await seats.unassignCharacter(ID, 'c1')).toStrictEqual(failed('forbidden'));
     expect(await seats.setPrincipal(ID, 'c1')).toStrictEqual(failed('forbidden'));
     const thrown = createSupabaseSeats(createFakeSeatsApi({ rpcThrows: new TypeError('x') }));
