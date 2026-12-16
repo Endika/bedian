@@ -1,9 +1,9 @@
 import { useState } from 'preact/hooks';
-import { findMonsters } from '../../../application/board/editor/monsterPicker';
 import type { EditorAction } from '../../../application/campaign/dossier/dossierEditor';
 import { monsterResultsText } from '../../../application/campaign/dossier/linkMessages';
 import type { Listing, MonsterEntry } from '../../../application/compendium/listings';
 import { LOAD_ERROR } from '../../../application/compendium/messages';
+import { rankMatches } from '../../../application/search/rankMatches';
 import type {
   DossierEncounter,
   DossierPlace,
@@ -93,7 +93,7 @@ function Search({
   if (bestiary.status === 'loading') {
     return <p class="form-note">Abriendo el bestiario…</p>;
   }
-  const { shown, total } = findMonsters(bestiary.monsters, query);
+  const { shown, total } = rankMatches(bestiary.monsters, query, (monster) => monster.name);
   const pick = (monster: { id: string; label: string }) => {
     const known = encounter.foeList.find((foe) => foe.monsterId === monster.id);
     if (!known && encounter.foeList.length >= MAX_LINKED) {
