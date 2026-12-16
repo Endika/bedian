@@ -167,3 +167,17 @@ test('the game log api reads the record, calls the table function and exports th
     ['POST', `${URL_BASE}/functions/v1/table`],
   ]);
 });
+
+test('the table events api opens a realtime channel for a topic and closes it', async () => {
+  stubFetch();
+  const { tableEvents } = createSupabaseApis(URL_BASE, 'anon-key');
+  const channel = tableEvents.channel('table:c1');
+  expect(
+    channel.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'table_notices', filter: 'campaign_id=eq.c1' },
+      () => {},
+    ),
+  ).toBeDefined();
+  await expect(Promise.resolve(tableEvents.removeChannel(channel))).resolves.toBeDefined();
+});

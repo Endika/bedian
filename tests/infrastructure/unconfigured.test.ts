@@ -15,6 +15,7 @@ import {
   createUnconfiguredGm,
   createUnconfiguredMaps,
   createUnconfiguredSeats,
+  createUnconfiguredTableEvents,
   createUnconfiguredWriter,
 } from '../../src/infrastructure/unconfigured';
 
@@ -196,4 +197,11 @@ test('the dossiers adapter answers network to everything', async () => {
   expect(await dossiers.exportMine()).toStrictEqual(network);
   expect(await dossiers.currentScene('c')).toStrictEqual(network);
   expect(await dossiers.setCurrentScene('c', null)).toStrictEqual(network);
+});
+
+test('the table events adapter hears nothing and has nothing to stop', () => {
+  const stop = createUnconfiguredTableEvents().watch('c1', () => {
+    throw new Error('heard');
+  });
+  expect(stop()).toBeUndefined();
 });

@@ -16,11 +16,13 @@ import { mayReadSecret, mergeTableLog, unseenRolls } from '../../application/dic
 import { actorName } from '../../application/gamelog/actorName';
 import type { GameActor } from '../../application/gamelog/GameEvent';
 import { withBase } from '../../application/navigation/paths';
+import { isNoticeOf } from '../../application/table/noticeRules';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { GmMode } from '../../domain/campaign/tableSettings';
 import { useProfile } from '../auth/ProfileProvider';
 import { useSessionState } from '../auth/SessionProvider';
 import { TableBoard } from '../board/TableBoard';
+import { useLiveRefresh } from '../board/useLiveRefresh';
 import { useRefreshWhileVisible } from '../board/useRefreshWhileVisible';
 import { useSeats } from '../board/useSeats';
 import { useSandbox } from '../campaign/useSandbox';
@@ -60,6 +62,7 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   const isGm = role === 'gm';
   const [phase, setPhase] = useState<Phase>('idle');
   const phaseRef = useRef(phase);
+  const missedLog = useRef(false);
   phaseRef.current = phase;
   const [shakeSides, setShakeSides] = useState(20);
   // What the stage plays, and keeps showing once it has landed until it fades or the next one comes.
@@ -152,7 +155,10 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   // Everyone's rolls, so a roll the gm reveals reaches the whole table; the secrets this person may read come with them.
   // While one of this person's own dice is in the air the list waits: it would write the result into the log before it lands.
   const refreshLog = async () => {
-    if (phaseRef.current !== 'idle') return;
+    if (phaseRef.current !== 'idle') {
+      missedLog.current = true;
+      return;
+    }
     const [listed, palette] = await Promise.all([
       dice.listTable(campaignId),
       dice.tableDieColors(campaignId),
@@ -214,6 +220,13 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
     document.addEventListener('visibilitychange', note);
     return () => document.removeEventListener('visibilitychange', note);
   }, []);
+  useLiveRefresh(campaignId, isNoticeOf('rolls'), refreshLog);
+  // A roll that came while a die was in the air is read once the die has landed.
+  useEffect(() => {
+    if (phase !== 'idle' || !missedLog.current) return;
+    missedLog.current = false;
+    refreshLog();
+  }, [phase]);
 
   // The throws of others wait for the own die: only a roll of this person locks the tray.
   useEffect(() => {

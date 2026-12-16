@@ -8,6 +8,7 @@ import { GM_EMPTY_LEAD, PLAYER_EMPTY } from '../../../src/ui/board/TableBoard';
 import { BACKGROUND_UNREADABLE_MESSAGE } from '../../../src/ui/maps/useBackgroundImage';
 import { openMap, withWall } from '../../domain/board/moveFixtures';
 import { createFakeAssetGatewayStore } from '../../fakes/fakeAssetGateway';
+import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { type Call, recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
 import { type TableWorld, tableWorld, USER } from './tableWorld';
@@ -876,5 +877,100 @@ describe('the board the group plays on', () => {
     await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
     expect(await screen.findByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
     expect(world.gateway.views.at(-1)).toStrictEqual({ boardId: B, viewer: 'party' });
+  });
+});
+
+describe('what the table is told as it happens', () => {
+  test('a board that moved past the one shown is asked for at once, without the five seconds', async () => {
+    const events = createFakeTableEvents();
+    const world = await tableWorld('gm', [cripta]);
+    open(world, { tableEvents: events });
+    await screen.findByRole('application');
+    const before = world.gateway.views.length;
+    act(() => events.emit(world.campaignId, { kind: 'board', boardId: A, version: 999 }));
+    await waitFor(() => expect(world.gateway.views).toHaveLength(before + 1));
+  });
+
+  test('a burst of notices is one request', async () => {
+    const events = createFakeTableEvents();
+    const world = await tableWorld('gm', [cripta]);
+    open(world, { tableEvents: events });
+    await screen.findByRole('application');
+    const before = world.gateway.views.length;
+    act(() => {
+      for (const version of [998, 999, 1000]) {
+        events.emit(world.campaignId, { kind: 'board', boardId: A, version });
+      }
+    });
+    await waitFor(() => expect(world.gateway.views).toHaveLength(before + 1));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(world.gateway.views).toHaveLength(before + 1);
+  });
+
+  test('a notice of a version the screen shows already, of another board or of something else asks for nothing', async () => {
+    const events = createFakeTableEvents();
+    const world = await tableWorld('gm', [cripta]);
+    open(world, { tableEvents: events });
+    await screen.findByRole('application');
+    const before = world.gateway.views.length;
+    act(() => {
+      events.emit(world.campaignId, { kind: 'board', boardId: A, version: 0 });
+      events.emit(world.campaignId, { kind: 'board', boardId: A, version: 1 });
+      events.emit(world.campaignId, { kind: 'rolls' });
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(world.gateway.views).toHaveLength(before);
+  });
+
+  test('a new board shows up as soon as the table says boards changed', async () => {
+    const events = createFakeTableEvents();
+    const world = await tableWorld('gm', [cripta, bosque]);
+    world.gateway.setBoards([
+      { id: A, name: 'La cripta', version: 7, createdAt: '', active: true },
+    ]);
+    open(world, { tableEvents: events });
+    await screen.findByRole('application');
+    const lists = world.gateway.lists;
+    world.gateway.setBoards([
+      { id: A, name: 'La cripta', version: 7, createdAt: '', active: true },
+      { id: B, name: 'El bosque', version: 1, createdAt: '', active: false },
+    ]);
+    act(() => events.emit(world.campaignId, { kind: 'boards' }));
+    expect(await screen.findByRole('combobox', { name: 'Tablero' })).toBeTruthy();
+    expect(world.gateway.lists).toBeGreaterThan(lists);
+  });
+
+  test('a board that is not in the list asks for the list again, one that is does not', async () => {
+    const events = createFakeTableEvents();
+    const world = await tableWorld('gm', [cripta]);
+    open(world, { tableEvents: events });
+    await screen.findByRole('application');
+    const lists = world.gateway.lists;
+    act(() => events.emit(world.campaignId, { kind: 'board', boardId: A, version: 50 }));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(world.gateway.lists).toBe(lists);
+    act(() => events.emit(world.campaignId, { kind: 'board', boardId: B, version: 1 }));
+    await waitFor(() => expect(world.gateway.lists).toBe(lists + 1));
+  });
+
+  test('a table whose list could not be read is asked again when the table says boards changed', async () => {
+    const events = createFakeTableEvents();
+    const world = await tableWorld('gm', [cripta]);
+    world.gateway.failList({ ok: false, error: 'network' });
+    open(world, { tableEvents: events });
+    expect(await screen.findByText(NETWORK_MESSAGE)).toBeTruthy();
+    world.gateway.failList(null);
+    act(() => events.emit(world.campaignId, { kind: 'boards' }));
+    expect(await screen.findByRole('application')).toBeTruthy();
+  });
+
+  test('a board still being opened is asked for again when the table says it moved', async () => {
+    const events = createFakeTableEvents();
+    const world = await tableWorld('gm', [cripta]);
+    const pending = world.gateway.holdViews();
+    open(world, { tableEvents: events });
+    await waitFor(() => expect(pending).toHaveLength(1));
+    act(() => events.emit(world.campaignId, { kind: 'board', boardId: A, version: 1 }));
+    await waitFor(() => expect(pending).toHaveLength(2));
   });
 });

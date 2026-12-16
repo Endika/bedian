@@ -13,6 +13,7 @@ import type { DossierRepository } from '../application/campaign/dossier/DossierR
 import type { CharacterRepository } from '../application/character/CharacterRepository';
 import type { DiceGateway } from '../application/dice/DiceGateway';
 import type { GameLogGateway } from '../application/gamelog/GameLogGateway';
+import type { TableEvents } from '../application/table/TableEvents';
 
 function noop(): void {}
 
@@ -187,4 +188,8 @@ export function createUnconfiguredAssets(): AssetGateway {
     signUrls: async () => UNAVAILABLE,
     exportMine: async () => UNAVAILABLE,
   };
+}
+
+export function createUnconfiguredTableEvents(): TableEvents {
+  return { watch: () => noop };
 }
