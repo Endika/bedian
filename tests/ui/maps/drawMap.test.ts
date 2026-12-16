@@ -6,7 +6,7 @@ import {
   paintTerrain,
 } from '../../../src/application/board/editor/EditorCommand';
 import { fogShadeOf } from '../../../src/application/board/table/fogShade';
-import type { Edge, GridMap } from '../../../src/domain/board/GridMap';
+import type { Edge, GridMap, Material } from '../../../src/domain/board/GridMap';
 import {
   backingRatio,
   doorBadge,
@@ -348,6 +348,69 @@ describe('terrain', () => {
     const calls = terrainCalls(marked('water'));
     expect(strokes(calls)).toHaveLength(1);
     expect(calls.filter((c) => c.name === 'fill')).toHaveLength(3);
+  });
+});
+
+describe('a material on the floor', () => {
+  const deep = () => {
+    const map = paintTerrain(blankMap(5, 5), { x: 1, y: 2 }, 'water', 1);
+    return draw({ ...map, floor: map.floor.map((m, i) => (i === 11 ? 'deep' : m)) });
+  };
+
+  test('takes the place of the texture of the terrain on its cell', () => {
+    const calls = deep();
+    const fills = calls.filter((c) => c.name === 'fill').map((c) => c.fillStyle);
+    expect(fills).toContain('floor-deep');
+    const water = calls.findIndex((c) => c.name === 'fill' && c.fillStyle === 'tex-water');
+    expect(calls.slice(0, water).filter((c) => c.name === 'rect')).toHaveLength(1);
+    expect(calls.slice(water - 4, water).some((c) => c.name === 'rect')).toBe(false);
+  });
+
+  test('is drawn after the textures of the terrain and before the marks of the terrain', () => {
+    const calls = deep();
+    const at = (match: (c: Call) => boolean) => calls.findIndex(match);
+    const rock = at((c) => c.name === 'fill' && c.fillStyle === 'tex-impassable');
+    const floor = at((c) => c.name === 'fill' && c.fillStyle === 'floor-deep');
+    const mark = at((c) => c.name === 'stroke' && c.strokeStyle === 'waterDetail');
+    expect(rock).toBeGreaterThan(-1);
+    expect(floor).toBeGreaterThan(rock);
+    expect(mark).toBeGreaterThan(floor);
+  });
+
+  test('keeps the mark of its terrain, so the rule reads without colour', () => {
+    expect(
+      deep().filter((c) => c.name === 'stroke' && c.strokeStyle === 'waterDetail'),
+    ).toHaveLength(1);
+  });
+});
+
+describe('the hatching of difficult terrain over a material', () => {
+  const marks = (material: Material | null) => {
+    const map = paintTerrain(blankMap(5, 5), { x: 1, y: 2 }, 'difficult', 3);
+    const painted = { ...map, floor: map.floor.map((m, i) => (i === 11 ? material : m)) };
+    const calls = draw(painted).filter(
+      (c) => c.name === 'stroke' && c.strokeStyle === 'difficultDetail',
+    );
+    return calls.map((c) => c.alpha);
+  };
+
+  test('is as strong as ever on bare ground and on materials that do not look slow', () => {
+    expect(marks(null)).toStrictEqual([1]);
+    expect(marks('mud')).toStrictEqual([1]);
+    expect(marks('grass')).toStrictEqual([1]);
+  });
+
+  test('is a hint over ice, snow and shallow water, and the rest of the cells keep it whole', () => {
+    for (const material of ['ice', 'snow', 'shallow'] as const) {
+      expect(marks(material), material).toStrictEqual([1, 0.3]);
+    }
+  });
+
+  test('is left alone over the cells with another terrain', () => {
+    const map = paintTerrain(blankMap(5, 5), { x: 1, y: 2 }, 'water', 1);
+    const calls = draw({ ...map, floor: map.floor.map((m, i) => (i === 11 ? 'ice' : m)) });
+    const water = calls.filter((c) => c.name === 'stroke' && c.strokeStyle === 'waterDetail');
+    expect(water.map((c) => c.alpha)).toStrictEqual([1]);
   });
 });
 

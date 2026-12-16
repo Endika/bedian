@@ -78,6 +78,18 @@ export function recordingContext(
       calls.push(record('createPattern', [image]));
       return options.patterns === false ? null : { pattern: image };
     },
+    createLinearGradient(...args: number[]) {
+      const gradient: FakeGradient = {
+        kind: 'gradient',
+        args,
+        stops: [],
+        addColorStop(offset: number, color: string) {
+          gradient.stops.push([offset, color]);
+        },
+      } as FakeGradient;
+      calls.push(record('createLinearGradient', args));
+      return gradient as never;
+    },
     createRadialGradient(...args: number[]) {
       const gradient: FakeGradient = {
         kind: 'gradient',
@@ -177,4 +189,8 @@ export const TEXTURES = {
   difficult: 'tex-difficult',
   water: 'tex-water',
   impassable: 'tex-impassable',
+  floor: {
+    paint: (material: string) => `floor-${material}`,
+    tint: (material: string) => `tint-${material}`,
+  },
 };
