@@ -4,6 +4,7 @@ import { SIZE_CATEGORIES, TOKEN_SIDES } from '../../domain/board/GridMap';
 import {
   boolean,
   integer,
+  isObject,
   list,
   literal,
   Mismatch,
@@ -138,8 +139,8 @@ export const activatedBoardFromJson = (raw: unknown): ActivatedBoard | null =>
 
 /** Read loosely, as the answer is new: more fields than these are ignored and a missing `created` is read as no. */
 const wentToMap: Parser<WentToMap> = (value) => {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Mismatch();
-  const { boardId, created } = value as Record<string, unknown>;
+  if (!isObject(value)) throw new Mismatch();
+  const { boardId, created } = value;
   return { boardId: string(boardId), created: created === true };
 };
 

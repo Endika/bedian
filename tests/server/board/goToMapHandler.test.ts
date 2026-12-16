@@ -18,7 +18,7 @@ const OTHER_MAP = 'e0000000-0000-4000-8000-000000000002';
 function setup() {
   const store = table();
   const activator = createFakeActivator();
-  const creator = createFakeBoardCreator([CAMPAIGN]);
+  const creator = createFakeBoardCreator([CAMPAIGN, 'c0000000-0000-4000-8000-0000000000bb']);
   const library = createFakeMapLibrary();
   library.add('gm', MAP, openMap(8, 8), 'Cripta');
   library.add('gm', OTHER_MAP, openMap(6, 6), 'Puente');
@@ -90,6 +90,22 @@ describe('going to the map of a place', () => {
     const reply = await go('gm');
     expect(creator.made).toHaveLength(2);
     expect(reply).toMatchObject({ ok: true, boardId: creator.made[1]?.id, created: true });
+  });
+
+  test('a board of another campaign made from the same map is not reused', async () => {
+    const { creator, go } = setup();
+    await creator.create({
+      campaignId: 'c0000000-0000-4000-8000-0000000000bb',
+      name: 'Ajena',
+      whole: openMap(8, 8),
+      shown: openMap(8, 8),
+      tokens: [],
+      explored: emptyFog(8, 8),
+      sourceMapId: MAP,
+    });
+    const reply = await go('gm');
+    expect(reply).toMatchObject({ ok: true, created: true });
+    expect(creator.made).toHaveLength(2);
   });
 
   test('a player, or a stranger, is told the campaign is not there and nothing is made', async () => {

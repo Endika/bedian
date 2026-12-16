@@ -121,13 +121,13 @@ reset role;
 
 select ok(
   (select prosecdef and proconfig = array['search_path=""']
-     from pg_proc where oid = 'public.board_create(uuid, text, int, jsonb, jsonb, uuid, jsonb, text)'::regprocedure),
+     from pg_proc where oid = 'public.board_create(uuid, text, int, jsonb, jsonb, uuid, jsonb, text, uuid)'::regprocedure),
   'board_create runs as its owner with an empty search path'
 );
 select ok(
-  has_function_privilege('service_role', 'public.board_create(uuid, text, int, jsonb, jsonb, uuid, jsonb, text)', 'execute')
-    and not has_function_privilege('authenticated', 'public.board_create(uuid, text, int, jsonb, jsonb, uuid, jsonb, text)', 'execute')
-    and not has_function_privilege('anon', 'public.board_create(uuid, text, int, jsonb, jsonb, uuid, jsonb, text)', 'execute'),
+  has_function_privilege('service_role', 'public.board_create(uuid, text, int, jsonb, jsonb, uuid, jsonb, text, uuid)', 'execute')
+    and not has_function_privilege('authenticated', 'public.board_create(uuid, text, int, jsonb, jsonb, uuid, jsonb, text, uuid)', 'execute')
+    and not has_function_privilege('anon', 'public.board_create(uuid, text, int, jsonb, jsonb, uuid, jsonb, text, uuid)', 'execute'),
   'only the service role makes boards'
 );
 
