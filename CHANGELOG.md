@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.116.0](https://github.com/Endika/bedian/compare/v0.115.0...v0.116.0) (2026-12-16)
+
+
+### Features
+
+* let a token show the group another face ([9fbc957](https://github.com/Endika/bedian/commit/9fbc957bbcbd6f7a758802d2dfaeda6811a72863))
+* let the game master make illusory copies of a token ([4cc18a8](https://github.com/Endika/bedian/commit/4cc18a8a34e46bf713dfb74dae36ce466919c7b1))
+* let the game master place the cast characters on the board ([2d26f36](https://github.com/Endika/bedian/commit/2d26f36adbf5bb6a2dbe480cfd6647cfda9642ce))
+
 ## [0.115.0](https://github.com/Endika/bedian/compare/v0.114.1...v0.115.0) (2026-12-15)
 
 
