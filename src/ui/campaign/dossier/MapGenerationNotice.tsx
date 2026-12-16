@@ -1,4 +1,7 @@
-import { RETRY_SAVE_LABEL } from '../../../application/campaign/dossier/placeMapMessages';
+import {
+  DISCARD_MAP_LABEL,
+  RETRY_SAVE_LABEL,
+} from '../../../application/campaign/dossier/placeMapMessages';
 import {
   flourishAt,
   MAP_FLOURISHES,
@@ -14,6 +17,7 @@ type Props = {
   unsaved: boolean;
   onCancel(): void;
   onRetry(): void;
+  onDiscard(): void;
 };
 
 /** What the screen shows besides its status line while the AI draws a map: the wait, and why it stopped if it failed. */
@@ -24,6 +28,7 @@ export function MapGenerationNotice({
   unsaved,
   onCancel,
   onRetry,
+  onDiscard,
 }: Props) {
   return (
     <div class="dossier-map-notice">
@@ -49,9 +54,24 @@ export function MapGenerationNotice({
         </p>
       ) : null}
       {unsaved ? (
-        <button id="dossier-map-retry" class="button button-quiet" type="button" onClick={onRetry}>
-          {RETRY_SAVE_LABEL}
-        </button>
+        <div class="dossier-actions">
+          <button
+            id="dossier-map-retry"
+            class="button button-quiet"
+            type="button"
+            onClick={onRetry}
+          >
+            {RETRY_SAVE_LABEL}
+          </button>
+          <button
+            id="dossier-map-discard"
+            class="button button-quiet"
+            type="button"
+            onClick={onDiscard}
+          >
+            {DISCARD_MAP_LABEL}
+          </button>
+        </div>
       ) : null}
     </div>
   );

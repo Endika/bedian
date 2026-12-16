@@ -17,7 +17,7 @@ export const CANCELLED_MESSAGE =
 export type MapNotice = { kind: 'failed' | 'cancelled'; text: string };
 
 /** A map the AI drew that the library has not kept yet. */
-type Unsaved = { placeId: string; id: string; generated: GeneratedMap };
+type Unsaved = { placeId: string; placeName: string; id: string; generated: GeneratedMap };
 
 type Handlers = {
   /** The map is in the library: it belongs to `placeId`. */
@@ -82,7 +82,8 @@ export function useMapGeneration(campaignId: string, shelf: Shelf, { onMade, onS
     const { name, map } = pending.generated;
     const stored = await maps.create({ id: pending.id, name, map });
     if (!stored.ok) {
-      if (end(mine, unsavedMapMessage(mapErrorMessage(stored.error)))) setUnsaved(pending);
+      if (end(mine, unsavedMapMessage(pending.placeName, mapErrorMessage(stored.error))))
+        setUnsaved(pending);
       return;
     }
     const saved: MapSummary = {
@@ -118,8 +119,8 @@ export function useMapGeneration(campaignId: string, shelf: Shelf, { onMade, onS
     /** Whether a map was drawn that the library has not kept. */
     unsaved: unsaved !== null,
     say: (text: string) => setNotice({ kind: 'failed', text }),
-    async ask(placeId: string, request: string) {
-      if (current.current !== null) return;
+    async ask(placeId: string, request: string, placeName: string) {
+      if (current.current !== null || unsaved !== null) return;
       const mine = begin(placeId);
       await guarded(mine, async () => {
         const full = await libraryFullMessage(shelf, maps);
@@ -134,13 +135,23 @@ export function useMapGeneration(campaignId: string, shelf: Shelf, { onMade, onS
           end(mine, mapWriterErrorMessage(outcome.failure));
           return;
         }
-        await keep(mine, { placeId, id: crypto.randomUUID(), generated: outcome.value });
+        await keep(mine, {
+          placeId,
+          placeName,
+          id: crypto.randomUUID(),
+          generated: outcome.value,
+        });
       });
     },
     async retrySave() {
       if (current.current !== null || unsaved === null) return;
       const mine = begin(unsaved.placeId);
       await guarded(mine, () => keep(mine, unsaved));
+    },
+    /** Gives up the map that was drawn and could not be kept. */
+    discard() {
+      setUnsaved(null);
+      setNotice(null);
     },
     cancel() {
       current.current = null;

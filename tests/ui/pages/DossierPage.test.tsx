@@ -1460,14 +1460,38 @@ describe('drawing the map of a place', () => {
     fireEvent.click(draw());
     await answerFirst(pending, { ok: true, value: mapOf() });
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'El mapa está dibujado, pero no se ha guardado.',
+      'El mapa de «El pozo» está dibujado, pero no se ha guardado.',
     );
+    expect(draw().getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(draw());
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Hay un mapa dibujado sin guardar: reintenta guardarlo o descártalo antes de generar otro.',
+    );
+    expect(pending).toHaveLength(1);
     refuse = false;
     press('Reintentar guardar el mapa');
     expect(await screen.findByText('Cripta del pantano')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Reintentar guardar el mapa' })).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(pending).toHaveLength(1);
+  });
+
+  test('a map that could not be kept can be given up, and then another can be drawn', async () => {
+    const store = createFakeMapStore().as(USER);
+    const maps = {
+      ...store,
+      create: async () => ({ ok: false, error: 'network' }) as const,
+    } as unknown as MapRepository;
+    const { pending } = await drawing(makeDossier(), { maps });
+    fireEvent.click(draw());
+    await answerFirst(pending, { ok: true, value: mapOf() });
+    await screen.findByRole('button', { name: 'Reintentar guardar el mapa' });
+    press('Descartar el mapa');
+    expect(screen.queryByRole('button', { name: 'Reintentar guardar el mapa' })).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(draw().getAttribute('aria-disabled')).toBeNull();
+    fireEvent.click(draw());
+    await waitFor(() => expect(pending).toHaveLength(2));
   });
 
   test('a place that is gone when the map arrives leaves the map in the library and says so', async () => {
