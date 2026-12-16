@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.125.0](https://github.com/Endika/bedian/compare/v0.124.0...v0.125.0) (2026-12-16)
+
+
+### Features
+
+* **maps:** store a floor material per cell, schema 4 written only when a cell has one ([18d1a46](https://github.com/Endika/bedian/commit/18d1a46f0c9d0b70a8685b8ceece20308ed0cd7b))
+
 ## [0.124.0](https://github.com/Endika/bedian/compare/v0.123.0...v0.124.0) (2026-12-16)
 
 
