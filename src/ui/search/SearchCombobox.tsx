@@ -52,6 +52,7 @@ export function SearchCombobox<T>({
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(NONE);
   const byKeyboard = useRef(false);
+  // textOf only reads the item: a new function each render must not rank again.
   const { shown, total } = useMemo(
     () => rankMatches(items, query, textOf, limit),
     [items, query, limit],
@@ -61,7 +62,7 @@ export function SearchCombobox<T>({
   const optionId = (index: number) => `${id}-option-${index}`;
 
   useEffect(() => {
-    if (listing && byKeyboard.current && active !== NONE) {
+    if (listing && byKeyboard.current) {
       document.getElementById(optionId(active))?.scrollIntoView({ block: 'nearest' });
     }
   });
@@ -76,10 +77,11 @@ export function SearchCombobox<T>({
     setHighlighted(NONE);
     onPick(item);
   };
-  const walk = (step: number) => {
+  const walk = (key: 'ArrowDown' | 'ArrowUp') => {
     byKeyboard.current = true;
-    const from = active === NONE ? (step > 0 ? NONE : shown.length) : active;
-    setHighlighted((from + step + shown.length) % shown.length);
+    const down = key === 'ArrowDown';
+    const from = active === NONE ? (down ? NONE : shown.length) : active;
+    setHighlighted((from + (down ? 1 : -1) + shown.length) % shown.length);
   };
   const press = (key: string) => {
     if (key === 'Enter') {
@@ -92,15 +94,15 @@ export function SearchCombobox<T>({
     }
     if (key !== 'ArrowDown' && key !== 'ArrowUp') return false;
     if (!listing) setOpen(true);
-    else walk(key === 'ArrowDown' ? 1 : -1);
+    else walk(key);
     return true;
   };
 
   return (
     <div class="search-combobox">
       <label for={`${id}-input`}>
-        {label}
-        {hiddenLabel ? <span class="visually-hidden">{` ${hiddenLabel}`}</span> : null}
+        {hiddenLabel ? `${label} ` : label}
+        {hiddenLabel ? <span class="visually-hidden">{hiddenLabel}</span> : null}
       </label>
       <input
         id={`${id}-input`}
@@ -115,6 +117,7 @@ export function SearchCombobox<T>({
         aria-activedescendant={listing && active !== NONE ? optionId(active) : undefined}
         value={query}
         onInput={(event) => {
+          byKeyboard.current = false;
           write(event.currentTarget.value);
           setHighlighted(0);
           setOpen(true);
