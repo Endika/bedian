@@ -39,6 +39,7 @@ export function createFakeDossierStore(options: FakeDossiersOptions): FakeDossie
   const { campaigns } = options;
   const failure = options.failWith ? ({ ok: false, error: options.failWith } as const) : null;
   const rows = new Map<string, DossierRow>();
+  const scenes = new Map<string, string>();
   const calls: string[] = [];
   const now = options.now ?? Date.now;
 
@@ -93,6 +94,23 @@ export function createFakeDossierStore(options: FakeDossiersOptions): FakeDossie
               updatedAt: new Date(now()).toISOString(),
             });
             return { ok: true, value: next };
+          }),
+
+        currentScene: (campaignId) =>
+          call('currentScene', () => ({
+            ok: true,
+            value:
+              campaigns.roleOf(campaignId, userId) === undefined
+                ? null
+                : (scenes.get(campaignId) ?? null),
+          })),
+
+        setCurrentScene: (campaignId, sceneId) =>
+          call('setCurrentScene', () => {
+            if (!gmOf(campaignId)) return FORBIDDEN;
+            if (sceneId === null) scenes.delete(campaignId);
+            else scenes.set(campaignId, sceneId);
+            return { ok: true, value: null };
           }),
 
         exportMine: () =>

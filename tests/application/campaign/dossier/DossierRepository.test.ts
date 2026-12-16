@@ -59,7 +59,15 @@ describe('the fake store', () => {
     expect(await ana.load('c')).toStrictEqual(failed);
     expect(await ana.save('c', makeDossier(), 0)).toStrictEqual(failed);
     expect(await ana.exportMine()).toStrictEqual(failed);
-    expect(store.calls).toStrictEqual(['load:ana', 'save:ana', 'exportMine:ana']);
+    expect(await ana.currentScene('c')).toStrictEqual(failed);
+    expect(await ana.setCurrentScene('c', 's')).toStrictEqual(failed);
+    expect(store.calls).toStrictEqual([
+      'load:ana',
+      'save:ana',
+      'exportMine:ana',
+      'currentScene:ana',
+      'setCurrentScene:ana',
+    ]);
     expect(store.stored()).toStrictEqual([]);
   });
 

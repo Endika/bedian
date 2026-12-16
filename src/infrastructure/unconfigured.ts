@@ -92,6 +92,8 @@ export function createUnconfiguredDossiers(): DossierRepository {
     load: async () => UNAVAILABLE,
     save: async () => UNAVAILABLE,
     exportMine: async () => UNAVAILABLE,
+    currentScene: async () => UNAVAILABLE,
+    setCurrentScene: async () => UNAVAILABLE,
   };
 }
 

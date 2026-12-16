@@ -190,4 +190,6 @@ test('the dossiers adapter answers network to everything', async () => {
   expect(await dossiers.load('c')).toStrictEqual(network);
   expect(await dossiers.save('c', {} as never, 0)).toStrictEqual(network);
   expect(await dossiers.exportMine()).toStrictEqual(network);
+  expect(await dossiers.currentScene('c')).toStrictEqual(network);
+  expect(await dossiers.setCurrentScene('c', null)).toStrictEqual(network);
 });

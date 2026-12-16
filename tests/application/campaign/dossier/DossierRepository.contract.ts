@@ -145,6 +145,30 @@ export function describeDossierRepository(name: string, makeFixture: () => Dossi
       expect(value(await gm.load(campaignId))).toBeNull();
     });
 
+    test('the scene the group is in is none until the gm says, and the gm may change it or clear it', async () => {
+      const { campaignId, gm } = table();
+      expect(value(await gm.currentScene(campaignId))).toBeNull();
+      expect(value(await gm.setCurrentScene(campaignId, 'scene-1'))).toBeNull();
+      expect(value(await gm.currentScene(campaignId))).toBe('scene-1');
+      await gm.setCurrentScene(campaignId, 'scene-2');
+      expect(value(await gm.currentScene(campaignId))).toBe('scene-2');
+      await gm.setCurrentScene(campaignId, null);
+      expect(value(await gm.currentScene(campaignId))).toBeNull();
+    });
+
+    test('a player reads the scene but cannot change it, and someone from outside reads none', async () => {
+      const { fixture, campaignId, gm } = table();
+      await gm.setCurrentScene(campaignId, 'scene-1');
+      const player = fixture.as(PLAYER);
+      expect(value(await player.currentScene(campaignId))).toBe('scene-1');
+      expect(await player.setCurrentScene(campaignId, 'scene-2')).toStrictEqual(fail('forbidden'));
+      expect(await fixture.as(OUTSIDER).setCurrentScene(campaignId, 'scene-2')).toStrictEqual(
+        fail('forbidden'),
+      );
+      expect(value(await fixture.as(OUTSIDER).currentScene(campaignId))).toBeNull();
+      expect(value(await gm.currentScene(campaignId))).toBe('scene-1');
+    });
+
     test('the export holds the dossiers of the campaigns the person runs, and nothing else', async () => {
       const { fixture, campaignId, gm } = table();
       const second = fixture.campaign(GM);

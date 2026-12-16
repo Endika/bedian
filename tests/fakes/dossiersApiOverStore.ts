@@ -30,6 +30,12 @@ export function dossiersApiOverStore(store: FakeDossierStore, userId: string): S
     select: (columns: string) => ({
       eq: (column: string, campaignId: string) => ({
         maybeSingle: async () => {
+          if (table === 'campaigns') {
+            if (columns !== 'current_scene_id' || column !== 'id')
+              throw new Error('unexpected query');
+            const scene = await dossiers.currentScene(campaignId);
+            return reply(scene, scene.ok && { current_scene_id: scene.value });
+          }
           if (
             table !== 'campaign_dossiers' ||
             columns !== 'data, version' ||
@@ -57,6 +63,13 @@ export function dossiersApiOverStore(store: FakeDossierStore, userId: string): S
           args.p_version as number,
         );
         return reply(saved, saved.ok && saved.value);
+      }
+      case 'campaign_set_current_scene': {
+        const set = await dossiers.setCurrentScene(
+          args.p_campaign as string,
+          args.p_scene as string | null,
+        );
+        return reply(set, null);
       }
       case 'export_dossiers': {
         const mine = await dossiers.exportMine();
