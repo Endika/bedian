@@ -488,6 +488,7 @@ describe('what players read of a disguised token', () => {
     const store = createServerBoardStore(api);
     await store.coverToken(BOARD, disguised, 4, SIGHT);
     await store.coverToken(BOARD, { ...disguised, cover: null }, 4, SIGHT);
+    expect(calls.map((call) => call[1])).toStrictEqual(['board_apply_cover', 'board_apply_cover']);
     expect(calls.map((call) => call[2])).toMatchObject([
       {
         p_label: 'La posadera',

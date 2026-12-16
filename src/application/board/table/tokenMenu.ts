@@ -1,5 +1,5 @@
 import type { BoardToken } from '../../../domain/board/BoardToken';
-import { COVER_SIDES, MAX_COPIES } from '../../../domain/board/BoardToken';
+import { COVER_SIDES } from '../../../domain/board/BoardToken';
 import { MAX_LABEL_LENGTH, type TokenSide } from '../../../domain/board/GridMap';
 import type { Seat } from '../../campaign/CampaignSeats';
 import type { PatchTokenRequest } from '../BoardGateway';
@@ -87,7 +87,7 @@ const removeEntry = (token: BoardToken): MenuEntry => ({
 
 /** How many copies to make of a token, as many as the menu offers. */
 export const copiesEntries = (token: BoardToken): MenuEntry[] =>
-  COPY_CHOICES.filter((count) => count <= MAX_COPIES).map((count) => ({
+  COPY_CHOICES.map((count) => ({
     id: `copies-${count}`,
     label: copiesWord(count),
     command: {
@@ -161,7 +161,7 @@ export function coverCommand(
  * always see, and an owner only for one that is. A token that is a copy, or has copies, is only
  * copied again or has its copies taken away, or is removed. Scenery is not copied.
  */
-export function rootEntries(token: BoardToken, tokens: readonly BoardToken[] = []): MenuEntry[] {
+export function rootEntries(token: BoardToken, tokens: readonly BoardToken[]): MenuEntry[] {
   if (isLinked(token, tokens)) return linkedEntries(token);
   if (token.cover) return disguisedEntries(token);
   const party = token.side === 'party';
@@ -240,7 +240,7 @@ export function entriesOf(
   step: MenuStep,
   token: BoardToken,
   people: readonly Person[],
-  tokens: readonly BoardToken[] = [],
+  tokens: readonly BoardToken[],
 ): MenuEntry[] {
   if (typeof step === 'object') {
     if ('cover' in step) return [];

@@ -13,6 +13,7 @@ import {
   sideEntries,
 } from '../../../../src/application/board/table/tokenMenu';
 import type { Seat } from '../../../../src/application/campaign/CampaignSeats';
+import { MAX_COPIES } from '../../../../src/domain/board/BoardToken';
 import { boardToken } from '../../../server/board/boardFixtures';
 
 const foe = (over = {}) => boardToken({ side: 'foe', ownerId: null, label: 'Orco', ...over });
@@ -22,7 +23,7 @@ const labels = (entries: { label: string }[]) => entries.map((entry) => entry.la
 
 describe('the menu of a token', () => {
   test('of a foe hides it, changes its side, renames it and removes it', () => {
-    const entries = rootEntries(foe());
+    const entries = rootEntries(foe(), []);
     expect(ids(entries)).toStrictEqual(['hidden', 'side', 'rename', 'cover', 'copies', 'remove']);
     expect(labels(entries)).toStrictEqual([
       'Ocultar a los jugadores',
@@ -35,12 +36,12 @@ describe('the menu of a token', () => {
   });
 
   test('hides what is shown and shows what is hidden, saying so', () => {
-    expect(rootEntries(foe())[0]?.command).toStrictEqual({
+    expect(rootEntries(foe(), [])[0]?.command).toStrictEqual({
       kind: 'patch',
       patch: { hidden: true },
       done: 'La ficha «Orco» queda oculta a los jugadores.',
     });
-    const shown = rootEntries(foe({ hidden: true }))[0];
+    const shown = rootEntries(foe({ hidden: true }), [])[0];
     expect(shown?.label).toBe('Mostrar a los jugadores');
     expect(shown?.command).toStrictEqual({
       kind: 'patch',
@@ -50,13 +51,13 @@ describe('the menu of a token', () => {
   });
 
   test('of a token of the party cannot hide it and can say who carries it', () => {
-    const entries = rootEntries(ally());
+    const entries = rootEntries(ally(), []);
     expect(ids(entries)).toStrictEqual(['side', 'rename', 'owner', 'copies', 'remove']);
     expect(entries[2]?.label).toBe('Asignar quién la lleva');
   });
 
   test('goes to a step with the first four and takes the token away with the last', () => {
-    const entries = rootEntries(ally());
+    const entries = rootEntries(ally(), []);
     expect(entries.map((entry) => entry.command)).toStrictEqual([
       { kind: 'step', step: 'side' },
       { kind: 'step', step: 'rename' },
@@ -85,7 +86,7 @@ describe('the menu of a token that has copies, or is one', () => {
   });
 
   test('of scenery has no copies', () => {
-    expect(ids(rootEntries(foe({ side: 'ambient' })))).toStrictEqual([
+    expect(ids(rootEntries(foe({ side: 'ambient' }), []))).toStrictEqual([
       'hidden',
       'side',
       'rename',
@@ -101,7 +102,42 @@ describe('the menu of a token that has copies, or is one', () => {
       count: 1,
       done: '«Orco» tiene 1 copia a su lado: solo tú sabes cuál es la real.',
     });
-    expect(entriesOf('copies', foe(), [])).toStrictEqual(entries);
+    expect(entriesOf('copies', foe(), [], [])).toStrictEqual(entries);
+  });
+
+  test('says each entry as the game master reads it, and where it leads', () => {
+    expect(rootEntries(original, [original, twin])).toStrictEqual([
+      { id: 'copies', label: 'Hacer más copias', command: { kind: 'step', step: 'copies' } },
+      {
+        id: 'remove-copies',
+        label: 'Quitar copias',
+        command: { kind: 'removeCopies', done: 'Las copias de «Orco» se desvanecen.' },
+      },
+      {
+        id: 'remove',
+        label: 'Quitar',
+        command: { kind: 'remove', done: 'La ficha «Orco» sale del tablero.' },
+      },
+    ]);
+    expect(rootEntries(foe(), [])).toContainEqual({
+      id: 'copies',
+      label: 'Hacer copias',
+      command: { kind: 'step', step: 'copies' },
+    });
+  });
+
+  test('the copies are asked for by their own ids', () => {
+    expect(ids(copiesEntries(foe()))).toStrictEqual([
+      'copies-1',
+      'copies-2',
+      'copies-3',
+      'copies-4',
+    ]);
+    expect(
+      Math.max(
+        ...copiesEntries(foe()).map(({ command }) => (command.kind === 'copy' ? command.count : 0)),
+      ),
+    ).toBeLessThanOrEqual(MAX_COPIES);
   });
 
   test('a token with no copies among the tokens of the board is an ordinary one', () => {
@@ -115,15 +151,15 @@ describe('the disguise of a token', () => {
   const covered = foe({ cover: { label: 'La posadera', side: 'neutral' } });
 
   test("is offered to a foe or a neutral that is nobody's character, and to nobody else", () => {
-    expect(ids(rootEntries(foe()))).toContain('cover');
-    expect(ids(rootEntries(foe({ side: 'neutral' })))).toContain('cover');
-    expect(ids(rootEntries(ally()))).not.toContain('cover');
-    expect(ids(rootEntries(foe({ side: 'ambient' })))).not.toContain('cover');
-    expect(ids(rootEntries(foe({ characterId: 'c1' })))).not.toContain('cover');
+    expect(ids(rootEntries(foe(), []))).toContain('cover');
+    expect(ids(rootEntries(foe({ side: 'neutral' }), []))).toContain('cover');
+    expect(ids(rootEntries(ally(), []))).not.toContain('cover');
+    expect(ids(rootEntries(foe({ side: 'ambient' }), []))).not.toContain('cover');
+    expect(ids(rootEntries(foe({ characterId: 'c1' }), []))).not.toContain('cover');
   });
 
   test('of a disguised token is changed or taken off, not renamed or given another side', () => {
-    const entries = rootEntries(covered);
+    const entries = rootEntries(covered, []);
     expect(ids(entries)).toStrictEqual(['hidden', 'cover', 'reveal', 'remove']);
     expect(entries[2]).toMatchObject({
       label: 'Revelar',
@@ -131,16 +167,33 @@ describe('the disguise of a token', () => {
     });
   });
 
+  test('offers to disguise what is not disguised, and to change the disguise of what is', () => {
+    expect(rootEntries(foe(), [])).toContainEqual({
+      id: 'cover',
+      label: 'Disfrazar',
+      command: { kind: 'step', step: 'cover' },
+    });
+    expect(rootEntries(covered, [])[1]).toStrictEqual({
+      id: 'cover',
+      label: 'Cambiar disfraz',
+      command: { kind: 'step', step: 'cover' },
+    });
+  });
+
+  test('the sides of a disguise are chosen by their own ids', () => {
+    expect(ids(entriesOf('cover', foe(), [], []))).toStrictEqual(['cover-foe', 'cover-neutral']);
+  });
+
   test('first asks which side the group will take the token for, then for a name', () => {
-    expect(labels(entriesOf('cover', foe(), []))).toStrictEqual([
+    expect(labels(entriesOf('cover', foe(), [], []))).toStrictEqual([
       'Que parezca hostil',
       'Que parezca neutral',
     ]);
-    expect(entriesOf('cover', foe(), [])[1]?.command).toStrictEqual({
+    expect(entriesOf('cover', foe(), [], [])[1]?.command).toStrictEqual({
       kind: 'step',
       step: { cover: 'neutral' },
     });
-    expect(entriesOf({ cover: 'neutral' }, foe(), [])).toStrictEqual([]);
+    expect(entriesOf({ cover: 'neutral' }, foe(), [], [])).toStrictEqual([]);
     expect(asksName({ cover: 'foe' })).toBe(true);
     expect(asksName('rename')).toBe(true);
     expect(asksName('root')).toBe(false);
@@ -228,7 +281,7 @@ describe('a token of the party that somebody carries', () => {
   });
 
   test('is changed on confirming, or left as it is on cancelling', () => {
-    expect(entriesOf({ leave: 'foe' }, carried(), [])).toStrictEqual([
+    expect(entriesOf({ leave: 'foe' }, carried(), [], [])).toStrictEqual([
       {
         id: 'leave-confirm',
         label: 'Cambiar',
@@ -300,13 +353,13 @@ describe('the entries of each step', () => {
   const people = () => [{ userId: 'u1', label: 'Ana' }];
 
   test('are those of the step', () => {
-    expect(ids(entriesOf('root', foe(), people()))).toStrictEqual(ids(rootEntries(foe())));
-    expect(ids(entriesOf('side', foe(), people()))).toStrictEqual(ids(sideEntries(foe())));
-    expect(ids(entriesOf('owner', ally(), people()))).toStrictEqual(['owner-u1']);
+    expect(ids(entriesOf('root', foe(), people(), []))).toStrictEqual(ids(rootEntries(foe(), [])));
+    expect(ids(entriesOf('side', foe(), people(), []))).toStrictEqual(ids(sideEntries(foe())));
+    expect(ids(entriesOf('owner', ally(), people(), []))).toStrictEqual(['owner-u1']);
   });
 
   test('are none for renaming, which asks for a name', () => {
-    expect(entriesOf('rename', foe(), people())).toStrictEqual([]);
+    expect(entriesOf('rename', foe(), people(), [])).toStrictEqual([]);
   });
 });
 

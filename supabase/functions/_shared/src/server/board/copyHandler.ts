@@ -73,7 +73,6 @@ export function createCopyHandler({ store, roles, visionFor, newId }: CopyHandle
         x: cell.x,
         y: cell.y,
         copyOf: original.id,
-        visibleToParty: false,
       }),
     );
     const { tokens, sight } = observe(board.map, [...board.tokens, ...copies], vision);

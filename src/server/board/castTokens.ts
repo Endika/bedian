@@ -47,8 +47,10 @@ export async function readyTokens(
   wanted: readonly WantedToken[],
   ignoring: readonly string[],
 ): Promise<{ ok: true; tokens: ReadyToken[] } | { ok: false; error: CastTokensError }> {
+  const plain = wanted.filter((token): token is NewToken => !isCastToken(token));
+  if (plain.length === wanted.length) return { ok: true, tokens: plain.map(ordinary) };
   const asked = wanted.filter(isCastToken).map(({ characterId }) => characterId);
-  const cast = asked.length === 0 ? [] : await roster.castOf(board.campaignId, asked);
+  const cast = await roster.castOf(board.campaignId, asked);
   const standing = new Set(
     board.tokens
       .filter(({ id, copyOf }) => copyOf === null && !ignoring.includes(id))

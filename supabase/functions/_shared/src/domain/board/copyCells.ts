@@ -5,19 +5,23 @@ import type { GridMap, MapToken } from './GridMap.ts';
 
 type Occupant = Pick<MapToken, 'x' | 'y' | 'size'>;
 
+const chebyshev = (dx: number, dy: number): number => Math.max(Math.abs(dx), Math.abs(dy));
 const distanceSquared = (dx: number, dy: number): number => dx * dx + dy * dy;
 
-/** The offsets at the same distance in squares from a cell, nearest first and then from the top left. */
-function ring(distance: number): Cell[] {
-  const offsets: Cell[] = [];
-  for (let dy = -distance; dy <= distance; dy++) {
-    for (let dx = -distance; dx <= distance; dx++) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) === distance) offsets.push({ x: dx, y: dy });
-    }
-  }
-  return offsets.sort(
-    (a, b) => distanceSquared(a.x, a.y) - distanceSquared(b.x, b.y) || a.y - b.y || a.x - b.x,
-  );
+/** Every cell of the map, the ring around `origin` nearest first and in it the nearest, then from the top left. */
+function cellsNear(map: GridMap, origin: Cell): Cell[] {
+  const cells = Array.from({ length: map.width * map.height }, (_, i) => ({
+    x: i % map.width,
+    y: Math.floor(i / map.width),
+  }));
+  const from = ({ x, y }: Cell) => ({ dx: x - origin.x, dy: y - origin.y });
+  return cells.sort((a, b) => {
+    const [near, far] = [from(a), from(b)];
+    return (
+      chebyshev(near.dx, near.dy) - chebyshev(far.dx, far.dy) ||
+      distanceSquared(near.dx, near.dy) - distanceSquared(far.dx, far.dy)
+    );
+  });
 }
 
 /**
@@ -32,15 +36,10 @@ export function freeCellsAround(
   count: number,
 ): Cell[] | null {
   const chosen: Cell[] = [];
-  const reach = Math.max(map.width, map.height);
-  for (let distance = 1; distance <= reach && chosen.length < count; distance++) {
-    for (const offset of ring(distance)) {
-      const cell = { x: origin.x + offset.x, y: origin.y + offset.y };
-      const taken = [...others, ...chosen.map((at) => ({ ...at, size }))];
-      if (chosen.length < count && refusalToPlace(map, taken, size, cell) === null) {
-        chosen.push(cell);
-      }
-    }
+  for (const cell of cellsNear(map, origin)) {
+    if (chosen.length === count) break;
+    const taken = [...others, ...chosen.map((at) => ({ ...at, size }))];
+    if (refusalToPlace(map, taken, size, cell) === null) chosen.push(cell);
   }
   return chosen.length === count ? chosen : null;
 }
