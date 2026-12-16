@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.117.0](https://github.com/Endika/bedian/compare/v0.116.0...v0.117.0) (2026-12-16)
+
+
+### Features
+
+* let the game master ask the AI for a map of a place ([6ef4884](https://github.com/Endika/bedian/commit/6ef4884d0197d62d27f6c166d08de725f89b5dd1))
+
+
+### Bug Fixes
+
+* name the character, not the account, in the rolls the game master reads ([a5e6a99](https://github.com/Endika/bedian/commit/a5e6a994312a495d9aa00a867d8ab1a955de413e))
+
 ## [0.116.0](https://github.com/Endika/bedian/compare/v0.115.0...v0.116.0) (2026-12-16)
 
 
