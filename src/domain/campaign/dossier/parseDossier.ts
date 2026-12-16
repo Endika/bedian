@@ -48,12 +48,22 @@ export type DossierIssueReason =
   | 'too_many'
   | 'bad_id'
   | 'repeated_id'
+  | 'bad_count'
   | 'too_big';
 
 /** The first thing wrong, with where it is: `title`, or `npcs[2].name`. */
 export type DossierIssue = { path: string; reason: DossierIssueReason };
 
-export type DossierParse = { ok: true; dossier: Dossier } | { ok: false; issue: DossierIssue };
+/** `cleaned` are the paths of the links to places that are not in the dossier, which were dropped. */
+export type DossierParse =
+  | { ok: true; dossier: Dossier; cleaned: readonly string[] }
+  | { ok: false; issue: DossierIssue };
+
+/** How many places a scene has, and how many kinds of creature an encounter. */
+export const MAX_LINKED = 12;
+const MAX_FOE_COUNT = 20;
+const MAX_MONSTER_ID = 64;
+const MONSTER_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const NOT_BLANK = /\S/;
@@ -81,10 +91,67 @@ function readText(value: unknown, bounds: Bounds, path: string) {
   return { ok: true, value: text } as const;
 }
 
+type Read = { ok: true; value: unknown } | ReturnType<typeof bad>;
+
+/** A link that may be missing, which reads as none. */
+function readLink(value: unknown, path: string): Read {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  return isDossierId(value) ? { ok: true, value } : bad(path, 'bad_id');
+}
+
+function readIds(value: unknown, path: string): Read {
+  if (value === undefined) return { ok: true, value: [] };
+  if (!Array.isArray(value)) return bad(path, 'not_a_list');
+  if (value.length > MAX_LINKED) return bad(path, 'too_many');
+  const seen = new Set<unknown>();
+  for (const [index, id] of value.entries()) {
+    if (!isDossierId(id)) return bad(`${path}[${index}]`, 'bad_id');
+    if (seen.has(id)) return bad(`${path}[${index}]`, 'repeated_id');
+    seen.add(id);
+  }
+  return { ok: true, value: [...value] };
+}
+
+function readFoes(value: unknown, path: string): Read {
+  if (value === undefined) return { ok: true, value: [] };
+  if (!Array.isArray(value)) return bad(path, 'not_a_list');
+  if (value.length > MAX_LINKED) return bad(path, 'too_many');
+  const seen = new Set<unknown>();
+  const foes: { monsterId: string; count: number }[] = [];
+  for (const [index, foe] of value.entries()) {
+    const at = `${path}[${index}]`;
+    if (!isRecord(foe)) return bad(at, 'not_an_object');
+    const { monsterId, count } = foe;
+    if (
+      typeof monsterId !== 'string' ||
+      monsterId.length > MAX_MONSTER_ID ||
+      !MONSTER_ID.test(monsterId)
+    ) {
+      return bad(`${at}.monsterId`, 'bad_id');
+    }
+    if (seen.has(monsterId)) return bad(`${at}.monsterId`, 'repeated_id');
+    seen.add(monsterId);
+    if (!Number.isInteger(count) || (count as number) < 1 || (count as number) > MAX_FOE_COUNT) {
+      return bad(`${at}.count`, 'bad_count');
+    }
+    foes.push({ monsterId, count: count as number });
+  }
+  return { ok: true, value: foes };
+}
+
+/** The links of each section, by field. Every one may be missing. */
+const LINKS: Readonly<
+  Record<string, Readonly<Record<string, (value: unknown, path: string) => Read>>>
+> = {
+  scenes: { placeIds: readIds },
+  places: { mapId: readLink },
+  encounters: { placeId: readLink, foeList: readFoes },
+};
+
 function readItems(value: unknown, section: Section, name: string) {
   if (!Array.isArray(value)) return bad(name, 'not_a_list');
   if (value.length > section.max) return bad(name, 'too_many');
-  const items: Record<string, string>[] = [];
+  const items: Record<string, unknown>[] = [];
   const ids = new Set<string>();
   for (const [index, entry] of value.entries()) {
     const at = `${name}[${index}]`;
@@ -92,9 +159,14 @@ function readItems(value: unknown, section: Section, name: string) {
     if (!isDossierId(entry.id)) return bad(`${at}.id`, 'bad_id');
     if (ids.has(entry.id)) return bad(`${at}.id`, 'repeated_id');
     ids.add(entry.id);
-    const item: Record<string, string> = { id: entry.id };
+    const item: Record<string, unknown> = { id: entry.id };
     for (const [field, bounds] of Object.entries(section.fields)) {
       const read = readText(entry[field], bounds, `${at}.${field}`);
+      if (!read.ok) return read;
+      item[field] = read.value;
+    }
+    for (const [field, readLinkField] of Object.entries(LINKS[name] ?? {})) {
+      const read = readLinkField(entry[field], `${at}.${field}`);
       if (!read.ok) return read;
       item[field] = read.value;
     }
@@ -104,9 +176,33 @@ function readItems(value: unknown, section: Section, name: string) {
 }
 
 /**
+ * Takes out the links to places that are not in the dossier, as one that was deleted leaves them,
+ * and tells where they were, by the paths of the original.
+ */
+export function dropDanglingLinks(dossier: Dossier): { dossier: Dossier; cleaned: string[] } {
+  const known = new Set(dossier.places.map((place) => place.id));
+  const cleaned: string[] = [];
+  const encounters = dossier.encounters.map((encounter, index) => {
+    if (encounter.placeId === null || known.has(encounter.placeId)) return encounter;
+    cleaned.push(`encounters[${index}].placeId`);
+    return { ...encounter, placeId: null };
+  });
+  const scenes = dossier.scenes.map((scene, index) => ({
+    ...scene,
+    placeIds: scene.placeIds.filter((id, at) => {
+      if (known.has(id)) return true;
+      cleaned.push(`scenes[${index}].placeIds[${at}]`);
+      return false;
+    }),
+  }));
+  return { dossier: { ...dossier, scenes, encounters }, cleaned };
+}
+
+/**
  * Checks what came from a person or from the database and gives the dossier cleaned: a tab becomes
  * a space, the characters `isCleanText` refuses go (new lines stay in the texts that may have them)
- * and the spaces around every text are trimmed. Fields it does not know are left out.
+ * and the spaces around every text are trimmed. Fields it does not know are left out; the links
+ * that are missing read as none, and the ones to a place that is not there are dropped (`cleaned`).
  */
 export function parseDossier(input: unknown): DossierParse {
   if (!isRecord(input)) return bad('', 'not_an_object');
@@ -126,8 +222,9 @@ export function parseDossier(input: unknown): DossierParse {
     if (!items.ok) return items;
     dossier[name] = items.value;
   }
-  if (encoder.encode(JSON.stringify(dossier)).length > MAX_DOSSIER_BYTES) {
+  const { dossier: linked, cleaned } = dropDanglingLinks(dossier as Dossier);
+  if (encoder.encode(JSON.stringify(linked)).length > MAX_DOSSIER_BYTES) {
     return bad('', 'too_big');
   }
-  return { ok: true, dossier: dossier as Dossier };
+  return { ok: true, dossier: linked, cleaned };
 }

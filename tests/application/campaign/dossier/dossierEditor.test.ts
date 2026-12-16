@@ -16,9 +16,9 @@ const withThree = () =>
   startEditing(
     makeDossier({
       scenes: [
-        { id: id(10), title: 'Uno', summary: 'a' },
-        { id: id(11), title: 'Dos', summary: 'b' },
-        { id: id(12), title: 'Tres', summary: 'c' },
+        { id: id(10), title: 'Uno', summary: 'a', placeIds: [] },
+        { id: id(11), title: 'Dos', summary: 'b', placeIds: [] },
+        { id: id(12), title: 'Tres', summary: 'c', placeIds: [] },
       ],
     }),
   );
@@ -111,8 +111,8 @@ describe('edit-general', () => {
 
 describe('add', () => {
   const blank = {
-    scenes: { id: NEW_ID, title: '', summary: '' },
-    places: { id: NEW_ID, name: '', description: '', secret: '' },
+    scenes: { id: NEW_ID, title: '', summary: '', placeIds: [] },
+    places: { id: NEW_ID, name: '', description: '', secret: '', mapId: null },
     npcs: {
       id: NEW_ID,
       name: '',
@@ -121,7 +121,15 @@ describe('add', () => {
       goal: '',
       secret: '',
     },
-    encounters: { id: NEW_ID, title: '', where: '', foes: '', notes: '' },
+    encounters: {
+      id: NEW_ID,
+      title: '',
+      where: '',
+      foes: '',
+      notes: '',
+      placeId: null,
+      foeList: [],
+    },
     treasures: { id: NEW_ID, name: '', where: '', notes: '' },
     secrets: { id: NEW_ID, text: '', revealWhen: '' },
   };
@@ -155,10 +163,41 @@ describe('edit', () => {
       value: 'Segunda',
     });
     expect(after.draft.scenes).toEqual([
-      { id: id(10), title: 'Uno', summary: 'a' },
-      { id: id(11), title: 'Segunda', summary: 'b' },
-      { id: id(12), title: 'Tres', summary: 'c' },
+      { id: id(10), title: 'Uno', summary: 'a', placeIds: [] },
+      { id: id(11), title: 'Segunda', summary: 'b', placeIds: [] },
+      { id: id(12), title: 'Tres', summary: 'c', placeIds: [] },
     ]);
+  });
+
+  test('keeps the links of the item whose text changes', () => {
+    const linked = makeDossier({
+      places: [{ id: id(20), name: 'El pozo', description: '', secret: '', mapId: id(90) }],
+      encounters: [
+        {
+          id: id(21),
+          title: 'Ratas',
+          where: '',
+          foes: '',
+          notes: '',
+          placeId: id(20),
+          foeList: [{ monsterId: 'giant-rat', count: 3 }],
+        },
+      ],
+      scenes: [{ id: id(22), title: 'Entrada', summary: '', placeIds: [id(20)] }],
+    });
+    const edited = (section: 'places' | 'encounters' | 'scenes', at: number, field: string) =>
+      run(startEditing(linked), {
+        type: 'edit',
+        section,
+        id: id(at),
+        field,
+        value: 'X',
+      } as EditorAction).draft;
+    expect(edited('places', 20, 'name').places).toEqual([{ ...linked.places[0], name: 'X' }]);
+    expect(edited('encounters', 21, 'title').encounters).toEqual([
+      { ...linked.encounters[0], title: 'X' },
+    ]);
+    expect(edited('scenes', 22, 'title').scenes).toEqual([{ ...linked.scenes[0], title: 'X' }]);
   });
 
   test('an id that is not there changes nothing', () => {

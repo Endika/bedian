@@ -28,15 +28,33 @@ export const INPUT = {
 export const draft = (overrides: Partial<Dossier> = {}): Dossier =>
   makeDossier({
     encounters: [
-      { id: id(11), title: 'Ranas', where: 'El pozo', foes: '3 × Rana gigante', notes: 'Huyen.' },
+      {
+        id: id(11),
+        title: 'Ranas',
+        where: 'El pozo',
+        foes: '3 × Rana gigante',
+        notes: 'Huyen.',
+        placeId: null,
+        foeList: [],
+      },
       {
         id: id(12),
         title: 'El cruce',
         where: 'El río',
         foes: '1 × Cocodrilo; 2 × Rata',
         notes: 'Acechan.',
+        placeId: null,
+        foeList: [],
       },
-      { id: id(13), title: 'La charla', where: 'La choza', foes: '', notes: 'Sin lucha.' },
+      {
+        id: id(13),
+        title: 'La charla',
+        where: 'La choza',
+        foes: '',
+        notes: 'Sin lucha.',
+        placeId: null,
+        foeList: [],
+      },
     ],
     ...overrides,
   });
