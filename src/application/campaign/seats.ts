@@ -65,7 +65,9 @@ export function pickableIn<Sheet extends { id: string }>(
   seats: readonly Pick<Seat, 'id' | 'characters'>[],
 ): Sheet[] {
   const cast = new Set(
-    seats.flatMap((other) => (other.id === seat.id ? [] : other.characters.map(({ id }) => id))),
+    seats
+      .filter((other) => other.id !== seat.id)
+      .flatMap((other) => other.characters.map(({ id }) => id)),
   );
   return sheets.filter(({ id }) => !cast.has(id));
 }
