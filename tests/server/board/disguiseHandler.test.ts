@@ -7,7 +7,7 @@ import { createPatchHandler } from '../../../src/server/board/patchHandler';
 import { tokensFor } from '../../../src/server/board/playerView';
 import { createRevealHandler } from '../../../src/server/board/revealHandler';
 import { createViewHandler } from '../../../src/server/board/viewHandler';
-import { BOARD, boardToken, FOE, HIDDEN_FOE, T1, table, visionFor } from './boardFixtures';
+import { BOARD, boardToken, FOE, HIDDEN_FOE, T1, T2, table, visionFor } from './boardFixtures';
 
 const NEW_ID = () => 'c0000000-0000-4000-8000-000000000001';
 
@@ -87,6 +87,41 @@ describe('disguising a token', () => {
       version: 9,
     });
     expect(store.tokenWrites).toBe(2);
+  });
+
+  test('the answer holds every token as it was, and only the one disguised wears a cover', async () => {
+    const { disguise } = setup();
+    const reply = await disguise('gm');
+    const shown = reply.ok
+      ? reply.tokens.map(({ id, label, cover }) => ({ id, label, cover }))
+      : [];
+    expect(shown).toStrictEqual([
+      { id: T1, label: 'Aldara', cover: null },
+      { id: T2, label: 'Bran', cover: null },
+      { id: FOE, label: 'Orco', cover: COVER },
+      { id: HIDDEN_FOE, label: 'Sombra', cover: null },
+    ]);
+  });
+
+  test('a neutral token is disguised as well, and a cover that shares only the name is a cover', async () => {
+    const { store, disguise, tokenOf } = setup();
+    const NEUTRAL = 'a0000000-0000-4000-8000-0000000000c1';
+    store.board.tokens.push(
+      boardToken({ id: NEUTRAL, side: 'neutral', ownerId: null, label: 'Cuervo', x: 7, y: 0 }),
+    );
+    expect(await disguise('gm', { tokenId: NEUTRAL, label: 'Piedra', side: 'foe' })).toMatchObject({
+      ok: true,
+    });
+    expect(tokenOf(NEUTRAL)?.cover).toStrictEqual({ label: 'Piedra', side: 'foe' });
+    expect(await disguise('gm', { label: 'Orco', side: 'neutral' })).toMatchObject({ ok: true });
+    expect(tokenOf(FOE)?.cover).toStrictEqual({ label: 'Orco', side: 'neutral' });
+  });
+
+  test('a cover that changes only the side is a new cover, not the one it has', async () => {
+    const { disguise, tokenOf } = setup();
+    await disguise('gm');
+    expect(await disguise('gm', { side: 'foe' })).toMatchObject({ ok: true, version: 9 });
+    expect(tokenOf(FOE)?.cover).toStrictEqual({ label: 'La posadera', side: 'foe' });
   });
 
   test('is refused for the party, scenery and a character, and for a cover that is what the token is', async () => {
@@ -194,6 +229,32 @@ describe('revealing a token', () => {
     expect(tokensFor('player', store.board.tokens).find((token) => token.id === FOE)?.label).toBe(
       'Orco',
     );
+  });
+
+  test('the answer holds every token, and only the one revealed lost its cover', async () => {
+    const { store, disguise, reveal } = setup();
+    await disguise('gm');
+    store.board.tokens.splice(
+      3,
+      1,
+      boardToken({
+        id: HIDDEN_FOE,
+        side: 'foe',
+        ownerId: null,
+        label: 'Sombra',
+        cover: { label: 'Piedra', side: 'neutral' },
+      }),
+    );
+    const reply = await reveal('gm');
+    const shown = reply.ok
+      ? reply.tokens.map(({ id, label, cover }) => ({ id, label, cover }))
+      : [];
+    expect(shown).toStrictEqual([
+      { id: T1, label: 'Aldara', cover: null },
+      { id: T2, label: 'Bran', cover: null },
+      { id: FOE, label: 'Orco', cover: null },
+      { id: HIDDEN_FOE, label: 'Sombra', cover: { label: 'Piedra', side: 'neutral' } },
+    ]);
   });
 
   test('has nothing to reveal in a token that wears no disguise, or that is not there', async () => {

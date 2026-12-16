@@ -63,7 +63,7 @@ export function tokensFor(role: BoardRole, tokens: readonly BoardToken[]): Board
 }
 
 const byId = (tokens: BoardToken[]): BoardToken[] =>
-  tokens.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  tokens.sort((a, b) => a.id.localeCompare(b.id));
 
 /**
  * The ids of the tokens whose sight counts for the party, for the fog a player's screen draws: a copy

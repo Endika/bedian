@@ -127,6 +127,7 @@ describe('a map in the dark', () => {
 
   test('a token that sees in the dark clears the cells within its reach, and not beyond', () => {
     expect(alphaAt(15, 3, 1)).toBe(0);
+    expect(alphaAt(15, 4, 1)).toBe(0);
     expect(alphaAt(15, 6, 1)).toBe(255);
   });
 });

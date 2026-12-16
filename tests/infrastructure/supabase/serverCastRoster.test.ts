@@ -152,4 +152,14 @@ describe('the characters cast at a table', () => {
       await expect(roster.castOf(CAMPAIGN, [ALDARA])).rejects.toThrow('cast lookup failed');
     },
   );
+  test.each(['seat_characters', 'characters'] as const)(
+    'an error from %s stops the placing even with rows beside it, and so does no answer at all',
+    async (table) => {
+      const rows = ok([]).data;
+      const { roster: errored } = setup({ [table]: { data: rows, error: { code: 'XX000' } } });
+      await expect(errored.castOf(CAMPAIGN, [ALDARA])).rejects.toThrow('cast lookup failed');
+      const { roster: silent } = setup({ [table]: { data: null, error: null } });
+      await expect(silent.castOf(CAMPAIGN, [ALDARA])).rejects.toThrow('cast lookup failed');
+    },
+  );
 });

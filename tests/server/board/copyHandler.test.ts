@@ -6,7 +6,7 @@ import { createRemoveCopiesHandler } from '../../../src/server/board/removeCopie
 import { createRemoveHandler } from '../../../src/server/board/removeHandler';
 import { observe } from '../../../src/server/board/sight';
 import { openMap } from '../../domain/board/moveFixtures';
-import { BOARD, boardToken, FOE, T1, T2, table, visionFor } from './boardFixtures';
+import { BOARD, boardToken, FOE, HIDDEN_FOE, T1, T2, table, visionFor } from './boardFixtures';
 
 function setup(store = table()) {
   let made = 0;
@@ -139,6 +139,18 @@ describe('making copies of a token', () => {
     });
   });
 
+  test('the copies fit exactly in what is left of the board, and not one more', async () => {
+    const store = table();
+    store.board.tokens = Array.from({ length: 299 }, (_, n) =>
+      boardToken({ id: `a1000000-0000-4000-8000-${String(n).padStart(12, '0')}`, x: 7, y: 7 }),
+    );
+    const { copy } = setup(store);
+    const original = 'a1000000-0000-4000-8000-000000000000';
+    expect(await copy('gm', original, 2)).toStrictEqual({ ok: false, error: 'board_full' });
+    expect(await copy('gm', original, 1)).toMatchObject({ ok: true });
+    expect(store.board.tokens).toHaveLength(300);
+  });
+
   test('a stale version, an unknown profile and a failing store are told as they are', async () => {
     const { copy, store } = setup();
     expect(await copy('gm', T1, 1, 3)).toStrictEqual({ ok: false, error: 'stale_version' });
@@ -186,6 +198,26 @@ describe('taking the copies away', () => {
     await removeCopies('gm');
     expect(store.board.tokens.map(({ id }) => id)).toHaveLength(4);
     expect(store.board.tokens.every((token) => token.copyOf === null)).toBe(true);
+  });
+
+  test('a token that is not there leaves the copies of the board where they are', async () => {
+    const { store, copy, removeCopies } = setup();
+    await copy('gm', T1, 2);
+    expect(await removeCopies('gm', 'a0000000-0000-4000-8000-0000000000ff')).toStrictEqual({
+      ok: false,
+      error: 'token_not_found',
+    });
+    expect(store.board.tokens).toHaveLength(6);
+  });
+
+  test('the answer holds what is left of the board, none of the copies taken', async () => {
+    const { copy, removeCopies, store } = setup();
+    await copy('gm', T1, 2);
+    const reply = await removeCopies('gm', T1);
+    expect(reply.ok && reply.tokens.map(({ id }) => id)).toStrictEqual(
+      store.board.tokens.map(({ id }) => id),
+    );
+    expect(store.board.tokens).toHaveLength(4);
   });
 
   test('a board with no copy, or a token that is not there, has nothing to take', async () => {
@@ -237,6 +269,18 @@ describe('taking the copies away', () => {
     await copy('gm', T1, 1);
     store.failNextWrite(failure);
     expect(await removeCopies('gm')).toStrictEqual({ ok: false, error });
+  });
+
+  test('the answer of removing the original holds none of its copies', async () => {
+    const { store, copy } = setup();
+    await copy('gm', FOE, 2);
+    const remove = createRemoveHandler({ store, roles: store, visionFor });
+    const reply = await remove('gm', {
+      boardId: BOARD,
+      tokenId: FOE,
+      version: store.board.version,
+    });
+    expect(reply.ok && reply.tokens.map(({ id }) => id)).toStrictEqual([T1, T2, HIDDEN_FOE]);
   });
 
   test('removing the original takes its copies with it', async () => {
