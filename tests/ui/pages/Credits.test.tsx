@@ -55,3 +55,17 @@ test('is reachable from the footer on any page', () => {
     '/bedian/creditos',
   );
 });
+
+test('names the licence of Bedian and where its code is', async () => {
+  renderApp('/bedian/creditos');
+  expect(await screen.findByRole('heading', { level: 2, name: 'Código fuente' })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'GNU AGPL 3.0' }).getAttribute('href')).toBe(
+    'https://www.gnu.org/licenses/agpl-3.0.html',
+  );
+  expect(screen.getByRole('link', { name: 'GitHub' }).getAttribute('href')).toBe(
+    'https://github.com/Endika/bedian',
+  );
+  expect(screen.getByRole('link', { name: 'Código fuente' }).getAttribute('href')).toBe(
+    'https://github.com/Endika/bedian',
+  );
+});

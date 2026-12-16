@@ -1,6 +1,7 @@
 {
   "name": "bedian",
   "private": true,
+  "license": "AGPL-3.0-only",
   "version": "0.121.1",
   "type": "module",
   "engines": {

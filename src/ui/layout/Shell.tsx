@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLocation } from 'preact-iso';
 import { isCurrentPath, isInsidePath, withBase } from '../../application/navigation/paths';
+import { SOURCE_URL } from '../../content/source';
 import { AccountNavItem } from '../auth/AccountNavItem';
 import { useSession } from '../auth/SessionProvider';
 import { routes } from '../routes';
@@ -72,6 +73,7 @@ export function Shell({ children }: { children: ComponentChildren }) {
           <p class="footer-links">
             <a href={withBase('/privacidad')}>Privacidad</a>
             <a href={withBase('/creditos')}>Créditos</a>
+            <a href={SOURCE_URL}>Código fuente</a>
             <small class="version">v{__APP_VERSION__}</small>
           </p>
           <p class="attribution">

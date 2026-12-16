@@ -24,4 +24,4 @@ npm run build
 
 ## Licencia
 
-MIT. La atribución del SRD 5.2 (CC-BY-4.0) está en [NOTICE.md](NOTICE.md).
+[GNU AGPL 3.0](LICENSE) (`AGPL-3.0-only`). Si ofreces una versión modificada de Bedian a otras personas, también por la red, tienes que compartir su código con la misma licencia. Las versiones publicadas antes del 16-12-2026 siguen con la licencia MIT. La atribución del SRD 5.2 (CC-BY-4.0) y de los iconos está en [NOTICE.md](NOTICE.md).
