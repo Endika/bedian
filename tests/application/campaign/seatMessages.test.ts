@@ -4,6 +4,7 @@ import type { SeatError } from '../../../src/application/campaign/CampaignSeats'
 import {
   FULL_TABLE_MESSAGE,
   MISSING_INVITE_MESSAGE,
+  pickedMessage,
   seatErrorMessage,
 } from '../../../src/application/campaign/seatMessages';
 
@@ -35,4 +36,8 @@ test('every error has its own message', () => {
 test('the other messages say what is wrong and what to do', () => {
   expect(MISSING_INVITE_MESSAGE).toMatch(/incompleto/);
   expect(FULL_TABLE_MESSAGE).toMatch(/8 plazas/);
+});
+
+test('says which character now plays the seat', () => {
+  expect(pickedMessage('Aldara')).toBe('Aldara ya juega en tu plaza.');
 });

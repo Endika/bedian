@@ -10,7 +10,18 @@ describe('isUuid', () => {
   });
 
   test('refuses anything else, even around a uuid', () => {
-    for (const bad of ['', 'x', `${ID}x`, `x${ID}`, ID.slice(1), 7, null, undefined]) {
+    for (const bad of [
+      '',
+      'x',
+      `${ID}x`,
+      `x${ID}`,
+      ID.slice(1),
+      7,
+      null,
+      undefined,
+      [ID],
+      { toString: () => ID },
+    ]) {
       expect(isUuid(bad)).toBe(false);
     }
   });
