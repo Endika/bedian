@@ -11,7 +11,9 @@ const items: Item[] = [
   { id: 'c', name: 'Orco' },
 ];
 
-function setup(over: { items?: Item[]; selectedKey?: string | null; limit?: number } = {}) {
+function setup(
+  over: { items?: Item[]; selectedKey?: string | null; limit?: number; disabled?: boolean } = {},
+) {
   const onPick = vi.fn();
   render(
     <SearchCombobox
@@ -22,6 +24,7 @@ function setup(over: { items?: Item[]; selectedKey?: string | null; limit?: numb
       describe={(item) => ({ icon: item.icon, detail: item.detail })}
       selectedKey={over.selectedKey}
       limit={over.limit}
+      disabled={over.disabled}
       onPick={onPick}
     />,
   );
@@ -166,4 +169,13 @@ test('no item is selected when there is no chosen key', () => {
     'false',
     'false',
   ]);
+});
+
+test('can be disabled', () => {
+  const { box } = setup({ disabled: true });
+  expect(box.disabled).toBe(true);
+});
+
+test('is enabled unless it is told otherwise', () => {
+  expect(setup().box.disabled).toBe(false);
 });

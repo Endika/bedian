@@ -393,13 +393,13 @@ describe('the gm sits at their own table', () => {
     expect(world.store.rows(table.id)[0]?.userId).toBe(ME);
     expect(within(seatItem(1)).getByText('Ana (tú)')).toBeTruthy();
     expect(within(seatItem(1)).queryByRole('button', { name: /Invitar/ })).toBeNull();
-    const adder = (await within(seatItem(1)).findByLabelText(
-      'Añadir personaje',
-    )) as HTMLSelectElement;
-    expect([...adder.options].map((option) => option.textContent)).toStrictEqual([
-      'Elige una ficha',
-      'Robo',
-    ]);
+    const box = await within(seatItem(1)).findByRole('combobox', { name: 'Añadir personaje' });
+    fireEvent.focus(box);
+    expect(
+      within(seatItem(1))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toStrictEqual(['Robo']);
   });
 
   test('is hidden on every seat once the gm holds one', async () => {
@@ -534,28 +534,41 @@ describe('the gm casts the seats', () => {
     await world.character(CAI, 'De Cai');
     const robo = await world.character(ME, 'Robo');
     renderApp(open(id), world.props);
-    await screen.findByLabelText('Añadir personaje', { selector: `#seat-${seats[0]}-cast-pick` });
+    await waitFor(() => adder(1));
     return { world, id, seats: seats as string[], aldara, boro, robo };
   }
 
   const adder = (position: number) =>
-    within(seatItem(position)).getByLabelText('Añadir personaje') as HTMLSelectElement;
-  const optionNames = (position: number) =>
-    [...adder(position).options].map((option) => option.textContent);
+    within(seatItem(position)).getByRole('combobox', {
+      name: 'Añadir personaje',
+    }) as HTMLInputElement;
+  const optionNames = (position: number) => {
+    fireEvent.focus(adder(position));
+    return within(seatItem(position))
+      .queryAllByRole('option')
+      .map((option) => option.textContent);
+  };
+  const choose = async (position: number, name: string) => {
+    await waitFor(() => {
+      fireEvent.focus(adder(position));
+      expect(within(seatItem(position)).getByRole('option', { name })).toBeTruthy();
+    });
+    fireEvent.click(within(seatItem(position)).getByRole('option', { name }));
+  };
 
   test('offers the sheets of the person of the ruleset, and none else, and adds one', async () => {
     const { world, id, aldara } = await cast();
-    expect(optionNames(1)).toStrictEqual(['Elige una ficha', 'Aldara', 'Boro']);
+    expect(optionNames(1)).toStrictEqual(['Aldara', 'Boro']);
     const add = within(seatItem(1)).getByRole('button', { name: 'Añadir a la plaza 1' });
     expect((add as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(adder(1), { target: { value: aldara } });
+    await choose(1, 'Aldara');
     expect((add as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(add);
     expect(await screen.findByText('Personaje asignado a la plaza 1.')).toBeTruthy();
     await focusOn(() =>
       within(seatItem(1)).getByRole('group', { name: 'Personajes de la plaza 1' }),
     );
-    await waitFor(() => expect(optionNames(1)).toStrictEqual(['Elige una ficha', 'Boro']));
+    await waitFor(() => expect(optionNames(1)).toStrictEqual(['Boro']));
     expect(adder(1).value).toBe('');
     expect((add as HTMLButtonElement).disabled).toBe(true);
     expect(world.store.rows(id)[0]?.cast).toStrictEqual([{ characterId: aldara, principal: true }]);
@@ -565,8 +578,11 @@ describe('the gm casts the seats', () => {
 
   test('casts several, makes another the principal and takes one out', async () => {
     const { world, id, aldara, boro } = await cast();
-    for (const sheet of [aldara, boro]) {
-      fireEvent.change(adder(1), { target: { value: sheet } });
+    for (const [sheet, name] of [
+      [aldara, 'Aldara'],
+      [boro, 'Boro'],
+    ] as const) {
+      await choose(1, name);
       fireEvent.click(within(seatItem(1)).getByRole('button', { name: 'Añadir a la plaza 1' }));
       await waitFor(() => expect(world.store.rows(id)[0]?.cast.at(-1)?.characterId).toBe(sheet));
     }
@@ -599,9 +615,9 @@ describe('the gm casts the seats', () => {
   });
 
   test('an AI seat is cast with the sheets of the gm', async () => {
-    const { world, id, robo } = await cast();
-    expect(optionNames(2)).toStrictEqual(['Elige una ficha', 'Robo']);
-    fireEvent.change(adder(2), { target: { value: robo } });
+    const { world, id } = await cast();
+    expect(optionNames(2)).toStrictEqual(['Robo']);
+    await choose(2, 'Robo');
     fireEvent.click(within(seatItem(2)).getByRole('button', { name: 'Añadir a la plaza 2' }));
     await waitFor(() => expect(world.store.rows(id)[1]?.cast).toHaveLength(1));
     expect(await within(seatItem(2)).findByText('Principal')).toBeTruthy();
@@ -626,15 +642,15 @@ describe('the gm casts the seats', () => {
   });
 
   test('a refusal is told and nothing changes', async () => {
-    const { world, id, seats, aldara } = await cast();
+    const { world, id } = await cast();
     cleanup();
     const refusing: CampaignSeats = {
       ...world.props.seats,
       assignCharacter: () => Promise.resolve({ ok: false, error: 'forbidden' }),
     };
     renderApp(open(id), world.withSeats(refusing));
-    await screen.findByLabelText('Añadir personaje', { selector: `#seat-${seats[0]}-cast-pick` });
-    fireEvent.change(adder(1), { target: { value: aldara } });
+    await waitFor(() => adder(1));
+    await choose(1, 'Aldara');
     fireEvent.click(within(seatItem(1)).getByRole('button', { name: 'Añadir a la plaza 1' }));
     expect(await screen.findByText(/Esa jugada no te toca/)).toBeTruthy();
     expect(world.store.rows(id)[0]?.cast).toStrictEqual([]);

@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { Castable, Seat } from '../../application/campaign/CampaignSeats';
 import { seatName } from '../../application/campaign/seats';
+import { SearchCombobox } from '../search/SearchCombobox';
 
 export const castGroupId = (seatId: string) => `seat-${seatId}-cast`;
 
@@ -72,27 +73,22 @@ export function SeatCast({
 
 function CastAdder({ seat, actions }: { readonly seat: Seat; readonly actions: CastActions }) {
   const [chosen, setChosen] = useState('');
-  const id = `${castGroupId(seat.id)}-pick`;
   const still = actions.options.some(({ characterId }) => characterId === chosen);
   if (actions.options.length === 0) return <p class="form-note">{NOTHING_TO_ADD}</p>;
   return (
     <div class="cast-add">
       <div class="field">
-        <label for={id}>Añadir personaje</label>
-        <select
-          class="control"
-          id={id}
-          value={still ? chosen : ''}
+        <SearchCombobox
+          key={actions.options.length}
+          label="Añadir personaje"
+          items={actions.options}
+          keyOf={({ characterId }) => characterId}
+          textOf={({ name }) => name}
+          describe={() => ({})}
+          selectedKey={still ? chosen : null}
           disabled={actions.disabled}
-          onChange={(event) => setChosen(event.currentTarget.value)}
-        >
-          <option value="">Elige una ficha</option>
-          {actions.options.map(({ characterId, name }) => (
-            <option key={characterId} value={characterId}>
-              {name}
-            </option>
-          ))}
-        </select>
+          onPick={({ characterId }) => setChosen(characterId)}
+        />
       </div>
       <button
         type="button"

@@ -1,4 +1,3 @@
-import { creatureIconId } from '../../../application/assets/creatureIcon';
 import {
   CATEGORY_LABELS,
   PLACEABLE_SIDES,
@@ -7,62 +6,25 @@ import {
 } from '../../../application/board/editor/entities';
 import { categoryOfMonster } from '../../../application/board/editor/monsterPicker';
 import type { ToolSettings } from '../../../application/board/editor/tools';
-import { monsterListing } from '../../../application/compendium/listings';
-import { LOAD_ERROR } from '../../../application/compendium/messages';
-import { icons } from '../../../content/icons';
 import {
   FOOTPRINT_OF,
   MAX_LABEL_LENGTH,
   SIZE_CATEGORIES,
   type SizeCategory,
 } from '../../../domain/board/GridMap';
-import { useLoad } from '../../pages/compendium/useLoad';
-import { SearchCombobox } from '../../search/SearchCombobox';
-import { useServices } from '../../services/ServicesProvider';
+import { MonsterSearch } from '../../search/MonsterSearch';
 
 type Props = { settings: ToolSettings; onChange(settings: ToolSettings): void };
 
 const categoryText = (category: SizeCategory): string =>
   `${CATEGORY_LABELS[category]} (${FOOTPRINT_OF[category]}×${FOOTPRINT_OF[category]})`;
 
-/** The searchable monsters of the compendium, loaded when the picker opens and not before. */
 function MonsterPicker({ settings, onChange }: Props) {
-  const { compendium } = useServices();
-  const { state, retry } = useLoad(
-    async () => monsterListing(await compendium.monsters()),
-    [compendium],
-  );
   const token = settings.token;
-
-  if (state.status === 'failed') {
-    return (
-      <div class="map-notice" role="alert">
-        <p>{LOAD_ERROR}</p>
-        <button type="button" class="tool" onClick={retry}>
-          Reintentar
-        </button>
-      </div>
-    );
-  }
-  if (state.status === 'loading') {
-    return (
-      <p class="map-notice" role="status">
-        Abriendo el bestiario…
-      </p>
-    );
-  }
   return (
     <div class="token-picker">
-      <SearchCombobox
-        label="Buscar monstruo"
-        items={state.data.entries}
-        keyOf={(monster) => monster.id}
-        textOf={(monster) => monster.name}
-        describe={(monster) => ({
-          icon: icons[creatureIconId(monster.type)].src,
-          detail: monster.summary,
-        })}
-        selectedKey={token.monsterId}
+      <MonsterSearch
+        selectedId={token.monsterId}
         onPick={(monster) =>
           onChange({
             ...settings,

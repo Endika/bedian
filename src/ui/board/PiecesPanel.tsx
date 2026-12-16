@@ -1,7 +1,9 @@
 import { useState } from 'preact/hooks';
 import { CATEGORY_LABELS } from '../../application/board/editor/entities';
+import { categoryOfMonster } from '../../application/board/editor/monsterPicker';
 import {
   ALLY,
+  FOE,
   newPiece,
   type PendingCast,
   PIECE_KINDS,
@@ -9,6 +11,7 @@ import {
 } from '../../application/board/table/pieces';
 import { MAX_LABEL_LENGTH, SIZE_CATEGORIES, type SizeCategory } from '../../domain/board/GridMap';
 import { EditorIcon } from '../maps/icons';
+import { MonsterSearch } from '../search/MonsterSearch';
 import { AmbientSection } from './AmbientSection';
 import { Draggable, type PieceHandlers } from './Draggable';
 
@@ -22,6 +25,8 @@ type Props = PieceHandlers & {
 export function PiecesPanel({ id, pending, onPlace, onDragStart, onDragEnd, onClose }: Props) {
   const [kind, setKind] = useState(ALLY);
   const [name, setName] = useState('');
+  const [fromBestiary, setFromBestiary] = useState(false);
+  const [monsterId, setMonsterId] = useState<string | null>(null);
   const [category, setCategory] = useState<SizeCategory>('medium');
   const handlers = { onPlace, onDragStart, onDragEnd };
   const made = newPiece(kind, name, category);
@@ -64,6 +69,39 @@ export function PiecesPanel({ id, pending, onPlace, onDragStart, onDragEnd, onCl
       </section>
       <section aria-labelledby="pieces-new">
         <h3 id="pieces-new">Ficha nueva</h3>
+        <fieldset class="piece-source">
+          <legend class="visually-hidden">Origen de la ficha</legend>
+          {[
+            { label: 'Del bestiario', bestiary: true },
+            { label: 'Genérico', bestiary: false },
+          ].map(({ label, bestiary }) => (
+            <button
+              key={label}
+              type="button"
+              class="tool"
+              aria-pressed={fromBestiary === bestiary}
+              onClick={() => {
+                if (fromBestiary === bestiary) return;
+                setFromBestiary(bestiary);
+                setMonsterId(null);
+                setName('');
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </fieldset>
+        {fromBestiary ? (
+          <MonsterSearch
+            selectedId={monsterId}
+            onPick={(monster) => {
+              setMonsterId(monster.id);
+              setName(monster.name);
+              setCategory(categoryOfMonster(monster));
+              setKind(FOE);
+            }}
+          />
+        ) : null}
         <label>
           Tipo
           <select

@@ -12,6 +12,7 @@ type Props<T> = {
   describe(item: T): { icon?: string | undefined; detail?: string | undefined };
   selectedKey?: string | null | undefined;
   limit?: number | undefined;
+  disabled?: boolean | undefined;
   onPick(item: T): void;
 };
 
@@ -31,6 +32,7 @@ export function SearchCombobox<T>({
   describe,
   selectedKey = null,
   limit,
+  disabled = false,
   onPick,
 }: Props<T>): ComponentChildren {
   const id = useId();
@@ -75,6 +77,7 @@ export function SearchCombobox<T>({
         type="text"
         role="combobox"
         autocomplete="off"
+        disabled={disabled}
         aria-expanded={listing}
         aria-controls={`${id}-list`}
         aria-autocomplete="list"
