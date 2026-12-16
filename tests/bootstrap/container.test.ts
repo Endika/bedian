@@ -252,7 +252,7 @@ test('a turn is requested through the gm function of the real client', async () 
   expect(requests).toStrictEqual([
     'POST:http://localhost:54321/functions/v1/gm:{"campaignId":"c","boardId":"b","input":"Entramos."}',
   ]);
-  expect(turn).toStrictEqual({ ok: false, error: 'out_of_budget' });
+  expect(turn).toStrictEqual({ ok: false, error: 'out_of_budget', scope: 'daily' });
 });
 
 test('the assets are unavailable without the variables', async () => {

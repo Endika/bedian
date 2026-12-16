@@ -35,12 +35,14 @@ describe('aiFailureMessage', () => {
   afterEach(() => vi.unstubAllEnvs());
 
   test('an AI that is not set up says so, and the bridge hint shows only in development', () => {
-    const plain = 'La IA no está configurada en este entorno: no se puede usar aquí.';
-    const down = 'El puente de IA no responde: no se puede usar ahora.';
+    const plain =
+      'La taberna aún no tiene narrador: la IA no está activada en esta instalación. Mientras tanto, haz otra cosa.';
+    const down =
+      'El puente de la taberna está cortado: el puente de IA no responde. Vuelve a probar dentro de un rato.';
     expect(aiFailureMessage({ error: 'not_configured' }, INSTEAD)).toBe(plain);
     vi.stubEnv('DEV', true);
     expect(aiFailureMessage({ error: 'bridge_down' }, INSTEAD)).toBe(
-      `${down} Arranca el puente con npm run gm:bridge.`,
+      `${down} Arranca el puente con npm run gm:bridge y abre la web en http://localhost:5173.`,
     );
     expect(aiFailureMessage({ error: 'not_configured' }, INSTEAD)).toBe(plain);
     vi.stubEnv('DEV', false);
@@ -49,19 +51,19 @@ describe('aiFailureMessage', () => {
 
   test('an AI that cannot answer now offers the alternative', () => {
     expect(aiFailureMessage({ error: 'unavailable' }, INSTEAD)).toBe(
-      'La IA no está disponible ahora mismo: vuelve a probar dentro de un rato, o haz otra cosa.',
+      'La taberna del narrador está cerrada: la IA no está disponible ahora mismo. Vuelve a probar dentro de un rato, o haz otra cosa.',
     );
   });
 
   test('a spent budget says when it comes back, if the server said which cap', () => {
     expect(aiFailureMessage({ error: 'out_of_budget', scope: 'daily' }, INSTEAD)).toBe(
-      'Hoy ya se ha gastado lo previsto para la IA: vuelve mañana, o haz otra cosa.',
+      'El narrador se ha quedado sin monedas: hoy ya se ha gastado lo previsto para la IA. Vuelve mañana, o haz otra cosa.',
     );
     expect(aiFailureMessage({ error: 'out_of_budget', scope: 'monthly' }, INSTEAD)).toBe(
-      'Este mes ya se ha gastado lo previsto para la IA: vuelve el mes que viene, o haz otra cosa.',
+      'El narrador se ha quedado sin monedas: este mes ya se ha gastado lo previsto para la IA. Vuelve el mes que viene, o haz otra cosa.',
     );
     expect(aiFailureMessage({ error: 'out_of_budget' }, INSTEAD)).toBe(
-      'Se ha gastado lo previsto para la IA: vuelve más tarde, o haz otra cosa.',
+      'El narrador se ha quedado sin monedas: ya se ha gastado lo previsto para la IA. Vuelve más tarde, o haz otra cosa.',
     );
   });
 

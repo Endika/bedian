@@ -76,6 +76,15 @@ describe('draft', () => {
     expect(await writer.draft(REQUEST)).toStrictEqual({ ok: false, error });
   });
 
+  test('carries the spend cap that was hit', async () => {
+    const { writer } = fakeApi({ error: httpError({ error: 'out_of_budget', scope: 'monthly' }) });
+    expect(await writer.draft(REQUEST)).toStrictEqual({
+      ok: false,
+      error: 'out_of_budget',
+      scope: 'monthly',
+    });
+  });
+
   test('is unknown for a code that is not one of the writer, and network when the call never got there', async () => {
     expect(
       await fakeApi({ error: httpError({ error: 'human_gm' }) }).writer.draft(REQUEST),

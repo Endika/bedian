@@ -139,7 +139,7 @@ describe('asking for a proposal', () => {
     copilot.failure = 'out_of_budget';
     copilot.scope = 'daily';
     fireEvent.click(screen.getByRole('button', { name: 'Pedir una propuesta' }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/vuelve mañana/);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Vuelve mañana/);
   });
 
   test('while it is asking the button says so and a second click does nothing', async () => {

@@ -11,6 +11,8 @@ export type WriterError =
   | 'invalid_reply'
   | 'timeout'
   | 'invalid_draft'
+  | 'not_configured'
+  | 'bridge_down'
   | 'network'
   | 'unknown';
 
