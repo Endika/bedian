@@ -74,6 +74,80 @@ describe('drawMinimap', () => {
     expect(named(tiny.calls, 'stroke')[0]?.lineWidth).toBe(1);
   });
 
+  describe('doors', () => {
+    const strokes = (map: GridMap) => {
+      const calls = draw(map);
+      const at = (index: number) => {
+        const stroke = named(calls, 'stroke')[index] as Call;
+        const end = calls.indexOf(stroke);
+        const start = calls
+          .slice(0, end)
+          .map((c) => c.name)
+          .lastIndexOf('beginPath');
+        return {
+          colour: stroke.strokeStyle,
+          lines: calls
+            .slice(start, end)
+            .filter((c) => c.name === 'moveTo' || c.name === 'lineTo')
+            .map((c) => c.args),
+        };
+      };
+      return { at, count: named(calls, 'stroke').length - 1 };
+    };
+
+    test('a closed door is a wall with a gap bridged in the colour of doors', () => {
+      const map = paintEdge(
+        blankMap(10, 8),
+        { axis: 'horizontal', index: 12 },
+        { kind: 'door', state: 'closed' },
+      );
+      const { at, count } = strokes(map);
+      expect(at(0).lines).toEqual([]);
+      expect(at(1).lines).toEqual([
+        [8, 4],
+        [9, 4],
+        [11, 4],
+        [12, 4],
+      ]);
+      expect(at(2)).toEqual({
+        colour: 'door',
+        lines: [
+          [9, 4],
+          [11, 4],
+        ],
+      });
+      expect(at(1).colour).toBe('wall');
+      expect(count).toBe(2);
+    });
+
+    test('an open door leaves the gap empty, and a locked one or a secret one is bridged', () => {
+      let map = paintEdge(
+        blankMap(10, 8),
+        { axis: 'vertical', index: 13 },
+        { kind: 'door', state: 'open' },
+      );
+      expect(strokes(map).at(1).lines).toEqual([
+        [8, 4],
+        [8, 5],
+        [8, 7],
+        [8, 8],
+      ]);
+      expect(strokes(map).count).toBe(1);
+      map = paintEdge(map, { axis: 'horizontal', index: 12 }, { kind: 'door', state: 'locked' });
+      map = paintEdge(
+        map,
+        { axis: 'horizontal', index: 23 },
+        { kind: 'secretDoor', state: 'closed' },
+      );
+      expect(strokes(map).at(2).lines).toEqual([
+        [9, 4],
+        [11, 4],
+        [13, 8],
+        [15, 8],
+      ]);
+    });
+  });
+
   test('lights and tokens are dots, the tokens in the colour of their side', () => {
     let map = placeLight(blankMap(10, 8), {
       id: 'l',
