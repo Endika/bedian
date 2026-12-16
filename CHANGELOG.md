@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.123.0](https://github.com/Endika/bedian/compare/v0.122.0...v0.123.0) (2026-12-16)
+
+
+### Features
+
+* **board:** go to the board made from a map of the library ([68d95f6](https://github.com/Endika/bedian/commit/68d95f66d76a426ff1676085283313d9d820d1b2))
+
+
+### Bug Fixes
+
+* **board:** point the board tests at the new board_create signature ([3b7f3bb](https://github.com/Endika/bedian/commit/3b7f3bb00eef4cbe9015faf5deeca16f66ae74fa))
+
 ## [0.122.0](https://github.com/Endika/bedian/compare/v0.121.1...v0.122.0) (2026-12-16)
 
 
