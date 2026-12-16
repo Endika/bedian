@@ -34,7 +34,7 @@ describe('sizeNotice', () => {
 
   test('says it cannot be saved once it is over the limit', () => {
     expect(sizeNotice(weighing(MAX_DOSSIER_BYTES + 1))).toBe(
-      'El dosier pesa 24,1 KB y el máximo es 24: acorta textos o quita elementos para poder guardarlo.',
+      'El dosier pesa 24,1 KB y el máximo es 24 KB: acorta textos o quita elementos para poder guardarlo.',
     );
   });
 

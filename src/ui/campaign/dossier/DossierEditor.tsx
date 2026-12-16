@@ -130,7 +130,7 @@ export function DossierEditor({
       skippedNotice(linkSkipped) ??
       (opened && openedCleanedNotice(opened, cleaned)),
   );
-  const baseline = useRef(opened ?? stored ?? emptyDossier());
+  const baseline = useRef(opened ?? emptyDossier());
   const [saving, setSaving] = useState(false);
   const [draftKept, setDraftKept] = useState(true);
   const [heard, setHeard] = useState('');
@@ -161,10 +161,10 @@ export function DossierEditor({
 
   useEffect(() => {
     if (offered !== null) return;
-    if (JSON.stringify(state.draft) !== JSON.stringify(baseline.current))
+    if (dirty && JSON.stringify(state.draft) !== JSON.stringify(baseline.current))
       setDraftKept(drafts.save(campaignId, { dossier: state.draft, baseVersion: version }));
     else drafts.clear(campaignId);
-  }, [offered, state.draft, version, drafts, campaignId]);
+  }, [offered, dirty, state.draft, version, drafts, campaignId]);
 
   const toggle = (section: ItemSection, shown: boolean) =>
     setOpen((now) => {

@@ -15,7 +15,7 @@ export function sizeNotice(dossier: Dossier): string | null {
   const bytes = encoder.encode(JSON.stringify(compactDossier(dossier))).length;
   const limit = MAX_DOSSIER_BYTES / 1024;
   if (bytes > MAX_DOSSIER_BYTES) {
-    return `El dosier pesa ${kilobytes(bytes)} KB y el máximo es ${limit}: acorta textos o quita elementos para poder guardarlo.`;
+    return `El dosier pesa ${kilobytes(bytes)} KB y el máximo es ${limit} KB: acorta textos o quita elementos para poder guardarlo.`;
   }
   if (bytes >= MAX_DOSSIER_BYTES * NEAR) {
     return `El dosier ocupa ${kilobytes(bytes)} de ${limit} KB: te queda poco margen.`;
