@@ -20,6 +20,7 @@ import type { RandomSource } from './character/wizard/RandomSource';
 import type { CompendiumRepository } from './compendium/CompendiumRepository';
 import type { DiceGateway } from './dice/DiceGateway';
 import type { GameLogGateway } from './gamelog/GameLogGateway';
+import type { TableEvents } from './table/TableEvents';
 
 export type Features = { accounts: boolean; googleSignIn: boolean };
 
@@ -39,6 +40,8 @@ export type Services = {
   /** The record of the game: what happened at a table, in order. */
   gameLog: GameLogGateway;
   board: BoardGateway;
+  /** What changes at a table, heard as it happens; the screens still ask now and then in case it is not heard. */
+  tableEvents: TableEvents;
   /** The background characters the game master places on the board. */
   ambient: AmbientLibrary;
   /** How the rules of the table price a step, to show a route before the server judges it. */

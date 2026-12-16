@@ -14,10 +14,12 @@ import {
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import { withBase } from '../../application/navigation/paths';
 import { browserStorage } from '../../application/shared/storage';
+import { changesBoardList } from '../../application/table/noticeRules';
 import type { GmMode } from '../../domain/campaign/tableSettings';
 import { useServices } from '../services/ServicesProvider';
 import { type BoardOverlay, BoardStage, REFRESH_MS } from './BoardStage';
 import { CompanionsAtTable } from './CompanionsAtTable';
+import { useLiveRefresh } from './useLiveRefresh';
 import { useRefreshWhileVisible } from './useRefreshWhileVisible';
 
 export const GM_EMPTY_LEAD = 'Lleva un mapa a la mesa desde tu biblioteca';
@@ -73,6 +75,15 @@ export function TableBoard({ campaignId, role, userId, gmMode, turns, overlay, o
     load();
   }, [load]);
   useRefreshWhileVisible(load, REFRESH_MS);
+  useLiveRefresh(
+    campaignId,
+    (notice) =>
+      changesBoardList(
+        notice,
+        (boards ?? []).map((known) => known.id),
+      ),
+    load,
+  );
 
   const activate = async (summary: BoardSummary) => {
     if (activating) return;

@@ -11,6 +11,7 @@ import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { createFakeGameLog } from '../../fakes/fakeGameLog';
 import { createFakeSeatStore } from '../../fakes/fakeSeats';
+import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { isLocked } from '../dice/fixtures';
 import { renderApp } from '../renderApp';
 
@@ -707,6 +708,47 @@ describe('the log of the table', () => {
     await waitFor(() => expect(log.querySelectorAll('.roll-card')).toHaveLength(1));
     expect(within(log).getByText('Alguien de la mesa')).toBeTruthy();
     expect(log.querySelector('.roll-card-total')?.textContent).toBe('Total: 2');
+  });
+
+  test('shows a roll as soon as the table says there is one, without the next refresh', async () => {
+    reduceMotion();
+    const events = createFakeTableEvents();
+    const { auth, campaigns, dice, diceStore, id } = await seat();
+    diceStore.rolls.addMember(id, 'pau', 'player');
+    renderApp('/bedian/mesa', { auth, campaigns, dice, tableEvents: events });
+    const log = await screen.findByRole('log', { name: 'Tiradas' });
+    expect(log.querySelectorAll('.roll-card')).toHaveLength(0);
+    await diceStore.as('pau').roll({ campaignId: id, ...REQUEST, visibility: 'public' });
+    act(() => events.emit(id, { kind: 'rolls' }));
+    await waitFor(() => expect(log.querySelectorAll('.roll-card')).toHaveLength(1));
+  });
+
+  test('a notice that comes while a die is in the air is read when it has landed', async () => {
+    reduceMotion();
+    const events = createFakeTableEvents();
+    const { auth, campaigns, dice, diceStore, id } = await seat();
+    diceStore.rolls.addMember(id, 'pau', 'player');
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const slow: DiceGateway = {
+      ...dice,
+      roll: async (request) => {
+        await held;
+        return dice.roll(request);
+      },
+    };
+    renderApp('/bedian/mesa', { auth, campaigns, dice: slow, tableEvents: events });
+    await screen.findByRole('link', { name: 'Ajustes de la mesa' });
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar un d6' }));
+    await waitFor(() =>
+      expect(isLocked(screen.getByRole('button', { name: 'Tirar un d6' }))).toBe(true),
+    );
+    await diceStore.as('pau').roll({ campaignId: id, ...REQUEST, visibility: 'public' });
+    act(() => events.emit(id, { kind: 'rolls' }));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(document.querySelectorAll('.roll-card')).toHaveLength(0);
+    release();
+    await waitFor(() => expect(document.querySelectorAll('.roll-card').length).toBeGreaterThan(1));
   });
 
   test('names the roller after the seat they sit in', async () => {

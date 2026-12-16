@@ -26,6 +26,7 @@ import { createSupabaseGameLog } from '../infrastructure/supabase/supabaseGameLo
 import { createSupabaseGm, type SupabaseGmApi } from '../infrastructure/supabase/supabaseGm';
 import { createSupabaseMaps } from '../infrastructure/supabase/supabaseMaps';
 import { createSupabaseSeats } from '../infrastructure/supabase/supabaseSeats';
+import { createSupabaseTableEvents } from '../infrastructure/supabase/supabaseTableEvents';
 import {
   createUnconfiguredAccount,
   createUnconfiguredAssets,
@@ -41,6 +42,7 @@ import {
   createUnconfiguredGm,
   createUnconfiguredMaps,
   createUnconfiguredSeats,
+  createUnconfiguredTableEvents,
   createUnconfiguredWriter,
 } from '../infrastructure/unconfigured';
 
@@ -79,6 +81,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       dice: createUnconfiguredDice(),
       gameLog: createUnconfiguredGameLog(),
       board: createUnconfiguredBoard(),
+      tableEvents: createUnconfiguredTableEvents(),
       ambient,
       movement,
       gm: createUnconfiguredGm(),
@@ -106,6 +109,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
     dice: createSupabaseDice(apis.dice),
     gameLog: createSupabaseGameLog(apis.gameLog),
     board: createSupabaseBoard(apis.board),
+    tableEvents: createSupabaseTableEvents(apis.tableEvents),
     ambient,
     movement,
     gm: local?.gm ?? createSupabaseGm(apis.gm),

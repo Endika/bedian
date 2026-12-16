@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
 import type { SupabaseAccountApi } from './supabaseAccount';
 import type { SupabaseAssetsApi } from './supabaseAssets';
 import type { SupabaseAuthApi } from './supabaseAuth';
@@ -13,6 +13,7 @@ import type { SupabaseGameLogApi } from './supabaseGameLog';
 import type { SupabaseGmApi } from './supabaseGm';
 import type { SupabaseMapsApi } from './supabaseMaps';
 import type { SupabaseSeatsApi } from './supabaseSeats';
+import type { SupabaseTableApi } from './supabaseTableEvents';
 
 export function createSupabaseApis(
   url: string,
@@ -32,6 +33,7 @@ export function createSupabaseApis(
   copilot: SupabaseCopilotApi;
   companions: SupabaseCompanionApi;
   assets: SupabaseAssetsApi;
+  tableEvents: SupabaseTableApi;
   /** The JWT of the person signed in, or null. */
   accessToken(): Promise<string | null>;
 } {
@@ -91,6 +93,11 @@ export function createSupabaseApis(
     assets: {
       functions: { invoke: (name, options) => client.functions.invoke(name, options) },
       rpc: (fn) => client.rpc(fn),
+    },
+    tableEvents: {
+      channel: (topic) =>
+        client.channel(topic) as unknown as ReturnType<SupabaseTableApi['channel']>,
+      removeChannel: (channel) => client.removeChannel(channel as unknown as RealtimeChannel),
     },
   };
 }
