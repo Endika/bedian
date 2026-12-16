@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import preact from '@preact/preset-vite';
 import { defineConfig } from 'vitest/config';
 import { gmBridgeToken } from './src/dev/bridge/tokenPlugin.ts';
+import { devJsonImports } from './src/dev/jsonImportAttributes.ts';
 
 const { version } = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf-8'),
@@ -11,7 +12,11 @@ const { version } = JSON.parse(
 export default defineConfig({
   base: '/bedian/',
   define: { __APP_VERSION__: JSON.stringify(version) },
-  plugins: [preact(), gmBridgeToken(fileURLToPath(new URL('./.gm-bridge-token', import.meta.url)))],
+  plugins: [
+    preact(),
+    devJsonImports(),
+    gmBridgeToken(fileURLToPath(new URL('./.gm-bridge-token', import.meta.url))),
+  ],
   test: {
     coverage: {
       include: ['src/**/*.{ts,tsx}', 'scripts/**/*.mjs'],
