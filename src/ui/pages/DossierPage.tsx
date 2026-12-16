@@ -18,10 +18,10 @@ const LEAD = 'Lo que sabe el máster y el grupo no. Solo lo ve quien dirige la m
 const PLAYER_NOTE = 'Esto es cosa del máster';
 
 function Opened({ id, userId }: { id: string; userId: string }) {
-  const { campaigns, dossiers } = useServices();
+  const { campaigns, dossiers, compendium } = useServices();
   const { state, retry } = useLoad(
-    () => openDossier(campaigns, dossiers, id),
-    [campaigns, dossiers, id],
+    () => openDossier(campaigns, dossiers, id, async () => (await compendium.monsters()).entries),
+    [campaigns, dossiers, compendium, id],
   );
   const heading = useRef<HTMLHeadingElement>(null);
   const refocus = useRef(false);

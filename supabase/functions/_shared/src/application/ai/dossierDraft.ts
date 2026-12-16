@@ -1,5 +1,6 @@
 // Generated from src/application/ai/dossierDraft.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Dossier } from '../../domain/campaign/dossier/Dossier.ts';
+import { FOE_SEPARATOR, parseFoePart } from '../../domain/campaign/dossier/foeText.ts';
 import {
   DOSSIER_SECTIONS,
   isDossierId,
@@ -33,8 +34,6 @@ type Attempt =
       issues: readonly DraftIssue[];
     };
 
-const FOE = /^[1-9]\d? × (\S.*)$/;
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -64,9 +63,9 @@ function foeIssues(dossier: Dossier, known: ReadonlySet<string>): DraftIssue[] {
     encounter.foes === ''
       ? []
       : encounter.foes
-          .split('; ')
+          .split(FOE_SEPARATOR)
           .filter((part) => {
-            const name = FOE.exec(part)?.[1];
+            const name = parseFoePart(part)?.name;
             // Stryker disable next-line ConditionalExpression: equivalent, a part that does not match is never a name that was offered
             return name === undefined || !known.has(name);
           })

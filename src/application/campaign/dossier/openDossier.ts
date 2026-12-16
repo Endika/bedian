@@ -1,4 +1,8 @@
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
+import {
+  type CreatureName,
+  linkLegacyDossier,
+} from '../../../domain/campaign/dossier/linkLegacyDossier';
 import type { CampaignAccess, CampaignStoreError } from '../CampaignAccess';
 import { type DossierError, type DossierRepository, NO_DOSSIER_VERSION } from './DossierRepository';
 
@@ -10,16 +14,37 @@ export type OpenedDossier =
       version: number;
       /** A dossier is stored but cannot be read; saving replaces it at `version`. */
       unreadable: boolean;
+      /** The paths of the links made to a dossier that had none; they are saved with the next save. */
+      linked: readonly string[];
+      /** The links were left out because the dossier would not fit its limit with them. */
+      linkSkipped: boolean;
     }
   | { kind: 'not_gm'; campaignTitle: string }
   | { kind: 'campaign_error'; error: CampaignStoreError }
   | { kind: 'dossier_error'; error: DossierError };
 
-/** What the dossier page needs: the campaign, whether the person runs it and, if they do, its dossier. */
+/** The creatures of the compendium, to find the ones a dossier names. */
+export type CreatureNames = () => Promise<readonly CreatureName[]>;
+
+/** The creatures, or none when they cannot be had: a dossier is still opened, only without those links. */
+async function creaturesOrNone(creatures: CreatureNames): Promise<readonly CreatureName[]> {
+  try {
+    return await creatures();
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * What the dossier page needs: the campaign, whether the person runs it and, if they do, its
+ * dossier, linked as far as its texts allow. Nothing is saved: the links stay in the dossier until
+ * the game master saves it.
+ */
 export async function openDossier(
   campaigns: CampaignAccess,
   dossiers: DossierRepository,
   campaignId: string,
+  creatures: CreatureNames,
 ): Promise<OpenedDossier> {
   const mine = await campaigns.listMine();
   if (!mine.ok) return { kind: 'campaign_error', error: mine.error };
@@ -28,11 +53,15 @@ export async function openDossier(
   if (campaign.role !== 'gm') return { kind: 'not_gm', campaignTitle: campaign.title };
   const stored = await dossiers.load(campaignId);
   if (!stored.ok) return { kind: 'dossier_error', error: stored.error };
+  const opened = stored.value?.dossier ?? null;
+  const legacy = opened && linkLegacyDossier(opened, await creaturesOrNone(creatures));
   return {
     kind: 'ready',
     campaignTitle: campaign.title,
-    dossier: stored.value?.dossier ?? null,
+    dossier: legacy?.dossier ?? null,
     version: stored.value?.version ?? NO_DOSSIER_VERSION,
     unreadable: stored.value !== null && stored.value.dossier === null,
+    linked: legacy?.linked ?? [],
+    linkSkipped: legacy?.tooBig ?? false,
   };
 }
