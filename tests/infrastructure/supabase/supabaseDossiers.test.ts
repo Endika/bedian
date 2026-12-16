@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { compactDossier } from '../../../src/domain/campaign/dossier/parseDossier';
 import {
   createSupabaseDossiers,
   type DossierRow,
@@ -8,6 +7,7 @@ import {
 } from '../../../src/infrastructure/supabase/supabaseDossiers';
 import {
   asJson,
+  id,
   makeDossier,
   makeLinkedDossier,
 } from '../../domain/campaign/dossier/dossierFixtures';
@@ -123,6 +123,29 @@ describe('load', () => {
 });
 
 describe('save', () => {
+  const storedMine = {
+    title: 'La mina',
+    premise: 'Una mina sellada hace cien años.',
+    hook: 'Un minero llama a la puerta.',
+    scenes: [{ id: id(1), title: 'La entrada', summary: 'Un portón podrido.' }],
+    places: [{ id: id(2), name: 'El pozo', description: 'Hondo.', secret: 'Hay un pasaje.' }],
+    npcs: [
+      {
+        id: id(3),
+        name: 'Marta',
+        role: 'Capataz',
+        personality: 'Seca',
+        goal: 'Callar',
+        secret: 'Cerró la mina.',
+      },
+    ],
+    encounters: [
+      { id: id(4), title: 'Ratas', where: 'El pozo', foes: '3 ratas gigantes', notes: 'Huyen.' },
+    ],
+    treasures: [{ id: id(5), name: 'Pico de plata', where: 'Bajo el altar', notes: 'Brilla.' }],
+    secrets: [{ id: id(6), text: 'Marta lo sabe todo.', revealWhen: 'Si la presionan.' }],
+  };
+
   test('sends the dossier cleaned, with the version read, and answers the new one', async () => {
     const { api, calls } = fakeApi({ saved: 4 });
     const dirty = makeDossier({ title: '  La mina\u0000 ' });
@@ -135,7 +158,7 @@ describe('save', () => {
         call: 'dossier_save',
         args: {
           p_campaign: CAMPAIGN,
-          p_data: JSON.parse(JSON.stringify(compactDossier(makeDossier({ title: 'La mina' })))),
+          p_data: storedMine,
           p_version: 3,
         },
       },

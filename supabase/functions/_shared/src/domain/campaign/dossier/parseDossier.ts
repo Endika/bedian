@@ -176,8 +176,9 @@ function readItems(value: unknown, section: Section, name: string) {
   return { ok: true, value: items } as const;
 }
 
+/** A link is null, an id or a list: only the first and an empty list hold nothing. */
 const isNoLink = (value: unknown): boolean =>
-  value === null || (Array.isArray(value) && value.length === 0);
+  value === null || (value as readonly unknown[]).length === 0;
 
 /**
  * The dossier as it is stored: a link that holds nothing is left out, since a missing one reads as
@@ -186,11 +187,13 @@ const isNoLink = (value: unknown): boolean =>
 export function compactDossier(dossier: Dossier): Record<string, unknown> {
   const compact: Record<string, unknown> = { ...dossier };
   for (const [name, links] of Object.entries(LINKS)) {
-    compact[name] = (compact[name] as readonly object[]).map((item) =>
-      Object.fromEntries(
-        Object.entries(item).filter(([field, value]) => !(field in links && isNoLink(value))),
-      ),
-    );
+    compact[name] = (compact[name] as readonly Record<string, unknown>[]).map((item) => {
+      const stored = { ...item };
+      for (const field of Object.keys(links)) {
+        if (isNoLink(stored[field])) delete stored[field];
+      }
+      return stored;
+    });
   }
   return compact;
 }
