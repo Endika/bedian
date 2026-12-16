@@ -1,4 +1,4 @@
-import type { ComponentChildren } from 'preact';
+import { type ComponentChildren, Fragment } from 'preact';
 import type { EditorAction } from '../../../application/campaign/dossier/dossierEditor';
 import { describeIssue } from '../../../application/campaign/dossier/dossierIssueMessages';
 import type { DossierIssue } from '../../../domain/campaign/dossier/parseDossier';
@@ -76,6 +76,10 @@ type SectionProps = {
   onMove(id: string, by: -1 | 1, index: number): void;
   /** More buttons for an item, after the ones every item has. */
   extraActions?: ((item: Item, name: string) => ComponentChildren) | undefined;
+  /** What goes in the item before the text field of that name, such as the link that belongs next to it. */
+  beforeField?: ((field: string, item: Item) => ComponentChildren) | undefined;
+  /** What goes in the item after its text fields. */
+  afterFields?: ((item: Item) => ComponentChildren) | undefined;
 };
 
 const heading = (spec: SectionSpec, item: Item, index: number): string => {
@@ -95,6 +99,8 @@ export function SectionEditor({
   onRemove,
   onMove,
   extraActions,
+  beforeField,
+  afterFields,
 }: SectionProps) {
   const full = items.length >= spec.max;
   const limitId = `dossier-limit-${spec.key}`;
@@ -119,28 +125,31 @@ export function SectionEditor({
               <fieldset class="dossier-item">
                 <legend>{name}</legend>
                 {spec.fields.map((field) => (
-                  <TextField
-                    key={field.name}
-                    id={fieldId(field.name, item.id)}
-                    spec={field}
-                    value={item[field.name] as string}
-                    readOnly={busy}
-                    issue={
-                      issue?.path === `${spec.key}[${index}].${field.name}`
-                        ? describeIssue(issue)
-                        : null
-                    }
-                    onInput={(value) =>
-                      dispatch({
-                        type: 'edit',
-                        section: spec.key,
-                        id: item.id,
-                        field: field.name,
-                        value,
-                      })
-                    }
-                  />
+                  <Fragment key={field.name}>
+                    {beforeField?.(field.name, item)}
+                    <TextField
+                      id={fieldId(field.name, item.id)}
+                      spec={field}
+                      value={item[field.name] as string}
+                      readOnly={busy}
+                      issue={
+                        issue?.path === `${spec.key}[${index}].${field.name}`
+                          ? describeIssue(issue)
+                          : null
+                      }
+                      onInput={(value) =>
+                        dispatch({
+                          type: 'edit',
+                          section: spec.key,
+                          id: item.id,
+                          field: field.name,
+                          value,
+                        })
+                      }
+                    />
+                  </Fragment>
                 ))}
+                {afterFields?.(item)}
                 <div class="dossier-actions">
                   <button
                     id={`dossier-up-${item.id}`}
@@ -163,6 +172,7 @@ export function SectionEditor({
                     Bajar
                   </button>
                   <button
+                    id={`dossier-remove-${item.id}`}
                     class="button button-quiet"
                     type="button"
                     aria-label={`Quitar ${name}`}

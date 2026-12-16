@@ -11,6 +11,9 @@ export type OpenedDossier =
   | {
       kind: 'ready';
       campaignTitle: string;
+      /** What is stored. */
+      stored: Dossier | null;
+      /** What is shown: the stored dossier, linked as far as its texts allow. */
       dossier: Dossier | null;
       version: number;
       /** A dossier is stored but cannot be read; saving replaces it at `version`. */
@@ -59,6 +62,7 @@ export async function openDossier(
   return {
     kind: 'ready',
     campaignTitle: campaign.title,
+    stored: opened,
     dossier: legacy?.dossier ?? null,
     version: stored.value?.version ?? NO_DOSSIER_VERSION,
     unreadable: stored.value !== null && stored.value.dossier === null,

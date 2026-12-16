@@ -6,22 +6,38 @@ import {
   emptyDossier,
   type ItemSection,
   isDirty,
+  placeLinks,
   startEditing,
 } from '../../../application/campaign/dossier/dossierEditor';
 import { describeIssue } from '../../../application/campaign/dossier/dossierIssueMessages';
 import { dossierErrorMessage } from '../../../application/campaign/dossier/dossierMessages';
+import { sizeNotice } from '../../../application/campaign/dossier/dossierSize';
+import {
+  cleanedNotice,
+  linkedNotice,
+  removePlaceQuestion,
+  skippedNotice,
+} from '../../../application/campaign/dossier/linkMessages';
 import { overwriteDossier } from '../../../application/campaign/dossier/overwriteDossier';
 import { placeRequest } from '../../../application/campaign/dossier/placeRequest';
 import { MAP_WORKING_MESSAGE } from '../../../application/campaign/dossier/writerMessages';
+import { monsterListing } from '../../../application/compendium/listings';
 import { browserStorage } from '../../../application/shared/storage';
-import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
+import type {
+  Dossier,
+  DossierEncounter,
+  DossierScene,
+} from '../../../domain/campaign/dossier/Dossier';
+import type { LinkedDossier } from '../../../domain/campaign/dossier/linkLegacyDossier';
 import { type DossierIssue, parseDossier } from '../../../domain/campaign/dossier/parseDossier';
 import type { CatalogEntry } from '../../../domain/catalog/CatalogEntry';
 import { focusField } from '../../auth/focusField';
 import { ConfirmBar } from '../../maps/ConfirmBar';
+import { useLoad } from '../../pages/compendium/useLoad';
 import { useServices } from '../../services/ServicesProvider';
 import { AiDraftPanel } from './AiDraftPanel';
 import { CatalogPicker } from './CatalogPicker';
+import { type Bestiary, FoePicker, PlaceSelect, ScenePlaces } from './LinkFields';
 import { MapGenerationNotice } from './MapGenerationNotice';
 import { SectionEditor, TextField } from './SectionEditor';
 import { fieldId, GENERAL_FIELDS, itemName, itemRef, locateIssue, SECTIONS } from './sections';
@@ -49,6 +65,12 @@ type Props = {
   campaignId: string;
   userId: string;
   stored: Dossier | null;
+  /** What the form starts with: `stored`, linked as far as its texts allow. */
+  opened: Dossier | null;
+  /** The paths of the links `opened` has that `stored` has not. */
+  linked: readonly string[];
+  /** Why a dossier that could have been linked was not. */
+  linkSkipped: LinkedDossier['skipped'];
   version: number;
   /** What is stored cannot be read: the form starts empty and saving replaces it. */
   unreadable: boolean;
@@ -60,6 +82,8 @@ type Props = {
 
 const newId = (): string => crypto.randomUUID();
 
+type PlaceRemoval = { id: string; index: number; name: string; encounters: number; scenes: number };
+
 const NO_PLACE_MESSAGE = 'Ponle un nombre o una descripción al lugar antes de pedir su mapa.';
 
 const capitalized = (text: string): string => `${text[0]?.toUpperCase()}${text.slice(1)}`;
@@ -68,15 +92,21 @@ export function DossierEditor({
   campaignId,
   userId,
   stored,
+  opened,
+  linked,
+  linkSkipped,
   version: firstVersion,
   unreadable,
   reload,
   focusTitle,
 }: Props) {
-  const { dossiers } = useServices();
+  const { dossiers, compendium } = useServices();
   const drafts = useMemo(() => createDossierDraftStore(browserStorage(), userId), [userId]);
   const [offered, setOffered] = useState(() => drafts.load(campaignId));
-  const [state, dispatch] = useReducer(editorReducer, startEditing(stored ?? emptyDossier()));
+  const [state, dispatch] = useReducer(
+    editorReducer,
+    startEditing(stored ?? emptyDossier(), opened ?? undefined),
+  );
   const [writing, setWriting] = useState(stored !== null || unreadable || offered !== null);
   const [choosing, setChoosing] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -84,7 +114,11 @@ export function DossierEditor({
   const [version, setVersion] = useState(firstVersion);
   const [issue, setIssue] = useState<DossierIssue | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const [conflict, setConflict] = useState<Dossier | null>(null);
+  const [conflict, setConflict] = useState<{ dossier: Dossier; saved: string } | null>(null);
+  const [removing, setRemoving] = useState<PlaceRemoval | null>(null);
+  const [openNotice, setOpenNotice] = useState<string | null>(
+    () => linkedNotice(linked) ?? skippedNotice(linkSkipped),
+  );
   const [saving, setSaving] = useState(false);
   const [draftKept, setDraftKept] = useState(true);
   const [heard, setHeard] = useState('');
@@ -93,7 +127,18 @@ export function DossierEditor({
   const bar = useRef<HTMLDivElement>(null);
   const maps = useMapGeneration(campaignId, userId);
   const dirty = isDirty(state);
-  const waiting = offered !== null || conflict !== null;
+  const waiting = offered !== null || conflict !== null || removing !== null;
+  const size = useMemo(() => sizeNotice(state.draft), [state.draft]);
+  const listing = useLoad(
+    async () => monsterListing(await compendium.monsters()).entries,
+    [compendium],
+  );
+  const bestiary: Bestiary =
+    listing.state.status === 'ready'
+      ? { status: 'ready', monsters: listing.state.data }
+      : listing.state.status === 'failed'
+        ? { status: 'failed', retry: listing.retry }
+        : { status: 'loading' };
 
   useStickyOffsets(bar, writing);
   useScrollFocusedFieldClear();
@@ -138,6 +183,16 @@ export function DossierEditor({
 
   const remove = (section: ItemSection, id: string, index: number) => {
     if (saving) return;
+    const links = section === 'places' ? placeLinks(state.draft, id) : null;
+    if (links && links.encounters + links.scenes > 0) {
+      const place = state.draft.places[index]!;
+      setRemoving({ id, index, name: place.name.trim(), ...links });
+      return;
+    }
+    take(section, id, index);
+  };
+
+  const take = (section: ItemSection, id: string, index: number) => {
     const item = state.draft[section][index] as Record<string, unknown>;
     const name = itemName(spec(section), item);
     change({ type: 'remove', section, id });
@@ -159,6 +214,36 @@ export function DossierEditor({
     setHeard(`${who} pasa al puesto ${to + 1} de ${list.length}.`);
   };
 
+  const beforeField = (section: ItemSection, name: string, id: string) => {
+    if (section !== 'encounters') return null;
+    const encounter = state.draft.encounters.find((item) => item.id === id) as DossierEncounter;
+    if (name === 'where') {
+      return (
+        <PlaceSelect
+          encounter={encounter}
+          places={state.draft.places}
+          busy={saving}
+          dispatch={change}
+        />
+      );
+    }
+    return name === 'foes' ? (
+      <FoePicker
+        encounter={encounter}
+        bestiary={bestiary}
+        busy={saving}
+        dispatch={change}
+        announce={setHeard}
+      />
+    ) : null;
+  };
+
+  const afterFields = (section: ItemSection, id: string) => {
+    if (section !== 'scenes') return null;
+    const scene = state.draft.scenes.find((item) => item.id === id) as DossierScene;
+    return <ScenePlaces scene={scene} places={state.draft.places} dispatch={change} />;
+  };
+
   const drawMap = (id: string, place: { name: string; description: string }) => {
     if (maps.working !== null) return;
     const request = placeRequest(place);
@@ -170,11 +255,23 @@ export function DossierEditor({
     void maps.ask(id, request);
   };
 
-  const kept = (dossier: Dossier, newVersion: number) => {
+  const cancelRemoval = () => {
+    setFocus({ id: `dossier-remove-${(removing as PlaceRemoval).id}` });
+    setRemoving(null);
+  };
+
+  const confirmRemoval = () => {
+    const { id, index } = removing as PlaceRemoval;
+    setRemoving(null);
+    take('places', id, index);
+  };
+
+  const kept = (dossier: Dossier, newVersion: number, message: string) => {
     setVersion(newVersion);
     setBroken(false);
+    setOpenNotice(null);
     dispatch({ type: 'saved', dossier });
-    setHeard(SAVED_MESSAGE);
+    setHeard(message);
   };
 
   const save = async (event: Event) => {
@@ -195,19 +292,22 @@ export function DossierEditor({
     setSaving(true);
     const result = await dossiers.save(campaignId, parsed.dossier, version);
     setSaving(false);
-    if (result.ok) kept(parsed.dossier, result.value);
-    else if (result.error === 'conflict') setConflict(parsed.dossier);
+    const message = [SAVED_MESSAGE, cleanedNotice(state.draft, parsed.cleaned)]
+      .filter(Boolean)
+      .join(' ');
+    if (result.ok) kept(parsed.dossier, result.value, message);
+    else if (result.error === 'conflict') setConflict({ dossier: parsed.dossier, saved: message });
     else setFailure(dossierErrorMessage(result.error));
   };
 
   const overwrite = async () => {
-    const mine = conflict as Dossier;
+    const { dossier: mine, saved: message } = conflict as NonNullable<typeof conflict>;
     setConflict(null);
     setSaving(true);
     const result = await overwriteDossier(dossiers, campaignId, mine);
     setSaving(false);
     if (result.ok) {
-      kept(mine, result.value);
+      kept(mine, result.value, message);
       setFocus({ id: 'dossier-save' });
     } else {
       setFailure(dossierErrorMessage(result.error));
@@ -223,6 +323,7 @@ export function DossierEditor({
   const recover = () => {
     const draft = offered!;
     setOffered(null);
+    setOpenNotice(null);
     setWriting(true);
     setVersion(draft.baseVersion);
     dispatch({ type: 'restore', dossier: draft.dossier });
@@ -334,6 +435,7 @@ export function DossierEditor({
           onCancel={recover}
         />
       ) : null}
+      {openNotice ? <p class="form-note dossier-open-notice">{openNotice}</p> : null}
       <form class="form dossier" noValidate aria-busy={saving} inert={waiting} onSubmit={save}>
         {broken ? (
           <p class="form-error" role="alert">
@@ -368,6 +470,8 @@ export function DossierEditor({
               onAdd={() => add(section.key)}
               onRemove={(id, index) => remove(section.key, id, index)}
               onMove={(id, by, index) => move(section.key, id, by, index)}
+              beforeField={(name, item) => beforeField(section.key, name, item.id)}
+              afterFields={(item) => afterFields(section.key, item.id)}
               extraActions={
                 section.key === 'places'
                   ? (item, name) => (
@@ -413,6 +517,7 @@ export function DossierEditor({
               notice={maps.notice}
               onCancel={maps.cancel}
             />
+            {size ? <p class="form-note">{size}</p> : null}
             {draftKept ? null : <p class="form-note">{DRAFT_LOST_MESSAGE}</p>}
             {dirty ? <p class="form-note">Tienes cambios sin guardar.</p> : null}
           </div>
@@ -433,6 +538,15 @@ export function DossierEditor({
           cancelLabel="Quedarme con la guardada"
           onConfirm={overwrite}
           onCancel={keepStored}
+        />
+      ) : null}
+      {removing ? (
+        <ConfirmBar
+          question={removePlaceQuestion(removing)}
+          confirmLabel="Quitar el lugar"
+          cancelLabel="Conservarlo"
+          onConfirm={confirmRemoval}
+          onCancel={cancelRemoval}
         />
       ) : null}
     </>
