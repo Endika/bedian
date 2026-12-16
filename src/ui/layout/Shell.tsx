@@ -5,6 +5,7 @@ import { AccountNavItem } from '../auth/AccountNavItem';
 import { useSession } from '../auth/SessionProvider';
 import { routes } from '../routes';
 import { ThemeToggle } from '../theme/ThemeToggle';
+import { SOURCE_URL } from './source';
 import './shell.css';
 
 const SRD_URL = 'https://www.dndbeyond.com/srd';
@@ -72,6 +73,7 @@ export function Shell({ children }: { children: ComponentChildren }) {
           <p class="footer-links">
             <a href={withBase('/privacidad')}>Privacidad</a>
             <a href={withBase('/creditos')}>Créditos</a>
+            <a href={SOURCE_URL}>Código fuente</a>
             <small class="version">v{__APP_VERSION__}</small>
           </p>
           <p class="attribution">
