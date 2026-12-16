@@ -1,11 +1,14 @@
 import type { Plugin } from 'vite';
 
-const JSON_IMPORT_WITH_ATTRIBUTES =
-  /(import\(\s*(['"])[^'"]+\.json\2)\s*,\s*\{\s*with:\s*\{\s*type:\s*(['"])json\3\s*\}\s*\}\s*\)/g;
+/**
+ * How the formatter writes the end of a JSON import in `src/content`, the same everywhere. It is
+ * built in pieces because the plugin also runs on this file under Vitest and would rewrite it.
+ */
+export const JSON_IMPORT_END = [', { with:', "{ type: 'json' } })"].join(' ');
 
 /** The code with `import('./x.json', { with: { type: 'json' } })` turned into `import('./x.json')`. */
 export function stripJsonImportAttributes(code: string): string {
-  return code.replace(JSON_IMPORT_WITH_ATTRIBUTES, '$1)');
+  return code.replaceAll(JSON_IMPORT_END, ')');
 }
 
 /**
