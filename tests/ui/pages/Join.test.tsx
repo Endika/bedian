@@ -152,7 +152,7 @@ describe('signed out', () => {
     const { world, token } = await invitation();
     pendingInvite.save(token);
     renderApp('/bedian/campanas', world.props);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Campañas' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tus partidas' })).toBeTruthy();
     expect(location.pathname).toBe('/bedian/campanas');
   });
 

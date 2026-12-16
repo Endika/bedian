@@ -24,6 +24,9 @@ const Campaigns = staleChunkReload.lazyPage(() =>
 const CampaignPage = staleChunkReload.lazyPage(() =>
   import('./pages/CampaignPage').then((module) => module.CampaignPage),
 );
+const PlayPage = staleChunkReload.lazyPage(() =>
+  import('./pages/PlayPage').then((module) => module.PlayPage),
+);
 const DossierPage = staleChunkReload.lazyPage(() =>
   import('./pages/DossierPage').then((module) => module.DossierPage),
 );
@@ -99,7 +102,7 @@ export const routes: AppRoute[] = [
   },
   { path: '/mapas', title: 'Mapas', component: MapLibrary, signedIn: true },
   { path: '/mapas/:id', title: 'Editor de mapas', component: MapEditor, inNav: false },
-  { path: '/mesa', title: 'Mesa', component: Table, signedIn: true },
+  { path: '/mesa', title: 'Mesa', component: Table, signedIn: true, inNav: false },
   {
     path: '/mesa/ajustes',
     title: 'Ajustes de la mesa',
@@ -107,7 +110,7 @@ export const routes: AppRoute[] = [
     signedIn: true,
     inNav: false,
   },
-  { path: '/campanas', title: 'Campañas', component: Campaigns, signedIn: true },
+  { path: '/campanas', title: 'Tus partidas', component: Campaigns, signedIn: true },
   { path: '/campanas/:id', title: 'Campaña', component: CampaignPage, inNav: false },
   { path: '/campanas/:id/mesa', title: 'Mesa', component: Table, inNav: false },
   {
@@ -116,6 +119,7 @@ export const routes: AppRoute[] = [
     component: TableSettings,
     inNav: false,
   },
+  { path: '/campanas/:id/jugar', title: 'Jugar', component: PlayPage, inNav: false },
   { path: '/campanas/:id/dosier', title: 'Dosier', component: DossierPage, inNav: false },
   { path: '/unirse', title: 'Invitación', component: Join, inNav: false },
   { path: '/entrar', title: 'Entrar', component: SignIn, inNav: false },

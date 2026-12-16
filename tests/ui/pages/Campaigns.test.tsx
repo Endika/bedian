@@ -28,7 +28,7 @@ const submit = (title: string) => {
 describe('access', () => {
   test('without accounts only the closed tavern message shows', async () => {
     renderApp(PATH, { features: { accounts: false } });
-    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Campañas');
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Tus partidas');
     expect(screen.getByText(UNCONFIGURED_MESSAGE)).toBeTruthy();
   });
 
@@ -41,12 +41,12 @@ describe('access', () => {
   test('is in the navigation only once signed in', async () => {
     renderApp('/bedian/catalogo');
     const nav = screen.getByRole('navigation', { name: 'Principal' });
-    expect(within(nav).queryByRole('link', { name: 'Campañas' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Tus partidas' })).toBeNull();
     cleanup();
     const { auth, campaigns } = await seat();
     renderApp('/bedian/catalogo', { auth, campaigns });
     const signedIn = screen.getByRole('navigation', { name: 'Principal' });
-    const link = await within(signedIn).findByRole('link', { name: 'Campañas' });
+    const link = await within(signedIn).findByRole('link', { name: 'Tus partidas' });
     expect(link.getAttribute('href')).toBe(PATH);
   });
 });

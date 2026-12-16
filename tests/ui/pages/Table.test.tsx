@@ -74,13 +74,12 @@ describe('access', () => {
     expect(screen.queryByRole('link', { name: 'Mesa' })).toBeNull();
   });
 
-  test('signed in, the navigation has the table and marks it as current', async () => {
+  test('signed in, the navigation has no entry for the table: Tus partidas leads to it', async () => {
     const { auth, campaigns } = await seat();
     renderApp('/bedian/mesa', { auth, campaigns });
     const nav = screen.getByRole('navigation', { name: 'Principal' });
-    const link = await within(nav).findByRole('link', { name: 'Mesa' });
-    expect(link.getAttribute('href')).toBe('/bedian/mesa');
-    expect(link.getAttribute('aria-current')).toBe('page');
+    await within(nav).findByRole('link', { name: 'Tus partidas' });
+    expect(within(nav).queryByRole('link', { name: 'Mesa' })).toBeNull();
   });
 });
 
