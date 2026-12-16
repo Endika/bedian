@@ -31,7 +31,7 @@ const messages = (job: Job) => {
 
 /** What to tell the game master when the AI could not draft the dossier. */
 export const writerErrorMessage = messages({
-  instead: 'prepara el dosier a mano o desde el catálogo',
+  instead: 'prepara tú el dosier, a mano o desde el catálogo',
   invalidRequest: 'El máster no ha entendido la petición: revísala y vuelve a probar.',
   notFound: 'Solo quien dirige la mesa puede pedirle un dosier a la IA.',
   invalidDraft: 'La IA no ha conseguido un dosier válido; prueba con otra petición.',
