@@ -2,7 +2,7 @@ import { creatureIconId } from '../../application/assets/creatureIcon';
 import { type MonsterEntry, monsterListing } from '../../application/compendium/listings';
 import { LOAD_ERROR } from '../../application/compendium/messages';
 import { icons } from '../../content/icons';
-import '../maps/maps.css';
+import '../auth/forms.css';
 import { useLoad } from '../pages/compendium/useLoad';
 import { useServices } from '../services/ServicesProvider';
 import { SearchCombobox } from './SearchCombobox';
@@ -19,9 +19,9 @@ export function MonsterSearch({ selectedId, onPick }: Props) {
 
   if (state.status === 'failed') {
     return (
-      <div class="map-notice" role="alert">
+      <div class="search-notice" role="alert">
         <p>{LOAD_ERROR}</p>
-        <button type="button" class="tool" onClick={retry}>
+        <button type="button" class="button button-quiet" onClick={retry}>
           Reintentar
         </button>
       </div>
@@ -29,7 +29,7 @@ export function MonsterSearch({ selectedId, onPick }: Props) {
   }
   if (state.status === 'loading') {
     return (
-      <p class="map-notice" role="status">
+      <p class="search-notice" role="status">
         Abriendo el bestiario…
       </p>
     );

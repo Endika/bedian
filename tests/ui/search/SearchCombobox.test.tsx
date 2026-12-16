@@ -11,26 +11,42 @@ const items: Item[] = [
   { id: 'c', name: 'Orco' },
 ];
 
-function setup(
-  over: { items?: Item[]; selectedKey?: string | null; limit?: number; disabled?: boolean } = {},
-) {
+type Over = {
+  items?: Item[];
+  selectedKey?: string | null;
+  limit?: number;
+  disabled?: boolean;
+  hiddenLabel?: string;
+  clearOnPick?: boolean;
+  query?: string;
+  onQuery?: (text: string) => void;
+};
+
+const view = (over: Over, onPick: (item: Item) => void) => (
+  <SearchCombobox
+    label="Buscar"
+    hiddenLabel={over.hiddenLabel}
+    items={over.items ?? items}
+    keyOf={(item) => item.id}
+    textOf={(item) => item.name}
+    describe={(item) => ({ icon: item.icon, detail: item.detail })}
+    selectedKey={over.selectedKey}
+    limit={over.limit}
+    disabled={over.disabled}
+    clearOnPick={over.clearOnPick}
+    query={over.query}
+    onQuery={over.onQuery}
+    onPick={onPick}
+  />
+);
+
+function setup(over: Over = {}) {
   const onPick = vi.fn();
-  render(
-    <SearchCombobox
-      label="Buscar"
-      items={over.items ?? items}
-      keyOf={(item) => item.id}
-      textOf={(item) => item.name}
-      describe={(item) => ({ icon: item.icon, detail: item.detail })}
-      selectedKey={over.selectedKey}
-      limit={over.limit}
-      disabled={over.disabled}
-      onPick={onPick}
-    />,
-  );
-  const box = screen.getByRole('combobox', { name: 'Buscar' }) as HTMLInputElement;
+  const { rerender } = render(view(over, onPick));
+  const box = screen.getByRole('combobox', { name: /Buscar/ }) as HTMLInputElement;
   const list = () => screen.queryByRole('listbox');
-  return { box, onPick, list };
+  const again = (next: Over) => rerender(view(next, onPick));
+  return { box, onPick, list, again };
 }
 
 const names = () => screen.queryAllByRole('option').map((option) => option.textContent);
@@ -65,23 +81,55 @@ test('shows the icon, the name and the detail of each result', () => {
   expect(bare.querySelectorAll('span')).toHaveLength(1);
 });
 
-test('arrows walk the list and wrap; Enter picks the active one and closes', () => {
+const activeName = (box: HTMLElement) =>
+  document.getElementById(box.getAttribute('aria-activedescendant') ?? '')?.textContent;
+
+test('arrows walk the list from no highlight and wrap; Enter picks the active one and closes', () => {
   const { box, onPick, list } = setup();
   fireEvent.focus(box);
-  const activeName = () =>
-    document.getElementById(box.getAttribute('aria-activedescendant') ?? '')?.textContent;
-  expect(activeName()).toBe('GnollVD 1/2');
+  expect(box.getAttribute('aria-activedescendant')).toBeNull();
   fireEvent.keyDown(box, { key: 'ArrowDown' });
-  expect(activeName()).toBe('GoblinVD 1/4');
+  expect(activeName(box)).toBe('GnollVD 1/2');
+  fireEvent.keyDown(box, { key: 'ArrowDown' });
+  expect(activeName(box)).toBe('GoblinVD 1/4');
   fireEvent.keyDown(box, { key: 'ArrowDown' });
   fireEvent.keyDown(box, { key: 'ArrowDown' });
-  expect(activeName()).toBe('GnollVD 1/2');
+  expect(activeName(box)).toBe('GnollVD 1/2');
   fireEvent.keyDown(box, { key: 'ArrowUp' });
-  expect(activeName()).toBe('Orco');
+  expect(activeName(box)).toBe('Orco');
   fireEvent.keyDown(box, { key: 'Enter' });
   expect(onPick).toHaveBeenCalledExactlyOnceWith(items[2]);
   expect(box.value).toBe('Orco');
   expect(list()).toBeNull();
+});
+
+test('ArrowUp from no highlight goes to the last result', () => {
+  const { box } = setup();
+  fireEvent.focus(box);
+  fireEvent.keyDown(box, { key: 'ArrowUp' });
+  expect(activeName(box)).toBe('Orco');
+});
+
+test('reopening after a pick starts with nothing highlighted and Enter picks nothing', () => {
+  const { box, onPick } = setup();
+  fireEvent.focus(box);
+  fireEvent.click(screen.getAllByRole('option')[2] as HTMLElement);
+  fireEvent.keyDown(box, { key: 'ArrowDown' });
+  expect(box.getAttribute('aria-activedescendant')).toBeNull();
+  onPick.mockClear();
+  fireEvent.keyDown(box, { key: 'Enter' });
+  expect(onPick).not.toHaveBeenCalled();
+});
+
+test('a highlight past the end of a shorter list is dropped, and Enter does not throw', () => {
+  const { box, onPick, again } = setup();
+  fireEvent.focus(box);
+  fireEvent.keyDown(box, { key: 'ArrowUp' });
+  expect(activeName(box)).toBe('Orco');
+  again({ items: [items[1] as Item] });
+  expect(box.getAttribute('aria-activedescendant')).toBeNull();
+  expect(() => fireEvent.keyDown(box, { key: 'Enter' })).not.toThrow();
+  expect(onPick).not.toHaveBeenCalled();
 });
 
 test('the arrow keys do not move the cursor of the text and open a closed list', () => {
@@ -92,21 +140,82 @@ test('the arrow keys do not move the cursor of the text and open a closed list',
   expect(fireEvent.keyDown(box, { key: 'a' })).toBe(true);
 });
 
-test('Escape closes the list and keeps what was typed', () => {
+test('the arrow keys scroll the active option into view, the mouse does not', () => {
+  const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+  const { box } = setup();
+  fireEvent.focus(box);
+  fireEvent.mouseEnter(screen.getAllByRole('option')[1] as HTMLElement);
+  expect(scroll).not.toHaveBeenCalled();
+  fireEvent.keyDown(box, { key: 'ArrowDown' });
+  expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
+  expect(scroll.mock.contexts.at(-1)).toBe(
+    document.getElementById(box.getAttribute('aria-activedescendant') as string),
+  );
+  scroll.mockClear();
+  fireEvent.mouseEnter(screen.getAllByRole('option')[0] as HTMLElement);
+  expect(scroll).not.toHaveBeenCalled();
+  scroll.mockRestore();
+});
+
+test('Escape closes an open list and keeps what was typed; closed, it is left alone', () => {
   const { box, list } = setup();
+  expect(fireEvent.keyDown(box, { key: 'Escape' })).toBe(true);
   fireEvent.input(box, { target: { value: 'g' } });
   expect(fireEvent.keyDown(box, { key: 'Escape' })).toBe(false);
   expect(list()).toBeNull();
   expect(box.value).toBe('g');
 });
 
-test('Enter without a list picks nothing and is left alone', () => {
+test('Enter never submits a form, with the list open or not, and picks nothing without a highlight', () => {
   const { box, onPick } = setup();
-  expect(fireEvent.keyDown(box, { key: 'Enter' })).toBe(true);
-  expect(onPick).not.toHaveBeenCalled();
+  expect(fireEvent.keyDown(box, { key: 'Enter' })).toBe(false);
+  fireEvent.focus(box);
+  expect(fireEvent.keyDown(box, { key: 'Enter' })).toBe(false);
   fireEvent.input(box, { target: { value: 'zzz' } });
-  fireEvent.keyDown(box, { key: 'Enter' });
+  expect(fireEvent.keyDown(box, { key: 'Enter' })).toBe(false);
   expect(onPick).not.toHaveBeenCalled();
+});
+
+test('typing then Enter picks the first result', () => {
+  const { box, onPick } = setup();
+  fireEvent.input(box, { target: { value: 'g' } });
+  fireEvent.keyDown(box, { key: 'Enter' });
+  expect(onPick).toHaveBeenCalledExactlyOnceWith(items[1]);
+});
+
+test('the hidden part of the label names the box and its list', () => {
+  const { box } = setup({ hiddenLabel: 'a la plaza 1' });
+  fireEvent.focus(box);
+  expect(screen.getByRole('combobox', { name: /Buscar\s*a la plaza 1/ })).toBeTruthy();
+  expect(screen.getByRole('listbox', { name: /Buscar\s*a la plaza 1/ })).toBeTruthy();
+});
+
+test('can empty the box after a pick', () => {
+  const { box, onPick } = setup({ clearOnPick: true });
+  fireEvent.focus(box);
+  fireEvent.click(screen.getAllByRole('option')[0] as HTMLElement);
+  expect(box.value).toBe('');
+  expect(onPick).toHaveBeenCalledOnce();
+});
+
+test('shows the text the caller owns and tells what is typed', () => {
+  const onQuery = vi.fn();
+  const { box, again } = setup({ query: 'orc', onQuery });
+  fireEvent.focus(box);
+  expect(names()).toEqual(['Orco']);
+  fireEvent.input(box, { target: { value: 'gno' } });
+  expect(onQuery).toHaveBeenCalledExactlyOnceWith('gno');
+  expect(box.value).toBe('orc');
+  again({ query: 'gno', onQuery });
+  expect(names()).toEqual(['GnollVD 1/2']);
+});
+
+test('tells a pick to the caller that owns the text', () => {
+  const onQuery = vi.fn();
+  const { box } = setup({ query: '', onQuery });
+  fireEvent.focus(box);
+  fireEvent.click(screen.getAllByRole('option')[2] as HTMLElement);
+  expect(onQuery).toHaveBeenCalledExactlyOnceWith('Orco');
 });
 
 test('a tap picks, the mouse marks the active one, and pressing keeps the focus on the box', () => {

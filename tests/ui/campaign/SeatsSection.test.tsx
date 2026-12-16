@@ -103,7 +103,7 @@ describe('everybody reads the seats', () => {
     await screen.findByRole('heading', { level: 3, name: 'Plaza 2' });
     for (const position of [2, 3]) {
       expect(within(seatItem(position)).queryAllByRole('button')).toHaveLength(0);
-      expect(within(seatItem(position)).queryByLabelText('Añadir personaje')).toBeNull();
+      expect(within(seatItem(position)).queryByLabelText(/Añadir personaje/)).toBeNull();
     }
     expect(screen.queryByRole('button', { name: /Añadir plaza/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Invitar/ })).toBeNull();
@@ -393,7 +393,7 @@ describe('the gm sits at their own table', () => {
     expect(world.store.rows(table.id)[0]?.userId).toBe(ME);
     expect(within(seatItem(1)).getByText('Ana (tú)')).toBeTruthy();
     expect(within(seatItem(1)).queryByRole('button', { name: /Invitar/ })).toBeNull();
-    const box = await within(seatItem(1)).findByRole('combobox', { name: 'Añadir personaje' });
+    const box = await within(seatItem(1)).findByRole('combobox', { name: /Añadir personaje/ });
     fireEvent.focus(box);
     expect(
       within(seatItem(1))
@@ -540,7 +540,7 @@ describe('the gm casts the seats', () => {
 
   const adder = (position: number) =>
     within(seatItem(position)).getByRole('combobox', {
-      name: 'Añadir personaje',
+      name: /Añadir personaje/,
     }) as HTMLInputElement;
   const optionNames = (position: number) => {
     fireEvent.focus(adder(position));
@@ -627,7 +627,7 @@ describe('the gm casts the seats', () => {
     await cast();
     const free = seatItem(3);
     expect(within(free).queryByRole('group')).toBeNull();
-    expect(within(free).queryByLabelText('Añadir personaje')).toBeNull();
+    expect(within(free).queryByLabelText(/Añadir personaje/)).toBeNull();
   });
 
   test('says when no sheet is left to cast', async () => {
@@ -638,7 +638,7 @@ describe('the gm casts the seats', () => {
     value(await world.store.as(ME).assignCharacter(seats[0] as string, only));
     renderApp(open(id), world.props);
     expect(await screen.findByText(/No quedan fichas por asignar/)).toBeTruthy();
-    expect(screen.queryByLabelText('Añadir personaje')).toBeNull();
+    expect(screen.queryByLabelText(/Añadir personaje/)).toBeNull();
   });
 
   test('a refusal is told and nothing changes', async () => {
@@ -701,7 +701,7 @@ describe('the gm casts the seats', () => {
     ]);
     expect(mine.queryByRole('button', { name: /principal|Quitar a|Añadir/ })).toBeNull();
     expect(within(seatItem(2)).getByText('Sin ficha')).toBeTruthy();
-    expect(screen.queryByLabelText('Añadir personaje')).toBeNull();
+    expect(screen.queryByLabelText(/Añadir personaje/)).toBeNull();
     expect(listed).not.toHaveBeenCalled();
   });
 });
