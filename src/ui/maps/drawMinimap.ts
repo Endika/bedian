@@ -12,8 +12,20 @@ const TERRAIN_COLOUR: Readonly<Record<Exclude<Terrain, 'normal'>, keyof Palette>
   impassable: 'impassable',
 };
 
+type Run = readonly [x1: number, y1: number, x2: number, y2: number];
+
+/** The share of a door's edge kept as wall at each end, as the board draws it; the rest is the doorway. */
+const DOOR_STUB = 0.25;
+
+function strokeRuns(ctx: DrawContext, runs: readonly Run[], scale: number) {
+  for (const [x1, y1, x2, y2] of runs) {
+    ctx.moveTo(x1 * scale, y1 * scale);
+    ctx.lineTo(x2 * scale, y2 * scale);
+  }
+}
+
 /**
- * The whole map, small: ground, terrain and zones as flat colour, the walls as one line, tokens and
+ * The whole map, small: ground, terrain and zones as flat colour, the walls as one line, a door as two stubs of wall with a gap between them that a closed one bridges in the colour of doors, tokens and
  * lights as dots, and the part on the screen, when there is one, as a gold frame. No textures or grid: at a few pixels a
  * cell they would only be noise. With a fog, what the party has not seen stays hidden here too, one
  * square a cell.
@@ -53,11 +65,18 @@ export function drawMinimap(
     ctx.fill();
   }
 
-  ctx.beginPath();
+  const walls: Run[] = [];
+  const doorways: Run[] = [];
+  const shut: Run[] = [];
   const line = (edge: Edge, x1: number, y1: number, x2: number, y2: number) => {
     if (edge.kind === 'none') return;
-    ctx.moveTo(x1 * scale, y1 * scale);
-    ctx.lineTo(x2 * scale, y2 * scale);
+    if (edge.kind !== 'door' && edge.kind !== 'secretDoor') {
+      walls.push([x1, y1, x2, y2]);
+      return;
+    }
+    const along = (t: number): [number, number] => [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t];
+    doorways.push([...along(0), ...along(DOOR_STUB)], [...along(1 - DOOR_STUB), ...along(1)]);
+    if (edge.state !== 'open') shut.push([...along(DOOR_STUB), ...along(1 - DOOR_STUB)]);
   };
   map.edges.horizontal.forEach((edge, index) => {
     const x = index % map.width;
@@ -69,10 +88,23 @@ export function drawMinimap(
     const y = (index - x) / (map.width + 1);
     line(edge, x, y, x, y + 1);
   });
-  ctx.strokeStyle = palette.wall;
-  ctx.lineWidth = Math.max(1, scale * 0.3);
   ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(1, scale * 0.3);
+  ctx.beginPath();
+  strokeRuns(ctx, walls, scale);
+  ctx.strokeStyle = palette.wall;
   ctx.stroke();
+  if (doorways.length > 0) {
+    ctx.beginPath();
+    strokeRuns(ctx, doorways, scale);
+    ctx.stroke();
+  }
+  if (shut.length > 0) {
+    ctx.beginPath();
+    strokeRuns(ctx, shut, scale);
+    ctx.strokeStyle = palette.door;
+    ctx.stroke();
+  }
 
   if (fog) {
     paintFog(ctx, fog, palette, scale);
