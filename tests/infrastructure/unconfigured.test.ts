@@ -70,6 +70,7 @@ test('the maps adapter answers network to everything', async () => {
   const network = { ok: false, error: 'network' };
   expect(await maps.list()).toStrictEqual(network);
   expect(await maps.exportAll()).toStrictEqual(network);
+  expect(await maps.outline()).toStrictEqual(network);
   expect(await maps.get('m')).toStrictEqual(network);
   expect(await maps.create({} as never)).toStrictEqual(network);
   expect(await maps.update({} as never, 'v')).toStrictEqual(network);

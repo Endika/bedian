@@ -1,9 +1,12 @@
 import { act, cleanup, render } from '@testing-library/preact';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, expect, test } from 'vitest';
 import {
   MAP_LIMIT,
+  type MapDraft,
   type MapRepository,
+  type MapStoreResult,
   type MapSummary,
+  type SavedMap,
 } from '../../../../src/application/board/MapRepository';
 import { mapErrorMessage } from '../../../../src/application/board/messages';
 import type {
@@ -11,6 +14,11 @@ import type {
   GeneratedMap,
   WriterResult,
 } from '../../../../src/application/campaign/dossier/CampaignWriter';
+import type { Shelf } from '../../../../src/application/campaign/dossier/placeMap';
+import {
+  cancelledButKeptMessage,
+  unsavedMapMessage,
+} from '../../../../src/application/campaign/dossier/placeMapMessages';
 import { mapWriterErrorMessage } from '../../../../src/application/campaign/dossier/writerMessages';
 import type { Services } from '../../../../src/application/services';
 import {
@@ -25,11 +33,18 @@ afterEach(cleanup);
 
 type Hook = ReturnType<typeof useMapGeneration>;
 
-function setup(maps: MapRepository, writer: CampaignWriter) {
+const roomy: Shelf = { status: 'ready', maps: [], total: 0 };
+const UNKNOWN = mapWriterErrorMessage({ ok: false, error: 'unknown' });
+
+function setup(maps: MapRepository, writer: CampaignWriter, shelf: Shelf = roomy) {
   const made: [string, MapSummary][] = [];
+  const stray: MapSummary[] = [];
   const hook: { current: Hook | null } = { current: null };
   function Probe() {
-    hook.current = useMapGeneration('campaign', (placeId, map) => made.push([placeId, map]));
+    hook.current = useMapGeneration('campaign', shelf, {
+      onMade: (placeId, map) => made.push([placeId, map]),
+      onStray: (map) => stray.push(map),
+    });
     return null;
   }
   render(
@@ -38,7 +53,7 @@ function setup(maps: MapRepository, writer: CampaignWriter) {
     </ServicesProvider>,
   );
   const ctl = () => hook.current as Hook;
-  return { made, ctl };
+  return { made, stray, ctl };
 }
 
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
@@ -55,7 +70,34 @@ function manualWriter() {
   return { writer, pending, requests };
 }
 
-test('asks the writer once while a map is still being drawn', async () => {
+/** A store whose calls wait to be let go, one by one. */
+function gated(maps: MapRepository) {
+  const waiting: { create: (() => void)[]; outline: (() => void)[] } = { create: [], outline: [] };
+  const calls: string[] = [];
+  const repo = {
+    ...maps,
+    outline: () => {
+      calls.push('outline');
+      return new Promise<ReturnType<MapRepository['outline']> extends Promise<infer R> ? R : never>(
+        (resolve) => waiting.outline.push(() => resolve(maps.outline() as never)),
+      );
+    },
+    create: (draft: MapDraft) => {
+      calls.push(`create:${draft.id}`);
+      return new Promise<MapStoreResult<SavedMap>>((resolve) =>
+        waiting.create.push(() => resolve(maps.create(draft))),
+      );
+    },
+  } as unknown as MapRepository;
+  return { repo, waiting, calls };
+}
+
+const ask = (ctl: () => Hook, placeId = 'place', request = 'El pozo') =>
+  act(async () => {
+    void ctl().ask(placeId, request);
+  });
+
+test('asks the writer once while a map is being drawn', async () => {
   const { writer, requests } = manualWriter();
   const { ctl } = setup(createFakeMapStore().as('ana'), writer);
   await act(async () => {
@@ -63,46 +105,37 @@ test('asks the writer once while a map is still being drawn', async () => {
     void ctl().ask('other', 'La torre');
   });
   await settle();
-  await act(async () => {
-    void ctl().ask('other', 'La torre');
-  });
+  await ask(ctl, 'other', 'La torre');
   expect(requests).toStrictEqual([{ campaignId: 'campaign', request: 'El pozo' }]);
   expect(ctl().working).toBe('place');
 });
 
 test('keeps the map in the library and says which one it is', async () => {
   const { writer, pending } = manualWriter();
-  const store = createFakeMapStore();
-  const maps = store.as('ana');
-  const { ctl, made } = setup(maps, writer);
-  await act(async () => {
-    void ctl().ask('place', 'El pozo');
-  });
+  const maps = createFakeMapStore().as('ana');
+  const { ctl, made, stray } = setup(maps, writer);
+  await ask(ctl);
   await settle();
-  await act(async () => {
-    pending[0]?.({ ok: true, value: mapOf() });
-  });
+  await act(async () => pending[0]?.({ ok: true, value: mapOf() }));
   await settle();
   const listed = await maps.list();
   if (!listed.ok) throw new Error('no list');
-  expect(listed.value.maps).toHaveLength(1);
   const [stored] = listed.value.maps;
+  expect(listed.value.maps).toHaveLength(1);
   expect(made).toStrictEqual([['place', stored]]);
+  expect(stray).toStrictEqual([]);
   expect(stored?.name).toBe('Cripta del pantano');
   expect(ctl().working).toBeNull();
   expect(ctl().notice).toBeNull();
+  expect(ctl().unsaved).toBe(false);
 });
 
 test('tells why the writer failed, and frees the place', async () => {
   const { writer, pending } = manualWriter();
   const { ctl, made } = setup(createFakeMapStore().as('ana'), writer);
-  await act(async () => {
-    void ctl().ask('place', 'El pozo');
-  });
+  await ask(ctl);
   await settle();
-  await act(async () => {
-    pending[0]?.({ ok: false, error: 'timeout' });
-  });
+  await act(async () => pending[0]?.({ ok: false, error: 'timeout' }));
   await settle();
   expect(ctl().notice).toStrictEqual({
     kind: 'failed',
@@ -110,115 +143,266 @@ test('tells why the writer failed, and frees the place', async () => {
   });
   expect(ctl().working).toBeNull();
   expect(made).toStrictEqual([]);
+  await ask(ctl);
+  await settle();
+  expect(ctl().working).toBe('place');
 });
 
-test('a full library is told before the writer is asked, and nothing is paid for', async () => {
+test('a shelf that says the library is full stops it before the writer, with no read of the library', async () => {
   const { writer, requests } = manualWriter();
-  const store = createFakeMapStore().as('ana');
-  const full = {
-    ...store,
-    list: async () => ({
-      ok: true,
-      value: {
-        maps: Array.from({ length: MAP_LIMIT }, (_, n) => ({
-          id: String(n),
-          name: 'Mapa',
-          width: 5,
-          height: 5,
-          updatedAt: '2026-12-16T10:00:00.000Z',
-        })),
-        unreadableIds: [],
-      },
-    }),
-  };
-  const { ctl } = setup(full as unknown as MapRepository, writer);
-  await act(async () => {
-    void ctl().ask('place', 'El pozo');
-  });
+  const { repo, calls } = gated(createFakeMapStore().as('ana'));
+  const full: Shelf = { status: 'ready', maps: [], total: MAP_LIMIT };
+  const { ctl } = setup(repo, writer, full);
+  await ask(ctl);
   await settle();
   expect(requests).toStrictEqual([]);
+  expect(calls).toStrictEqual([]);
   expect(ctl().notice).toStrictEqual({ kind: 'failed', text: mapErrorMessage('too_many') });
   expect(ctl().working).toBeNull();
 });
 
+test('with no shelf yet it reads the outline of the library, and a full one stops it too', async () => {
+  const { writer, requests } = manualWriter();
+  const store = createFakeMapStore().as('ana');
+  const full = {
+    ...store,
+    outline: async () => ({ ok: true, value: { maps: [], total: MAP_LIMIT } }),
+  };
+  const { ctl } = setup(full as unknown as MapRepository, writer, { status: 'loading' });
+  await ask(ctl);
+  await settle();
+  expect(requests).toStrictEqual([]);
+  expect(ctl().notice?.text).toBe(mapErrorMessage('too_many'));
+});
+
 test('a library that cannot be read is told too, and the writer is not asked', async () => {
   const { writer, requests } = manualWriter();
-  const { ctl } = setup(createFakeMapStore({ failWith: 'network' }).as('ana'), writer);
-  await act(async () => {
-    void ctl().ask('place', 'El pozo');
+  const { ctl } = setup(createFakeMapStore({ failWith: 'network' }).as('ana'), writer, {
+    status: 'failed',
+    message: 'x',
   });
+  await ask(ctl);
   await settle();
   expect(requests).toStrictEqual([]);
   expect(ctl().notice?.text).toBe(mapErrorMessage('network'));
 });
 
-test('a map that the library refuses after it was drawn is told, and linked to nothing', async () => {
+test('a map that the library refuses is kept, and kept again on request, as the same map', async () => {
+  const { writer, pending } = manualWriter();
+  const store = createFakeMapStore().as('ana');
+  let refuse = true;
+  const attempts: string[] = [];
+  const flaky = {
+    ...store,
+    create: (draft: MapDraft) => {
+      attempts.push(draft.id);
+      return refuse ? Promise.resolve({ ok: false, error: 'network' }) : store.create(draft);
+    },
+  } as unknown as MapRepository;
+  const { ctl, made } = setup(flaky, writer);
+  await ask(ctl);
+  await settle();
+  await act(async () => pending[0]?.({ ok: true, value: mapOf() }));
+  await settle();
+  expect(ctl().notice).toStrictEqual({
+    kind: 'failed',
+    text: unsavedMapMessage(mapErrorMessage('network')),
+  });
+  expect(ctl().unsaved).toBe(true);
+  expect(ctl().working).toBeNull();
+  expect(made).toStrictEqual([]);
+
+  refuse = false;
+  await act(async () => {
+    void ctl().retrySave();
+  });
+  await settle();
+  expect(ctl().unsaved).toBe(false);
+  expect(ctl().notice).toBeNull();
+  expect(attempts).toHaveLength(2);
+  expect(attempts[1]).toBe(attempts[0]);
+  expect(made).toHaveLength(1);
+  expect(made[0]?.[0]).toBe('place');
+  expect(made[0]?.[1].id).toBe(attempts[0]);
+  expect(pending).toHaveLength(1);
+});
+
+test('a retry that fails again keeps the map to try once more, and a retry needs a map to keep', async () => {
   const { writer, pending } = manualWriter();
   const store = createFakeMapStore().as('ana');
   const refusing = { ...store, create: async () => ({ ok: false, error: 'too_many' }) };
   const { ctl, made } = setup(refusing as unknown as MapRepository, writer);
   await act(async () => {
-    void ctl().ask('place', 'El pozo');
+    void ctl().retrySave();
   });
+  expect(ctl().working).toBeNull();
+  await ask(ctl);
+  await settle();
+  await act(async () => pending[0]?.({ ok: true, value: mapOf() }));
   await settle();
   await act(async () => {
-    pending[0]?.({ ok: true, value: mapOf() });
+    void ctl().retrySave();
   });
   await settle();
-  expect(ctl().notice).toStrictEqual({ kind: 'failed', text: mapErrorMessage('too_many') });
-  expect(ctl().working).toBeNull();
+  expect(ctl().unsaved).toBe(true);
+  expect(ctl().notice?.text).toBe(unsavedMapMessage(mapErrorMessage('too_many')));
   expect(made).toStrictEqual([]);
 });
 
-test('cancelling while the library is read stops there: the writer is never asked', async () => {
-  const { writer, requests } = manualWriter();
-  const store = createFakeMapStore().as('ana');
-  let release: () => void = () => {};
-  const slow = {
-    ...store,
-    list: () => new Promise((resolve) => (release = () => resolve(store.list()))),
-  };
-  const { ctl } = setup(slow as unknown as MapRepository, writer);
-  await act(async () => {
-    void ctl().ask('place', 'El pozo');
-  });
-  await act(async () => {
-    ctl().cancel();
-  });
-  expect(ctl().notice).toStrictEqual({ kind: 'cancelled', text: CANCELLED_MESSAGE });
-  await act(async () => {
-    release();
-  });
-  await settle();
-  expect(requests).toStrictEqual([]);
-  expect(ctl().working).toBeNull();
-});
-
-test('cancelling the wait drops the answer when it comes', async () => {
+test('a retry is ignored while something else is going on', async () => {
   const { writer, pending } = manualWriter();
   const store = createFakeMapStore().as('ana');
-  const create = vi.spyOn(store, 'create');
-  const { ctl, made } = setup(store, writer);
-  await act(async () => {
-    void ctl().ask('place', 'El pozo');
-  });
+  let refuse = true;
+  const calls: string[] = [];
+  const flaky = {
+    ...store,
+    create: (draft: MapDraft) => {
+      calls.push(draft.id);
+      return refuse ? Promise.resolve({ ok: false, error: 'network' }) : store.create(draft);
+    },
+  } as unknown as MapRepository;
+  const { ctl } = setup(flaky, writer);
+  await ask(ctl);
+  await settle();
+  await act(async () => pending[0]?.({ ok: true, value: mapOf() }));
+  await settle();
+  refuse = false;
+  await ask(ctl, 'other', 'La torre');
   await settle();
   await act(async () => {
-    ctl().cancel();
-  });
-  await act(async () => {
-    pending[0]?.({ ok: true, value: mapOf() });
+    void ctl().retrySave();
   });
   await settle();
-  expect(create).not.toHaveBeenCalled();
+  expect(calls).toHaveLength(1);
+  expect(ctl().working).toBe('other');
+  expect(ctl().unsaved).toBe(false);
+});
+
+test('cancelling while the library is read stops there, and the late answer frees nothing of the next call', async () => {
+  const { writer, requests } = manualWriter();
+  const { repo, waiting } = gated(createFakeMapStore().as('ana'));
+  const { ctl } = setup(repo, writer, { status: 'loading' });
+  await ask(ctl, 'first');
+  await act(async () => ctl().cancel());
+  expect(ctl().notice).toStrictEqual({ kind: 'cancelled', text: CANCELLED_MESSAGE });
+  expect(ctl().working).toBeNull();
+  await ask(ctl, 'second');
+  expect(ctl().working).toBe('second');
+  await act(async () => waiting.outline[0]?.());
+  await settle();
+  expect(requests).toStrictEqual([]);
+  expect(ctl().working).toBe('second');
+  await act(async () => waiting.outline[1]?.());
+  await settle();
+  expect(requests).toHaveLength(1);
+});
+
+test('cancelling the wait drops the answer of the writer when it comes', async () => {
+  const { writer, pending } = manualWriter();
+  const store = createFakeMapStore().as('ana');
+  const { repo, calls } = gated(store);
+  const { ctl, made, stray } = setup(repo, writer);
+  await ask(ctl);
+  await settle();
+  await act(async () => ctl().cancel());
+  await act(async () => pending[0]?.({ ok: true, value: mapOf() }));
+  await settle();
+  expect(calls).toStrictEqual([]);
   expect(made).toStrictEqual([]);
+  expect(stray).toStrictEqual([]);
+});
+
+test('cancelling while the map is being kept leaves it in the library, unlinked, and says so', async () => {
+  const { writer, pending } = manualWriter();
+  const store = createFakeMapStore().as('ana');
+  const { repo, waiting } = gated(store);
+  const { ctl, made, stray } = setup(repo, writer);
+  await ask(ctl);
+  await settle();
+  await act(async () => pending[0]?.({ ok: true, value: mapOf() }));
+  await settle();
+  expect(waiting.create).toHaveLength(1);
+  await act(async () => ctl().cancel());
+  await act(async () => waiting.create[0]?.());
+  await settle();
+  const listed = await store.list();
+  expect(listed.ok && listed.value.maps).toHaveLength(1);
+  expect(made).toStrictEqual([]);
+  expect(stray).toStrictEqual([listed.ok && listed.value.maps[0]]);
+  expect(ctl().notice).toStrictEqual({
+    kind: 'cancelled',
+    text: cancelledButKeptMessage('Cripta del pantano'),
+  });
+  expect(ctl().working).toBeNull();
+  expect(ctl().unsaved).toBe(false);
+});
+
+test('a cancelled call that keeps its map does not touch the call that came after it', async () => {
+  const { writer, pending } = manualWriter();
+  const { repo, waiting } = gated(createFakeMapStore().as('ana'));
+  const { ctl, made, stray } = setup(repo, writer);
+  await ask(ctl, 'first');
+  await settle();
+  await act(async () => pending[0]?.({ ok: true, value: mapOf() }));
+  await settle();
+  await act(async () => ctl().cancel());
+  await ask(ctl, 'second');
+  await settle();
+  await act(async () => waiting.create[0]?.());
+  await settle();
+  expect(stray).toHaveLength(1);
+  expect(made).toStrictEqual([]);
+  expect(ctl().working).toBe('second');
+  expect(ctl().notice).toBeNull();
+});
+
+test('a cancelled call whose map is refused says nothing', async () => {
+  const { writer, pending } = manualWriter();
+  const store = createFakeMapStore().as('ana');
+  let release: () => void = () => {};
+  const refusing = {
+    ...store,
+    create: () =>
+      new Promise((resolve) => (release = () => resolve({ ok: false, error: 'network' }))),
+  };
+  const { ctl, stray } = setup(refusing as unknown as MapRepository, writer);
+  await ask(ctl);
+  await settle();
+  await act(async () => pending[0]?.({ ok: true, value: mapOf() }));
+  await settle();
+  await act(async () => ctl().cancel());
+  await act(async () => release());
+  await settle();
+  expect(stray).toStrictEqual([]);
+  expect(ctl().unsaved).toBe(false);
+  expect(ctl().notice).toStrictEqual({ kind: 'cancelled', text: CANCELLED_MESSAGE });
+});
+
+test.each([
+  ['the library read', 'outline'],
+  ['the writer', 'draftMap'],
+  ['the keeping of the map', 'create'],
+] as const)('a rejection of %s frees the place and says it is unknown', async (_where, which) => {
+  const store = createFakeMapStore().as('ana');
+  const boom = () => Promise.reject(new Error('boom'));
+  const maps = { ...store, ...(which === 'draftMap' ? {} : { [which]: boom }) };
+  const writer = {
+    draftMap: which === 'draftMap' ? boom : async () => ({ ok: true, value: mapOf() }),
+  } as unknown as CampaignWriter;
+  const { ctl, made } = setup(maps as unknown as MapRepository, writer, { status: 'loading' });
+  await ask(ctl);
+  await settle();
+  await settle();
+  expect(ctl().notice).toStrictEqual({ kind: 'failed', text: UNKNOWN });
+  expect(ctl().working).toBeNull();
+  expect(made).toStrictEqual([]);
+  await ask(ctl);
+  expect(ctl().working).toBe('place');
 });
 
 test('says a notice of its own on request', async () => {
   const { writer } = manualWriter();
   const { ctl } = setup(createFakeMapStore().as('ana'), writer);
-  await act(async () => {
-    ctl().say('Algo falta');
-  });
+  await act(async () => ctl().say('Algo falta'));
   expect(ctl().notice).toStrictEqual({ kind: 'failed', text: 'Algo falta' });
 });

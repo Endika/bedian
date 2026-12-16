@@ -72,6 +72,24 @@ export function describeMapRepository(name: string, makeStore: RepositoryFactory
       ]);
     });
 
+    test('the outline lists the name and size of each map and counts them, only the own ones', async () => {
+      const store = makeStore();
+      const ana = store.as(ANA);
+      await ana.create(crypt);
+      await ana.create(tower);
+      await store.as(BEN).create({ ...crypt, id: '33333333-3333-4333-8333-333333333333' });
+      const outline = await ana.outline();
+      expect(outline.ok && outline.value.total).toBe(2);
+      expect(
+        outline.ok &&
+          outline.value.maps.map(({ id, name, width, height }) => ({ id, name, width, height })),
+      ).toStrictEqual([
+        { id: tower.id, name: 'Torre', width: 10, height: 8 },
+        { id: crypt.id, name: 'Cripta', width: 10, height: 8 },
+      ]);
+      expect(await makeStore().as(ANA).outline()).toStrictEqual(ok({ maps: [], total: 0 }));
+    });
+
     test('the export is raw, whole and only the own maps', async () => {
       const store = makeStore();
       const ana = store.as(ANA);

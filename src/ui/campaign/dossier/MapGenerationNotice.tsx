@@ -1,3 +1,4 @@
+import { RETRY_SAVE_LABEL } from '../../../application/campaign/dossier/placeMapMessages';
 import {
   flourishAt,
   MAP_FLOURISHES,
@@ -9,11 +10,21 @@ type Props = {
   working: boolean;
   seconds: number;
   notice: MapNotice | null;
+  /** A map was drawn that the library has not kept. */
+  unsaved: boolean;
   onCancel(): void;
+  onRetry(): void;
 };
 
 /** What the screen shows besides its status line while the AI draws a map: the wait, and why it stopped if it failed. */
-export function MapGenerationNotice({ working, seconds, notice, onCancel }: Props) {
+export function MapGenerationNotice({
+  working,
+  seconds,
+  notice,
+  unsaved,
+  onCancel,
+  onRetry,
+}: Props) {
   return (
     <div class="dossier-map-notice">
       {working ? (
@@ -36,6 +47,11 @@ export function MapGenerationNotice({ working, seconds, notice, onCancel }: Prop
         <p class="form-error" role="alert">
           {notice.text}
         </p>
+      ) : null}
+      {unsaved ? (
+        <button id="dossier-map-retry" class="button button-quiet" type="button" onClick={onRetry}>
+          {RETRY_SAVE_LABEL}
+        </button>
       ) : null}
     </div>
   );

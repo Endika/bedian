@@ -102,6 +102,18 @@ export function createFakeMapStore(options: FakeMapsOptions = {}): FakeMapStore 
           return { ok: true, value: { maps, unreadableIds } };
         },
 
+        async outline() {
+          calls.push(`outline:${userId}`);
+          if (failure) return failure;
+          const rowsOfMine = mine();
+          const maps: MapSummary[] = [];
+          for (const [id, row] of rowsOfMine) {
+            const stored = fromRecord(record(id, row));
+            if (stored) maps.push(summarize(stored));
+          }
+          return { ok: true, value: { maps, total: rowsOfMine.length } };
+        },
+
         async exportAll() {
           calls.push(`exportAll:${userId}`);
           if (failure) return failure;

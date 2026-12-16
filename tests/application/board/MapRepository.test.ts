@@ -85,7 +85,19 @@ describe('a failing store', () => {
     expect(await ana.update(draft(1), 'v')).toStrictEqual(failed);
     expect(await ana.delete(draft(1).id)).toStrictEqual(failed);
     expect(await ana.exportAll()).toStrictEqual(failed);
+    expect(await ana.outline()).toStrictEqual(failed);
   });
+});
+
+test('the outline counts a map that cannot be read and does not list it', async () => {
+  const store = createFakeMapStore();
+  const ana = store.as('ana');
+  await ana.create(draft(1));
+  await ana.create(draft(2));
+  store.overwrite(draft(1).id, { width: 1 });
+  const outline = await ana.outline();
+  expect(outline.ok && outline.value.maps.map(({ id }) => id)).toStrictEqual([draft(2).id]);
+  expect(outline.ok && outline.value.total).toBe(2);
 });
 
 test('the store records the owner and the calls', async () => {

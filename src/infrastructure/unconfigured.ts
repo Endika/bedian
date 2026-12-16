@@ -95,6 +95,7 @@ export function createUnconfiguredDossiers(): DossierRepository {
 export function createUnconfiguredMaps(): MapRepository {
   return {
     list: async () => UNAVAILABLE,
+    outline: async () => UNAVAILABLE,
     exportAll: async () => UNAVAILABLE,
     get: async () => UNAVAILABLE,
     create: async () => UNAVAILABLE,

@@ -1,4 +1,5 @@
 import type {
+  MapOutline,
   MapRepository,
   MapStoreError,
   MapSummary,
@@ -24,6 +25,15 @@ export type MapRow = {
   updated_at: string;
 };
 
+/** A map without its data: the size is read out of the json by the database. */
+export type OutlineRow = {
+  id: string;
+  name: string;
+  updated_at: string;
+  width: unknown;
+  height: unknown;
+};
+
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
 type MapValues = {
@@ -33,11 +43,15 @@ type MapValues = {
   background_asset_id: string | null;
 };
 
+const COLUMNS = 'id, name, schema_version, data, background_asset_id, created_at, updated_at';
+const OUTLINE_COLUMNS = 'id, name, updated_at, width:data->width, height:data->height';
+
 export type SupabaseMapsApi = {
   from(table: 'maps'): {
-    select(
-      columns: 'id, name, schema_version, data, background_asset_id, created_at, updated_at',
-    ): {
+    select(columns: typeof OUTLINE_COLUMNS): {
+      order(column: 'updated_at', options: { ascending: false }): Reply<OutlineRow[]>;
+    };
+    select(columns: typeof COLUMNS): {
       order(column: 'updated_at', options: { ascending: false }): Reply<MapRow[]>;
       eq(column: 'id', value: string): { maybeSingle(): Reply<MapRow> };
     };
@@ -61,8 +75,6 @@ export type SupabaseMapsApi = {
   };
 };
 
-const COLUMNS = 'id, name, schema_version, data, background_asset_id, created_at, updated_at';
-
 type RowResult = { ok: true; row: MapRow | null } | Failure<MapStoreError>;
 type RowsResult = { ok: true; rows: MapRow[] } | Failure<MapStoreError>;
 
@@ -72,6 +84,25 @@ const INVALID = { ok: false, error: 'invalid' } as const;
 
 const failure = (error: unknown) => failureOf(error, mapMapError);
 const attempt = <T>(run: () => Promise<T>) => attemptOf(run, mapMapError);
+
+const isSide = (value: unknown): value is number => Number.isInteger(value);
+
+const toOutline = (rows: readonly OutlineRow[]): MapOutline => ({
+  maps: rows.flatMap((row) =>
+    isSide(row.width) && isSide(row.height)
+      ? [
+          {
+            id: row.id,
+            name: row.name,
+            width: row.width,
+            height: row.height,
+            updatedAt: row.updated_at,
+          },
+        ]
+      : [],
+  ),
+  total: rows.length,
+});
 
 const toRecord = (row: MapRow): MapRecord => ({
   id: row.id,
@@ -126,6 +157,14 @@ export function createSupabaseMaps(api: SupabaseMapsApi): MapRepository {
           else unreadableIds.push(row.id);
         }
         return { ok: true, value: { maps, unreadableIds } };
+      }),
+
+    outline: () =>
+      attempt(async () => {
+        const { data, error } = await table()
+          .select(OUTLINE_COLUMNS)
+          .order('updated_at', { ascending: false });
+        return error || !data ? failure(error) : { ok: true, value: toOutline(data) };
       }),
 
     get: (id) =>

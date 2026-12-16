@@ -86,6 +86,73 @@ describe('list', () => {
   });
 });
 
+describe('outline', () => {
+  const outlineRow = (overrides = {}) => ({
+    id: ID,
+    name: 'Cripta',
+    updated_at: TIME,
+    width: 10,
+    height: 8,
+    ...overrides,
+  });
+
+  test('reads only the name and the size out of the json, never the data', async () => {
+    const api = createFakeMapsApi({ outlineRows: [outlineRow()] });
+    expect(await createSupabaseMaps(api).outline()).toStrictEqual({
+      ok: true,
+      value: {
+        maps: [{ id: ID, name: 'Cripta', width: 10, height: 8, updatedAt: TIME }],
+        total: 1,
+      },
+    });
+    expect(api.calls).toStrictEqual([
+      {
+        method: 'outline',
+        args: {
+          table: 'maps',
+          columns: 'id, name, updated_at, width:data->width, height:data->height',
+          column: 'updated_at',
+          options: { ascending: false },
+        },
+      },
+    ]);
+  });
+
+  test('counts the rows whose size cannot be read, but does not list them', async () => {
+    const outline = await maps({
+      outlineRows: [
+        outlineRow({ id: OTHER, width: null }),
+        outlineRow({ id: THIRD, height: 'tall' }),
+        outlineRow({ id: ID }),
+        outlineRow({ id: '44444444-4444-4444-8444-444444444444', width: 1.5 }),
+        outlineRow({ id: '55555555-5555-4555-8555-555555555555', height: 1.5 }),
+      ],
+    }).outline();
+    expect(outline.ok && outline.value.maps.map(({ id }) => id)).toStrictEqual([ID]);
+    expect(outline.ok && outline.value.total).toBe(5);
+  });
+
+  test('an empty library is an empty outline', async () => {
+    expect(await maps({ outlineRows: [] }).outline()).toStrictEqual({
+      ok: true,
+      value: { maps: [], total: 0 },
+    });
+  });
+
+  test('maps errors, missing data and thrown failures', async () => {
+    expect(await maps({ selectError: { code: '42501' } }).outline()).toStrictEqual(
+      failed('unknown'),
+    );
+    expect(
+      await maps({ outlineRows: [outlineRow()], selectError: { code: '42501' } }).outline(),
+    ).toStrictEqual(failed('unknown'));
+    expect(await maps().outline()).toStrictEqual(failed('unknown'));
+    expect(await maps({ selectThrows: new TypeError('x') }).outline()).toStrictEqual(
+      failed('network'),
+    );
+  });
+});
+
 describe('exportAll', () => {
   test('gives every row raw, the unreadable ones included', async () => {
     const api = createFakeMapsApi({

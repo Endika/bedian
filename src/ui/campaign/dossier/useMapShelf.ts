@@ -1,15 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { MapSummary } from '../../../application/board/MapRepository';
 import { mapErrorMessage } from '../../../application/board/messages';
+import type { Shelf } from '../../../application/campaign/dossier/placeMap';
 import { useServices } from '../../services/ServicesProvider';
 
-/** The maps of the person, as far as they are known. */
-export type Shelf =
-  | { status: 'loading' }
-  | { status: 'failed'; message: string }
-  | { status: 'ready'; maps: readonly MapSummary[] };
-
-/** Reads the map library once, and again on demand; what is on screen stays until the new answer comes. */
+/** Reads the names and sizes of the map library once, and again on request; the data of the maps is never read here. */
 export function useMapShelf() {
   const { maps } = useServices();
   const [shelf, setShelf] = useState<Shelf>({ status: 'loading' });
@@ -17,12 +12,12 @@ export function useMapShelf() {
 
   useEffect(() => {
     let current = true;
-    maps.list().then(
+    maps.outline().then(
       (result) => {
         if (!current) return;
         setShelf(
           result.ok
-            ? { status: 'ready', maps: result.value.maps }
+            ? { status: 'ready', maps: result.value.maps, total: result.value.total }
             : { status: 'failed', message: mapErrorMessage(result.error) },
         );
       },
@@ -41,12 +36,13 @@ export function useMapShelf() {
       setShelf({ status: 'loading' });
       setAttempt((count) => count + 1);
     },
-    /** A map made just now is on the shelf at once; the library is read again in case something else changed. */
+    /** A map made just now is on the shelf at once, with no new read of the library. */
     added(map: MapSummary) {
       setShelf((now) =>
-        now.status === 'ready' ? { status: 'ready', maps: [...now.maps, map] } : now,
+        now.status === 'ready'
+          ? { status: 'ready', maps: [...now.maps, map], total: now.total + 1 }
+          : now,
       );
-      setAttempt((count) => count + 1);
     },
   };
 }

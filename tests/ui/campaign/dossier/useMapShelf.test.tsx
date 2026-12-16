@@ -1,7 +1,7 @@
 import { act, cleanup, render } from '@testing-library/preact';
 import { afterEach, expect, test } from 'vitest';
 import type {
-  MapListing,
+  MapOutline,
   MapRepository,
   MapStoreResult,
   MapSummary,
@@ -21,21 +21,21 @@ const summary = (name: string): MapSummary => ({
   updatedAt: '2026-12-16T10:00:00.000Z',
 });
 
-const listing = (...names: string[]): MapStoreResult<MapListing> => ({
+const outline = (total: number, ...names: string[]): MapStoreResult<MapOutline> => ({
   ok: true,
-  value: { maps: names.map(summary), unreadableIds: [] },
+  value: { maps: names.map(summary), total },
 });
 
 type Reader = {
-  resolve(result: MapStoreResult<MapListing>): void;
+  resolve(result: MapStoreResult<MapOutline>): void;
   reject(): void;
 };
 
 function setup() {
   const readers: Reader[] = [];
   const maps = {
-    list: () =>
-      new Promise<MapStoreResult<MapListing>>((resolve, reject) =>
+    outline: () =>
+      new Promise<MapStoreResult<MapOutline>>((resolve, reject) =>
         readers.push({ resolve, reject: () => reject(new Error('boom')) }),
       ),
   } as unknown as MapRepository;
@@ -54,12 +54,16 @@ function setup() {
 
 const flush = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
 
-test('is loading until the library answers, and then holds its maps', async () => {
+test('is loading until the library answers, and then holds its maps and how many there are', async () => {
   const { readers, shelf } = setup();
   expect(shelf().shelf).toStrictEqual({ status: 'loading' });
-  readers[0]?.resolve(listing('A', 'B'));
+  readers[0]?.resolve(outline(3, 'A', 'B'));
   await flush();
-  expect(shelf().shelf).toStrictEqual({ status: 'ready', maps: [summary('A'), summary('B')] });
+  expect(shelf().shelf).toStrictEqual({
+    status: 'ready',
+    maps: [summary('A'), summary('B')],
+    total: 3,
+  });
 });
 
 test('says why the library could not be read, and reads it again on request', async () => {
@@ -69,7 +73,7 @@ test('says why the library could not be read, and reads it again on request', as
   expect(shelf().shelf).toStrictEqual({ status: 'failed', message: mapErrorMessage('network') });
   await act(async () => shelf().retry());
   expect(shelf().shelf).toStrictEqual({ status: 'loading' });
-  readers[1]?.resolve(listing('A'));
+  readers[1]?.resolve(outline(1, 'A'));
   await flush();
   expect(shelf().shelf.status).toBe('ready');
 });
@@ -81,59 +85,64 @@ test('a read that throws is an unknown failure', async () => {
   expect(shelf().shelf).toStrictEqual({ status: 'failed', message: mapErrorMessage('unknown') });
 });
 
-test('a map added shows at once, and the answer of the new read replaces it', async () => {
+test('a map added shows at once and counts, and the library is not read again', async () => {
   const { readers, shelf } = setup();
-  readers[0]?.resolve(listing('A'));
+  readers[0]?.resolve(outline(1, 'A'));
   await flush();
   await act(async () => shelf().added(summary('B')));
-  expect(shelf().shelf).toStrictEqual({ status: 'ready', maps: [summary('A'), summary('B')] });
-  readers[1]?.resolve(listing('A', 'B', 'C'));
-  await flush();
   expect(shelf().shelf).toStrictEqual({
     status: 'ready',
-    maps: [summary('A'), summary('B'), summary('C')],
+    maps: [summary('A'), summary('B')],
+    total: 2,
   });
+  await flush();
+  expect(readers).toHaveLength(1);
 });
 
-test('an answer that comes after a newer read was asked for is dropped', async () => {
-  const { readers, shelf } = setup();
-  readers[0]?.resolve(listing('A'));
-  await flush();
-  await act(async () => shelf().added(summary('B')));
-  await act(async () => shelf().added(summary('C')));
-  readers[1]?.resolve(listing('A'));
-  await flush();
-  expect(shelf().shelf).toStrictEqual({
-    status: 'ready',
-    maps: [summary('A'), summary('B'), summary('C')],
-  });
-  readers[2]?.resolve(listing('A', 'B', 'C'));
-  await flush();
-  expect(shelf().shelf).toMatchObject({ status: 'ready', maps: [{}, {}, {}] });
-});
-
-test('a failure that comes late is dropped too', async () => {
-  const { readers, shelf } = setup();
-  await act(async () => shelf().added(summary('B')));
-  readers[0]?.reject();
-  readers[1]?.resolve(listing('B'));
-  await flush();
-  expect(shelf().shelf).toStrictEqual({ status: 'ready', maps: [summary('B')] });
-});
-
-test('a map added before the first answer waits for it', async () => {
+test('a map added before the library has answered is not on the shelf yet', async () => {
   const { readers, shelf } = setup();
   await act(async () => shelf().added(summary('B')));
   expect(shelf().shelf).toStrictEqual({ status: 'loading' });
-  readers[1]?.resolve(listing('B'));
+  readers[0]?.resolve(outline(1, 'B'));
   await flush();
-  expect(shelf().shelf).toStrictEqual({ status: 'ready', maps: [summary('B')] });
+  expect(shelf().shelf).toStrictEqual({ status: 'ready', maps: [summary('B')], total: 1 });
 });
 
-test('an answer after the screen is gone is dropped', async () => {
+test('an answer that comes after the screen is gone is dropped', async () => {
   const { readers } = setup();
   cleanup();
-  readers[0]?.resolve(listing('A'));
+  readers[0]?.resolve(outline(1, 'A'));
   readers[0]?.reject();
   await flush();
+});
+
+test('a read that fails after the screen is gone is dropped too', async () => {
+  const { readers } = setup();
+  cleanup();
+  readers[0]?.reject();
+  await flush();
+});
+
+test('an answer to a read that was replaced by a retry is dropped', async () => {
+  const { readers, shelf } = setup();
+  readers[0]?.resolve({ ok: false, error: 'network' });
+  await flush();
+  await act(async () => shelf().retry());
+  await act(async () => shelf().retry());
+  readers[1]?.resolve(outline(9, 'old'));
+  readers[2]?.resolve(outline(1, 'A'));
+  await flush();
+  expect(shelf().shelf).toStrictEqual({ status: 'ready', maps: [summary('A')], total: 1 });
+});
+
+test('a failure of a read that was replaced by a retry is dropped', async () => {
+  const { readers, shelf } = setup();
+  readers[0]?.resolve({ ok: false, error: 'network' });
+  await flush();
+  await act(async () => shelf().retry());
+  await act(async () => shelf().retry());
+  readers[1]?.reject();
+  readers[2]?.resolve(outline(1, 'A'));
+  await flush();
+  expect(shelf().shelf).toStrictEqual({ status: 'ready', maps: [summary('A')], total: 1 });
 });
