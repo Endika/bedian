@@ -1,6 +1,7 @@
 import { parseCompanionBody } from './companionBody';
 import type { CompanionSceneSource } from './companionPorts';
 import { restrictToCompanion } from './companionToolRunner';
+import { ownVoice } from './companionVoice';
 import { isGameMasterOfBoard } from './gmAccess';
 import type { GmTurnDeps, TurnLimits } from './gmPorts';
 import { createToolRunner, type ToolRunnerDeps } from './gmToolRunner';
@@ -49,7 +50,7 @@ export function createCompanionTurnHandler<Tool extends { name: string }>(
       boardId: request.boardId,
       role: 'companion',
       blocks: scene.blocks,
-      validateNarration: (raw) => deps.validateNarration(raw, [scene.tokenId]),
+      validateNarration: (raw) => deps.validateNarration(ownVoice(raw, scene), [scene.tokenId]),
       run: restrictToCompanion(run, scene),
     });
   };

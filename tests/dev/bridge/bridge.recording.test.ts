@@ -17,6 +17,7 @@ import { startBridge } from '../../../src/dev/bridge/bridge';
 
 const REPLY = JSON.stringify({ narration: [{ kind: 'narration', text: 'Hola' }], toolCalls: [] });
 const request = {
+  role: 'gm' as const,
   context: [{ kind: 'scene' as const, content: 'S', cacheable: false }],
   tools: [{ name: 'roll', description: 'd', args: {} }],
 };

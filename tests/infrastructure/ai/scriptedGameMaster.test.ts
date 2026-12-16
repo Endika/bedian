@@ -5,6 +5,7 @@ import { validateNarration } from '../../../src/application/ai/narration';
 import { createScriptedGameMaster } from '../../../src/infrastructure/ai/scriptedGameMaster';
 
 const request = (content = 'scene'): GameMasterRequest => ({
+  role: 'gm',
   context: [{ kind: 'scene', content, cacheable: false }],
   tools: GM_TOOLS,
 });

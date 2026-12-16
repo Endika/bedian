@@ -390,11 +390,20 @@ Each turn is a loop of at most **4 steps** (`DEFAULT_TURN_LIMITS`):
    turn ends with that as `stop` and keeps what was already done; only a failure in the first step
    is an error of the request (`500`, `429`, `502`, `504`).
 
-The answer is `{ actor: 'ia', steps, stop, blocks, spoke, tools }`: the narration blocks, one
-`Spoke` event per speech block, and a report per tool call (`id`, `name`, `ok`, `data` and, on
+The answer is `{ actor: 'ia', steps, stop, blocks, refused, spoke, tools }`: the narration blocks, one
+`Spoke` event per speech block, whether the narration of any step was refused (`refused`, so that a
+turn with no blocks that was refused is told from one that chose to say nothing; a client that gets
+an answer with no `refused` takes it as false), and a report per tool call (`id`, `name`, `ok`, `data` and, on
 failure, a short `code`). What only the model should read (the reason a call was invalid) never
 leaves the server. Moves and rolls are saved as they happen, so each tool call is its own write;
 a turn is not atomic. Two turns at once are not serialised: the board version protects the moves.
+
+What the Bedrock adapter read from the text of the model is logged with a fixed code and never the
+text: `narration_read: json | fence | slice | object | prose | empty | refused:unparsed |
+refused:not_json`, and `narration_refused: <reason>` when the validation refuses it. A companion's
+text is read leniently (words before a tool call are its narration; a list may be fenced, cut out of
+the text, or a lone block), and a list that is cut off is refused, never shown in part. The game
+master's text is read strictly, as a JSON value: prose of the model never reaches the table.
 
 The web app reads it with `GmGateway` (`src/infrastructure/supabase/supabaseGm.ts`), and
 `gmErrorMessage` has the text for each error.

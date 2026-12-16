@@ -17,6 +17,7 @@ const config = (over: Partial<OllamaConfig> = {}): OllamaConfig => ({
 });
 
 const request = (over: Partial<GameMasterRequest> = {}): GameMasterRequest => ({
+  role: 'gm',
   context: [
     { kind: 'rules', content: 'R', cacheable: true },
     { kind: 'scene', content: 'S', cacheable: false },

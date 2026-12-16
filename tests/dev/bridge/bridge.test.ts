@@ -21,6 +21,7 @@ import { RAW_PLAN } from '../../domain/board/plan/planFixtures';
 
 const REPLY = JSON.stringify({ narration: [{ kind: 'narration', text: 'Hola' }], toolCalls: [] });
 const request = {
+  role: 'gm' as const,
   context: [{ kind: 'scene' as const, content: 'S', cacheable: false }],
   tools: [],
 };

@@ -10,6 +10,7 @@ import { createRawCapture } from '../../../src/dev/bridge/rawCapture';
 import { PRICES } from '../../../src/domain/ai/CostLedger';
 
 const request = {
+  role: 'gm' as const,
   context: [
     { kind: 'rules' as const, content: 'R', cacheable: true },
     { kind: 'scene' as const, content: 'S', cacheable: false },
@@ -113,7 +114,7 @@ describe('the call recorder', () => {
   test('copies the request blocks, so a later change to them does not rewrite the record', async () => {
     const { gm, recorder } = setup();
     const blocks = [{ kind: 'turns' as const, content: 'T', cacheable: false }];
-    await gm.takeTurn({ context: blocks, tools: [] });
+    await gm.takeTurn({ role: 'gm', context: blocks, tools: [] });
     const first = blocks[0];
     if (first) first.content = 'changed';
     expect(recorder.list()[0]?.request.context[0]?.content).toBe('T');

@@ -9,7 +9,27 @@ export type ContextBlock = {
   cacheable: boolean;
 };
 
+/** Who the model plays in a turn: the game master reads the dossier, a companion is one of the party. */
+export type TurnRole = 'gm' | 'companion';
+
+/**
+ * How a text reply was read into blocks, as a code with no text of the model in it: the list as it
+ * was, in a code fence, cut out of the text, a lone block, prose that is the narration, or a refusal
+ * with its reason.
+ */
+export type NarrationRead =
+  | 'json'
+  | 'fence'
+  | 'slice'
+  | 'object'
+  | 'prose'
+  | 'empty'
+  | 'refused:unparsed'
+  | 'refused:not_json';
+
 export type GameMasterRequest = {
+  /** Decides how strictly the text of the reply is read. */
+  role: TurnRole;
   context: readonly ContextBlock[];
   tools: readonly GmTool[];
 };
@@ -26,6 +46,8 @@ export type TokenUsage = {
 /** What the model answered, before the code has checked it: narration blocks and tool calls both go through validation. */
 export type GameMasterTurn = {
   narration: unknown;
+  /** How the narration was read from a text, for the adapters that read one. */
+  read?: NarrationRead;
   toolCalls: RawToolCall[];
   usage: TokenUsage;
 };

@@ -4,6 +4,7 @@ import { spokeEvents, validateNarration } from '../../../src/application/ai/narr
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
+import { createBedrockGameMaster } from '../../../src/infrastructure/ai/bedrockGameMaster';
 import type { BudgetLimits } from '../../../src/server/ai/budget';
 import type { CompanionScene } from '../../../src/server/ai/companionPorts';
 import {
@@ -14,6 +15,7 @@ import {
 import type {
   ContextBlock,
   GameMasterAnswer,
+  GameMasterPort,
   RawToolCall,
   TurnLimits,
 } from '../../../src/server/ai/gmPorts';
@@ -41,7 +43,7 @@ const USAGE = {
 const HAIKU_COST = 1650;
 
 type Step =
-  | { narration?: unknown; toolCalls?: RawToolCall[]; advanceMs?: number }
+  | { narration?: unknown; read?: string; toolCalls?: RawToolCall[]; advanceMs?: number }
   | { error: 'unavailable' | 'out_of_budget' | 'invalid_reply' | 'timeout' };
 
 type Options = {
@@ -52,6 +54,7 @@ type Options = {
   boardOverrides?: Parameters<typeof table>[0];
   spentToday?: number;
   gmEverywhere?: boolean;
+  gm?: GameMasterPort<unknown>;
 };
 
 const move = (id: string, tokenId: string, x: number, y: number): RawToolCall => ({
@@ -73,10 +76,15 @@ function setup(options: Options = {}) {
   const rolls = createFakeRollStore();
   rolls.addMember(CAMPAIGN, GM, 'gm');
   let time = Date.parse('2026-12-14T10:00:00.000Z');
-  const requests: { context: readonly ContextBlock[]; tools: readonly unknown[] }[] = [];
+  const requests: {
+    role: string;
+    context: readonly ContextBlock[];
+    tools: readonly unknown[];
+  }[] = [];
   const inserted: NewAiCall[] = [];
   const queries: { userId: string | null }[] = [];
   const loads: unknown[] = [];
+  const logs: string[] = [];
   const steps = options.steps ?? [];
   const stepAt = (index: number): Step =>
     typeof steps === 'function'
@@ -106,7 +114,7 @@ function setup(options: Options = {}) {
         }
       : options.scene;
   const handler = createCompanionTurnHandler({
-    gm: {
+    gm: options.gm ?? {
       async takeTurn(request): Promise<GameMasterAnswer> {
         requests.push(request);
         const step = stepAt(requests.length - 1);
@@ -116,6 +124,7 @@ function setup(options: Options = {}) {
           ok: true,
           turn: {
             narration: step.narration ?? [],
+            ...('read' in step && step.read !== undefined ? { read: step.read } : {}),
             toolCalls: step.toolCalls ?? [],
             usage: USAGE,
           },
@@ -141,7 +150,7 @@ function setup(options: Options = {}) {
       monthlyTotalMicrousd: 5_000_000,
     },
     limits: { ...DEFAULT_COMPANION_LIMITS, estimateMicrousd: 100, ...options.limits },
-    log: () => {},
+    log: (code) => logs.push(code),
     move: createMoveHandler({
       store: boards,
       roles: boards,
@@ -159,7 +168,7 @@ function setup(options: Options = {}) {
     movementFor: () => srdMovement,
     newId: () => 'e0000000-0000-4000-8000-000000000001',
   });
-  return { handler, boards, rolls, requests, inserted, queries, loads };
+  return { handler, boards, rolls, requests, inserted, queries, loads, logs };
 }
 
 const body = (extra: object = {}) => ({
@@ -191,6 +200,7 @@ describe('a turn of a companion', () => {
         { kind: 'speech', speakerId: T1, text: 'Careful!' },
         { kind: 'speech', speakerId: T1, text: 'Made it.' },
       ],
+      refused: false,
       spoke: [
         { type: 'Spoke', speakerId: T1, text: 'Careful!' },
         { type: 'Spoke', speakerId: T1, text: 'Made it.' },
@@ -271,6 +281,57 @@ describe('what a companion may not do', () => {
     );
   });
 
+  test('says so, in the log and in the reply, when every answer was refused, with no text of the model', async () => {
+    const { handler, logs } = setup({
+      steps: [{ narration: speech(T2, 'secret words') }, { narration: speech(T2, 'more') }],
+      limits: { maxSteps: 2 },
+    });
+    const reply = ok(await handler(GM, body()));
+    expect(reply).toMatchObject({ blocks: [], refused: true, steps: 2 });
+    expect(logs).toStrictEqual([
+      'narration_refused: block 0: speaker is not in the scene',
+      'narration_refused: block 0: speaker is not in the scene',
+    ]);
+  });
+
+  test('does not call a turn refused when the model chose to say nothing', async () => {
+    const { handler, logs } = setup({ steps: [{ narration: [] }] });
+    expect(ok(await handler(GM, body()))).toMatchObject({ blocks: [], refused: false });
+    expect(logs).toStrictEqual([]);
+  });
+
+  test('is a companion to the model, which reads its text as a companion does', async () => {
+    const { handler, requests } = setup({ steps: [{ narration: [] }] });
+    await handler(GM, body());
+    expect(requests[0]?.role).toBe('companion');
+  });
+
+  test('logs how the text was read, and nothing when the adapter read none', async () => {
+    const { handler, logs } = setup({
+      steps: [{ narration: [], read: 'fence', toolCalls: [rollCall('r')] }, { narration: [] }],
+      limits: { maxSteps: 2 },
+    });
+    await handler(GM, body());
+    expect(logs).toStrictEqual(['narration_read: fence']);
+  });
+
+  test('speaks in its own voice when the model leaves the speaker out or gives the character id', async () => {
+    const { handler } = setup({
+      steps: [
+        {
+          narration: [
+            { kind: 'speech', text: 'Hola.' },
+            { kind: 'speech', speakerId: CHARACTER, text: 'Adiós.' },
+          ],
+        },
+      ],
+    });
+    expect(ok(await handler(GM, body())).blocks).toStrictEqual([
+      { kind: 'speech', speakerId: T1, text: 'Hola.' },
+      { kind: 'speech', speakerId: T1, text: 'Adiós.' },
+    ]);
+  });
+
   test('narrates what its character does, and speaks as itself', async () => {
     const said = [
       { kind: 'narration', text: 'Thora kneels by the lock.' },
@@ -278,6 +339,50 @@ describe('what a companion may not do', () => {
     ];
     const { handler } = setup({ steps: [{ narration: said }] });
     expect(ok(await handler(GM, body())).blocks).toStrictEqual(said);
+  });
+});
+
+describe('a companion answering through Bedrock', () => {
+  const converse = (content: unknown[]) =>
+    Response.json({
+      output: { message: { role: 'assistant', content } },
+      usage: { inputTokens: 1000, outputTokens: 150 },
+    });
+
+  test('reads Spanish words before a tool call and a fenced list after it, and nothing is refused', async () => {
+    const answers = [
+      converse([
+        { text: 'Me acerco a Bruna con el ceño fruncido.' },
+        { toolUse: { toolUseId: 'm1', name: 'move_token', input: { tokenId: T1, x: 2, y: 1 } } },
+      ]),
+      converse([
+        {
+          text: `\`\`\`json\n[{"kind":"speech","speakerId":"${T1}","text":"Ya os lo dije.\\tNo me hagáis caso."}]\n\`\`\``,
+        },
+      ]),
+    ];
+    const gm = createBedrockGameMaster(
+      {
+        region: 'eu-west-1',
+        accessKeyId: 'A',
+        secretAccessKey: 'S',
+        modelId: HAIKU,
+        model: HAIKU,
+        maxOutputTokens: 512,
+        timeoutMs: 1000,
+      },
+      async () => answers.shift() as Response,
+      () => new Date(0),
+    );
+    const { handler, logs } = setup({ gm, limits: { maxSteps: 2 } });
+    const reply = ok(await handler(GM, body()));
+    expect(reply).toMatchObject({ refused: false, steps: 2, stop: 'done' });
+    expect(reply.blocks).toStrictEqual([
+      { kind: 'narration', text: 'Me acerco a Bruna con el ceño fruncido.' },
+      { kind: 'speech', speakerId: T1, text: 'Ya os lo dije. No me hagáis caso.' },
+    ]);
+    expect(reply.tools).toMatchObject([{ id: 'm1', name: 'move_token', ok: true }]);
+    expect(logs).toStrictEqual(['narration_read: prose', 'narration_read: fence']);
   });
 });
 

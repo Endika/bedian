@@ -25,13 +25,13 @@ const refuse = (index: number, reason: string): NarrationVerdict => ({
 
 function cleanText(value: unknown, max: number): string | null {
   if (typeof value !== 'string') return null;
-  const text = value.trim();
+  const text = value.replace(/\r\n?/g, '\n').replaceAll('\t', ' ').trim();
   if (text === '' || text.length > max || !text.split('\n').every(isCleanText)) return null;
   return text;
 }
 
 /**
- * Checks the blocks a model sent. Text is trimmed; unknown kinds, unknown extra fields, speakers that
+ * Checks the blocks a model sent. Text is trimmed, its line breaks are `\n` and a tab is a space; unknown kinds, unknown extra fields, speakers that
  * are not in the scene and texts that are empty, too long or not clean are refused. The error is short
  * enough to be sent back to the model.
  */

@@ -15,6 +15,9 @@ export type ContextBlock = {
   cacheable: boolean;
 };
 
+/** Who the model plays in a turn: the game master reads the dossier, a companion is one of the party. */
+export type TurnRole = 'gm' | 'companion';
+
 export type RawToolCall = { id: string; name: string; arguments: unknown };
 
 export type ToolCall = {
@@ -44,6 +47,8 @@ export type GameMasterAnswer =
       ok: true;
       turn: {
         narration: unknown;
+        /** How a text reply was read, as a code with no text of the model; logged. */
+        read?: string;
         toolCalls: RawToolCall[];
         usage: TokenUsage & { model: string };
       };
@@ -53,6 +58,7 @@ export type GameMasterAnswer =
 /** What the model is given: the context, and the catalogue of tools it may call. */
 export type GameMasterPort<Tool> = {
   takeTurn(request: {
+    role: TurnRole;
     context: readonly ContextBlock[];
     tools: readonly Tool[];
   }): Promise<GameMasterAnswer>;
