@@ -19,6 +19,25 @@ function lightOrigins(map: GridMap, light: Light): Cell[] {
   return map.tokens.filter((token) => token.id === light.tokenId).flatMap(footprintCells);
 }
 
+/** How many cells away, at most, a light can reach. */
+const reachCells = (map: GridMap, light: Light): number =>
+  Math.floor((light.brightFeet + light.dimFeet) / map.cellFeet);
+
+/**
+ * The cells a light reaches, as 1s by `y * width + x`: those that can be seen from any cell it
+ * shines from, up to its outer radius. Walls and closed doors cut it; windows and open doors do not.
+ */
+export function lightReach(map: GridMap, opacity: Opacity, light: Light): Uint8Array {
+  const reached = new Uint8Array(map.width * map.height);
+  const reach = reachCells(map, light);
+  for (const origin of lightOrigins(map, light)) {
+    shadowcast(opacity, origin, reach).forEach((isSeen, index) => {
+      if (isSeen === 1) reached[index] = 1;
+    });
+  }
+  return reached;
+}
+
 /**
  * The light on every cell, by `y * width + x`: the best of all the lights that reach it. A light
  * reaches the cells it can see from where it shines, so walls and closed doors stop it, windows
@@ -35,7 +54,7 @@ export function lightLevels(
   const best = new Uint8Array(map.width * map.height).fill(LIGHT_LEVELS.indexOf(floor));
   for (const light of lights) {
     const dimLimit = light.brightFeet + light.dimFeet;
-    const reach = Math.floor(dimLimit / map.cellFeet);
+    const reach = reachCells(map, light);
     for (const origin of lightOrigins(map, light)) {
       shadowcast(opacity, origin, reach).forEach((isSeen, index) => {
         if (isSeen === 0) return;
