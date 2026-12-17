@@ -8,6 +8,7 @@ import {
   type PartyMember,
   renderDossier,
   renderParty,
+  renderReplyLength,
   renderRules,
   renderScene,
   renderSummaries,
@@ -65,7 +66,11 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
   const { profile } = input;
   const prefix = [
     block('rules', GM_INSTRUCTIONS, true),
-    block('rules', renderTableSettings(input.table, { withReplyLength: true }), true),
+    block(
+      'rules',
+      `${renderTableSettings(input.table)}\n${renderReplyLength(input.table.replyLength)}`,
+      true,
+    ),
     block('rules', renderRules(profile), true),
     ...(input.dossier === null ? [] : [block('rules', dossierText(input.dossier), true)]),
   ];

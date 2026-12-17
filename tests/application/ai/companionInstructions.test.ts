@@ -6,7 +6,11 @@ import {
   renderCompanionPersonality,
 } from '../../../src/application/ai/companionInstructions';
 import { GM_INSTRUCTIONS } from '../../../src/application/ai/gmInstructions';
-import { renderSheet, renderTableSettings } from '../../../src/application/ai/renderContext';
+import {
+  renderReplyLength,
+  renderSheet,
+  renderTableSettings,
+} from '../../../src/application/ai/renderContext';
 import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
 import { sheetPersonality } from '../../../src/domain/character/companionPersonality';
 import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
@@ -89,7 +93,7 @@ describe('what a companion reads', () => {
     const blocks = buildCompanionContext(input, HUGE);
     expect(blocks.slice(0, 3).map((b) => [b.cacheable, b.content])).toStrictEqual([
       [true, COMPANION_INSTRUCTIONS],
-      [true, renderTableSettings(input.table, { withReplyLength: true })],
+      [true, `${renderTableSettings(input.table)}\n${renderReplyLength(input.table.replyLength)}`],
       [true, expect.stringMatching(/^# Rules in play/)],
     ]);
     expect(blocks[0]?.kind).toBe('rules');
