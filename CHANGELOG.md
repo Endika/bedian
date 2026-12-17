@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.157.0](https://github.com/Endika/bedian/compare/v0.156.0...v0.157.0) (2026-12-17)
+
+
+### Features
+
+* **campaign:** add a per-campaign reply length for the AI, brief by default ([90705a1](https://github.com/Endika/bedian/commit/90705a1ecd1c48c692febb3724773074c30dd690))
+
+
+### Bug Fixes
+
+* **db:** number the reply length migration after the token hit points one ([e968de6](https://github.com/Endika/bedian/commit/e968de6b90c5da6634756af72ad7fc4a3056316f))
+
 ## [0.156.0](https://github.com/Endika/bedian/compare/v0.155.0...v0.156.0) (2026-12-17)
 
 
