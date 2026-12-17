@@ -7,6 +7,14 @@ alter table public.tokens
   add constraint tokens_monster_id_slug
     check (monster_id ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(monster_id) <= 60);
 
+-- A player may read the tokens of the boards of their campaigns, but never what a token really is: a
+-- spider the game master named "Bicho", or disguised, would be given away. So players read the token
+-- by its columns, and a column added later stays closed to them until it is granted here.
+revoke select on public.tokens from authenticated;
+grant select (id, board_id, side, owner_id, character_id, x, y, size, category, label, speed_feet, light,
+              visible_to_party, hidden, ambient_script, darkvision_feet)
+  on public.tokens to authenticated;
+
 drop function public.board_create(uuid, text, int, jsonb, jsonb, uuid, jsonb, text, uuid);
 
 create function public.board_create(

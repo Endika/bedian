@@ -351,6 +351,7 @@ describe('a token with a creature', () => {
     expect(
       tokensAnswerFromJson({ version: 3, tokens: [{ ...boardToken(), extra: null }] }),
     ).toBeNull();
+    expect(tokensAnswerFromJson({ version: 3, tokens: [null] })).toBeNull();
   });
 });
 
