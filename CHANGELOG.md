@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.126.2](https://github.com/Endika/bedian/compare/v0.126.1...v0.126.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **minimap:** draw doors as a doorway between two wall stubs, not a continuous wall ([e8ffa46](https://github.com/Endika/bedian/commit/e8ffa46f276945bc6bdfee85addd49075b35b192))
+* **table:** wrap the status message instead of cutting it with an ellipsis ([e1a24d2](https://github.com/Endika/bedian/commit/e1a24d2ecd768c235e783fb101fe53be360343dc))
+
 ## [0.126.1](https://github.com/Endika/bedian/compare/v0.126.0...v0.126.1) (2026-12-16)
 
 
