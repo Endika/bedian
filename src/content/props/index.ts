@@ -2,11 +2,13 @@ import { PROP_CATALOG } from '../../domain/board/propCatalog';
 import { DELAPOUITE, type IconEntry, LORC } from '../icons';
 
 /** Every file of the folder by its path, as the text of the svg. */
+// Stryker disable all: Vite reads the glob's arguments as literals at build time, so a mutant of them does not parse
 const FILES = import.meta.glob<string>('./*.svg', {
   query: '?raw',
   import: 'default',
   eager: true,
 });
+// Stryker restore all
 
 /** Who drew each icon of the props, which are from game-icons.net under the same licence as the creature icons (see `ICON_LICENSE`). */
 export const PROP_ICON_AUTHORS: Readonly<Record<string, IconEntry['author']>> = {
