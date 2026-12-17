@@ -62,6 +62,8 @@ describe('inkOn', () => {
   test('is dark on a light body and light on a dark one', () => {
     expect(inkOn('#e8dcc0')).toBe('#1a140c');
     expect(inkOn('#1c1c1f')).toBe('#fffaf0');
+    expect(inkOn('#ffffff')).toBe('#1a140c');
+    expect(inkOn('#000000')).toBe('#fffaf0');
   });
 });
 

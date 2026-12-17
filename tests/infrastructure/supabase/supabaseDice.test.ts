@@ -408,6 +408,14 @@ describe('tableDieColors', () => {
     });
   });
 
+  test('a failure it can name is passed on by its name, not as unknown', async () => {
+    const failed = fakeApi({}, { error: httpError({ error: 'rate_limited' }) });
+    expect(await createSupabaseDice(failed.api).tableDieColors(CAMPAIGN)).toStrictEqual({
+      ok: false,
+      error: 'rate_limited',
+    });
+  });
+
   test.each([{ code: 'PGRST202' }, { status: 404 }])(
     'an old database without the call is an empty palette, asked only once (%o)',
     async (error) => {
