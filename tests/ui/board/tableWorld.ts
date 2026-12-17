@@ -25,6 +25,8 @@ export type TableBoardSpec = {
   map?: GridMap;
   /** The board the group plays on; the first one when none says so. */
   active?: boolean;
+  /** The map of the library the board was made from. */
+  sourceMapId?: string;
 };
 
 /** A board that the party stands on: the person's own token at (1, 1) and a foe in plain sight. */
@@ -163,6 +165,7 @@ export async function tableWorld(
       version: 7,
       createdAt: `2026-12-1${index}T10:00:00.000Z`,
       active: spec.id === activeId,
+      ...(spec.sourceMapId ? { sourceMapId: spec.sourceMapId } : {}),
     }));
   let listed: BoardSummary[] | null = null;
   let listFailure: BoardFailure | null = null;
