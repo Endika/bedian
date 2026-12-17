@@ -43,10 +43,11 @@ const at = (map: GridMap, axis: 'horizontal' | 'vertical', index: number): Edge 
   map.edges[axis][index] as Edge;
 
 describe('blankMap', () => {
-  test('is a valid empty map with fog', () => {
+  test('is a valid empty map with fog that shows its grid', () => {
     const map = blankMap(7, 9);
     expect(() => assertGridMap(map)).not.toThrow();
     expect(map.fog).toBe(true);
+    expect(map.gridShown).toBe(true);
     expect(map.background).toBeNull();
     expect(map.edges.horizontal).toHaveLength(horizontalCount(7, 9));
     expect(map.edges.vertical).toHaveLength(verticalCount(7, 9));
