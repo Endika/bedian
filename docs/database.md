@@ -229,7 +229,12 @@ companion acts once in the order of its seat, and the table is back with the pla
   the gm removed is not among the blocks, so it is not recorded; a speech whose speaker is not a token id (a UUID) is kept in `table_narrations` but left out of the record. `table_narrations` is still written, in the
   same transaction and so with the same `created_at`, which is how a screen that reads the record hides
   what it already has.
-- Not here yet: the trigger that opens a round when a message is written.
+- The trigger `turn_open_on_action` (after insert on `game_events`) opens the round: for each line written by a
+  `person` it asks `turn_opens_round` and, if the line starts a round, calls `turn_open` with the author and
+  the `seq` of the line. It runs inside the transaction of `append_game_event`, under the lock that function
+  already holds, and nobody runs it by hand. Lines of the AI game master and of a companion never open one,
+  whatever they say. A table that is not with the players takes the line as part of the round under way
+  (see `turn_open`).
 
 ## Boards
 

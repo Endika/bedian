@@ -1,6 +1,10 @@
 begin;
 select plan(168);
 
+-- The rounds of these tests are opened by hand, one step at a time: the trigger that opens them when a line is
+-- written (turn_open_on_action.test.sql) is out of the way.
+alter table public.game_events disable trigger turn_open_on_action;
+
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
   ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'bob@example.com'),
@@ -131,12 +135,12 @@ select is(
   (select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace
     and (p.proname like 'turn\_%' or p.proname in ('claim_turn_step', 'finish_turn_step', 'fail_turn_step', 'end_gm_answer', 'retry_turn'))
     and p.proname <> 'turn_states'),
-  14, 'fourteen functions keep the turn');
+  15, 'fifteen functions keep the turn');
 select is(
   (select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace
     and (p.proname like 'turn\_%' or p.proname in ('claim_turn_step', 'finish_turn_step', 'fail_turn_step', 'end_gm_answer', 'retry_turn'))
     and p.prosecdef and p.proconfig = array['search_path=""']),
-  14, 'all of them run as the owner with an empty search path');
+  15, 'all of them run as the owner with an empty search path');
 select is(
   (select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace
     and (p.proname like 'turn\_%' or p.proname in ('claim_turn_step', 'finish_turn_step', 'fail_turn_step', 'end_gm_answer', 'retry_turn'))
