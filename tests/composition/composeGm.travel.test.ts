@@ -1,0 +1,257 @@
+import { describe, expect, test } from 'vitest';
+import type { GameMasterResult } from '../../src/application/ai/GameMasterAI';
+import { packMap, toColumns } from '../../src/application/board/mapCodec';
+import { composeGm, type GmCompositionDeps } from '../../src/composition/composeGm';
+import type { PriceTable } from '../../src/domain/ai/CostLedger';
+import { openMap } from '../domain/board/moveFixtures';
+import {
+  asJson,
+  id as dossierId,
+  makeLinkedDossier,
+} from '../domain/campaign/dossier/dossierFixtures';
+import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
+import { noCreatures, noText } from '../server/ai/noDossier';
+
+const USER = 'd0000000-0000-4000-8000-000000000001';
+const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
+const FROM = 'b0000000-0000-4000-8000-000000000001';
+const NEW = 'b0000000-0000-4000-8000-000000000002';
+const EXISTING = 'b0000000-0000-4000-8000-000000000003';
+const HERO = 'a0000000-0000-4000-8000-000000000001';
+const LIBRARY_TOKEN = 'a0000000-0000-4000-8000-000000000009';
+const PLACE = dossierId(2);
+const MAP = dossierId(90);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+const PRICES: PriceTable = {
+  takenOn: '2026-12-13',
+  source: 'test',
+  models: { 'test-model': { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 } },
+};
+const usage = { inputTokens: 3, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 };
+const answer = (toolCalls: unknown[]): GameMasterResult =>
+  ({
+    ok: true,
+    turn: {
+      narration: [{ kind: 'narration', text: 'El camino se abre.' }],
+      toolCalls,
+      usage: { ...usage, model: 'test-model' },
+    },
+  }) as GameMasterResult;
+
+const goTo = (placeId: string) => ({ id: 'g', name: 'go_to_place', arguments: { placeId } });
+
+const tokenRow = (over: Record<string, unknown>) => ({
+  id: HERO,
+  side: 'party',
+  owner_id: USER,
+  character_id: null,
+  x: 1,
+  y: 1,
+  size: 1,
+  category: 'medium',
+  label: 'Aldara',
+  ambient_script: null,
+  speed_feet: 30,
+  darkvision_feet: 0,
+  light: null,
+  visible_to_party: true,
+  hidden: false,
+  ...over,
+});
+
+const boardRow = (boardId: string, version: number) => ({
+  id: boardId,
+  campaign_id: CAMPAIGN,
+  version,
+  schema_version: 3,
+  background_asset_id: null,
+  board_secrets: { data: JSON.parse(JSON.stringify(packMap(openMap(8, 5)))) },
+  campaigns: { profile_id: 'srd-5.2', active_board_id: null },
+});
+
+function fakeAdmin(existing: string | null) {
+  const asked: unknown[][] = [];
+  const rpcs: { fn: string; args: Record<string, unknown> }[] = [];
+  const library = toColumns({
+    ...openMap(8, 5),
+    tokens: [
+      {
+        id: LIBRARY_TOKEN,
+        x: 3,
+        y: 2,
+        size: 1,
+        category: 'medium',
+        label: 'Esqueleto',
+        kind: 'monster',
+        side: 'foe',
+        hidden: false,
+        monsterId: null,
+        ownerId: null,
+      },
+    ],
+  });
+  const rowsOf: Record<string, unknown[]> = {
+    [FROM]: [tokenRow({})],
+    [NEW]: [],
+    [EXISTING]: [],
+  };
+  const boardsById: Record<string, unknown> = {
+    [FROM]: boardRow(FROM, 4),
+    [NEW]: boardRow(NEW, 1),
+    [EXISTING]: boardRow(EXISTING, 7),
+  };
+  const done = <T>(data: T) => Promise.resolve({ data, error: null });
+  const query = (table: string) => {
+    let boardId = '';
+    let party = false;
+    const chain: Record<string, unknown> = {
+      select: (cols: string) => {
+        asked.push([table, 'select', cols]);
+        return chain;
+      },
+      eq: (column: string, value: unknown) => {
+        asked.push([table, 'eq', column, value]);
+        if (column === 'id') boardId = value as string;
+        if (table === 'tokens') return done(rowsOf[value as string]);
+        return chain;
+      },
+      neq: (column: string, value: unknown) => {
+        asked.push([table, 'neq', column, value]);
+        party = true;
+        return chain;
+      },
+      or: () => chain,
+      order: () => (party ? done([{ id: FROM }]) : chain),
+      limit: () => done(existing === null ? [] : [{ id: existing }]),
+      maybeSingle: () => {
+        if (table === 'campaign_members') return done({ role: 'gm' });
+        if (table === 'campaign_dossiers') return done({ data: asJson(makeLinkedDossier()) });
+        if (table === 'campaigns') return done({ profile_id: 'srd-5.2' });
+        if (table === 'maps') {
+          return done({
+            id: MAP,
+            name: 'Cripta del pantano',
+            schema_version: library.schemaVersion,
+            data: JSON.parse(JSON.stringify(library.data)),
+            background_asset_id: null,
+            updated_at: '2026-12-14T10:00:00.000Z',
+          });
+        }
+        if (table === 'boards') return done(boardsById[boardId]);
+        if (table === 'fog') return done(null);
+        throw new Error(`unexpected table ${table}`);
+      },
+    };
+    return chain;
+  };
+  const admin = {
+    from: (table: string) => query(table),
+    rpc(fn: string, args: Record<string, unknown>) {
+      rpcs.push({ fn, args });
+      if (fn === 'board_create') return done({ id: NEW, version: 1 });
+      if (fn === 'board_activate') return done(null);
+      if (fn === 'board_apply_transfer') return done({ from_version: 5, to_version: 2 });
+      if (fn === 'append_game_event') return done({ seq: 1 });
+      throw new Error(`unexpected rpc ${fn}`);
+    },
+  };
+  return { admin: admin as unknown as GmCompositionDeps['admin'], asked, rpcs };
+}
+
+async function travel(existing: string | null, placeId = PLACE) {
+  const world = fakeAdmin(existing);
+  const requests: { context: unknown }[] = [];
+  const queue = [answer([goTo(placeId)]), answer([])];
+  const handle = composeGm({
+    admin: world.admin,
+    gm: {
+      takeTurn: async (request) => {
+        requests.push(request);
+        return queue.shift() as GameMasterResult;
+      },
+    },
+    text: noText,
+    creatures: noCreatures,
+    profiles: { load: async () => null },
+    scenes: { load: async () => ({ blocks: [], speakerIds: [], gmMode: 'ia' as const }) },
+    companionScenes: { load: async () => null },
+    reserver: createFakeSpendReserver(),
+    prices: PRICES,
+    log: () => {},
+    authApiFor: () => ({ getUser: async () => ({ data: { user: { id: USER } }, error: null }) }),
+    allowedOrigin: 'https://app.example',
+    leaseSeconds: 150,
+    modelConfigured: true,
+  });
+  const response = await handle(
+    new Request('http://gm.local/', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer aaa.bbb.ccc' },
+      body: JSON.stringify({ campaignId: CAMPAIGN, boardId: FROM }),
+    }),
+  );
+  return { ...world, requests, body: await response.json() };
+}
+
+describe('go_to_place through the whole game master turn', () => {
+  test('makes the board of the place from the map of the library, activates it and brings the party', async () => {
+    const { body, asked, rpcs, requests } = await travel(null);
+    expect(body.tools).toStrictEqual([
+      { id: 'g', name: 'go_to_place', ok: true, data: { boardId: NEW, created: true, moved: 1 } },
+    ]);
+    expect(asked).toContainEqual(['campaign_dossiers', 'eq', 'campaign_id', CAMPAIGN]);
+    expect(asked).toContainEqual(['boards', 'eq', 'source_map_id', MAP]);
+    expect(asked).toContainEqual(['maps', 'eq', 'id', MAP]);
+    expect(asked).toContainEqual(['maps', 'eq', 'owner_id', USER]);
+    expect(asked).toContainEqual(['campaigns', 'eq', 'id', CAMPAIGN]);
+    expect(asked).toContainEqual(['boards', 'neq', 'id', NEW]);
+
+    const [create, activate, transfer] = rpcs.filter(({ fn }) => fn !== 'append_game_event');
+    expect(create?.fn).toBe('board_create');
+    expect(create?.args).toMatchObject({
+      p_campaign_id: CAMPAIGN,
+      p_name: 'Cripta del pantano',
+      p_source_map_id: MAP,
+    });
+    const tokens = create?.args.p_tokens as { id: string; label: string }[];
+    expect(tokens).toHaveLength(1);
+    expect(tokens[0]?.label).toBe('Esqueleto');
+    expect(tokens[0]?.id).toMatch(UUID);
+    expect(tokens[0]?.id).not.toBe(LIBRARY_TOKEN);
+    expect(activate).toStrictEqual({ fn: 'board_activate', args: { p_board_id: NEW } });
+    expect(transfer?.fn).toBe('board_apply_transfer');
+    expect(transfer?.args).toMatchObject({
+      p_from: FROM,
+      p_from_version: 4,
+      p_to: NEW,
+      p_to_version: 1,
+      p_moves: [{ id: HERO, x: expect.any(Number), y: expect.any(Number) }],
+    });
+    expect(JSON.stringify(requests[1]?.context)).toContain(NEW);
+  });
+
+  test('goes to the board already made from the map, without making another, and brings the party', async () => {
+    const { body, rpcs } = await travel(EXISTING);
+    expect(body.tools).toStrictEqual([
+      {
+        id: 'g',
+        name: 'go_to_place',
+        ok: true,
+        data: { boardId: EXISTING, created: false, moved: 1 },
+      },
+    ]);
+    const written = rpcs.filter(({ fn }) => fn !== 'append_game_event');
+    expect(written.map(({ fn }) => fn)).toStrictEqual(['board_activate', 'board_apply_transfer']);
+    expect(written[0]?.args).toStrictEqual({ p_board_id: EXISTING });
+    expect(written[1]?.args).toMatchObject({ p_to: EXISTING, p_to_version: 7 });
+  });
+
+  test('refuses a place the dossier does not have, and writes no board', async () => {
+    const { body, rpcs } = await travel(null, dossierId(77));
+    expect(body.tools).toStrictEqual([
+      { id: 'g', name: 'go_to_place', ok: false, code: 'place_not_found', data: {} },
+    ]);
+    expect(rpcs.map(({ fn }) => fn)).not.toContain('board_create');
+  });
+});
