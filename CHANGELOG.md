@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.135.0](https://github.com/Endika/bedian/compare/v0.134.0...v0.135.0) (2026-12-17)
+
+
+### Features
+
+* **board:** move the party to another board in one step ([02cfe6d](https://github.com/Endika/bedian/commit/02cfe6dd5edd95ada6bb27301a3ab46227fb6b19))
+* **campaign:** improvise scenes as boards and keep scene titles private ([ff9294b](https://github.com/Endika/bedian/commit/ff9294bc4959860bf84df66869a218450e819a50))
+
 ## [0.134.0](https://github.com/Endika/bedian/compare/v0.133.0...v0.134.0) (2026-12-17)
 
 
