@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.130.0](https://github.com/Endika/bedian/compare/v0.129.0...v0.130.0) (2026-12-17)
+
+
+### Features
+
+* **board:** accept the bestiary creature a newer function names on a token ([46a884f](https://github.com/Endika/bedian/commit/46a884f1ae7471dbe36a58c766153568c527a5c7))
+* **maps:** floor tool with a material palette, brush and area fill ([1e64743](https://github.com/Endika/bedian/commit/1e64743feca2465c5f1cca812e31373e01efba92))
+
+
+### Bug Fixes
+
+* **dice:** send the campaign when reading the colours of the table ([5537174](https://github.com/Endika/bedian/commit/5537174d3e9aee91efe9069c2a31772b78d8f48c))
+
 ## [0.129.0](https://github.com/Endika/bedian/compare/v0.128.0...v0.129.0) (2026-12-17)
 
 
