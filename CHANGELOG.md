@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.153.0](https://github.com/Endika/bedian/compare/v0.152.0...v0.153.0) (2026-12-17)
+
+
+### Features
+
+* **table:** board and chat side by side on wide screens, tabs on narrow ones ([fb5bfe4](https://github.com/Endika/bedian/commit/fb5bfe48ec7ea88a7a6a40e521f009d6d2245406))
+
 ## [0.152.0](https://github.com/Endika/bedian/compare/v0.151.0...v0.152.0) (2026-12-17)
 
 
