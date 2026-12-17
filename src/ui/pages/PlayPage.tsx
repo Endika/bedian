@@ -91,7 +91,7 @@ export function PlayPage() {
   return (
     <SignedIn title={TITLE} purpose="jugar tu campaña">
       {() => (
-        <div class="page-narrow">
+        <div class="page-narrow play-page">
           <Opened id={id} />
         </div>
       )}
