@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PublishedNarration } from '../../../../src/application/ai/proposals';
 import {
   narrationLines,
+  speechEvents,
   speechMessages,
 } from '../../../../src/application/board/table/spokenLines';
 import type {
@@ -74,5 +75,34 @@ describe('speechMessages', () => {
     const content: EventContent = { kind: 'message', style: 'speech', text: 'x' };
     expect(speechMessages([event(1, content, undefined, 'gm')])).toEqual([]);
     expect(speechMessages([event(2, content, undefined, 'person')])).toEqual([]);
+  });
+});
+
+describe('speechEvents', () => {
+  it('has what each speech event makes its token say, whoever wrote it', () => {
+    const content = (text: string): EventContent => ({
+      kind: 'speech',
+      tokenId: 'orc',
+      name: 'Orco',
+      text,
+    });
+    expect(
+      speechEvents([
+        event(3, content('Grr'), { kind: 'ai_gm' }),
+        event(5, content('Otra'), { kind: 'companion', seatId: 's' }),
+      ]),
+    ).toEqual([
+      { key: 'event:3', speaker: { token: 'orc' }, text: 'Grr' },
+      { key: 'event:5', speaker: { token: 'orc' }, text: 'Otra' },
+    ]);
+  });
+
+  it('leaves out every other kind', () => {
+    expect(
+      speechEvents([
+        event(1, { kind: 'message', style: 'speech', text: 'x' }),
+        event(2, { kind: 'narration', text: 'x', speaker: null }),
+      ]),
+    ).toEqual([]);
   });
 });

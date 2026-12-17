@@ -31,3 +31,12 @@ export function speechMessages(events: readonly GameEvent[]): Utterance[] {
       : [],
   );
 }
+
+/** What the events of kind speech make a token say: the token speaks, whoever wrote the event. */
+export function speechEvents(events: readonly GameEvent[]): Utterance[] {
+  return events.flatMap(({ seq, content }): Utterance[] =>
+    content.kind === 'speech'
+      ? [{ key: `event:${seq}`, speaker: { token: content.tokenId }, text: content.text }]
+      : [],
+  );
+}

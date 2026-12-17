@@ -11,6 +11,7 @@ export type EventVisibility = 'all' | 'gm' | 'person';
 export type EventBody =
   | { kind: 'message'; body: { style: MessageStyle; text: string } }
   | { kind: 'narration'; body: { text: string; speaker?: string } }
+  | { kind: 'speech'; body: { token_id: string; name: string; text: string } }
   | {
       kind: 'roll';
       body:

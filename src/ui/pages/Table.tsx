@@ -3,6 +3,7 @@ import { useRoute } from 'preact-iso';
 import { UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import { campaignErrorMessage } from '../../application/campaign/messages';
+import { principalOf } from '../../application/campaign/seats';
 import { diceErrorMessage } from '../../application/dice/messages';
 import { firstSides } from '../../application/dice/quickRolls';
 import {
@@ -151,6 +152,10 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
         userId,
         ownName: displayName,
         nameOf: (id) => seats.find((seat) => seat.userId === id)?.displayName,
+        companionName: (id) => {
+          const seat = seats.find((candidate) => candidate.id === id);
+          return seat && principalOf(seat)?.name;
+        },
       }),
     [userId, displayName, seats],
   );

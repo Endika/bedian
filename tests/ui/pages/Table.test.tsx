@@ -982,4 +982,36 @@ describe('the chat', () => {
     renderApp('/bedian/mesa', { auth, campaigns, seats, gameLog: log.as(USER) });
     expect(await screen.findByText(/Eva:/)).toBeTruthy();
   });
+
+  test('names a companion by the character cast in its seat, or as a companion if it has none', async () => {
+    const { auth, campaigns, id } = await seat();
+    const log = createFakeGameLog();
+    log.seat(id, USER, 'gm');
+    for (const seatId of ['s1', 's2']) {
+      await log.store.append({
+        campaignId: id,
+        actor: { kind: 'companion', seatId },
+        kind: 'message',
+        body: { style: 'action', text: `Avanza ${seatId}` },
+        visibility: 'all',
+        audienceUserId: null,
+        requestKey: null,
+      });
+    }
+    const companion: Seat = {
+      id: 's1',
+      controller: 'ai',
+      position: 2,
+      userId: null,
+      displayName: null,
+      characters: [{ id: 'c1', name: 'Bruni', principal: true }],
+      isMe: false,
+    };
+    const seats = {
+      list: async () => ({ ok: true, value: [companion] }),
+    } as unknown as CampaignSeats;
+    renderApp('/bedian/mesa', { auth, campaigns, seats, gameLog: log.as(USER) });
+    expect(await screen.findByText(/Bruni Avanza s1/)).toBeTruthy();
+    expect(await screen.findByText(/Un compañero Avanza s2/)).toBeTruthy();
+  });
 });
