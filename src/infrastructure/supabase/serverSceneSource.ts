@@ -2,9 +2,9 @@ import { buildContext, type ContextBudget } from '../../application/ai/buildCont
 import { buildCompanionContext } from '../../application/ai/companionInstructions';
 import { placedAmbientOf, renderAmbient } from '../../application/ai/renderAmbient';
 import {
-  languagesOf,
   type PartyMember,
   type SceneView,
+  speaksOf,
   type Turn,
 } from '../../application/ai/renderContext';
 import { migrateMapData } from '../../application/board/mapCodec';
@@ -338,9 +338,9 @@ export function createServerSceneSource(
           SCENE_BUDGET,
         ),
         gmMode: table.gmMode,
-        // The game master gives voice to what the party sees, never to a player character, a companion or a creature with no language.
+        // The game master gives voice to what the party sees, never to a player character, a companion or a creature that cannot speak.
         speakerIds: tokens
-          .filter((t) => mayBeVoiced(t, languagesOf(t, profile.monsters)))
+          .filter((t) => mayBeVoiced(t, speaksOf(t, profile.monsters)))
           .map((t) => t.id),
       };
     },

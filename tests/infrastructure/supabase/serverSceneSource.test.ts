@@ -373,6 +373,20 @@ describe('who sees what', () => {
     expect((await load())?.speakerIds).toStrictEqual(['t-1']);
   });
 
+  test('lets no creature that understands but cannot speak speak either', async () => {
+    const { load } = setup(
+      worldWith({
+        tokens: ok([
+          foe({ id: 't-bones', label: 'Huesos', visible_to_party: true, monster_id: 'skeleton' }),
+          foe({ id: 't-goblin', visible_to_party: true, monster_id: 'goblin-warrior' }),
+        ]),
+      }),
+    );
+    const scene = await load('Miro.');
+    expect(scene?.speakerIds).toStrictEqual(['t-goblin']);
+    expect(allText(scene)).toContain('languages: understands common, cannot speak\n');
+  });
+
   test('lets no creature without a language speak: the server refuses its speech and the scene says why', async () => {
     const { load } = setup(
       worldWith({
