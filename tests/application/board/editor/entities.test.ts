@@ -9,6 +9,7 @@ import {
   CATEGORY_LABELS,
   entitiesAt,
   LIGHT_PRESETS,
+  lightPresetText,
   nextZoneName,
   PLACEABLE_SIDES,
   pickAt,
@@ -219,5 +220,15 @@ describe('the tables', () => {
     ]);
     expect(LIGHT_PRESETS.map((p) => p.label)).toEqual(['Antorcha', 'Linterna', 'Vela', 'Luz']);
     for (const preset of LIGHT_PRESETS) expect(preset.color).toMatch(/^#[0-9a-f]{6}$/);
+  });
+});
+
+describe('a light preset as its button says it', () => {
+  const torch = LIGHT_PRESETS.find((preset) => preset.id === 'torch');
+  test('is in metres at a table in metres', () => {
+    expect(torch && lightPresetText(torch, 'm')).toBe('Antorcha 6/6 m');
+  });
+  test('is in feet at a table in feet', () => {
+    expect(torch && lightPresetText(torch, 'ft')).toBe('Antorcha 20/20 pies');
   });
 });
