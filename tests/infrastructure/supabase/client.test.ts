@@ -134,3 +134,14 @@ test('the access token is the JWT of the person signed in', async () => {
   await apis.auth.signInWithPassword({ email: 'a@b.c', password: 'secret123' });
   expect(await apis.accessToken()).toBe('the.jwt.value');
 });
+
+test('the dice api sends the campaign to the colours of the table', async () => {
+  const requests = stubFetch();
+  const { dice } = createSupabaseApis(URL_BASE, 'anon-key');
+  await dice.rpc('table_die_colors', { p_campaign: 'c1' });
+  await dice.rpc('export_rolls');
+  expect(requests.map((r) => [r.url, r.body])).toStrictEqual([
+    [`${URL_BASE}/rest/v1/rpc/table_die_colors`, '{"p_campaign":"c1"}'],
+    [`${URL_BASE}/rest/v1/rpc/export_rolls`, '{}'],
+  ]);
+});
