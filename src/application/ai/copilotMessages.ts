@@ -13,6 +13,9 @@ export const decisionErrorMessage = (error: CopilotError, scope?: BudgetScope): 
 export const proposalErrorMessage = (error: CopilotError, scope?: BudgetScope): string =>
   gmErrorMessage(error, scope);
 
+export const NOTHING_LEFT_MESSAGE =
+  'No queda nada que publicar: deshaz algún párrafo o descarta la propuesta.';
+
 export const EMPTY_BLOCK_MESSAGE =
   'Ningún párrafo puede quedarse vacío: escribe algo o descarta la propuesta.';
 

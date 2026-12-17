@@ -49,15 +49,17 @@ export function createFakeCopilot(): FakeCopilot {
       return { ok: true, value: fake.proposal };
     },
     async approve({ proposalId, texts }) {
-      fake.calls.push(`approve:${proposalId}:${texts ? texts.join('|') : '-'}`);
+      fake.calls.push(
+        `approve:${proposalId}:${texts ? texts.map((text) => text ?? '<removed>').join('|') : '-'}`,
+      );
       if (fake.failure)
         return { ok: false, error: fake.failure, ...(fake.scope ? { scope: fake.scope } : {}) };
       const proposal = fake.proposal;
       if (!proposal || proposal.id !== proposalId) return { ok: false, error: 'not_found' };
-      const blocks = proposal.blocks.map((block, index) => ({
-        ...block,
-        text: texts?.[index] ?? block.text,
-      }));
+      const blocks = proposal.blocks.flatMap((block, index) => {
+        const text = texts ? texts[index] : block.text;
+        return text === null || text === undefined ? [] : [{ ...block, text }];
+      });
       fake.narrations_.unshift({
         id: `n${ids}`,
         blocks,

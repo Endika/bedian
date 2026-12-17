@@ -309,6 +309,136 @@ describe('deciding', () => {
   });
 });
 
+describe('removing a block', () => {
+  const twoBlocks = {
+    blocks: [
+      { kind: 'narration' as const, text: 'La puerta cruje.' },
+      { kind: 'speech' as const, speakerId: 't1', text: 'Alto.' },
+    ],
+    names: { t1: 'Mara' },
+  };
+  const approveButton = () => screen.getByRole('button', { name: 'Aprobar y publicar' });
+
+  test('each block offers its own button, worded for what it is', async () => {
+    const { copilot } = setup();
+    copilot.next = twoBlocks;
+    await ask();
+    expect(screen.getAllByRole('button', { name: 'Quitar este párrafo' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Quitar esta frase' })).toHaveLength(1);
+  });
+
+  test('a removed paragraph collapses, focuses undo, and is sent as null', async () => {
+    const { copilot } = setup();
+    copilot.next = twoBlocks;
+    await ask();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar este párrafo' }));
+    expect(screen.getByText('Párrafo quitado')).toBeTruthy();
+    expect(screen.queryByLabelText('Narración')).toBeNull();
+    expect(document.activeElement?.id).toBe('copilot-undo-0');
+    fireEvent.click(approveButton());
+    await waitFor(() => expect(copilot.narrations_).toHaveLength(1));
+    expect(copilot.calls).toContain('approve:p1:<removed>|Alto.');
+    expect(copilot.narrations_[0]?.blocks).toStrictEqual([
+      { kind: 'speech', speakerId: 't1', text: 'Alto.' },
+    ]);
+    expect(copilot.narrations_[0]?.edited).toBe(true);
+  });
+
+  test('a removed line of speech is told as a phrase', async () => {
+    const { copilot } = setup();
+    copilot.next = twoBlocks;
+    await ask();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar esta frase' }));
+    expect(screen.getByText('Frase quitada')).toBeTruthy();
+    expect(screen.queryByText('Párrafo quitado')).toBeNull();
+    expect(document.activeElement?.id).toBe('copilot-undo-1');
+  });
+
+  test('undoing brings back the text as it was, edited, and focuses it', async () => {
+    const { copilot } = setup();
+    await ask();
+    fireEvent.input(screen.getByLabelText('Narración'), { target: { value: 'Mi versión' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar este párrafo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect((screen.getByLabelText('Narración') as HTMLTextAreaElement).value).toBe('Mi versión');
+    expect(document.activeElement?.id).toBe('copilot-text-0');
+    expect(screen.queryByText('Párrafo quitado')).toBeNull();
+    fireEvent.click(approveButton());
+    await waitFor(() => expect(copilot.narrations_).toHaveLength(1));
+    expect(copilot.calls).toContain('approve:p1:Mi versión');
+  });
+
+  test('undoing a removal leaves the proposal as proposed, so nothing is sent as edited', async () => {
+    const { copilot } = setup();
+    await ask();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar este párrafo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
+    fireEvent.click(approveButton());
+    await waitFor(() => expect(copilot.narrations_).toHaveLength(1));
+    expect(copilot.calls).toContain('approve:p1:-');
+  });
+
+  test('typing in one block keeps the removed marks of the others', async () => {
+    const { copilot } = setup();
+    copilot.next = twoBlocks;
+    await ask();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar este párrafo' }));
+    fireEvent.input(screen.getByLabelText('Mara'), { target: { value: 'Quieto.' } });
+    expect(screen.getByText('Párrafo quitado')).toBeTruthy();
+    fireEvent.click(approveButton());
+    await waitFor(() => expect(copilot.narrations_).toHaveLength(1));
+    expect(copilot.calls).toContain('approve:p1:<removed>|Quieto.');
+  });
+
+  test('the removed marks survive the panel looking again', async () => {
+    const { copilot } = setup();
+    await ask();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar este párrafo' }));
+    document.dispatchEvent(new Event('visibilitychange'));
+    await waitFor(() =>
+      expect(copilot.calls.filter((call) => call === 'pending').length).toBeGreaterThan(1),
+    );
+    expect(screen.getByText('Párrafo quitado')).toBeTruthy();
+  });
+
+  test('a removed block that was left empty does not stop the approval', async () => {
+    const { copilot } = setup();
+    copilot.next = twoBlocks;
+    await ask();
+    fireEvent.input(screen.getByLabelText('Narración'), { target: { value: '  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar este párrafo' }));
+    fireEvent.click(approveButton());
+    await waitFor(() => expect(copilot.narrations_).toHaveLength(1));
+    expect(screen.queryByRole('alert')?.textContent).toBe('');
+  });
+
+  test('with everything removed and no calls it says nothing is left and sends nothing', async () => {
+    const { copilot } = setup();
+    await ask();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar este párrafo' }));
+    fireEvent.click(approveButton());
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'No queda nada que publicar: deshaz algún párrafo o descarta la propuesta.',
+    );
+    expect(document.activeElement?.id).toBe('copilot-undo-0');
+    expect(copilot.calls.some((call) => call.startsWith('approve:'))).toBe(false);
+  });
+
+  test('with everything removed but calls waiting it approves with no narration', async () => {
+    const { copilot } = setup();
+    copilot.next = {
+      blocks: [{ kind: 'narration', text: 'La puerta cruje.' }],
+      calls: [{ id: 'c1', name: 'move_token', args: { tokenId: 't1', x: 2, y: 3 } }],
+      names: { t1: 'Mara' },
+    };
+    await ask();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar este párrafo' }));
+    fireEvent.click(approveButton());
+    await waitFor(() => expect(copilot.calls).toContain('approve:p1:<removed>'));
+    expect(copilot.narrations_[0]?.blocks).toStrictEqual([]);
+  });
+});
+
 describe('what the panel is', () => {
   test('a labelled section with the input described by its hint', () => {
     setup();

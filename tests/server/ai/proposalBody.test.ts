@@ -21,6 +21,16 @@ describe('parseApproveBody', () => {
     expect(parseApproveBody({ ...base, texts: [] })?.texts).toStrictEqual([]);
   });
 
+  test('reads a null as a block that was removed', () => {
+    expect(parseApproveBody({ ...base, texts: ['Hola', null] })?.texts).toStrictEqual([
+      'Hola',
+      null,
+    ]);
+    expect(parseApproveBody({ ...base, texts: [null] })?.texts).toStrictEqual([null]);
+    expect(parseApproveBody({ ...base, texts: [undefined] })).toBeNull();
+    expect(parseApproveBody({ ...base, texts: [null, 5] })).toBeNull();
+  });
+
   test('takes 40 texts and refuses 41, or any that is not text, or a list that is not one', () => {
     expect(parseApproveBody({ ...base, texts: Array(40).fill('a') })?.texts).toHaveLength(40);
     expect(parseApproveBody({ ...base, texts: Array(41).fill('a') })).toBeNull();

@@ -16,10 +16,11 @@ export type Approval = {
   campaignId: string;
   proposalId: string;
   /**
-   * The text of every block as the gm settled on it, in the order proposed. Omitted to publish the
-   * proposal as it is; the speakers and the kinds of the blocks cannot change.
+   * The text of every block as the gm settled on it, in the order proposed, or null for a block the
+   * gm removed. Omitted to publish the proposal as it is; the speakers and the kinds of the blocks
+   * cannot change.
    */
-  texts?: readonly string[];
+  texts?: readonly (string | null)[];
 };
 
 /**

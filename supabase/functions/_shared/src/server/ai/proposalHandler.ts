@@ -24,7 +24,7 @@ const sameBlocks = (a: readonly NarrationBlock[], b: readonly NarrationBlock[]) 
 
 /**
  * The gm approves what the copilot proposed. The text may come back corrected, block by block: the
- * speakers and the kinds stay as proposed. The proposal is claimed and its narration published in
+ * speakers and the kinds stay as proposed, and a block may be removed. The proposal is claimed and its narration published in
  * one step, so a second approval finds nothing, and only then are its tool calls run, through the
  * same use cases as any call of the game master, which decide again whether each one is allowed.
  * Anyone but a gm of the campaign, and any proposal that is not waiting there, gets `not_found`.
@@ -46,13 +46,15 @@ export function createProposalHandler<Tool extends { name: string }>(
     if (request.texts !== null) {
       const { texts } = request;
       if (texts.length !== proposal.blocks.length) return { ok: false, error: 'invalid_request' };
-      const speakers = proposal.blocks.flatMap((block) =>
-        block.kind === 'speech' ? [block.speakerId] : [],
-      );
-      const verdict = deps.validateNarration(
-        proposal.blocks.map((block, index) => ({ ...block, text: texts[index] })),
-        speakers,
-      );
+      const kept = proposal.blocks.flatMap((block, index) => {
+        const text = texts[index];
+        return text === null ? [] : [{ ...block, text }];
+      });
+      if (kept.length === 0 && proposal.calls.length === 0) {
+        return { ok: false, error: 'invalid_request' };
+      }
+      const speakers = kept.flatMap((block) => (block.kind === 'speech' ? [block.speakerId] : []));
+      const verdict = deps.validateNarration(kept, speakers);
       if (!verdict.ok) return { ok: false, error: 'invalid_request' };
       blocks = verdict.blocks;
     }
