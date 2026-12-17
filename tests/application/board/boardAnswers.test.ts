@@ -10,6 +10,7 @@ import {
   placeAnswerFromJson,
   placeManyAnswerFromJson,
   tokensAnswerFromJson,
+  transferredGroupFromJson,
   viewAnswerFromJson,
   wentToMapFromJson,
 } from '../../../src/application/board/boardAnswers';
@@ -248,6 +249,7 @@ describe('boardSummariesFromRows', () => {
           name: 'Uno',
           version: 2,
           created_at: 'ayer',
+          source_map_id: 'm1',
           campaigns: { active_board_id: 'b' },
         },
         {
@@ -255,12 +257,13 @@ describe('boardSummariesFromRows', () => {
           name: 'Dos',
           version: 1,
           created_at: 'hoy',
+          source_map_id: null,
           campaigns: { active_board_id: 'b' },
         },
       ]),
     ).toStrictEqual([
-      { id: 'a', name: 'Uno', version: 2, createdAt: 'ayer', active: false },
-      { id: 'b', name: 'Dos', version: 1, createdAt: 'hoy', active: true },
+      { id: 'a', name: 'Uno', version: 2, createdAt: 'ayer', sourceMapId: 'm1', active: false },
+      { id: 'b', name: 'Dos', version: 1, createdAt: 'hoy', sourceMapId: null, active: true },
     ]);
     expect(boardSummariesFromRows([])).toStrictEqual([]);
   });
@@ -270,18 +273,28 @@ describe('boardSummariesFromRows', () => {
     (campaigns) => {
       expect(
         boardSummariesFromRows([
-          { id: 'a', name: 'Uno', version: 2, created_at: 'ayer', campaigns },
+          { id: 'a', name: 'Uno', version: 2, created_at: 'ayer', source_map_id: null, campaigns },
         ]),
-      ).toStrictEqual([{ id: 'a', name: 'Uno', version: 2, createdAt: 'ayer', active: false }]);
+      ).toStrictEqual([
+        { id: 'a', name: 'Uno', version: 2, createdAt: 'ayer', sourceMapId: null, active: false },
+      ]);
     },
   );
 
-  const row = { id: 'a', name: 'n', version: 1, created_at: 'x', campaigns: null };
+  const row = {
+    id: 'a',
+    name: 'n',
+    version: 1,
+    created_at: 'x',
+    source_map_id: null,
+    campaigns: null,
+  };
 
   test.each([
     ['null', null],
     ['an object', {}],
     ['a row with no name', [{ ...row, name: undefined }]],
+    ['a row with no source map', [{ ...row, source_map_id: undefined }]],
     ['a row with no campaign', [{ ...row, campaigns: undefined }]],
     ['a campaign with no active board', [{ ...row, campaigns: {} }]],
     ['one bad row among good ones', [row, 3]],
@@ -357,6 +370,36 @@ describe('activatedBoardFromJson', () => {
 
   test.each([null, {}, { boardId: 3 }])('refuses %j', (raw) => {
     expect(activatedBoardFromJson(raw)).toBeNull();
+  });
+});
+
+describe('transferredGroupFromJson', () => {
+  test('reads the board the party left, how many tokens went and the new version', () => {
+    expect(
+      transferredGroupFromJson({ fromBoardId: 'a', moved: 2, elsewhere: 1, version: 9 }),
+    ).toStrictEqual({ fromBoardId: 'a', moved: 2, elsewhere: 1, version: 9 });
+  });
+
+  test('reads a missing count of other boards as none, for a function that does not say', () => {
+    expect(transferredGroupFromJson({ fromBoardId: 'a', moved: 2, version: 9 })).toStrictEqual({
+      fromBoardId: 'a',
+      moved: 2,
+      elsewhere: 0,
+      version: 9,
+    });
+  });
+
+  test.each([
+    ['nothing', null],
+    ['no board', { moved: 2, version: 9 }],
+    ['a count that is no number', { fromBoardId: 'a', moved: 'x', version: 9 }],
+    [
+      'a count of other boards that is no number',
+      { fromBoardId: 'a', moved: 2, elsewhere: 'x', version: 9 },
+    ],
+    ['more than it says', { fromBoardId: 'a', moved: 2, version: 9, extra: 1 }],
+  ])('refuses %s', (_name, raw) => {
+    expect(transferredGroupFromJson(raw)).toBeNull();
   });
 });
 

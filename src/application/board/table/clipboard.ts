@@ -1,4 +1,5 @@
 import { MAX_PASTED_TOKENS } from '../../../domain/board/BoardToken';
+import type { Formation } from '../../../domain/board/formation';
 import { SIZE_CATEGORIES, TOKEN_SIDES } from '../../../domain/board/GridMap';
 import {
   boolean,
@@ -11,7 +12,6 @@ import {
   shape,
   string,
 } from '../../character/schema';
-import type { Formation } from './formation';
 
 /** The tokens the game master copied or cut, and for a cut where they stand until they are pasted. */
 export type Clipboard = {

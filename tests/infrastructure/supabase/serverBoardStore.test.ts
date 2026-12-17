@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { encodeFog } from '../../../src/application/board/fogCodec';
-import { packMap } from '../../../src/application/board/mapCodec';
+import {
+  MAP_SCHEMA_VERSION,
+  packMap,
+  schemaVersionOf,
+} from '../../../src/application/board/mapCodec';
 import { emptyFog, fogFromBytes } from '../../../src/domain/board/fog/FogMemory';
 import {
   type BoardRow,
@@ -8,6 +12,7 @@ import {
   createServerBoardCreator,
   createServerBoardSources,
   createServerBoardStore,
+  createServerPartyLocator,
   createServerProfiles,
   createServerRoles,
   createServerSeatHolders,
@@ -948,6 +953,134 @@ describe('the board made from a map', () => {
     const { api } = sourcesApi({ data: [{ id: BOARD }], error: { code: 'XX000' } });
     await expect(createServerBoardSources(api).newestFrom('c1', 'm1')).rejects.toThrow(
       'board lookup failed',
+    );
+  });
+});
+
+describe('transferTokens', () => {
+  const lit = { ...secretMap, lights: [] };
+  const transfer = (
+    rpc: { data: unknown; error: Error },
+    whole: typeof lit | null = null,
+    toWhole: typeof lit | null = null,
+  ) => {
+    const { api, calls } = fakeApi({ rpc });
+    return createServerBoardStore(api)
+      .transferTokens({
+        from: { boardId: BOARD, version: 4, whole, sight: SIGHT },
+        to: { boardId: 'b2', version: 6, whole: toWhole, sight: SIGHT },
+        moves: [{ id: 't1', x: 2, y: 3 }],
+      })
+      .then((result) => ({ result, calls }));
+  };
+
+  test('moves them through one database function that locks both boards, and reads the versions', async () => {
+    const { result, calls } = await transfer({
+      data: { from_version: 5, to_version: 7 },
+      error: null,
+    });
+    expect(result).toStrictEqual({ ok: true, fromVersion: 5, toVersion: 7 });
+    expect(calls).toStrictEqual([
+      [
+        'rpc',
+        'board_apply_transfer',
+        {
+          p_from: BOARD,
+          p_from_version: 4,
+          p_to: 'b2',
+          p_to_version: 6,
+          p_moves: [{ id: 't1', x: 2, y: 3 }],
+          p_from_secret: null,
+          p_from_schema: MAP_SCHEMA_VERSION,
+          p_to_secret: null,
+          p_to_schema: MAP_SCHEMA_VERSION,
+          p_from_explored: encodeFog(SIGHT.explored),
+          p_from_seen: ['f1', 'f2'],
+          p_to_explored: encodeFog(SIGHT.explored),
+          p_to_seen: ['f1', 'f2'],
+        },
+      ],
+    ]);
+  });
+
+  test('sends the secrets of a board only when a light moved, with their schema version', async () => {
+    const reply = { data: { from_version: 5, to_version: 7 }, error: null };
+    const out = (await transfer(reply, lit)).calls[0]?.[2] as Record<string, unknown>;
+    expect(out.p_from_secret).toStrictEqual(packMap(lit));
+    expect(out.p_to_secret).toBeNull();
+    const into = (await transfer(reply, null, lit)).calls[0]?.[2] as Record<string, unknown>;
+    expect(into.p_from_secret).toBeNull();
+    expect(into.p_to_secret).toStrictEqual(packMap(lit));
+    expect(into.p_to_schema).toBe(schemaVersionOf(lit));
+  });
+
+  test.each([
+    ['40001', 'stale'],
+    ['P0002', 'not_found'],
+    ['XX000', 'unavailable'],
+  ] as const)('the error %s is %s', async (code, error) => {
+    const { result } = await transfer({ data: null, error: { code } });
+    expect(result).toStrictEqual({ ok: false, error });
+  });
+
+  test('an answer with no versions is an unavailable board', async () => {
+    const { result } = await transfer({ data: null, error: null });
+    expect(result).toStrictEqual({ ok: false, error: 'unavailable' });
+  });
+});
+
+describe('the boards that hold the party', () => {
+  function partyApi(reply: { data: unknown; error: Error }) {
+    const calls: unknown[][] = [];
+    const query: Record<string, unknown> = {};
+    for (const step of ['select', 'eq', 'neq', 'or']) {
+      query[step] = (...args: unknown[]) => {
+        calls.push([step, ...args]);
+        return query;
+      };
+    }
+    query.order = async (...args: unknown[]) => {
+      calls.push(['order', ...args]);
+      return reply;
+    };
+    const api = {
+      from: (table: string) => {
+        calls.push(['from', table]);
+        return query;
+      },
+    } as unknown as ServerBoardApi;
+    return { api, calls };
+  }
+
+  test('asks for the boards of the campaign with a real party token, the one touched last first', async () => {
+    const { api, calls } = partyApi({ data: [], error: null });
+    await createServerPartyLocator(api).holdingParty('c1', 'b9');
+    expect(calls).toStrictEqual([
+      ['from', 'boards'],
+      ['select', 'id, tokens!inner(id)'],
+      ['eq', 'campaign_id', 'c1'],
+      ['neq', 'id', 'b9'],
+      ['eq', 'tokens.side', 'party'],
+      ['or', 'owner_id.not.is.null,character_id.not.is.null', { referencedTable: 'tokens' }],
+      ['order', 'updated_at', { ascending: false }],
+    ]);
+  });
+
+  test('lists the ids in the order they come', async () => {
+    const { api } = partyApi({ data: [{ id: 'new' }, { id: 'old' }], error: null });
+    expect(await createServerPartyLocator(api).holdingParty('c1', 'b9')).toStrictEqual([
+      'new',
+      'old',
+    ]);
+  });
+
+  test.each([
+    ['an error', { data: [], error: { code: 'XX000' } }],
+    ['no answer', { data: null, error: null }],
+  ])('fails loudly on %s, so the party is never taken from a guess', async (_name, reply) => {
+    const { api } = partyApi(reply);
+    await expect(createServerPartyLocator(api).holdingParty('c1', 'b9')).rejects.toThrow(
+      'party lookup failed',
     );
   });
 });

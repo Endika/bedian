@@ -1,11 +1,7 @@
-import type { BoardToken } from '../../../domain/board/BoardToken';
-import type { Cell } from '../../../domain/board/edges';
-import {
-  FOOTPRINT_OF,
-  type GridMap,
-  type SizeCategory,
-  type TokenSide,
-} from '../../../domain/board/GridMap';
+// Generated from src/domain/board/formation.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import type { BoardToken } from './BoardToken.ts';
+import type { Cell } from './edges.ts';
+import { FOOTPRINT_OF, type GridMap, type SizeCategory, type TokenSide } from './GridMap.ts';
 
 /** One token of a formation: what is kept of it, and where it stands from the corner of the group. */
 export type FormationToken = {

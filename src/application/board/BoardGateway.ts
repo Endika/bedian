@@ -13,6 +13,8 @@ export type BoardError =
   | 'too_many_boards'
   | 'map_too_crowded'
   | 'board_full'
+  | 'no_party'
+  | 'no_room'
   | 'token_not_found'
   | 'not_your_token'
   | 'player_not_found'
@@ -173,11 +175,22 @@ export type BoardSummary = {
   name: string;
   version: number;
   createdAt: string;
+  /** The map of the game master's library the board was copied from; null for a board that was not. */
+  sourceMapId?: string | null;
   active: boolean;
 };
 
 /** The board the campaign plays on is now this one. */
 export type ActivatedBoard = { boardId: string };
+
+/** The party was taken from `fromBoardId`: how many tokens went, and the new version of the board they went to. */
+export type TransferredGroup = {
+  fromBoardId: string;
+  moved: number;
+  /** How many other boards still hold some of the party; 0 when the function does not say. */
+  elsewhere: number;
+  version: number;
+};
 
 /** The board the table is on now, and whether the trip made it from the map (false when it was already there). */
 export type WentToMap = { boardId: string; created: boolean };
@@ -197,6 +210,12 @@ export type BoardGateway = {
   create(request: CreateBoardRequest): Promise<BoardResult<CreatedBoard>>;
   /** Only for the game master of the campaign, from a map of their own library: the table goes to the board of the campaign made from that map, which is made first if there is none, and the group is shown it from the next time the table asks. */
   goToMap(campaignId: string, mapId: string): Promise<BoardResult<WentToMap>>;
+  /** Only for the game master. Takes the tokens of the party from the board the group is on (`fromBoardId`, checked by the server, else the board of the campaign that holds real party tokens and was touched last) to this one, around its centre, in one step: their light, size, cover, owner, character, hidden flag and copies go with them. */
+  transfer(
+    boardId: string,
+    version: number,
+    fromBoardId?: string,
+  ): Promise<BoardResult<TransferredGroup>>;
   /** Only for the game master. The token must lie on the map and on no other token; the party sees at once what it sees from there. */
   place(request: PlaceTokenRequest): Promise<BoardResult<PlaceTokenAnswer>>;
   /** Only for the game master. As `place` for several tokens, all or none, with the party's sight worked out once with every one there. */

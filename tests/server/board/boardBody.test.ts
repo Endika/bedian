@@ -17,6 +17,7 @@ import {
   parsePlaceManyBody as parsePlaceManyBodyWith,
   parseRemoveBody,
   parseRemoveCopiesBody,
+  parseTransferBody,
   parseViewBody,
 } from '../../../src/server/board/boardBody';
 
@@ -777,6 +778,35 @@ describe('parseActivateBody', () => {
     ['a board that is no uuid', { boardId: 'b1' }],
   ])('refuses %s', (_name, body) => {
     expect(parseActivateBody(body)).toBeNull();
+  });
+});
+
+describe('parseTransferBody', () => {
+  test('reads the boards in lower case and the version, and nothing else', () => {
+    expect(
+      parseTransferBody({ boardId: BOARD, version: 3, fromBoardId: TOKEN, extra: 1 }),
+    ).toStrictEqual({ boardId: BOARD.toLowerCase(), version: 3, fromBoardId: TOKEN.toLowerCase() });
+  });
+
+  test.each([[undefined], [null]])('reads no board the group is on when it is %s', (from) => {
+    expect(parseTransferBody({ boardId: BOARD, version: 3, fromBoardId: from })).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      version: 3,
+      fromBoardId: null,
+    });
+  });
+
+  test.each([
+    ['null', null],
+    ['a list', []],
+    ['no board', { version: 3 }],
+    ['a board that is no uuid', { boardId: 'b1', version: 3 }],
+    ['no version', { boardId: BOARD }],
+    ['a version of zero', { boardId: BOARD, version: 0 }],
+    ['a version that is no whole number', { boardId: BOARD, version: 1.5 }],
+    ['a board the group is on that is no uuid', { boardId: BOARD, version: 3, fromBoardId: 'x' }],
+  ])('refuses %s', (_name, body) => {
+    expect(parseTransferBody(body)).toBeNull();
   });
 });
 

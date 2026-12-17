@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import type { Formation } from '../../../../src/application/board/table/formation';
 import { type Pasting, pastingReducer } from '../../../../src/application/board/table/pasting';
+import type { Formation } from '../../../../src/domain/board/formation';
 import { openMap } from '../../../domain/board/moveFixtures';
 
 const piece = (dx: number, dy: number) => ({

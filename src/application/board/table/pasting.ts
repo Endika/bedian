@@ -1,8 +1,8 @@
 import type { Cell } from '../../../domain/board/edges';
+import { clampCorner, type Formation } from '../../../domain/board/formation';
 import type { GridMap } from '../../../domain/board/GridMap';
 import type { Size, View } from '../editor/viewport';
 import { cellUnder } from './cellAt';
-import { clampCorner, type Formation } from './formation';
 
 /** A formation being pasted with the keyboard or a touch: the cell its corner would take, until it is confirmed. */
 export type Pasting = { formation: Formation; corner: Cell };

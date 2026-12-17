@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import type { Formation } from '../../../../src/application/board/table/formation';
-import { nearestFreeCell, planPaste } from '../../../../src/application/board/table/pastePlan';
-import { openMap } from '../../../domain/board/moveFixtures';
+import type { Formation } from '../../../src/domain/board/formation';
+import { nearestFreeCell, planPaste } from '../../../src/domain/board/pastePlan';
+import { openMap } from './moveFixtures';
 
 const medium = (label: string, dx: number, dy: number) => ({
   label,

@@ -95,6 +95,8 @@ describe('move', () => {
     'too_many_boards',
     'map_too_crowded',
     'board_full',
+    'no_party',
+    'no_room',
     'token_not_found',
     'not_your_token',
     'player_not_found',
@@ -609,6 +611,37 @@ describe('goToMap', () => {
   });
 });
 
+describe('transfer', () => {
+  test('calls board/transfer with the board, the version and the board the group is on, and reads the answer', async () => {
+    const { gateway, calls } = fakeApi({
+      data: { fromBoardId: 'a', moved: 3, elsewhere: 1, version: 8 },
+    });
+    expect(await gateway.transfer('b', 7, 'a')).toStrictEqual({
+      ok: true,
+      value: { fromBoardId: 'a', moved: 3, elsewhere: 1, version: 8 },
+    });
+    expect(calls).toStrictEqual([
+      { name: 'board/transfer', body: { boardId: 'b', version: 7, fromBoardId: 'a' } },
+    ]);
+  });
+
+  test('does not trust an answer that is not exactly that', async () => {
+    for (const data of [null, {}, { fromBoardId: 'a', moved: '3', version: 8 }]) {
+      expect(await fakeApi({ data }).gateway.transfer('b', 7)).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    }
+  });
+
+  test('is a network error when there is no connection', async () => {
+    expect(await fakeApi({ throws: new TypeError('x') }).gateway.transfer('b', 7)).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+  });
+});
+
 describe('remove', () => {
   const removeRequest = () => ({ boardId: 'b', tokenId: 't', version: 5 });
 
@@ -815,6 +848,7 @@ describe('listBoards', () => {
       name: 'Cripta',
       version: 3,
       created_at: '2026-12-01T10:00:00Z',
+      source_map_id: 'm1',
       campaigns: { active_board_id: 'b2' },
     },
     {
@@ -822,6 +856,7 @@ describe('listBoards', () => {
       name: 'Sala del trono',
       version: 1,
       created_at: '2026-12-02T10:00:00Z',
+      source_map_id: null,
       campaigns: { active_board_id: 'b2' },
     },
   ];
@@ -831,12 +866,20 @@ describe('listBoards', () => {
     expect(await gateway.listBoards('c1')).toStrictEqual({
       ok: true,
       value: [
-        { id: 'b1', name: 'Cripta', version: 3, createdAt: '2026-12-01T10:00:00Z', active: false },
+        {
+          id: 'b1',
+          name: 'Cripta',
+          version: 3,
+          createdAt: '2026-12-01T10:00:00Z',
+          sourceMapId: 'm1',
+          active: false,
+        },
         {
           id: 'b2',
           name: 'Sala del trono',
           version: 1,
           createdAt: '2026-12-02T10:00:00Z',
+          sourceMapId: null,
           active: true,
         },
       ],
@@ -845,7 +888,7 @@ describe('listBoards', () => {
       ['from', 'boards'],
       [
         'select',
-        'id, name, version, created_at, campaigns!boards_campaign_id_fkey(active_board_id)',
+        'id, name, version, created_at, source_map_id, campaigns!boards_campaign_id_fkey(active_board_id)',
       ],
       ['eq', 'campaign_id', 'c1'],
       ['order', 'created_at', { ascending: true }],

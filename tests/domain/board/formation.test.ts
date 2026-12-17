@@ -4,9 +4,9 @@ import {
   extentOf,
   type Formation,
   formationOf,
-} from '../../../../src/application/board/table/formation';
-import { openMap } from '../../../domain/board/moveFixtures';
-import { boardToken } from '../../../server/board/boardFixtures';
+} from '../../../src/domain/board/formation';
+import { boardToken } from '../../server/board/boardFixtures';
+import { openMap } from './moveFixtures';
 
 describe('the formation of some tokens', () => {
   test('keeps what a paste needs, counted from the left of the leftmost and the top of the topmost', () => {

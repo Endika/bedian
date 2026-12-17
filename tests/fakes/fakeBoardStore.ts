@@ -191,6 +191,10 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       store.board.version += 1;
       return { ok: true, version: store.board.version };
     },
+    async transferTokens() {
+      return { ok: false, error: 'unavailable' };
+    },
+
     async removeTokens(boardId, tokenIds, version, sight) {
       const error = takeFailure();
       if (error) return { ok: false, error };

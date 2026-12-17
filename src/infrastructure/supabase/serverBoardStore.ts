@@ -19,6 +19,7 @@ import type {
   CampaignRoles,
   CreateResult,
   LoadedBoard,
+  PartyLocator,
   PlaceFailure,
   PlaceResult,
   SeatHolders,
@@ -54,6 +55,29 @@ const BOARD_COLUMNS =
  */
 export type ServerBoardApi = {
   from(table: 'boards'): {
+    select(columns: typeof PARTY_COLUMNS): {
+      eq(
+        column: 'campaign_id',
+        value: string,
+      ): {
+        neq(
+          column: 'id',
+          value: string,
+        ): {
+          eq(
+            column: 'tokens.side',
+            value: 'party',
+          ): {
+            or(
+              filters: typeof REAL_PARTY,
+              options: { referencedTable: 'tokens' },
+            ): {
+              order(column: 'updated_at', options: { ascending: false }): Reply<{ id: string }[]>;
+            };
+          };
+        };
+      };
+    };
     select(columns: typeof BOARD_COLUMNS): {
       eq(column: 'id', value: string): { maybeSingle(): Reply<BoardRow> };
     };
@@ -176,6 +200,24 @@ export type ServerBoardApi = {
       p_seen: readonly string[];
     },
   ): Reply<number>;
+  rpc(
+    fn: 'board_apply_transfer',
+    args: {
+      p_from: string;
+      p_from_version: number;
+      p_to: string;
+      p_to_version: number;
+      p_moves: readonly { id: string; x: number; y: number }[];
+      p_from_secret: unknown;
+      p_from_schema: number;
+      p_to_secret: unknown;
+      p_to_schema: number;
+      p_from_explored: string;
+      p_from_seen: readonly string[];
+      p_to_explored: string;
+      p_to_seen: readonly string[];
+    },
+  ): Reply<{ from_version: number; to_version: number }>;
   rpc(fn: 'board_activate', args: { p_board_id: string }): Reply<null>;
   rpc(
     fn: 'board_apply_remove',
@@ -218,6 +260,9 @@ export type ServerBoardApi = {
     },
   ): Reply<unknown>;
 };
+
+const PARTY_COLUMNS = 'id, tokens!inner(id)';
+const REAL_PARTY = 'owner_id.not.is.null,character_id.not.is.null';
 
 const FAILURES = new Map<string | undefined, WriteFailure>([
   ['40001', 'stale'],
@@ -371,6 +416,26 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
       );
     },
 
+    async transferTokens({ from, to, moves }) {
+      const { data, error } = await api.rpc('board_apply_transfer', {
+        p_from: from.boardId,
+        p_from_version: from.version,
+        p_to: to.boardId,
+        p_to_version: to.version,
+        p_moves: moves,
+        p_from_secret: from.whole && packMap(from.whole),
+        p_from_schema: from.whole ? schemaVersionOf(from.whole) : MAP_SCHEMA_VERSION,
+        p_to_secret: to.whole && packMap(to.whole),
+        p_to_schema: to.whole ? schemaVersionOf(to.whole) : MAP_SCHEMA_VERSION,
+        p_from_explored: encodeFog(from.sight.explored),
+        p_from_seen: from.sight.seen,
+        p_to_explored: encodeFog(to.sight.explored),
+        p_to_seen: to.sight.seen,
+      });
+      if (error || !data) return { ok: false, error: FAILURES.get(error?.code) ?? 'unavailable' };
+      return { ok: true, fromVersion: data.from_version, toVersion: data.to_version };
+    },
+
     async coverToken(boardId, token, version, sight) {
       const shown = shownFace(token);
       return written(
@@ -429,6 +494,23 @@ export function createServerBoardSources(api: ServerBoardApi): BoardSources {
         .limit(1);
       if (error) throw new Error('board lookup failed');
       return data?.[0]?.id ?? null;
+    },
+  };
+}
+
+export function createServerPartyLocator(api: ServerBoardApi): PartyLocator {
+  return {
+    async holdingParty(campaignId, exceptId) {
+      const { data, error } = await api
+        .from('boards')
+        .select(PARTY_COLUMNS)
+        .eq('campaign_id', campaignId)
+        .neq('id', exceptId)
+        .eq('tokens.side', 'party')
+        .or(REAL_PARTY, { referencedTable: 'tokens' })
+        .order('updated_at', { ascending: false });
+      if (error || !data) throw new Error('party lookup failed');
+      return data.map(({ id }) => id);
     },
   };
 }
