@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.140.0](https://github.com/Endika/bedian/compare/v0.139.0...v0.140.0) (2026-12-17)
+
+
+### Features
+
+* **campaign:** add a per-campaign distance unit, metres by default ([54814df](https://github.com/Endika/bedian/commit/54814dfe387b2caa45754dc07a5d542f78ffef98))
+* **editor:** label the tool rail and group its tools ([63d6aad](https://github.com/Endika/bedian/commit/63d6aad174385e8b186c2fdbb2d145d8f7ad4db1))
+* **editor:** open the name of a new zone for typing ([7b5b25e](https://github.com/Endika/bedian/commit/7b5b25e29ea619c237b7eee6fc2a402afcae4605))
+* **editor:** take the rule of a material away with it unless changed by hand ([ff92446](https://github.com/Endika/bedian/commit/ff924460d51f25aececdc3accdb84ee3065b2be0))
+
 ## [0.139.0](https://github.com/Endika/bedian/compare/v0.138.0...v0.139.0) (2026-12-17)
 
 
