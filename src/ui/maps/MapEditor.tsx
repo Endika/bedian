@@ -12,11 +12,13 @@ import {
   saveMap,
 } from '../../application/board/editor/draftStore';
 import {
+  asDrawnInEditor,
   clearBackground,
   resizeMap,
   setAmbientLight,
   setBackground,
   setGrid,
+  setGridShown,
   toggleFog,
 } from '../../application/board/editor/EditorCommand';
 import {
@@ -199,6 +201,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [calibrating, setCalibrating] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const zoomButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -225,6 +228,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
   const present = history.present;
   const picture = useBackgroundImage(present.background?.assetId ?? null, attempt);
   const shown = stroke ?? present;
+  const drawn = useMemo(() => asDrawnInEditor(shown, previewing), [shown, previewing]);
   const selection = picked && selectionExists(shown, picked) ? picked : null;
   const { cellPx } = view;
   const dirty = present !== saved;
@@ -622,6 +626,14 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
     setCalibrating(false);
     (propertiesButton.current as HTMLButtonElement).focus();
   };
+  const changeGridShown = (on: boolean) => {
+    apply(setGridShown(present, on));
+    say(
+      on
+        ? 'La mesa mostrará la rejilla de Bedian.'
+        : 'La mesa ya no mostrará la rejilla de Bedian, solo la de la imagen.',
+    );
+  };
   const removeBackground = () => {
     apply(clearBackground(present));
     say('Fondo quitado.');
@@ -632,7 +644,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
     <div class="map-editor" ref={page}>
       <div class="map-stage" ref={stage}>
         <MapCanvas
-          map={shown}
+          map={drawn}
           background={picture.status === 'ready' ? picture.image : null}
           view={view}
           onView={setView}
@@ -845,6 +857,9 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
                 background={picture}
                 onUploaded={uploaded}
                 onCalibrate={() => setCalibrating(true)}
+                onGridShown={changeGridShown}
+                previewing={previewing}
+                onPreview={setPreviewing}
                 onRemove={removeBackground}
                 onRetry={() => setAttempt(attempt + 1)}
               />

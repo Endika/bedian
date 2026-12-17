@@ -19,6 +19,7 @@ import {
   drawMemoryTrace,
   drawStill,
   type Frame,
+  isGridDrawn,
   type Palette,
   type Textures,
 } from './drawMap';
@@ -140,7 +141,16 @@ export function createRenderer(make: MakeSurface): Renderer {
       drawSoftFog(ctx, layer.soft.canvas, shade, view.cellPx);
       drawHardFog(ctx, layer.hidden, palette, view.cellPx);
     } else paintFog(ctx, shade, palette, view.cellPx, dark);
-    if (dark) drawMemoryTrace(ctx, input.map, frame, palette, shade);
+    if (dark) {
+      drawMemoryTrace(
+        ctx,
+        input.map,
+        frame,
+        palette,
+        shade,
+        isGridDrawn(input.map, input.background),
+      );
+    }
     ctx.restore();
   }
 

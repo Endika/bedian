@@ -204,6 +204,16 @@ describe('refreshOf', () => {
     );
   });
 
+  test('hiding or showing the grid needs everything, standing still or after a pan', () => {
+    const hidden = { ...map, gridShown: false };
+    expect(refreshOf(key({}), key({ map: hidden }))).toEqual({ kind: 'all' });
+    expect(refreshOf(key({ map: hidden }), key({}))).toEqual({ kind: 'all' });
+    const window = (over: Partial<LayerInputs>) => key(over, 'window');
+    expect(
+      refreshOf(window({}), window({ map: hidden, view: { cellPx: 32, x: 50, y: 20 } })),
+    ).toEqual({ kind: 'all' });
+  });
+
   test('another picture needs everything, even with nothing else changed', () => {
     const first = { name: 'first' };
     expect(refreshOf(key({ background: first }), key({ background: first }))).toEqual({

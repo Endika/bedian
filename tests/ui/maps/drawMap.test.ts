@@ -612,6 +612,34 @@ describe('drawStill with a picture under the grid', () => {
     expect(calls.indexOf(cased as Call)).toBeLessThan(calls.indexOf(line as Call));
   });
 
+  test('draws no grid, nor its case, when the map hides it, and still the walls', () => {
+    const walled = paintEdge(
+      gridded(blankMap(6, 4)),
+      { axis: 'horizontal', index: 8 },
+      { kind: 'wall' },
+    );
+    const { calls } = drawWith({ ...walled, gridShown: false });
+    expect(calls.some((c) => c.name === 'stroke' && c.strokeStyle === 'grid')).toBe(false);
+    expect(calls.some((c) => c.name === 'stroke' && c.strokeStyle === 'paper')).toBe(false);
+    expect(calls.some((c) => c.name === 'stroke' && c.strokeStyle === 'wall')).toBe(true);
+  });
+
+  test('draws the grid of a map that hides it when the picture has not come', () => {
+    const ctx = recordingContext();
+    const map = { ...blankMap(6, 4), gridShown: false };
+    const frame: Frame = {
+      cellPx: 50,
+      pixelRatio: 1,
+      x: 0,
+      y: 0,
+      width: 300,
+      height: 200,
+      range: { column0: 0, column1: 6, row0: 0, row1: 4 },
+    };
+    drawStill(ctx, map, frame, PALETTE, TEXTURES, { background: null });
+    expect(strokes(ctx.calls).map((c) => c.strokeStyle)).toContain('grid');
+  });
+
   test('draws nothing of the kind without a picture, and the terrain at full strength', () => {
     const map = paintTerrain(blankMap(6, 4), { x: 1, y: 1 }, 'water', 1);
     const calls = draw(map);
@@ -636,10 +664,10 @@ describe('drawMemoryTrace', () => {
     3,
     2,
   );
-  const trace = () => {
+  const trace = (withGrid = true) => {
     const ctx = recordingContext();
     const walled = paintEdge(blankMap(3, 2), { axis: 'horizontal', index: 4 }, { kind: 'wall' });
-    drawMemoryTrace(ctx, walled, frame, PALETTE, shade);
+    drawMemoryTrace(ctx, walled, frame, PALETTE, shade, withGrid);
     return ctx.calls;
   };
 
@@ -659,5 +687,14 @@ describe('drawMemoryTrace', () => {
     expect(colours).toContain('fogMemory');
     expect(colours).not.toContain('grid');
     expect(colours).not.toContain('wall');
+  });
+
+  test('keeps the walls but not the grid when it is left out', () => {
+    const calls = trace(false);
+    expect(strokes(calls)).toHaveLength(strokes(trace(true)).length - 1);
+    expect(strokes(calls).map((c) => c.strokeStyle)).toContain('fogMemory');
+    expect(calls.filter((c) => c.name === 'moveTo').length).toBeLessThan(
+      trace(true).filter((c) => c.name === 'moveTo').length,
+    );
   });
 });
