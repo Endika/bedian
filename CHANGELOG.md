@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.142.0](https://github.com/Endika/bedian/compare/v0.141.0...v0.142.0) (2026-12-17)
+
+
+### Features
+
+* **board:** read and write a map flag that hides Bedian's walls on the table ([7aff469](https://github.com/Endika/bedian/commit/7aff469d989cb980d782f45a84fab1b492714431))
+
 ## [0.141.0](https://github.com/Endika/bedian/compare/v0.140.0...v0.141.0) (2026-12-17)
 
 
