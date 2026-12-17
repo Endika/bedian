@@ -48,7 +48,7 @@ export type GmTurnHandlerDeps<Tool extends { name: string }> = GmTurnDeps<Tool> 
  * One turn of the game master. Only a game master of the campaign may ask for it, and the board must
  * be the campaign's: anyone else gets `not_found`. The turn itself is played by `playTurn`, and every
  * tool call is run through the use case a person would use. With a copilot (`copiloto`) nothing is
- * shown or run: the model gets one step, and its narration and its valid calls are kept as a
+ * shown or run: the model answers once, or twice if the code refuses its narration, and its narration and its valid calls are kept as a
  * proposal for the gm, who approves it, corrected or not, or discards it.
  */
 export function createGmTurnHandler<Tool extends { name: string }>(deps: GmTurnHandlerDeps<Tool>) {
@@ -62,11 +62,11 @@ export function createGmTurnHandler<Tool extends { name: string }>(deps: GmTurnH
     const calls: ToolCall[] = [];
     const defer: ToolRunner = async (_context, call) => {
       calls.push(call);
-      // Stryker disable next-line ObjectLiteral,BooleanLiteral: equivalent, a proposal is one step long, so what a deferred call answers is never read
+      // Stryker disable next-line ObjectLiteral,BooleanLiteral: equivalent, the step that defers calls ends the proposal, so what a deferred call answers is never read
       return { id: call.id, name: call.name, ok: true, data: { deferred: true } };
     };
     const turn = await playTurn(
-      { ...deps, limits: { ...deps.limits, maxSteps: 1 } },
+      { ...deps, limits: { ...deps.limits, maxSteps: 2 } },
       {
         userId,
         campaignId: request.campaignId,
@@ -75,6 +75,7 @@ export function createGmTurnHandler<Tool extends { name: string }>(deps: GmTurnH
         blocks: scene.blocks,
         validateNarration: (raw) => deps.validateNarration(raw, scene.speakerIds),
         run: defer,
+        endsAtAcceptedNarration: true,
       },
     );
     if (!turn.ok) return turn;

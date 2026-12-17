@@ -66,10 +66,19 @@ export type TurnPlay = ToolContext & {
   blocks: readonly ContextBlock[];
   validateNarration(raw: unknown): NarrationVerdict;
   run: ToolRunner;
+  /**
+   * For a turn that only proposes: the first step whose narration is accepted ends the turn, calls
+   * or not, and a step whose narration is refused is thrown away whole, its calls too, so that
+   * nothing of it is validated, run or kept.
+   */
+  endsAtAcceptedNarration?: boolean;
 };
 
 const FEEDBACK_HEADER =
   'What happened to your calls so far in this turn. Fix every error and go on, or answer without tool calls when the scene is done.';
+
+const DISCARDED_CALLS =
+  '- the tool calls of this step were not taken: send them again if you still want them';
 
 const describe = (result: ToolResult): string => {
   const name = result.name ?? 'unknown tool';
@@ -176,6 +185,10 @@ export async function playTurn<Tool extends { name: string }>(
       refused = true;
       deps.log(`narration_refused: ${narration.error}`);
       lines.push(`- narration refused: ${narration.error}`);
+      if (play.endsAtAcceptedNarration) {
+        feedback.push(`Step ${steps}:`, ...lines, DISCARDED_CALLS);
+        continue;
+      }
     }
 
     const results: ToolResult[] = [];
@@ -208,7 +221,8 @@ export async function playTurn<Tool extends { name: string }>(
     tools.push(...results);
     feedback.push(`Step ${steps}:`, ...lines, ...results.map(describe));
 
-    if (narration.ok && results.length === 0) return finish('done');
+    if (narration.ok && (results.length === 0 || play.endsAtAcceptedNarration))
+      return finish('done');
   }
   return finish('max_steps');
 }
