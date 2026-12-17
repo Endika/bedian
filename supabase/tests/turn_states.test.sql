@@ -1,5 +1,5 @@
 begin;
-select plan(167);
+select plan(168);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -414,6 +414,7 @@ select throws_ok(format($$ select public.finish_turn_step('f3000000-0000-0000-00
 select is((public.finish_turn_step('f3000000-0000-0000-0000-000000000001', pg_temp.lease(), '[]', 'd3000000-0000-0000-0000-000000000001') ->> 'gm_step'),
   'review', 'the round waits for the game master''s review');
 select is((pg_temp.turn()).proposal_id, 'd3000000-0000-0000-0000-000000000001'::uuid, 'with the proposal kept');
+select is((pg_temp.turn()).answering_upto is not null, true, 'and what the proposal covers, so that what is said meanwhile stays unanswered');
 select is(public.claim_turn_step('f3000000-0000-0000-0000-000000000001', 150), null::jsonb, 'and no step is claimed meanwhile');
 select is((pg_temp.turn()).busy_until, null::timestamptz, 'with no time limit');
 select is((pg_temp.turn()).opened_seq is not null, true, 'it still says what opened the round');

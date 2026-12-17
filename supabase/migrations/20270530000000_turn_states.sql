@@ -425,7 +425,7 @@ $$;
 -- The step is done. The events it made go into the record, in order and in the same transaction that
 -- moves the round on, as the AI game master's or as the acting companion's, never as anyone else's.
 -- The copilot's step brings a proposal instead and no events: the round waits for the game master's
--- review. A lease that is not the one held (it ran out and the step was tried again) changes
+-- review, and keeps what the proposal covered (`answering_upto`), so what is said meanwhile stays unanswered. A lease that is not the one held (it ran out and the step was tried again) changes
 -- nothing. Says {round, phase, gm_step, appended}.
 create function public.finish_turn_step(p_campaign uuid, p_lease uuid, p_events jsonb, p_proposal uuid)
 returns jsonb
@@ -476,8 +476,7 @@ begin
   if state.phase = 'gm' and p_proposal is not null then
     update public.turn_states set
       gm_step = 'review', proposal_id = p_proposal, attempts = 0, retry_at = null,
-      last_error = null, busy_until = null, lease_id = null, answering_upto = null,
-      updated_at = now()
+      last_error = null, busy_until = null, lease_id = null, updated_at = now()
     where campaign_id = p_campaign;
   elsif state.phase = 'gm' then
     perform public.turn_enter_companions(p_campaign, state.answering_upto);
