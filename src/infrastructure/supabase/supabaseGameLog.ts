@@ -1,3 +1,4 @@
+import { isObject } from '../../application/character/schema';
 import {
   EVENT_COLUMNS,
   EVENT_PAGE_SIZE,
@@ -55,9 +56,7 @@ const NOT_READY: Failure = { ok: false, error: 'not_ready' };
 const MISSING = ['PGRST202', 'PGRST205', '42P01'];
 
 const isMissing = (error: unknown): boolean =>
-  typeof error === 'object' &&
-  error !== null &&
-  MISSING.includes((error as { code?: string }).code ?? '');
+  isObject(error) && MISSING.includes(String(error.code));
 
 const UNKNOWN: Failure = { ok: false, error: 'unknown' };
 

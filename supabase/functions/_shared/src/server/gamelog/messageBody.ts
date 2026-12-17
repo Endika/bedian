@@ -1,6 +1,7 @@
 // Generated from src/server/gamelog/messageBody.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { cleanMessageText, isMessageStyle, type MessageStyle } from '../../domain/gamelog/message.ts';
 import { isUuid } from '../ids.ts';
+import { isRecord } from '../record.ts';
 
 export type MessageBody = {
   campaignId: string;
@@ -14,8 +15,8 @@ export type MessageBody = {
  * message is from and who may read it are decided by the server, never by the request.
  */
 export function parseMessageBody(body: unknown): MessageBody | null {
-  if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
-  const { campaignId, requestKey, style, text } = body as Record<string, unknown>;
+  if (!isRecord(body)) return null;
+  const { campaignId, requestKey, style, text } = body;
   if (!isUuid(campaignId) || !isUuid(requestKey) || !isMessageStyle(style)) return null;
   if (typeof text !== 'string') return null;
   const clean = cleanMessageText(text);
