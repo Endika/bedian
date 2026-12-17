@@ -450,9 +450,13 @@ describe('who sees what', () => {
     expect(scene?.speakerIds).toStrictEqual(['t-seen']);
     const text = allText(scene) as string;
     expect(text).toContain('- t-seen "Ogro" (foe) at 1,2, size 1, may speak');
-    for (const secret of ['t-unseen', 'Acechador', 't-hidden', 'Asesino']) {
+    for (const secret of ['t-unseen', 'Acechador']) {
       expect(text).not.toContain(secret);
     }
+    expect(text).not.toContain('- t-hidden');
+    expect(text).toContain(
+      '- token t-hidden "Asesino" (foe) at 1,2, size 1, is hidden from the players until you reveal it',
+    );
   });
 
   test('tells the game master which tokens are copies, quoted as data, and counts none of them in the party', async () => {

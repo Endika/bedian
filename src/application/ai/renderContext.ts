@@ -345,6 +345,11 @@ const creatureNote = (token: BoardToken, monsters: readonly Monster[]): string =
 /** What only the game master knows of the tokens, which the narration must keep from the players. */
 function renderSecrets(tokens: readonly BoardToken[], monsters: readonly Monster[]): string[] {
   const secrets = tokens.flatMap((t) => [
+    ...(t.hidden
+      ? [
+          `- token ${t.id} ${quote(t.label)} (${t.side}) at ${t.x},${t.y}, size ${t.size}, is hidden from the players until you reveal it${creatureNote(t, monsters)}`,
+        ]
+      : []),
     ...(t.copyOf === null
       ? []
       : [`- token ${t.id} is an illusory copy of token ${t.copyOf}, which is the real one`]),

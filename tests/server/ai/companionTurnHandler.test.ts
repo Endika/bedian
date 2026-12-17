@@ -23,6 +23,7 @@ import type {
 } from '../../../src/server/ai/gmPorts';
 import type { NewAiCall, SpendReserver } from '../../../src/server/ai/ports';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
+import { createPatchHandler } from '../../../src/server/board/patchHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
@@ -160,6 +161,7 @@ function setup(options: Options = {}) {
       movementFor: () => srdMovement,
       visionFor: () => srdVision,
     }),
+    patch: createPatchHandler({ store: boards, roles: boards, visionFor: () => srdVision }),
     roll: createRollHandler({
       store: rolls,
       membership: rolls,

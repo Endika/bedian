@@ -36,9 +36,14 @@ describe('the catalogue of a companion', () => {
   });
 
   test('offers the game master only the tools the server can carry out yet', () => {
-    expect(GM_TOOLS_IN_PLAY.map((tool) => tool.name)).toStrictEqual(['move_token', 'request_roll']);
+    expect(GM_TOOLS_IN_PLAY.map((tool) => tool.name)).toStrictEqual([
+      'move_token',
+      'request_roll',
+      'reveal',
+    ]);
     expect(GM_TOOLS_IN_PLAY[0]).toBe(GM_TOOLS[0]);
     expect(GM_TOOLS_IN_PLAY[1]).toBe(GM_TOOLS[1]);
+    expect(GM_TOOLS_IN_PLAY[2]).toBe(GM_TOOLS.find((tool) => tool.name === 'reveal'));
   });
 });
 

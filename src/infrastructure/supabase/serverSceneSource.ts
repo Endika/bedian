@@ -366,7 +366,10 @@ export function createServerCompanionSceneSource(
       if (!self) return null;
       // A companion is a player at the table: it reads the scene as the players do, not the secrets of the game master.
       const { profile, table, seated } = data;
-      const scene = { ...data.scene, tokens: data.scene.tokens.map(shownToPlayers) };
+      const scene = {
+        ...data.scene,
+        tokens: data.scene.tokens.filter(({ hidden }) => !hidden).map(shownToPlayers),
+      };
       return {
         tokenId: self.token.id,
         characterId: companionId,
