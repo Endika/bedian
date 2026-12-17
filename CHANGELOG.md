@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.135.1](https://github.com/Endika/bedian/compare/v0.135.0...v0.135.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **ai:** offer the game master only the tools the server can carry out ([c339732](https://github.com/Endika/bedian/commit/c3397321d87f9b2520fd256263fcdd50dac76dba))
+
 ## [0.135.0](https://github.com/Endika/bedian/compare/v0.134.0...v0.135.0) (2026-12-17)
 
 
