@@ -1471,9 +1471,13 @@ describe('zones', () => {
         cells: [9, 10, 11],
       },
     ]);
-    expect(heard()).toBe('Casilla añadida a «Trampa 1».');
+    expect(heard()).toBe('Zona nueva: escribe su nombre.');
     expect(screen.getByRole('heading', { level: 2, name: 'Zona' })).toBeTruthy();
     expect(field('Nombre').value).toBe('Trampa 1');
+    expect(document.activeElement).toBe(field('Nombre'));
+    expect(field('Nombre').selectionStart).toBe(0);
+    expect(field('Nombre').selectionEnd).toBe('Trampa 1'.length);
+    expect(button('Zona').getAttribute('aria-pressed')).toBe('true');
     expect(inspector().getAttribute('data-empty')).toBeNull();
   });
 
@@ -1484,13 +1488,18 @@ describe('zones', () => {
     expect(screen.getByText(/Arrastra para pintar casillas/)).toBeTruthy();
     drag(canvas, cell(0, 0), cell(1, 0));
     expect(screen.getByText(/Se pinta sobre «Trampa 1»/)).toBeTruthy();
+    (document.activeElement as HTMLElement).blur();
     drag(canvas, cell(0, 2), cell(1, 2));
+    expect(heard()).toBe('Casilla añadida a «Trampa 1».');
+    expect(document.activeElement).not.toBe(field('Nombre'));
     expect(stored().zones).toHaveLength(1);
     expect(stored().zones[0].cells).toEqual([0, 1, 16, 17]);
     fireEvent.click(button('Secreto'.length ? /Secreto/ : 'x'));
     fireEvent.click(button('Zona nueva'));
     expect(screen.getByText(/Arrastra para pintar casillas/)).toBeTruthy();
     drag(canvas, cell(5, 5), cell(5, 5));
+    expect(heard()).toBe('Zona nueva: escribe su nombre.');
+    expect(document.activeElement).toBe(field('Nombre'));
     expect(stored().zones.map((z: { name: string; kind: string }) => [z.name, z.kind])).toEqual([
       ['Trampa 1', 'trap'],
       ['Secreto 1', 'secret'],

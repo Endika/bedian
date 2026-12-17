@@ -8,6 +8,7 @@ import {
 import {
   CATEGORY_LABELS,
   entitiesAt,
+  isNewZone,
   LIGHT_PRESETS,
   lightPresetText,
   nextZoneName,
@@ -62,6 +63,21 @@ describe('sameSelection', () => {
     expect(sameSelection({ type: 'light', id: 'l1' }, { type: 'light', id: 'l1' })).toBe(true);
     expect(sameSelection({ type: 'light', id: 'l1' }, { type: 'light', id: 'l0' })).toBe(false);
     expect(sameSelection({ type: 'light', id: 'l0' }, { type: 'zone', id: '0' })).toBe(false);
+  });
+});
+
+describe('isNewZone', () => {
+  const before = crowded();
+  test('is true for a zone the map before did not have', () => {
+    expect(isNewZone(before, { type: 'zone', id: 'fresh' })).toBe(true);
+  });
+  test('is false for a zone the map already had', () => {
+    expect(isNewZone(before, { type: 'zone', id: 'a' })).toBe(false);
+  });
+  test('is false for a light, a token or nothing, even if they are not on the map', () => {
+    expect(isNewZone(before, { type: 'light', id: 'fresh' })).toBe(false);
+    expect(isNewZone(before, { type: 'token', id: 'fresh' })).toBe(false);
+    expect(isNewZone(before, null)).toBe(false);
   });
 });
 

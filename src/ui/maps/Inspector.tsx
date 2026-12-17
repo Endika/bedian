@@ -89,7 +89,13 @@ const LIGHT_REFUSAL = 'Así la luz no alumbraría: deja al menos un radio.';
 const TOKEN_REFUSAL = 'La ficha no se queda así y sigue como estaba.';
 
 /** A text field that commits when the person is done with it (change), not on every key, and says why it refuses what it refuses. */
-function TextField({ label, value, max, onCommit }: FieldProps<string> & { max: number }) {
+function TextField({
+  label,
+  value,
+  max,
+  onCommit,
+  focusTarget,
+}: FieldProps<string> & { max: number; focusTarget?: string }) {
   const [text, setText] = useState(value);
   const [error, setError] = useState<string | null>(null);
   const messageId = useMessageId();
@@ -100,6 +106,7 @@ function TextField({ label, value, max, onCommit }: FieldProps<string> & { max: 
       <input
         id={`${messageId}-input`}
         type="text"
+        data-focus-target={focusTarget}
         value={text}
         maxLength={max}
         autocomplete="off"
@@ -337,6 +344,7 @@ function ZoneForm({ map, id, onApply }: { map: GridMap; id: string; onApply(map:
       />
       <TextField
         label="Nombre"
+        focusTarget="zone-name"
         value={zone.name}
         max={MAX_ZONE_NAME_LENGTH}
         onCommit={(name) => apply({ name })}

@@ -30,6 +30,7 @@ import {
   undo,
 } from '../../application/board/editor/EditorHistory';
 import {
+  isNewZone,
   pickAt,
   pickedMessage,
   type Selection,
@@ -193,6 +194,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
   const [draftKept, setDraftKept] = useState(true);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [focusPanel, setFocusPanel] = useState(0);
+  const [focusName, setFocusName] = useState(0);
   const live = useRef<Stroke | null>(null);
   const page = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -267,6 +269,15 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
     if (focusPanel > 0)
       ((page.current as HTMLElement).querySelector('.inspector h2') as HTMLElement).focus();
   }, [focusPanel]);
+
+  useEffect(() => {
+    if (focusName === 0) return;
+    const field = (page.current as HTMLElement).querySelector(
+      '[data-focus-target="zone-name"]',
+    ) as HTMLInputElement;
+    field.focus();
+    field.select();
+  }, [focusName]);
 
   const closeInspector = () => {
     setPicked(null);
@@ -469,8 +480,12 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
     if (again) {
       setPicked(final);
       say(pickedMessage(present, final as Selection));
+    } else if (isNewZone(present, final)) {
+      say('Zona nueva: escribe su nombre.');
     } else if (current.message) say(current.message);
-    if (isEntityTool(settings.tool) && final && !sameSelection(final, current.before)) {
+    if (isNewZone(present, final)) {
+      setFocusName((count) => count + 1);
+    } else if (isEntityTool(settings.tool) && final && !sameSelection(final, current.before)) {
       setFocusPanel((count) => count + 1);
     }
   };

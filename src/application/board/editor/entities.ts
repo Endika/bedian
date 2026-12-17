@@ -37,6 +37,10 @@ export function selectionExists(map: GridMap, selection: Selection): boolean {
   }
 }
 
+/** Whether the selection is a zone that the map `before` a stroke did not have: the stroke made it. */
+export const isNewZone = (before: GridMap, selection: Selection | null): boolean =>
+  selection?.type === 'zone' && !selectionExists(before, selection);
+
 /**
  * Everything on a cell, the topmost first, in the order the canvas paints from the top down: the
  * lights (a light carried by a token stands on the token's cell), then the tokens, then the zones.
