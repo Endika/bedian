@@ -1,5 +1,5 @@
 begin;
-select plan(51);
+select plan(58);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -12,20 +12,25 @@ insert into public.campaigns (id, owner_id, title, profile_id, kind, gm_mode) va
   ('f4000000-0000-0000-0000-000000000002', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Sin compañero', 'srd-5.2', 'campaign', 'copiloto'),
   ('f4000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Sin ronda', 'srd-5.2', 'campaign', 'copiloto'),
   ('f4000000-0000-0000-0000-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Otra propuesta', 'srd-5.2', 'campaign', 'copiloto'),
-  ('f4000000-0000-0000-0000-000000000005', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Descartes', 'srd-5.2', 'campaign', 'copiloto');
+  ('f4000000-0000-0000-0000-000000000005', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Descartes', 'srd-5.2', 'campaign', 'copiloto'),
+  ('f4000000-0000-0000-0000-000000000006', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Habla durante la revisión', 'srd-5.2', 'campaign', 'copiloto');
 insert into public.campaign_members (campaign_id, user_id, role) values
   ('f4000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'player'),
-  ('f4000000-0000-0000-0000-000000000005', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'player');
+  ('f4000000-0000-0000-0000-000000000005', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'player'),
+  ('f4000000-0000-0000-0000-000000000006', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'player');
 insert into public.characters (id, owner_id, profile_id, schema_version, data) values
-  ('c4000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'srd-5.2', 1, '{"name":"Brisa"}');
+  ('c4000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'srd-5.2', 1, '{"name":"Brisa"}'),
+  ('c4000000-0000-0000-0000-000000000006', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'srd-5.2', 1, '{"name":"Roble"}');
 insert into public.campaign_seats (id, campaign_id, controller, user_id, position) values
-  ('5e400000-0000-0000-0000-000000000001', 'f4000000-0000-0000-0000-000000000001', 'ai', null, 2);
+  ('5e400000-0000-0000-0000-000000000001', 'f4000000-0000-0000-0000-000000000001', 'ai', null, 2),
+  ('5e400000-0000-0000-0000-000000000006', 'f4000000-0000-0000-0000-000000000006', 'ai', null, 2);
 insert into public.seat_characters (seat_id, character_id, principal) values
-  ('5e400000-0000-0000-0000-000000000001', 'c4000000-0000-0000-0000-000000000001', true);
+  ('5e400000-0000-0000-0000-000000000001', 'c4000000-0000-0000-0000-000000000001', true),
+  ('5e400000-0000-0000-0000-000000000006', 'c4000000-0000-0000-0000-000000000006', true);
 insert into public.boards (id, campaign_id, map_snapshot, schema_version)
 select ('b400000' || n || '-0000-0000-0000-000000000001')::uuid, ('f4000000-0000-0000-0000-00000000000' || n)::uuid,
   '{"edges":"EQ==","zones":[],"tokens":[]}', 1
-from generate_series(0, 5) as n(n) where n > 0;
+from generate_series(0, 6) as n(n) where n > 0;
 
 -- A proposal waiting at each table: the first speaks as two tokens, one of which has no name.
 insert into public.gm_proposals (id, campaign_id, board_id, requested_by, blocks, calls, names) values
@@ -39,7 +44,9 @@ insert into public.gm_proposals (id, campaign_id, board_id, requested_by, blocks
   ('d4000000-0000-0000-0000-000000000004', 'f4000000-0000-0000-0000-000000000004', 'b4000004-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
     '[{"kind":"narration","text":"Otra."}]', '[]', '{}'),
   ('d4000000-0000-0000-0000-000000000005', 'f4000000-0000-0000-0000-000000000005', 'b4000005-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-    '[{"kind":"narration","text":"Se descarta."}]', '[]', '{}');
+    '[{"kind":"narration","text":"Se descarta."}]', '[]', '{}'),
+  ('d4000000-0000-0000-0000-000000000009', 'f4000000-0000-0000-0000-000000000006', 'b4000006-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    '[{"kind":"narration","text":"Responde."}]', '[]', '{}');
 
 -- Tables 1, 2 and 5 are waiting on their proposal in review; table 4 on another one (not this
 -- proposal), and table 3 has no round at all.
@@ -112,8 +119,8 @@ select is((pg_temp.turn('f4000000-0000-0000-0000-000000000001')).phase, 'compani
 select is((pg_temp.turn('f4000000-0000-0000-0000-000000000001')).gm_step, null::text, 'with no step of the game master');
 select is((pg_temp.turn('f4000000-0000-0000-0000-000000000001')).proposal_id, null::uuid, 'nor a proposal');
 select is((pg_temp.turn('f4000000-0000-0000-0000-000000000001')).round, 3::bigint, 'in the same round');
-select is((pg_temp.turn('f4000000-0000-0000-0000-000000000001')).answered_seq, 3::bigint,
-  'answered up to the last event');
+select is((pg_temp.turn('f4000000-0000-0000-0000-000000000001')).answered_seq, 0::bigint,
+  'answered only what the proposal covered, not the events of the approval');
 select is(pg_temp.hold_lock('f4000000-0000-0000-0000-000000000001'), true, 'with the lock of the record taken');
 select is(public.approve_gm_proposal('d4000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '[]', false),
   false, 'a second approval says false');
@@ -187,6 +194,25 @@ select is((select count(*)::int from public.turn_states where campaign_id = 'f40
   'and no row of turns is made');
 select is((pg_temp.turn('f4000000-0000-0000-0000-000000000004')).gm_step, 'ai', 'a round on another proposal is not touched either');
 select is(public.discard_gm_proposal('d4000000-0000-0000-0000-000000000006'), false, 'an approved proposal is not discarded');
+
+-- Someone speaks while the gm reviews the proposal: the proposal did not cover it, so after the
+-- companions it opens the next round.
+select public.append_game_event('f4000000-0000-0000-0000-000000000006', 'person', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', null,
+  'message', 'all', null, '{"style":"action","text":"Abro la puerta"}', null);
+insert into public.turn_states (campaign_id, round, phase, gm_step, proposal_id, opened_by, opened_seq, answering_upto) values
+  ('f4000000-0000-0000-0000-000000000006', 1, 'gm', 'review', 'd4000000-0000-0000-0000-000000000009', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 1, 1);
+select public.append_game_event('f4000000-0000-0000-0000-000000000006', 'person', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', null,
+  'message', 'all', null, '{"style":"speech","text":"¿Hay alguien?"}', null);
+select is(public.approve_gm_proposal('d4000000-0000-0000-0000-000000000009', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+  '[{"kind":"narration","text":"Responde."}]', false), true, 'the gm approves while someone has spoken since');
+select is((pg_temp.turn('f4000000-0000-0000-0000-000000000006')).phase, 'companions', 'the companions go first');
+select is((pg_temp.turn('f4000000-0000-0000-0000-000000000006')).answered_seq, 1::bigint,
+  'the answer covers what the proposal saw and not what was said after');
+select is(public.claim_turn_step('f4000000-0000-0000-0000-000000000006', 150) ->> 'step', 'companion', 'a companion has its step');
+select public.fail_turn_step('f4000000-0000-0000-0000-000000000006', (pg_temp.turn('f4000000-0000-0000-0000-000000000006')).lease_id, 'no_board', false);
+select is((pg_temp.turn('f4000000-0000-0000-0000-000000000006')).round, 2::bigint, 'and when they are done the next round opens');
+select is((pg_temp.turn('f4000000-0000-0000-0000-000000000006')).phase, 'gm', 'with the game master');
+select is((pg_temp.turn('f4000000-0000-0000-0000-000000000006')).opened_seq, 2::bigint, 'on what was said during the review');
 
 select * from finish();
 rollback;

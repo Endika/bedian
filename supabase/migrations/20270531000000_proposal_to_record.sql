@@ -9,7 +9,8 @@
 -- removed is not among them, so it is not recorded either. Each one goes to the record as the gm's
 -- own: a `narration` event, or a `speech` event named as the proposal named the token (`names`), or
 -- 'alguien' if it has no name. If the round is waiting for this very proposal it moves on to the
--- companions, answered up to what the gm had in front of them. Says false for a proposal that is not
+-- companions, answered up to what the proposal covered: what was said while the gm reviewed it is
+-- still unanswered and opens the next round.  Says false for a proposal that is not
 -- waiting, of another campaign or whose person is not a gm of it. Only the server calls it.
 create or replace function public.approve_gm_proposal(
   p_id uuid,
@@ -77,7 +78,7 @@ begin
   then
     perform public.turn_enter_companions(
       v_campaign,
-      coalesce((select k.last_seq from public.game_event_counters k where k.campaign_id = v_campaign), 0)
+      coalesce(v_state.answering_upto, 0)
     );
   end if;
   return true;
