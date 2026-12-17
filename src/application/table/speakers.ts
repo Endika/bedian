@@ -64,7 +64,7 @@ export function createSpeakers(table: {
       ? GAME_MASTER
       : { tint: 'neutral', you: token.ownerId === viewerId };
   };
-  const known = (id: string): Look | null => {
+  const known = (id: string | undefined): Look | null => {
     const token = tokens.find((candidate) => candidate.id === id);
     return token ? tokenLook(token) : null;
   };
@@ -72,7 +72,7 @@ export function createSpeakers(table: {
     ofToken: (tokenId) => known(tokenId) ?? GAME_MASTER,
     ofAuthor({ actor, tokenId }) {
       const you = actor.kind === 'person' && actor.userId === viewerId;
-      const spoken = tokenId === undefined ? null : known(tokenId);
+      const spoken = known(tokenId);
       if (spoken) return { tint: spoken.tint, you: you || spoken.you };
       if (actor.kind === 'ai_gm') return GAME_MASTER;
       const seat = seats.find((candidate) =>
