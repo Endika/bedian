@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.147.0](https://github.com/Endika/bedian/compare/v0.146.0...v0.147.0) (2026-12-17)
+
+
+### Features
+
+* **db:** keep the turn of the table ([a313e18](https://github.com/Endika/bedian/commit/a313e1890b317e359deb9093c7ad3cc6f6aac699))
+
+
+### Bug Fixes
+
+* **db:** keep what a proposal covers while the game master reviews it ([609be04](https://github.com/Endika/bedian/commit/609be0455f050d0ea045dda135550893c0296af6))
+
 ## [0.146.0](https://github.com/Endika/bedian/compare/v0.145.0...v0.146.0) (2026-12-17)
 
 
