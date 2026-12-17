@@ -43,6 +43,7 @@ import {
 } from '../../../../src/domain/board/edges';
 import type { Diagonal, Edge, GridMap, Terrain } from '../../../../src/domain/board/GridMap';
 import { randomMap, simpleMap } from '../../../domain/board/mapFixtures';
+import { placed } from '../../../domain/board/propFixtures';
 
 const ASSET_ID = '0b3f8e1c-5a7d-4c26-9e41-7d2a6f10b3c8';
 
@@ -467,6 +468,32 @@ describe('resizeMap', () => {
     expect(resizeMap(base, 5, 5)).toBe(base);
     expect(resizeMap(base, 6, 5).diagonals[4 * 6 + 4]).toBe('backslash');
     expect(resizeMap(base, 6, 5).diagonals[4 * 6 + 5]).toBe('none');
+  });
+
+  test('keeps the props that still lie inside the map, whole, and drops those that would stick out', () => {
+    const inside = placed('sarcophagus', 1, 1, 0, 'in');
+    const low = placed('table', 3, 5, 0, 'low');
+    const sideways = placed('sarcophagus', 4, 1, 90, 'sideways');
+    const base = { ...blankMap(8, 8), props: [inside, low, sideways] };
+    const shrunk = resizeMap(base, 5, 5);
+    expect(shrunk.props).toStrictEqual([inside]);
+    expect(resizeMap(base, 6, 5).props).toStrictEqual([inside, sideways]);
+    expect(resizeMap(base, 5, 6).props).toStrictEqual([inside, low]);
+    expect(resizeMap(base, 6, 6).props).toStrictEqual([inside, low, sideways]);
+    expect(resizeMap(base, 9, 9).props).toStrictEqual([inside, low, sideways]);
+    assertGridMap(shrunk);
+  });
+
+  test('drops a prop the catalogue does not know, which could cover no cell', () => {
+    const base = {
+      ...blankMap(8, 8),
+      props: [placed('dragon', 1, 1, 0, 'gone'), placed('chair', 2, 2, 0, 'kept')],
+    };
+    expect(resizeMap(base, 6, 6).props?.map(({ id }) => id)).toStrictEqual(['kept']);
+  });
+
+  test('a map without props has none after it is resized either', () => {
+    expect(resizeMap(blankMap(5, 5), 7, 7)).not.toHaveProperty('props');
   });
 
   test('new cells are normal terrain and never borrow from the next row', () => {

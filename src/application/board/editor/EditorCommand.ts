@@ -28,6 +28,7 @@ import {
   type Zone,
   type ZoneKind,
 } from '../../../domain/board/GridMap';
+import { propBox } from '../../../domain/board/props';
 import { PLACEABLE_SIDES, type PlaceableSide } from './entities';
 
 export type Brush = 1 | 3;
@@ -205,6 +206,10 @@ export function resizeMap(map: GridMap, width: number, height: number): GridMap 
   const tokens = map.tokens.filter(
     (token) => token.x + token.size <= width && token.y + token.size <= height,
   );
+  const props = map.props?.filter((prop) => {
+    const box = propBox(prop);
+    return box !== null && box.x + box.width <= width && box.y + box.height <= height;
+  });
   const tokenIds = new Set<string | null>(tokens.map((token) => token.id));
   const lights = map.lights
     .filter((light) => light.x < width && light.y < height)
@@ -217,6 +222,7 @@ export function resizeMap(map: GridMap, width: number, height: number): GridMap 
     edges: { horizontal, vertical },
     terrain,
     diagonals,
+    ...(props && { props }),
     floor,
     zones: keptCells(map.zones, map, width, height),
     ambience: keptCells(map.ambience, map, width, height),

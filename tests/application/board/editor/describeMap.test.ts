@@ -348,3 +348,33 @@ describe('describeCell with ambience', () => {
     );
   });
 });
+
+describe('props in words', () => {
+  const furnished = (): GridMap => ({
+    ...blankMap(8, 8),
+    props: [
+      { id: 'a', propId: 'sarcophagus', x: 2, y: 2, rotation: 0 },
+      { id: 'b', propId: 'chair', x: 5, y: 5, rotation: 0 },
+    ],
+  });
+
+  test('the map counts them', () => {
+    expect(describeMap(furnished())).toContain('2 objetos');
+    expect(
+      describeMap({
+        ...blankMap(8, 8),
+        props: [{ id: 'a', propId: 'chair', x: 0, y: 0, rotation: 0 }],
+      }),
+    ).toContain('1 objeto.');
+    expect(describeMap(blankMap(8, 8))).not.toContain('objeto');
+  });
+
+  test('a cell names the prop that covers it, in each of its cells', () => {
+    expect(describeCell(furnished(), { x: 2, y: 2 }, 'm')).toBe(
+      'columna 3, fila 3: terreno normal; sin bordes; objeto: sarcófago',
+    );
+    expect(describeCell(furnished(), { x: 2, y: 3 }, 'm')).toContain('objeto: sarcófago');
+    expect(describeCell(furnished(), { x: 3, y: 2 }, 'm')).not.toContain('objeto');
+    expect(describeCell(furnished(), { x: 2, y: 4 }, 'm')).not.toContain('objeto');
+  });
+});

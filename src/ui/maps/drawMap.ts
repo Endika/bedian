@@ -5,6 +5,7 @@ import { horizontalIndex, verticalIndex } from '../../domain/board/edges';
 import type { Edge, GridMap, Material, Terrain } from '../../domain/board/GridMap';
 import { drawZones } from './drawEntities';
 import { drawFloor } from './drawFloor';
+import { drawProps, type PropArt } from './drawProps';
 import type { Floor } from './floorTextures';
 import { fillScaled } from './tileKit';
 
@@ -38,7 +39,7 @@ export type DrawContext = {
   moveTo(x: number, y: number): void;
   lineTo(x: number, y: number): void;
   stroke(): void;
-  fill(): void;
+  fill(path?: Path2D): void;
   closePath(): void;
   clip(): void;
   arc(x: number, y: number, radius: number, start: number, end: number): void;
@@ -51,6 +52,7 @@ export type DrawContext = {
   restore(): void;
   translate(x: number, y: number): void;
   scale(x: number, y: number): void;
+  rotate(angle: number): void;
   createPattern(image: CanvasImageSource, repetition: 'repeat'): CanvasPattern | null;
   createLinearGradient(x0: number, y0: number, x1: number, y1: number): Gradient;
   createRadialGradient(
@@ -121,6 +123,8 @@ export type Textures = {
   impassable: Paint;
   /** The fills of the materials of the floor, made the first time each is asked for. */
   floor: Floor;
+  /** The outlines of the icons of the props. */
+  props: PropArt;
 };
 
 /** Where the map is drawn: its top left corner on the surface, the size of a cell and the cells to draw. */
@@ -599,7 +603,7 @@ export function drawMemoryTrace(
 const LABEL_REACH = 4;
 
 /**
- * The still layers of the map, for the cells of the frame: the textured ground, the terrain, the zones,
+ * The still layers of the map, for the cells of the frame: the textured ground, the terrain, the props, the zones,
  * the picture under the grid when the map has one, the grid and the walls with their doors and windows. It is drawn into a cache and only redrawn when
  * one of them, the zoom, the colours or the layer in hand change; see `refreshOf`. With `part`, only
  * those cells are cleared and drawn again, clipped to them. With `edgeFocus`, the walls come forward.
@@ -644,6 +648,7 @@ export function drawStill(
   );
   if (background) drawBackground(ctx, map, frame, background);
   drawTerrain(ctx, map, frame, palette, textures, background ? TERRAIN_OVER_PICTURE : 1);
+  drawProps(ctx, map, frame, palette, textures.props);
   drawZones(ctx, map, frame, palette);
   if (isGridDrawn(map, background)) drawGrid(ctx, frame, palette, background !== null);
   drawEdges(ctx, map, frame, palette, edgeFocus, isWallsDrawn(map, background));
