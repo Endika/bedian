@@ -40,15 +40,17 @@ describe('the catalogue of a companion', () => {
       'move_token',
       'request_roll',
       'reveal',
+      'go_to_place',
     ]);
     expect(GM_TOOLS_IN_PLAY[0]).toBe(GM_TOOLS[0]);
     expect(GM_TOOLS_IN_PLAY[1]).toBe(GM_TOOLS[1]);
     expect(GM_TOOLS_IN_PLAY[2]).toBe(GM_TOOLS.find((tool) => tool.name === 'reveal'));
+    expect(GM_TOOLS_IN_PLAY[3]).toBe(GM_TOOLS.find((tool) => tool.name === 'go_to_place'));
   });
 });
 
 describe('the catalogue', () => {
-  test('has the thirteen tools of the spec, in order', () => {
+  test('has the fourteen tools of the spec, in order', () => {
     expect(GM_TOOLS.map((tool) => tool.name)).toStrictEqual([
       'move_token',
       'request_roll',
@@ -61,6 +63,7 @@ describe('the catalogue', () => {
       'reveal',
       'start_combat',
       'end_combat',
+      'go_to_place',
       'grant_xp',
       'give_item',
     ]);
@@ -84,7 +87,7 @@ describe('the catalogue', () => {
       ]),
     );
     expect(shape).toStrictEqual({
-      move_token: ['tokenId:id', 'x:integer', 'y:integer'],
+      move_token: ['tokenId:id', 'x?:integer', 'y?:integer', 'near?:id'],
       request_roll: ['characterId:id', 'dice:dice', 'reason:text', 'visibility?:enum'],
       roll_passive: ['dice:dice', 'reason:text', 'visibility?:enum'],
       apply_damage: ['tokenId:id', 'amount:integer', 'damageType?:text'],
@@ -102,6 +105,7 @@ describe('the catalogue', () => {
       reveal: ['tokenId:id'],
       start_combat: ['tokenIds:ids'],
       end_combat: [],
+      go_to_place: ['placeId:id'],
       grant_xp: ['amount:integer', 'characterIds?:ids'],
       give_item: ['characterId:id', 'itemId:id', 'quantity?:integer'],
     });
@@ -153,10 +157,7 @@ describe('validating a call', () => {
 
   test('refuses a missing required argument, first in schema order', () => {
     expect(error('move_token', {})).toBe('move_token: missing argument "tokenId"');
-    expect(error('move_token', { tokenId: 't', y: 1 })).toBe('move_token: missing argument "x"');
-    expect(error('move_token', { tokenId: 't', x: 1, y: undefined })).toBe(
-      'move_token: missing argument "y"',
-    );
+    expect(error('go_to_place', {})).toBe('go_to_place: missing argument "placeId"');
     expect(error('remove_token', { toString: 1 })).toBe(
       'remove_token: unexpected argument "toString"',
     );
@@ -412,5 +413,42 @@ describe('lists of ids', () => {
       amount: 50,
       characterIds: ['c1'],
     });
+  });
+});
+
+describe('a tool whose arguments come in groups', () => {
+  const REFUSAL = 'move_token: send "x" and "y" or "near", not a mix';
+
+  test('takes a cell or a token to stand beside', () => {
+    expect(args('move_token', { tokenId: 't', x: 1, y: 2 })).toStrictEqual({
+      tokenId: 't',
+      x: 1,
+      y: 2,
+    });
+    expect(args('move_token', { tokenId: 't', near: 'sarcophagus' })).toStrictEqual({
+      tokenId: 't',
+      near: 'sarcophagus',
+    });
+  });
+
+  test('refuses a call that sends neither', () => {
+    expect(error('move_token', { tokenId: 't' })).toBe(REFUSAL);
+  });
+
+  test('refuses a cell with only one of its coordinates', () => {
+    expect(error('move_token', { tokenId: 't', x: 1 })).toBe(REFUSAL);
+    expect(error('move_token', { tokenId: 't', y: 1 })).toBe(REFUSAL);
+  });
+
+  test('refuses both ways at once, or a coordinate next to a token to stand beside', () => {
+    expect(error('move_token', { tokenId: 't', x: 1, y: 2, near: 'a' })).toBe(REFUSAL);
+    expect(error('move_token', { tokenId: 't', x: 1, near: 'a' })).toBe(REFUSAL);
+    expect(error('move_token', { tokenId: 't', y: 1, near: 'a' })).toBe(REFUSAL);
+  });
+
+  test('still names a bad value before the groups', () => {
+    expect(error('move_token', { tokenId: 't', near: 4 })).toBe(
+      'move_token: "near" must be a non-empty id of at most 64 characters',
+    );
   });
 });

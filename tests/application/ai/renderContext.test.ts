@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { GM_INSTRUCTIONS } from '../../../src/application/ai/gmInstructions';
 import {
+  renderCurrentPlace,
   renderDossier,
   renderParty,
   renderReplyLength,
@@ -13,7 +14,7 @@ import {
   tongueOf,
 } from '../../../src/application/ai/renderContext';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
-import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
+import { id, makeDossier, makeLinkedDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { classLevels, makeCharacter } from '../../domain/character/characterFixtures';
 import { wizardCharacter } from '../../domain/character/creationFixtures';
 import { baseInput, full, roll, smallProfile, token } from './contextFixtures';
@@ -170,7 +171,7 @@ describe('rendering the context', () => {
         '## Scenes',
         '- Title: "La entrada"; Summary: "Un portón podrido."',
         '## Places',
-        '- Name: "El pozo"; Description: "Hondo."; Secret: "Hay un pasaje."',
+        `- Id: "${id(2)}"; Name: "El pozo"; Description: "Hondo."; Secret: "Hay un pasaje."; has no map`,
         '## Characters of the story',
         '- Name: "Marta"; Role: "Capataz"; Personality: "Seca"; Goal: "Callar"; Secret: "Cerró la mina."',
         '## Encounters',
@@ -184,7 +185,18 @@ describe('rendering the context', () => {
     );
   });
 
-  test('leaves out the empty sections and the empty fields, and writes no id', () => {
+  test('writes the id of a place, and whether it has a map, and no other id', () => {
+    const text = renderDossier(makeLinkedDossier());
+    expect(text).toContain(
+      `- Id: "${id(2)}"; Name: "El pozo"; Description: "Hondo."; Secret: "Hay un pasaje."\n`,
+    );
+    expect(text).not.toContain('has no map');
+    expect(text).not.toContain(id(1));
+    expect(text).not.toContain(id(3));
+    expect(text).not.toContain(id(90));
+  });
+
+  test('leaves out the empty sections and the empty fields, and writes no id but the place’s', () => {
     const text = renderDossier(
       makeDossier({
         hook: '',
@@ -200,10 +212,36 @@ describe('rendering the context', () => {
       '# Campaign dossier',
       'Title: "La mina perdida"; Premise: "Una mina sellada hace cien años."',
       '## Places',
-      '- Name: "El pozo"',
+      '- Id: "p"; Name: "El pozo"; has no map',
       expect.stringMatching(/^Everything quoted here/),
     ]);
-    expect(renderDossier(makeDossier())).not.toContain('d0551e00');
+    expect(renderDossier(makeDossier())).not.toContain(id(1));
+  });
+
+  describe('the place of the dossier the party is in', () => {
+    const linked = makeLinkedDossier();
+
+    test('names the place whose map the board was made from, with its id', () => {
+      expect(renderCurrentPlace(linked, id(90))).toBe(
+        `Place of the dossier the party is in: "El pozo" (id ${id(2)})`,
+      );
+    });
+
+    test('says none when the board was made from another map or from none', () => {
+      const none =
+        'Place of the dossier the party is in: none, this board is not the map of any of them';
+      expect(renderCurrentPlace(linked, id(91))).toBe(none);
+      expect(renderCurrentPlace(linked, null)).toBe(none);
+      expect(renderCurrentPlace(linked, undefined)).toBe(none);
+      expect(renderCurrentPlace(makeDossier(), id(90))).toBe(none);
+      expect(renderCurrentPlace(makeDossier(), null)).toBe(none);
+    });
+
+    test('says nothing when there is no dossier, it is unreadable or it has no places', () => {
+      expect(renderCurrentPlace(null, id(90))).toBeNull();
+      expect(renderCurrentPlace('unreadable', id(90))).toBeNull();
+      expect(renderCurrentPlace(makeDossier({ places: [] }), id(90))).toBeNull();
+    });
   });
 
   test('quotes what a person wrote, so no line of it can pass as an instruction', () => {

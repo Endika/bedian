@@ -19,7 +19,12 @@ import { srdMovement } from '../domain/mechanics/srd/srdMovement';
 import { srdVision } from '../domain/mechanics/srd/srdVision';
 import { cryptoRng } from '../infrastructure/random/cryptoRng';
 import {
+  createServerBoardActivator,
+  createServerBoardCreator,
+  createServerBoardSources,
   createServerBoardStore,
+  createServerPartyLocator,
+  createServerProfiles,
   createServerRoles,
   type ServerBoardApi,
 } from '../infrastructure/supabase/serverBoardStore';
@@ -31,6 +36,14 @@ import {
   createServerGameEventStore,
   type ServerGameLogApi,
 } from '../infrastructure/supabase/serverGameLogStore';
+import {
+  createServerMapLibrary,
+  type ServerMapApi,
+} from '../infrastructure/supabase/serverMapLibrary';
+import {
+  createServerPlaceSource,
+  type ServerPlaceApi,
+} from '../infrastructure/supabase/serverPlaceSource';
 import {
   createServerProposalStore,
   type ServerProposalApi,
@@ -64,11 +77,15 @@ import type { SceneSource } from '../server/ai/gmPorts';
 import { createToolRunner } from '../server/ai/gmToolRunner';
 import { createGmTurnHandler, DEFAULT_TURN_LIMITS } from '../server/ai/gmTurnHandler';
 import { createMapDraftHandler } from '../server/ai/mapDraftHandler';
+import { createPlaceTravel } from '../server/ai/placeTravel';
 import type { SpendReserver } from '../server/ai/ports';
 import { createProposalHandler } from '../server/ai/proposalHandler';
 import { type AuthApi, createAuthenticator } from '../server/auth';
+import { createBoardMaker } from '../server/board/createHandler';
+import { createGoToMapHandler } from '../server/board/goToMapHandler';
 import { createMoveHandler } from '../server/board/moveHandler';
 import { createPatchHandler } from '../server/board/patchHandler';
+import { createTransferHandler } from '../server/board/transferHandler';
 import { createRollHandler } from '../server/dice/rollHandler';
 import type { EventActor } from '../server/gamelog/ports';
 import { createRollEvents } from '../server/gamelog/rollEvents';
@@ -83,7 +100,9 @@ export type GmCompositionDeps = {
     ServerProposalApi &
     ServerGameLogApi &
     ServerTurnApi &
-    ServerRoundApi;
+    ServerRoundApi &
+    ServerMapApi &
+    ServerPlaceApi;
   gm: GameMasterAI;
   /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
@@ -137,6 +156,30 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const newId = () => crypto.randomUUID();
   const turnMove = createMoveHandler({ store: boards, roles, movementFor, visionFor });
   const turnPatch = createPatchHandler({ store: boards, roles, visionFor });
+  const travel = createPlaceTravel({
+    places: createServerPlaceSource(admin),
+    boards,
+    goToMap: createGoToMapHandler({
+      roles,
+      sources: createServerBoardSources(admin),
+      make: createBoardMaker({
+        boards: createServerBoardCreator(admin),
+        roles,
+        library: createServerMapLibrary(admin),
+        profiles: createServerProfiles(admin),
+        visionFor,
+        newId,
+      }),
+      activator: createServerBoardActivator(admin),
+    }),
+    transfer: createTransferHandler({
+      store: boards,
+      roles,
+      parties: createServerPartyLocator(admin),
+      visionFor,
+      newId,
+    }),
+  });
   const gameEvents = createServerGameEventStore(admin);
   // A step's rolls are written as the one who plays it, not as the owner whose budget pays for it.
   const rollAs = (actor?: EventActor) =>
@@ -161,6 +204,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       move: turnMove,
       patch: turnPatch,
       roll: rollAs(),
+      travel,
       movementFor,
       newId,
     }),
@@ -184,6 +228,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     move: turnMove,
     patch: turnPatch,
     roll: rollAs(actor),
+    travel,
     movementFor,
     newId,
   });
@@ -206,6 +251,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     move: turnMove,
     patch: turnPatch,
     roll: rollAs(actor),
+    travel,
     movementFor,
     newId,
   });

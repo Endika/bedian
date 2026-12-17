@@ -13,6 +13,22 @@ describe('describeCall', () => {
     ).toBe('Mover a una ficha a la casilla (0, 0)');
   });
 
+  test('says who stands beside whom, with a placeholder for a token it does not know', () => {
+    const beside = (tokenId: string, near: string) =>
+      describeCall(
+        { id: 'c', name: 'move_token', args: { tokenId, near } },
+        { ...names, t2: 'Sarcófago' },
+      );
+    expect(beside('t1', 't2')).toBe('Mover a Mara junto a Sarcófago');
+    expect(beside('zz', 'yy')).toBe('Mover a una ficha junto a una ficha');
+  });
+
+  test('says the party goes to another place', () => {
+    expect(describeCall({ id: 'c', name: 'go_to_place', args: { placeId: 'p' } }, names)).toBe(
+      'Llevar al grupo a otro lugar de la campaña',
+    );
+  });
+
   test('says what is rolled, why, and whether it is in secret', () => {
     expect(
       describeCall(
@@ -54,6 +70,9 @@ describe('describeReport', () => {
     expect(describeReport({ id: 'c', name: 'request_roll', ok: true, data: {} })).toBe(
       'Tirada hecha.',
     );
+    expect(describeReport({ id: 'c', name: 'go_to_place', ok: true, data: {} })).toBe(
+      'El grupo ha llegado al nuevo lugar.',
+    );
     expect(describeReport({ id: 'c', name: null, ok: true, data: {} })).toBe('Acción hecha.');
   });
 
@@ -61,6 +80,28 @@ describe('describeReport', () => {
     expect(
       describeReport({ id: 'c', name: 'move_token', ok: false, code: 'no_route', data: {} }),
     ).toBe('No se pudo mover la ficha: no hay camino hasta esa casilla.');
+    const refused = (code: string) =>
+      describeReport({ id: 'c', name: 'go_to_place', ok: false, code, data: {} });
+    expect(refused('place_has_no_map')).toBe(
+      'No se pudo llevar al grupo: ese lugar no tiene mapa.',
+    );
+    expect(refused('place_not_found')).toBe(
+      'No se pudo llevar al grupo: ese lugar ya no está en la campaña.',
+    );
+    expect(refused('already_here')).toBe(
+      'No se pudo llevar al grupo: el grupo ya está en ese lugar.',
+    );
+    const stuck = (code: string) =>
+      describeReport({ id: 'c', name: 'move_token', ok: false, code, data: {} });
+    expect(stuck('near_itself')).toBe(
+      'No se pudo mover la ficha: una ficha no puede ponerse junto a sí misma.',
+    );
+    expect(stuck('near_not_found')).toBe(
+      'No se pudo mover la ficha: la ficha de destino ya no está.',
+    );
+    expect(stuck('no_route_near')).toBe(
+      'No se pudo mover la ficha: no hay camino hasta un sitio libre junto a esa ficha.',
+    );
     expect(
       describeReport({ id: 'c', name: 'request_roll', ok: false, code: 'rate_limited', data: {} }),
     ).toBe('No se pudo hacer la tirada: se han hecho demasiadas tiradas seguidas.');

@@ -113,6 +113,7 @@ export const SHARED_SOURCES = [
   'src/infrastructure/supabase/serverCastRoster.ts',
   'src/infrastructure/supabase/serverGameLogStore.ts',
   'src/infrastructure/supabase/serverMapLibrary.ts',
+  'src/infrastructure/supabase/serverPlaceSource.ts',
   'src/infrastructure/supabase/serverProposalStore.ts',
   'src/infrastructure/supabase/serverRollStore.ts',
   'src/infrastructure/supabase/serverRoundLog.ts',

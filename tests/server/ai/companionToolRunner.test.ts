@@ -38,6 +38,35 @@ describe('what a companion may call', () => {
     expect(ran).toStrictEqual([move('token-own')]);
   });
 
+  test('moving its own token beside another one goes through to the runner', async () => {
+    const { run, ran } = setup();
+    const beside: ToolCall = {
+      id: 'm',
+      name: 'move_token',
+      args: { tokenId: 'token-own', near: 'token-other' },
+    };
+    expect(await run(context, beside)).toMatchObject({ ok: true });
+    expect(ran).toStrictEqual([beside]);
+  });
+
+  test('moving another token beside its own is refused and not run', async () => {
+    const { run, ran } = setup();
+    const result = await run(context, {
+      id: 'm',
+      name: 'move_token',
+      args: { tokenId: 'token-other', near: 'token-own' },
+    });
+    expect(result).toMatchObject({ ok: false, code: 'not_own_token' });
+    expect(ran).toStrictEqual([]);
+  });
+
+  test('taking the party to a place is not for a companion and is not run', async () => {
+    const { run, ran } = setup();
+    const result = await run(context, { id: 'g', name: 'go_to_place', args: { placeId: 'p' } });
+    expect(result).toMatchObject({ ok: false, code: 'not_a_companion_tool' });
+    expect(ran).toStrictEqual([]);
+  });
+
   test('moving another token is refused and not run', async () => {
     const { run, ran } = setup();
     expect(await run(context, move('token-other'))).toStrictEqual({
