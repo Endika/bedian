@@ -52,7 +52,7 @@ const withoutAccents = (text: string): string =>
 
 /** The material that fits the first word of the name of a room that says something about a floor, or null when none does. */
 export function materialForRoomName(name: string): PlanMaterial | null {
-  for (const word of withoutAccents(name).match(/[a-z]+/g) ?? []) {
+  for (const word of withoutAccents(name).split(/[^a-z]+/)) {
     const found = BY_NAME.find(([pattern]) => pattern.test(word));
     if (found) return found[1];
   }
