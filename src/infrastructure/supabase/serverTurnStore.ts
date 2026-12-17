@@ -58,18 +58,18 @@ async function read<T>(reply: Reply<T>): Promise<T | null> {
   return error ? failed() : data;
 }
 
-const PHASES: readonly string[] = ['players', 'gm', 'companions'];
-const GM_STEPS: readonly string[] = ['ai', 'review', 'person'];
+const PHASES: ReadonlySet<unknown> = new Set(['players', 'gm', 'companions']);
+const GM_STEPS: ReadonlySet<unknown> = new Set(['ai', 'review', 'person']);
 
 function positionOf(value: unknown, busy: boolean): TurnPosition {
-  if (!isRecord(value) || typeof value.phase !== 'string' || !PHASES.includes(value.phase)) {
+  if (!isRecord(value) || !PHASES.has(value.phase)) {
     return failed();
   }
   const { gm_step: gmStep, retry_at: retryAt } = value;
   return {
     phase: value.phase as TurnPosition['phase'],
-    gmStep: typeof gmStep === 'string' && GM_STEPS.includes(gmStep) ? (gmStep as 'ai') : null,
-    retryAt: typeof retryAt === 'string' ? Date.parse(retryAt) : null,
+    gmStep: GM_STEPS.has(gmStep) ? (gmStep as 'ai') : null,
+    retryAt: typeof retryAt === 'string' ? Date.parse(retryAt) : 0,
     busy,
   };
 }

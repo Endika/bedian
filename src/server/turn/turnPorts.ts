@@ -36,8 +36,8 @@ export type StepFailure =
 export type TurnPosition = {
   phase: 'players' | 'gm' | 'companions';
   gmStep: 'ai' | 'review' | 'person' | null;
-  /** Milliseconds since the epoch; null if nothing waits for a retry. */
-  retryAt: number | null;
+  /** Milliseconds since the epoch of the retry the round waits for; 0 if it waits for none. */
+  retryAt: number;
   /** Whether a step is being worked on. */
   busy: boolean;
 };

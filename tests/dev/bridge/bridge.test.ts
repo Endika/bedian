@@ -332,9 +332,18 @@ describe('starting the bridge', () => {
     expect(logs).toStrictEqual([]);
   });
 
-  test('goes a step of the round on with a lease of five minutes, which a local model needs', async () => {
-    const leases: unknown[] = [];
+  test('goes a step of the round on with a lease of five minutes and a model that is wired', async () => {
+    const rpcs: [string, unknown][] = [];
     const none = Promise.resolve({ data: null, error: null });
+    const claim = {
+      step: 'gm',
+      round: 1,
+      lease_id: '33333333-3333-4333-8333-333333333333',
+      attempt: 1,
+      owner_id: '44444444-4444-4444-8444-444444444444',
+      gm_mode: 'ia',
+      answering_upto: 3,
+    };
     const chain: Record<string, unknown> = {
       select: () => chain,
       eq: () => chain,
@@ -346,8 +355,8 @@ describe('starting the bridge', () => {
           ? chain
           : { select: () => ({ eq: () => ({ maybeSingle: () => none }) }) },
       rpc: (fn: string, args: unknown) => {
-        leases.push([fn, args]);
-        return none;
+        rpcs.push([fn, args]);
+        return Promise.resolve({ data: fn === 'claim_turn_step' ? claim : null, error: null });
       },
     };
     const { bridge, call } = await start({
@@ -360,10 +369,21 @@ describe('starting the bridge', () => {
       { 'X-Bridge-Token': bridge.token, Authorization: `Bearer ${JWT}` },
       { action: 'advance', campaignId: TURN.campaignId },
     );
-    expect(await response.json()).toStrictEqual({ ran: 'none', next: 'idle' });
+    expect(await response.json()).toStrictEqual({ ran: 'gm', next: 'idle' });
     expect(BRIDGE_LEASE_SECONDS).toBe(300);
-    expect(leases).toStrictEqual([
-      ['claim_turn_step', { p_campaign: TURN.campaignId, p_lease_seconds: 300 }],
+    expect(rpcs[0]).toStrictEqual([
+      'claim_turn_step',
+      { p_campaign: TURN.campaignId, p_lease_seconds: 300 },
+    ]);
+    // The step got as far as looking for a board: a bridge with no model would have failed it before.
+    expect(rpcs[1]).toStrictEqual([
+      'fail_turn_step',
+      {
+        p_campaign: TURN.campaignId,
+        p_lease: claim.lease_id,
+        p_error: 'no_board',
+        p_retryable: false,
+      },
     ]);
   });
 

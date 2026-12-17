@@ -71,7 +71,7 @@ const RETRYABLE: readonly StepFailure[] = ['unavailable', 'timeout', 'invalid_re
 /** What the caller does next, from where the round stands once the step is over. */
 export function nextOf(position: TurnPosition | null, now: number): AdvanceNext {
   if (position === null || position.phase === 'players') return 'idle';
-  if (position.busy || (position.retryAt !== null && position.retryAt > now)) return 'wait';
+  if (position.busy || position.retryAt > now) return 'wait';
   return position.phase === 'companions' || position.gmStep === 'ai' ? 'run' : 'wait';
 }
 

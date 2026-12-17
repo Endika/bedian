@@ -67,7 +67,7 @@ const companionClaim: TurnClaim = {
 const position = (over: Partial<TurnPosition> = {}): TurnPosition => ({
   phase: 'companions',
   gmStep: null,
-  retryAt: null,
+  retryAt: 0,
   busy: false,
   ...over,
 });
