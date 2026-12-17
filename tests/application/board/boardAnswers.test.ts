@@ -42,6 +42,19 @@ describe('moveAnswerFromJson', () => {
     expect(moveAnswerFromJson(move({ tokens: [] }))?.tokens).toStrictEqual([]);
   });
 
+  test('sets aside the bestiary creature a newer function names, whatever it is', () => {
+    for (const monsterId of ['giant-spider', null, 7]) {
+      expect(moveAnswerFromJson(move({ tokens: [{ ...boardToken(), monsterId }] }))).toStrictEqual(
+        move(),
+      );
+    }
+  });
+
+  test('refuses a token that is no object', () => {
+    expect(moveAnswerFromJson(move({ tokens: [null] }))).toBeNull();
+    expect(moveAnswerFromJson(move({ tokens: ['t1'] }))).toBeNull();
+  });
+
   test('reads the script of a background character', () => {
     const guard = boardToken({ side: 'ambient', ownerId: null, ambientScript: 'guardia-de-ronda' });
     expect(moveAnswerFromJson(move({ tokens: [guard] }))?.tokens).toStrictEqual([guard]);

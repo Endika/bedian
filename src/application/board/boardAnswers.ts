@@ -37,7 +37,7 @@ const plainObject: Parser<Record<string, unknown>> = (value) => {
   return value as Record<string, unknown>;
 };
 
-const token: Parser<BoardToken> = shape({
+const tokenShape: Parser<BoardToken> = shape({
   id: string,
   side: literal(...TOKEN_SIDES),
   ownerId: nullable(string),
@@ -56,6 +56,13 @@ const token: Parser<BoardToken> = shape({
   copyOf: nullable(string),
   cover: nullable(shape({ label: string, side: literal(...COVER_SIDES) })),
 });
+
+/** A newer function names the bestiary creature of a token; this web does not use it yet, so it is set aside. */
+const token: Parser<BoardToken> = (value) => {
+  if (!isObject(value)) return tokenShape(value);
+  const { monsterId: _creature, ...rest } = value;
+  return tokenShape(rest);
+};
 
 const moveAnswer = shape({ version: integer, cost: integer, tokens: list(token) });
 
