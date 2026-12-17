@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { useRoute } from 'preact-iso';
 import { UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
@@ -13,6 +13,8 @@ import {
 } from '../../application/dice/RollMessage';
 import { rollerPiece } from '../../application/dice/rollerToken';
 import { mayReadSecret, mergeTableLog, unseenRolls } from '../../application/dice/tableLog';
+import { actorName } from '../../application/gamelog/actorName';
+import type { GameActor } from '../../application/gamelog/GameEvent';
 import { withBase } from '../../application/navigation/paths';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { GmMode } from '../../domain/campaign/tableSettings';
@@ -22,6 +24,7 @@ import { TableBoard } from '../board/TableBoard';
 import { useRefreshWhileVisible } from '../board/useRefreshWhileVisible';
 import { useSeats } from '../board/useSeats';
 import { useSandbox } from '../campaign/useSandbox';
+import { ChatPanel } from '../chat/ChatPanel';
 import { CopilotPanel } from '../copilot/CopilotPanel';
 import { NarrationLog } from '../copilot/NarrationLog';
 import { DiceTray } from '../dice/DiceTray';
@@ -136,6 +139,15 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
     setFlying(false);
     setQueue([]);
   };
+  const whoOfActor = useCallback(
+    (actor: GameActor) =>
+      actorName(actor, {
+        userId,
+        ownName: displayName ?? null,
+        nameOf: (id) => seats.find((seat) => seat.userId === id)?.displayName ?? undefined,
+      }),
+    [userId, displayName, seats],
+  );
 
   // Everyone's rolls, so a roll the gm reveals reaches the whole table; the secrets this person may read come with them.
   // While one of this person's own dice is in the air the list waits: it would write the result into the log before it lands.
@@ -291,6 +303,7 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
           onShown={setBoardShown}
         />
       </section>
+      <ChatPanel campaignId={campaignId} userId={userId} whoOf={whoOfActor} />
       <NarrationLog campaignId={campaignId} isGm={isGm} />
       {isGm && gmMode === 'copiloto' ? <CopilotPanel campaignId={campaignId} /> : null}
       <details class="table-dice" open={!isGm}>

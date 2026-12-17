@@ -49,16 +49,28 @@ describe('gameEventFromRow', () => {
     ).toStrictEqual({ kind: 'narration', text: 'Ven', speaker: 'Araña' });
   });
 
+  test('reads a narration that has no speaker key as one without speaker', () => {
+    expect(
+      gameEventFromRow(row({ kind: 'narration', body: { text: 'Truena' } }))?.content,
+    ).toStrictEqual({
+      kind: 'narration',
+      text: 'Truena',
+      speaker: null,
+    });
+  });
+
   test('reads a sealed roll, an open one and a reveal', () => {
-    const sealed = { roll_id: ID, spec: '1d20', purpose: '', sealed: true };
+    const sealed = { roll_id: ID, spec: '1d20', purpose: '', sealed: true, hidden: 'gm' };
     expect(gameEventFromRow(row({ kind: 'roll', body: sealed }))?.content).toStrictEqual({
       kind: 'roll',
       rollId: ID,
       spec: '1d20',
       purpose: '',
       sealed: true,
+      hidden: 'gm',
     });
-    const open = { ...sealed, sealed: false, total: 12, success: null };
+    const { hidden: _hidden, ...unhidden } = sealed;
+    const open = { ...unhidden, sealed: false, total: 12, success: null };
     expect(gameEventFromRow(row({ kind: 'roll', body: open }))?.content).toStrictEqual({
       kind: 'roll',
       rollId: ID,
@@ -79,7 +91,10 @@ describe('gameEventFromRow', () => {
     ['a kind this version does not know', { kind: 'move', body: {} }],
     [
       'a sealed roll with a result',
-      { kind: 'roll', body: { roll_id: ID, spec: 'x', purpose: '', sealed: true, total: 1 } },
+      {
+        kind: 'roll',
+        body: { roll_id: ID, spec: 'x', purpose: '', sealed: true, hidden: 'gm', total: 1 },
+      },
     ],
     [
       'an open roll without a result',
@@ -127,7 +142,20 @@ describe('readRows', () => {
 
   test.each([
     ['not a list', {}],
-    ['a malformed row', [row(), { seq: 'x' }]],
-    ['a known kind with a bad body', [row({ body: { style: 'ooc' } })]],
+    ['a row with no number', [row(), { seq: 'x' }]],
+    ['a row that is not an object', [row(), 4]],
+    ['a row that is null', [null]],
   ])('is null for %s', (_name, rows) => expect(readRows(rows)).toBeNull());
+
+  test('does not let one row it cannot read hide the rest, and still counts its number', () => {
+    const read = readRows([
+      row({ seq: 9 }),
+      row({ seq: 8, body: { style: 'ooc' } }),
+      row({ seq: 7, actor_kind: 'robot' }),
+      row({ seq: 6, extra: 1 }),
+      row({ seq: 5 }),
+    ]);
+    expect(read?.events.map((event) => event.seq)).toStrictEqual([9, 5]);
+    expect([read?.count, read?.first, read?.last]).toStrictEqual([5, 9, 5]);
+  });
 });
