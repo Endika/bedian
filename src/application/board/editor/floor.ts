@@ -1,5 +1,10 @@
 import { type Cell, edgeBetween } from '../../../domain/board/edges';
-import { type GridMap, type Material, RULE_OF_MATERIAL } from '../../../domain/board/GridMap';
+import {
+  type Edge,
+  type GridMap,
+  type Material,
+  RULE_OF_MATERIAL,
+} from '../../../domain/board/GridMap';
 import { brushCells } from '../ambience/AmbienceLayer';
 
 export const MATERIAL_LABELS: Readonly<Record<Material, string>> = {
@@ -45,13 +50,6 @@ export function setFloor(map: GridMap, cells: readonly number[], choice: FloorCh
 export const paintFloor = (map: GridMap, cell: Cell, choice: FloorChoice, brush: number): GridMap =>
   setFloor(map, brushCells(map, cell, brush), choice);
 
-const SIDES: readonly Cell[] = [
-  { x: 1, y: 0 },
-  { x: -1, y: 0 },
-  { x: 0, y: 1 },
-  { x: 0, y: -1 },
-];
-
 /**
  * The cells that join `cell` with the same floor and the same terrain without crossing a wall, a door
  * or a window: the room it is in, or the whole open ground when nothing closes it. A pillar or a pool
@@ -64,14 +62,18 @@ export function connectedFloor(map: GridMap, cell: Cell): number[] {
   const terrain = map.terrain[start];
   const seen = new Set<number>([start]);
   const queue = [start];
-  for (let at = 0; at < queue.length; at++) {
-    const here = queue[at] as number;
+  for (const here of queue) {
     const x = here % width;
     const y = Math.floor(here / width);
-    for (const side of SIDES) {
-      const next = { x: x + side.x, y: y + side.y };
+    const sides = [
+      { x: x + 1, y },
+      { x: x - 1, y },
+      { x, y: y + 1 },
+      { x, y: y - 1 },
+    ];
+    for (const next of sides) {
       const address = edgeBetween(width, height, { x, y }, next);
-      if (!address || map.edges[address.axis][address.index]?.kind !== 'none') continue;
+      if (!address || (map.edges[address.axis][address.index] as Edge).kind !== 'none') continue;
       const index = next.y * width + next.x;
       if (seen.has(index) || map.floor[index] !== wanted || map.terrain[index] !== terrain)
         continue;
