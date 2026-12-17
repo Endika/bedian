@@ -162,8 +162,7 @@ const withDefaults = (
  * side comes from the kind (a player is of the party, anything else a foe), nothing is hidden, the
  * monster is none and the id of a light is its place in the list. What is there is left as it is.
  */
-function fillOlderFields(raw: unknown): unknown {
-  if (!isRecord(raw)) return raw;
+function fillOlderFields(raw: Record<string, unknown>): Record<string, unknown> {
   return {
     ...raw,
     tokens: withDefaults(raw.tokens, (token) => ({
@@ -312,7 +311,10 @@ function unpack(data: MapData): VersionedBody | null {
  * carried lights, so no rule on whether a map has any could give the same answer for both copies.
  * Maps from before the floor have no material anywhere, which draws them as they always were.
  */
-function migrateVersioned(raw: unknown, schemaVersion: number): VersionedBody | null {
+function migrateVersioned(
+  raw: Record<string, unknown>,
+  schemaVersion: number,
+): VersionedBody | null {
   switch (schemaVersion) {
     case 1: {
       const data = readOrNull(parseMapDataV1, fillOlderFields(raw));
@@ -336,7 +338,7 @@ function migrateVersioned(raw: unknown, schemaVersion: number): VersionedBody | 
 }
 
 /** The data without its flags, which any version may carry; null when the data is no record or a flag is not a boolean. */
-function splitFlags(raw: unknown): { rest: unknown; flags: Flags } | null {
+function splitFlags(raw: unknown): { rest: Record<string, unknown>; flags: Flags } | null {
   if (!isRecord(raw)) return null;
   const { gridShown = true, wallsShown = true, ...rest } = raw;
   const grid = readOrNull(boolean, gridShown);
