@@ -1,6 +1,10 @@
 begin;
 select plan(50);
 
+-- What is counted here are the notices of the lines written below; the round that a line may open has its own
+-- notice, and its own test (turn_open_on_action.test.sql).
+alter table public.game_events disable trigger turn_open_on_action;
+
 -- Realtime sends the whole row of a published table to whoever may read it, so only a slim table of
 -- notices is published: no map, no text, no secret ever travels through it.
 

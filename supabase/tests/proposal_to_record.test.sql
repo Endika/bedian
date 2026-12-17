@@ -1,6 +1,10 @@
 begin;
 select plan(61);
 
+-- The rounds of these tests are opened by hand, one step at a time: the trigger that opens them when a line is
+-- written (turn_open_on_action.test.sql) is out of the way.
+alter table public.game_events disable trigger turn_open_on_action;
+
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
   ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'bob@example.com');
