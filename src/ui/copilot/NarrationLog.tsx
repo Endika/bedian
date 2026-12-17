@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { THINKING_MESSAGE } from '../../application/ai/copilotMessages';
 import type { PublishedNarration } from '../../application/ai/proposals';
 import { speakerOf } from '../../application/ai/proposalText';
+import { isNoticeOf } from '../../application/table/noticeRules';
+import { useLiveRefresh } from '../board/useLiveRefresh';
 import { useRefreshWhileVisible } from '../board/useRefreshWhileVisible';
 import { useServices } from '../services/ServicesProvider';
 import './copilot.css';
@@ -32,6 +34,8 @@ export function NarrationLog({ campaignId, isGm }: Props) {
   useEffect(() => {
     load();
   }, [load]);
+  // The proposal that is being thought of is not a notice, so this keeps its own pace.
+  useLiveRefresh(campaignId, isNoticeOf('narrations'), load);
   useRefreshWhileVisible(load, REFRESH_MS);
 
   const showThinking = thinking && !isGm;

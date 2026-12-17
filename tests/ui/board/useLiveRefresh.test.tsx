@@ -1,8 +1,9 @@
 import { act, cleanup, render } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Services } from '../../../src/application/services';
+import { GATHER_MS } from '../../../src/application/table/liveRefresh';
 import type { TableNotice } from '../../../src/application/table/TableEvents';
-import { GATHER_MS, useLiveRefresh } from '../../../src/ui/board/useLiveRefresh';
+import { useLiveRefresh } from '../../../src/ui/board/useLiveRefresh';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 
@@ -17,8 +18,8 @@ type ProbeProps = {
 };
 
 function Probe({ campaignId = 'c1', matters = isRolls, refresh }: ProbeProps) {
-  useLiveRefresh(campaignId, matters, refresh);
-  return null;
+  const link = useLiveRefresh(campaignId, matters, refresh);
+  return <output>{link}</output>;
 }
 
 function mount(props: ProbeProps, events = createFakeTableEvents()) {
@@ -158,5 +159,38 @@ describe('watching', () => {
     again({ campaignId: 'c2', refresh: vi.fn() });
     expect(events.watching('c1')).toBe(0);
     expect(events.watching('c2')).toBe(1);
+  });
+});
+
+describe('the connection', () => {
+  const link = () => document.querySelector('output')?.textContent;
+
+  test('is down until the table says it is live, and goes down again when it is lost', () => {
+    const { events } = mount({ refresh: vi.fn() });
+    expect(link()).toBe('down');
+    act(() => events.setLink('c1', 'live'));
+    expect(link()).toBe('live');
+    act(() => events.setLink('c1', 'down'));
+    expect(link()).toBe('down');
+  });
+
+  test('reads everything at once when a lost connection comes back, and not when it first connects', () => {
+    const refresh = vi.fn();
+    const { events } = mount({ refresh });
+    act(() => events.setLink('c1', 'live'));
+    expect(refresh).not.toHaveBeenCalled();
+    act(() => events.setLink('c1', 'down'));
+    expect(refresh).not.toHaveBeenCalled();
+    act(() => events.setLink('c1', 'live'));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  test('reads nothing for what it already was when the screen came to it', () => {
+    const refresh = vi.fn();
+    const events = createFakeTableEvents();
+    events.setLink('c1', 'live');
+    mount({ refresh }, events);
+    expect(link()).toBe('live');
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

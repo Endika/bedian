@@ -16,7 +16,7 @@ import { mayReadSecret, mergeTableLog, unseenRolls } from '../../application/dic
 import { actorName } from '../../application/gamelog/actorName';
 import type { GameActor } from '../../application/gamelog/GameEvent';
 import { withBase } from '../../application/navigation/paths';
-import { isNoticeOf } from '../../application/table/noticeRules';
+import { askEvery, isNoticeOf } from '../../application/table/noticeRules';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { GmMode } from '../../domain/campaign/tableSettings';
 import { useProfile } from '../auth/ProfileProvider';
@@ -212,7 +212,8 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   useEffect(() => {
     refreshLog();
   }, [campaignId, isGm]);
-  useRefreshWhileVisible(refreshLog, LOG_REFRESH_MS);
+  const link = useLiveRefresh(campaignId, isNoticeOf('rolls'), refreshLog);
+  useRefreshWhileVisible(refreshLog, askEvery(link, LOG_REFRESH_MS));
   useEffect(() => {
     const note = () => {
       if (document.hidden) hidden.current = true;
@@ -220,7 +221,6 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
     document.addEventListener('visibilitychange', note);
     return () => document.removeEventListener('visibilitychange', note);
   }, []);
-  useLiveRefresh(campaignId, isNoticeOf('rolls'), refreshLog);
   // A roll that came while a die was in the air is read once the die has landed.
   useEffect(() => {
     if (phase !== 'idle' || !missedLog.current) return;

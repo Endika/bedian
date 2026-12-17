@@ -1,4 +1,12 @@
-import type { TableNotice } from './TableEvents';
+import type { TableLink, TableNotice } from './TableEvents';
+
+/** While notices arrive, asking now and then is only a safety net. */
+export const LIVE_SAFETY_MS = 30000;
+
+/** How often to ask again: as often as the screen would without notices, unless they are arriving. */
+export function askEvery(link: TableLink, everyMs: number): number {
+  return link === 'live' ? LIVE_SAFETY_MS : everyMs;
+}
 
 /** Whether the notice says the board has gone past the version the screen shows; an older one is old news. */
 export function movesBoard(notice: TableNotice, boardId: string, shownVersion: number): boolean {

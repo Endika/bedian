@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import {
+  askEvery,
   changesBoardList,
   isNoticeOf,
+  LIVE_SAFETY_MS,
   movesBoard,
 } from '../../../src/application/table/noticeRules';
 import type { TableNotice } from '../../../src/application/table/TableEvents';
@@ -48,4 +50,15 @@ test('isNoticeOf tells the kind it was made for', () => {
   expect(rolls({ kind: 'rolls' })).toBe(true);
   expect(rolls({ kind: 'seats' })).toBe(false);
   expect(rolls(moved('a', 1))).toBe(false);
+});
+
+describe('askEvery', () => {
+  test('keeps the pace of the screen while the link is down', () => {
+    expect(askEvery('down', 5000)).toBe(5000);
+  });
+
+  test('only keeps a safety net while it is live', () => {
+    expect(askEvery('live', 5000)).toBe(LIVE_SAFETY_MS);
+    expect(LIVE_SAFETY_MS).toBeGreaterThan(5000);
+  });
 });

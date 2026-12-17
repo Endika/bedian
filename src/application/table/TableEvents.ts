@@ -11,11 +11,19 @@ export type TableNotice =
   | { kind: 'seats' }
   | { kind: 'narrations' };
 
+/** Whether notices are reaching this screen: they stop when the connection is lost, and nothing says what was missed meanwhile. */
+export type TableLink = 'live' | 'down';
+
 /** Where a notice is heard: the person's table, as far as the policies of the database let them read it. */
 export type TableEvents = {
   /**
    * Calls `onNotice` for every change of the table until the returned function is called. Without a
-   * connection nothing is heard, which is why what listens keeps asking now and then.
+   * connection nothing is heard, which is why what listens keeps asking now and then. `onLink` is
+   * told how the connection stands at once, and again whenever it changes; the link is down until it first connects.
    */
-  watch(campaignId: string, onNotice: (notice: TableNotice) => void): () => void;
+  watch(
+    campaignId: string,
+    onNotice: (notice: TableNotice) => void,
+    onLink?: (link: TableLink) => void,
+  ): () => void;
 };

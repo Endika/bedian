@@ -171,11 +171,17 @@ test('the game log api reads the record, calls the table function and exports th
 test('the table events api opens a realtime channel for a topic and closes it', async () => {
   stubFetch();
   const { tableEvents } = createSupabaseApis(URL_BASE, 'anon-key');
-  const channel = tableEvents.channel('table:c1');
+  const channel = tableEvents.channel('table:c1', {
+    config: { postgres_changes_options: { wait: true } },
+  });
+  const joined = (
+    channel as unknown as { params: { config: { postgres_changes_options: unknown } } }
+  ).params.config.postgres_changes_options;
+  expect(joined).toStrictEqual({ wait: true });
   expect(
     channel.on(
       'postgres_changes',
-      { event: '*', schema: 'public', table: 'table_notices', filter: 'campaign_id=eq.c1' },
+      { event: 'UPDATE', schema: 'public', table: 'table_notices', filter: 'campaign_id=eq.c1' },
       () => {},
     ),
   ).toBeDefined();

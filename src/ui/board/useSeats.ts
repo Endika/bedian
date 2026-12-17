@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import type { Seat } from '../../application/campaign/CampaignSeats';
+import { askEvery, isNoticeOf } from '../../application/table/noticeRules';
 import { useServices } from '../services/ServicesProvider';
+import { useLiveRefresh } from './useLiveRefresh';
 import { useRefreshWhileVisible } from './useRefreshWhileVisible';
 
 const NO_SEATS: readonly Seat[] = [];
@@ -20,6 +22,8 @@ export function useSeats(campaignId: string, wanted: boolean, everyMs: number): 
   useEffect(() => {
     if (wanted) load();
   }, [load, wanted]);
-  useRefreshWhileVisible(() => wanted && load(), everyMs);
+  const refresh = () => wanted && load();
+  const link = useLiveRefresh(campaignId, isNoticeOf('seats'), refresh);
+  useRefreshWhileVisible(refresh, askEvery(link, everyMs));
   return known;
 }
