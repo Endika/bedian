@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.145.0](https://github.com/Endika/bedian/compare/v0.144.0...v0.145.0) (2026-12-17)
+
+
+### Features
+
+* **board:** carry diagonal walls through the map model and its storage ([2c2f875](https://github.com/Endika/bedian/commit/2c2f875425aa64ab61d1feecbdc09ea86f72f68e))
+
+
+### Bug Fixes
+
+* **board:** type the unpacked diagonals so the functions type-check ([3a58db0](https://github.com/Endika/bedian/commit/3a58db05ba666a6756cacf3bce1b860bbaceb812))
+
 ## [0.144.0](https://github.com/Endika/bedian/compare/v0.143.0...v0.144.0) (2026-12-17)
 
 
