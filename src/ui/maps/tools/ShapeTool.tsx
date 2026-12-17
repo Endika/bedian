@@ -1,10 +1,12 @@
 import {
+  DIAGONAL_LABELS,
   SHAPE_EDGE_LABELS,
   SHAPE_LABELS,
   type ShapeEdge,
   type ShapeKind,
 } from '../../../application/board/editor/shapes';
 import type { ToolSettings } from '../../../application/board/editor/tools';
+import type { Diagonal } from '../../../domain/board/GridMap';
 
 type Props = {
   settings: ToolSettings;
@@ -13,6 +15,7 @@ type Props = {
 
 const SHAPES = Object.keys(SHAPE_LABELS) as ShapeKind[];
 const EDGES = Object.keys(SHAPE_EDGE_LABELS) as ShapeEdge[];
+const DIAGONALS = Object.keys(DIAGONAL_LABELS) as Diagonal[];
 
 const SHAPE_HINTS: Readonly<Record<ShapeKind, string>> = {
   line: 'Pulsa en una esquina de la cuadrícula y arrastra hasta otra: se traza la escalera de lados que mejor sigue la recta.',
@@ -20,6 +23,8 @@ const SHAPE_HINTS: Readonly<Record<ShapeKind, string>> = {
     'Pulsa en el centro (una esquina o el medio de una casilla) y arrastra hasta el radio: se traza el anillo de lados.',
   arc: 'Como el círculo, pero solo entre los dos ángulos: 0° es el este y crecen en el sentido de las agujas del reloj (90° es el sur).',
   disc: 'Pulsa en el centro y arrastra hasta el radio: las casillas de dentro pasan a ser terreno intransitable, para una fuente o una columna. No bloquea la vista.',
+  diagonal:
+    'Pulsa una casilla, o arrastra en línea recta, para cruzarla con un muro de esquina a esquina. Cuenta como sólida: nadie entra en ella, y bloquea la vista y la luz.',
 };
 
 /** The number the person typed as whole degrees, or null while it is not one. */
@@ -30,7 +35,7 @@ function degrees(text: string): number | null {
 
 /** The options of the shape tool: what to draw, what its edges are, and for an arc where it starts and ends. */
 export function ShapeTool({ settings, onChange }: Props) {
-  const lays = settings.shape !== 'disc';
+  const lays = settings.shape !== 'disc' && settings.shape !== 'diagonal';
   const angle = (field: 'arcFrom' | 'arcTo') => (event: Event) => {
     const value = degrees((event.currentTarget as HTMLInputElement).value);
     if (value !== null) onChange({ ...settings, [field]: value });
@@ -63,6 +68,22 @@ export function ShapeTool({ settings, onChange }: Props) {
               onClick={() => onChange({ ...settings, shapeEdge })}
             >
               {SHAPE_EDGE_LABELS[shapeEdge]}
+            </button>
+          ))}
+        </fieldset>
+      ) : null}
+      {settings.shape === 'diagonal' ? (
+        <fieldset class="tool-group">
+          <legend class="visually-hidden">Qué se traza</legend>
+          {DIAGONALS.map((diagonal) => (
+            <button
+              key={diagonal}
+              type="button"
+              class="tool"
+              aria-pressed={settings.diagonal === diagonal}
+              onClick={() => onChange({ ...settings, diagonal })}
+            >
+              {DIAGONAL_LABELS[diagonal]}
             </button>
           ))}
         </fieldset>

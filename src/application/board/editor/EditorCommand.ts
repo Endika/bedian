@@ -105,6 +105,23 @@ export function paintTerrainCells(
   return changed ? { ...map, terrain: next } : map;
 }
 
+/** The map with `diagonal` on the cells at `cells` (indices inside the map); the same map when none of them changes. */
+export function paintDiagonalCells(
+  map: GridMap,
+  cells: readonly number[],
+  diagonal: Diagonal,
+): GridMap {
+  const next = map.diagonals.slice();
+  let changed = false;
+  for (const cell of cells) {
+    if (next[cell] !== diagonal) {
+      next[cell] = diagonal;
+      changed = true;
+    }
+  }
+  return changed ? { ...map, diagonals: next } : map;
+}
+
 function keptCells<T extends { cells: readonly number[] }>(
   layers: readonly T[],
   from: GridMap,

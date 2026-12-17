@@ -108,8 +108,13 @@ function shiftsFreely(world: MoveWorld, from: Cell, dx: number, dy: number): boo
   return free;
 }
 
-const terrainAt = (world: MoveWorld, x: number, y: number): Terrain =>
-  world.map.terrain[y * world.map.width + x] as Terrain;
+/** A cell with a diagonal wall is solid, as a pillar is: nobody stands or passes in either of its triangles. */
+const terrainAt = (world: MoveWorld, x: number, y: number): Terrain => {
+  const index = y * world.map.width + x;
+  return world.map.diagonals[index] === 'none'
+    ? (world.map.terrain[index] as Terrain)
+    : 'impassable';
+};
 
 function isOpen(world: MoveWorld, x: number, y: number): boolean {
   const index = y * world.map.width + x;

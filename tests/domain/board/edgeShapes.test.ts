@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { discCells, lineEdges, ringEdges } from '../../../src/domain/board/edgeShapes';
+import { cellRun, discCells, lineEdges, ringEdges } from '../../../src/domain/board/edgeShapes';
 import type { EdgeAddress } from '../../../src/domain/board/edges';
 
 /** The edges as picture: `H x,y` is the top of cell (x, y) and `V x,y` the left of it. */
@@ -220,5 +220,37 @@ describe('discCells', () => {
 
   it('keeps to the map', () => {
     expect(discCells({ x2: 0, y2: 0 }, 4, 3, 3)).toEqual([0, 1, 3]);
+  });
+});
+
+describe('cellRun', () => {
+  const run = (a: [number, number], b: [number, number], width = 10, height = 10) =>
+    cellRun({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }, width, height);
+
+  it('is the one cell when both ends are the same', () => {
+    expect(run([3, 4], [3, 4])).toEqual([43]);
+  });
+
+  it('follows a straight line along a row, a column and both diagonals, ends included', () => {
+    expect(run([1, 2], [4, 2])).toEqual([21, 22, 23, 24]);
+    expect(run([1, 2], [1, 4])).toEqual([21, 31, 41]);
+    expect(run([1, 1], [3, 3])).toEqual([11, 22, 33]);
+    expect(run([3, 1], [1, 3])).toEqual([13, 22, 31]);
+  });
+
+  it('runs backwards as it runs forwards', () => {
+    expect(run([4, 2], [1, 2])).toEqual([24, 23, 22, 21]);
+    expect(run([3, 3], [1, 1])).toEqual([33, 22, 11]);
+  });
+
+  it('takes one cell per step along the longer side, so a shallow line has a step in it', () => {
+    expect(run([0, 0], [4, 2])).toEqual([0, 11, 12, 23, 24]);
+    expect(run([0, 0], [2, 4])).toEqual([0, 11, 21, 32, 42]);
+  });
+
+  it('leaves out the cells beyond the map', () => {
+    expect(run([3, 1], [6, 1], 5, 5)).toEqual([8, 9]);
+    expect(run([1, 3], [1, 6], 5, 5)).toEqual([16, 21]);
+    expect(run([-2, -2], [1, 1], 5, 5)).toEqual([0, 6]);
   });
 });

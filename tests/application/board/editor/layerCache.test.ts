@@ -155,6 +155,7 @@ describe('refreshOf', () => {
       ...map,
       terrain: watched('terrain', map.terrain),
       floor: watched('floor', map.floor),
+      diagonals: watched('diagonals', map.diagonals),
       edges: {
         horizontal: watched('horizontal', map.edges.horizontal),
         vertical: watched('vertical', map.edges.vertical),
@@ -255,6 +256,7 @@ describe('refreshOf', () => {
       height: { ...map, height: 9 },
       terrain: { ...map, terrain: [...map.terrain] },
       floor: { ...map, floor: [...map.floor] },
+      diagonals: { ...map, diagonals: [...map.diagonals] },
       edges: { ...map, edges: { ...map.edges } },
       zones: { ...map, zones: [...map.zones] },
       tokens: { ...map, tokens: [...map.tokens] },
@@ -387,6 +389,16 @@ describe('changedCells', () => {
     expect(changedCells(map, painted)).toEqual([{ x: 2, y: 1 }]);
     expect(changedCells(painted, map)).toEqual([{ x: 2, y: 1 }]);
     expect(changedCells(painted, { ...painted, floor: [...painted.floor] })).toEqual([]);
+  });
+
+  test('diagonals: the cells that got, lost or changed one', () => {
+    const crossed = {
+      ...map,
+      diagonals: map.diagonals.map((d, i) => (i === map.width * 1 + 2 ? ('slash' as const) : d)),
+    };
+    expect(changedCells(map, crossed)).toEqual([{ x: 2, y: 1 }]);
+    expect(changedCells(crossed, map)).toEqual([{ x: 2, y: 1 }]);
+    expect(changedCells(crossed, { ...crossed, diagonals: [...crossed.diagonals] })).toEqual([]);
   });
 
   test('a horizontal edge: the cells above and below it, or the one cell at the border', () => {

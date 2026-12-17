@@ -1,5 +1,5 @@
 import { type Cell, horizontalIndex, verticalIndex } from '../../../domain/board/edges';
-import type { Edge, GridMap, Material, Terrain } from '../../../domain/board/GridMap';
+import type { Diagonal, Edge, GridMap, Material, Terrain } from '../../../domain/board/GridMap';
 import { type DistanceUnit, distanceText } from '../../../domain/campaign/distanceUnit';
 import { describeAmbience } from '../ambience/AmbienceLayer';
 import { CATEGORY_LABELS, SIDE_LABELS, ZONE_KIND_LABELS } from './entities';
@@ -28,6 +28,11 @@ export function describeMap(map: GridMap): string {
     if (count > 0) parts.push(plural(count, one, many));
   };
   add(kind('wall'), 'muro', 'muros');
+  add(
+    map.diagonals.filter((diagonal) => diagonal !== 'none').length,
+    'muro en diagonal',
+    'muros en diagonal',
+  );
   add(kind('door'), 'puerta', 'puertas');
   add(kind('window'), 'ventana', 'ventanas');
   add(kind('secretDoor'), 'puerta secreta', 'puertas secretas');
@@ -96,7 +101,11 @@ export function describeCell(map: GridMap, cell: Cell, unit: DistanceUnit): stri
   return `columna ${cell.x + 1}, fila ${cell.y + 1}: ${terrain}; ${found.length > 0 ? found.join(', ') : 'sin bordes'}${tail}`;
 }
 
+const DIAGONAL_WORDS = { backslash: 'descendente', slash: 'ascendente' } as const;
+
 function* thingsAt(map: GridMap, cell: Cell, unit: DistanceUnit): Generator<string> {
+  const diagonal = map.diagonals[cell.y * map.width + cell.x] as Diagonal;
+  if (diagonal !== 'none') yield `muro en diagonal ${DIAGONAL_WORDS[diagonal]}`;
   for (const token of map.tokens) {
     const covers =
       cell.x >= token.x &&

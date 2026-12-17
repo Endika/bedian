@@ -103,6 +103,12 @@ export function drawMinimap(
     const y = (index - x) / (map.width + 1);
     line(edge, x, y, x, y + 1);
   });
+  map.diagonals.forEach((diagonal, index) => {
+    if (diagonal === 'none') return;
+    const x = index % map.width;
+    const y = (index - x) / map.width;
+    walls.push(diagonal === 'backslash' ? [x, y, x + 1, y + 1] : [x, y + 1, x + 1, y]);
+  });
   ctx.lineCap = 'round';
   ctx.lineWidth = Math.max(1, scale * 0.3);
   ctx.beginPath();

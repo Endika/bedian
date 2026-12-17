@@ -459,6 +459,25 @@ function eachEdge(map: GridMap, frame: Frame, visit: (edge: Edge, s: Segment) =>
   }
 }
 
+/** Calls `visit` with the segment, in map pixels, of every diagonal wall in the range, from corner to corner of its cell. */
+function eachDiagonal(map: GridMap, frame: Frame, visit: (s: Segment) => void) {
+  const { cellPx } = frame;
+  const { column0, column1, row0, row1 } = frame.range;
+  for (let y = row0; y < row1; y++) {
+    for (let x = column0; x < column1; x++) {
+      const diagonal = map.diagonals[y * map.width + x];
+      if (diagonal === 'none') continue;
+      const slash = diagonal === 'slash';
+      visit({
+        x1: x * cellPx,
+        y1: (slash ? y + 1 : y) * cellPx,
+        x2: (x + 1) * cellPx,
+        y2: (slash ? y : y + 1) * cellPx,
+      });
+    }
+  }
+}
+
 /** How much the walls step back while another layer is being worked on; they stay well over 3:1. */
 const QUIET_WALLS = 0.72;
 
@@ -483,6 +502,11 @@ function drawEdges(
   let any = false;
   eachEdge(map, frame, (edge, s) => {
     if (!walls || edge.kind !== 'wall') return;
+    any = true;
+    ctx.moveTo(s.x1, s.y1);
+    ctx.lineTo(s.x2, s.y2);
+  });
+  eachDiagonal(map, frame, (s) => {
     any = true;
     ctx.moveTo(s.x1, s.y1);
     ctx.lineTo(s.x2, s.y2);

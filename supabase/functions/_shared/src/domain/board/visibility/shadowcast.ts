@@ -91,5 +91,38 @@ export function shadowcast(
     };
     scan(1, 0, 1, 1, 1);
   }
+  revealCrossed(opacity, seen);
   return seen;
+}
+
+/** The middle tile of each side of a cell, from its top left tile. */
+const SIDES = [
+  { dx: 0, dy: -1 },
+  { dx: 1, dy: 0 },
+  { dx: 0, dy: 1 },
+  { dx: -1, dy: 0 },
+] as const;
+
+/**
+ * A cell with a diagonal wall has an opaque centre, which the sweep never marks. It is seen when a
+ * neighbour is, through the side they share: an opaque middle tile there (a wall, a closed door, the
+ * frame of the map) shuts it. Needs a scale of 4 or more, or the diagonal itself covers the middle of a side.
+ */
+function revealCrossed(
+  { scale, columns, pad, stride, opaque, crossed }: Opacity,
+  seen: Uint8Array,
+) {
+  const half = scale / 2;
+  const width = (columns - 1) / scale;
+  const reached = (index: number): boolean =>
+    SIDES.some(({ dx, dy }) => {
+      const x = index % width;
+      const y = Math.floor(index / width);
+      const tileX = scale * x + half + dx * half;
+      const tileY = scale * y + half + dy * half;
+      return (
+        opaque[(tileY + pad) * stride + tileX + pad] === 0 && seen[(y + dy) * width + x + dx] === 1
+      );
+    });
+  for (const index of crossed.filter(reached)) seen[index] = 1;
 }

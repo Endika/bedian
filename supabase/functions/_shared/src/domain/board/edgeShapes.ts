@@ -110,6 +110,22 @@ export function ringEdges(
   return edges;
 }
 
+/**
+ * The cells from one cell to another in as straight a run as the grid allows, one per step along the
+ * longer side, both ends included, as indices; exactly the diagonal at 45 degrees. A cell outside the map
+ * is left out.
+ */
+export function cellRun(a: Cell, b: Cell, width: number, height: number): number[] {
+  const steps = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+  const cells: number[] = [];
+  for (let step = 0; step <= steps; step++) {
+    const x = steps === 0 ? a.x : a.x + Math.round(((b.x - a.x) * step) / steps);
+    const y = steps === 0 ? a.y : a.y + Math.round(((b.y - a.y) * step) / steps);
+    if (x >= 0 && y >= 0 && x < width && y < height) cells.push(y * width + x);
+  }
+  return cells;
+}
+
 /** The cells of the map whose middle lies within `radius2` half cells of `centre`, as indices in ascending order. */
 export function discCells(
   centre: Centre,

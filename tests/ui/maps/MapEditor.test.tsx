@@ -2119,6 +2119,31 @@ describe('the shape tool', () => {
     expect(summary()).toContain('5 casillas intransitables');
   });
 
+  test('a diagonal crosses the cell pressed, is the first choice, and has no edge to choose', async () => {
+    await openEditor();
+    const canvas = await pickShape('Diagonal');
+    expect(screen.queryByRole('button', { name: 'Ventanas' })).toBeNull();
+    expect(button('Muro ╲').getAttribute('aria-pressed')).toBe('true');
+    drag(canvas, point(2.5, 2.5), point(2.5, 2.5));
+    expect(heard()).toBe('Muro en diagonal: 1 casilla.');
+    expect(summary()).toContain('1 muro en diagonal');
+    fireEvent.click(button('Deshacer'));
+    expect(summary()).not.toContain('diagonal');
+  });
+
+  test('a drag crosses a run of cells, the other wall can be chosen, and none takes them away', async () => {
+    await openEditor();
+    const canvas = await pickShape('Diagonal');
+    fireEvent.click(button('Muro ╱'));
+    expect(button('Muro ╱').getAttribute('aria-pressed')).toBe('true');
+    drag(canvas, point(1.5, 3.5), point(3.5, 1.5));
+    expect(heard()).toBe('Muro en diagonal: 3 casillas.');
+    fireEvent.click(button('Quitar'));
+    drag(canvas, point(2.5, 2.5), point(2.5, 2.5));
+    expect(heard()).toBe('Diagonales quitadas: 1 casilla.');
+    expect(summary()).toContain('2 muros en diagonal');
+  });
+
   test('its letter picks the tool and the keyboard says it is drawn with the pointer', async () => {
     await openEditor();
     const canvas = await canvasOf();
