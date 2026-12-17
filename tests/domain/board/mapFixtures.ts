@@ -4,6 +4,8 @@ import {
   AMBIENT_LIGHTS,
   type AmbienceLayer,
   type AmbientLight,
+  DIAGONALS,
+  type Diagonal,
   type DoorState,
   type Edge,
   type GridMap,
@@ -39,6 +41,7 @@ export function simpleMap(overrides: Partial<GridMap> = {}): GridMap {
     wallsShown: true,
     edges: { horizontal, vertical: edges.vertical },
     terrain,
+    diagonals: Array.from({ length: 80 }, (): Diagonal => 'none'),
     floor,
     zones: [
       { id: 'z1', kind: 'trap', name: 'Dardos', dc: 13, skillId: 'perception', cells: [4, 5] },
@@ -163,6 +166,10 @@ export function randomMap(seed: number): GridMap {
       vertical: Array.from({ length: verticalCount(width, height) }, () => randomEdge(rng)),
     },
     terrain: Array.from({ length: cellCount }, () => TERRAINS[rng.nextInt(0, 3)] as Terrain),
+    diagonals: Array.from(
+      { length: cellCount },
+      () => DIAGONALS[rng.nextInt(0, DIAGONALS.length - 1)] as Diagonal,
+    ),
     floor: Array.from(
       { length: cellCount },
       () => FLOORS[rng.nextInt(0, MATERIALS.length)] as Material | null,

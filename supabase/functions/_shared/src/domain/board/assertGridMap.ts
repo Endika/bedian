@@ -6,6 +6,7 @@ import {
   AMBIENCE_KINDS,
   type AmbienceLayer,
   CELL_FEET,
+  DIAGONALS,
   FOOTPRINT_OF,
   type GridMap,
   MAX_CELL_PX,
@@ -128,6 +129,10 @@ export function assertGridMap(map: GridMap): void {
   );
   ensure(map.terrain.length === width * height, 'terrain-size-mismatch', 'terrain');
   ensure(map.floor.length === width * height, 'floor-size-mismatch', 'floor');
+  ensure(map.diagonals.length === width * height, 'diagonals-size-mismatch', 'diagonals');
+  map.diagonals.forEach((diagonal, index) => {
+    ensure(DIAGONALS.includes(diagonal), 'diagonal-invalid', String(index));
+  });
 
   const zoneIds = new Set<string>();
   for (const zone of map.zones) {

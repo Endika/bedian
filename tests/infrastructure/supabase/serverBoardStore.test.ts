@@ -216,6 +216,22 @@ describe('load', () => {
     expect((await createServerBoardStore(loaded().api).load(BOARD))?.map.wallsShown).toBe(true);
   });
 
+  test('reads the diagonal walls of the map, which are none when the data says nothing', async () => {
+    const diagonals = secretMap.diagonals.map((_, index) => (index === 3 ? 'slash' : 'none'));
+    const crossed = { ...secretMap, diagonals };
+    const { api } = fakeApi({
+      board: {
+        data: { ...ROW, board_secrets: { data: JSON.parse(JSON.stringify(packMap(crossed))) } },
+        error: null,
+      },
+      tokens: { data: [], error: null },
+    });
+    expect((await createServerBoardStore(api).load(BOARD))?.map.diagonals).toStrictEqual(diagonals);
+    expect((await createServerBoardStore(loaded().api).load(BOARD))?.map.diagonals).toStrictEqual(
+      secretMap.diagonals,
+    );
+  });
+
   test('puts the background of the board on the map', async () => {
     const { api } = fakeApi({
       board: { data: { ...ROW, background_asset_id: 'asset1' }, error: null },
@@ -919,6 +935,23 @@ describe('create', () => {
     });
     await createServerBoardCreator(api).create(newBoard());
     expect(calls[1]?.[2]).not.toHaveProperty('p_snapshot.wallsShown');
+  });
+
+  test('sends the diagonal walls in both copies, and nothing when there are none', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: { id: BOARD, version: 1 }, error: null } });
+    const diagonals = secretMap.diagonals.map((_, index) => (index === 3 ? 'slash' : 'none'));
+    const crossed = { ...newBoard(), whole: { ...secretMap, diagonals } };
+    await createServerBoardCreator(api).create({
+      ...crossed,
+      shown: { ...crossed.shown, diagonals },
+    });
+    expect(calls[0]?.[2]).toMatchObject({
+      p_snapshot: { diagonals: expect.any(String) },
+      p_secret: { diagonals: expect.any(String) },
+    });
+    await createServerBoardCreator(api).create(newBoard());
+    expect(calls[1]?.[2]).not.toHaveProperty('p_snapshot.diagonals');
+    expect(calls[1]?.[2]).not.toHaveProperty('p_secret.diagonals');
   });
 
   test('sends no background when the map has none', async () => {

@@ -39,7 +39,7 @@ import {
   verticalCount,
   verticalIndex,
 } from '../../../../src/domain/board/edges';
-import type { Edge, GridMap, Terrain } from '../../../../src/domain/board/GridMap';
+import type { Diagonal, Edge, GridMap, Terrain } from '../../../../src/domain/board/GridMap';
 import { randomMap, simpleMap } from '../../../domain/board/mapFixtures';
 
 const ASSET_ID = '0b3f8e1c-5a7d-4c26-9e41-7d2a6f10b3c8';
@@ -379,6 +379,30 @@ describe('resizeMap', () => {
         expect(next.floor[y * 7 + x]).toBe(x < 5 && y < 5 ? 'grass' : null);
       }
     }
+  });
+
+  test('keeps the diagonal walls of the cells that stay, drops the ones that fall outside and leaves the new cells none', () => {
+    const diagonals = Array.from({ length: 25 }, (_, index): Diagonal => {
+      return index === 6 ? 'slash' : index === 24 ? 'backslash' : 'none';
+    });
+    const base = { ...blankMap(5, 5), diagonals };
+    const grown = resizeMap(base, 7, 6);
+    expect(grown.diagonals).toHaveLength(42);
+    expect(grown.diagonals.filter((d) => d !== 'none')).toHaveLength(2);
+    expect(grown.diagonals[1 * 7 + 1]).toBe('slash');
+    expect(grown.diagonals[4 * 7 + 4]).toBe('backslash');
+    const shrunk = resizeMap(grown, 5, 5);
+    expect(shrunk.diagonals).toStrictEqual(diagonals);
+    expect(resizeMap(base, 5, 6).diagonals.slice(25)).toStrictEqual([
+      'none',
+      'none',
+      'none',
+      'none',
+      'none',
+    ]);
+    expect(resizeMap(base, 5, 5)).toBe(base);
+    expect(resizeMap(base, 6, 5).diagonals[4 * 6 + 4]).toBe('backslash');
+    expect(resizeMap(base, 6, 5).diagonals[4 * 6 + 5]).toBe('none');
   });
 
   test('new cells are normal terrain and never borrow from the next row', () => {

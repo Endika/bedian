@@ -130,6 +130,7 @@ describe('the encoding', () => {
         vertical: base.vertical.map(() => wall),
       },
       terrain: Array.from({ length: 1200 }, () => 'water' as const),
+      diagonals: Array.from({ length: 1200 }, () => 'none' as const),
     };
   };
 
@@ -423,6 +424,7 @@ describe('a record that cannot be read', () => {
       height: 5,
       edges: emptyEdges(5, 5),
       terrain: Array.from({ length: 25 }, () => 'normal' as const),
+      diagonals: Array.from({ length: 25 }, () => 'none' as const),
       floor: Array.from({ length: 25 }, () => null),
     };
     expect(fromRecord(record(odd))?.map).toStrictEqual(odd);
@@ -555,6 +557,7 @@ test('maps of the smallest and the largest size read back', () => {
       height,
       edges: emptyEdges(width, height),
       terrain: Array.from({ length: width * height }, () => 'water' as const),
+      diagonals: Array.from({ length: width * height }, () => 'none' as const),
       floor: Array.from({ length: width * height }, () => 'deep' as const),
     };
     expect(fromRecord(record(map))?.map, `${width}x${height}`).toStrictEqual(map);
@@ -599,6 +602,7 @@ describe('the floor', () => {
     height,
     edges: emptyEdges(width, height),
     terrain: Array.from({ length: width * height }, () => 'normal' as const),
+    diagonals: Array.from({ length: width * height }, () => 'none' as const),
     floor: Array.from({ length: width * height }, () => null),
   });
 
@@ -759,5 +763,87 @@ describe('the walls of the map being hidden', () => {
     expect(migrateMapData({ ...dataOf(simpleMap()), wallsShown: null }, 3)).toBeNull();
     expect(migrateMapData({ wallsShown: false }, 3)).toBeNull();
     expect(migrateMapData('map', 3)).toBeNull();
+  });
+});
+
+describe('the diagonal walls of the map', () => {
+  const crossed = (): GridMap => {
+    const base = simpleMap();
+    const diagonals = base.diagonals.slice();
+    diagonals[0] = 'backslash';
+    diagonals[79] = 'slash';
+    diagonals[40] = 'backslash';
+    return { ...base, diagonals };
+  };
+
+  test('are left out of the data while no cell has one, so that a client from before them reads the map', () => {
+    expect(dataOf(simpleMap())).not.toHaveProperty('diagonals');
+    expect(dataOf(crossed())).toHaveProperty('diagonals', expect.any(String));
+  });
+
+  test('are packed two to a byte, in the order of the cells', () => {
+    const diagonals = simpleMap().diagonals.map((_, index) =>
+      index === 0 ? ('backslash' as const) : index === 1 ? ('slash' as const) : ('none' as const),
+    );
+    expect(packMap(simpleMap({ diagonals })).diagonals).toBe(
+      retouched(packMap(crossed()).diagonals as string, (bytes) => {
+        bytes.fill(0);
+        bytes[0] = 0x12;
+      }),
+    );
+  });
+
+  test('do not change the version the map is written with, or the flags', () => {
+    expect(toColumns(crossed()).schemaVersion).toBe(toColumns(simpleMap()).schemaVersion);
+    expect(dataOf(crossed())).not.toHaveProperty('gridShown');
+    expect(dataOf(crossed())).not.toHaveProperty('wallsShown');
+  });
+
+  test('round trip, with and without a material', () => {
+    expect(fromRecord(record(crossed()))?.map).toStrictEqual(crossed());
+    const painted = { ...paintedMap(), diagonals: crossed().diagonals };
+    expect(fromRecord(record(painted))?.map).toStrictEqual(painted);
+  });
+
+  test('read as none the data of every version that has no such field', () => {
+    const none = simpleMap().diagonals;
+    const { ambience: _ambience, ambientLight: _ambientLight, ...first } = dataOf(simpleMap());
+    const { ambientLight: _light, ...second } = dataOf(simpleMap());
+    expect(migrateMapData(first, 1)?.diagonals).toStrictEqual(none);
+    expect(migrateMapData(second, 2)?.diagonals).toStrictEqual(none);
+    expect(migrateMapData(dataOf(simpleMap()), 3)?.diagonals).toStrictEqual(none);
+    expect(migrateMapData(dataOf(paintedMap()), 4)?.diagonals).toStrictEqual(none);
+  });
+
+  test('are read from versions 1 and 2 too, as any version may carry them', () => {
+    const { ambience: _ambience, ambientLight: _ambientLight, ...first } = dataOf(crossed());
+    const { ambientLight: _light, ...second } = dataOf(crossed());
+    expect(migrateMapData(first, 1)?.diagonals).toStrictEqual(crossed().diagonals);
+    expect(migrateMapData(second, 2)?.diagonals).toStrictEqual(crossed().diagonals);
+  });
+
+  test('are refused when they are not text, or do not unpack to the cells of the map', () => {
+    const text = dataOf(crossed()).diagonals as string;
+    expect(migrateMapData({ ...dataOf(simpleMap()), diagonals: 3 }, 3)).toBeNull();
+    expect(migrateMapData({ ...dataOf(simpleMap()), diagonals: null }, 3)).toBeNull();
+    expect(migrateMapData({ ...dataOf(simpleMap()), diagonals: 'no es base64!' }, 3)).toBeNull();
+    expect(migrateMapData({ ...dataOf(simpleMap()), diagonals: text.slice(4) }, 3)).toBeNull();
+    expect(migrateMapData({ ...dataOf(simpleMap()), diagonals: `${text}AAAA` }, 3)).toBeNull();
+    const three = retouched(text, (bytes) => {
+      bytes[0] = 0x30;
+    });
+    expect(migrateMapData({ ...dataOf(simpleMap()), diagonals: three }, 3)).toBeNull();
+    const low = retouched(text, (bytes) => {
+      bytes[0] = 0x03;
+    });
+    expect(migrateMapData({ ...dataOf(simpleMap()), diagonals: low }, 3)).toBeNull();
+    expect(migrateMapData({ ...dataOf(simpleMap()), diagonals: text }, 3)?.diagonals).toHaveLength(
+      80,
+    );
+  });
+
+  test('are stored by the store only when they are a valid map', () => {
+    expect(toValidColumns(crossed())).not.toBeNull();
+    expect(toValidColumns(simpleMap({ diagonals: crossed().diagonals.slice(1) }))).toBeNull();
   });
 });

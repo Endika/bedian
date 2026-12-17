@@ -231,6 +231,14 @@ describe('viewAnswerFromJson', () => {
     expect(viewAnswerFromJson(view())?.map.wallsShown).toBe(true);
   });
 
+  test('reads the diagonal walls: as the map has them, none when it says nothing', () => {
+    const map = openMap(3, 2);
+    const diagonals = map.diagonals.map((_, index) => (index === 1 ? 'slash' : 'none'));
+    const crossed = JSON.parse(JSON.stringify(packMap({ ...map, diagonals })));
+    expect(viewAnswerFromJson(view({ map: crossed }))?.map.diagonals).toStrictEqual(diagonals);
+    expect(viewAnswerFromJson(view())?.map.diagonals).toStrictEqual(map.diagonals);
+  });
+
   test('puts the background asset on the map', () => {
     expect(viewAnswerFromJson(view({ backgroundAssetId: 'a1' }))?.map.background).toStrictEqual({
       assetId: 'a1',
