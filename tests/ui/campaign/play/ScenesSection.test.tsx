@@ -20,6 +20,7 @@ import {
   MISSING_MAP_MESSAGE,
   RETRY_SAVE_LABEL,
 } from '../../../../src/application/campaign/dossier/placeMapMessages';
+import { campaignLoadMessage } from '../../../../src/application/campaign/messages';
 import { ENCOUNTER_NOT_HERE_MESSAGE } from '../../../../src/application/campaign/play/encounterMessages';
 import {
   groupArrivedMessage,
@@ -282,6 +283,44 @@ describe('access', () => {
       dossierErrorMessage('forbidden'),
     );
     expect(scenes.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+  });
+
+  test.each([
+    ['forbidden', false],
+    ['network', true],
+  ] as const)(
+    'a campaign that cannot be read (%s) is told so, and retries only if it may',
+    async (error, retry) => {
+      const seated = await seat();
+      let asked = 0;
+      renderApp(pathOf(seated.campaignId), {
+        auth: seated.auth,
+        campaigns: {
+          ...seated.campaigns,
+          listMine: async () => {
+            asked += 1;
+            return asked === 1 ? seated.campaigns.listMine() : { ok: false as const, error };
+          },
+        },
+      });
+      const scenes = await section();
+      expect((await scenes.findByRole('alert')).textContent).toContain(campaignLoadMessage(error));
+      expect(scenes.queryByRole('button', { name: 'Reintentar' }) !== null).toBe(retry);
+    },
+  );
+
+  test('a read that fails once the dossier is open says so and tries again', async () => {
+    const seated = await seat();
+    await seated.dossiers.save(seated.campaignId, makeDossier(), NO_DOSSIER_VERSION);
+    renderApp(pathOf(seated.campaignId), {
+      auth: seated.auth,
+      campaigns: { ...seated.campaigns, getSettings: () => Promise.reject(new Error('boom')) },
+    });
+    const scenes = await section();
+    expect((await scenes.findByRole('alert')).textContent).toContain(
+      dossierErrorMessage('unknown'),
+    );
+    expect(scenes.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
   });
 
   test('a campaign with no dossier sends the person to write one', async () => {
