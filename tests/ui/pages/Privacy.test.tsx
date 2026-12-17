@@ -28,6 +28,9 @@ test('says what is kept about characters, where, who sees it and how it goes', (
     'Cada tirada de dados se hace en nuestro servidor y se guarda con quién la hizo, la notación, el motivo que escribas (hasta 80 caracteres), el resultado y la fecha',
   );
   expect(text).toContain('la ven quienes participan en la campaña y se incluye en tu descarga');
+  expect(text).toContain('Lo que ocurre en una mesa se anota en el registro de la partida');
+  expect(text).toContain('o solo el máster o la persona a quien va dirigido');
+  expect(text).toContain('Se borra con la campaña o con tu cuenta.');
   expect(text).toContain(
     'puedes anotar lo que salió en dados de verdad: se guarda y se descarga como cualquier otra tirada, marcada como «dado físico», y es siempre pública',
   );

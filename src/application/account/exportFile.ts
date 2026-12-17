@@ -19,9 +19,22 @@ export function serializeOwnData(
   rollSecrets: readonly RollSecret[],
   assets: readonly OwnAsset[],
   copilot: ExportedCopilot,
+  gameEvents: readonly object[],
 ): string {
   return JSON.stringify(
-    { ...data, characters, campaigns, seats, dossiers, maps, rolls, rollSecrets, assets, copilot },
+    {
+      ...data,
+      characters,
+      campaigns,
+      seats,
+      dossiers,
+      maps,
+      rolls,
+      rollSecrets,
+      assets,
+      copilot,
+      gameEvents,
+    },
     null,
     2,
   );

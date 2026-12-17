@@ -17,6 +17,7 @@ import { createFakeCompendium, type FakeCompendium } from '../fakes/fakeCompendi
 import { createFakeCopilot } from '../fakes/fakeCopilot';
 import { createFakeDiceStore } from '../fakes/fakeDice';
 import { createFakeDossierStore } from '../fakes/fakeDossiers';
+import { createFakeGameLog } from '../fakes/fakeGameLog';
 import { createFakeGm } from '../fakes/fakeGm';
 import { createFakeMapStore } from '../fakes/fakeMaps';
 import { createFakeProfiles, createFakeRandom, type FakeProfiles } from '../fakes/fakeProfiles';
@@ -39,6 +40,7 @@ type Setup = {
   gm?: Services['gm'];
   maps?: Services['maps'];
   dice?: Services['dice'];
+  gameLog?: Services['gameLog'];
   copilot?: Services['copilot'];
   board?: Services['board'];
   ambient?: Services['ambient'];
@@ -68,6 +70,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     dossiers: setup.dossiers ?? createFakeDossierStore({ campaigns: campaignStore }).as('ana'),
     maps: setup.maps ?? createFakeMapStore().as('ana'),
     dice: setup.dice ?? createFakeDiceStore().as('ana'),
+    gameLog: setup.gameLog ?? createFakeGameLog(),
     board: setup.board ?? createFakeBoard(board()).as('ana'),
     ambient: setup.ambient ?? createContentAmbientLibrary(),
     movement: setup.movement ?? srdMovement,

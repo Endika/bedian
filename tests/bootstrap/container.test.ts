@@ -119,6 +119,23 @@ test('the maps are wired to the real client when configured', async () => {
   vi.unstubAllGlobals();
 });
 
+test('the game log is unavailable without the variables', async () => {
+  const { gameLog } = createServices({}, ORIGIN);
+  expect(await gameLog.exportMine()).toStrictEqual({ ok: false, error: 'network' });
+});
+
+test('the game log export is requested through the export_game_events function of the real client', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}`);
+    return new Response('[]', { status: 200 });
+  });
+  const { gameLog } = createServices(CONFIGURED, ORIGIN);
+  expect(await gameLog.exportMine()).toStrictEqual({ ok: true, value: [] });
+  vi.unstubAllGlobals();
+  expect(requests).toStrictEqual(['POST:http://localhost:54321/rest/v1/rpc/export_game_events']);
+});
+
 test('the dice are unavailable without the variables', async () => {
   const { dice } = createServices({}, ORIGIN);
   expect(await dice.roll({} as never)).toStrictEqual({ ok: false, error: 'network' });

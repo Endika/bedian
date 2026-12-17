@@ -41,6 +41,7 @@ export function Account() {
     copilot,
     maps,
     dice,
+    gameLog,
     assets,
     features,
   } = useServices();
@@ -164,6 +165,12 @@ export function Account() {
       setExportError(accountErrorMessage(proposed.error === 'network' ? 'network' : 'unknown'));
       return;
     }
+    const logged = await gameLog.exportMine();
+    if (!logged.ok) {
+      setExporting(false);
+      setExportError(accountErrorMessage(logged.error));
+      return;
+    }
     const library = await maps.exportAll();
     if (!library.ok) {
       setExporting(false);
@@ -194,6 +201,7 @@ export function Account() {
           secret.value,
           files.value,
           proposed.value,
+          logged.value,
         ),
       );
     }
