@@ -94,14 +94,11 @@ export const isShownToPlayers = (token: BoardToken): boolean =>
 
 /**
  * Whom the game master may give a voice: what the party sees, never a player character or a companion,
- * and never a creature that knows no language. `languageIds` are those of the creature the token
- * is made from, or null when the token is no known creature, which may speak.
+ * and never a creature that cannot speak. `speaks` is whether the creature the token is made from can,
+ * or null when the token is no known creature, which may speak.
  */
-export const mayBeVoiced = (token: BoardToken, languageIds: readonly string[] | null): boolean =>
-  token.side !== 'party' &&
-  token.visibleToParty &&
-  !token.hidden &&
-  (languageIds === null || languageIds.length > 0);
+export const mayBeVoiced = (token: BoardToken, speaks: boolean | null): boolean =>
+  token.side !== 'party' && token.visibleToParty && !token.hidden && speaks !== false;
 
 /** Only foes are hostile to the party: the rest can be walked through like allies. */
 export const allegianceOf = (side: TokenSide): Allegiance => (side === 'foe' ? 'foe' : 'party');

@@ -38,17 +38,16 @@ describe('mayBeVoiced', () => {
     ['neutral', true, false, null, true],
     ['ambient', false, false, null, false],
     ['ambient', true, false, null, true],
-    ['foe', true, false, ['common'], true],
-    ['foe', true, false, ['common', 'goblin'], true],
-    ['foe', true, false, [], false],
-    ['neutral', true, false, [], false],
-    ['party', true, false, ['common'], false],
-    ['foe', false, false, ['common'], false],
-    ['foe', true, true, ['common'], false],
+    ['foe', true, false, true, true],
+    ['foe', true, false, false, false],
+    ['neutral', true, false, false, false],
+    ['party', true, false, true, false],
+    ['foe', false, false, true, false],
+    ['foe', true, true, true, false],
   ] as const)(
-    '%s, seen %s, hidden %s, languages %j: %s',
-    (side, visibleToParty, hidden, languageIds, voiced) => {
-      expect(mayBeVoiced(boardToken({ side, visibleToParty, hidden }), languageIds)).toBe(voiced);
+    '%s, seen %s, hidden %s, speaks %j: %s',
+    (side, visibleToParty, hidden, speaks, voiced) => {
+      expect(mayBeVoiced(boardToken({ side, visibleToParty, hidden }), speaks)).toBe(voiced);
     },
   );
 });

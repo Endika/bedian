@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { GM_INSTRUCTIONS } from '../../../src/application/ai/gmInstructions';
 import {
-  languagesOf,
   renderDossier,
   renderParty,
   renderRules,
@@ -9,12 +8,45 @@ import {
   renderSummaries,
   renderTableSettings,
   renderTurns,
+  speaksOf,
+  tongueOf,
 } from '../../../src/application/ai/renderContext';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { classLevels, makeCharacter } from '../../domain/character/characterFixtures';
 import { wizardCharacter } from '../../domain/character/creationFixtures';
 import { baseInput, full, roll, smallProfile, token } from './contextFixtures';
+
+const UNDERSTAND_BUT_CANNOT_SPEAK = [
+  'blink-dog',
+  'chimera',
+  'chuul',
+  'flesh-golem',
+  'giant-eagle',
+  'giant-elk',
+  'giant-owl',
+  'giant-vulture',
+  'hell-hound',
+  'homunculus',
+  'iron-golem',
+  'kraken',
+  'lemure',
+  'minotaur-skeleton',
+  'nightmare',
+  'ogre-zombie',
+  'pegasus',
+  'pseudodragon',
+  'skeleton',
+  'specter',
+  'stone-golem',
+  'swarm-of-crawling-claws',
+  'werebear',
+  'wereboar',
+  'wererat',
+  'weretiger',
+  'werewolf',
+  'zombie',
+];
 
 describe('rendering the context', () => {
   test('the instructions state the reply format and its limits', () => {
@@ -343,11 +375,15 @@ describe('rendering the context', () => {
           { id: 't-2', label: 'Bicho', side: 'foe', monsterId: 'giant-spider' },
           { id: 't-3', label: 'Goblin', side: 'foe', monsterId: 'goblin-warrior' },
           { id: 't-4', label: 'Tendero', side: 'neutral', monsterId: 'commoner' },
+          { id: 't-5', label: 'Huesos', side: 'foe', monsterId: 'skeleton' },
+          { id: 't-6', label: 'Raro', side: 'foe', monsterId: 'no-such-creature' },
         ),
       ).toStrictEqual([
         '- t-2 "Bicho" (foe) at 3,4, size 1, Araña gigante, CR 1, languages: none',
         '- t-3 "Goblin" (foe) at 3,4, size 1, Guerrero goblin, CR 1/4, languages: common, goblin, may speak',
         '- t-4 "Tendero" (neutral) at 3,4, size 1, Plebeyo, CR 0, languages: common, may speak',
+        '- t-5 "Huesos" (foe) at 3,4, size 1, Esqueleto, CR 1/4, languages: understands common, cannot speak',
+        '- t-6 "Raro" (foe) at 3,4, size 1, may speak',
       ]);
     });
 
@@ -408,14 +444,33 @@ describe('rendering the context', () => {
     });
   });
 
-  describe('languagesOf', () => {
+  describe('tongueOf', () => {
     test.each([
-      ['giant-spider', []],
-      ['goblin-warrior', ['common', 'goblin']],
+      ['giant-spider', { languageIds: [], speaks: false }],
+      ['skeleton', { languageIds: ['common'], speaks: false }],
+      ['shield-guardian', { languageIds: [], speaks: false }],
+      ['goblin-warrior', { languageIds: ['common', 'goblin'], speaks: true }],
       ['no-such-creature', null],
       [null, null],
-    ])('%s: %j', (monsterId, languages) => {
-      expect(languagesOf(token({ monsterId }), full.monsters)).toStrictEqual(languages);
+    ])('%s: %j', (monsterId, tongue) => {
+      expect(tongueOf(token({ monsterId }), full.monsters)).toStrictEqual(tongue);
+    });
+
+    test('speaksOf tells whether the creature can speak, or null when it is unknown', () => {
+      expect(speaksOf(token({ monsterId: 'skeleton' }), full.monsters)).toBe(false);
+      expect(speaksOf(token({ monsterId: 'goblin-warrior' }), full.monsters)).toBe(true);
+      expect(speaksOf(token({ monsterId: null }), full.monsters)).toBeNull();
+    });
+
+    test('the creatures that understand a language but cannot speak are exactly these', () => {
+      const ids = full.monsters
+        .filter(({ id }) => {
+          const tongue = tongueOf(token({ monsterId: id }), full.monsters);
+          return tongue !== null && tongue.languageIds.length > 0 && !tongue.speaks;
+        })
+        .map(({ id }) => id)
+        .sort();
+      expect(ids).toStrictEqual(UNDERSTAND_BUT_CANNOT_SPEAK);
     });
   });
 
