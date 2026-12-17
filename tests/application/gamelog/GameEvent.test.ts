@@ -114,6 +114,7 @@ describe('gameEventFromRow', () => {
     ['a person with a seat but no id', { actor_user_id: null, actor_seat_id: 's1' }],
     ['a companion with an id but no seat', { actor_kind: 'companion' }],
     ['an unknown actor', { actor_kind: 'robot' }],
+    ['a kind that only an object inherits', { kind: 'toString' }],
     ['a visibility that does not exist', { visibility: 'secret' }],
     ['an extra column', { extra: 1 }],
   ])('gives null for %s', (_name, over) => {
@@ -149,13 +150,13 @@ describe('readRows', () => {
 
   test('does not let one row it cannot read hide the rest, and still counts its number', () => {
     const read = readRows([
-      row({ seq: 9 }),
-      row({ seq: 8, body: { style: 'ooc' } }),
+      row({ seq: 9, body: { style: 'ooc' } }),
+      row({ seq: 8 }),
       row({ seq: 7, actor_kind: 'robot' }),
-      row({ seq: 6, extra: 1 }),
-      row({ seq: 5 }),
+      row({ seq: 6 }),
+      row({ seq: 5, extra: 1 }),
     ]);
-    expect(read?.events.map((event) => event.seq)).toStrictEqual([9, 5]);
+    expect(read?.events.map((event) => event.seq)).toStrictEqual([8, 6]);
     expect([read?.count, read?.first, read?.last]).toStrictEqual([5, 9, 5]);
   });
 });

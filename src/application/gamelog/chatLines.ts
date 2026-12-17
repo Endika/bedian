@@ -53,13 +53,18 @@ export function toChatLines(
   const revealed = new Map<string, Opened & { by: string }>();
   const rolls = new Set<string>();
   for (const { content, actor } of events) {
-    if (content.kind === 'roll_revealed') {
-      revealed.set(content.rollId, {
-        total: content.total,
-        success: content.success,
-        by: whoOf(actor),
-      });
-    } else if (content.kind === 'roll') rolls.add(content.rollId);
+    switch (content.kind) {
+      case 'roll_revealed':
+        revealed.set(content.rollId, {
+          total: content.total,
+          success: content.success,
+          by: whoOf(actor),
+        });
+        break;
+      case 'roll':
+        rolls.add(content.rollId);
+        break;
+    }
   }
   return events.flatMap((event): ChatLine[] => {
     const { content } = event;

@@ -132,18 +132,21 @@ const actorOf = (row: Envelope): GameActor => {
   throw new Mismatch();
 };
 
-type Read = { seq: number; event: GameEvent | null };
+type Read = { seq: number; event?: GameEvent };
 
 const seqOf: Parser<number> = (value) => {
   if (!isObject(value)) throw new Mismatch();
   return integer(value.seq);
 };
 
-/** The event of a row, or null for a kind this version does not know. */
-const eventOf: Parser<GameEvent | null> = (value) => {
+const unknownKind: Parser<never> = () => {
+  throw new Mismatch();
+};
+
+/** The event of a row; a kind this version does not know is a mismatch. */
+const eventOf: Parser<GameEvent> = (value) => {
   const row = envelope(value);
-  const body = Object.hasOwn(BODIES, row.kind) ? BODIES[row.kind] : undefined;
-  if (body === undefined) return null;
+  const body = (Object.hasOwn(BODIES, row.kind) ? BODIES[row.kind] : undefined) ?? unknownKind;
   return {
     seq: row.seq,
     actor: actorOf(row),
@@ -163,7 +166,7 @@ const rowOf: Parser<Read> = (value) => {
   try {
     return { seq, event: eventOf(value) };
   } catch {
-    return { seq, event: null };
+    return { seq };
   }
 };
 

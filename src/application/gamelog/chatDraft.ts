@@ -29,9 +29,9 @@ export function createChatDraftStore(
   return {
     load() {
       const raw = attempt((target) => target.getItem(key), null);
-      if (raw === null) return EMPTY_DRAFT;
       try {
-        const value: unknown = JSON.parse(raw);
+        // a missing draft reads as null, which holds neither a style nor a text
+        const value: unknown = JSON.parse(String(raw));
         const { style, text } = (value ?? {}) as { style?: unknown; text?: unknown };
         return isMessageStyle(style) && typeof text === 'string' ? { style, text } : EMPTY_DRAFT;
       } catch {
