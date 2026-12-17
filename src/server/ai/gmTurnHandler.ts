@@ -63,7 +63,7 @@ export function playGmTurn<Tool extends { name: string }>(
   deps: GmTurnHandlerDeps<Tool>,
   context: GmTurnContext,
   scene: GmTurnScene,
-): Promise<GmTurnReply> {
+): Promise<TurnReply> {
   return playTurn(
     { ...deps, limits: context.limits },
     {
@@ -86,7 +86,7 @@ export async function proposeGmTurn<Tool extends { name: string }>(
   deps: GmTurnHandlerDeps<Tool>,
   context: GmTurnContext,
   scene: GmTurnScene,
-): Promise<GmTurnReply> {
+): Promise<ProposedReply | Extract<TurnReply, { ok: false }>> {
   const calls: ToolCall[] = [];
   const defer: ToolRunner = async (_context, call) => {
     calls.push(call);

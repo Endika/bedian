@@ -1,0 +1,188 @@
+// Generated from src/infrastructure/supabase/serverTurnStore.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { isUuid } from '../../server/ids.ts';
+import { isRecord } from '../../server/record.ts';
+import type {
+  AiGmMode,
+  StepEvent,
+  StepFailure,
+  TurnClaim,
+  TurnPosition,
+  TurnStore,
+} from '../../server/turn/turnPorts.ts';
+
+type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
+
+const POSITION_COLUMNS = 'phase, gm_step, retry_at, busy_until';
+
+/**
+ * The slice of a service-role Supabase client that works the round of a table. It bypasses row level
+ * security, so it must only ever be built inside a server host, never in the browser bundle.
+ */
+export type ServerTurnApi = {
+  rpc(fn: 'claim_turn_step', args: { p_campaign: string; p_lease_seconds: number }): Reply<unknown>;
+  rpc(
+    fn: 'finish_turn_step',
+    args: { p_campaign: string; p_lease: string; p_events: unknown; p_proposal: string | null },
+  ): Reply<unknown>;
+  rpc(
+    fn: 'fail_turn_step',
+    args: { p_campaign: string; p_lease: string; p_error: string; p_retryable: boolean },
+  ): Reply<unknown>;
+  from(table: 'turn_states'): {
+    select(columns: typeof POSITION_COLUMNS): {
+      eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<unknown> };
+    };
+  };
+  from(table: 'campaigns'): {
+    select(columns: 'active_board_id'): {
+      eq(column: 'id', value: string): { maybeSingle(): Reply<{ active_board_id: string | null }> };
+    };
+  };
+  from(table: 'seat_characters'): {
+    select(columns: 'character_id'): {
+      eq(
+        column: 'seat_id',
+        value: string,
+      ): {
+        eq(column: 'principal', value: true): { maybeSingle(): Reply<{ character_id: string }> };
+      };
+    };
+  };
+};
+
+const failed = (): never => {
+  throw new Error('turn lookup failed');
+};
+
+async function read<T>(reply: Reply<T>): Promise<T | null> {
+  const { data, error } = await reply;
+  return error ? failed() : data;
+}
+
+const PHASES: readonly string[] = ['players', 'gm', 'companions'];
+const GM_STEPS: readonly string[] = ['ai', 'review', 'person'];
+
+function positionOf(value: unknown, busy: boolean): TurnPosition {
+  if (!isRecord(value) || typeof value.phase !== 'string' || !PHASES.includes(value.phase)) {
+    return failed();
+  }
+  const { gm_step: gmStep, retry_at: retryAt } = value;
+  return {
+    phase: value.phase as TurnPosition['phase'],
+    gmStep: typeof gmStep === 'string' && GM_STEPS.includes(gmStep) ? (gmStep as 'ai') : null,
+    retryAt: typeof retryAt === 'string' ? Date.parse(retryAt) : null,
+    busy,
+  };
+}
+
+const aiModeOf = (mode: unknown): AiGmMode | null =>
+  mode === 'ia' || mode === 'copiloto' ? mode : null;
+
+function claimOf(value: unknown): TurnClaim {
+  const gmMode = isRecord(value) ? aiModeOf(value.gm_mode) : null;
+  if (
+    !isRecord(value) ||
+    typeof value.round !== 'number' ||
+    typeof value.attempt !== 'number' ||
+    !isUuid(value.lease_id) ||
+    !isUuid(value.owner_id) ||
+    gmMode === null
+  ) {
+    return failed();
+  }
+  const common = {
+    round: value.round,
+    leaseId: value.lease_id,
+    attempt: value.attempt,
+    ownerId: value.owner_id,
+    gmMode,
+  };
+  if (value.step === 'gm' && typeof value.answering_upto === 'number') {
+    return { ...common, step: 'gm', answeringUpto: value.answering_upto };
+  }
+  if (value.step === 'companion' && isUuid(value.seat_id)) {
+    return { ...common, step: 'companion', seatId: value.seat_id };
+  }
+  return failed();
+}
+
+/** The shape `finish_turn_step` reads: the actor of a companion is its seat, and the AI game master has none. */
+function eventRow(event: StepEvent) {
+  return {
+    actor_kind: event.actor.kind,
+    ...(event.actor.kind === 'companion' ? { actor_seat_id: event.actor.seatId } : {}),
+    kind: event.kind,
+    visibility: 'all',
+    body:
+      event.kind === 'speech'
+        ? { token_id: event.body.tokenId, name: event.body.name, text: event.body.text }
+        : event.body,
+  };
+}
+
+export function createServerTurnStore(api: ServerTurnApi): TurnStore {
+  return {
+    async claim(campaignId, leaseSeconds) {
+      const data = await read(
+        api.rpc('claim_turn_step', { p_campaign: campaignId, p_lease_seconds: leaseSeconds }),
+      );
+      return data === null ? null : claimOf(data);
+    },
+
+    async finish(campaignId, leaseId, events, proposalId) {
+      const data = await read(
+        api.rpc('finish_turn_step', {
+          p_campaign: campaignId,
+          p_lease: leaseId,
+          p_events: events.map(eventRow),
+          p_proposal: proposalId,
+        }),
+      );
+      return data === null ? null : positionOf(data, false);
+    },
+
+    async fail(campaignId, leaseId, error: StepFailure, retryable) {
+      const data = await read(
+        api.rpc('fail_turn_step', {
+          p_campaign: campaignId,
+          p_lease: leaseId,
+          p_error: error,
+          p_retryable: retryable,
+        }),
+      );
+      return data === null ? null : positionOf(data, false);
+    },
+
+    async position(campaignId) {
+      const data = await read(
+        api
+          .from('turn_states')
+          .select(POSITION_COLUMNS)
+          .eq('campaign_id', campaignId)
+          .maybeSingle(),
+      );
+      return data === null
+        ? null
+        : positionOf(data, isRecord(data) && typeof data.busy_until === 'string');
+    },
+
+    async activeBoard(campaignId) {
+      const data = await read(
+        api.from('campaigns').select('active_board_id').eq('id', campaignId).maybeSingle(),
+      );
+      return data?.active_board_id ?? null;
+    },
+
+    async companionOf(seatId) {
+      const data = await read(
+        api
+          .from('seat_characters')
+          .select('character_id')
+          .eq('seat_id', seatId)
+          .eq('principal', true)
+          .maybeSingle(),
+      );
+      return data?.character_id ?? null;
+    },
+  };
+}
