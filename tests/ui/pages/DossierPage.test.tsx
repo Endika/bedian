@@ -1,7 +1,12 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
+import { UNCONFIGURED_MESSAGE, UNKNOWN_MESSAGE } from '../../../src/application/auth/messages';
+import { boardErrorMessage } from '../../../src/application/board/boardMessages';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
+import {
+  WENT_TO_BOARD_MESSAGE,
+  WENT_TO_NEW_BOARD_MESSAGE,
+} from '../../../src/application/board/goToPlace';
 import { MAP_LIMIT, type MapRepository } from '../../../src/application/board/MapRepository';
 import { mapErrorMessage } from '../../../src/application/board/messages';
 import type {
@@ -2115,10 +2120,14 @@ describe('the map of a place', () => {
   const linkedTo = (mapId: string | null) =>
     makeDossier({ places: [{ ...makeDossier().places[0]!, mapId }] });
 
-  async function show(dossier: Dossier, maps: MapRepository) {
+  async function show(
+    dossier: Dossier,
+    maps: MapRepository,
+    more: Parameters<typeof renderApp>[1] = {},
+  ) {
     const seated = await seat();
     await seated.dossiers.save(seated.id, dossier, NO_DOSSIER_VERSION);
-    await open(seated, seated.dossiers, { maps });
+    await open(seated, seated.dossiers, { maps, ...more });
     await ready();
     showSection('Lugares');
     return seated;
@@ -2148,7 +2157,7 @@ describe('the map of a place', () => {
     expect(await linkedName('Cripta')).toBeTruthy();
     expect(box().getByText('20 × 15 casillas')).toBeTruthy();
     expect(await box().findByRole('img', { name: 'Vista previa del mapa Cripta' })).toBeTruthy();
-    expect(buttons()).toStrictEqual(['Cambiar mapa', 'Quitar mapa']);
+    expect(buttons()).toStrictEqual(['Ir a este lugar', 'Cambiar mapa', 'Quitar mapa']);
     expect(box().queryByText('Este lugar aún no tiene mapa.')).toBeNull();
     expect(box().queryByRole('alert')).toBeNull();
   });
@@ -2160,6 +2169,86 @@ describe('the map of a place', () => {
     });
     expect(link.getAttribute('href')).toBe(`/bedian/mapas/${MAP}?dosier=${seated.id}`);
     expect(link.textContent).toBe('Abrir en el editor');
+  });
+
+  describe('going to the place', () => {
+    const go = () => box().getByRole('button', { name: `Ir a este lugar: ${PLACE}` });
+
+    function board(reply: unknown = { ok: true, value: { boardId: 'b1', created: true } }) {
+      const goToMap = vi.fn(async (_campaign: string, _map: string) => reply);
+      return { goToMap, services: { board: { goToMap } as never } };
+    }
+
+    test('takes the table to the map of the place and says so, keeping the focus on the button', async () => {
+      const { goToMap, services } = board();
+      const seated = await show(linkedTo(MAP), await library('Cripta'), services);
+      await linkedName('Cripta');
+      fireEvent.click(go());
+      expect(await screen.findByText(WENT_TO_NEW_BOARD_MESSAGE)).toBeTruthy();
+      expect(goToMap).toHaveBeenCalledWith(seated.id, MAP);
+      await waitFor(() => expect(document.activeElement).toBe(go()));
+      expect(saveOff()).toBe(true);
+    });
+
+    test('says the table went back to a board that was already there', async () => {
+      const { services } = board({ ok: true, value: { boardId: 'b1', created: false } });
+      await show(linkedTo(MAP), await library('Cripta'), services);
+      await linkedName('Cripta');
+      fireEvent.click(go());
+      expect(await screen.findByText(WENT_TO_BOARD_MESSAGE)).toBeTruthy();
+    });
+
+    test('says why when the table cannot go', async () => {
+      const { services } = board({ ok: false, error: 'map_not_found' });
+      await show(linkedTo(MAP), await library('Cripta'), services);
+      await linkedName('Cripta');
+      fireEvent.click(go());
+      expect(await screen.findByText(boardErrorMessage('map_not_found'))).toBeTruthy();
+    });
+
+    test('waits for the answer: the button is off and a second click asks nothing', async () => {
+      let release: (reply: unknown) => void = () => {};
+      const goToMap = vi.fn(
+        () =>
+          new Promise((resolve) => {
+            release = resolve;
+          }),
+      );
+      await show(linkedTo(MAP), await library('Cripta'), { board: { goToMap } as never });
+      await linkedName('Cripta');
+      fireEvent.click(go());
+      await waitFor(() => expect(go().textContent).toBe('Yendo…'));
+      expect((go() as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.click(go());
+      expect(goToMap).toHaveBeenCalledTimes(1);
+      await act(async () => release({ ok: true, value: { boardId: 'b1', created: true } }));
+      await waitFor(() => expect(go().textContent).toBe('Ir a este lugar'));
+      expect((go() as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    test('comes back to the button when the table fails with an exception, which is not stuck on «Yendo…»', async () => {
+      const goToMap = vi
+        .fn()
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValue({ ok: true, value: { boardId: 'b1', created: true } });
+      await show(linkedTo(MAP), await library('Cripta'), { board: { goToMap } as never });
+      await linkedName('Cripta');
+      fireEvent.click(go());
+      expect(await screen.findByText(UNKNOWN_MESSAGE)).toBeTruthy();
+      await waitFor(() => expect(go().textContent).toBe('Ir a este lugar'));
+      expect((go() as HTMLButtonElement).disabled).toBe(false);
+      fireEvent.click(go());
+      expect(await screen.findByText(WENT_TO_NEW_BOARD_MESSAGE)).toBeTruthy();
+    });
+
+    test('is not offered for a place with no map or whose map is gone', async () => {
+      await show(linkedTo(null), await library('Cripta'));
+      expect(box().queryByRole('button', { name: /^Ir a este lugar/ })).toBeNull();
+      cleanup();
+      await show(linkedTo(MAP), await library());
+      await box().findByText(MISSING);
+      expect(box().queryByRole('button', { name: /^Ir a este lugar/ })).toBeNull();
+    });
   });
 
   test('a map that is gone is told on its place, kept as it is, and can be replaced', async () => {

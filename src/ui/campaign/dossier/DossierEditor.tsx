@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
+import { UNKNOWN_MESSAGE } from '../../../application/auth/messages';
+import { goToPlace } from '../../../application/board/goToPlace';
 import { createDossierDraftStore } from '../../../application/campaign/dossier/dossierDraftStore';
 import {
   type EditorAction,
@@ -119,7 +121,7 @@ export function DossierEditor({
   reload,
   focusTitle,
 }: Props) {
-  const { dossiers, compendium } = useServices();
+  const { dossiers, compendium, board } = useServices();
   const drafts = useMemo(() => createDossierDraftStore(browserStorage(), userId), [userId]);
   const [offered, setOffered] = useState(() => drafts.load(campaignId));
   const [state, dispatch] = useReducer(
@@ -143,6 +145,8 @@ export function DossierEditor({
   );
   const baseline = useRef(opened ?? emptyDossier());
   const [saving, setSaving] = useState(false);
+  const [going, setGoing] = useState(false);
+  const goingNow = useRef(false);
   const [draftKept, setDraftKept] = useState(true);
   const [heard, setHeard] = useState('');
   const [open, setOpen] = useState<ReadonlySet<ItemSection>>(new Set());
@@ -283,8 +287,10 @@ export function DossierEditor({
       name={name}
       shelf={library.shelf}
       busy={saving}
+      going={going}
       drawing={maps.working === place.id}
       drawingAny={maps.working !== null || maps.unsaved}
+      onGo={() => void goTo(place.id, place.mapId as string)}
       onGenerate={() => drawMap(place.id, place)}
       onRetry={library.retry}
       onPick={(map) => {
@@ -299,6 +305,21 @@ export function DossierEditor({
       }}
     />
   );
+
+  const goTo = async (placeId: string, mapId: string) => {
+    if (goingNow.current) return;
+    goingNow.current = true;
+    setGoing(true);
+    try {
+      setHeard((await goToPlace(board, campaignId, mapId)).message);
+    } catch {
+      setHeard(UNKNOWN_MESSAGE);
+    } finally {
+      goingNow.current = false;
+      setGoing(false);
+      setFocus({ id: mapButtonId('go', placeId) });
+    }
+  };
 
   const afterFields = (section: ItemSection, id: string, name: string) => {
     if (section === 'places') {
