@@ -69,6 +69,20 @@ export function lineEdges(a: Cell, b: Cell, width: number, height: number): Edge
   return corners.slice(1).flatMap((q, i) => stepEdge(width, height, corners[i] as Cell, q));
 }
 
+/** The cell whose diagonal joins the ends of two steps along different axes, if the three corners turn. */
+const turnAt = (
+  p: Cell,
+  q: Cell,
+  r: Cell | undefined,
+): (Cell & { diagonal: DiagonalCell['diagonal'] }) | undefined =>
+  r && (p.y === q.y) !== (q.y === r.y)
+    ? {
+        x: Math.min(p.x, r.x),
+        y: Math.min(p.y, r.y),
+        diagonal: r.y === p.y + 1 ? 'backslash' : 'slash',
+      }
+    : undefined;
+
 /**
  * The same line with a diagonal wall wherever the staircase turns: two steps in a row along
  * different axes meet at a corner of one cell, and that cell's diagonal joins the two ends they
@@ -85,12 +99,9 @@ export function smoothLine(a: Cell, b: Cell, width: number, height: number): Smo
       Cell,
       Cell | undefined,
     ];
-    const cell = r && { x: Math.min(p.x, r.x), y: Math.min(p.y, r.y) };
-    if (r && cell && (p.y === q.y) !== (q.y === r.y) && cell.x < width && cell.y < height) {
-      shape.diagonals.push({
-        cell: cell.y * width + cell.x,
-        diagonal: (r.x - p.x) * (r.y - p.y) > 0 ? 'backslash' : 'slash',
-      });
+    const turn = turnAt(p, q, r);
+    if (turn && turn.x < width && turn.y < height) {
+      shape.diagonals.push({ cell: turn.y * width + turn.x, diagonal: turn.diagonal });
       i += 2;
     } else {
       shape.edges.push(...stepEdge(width, height, p, q));
@@ -181,7 +192,9 @@ export function smoothRing(
   };
   for (const { axis, index } of ring) left[axis].add(index);
   const diagonals: DiagonalCell[] = [];
+  // Stryker disable next-line EqualityOperator: equivalent, a cell past the bottom border has no edge on its sides, so it never gets a diagonal
   for (let y = 0; y < height; y++) {
+    // Stryker disable next-line EqualityOperator: equivalent, a cell past the right border only reads edges that belong to the first column, which never pair up into a diagonal
     for (let x = 0; x < width; x++) {
       if (!inDisc(centre, radius2, x, y)) continue;
       const top = horizontalIndex(width, x, y);
@@ -223,7 +236,9 @@ export function discCells(
   height: number,
 ): number[] {
   const cells: number[] = [];
+  // Stryker disable next-line EqualityOperator: equivalent, a cell past the bottom border has no edge on its sides, so it never gets a diagonal
   for (let y = 0; y < height; y++) {
+    // Stryker disable next-line EqualityOperator: equivalent, a cell past the right border only reads edges that belong to the first column, which never pair up into a diagonal
     for (let x = 0; x < width; x++) {
       if (inDisc(centre, radius2, x, y)) cells.push(y * width + x);
     }

@@ -411,6 +411,17 @@ describe('smoothLine', () => {
     expect(linePicture({ x: 1, y: 5 }, { x: 4, y: 2 })).toEqual(['       /', '     /', '   /']);
   });
 
+  it('names the direction of each diagonal', () => {
+    expect(smoothLine({ x: 1, y: 1 }, { x: 3, y: 3 }, 8, 8).diagonals).toEqual([
+      { cell: 9, diagonal: 'backslash' },
+      { cell: 18, diagonal: 'backslash' },
+    ]);
+    expect(smoothLine({ x: 1, y: 3 }, { x: 3, y: 1 }, 8, 8).diagonals).toEqual([
+      { cell: 17, diagonal: 'slash' },
+      { cell: 10, diagonal: 'slash' },
+    ]);
+  });
+
   it('is runs of edges joined by one diagonal at each step on a shallow slope', () => {
     expect(linePicture({ x: 0, y: 0 }, { x: 6, y: 2 })).toEqual([
       ' -',
