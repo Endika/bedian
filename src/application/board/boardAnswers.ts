@@ -20,6 +20,7 @@ import type {
   CopyAnswer,
   CreatedBoard,
   DoorAnswer,
+  EdgesAnswer,
   FogAnswer,
   MoveAnswer,
   PlaceManyAnswer,
@@ -109,6 +110,20 @@ export function fogAnswerFromJson(raw: unknown): FogAnswer | null {
 }
 
 export const doorAnswerFromJson = (raw: unknown): DoorAnswer | null => readOrNull(doorAnswer, raw);
+
+/** The answer of an edges change: the new version and how many edges changed. Other fields a newer function may add are ignored. */
+export function edgesAnswerFromJson(raw: unknown): EdgesAnswer | null {
+  const { version, changed } = (typeof raw === 'object' && raw !== null ? raw : {}) as {
+    version?: unknown;
+    changed?: unknown;
+  };
+  return Number.isInteger(version) &&
+    (version as number) >= 1 &&
+    Number.isInteger(changed) &&
+    (changed as number) >= 0
+    ? { version: version as number, changed: changed as number }
+    : null;
+}
 
 const viewAnswer = shape({
   version: integer,

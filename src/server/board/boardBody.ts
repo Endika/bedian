@@ -8,9 +8,12 @@ import {
 } from '../../domain/board/BoardToken';
 import { cleanBoardName } from '../../domain/board/boardName';
 import type { DoorAction } from '../../domain/board/doors';
+import type { EdgeChange } from '../../domain/board/edgeChanges';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import { MAX_FOG_CELLS } from '../../domain/board/fog/brush';
 import {
+  type DoorState,
+  type Edge,
   SIZE_CATEGORIES,
   type SizeCategory,
   TOKEN_SIDES,
@@ -386,4 +389,43 @@ export function parseFogBody(body: unknown): FogBody | null {
   }
   const read = readFogCells(cells);
   return read ? { boardId: boardId.toLowerCase(), version, cells: read, mode } : null;
+}
+
+/** The most edges one request may change: a stroke of walls across a whole map is far fewer. */
+export const MAX_EDGE_CHANGES = 200;
+
+export type EdgesBody = { boardId: string; version: number; changes: EdgeChange[] };
+
+const DOOR_STATES: readonly unknown[] = ['closed', 'open', 'locked'];
+const isDoorState = (value: unknown): value is DoorState => DOOR_STATES.includes(value);
+
+/** Reads what an edge is to become: a kind, and for a door or a secret door its state, which no other kind has. */
+function readEdgeKind(kind: unknown, state: unknown): Edge | null {
+  if (kind === 'door' || kind === 'secretDoor') return isDoorState(state) ? { kind, state } : null;
+  if (state !== undefined) return null;
+  return kind === 'none' || kind === 'wall' || kind === 'window' ? { kind } : null;
+}
+
+function readEdgeChange(value: unknown): EdgeChange | null {
+  if (!isRecord(value)) return null;
+  const edge = readEdge(value.edge);
+  const to = readEdgeKind(value.kind, value.state);
+  return edge && to ? { edge, to } : null;
+}
+
+/**
+ * Reads the body of an edges request, or returns null: from one change up to `MAX_EDGE_CHANGES`,
+ * each an edge address with a kind (`none`, `wall`, `window`, `door` or `secretDoor`) and, for the two
+ * doors, a state; an edge named twice refuses the whole request, as does a single change that is not valid.
+ */
+export function parseEdgesBody(body: unknown): EdgesBody | null {
+  if (!isRecord(body) || !isUuid(body.boardId) || !isVersion(body.version)) return null;
+  const { edges } = body;
+  if (!Array.isArray(edges) || edges.length < 1 || edges.length > MAX_EDGE_CHANGES) return null;
+  const changes = edges.map(readEdgeChange);
+  if (!changes.every((change): change is EdgeChange => change !== null)) return null;
+  const named = new Set(changes.map(({ edge }) => `${edge.axis}:${edge.index}`));
+  return named.size === changes.length
+    ? { boardId: body.boardId.toLowerCase(), version: body.version, changes }
+    : null;
 }

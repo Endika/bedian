@@ -4,6 +4,11 @@ export type Cell = { x: number; y: number };
 
 export const NO_EDGE: Edge = { kind: 'none' };
 
+const stateOf = (edge: Edge): string | null => ('state' in edge ? edge.state : null);
+
+export const sameEdge = (a: Edge, b: Edge): boolean =>
+  a.kind === b.kind && stateOf(a) === stateOf(b);
+
 /** Horizontal edges: `height + 1` rows of `width`; the edge at row `y` is the top of cell row `y`. */
 export const horizontalCount = (width: number, height: number): number => (height + 1) * width;
 

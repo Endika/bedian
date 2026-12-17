@@ -179,6 +179,33 @@ export function describeBoardGateway(name: string, make: BoardFactory): void {
       });
     });
 
+    test('the game master changes edges and the party sees them, a secret door as a wall; a player cannot', async () => {
+      const table = start(make);
+      const secret = { axis: 'vertical', index: verticalIndex(8, 4, 4) } as const;
+      const changes = [
+        { edge: DOOR, to: { kind: 'wall' } },
+        { edge: secret, to: { kind: 'secretDoor', state: 'closed' } },
+      ] as const;
+      expect(await table.as('u1').edges({ boardId: BOARD, version: 7, changes })).toStrictEqual({
+        ok: false,
+        error: 'board_not_found',
+      });
+      expect(await table.as('gm').edges({ boardId: BOARD, version: 7, changes })).toStrictEqual({
+        ok: true,
+        value: { version: 8, changed: 2 },
+      });
+      expect(await table.as('gm').edges({ boardId: BOARD, version: 7, changes })).toStrictEqual({
+        ok: false,
+        error: 'stale_version',
+      });
+      const asParty = await table.as('u1').viewAs({ boardId: BOARD, viewer: 'party' });
+      const asGm = await table.as('gm').viewAs({ boardId: BOARD, viewer: 'gm' });
+      if (!asParty.ok || !asGm.ok) throw new Error('the views must be there');
+      expect(edgeAt(asParty.value.map, DOOR)).toStrictEqual({ kind: 'wall' });
+      expect(edgeAt(asParty.value.map, secret)).toStrictEqual({ kind: 'wall' });
+      expect(edgeAt(asGm.value.map, secret)).toStrictEqual({ kind: 'secretDoor', state: 'closed' });
+    });
+
     test('the game master sees as the party, with the secret door as a wall, the fog and only shown tokens', async () => {
       const map = withEdge(
         { ...openMap(8, 8), fog: true },

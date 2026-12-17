@@ -4,6 +4,7 @@ import type { CopyError, CopyReply } from './copyHandler';
 import type { CreateError, CreateReply } from './createHandler';
 import type { DisguiseError, DisguiseReply } from './disguiseHandler';
 import type { DoorError, DoorReply } from './doorHandler';
+import type { EdgesError, EdgesReply } from './edgesHandler';
 import type { FogError, FogReply } from './fogHandler';
 import type { GoToMapError, GoToMapReply } from './goToMapHandler';
 import type { MoveError, MoveReply } from './moveHandler';
@@ -21,6 +22,7 @@ export type BoardHttpDeps = {
   authenticate(jwt: string): Promise<string | null>;
   move(userId: string, body: unknown): Promise<MoveReply>;
   door(userId: string, body: unknown): Promise<DoorReply>;
+  edges(userId: string, body: unknown): Promise<EdgesReply>;
   fog(userId: string, body: unknown): Promise<FogReply>;
   view(userId: string, body: unknown): Promise<ViewReply>;
   create(userId: string, body: unknown): Promise<CreateReply>;
@@ -44,6 +46,7 @@ export const MAX_BODY_BYTES = 16384;
 const STATUS: Record<
   | MoveError
   | DoorError
+  | EdgesError
   | FogError
   | ViewError
   | CreateError
@@ -101,6 +104,7 @@ const STATUS: Record<
 const ROUTES = [
   'move',
   'door',
+  'edges',
   'fog',
   'view-as',
   'create',
@@ -121,6 +125,7 @@ type Route = (typeof ROUTES)[number];
 const HANDLER_OF = {
   move: 'move',
   door: 'door',
+  edges: 'edges',
   fog: 'fog',
   'view-as': 'view',
   create: 'create',
@@ -143,7 +148,7 @@ const routeOf = (request: Request): Route | null => {
 };
 
 /**
- * Turns a request to `board/move`, `board/door`, `board/fog`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/activate`, `board/go-to-map` or `board/transfer` into a response. An error carries a short code, and
+ * Turns a request to `board/move`, `board/door`, `board/edges`, `board/fog`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/activate`, `board/go-to-map` or `board/transfer` into a response. An error carries a short code, and
  * a refused move also the rule it broke and the step: never a message, a table or a provider.
  */
 export function createBoardHttpHandler(deps: BoardHttpDeps) {

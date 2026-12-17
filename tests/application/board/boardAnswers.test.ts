@@ -5,6 +5,7 @@ import {
   copyAnswerFromJson,
   createdBoardFromJson,
   doorAnswerFromJson,
+  edgesAnswerFromJson,
   fogAnswerFromJson,
   moveAnswerFromJson,
   placeAnswerFromJson,
@@ -164,6 +165,34 @@ describe('fogAnswerFromJson', () => {
     ['a version as text', { version: '4' }],
   ])('refuses %s', (_, raw) => {
     expect(fogAnswerFromJson(raw)).toBeNull();
+  });
+});
+
+describe('edgesAnswerFromJson', () => {
+  test('reads the version and the count, and ignores what a newer function may add', () => {
+    expect(edgesAnswerFromJson({ version: 4, changed: 0 })).toStrictEqual({
+      version: 4,
+      changed: 0,
+    });
+    expect(edgesAnswerFromJson({ version: 1, changed: 3, extra: true })).toStrictEqual({
+      version: 1,
+      changed: 3,
+    });
+  });
+
+  test.each([
+    ['nothing', undefined],
+    ['null', null],
+    ['text', 'x'],
+    ['no version', { changed: 1 }],
+    ['no count', { version: 1 }],
+    ['a version with decimals', { version: 1.5, changed: 1 }],
+    ['a version of zero', { version: 0, changed: 1 }],
+    ['a count with decimals', { version: 1, changed: 0.5 }],
+    ['a negative count', { version: 1, changed: -1 }],
+    ['a count as text', { version: 1, changed: '1' }],
+  ])('refuses %s', (_, raw) => {
+    expect(edgesAnswerFromJson(raw)).toBeNull();
   });
 });
 
