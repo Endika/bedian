@@ -158,6 +158,7 @@ describe('toChatLines', () => {
     } as const;
     const [line] = toChatLines([event(1, sealed)], who, { [ID]: { total: 11, success: true } });
     expect(line).toMatchObject({
+      kind: 'roll',
       sealed: false,
       total: 11,
       success: true,
