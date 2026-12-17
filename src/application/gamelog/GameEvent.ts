@@ -23,7 +23,7 @@ export type EventVisibility = 'all' | 'gm' | 'person';
 type Open = { total: number; success: boolean | null };
 
 export type EventContent =
-  | { kind: 'message'; style: MessageStyle; text: string }
+  | { kind: 'message'; style: MessageStyle; text: string; tokenId?: string }
   | { kind: 'narration'; text: string; speaker: string | null }
   | {
       kind: 'roll';
@@ -103,12 +103,19 @@ const bounded =
     return text;
   };
 
+const spokenMessage = shape({ style, text: string, token_id: uuid });
+
 const speech = shape({ token_id: uuid, name: bounded(1, 80), text: bounded(1, 400) });
 
 const bareNarration = shape({ text: string });
 
 const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
-  message: (value) => ({ kind: 'message', ...message(value) }),
+  message: (value) => {
+    if (!isObject(value) || !Object.hasOwn(value, 'token_id'))
+      return { kind: 'message', ...message(value) };
+    const { token_id: tokenId, ...rest } = spokenMessage(value);
+    return { kind: 'message', ...rest, tokenId };
+  },
   narration: (value) =>
     isObject(value) && !Object.hasOwn(value, 'speaker')
       ? { kind: 'narration', ...bareNarration(value), speaker: null }

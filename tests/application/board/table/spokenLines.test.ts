@@ -57,6 +57,14 @@ describe('speechMessages', () => {
     ]);
   });
 
+  it('has the token a message names as its speaker', () => {
+    expect(
+      speechMessages([
+        event(4, { kind: 'message', style: 'speech', text: 'Hola', tokenId: 'pipo-2' }),
+      ]),
+    ).toEqual([{ key: 'event:4', speaker: { token: 'pipo-2' }, text: 'Hola' }]);
+  });
+
   it.each(['action', 'ooc'] as const)('leaves out a message of style %s', (style) => {
     expect(speechMessages([event(1, { kind: 'message', style, text: 'x' })])).toEqual([]);
   });
