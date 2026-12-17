@@ -376,3 +376,127 @@ describe('preparing the encounter', () => {
     ).toStrictEqual(['', '']);
   });
 });
+
+describe('the list of scenes', () => {
+  const openList = async (
+    t: Awaited<ReturnType<typeof table>>,
+    extra: Parameters<typeof renderApp>[1] = {},
+  ) => {
+    open(t, extra);
+    const scene = await bar();
+    fireEvent.click(scene.getByRole('button', { name: 'Escenas' }));
+    return within(await screen.findByRole('dialog', { name: 'Escenas de la campaña' }));
+  };
+
+  test('shows every scene in order with its summary, its places and the mark of the current one', async () => {
+    const withSummary = dossier({
+      scenes: [
+        { id: SCENE_1, title: 'La cripta', summary: 'Huele a humedad.', placeIds: [id(20)] },
+        { id: SCENE_2, title: 'El bosque', summary: '', placeIds: [id(21), id(22)] },
+        { id: SCENE_3, title: 'El puente', summary: '', placeIds: [] },
+      ],
+      places: [place(20, 'Cripta', MAP_A), place(21, 'Claro', MAP_B), place(22, 'Cueva', null)],
+    });
+    const list = await openList(await table('gm', withSummary));
+    const cards = list
+      .getAllByRole('listitem')
+      .filter((item) => item.classList.contains('scene-picker-card'));
+    expect(cards.map((card) => card.querySelector('h3')?.textContent)).toStrictEqual([
+      'Escena 1 La cripta',
+      'Escena 2 El bosque',
+      'Escena 3 El puente',
+    ]);
+    expect(list.getByText('Huele a humedad.')).toBeTruthy();
+    expect(list.getAllByText('El grupo está aquí')).toHaveLength(1);
+    expect(cards[0]?.getAttribute('data-current')).toBe('true');
+    expect(within(cards[1] as HTMLElement).getByText('Cueva')).toBeTruthy();
+  });
+
+  test('a place without a map says so and leads to the dossier; so does a scene with no place', async () => {
+    const list = await openList(await table('gm'));
+    const links = list.getAllByRole('link', { name: /dossier|dosier/i });
+    expect(links.length).toBeGreaterThan(0);
+    expect(links[0]?.getAttribute('href')).toMatch(/^\/bedian\/campanas\/[0-9a-f-]+\/dosier$/);
+    expect(list.getAllByText(/Sin mapa/).length).toBeGreaterThan(0);
+  });
+
+  test('a place the dossier names with no map in the library says so too', async () => {
+    const list = await openList(
+      await table(
+        'gm',
+        dossier({ places: [place(20, 'Cripta', null), place(21, 'Claro', MAP_B)] }),
+      ),
+    );
+    expect(list.getByText('Cripta')).toBeTruthy();
+    expect(list.getAllByText(/Sin mapa/).length).toBeGreaterThan(0);
+  });
+
+  test('takes the group to the place chosen, makes that scene the current one and closes', async () => {
+    const t = await table('gm');
+    open(t);
+    const scene = await bar();
+    fireEvent.click(scene.getByRole('button', { name: 'Escenas' }));
+    const list = within(await screen.findByRole('dialog', { name: 'Escenas de la campaña' }));
+    fireEvent.click(
+      list.getByRole('button', { name: /^Llevar al grupo aquí\s+a Claro, escena 2/ }),
+    );
+    expect(await scene.findByText(/el grupo ha llegado con ella/)).toBeTruthy();
+    expect(t.trips).toStrictEqual([MAP_B]);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(scene.getByText('Escena 2 de 3')).toBeTruthy();
+    const current = await t.dossiers.currentScene(t.world.campaignId);
+    expect(current.ok && current.value).toBe(SCENE_2);
+    expect(await screen.findByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
+  });
+
+  test('closes with its button or Escape, and the keyboard goes back to the button that opened it', async () => {
+    const list = await openList(await table('gm'));
+    const opener = screen.getByRole('button', { name: 'Escenas' });
+    fireEvent.click(list.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+    fireEvent.click(opener);
+    fireEvent.keyDown(await screen.findByRole('dialog'), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(opener);
+    fireEvent.keyDown(await screen.findByRole('dialog'), { key: 'a' });
+    expect(screen.queryByRole('dialog')).not.toBeNull();
+  });
+
+  test('moves the focus into the panel when it opens', async () => {
+    const list = await openList(await table('gm'));
+    expect(document.activeElement).toBe(list.getByRole('heading', { level: 2 }));
+  });
+
+  test('the pictures wait until they are on screen when the browser can tell', async () => {
+    const watched: Element[] = [];
+    const callbacks: ((entries: { isIntersecting: boolean }[]) => void)[] = [];
+    const seeIt = (entries: { isIntersecting: boolean }[]) => {
+      for (const callback of callbacks) callback(entries);
+    };
+    let disconnected = 0;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: typeof seeIt) {
+          callbacks.push(callback);
+        }
+        observe(element: Element) {
+          watched.push(element);
+        }
+        disconnect() {
+          disconnected += 1;
+        }
+      },
+    );
+    const list = await openList(await table('gm'));
+    expect(watched.length).toBe(2);
+    expect(list.queryByRole('img')).toBeNull();
+    act(() => seeIt([{ isIntersecting: false }]));
+    expect(list.queryByRole('img')).toBeNull();
+    act(() => seeIt([{ isIntersecting: true }]));
+    await waitFor(() => expect(list.getAllByRole('img')).toHaveLength(2));
+    expect(disconnected).toBeGreaterThan(0);
+    vi.unstubAllGlobals();
+  });
+});

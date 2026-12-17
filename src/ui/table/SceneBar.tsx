@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { BoardSummary } from '../../application/board/BoardGateway';
 import { prepareEncounter } from '../../application/campaign/play/prepareEncounter';
-import { type BarPlace, sceneBar } from '../../application/campaign/play/sceneBar';
+import {
+  type BarPlace,
+  type PickerScene,
+  sceneBar,
+  scenePicker,
+} from '../../application/campaign/play/sceneBar';
 import { monstersOrNone, placeEncounters, travel } from '../../application/campaign/play/travel';
 import type { GmMode } from '../../domain/campaign/tableSettings';
 import { focusField } from '../auth/focusField';
 import { useMapShelf } from '../campaign/dossier/useMapShelf';
 import { useLoad } from '../pages/compendium/useLoad';
 import { useServices } from '../services/ServicesProvider';
+import { ScenePicker } from './ScenePicker';
 import './sceneBar.css';
 
 export const NO_PLACES_MESSAGE =
@@ -42,6 +48,8 @@ export function SceneBar({ campaignId, gmMode, boards, onArrived }: Props) {
   const [moved, setMoved] = useState<{ id: string } | null>(null);
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState(false);
+  const [listing, setListing] = useState(false);
+  const listButton = useRef<HTMLButtonElement>(null);
   const running = useRef(false);
   const menu = useRef<HTMLDetailsElement>(null);
   const [focus, setFocus] = useState<{ id: string } | null>(null);
@@ -76,22 +84,29 @@ export function SceneBar({ campaignId, gmMode, boards, onArrived }: Props) {
     setFocus({ id: other });
   };
 
-  const go = (place: BarPlace) =>
+  const closeList = () => {
+    setListing(false);
+    listButton.current?.focus();
+  };
+
+  const go = (scene: { id: string }, place: BarPlace) =>
     exclusive(async () => {
       (menu.current as HTMLDetailsElement).open = false;
+      setListing(false);
+      setOpen(scene.id);
       setMessage('');
       const outcome = await travel(
         { board, dossiers },
         campaignId,
         {
-          sceneId: bar.id,
+          sceneId: scene.id,
           mapId: place.mapId,
           placeName: place.name,
           encounters: place.encounters,
         },
         { gmMode, monsters: gmMode === 'ia' ? await monstersOrNone(compendium) : [] },
       );
-      if (outcome.noted) setMoved({ id: bar.id });
+      if (outcome.noted) setMoved({ id: scene.id });
       setMessage(outcome.message);
       if (outcome.arrival) onArrived(outcome.arrival.boardId);
     });
@@ -139,6 +154,15 @@ export function SceneBar({ campaignId, gmMode, boards, onArrived }: Props) {
         >
           Siguiente
         </button>
+        <button
+          ref={listButton}
+          type="button"
+          class="button button-quiet"
+          aria-expanded={listing}
+          onClick={() => setListing(!listing)}
+        >
+          Escenas
+        </button>
         <details class="scene-bar-menu" ref={menu}>
           <summary class="button button-quiet">Ir a lugar…</summary>
           {bar.places.length === 0 ? (
@@ -147,7 +171,7 @@ export function SceneBar({ campaignId, gmMode, boards, onArrived }: Props) {
             <ul>
               {bar.places.map((place) => (
                 <li key={place.id}>
-                  <button type="button" disabled={pending} onClick={() => void go(place)}>
+                  <button type="button" disabled={pending} onClick={() => void go(bar, place)}>
                     {place.name}
                   </button>
                 </li>
@@ -175,6 +199,15 @@ export function SceneBar({ campaignId, gmMode, boards, onArrived }: Props) {
       <p class="form-note scene-bar-message" role="status">
         {message}
       </p>
+      {listing ? (
+        <ScenePicker
+          campaignId={campaignId}
+          scenes={scenePicker(state.data.dossier, library.shelf.maps, currentId)}
+          busy={pending}
+          onGo={(scene: PickerScene, place) => void go(scene, place)}
+          onClose={closeList}
+        />
+      ) : null}
     </section>
   );
 }

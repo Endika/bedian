@@ -29,6 +29,57 @@ export type SceneBar = {
   encounters: BarPlace['encounters'];
 };
 
+/** A place of a scene as the picker lists it: `mapId` is null when the place has no map in the library. */
+export type PickerPlace = BarPlace | (Omit<BarPlace, 'mapId'> & { mapId: null });
+
+export type PickerScene = {
+  id: string;
+  number: number;
+  title: string;
+  summary: string;
+  /** The group is in this scene. */
+  current: boolean;
+  places: PickerPlace[];
+};
+
+/** The places a scene names that the dossier still has, each with the map it has in the library, if any. */
+function placesOf(
+  dossier: Dossier,
+  placeIds: readonly string[],
+  number: number,
+  owned: readonly MapSummary[],
+): PickerPlace[] {
+  return placeIds.flatMap((placeId): PickerPlace[] => {
+    const place = dossier.places.find((candidate) => candidate.id === placeId);
+    if (!place) return [];
+    const encounters = dossier.encounters.filter(
+      (encounter) => encounter.placeId === place.id && encounter.foeList.length > 0,
+    );
+    const name = place.name || sceneLabel(number);
+    const mapId =
+      place.mapId !== null && owned.some((map) => map.id === place.mapId) ? place.mapId : null;
+    return [{ id: place.id, name, mapId, encounters }];
+  });
+}
+
+const isLinked = (place: PickerPlace): place is BarPlace => place.mapId !== null;
+
+/** Every scene of the dossier in its order, with its places, for the game master to choose where to take the group. */
+export function scenePicker(
+  dossier: Dossier,
+  owned: readonly MapSummary[],
+  currentId: string | null,
+): PickerScene[] {
+  return dossier.scenes.map((scene, index) => ({
+    id: scene.id,
+    number: index + 1,
+    title: scene.title,
+    summary: scene.summary,
+    current: scene.id === currentId,
+    places: placesOf(dossier, scene.placeIds, index + 1, owned),
+  }));
+}
+
 /**
  * The bar for the scene `openId`, or else the one the group is in, or else the first; none when the dossier has
  * no scenes. `activeMapId` is the map the board of the table was made from.
@@ -47,24 +98,11 @@ export function sceneBar(
       ? found
       : Math.max(
           0,
-          scenes.findIndex((s) => s.id === currentId),
+          scenes.findIndex((scene) => scene.id === currentId),
         );
   const scene = scenes[position];
   if (!scene) return null;
-  const places = scene.placeIds.flatMap((placeId): BarPlace[] => {
-    const place = dossier.places.find((candidate) => candidate.id === placeId);
-    if (!place?.mapId || !owned.some((map) => map.id === place.mapId)) return [];
-    return [
-      {
-        id: place.id,
-        name: place.name || sceneLabel(position + 1),
-        mapId: place.mapId,
-        encounters: dossier.encounters.filter(
-          (encounter) => encounter.placeId === place.id && encounter.foeList.length > 0,
-        ),
-      },
-    ];
-  });
+  const places = placesOf(dossier, scene.placeIds, position + 1, owned).filter(isLinked);
   const here = scene.id === currentId;
   const at = places.find((place) => place.mapId === activeMapId) ?? null;
   return {
