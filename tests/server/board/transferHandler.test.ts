@@ -42,9 +42,10 @@ type World = {
   write?: TransferResult;
 };
 
-function stores(world: World, written: Transfer[]) {
+function stores(world: World, written: Transfer[], loads: string[]) {
   return {
     async load(boardId: string) {
+      loads.push(boardId);
       return world.boards?.find((board) => board.id === boardId) ?? null;
     },
     async transferTokens(transfer: Transfer): Promise<TransferResult> {
@@ -56,10 +57,11 @@ function stores(world: World, written: Transfer[]) {
 
 function setup(world: World) {
   const written: Transfer[] = [];
+  const loads: string[] = [];
   const asked: [string, string][] = [];
   let lights = 0;
   const handle = createTransferHandler({
-    store: stores(world, written) as never,
+    store: stores(world, written, loads) as never,
     roles: { roleOf: async () => (world.role === undefined ? 'gm' : world.role) },
     parties: {
       holdingParty: async (campaign, except) => {
@@ -72,6 +74,7 @@ function setup(world: World) {
   });
   return {
     written,
+    loads,
     asked,
     run: (body: unknown = { boardId: TO, version: 4 }) => handle('gm', body),
   };
@@ -104,7 +107,7 @@ const origin = (overrides: Partial<LoadedBoard> = {}) =>
 
 describe('taking the party to another board', () => {
   test('moves every token of the party, keeping them whole, around the centre of the new map', async () => {
-    const { run, written, asked } = setup({ boards: [origin(), loaded(TO)] });
+    const { run, written, asked, loads } = setup({ boards: [origin(), loaded(TO)] });
     expect(await run()).toStrictEqual({
       ok: true,
       fromBoardId: FROM,
@@ -113,8 +116,10 @@ describe('taking the party to another board', () => {
       version: 5,
     });
     expect(asked).toStrictEqual([[CAMPAIGN, TO]]);
+    expect(loads).toStrictEqual([TO, FROM]);
     expect(written).toHaveLength(1);
     const [transfer] = written as [Transfer];
+    expect(transfer.from.sight.seen).toStrictEqual([id(3)]);
     expect(transfer.from).toMatchObject({ boardId: FROM, version: 4, whole: null });
     expect(transfer.to).toMatchObject({ boardId: TO, version: 4, whole: null });
     expect(transfer.moves).toStrictEqual([
@@ -162,6 +167,12 @@ describe('taking the party to another board', () => {
     const { run, written } = setup(world);
     expect(await run()).toStrictEqual({ ok: false, error: 'no_party' });
     expect(written).toStrictEqual([]);
+  });
+
+  test('loads no board when none holds the party', async () => {
+    const { run, loads } = setup({ holding: [], boards: [origin(), loaded(TO)] });
+    await run();
+    expect(loads).toStrictEqual([TO]);
   });
 
   test('takes the party from the board that was touched last, whatever the table plays on', async () => {
@@ -343,6 +354,42 @@ describe('taking the party to another board', () => {
       });
     },
   );
+
+  test('takes the party from a named board that holds a character with no owner', async () => {
+    const named = loaded(OTHER, {
+      tokens: [boardToken({ id: id(9), x: 0, y: 0, ownerId: null, characterId: 'ch9' })],
+    });
+    const { run } = setup({ boards: [origin(), named, loaded(TO)] });
+    expect(await run({ boardId: TO, version: 4, fromBoardId: OTHER })).toMatchObject({
+      ok: true,
+      fromBoardId: OTHER,
+      moved: 1,
+    });
+  });
+
+  test('takes the party from a named board that mixes real party tokens and placeholders', async () => {
+    const named = loaded(OTHER, {
+      tokens: [
+        boardToken({ id: id(8), x: 0, y: 0, ownerId: null }),
+        boardToken({ id: id(9), x: 1, y: 0, ownerId: 'u9' }),
+      ],
+    });
+    const { run } = setup({ boards: [origin(), named, loaded(TO)] });
+    expect(await run({ boardId: TO, version: 4, fromBoardId: OTHER })).toMatchObject({
+      ok: true,
+      fromBoardId: OTHER,
+      moved: 2,
+    });
+  });
+
+  test('never takes the party from the new board itself, even if named and holding real tokens', async () => {
+    const target = loaded(TO, { tokens: [boardToken({ id: id(9), x: 0, y: 0, ownerId: 'u9' })] });
+    const { run } = setup({ boards: [origin(), target] });
+    expect(await run({ boardId: TO, version: 4, fromBoardId: TO })).toMatchObject({
+      ok: true,
+      fromBoardId: FROM,
+    });
+  });
 
   test('says how many other boards still hold some of the party', async () => {
     const { run } = setup({

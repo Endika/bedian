@@ -134,6 +134,12 @@ describe('taking the table to a board of the campaign', () => {
     expect(same.board.transfer).toHaveBeenCalledWith(TO, 7, undefined);
   });
 
+  test('does not name a board of origin when none of the boards is active', async () => {
+    const idle = setup({ listed: { ok: true, value: [{ id: FROM, active: false }] } });
+    await idle.toBoard();
+    expect(idle.board.transfer).toHaveBeenCalledWith(TO, 7, undefined);
+  });
+
   test('does nothing more when the board cannot be activated', async () => {
     const { board, toBoard } = setup({ activated: fail('board_not_found') });
     expect(await toBoard()).toStrictEqual({
