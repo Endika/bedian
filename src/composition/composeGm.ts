@@ -103,6 +103,8 @@ export type GmCompositionDeps = {
   allowedOrigin: string;
   /** How long a step of the round belongs to whoever took it, before it counts as lost. */
   leaseSeconds: number;
+  /** False when no model is wired (the game master is the unavailable one), so the round is never tried. */
+  modelConfigured: boolean;
 };
 
 /** The only tools a companion is offered: the rest are the game master's. */
@@ -208,6 +210,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     companion: companionDeps,
     clock: { now: () => new Date() },
     leaseSeconds: deps.leaseSeconds,
+    modelConfigured: deps.modelConfigured,
     log: deps.log,
   });
   const dossier = createDossierHandler({

@@ -64,6 +64,7 @@ function setup(options: Setup = {}) {
     },
     allowedOrigin: ORIGIN,
     leaseSeconds: 150,
+    modelConfigured: true,
   };
   const handle = composeGm(deps);
   const post = (body: unknown, token: string | null = JWT) =>

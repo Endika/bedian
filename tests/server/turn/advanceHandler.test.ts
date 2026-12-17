@@ -87,6 +87,7 @@ type Options = {
   spent?: number;
   sceneThrows?: boolean;
   boardGone?: boolean;
+  modelConfigured?: boolean;
 };
 
 const say = (text: string) => [{ kind: 'narration', text }];
@@ -218,6 +219,7 @@ function setup(options: Options = {}) {
     },
     clock: common.clock,
     leaseSeconds: 150,
+    modelConfigured: options.modelConfigured ?? true,
     log: common.log,
   };
   return {
@@ -535,6 +537,30 @@ describe('a step that fails', () => {
     expect(turns.failed).toStrictEqual([]);
     expect(turns.finished[0]?.events).toStrictEqual([]);
   });
+
+  test.each([
+    ['the game master', undefined],
+    ['a companion', companionClaim],
+  ])(
+    'fails %s without a retry and without asking anything when no model is wired',
+    async (_name, claim) => {
+      const { handler, turns, requests, roundLog, gmLoads, companionLoads } = setup({
+        modelConfigured: false,
+        ...(claim ? { claim } : {}),
+        after: players,
+      });
+      expect(await handler('u1', body)).toStrictEqual({
+        ok: true,
+        ran: claim ? 'companion' : 'gm',
+        next: 'idle',
+      });
+      expect(turns.failed).toStrictEqual([
+        { campaignId: CAMPAIGN, leaseId: LEASE, error: 'not_configured', retryable: false },
+      ]);
+      expect(turns.finished).toStrictEqual([]);
+      expect([requests, roundLog.queries, gmLoads, companionLoads]).toStrictEqual([[], [], [], []]);
+    },
+  );
 
   test('turns a throw of the scene into an unavailable that may be tried again, and logs it', async () => {
     const { handler, turns, logs } = setup({ sceneThrows: true });
