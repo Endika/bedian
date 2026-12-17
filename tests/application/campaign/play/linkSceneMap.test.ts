@@ -21,7 +21,9 @@ test('puts the map on the place the scene goes to and changes nothing else', () 
 test('leaves the other places as they are', () => {
   const other = { id: id(20), name: 'Otro', description: '', secret: '', mapId: id(91) };
   const before = { ...withPlace(), places: [...withPlace().places, other] };
-  expect(linkSceneMap(before, id(1), id(2), id(90)).places[1]).toStrictEqual(other);
+  const after = linkSceneMap(before, id(1), id(2), id(90));
+  expect(after.places).toStrictEqual([{ ...before.places[0], mapId: id(90) }, other]);
+  expect(after.scenes).toStrictEqual(before.scenes);
 });
 
 test('gives a scene with no place one named after it, with the map', () => {
