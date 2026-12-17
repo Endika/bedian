@@ -29,6 +29,7 @@ import { useRefreshWhileVisible } from '../board/useRefreshWhileVisible';
 import { useSeats } from '../board/useSeats';
 import { useSandbox } from '../campaign/useSandbox';
 import { ChatPanel } from '../chat/ChatPanel';
+import { useGameLog } from '../chat/useGameLog';
 import { CopilotPanel } from '../copilot/CopilotPanel';
 import { NarrationLog } from '../copilot/NarrationLog';
 import { DiceTray } from '../dice/DiceTray';
@@ -62,6 +63,7 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   const [gmMode, setGmMode] = useState<GmMode | null>(null);
   const [distanceUnit, setDistanceUnit] = useState<DistanceUnit>(DEFAULT_DISTANCE_UNIT);
   const [turns, setTurns] = useState(0);
+  const record = useGameLog(campaignId);
   const isGm = role === 'gm';
   const [phase, setPhase] = useState<Phase>('idle');
   const phaseRef = useRef(phase);
@@ -329,8 +331,8 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
           onShown={setBoardShown}
         />
       </section>
-      <ChatPanel campaignId={campaignId} userId={userId} whoOf={whoOfActor} />
-      <NarrationLog campaignId={campaignId} isGm={isGm} />
+      <ChatPanel campaignId={campaignId} log={record} userId={userId} whoOf={whoOfActor} />
+      <NarrationLog campaignId={campaignId} isGm={isGm} recorded={record.events} />
       {isGm && gmMode === 'copiloto' ? <CopilotPanel campaignId={campaignId} /> : null}
       <details class="table-dice" open={!isGm}>
         <summary>Dados y tiradas</summary>

@@ -16,11 +16,13 @@ import {
   type MessageStyle,
 } from '../../domain/gamelog/message';
 import { useServices } from '../services/ServicesProvider';
-import { useGameLog } from './useGameLog';
+import type { GameLogView } from './useGameLog';
 import './chat.css';
 
 type Props = {
   campaignId: string;
+  /** The record the chat shows and writes to, held by the table. */
+  log: GameLogView;
   userId: string;
   /** The name to show for whoever wrote or did something. */
   whoOf: (actor: GameActor) => string;
@@ -100,11 +102,11 @@ function Line({ line }: { line: ChatLine }) {
 /** The chat of the table: what each person does, says or comments, and the rolls, in order. */
 export function ChatPanel({
   campaignId,
+  log,
   userId,
   whoOf,
   newKey = () => crypto.randomUUID(),
 }: Props) {
-  const log = useGameLog(campaignId);
   const { dice } = useServices();
   const [secrets, setSecrets] = useState<Readonly<Record<string, Opened>>>({});
   const asked = useRef(new Set<string>());
