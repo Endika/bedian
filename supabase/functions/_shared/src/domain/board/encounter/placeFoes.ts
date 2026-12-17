@@ -27,6 +27,7 @@ export const PARTY_CLEARANCE = 3;
 const STANDABLE: ReadonlySet<Terrain> = new Set(['normal', 'difficult']);
 
 const squash = (text: string): string =>
+  // Stryker disable next-line MethodExpression: equivalent, both names are folded the same way, so upper or lower case compare alike
   text
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
@@ -68,7 +69,8 @@ const key = (map: GridMap, x: number, y: number): number => y * map.width + x;
  * both they gather round the middle of that space, the biggest first, never on a wall, a diagonal wall,
  * impassable or watery ground, nor on a token of the board or a foe placed before. They keep
  * `PARTY_CLEARANCE` cells from the party where there is room to, and stand nearer when there is not.
- * What finds no room is returned in `left`, never dropped.
+ * What finds no room is returned in `left`, never dropped. Ties keep the order of the scan, so the foes
+ * asked first and the cell nearest the top left corner come first (the sort is stable).
  */
 export function placeFoes(
   map: GridMap,
@@ -90,14 +92,13 @@ export function placeFoes(
   const middle = middleOf(map, room);
   const order = wanted
     .map((foe, index) => ({ foe, index }))
-    .sort(
-      (a, b) => FOOTPRINT_OF[b.foe.category] - FOOTPRINT_OF[a.foe.category] || a.index - b.index,
-    );
+    .sort((a, b) => FOOTPRINT_OF[b.foe.category] - FOOTPRINT_OF[a.foe.category]);
 
   const placed = new Map<number, PlacedFoe>();
   for (const { foe, index } of order) {
     const size = FOOTPRINT_OF[foe.category];
     const fits: { x: number; y: number; far: boolean; distance: number }[] = [];
+    // Stryker disable next-line ArithmeticOperator: equivalent, a square below the map has no ground under it, so it is never open
     for (let y = 0; y + size <= map.height; y++) {
       for (let x = 0; x + size <= map.width; x++) {
         const covered = footprintCells({ x, y, size });
@@ -112,9 +113,7 @@ export function placeFoes(
         });
       }
     }
-    const best = fits.sort(
-      (a, b) => Number(b.far) - Number(a.far) || a.distance - b.distance || a.y - b.y || a.x - b.x,
-    )[0];
+    const best = fits.sort((a, b) => Number(b.far) - Number(a.far) || a.distance - b.distance)[0];
     if (!best) continue;
     for (const cell of footprintCells({ x: best.x, y: best.y, size })) {
       taken.add(key(map, cell.x, cell.y));

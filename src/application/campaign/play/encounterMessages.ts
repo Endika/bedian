@@ -6,7 +6,7 @@ export const ENCOUNTER_NOT_HERE_MESSAGE =
   'La mesa no está en el tablero de este lugar: lleva primero al grupo aquí.';
 
 const join = (parts: readonly string[]): string =>
-  parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} y ${parts.at(-1)}`;
+  [parts.slice(0, -1).join(', '), parts.at(-1)].filter(Boolean).join(' y ');
 
 /** `2 × Gul y 1 × Sombra`: how many of each name, in the order the names first come. */
 function tally(names: readonly string[]): string {

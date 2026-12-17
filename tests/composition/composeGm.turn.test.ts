@@ -55,11 +55,12 @@ const answer = (over: Record<string, unknown>): GameMasterResult => ({
   },
 });
 
-function fakeAdmin(profileId: string) {
+function fakeAdmin(profileId: string, hiddenFoe = false) {
   const tables: string[] = [];
   const rolls: Record<string, unknown>[] = [];
   const hidden: { roll: Record<string, unknown>; secret: Record<string, unknown> }[] = [];
   const moves: Record<string, unknown>[] = [];
+  const patches: Record<string, unknown>[] = [];
   const events: Record<string, unknown>[] = [];
   const done = <T>(data: T) => Promise.resolve({ data, error: null });
   const row = {
@@ -83,8 +84,8 @@ function fakeAdmin(profileId: string) {
     label: 'Ogro',
     speed_feet: 30,
     light: null,
-    visible_to_party: true,
-    hidden: false,
+    visible_to_party: !hiddenFoe,
+    hidden: hiddenFoe,
   };
   const query = (maybe: unknown, inner?: () => unknown) => {
     const chain: Record<string, unknown> = {
@@ -121,6 +122,10 @@ function fakeAdmin(profileId: string) {
         moves.push(args);
         return done(5);
       }
+      if (fn === 'board_apply_patch') {
+        patches.push(args);
+        return done(5);
+      }
       if (fn === 'append_game_event') {
         events.push(args);
         return done({ seq: events.length });
@@ -135,12 +140,18 @@ function fakeAdmin(profileId: string) {
     rolls,
     hidden,
     moves,
+    patches,
     events,
   };
 }
 
-function setup(options: { profile?: string; steps: GameMasterResult[]; ledgerFails?: boolean }) {
-  const world = fakeAdmin(options.profile ?? 'srd-5.2');
+function setup(options: {
+  profile?: string;
+  steps: GameMasterResult[];
+  ledgerFails?: boolean;
+  hiddenFoe?: boolean;
+}) {
+  const world = fakeAdmin(options.profile ?? 'srd-5.2', options.hiddenFoe);
   const requests: GameMasterRequest[] = [];
   const spent: Parameters<SpendReserver['reserve']>[0][] = [];
   const inserted: NewAiCall[] = [];
@@ -269,6 +280,27 @@ describe('a whole turn through the composition', () => {
       p_version: 4,
     });
     expect(tables.filter((table) => table === 'boards')).toHaveLength(3);
+  });
+
+  test('shows a hidden foe through the patch handler and saves it', async () => {
+    const { play, patches } = setup({
+      hiddenFoe: true,
+      steps: [
+        answer({ toolCalls: [{ id: 'v', name: 'reveal', arguments: { tokenId: TOKEN } }] }),
+        answer({}),
+      ],
+    });
+    const { response } = await play();
+    expect((await response.json()).tools).toStrictEqual([
+      { id: 'v', name: 'reveal', ok: true, data: { version: 5 } },
+    ]);
+    expect(patches).toHaveLength(1);
+    expect(patches[0]).toMatchObject({
+      p_board_id: BOARD,
+      p_token_id: TOKEN,
+      p_hidden: false,
+      p_version: 4,
+    });
   });
 
   test('stops at a profile it has no rules for, before the move handler is reached', async () => {

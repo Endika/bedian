@@ -115,6 +115,11 @@ describe('placing the foes of an encounter', () => {
     expect(at(placeFoes(map, [], [foe('A')], 'sala del  trono'))).toStrictEqual(['A@1,1']);
   });
 
+  test('does not take a room for a place whose words are split elsewhere', () => {
+    const map = room(openMap(11, 9), 'Torre alta', [[0, 0]]);
+    expect(at(placeFoes(map, [], [foe('A')], 'Torreal ta'))).toStrictEqual(['A@5,4']);
+  });
+
   test('does not take a room with no name for the place with none', () => {
     const map = room(openMap(11, 9), '', [[0, 0]]);
     expect(at(placeFoes(map, [], [foe('A')], ''))).toStrictEqual(['A@5,4']);
@@ -291,6 +296,16 @@ describe('placing the foes of an encounter', () => {
     expect(at(placeFoes(column, [standing(5, 4, 1, 'party')], foes.slice(0, 3), ''))).toStrictEqual(
       ['A@5,0', 'B@5,8', 'C@5,3'],
     );
+  });
+
+  test('counts a big foe as near the party when any cell of it is near', () => {
+    const cells = [2, 3, 4, 9, 10].flatMap((x): [number, number][] => [
+      [x, 0],
+      [x, 1],
+    ]);
+    const map = room(openMap(12, 2), 'Sala', cells);
+    const plan = placeFoes(map, [standing(0, 0, 1, 'party')], [foe('A', 'large')], 'Sala');
+    expect(at(plan)).toStrictEqual(['A@9,0']);
   });
 
   test('does not take a foe for the party', () => {
