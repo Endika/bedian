@@ -41,6 +41,13 @@ const PATHS: Record<EditorIconName, ComponentChildren> = {
       <path d="M3.5 20.5h17" />
     </>
   ),
+  shape: (
+    <>
+      <path d="M3.5 20.5 12 12" />
+      <path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" />
+      <circle cx="14.5" cy="9.5" r="1.2" />
+    </>
+  ),
   eraser: <path d="m15 4 5.5 5.5L11 19H6l-3-3ZM8.5 10.5l6 6M11 19h10" />,
   terrain: <path d="m2.5 19 6.5-10 4 5.5 2.5-3 6 7.5ZM7 19l3-4.5M14.5 19l2-2.6" />,
   floor: <path d="M3.5 3.5h7v7h-7ZM13.5 3.5h7v7h-7ZM3.5 13.5h7v7h-7ZM13.5 13.5h7v7h-7Z" />,

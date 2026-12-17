@@ -66,6 +66,7 @@ export const TOOL_KEYS: Readonly<Record<string, ToolId>> = {
   p: 'door',
   v: 'window',
   s: 'secretDoor',
+  o: 'shape',
   g: 'eraser',
   t: 'terrain',
   u: 'floor',
@@ -94,6 +95,9 @@ export function sideAddress(width: number, cell: Cell, side: Side): EdgeAddress 
       return { axis: 'vertical', index: verticalIndex(width, cell.x + 1, cell.y) };
   }
 }
+
+export const SHAPE_KEYBOARD_MESSAGE =
+  'Las formas se trazan arrastrando sobre el plano; con el teclado, usa muros y Mayús con una flecha.';
 
 const place = (cell: Cell): string => `columna ${cell.x + 1}, fila ${cell.y + 1}`;
 
@@ -142,6 +146,11 @@ export function pressKey(state: EditorState, input: KeyInput, newId: () => strin
       handled: true,
       message: describeCell(map, next, EDITOR_DISTANCE_UNIT),
     };
+  }
+
+  const acts = arrow !== undefined || input.key === ' ' || input.key === 'Enter';
+  if (acts && settings.tool === 'shape') {
+    return { ...idle, handled: true, message: SHAPE_KEYBOARD_MESSAGE };
   }
 
   if (arrow) {

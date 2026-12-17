@@ -26,11 +26,15 @@ const GROUPS: readonly { title: string; shortcuts: readonly Shortcut[] }[] = [
     shortcuts: TOOL_ORDER.map((tool) => ({ keys: [[LETTER_OF[tool]]], does: TOOL_LABELS[tool] })),
   },
   {
-    title: 'Muros, puertas y ventanas',
+    title: 'Muros, puertas, ventanas y formas',
     shortcuts: [
       {
         keys: [['Mayús', 'flecha']],
         does: 'Pone la herramienta en ese lado de la casilla del cursor: arriba es el norte, a la derecha el este.',
+      },
+      {
+        keys: [['Arrastrar']],
+        does: 'Con Formas, traza la línea, el círculo, el arco o el relleno con el puntero o el dedo; con el teclado, usa muros.',
       },
     ],
   },

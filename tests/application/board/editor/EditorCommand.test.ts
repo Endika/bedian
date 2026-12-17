@@ -12,7 +12,9 @@ import {
   moveLight,
   moveToken,
   paintEdge,
+  paintEdges,
   paintTerrain,
+  paintTerrainCells,
   placeLight,
   placementProblem,
   placeToken,
@@ -57,6 +59,55 @@ describe('blankMap', () => {
     expect(map.edges.vertical).toHaveLength(verticalCount(7, 9));
     expect(map.terrain.every((cell) => cell === 'normal')).toBe(true);
     expect(map.edges.horizontal.every((edge) => edge === NO_EDGE)).toBe(true);
+  });
+});
+
+describe('paintEdges', () => {
+  const map = blankMap(5, 5);
+  const addresses = [
+    { axis: 'horizontal', index: 7 },
+    { axis: 'vertical', index: 4 },
+    { axis: 'vertical', index: 5 },
+  ] as const;
+
+  test('lays the edge on every address, as one new map, leaving the first one alone', () => {
+    const next = paintEdges(map, addresses, wall);
+    expect(at(next, 'horizontal', 7)).toEqual(wall);
+    expect(at(next, 'vertical', 4)).toEqual(wall);
+    expect(at(next, 'vertical', 5)).toEqual(wall);
+    expect(next.edges.horizontal.filter((e) => e !== NO_EDGE)).toHaveLength(1);
+    expect(next.edges.vertical.filter((e) => e !== NO_EDGE)).toHaveLength(2);
+    expect(map.edges.vertical[4]).toBe(NO_EDGE);
+  });
+
+  test('is the same map when every address already has the edge, or there are none', () => {
+    const laid = paintEdges(map, addresses, wall);
+    expect(paintEdges(laid, addresses, wall)).toBe(laid);
+    expect(paintEdges(map, [], wall)).toBe(map);
+  });
+
+  test('changes the addresses that differ and leaves the ones that match', () => {
+    const laid = paintEdges(map, addresses.slice(0, 1), wall);
+    const next = paintEdges(laid, addresses, wall);
+    expect(next).not.toBe(laid);
+    expect(at(next, 'vertical', 5)).toEqual(wall);
+  });
+});
+
+describe('paintTerrainCells', () => {
+  const map = blankMap(4, 4);
+
+  test('puts the terrain on the cells and nowhere else', () => {
+    const next = paintTerrainCells(map, [0, 5, 15], 'impassable');
+    expect(next.terrain.flatMap((t, i) => (t === 'impassable' ? [i] : []))).toEqual([0, 5, 15]);
+    expect(map.terrain.every((t) => t === 'normal')).toBe(true);
+  });
+
+  test('is the same map when nothing changes', () => {
+    const next = paintTerrainCells(map, [1, 2], 'water');
+    expect(paintTerrainCells(next, [1, 2], 'water')).toBe(next);
+    expect(paintTerrainCells(map, [], 'water')).toBe(map);
+    expect(paintTerrainCells(next, [1, 3], 'water')).not.toBe(next);
   });
 });
 

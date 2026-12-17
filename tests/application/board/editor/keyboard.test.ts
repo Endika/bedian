@@ -12,6 +12,7 @@ import {
   type EditorState,
   type KeyInput,
   pressKey as pressKeyWith,
+  SHAPE_KEYBOARD_MESSAGE,
   shortcutOf,
   sideAddress,
   TOOL_KEYS,
@@ -377,6 +378,28 @@ describe('the floor tool by keyboard', () => {
   });
 });
 
+describe('the shape tool has no keyboard way to draw', () => {
+  test.each([
+    ['ArrowUp', { shift: true }],
+    [' ', {}],
+    ['Enter', {}],
+  ])('%s says so and changes nothing', (name, extra) => {
+    const outcome = pressKey(state({ x: 2, y: 2 }, { tool: 'shape' }), key(name, extra));
+    expect(outcome.handled).toBe(true);
+    expect(outcome.message).toBe(SHAPE_KEYBOARD_MESSAGE);
+    expect(outcome.map).toBe(BLANK);
+  });
+
+  test('a plain arrow still moves the cursor', () => {
+    const outcome = pressKey(state({ x: 2, y: 2 }, { tool: 'shape' }), key('ArrowUp'));
+    expect(outcome.cursor).toEqual({ x: 2, y: 1 });
+  });
+
+  test('other keys fall through to the tool letters', () => {
+    expect(pressKey(state({ x: 2, y: 2 }, { tool: 'shape' }), key('m')).settings.tool).toBe('wall');
+  });
+});
+
 describe('letters', () => {
   test('choose a tool, in either case', () => {
     expect(TOOL_KEYS).toEqual({
@@ -388,6 +411,7 @@ describe('letters', () => {
       p: 'door',
       v: 'window',
       s: 'secretDoor',
+      o: 'shape',
       g: 'eraser',
       t: 'terrain',
       u: 'floor',

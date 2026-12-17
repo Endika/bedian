@@ -187,7 +187,7 @@ export function createRenderer(make: MakeSurface): Renderer {
         Math.ceil(still.width * pixelRatio),
         Math.ceil(still.height * pixelRatio),
       );
-      const edgeFocus = isEdgeTool(input.overlay.tool);
+      const edgeFocus = isEdgeTool(input.overlay.tool) || input.overlay.tool === 'shape';
       const next = staticLayerKey({ ...input, edgeFocus }, plan);
       const refresh = cache === before ? refreshOf(key, next) : ({ kind: 'all' } as const);
       const far =

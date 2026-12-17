@@ -13,6 +13,7 @@ import { EditorIcon } from '../icons';
 import { AmbienceTool } from './AmbienceTool';
 import { FloorTool } from './FloorTool';
 import { LightTool } from './LightTool';
+import { ShapeTool } from './ShapeTool';
 import { TokenTool } from './TokenTool';
 import { ZoneTool } from './ZoneTool';
 
@@ -26,6 +27,8 @@ const TOOL_HINTS: Readonly<Record<ToolId, string>> = {
   door: EDGE_HINT,
   window: EDGE_HINT,
   secretDoor: EDGE_HINT,
+  shape:
+    'Arrastra para trazar una línea entre dos esquinas; con círculo, arco o relleno, pulsa en el centro y arrastra hasta el radio.',
   eraser: 'Arrastra sobre muros, puertas y ventanas para quitarlos.',
   terrain: 'Toca o arrastra por las casillas para pintar el terreno elegido.',
   floor:
@@ -42,6 +45,7 @@ const TOOL_HINT_ID = 'map-tool-hint';
 const WITH_OPTIONS: ReadonlySet<ToolId> = new Set([
   'door',
   'secretDoor',
+  'shape',
   'terrain',
   'floor',
   'zone',
@@ -154,6 +158,7 @@ export function ToolPalette({ settings, activeZone, onChange, onNewZone }: Props
               </fieldset>
             </>
           ) : null}
+          {tool === 'shape' ? <ShapeTool settings={settings} onChange={onChange} /> : null}
           {tool === 'floor' ? <FloorTool settings={settings} onChange={onChange} /> : null}
           {tool === 'zone' ? (
             <ZoneTool

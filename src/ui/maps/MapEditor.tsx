@@ -40,6 +40,7 @@ import {
 } from '../../application/board/editor/entities';
 import { pressKey, shortcutOf } from '../../application/board/editor/keyboard';
 import { type EditorStart, loadEditor } from '../../application/board/editor/loadEditor';
+import { drawShape } from '../../application/board/editor/shapes';
 import {
   cellsAlong,
   dominantAxis,
@@ -392,7 +393,33 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
     setStroke(current.map);
   };
 
+  const shapeStroke = (current: Stroke, point: Point) => {
+    const outcome = drawShape(current.base, settings, current.origin, point, cellPx);
+    current.map = outcome.map;
+    current.message = outcome.message;
+    current.last = point;
+    setStroke(outcome.map);
+  };
+
   const strokeStart = (point: Point) => {
+    if (settings.tool === 'shape') {
+      live.current = {
+        base: present,
+        map: present,
+        origin: point,
+        last: point,
+        axis: null,
+        run: [],
+        selection: null,
+        grab: null,
+        message: null,
+        pickMessage: null,
+        before: null,
+        tapCell: null,
+      };
+      shapeStroke(live.current, point);
+      return;
+    }
     if (isEntityTool(settings.tool)) {
       entityStart(point);
       return;
@@ -432,6 +459,10 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
   const strokeMove = (point: Point) => {
     const current = live.current;
     if (!current) return;
+    if (settings.tool === 'shape') {
+      shapeStroke(current, point);
+      return;
+    }
     if (isEntityTool(settings.tool)) {
       entityMove(current, point);
       return;

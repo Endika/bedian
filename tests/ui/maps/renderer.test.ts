@@ -114,6 +114,18 @@ describe('the cache of the still layers', () => {
     expect(renderer.stats()).toEqual({ whole: 3, part: 0 });
   });
 
+  test('the shape tool brings the walls forward like the edge tools do', () => {
+    const { renderer } = setup();
+    const ctx = recordingContext();
+    const walled = paintEdge(map, { axis: 'vertical', index: 1 }, { kind: 'wall' });
+    const tool = (id: 'select' | 'wall' | 'shape') =>
+      input({ map: walled, overlay: { ...input().overlay, tool: id } });
+    renderer.render(ctx, tool('select'));
+    renderer.render(ctx, tool('shape'));
+    renderer.render(ctx, tool('wall'));
+    expect(renderer.stats()).toEqual({ whole: 2, part: 0 });
+  });
+
   test('a big map caches the window, drawn where the map sits and copied at the corner, kept while panning', () => {
     const { made, renderer } = setup();
     const ctx = recordingContext();

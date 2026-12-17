@@ -44,6 +44,19 @@ export function paintEdge(map: GridMap, address: EdgeAddress, edge: Edge): GridM
   return { ...map, edges: { ...map.edges, [address.axis]: next } };
 }
 
+/** The map with `edge` on every border of `addresses`, which lie inside it; the same map when none of them changes. */
+export function paintEdges(map: GridMap, addresses: readonly EdgeAddress[], edge: Edge): GridMap {
+  const next = { horizontal: map.edges.horizontal.slice(), vertical: map.edges.vertical.slice() };
+  let changed = false;
+  for (const { axis, index } of addresses) {
+    if (!sameEdge(next[axis][index] as Edge, edge)) {
+      next[axis][index] = edge;
+      changed = true;
+    }
+  }
+  return changed ? { ...map, edges: next } : map;
+}
+
 export const eraseEdge = (map: GridMap, address: EdgeAddress): GridMap =>
   paintEdge(map, address, NO_EDGE);
 
@@ -69,6 +82,23 @@ export function paintTerrain(
         next[y * width + x] = terrain;
         changed = true;
       }
+    }
+  }
+  return changed ? { ...map, terrain: next } : map;
+}
+
+/** The map with `terrain` on the cells at `cells` (indices inside the map); the same map when none of them changes. */
+export function paintTerrainCells(
+  map: GridMap,
+  cells: readonly number[],
+  terrain: Terrain,
+): GridMap {
+  const next = map.terrain.slice();
+  let changed = false;
+  for (const cell of cells) {
+    if (next[cell] !== terrain) {
+      next[cell] = terrain;
+      changed = true;
     }
   }
   return changed ? { ...map, terrain: next } : map;
