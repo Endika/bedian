@@ -56,6 +56,7 @@ export async function makeNewTokens(
       copyOf: null,
       cover: null,
       visibleToParty: false,
+      hpState: null,
     });
   }
   return { ok: true, tokens: made };

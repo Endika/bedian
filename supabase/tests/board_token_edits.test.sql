@@ -204,16 +204,16 @@ select ok(
        'public.board_lock_at(uuid, int)'::regprocedure,
        'public.board_apply_place_many(uuid, int, jsonb, text, uuid[])'::regprocedure,
        'public.board_apply_remove(uuid, uuid, int, jsonb, int, text, uuid[])'::regprocedure,
-       'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[])'::regprocedure)),
+       'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int)'::regprocedure)),
   'they run as their owner with an empty search path'
 );
 select ok(
   has_function_privilege('service_role', 'public.board_apply_place_many(uuid, int, jsonb, text, uuid[])', 'execute')
     and has_function_privilege('service_role', 'public.board_apply_remove(uuid, uuid, int, jsonb, int, text, uuid[])', 'execute')
-    and has_function_privilege('service_role', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[])', 'execute')
+    and has_function_privilege('service_role', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int)', 'execute')
     and not has_function_privilege('authenticated', 'public.board_lock_at(uuid, int)', 'execute')
     and not has_function_privilege('anon', 'public.board_apply_place_many(uuid, int, jsonb, text, uuid[])', 'execute')
-    and not has_function_privilege('authenticated', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[])', 'execute'),
+    and not has_function_privilege('authenticated', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int)', 'execute'),
   'only the service role calls the writes, and no signed-in person the lock they share'
 );
 

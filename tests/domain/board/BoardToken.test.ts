@@ -56,6 +56,59 @@ describe('shownToPlayers', () => {
   test('never tells what creature a token is: a disguise would give it away', () => {
     expect(shownToPlayers(boardToken({ monsterId: 'giant-spider' })).monsterId).toBeNull();
   });
+
+  describe('hit points', () => {
+    test('the party is told the numbers and no state', () => {
+      const shown = shownToPlayers(
+        boardToken({ side: 'party', hpCurrent: 3, hpMax: 12, hpState: 'bloodied' }),
+      );
+      expect(shown).toMatchObject({ hpCurrent: 3, hpMax: 12, hpState: null });
+    });
+
+    test.each(['foe', 'neutral', 'ambient'] as const)(
+      'a %s is told only its state, never the numbers',
+      (side) => {
+        const shown = shownToPlayers(boardToken({ side, hpCurrent: 3, hpMax: 12 }));
+        expect(shown).toMatchObject({ hpCurrent: null, hpMax: null, hpState: 'bloodied' });
+      },
+    );
+
+    test.each([
+      [12, 12, 'unhurt'],
+      [7, 12, 'hurt'],
+      [6, 12, 'bloodied'],
+      [0, 12, 'down'],
+    ] as const)('a foe at %i of %i is %s', (hpCurrent, hpMax, state) => {
+      expect(shownToPlayers(boardToken({ side: 'foe', hpCurrent, hpMax })).hpState).toBe(state);
+    });
+
+    test('a token with none is told none, and a half-known one as well', () => {
+      expect(shownToPlayers(boardToken({ side: 'foe' }))).toMatchObject({
+        hpCurrent: null,
+        hpMax: null,
+        hpState: null,
+      });
+      expect(shownToPlayers(boardToken({ side: 'foe', hpCurrent: 3 })).hpState).toBeNull();
+      expect(shownToPlayers(boardToken({ side: 'foe', hpMax: 3 })).hpState).toBeNull();
+      expect(shownToPlayers(boardToken({ side: 'party' }))).toMatchObject({
+        hpCurrent: null,
+        hpMax: null,
+        hpState: null,
+      });
+    });
+
+    test('a foe in disguise as a neutral is still told only a state', () => {
+      const shown = shownToPlayers(
+        boardToken({
+          side: 'foe',
+          cover: { label: 'Posadero', side: 'neutral' },
+          hpCurrent: 5,
+          hpMax: 5,
+        }),
+      );
+      expect(shown).toMatchObject({ side: 'neutral', hpCurrent: null, hpState: 'unhurt' });
+    });
+  });
 });
 
 describe('isMonsterId', () => {

@@ -33,7 +33,7 @@ const WRITE_ERRORS = {
 } as const satisfies Record<WriteFailure, PatchError>;
 
 /**
- * Hides, shows, renames, changes the side or the owner of a token for the game master of its campaign.
+ * Hides, shows, renames, changes the side, the owner or the hit points of a token for the game master of its campaign.
  * Only a token of the party has an owner, who must be a player of the campaign, so one that leaves the
  * party loses it and none can be given to another; and a token of the party is never hidden, as players
  * always see it. A token with copies, or a copy, is not changed (`token_linked`): a difference
@@ -77,12 +77,15 @@ export function createPatchHandler({ store, roles, visionFor }: PatchHandlerDeps
       label: request.label ?? current.label,
       ownerId: side === 'party' ? kept : null,
       ambientScript: side === 'ambient' ? current.ambientScript : null,
+      ...request.hp,
     };
     const same =
       changed.side === current.side &&
       changed.hidden === current.hidden &&
       changed.label === current.label &&
-      changed.ownerId === current.ownerId;
+      changed.ownerId === current.ownerId &&
+      changed.hpCurrent === current.hpCurrent &&
+      changed.hpMax === current.hpMax;
     if (same) return { ok: true, version: board.version, tokens: board.tokens };
     const linked =
       current.copyOf !== null || board.tokens.some((token) => token.copyOf === current.id);

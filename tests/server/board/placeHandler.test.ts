@@ -64,7 +64,16 @@ describe('placing a token', () => {
       light: null,
       visibleToParty: true,
       hidden: true,
+      hpCurrent: null,
+      hpMax: null,
+      hpState: null,
     });
+  });
+
+  test('keeps the hit points it is asked to give the token, and none when it is asked for none', async () => {
+    const { store, place } = setup();
+    await place('gm', { hp: { current: 7, max: 11 } });
+    expect(store.board.tokens.at(-1)).toMatchObject({ hpCurrent: 7, hpMax: 11 });
   });
 
   test('the answer holds every token of the board, hidden ones too, the new one among them', async () => {
@@ -351,6 +360,9 @@ describe('placing a character of the cast', () => {
       light: null,
       visibleToParty: false,
       hidden: false,
+      hpCurrent: null,
+      hpMax: null,
+      hpState: null,
     });
   });
 

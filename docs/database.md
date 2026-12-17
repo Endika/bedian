@@ -261,6 +261,14 @@ companion acts once in the order of its seat, and the table is back with the pla
   character), a light, `visible_to_party` and `hidden`. The game master reads all of them. A player reads the party, the scenery that is not
   hidden, and a foe or a neutral only when the party sees it and it is not hidden. Nobody who is signed
   in inserts, updates or deletes: the `board` function does, with the service role. At most 300 per board. A token outlives the account of its owner (`owner_id` goes to null).
+- `tokens.hp_current` and `hp_max` are the hit points of a token, null for one with none to count: the
+  maximum is 1 to 9999, what is left is -9999 up to the maximum, and both are null or neither is
+  (`tokens_hp_max_range`, `tokens_hp_current_range`, `tokens_hp_together`). Players do not hold a grant
+  on either column, so the numbers of a foe never reach them through PostgREST: the `board` function
+  tells them the numbers of the party and only a state of anyone else (`hpStateOf`, in
+  `src/domain/board/hitPoints.ts`). `board_create` and `board_apply_place_many` take them from the tokens
+  they are given; `board_apply_patch` takes `p_hp_current` and `p_hp_max` and writes what it is told,
+  so a caller that leaves them out takes them away.
 - `public.token_secrets(token_id, copy_of)` keeps what only the server and the game master's tools know of a
   token. Row level security is on and no role of the web holds a grant: not even the game master reads it
   through PostgREST, only the `board` function (service role), which reads it with the token (`token_secrets!token_secrets_token_id_fkey`). `copy_of` names the token

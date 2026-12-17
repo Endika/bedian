@@ -498,3 +498,37 @@ describe('wentToMapFromJson', () => {
     expect(wentToMapFromJson(raw)).toBeNull();
   });
 });
+
+describe('a token with hit points', () => {
+  test('is read with the numbers of the party, or with the state of anyone else', () => {
+    const ally = boardToken({ hpCurrent: -2, hpMax: 9 });
+    const orc = boardToken({ id: 'orc', hpState: 'hurt' });
+    expect(tokensAnswerFromJson({ version: 3, tokens: [ally, orc] })?.tokens).toStrictEqual([
+      ally,
+      orc,
+    ]);
+  });
+
+  test('is read from a function that does not know hit points yet, as none', () => {
+    const { hpCurrent: _c, hpMax: _m, hpState: _s, ...old } = boardToken();
+    expect(tokensAnswerFromJson({ version: 3, tokens: [old] })?.tokens).toStrictEqual([
+      boardToken(),
+    ]);
+  });
+
+  test.each([
+    ['of a text', { hpCurrent: '3' }],
+    ['of a fraction', { hpMax: 2.5 }],
+    ['of a state that is unknown', { hpState: 'dead' }],
+    ['of a state as a number', { hpState: 1 }],
+  ])('is refused with hit points %s', (_, over) => {
+    expect(tokensAnswerFromJson({ version: 3, tokens: [{ ...boardToken(), ...over }] })).toBeNull();
+  });
+
+  test.each(['unhurt', 'hurt', 'bloodied', 'down'] as const)('reads the state %s', (hpState) => {
+    expect(
+      tokensAnswerFromJson({ version: 3, tokens: [{ ...boardToken(), hpState }] })?.tokens[0]
+        ?.hpState,
+    ).toBe(hpState);
+  });
+});

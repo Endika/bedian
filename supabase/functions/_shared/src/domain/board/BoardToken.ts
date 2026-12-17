@@ -1,6 +1,7 @@
 // Generated from src/domain/board/BoardToken.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Allegiance } from '../mechanics/MovementPolicy.ts';
 import type { MapToken, SizeCategory, TokenSide } from './GridMap.ts';
+import { type HpState, hpStateOf } from './hitPoints.ts';
 
 /** The most tokens a board holds, as the database allows. */
 export const MAX_BOARD_TOKENS = 300;
@@ -51,6 +52,12 @@ export type BoardToken = {
   /** Whether the party currently sees it; the server decides, never the client. */
   visibleToParty: boolean;
   hidden: boolean;
+  /** What is left of its hit points, or null when it has none to count. Players read it only for the party. */
+  hpCurrent: number | null;
+  /** The most hit points it can have; null exactly when `hpCurrent` is. Players read it only for the party. */
+  hpMax: number | null;
+  /** How hurt it looks, which is all players are told of anyone but the party; null for everyone else and when it has no hit points. */
+  hpState: HpState | null;
   /**
    * The token this one is an illusory copy of. Only the game master and the server know it: players
    * are told `null` of every token (`shownToPlayers`), so a copy reads like the real one.
@@ -72,13 +79,25 @@ export const shownFace = (token: BoardToken): { label: string; side: TokenSide }
 export const looksForParty = (token: BoardToken): boolean =>
   token.side === 'party' && token.copyOf === null;
 
+const shownHitPoints = (token: BoardToken): Pick<BoardToken, 'hpCurrent' | 'hpMax' | 'hpState'> => {
+  const { hpCurrent, hpMax } = token;
+  if (token.side === 'party') return { hpCurrent, hpMax, hpState: null };
+  return {
+    hpCurrent: null,
+    hpMax: null,
+    hpState: hpCurrent === null || hpMax === null ? null : hpStateOf(hpCurrent, hpMax),
+  };
+};
+
 /**
  * The token as a player may read it: nothing that tells a copy from the token it copies, nor what
  * creature it is (a disguise would give it away), and the face of the cover where the token wears one.
+ * Its hit points are numbers for the party and only a state for anyone else.
  */
 export const shownToPlayers = (token: BoardToken): BoardToken => ({
   ...token,
   ...shownFace(token),
+  ...shownHitPoints(token),
   copyOf: null,
   cover: null,
   monsterId: null,

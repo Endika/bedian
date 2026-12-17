@@ -36,6 +36,8 @@ const scenery = {
   speedFeet: 0,
   hidden: false,
   ownerId: null,
+  hpCurrent: null,
+  hpMax: null,
 };
 
 describe('the tokens a game master asks for', () => {

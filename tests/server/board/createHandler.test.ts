@@ -232,6 +232,9 @@ describe('making a board from a map', () => {
         light: null,
         visibleToParty: true,
         hidden: true,
+        hpCurrent: null,
+        hpMax: null,
+        hpState: null,
       },
       {
         id: id(2),
@@ -252,6 +255,9 @@ describe('making a board from a map', () => {
         light: null,
         visibleToParty: false,
         hidden: false,
+        hpCurrent: null,
+        hpMax: null,
+        hpState: null,
       },
     ]);
   });

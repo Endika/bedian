@@ -153,6 +153,21 @@ describe('tokensFor', () => {
     expect(tokensFor('gm', [copy])[0]?.copyOf).toBe('seen');
   });
 
+  test('a player gets the numbers of the party and only the state of a foe, and the game master gets the numbers of all', () => {
+    const mixed = [
+      boardToken({ id: 'ally', side: 'party', hpCurrent: 4, hpMax: 9 }),
+      boardToken({ id: 'orc', side: 'foe', visibleToParty: true, hpCurrent: 4, hpMax: 9 }),
+    ];
+    expect(tokensFor('player', mixed)).toMatchObject([
+      { id: 'ally', hpCurrent: 4, hpMax: 9, hpState: null },
+      { id: 'orc', hpCurrent: null, hpMax: null, hpState: 'bloodied' },
+    ]);
+    expect(tokensFor('gm', mixed)).toMatchObject([
+      { id: 'ally', hpCurrent: 4, hpMax: 9, hpState: null },
+      { id: 'orc', hpCurrent: 4, hpMax: 9, hpState: null },
+    ]);
+  });
+
   test('a player gets them in order of id, whatever order they were placed in', () => {
     const placed = ['c', 'a', 'b'].map((id) => boardToken({ id, side: 'party' }));
     expect(tokensFor('player', placed).map((token) => token.id)).toEqual(['a', 'b', 'c']);

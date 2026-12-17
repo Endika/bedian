@@ -48,3 +48,29 @@ describe('the creature of a token', () => {
     expect(disguised).toMatchObject({ monsterId: 'doppelganger', label: 'Doppelganger' });
   });
 });
+
+describe('the hit points of a token', () => {
+  test('are read from its row, and the state is left for the projection to say', () => {
+    expect(toToken(row({ hp_current: 4, hp_max: 11 }))).toMatchObject({
+      hpCurrent: 4,
+      hpMax: 11,
+      hpState: null,
+    });
+    expect(toToken(row({ hp_current: null, hp_max: null }))).toMatchObject({
+      hpCurrent: null,
+      hpMax: null,
+    });
+  });
+
+  test('are none in a row of a database that has no such columns yet', () => {
+    expect(toToken(row())).toMatchObject({ hpCurrent: null, hpMax: null, hpState: null });
+  });
+
+  test('are written to its row, and a token with none writes none', () => {
+    expect(toTokenRow(boardToken({ hpCurrent: -2, hpMax: 9 }))).toMatchObject({
+      hp_current: -2,
+      hp_max: 9,
+    });
+    expect(toTokenRow(boardToken())).toMatchObject({ hp_current: null, hp_max: null });
+  });
+});
