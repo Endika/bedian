@@ -42,7 +42,12 @@ export function Privacy() {
         como el fondo de un mapa, tu navegador las recodifica antes de enviarlas (así no llevan los
         datos de la cámara ni la ubicación) y se guardan como ficheros privados: los ves tú y, si
         los usas en una mesa, quienes participan en ella. La lista de tus ficheros se incluye en tu
-        descarga.
+        descarga. Lo que ocurre en una mesa se anota en el registro de la partida: tus mensajes del
+        chat (lo que hace tu personaje, lo que dice y tus comentarios fuera de personaje), con la
+        fecha y quién los escribió. Lo ven quienes participan en la mesa, o solo el máster o la
+        persona a quien va dirigido cuando así se indica; nadie lo modifica y se descarga en tu
+        archivo, con lo que escribiste o se te dirigió a ti. Se borra con la campaña o con tu
+        cuenta.
       </p>
 
       <h2>Para qué los usamos</h2>
@@ -78,15 +83,15 @@ export function Privacy() {
       <h2>Cuánto tiempo los guardamos</h2>
       <p>
         Mientras tengas la cuenta. Al borrarla se eliminan al instante tu cuenta, tu perfil, tus
-        personajes, tus mapas, tus campañas y tus tiradas; los registros técnicos de seguridad del
-        proveedor (IP y fecha de acceso) se borran solos pasado un tiempo limitado. Tus ficheros se
-        borran del almacén antes que la cuenta.
+        personajes, tus mapas, tus campañas y tus tiradas, con los mensajes de la mesa; los
+        registros técnicos de seguridad del proveedor (IP y fecha de acceso) se borran solos pasado
+        un tiempo limitado. Tus ficheros se borran del almacén antes que la cuenta.
       </p>
 
       <h2>Tus derechos</h2>
       <p>
-        Puedes borrar y descargar tus datos, personajes, mapas, campañas y tiradas incluidos, desde
-        «<a href={withBase('/cuenta')}>Mi cuenta</a>
+        Puedes borrar y descargar tus datos, personajes, mapas, campañas y tiradas incluidos
+        (también los mensajes de la mesa), desde «<a href={withBase('/cuenta')}>Mi cuenta</a>
         », donde también cambias tu nombre visible. Para cualquier otra petición, como la limitación
         del tratamiento o la oposición a él, escribe a <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
         También puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).

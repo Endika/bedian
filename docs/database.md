@@ -151,6 +151,30 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
 - Known gap: on `/mesa` the person is always a gm (it is their sandbox); reading the role of a shared
   table, and the log of other people's rolls, come with the campaign screens and realtime.
 
+## The record of the game
+
+- `public.game_events` is the append-only record of a table (F1): `(campaign_id, seq)` is the key and
+  `seq` grows by one per campaign with no gaps (`public.game_event_counters`, taken under an advisory lock).
+  Each row has an `actor_kind` (`person`, `ai_gm` or `companion`, with `actor_user_id` or `actor_seat_id`),
+  a `kind`, a `visibility` (`all`, `gm`, or `person` with an `audience_user_id`), a `body` and an optional
+  `request_key` (`unique (campaign_id, request_key)`, so a retry gives back the first event, and only to
+  the same actor and kind: anyone else gets `42501`). The key is the server's: `authenticated` cannot
+  read that column. A reveal has no key; one `roll_revealed` per roll is kept by a unique index.
+- The kinds today are `message` (`{style: action|speech|ooc, text}`), `narration`, `roll` and
+  `roll_revealed`. `public.game_event_body_ok` checks the body of each kind in a table constraint; a new
+  kind comes with its own migration.
+- Nobody writes from the browser: `authenticated` has `select` on the columns but `request_key`. The Edge Function calls
+  `public.append_game_event` with the service role, which checks the actor and the addressee are members,
+  allows 30 messages a minute and 1 000 a day per person (`53400`, `BD002`) and 200 000 events per
+  campaign (`54000`).
+- The trigger `game_events_append_only` refuses every update, truncate and direct delete, the service
+  role included; a row goes only once its campaign, its author's account or its addressee's account no longer exists.
+- A member reads what is for everyone, what they wrote, what is addressed to them and, if they run the
+  table, what is for the gms. `public.export_game_events()` gives the caller their own and the ones
+  addressed to them for the export of their data.
+- Rolls, `table_narrations` and the companions' chronicle are not migrated: they keep being read from
+  their own tables, and only new events land here.
+
 ## Boards
 
 - `public.campaigns.active_board_id` is the board the group plays on. A composite foreign key

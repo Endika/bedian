@@ -57,6 +57,7 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
     dossier: makeDossier(),
   };
   const copilot = { proposals: [{ id: 'p1' }], narrations: [{ id: 'n1' }] };
+  const event = { campaign_id: 'c1', seq: 1, kind: 'message' };
   const secret = { rollId: 'r1', salt: 'ab' } as never;
   const file = {
     id: 'f1',
@@ -79,6 +80,7 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
       [secret],
       [file],
       copilot,
+      [event],
     ),
   ).toBe(
     JSON.stringify(
@@ -93,14 +95,15 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
         rollSecrets: [secret],
         assets: [file],
         copilot,
+        gameEvents: [event],
       },
       null,
       2,
     ),
   );
   expect(
-    serializeOwnData(data, [], [], [], [], [], [], [], [], { proposals: [], narrations: [] }),
+    serializeOwnData(data, [], [], [], [], [], [], [], [], { proposals: [], narrations: [] }, []),
   ).toBe(
-    '{\n  "userId": "u1",\n  "email": "a@b",\n  "displayName": "ana",\n  "createdAt": "2026-12-11",\n  "dieColor": "azure",\n  "characters": [],\n  "campaigns": [],\n  "seats": [],\n  "dossiers": [],\n  "maps": [],\n  "rolls": [],\n  "rollSecrets": [],\n  "assets": [],\n  "copilot": {\n    "proposals": [],\n    "narrations": []\n  }\n}',
+    '{\n  "userId": "u1",\n  "email": "a@b",\n  "displayName": "ana",\n  "createdAt": "2026-12-11",\n  "dieColor": "azure",\n  "characters": [],\n  "campaigns": [],\n  "seats": [],\n  "dossiers": [],\n  "maps": [],\n  "rolls": [],\n  "rollSecrets": [],\n  "assets": [],\n  "copilot": {\n    "proposals": [],\n    "narrations": []\n  },\n  "gameEvents": []\n}',
   );
 });

@@ -22,6 +22,7 @@ import { createSupabaseCompanionWriter } from '../infrastructure/supabase/supaba
 import { createSupabaseCopilot } from '../infrastructure/supabase/supabaseCopilot';
 import { createSupabaseDice } from '../infrastructure/supabase/supabaseDice';
 import { createSupabaseDossiers } from '../infrastructure/supabase/supabaseDossiers';
+import { createSupabaseGameLog } from '../infrastructure/supabase/supabaseGameLog';
 import { createSupabaseGm, type SupabaseGmApi } from '../infrastructure/supabase/supabaseGm';
 import { createSupabaseMaps } from '../infrastructure/supabase/supabaseMaps';
 import { createSupabaseSeats } from '../infrastructure/supabase/supabaseSeats';
@@ -36,6 +37,7 @@ import {
   createUnconfiguredCopilot,
   createUnconfiguredDice,
   createUnconfiguredDossiers,
+  createUnconfiguredGameLog,
   createUnconfiguredGm,
   createUnconfiguredMaps,
   createUnconfiguredSeats,
@@ -75,6 +77,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       dossiers: createUnconfiguredDossiers(),
       maps: createUnconfiguredMaps(),
       dice: createUnconfiguredDice(),
+      gameLog: createUnconfiguredGameLog(),
       board: createUnconfiguredBoard(),
       ambient,
       movement,
@@ -101,6 +104,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
     dossiers: createSupabaseDossiers(apis.dossiers),
     maps: createSupabaseMaps(apis.maps),
     dice: createSupabaseDice(apis.dice),
+    gameLog: createSupabaseGameLog(apis.gameLog),
     board: createSupabaseBoard(apis.board),
     ambient,
     movement,

@@ -14,6 +14,7 @@ import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
 import { createFakeCopilot } from '../../fakes/fakeCopilot';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { createFakeDossierStore } from '../../fakes/fakeDossiers';
+import { createFakeGameLog } from '../../fakes/fakeGameLog';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { renderApp } from '../renderApp';
 import { ME, seatsWorld } from '../seatsWorld';
@@ -230,6 +231,7 @@ describe('download my data', () => {
       rollSecrets: [],
       assets: [],
       copilot: { proposals: [], narrations: [] },
+      gameEvents: [],
     });
     expect(revoked).toStrictEqual(['blob:fake']);
   });
@@ -414,6 +416,30 @@ describe('download my data', () => {
     expect(file.copilot.proposals.map((item: { id: string }) => item.id)).toStrictEqual(['p2']);
     expect(file.copilot.narrations.map((item: { id: string }) => item.id)).toStrictEqual(['n1']);
   });
+
+  test('includes the events of the record of the game', async () => {
+    const gameLog = createFakeGameLog();
+    gameLog.mine.push({ campaign_id: 'k1', seq: 3, kind: 'message' });
+    renderApp('/bedian/cuenta', { ...(await seatsWorld()).props, gameLog });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    await waitFor(() => expect(downloads.length).toBe(1));
+    const file = JSON.parse((await created[0]?.text()) ?? '');
+    expect(file.gameEvents).toStrictEqual([{ campaign_id: 'k1', seq: 3, kind: 'message' }]);
+  });
+
+  test.each([
+    ['network', /cuervos mensajeros/],
+    ['unknown', /algo ha fallado/],
+  ] as const)(
+    'does not download a partial file when the record of the game cannot be read (%s)',
+    async (error, message) => {
+      const gameLog = { exportMine: async () => ({ ok: false, error }) as const };
+      renderApp('/bedian/cuenta', { ...(await seatsWorld()).props, gameLog });
+      fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+      expect(await screen.findByText(message)).toBeTruthy();
+      expect(downloads).toStrictEqual([]);
+    },
+  );
 
   test.each([
     ['network', /cuervos mensajeros/],

@@ -12,6 +12,7 @@ import type { CampaignWriter } from '../application/campaign/dossier/CampaignWri
 import type { DossierRepository } from '../application/campaign/dossier/DossierRepository';
 import type { CharacterRepository } from '../application/character/CharacterRepository';
 import type { DiceGateway } from '../application/dice/DiceGateway';
+import type { GameLogGateway } from '../application/gamelog/GameLogGateway';
 
 function noop(): void {}
 
@@ -115,6 +116,12 @@ export function createUnconfiguredDice(): DiceGateway {
     tableDieColors: async () => UNAVAILABLE,
     exportMine: async () => UNAVAILABLE,
     exportSecretsMine: async () => UNAVAILABLE,
+  };
+}
+
+export function createUnconfiguredGameLog(): GameLogGateway {
+  return {
+    exportMine: async () => UNAVAILABLE,
   };
 }
 

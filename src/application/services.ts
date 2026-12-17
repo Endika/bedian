@@ -19,6 +19,7 @@ import type { ProfileSource } from './character/wizard/ProfileSource';
 import type { RandomSource } from './character/wizard/RandomSource';
 import type { CompendiumRepository } from './compendium/CompendiumRepository';
 import type { DiceGateway } from './dice/DiceGateway';
+import type { GameLogGateway } from './gamelog/GameLogGateway';
 
 export type Features = { accounts: boolean; googleSignIn: boolean };
 
@@ -35,6 +36,8 @@ export type Services = {
   companions: CompanionWriter;
   maps: MapRepository;
   dice: DiceGateway;
+  /** The record of the game: what happened at a table, in order. */
+  gameLog: GameLogGateway;
   board: BoardGateway;
   /** The background characters the game master places on the board. */
   ambient: AmbientLibrary;

@@ -11,6 +11,7 @@ import {
   createUnconfiguredCopilot,
   createUnconfiguredDice,
   createUnconfiguredDossiers,
+  createUnconfiguredGameLog,
   createUnconfiguredGm,
   createUnconfiguredMaps,
   createUnconfiguredSeats,
@@ -89,6 +90,13 @@ test('the dice adapter answers network to everything', async () => {
   expect(await dice.tableDieColors('c')).toStrictEqual(network);
   expect(await dice.exportMine()).toStrictEqual(network);
   expect(await dice.exportSecretsMine()).toStrictEqual(network);
+});
+
+test('the game log adapter answers network to everything', async () => {
+  expect(await createUnconfiguredGameLog().exportMine()).toStrictEqual({
+    ok: false,
+    error: 'network',
+  });
 });
 
 test('the copilot adapter has no AI, and answers network to the rest', async () => {
