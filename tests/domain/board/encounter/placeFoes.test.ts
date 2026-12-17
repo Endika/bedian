@@ -263,6 +263,11 @@ describe('placing the foes of an encounter', () => {
     expect(PARTY_CLEARANCE).toBe(3);
   });
 
+  test('keeps away from each member of the party, not only from where they all are', () => {
+    const party = [standing(5, 4, 1, 'party'), standing(0, 8, 1, 'party')];
+    expect(at(placeFoes(openMap(11, 9), party, [foe('A')], ''))).toStrictEqual(['A@5,0']);
+  });
+
   test('keeps away from every cell of a big party token', () => {
     const plan = placeFoes(openMap(11, 9), [standing(4, 3, 2, 'party')], [foe('A')], '');
     const [placed] = plan.placed;
