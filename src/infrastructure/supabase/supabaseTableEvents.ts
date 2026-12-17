@@ -38,9 +38,8 @@ function noticeOf({ new: row }: ChangePayload): TableNotice | null {
     case 'seats':
     case 'narrations':
       return { kind: row.kind };
-    default:
-      return null;
   }
+  return null;
 }
 
 type Listener = {

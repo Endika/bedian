@@ -25,6 +25,8 @@ describe('movesBoard', () => {
     expect(movesBoard(moved('b', 9), 'a', 4)).toBe(false);
     expect(movesBoard({ kind: 'boards' }, 'a', 4)).toBe(false);
     expect(movesBoard({ kind: 'rolls' }, 'a', 4)).toBe(false);
+    const stray = { kind: 'rolls', boardId: 'a', version: 9 } as unknown as TableNotice;
+    expect(movesBoard(stray, 'a', 4)).toBe(false);
   });
 });
 
