@@ -63,15 +63,10 @@
   }
 }
 
-.table-chat .narration-log {
-  max-height: 8rem;
-  overflow-y: auto;
-}
-
 @media (min-width: 64rem) {
   .table-stage {
     --stage-h: max(24rem, calc(100dvh - 12rem));
-    grid-template-columns: minmax(0, 1fr) clamp(22.5rem, 30vw, 26rem);
+    grid-template-columns: minmax(0, 1fr) clamp(24rem, 32vw, 34rem);
     grid-template-rows: auto auto minmax(0, 1fr);
     height: var(--stage-h);
   }
@@ -104,7 +99,6 @@
     max-height: 100%;
   }
 
-  .table-stage > .table-dice,
   .table-stage > .table-copilot {
     overflow-y: auto;
   }
@@ -140,15 +134,6 @@
     padding: var(--space-3);
   }
 
-  .table-chat .chat-panel > h2 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   .table-chat .chat-log {
     flex: 1 1 0;
     min-height: 6rem;
@@ -157,32 +142,12 @@
 
   .table-chat .chat-form {
     flex: none;
-    gap: var(--space-1);
   }
 
-  .table-chat .chat-form textarea {
-    min-height: 3.5rem;
-  }
-
-  .table-chat .chat-styles {
-    gap: 0 var(--space-3);
-  }
-
-  .table-chat .chat-styles legend {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .table-chat .chat-styles label {
-    min-height: 2rem;
-  }
-
-  .table-chat .chat-form .form-note {
-    font-size: 0.8125rem;
+  .table-chat .chat-rolling {
+    flex: none;
+    max-height: min(22rem, 50dvh);
+    overflow-y: auto;
   }
 }
 

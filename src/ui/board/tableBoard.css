@@ -728,23 +728,6 @@
   min-height: 2.75rem;
 }
 
-.table-dice {
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
-  background: var(--color-panel);
-}
-
-.table-dice > h2 {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  font-family: var(--font-ui);
-  font-size: 1.125rem;
-}
-
-.table-dice > .table-layout {
-  padding: 0 var(--space-3) var(--space-3);
-}
-
 .table-header .page-header {
   display: flex;
   align-items: baseline;

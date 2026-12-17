@@ -9,48 +9,48 @@ import {
 
 describe('the tabs on offer', () => {
   test('a narrow screen has the board as a tab', () => {
-    expect(visibleTabs(false, false)).toEqual(['board', 'chat', 'dice']);
+    expect(visibleTabs(false, false)).toEqual(['board', 'chat']);
   });
 
   test('a wide screen has the board as a column, with no tab', () => {
-    expect(visibleTabs(false, true)).toEqual(['chat', 'dice']);
+    expect(visibleTabs(false, true)).toEqual(['chat']);
   });
 
   test('the copilot has a tab only when there is one', () => {
-    expect(visibleTabs(true, true)).toEqual(['chat', 'dice', 'copilot']);
-    expect(visibleTabs(true, false)).toEqual(['board', 'chat', 'dice', 'copilot']);
+    expect(visibleTabs(true, true)).toEqual(['chat', 'copilot']);
+    expect(visibleTabs(true, false)).toEqual(['board', 'chat', 'copilot']);
   });
 });
 
 describe('the tab shown', () => {
-  const tabs: readonly TableTab[] = ['chat', 'dice'];
+  const tabs: readonly TableTab[] = ['chat', 'copilot'];
 
   test('is the one chosen when it is on offer', () => {
-    expect(shownTab('dice', tabs)).toBe('dice');
+    expect(shownTab('copilot', tabs)).toBe('copilot');
   });
 
   test('is the chat when the one chosen is gone', () => {
     expect(shownTab('board', tabs)).toBe('chat');
-    expect(shownTab('copilot', tabs)).toBe('chat');
+    expect(shownTab('copilot', ['chat'])).toBe('chat');
   });
 });
 
 describe('the arrow keys', () => {
-  const tabs: readonly TableTab[] = ['board', 'chat', 'dice'];
+  const tabs: readonly TableTab[] = ['board', 'chat', 'copilot'];
 
   test('go to the next tab and wrap at the end', () => {
     expect(moveTab(tabs, 'board', 'ArrowRight')).toBe('chat');
-    expect(moveTab(tabs, 'dice', 'ArrowRight')).toBe('board');
+    expect(moveTab(tabs, 'copilot', 'ArrowRight')).toBe('board');
   });
 
   test('go to the previous tab and wrap at the start', () => {
-    expect(moveTab(tabs, 'dice', 'ArrowLeft')).toBe('chat');
-    expect(moveTab(tabs, 'board', 'ArrowLeft')).toBe('dice');
+    expect(moveTab(tabs, 'copilot', 'ArrowLeft')).toBe('chat');
+    expect(moveTab(tabs, 'board', 'ArrowLeft')).toBe('copilot');
   });
 
   test('Home and End go to the first and the last', () => {
     expect(moveTab(tabs, 'chat', 'Home')).toBe('board');
-    expect(moveTab(tabs, 'chat', 'End')).toBe('dice');
+    expect(moveTab(tabs, 'chat', 'End')).toBe('copilot');
   });
 
   test('any other key moves nothing', () => {
@@ -58,8 +58,8 @@ describe('the arrow keys', () => {
   });
 
   test('a tab that is not offered starts from the edges', () => {
-    expect(moveTab(['chat', 'dice'], 'board', 'ArrowRight')).toBe('chat');
-    expect(moveTab(['chat', 'dice'], 'board', 'ArrowLeft')).toBe('dice');
+    expect(moveTab(['chat', 'copilot'], 'board', 'ArrowRight')).toBe('chat');
+    expect(moveTab(['chat', 'copilot'], 'board', 'ArrowLeft')).toBe('copilot');
   });
 
   test('without tabs there is nowhere to go', () => {
