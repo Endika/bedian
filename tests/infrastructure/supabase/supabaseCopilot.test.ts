@@ -201,7 +201,7 @@ describe('approve', () => {
       ok: true,
       value: tools.tools,
     });
-    await copilot.approve({ campaignId: CAMPAIGN, proposalId: ID, texts: ['Hola'] });
+    await copilot.approve({ campaignId: CAMPAIGN, proposalId: ID, texts: ['Hola', null] });
     expect(calls).toStrictEqual([
       {
         name: 'gm',
@@ -214,7 +214,7 @@ describe('approve', () => {
             action: 'approve_proposal',
             campaignId: CAMPAIGN,
             proposalId: ID,
-            texts: ['Hola'],
+            texts: ['Hola', null],
           },
         },
       },

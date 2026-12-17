@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
   decisionErrorMessage,
   EMPTY_BLOCK_MESSAGE,
   NO_BOARD_MESSAGE,
+  NOTHING_LEFT_MESSAGE,
   proposalErrorMessage,
 } from '../../application/ai/copilotMessages';
 import type { Proposal } from '../../application/ai/proposals';
@@ -16,6 +17,13 @@ const REFRESH_MS = 5000;
 
 type Busy = 'asking' | 'approving' | 'discarding';
 
+type Draft = {
+  proposalId: string;
+  texts: readonly string[];
+  /** A removed block keeps its text, so that undoing brings it back as it was. */
+  removed: readonly boolean[];
+};
+
 type Props = { campaignId: string };
 
 /**
@@ -26,7 +34,7 @@ type Props = { campaignId: string };
 export function CopilotPanel({ campaignId }: Props) {
   const { copilot, board } = useServices();
   const [proposal, setProposal] = useState<Proposal | null>(null);
-  const [draft, setDraft] = useState<{ proposalId: string; texts: readonly string[] } | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState<Busy | null>(null);
   const [notice, setNotice] = useState('');
@@ -49,10 +57,25 @@ export function CopilotPanel({ campaignId }: Props) {
 
   // A new proposal starts from its own text; the same one keeps what the gm has typed.
   const proposalId = proposal?.id ?? null;
-  const texts =
-    draft && draft.proposalId === proposalId
-      ? draft.texts
-      : (proposal?.blocks.map((block) => block.text) ?? []);
+  const current = draft && draft.proposalId === proposalId ? draft : null;
+  const texts = current?.texts ?? proposal?.blocks.map((block) => block.text) ?? [];
+  const removed = current?.removed ?? proposal?.blocks.map(() => false) ?? [];
+  const focusId = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    if (focusId.current === null) return;
+    document.getElementById(focusId.current)?.focus();
+    focusId.current = null;
+  });
+
+  const setRemoved = (id: string, index: number, value: boolean) => {
+    focusId.current = value ? `copilot-undo-${index}` : `copilot-text-${index}`;
+    setDraft({
+      proposalId: id,
+      texts,
+      removed: removed.map((was, at) => (at === index ? value : was)),
+    });
+  };
 
   const ask = async () => {
     if (busy) return;
@@ -98,7 +121,12 @@ export function CopilotPanel({ campaignId }: Props) {
 
   const approve = async () => {
     if (busy || !proposal) return;
-    const empty = texts.findIndex((text) => text.trim() === '');
+    if (removed.every(Boolean) && proposal.calls.length === 0) {
+      setError(NOTHING_LEFT_MESSAGE);
+      document.getElementById('copilot-undo-0')?.focus();
+      return;
+    }
+    const empty = texts.findIndex((text, index) => !removed[index] && text.trim() === '');
     if (empty !== -1) {
       setError(EMPTY_BLOCK_MESSAGE);
       document.getElementById(`copilot-text-${empty}`)?.focus();
@@ -106,11 +134,13 @@ export function CopilotPanel({ campaignId }: Props) {
     }
     setBusy('approving');
     setError(null);
-    const edited = texts.some((text, index) => text !== proposal.blocks[index]?.text);
+    const edited = texts.some(
+      (text, index) => removed[index] || text !== proposal.blocks[index]?.text,
+    );
     const reply = await copilot.approve({
       campaignId,
       proposalId: proposal.id,
-      ...(edited ? { texts } : {}),
+      ...(edited ? { texts: texts.map((text, index) => (removed[index] ? null : text)) } : {}),
     });
     busyRef.current = null;
     setBusy(null);
@@ -180,23 +210,46 @@ export function CopilotPanel({ campaignId }: Props) {
           </h3>
           {proposal.input ? <p class="form-note">Para: «{proposal.input}»</p> : null}
           <ol class="copilot-blocks">
-            {proposal.blocks.map((block, index) => (
-              <li key={`${proposal.id}:${index}`} class="field">
-                <label for={`copilot-text-${index}`}>{speakerOf(block, proposal.names)}</label>
-                <textarea
-                  id={`copilot-text-${index}`}
-                  rows={block.kind === 'narration' ? 4 : 2}
-                  value={texts[index]}
-                  onInput={(event) => {
-                    const value = event.currentTarget.value;
-                    setDraft({
-                      proposalId: proposal.id,
-                      texts: texts.map((text, at) => (at === index ? value : text)),
-                    });
-                  }}
-                />
-              </li>
-            ))}
+            {proposal.blocks.map((block, index) => {
+              const speech = block.kind === 'speech';
+              return removed[index] ? (
+                <li key={`${proposal.id}:${index}`} class="field copilot-removed">
+                  <span>{speech ? 'Frase quitada' : 'Párrafo quitado'}</span>
+                  <button
+                    id={`copilot-undo-${index}`}
+                    class="button button-quiet"
+                    type="button"
+                    onClick={() => setRemoved(proposal.id, index, false)}
+                  >
+                    Deshacer
+                  </button>
+                </li>
+              ) : (
+                <li key={`${proposal.id}:${index}`} class="field">
+                  <label for={`copilot-text-${index}`}>{speakerOf(block, proposal.names)}</label>
+                  <textarea
+                    id={`copilot-text-${index}`}
+                    rows={speech ? 2 : 4}
+                    value={texts[index]}
+                    onInput={(event) => {
+                      const value = event.currentTarget.value;
+                      setDraft({
+                        proposalId: proposal.id,
+                        texts: texts.map((text, at) => (at === index ? value : text)),
+                        removed,
+                      });
+                    }}
+                  />
+                  <button
+                    class="button button-quiet"
+                    type="button"
+                    onClick={() => setRemoved(proposal.id, index, true)}
+                  >
+                    {speech ? 'Quitar esta frase' : 'Quitar este párrafo'}
+                  </button>
+                </li>
+              );
+            })}
           </ol>
           {proposal.calls.length > 0 ? (
             <>

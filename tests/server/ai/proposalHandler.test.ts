@@ -182,6 +182,95 @@ describe('approving a proposal', () => {
     expect(proposals.kept[0]?.status).toBe('pending');
   });
 
+  test('drops the blocks the gm removed, publishes the rest as edited and checks only their speakers', async () => {
+    const { proposals, boards, propose } = setup();
+    const made = await propose(
+      [],
+      [
+        { kind: 'narration', text: 'La puerta cruje.' },
+        { kind: 'speech', speakerId: 'npc1', text: 'Alto.' },
+        { kind: 'speech', speakerId: 'npc2', text: 'Quieto.' },
+      ],
+    );
+    if (!made.ok) throw new Error('no proposal');
+    const asked: (readonly string[])[] = [];
+    const handler = createProposalHandler({
+      roles: boards,
+      proposals,
+      tools: GM_TOOLS,
+      validateNarration: (raw, speakerIds) => {
+        asked.push(speakerIds);
+        return validateNarration(raw, speakerIds);
+      },
+      validateToolCall,
+      run: async () => {
+        throw new Error('nothing should run');
+      },
+    });
+    const reply = await handler(
+      GM,
+      approve(made.id, { texts: ['La puerta cruje.', null, 'Quieto.'] }),
+    );
+    expect(reply).toStrictEqual({ ok: true, tools: [] });
+    expect(asked).toStrictEqual([['npc2']]);
+    expect(proposals.published[0]?.blocks).toStrictEqual([
+      { kind: 'narration', text: 'La puerta cruje.' },
+      { kind: 'speech', speakerId: 'npc2', text: 'Quieto.' },
+    ]);
+    expect(proposals.published[0]?.edited).toBe(true);
+  });
+
+  test('the blocks that stay are still checked, and a list that is too short is refused', async () => {
+    const { handler, proposals, propose } = setup();
+    const made = await propose(
+      [],
+      [
+        { kind: 'narration', text: 'La puerta cruje.' },
+        { kind: 'narration', text: 'Hace frío.' },
+      ],
+    );
+    if (!made.ok) throw new Error('no proposal');
+    expect(await handler(GM, approve(made.id, { texts: [null, '  '] }))).toStrictEqual({
+      ok: false,
+      error: 'invalid_request',
+    });
+    expect(await handler(GM, approve(made.id, { texts: [null] }))).toStrictEqual({
+      ok: false,
+      error: 'invalid_request',
+    });
+    expect(proposals.published).toHaveLength(0);
+  });
+
+  test('removing every block of a proposal with no calls publishes nothing and leaves it waiting', async () => {
+    const { handler, proposals, propose } = setup();
+    const made = await propose(
+      [],
+      [
+        { kind: 'narration', text: 'La puerta cruje.' },
+        { kind: 'narration', text: 'Hace frío.' },
+      ],
+    );
+    if (!made.ok) throw new Error('no proposal');
+    expect(await handler(GM, approve(made.id, { texts: [null, null] }))).toStrictEqual({
+      ok: false,
+      error: 'invalid_request',
+    });
+    expect(proposals.published).toHaveLength(0);
+    expect(proposals.kept[0]?.status).toBe('pending');
+  });
+
+  test('removing every block of a proposal with calls approves it with no narration and runs the calls', async () => {
+    const { handler, proposals, propose } = setup();
+    const made = await propose([move(3, 1)]);
+    if (!made.ok) throw new Error('no proposal');
+    expect(await handler(GM, approve(made.id, { texts: [null] }))).toStrictEqual({
+      ok: true,
+      tools: [{ id: 'm1', name: 'move_token', ok: true, data: { version: 8, cost: 10 } }],
+    });
+    expect(proposals.published).toHaveLength(0);
+    expect(proposals.kept[0]?.status).toBe('approved');
+  });
+
   test('runs the calls that came with it, through the use cases, and reports each one', async () => {
     const { handler, boards, rolls, propose } = setup();
     const made = await propose([move(3, 1), roll], []);
