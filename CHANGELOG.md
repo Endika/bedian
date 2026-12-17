@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.136.0](https://github.com/Endika/bedian/compare/v0.135.2...v0.136.0) (2026-12-17)
+
+
+### Features
+
+* **db:** publish the table's change notices to Realtime ([008409b](https://github.com/Endika/bedian/commit/008409b9452cd466aedb5fd359bb0ad43ccd4a07))
+* **table:** refresh the board and the dice log on a Realtime notice ([dfc40e9](https://github.com/Endika/bedian/commit/dfc40e9746d374ca5cb2fdadd9143869a776257e))
+* **table:** seats and narrations in real time, with a reload when the connection returns ([4964489](https://github.com/Endika/bedian/commit/4964489bc26177560f499b11e4b1e2e64e30ae75))
+
+
+### Bug Fixes
+
+* **table:** read the dice log again when a listing was dropped for a die in the air ([02908e9](https://github.com/Endika/bedian/commit/02908e9d5ff92558c3ff258fbdfe4ad652be375a))
+
 ## [0.135.2](https://github.com/Endika/bedian/compare/v0.135.1...v0.135.2) (2026-12-17)
 
 
