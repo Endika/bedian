@@ -30,6 +30,7 @@ import type { Seat } from '../../application/campaign/CampaignSeats';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { PieceHandlers } from '../maps/MapCanvas';
 import { useServices } from '../services/ServicesProvider';
+import { useFogBrush } from './useFogBrush';
 import { useGroupTools } from './useGroupTools';
 import type { TableControl } from './useTableControl';
 
@@ -98,6 +99,8 @@ export function useGmTools({
     focusMap,
   });
 
+  const fog = useFogBrush({ board, view, scene, isGm, seen, screen, control, focusMap });
+
   const tokenAtCell = (cell: Point): BoardToken | null => {
     const under = tokenAt(map.tokens, cell);
     return (under && view.tokens.find((token) => token.id === under.id)) ?? null;
@@ -159,6 +162,7 @@ export function useGmTools({
   function onKeyDown(event: KeyboardEvent): boolean {
     if (!isGm || event.altKey) return false;
     if (event.ctrlKey || event.metaKey) return onClipboardKey(event);
+    if (!placing && !group.pasting && fog.onKeyDown(event)) return true;
     if (!placing && !group.pasting) {
       const key = event.key.toLowerCase();
       if (key === 's') {
@@ -235,6 +239,7 @@ export function useGmTools({
       stopHold();
       // While tokens are being pasted a touch picks the cell, even one with a token on it.
       if (group.pasting) return false;
+      if (!placing && fog.on) return fog.pointer.grab(point);
       if (!placing && group.takes(shift)) return group.pointer.grab(point);
       const taken = control.pieces.grab(point, pointerType, shift);
       if (taken && isGm && holdsForMenu(pointerType)) {
@@ -250,17 +255,20 @@ export function useGmTools({
       return taken;
     },
     drag(point) {
+      if (fog.pointer.busy()) return fog.pointer.drag(point);
       if (group.pointer.busy()) return group.pointer.drag(point);
       if (holding.current && movedBeyondSlop(holding.current.from, point)) stopHold();
       control.pieces.drag(point);
     },
     drop(point) {
       stopHold();
+      if (fog.pointer.busy()) return fog.pointer.drop(point);
       if (group.pointer.busy()) return group.pointer.drop(point);
       return control.pieces.drop(point);
     },
     cancel() {
       stopHold();
+      fog.pointer.cancel();
       group.pointer.cancel();
       control.pieces.cancel();
     },
@@ -339,6 +347,7 @@ export function useGmTools({
     cancelPlacing,
     onKeyDown,
     group,
+    fog,
     pieces,
     dragging,
     menu: { open, back, dismiss, onContextMenu },

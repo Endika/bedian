@@ -9,6 +9,19 @@ import {
   cutMessage,
   doorMessage,
   droppedMessage,
+  FOG_CLEARED_MESSAGE,
+  FOG_HINT,
+  FOG_LABELS,
+  FOG_NONE_MESSAGE,
+  FOG_NOTHING_MARKED_MESSAGE,
+  FOG_OFF_MESSAGE,
+  FOG_ON_MESSAGE,
+  FOG_OUTDATED_MESSAGE,
+  FOG_PARTIAL_MESSAGE,
+  fogCursorMessage,
+  fogDoneMessage,
+  fogMarkedMessage,
+  fogModeMessage,
   GM_KEYBOARD_HELP,
   gmSelectedMessage,
   movedMessage,
@@ -83,12 +96,48 @@ describe('what the game master hears of the keyboard', () => {
 
   test('has its own help and its own words for no token', () => {
     expect(GM_KEYBOARD_HELP).toBe(
-      'Con el teclado: Intro elige una ficha y, otra vez, pasa a la siguiente (con Mayús, a la anterior), las flechas la mueven una casilla, M abre su menú, P abre o cierra la puerta de al lado (o descubre una secreta), y Escape suelta la ficha. Para varias fichas: S suma o quita al grupo la ficha elegida, y con el ratón Mayús y clic o Mayús y un recuadro; Ctrl y C copia el grupo, Ctrl y X lo corta y Ctrl y V lo pega: las flechas mueven las fichas pegadas, Intro las pega y Escape lo deja; Escape también suelta el grupo.',
+      'Con el teclado: Intro elige una ficha y, otra vez, pasa a la siguiente (con Mayús, a la anterior), las flechas la mueven una casilla, M abre su menú, P abre o cierra la puerta de al lado (o descubre una secreta), y Escape suelta la ficha. Para varias fichas: S suma o quita al grupo la ficha elegida, y con el ratón Mayús y clic o Mayús y un recuadro; Ctrl y C copia el grupo, Ctrl y X lo corta y Ctrl y V lo pega: las flechas mueven las fichas pegadas, Intro las pega y Escape lo deja; Escape también suelta el grupo. Con el pincel de niebla: las flechas mueven el cursor, Espacio marca casillas, Intro las aplica y Escape las quita y, después, sale.',
     );
     expect(NO_TOKEN_TO_PICK_MESSAGE).toBe('No hay ninguna ficha a la vista en este tablero.');
     expect(PICK_FIRST_MESSAGE).toBe(
       'Elige antes una ficha con Intro: la puerta es la que tenga al lado.',
     );
+  });
+});
+
+describe('what the table says of the fog brush', () => {
+  test('names the modes and says what each does, and what stays seen', () => {
+    expect(FOG_LABELS).toStrictEqual({ cover: 'Tapar', reveal: 'Revelar' });
+    expect(FOG_HINT).toBe(
+      'Tapar devuelve las casillas a sin explorar para el grupo. Revelar se las enseña como ya exploradas, sin enemigos ni trampas. Lo que una ficha del grupo ve ahora se sigue viendo aunque lo tapes.',
+    );
+    expect(fogModeMessage('cover')).toBe('Tapar: las casillas vuelven a ser desconocidas.');
+    expect(fogModeMessage('reveal')).toBe('Revelar: las casillas pasan a explorarse.');
+  });
+
+  test('counts the cells in the singular and the plural', () => {
+    expect(fogMarkedMessage(1)).toBe('1 casilla marcada. Intro las aplica.');
+    expect(fogMarkedMessage(3)).toBe('3 casillas marcadas. Intro las aplica.');
+    expect(fogDoneMessage('cover', 1)).toBe('Tapada 1 casilla para el grupo.');
+    expect(fogDoneMessage('cover', 4)).toBe('Tapadas 4 casillas para el grupo.');
+    expect(fogDoneMessage('reveal', 1)).toBe('Revelada 1 casilla al grupo.');
+    expect(fogDoneMessage('reveal', 4)).toBe('Reveladas 4 casillas al grupo.');
+  });
+
+  test('says where the cursor is, counting from one', () => {
+    expect(fogCursorMessage({ x: 0, y: 4 })).toBe('Columna 1, fila 5.');
+  });
+
+  test('says how the brush starts, stops and is refused', () => {
+    expect(FOG_ON_MESSAGE).toContain('Espacio marca casillas');
+    expect(FOG_OFF_MESSAGE).toBe('Pincel de niebla apagado.');
+    expect(FOG_NONE_MESSAGE).toContain('no tiene niebla');
+    expect(FOG_NOTHING_MARKED_MESSAGE).toBe(
+      'No hay casillas marcadas: pinta sobre el tablero o marca alguna con Espacio.',
+    );
+    expect(FOG_CLEARED_MESSAGE).toBe('Marcas quitadas.');
+    expect(FOG_OUTDATED_MESSAGE).toContain('aún no sabe pintar niebla');
+    expect(FOG_PARTIAL_MESSAGE).toContain('repite el trazo');
   });
 });
 

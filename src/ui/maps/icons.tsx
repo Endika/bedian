@@ -14,6 +14,7 @@ type EditorIconName =
   | 'minimap'
   | 'center'
   | 'eye'
+  | 'fog'
   | 'pieces'
   | 'plus'
   | 'back'
@@ -102,6 +103,12 @@ const PATHS: Record<EditorIconName, ComponentChildren> = {
     <>
       <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
       <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  fog: (
+    <>
+      <path d="M7 15.5a4 4 0 0 1 .6-7.9 5 5 0 0 1 9.4 1.3 3.3 3.3 0 0 1 .4 6.6Z" />
+      <path d="M5 19.5h9M10 22h9" />
     </>
   ),
   pieces: (

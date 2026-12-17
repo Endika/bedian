@@ -26,6 +26,12 @@ type Props = {
   marquee: { x: number; y: number; width: number; height: number } | null;
   /** Where the tokens being pasted would land, and which of them are not where the formation has them. */
   landing: readonly (Mark & { moved: boolean })[];
+  /** The fog brush: the cells marked by the stroke and those it would paint where it is. */
+  fog: {
+    mode: 'cover' | 'reveal';
+    marked: readonly Cell[];
+    under: readonly Cell[];
+  };
 };
 
 type Mark = { x: number; y: number; size: number };
@@ -152,6 +158,7 @@ export function PieceOverlay({
   chosen,
   marquee,
   landing,
+  fog,
 }: Props) {
   return (
     <svg class="piece-overlay" aria-hidden="true">
@@ -198,6 +205,22 @@ export function PieceOverlay({
           class="piece-pasting"
           data-moved={mark.moved ? 'true' : undefined}
           {...footprint(view, mark, mark.size)}
+        />
+      ))}
+      {fog.marked.map((cell) => (
+        <rect
+          key={`m${cell.x},${cell.y}`}
+          class="piece-fog-marked"
+          data-mode={fog.mode}
+          {...footprint(view, cell, 1)}
+        />
+      ))}
+      {fog.under.map((cell) => (
+        <rect
+          key={`u${cell.x},${cell.y}`}
+          class="piece-fog-under"
+          data-mode={fog.mode}
+          {...footprint(view, cell, 1)}
         />
       ))}
       {marquee ? <rect class="piece-marquee" {...marquee} /> : null}

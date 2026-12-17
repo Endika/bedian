@@ -506,6 +506,76 @@
   stroke-dasharray: 6 4;
 }
 
+.piece-fog-marked {
+  stroke: none;
+}
+
+.piece-fog-marked[data-mode='cover'] {
+  fill: color-mix(in srgb, var(--color-text) 55%, transparent);
+}
+
+.piece-fog-marked[data-mode='reveal'] {
+  fill: color-mix(in srgb, var(--color-gold) 40%, transparent);
+}
+
+.piece-fog-under {
+  fill: none;
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+
+.piece-fog-under[data-mode='cover'] {
+  stroke: var(--color-text);
+}
+
+.piece-fog-under[data-mode='reveal'] {
+  stroke: var(--color-gold);
+}
+
+.table-fog-bar {
+  position: absolute;
+  top: calc(var(--float-gap) + 3.5rem);
+  right: var(--float-gap);
+  z-index: 4;
+  display: grid;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: min(17rem, calc(100% - 2 * var(--float-gap)));
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--float-surface);
+  box-shadow: var(--float-shadow);
+  font-family: var(--font-ui);
+}
+
+.table-fog-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.table-fog-sizes {
+  display: flex;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+.table-fog-bar .button,
+.table-fog-bar .tool {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding-inline: var(--space-2);
+  font-size: 0.875rem;
+}
+
+.table-fog-hint {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
 .token-menu {
   position: absolute;
   z-index: 5;

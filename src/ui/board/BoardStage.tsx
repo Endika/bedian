@@ -36,6 +36,7 @@ import { Minimap } from '../maps/Minimap';
 import { useBackgroundImage } from '../maps/useBackgroundImage';
 import '../maps/maps.css';
 import './tableBoard.css';
+import { FogPanel } from './FogPanel';
 import { isNarrow, opensWide } from './opensWide';
 import { PieceOverlay } from './PieceOverlay';
 import { PiecesPanel } from './PiecesPanel';
@@ -255,6 +256,8 @@ function LoadedStage({
         onContextMenu={(event) =>
           gm.menu.onContextMenu(event, event.currentTarget.getBoundingClientRect())
         }
+        onPointerMove={(event) => gm.fog.hover(event, event.currentTarget.getBoundingClientRect())}
+        onPointerLeave={gm.fog.leave}
       >
         <MapCanvas
           viewOnly
@@ -270,7 +273,10 @@ function LoadedStage({
           describedBy={`${summaryId} ${helpId}`}
           pieces={gm.pieces}
           takesArrows={
-            control.selected !== null || gm.placing !== null || gm.group.pasting !== null
+            control.selected !== null ||
+            gm.placing !== null ||
+            gm.group.pasting !== null ||
+            gm.fog.on
           }
           onKeyDown={(event) => gm.onKeyDown(event) || control.onKeyDown(event)}
         />
@@ -288,6 +294,7 @@ function LoadedStage({
           chosen={gm.group.chosen}
           marquee={gm.group.marquee}
           landing={gm.group.landing}
+          fog={gm.fog}
         />
         {overlay?.(view.tokens)}
         <div class="table-board-bar">
@@ -367,6 +374,17 @@ function LoadedStage({
                 onClick={gm.group.startPasting}
               >
                 <EditorIcon name="paste" />
+              </button>
+              <button
+                type="button"
+                class="icon-button"
+                aria-label="Niebla"
+                aria-pressed={gm.fog.on}
+                aria-disabled={gm.fog.hasFog ? undefined : 'true'}
+                data-tip={gm.fog.hasFog ? 'Niebla · pincel' : 'Este tablero no tiene niebla'}
+                onClick={gm.fog.toggle}
+              >
+                <EditorIcon name="fog" />
               </button>
             </fieldset>
           ) : null}
@@ -485,6 +503,17 @@ function LoadedStage({
               Cancelar
             </button>
           </fieldset>
+        ) : null}
+        {gm.fog.on ? (
+          <FogPanel
+            mode={gm.fog.mode}
+            size={gm.fog.size}
+            marked={gm.fog.marked.length}
+            onMode={gm.fog.setMode}
+            onSize={gm.fog.setSize}
+            onApply={gm.fog.apply}
+            onClose={gm.fog.toggle}
+          />
         ) : null}
         {gm.group.pasting ? (
           <fieldset class="table-placing-bar">

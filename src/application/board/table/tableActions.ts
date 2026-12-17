@@ -1,12 +1,16 @@
 import type { Cell, EdgeAddress } from '../../../domain/board/edges';
+import { fogBatches } from '../../../domain/board/fog/brush';
 import { moveError } from '../../../domain/board/MoveError';
-import type { BoardGateway, RemoveTokenRequest } from '../BoardGateway';
+import type { BoardGateway, FogMode, RemoveTokenRequest } from '../BoardGateway';
 import { boardFailureMessage } from '../boardMessages';
 import { type NearDoor, toggleAction } from './nearDoors';
 import { type NewPiece, placeRequest } from './pieces';
 import type { MovePlan } from './planMove';
 import {
   doorMessage,
+  FOG_OUTDATED_MESSAGE,
+  FOG_PARTIAL_MESSAGE,
+  fogDoneMessage,
   movedMessage,
   NO_ROUTE_MESSAGE,
   placedMessage,
@@ -162,4 +166,35 @@ export async function sendUndo(
     message: reply.error === 'stale_version' ? UNDO_STALE_MESSAGE : boardFailureMessage(reply),
     reload: OUT_OF_DATE.has(reply.error),
   };
+}
+
+/**
+ * Covers or reveals the cells of a stroke, judged against `version` and, for what does not fit in one
+ * request, the version each answer gives. It stops at the first refusal; a stroke that was only
+ * applied in part says so.
+ */
+export async function sendFog(
+  gateway: BoardGateway,
+  boardId: string,
+  version: number,
+  cells: readonly Cell[],
+  mode: FogMode,
+): Promise<Outcome> {
+  let current = version;
+  let applied = 0;
+  for (const batch of fogBatches(cells)) {
+    const reply = await gateway.fog({ boardId, version: current, cells: batch, mode });
+    if (!reply.ok) {
+      const message =
+        reply.error === 'not_found' ? FOG_OUTDATED_MESSAGE : boardFailureMessage(reply);
+      return {
+        message: applied > 0 ? `${message} ${FOG_PARTIAL_MESSAGE}` : message,
+        reload: applied > 0 || OUT_OF_DATE.has(reply.error),
+        ...(applied > 0 ? { version: current } : {}),
+      };
+    }
+    current = reply.value.version;
+    applied += batch.length;
+  }
+  return { message: fogDoneMessage(mode, applied), reload: true, version: current };
 }
