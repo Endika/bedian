@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.158.0](https://github.com/Endika/bedian/compare/v0.157.0...v0.158.0) (2026-12-17)
+
+
+### Features
+
+* **ai:** show the game master its hidden foes and let it reveal them ([4ed71be](https://github.com/Endika/bedian/commit/4ed71be54ca3ead53bae3256375a7fd7e144f373))
+* **play:** prepare an encounter's foes as hidden tokens on the board of its place ([25e1c9c](https://github.com/Endika/bedian/commit/25e1c9c268b6807ee73a7115247750a0bebab9ce))
+
 ## [0.157.0](https://github.com/Endika/bedian/compare/v0.156.0...v0.157.0) (2026-12-17)
 
 
