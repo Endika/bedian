@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.159.0](https://github.com/Endika/bedian/compare/v0.158.0...v0.159.0) (2026-12-17)
+
+
+### Features
+
+* **board:** carry map props through the model, its storage and the catalogue ([fce86ac](https://github.com/Endika/bedian/commit/fce86ac4b7e63851f4b8e64b20fa48bca9f5774c))
+* **board:** draw props and apply them to movement, sight and what players see ([865e75e](https://github.com/Endika/bedian/commit/865e75e66769b4679b97e23524965418418e118f))
+
+
+### Bug Fixes
+
+* **props:** keep mutation testing off the icon glob, whose arguments Vite reads as literals ([74dac74](https://github.com/Endika/bedian/commit/74dac745f424aa96254dc437de620662dee5f145))
+
 ## [0.158.0](https://github.com/Endika/bedian/compare/v0.157.0...v0.158.0) (2026-12-17)
 
 
