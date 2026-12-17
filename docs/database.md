@@ -161,8 +161,9 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   `request_key` (`unique (campaign_id, request_key)`, so a retry gives back the first event, and only to
   the same actor and kind: anyone else gets `42501`). The key is the server's: `authenticated` cannot
   read that column. A reveal has no key; one `roll_revealed` per roll is kept by a unique index.
-- The kinds today are `message` (`{style: action|speech|ooc, text}`), `narration`, `roll` and
-  `roll_revealed`. `public.game_event_body_ok` checks the body of each kind in a table constraint; a new
+- The kinds today are `message` (`{style: action|speech|ooc, text}`), `narration`, `roll`,
+  `roll_revealed` and `speech` (`{token_id, name 1..80, text 1..400}`, the block of speech of the AI
+  game master, of a companion or of an approved proposal). `public.game_event_body_ok` checks the body of each kind in a table constraint; a new
   kind comes with its own migration.
 - Nobody writes from the browser: `authenticated` has `select` on the columns but `request_key`. The Edge Function calls
   `public.append_game_event` with the service role, which checks the actor and the addressee are members,
@@ -178,6 +179,47 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   speech bubbles over the tokens come with them.
 - Rolls, `table_narrations` and the companions' chronicle are not migrated: they keep being read from
   their own tables, and only new events land here.
+
+## The turn of the table
+
+Outside combat a round goes: the players say what they do, the game master answers, each AI
+companion acts once in the order of its seat, and the table is back with the players. Its state is
+`public.turn_states`, one row for each campaign made the first time it is used.
+
+- Columns: `round`, `phase` (`players`, `gm`, `companions`), `gm_step` (`ai`, `review`, `person`; set
+  exactly when the phase is `gm`), `proposal_id`, `opened_by`, `opened_seq`, `answering_upto` (the
+  last event the game master's step covers, fixed when it is claimed), `answered_seq`,
+  `companion_after` (the `campaign_seats.position` of the last companion that acted; null is none),
+  `acting_seat_id`, `attempts`, `retry_at`, `last_error` (`unavailable`, `timeout`, `invalid_reply`,
+  `out_of_budget`, `no_board`, `not_configured`), `busy_until` and `lease_id`.
+- A member reads the row, minus `lease_id`, `proposal_id` and `answering_upto`. Nobody writes it from
+  the browser. Each change is a notice (`table_notices`, kind `turn`, trigger `table_notice_turn`).
+- The companions are the seats with `controller = 'ai'` that have a row in `seat_characters`, taken in
+  `position` order.
+- Every function is `security definer` with an empty search path and takes the advisory lock of the
+  record (`game_events:campaign:<id>`) before the row of `turn_states`, always in that order
+  (`turn_state_lock`). A step is done in its own request, so a long call of the AI never holds a lock.
+- `turn_open(campaign, user, seq)` opens a round when the table is with the players and says whether
+  it did. What is said once the step of the game master is claimed is picked up by `turn_settle`
+  when the companions finish, which opens the next round or gives the table back to the players. Only
+  an `action` or `speech` message starts a round, and the game master's own does only with the AI as game
+  master (`turn_opens_round`). The first step is `ai` for the modes `ia` and `copiloto` and `person` for `humano`.
+- `claim_turn_step(campaign, lease_seconds)` gives the server a lease on the next step, or null: a
+  second claim, a step waiting for a retry, a person's step and a table with the players all give
+  null. A lease that ran out counts as a failed `timeout` attempt.
+- `finish_turn_step(campaign, lease, events, proposal)` appends the events through `append_game_event`
+  (same numbering, same checks) and moves the round on in the same transaction. The events must be
+  of the step: `ai_gm` events in the game master's step, only the acting seat's `companion` events
+  in a companion's, and kinds `narration`, `speech` or `roll`. With a proposal (the copilot) it brings
+  no events and the round waits in `review`. `fail_turn_step(campaign, lease, error, retryable)`
+  records a failure. Both do nothing with a lease that is not the one held. Only the service role runs these three.
+- Retries: three attempts for a step, 10 s and then 30 s apart. `out_of_budget`, `no_board` and
+  `not_configured` are never retried. When the game master's attempts run out the table goes back to
+  the players with `last_error` and `answered_seq` unmoved; a companion's are skipped and the round goes on.
+- `end_gm_answer(campaign, round)` (a game master only) ends a `person` step of that round and
+  `retry_turn(campaign)` (any member) reopens a round that failed.
+- Not here yet: the trigger that opens a round when a message is written, and the approval or the
+  discarding of a proposal moving the round.
 
 ## Boards
 
