@@ -8,6 +8,7 @@ import { createFakeAccount } from '../../fakes/fakeAccount';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
+import { createFakeCopilot } from '../../fakes/fakeCopilot';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { createFakeGameLog } from '../../fakes/fakeGameLog';
 import { createFakeSeatStore } from '../../fakes/fakeSeats';
@@ -95,27 +96,28 @@ const shownPanels = () =>
     .map((panel) => panel.id);
 
 describe('the layout of the table', () => {
-  test('with room, the board is a column of its own and the tabs are for the chat and the dice', async () => {
+  test('with room, the board is a column of its own beside the chat, and there is nothing to choose between', async () => {
     const { auth, campaigns } = await seat();
     renderApp('/bedian/mesa', { auth, campaigns });
     await screen.findByRole('heading', { level: 2, name: 'Conversación de la mesa' });
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Chat', 'Dados']);
+    expect(screen.queryAllByRole('tab')).toEqual([]);
     expect(shownPanels()).toEqual(['table-panel-board', 'table-panel-chat']);
     expect(screen.getByRole('region', { name: 'Tablero' }).id).toBe('table-panel-board');
+    expect(screen.getByRole('region', { name: 'Chat' }).id).toBe('table-panel-chat');
     const stage = document.querySelector('.table-stage') as HTMLElement;
-    expect([...stage.children].slice(0, 2).map((part) => part.className)).toEqual([
-      'turn-banner',
-      'table-tabs',
-    ]);
+    expect(stage.children[0]?.className).toBe('turn-banner');
   });
 
-  test('with room, the dice tab swaps the chat for the dice', async () => {
+  test('the dice are in the chat, behind its «Tirada» mode, and there is no tab for them', async () => {
     const { auth, campaigns } = await seat();
     renderApp('/bedian/mesa', { auth, campaigns });
-    fireEvent.click(await screen.findByRole('tab', { name: 'Dados' }));
-    expect(shownPanels()).toEqual(['table-panel-board', 'table-panel-dice']);
-    expect(screen.getByRole('heading', { level: 2, name: 'Dados y tiradas' })).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 2, name: 'Bandeja de dados' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Bandeja de dados' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Dados y tiradas' })).toBeNull();
+    const rolling = document.querySelector('.chat-rolling') as HTMLElement;
+    expect(rolling.dataset.shown).toBe('false');
+    fireEvent.click(screen.getByLabelText('Hacer una tirada de dados'));
+    expect(rolling.dataset.shown).toBe('true');
+    expect(rolling.closest('#table-panel-chat')).toBeTruthy();
   });
 
   test('narrow, the board is a tab too, and it opens first', async () => {
@@ -123,11 +125,7 @@ describe('the layout of the table', () => {
     const { auth, campaigns } = await seat();
     renderApp('/bedian/mesa', { auth, campaigns });
     await screen.findByRole('heading', { level: 2, name: 'Bandeja de dados' });
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      'Tablero',
-      'Chat',
-      'Dados',
-    ]);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Tablero', 'Chat']);
     expect(shownPanels()).toEqual(['table-panel-board']);
     expect(screen.getByRole('tabpanel', { name: 'Tablero' }).id).toBe('table-panel-board');
   });
@@ -268,7 +266,7 @@ describe('the sandbox', () => {
 });
 
 describe('a roll at the table', () => {
-  test('shakes while waiting, shows the die, then writes the card in the log', async () => {
+  test('locks the tray while the server answers, then writes the card in the log; with no board there is no die', async () => {
     reduceMotion();
     const { auth, campaigns, diceStore, id } = await seat();
     let release: () => void = () => {};
@@ -289,16 +287,13 @@ describe('a roll at the table', () => {
     renderApp('/bedian/mesa', { auth, campaigns, dice });
     fireEvent.input(await screen.findByLabelText('¿Para qué es?'), { target: { value: 'Ataque' } });
     fireEvent.click(screen.getByRole('button', { name: 'Tirar un d8' }));
-    await waitFor(() =>
-      expect(document.querySelector('.flat-die')?.getAttribute('data-waiting')).toBe('true'),
-    );
-    expect(document.querySelector('.flat-die-sides')?.textContent).toBe('d8');
+    await waitFor(() => expect(screen.getByText('Tirando…')).toBeTruthy());
+    expect(document.querySelector('.flat-die')).toBeNull();
     expect(screen.queryByText('Aún no ha rodado ningún dado en esta sesión.')).toBeTruthy();
     for (const button of screen.getAllByRole('button')) {
       if (button.closest('.dice-tray')) expect(isLocked(button)).toBe(true);
     }
     release();
-    await waitFor(() => expect(document.querySelector('.flat-die-value')?.textContent).toBe('2'));
     const log = screen.getByRole('log', { name: 'Tiradas' });
     await waitFor(() => expect(within(log).getByText('Ataque')).toBeTruthy());
     expect(within(log).getByText('ana')).toBeTruthy();
@@ -308,16 +303,6 @@ describe('a roll at the table', () => {
     await waitFor(() =>
       expect(isLocked(screen.getByRole('button', { name: 'Tirar' }))).toBe(false),
     );
-  });
-
-  test('does not show the result in the log before the die has landed', async () => {
-    reduceMotion();
-    const { auth, campaigns, dice } = await seat();
-    renderApp('/bedian/mesa', { auth, campaigns, dice });
-    fireEvent.click(await screen.findByRole('button', { name: 'Tirar un d6' }));
-    await waitFor(() => expect(document.querySelector('.flat-die-value')?.textContent).toBe('2'));
-    expect(document.querySelector('.roll-card')).toBeNull();
-    await waitFor(() => expect(document.querySelector('.roll-card')).not.toBeNull());
   });
 
   test('keeps the newest roll first in the log', async () => {
@@ -359,12 +344,11 @@ describe('a roll at the table', () => {
         'Has agitado el cubilete demasiado deprisa: espera un momento antes de volver a tirar.',
       ),
     );
-    expect(screen.getByText('La mesa espera tu tirada.')).toBeTruthy();
     expect(isLocked(screen.getByRole('button', { name: 'Tirar' }))).toBe(false);
     expect(document.querySelector('.roll-card')).toBeNull();
   });
 
-  test('the same roll without WebGL (jsdom) lands on the flat die', async () => {
+  test('a roll with no board to throw the die over goes straight to the log', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { auth, campaigns, dice } = await seat();
     renderApp('/bedian/mesa', { auth, campaigns, dice });
@@ -373,7 +357,7 @@ describe('a roll at the table', () => {
       timeout: 5000,
     });
     expect(document.querySelector('canvas')).toBeNull();
-    expect(document.querySelector('.flat-die-sides')?.textContent).toBe('d20');
+    expect(document.querySelector('.flat-die')).toBeNull();
   });
 });
 
@@ -390,7 +374,6 @@ describe('a hidden roll at the table', () => {
     await choose('Para el máster');
     const log = screen.getByRole('log', { name: 'Tiradas' });
     await waitFor(() => expect(log.querySelector('.roll-card')).not.toBeNull());
-    expect(document.querySelector('.flat-die-value')?.textContent).toBe('2');
     expect(log.querySelector('.roll-card-total')?.textContent).toBe('Total: 2');
     expect([...log.querySelectorAll('.roll-badge')].map((n) => n.textContent?.trim())).toContain(
       'Oculta',
@@ -705,7 +688,7 @@ describe('the role at the table', () => {
     expect(screen.queryByRole('link', { name: 'Ajustes de la mesa' })).toBeNull();
     expect(screen.queryByLabelText('Permitir dados físicos en esta mesa')).toBeNull();
     expect(screen.getByText('En esta mesa solo cuentan los dados del servidor.')).toBeTruthy();
-    expect(document.querySelector('.table-dice')?.getAttribute('data-shown')).toBe('false');
+    expect(document.querySelector('.chat-rolling')?.getAttribute('data-shown')).toBe('false');
   });
 
   test('a player at a table that takes physical dice is told so', async () => {
@@ -754,6 +737,40 @@ describe('the copilot at the table', () => {
     const { auth, campaigns } = await copilotTable();
     renderApp('/bedian/mesa', { auth, campaigns });
     expect(await screen.findByRole('heading', { name: 'Propuestas del copiloto' })).toBeTruthy();
+  });
+
+  test('the copilot is a tab beside the chat on a wide screen', async () => {
+    const { auth, campaigns } = await copilotTable();
+    renderApp('/bedian/mesa', { auth, campaigns });
+    await screen.findByRole('heading', { name: 'Propuestas del copiloto' });
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Chat', 'Copiloto']);
+  });
+
+  describe('the narrator thinking, in the chat', () => {
+    const BOARD = 'b0000000-0000-4000-8000-000000000001';
+    const THINKING = 'El máster está pensando…';
+
+    test('is told to the players, among the lines of the chat', async () => {
+      const { auth, campaignStore, campaigns: gmSide, id } = await copilotTable();
+      campaignStore.addPlayer(id, 'user-pau@example.com');
+      const campaigns: CampaignAccess = {
+        ...campaignStore.as('user-pau@example.com'),
+        ensureSandbox: gmSide.ensureSandbox,
+      };
+      const copilot = createFakeCopilot();
+      await copilot.ask({ campaignId: id, boardId: BOARD });
+      renderApp('/bedian/mesa', { auth, campaigns, copilot });
+      await waitFor(() => expect(document.querySelector('.chat-note')?.textContent).toBe(THINKING));
+    });
+
+    test('is not told to the gm, who is the one reading the proposal', async () => {
+      const { auth, campaigns, id } = await copilotTable();
+      const copilot = createFakeCopilot();
+      await copilot.ask({ campaignId: id, boardId: BOARD });
+      renderApp('/bedian/mesa', { auth, campaigns, copilot });
+      await waitFor(() => expect(copilot.calls).toContain('waiting'));
+      expect(document.querySelector('.chat-note')).toBeNull();
+    });
   });
 
   test('the gm of a table run by the AI does not', async () => {

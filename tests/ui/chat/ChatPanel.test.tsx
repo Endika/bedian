@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import type { ComponentProps } from 'preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { GameLogGateway } from '../../../src/application/gamelog/GameLogGateway';
 import type { Services } from '../../../src/application/services';
@@ -22,7 +23,17 @@ const whoOf = (actor: { kind: string; userId?: string }) =>
 
 const tableEvents = createFakeTableEvents();
 
-function Chat({ newKey, queued }: { newKey: () => string; queued?: boolean }) {
+type Extras = Pick<ComponentProps<typeof ChatPanel>, 'narrations' | 'thinking' | 'rolling'>;
+
+function Chat({
+  newKey,
+  queued,
+  extras = {},
+}: {
+  newKey: () => string;
+  queued?: boolean;
+  extras?: Extras;
+}) {
   const log = useGameLog(CAMPAIGN);
   return (
     <ChatPanel
@@ -31,6 +42,7 @@ function Chat({ newKey, queued }: { newKey: () => string; queued?: boolean }) {
       userId="ana"
       whoOf={whoOf as never}
       newKey={newKey}
+      {...extras}
       {...(queued === undefined ? {} : { queued })}
     />
   );
@@ -41,6 +53,7 @@ function setup(
   keys = [K1, K2, K3],
   secrets: Record<string, { total: number; success: boolean | null }> = {},
   queued?: boolean,
+  extras?: Extras,
 ) {
   const fake = createFakeGameLog();
   fake.seat(CAMPAIGN, 'ana');
@@ -62,7 +75,11 @@ function setup(
         } as unknown as Services
       }
     >
-      <Chat newKey={() => next.shift() ?? 'extra'} {...(queued === undefined ? {} : { queued })} />
+      <Chat
+        newKey={() => next.shift() ?? 'extra'}
+        {...(queued === undefined ? {} : { queued })}
+        {...(extras ? { extras } : {})}
+      />
     </ServicesProvider>,
   );
   return { fake, view };
@@ -103,14 +120,121 @@ describe('the chat', () => {
     expect(log.getAttribute('aria-relevant')).toBe('additions');
   });
 
-  test('offers the three kinds of message and starts on action', () => {
+  test('offers the three kinds of message and the roll in one row, and starts on action', () => {
     setup();
     const group = screen.getByRole('group', { name: 'Qué quieres hacer' });
     const radios = within(group).getAllByRole('radio') as HTMLInputElement[];
-    expect(radios.map((radio) => radio.checked)).toStrictEqual([true, false, false]);
-    expect(within(group).getByLabelText('Mi personaje hace…')).toBeTruthy();
-    expect(within(group).getByLabelText('Mi personaje dice…')).toBeTruthy();
-    expect(within(group).getByLabelText('Comentario fuera de personaje')).toBeTruthy();
+    expect(radios.map((radio) => radio.checked)).toStrictEqual([true, false, false, false]);
+    expect(radios.map((radio) => radio.getAttribute('aria-label'))).toStrictEqual([
+      'Mi personaje hace…',
+      'Mi personaje dice…',
+      'Comentario fuera de personaje',
+      'Hacer una tirada de dados',
+    ]);
+    expect([...group.querySelectorAll('label')].map((label) => label.textContent)).toStrictEqual([
+      'Hace',
+      'Dice',
+      'Fuera de personaje',
+      'Tirada',
+    ]);
+  });
+
+  test.each([
+    ['Mi personaje hace…', /Qué hace tu personaje/],
+    ['Mi personaje dice…', /Qué dice tu personaje/],
+    ['Comentario fuera de personaje', /Lo fuera de personaje no cuenta como acción/],
+  ])('suggests in the box what %s is for', (label, hint) => {
+    setup();
+    fireEvent.click(screen.getByLabelText(label));
+    const box = screen.getByLabelText('Tu mensaje');
+    expect(box.getAttribute('placeholder')).toMatch(hint);
+    expect(box.getAttribute('title')).toContain(box.getAttribute('placeholder'));
+    expect(box.getAttribute('title')).toMatch(/\(Intro envía; Mayús \+ Intro añade una línea\)$/);
+  });
+
+  test('has one box with a send button, and no hint lines', () => {
+    setup();
+    expect((screen.getByLabelText('Tu mensaje') as HTMLTextAreaElement).rows).toBe(1);
+    expect(screen.queryByText('Tu mensaje')).toBeNull();
+    expect(screen.queryByText(/Mayús \+ Intro añade/)).toBeNull();
+  });
+
+  test('grows with what is written', () => {
+    setup();
+    const box = screen.getByLabelText('Tu mensaje') as HTMLTextAreaElement;
+    Object.defineProperty(box, 'scrollHeight', { configurable: true, value: 72 });
+    write('uno\ndos\ntres');
+    expect(box.style.height).toBe('72px');
+  });
+
+  test('the roll mode swaps the box for the dice, and keeps them mounted when it goes back', () => {
+    setup(undefined, undefined, undefined, undefined, {
+      rolling: <button type="button">Tirar un d20</button>,
+    });
+    const dice = screen.getByRole('button', { name: 'Tirar un d20' });
+    expect((dice.closest('.chat-rolling') as HTMLElement).dataset.shown).toBe('false');
+    fireEvent.click(screen.getByLabelText('Hacer una tirada de dados'));
+    expect((dice.closest('.chat-rolling') as HTMLElement).dataset.shown).toBe('true');
+    expect(screen.queryByLabelText('Tu mensaje')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Enviar' })).toBeNull();
+    fireEvent.click(screen.getByLabelText('Comentario fuera de personaje'));
+    expect((dice.closest('.chat-rolling') as HTMLElement).dataset.shown).toBe('false');
+    expect(
+      (screen.getByLabelText('Comentario fuera de personaje') as HTMLInputElement).checked,
+    ).toBe(true);
+    expect(screen.getByLabelText('Tu mensaje')).toBeTruthy();
+  });
+
+  test('the roll mode does not change the kind of message kept in the draft', () => {
+    setup();
+    fireEvent.click(screen.getByLabelText('Mi personaje dice…'));
+    write('hola');
+    fireEvent.click(screen.getByLabelText('Hacer una tirada de dados'));
+    fireEvent.click(screen.getByLabelText('Mi personaje dice…'));
+    expect((screen.getByLabelText('Tu mensaje') as HTMLTextAreaElement).value).toBe('hola');
+  });
+
+  test('tells that the narrator is thinking only while it is', () => {
+    setup(undefined, undefined, undefined, undefined, { thinking: true });
+    expect(screen.getByText('El máster está pensando…')).toBeTruthy();
+    cleanup();
+    setup();
+    expect(screen.queryByText('El máster está pensando…')).toBeNull();
+  });
+
+  test('shows the narrations the record lacks among its lines, by the time they were published', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    await fake.store.append({
+      campaignId: CAMPAIGN,
+      visibility: 'all',
+      audienceUserId: null,
+      requestKey: null,
+      actor: { kind: 'person', userId: 'ana' },
+      kind: 'message',
+      body: { style: 'speech', text: 'Hola' },
+    });
+    setup(fake.as('ana'), undefined, undefined, undefined, {
+      narrations: [
+        {
+          id: 'n1',
+          blocks: [
+            { kind: 'narration', text: 'Truena.' },
+            { kind: 'speech', speakerId: 't1', text: 'Pasad.' },
+          ],
+          names: { t1: 'Mara' },
+          edited: false,
+          createdAt: '2000-01-01T10:00:00Z',
+        },
+      ],
+    });
+    await screen.findByText(/Hola/);
+    const items = [...screen.getByRole('log').querySelectorAll('li')].map(
+      (item) => item.textContent,
+    );
+    expect(items[0]).toMatch(/Truena\./);
+    expect(items[1]).toMatch(/Mara:.*«Pasad\.»/);
+    expect(items[2]).toMatch(/Ana:.*«Hola»/);
   });
 
   test.each([
@@ -224,6 +348,48 @@ describe('the chat', () => {
     expect(keys).toStrictEqual([K1, K2]);
   });
 
+  test.each([
+    [true, 'éxito'],
+    [false, 'fallo'],
+  ])(
+    'a roll that is known to be a success: %s, says %s next to the total',
+    async (success, word) => {
+      const fake = createFakeGameLog();
+      fake.seat(CAMPAIGN, 'ana');
+      await fake.store.append({
+        campaignId: CAMPAIGN,
+        visibility: 'all',
+        audienceUserId: null,
+        requestKey: null,
+        actor: { kind: 'person', userId: 'eva' },
+        kind: 'roll',
+        body: { roll_id: ID, spec: '1d20+3', purpose: 'Sigilo', sealed: false, total: 17, success },
+      });
+      setup(fake.as('ana'));
+      const line = (await screen.findByText(/Eva tira 1d20\+3 \(Sigilo\)/)).closest('li');
+      expect(line?.querySelector('strong')?.textContent).toBe('17');
+      expect(line?.querySelector('.roll-badge')?.textContent).toBe(word);
+      expect(line?.querySelector('svg.icon')).toBeTruthy();
+    },
+  );
+
+  test('a roll with no verdict has no badge', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    await fake.store.append({
+      campaignId: CAMPAIGN,
+      visibility: 'all',
+      audienceUserId: null,
+      requestKey: null,
+      actor: { kind: 'person', userId: 'eva' },
+      kind: 'roll',
+      body: { roll_id: ID, spec: '2d6', purpose: '', sealed: false, total: 8, success: null },
+    });
+    setup(fake.as('ana'));
+    const line = (await screen.findByText(/Eva tira 2d6/)).closest('li');
+    expect(line?.querySelector('.roll-badge')).toBeNull();
+  });
+
   test('shows a sealed roll as a sealed card and opens it when it is revealed', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
@@ -326,13 +492,8 @@ describe('the chat', () => {
     setup(fake.as('ana'));
     await screen.findByText(/Llueve\./);
     const portraits = [...document.querySelectorAll('.chat-portrait')];
-    expect(portraits.map((portrait) => portrait.textContent)).toStrictEqual([
-      'E',
-      'E',
-      'E',
-      'E',
-      'E',
-    ]);
+    expect(portraits.map((portrait) => portrait.textContent)).toStrictEqual(['E', 'E']);
+    expect(document.querySelectorAll('.chat-roll svg.icon')).toHaveLength(3);
     expect(portraits.every((portrait) => portrait.getAttribute('aria-hidden') === 'true')).toBe(
       true,
     );

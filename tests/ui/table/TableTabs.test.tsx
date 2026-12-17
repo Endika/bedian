@@ -10,7 +10,7 @@ function Harness({ unread = 0 }: { unread?: number }) {
   const [selected, setSelected] = useState<TableTab>('board');
   return (
     <TableTabs
-      tabs={['board', 'chat', 'dice']}
+      tabs={['board', 'chat', 'copilot']}
       selected={selected}
       onSelect={setSelected}
       unread={unread}
@@ -26,7 +26,7 @@ test('is a tablist of tabs with the chosen one selected and the others out of th
   expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
     'Tablero',
     'Chat',
-    'Dados',
+    'Copiloto',
   ]);
   expect(selected()).toBe('Tablero');
   expect(screen.getByRole('tab', { name: 'Chat' }).getAttribute('tabindex')).toBe('-1');
@@ -39,8 +39,8 @@ test('is a tablist of tabs with the chosen one selected and the others out of th
 
 test('a click chooses the tab', () => {
   render(<Harness />);
-  fireEvent.click(screen.getByRole('tab', { name: 'Dados' }));
-  expect(selected()).toBe('Dados');
+  fireEvent.click(screen.getByRole('tab', { name: 'Copiloto' }));
+  expect(selected()).toBe('Copiloto');
 });
 
 test('the arrow keys choose the next tab and move the focus to it', () => {
@@ -49,8 +49,8 @@ test('the arrow keys choose the next tab and move the focus to it', () => {
   expect(selected()).toBe('Chat');
   expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Chat' }));
   fireEvent.keyDown(screen.getByRole('tab', { name: 'Chat' }), { key: 'End' });
-  expect(selected()).toBe('Dados');
-  expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Dados' }));
+  expect(selected()).toBe('Copiloto');
+  expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Copiloto' }));
 });
 
 test('another key leaves the tab as it is', () => {
@@ -65,7 +65,7 @@ test('another key leaves the tab as it is', () => {
 test('the unread lines are told on the chat tab, and only there', () => {
   render(<Harness unread={3} />);
   expect(screen.getByRole('tab', { name: 'Chat, 3 sin leer' })).toBeTruthy();
-  expect(screen.getByRole('tab', { name: 'Dados' })).toBeTruthy();
+  expect(screen.getByRole('tab', { name: 'Copiloto' })).toBeTruthy();
 });
 
 test('no unread lines, no count', () => {

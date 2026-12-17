@@ -79,8 +79,8 @@ describe('the die on the board', () => {
     await waitFor(() =>
       expect(boardStage().querySelector('.die-overlay .flat-die-value')).toBeTruthy(),
     );
-    expect(document.querySelector('.table-dice .flat-die')).toBeNull();
-    expect(document.querySelector('.table-dice .stage')).toBeNull();
+    expect(document.querySelector('.table-chat .flat-die')).toBeNull();
+    expect(document.querySelector('.table-chat .stage')).toBeNull();
     const log = screen.getByRole('log', { name: 'Tiradas' });
     await waitFor(() => expect(log.querySelectorAll('.roll-card')).toHaveLength(1));
   });
@@ -99,7 +99,7 @@ describe('the die on the board', () => {
     expect(layer.parentElement).toBe(boardStage());
   });
 
-  test('stays in the block under the board while the table has no board', async () => {
+  test('is not thrown while the table has no board: the roll goes straight to the log', async () => {
     const world = await tableWorld('gm', []);
     const diceStore = createFakeDiceStore();
     diceStore.rolls.addMember(world.campaignId, USER, 'gm');
@@ -111,13 +111,13 @@ describe('the die on the board', () => {
       dice: diceStore.as(USER),
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Tirar un d6' }));
-    await waitFor(() =>
-      expect(document.querySelector('.table-dice .stage .flat-die')).toBeTruthy(),
-    );
+    await waitFor(() => expect(document.querySelectorAll('.roll-card')).toHaveLength(1));
+    expect(document.querySelector('.flat-die')).toBeNull();
     expect(document.querySelector('.die-overlay')).toBeNull();
+    expect(isLocked(screen.getByRole('button', { name: 'Tirar un d6' }))).toBe(false);
   });
 
-  test('is thrown in the dice tab on a narrow screen, where the board is out of sight', async () => {
+  test('is not thrown on a narrow screen, where the board is out of sight: the roll is written at once and the tab stays', async () => {
     vi.stubGlobal(
       'matchMedia',
       vi.fn(() => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })),
@@ -125,12 +125,55 @@ describe('the die on the board', () => {
     const { open } = await sitAtBoard('player');
     open();
     await screen.findByRole('application', { name: /^Tablero La cripta/ });
-    fireEvent.click(screen.getByRole('tab', { name: 'Dados' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Chat' }));
+    fireEvent.click(screen.getByLabelText('Hacer una tirada de dados'));
     fireEvent.click(await screen.findByRole('button', { name: 'Tirar un d6' }));
-    await waitFor(() =>
-      expect(document.querySelector('.table-dice .stage .flat-die')).toBeTruthy(),
-    );
-    expect(document.querySelector('.die-overlay')).toBeNull();
+    await waitFor(() => expect(document.querySelectorAll('.roll-card')).toHaveLength(1));
+    expect(document.querySelector('.flat-die')).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Chat', selected: true })).toBeTruthy();
+    expect(isLocked(screen.getByRole('button', { name: 'Tirar un d6' }))).toBe(false);
+  });
+
+  describe('when the board goes out of sight with a die in the air', () => {
+    const narrow = () =>
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({
+          matches: false,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        })),
+      );
+
+    test('the own roll is written at once and the tray is free', async () => {
+      narrow();
+      const { open } = await sitAtBoard('player');
+      open();
+      await screen.findByRole('application', { name: /^Tablero La cripta/ });
+      fireEvent.click(await screen.findByRole('button', { name: 'Tirar un d6' }));
+      await waitFor(() =>
+        expect(boardStage().querySelector('.die-overlay .flat-die-value')).toBeTruthy(),
+      );
+      fireEvent.click(screen.getByRole('tab', { name: 'Chat' }));
+      await waitFor(() => expect(document.querySelectorAll('.roll-card')).toHaveLength(1));
+      expect(isLocked(screen.getByRole('button', { name: 'Tirar un d6' }))).toBe(false);
+    });
+
+    test('what others threw is written too', async () => {
+      narrow();
+      const { open, diceStore, world } = await sitAtBoard('player');
+      open();
+      await screen.findByRole('application', { name: /^Tablero La cripta/ });
+      await waitFor(() => expect(document.querySelectorAll('.roll-card')).toHaveLength(0));
+      await other(diceStore, world.campaignId, REQUEST.requestKey);
+      await other(diceStore, world.campaignId, KEY2);
+      await refresh();
+      await waitFor(() =>
+        expect(boardStage().querySelector('.die-overlay .flat-die')).toBeTruthy(),
+      );
+      fireEvent.click(screen.getByRole('tab', { name: 'Chat' }));
+      await waitFor(() => expect(document.querySelectorAll('.roll-card')).toHaveLength(2));
+    });
   });
 
   test('is thrown on every screen: a roll someone else makes lands here with the same value, and goes to the log', async () => {

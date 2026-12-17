@@ -17,6 +17,8 @@ export type GameLogView = {
   /** Asks for the page before the oldest one held; null when there is none. */
   loadOlder: (() => Promise<void>) | null;
   /** Sends a message; true when the record has it. */
+  /** Asks for what is new now, without waiting for the next look. */
+  refresh: () => Promise<void>;
   say(request: Omit<MessageRequest, 'campaignId'>): Promise<boolean>;
   sendError: string | null;
 };
@@ -105,6 +107,7 @@ export function useGameLog(campaignId: string): GameLogView {
     loaded,
     error,
     loadOlder: older === null ? null : () => loadOlder(older),
+    refresh: look,
     say,
     sendError,
   };

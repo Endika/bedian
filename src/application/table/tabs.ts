@@ -1,9 +1,8 @@
-export type TableTab = 'board' | 'chat' | 'dice' | 'copilot';
+export type TableTab = 'board' | 'chat' | 'copilot';
 
 export const TAB_LABELS: Readonly<Record<TableTab, string>> = {
   board: 'Tablero',
   chat: 'Chat',
-  dice: 'Dados',
   copilot: 'Copiloto',
 };
 
@@ -12,7 +11,6 @@ export function visibleTabs(withCopilot: boolean, wide: boolean): readonly Table
   return [
     ...(wide ? [] : (['board'] as const)),
     'chat',
-    'dice',
     ...(withCopilot ? (['copilot'] as const) : []),
   ];
 }
