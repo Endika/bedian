@@ -98,3 +98,22 @@
   width: 100%;
   box-sizing: border-box;
 }
+
+.play-encounters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.play-encounters li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.play-encounter-title {
+  font-weight: 600;
+}

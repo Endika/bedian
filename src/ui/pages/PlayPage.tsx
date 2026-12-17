@@ -19,9 +19,24 @@ const LEAD = 'Elige la escena, lleva al grupo a su mapa y sigue la partida desde
 
 async function load(services: ReturnType<typeof useServices>, id: string) {
   const opened = await openDossier(services.campaigns, services.dossiers, id, async () => []);
-  if (opened.kind !== 'ready') return { opened, current: null };
+  if (opened.kind !== 'ready') return { opened, current: null, monsters: [], gmMode: null };
   const current = await services.dossiers.currentScene(id);
-  return { opened, current: current.ok ? current.value : null };
+  const settings = await services.campaigns.getSettings(id);
+  return {
+    opened,
+    current: current.ok ? current.value : null,
+    monsters: await monstersOrNone(services),
+    gmMode: settings.ok ? settings.value.gmMode : null,
+  };
+}
+
+/** The creatures of the bestiary, or none when they cannot be had: the play screen still opens, and says which foes it could not place. */
+async function monstersOrNone({ compendium }: ReturnType<typeof useServices>) {
+  try {
+    return (await compendium.monsters()).entries;
+  } catch {
+    return [];
+  }
 }
 
 function Opened({ id }: { id: string }) {
@@ -58,7 +73,7 @@ function Opened({ id }: { id: string }) {
     );
   }
   if (state.status === 'failed') return problem(dossierErrorMessage('unknown'), true);
-  const { opened, current } = state.data;
+  const { opened, current, monsters, gmMode } = state.data;
   if (opened.kind === 'campaign_error') {
     return problem(campaignLoadMessage(opened.error), opened.error !== 'forbidden');
   }
@@ -80,6 +95,8 @@ function Opened({ id }: { id: string }) {
         stored={opened.stored}
         version={opened.version}
         currentSceneId={current}
+        monsters={monsters}
+        gmMode={gmMode}
       />
       {back}
     </>

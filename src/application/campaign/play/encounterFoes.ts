@@ -1,0 +1,55 @@
+import type { BoardToken } from '../../../domain/board/BoardToken';
+import type { WantedFoe } from '../../../domain/board/encounter/placeFoes';
+import { MAX_LABEL_LENGTH } from '../../../domain/board/GridMap';
+import type { DossierFoe } from '../../../domain/campaign/dossier/Dossier';
+import type { MonsterIndexEntry } from '../../../domain/rules/RuleProfile';
+import { categoryOfMonster } from '../../board/editor/monsterPicker';
+
+export type FoesToPlace = {
+  /** The foes the board still lacks, each with its name. */
+  wanted: WantedFoe[];
+  /** The creatures of the encounter the bestiary does not have, with how many of each. */
+  unknown: DossierFoe[];
+};
+
+/** The name with a number after it, the name cut where the label would be too long. */
+function labelOf(name: string, number: number | null): string {
+  const suffix = number === null ? '' : ` ${number}`;
+  return `${[...name].slice(0, MAX_LABEL_LENGTH - suffix.length).join('')}${suffix}`;
+}
+
+/**
+ * What an encounter still needs on a board: for each creature, the foes it asks for less the tokens of
+ * that creature already there, whoever put them. The ones that are missing are numbered on from the
+ * ones that stand, when the encounter has more than one of it. A creature the index does not know is
+ * named in `unknown`.
+ */
+export function foesToPlace(
+  foeList: readonly DossierFoe[],
+  tokens: readonly Pick<BoardToken, 'monsterId'>[],
+  monsters: readonly MonsterIndexEntry[],
+): FoesToPlace {
+  const asked = new Map<string, number>();
+  for (const { monsterId, count } of foeList) {
+    asked.set(monsterId, (asked.get(monsterId) ?? 0) + count);
+  }
+  const wanted: WantedFoe[] = [];
+  const unknown: DossierFoe[] = [];
+  for (const [monsterId, count] of asked) {
+    const monster = monsters.find(({ id }) => id === monsterId);
+    if (!monster) {
+      unknown.push({ monsterId, count });
+      continue;
+    }
+    const standing = tokens.filter((token) => token.monsterId === monsterId).length;
+    for (let number = standing + 1; number <= count; number++) {
+      wanted.push({
+        label: labelOf(monster.name, count > 1 ? number : null),
+        name: monster.name,
+        monsterId,
+        category: categoryOfMonster(monster),
+      });
+    }
+  }
+  return { wanted, unknown };
+}

@@ -79,10 +79,19 @@ function setup(script: Script = {}) {
 describe('taking the table to a map', () => {
   test('goes to the map, reads the version of its board as the game master and transfers the group', async () => {
     const { board, toMap } = setup();
-    expect(await toMap()).toStrictEqual({ ok: true, message: groupArrivedMessage(3) });
+    expect(await toMap()).toStrictEqual({
+      ok: true,
+      message: groupArrivedMessage(3),
+      arrival: { boardId: TO, created: true },
+    });
     expect(board.goToMap).toHaveBeenCalledWith(CAMPAIGN, MAP);
     expect(board.viewAs).toHaveBeenCalledWith({ boardId: TO, viewer: 'gm' });
     expect(board.transfer).toHaveBeenCalledWith(TO, 7, FROM);
+  });
+
+  test('says whether the board was already there', async () => {
+    const { toMap } = setup({ went: { ok: true, value: { boardId: TO, created: false } } });
+    expect(await toMap()).toMatchObject({ arrival: { boardId: TO, created: false } });
   });
 
   test('says nothing was done when the board cannot be reached', async () => {
@@ -96,13 +105,18 @@ describe('taking the table to a map', () => {
     expect(await toMap()).toStrictEqual({
       ok: true,
       message: groupStayedMessage(boardErrorMessage('network')),
+      arrival: { boardId: TO, created: true },
     });
     expect(board.transfer).not.toHaveBeenCalled();
   });
 
   test('tells there was no group to bring when no board holds one', async () => {
     const { toMap } = setup({ transferred: fail('no_party') });
-    expect(await toMap()).toStrictEqual({ ok: true, message: NO_GROUP_MESSAGE });
+    expect(await toMap()).toStrictEqual({
+      ok: true,
+      message: NO_GROUP_MESSAGE,
+      arrival: { boardId: TO, created: true },
+    });
   });
 
   test.each(['no_room', 'stale_version', 'board_full'] as const)(
@@ -112,6 +126,7 @@ describe('taking the table to a map', () => {
       expect(await toMap()).toStrictEqual({
         ok: true,
         message: groupStayedMessage(boardErrorMessage(error)),
+        arrival: { boardId: TO, created: true },
       });
     },
   );
