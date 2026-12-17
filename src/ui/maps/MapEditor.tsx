@@ -19,6 +19,7 @@ import {
   setBackground,
   setGrid,
   setGridShown,
+  setWallsShown,
   toggleFog,
 } from '../../application/board/editor/EditorCommand';
 import {
@@ -680,6 +681,14 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
         : 'La mesa ya no mostrará la rejilla de Bedian, solo la de la imagen.',
     );
   };
+  const changeWallsShown = (on: boolean) => {
+    apply(setWallsShown(present, on));
+    say(
+      on
+        ? 'La mesa dibujará los muros de Bedian.'
+        : 'La mesa ya no dibujará los muros de Bedian, solo las puertas.',
+    );
+  };
   const removeBackground = () => {
     apply(clearBackground(present));
     say('Fondo quitado.');
@@ -904,6 +913,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
                 onUploaded={uploaded}
                 onCalibrate={() => setCalibrating(true)}
                 onGridShown={changeGridShown}
+                onWallsShown={changeWallsShown}
                 previewing={previewing}
                 onPreview={setPreviewing}
                 onRemove={removeBackground}

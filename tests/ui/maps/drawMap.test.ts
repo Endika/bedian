@@ -664,10 +664,10 @@ describe('drawMemoryTrace', () => {
     3,
     2,
   );
-  const trace = (withGrid = true) => {
+  const trace = (withGrid = true, withWalls = true) => {
     const ctx = recordingContext();
     const walled = paintEdge(blankMap(3, 2), { axis: 'horizontal', index: 4 }, { kind: 'wall' });
-    drawMemoryTrace(ctx, walled, frame, PALETTE, shade, withGrid);
+    drawMemoryTrace(ctx, walled, frame, PALETTE, shade, withGrid, withWalls);
     return ctx.calls;
   };
 
@@ -696,5 +696,89 @@ describe('drawMemoryTrace', () => {
     expect(calls.filter((c) => c.name === 'moveTo').length).toBeLessThan(
       trace(true).filter((c) => c.name === 'moveTo').length,
     );
+  });
+
+  test('keeps the doors but not the walls when they are left out', () => {
+    const ctx = recordingContext();
+    const map = paintEdge(
+      paintEdge(blankMap(3, 2), { axis: 'horizontal', index: 4 }, { kind: 'wall' }),
+      { axis: 'horizontal', index: 3 },
+      { kind: 'door', state: 'closed' },
+    );
+    drawMemoryTrace(ctx, map, frame, PALETTE, shade, false, false);
+    const lined = strokes(ctx.calls).filter((c) => c.lineWidth === wallWidth(40));
+    expect(lined).toHaveLength(0);
+    expect(strokes(ctx.calls).some((c) => c.strokeStyle === 'fogMemory')).toBe(true);
+    const walled = recordingContext();
+    drawMemoryTrace(walled, map, frame, PALETTE, shade, false, true);
+    expect(
+      strokes(walled.calls).filter((c) => c.lineWidth === wallWidth(40)).length,
+    ).toBeGreaterThan(0);
+  });
+});
+
+describe('drawStill with the walls hidden over a picture', () => {
+  const picture = {
+    source: { name: 'picture' } as unknown as CanvasImageSource,
+    width: 1000,
+    height: 800,
+  };
+  const openings: [string, Edge][] = [
+    ['a wall', { kind: 'wall' }],
+    ['a window', { kind: 'window' }],
+    ['a door', { kind: 'door', state: 'closed' }],
+    ['a secret door', { kind: 'secretDoor', state: 'closed' }],
+  ];
+  const drawn = (edge: Edge, wallsShown: boolean, background: typeof picture | null = picture) => {
+    const ctx = recordingContext();
+    const map = {
+      ...paintEdge(blankMap(5, 5), { axis: 'horizontal', index: 7 }, edge),
+      wallsShown,
+    };
+    const frame: Frame = {
+      cellPx: 40,
+      pixelRatio: 1,
+      x: 0,
+      y: 0,
+      width: 200,
+      height: 200,
+      range: { column0: 0, column1: 5, row0: 0, row1: 5 },
+    };
+    drawStill(ctx, map, frame, PALETTE, TEXTURES, { background, edgeFocus: true });
+    return ctx.calls;
+  };
+  const styles = (calls: Call[]) => strokes(calls).map((c) => c.strokeStyle);
+
+  test.each([
+    ['a wall', 'wall'],
+    ['a window', 'glass'],
+  ])('draws %s over a picture unless the map hides its walls', (name, colour) => {
+    const edge = openings.find(([label]) => label === name)?.[1] as Edge;
+    expect(styles(drawn(edge, true))).toContain(colour);
+    expect(styles(drawn(edge, false))).not.toContain(colour);
+    expect(styles(drawn(edge, false))).not.toContain('wall');
+  });
+
+  test('draws nothing of a wall, nor its nodes, but all the same', () => {
+    const calls = drawn({ kind: 'wall' }, false);
+    expect(calls.some((c) => c.name === 'fill' && c.fillStyle === 'gold')).toBe(false);
+    expect(drawn({ kind: 'wall' }, true).some((c) => c.fillStyle === 'gold')).toBe(true);
+  });
+
+  test.each([
+    ['a door', 'door'],
+    ['a secret door', 'previewSecret'],
+  ])('keeps drawing %s, as a badge without the wall around it', (name, colour) => {
+    const edge = openings.find(([label]) => label === name)?.[1] as Edge;
+    const hidden = drawn(edge, false);
+    expect(styles(hidden)).toContain(colour);
+    expect(styles(hidden)).not.toContain('wall');
+    expect(hidden.some((c) => c.name === 'arc')).toBe(true);
+    expect(styles(drawn(edge, true))).toContain('wall');
+  });
+
+  test('draws the walls of a map that hides them when the picture has not come', () => {
+    expect(styles(drawn({ kind: 'wall' }, false, null))).toContain('wall');
+    expect(styles(drawn({ kind: 'window' }, false, null))).toContain('glass');
   });
 });

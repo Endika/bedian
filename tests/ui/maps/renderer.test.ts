@@ -223,6 +223,16 @@ describe('the picture under the grid', () => {
     expect(renderer.stats()).toEqual({ whole: 3, part: 0 });
   });
 
+  test('draws the cache again when the walls are hidden or shown, though nothing else changed', () => {
+    const { renderer } = setup();
+    const ctx = recordingContext();
+    renderer.render(ctx, input({ background: layer }));
+    renderer.render(ctx, input({ background: layer, map: { ...map, wallsShown: false } }));
+    expect(renderer.stats()).toEqual({ whole: 2, part: 0 });
+    renderer.render(ctx, input({ background: layer }));
+    expect(renderer.stats()).toEqual({ whole: 3, part: 0 });
+  });
+
   test('is drawn again with the cells that are painted over it', () => {
     const { made, renderer } = setup();
     const ctx = recordingContext();
@@ -567,6 +577,25 @@ describe('the fog', () => {
     expect(traced({ background: picture, map: { ...map, gridShown: false } })).toBe(false);
     expect(traced({ background: picture })).toBe(true);
     expect(traced({ map: { ...map, gridShown: false } })).toBe(true);
+  });
+
+  test('keeps the doors in the lines of the memory but not the walls when the map hides them over its picture', () => {
+    const { renderer } = setup();
+    const remembered = fogShadeOf(['explored', 'visible'], 2, 1);
+    const picture = { source: {} as CanvasImageSource, width: 100, height: 100 };
+    const walled = paintEdge(
+      { ...map, gridShown: false },
+      { axis: 'vertical', index: 1 },
+      { kind: 'wall' },
+    );
+    const traced = (over: Partial<RenderInput>) => {
+      const ctx = recordingContext();
+      renderer.render(ctx, input({ fog: remembered, dark: true, map: walled, ...over }));
+      return named(ctx.calls, 'stroke').some((c) => c.strokeStyle === 'fogMemory');
+    };
+    expect(traced({ background: picture })).toBe(true);
+    expect(traced({ background: picture, map: { ...walled, wallsShown: false } })).toBe(false);
+    expect(traced({ map: { ...walled, wallsShown: false } })).toBe(true);
   });
 
   test.each([

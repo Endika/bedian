@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { NETWORK_MESSAGE, UNKNOWN_MESSAGE } from '../../../src/application/auth/messages';
 import type { ViewAnswer } from '../../../src/application/board/BoardGateway';
+import { paintEdge } from '../../../src/application/board/editor/EditorCommand';
 import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
 import { rememberedBoardKey } from '../../../src/application/board/table/boardChoice';
 import { GM_EMPTY_LEAD, PLAYER_EMPTY } from '../../../src/ui/board/TableBoard';
@@ -336,6 +337,40 @@ describe('what goes wrong', () => {
       ).toBe(true),
     );
     expect(cased() > 0).toBe(gridShown);
+  });
+
+  test.each([
+    ['draws', true],
+    ['does not draw', false],
+  ])('a map over its picture %s its walls and keeps its doors', async (_, wallsShown) => {
+    const asset = 'b0000000-0000-4000-8000-000000000042';
+    const files = createFakeAssetGatewayStore();
+    files.store.seed({ id: asset, owner_id: USER, width: 1000, height: 800 });
+    const edges = paintEdge(
+      paintEdge(openMap(8, 8), { axis: 'horizontal', index: 9 }, { kind: 'wall' }),
+      { axis: 'horizontal', index: 11 },
+      { kind: 'door', state: 'closed' },
+    );
+    const map = { ...edges, fog: false, wallsShown, background: { assetId: asset } };
+    const world = await tableWorld('gm', [{ ...cripta, map }]);
+    open(world, { assets: files.as(USER) });
+    await waitFor(() => expect(loads).toBe(1));
+    await waitFor(() =>
+      expect(
+        ctx.calls.some((call) => call.name === 'drawImage' && call.args[0] instanceof FakeImage),
+      ).toBe(true),
+    );
+    const afterPicture = () =>
+      ctx.calls.slice(
+        ctx.calls.findIndex(
+          (call) => call.name === 'drawImage' && call.args[0] instanceof FakeImage,
+        ),
+      );
+    await waitFor(() => expect(afterPicture().some((call) => call.name === 'arc')).toBe(true));
+    const wallCases = afterPicture().filter(
+      (call) => call.name === 'stroke' && call.lineWidth >= 6,
+    );
+    expect(wallCases.length > 0).toBe(wallsShown);
   });
 
   test('a map with no picture shows its grid even when it says to hide it', async () => {
