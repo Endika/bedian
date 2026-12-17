@@ -84,8 +84,8 @@ export function FloorTool({ settings, onChange }: Props) {
       <p class="tool-hint">
         Cada material trae su regla: barro, hielo, nieve y agua poco profunda son terreno difícil,
         el agua profunda es agua y la lava es intransitable. Cámbiala después con Terreno. «Sin
-        material» quita el dibujo y deja la regla como estaba. Rellenar zona se detiene en muros,
-        puertas y ventanas, y no pisa lo que tenga otro terreno.
+        material» quita el dibujo y su regla; una regla que cambiaste a mano con Terreno se queda.
+        Rellenar zona se detiene en muros, puertas y ventanas, y no pisa lo que tenga otro terreno.
       </p>
     </>
   );
