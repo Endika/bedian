@@ -13,6 +13,9 @@ export function turnedSize(
     : { width: definition.width, height: definition.height };
 }
 
+/** The props placed on the map; a map saved before there were props has none. */
+export const propsOf = (map: Pick<GridMap, 'props'>): readonly PlacedProp[] => map.props ?? [];
+
 export type Box = { x: number; y: number; width: number; height: number };
 
 /** The rectangle of cells a prop covers; null when its catalogue id is unknown. */
@@ -34,9 +37,9 @@ export function propCells(prop: Pick<PlacedProp, 'propId' | 'x' | 'y' | 'rotatio
 
 /** The rectangles of the props of the map that have the property. */
 export function propBoxesWhere(map: GridMap, property: 'blocksMove' | 'blocksSight'): Box[] {
-  return (map.props ?? []).flatMap((prop) => {
+  return propsOf(map).flatMap((prop) => {
     const box = propBox(prop);
-    return box && propById(prop.propId)?.[property] ? [box] : [];
+    return box && (propById(prop.propId) as PropDefinition)[property] ? [box] : [];
   });
 }
 

@@ -1,7 +1,7 @@
 import type { Cell } from '../../../domain/board/edges';
 import type { GridMap, Light, Zone } from '../../../domain/board/GridMap';
 import { lightCell } from '../../../domain/board/lights';
-import { propCells } from '../../../domain/board/props';
+import { propCells, propsOf } from '../../../domain/board/props';
 import type { Size, View, Window } from './viewport';
 
 /** Backing pixels the cache of the whole map may take; past it, only what is on the screen is cached. */
@@ -196,8 +196,8 @@ export function changedCells(before: GridMap, after: GridMap): Cell[] | null {
     });
   }
   if (before.props !== after.props) {
-    const was = before.props ?? [];
-    const now = after.props ?? [];
+    const was = propsOf(before);
+    const now = propsOf(after);
     for (const prop of [
       ...was.filter((p) => !now.includes(p)),
       ...now.filter((p) => !was.includes(p)),
