@@ -38,6 +38,7 @@ import { Minimap } from '../maps/Minimap';
 import { useBackgroundImage } from '../maps/useBackgroundImage';
 import '../maps/maps.css';
 import './tableBoard.css';
+import { EdgesPanel } from './EdgesPanel';
 import { FogPanel } from './FogPanel';
 import { isNarrow, opensWide } from './opensWide';
 import { PieceOverlay } from './PieceOverlay';
@@ -220,6 +221,7 @@ function LoadedStage({
   });
   const stage = useRef<HTMLDivElement>(null);
   const focusMap = () => stage.current?.querySelector('canvas')?.focus();
+  const whole = viewer === GM_VIEWER;
   const gm = useGmTools({
     board,
     campaignId,
@@ -230,6 +232,7 @@ function LoadedStage({
     seen,
     screen,
     control,
+    whole,
     lastMove,
     forgetMove: () => setLastMove(null),
     focusMap,
@@ -281,6 +284,9 @@ function LoadedStage({
           map={map}
           background={picture.status === 'ready' ? picture.image : null}
           fog={scene.fog}
+          tool={gm.edges.on ? gm.edges.tool : 'select'}
+          run={gm.edges.run}
+          cursor={gm.edges.cursor}
           view={seen}
           onView={setSeen}
           onScreen={setScreen}
@@ -293,7 +299,8 @@ function LoadedStage({
             control.selected !== null ||
             gm.placing !== null ||
             gm.group.pasting !== null ||
-            gm.fog.on
+            gm.fog.on ||
+            gm.edges.on
           }
           onKeyDown={(event) => gm.onKeyDown(event) || control.onKeyDown(event)}
         />
@@ -404,6 +411,17 @@ function LoadedStage({
                 onClick={gm.fog.toggle}
               >
                 <EditorIcon name="fog" />
+              </button>
+              <button
+                type="button"
+                class="icon-button"
+                aria-label="Editar paredes"
+                aria-pressed={gm.edges.on}
+                aria-disabled={whole ? undefined : 'true'}
+                data-tip={whole ? 'Editar paredes' : 'Para editar paredes, mira como máster'}
+                onClick={gm.edges.toggle}
+              >
+                <EditorIcon name="wall" />
               </button>
             </fieldset>
           ) : null}
@@ -532,6 +550,20 @@ function LoadedStage({
             onSize={gm.fog.setSize}
             onApply={gm.fog.apply}
             onClose={gm.fog.toggle}
+          />
+        ) : null}
+        {gm.edges.on ? (
+          <EdgesPanel
+            tool={gm.edges.tool}
+            doorState={gm.edges.doorState}
+            marked={gm.edges.run.length}
+            canUndo={gm.edges.canUndo}
+            onTool={gm.edges.choose}
+            onDoorState={gm.edges.setDoorState}
+            onApply={gm.edges.apply}
+            onUndo={gm.edges.undo}
+            onSaveOriginal={gm.edges.saveOriginal}
+            onClose={gm.edges.toggle}
           />
         ) : null}
         {gm.group.pasting ? (

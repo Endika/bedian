@@ -30,6 +30,7 @@ import type { Seat } from '../../application/campaign/CampaignSeats';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { PieceHandlers } from '../maps/MapCanvas';
 import { useServices } from '../services/ServicesProvider';
+import { useEdgeEditor } from './useEdgeEditor';
 import { useFogBrush } from './useFogBrush';
 import { useGroupTools } from './useGroupTools';
 import type { TableControl } from './useTableControl';
@@ -44,6 +45,8 @@ type Inputs = {
   seen: View;
   screen: Size;
   control: TableControl;
+  /** Whether the view is of the whole board, as only the game master may have it: walls are edited from there only. */
+  whole: boolean;
   /** The last move of the game master that may still be undone, if any. */
   lastMove: LastMove | null;
   /** The move is let go, whether it was undone or not: it is undone once. */
@@ -74,6 +77,7 @@ export function useGmTools({
   seen,
   screen,
   control,
+  whole,
   lastMove,
   forgetMove,
   focusMap,
@@ -100,6 +104,7 @@ export function useGmTools({
   });
 
   const fog = useFogBrush({ board, view, scene, isGm, seen, screen, control, focusMap });
+  const edges = useEdgeEditor({ board, view, scene, isGm, whole, seen, screen, control, focusMap });
 
   const tokenAtCell = (cell: Point): BoardToken | null => {
     const under = tokenAt(map.tokens, cell);
@@ -162,7 +167,7 @@ export function useGmTools({
   function onKeyDown(event: KeyboardEvent): boolean {
     if (!isGm || event.altKey) return false;
     if (event.ctrlKey || event.metaKey) return onClipboardKey(event);
-    if (!placing && !group.pasting && fog.onKeyDown(event)) return true;
+    if (!placing && !group.pasting && (fog.onKeyDown(event) || edges.onKeyDown(event))) return true;
     if (!placing && !group.pasting) {
       const key = event.key.toLowerCase();
       if (key === 's') {
@@ -240,6 +245,7 @@ export function useGmTools({
       // While tokens are being pasted a touch picks the cell, even one with a token on it.
       if (group.pasting) return false;
       if (!placing && fog.on) return fog.pointer.grab(point);
+      if (!placing && edges.on) return edges.pointer.grab(point);
       if (!placing && group.takes(shift)) return group.pointer.grab(point);
       const taken = control.pieces.grab(point, pointerType, shift);
       if (taken && isGm && holdsForMenu(pointerType)) {
@@ -256,6 +262,7 @@ export function useGmTools({
     },
     drag(point) {
       if (fog.pointer.busy()) return fog.pointer.drag(point);
+      if (edges.pointer.busy()) return edges.pointer.drag(point);
       if (group.pointer.busy()) return group.pointer.drag(point);
       if (holding.current && movedBeyondSlop(holding.current.from, point)) stopHold();
       control.pieces.drag(point);
@@ -263,12 +270,14 @@ export function useGmTools({
     drop(point) {
       stopHold();
       if (fog.pointer.busy()) return fog.pointer.drop(point);
+      if (edges.pointer.busy()) return edges.pointer.drop(point);
       if (group.pointer.busy()) return group.pointer.drop(point);
       return control.pieces.drop(point);
     },
     cancel() {
       stopHold();
       fog.pointer.cancel();
+      edges.pointer.cancel();
       group.pointer.cancel();
       control.pieces.cancel();
     },
@@ -348,6 +357,7 @@ export function useGmTools({
     onKeyDown,
     group,
     fog,
+    edges,
     pieces,
     dragging,
     menu: { open, back, dismiss, onContextMenu },
