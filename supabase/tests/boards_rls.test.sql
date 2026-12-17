@@ -63,11 +63,11 @@ select is(
   'authenticated has table grants of select and delete on boards, and column grants for the rest'
 );
 select is(
-  (select array_agg(privilege_type::text order by privilege_type)
-     from information_schema.role_table_grants
+  (select array_agg(distinct privilege_type::text)
+     from information_schema.role_column_grants
     where table_name = 'tokens' and table_schema = 'public' and grantee = 'authenticated'),
   array['SELECT'],
-  'authenticated only reads tokens'
+  'authenticated only reads tokens, column by column'
 );
 select is(
   (select array_agg(privilege_type::text order by privilege_type)

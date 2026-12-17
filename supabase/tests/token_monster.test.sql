@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(14);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com');
@@ -123,6 +123,23 @@ select ok(
   and not has_function_privilege('authenticated', 'public.board_apply_place_many(uuid, int, jsonb, text, uuid[])', 'execute'),
   'the rewritten functions keep their empty search path and their grants'
 );
+
+select ok(
+  not has_column_privilege('authenticated', 'public.tokens', 'monster_id', 'select')
+  and has_column_privilege('authenticated', 'public.tokens', 'label', 'select')
+  and has_column_privilege('authenticated', 'public.tokens', 'darkvision_feet', 'select')
+  and has_column_privilege('service_role', 'public.tokens', 'monster_id', 'select'),
+  'a player reads every column of a token but its creature'
+);
+
+set local role authenticated;
+select throws_ok(
+  $$ select monster_id from public.tokens $$,
+  '42501',
+  null,
+  'a player asking for the creature of a token is refused'
+);
+reset role;
 
 select * from finish();
 rollback;
