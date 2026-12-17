@@ -973,4 +973,73 @@ describe('what the table is told as it happens', () => {
     act(() => events.emit(world.campaignId, { kind: 'board', boardId: A, version: 1 }));
     await waitFor(() => expect(pending).toHaveLength(2));
   });
+
+  test('the whole view is read again when the connection comes back', async () => {
+    const events = createFakeTableEvents();
+    const world = await tableWorld('gm', [cripta]);
+    open(world, { tableEvents: events });
+    await screen.findByRole('application');
+    const views = world.gateway.views.length;
+    const lists = world.gateway.lists;
+    act(() => events.setLink(world.campaignId, 'live'));
+    act(() => events.setLink(world.campaignId, 'down'));
+    act(() => events.setLink(world.campaignId, 'live'));
+    await waitFor(() => expect(world.gateway.views.length).toBeGreaterThan(views));
+    expect(world.gateway.lists).toBeGreaterThan(lists);
+  });
+
+  test('asks every five seconds while the connection is down, and only now and then while it is live', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const events = createFakeTableEvents();
+    const world = await tableWorld('gm', [cripta]);
+    open(world, { tableEvents: events });
+    await screen.findByRole('application');
+    act(() => events.setLink(world.campaignId, 'live'));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1)));
+    const live = world.gateway.views.length;
+    await act(async () => void (await vi.advanceTimersByTimeAsync(20000)));
+    expect(world.gateway.views).toHaveLength(live);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10000)));
+    expect(world.gateway.views).toHaveLength(live + 1);
+    act(() => events.setLink(world.campaignId, 'down'));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
+    expect(world.gateway.views).toHaveLength(live + 2);
+  });
+
+  test('the seats are read again when the table says they changed', async () => {
+    const events = createFakeTableEvents();
+    const world = await tableWorld('gm', [cripta]);
+    let asked = 0;
+    const seats = {
+      ...world.seats,
+      list: (campaignId: string) => {
+        asked += 1;
+        return world.seats.list(campaignId);
+      },
+    };
+    open(world, { tableEvents: events, seats });
+    await screen.findByRole('application');
+    const before = asked;
+    act(() => events.emit(world.campaignId, { kind: 'seats' }));
+    await waitFor(() => expect(asked).toBeGreaterThan(before));
+  });
+
+  test('the seats the board does not want are not asked for by it, only by the page that does', async () => {
+    const events = createFakeTableEvents();
+    const world = await tableWorld('player', [cripta]);
+    let asked = 0;
+    const seats = {
+      ...world.seats,
+      list: (campaignId: string) => {
+        asked += 1;
+        return world.seats.list(campaignId);
+      },
+    };
+    open(world, { tableEvents: events, seats });
+    await screen.findByRole('application');
+    const before = asked;
+    act(() => events.emit(world.campaignId, { kind: 'seats' }));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(asked).toBe(before + 1);
+  });
 });

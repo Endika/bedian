@@ -4,6 +4,7 @@ import type { Services } from '../../../src/application/services';
 import { NarrationLog } from '../../../src/ui/copilot/NarrationLog';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { createFakeCopilot } from '../../fakes/fakeCopilot';
+import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 
 afterEach(cleanup);
 
@@ -13,7 +14,9 @@ const BOARD = 'b0000000-0000-4000-8000-000000000001';
 function setup(isGm: boolean) {
   const copilot = createFakeCopilot();
   render(
-    <ServicesProvider services={{ copilot } as unknown as Services}>
+    <ServicesProvider
+      services={{ copilot, tableEvents: createFakeTableEvents() } as unknown as Services}
+    >
       <NarrationLog campaignId={CAMPAIGN} isGm={isGm} />
     </ServicesProvider>,
   );
@@ -36,7 +39,9 @@ describe('the narration of the table', () => {
     const copilot = createFakeCopilot();
     await copilot.ask({ campaignId: CAMPAIGN, boardId: BOARD });
     render(
-      <ServicesProvider services={{ copilot } as unknown as Services}>
+      <ServicesProvider
+        services={{ copilot, tableEvents: createFakeTableEvents() } as unknown as Services}
+      >
         <NarrationLog campaignId={CAMPAIGN} isGm={false} />
       </ServicesProvider>,
     );
@@ -50,7 +55,9 @@ describe('the narration of the table', () => {
     const copilot = createFakeCopilot();
     await copilot.ask({ campaignId: CAMPAIGN, boardId: BOARD });
     render(
-      <ServicesProvider services={{ copilot } as unknown as Services}>
+      <ServicesProvider
+        services={{ copilot, tableEvents: createFakeTableEvents() } as unknown as Services}
+      >
         <NarrationLog campaignId={CAMPAIGN} isGm />
       </ServicesProvider>,
     );
@@ -81,7 +88,9 @@ describe('the narration of the table', () => {
       },
     ];
     render(
-      <ServicesProvider services={{ copilot } as unknown as Services}>
+      <ServicesProvider
+        services={{ copilot, tableEvents: createFakeTableEvents() } as unknown as Services}
+      >
         <NarrationLog campaignId={CAMPAIGN} isGm={false} />
       </ServicesProvider>,
     );
@@ -97,11 +106,59 @@ describe('the narration of the table', () => {
     copilot.narrations = async () => ({ ok: false, error: 'network' });
     copilot.waiting = async () => ({ ok: false, error: 'network' });
     render(
-      <ServicesProvider services={{ copilot } as unknown as Services}>
+      <ServicesProvider
+        services={{ copilot, tableEvents: createFakeTableEvents() } as unknown as Services}
+      >
         <NarrationLog campaignId={CAMPAIGN} isGm={false} />
       </ServicesProvider>,
     );
     await refresh();
     expect(screen.queryByRole('region')).toBeNull();
+  });
+
+  test('reads the narrations as soon as the table says there is a new one', async () => {
+    const copilot = createFakeCopilot();
+    const events = createFakeTableEvents();
+    render(
+      <ServicesProvider services={{ copilot, tableEvents: events } as unknown as Services}>
+        <NarrationLog campaignId={CAMPAIGN} isGm={false} />
+      </ServicesProvider>,
+    );
+    await waitFor(() => expect(copilot.calls).toContain('narrations'));
+    copilot.narrations_ = [
+      {
+        id: 'n1',
+        blocks: [{ kind: 'narration', text: 'Truena.' }],
+        names: {},
+        edited: false,
+        createdAt: '2027-04-10T10:01:00+00:00',
+      },
+    ];
+    act(() => events.emit(CAMPAIGN, { kind: 'narrations' }));
+    expect(await screen.findByText('Truena.')).toBeTruthy();
+  });
+
+  test('reads them all again when the connection comes back', async () => {
+    const copilot = createFakeCopilot();
+    const events = createFakeTableEvents();
+    render(
+      <ServicesProvider services={{ copilot, tableEvents: events } as unknown as Services}>
+        <NarrationLog campaignId={CAMPAIGN} isGm={false} />
+      </ServicesProvider>,
+    );
+    await waitFor(() => expect(copilot.calls).toContain('narrations'));
+    copilot.narrations_ = [
+      {
+        id: 'n1',
+        blocks: [{ kind: 'narration', text: 'Amanece.' }],
+        names: {},
+        edited: false,
+        createdAt: '2027-04-10T10:01:00+00:00',
+      },
+    ];
+    act(() => events.setLink(CAMPAIGN, 'live'));
+    act(() => events.setLink(CAMPAIGN, 'down'));
+    act(() => events.setLink(CAMPAIGN, 'live'));
+    expect(await screen.findByText('Amanece.')).toBeTruthy();
   });
 });

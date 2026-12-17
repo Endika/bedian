@@ -14,7 +14,7 @@ import {
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import { withBase } from '../../application/navigation/paths';
 import { browserStorage } from '../../application/shared/storage';
-import { changesBoardList } from '../../application/table/noticeRules';
+import { askEvery, changesBoardList } from '../../application/table/noticeRules';
 import type { GmMode } from '../../domain/campaign/tableSettings';
 import { useServices } from '../services/ServicesProvider';
 import { type BoardOverlay, BoardStage, REFRESH_MS } from './BoardStage';
@@ -74,8 +74,7 @@ export function TableBoard({ campaignId, role, userId, gmMode, turns, overlay, o
   useEffect(() => {
     load();
   }, [load]);
-  useRefreshWhileVisible(load, REFRESH_MS);
-  useLiveRefresh(
+  const link = useLiveRefresh(
     campaignId,
     (notice) =>
       changesBoardList(
@@ -84,6 +83,7 @@ export function TableBoard({ campaignId, role, userId, gmMode, turns, overlay, o
       ),
     load,
   );
+  useRefreshWhileVisible(load, askEvery(link, REFRESH_MS));
 
   const activate = async (summary: BoardSummary) => {
     if (activating) return;

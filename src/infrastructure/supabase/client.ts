@@ -95,8 +95,8 @@ export function createSupabaseApis(
       rpc: (fn) => client.rpc(fn),
     },
     tableEvents: {
-      channel: (topic) =>
-        client.channel(topic) as unknown as ReturnType<SupabaseTableApi['channel']>,
+      channel: (topic, options) =>
+        client.channel(topic, options) as unknown as ReturnType<SupabaseTableApi['channel']>,
       removeChannel: (channel) => client.removeChannel(channel as unknown as RealtimeChannel),
     },
   };

@@ -28,7 +28,7 @@ import {
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import type { Seat } from '../../application/campaign/CampaignSeats';
 import { isCompanionToken } from '../../application/campaign/companionTable/companionRound';
-import { movesBoard } from '../../application/table/noticeRules';
+import { askEvery, movesBoard } from '../../application/table/noticeRules';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { EdgeAddress } from '../../domain/board/edges';
 import { EditorIcon } from '../maps/icons';
@@ -116,8 +116,12 @@ export function BoardStage({
   const seats = useSeats(campaignId, role === 'gm', REFRESH_MS);
   const viewer = activeViewer(role, chosen, seats);
   const { view, error, reload } = useBoardView(board.id, viewer);
-  useRefreshWhileVisible(reload, REFRESH_MS);
-  useLiveRefresh(campaignId, (notice) => movesBoard(notice, board.id, view?.version ?? 0), reload);
+  const link = useLiveRefresh(
+    campaignId,
+    (notice) => movesBoard(notice, board.id, view?.version ?? 0),
+    reload,
+  );
+  useRefreshWhileVisible(reload, askEvery(link, REFRESH_MS));
   if (!view) {
     return error ? (
       <div class="panel" role="alert">

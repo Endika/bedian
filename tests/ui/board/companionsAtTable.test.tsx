@@ -14,6 +14,7 @@ import { NOTICE_MS } from '../../../src/ui/board/useCompanionTurns';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { createFakeGm } from '../../fakes/fakeGm';
+import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
 import { type TableWorld, tableWorld, USER } from './tableWorld';
@@ -613,7 +614,15 @@ describe('the host of the board', () => {
   const noSeats = { list: async () => ({ ok: true, value: [] }) };
 
   const host = (enabled: boolean) => (
-    <ServicesProvider services={{ seats: noSeats, gm: createFakeGm() } as unknown as Services}>
+    <ServicesProvider
+      services={
+        {
+          seats: noSeats,
+          gm: createFakeGm(),
+          tableEvents: createFakeTableEvents(),
+        } as unknown as Services
+      }
+    >
       <CompanionsAtTable campaignId="c" boardId={A} enabled={enabled} turn={0}>
         {(floating) => <div data-testid="stage">{floating}</div>}
       </CompanionsAtTable>
@@ -637,7 +646,7 @@ describe('the host of the board', () => {
     const seats = {
       list: async () => ({ ok: true, value: [seat(1, ADA, 'Ada'), seat(2, BRUNO, 'Bruno')] }),
     };
-    const services = { seats, gm } as unknown as Services;
+    const services = { seats, gm, tableEvents: createFakeTableEvents() } as unknown as Services;
     const hostOf = (enabled: boolean, turn = 0) => (
       <ServicesProvider services={services}>
         <CompanionsAtTable campaignId="c" boardId={A} enabled={enabled} turn={turn}>
