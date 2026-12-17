@@ -18,11 +18,13 @@ import type { ServerCampaignApi } from '../_shared/src/infrastructure/supabase/s
 import type { ServerGameLogApi } from '../_shared/src/infrastructure/supabase/serverGameLogStore.ts';
 import type { ServerProposalApi } from '../_shared/src/infrastructure/supabase/serverProposalStore.ts';
 import type { ServerRollsApi } from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
+import type { ServerRoundApi } from '../_shared/src/infrastructure/supabase/serverRoundLog.ts';
 import {
   createServerCompanionSceneSource,
   createServerSceneSource,
   type ServerSceneApi,
 } from '../_shared/src/infrastructure/supabase/serverSceneSource.ts';
+import type { ServerTurnApi } from '../_shared/src/infrastructure/supabase/serverTurnStore.ts';
 import { readBedrockEnv } from '../_shared/src/server/ai/bedrockEnv.ts';
 import {
   DRAFT_CALL_TIMEOUT_MS,
@@ -50,9 +52,14 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerCampaignApi &
   ServerProposalApi &
   ServerGameLogApi &
-  ServerSceneApi;
+  ServerSceneApi &
+  ServerTurnApi &
+  ServerRoundApi;
 
 const log = (code: string) => console.error(`gm: ${code}`);
+
+/** An Edge Function may run for 150 s, so a step that has not come back by then is lost. */
+const LEASE_SECONDS = 150;
 
 const MODEL = 'eu.anthropic.claude-sonnet-4-6';
 
@@ -125,5 +132,6 @@ Deno.serve(
         global: { headers: { Authorization: `Bearer ${jwt}` } },
       }).auth,
     allowedOrigin: env.allowedOrigin,
+    leaseSeconds: LEASE_SECONDS,
   }),
 );

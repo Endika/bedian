@@ -15,6 +15,7 @@ import {
 } from '../domain/campaign/companion/companionRequest.ts';
 import { DRAFT_ACTION } from '../domain/campaign/dossier/draftRequest.ts';
 import { APPROVE_ACTION } from '../domain/campaign/proposal/proposalRequest.ts';
+import { ADVANCE_ACTION } from '../domain/campaign/turn/turnRequest.ts';
 import { srdMovement } from '../domain/mechanics/srd/srdMovement.ts';
 import { srdVision } from '../domain/mechanics/srd/srdVision.ts';
 import { cryptoRng } from '../infrastructure/random/cryptoRng.ts';
@@ -41,6 +42,14 @@ import {
   createServerSettings,
   type ServerRollsApi,
 } from '../infrastructure/supabase/serverRollStore.ts';
+import {
+  createServerRoundLog,
+  type ServerRoundApi,
+} from '../infrastructure/supabase/serverRoundLog.ts';
+import {
+  createServerTurnStore,
+  type ServerTurnApi,
+} from '../infrastructure/supabase/serverTurnStore.ts';
 import { DEFAULT_LIMITS } from '../server/ai/budget.ts';
 import { createCompanionDraftHandler } from '../server/ai/companionDraftHandler.ts';
 import type { CompanionProfiles } from '../server/ai/companionDraftPorts.ts';
@@ -61,12 +70,20 @@ import { createProposalHandler } from '../server/ai/proposalHandler.ts';
 import { type AuthApi, createAuthenticator } from '../server/auth.ts';
 import { createMoveHandler } from '../server/board/moveHandler.ts';
 import { createRollHandler } from '../server/dice/rollHandler.ts';
+import type { EventActor } from '../server/gamelog/ports.ts';
 import { createRollEvents } from '../server/gamelog/rollEvents.ts';
 import { isRecord } from '../server/record.ts';
+import { createAdvanceHandler } from '../server/turn/advanceHandler.ts';
 
 export type GmCompositionDeps = {
   /** A service-role client: it bypasses row level security, so only a server host may hold it. */
-  admin: ServerBoardApi & ServerRollsApi & ServerCampaignApi & ServerProposalApi & ServerGameLogApi;
+  admin: ServerBoardApi &
+    ServerRollsApi &
+    ServerCampaignApi &
+    ServerProposalApi &
+    ServerGameLogApi &
+    ServerTurnApi &
+    ServerRoundApi;
   gm: GameMasterAI;
   /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
@@ -85,6 +102,8 @@ export type GmCompositionDeps = {
   /** The Auth API as the person with this JWT sees it. */
   authApiFor(jwt: string): AuthApi;
   allowedOrigin: string;
+  /** How long a step of the round belongs to whoever took it, before it counts as lost. */
+  leaseSeconds: number;
 };
 
 /** The only tools a companion is offered: the rest are the game master's. */
@@ -115,15 +134,18 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const roles = createServerRoles(admin);
   const newId = () => crypto.randomUUID();
   const turnMove = createMoveHandler({ store: boards, roles, movementFor, visionFor });
-  const turnRoll = createRollHandler({
-    store: createServerRollStore(admin),
-    membership: createServerMembership(admin),
-    settings: createServerSettings(admin),
-    events: createRollEvents(createServerGameEventStore(admin)),
-    rng: cryptoRng((array) => crypto.getRandomValues(array)),
-    sha256: async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data)),
-    newId,
-  });
+  const gameEvents = createServerGameEventStore(admin);
+  // A step's rolls are written as the one who plays it, not as the owner whose budget pays for it.
+  const rollAs = (actor?: EventActor) =>
+    createRollHandler({
+      store: createServerRollStore(admin),
+      membership: createServerMembership(admin),
+      settings: createServerSettings(admin),
+      events: createRollEvents(gameEvents, actor),
+      rng: cryptoRng((array) => crypto.getRandomValues(array)),
+      sha256: async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data)),
+      newId,
+    });
   const proposals = createServerProposalStore(admin);
   const approveProposal = createProposalHandler({
     roles,
@@ -131,9 +153,9 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     tools: GM_TOOLS_IN_PLAY,
     validateNarration,
     validateToolCall,
-    run: createToolRunner({ boards, move: turnMove, roll: turnRoll, movementFor, newId }),
+    run: createToolRunner({ boards, move: turnMove, roll: rollAs(), movementFor, newId }),
   });
-  const turn = createGmTurnHandler({
+  const gmDeps = (actor?: EventActor) => ({
     gm: deps.gm,
     tools: GM_TOOLS_IN_PLAY,
     validateNarration,
@@ -150,11 +172,12 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     prices: deps.prices,
     log: deps.log,
     move: turnMove,
-    roll: turnRoll,
+    roll: rollAs(actor),
     movementFor,
     newId,
   });
-  const companionTurn = createCompanionTurnHandler({
+  const turn = createGmTurnHandler(gmDeps());
+  const companionDeps = (actor?: EventActor) => ({
     gm: deps.gm,
     tools: GM_TOOLS.filter((tool) => COMPANION_TOOLS.includes(tool.name)),
     validateNarration,
@@ -170,9 +193,23 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     prices: deps.prices,
     log: deps.log,
     move: turnMove,
-    roll: turnRoll,
+    roll: rollAs(actor),
     movementFor,
     newId,
+  });
+  const companionTurn = createCompanionTurnHandler(companionDeps());
+  const advance = createAdvanceHandler({
+    roles,
+    turns: createServerTurnStore(admin),
+    roundLog: createServerRoundLog(admin),
+    scenes: deps.scenes,
+    companions: deps.companionScenes,
+    boards,
+    gm: gmDeps,
+    companion: companionDeps,
+    clock: { now: () => new Date() },
+    leaseSeconds: deps.leaseSeconds,
+    log: deps.log,
   });
   const dossier = createDossierHandler({
     model: deps.text,
@@ -225,6 +262,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       if (action === COMPANION_ACTION) return companion(userId, body);
       if (action === COMPANION_TURN_ACTION) return companionTurn(userId, body);
       if (action === APPROVE_ACTION) return approveProposal(userId, body);
+      if (action === ADVANCE_ACTION) return advance(userId, body);
       return turn(userId, body);
     },
   });

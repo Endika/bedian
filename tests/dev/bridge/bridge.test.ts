@@ -6,6 +6,7 @@ import { mapFromJson } from '../../../src/application/board/generated/mapJson';
 import { packMap } from '../../../src/application/board/mapCodec';
 import {
   BRIDGE_CALL_TIMEOUT_MS,
+  BRIDGE_LEASE_SECONDS,
   type BridgeDeps,
   createBridgeGameMaster,
   createBridgeTextModel,
@@ -329,6 +330,41 @@ describe('starting the bridge', () => {
       blocks: [{ kind: 'narration', text: 'Hola' }],
     });
     expect(logs).toStrictEqual([]);
+  });
+
+  test('goes a step of the round on with a lease of five minutes, which a local model needs', async () => {
+    const leases: unknown[] = [];
+    const none = Promise.resolve({ data: null, error: null });
+    const chain: Record<string, unknown> = {
+      select: () => chain,
+      eq: () => chain,
+      maybeSingle: () => Promise.resolve({ data: { role: 'player' }, error: null }),
+    };
+    const admin = {
+      from: (table: string) =>
+        table === 'campaign_members'
+          ? chain
+          : { select: () => ({ eq: () => ({ maybeSingle: () => none }) }) },
+      rpc: (fn: string, args: unknown) => {
+        leases.push([fn, args]);
+        return none;
+      },
+    };
+    const { bridge, call } = await start({
+      createClient: (_url, key) =>
+        key === 'service-key'
+          ? admin
+          : { auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) } },
+    });
+    const response = await call(
+      { 'X-Bridge-Token': bridge.token, Authorization: `Bearer ${JWT}` },
+      { action: 'advance', campaignId: TURN.campaignId },
+    );
+    expect(await response.json()).toStrictEqual({ ran: 'none', next: 'idle' });
+    expect(BRIDGE_LEASE_SECONDS).toBe(300);
+    expect(leases).toStrictEqual([
+      ['claim_turn_step', { p_campaign: TURN.campaignId, p_lease_seconds: 300 }],
+    ]);
   });
 
   test('drafts a dossier with the model of the environment, for free and under the same rules', async () => {

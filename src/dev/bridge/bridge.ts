@@ -34,6 +34,8 @@ import { createToken, writeTokenFile } from './token';
 
 /** A local model is slower than Bedrock: one call may take two minutes. */
 export const BRIDGE_CALL_TIMEOUT_MS = 120_000;
+/** A step is lost after this long: a few calls of a model that takes up to two minutes each. */
+export const BRIDGE_LEASE_SECONDS = 300;
 export const OLLAMA_URL = 'http://127.0.0.1:11434';
 const OLLAMA_CONTEXT_TOKENS = 16_384;
 const OLLAMA_PREFIX = 'ollama:';
@@ -142,6 +144,7 @@ export async function startBridge(deps: BridgeDeps): Promise<{
         }) as { auth: AuthApi }
       ).auth,
     allowedOrigin: DEV_ORIGINS[0] as string,
+    leaseSeconds: BRIDGE_LEASE_SECONDS,
   });
   const server = await listenLocal({
     host: LOOPBACK,

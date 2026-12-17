@@ -67,6 +67,7 @@ function setup(
       getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }),
     }),
     allowedOrigin: 'https://app.example',
+    leaseSeconds: 150,
   };
   const handle = composeGm(deps);
   const post = (body: unknown) =>

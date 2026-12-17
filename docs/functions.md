@@ -675,6 +675,44 @@ Two screens use them (E7.2), only for the game master of a table the AI runs or 
   each companion has a «Que actúe» button. What they say and do is kept in the log of the table in
   this browser.
 
+### The `advance` action
+
+`POST /functions/v1/gm` with `{ action: 'advance', campaignId }` goes the round of a table one step on
+(F3). Any member of the campaign may ask; anyone else gets `404 not_found`. It answers
+`{ ran: 'gm' | 'proposal' | 'companion' | 'none', next: 'run' | 'wait' | 'idle' }`.
+
+The round is kept in `turn_states` and moves only through three functions of the database
+(`claim_turn_step`, `finish_turn_step`, `fail_turn_step`), each of them a single transaction under the
+lock of the record of the campaign. One request does one step:
+
+1. `claim_turn_step(campaign, lease_seconds)` hands out the next step, or nothing if there is none,
+   somebody else holds it, or it waits for a retry (`ran: 'none'`). The lease is 150 s in the `gm`
+   function (what an Edge Function may run) and 300 s in the local bridge. A step whose lease runs out
+   counts as a failed attempt.
+2. The step is played as the **owner of the campaign** (`owner_id`) and with their budget, whoever
+   asked, on the active board of the campaign. The scene reads the last 30 lines of the record
+   (`RoundLog`): up to `answering_upto` and with what only the game master sees, for the game master's
+   step, and all those visible to everybody for a companion's.
+   - `gm` and `gm_mode` `ia` (`ran: 'gm'`): `playGmTurn`; its blocks become `narration` lines and
+     `speech` lines (token and name, as a proposal names its speakers) written as the AI game master.
+   - `gm` and `copiloto` (`ran: 'proposal'`): `proposeGmTurn` keeps a proposal and the step finishes with
+     its id and no lines; the round waits in `gm/review` for the game master to approve or discard it.
+   - `companion` (`ran: 'companion'`): `playCompanionTurn` for the character of the seat, with its lines
+     written as `{ companion, seat }`.
+   The rolls of the step are written to the record by the same actor, never by the owner.
+3. `finish_turn_step` adds the lines and moves the round in one transaction; `fail_turn_step` records the
+   failure. `out_of_budget`, `no_board` (no active board, no scene, or a companion with no character
+   there) and `not_configured` are never retried; `unavailable`, `timeout` and `invalid_reply` are, up to
+   three attempts, 10 s and then 30 s apart. A turn whose narration the code refused whole is
+   `invalid_reply`; a step that throws is `unavailable`.
+
+`next` says what the caller does after the step, from the position the database answered: `run` when
+there is more work for the AI right now (the round is with the companions, or the game master's step is
+due for a retry), `wait` when the round waits for a retry time, for a step in somebody's hands or for a
+person (`review`, `person`), and `idle` when it is the players' turn.
+
+The web app does not call it yet: the screen that drives the round comes in the next release.
+
 ### With a copilot: proposals and the `approve_proposal` action
 
 At a table whose `gm_mode` is `copiloto` a turn publishes nothing and runs nothing. The model gets
