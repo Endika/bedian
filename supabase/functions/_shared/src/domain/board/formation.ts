@@ -9,6 +9,8 @@ export type FormationToken = {
   side: TokenSide;
   category: SizeCategory;
   ambientScript: string | null;
+  /** The bestiary creature the token was made from. */
+  monsterId: string | null;
   speedFeet: number;
   hidden: boolean;
   ownerId: string | null;
@@ -22,7 +24,7 @@ export type FormationToken = {
 export type Formation = readonly FormationToken[];
 
 /**
- * The formation of some tokens: the name, the side, the size, the ambient script, the speed, whether they are hidden, who
+ * The formation of some tokens: the name, the side, the size, the ambient script, the creature, the speed, whether they are hidden, who
  * moves each and the character each was made from, and the cells between them, counted from the left of the leftmost and the top of the topmost.
  * The id, the light and what the party sees of them are not kept: the board they go to makes its own.
  */
@@ -34,6 +36,7 @@ export function formationOf(tokens: readonly BoardToken[]): Formation {
     side: token.side,
     category: token.category,
     ambientScript: token.ambientScript,
+    monsterId: token.monsterId,
     speedFeet: token.speedFeet,
     hidden: token.hidden,
     ownerId: token.ownerId,
