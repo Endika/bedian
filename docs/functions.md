@@ -220,7 +220,7 @@ Rolls, `table_narrations` and the companions' chronicle are read from their own 
 
 ## The `board` function
 
-`POST /functions/v1/board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/fog`, `board/activate`, `board/go-to-map` and `board/transfer`, with the person's JWT. The body is at
+`POST /functions/v1/board/move`, `board/door`, `board/edges`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/fog`, `board/activate`, `board/go-to-map` and `board/transfer`, with the person's JWT. The body is at
 most 16 KiB. The server is the authority: it loads the whole map (`board_secrets`, real secret doors
 included) and the tokens, and takes nothing from the client but the cells it wants to walk.
 
@@ -272,6 +272,22 @@ and the answer's `state` says `locked`. It works from anywhere, and it records t
 door. An edge that holds no secret door answers `422 not_a_secret_door`. `board_apply_door` needs no change: it
 replaces the snapshot and the secret copy as a whole. A function that predates these actions refuses them with
 `400 invalid_request`, and the table says so instead of failing.
+
+`edges { boardId, version, edges: [{ edge: { axis, index }, kind, state? }] }`: only the game master of the campaign (a
+player and an outsider are told `404 board_not_found`, as for `reveal`), on any board of it, active or not. `kind` is
+`none`, `wall`, `window`, `door` or `secretDoor`; the two doors need a `state` (`closed`, `open` or `locked`) and the
+others must have none. From 1 to 200 edges, each named once (`400 invalid_request` otherwise, and for a body that is not
+that); `version` must be the board's (`409 stale_version`). An edge that is not on the map refuses the whole batch
+(`422 out_of_bounds`); the border of the map may hold an edge, as the editor allows. Nothing else of the map changes: this is
+how the table edits walls, windows and doors in play. The edges are applied to the whole map, the projection for players is
+made from it (`projectMapForPlayers`: a secret door stays a wall to them) and both are saved with the sight of the party
+through the edges as they now are, in one call, `board_apply_door`, as for a door; the version moves once. The fog memory
+never loses a cell, so a wall put back does not make the party forget what it saw. A batch that leaves every edge as it
+was writes nothing and answers the version it found. The answer is `{ version, changed }`, `changed` being how many edges
+were not already as asked. No migration is needed: `board_apply_door` replaces the snapshot and the secret copy as a whole
+and the update of `boards` moves the version, which writes the notice of the board (`table_notices`) that every screen
+listens to. Undoing a batch is another batch with the edges as they were. A web that asks an older function for `board/edges`
+gets `404 not_found`, and the table says it cannot edit walls yet.
 
 `view-as { boardId, as: 'party' | <member id> }`: the `gm` of the campaign of the board may ask as the party or as
 any member; a player may ask only as `'party'`, which is what they are shown (this is how the table loads a

@@ -252,6 +252,66 @@ describe('door', () => {
   });
 });
 
+describe('edges', () => {
+  const EDGES = {
+    boardId: 'b',
+    version: 5,
+    changes: [
+      {
+        edge: { axis: 'vertical' as const, index: 2, junk: 1 } as never,
+        to: { kind: 'wall' as const },
+      },
+      {
+        edge: { axis: 'horizontal' as const, index: 3 },
+        to: { kind: 'secretDoor' as const, state: 'locked' as const },
+      },
+      { edge: { axis: 'horizontal' as const, index: 4 }, to: { kind: 'none' as const } },
+    ],
+  };
+
+  test('calls board/edges with the kind and, for a door, the state, and nothing else', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, changed: 3 } });
+    expect(await gateway.edges(EDGES)).toStrictEqual({
+      ok: true,
+      value: { version: 6, changed: 3 },
+    });
+    expect(calls).toStrictEqual([
+      {
+        name: 'board/edges',
+        body: {
+          boardId: 'b',
+          version: 5,
+          edges: [
+            { edge: { axis: 'vertical', index: 2 }, kind: 'wall' },
+            { edge: { axis: 'horizontal', index: 3 }, kind: 'secretDoor', state: 'locked' },
+            { edge: { axis: 'horizontal', index: 4 }, kind: 'none' },
+          ],
+        },
+      },
+    ]);
+  });
+
+  test('does not trust an answer with no count, and reads the codes and the network', async () => {
+    expect(await fakeApi({ data: { version: 6 } }).gateway.edges(EDGES)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    expect(
+      await fakeApi({ error: httpError({ error: 'out_of_bounds' }) }).gateway.edges(EDGES),
+    ).toStrictEqual({ ok: false, error: 'out_of_bounds' });
+    expect(
+      await fakeApi({ error: httpError({ error: 'not_found' }) }).gateway.edges(EDGES),
+    ).toStrictEqual({
+      ok: false,
+      error: 'not_found',
+    });
+    expect(await fakeApi({ throws: new TypeError('x') }).gateway.edges(EDGES)).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+  });
+});
+
 describe('fog', () => {
   const FOG = {
     boardId: 'b',

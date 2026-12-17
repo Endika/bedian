@@ -5,9 +5,11 @@ import {
   horizontalCount,
   horizontalIndex,
   NO_EDGE,
+  sameEdge,
   verticalCount,
   verticalIndex,
 } from '../../../src/domain/board/edges';
+import type { Edge } from '../../../src/domain/board/GridMap';
 
 describe('the number of edges', () => {
   test('horizontal edges are one more row than the cells have', () => {
@@ -80,5 +82,23 @@ describe('the edge between two cells', () => {
     expect(between([0, -1], [0, 0])).toBeNull();
     expect(edgeBetween(5, 6, { x: 0.5, y: 0 }, { x: 1.5, y: 0 })).toBeNull();
     expect(edgeBetween(5, 6, { x: 0, y: 0.5 }, { x: 0, y: 1.5 })).toBeNull();
+  });
+});
+
+const wall: Edge = { kind: 'wall' };
+
+describe('sameEdge', () => {
+  test('compares kind and door state', () => {
+    expect(sameEdge(wall, { kind: 'wall' })).toBe(true);
+    expect(sameEdge(wall, { kind: 'window' })).toBe(false);
+    expect(sameEdge({ kind: 'door', state: 'open' }, { kind: 'door', state: 'open' })).toBe(true);
+    expect(sameEdge({ kind: 'door', state: 'open' }, { kind: 'door', state: 'locked' })).toBe(
+      false,
+    );
+    expect(sameEdge({ kind: 'door', state: 'open' }, { kind: 'secretDoor', state: 'open' })).toBe(
+      false,
+    );
+    expect(sameEdge(wall, { kind: 'door', state: 'open' })).toBe(false);
+    expect(sameEdge({ kind: 'door', state: 'open' }, wall)).toBe(false);
   });
 });

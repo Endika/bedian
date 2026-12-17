@@ -212,6 +212,7 @@ export async function tableWorld(
     move: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).move(request),
     fog: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).fog(request),
     door: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).door(request),
+    edges: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).edges(request),
     placeMany: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).placeMany(request),
     place: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).place(request),
     remove: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).remove(request),

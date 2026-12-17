@@ -10,6 +10,7 @@ import { createCopyHandler } from '../../src/server/board/copyHandler';
 import { createBoardMaker, createCreateHandler } from '../../src/server/board/createHandler';
 import { createDisguiseHandler } from '../../src/server/board/disguiseHandler';
 import { createDoorHandler } from '../../src/server/board/doorHandler';
+import { createEdgesHandler } from '../../src/server/board/edgesHandler';
 import { createFogHandler } from '../../src/server/board/fogHandler';
 import { createGoToMapHandler } from '../../src/server/board/goToMapHandler';
 import { createMoveHandler } from '../../src/server/board/moveHandler';
@@ -63,6 +64,7 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
   const store = createFakeBoardStore(initial);
   const move = createMoveHandler({ store, roles: store, movementFor, visionFor });
   const door = createDoorHandler({ store, roles: store, visionFor });
+  const edges = createEdgesHandler({ store, roles: store, visionFor });
   const fog = createFogHandler({ store, roles: store });
   const view = createViewHandler({
     store,
@@ -154,6 +156,20 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
           };
         }
         return failure(reply);
+      },
+      async edges({ boardId, version, changes }) {
+        const reply = await edges(userId, {
+          boardId,
+          version,
+          edges: changes.map(({ edge, to }) => ({
+            edge,
+            kind: to.kind,
+            ...('state' in to ? { state: to.state } : {}),
+          })),
+        });
+        return reply.ok
+          ? { ok: true, value: { version: reply.version, changed: reply.changed } }
+          : failure(reply);
       },
       async fog({ boardId, version, cells, mode }) {
         const reply = await fog(userId, {

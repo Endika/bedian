@@ -18,7 +18,6 @@ import {
   placeToken,
   removeZoneCells,
   resizeMap,
-  sameEdge,
   setAmbientLight,
   setBackground,
   setGrid,
@@ -58,22 +57,6 @@ describe('blankMap', () => {
     expect(map.edges.vertical).toHaveLength(verticalCount(7, 9));
     expect(map.terrain.every((cell) => cell === 'normal')).toBe(true);
     expect(map.edges.horizontal.every((edge) => edge === NO_EDGE)).toBe(true);
-  });
-});
-
-describe('sameEdge', () => {
-  test('compares kind and door state', () => {
-    expect(sameEdge(wall, { kind: 'wall' })).toBe(true);
-    expect(sameEdge(wall, { kind: 'window' })).toBe(false);
-    expect(sameEdge({ kind: 'door', state: 'open' }, { kind: 'door', state: 'open' })).toBe(true);
-    expect(sameEdge({ kind: 'door', state: 'open' }, { kind: 'door', state: 'locked' })).toBe(
-      false,
-    );
-    expect(sameEdge({ kind: 'door', state: 'open' }, { kind: 'secretDoor', state: 'open' })).toBe(
-      false,
-    );
-    expect(sameEdge(wall, { kind: 'door', state: 'open' })).toBe(false);
-    expect(sameEdge({ kind: 'door', state: 'open' }, wall)).toBe(false);
   });
 });
 

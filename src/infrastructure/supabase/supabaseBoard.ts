@@ -10,6 +10,7 @@ import {
   copyAnswerFromJson,
   createdBoardFromJson,
   doorAnswerFromJson,
+  edgesAnswerFromJson,
   fogAnswerFromJson,
   moveAnswerFromJson,
   placeAnswerFromJson,
@@ -27,6 +28,7 @@ type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 type BoardFunction =
   | 'board/move'
   | 'board/door'
+  | 'board/edges'
   | 'board/fog'
   | 'board/view-as'
   | 'board/create'
@@ -169,6 +171,20 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
         'board/door',
         { boardId, edge: { axis: edge.axis, index: edge.index }, action },
         doorAnswerFromJson,
+      ),
+    edges: ({ boardId, version, changes }) =>
+      call(
+        'board/edges',
+        {
+          boardId,
+          version,
+          edges: changes.map(({ edge, to }) => ({
+            edge: { axis: edge.axis, index: edge.index },
+            kind: to.kind,
+            ...('state' in to ? { state: to.state } : {}),
+          })),
+        },
+        edgesAnswerFromJson,
       ),
     fog: ({ boardId, version, cells, mode }) =>
       call(

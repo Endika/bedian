@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { MAX_COPIES, MAX_PASTED_TOKENS } from '../../../src/domain/board/BoardToken';
 import { MAX_FOG_CELLS } from '../../../src/domain/board/fog/brush';
 import {
+  MAX_EDGE_CHANGES,
   MAX_PATH_STEPS,
   type NewToken,
   parseActivateBody,
@@ -9,6 +10,7 @@ import {
   parseCreateBody,
   parseDisguiseBody,
   parseDoorBody,
+  parseEdgesBody,
   parseFogBody,
   parseGoToMapBody,
   parseMoveBody,
@@ -150,6 +152,93 @@ describe('parseDoorBody', () => {
     ['an index as text', door({ edge: { axis: 'vertical', index: '1' } })],
   ])('refuses %s', (_, body) => {
     expect(parseDoorBody(body)).toBeNull();
+  });
+});
+
+describe('parseEdgesBody', () => {
+  const change = (overrides: Record<string, unknown> = {}) => ({
+    edge: { axis: 'vertical', index: 12 },
+    kind: 'wall',
+    ...overrides,
+  });
+  const edges = (...changes: unknown[]) => ({ boardId: BOARD, version: 4, edges: changes });
+
+  test('reads the board, the version and each edge with what it becomes, and nothing else', () => {
+    expect(
+      parseEdgesBody({
+        ...edges(
+          change({ junk: 1, edge: { axis: 'horizontal', index: 0, junk: 1 }, kind: 'none' }),
+          change({ kind: 'window' }),
+          change({ edge: { axis: 'vertical', index: 13 }, kind: 'door', state: 'locked' }),
+          change({ edge: { axis: 'vertical', index: 14 }, kind: 'secretDoor', state: 'open' }),
+        ),
+        junk: 1,
+      }),
+    ).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      version: 4,
+      changes: [
+        { edge: { axis: 'horizontal', index: 0 }, to: { kind: 'none' } },
+        { edge: { axis: 'vertical', index: 12 }, to: { kind: 'window' } },
+        { edge: { axis: 'vertical', index: 13 }, to: { kind: 'door', state: 'locked' } },
+        { edge: { axis: 'vertical', index: 14 }, to: { kind: 'secretDoor', state: 'open' } },
+      ],
+    });
+  });
+
+  test('takes every door state', () => {
+    for (const state of ['closed', 'open', 'locked']) {
+      expect(parseEdgesBody(edges(change({ kind: 'door', state })))?.changes[0]?.to).toStrictEqual({
+        kind: 'door',
+        state,
+      });
+    }
+  });
+
+  test('takes from one change up to the most', () => {
+    const many = (count: number) =>
+      edges(
+        ...Array.from({ length: count }, (_, index) =>
+          change({ edge: { axis: 'vertical', index } }),
+        ),
+      );
+    expect(parseEdgesBody(many(1))?.changes).toHaveLength(1);
+    expect(parseEdgesBody(many(MAX_EDGE_CHANGES))?.changes).toHaveLength(MAX_EDGE_CHANGES);
+    expect(parseEdgesBody(many(MAX_EDGE_CHANGES + 1))).toBeNull();
+    expect(parseEdgesBody(many(0))).toBeNull();
+  });
+
+  test.each([
+    ['null', null],
+    ['a list', []],
+    ['a board that is no uuid', { ...edges(change()), boardId: 'x' }],
+    ['no version', { ...edges(change()), version: undefined }],
+    ['a version of zero', { ...edges(change()), version: 0 }],
+    ['no edges', { boardId: BOARD, version: 4 }],
+    ['edges that are not a list', { boardId: BOARD, version: 4, edges: change() }],
+    ['a change that is null', edges(null)],
+    ['a change that is a list', edges([])],
+    ['no address', edges(change({ edge: undefined }))],
+    ['an axis that is not one', edges(change({ edge: { axis: 'diagonal', index: 1 } }))],
+    ['an index with decimals', edges(change({ edge: { axis: 'vertical', index: 1.5 } }))],
+    ['no kind', edges(change({ kind: undefined }))],
+    ['a kind that is not one', edges(change({ kind: 'pit' }))],
+    ['a door without a state', edges(change({ kind: 'door' }))],
+    ['a secret door without a state', edges(change({ kind: 'secretDoor' }))],
+    ['a door with a state that is not one', edges(change({ kind: 'door', state: 'ajar' }))],
+    ['a wall with a state', edges(change({ kind: 'wall', state: 'open' }))],
+    ['nothing with a state', edges(change({ kind: 'none', state: 'closed' }))],
+    ['a window with a state', edges(change({ kind: 'window', state: 'closed' }))],
+    ['a good change and a bad one', edges(change(), change({ kind: 'pit' }))],
+    ['the same edge twice', edges(change(), change({ kind: 'window' }))],
+  ])('refuses %s', (_, body) => {
+    expect(parseEdgesBody(body)).toBeNull();
+  });
+
+  test('the same index on the other axis is another edge', () => {
+    expect(
+      parseEdgesBody(edges(change(), change({ edge: { axis: 'horizontal', index: 12 } })))?.changes,
+    ).toHaveLength(2);
   });
 });
 

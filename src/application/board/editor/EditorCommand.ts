@@ -4,6 +4,7 @@ import {
   emptyEdges,
   horizontalIndex,
   NO_EDGE,
+  sameEdge,
   verticalIndex,
 } from '../../../domain/board/edges';
 import { fitsAt } from '../../../domain/board/footprint';
@@ -28,11 +29,6 @@ import {
 import { PLACEABLE_SIDES, type PlaceableSide } from './entities';
 
 export type Brush = 1 | 3;
-
-const stateOf = (edge: Edge): string | null => ('state' in edge ? edge.state : null);
-
-export const sameEdge = (a: Edge, b: Edge): boolean =>
-  a.kind === b.kind && stateOf(a) === stateOf(b);
 
 const isSide = (value: number): boolean =>
   Number.isInteger(value) && value >= MIN_SIDE && value <= MAX_SIDE;

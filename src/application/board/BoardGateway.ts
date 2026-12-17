@@ -1,5 +1,6 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { DoorAction } from '../../domain/board/doors';
+import type { EdgeChange } from '../../domain/board/edgeChanges';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import type { FogMemory } from '../../domain/board/fog/FogMemory';
 import type { DoorState, GridMap, SizeCategory, TokenSide } from '../../domain/board/GridMap';
@@ -58,6 +59,12 @@ export type MoveAnswer = { version: number; cost: number; tokens: BoardToken[] }
 export type DoorRequest = { boardId: string; edge: EdgeAddress; action: DoorAction };
 
 export type DoorAnswer = { version: number; edge: EdgeAddress; state: DoorState };
+
+/** The game master changes edges of the board: all of them, judged against the version the screen is showing, or none. */
+export type EdgesRequest = { boardId: string; version: number; changes: readonly EdgeChange[] };
+
+/** The new version, or the same when every edge was already as asked, and how many edges were not. */
+export type EdgesAnswer = { version: number; changed: number };
 
 /** The game master's brush: `cover` takes cells back to unexplored for the party, `reveal` makes them explored. */
 export type FogMode = 'cover' | 'reveal';
@@ -204,6 +211,8 @@ export type WentToMap = { boardId: string; created: boolean };
 export type BoardGateway = {
   move(request: MoveRequest): Promise<BoardResult<MoveAnswer>>;
   door(request: DoorRequest): Promise<BoardResult<DoorAnswer>>;
+  /** Only for the game master. Makes the edges walls, windows, doors, secret doors or nothing, for everyone at once; the fog and the light follow. A secret door stays a wall to the players. */
+  edges(request: EdgesRequest): Promise<BoardResult<EdgesAnswer>>;
   /** Only for the game master. Covers or reveals cells of the fog the whole party shares; a cell a token sees now is seen whatever is covered. */
   fog(request: FogRequest): Promise<BoardResult<FogAnswer>>;
   /** The game master asks as the party, as a player or as `'gm'`; a player only as the party. Anyone else is told the board is not there. Changes nothing. */
