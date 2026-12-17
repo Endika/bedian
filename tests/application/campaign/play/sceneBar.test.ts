@@ -1,0 +1,130 @@
+import { expect, test } from 'vitest';
+import { sceneBar } from '../../../../src/application/campaign/play/sceneBar';
+import type { Dossier } from '../../../../src/domain/campaign/dossier/Dossier';
+import { id, makeDossier } from '../../../domain/campaign/dossier/dossierFixtures';
+
+const map = (mapId: string) => ({
+  id: mapId,
+  name: 'Mapa',
+  width: 10,
+  height: 8,
+  updatedAt: '2026-12-16T10:00:00.000Z',
+});
+const place = (n: number, name: string, mapId: string | null) => ({
+  id: id(n),
+  name,
+  description: '',
+  secret: '',
+  mapId,
+});
+const encounter = (n: number, placeId: string | null, foes: number) => ({
+  ...makeDossier().encounters[0]!,
+  id: id(n),
+  title: `Encuentro ${n}`,
+  placeId,
+  foeList: foes === 0 ? [] : [{ monsterId: 'gul', count: foes }],
+});
+
+const dossier = (overrides: Partial<Dossier> = {}): Dossier =>
+  makeDossier({
+    scenes: [
+      { id: id(10), title: 'Puerto', summary: '', placeIds: [id(20)] },
+      { id: id(11), title: 'Cripta', summary: '', placeIds: [id(21), id(22), id(23), id(99)] },
+      { id: id(12), title: 'Puente', summary: '', placeIds: [] },
+    ],
+    places: [
+      place(20, 'Muelle', id(90)),
+      place(21, 'Nave', id(91)),
+      place(22, '', id(92)),
+      place(23, 'Perdido', id(95)),
+    ],
+    encounters: [
+      encounter(30, id(21), 2),
+      encounter(31, id(21), 0),
+      encounter(32, id(22), 1),
+      encounter(33, null, 1),
+    ],
+    ...overrides,
+  });
+const owned = [map(id(90)), map(id(91)), map(id(92))];
+
+test('has no bar for a dossier without scenes', () => {
+  expect(sceneBar(dossier({ scenes: [] }), owned, null, null, null)).toBeNull();
+});
+
+test('opens the scene asked for, with its position, its neighbours and its title', () => {
+  const bar = sceneBar(dossier(), owned, id(11), id(10), null);
+  expect(bar).toMatchObject({
+    id: id(11),
+    number: 2,
+    total: 3,
+    title: 'Cripta',
+    previousId: id(10),
+    nextId: id(12),
+  });
+});
+
+test('opens the first scene when it is the one asked for, whatever scene the group is in', () => {
+  expect(sceneBar(dossier(), owned, id(10), id(11), null)?.id).toBe(id(10));
+});
+
+test('has no neighbour before the first scene nor after the last', () => {
+  expect(sceneBar(dossier(), owned, id(10), null, null)).toMatchObject({
+    previousId: null,
+    nextId: id(11),
+  });
+  expect(sceneBar(dossier(), owned, id(12), null, null)).toMatchObject({
+    previousId: id(11),
+    nextId: null,
+  });
+});
+
+test('opens the scene the group is in when none is asked for, or when it is gone', () => {
+  expect(sceneBar(dossier(), owned, null, id(11), null)?.id).toBe(id(11));
+  expect(sceneBar(dossier(), owned, id(77), id(11), null)?.id).toBe(id(11));
+});
+
+test('opens the first scene when the group is in none and none is asked for', () => {
+  expect(sceneBar(dossier(), owned, null, null, null)?.id).toBe(id(10));
+  expect(sceneBar(dossier(), owned, null, id(77), null)?.id).toBe(id(10));
+});
+
+test('says whether the group is in the scene open', () => {
+  expect(sceneBar(dossier(), owned, id(11), id(11), null)?.here).toBe(true);
+  expect(sceneBar(dossier(), owned, id(11), id(10), null)?.here).toBe(false);
+});
+
+test('lists the places with a map of the library, named, and leaves out the rest', () => {
+  const bar = sceneBar(dossier(), owned, id(11), null, null);
+  expect(bar?.places.map(({ id: placeId, name, mapId }) => [placeId, name, mapId])).toStrictEqual([
+    [id(21), 'Nave', id(91)],
+    [id(22), 'Escena 2', id(92)],
+  ]);
+});
+
+test('a place without a map has none, and neither has a scene without places', () => {
+  expect(
+    sceneBar(dossier({ places: [place(20, 'Muelle', null)] }), owned, id(10), null, null)?.places,
+  ).toStrictEqual([]);
+  expect(sceneBar(dossier(), owned, id(12), null, null)?.places).toStrictEqual([]);
+});
+
+test('a place carries only the encounters that name foes', () => {
+  const [nave, sinNombre] = sceneBar(dossier(), owned, id(11), null, null)?.places ?? [];
+  expect(nave?.encounters.map(({ id: encounterId }) => encounterId)).toStrictEqual([id(30)]);
+  expect(sinNombre?.encounters.map(({ id: encounterId }) => encounterId)).toStrictEqual([id(32)]);
+});
+
+test('offers the encounters of the place the table is on once the group is in the scene', () => {
+  const bar = sceneBar(dossier(), owned, id(11), id(11), id(91));
+  expect(bar?.at?.id).toBe(id(21));
+  expect(bar?.encounters.map(({ id: encounterId }) => encounterId)).toStrictEqual([id(30)]);
+});
+
+test('offers no encounter while the group is elsewhere, or the table is on no place of the scene', () => {
+  expect(sceneBar(dossier(), owned, id(11), id(10), id(91))?.encounters).toStrictEqual([]);
+  const away = sceneBar(dossier(), owned, id(11), id(11), id(90));
+  expect(away?.at).toBeNull();
+  expect(away?.encounters).toStrictEqual([]);
+  expect(sceneBar(dossier(), owned, id(11), id(11), null)?.at).toBeNull();
+});

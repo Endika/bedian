@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import {
+  listedGames,
   peopleLabel,
+  QUICK_GAME_LEAD,
   roleLabel,
   roleLead,
   SANDBOX_LABEL,
@@ -22,14 +24,49 @@ describe('summary text', () => {
     expect(peopleLabel(0)).toBe('0 personas');
   });
 
-  test('the sandbox is always the test table, a campaign keeps its title', () => {
-    expect(SANDBOX_LABEL).toBe('Mesa de pruebas');
-    expect(summaryTitle({ kind: 'sandbox', title: 'anything' })).toBe('Mesa de pruebas');
+  test('the sandbox is always the quick game, a campaign keeps its title', () => {
+    expect(SANDBOX_LABEL).toBe('Partida rápida');
+    expect(summaryTitle({ kind: 'sandbox', title: 'anything' })).toBe('Partida rápida');
     expect(summaryTitle({ kind: 'campaign', title: 'La mina' })).toBe('La mina');
   });
 
-  test('the sandbox opens at the table and a campaign at its own page', () => {
+  test('every game opens at its table', () => {
     expect(summaryPath({ kind: 'sandbox', id: 'x' })).toBe('/mesa');
-    expect(summaryPath({ kind: 'campaign', id: 'x' })).toBe('/campanas/x');
+    expect(summaryPath({ kind: 'campaign', id: 'x' })).toBe('/campanas/x/mesa');
+  });
+
+  const summary = (id: string, kind: 'sandbox' | 'campaign', memberCount: number) =>
+    ({ id, title: `T${id}`, kind, role: 'gm', memberCount, createdAt: '' }) as const;
+
+  test('the list has the quick game first with its lead, then the campaigns in order', () => {
+    expect(
+      listedGames([
+        summary('a', 'campaign', 2),
+        summary('s', 'sandbox', 1),
+        summary('b', 'campaign', 1),
+      ]),
+    ).toStrictEqual([
+      {
+        id: 's',
+        title: 'Partida rápida',
+        path: '/mesa',
+        lead: QUICK_GAME_LEAD,
+        detail: 'Diriges · 1 persona',
+      },
+      {
+        id: 'a',
+        title: 'Ta',
+        path: '/campanas/a/mesa',
+        lead: null,
+        detail: 'Diriges · 2 personas',
+      },
+      { id: 'b', title: 'Tb', path: '/campanas/b/mesa', lead: null, detail: 'Diriges · 1 persona' },
+    ]);
+  });
+
+  test('the list has the quick game first even before it was ever opened', () => {
+    expect(listedGames([])).toStrictEqual([
+      { id: 'quick', title: 'Partida rápida', path: '/mesa', lead: QUICK_GAME_LEAD, detail: null },
+    ]);
   });
 });
