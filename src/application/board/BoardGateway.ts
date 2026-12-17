@@ -30,6 +30,7 @@ export type BoardError =
   | 'door_locked'
   | 'forbidden'
   | 'not_a_secret_door'
+  | 'not_found'
   | 'network'
   | 'unknown';
 
@@ -55,6 +56,19 @@ export type MoveAnswer = { version: number; cost: number; tokens: BoardToken[] }
 export type DoorRequest = { boardId: string; edge: EdgeAddress; action: DoorAction };
 
 export type DoorAnswer = { version: number; edge: EdgeAddress; state: DoorState };
+
+/** The game master's brush: `cover` takes cells back to unexplored for the party, `reveal` makes them explored. */
+export type FogMode = 'cover' | 'reveal';
+
+export type FogRequest = {
+  boardId: string;
+  /** The version of the board the screen is showing. */
+  version: number;
+  cells: readonly Cell[];
+  mode: FogMode;
+};
+
+export type FogAnswer = { version: number };
 
 /** A token the game master makes up: the server gives it its id and makes its size from its category. */
 export type CustomTokenSpec = {
@@ -175,6 +189,8 @@ export type WentToMap = { boardId: string; created: boolean };
 export type BoardGateway = {
   move(request: MoveRequest): Promise<BoardResult<MoveAnswer>>;
   door(request: DoorRequest): Promise<BoardResult<DoorAnswer>>;
+  /** Only for the game master. Covers or reveals cells of the fog the whole party shares; a cell a token sees now is seen whatever is covered. */
+  fog(request: FogRequest): Promise<BoardResult<FogAnswer>>;
   /** The game master asks as the party, as a player or as `'gm'`; a player only as the party. Anyone else is told the board is not there. Changes nothing. */
   viewAs(request: ViewRequest): Promise<BoardResult<ViewAnswer>>;
   /** Only for the game master of the campaign, from a map of their own. The new board has the tokens of the map, none of them owned by anyone, with what the party sees from them. */

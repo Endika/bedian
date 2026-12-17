@@ -236,6 +236,36 @@ describe('active', () => {
   });
 });
 
+describe('readFog', () => {
+  const read = (explored: {
+    data: { explored: string } | null;
+    error: Error | { code: string } | null;
+  }) => createServerBoardStore(fakeApi({ fog: explored as never }).api).readFog(BOARD, 8, 1);
+
+  test('is the memory of the party when it reads', async () => {
+    expect(
+      await read({ data: { explored: encodeFog(SIGHT.explored) }, error: null }),
+    ).toStrictEqual(SIGHT.explored);
+  });
+
+  test('is empty when there is no row at all', async () => {
+    expect(await read({ data: null, error: null })).toStrictEqual(emptyFog(8, 1));
+  });
+
+  test('is unreadable when a row is stored and cannot be read for that size', async () => {
+    expect(await read({ data: { explored: 'not base64!' }, error: null })).toBe('unreadable');
+    expect(await read({ data: { explored: encodeFog(emptyFog(20, 20)) }, error: null })).toBe(
+      'unreadable',
+    );
+  });
+
+  test('fails without a detail when the lookup does', async () => {
+    await expect(read({ data: null, error: { code: 'XX000' } })).rejects.toThrow(
+      'fog lookup failed',
+    );
+  });
+});
+
 describe('loadFog', () => {
   const fog = (explored: { data: { explored: string } | null; error: Error }) => {
     const { api, calls } = fakeApi({ fog: explored });
@@ -630,6 +660,29 @@ describe('patchToken', () => {
       ok: false,
       error: 'unavailable',
     });
+  });
+});
+
+describe('saveFog', () => {
+  test('writes the memory as the one the party keeps, with the version it was judged against', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: 9, error: null } });
+    const result = await createServerBoardStore(api).saveFog(BOARD, SIGHT.explored, 8);
+    expect(result).toStrictEqual({ ok: true, version: 9 });
+    expect(calls).toStrictEqual([
+      ['rpc', 'board_apply_fog', { p_board_id: BOARD, p_version: 8, p_explored: 'BQ==' }],
+    ]);
+  });
+
+  test('maps a stale version, a missing board and any other failure', async () => {
+    const answer = async (error: { code?: string }) =>
+      createServerBoardStore(fakeApi({ rpc: { data: null, error } }).api).saveFog(
+        BOARD,
+        SIGHT.explored,
+        1,
+      );
+    expect(await answer({ code: '40001' })).toStrictEqual({ ok: false, error: 'stale' });
+    expect(await answer({ code: 'P0002' })).toStrictEqual({ ok: false, error: 'not_found' });
+    expect(await answer({})).toStrictEqual({ ok: false, error: 'unavailable' });
   });
 });
 

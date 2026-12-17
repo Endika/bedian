@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { MAX_COPIES, MAX_PASTED_TOKENS } from '../../../src/domain/board/BoardToken';
+import { MAX_FOG_CELLS } from '../../../src/domain/board/fog/brush';
 import {
   MAX_PATH_STEPS,
   type NewToken,
@@ -8,6 +9,7 @@ import {
   parseCreateBody,
   parseDisguiseBody,
   parseDoorBody,
+  parseFogBody,
   parseGoToMapBody,
   parseMoveBody,
   parsePatchBody,
@@ -147,6 +149,62 @@ describe('parseDoorBody', () => {
     ['an index as text', door({ edge: { axis: 'vertical', index: '1' } })],
   ])('refuses %s', (_, body) => {
     expect(parseDoorBody(body)).toBeNull();
+  });
+});
+
+describe('parseFogBody', () => {
+  const fog = (overrides: Record<string, unknown> = {}) => ({
+    boardId: BOARD,
+    version: 4,
+    cells: [
+      [1, 2],
+      [3, 4],
+    ],
+    mode: 'cover',
+    ...overrides,
+  });
+
+  test('reads the board, the version, the cells as pairs and the mode, and nothing else', () => {
+    expect(parseFogBody(fog({ junk: 1 }))).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      version: 4,
+      cells: [
+        { x: 1, y: 2 },
+        { x: 3, y: 4 },
+      ],
+      mode: 'cover',
+    });
+    expect(parseFogBody(fog({ mode: 'reveal' }))?.mode).toBe('reveal');
+  });
+
+  test('takes as many cells as the limit and not one more', () => {
+    const cells = (count: number) => Array.from({ length: count }, () => [0, 0]);
+    expect(parseFogBody(fog({ cells: cells(1) }))?.cells).toHaveLength(1);
+    expect(parseFogBody(fog({ cells: cells(MAX_FOG_CELLS) }))?.cells).toHaveLength(MAX_FOG_CELLS);
+    expect(parseFogBody(fog({ cells: cells(MAX_FOG_CELLS + 1) }))).toBeNull();
+    expect(MAX_FOG_CELLS).toBe(1800);
+  });
+
+  test.each([
+    ['null', null],
+    ['a list', []],
+    ['a board that is no uuid', fog({ boardId: 'x' })],
+    ['no version', fog({ version: undefined })],
+    ['a version of zero', fog({ version: 0 })],
+    ['a mode that is not one', fog({ mode: 'paint' })],
+    ['no mode', fog({ mode: undefined })],
+    ['no cells', fog({ cells: undefined })],
+    ['cells that are not a list', fog({ cells: 'a' })],
+    ['an empty list of cells', fog({ cells: [] })],
+    ['a cell that is not a pair', fog({ cells: [{ x: 1, y: 2 }] })],
+    ['a cell with three numbers', fog({ cells: [[1, 2, 3]] })],
+    ['a cell with one number', fog({ cells: [[1]] })],
+    ['a cell with a decimal', fog({ cells: [[1.5, 2]] })],
+    ['a cell with text', fog({ cells: [['1', 2]] })],
+    ['a cell with the second number missing', fog({ cells: [[1, undefined]] })],
+    ['a cell too far away', fog({ cells: [[10_001, 0]] })],
+  ])('refuses %s', (_, body) => {
+    expect(parseFogBody(body)).toBeNull();
   });
 });
 

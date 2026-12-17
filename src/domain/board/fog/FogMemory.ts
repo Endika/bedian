@@ -62,3 +62,22 @@ export function fogCellState(
   if (isSeen(visibility, index)) return 'visible';
   return isExplored(memory, index) ? 'explored' : 'unexplored';
 }
+
+/**
+ * The memory with the given cells remembered (`explored`) or forgotten, whichever is asked; the others
+ * keep their bit. The game master's brush is the only thing that forgets.
+ */
+export function paintFogCells(
+  memory: FogMemory,
+  indices: readonly number[],
+  explored: boolean,
+): FogMemory {
+  const bits = Uint8Array.from(memory.bits);
+  for (const index of indices) {
+    const mask = 1 << (index & 7);
+    bits[index >> 3] = explored
+      ? (bits[index >> 3] as number) | mask
+      : (bits[index >> 3] as number) & ~mask;
+  }
+  return { ...memory, bits };
+}

@@ -5,6 +5,7 @@ import {
   copyAnswerFromJson,
   createdBoardFromJson,
   doorAnswerFromJson,
+  fogAnswerFromJson,
   moveAnswerFromJson,
   placeAnswerFromJson,
   placeManyAnswerFromJson,
@@ -138,6 +139,24 @@ describe('doorAnswerFromJson', () => {
     ['null', null],
   ])('refuses %s', (_, raw) => {
     expect(doorAnswerFromJson(raw)).toBeNull();
+  });
+});
+
+describe('fogAnswerFromJson', () => {
+  test('reads the version and ignores what a newer function may add', () => {
+    expect(fogAnswerFromJson({ version: 4 })).toStrictEqual({ version: 4 });
+    expect(fogAnswerFromJson({ version: 1, changed: 3 })).toStrictEqual({ version: 1 });
+  });
+
+  test.each([
+    ['null', null],
+    ['text', 'x'],
+    ['no version', {}],
+    ['a version with decimals', { version: 1.5 }],
+    ['a version of zero', { version: 0 }],
+    ['a version as text', { version: '4' }],
+  ])('refuses %s', (_, raw) => {
+    expect(fogAnswerFromJson(raw)).toBeNull();
   });
 });
 

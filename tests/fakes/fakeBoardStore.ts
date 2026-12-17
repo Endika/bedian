@@ -37,6 +37,8 @@ export type FakeBoardStore = BoardStore &
     failNextActivate(error: Extract<ActivateResult, { ok: false }>['error']): void;
     /** What the party remembers of the board: the union of every sight saved so far. */
     fog: FogMemory;
+    /** The stored memory cannot be read, as if the row were corrupt. */
+    fogUnreadable: boolean;
     saves: number;
     /** The next write fails as if someone else had got in first, or in any other way. */
     failNextWrite(error: WriteFailure): void;
@@ -81,6 +83,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
     moves: [],
     fog: emptyFog(initial.map.width, initial.map.height),
     saves: 0,
+    fogUnreadable: false,
     tokenWrites: 0,
     activations: [],
     failNextActivate: (error) => {
@@ -105,6 +108,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
         ? store.cast.filter(({ characterId }) => ids.includes(characterId))
         : [],
     loadFog: async () => structuredClone(store.fog),
+    readFog: async () => (store.fogUnreadable ? 'unreadable' : structuredClone(store.fog)),
     load: async (boardId) => (boardId === store.board.id ? structuredClone(store.board) : null),
     async moveToken(boardId, tokenId, to, version, sight) {
       const error = takeFailure();
@@ -116,6 +120,15 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       token.x = to.x;
       token.y = to.y;
       record(sight);
+      store.board.version += 1;
+      return { ok: true, version: store.board.version };
+    },
+    async saveFog(boardId, explored, version) {
+      const error = takeFailure();
+      if (error) return { ok: false, error };
+      if (boardId !== store.board.id) return { ok: false, error: 'not_found' };
+      if (version !== store.board.version) return { ok: false, error: 'stale' };
+      store.fog = structuredClone(explored);
       store.board.version += 1;
       return { ok: true, version: store.board.version };
     },

@@ -192,7 +192,7 @@ not used; the function above is the single source of the rolls.
 
 ## The `board` function
 
-`POST /functions/v1/board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal` and `board/activate`, with the person's JWT. The body is at
+`POST /functions/v1/board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/fog` and `board/activate`, with the person's JWT. The body is at
 most 16 KiB. The server is the authority: it loads the whole map (`board_secrets`, real secret doors
 included) and the tokens, and takes nothing from the client but the cells it wants to walk.
 
@@ -221,9 +221,9 @@ included) and the tokens, and takes nothing from the client but the cells it wan
    (`srd-5.2`: bright and dim light are seen, darkness is not, and each party token sees in the dark as far as
    its `darkvision_feet`, which a token made from a character takes from the sheet). Foes and neutrals in view get `visible_to_party`, the rest lose
    it; the party and the scenery keep their flag. The cells in view are added to the fog of the board
-   (`fog`, group `party`), which never forgets a cell. A map without fog shows everything.
+   (`fog`, group `party`); a sight only ever adds cells, and only the game master's brush (`board/fog`, below) takes cells away. A map without fog shows everything.
 6. The move and the sight are written by one call, `board_apply_move`, which locks the board: the version
-   check, the new place, the union of the fog (done in SQL, so two moves cannot lose each other's bits)
+   check, the new place, the union of the fog (done in SQL, so two moves cannot lose each other's bits: no sight forgets a cell)
    and `visible_to_party` are one transaction, and a refused or stale move leaves the fog as it was.
 7. The answer is `{ version, cost, tokens }`, the tokens cut down to what the person may see after the
    move (`tokensFor`): a foe that has left sight is no longer in it, in the same reply.
@@ -310,6 +310,20 @@ campaign (a player and an outsider are told `404 board_not_found`), and only on 
   `move` and `door` tell a player `404 board_not_found` for a board, as the database does for a read.
 - `remove`: the light the token carried is taken out of the whole map in the same step, and so are its
   illusory copies if it has any.
+- **Fog brush.** `fog { boardId, version, cells, mode }`, only the `gm` (a player of the campaign is `403 forbidden`;
+  anyone else, or a player on a board that is not active, is `404 board_not_found`). `cells` are `[x, y]` pairs, 1 to
+  1800 of them (a 60 by 60 map is two requests), all inside the map (`422 out_of_bounds`); `mode` is `cover` (the
+  party forgets the cells) or `reveal` (they become explored). A map without fog is `400 invalid_request`, and so is
+  any body that is not that. A reveal only sets the explored bit: the cells are never in sight, so they show no foe
+  and no trap, and a secret door stays the wall that players are shown. What a token sees now is seen again
+  whatever was covered, and the next sight written adds it back. The stroke is a change of cells, not of the
+  version the screen saw, so `version` is only accepted for older callers: the handler judges it against the
+  version it reads itself, and when the board moves between the read and the write it reads and writes once more
+  (`409 stale_version` after the second try). A stored fog row that exists and cannot be read for the size of the
+  map is `500 unavailable` and is left alone, never wiped. The write is `board_apply_fog`: under the lock of the
+  board it **replaces** the memory of the party (it does not union, which is what lets it forget) and moves the
+  version once. A stroke that changes nothing writes nothing and answers the current version. The answer is
+  `{ version }`.
 - **Illusory copies** (Mirror Image, a Simulacrum, a double). `copy { boardId, tokenId, version, count }`,
   `count` from 1 to 8, only the `gm`. Each copy is the token again in every column a player can read (label, side,
   owner, character, size, category, speed, darkvision, light, `hidden`) on the free cell nearest to it

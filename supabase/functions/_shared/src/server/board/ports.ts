@@ -47,6 +47,11 @@ export type BoardStore = {
    */
   loadFog(boardId: string, width: number, height: number): Promise<FogMemory>;
   /**
+   * As `loadFog`, but a memory that is stored and cannot be read for a map of that size is
+   * `'unreadable'` instead of empty, so that a write which replaces the memory never wipes it.
+   */
+  readFog(boardId: string, width: number, height: number): Promise<FogMemory | 'unreadable'>;
+  /**
    * Puts a token on a cell and records what the party sees from there, in one step and only if the
    * board is still at `version`; answers the new version.
    */
@@ -57,6 +62,11 @@ export type BoardStore = {
     version: number,
     sight: Sight,
   ): Promise<WriteResult>;
+  /**
+   * Replaces what the party remembers of the board with `explored` (this one may forget, where every
+   * sight only adds), in one step and only if the board is still at `version`.
+   */
+  saveFog(boardId: string, explored: FogMemory, version: number): Promise<WriteResult>;
   /**
    * Replaces the whole map and what players are shown of it, and records what the party sees with
    * the doors as they are now, in one step and only if the board is still at `version`.

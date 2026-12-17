@@ -7,7 +7,7 @@ import {
 } from '../../application/board/mapCodec';
 import { integer, readOrNull, shape, string } from '../../application/character/schema';
 import { shownFace } from '../../domain/board/BoardToken';
-import { emptyFog } from '../../domain/board/fog/FogMemory';
+import { emptyFog, type FogMemory } from '../../domain/board/fog/FogMemory';
 import type { GridMap } from '../../domain/board/GridMap';
 import type { BoardRole } from '../../server/board/playerView';
 import type {
@@ -127,6 +127,10 @@ export type ServerBoardApi = {
     },
   ): Reply<number>;
   rpc(
+    fn: 'board_apply_fog',
+    args: { p_board_id: string; p_version: number; p_explored: string },
+  ): Reply<number>;
+  rpc(
     fn: 'board_apply_door',
     args: {
       p_board_id: string;
@@ -243,6 +247,22 @@ function toMap(row: BoardRow): GridMap {
 }
 
 export function createServerBoardStore(api: ServerBoardApi): BoardStore {
+  async function readFog(
+    boardId: string,
+    width: number,
+    height: number,
+  ): Promise<FogMemory | 'unreadable'> {
+    const { data, error } = await api
+      .from('fog')
+      .select('explored')
+      .eq('board_id', boardId)
+      .eq('group_key', 'party')
+      .maybeSingle();
+    if (error) throw new Error('fog lookup failed');
+    if (!data) return emptyFog(width, height);
+    return decodeFog(data.explored, width, height) ?? 'unreadable';
+  }
+
   return {
     async load(boardId): Promise<LoadedBoard | null> {
       const { data: row, error } = await api
@@ -268,15 +288,11 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
       };
     },
 
+    readFog,
+
     async loadFog(boardId, width, height) {
-      const { data, error } = await api
-        .from('fog')
-        .select('explored')
-        .eq('board_id', boardId)
-        .eq('group_key', 'party')
-        .maybeSingle();
-      if (error) throw new Error('fog lookup failed');
-      return (data && decodeFog(data.explored, width, height)) || emptyFog(width, height);
+      const fog = await readFog(boardId, width, height);
+      return fog === 'unreadable' ? emptyFog(width, height) : fog;
     },
 
     async moveToken(boardId, tokenId, to, version, sight) {
@@ -289,6 +305,16 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
           p_version: version,
           p_explored: encodeFog(sight.explored),
           p_seen: sight.seen,
+        }),
+      );
+    },
+
+    async saveFog(boardId, explored, version) {
+      return written(
+        await api.rpc('board_apply_fog', {
+          p_board_id: boardId,
+          p_version: version,
+          p_explored: encodeFog(explored),
         }),
       );
     },

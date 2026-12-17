@@ -10,6 +10,7 @@ import {
   copyAnswerFromJson,
   createdBoardFromJson,
   doorAnswerFromJson,
+  fogAnswerFromJson,
   moveAnswerFromJson,
   placeAnswerFromJson,
   placeManyAnswerFromJson,
@@ -25,6 +26,7 @@ type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 type BoardFunction =
   | 'board/move'
   | 'board/door'
+  | 'board/fog'
   | 'board/view-as'
   | 'board/create'
   | 'board/place'
@@ -81,6 +83,7 @@ const CODES = [
   'door_locked',
   'forbidden',
   'not_a_secret_door',
+  'not_found',
 ] as const;
 
 const REASONS: readonly MoveReason[] = [
@@ -161,6 +164,12 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
         'board/door',
         { boardId, edge: { axis: edge.axis, index: edge.index }, action },
         doorAnswerFromJson,
+      ),
+    fog: ({ boardId, version, cells, mode }) =>
+      call(
+        'board/fog',
+        { boardId, version, cells: cells.map(({ x, y }) => [x, y]), mode },
+        fogAnswerFromJson,
       ),
     viewAs: ({ boardId, viewer }) =>
       call('board/view-as', { boardId, as: viewer }, viewAnswerFromJson),

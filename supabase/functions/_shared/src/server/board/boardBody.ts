@@ -9,6 +9,7 @@ import {
 import { cleanBoardName } from '../../domain/board/boardName.ts';
 import type { DoorAction } from '../../domain/board/doors.ts';
 import type { Cell, EdgeAddress } from '../../domain/board/edges.ts';
+import { MAX_FOG_CELLS } from '../../domain/board/fog/brush.ts';
 import {
   SIZE_CATEGORIES,
   type SizeCategory,
@@ -27,6 +28,8 @@ export type MoveBody = { boardId: string; tokenId: string; path: Cell[]; version
 const DOOR_ACTIONS: readonly unknown[] = ['open', 'close', 'reveal', 'reveal_open'];
 const isDoorAction = (value: unknown): value is DoorAction => DOOR_ACTIONS.includes(value);
 
+export type FogMode = 'cover' | 'reveal';
+export type FogBody = { boardId: string; version: number; cells: Cell[]; mode: FogMode };
 export type DoorBody = { boardId: string; edge: EdgeAddress; action: DoorAction };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -338,4 +341,27 @@ export function parsePatchBody(body: unknown): PatchBody | null {
     label: clean,
     ownerId: typeof ownerId === 'string' ? ownerId.toLowerCase() : ownerId,
   };
+}
+
+function readFogCells(value: unknown): Cell[] | null {
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_FOG_CELLS) return null;
+  const cells: Cell[] = [];
+  for (const pair of value) {
+    if (!Array.isArray(pair) || pair.length !== 2) return null;
+    const [x, y] = pair;
+    if (!isCoordinate(x) || !isCoordinate(y)) return null;
+    cells.push({ x, y });
+  }
+  return cells;
+}
+
+/** Reads the body of a fog request, or returns null: the cells come as `[x, y]` pairs. */
+export function parseFogBody(body: unknown): FogBody | null {
+  if (!isRecord(body)) return null;
+  const { boardId, version, cells, mode } = body;
+  if (!isUuid(boardId) || !isVersion(version) || (mode !== 'cover' && mode !== 'reveal')) {
+    return null;
+  }
+  const read = readFogCells(cells);
+  return read ? { boardId: boardId.toLowerCase(), version, cells: read, mode } : null;
 }

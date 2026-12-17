@@ -106,6 +106,7 @@ describe('move', () => {
     'door_locked',
     'forbidden',
     'not_a_secret_door',
+    'not_found',
   ])('reads the code %s of a refusal', async (code) => {
     const { gateway } = fakeApi({ error: httpError({ error: code }) });
     expect(await gateway.move(MOVE)).toStrictEqual({ ok: false, error: code });
@@ -243,6 +244,48 @@ describe('door', () => {
       error: 'door_locked',
     });
     expect(await fakeApi({ throws: new TypeError('x') }).gateway.door(DOOR)).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+  });
+});
+
+describe('fog', () => {
+  const FOG = {
+    boardId: 'b',
+    version: 5,
+    cells: [{ x: 1, y: 2 }, { x: 3, y: 4, junk: 1 } as never],
+    mode: 'reveal' as const,
+  };
+
+  test('calls board/fog with the cells as pairs and nothing else', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6 } });
+    expect(await gateway.fog(FOG)).toStrictEqual({ ok: true, value: { version: 6 } });
+    expect(calls).toStrictEqual([
+      {
+        name: 'board/fog',
+        body: {
+          boardId: 'b',
+          version: 5,
+          cells: [
+            [1, 2],
+            [3, 4],
+          ],
+          mode: 'reveal',
+        },
+      },
+    ]);
+  });
+
+  test('does not trust an answer with no version, and reads the codes and the network', async () => {
+    expect(await fakeApi({ data: {} }).gateway.fog(FOG)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    expect(
+      await fakeApi({ error: httpError({ error: 'forbidden' }) }).gateway.fog(FOG),
+    ).toStrictEqual({ ok: false, error: 'forbidden' });
+    expect(await fakeApi({ throws: new TypeError('x') }).gateway.fog(FOG)).toStrictEqual({
       ok: false,
       error: 'network',
     });
