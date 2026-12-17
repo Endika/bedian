@@ -41,8 +41,8 @@ const WRITE_ERRORS = {
 
 /** The tokens that go with the party: its own, and the copies of them, which cannot stand apart from what they copy. */
 const goesWithParty = (tokens: readonly BoardToken[]): BoardToken[] => {
-  const party = new Set(tokens.filter(looksForParty).map(({ id }) => id));
-  return tokens.filter((token) => party.has(token.id) || party.has(token.copyOf ?? ''));
+  const party = new Set<string | null>(tokens.filter(looksForParty).map(({ id }) => id));
+  return tokens.filter((token) => party.has(token.id) || party.has(token.copyOf));
 };
 
 /** A token of someone's: the party of a table, as opposed to the unowned placeholders a library map may bring. */
@@ -112,7 +112,6 @@ export function createTransferHandler({
     const arrived = going.map((token, index) => ({
       ...token,
       ...(plan.spots[index] as PasteSpot).at,
-      visibleToParty: false,
     }));
     const carried = from.map.lights.filter((light) => goingIds.has(light.tokenId));
     const taken = new Set(to.map.lights.map(({ id }) => id));

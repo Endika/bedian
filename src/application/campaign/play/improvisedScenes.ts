@@ -10,6 +10,6 @@ export function improvisedBoards(
   boards: readonly BoardSummary[],
   dossier: Dossier,
 ): BoardSummary[] {
-  const planned = new Set(dossier.places.flatMap((place) => (place.mapId ? [place.mapId] : [])));
+  const planned = new Set(dossier.places.map(({ mapId }) => mapId));
   return boards.filter((board) => !board.sourceMapId || !planned.has(board.sourceMapId));
 }
