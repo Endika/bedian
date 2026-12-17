@@ -117,6 +117,22 @@ describe('the die on the board', () => {
     expect(document.querySelector('.die-overlay')).toBeNull();
   });
 
+  test('is thrown in the dice tab on a narrow screen, where the board is out of sight', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })),
+    );
+    const { open } = await sitAtBoard('player');
+    open();
+    await screen.findByRole('application', { name: /^Tablero La cripta/ });
+    fireEvent.click(screen.getByRole('tab', { name: 'Dados' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Tirar un d6' }));
+    await waitFor(() =>
+      expect(document.querySelector('.table-dice .stage .flat-die')).toBeTruthy(),
+    );
+    expect(document.querySelector('.die-overlay')).toBeNull();
+  });
+
   test('is thrown on every screen: a roll someone else makes lands here with the same value, and goes to the log', async () => {
     const { open, diceStore, world } = await sitAtBoard('player');
     open();
