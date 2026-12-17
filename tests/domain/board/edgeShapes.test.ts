@@ -252,5 +252,7 @@ describe('cellRun', () => {
     expect(run([3, 1], [6, 1], 5, 5)).toEqual([8, 9]);
     expect(run([1, 3], [1, 6], 5, 5)).toEqual([16, 21]);
     expect(run([-2, -2], [1, 1], 5, 5)).toEqual([0, 6]);
+    expect(run([-2, 1], [1, 1], 5, 5)).toEqual([5, 6]);
+    expect(run([1, -2], [1, 1], 5, 5)).toEqual([1, 6]);
   });
 });
