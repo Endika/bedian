@@ -25,8 +25,11 @@ function dayOf(date: Date, zone: string | undefined): Day {
     month: 'numeric',
     day: 'numeric',
   }).formatToParts(date);
-  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-  return { year: part('year'), month: part('month'), day: part('day') };
+  const value = Object.fromEntries(parts.map(({ type, value }) => [type, Number(value)])) as Record<
+    keyof Day,
+    number
+  >;
+  return { year: value.year, month: value.month, day: value.day };
 }
 
 const keyOf = ({ year, month, day }: Day): string => `${year}-${month}-${day}`;
@@ -58,7 +61,7 @@ export function withDays(
   zone?: string,
 ): readonly ChatItem[] {
   const items: ChatItem[] = [];
-  let current = '';
+  let current: string | undefined;
   for (const entry of entries) {
     const day = keyOf(dayOf(new Date(entry.line.createdAt), zone));
     if (day !== current) {

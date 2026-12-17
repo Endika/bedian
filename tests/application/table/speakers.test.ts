@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Seat } from '../../../src/application/campaign/CampaignSeats';
+import type { GameActor } from '../../../src/application/gamelog/GameEvent';
 import {
   createSpeakers,
   SPEAKER_COLOURS,
@@ -174,5 +175,33 @@ describe('the speakers of a table', () => {
     expect(
       speakers.ofAuthor({ actor: { kind: 'person', userId: 'master' }, tokenId: 'orc' }),
     ).toStrictEqual({ tint: 'gm', you: true });
+  });
+
+  test('finds the seat of a token among several characters of the seat', () => {
+    const speakers = createSpeakers({
+      seats: [seat('s1', 1, 'ana', ['c-a', 'c-b']), seat('s2', 2, 'bea')],
+      tokens: [token('t', { characterId: 'c-b' })],
+      viewerId: 'bea',
+    });
+    expect(speakers.ofToken('t')).toStrictEqual({ tint: '1', you: false });
+  });
+
+  test('does not mark as yours a person who is not the viewer, with or without a seat', () => {
+    const speakers = createSpeakers({ seats: [], tokens: [], viewerId: 'ana' });
+    expect(speakers.ofAuthor({ actor: { kind: 'person', userId: 'bea' } }).you).toBe(false);
+    expect(speakers.ofAuthor({ actor: { kind: 'person', userId: 'ana' } }).you).toBe(true);
+  });
+
+  test('marks as yours only a person, whatever else the actor carries', () => {
+    const speakers = createSpeakers({ seats: [], tokens: [], viewerId: 'ana' });
+    const companion = { kind: 'companion', seatId: 'gone', userId: 'ana' } as GameActor;
+    expect(speakers.ofAuthor({ actor: companion }).you).toBe(false);
+  });
+
+  test("does not mark as yours a line another person said through someone else's token", () => {
+    const speakers = table('ana', [token('t-bea', { ownerId: 'bea' })]);
+    expect(
+      speakers.ofAuthor({ actor: { kind: 'person', userId: 'bea' }, tokenId: 't-bea' }),
+    ).toStrictEqual({ tint: '2', you: false });
   });
 });
