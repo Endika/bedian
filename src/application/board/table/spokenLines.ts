@@ -19,7 +19,7 @@ export function narrationLines(narrations: readonly PublishedNarration[]): Utter
   );
 }
 
-/** What people say in character in the chat, which their character says aloud for all to see. */
+/** What people say in character in the chat, which their character says aloud for all to see: the token a message names, else the first of theirs. */
 export function speechMessages(events: readonly GameEvent[]): Utterance[] {
   return events.flatMap(({ seq, actor, visibility, content }): Utterance[] =>
     actor.kind === 'person' &&
@@ -27,7 +27,14 @@ export function speechMessages(events: readonly GameEvent[]): Utterance[] {
     // Stryker disable next-line ConditionalExpression: only a message has a style, so the kind check serves the types and nothing else
     content.kind === 'message' &&
     content.style === 'speech'
-      ? [{ key: `event:${seq}`, speaker: { person: actor.userId }, text: content.text }]
+      ? [
+          {
+            key: `event:${seq}`,
+            speaker:
+              content.tokenId === undefined ? { person: actor.userId } : { token: content.tokenId },
+            text: content.text,
+          },
+        ]
       : [],
   );
 }

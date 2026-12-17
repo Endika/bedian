@@ -26,6 +26,12 @@ describe('gameEventFromRow', () => {
     });
   });
 
+  test('reads the token that a message names', () => {
+    expect(
+      gameEventFromRow(row({ body: { style: 'speech', text: 'Hola', token_id: ID } }))?.content,
+    ).toStrictEqual({ kind: 'message', style: 'speech', text: 'Hola', tokenId: ID });
+  });
+
   test('reads the AI and a companion by their actor', () => {
     expect(
       gameEventFromRow(row({ actor_kind: 'ai_gm', actor_user_id: null }))?.actor,
@@ -108,6 +114,15 @@ describe('gameEventFromRow', () => {
       },
     ],
     ['a message with another style', { body: { style: 'shout', text: 'x' } }],
+    [
+      'a message with a token that is not a UUID',
+      { body: { style: 'ooc', text: 'x', token_id: 'a' } },
+    ],
+    [
+      'a message with a token and an extra key',
+      { body: { style: 'ooc', text: 'x', token_id: ID, more: 1 } },
+    ],
+    ['a message with a token and no text', { body: { style: 'ooc', token_id: ID } }],
     ['a message with an extra key', { body: { style: 'ooc', text: 'x', more: 1 } }],
     ['a person without id', { actor_user_id: null }],
     ['a companion without seat', { actor_kind: 'companion', actor_user_id: null }],
