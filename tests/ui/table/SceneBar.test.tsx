@@ -131,6 +131,34 @@ describe('who has the bar', () => {
     expect(screen.queryByRole('region', { name: 'Escena de la partida' })).toBeNull();
   });
 
+  test('a dossier that throws when read has none', async () => {
+    const t = await table('gm');
+    open(t, {
+      dossiers: {
+        ...t.dossiers,
+        load: () => Promise.reject(new Error('boom')),
+      },
+    });
+    await screen.findByRole('application');
+    expect(screen.queryByRole('region', { name: 'Escena de la partida' })).toBeNull();
+  });
+
+  test('a map library that fails has none', async () => {
+    const t = await table('gm');
+    open(t, {
+      maps: { ...t.maps, outline: async () => ({ ok: false as const, error: 'network' as const }) },
+    });
+    await screen.findByRole('application');
+    expect(screen.queryByRole('region', { name: 'Escena de la partida' })).toBeNull();
+  });
+
+  test('a map library still loading has none', async () => {
+    const t = await table('gm');
+    open(t, { maps: { ...t.maps, outline: () => new Promise(() => {}) } });
+    await screen.findByRole('application');
+    expect(screen.queryByRole('region', { name: 'Escena de la partida' })).toBeNull();
+  });
+
   test('a dossier without scenes has none', async () => {
     open(await table('gm', dossier({ scenes: [] })));
     await screen.findByRole('application');
@@ -166,6 +194,26 @@ describe('who has the bar', () => {
       },
     });
     expect((await bar()).getByText('Escena 1 de 3')).toBeTruthy();
+  });
+
+  test('does not tell where the table is when no board comes from a library map', async () => {
+    const t = await table('gm');
+    open(t, {
+      board: {
+        ...t.gateway,
+        listBoards: async (campaignId) => {
+          const listed = await t.gateway.listBoards(campaignId);
+          return listed.ok
+            ? {
+                ok: true,
+                value: listed.value.map((summary) => ({ ...summary, sourceMapId: null })),
+              }
+            : listed;
+        },
+      },
+    });
+    const scene = await bar();
+    expect(scene.getByText('Escena 1 de 3')).toBeTruthy();
   });
 
   test('opens on the first scene when the group is in none', async () => {
@@ -310,6 +358,32 @@ describe('going to a place', () => {
     const scene = await bar();
     fireEvent.click(scene.getByRole('button', { name: 'Cripta' }));
     expect(await scene.findByText(/Encuentro preparado: 2 × Goblin, ocultos\./)).toBeTruthy();
+  });
+});
+
+describe('going to a place with a human game master', () => {
+  test('places no foes, even where the dossier has them', async () => {
+    const t = await table('gm');
+    const campaigns = t.world.campaignStore.as(USER);
+    open(t, {
+      campaigns: {
+        ...campaigns,
+        getSettings: async (campaignId) => {
+          const settings = await campaigns.getSettings(campaignId);
+          return settings.ok
+            ? { ok: true, value: { ...settings.value, gmMode: 'humano' } }
+            : settings;
+        },
+      },
+    });
+    const scene = await bar();
+    fireEvent.click(scene.getByRole('button', { name: 'Cripta' }));
+    await scene.findByText(/el grupo ha llegado/);
+    expect(
+      t.world.fakes
+        .get(A)
+        ?.store.board.tokens.filter((token) => token.side === 'foe' && token.hidden),
+    ).toHaveLength(0);
   });
 });
 
