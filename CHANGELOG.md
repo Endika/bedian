@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.138.0](https://github.com/Endika/bedian/compare/v0.137.0...v0.138.0) (2026-12-17)
+
+
+### Features
+
+* **board:** read and write a map flag that hides the grid on the table ([7caf2ed](https://github.com/Endika/bedian/commit/7caf2ed2645fb209c4fc62659d31b1183725967f))
+
 ## [0.137.0](https://github.com/Endika/bedian/compare/v0.136.0...v0.137.0) (2026-12-17)
 
 
