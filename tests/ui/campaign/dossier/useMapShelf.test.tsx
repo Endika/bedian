@@ -108,6 +108,15 @@ test('a map added before the library has answered is not on the shelf yet', asyn
   expect(shelf().shelf).toStrictEqual({ status: 'ready', maps: [summary('B')], total: 1 });
 });
 
+test('a map removed before the library has answered changes nothing until it answers', async () => {
+  const { readers, shelf } = setup();
+  await act(async () => shelf().removed('map-A'));
+  expect(shelf().shelf).toStrictEqual({ status: 'loading' });
+  readers[0]?.resolve(outline(1, 'A'));
+  await flush();
+  expect(shelf().shelf).toStrictEqual({ status: 'ready', maps: [summary('A')], total: 1 });
+});
+
 test('an answer that comes after the screen is gone is dropped', async () => {
   const { readers } = setup();
   cleanup();
