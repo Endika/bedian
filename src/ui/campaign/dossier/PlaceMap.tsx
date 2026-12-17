@@ -20,10 +20,13 @@ type Props = {
   name: string;
   shelf: Shelf;
   busy: boolean;
+  /** The table is being taken to a place: no one else can be asked for until it ends. */
+  going: boolean;
   /** This place is the one the AI is drawing. */
   drawing: boolean;
   /** The AI is drawing a map, for this place or another. */
   drawingAny: boolean;
+  onGo(): void;
   onGenerate(): void;
   onRetry(): void;
   onPick(map: MapSummary): void;
@@ -48,8 +51,10 @@ export function PlaceMap({
   name,
   shelf,
   busy,
+  going,
   drawing,
   drawingAny,
+  onGo,
   onGenerate,
   onRetry,
   onPick,
@@ -149,6 +154,18 @@ export function PlaceMap({
           >
             Abrir en el editor
           </a>
+        ) : null}
+        {state?.kind === 'linked' ? (
+          <button
+            id={mapButtonId('go', place.id)}
+            class="button"
+            type="button"
+            disabled={busy || going}
+            aria-label={`Ir a este lugar: ${name}`}
+            onClick={onGo}
+          >
+            {going ? 'Yendo…' : 'Ir a este lugar'}
+          </button>
         ) : null}
         {state === null || state.kind === 'linked' ? null : generate}
         {ready && state ? choose(CHOOSE_LABEL[state.kind]) : null}
