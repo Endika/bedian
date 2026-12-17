@@ -1,0 +1,69 @@
+import type { MessageStyle } from '../../domain/gamelog/message';
+
+export type EventActor =
+  | { kind: 'person'; userId: string }
+  | { kind: 'ai_gm' }
+  | { kind: 'companion'; seatId: string };
+
+export type EventVisibility = 'all' | 'gm' | 'person';
+
+/** What each kind of event carries; the database checks the same shapes. */
+export type EventBody =
+  | { kind: 'message'; body: { style: MessageStyle; text: string } }
+  | { kind: 'narration'; body: { text: string; speaker?: string } }
+  | {
+      kind: 'roll';
+      body:
+        | {
+            roll_id: string;
+            spec: string;
+            purpose: string;
+            sealed: true;
+            /** Who may read the result: the gms, or only the person who rolled. */
+            hidden: 'gm' | 'self';
+          }
+        | {
+            roll_id: string;
+            spec: string;
+            purpose: string;
+            sealed: false;
+            total: number;
+            success: boolean | null;
+          };
+    }
+  | { kind: 'roll_revealed'; body: { roll_id: string; total: number; success: boolean | null } };
+
+export type NewGameEvent = EventBody & {
+  campaignId: string;
+  actor: EventActor;
+  visibility: EventVisibility;
+  /** Who a `person` event is for; null for the others. */
+  audienceUserId: string | null;
+  /** Writing the same key again in a campaign gives back the first event. */
+  requestKey: string | null;
+};
+
+/** A row of `game_events` as the server answers with it: only the columns a reader needs. */
+export type GameEventRow = {
+  seq: number;
+  actor_kind: 'person' | 'ai_gm' | 'companion';
+  actor_user_id: string | null;
+  actor_seat_id: string | null;
+  kind: string;
+  visibility: EventVisibility;
+  body: unknown;
+  created_at: string;
+};
+
+export type AppendFailure =
+  | 'forbidden'
+  | 'rate_limited'
+  | 'daily_limit'
+  | 'campaign_full'
+  | 'unavailable';
+
+export type AppendResult = { ok: true; event: GameEventRow } | { ok: false; error: AppendFailure };
+
+export type GameEventStore = {
+  append(event: NewGameEvent): Promise<AppendResult>;
+};

@@ -1,6 +1,10 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { cryptoRng } from '../_shared/src/infrastructure/random/cryptoRng.ts';
 import {
+  createServerGameEventStore,
+  type ServerGameLogApi,
+} from '../_shared/src/infrastructure/supabase/serverGameLogStore.ts';
+import {
   createServerMembership,
   createServerRevealStore,
   createServerRollStore,
@@ -12,6 +16,7 @@ import { createRevealHandler } from '../_shared/src/server/dice/revealHandler.ts
 import { createRollHandler } from '../_shared/src/server/dice/rollHandler.ts';
 import { createRollHttpHandler } from '../_shared/src/server/dice/rollHttp.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
+import { createRollEvents } from '../_shared/src/server/gamelog/rollEvents.ts';
 
 let env: ReturnType<typeof readFunctionEnv>;
 try {
@@ -24,6 +29,8 @@ try {
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 // The structural check of supabase-js's generic query builder is too deep, as in the web client.
 const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerRollsApi;
+
+const events = createRollEvents(createServerGameEventStore(admin as unknown as ServerGameLogApi));
 
 Deno.serve(
   createRollHttpHandler({
@@ -39,10 +46,11 @@ Deno.serve(
       store: createServerRollStore(admin),
       membership: createServerMembership(admin),
       settings: createServerSettings(admin),
+      events,
       rng: cryptoRng((array) => crypto.getRandomValues(array)),
       sha256: async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data)),
       newId: () => crypto.randomUUID(),
     }),
-    reveal: createRevealHandler({ store: createServerRevealStore(admin) }),
+    reveal: createRevealHandler({ store: createServerRevealStore(admin), events }),
   }),
 );

@@ -122,6 +122,27 @@ test('the maps are wired to the real client when configured', async () => {
 test('the game log is unavailable without the variables', async () => {
   const { gameLog } = createServices({}, ORIGIN);
   expect(await gameLog.exportMine()).toStrictEqual({ ok: false, error: 'network' });
+  expect(await gameLog.latest('c')).toStrictEqual({ ok: false, error: 'network' });
+});
+
+test('a message goes to the table function and the record is read from its table, with the real client', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}`);
+    return String(input).includes('/functions/')
+      ? new Response('{"error":"not_member"}', { status: 403 })
+      : new Response('[]', { status: 200 });
+  });
+  const { gameLog } = createServices(CONFIGURED, ORIGIN);
+  const request = { campaignId: 'c', requestKey: 'k', style: 'ooc', text: 'x' } as const;
+  expect(await gameLog.say(request)).toStrictEqual({ ok: false, error: 'not_member' });
+  expect(await gameLog.latest('c')).toStrictEqual({
+    ok: true,
+    value: { events: [], older: null, newest: null },
+  });
+  vi.unstubAllGlobals();
+  expect(requests[0]).toBe('POST:http://localhost:54321/functions/v1/table');
+  expect(requests[1]).toMatch(/^GET:http:\/\/localhost:54321\/rest\/v1\/game_events\?select=seq/);
 });
 
 test('the game log export is requested through the export_game_events function of the real client', async () => {

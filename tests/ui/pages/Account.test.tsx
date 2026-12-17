@@ -418,9 +418,9 @@ describe('download my data', () => {
   });
 
   test('includes the events of the record of the game', async () => {
-    const gameLog = createFakeGameLog();
-    gameLog.mine.push({ campaign_id: 'k1', seq: 3, kind: 'message' });
-    renderApp('/bedian/cuenta', { ...(await seatsWorld()).props, gameLog });
+    const fake = createFakeGameLog();
+    fake.mine.push({ campaign_id: 'k1', seq: 3, kind: 'message' });
+    renderApp('/bedian/cuenta', { ...(await seatsWorld()).props, gameLog: fake.as('ana') });
     fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
     await waitFor(() => expect(downloads.length).toBe(1));
     const file = JSON.parse((await created[0]?.text()) ?? '');
@@ -433,7 +433,10 @@ describe('download my data', () => {
   ] as const)(
     'does not download a partial file when the record of the game cannot be read (%s)',
     async (error, message) => {
-      const gameLog = { exportMine: async () => ({ ok: false, error }) as const };
+      const gameLog = {
+        ...createFakeGameLog().as('ana'),
+        exportMine: async () => ({ ok: false, error }) as const,
+      };
       renderApp('/bedian/cuenta', { ...(await seatsWorld()).props, gameLog });
       fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
       expect(await screen.findByText(message)).toBeTruthy();

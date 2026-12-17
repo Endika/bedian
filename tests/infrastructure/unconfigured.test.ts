@@ -93,10 +93,13 @@ test('the dice adapter answers network to everything', async () => {
 });
 
 test('the game log adapter answers network to everything', async () => {
-  expect(await createUnconfiguredGameLog().exportMine()).toStrictEqual({
-    ok: false,
-    error: 'network',
-  });
+  const log = createUnconfiguredGameLog();
+  const network = { ok: false, error: 'network' };
+  expect(await log.say({} as never)).toStrictEqual(network);
+  expect(await log.latest('c')).toStrictEqual(network);
+  expect(await log.older('c', 1)).toStrictEqual(network);
+  expect(await log.newer('c', 1)).toStrictEqual(network);
+  expect(await log.exportMine()).toStrictEqual(network);
 });
 
 test('the copilot adapter has no AI, and answers network to the rest', async () => {

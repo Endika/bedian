@@ -71,6 +71,13 @@ export type RevealStore = {
   reveal(rollId: string, userId: string): Promise<RevealResult>;
 };
 
+/** What a roll leaves in the record of the game; it never fails the roll, which is already stored. */
+export type RollEvents = {
+  rolled(roll: RollRow): Promise<void>;
+  /** `userId` is the gm who revealed it. */
+  revealed(roll: RollRow, userId: string): Promise<void>;
+};
+
 export type CampaignRole = 'gm' | 'player';
 
 export type CampaignSettings = {

@@ -60,6 +60,7 @@ function fakeAdmin(profileId: string) {
   const rolls: Record<string, unknown>[] = [];
   const hidden: { roll: Record<string, unknown>; secret: Record<string, unknown> }[] = [];
   const moves: Record<string, unknown>[] = [];
+  const events: Record<string, unknown>[] = [];
   const done = <T>(data: T) => Promise.resolve({ data, error: null });
   const row = {
     id: BOARD,
@@ -120,11 +121,22 @@ function fakeAdmin(profileId: string) {
         moves.push(args);
         return done(5);
       }
+      if (fn === 'append_game_event') {
+        events.push(args);
+        return done({ seq: events.length });
+      }
       hidden.push({ roll: args.p_roll as Record<string, unknown>, secret: args.p_secret as never });
       return done({ ...args.p_roll, created_at: '2026-12-13T00:00:00Z' });
     },
   };
-  return { admin: admin as unknown as GmCompositionDeps['admin'], tables, rolls, hidden, moves };
+  return {
+    admin: admin as unknown as GmCompositionDeps['admin'],
+    tables,
+    rolls,
+    hidden,
+    moves,
+    events,
+  };
 }
 
 function setup(options: { profile?: string; steps: GameMasterResult[]; ledgerFails?: boolean }) {
@@ -271,10 +283,17 @@ describe('a whole turn through the composition', () => {
   });
 
   test('rolls from the secure source: twenty d20 do not all come up 1', async () => {
-    const { play, rolls } = setup({
+    const { play, rolls, events } = setup({
       steps: [answer({ toolCalls: [roll('r', {})] }), answer({})],
     });
     const { response } = await play();
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      p_campaign: CAMPAIGN,
+      p_actor_user: USER,
+      p_kind: 'roll',
+      p_visibility: 'all',
+    });
     const [report] = (await response.json()).tools;
     expect(report).toMatchObject({ id: 'r', name: 'request_roll', ok: true });
     expect(report.data.visibility).toBe('public');
@@ -288,11 +307,12 @@ describe('a whole turn through the composition', () => {
   });
 
   test('seals a roll for the gm with a SHA-256 commitment and an id of its own', async () => {
-    const { play, hidden } = setup({
+    const { play, hidden, events } = setup({
       steps: [answer({ toolCalls: [roll('r', { visibility: 'gm' })] }), answer({})],
     });
     await play();
     expect(hidden).toHaveLength(1);
+    expect(events[0]).toMatchObject({ p_kind: 'roll', p_body: { sealed: true } });
     const { roll: sealed, secret } = hidden[0] as (typeof hidden)[number];
     expect(sealed.id).toMatch(UUID);
     expect(secret.roll_id).toBe(sealed.id);

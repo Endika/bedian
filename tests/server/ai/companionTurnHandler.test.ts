@@ -24,6 +24,7 @@ import { createMoveHandler } from '../../../src/server/board/moveHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
+import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
 import { board, T1, T2, table } from '../board/boardFixtures';
 
@@ -161,6 +162,7 @@ function setup(options: Options = {}) {
       store: rolls,
       membership: rolls,
       settings: rolls,
+      events: noRollEvents,
       rng: sequenceRng([14, 123456, 14, 123456, 14, 123456]),
       sha256: webCryptoSha256,
       newId: () => 'e0000000-0000-4000-8000-000000000002',

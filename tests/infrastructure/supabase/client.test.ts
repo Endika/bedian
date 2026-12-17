@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import { EVENT_COLUMNS } from '../../../src/application/gamelog/GameEvent';
 import { createSupabaseApis } from '../../../src/infrastructure/supabase/client';
 
 type Request = { url: string; method: string; body: string | null };
@@ -143,5 +144,26 @@ test('the dice api sends the campaign to the colours of the table', async () => 
   expect(requests.map((r) => [r.url, r.body])).toStrictEqual([
     [`${URL_BASE}/rest/v1/rpc/table_die_colors`, '{"p_campaign":"c1"}'],
     [`${URL_BASE}/rest/v1/rpc/export_rolls`, '{}'],
+  ]);
+});
+
+test('the game log api reads the record, calls the table function and exports through rpc', async () => {
+  const requests = stubFetch();
+  const { gameLog } = createSupabaseApis(URL_BASE, 'anon-key');
+  await gameLog
+    .from('game_events')
+    .select(EVENT_COLUMNS)
+    .eq('campaign_id', 'c1')
+    .order('seq', { ascending: false })
+    .limit(1);
+  await gameLog.rpc('export_game_events');
+  await gameLog.functions.invoke('table', { body: {} });
+  expect(requests.map((r) => [r.method, r.url])).toStrictEqual([
+    [
+      'GET',
+      `${URL_BASE}/rest/v1/game_events?select=${encodeURIComponent(EVENT_COLUMNS).replaceAll('%20', '')}&campaign_id=eq.c1&order=seq.desc&limit=1`,
+    ],
+    ['POST', `${URL_BASE}/rest/v1/rpc/export_game_events`],
+    ['POST', `${URL_BASE}/functions/v1/table`],
   ]);
 });

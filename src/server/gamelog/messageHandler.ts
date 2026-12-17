@@ -1,0 +1,36 @@
+import type { CampaignMembership } from '../dice/ports';
+import { parseMessageBody } from './messageBody';
+import type { AppendFailure, GameEventRow, GameEventStore } from './ports';
+
+export type MessageError = 'invalid_request' | 'not_member' | AppendFailure;
+
+export type MessageReply = { ok: true; event: GameEventRow } | { ok: false; error: MessageError };
+
+export type MessageHandlerDeps = {
+  store: GameEventStore;
+  membership: CampaignMembership;
+};
+
+/**
+ * Writes what a member says at the table. The author is the person the token belongs to, the message
+ * is for the whole table, and an out of character comment is stored as such so that nothing takes
+ * it for an action. The same `requestKey` always gives back the first event.
+ */
+export function createMessageHandler({ store, membership }: MessageHandlerDeps) {
+  return async (userId: string, body: unknown): Promise<MessageReply> => {
+    const request = parseMessageBody(body);
+    if (!request) return { ok: false, error: 'invalid_request' };
+    if (!(await membership.roleOf(request.campaignId, userId))) {
+      return { ok: false, error: 'not_member' };
+    }
+    return store.append({
+      campaignId: request.campaignId,
+      actor: { kind: 'person', userId },
+      kind: 'message',
+      body: { style: request.style, text: request.text },
+      visibility: 'all',
+      audienceUserId: null,
+      requestKey: request.requestKey,
+    });
+  };
+}

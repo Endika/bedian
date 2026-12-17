@@ -11,7 +11,7 @@ import { parseDiceSpec } from '../../domain/dice/parseDiceSpec.ts';
 import type { RollOutcome } from '../../domain/dice/RollOutcome.ts';
 import { rollDice } from '../../domain/dice/rollDice.ts';
 import type { Rng } from '../../domain/shared/Rng.ts';
-import type { CampaignMembership, CampaignSettings, RollRow, RollStore } from './ports.ts';
+import type { CampaignMembership, CampaignSettings, RollEvents, RollRow, RollStore } from './ports.ts';
 import { parseRollBody, type RollBody } from './rollBody.ts';
 
 export type RollError =
@@ -33,6 +33,7 @@ export type RollHandlerDeps = {
   store: RollStore;
   membership: CampaignMembership;
   settings: CampaignSettings;
+  events: RollEvents;
   rng: Rng;
   sha256: Sha256;
   newId(): string;
@@ -51,6 +52,7 @@ export function createRollHandler({
   store,
   membership,
   settings,
+  events,
   rng,
   sha256,
   newId,
@@ -113,7 +115,10 @@ export function createRollHandler({
         },
       );
     }
-    if (saved.ok) return { ok: true, roll: saved.roll };
+    if (saved.ok) {
+      await events.rolled(saved.roll);
+      return { ok: true, roll: saved.roll };
+    }
     if (saved.error === 'forbidden' && request.source === 'physical') {
       // The gm turned the option off between the check above and the insert.
       return { ok: false, error: 'physical_disabled' };

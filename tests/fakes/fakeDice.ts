@@ -4,6 +4,7 @@ import { webCryptoSha256 } from '../../src/application/dice/verifyCommitment';
 import type { Rng } from '../../src/domain/shared/Rng';
 import { createRevealHandler } from '../../src/server/dice/revealHandler';
 import { createRollHandler } from '../../src/server/dice/rollHandler';
+import { noRollEvents } from '../fakes/rollEvents';
 import { createFakeRollStore, type FakeRollStore } from './fakeRollStore';
 
 export type FakeDiceStore = {
@@ -39,11 +40,12 @@ export function createFakeDiceStore(options: Options = {}): FakeDiceStore {
     store: rolls,
     membership: rolls,
     settings: rolls,
+    events: noRollEvents,
     rng: options.rng ?? countingRng(),
     sha256: webCryptoSha256,
     newId: nextId,
   });
-  const handleReveal = createRevealHandler({ store: rolls });
+  const handleReveal = createRevealHandler({ store: rolls, events: noRollEvents });
   const toError = (error: string): { ok: false; error: DiceError } => ({
     ok: false,
     error: error === 'unavailable' ? 'unknown' : (error as DiceError),
