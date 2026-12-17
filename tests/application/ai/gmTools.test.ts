@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   COMPANION_TOOLS,
   GM_TOOLS,
+  GM_TOOLS_IN_PLAY,
   type GmTool,
   MAX_AMOUNT,
   MAX_LIST_ITEMS,
@@ -32,6 +33,12 @@ describe('the catalogue of a companion', () => {
     expect(COMPANION_TOOLS.map((tool) => tool.name)).toStrictEqual(['move_token', 'request_roll']);
     expect(COMPANION_TOOLS[0]).toBe(GM_TOOLS[0]);
     expect(COMPANION_TOOLS[1]).toBe(GM_TOOLS[1]);
+  });
+
+  test('offers the game master only the tools the server can carry out yet', () => {
+    expect(GM_TOOLS_IN_PLAY.map((tool) => tool.name)).toStrictEqual(['move_token', 'request_roll']);
+    expect(GM_TOOLS_IN_PLAY[0]).toBe(GM_TOOLS[0]);
+    expect(GM_TOOLS_IN_PLAY[1]).toBe(GM_TOOLS[1]);
   });
 });
 
