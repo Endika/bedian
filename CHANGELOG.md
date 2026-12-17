@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.154.0](https://github.com/Endika/bedian/compare/v0.153.0...v0.154.0) (2026-12-17)
+
+
+### Features
+
+* **table:** compact chat composer with dice and one timeline, drop the dice tab ([0e558ca](https://github.com/Endika/bedian/commit/0e558cabc42546fa13be2c298fbf4de4d9f4d58a))
+
 ## [0.153.0](https://github.com/Endika/bedian/compare/v0.152.0...v0.153.0) (2026-12-17)
 
 
