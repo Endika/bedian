@@ -2,33 +2,30 @@ import { useId, useState } from 'preact/hooks';
 import type { MapSummary } from '../../../application/board/MapRepository';
 import { IMPROVISED_NAME_MESSAGE } from '../../../application/campaign/play/playMessages';
 
-/** What the person chose for the map of the scene: none yet, a new blank one, or one of the library. */
-export type ImprovisedMap =
-  | { kind: 'none' }
-  | { kind: 'basic' }
-  | { kind: 'library'; mapId: string };
+/** What the person chose for the map of the scene: a new blank one, or one of the library. */
+export type ImprovisedMap = { kind: 'basic' } | { kind: 'library'; mapId: string };
 
 type Props = {
   maps: readonly MapSummary[];
+  /** What the scene is called unless the person writes another name. */
+  defaultName: string;
   busy: boolean;
   onMake(name: string, map: ImprovisedMap): Promise<boolean>;
 };
 
-const NONE = 'none';
 const BASIC = 'basic';
 
 const choiceOf = (value: string): ImprovisedMap =>
-  value === NONE
-    ? { kind: 'none' }
-    : value === BASIC
-      ? { kind: 'basic' }
-      : { kind: 'library', mapId: value };
+  value === BASIC ? { kind: 'basic' } : { kind: 'library', mapId: value };
 
-/** A scene that is not in the dossier, such as a particular battle: a name and a map, and it is on the table. */
-export function ImprovisedScene({ maps, busy, onMake }: Props) {
-  const nameId = useId();
+/** A scene that is not in the dossier, such as a particular battle: a name and a map, and it becomes a board of the campaign. */
+export function ImprovisedScene({ maps, defaultName, busy, onMake }: Props) {
+  const nameId = 'play-improvised-name';
   const mapId = useId();
-  const [name, setName] = useState('');
+  const problemId = useId();
+  const noteId = useId();
+  const [typed, setTyped] = useState<string | null>(null);
+  const name = typed ?? defaultName;
   const [choice, setChoice] = useState(BASIC);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -41,12 +38,12 @@ export function ImprovisedScene({ maps, busy, onMake }: Props) {
       return;
     }
     setProblem(null);
-    if (await onMake(name.trim(), choiceOf(choice))) setName('');
+    if (await onMake(name.trim(), choiceOf(choice))) setTyped(null);
   };
 
   return (
     <details class="play-improvised">
-      <summary>Escena improvisada</summary>
+      <summary>Improvisar una escena</summary>
       <form class="play-improvised-form" onSubmit={submit} noValidate>
         <div class="field">
           <label for={nameId}>Nombre de la escena</label>
@@ -56,9 +53,17 @@ export function ImprovisedScene({ maps, busy, onMake }: Props) {
             maxLength={80}
             value={name}
             aria-invalid={problem ? 'true' : undefined}
-            onInput={(event) => setName(event.currentTarget.value)}
+            aria-describedby={problem ? `${noteId} ${problemId}` : noteId}
+            onInput={(event) => setTyped(event.currentTarget.value)}
           />
-          {problem ? <p class="field-error">{problem}</p> : null}
+          <p id={noteId} class="form-note">
+            Los jugadores verán este nombre.
+          </p>
+          {problem ? (
+            <p id={problemId} class="field-error">
+              {problem}
+            </p>
+          ) : null}
         </div>
         <div class="field">
           <label for={mapId}>Mapa</label>
@@ -68,7 +73,6 @@ export function ImprovisedScene({ maps, busy, onMake }: Props) {
             onChange={(event) => setChoice(event.currentTarget.value)}
           >
             <option value={BASIC}>Mapa básico en blanco</option>
-            <option value={NONE}>Sin mapa todavía</option>
             {maps.map((map) => (
               <option key={map.id} value={map.id}>
                 {map.name}
@@ -77,7 +81,7 @@ export function ImprovisedScene({ maps, busy, onMake }: Props) {
           </select>
         </div>
         <button class="button" type="submit" disabled={busy}>
-          Crear escena
+          Preparar escena
         </button>
       </form>
     </details>

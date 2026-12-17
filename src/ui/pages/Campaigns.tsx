@@ -121,6 +121,10 @@ export function Campaigns() {
           <FlashNotice />
           <NewCampaign />
           <Listing />
+          <p>
+            <a href={withBase('/mesa')}>Mesa de pruebas</a>: un tablero aparte para probar fichas,
+            mapas y tiradas sin tocar ninguna campaña.
+          </p>
         </div>
       )}
     </SignedIn>

@@ -1,77 +1,92 @@
-import { looksForParty } from '../../../domain/board/BoardToken';
 import type { BoardGateway } from '../../board/BoardGateway';
 import { boardFailureMessage } from '../../board/boardMessages';
 import { goToPlace } from '../../board/goToPlace';
-import { clampCorner, extentOf, formationOf } from '../../board/table/formation';
-import { sendPaste } from '../../board/table/pasteActions';
-import { planPaste } from '../../board/table/pastePlan';
 import type { DossierRepository } from '../dossier/DossierRepository';
 import {
   groupArrivedMessage,
   groupStayedMessage,
   NO_GROUP_MESSAGE,
-  NO_ROOM_FOR_GROUP_REASON,
   SCENE_NOT_NOTED_MESSAGE,
 } from './playMessages';
 
-/** What to tell the game master after taking the table to a scene. `ok` says the table is on the scene's board now. */
+/** What to tell the game master after taking the table to a board. `ok` says the table is on it now. */
 export type BringOutcome = { ok: boolean; message: string };
 
 /**
- * Takes the tokens of the party from the board the table was on to the new one, around its centre, as a
- * cut and paste does: placed there first and taken off the board of origin after, so that a failure
- * leaves the group where it was.
+ * Brings the party to a board the table is on already. The server moves the tokens in one step, so a failure
+ * leaves the group where it was; a table with no party to bring is told so, which is also what a group that
+ * already stands there looks like.
  */
-async function crossGroup(gateway: BoardGateway, fromId: string, toId: string): Promise<string> {
-  const stayed = (reason: string) => groupStayedMessage(reason);
-  const from = await gateway.viewAs({ boardId: fromId, viewer: 'gm' });
-  if (!from.ok) return stayed(boardFailureMessage(from));
-  const party = from.value.tokens.filter(looksForParty);
-  if (party.length === 0) return NO_GROUP_MESSAGE;
-  const to = await gateway.viewAs({ boardId: toId, viewer: 'gm' });
-  if (!to.ok) return stayed(boardFailureMessage(to));
-  const formation = formationOf(party);
-  const { width, height } = extentOf(formation);
-  const { map } = to.value;
-  const centre = {
-    x: Math.floor((map.width - width) / 2),
-    y: Math.floor((map.height - height) / 2),
+async function crossGroup(
+  board: BoardGateway,
+  boardId: string,
+  fromBoardId: string | undefined,
+): Promise<BringOutcome> {
+  const view = await board.viewAs({ boardId, viewer: 'gm' });
+  if (!view.ok) return { ok: true, message: groupStayedMessage(boardFailureMessage(view)) };
+  const moved = await board.transfer(
+    boardId,
+    view.value.version,
+    fromBoardId === boardId ? undefined : fromBoardId,
+  );
+  if (moved.ok) {
+    return { ok: true, message: groupArrivedMessage(moved.value.moved, moved.value.elsewhere) };
+  }
+  return {
+    ok: true,
+    message:
+      moved.error === 'no_party'
+        ? NO_GROUP_MESSAGE
+        : groupStayedMessage(boardFailureMessage(moved)),
   };
-  const plan = planPaste(formation, clampCorner(centre, formation, map), map, to.value.tokens);
-  if (!plan.ok) return stayed(NO_ROOM_FOR_GROUP_REASON);
-  const sent = await sendPaste(gateway, toId, to.value.version, plan.spots, {
-    boardId: fromId,
-    tokenIds: party.map(({ id }) => id),
-  });
-  return sent.pasted ? groupArrivedMessage(sent.message) : stayed(sent.message);
 }
 
-/** The board the campaign plays on now, or null when it cannot be told or there is none. */
-async function boardOfTable(gateway: BoardGateway, campaignId: string): Promise<string | null> {
-  const listed = await gateway.listBoards(campaignId);
-  return listed.ok ? (listed.value.find((board) => board.active)?.id ?? null) : null;
+/** The board the group is on before the table moves: the one the campaign plays on, if it can be told. */
+async function boardOfGroup(board: BoardGateway, campaignId: string): Promise<string | undefined> {
+  const listed = await board.listBoards(campaignId);
+  return listed.ok ? listed.value.find(({ active }) => active)?.id : undefined;
 }
 
-type Deps = { board: BoardGateway; dossiers: DossierRepository };
-
-/**
- * Takes the table to the map of a scene, brings the party along when it was playing on another board, and
- * notes the scene as the one the group is in. The board is made from the map when there is none; nothing is
- * asked of the party if the table was not on a board or is already on this one.
- */
-export async function bringGroupToScene(
-  { board, dossiers }: Deps,
+/** Takes the table to the board made from a map, which is made if there is none, and brings the party along. */
+export async function bringGroupToMap(
+  board: BoardGateway,
   campaignId: string,
-  sceneId: string,
   mapId: string,
 ): Promise<BringOutcome> {
-  const origin = await boardOfTable(board, campaignId);
+  const origin = await boardOfGroup(board, campaignId);
   const went = await goToPlace(board, campaignId, mapId);
-  if (!went.ok) return { ok: false, message: went.message };
-  const crossing =
-    origin === null || origin === went.boardId
-      ? went.message
-      : await crossGroup(board, origin, went.boardId);
+  return went.ok ? crossGroup(board, went.boardId, origin) : { ok: false, message: went.message };
+}
+
+/** Takes the table to a board of the campaign and brings the party along. */
+export async function bringGroupToBoard(
+  board: BoardGateway,
+  campaignId: string,
+  boardId: string,
+): Promise<BringOutcome> {
+  const origin = await boardOfGroup(board, campaignId);
+  const activated = await board.activate(boardId);
+  return activated.ok
+    ? crossGroup(board, boardId, origin)
+    : { ok: false, message: boardFailureMessage(activated) };
+}
+
+/** As `BringOutcome`, and whether the scene is on record as the one the group is in. */
+export type SceneOutcome = BringOutcome & { noted: boolean };
+
+/**
+ * Notes which scene of the dossier the group is in once the table has gone: `sceneId` null says it is in
+ * none, as it is on a board made up at the table. A failure to note it is said and does not undo the trip.
+ */
+export async function noteScene(
+  dossiers: DossierRepository,
+  campaignId: string,
+  sceneId: string | null,
+  outcome: BringOutcome,
+): Promise<SceneOutcome> {
+  if (!outcome.ok) return { ...outcome, noted: false };
   const noted = await dossiers.setCurrentScene(campaignId, sceneId);
-  return { ok: true, message: noted.ok ? crossing : `${crossing} ${SCENE_NOT_NOTED_MESSAGE}` };
+  return noted.ok
+    ? { ...outcome, noted: true }
+    : { ok: true, message: `${outcome.message} ${SCENE_NOT_NOTED_MESSAGE}`, noted: false };
 }
