@@ -1,11 +1,17 @@
-import { type Centre, discCells, lineEdges, ringEdges } from '../../../domain/board/edgeShapes';
+import {
+  type Centre,
+  cellRun,
+  discCells,
+  lineEdges,
+  ringEdges,
+} from '../../../domain/board/edgeShapes';
 import type { Cell, EdgeAddress } from '../../../domain/board/edges';
-import type { Edge, GridMap } from '../../../domain/board/GridMap';
-import { paintEdges, paintTerrainCells } from './EditorCommand';
+import type { Diagonal, Edge, GridMap } from '../../../domain/board/GridMap';
+import { paintDiagonalCells, paintEdges, paintTerrainCells } from './EditorCommand';
 import type { Layout, Point } from './snapToEdge';
 
-/** What the shape tool draws: a straight line of edges, a ring of them, a stretch of a ring, or a solid disc of cells. */
-export type ShapeKind = 'line' | 'circle' | 'arc' | 'disc';
+/** What the shape tool draws: a straight line of edges, a ring of them, a stretch of a ring, a solid disc of cells, or a run of cells crossed by a diagonal wall. */
+export type ShapeKind = 'line' | 'circle' | 'arc' | 'disc' | 'diagonal';
 
 /** What the edges of a line, circle or arc are: doors make no sense along a long run. */
 export type ShapeEdge = 'wall' | 'window';
@@ -16,6 +22,8 @@ export type ShapeOptions = {
   /** Where an arc starts and ends, in whole degrees clockwise from east. */
   arcFrom: number;
   arcTo: number;
+  /** The wall the diagonal shape lays across each cell; none takes it away. */
+  diagonal: Diagonal;
 };
 
 export const SHAPE_LABELS: Readonly<Record<ShapeKind, string>> = {
@@ -23,6 +31,13 @@ export const SHAPE_LABELS: Readonly<Record<ShapeKind, string>> = {
   circle: 'Círculo',
   arc: 'Arco',
   disc: 'Relleno',
+  diagonal: 'Diagonal',
+};
+
+export const DIAGONAL_LABELS: Readonly<Record<Diagonal, string>> = {
+  backslash: 'Muro ╲',
+  slash: 'Muro ╱',
+  none: 'Quitar',
 };
 
 export const SHAPE_EDGE_LABELS: Readonly<Record<ShapeEdge, string>> = {
@@ -81,11 +96,38 @@ function laidEdges(
   return { map: next, message };
 }
 
+/** The cell under a point in map pixels, kept on the map. */
+const cellUnder = (point: Point, { width, height, cellPx }: Layout): Cell => ({
+  x: clamp(Math.floor(point.x / cellPx), width - 1),
+  y: clamp(Math.floor(point.y / cellPx), height - 1),
+});
+
+function crossedCells(
+  map: GridMap,
+  options: ShapeOptions,
+  from: Point,
+  to: Point,
+  layout: Layout,
+): ShapeOutcome {
+  const cells = cellRun(cellUnder(from, layout), cellUnder(to, layout), map.width, map.height);
+  const next = paintDiagonalCells(map, cells, options.diagonal);
+  if (next === map) return { map, message: 'Ya estaba así.' };
+  const total = count(cells.length, 'casilla', 'casillas');
+  return {
+    map: next,
+    message:
+      options.diagonal === 'none'
+        ? `Diagonales quitadas: ${total}.`
+        : `Muro en diagonal: ${total}.`,
+  };
+}
+
 /**
  * The map with the shape drawn from the point where the pointer pressed to the point where it is now
  * (map pixels): a line between the two nearest corners, or a circle, arc or disc centred on the press
  * with the drag as its radius, in steps of half a cell. The circle and the arc are rings of edges, the
- * disc turns its cells into impassable terrain. The same map, with a message, when there is nothing to draw.
+ * disc turns its cells into impassable terrain, and the diagonal crosses the cells from the one pressed to the
+ * one where the pointer is, in a straight run, with a wall from corner to corner. The same map, with a message, when there is nothing to draw.
  */
 export function drawShape(
   map: GridMap,
@@ -95,6 +137,7 @@ export function drawShape(
   cellPx: number,
 ): ShapeOutcome {
   const layout = { width: map.width, height: map.height, cellPx };
+  if (options.shape === 'diagonal') return crossedCells(map, options, from, to, layout);
   if (options.shape === 'line') {
     const edges = lineEdges(cornerAt(from, layout), cornerAt(to, layout), map.width, map.height);
     return laidEdges(map, options, edges, 'Línea');

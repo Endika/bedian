@@ -6,7 +6,7 @@ import {
   paintTerrain,
 } from '../../../src/application/board/editor/EditorCommand';
 import { fogShadeOf } from '../../../src/application/board/table/fogShade';
-import type { Edge, GridMap, Material } from '../../../src/domain/board/GridMap';
+import type { Diagonal, Edge, GridMap, Material } from '../../../src/domain/board/GridMap';
 import {
   backingRatio,
   doorBadge,
@@ -219,6 +219,74 @@ describe('walls', () => {
       { kind: 'secretDoor', state: 'closed' },
     ];
     expect(new Set(kinds.map(shape)).size).toBe(kinds.length);
+  });
+});
+
+describe('diagonal walls', () => {
+  const crossed = (marks: [number, Diagonal][]) => ({
+    ...blankMap(5, 5),
+    diagonals: blankMap(5, 5).diagonals.map((d, i) => marks.find(([at]) => at === i)?.[1] ?? d),
+  });
+
+  test('a backslash is one cased line from the top left to the bottom right of its cell', () => {
+    const calls = afterGrid(draw(crossed([[7, 'backslash']])));
+    expect(lines(calls)).toEqual([
+      [80, 40],
+      [120, 80],
+    ]);
+    const [casing, core] = strokes(calls);
+    expect(casing).toMatchObject({ strokeStyle: 'wallCase', lineWidth: 4.4 + 3 });
+    expect(core).toMatchObject({ strokeStyle: 'wall', lineWidth: 4.4 });
+    expect(strokes(calls)).toHaveLength(2);
+  });
+
+  test('a slash runs from the bottom left to the top right', () => {
+    expect(lines(afterGrid(draw(crossed([[7, 'slash']]))))).toEqual([
+      [80, 80],
+      [120, 40],
+    ]);
+  });
+
+  test('goes in the one path of the walls, after the edges', () => {
+    const map = paintEdge(
+      crossed([[7, 'slash']]),
+      { axis: 'horizontal', index: 7 },
+      { kind: 'wall' },
+    );
+    const calls = afterGrid(draw(map));
+    expect(strokes(calls)).toHaveLength(2);
+    expect(lines(calls)).toEqual([
+      [80, 40],
+      [120, 40],
+      [80, 80],
+      [120, 40],
+    ]);
+  });
+
+  test('only those in range are drawn, the last row and column of the range left out', () => {
+    const map = crossed([
+      [0, 'backslash'],
+      [6, 'slash'],
+      [12, 'backslash'],
+      [18, 'slash'],
+    ]);
+    const calls = afterGrid(draw(map, { range: { column0: 1, column1: 3, row0: 1, row1: 3 } }));
+    expect(lines(calls)).toEqual([
+      [40, 80],
+      [80, 40],
+      [80, 80],
+      [120, 120],
+    ]);
+  });
+
+  test('a map without them has no extra stroke', () => {
+    expect(strokes(afterGrid(draw(blankMap(5, 5))))).toHaveLength(0);
+  });
+
+  test('bring no node of their own when a wall tool is in hand', () => {
+    const calls = afterGrid(draw(crossed([[7, 'backslash']]), {}, true));
+    expect(calls.some((call) => call.name === 'arc')).toBe(false);
+    expect(strokes(calls)).toHaveLength(3);
   });
 });
 

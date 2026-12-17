@@ -24,6 +24,7 @@ const options = (change: Partial<ShapeOptions> = {}): ShapeOptions => ({
   shapeEdge: 'wall',
   arcFrom: 0,
   arcTo: 90,
+  diagonal: 'backslash',
   ...change,
 });
 
@@ -199,5 +200,87 @@ describe('drawShape', () => {
       map,
       message: NOTHING_TO_DRAW_MESSAGE,
     });
+  });
+});
+
+describe('drawShape: a diagonal', () => {
+  const map = blankMap(8, 6);
+  const crossed = (change: Partial<ShapeOptions>) => options({ shape: 'diagonal', ...change });
+  const marked = (next: typeof map) =>
+    next.diagonals.flatMap((d, i) => (d === 'none' ? [] : [`${i}:${d}`]));
+
+  test('crosses the cell that was pressed, without any drag', () => {
+    const outcome = drawShape(map, crossed({}), at(2.5, 1.5), at(2.5, 1.5), CELL);
+    expect(marked(outcome.map)).toEqual(['10:backslash']);
+    expect(outcome.message).toBe('Muro en diagonal: 1 casilla.');
+    expect(outcome.map.edges).toBe(map.edges);
+    expect(outcome.map.terrain).toBe(map.terrain);
+  });
+
+  test('crosses every cell on the straight run of the drag, with the wall chosen', () => {
+    const outcome = drawShape(
+      map,
+      crossed({ diagonal: 'slash' }),
+      at(1.5, 1.5),
+      at(4.2, 4.8),
+      CELL,
+    );
+    expect(marked(outcome.map)).toEqual(['9:slash', '18:slash', '27:slash', '36:slash']);
+    expect(outcome.message).toBe('Muro en diagonal: 4 casillas.');
+  });
+
+  test('takes the walls away with none', () => {
+    const first = drawShape(map, crossed({}), at(1.5, 1.5), at(3.5, 3.5), CELL).map;
+    const outcome = drawShape(
+      first,
+      crossed({ diagonal: 'none' }),
+      at(2.5, 2.5),
+      at(3.5, 3.5),
+      CELL,
+    );
+    expect(marked(outcome.map)).toEqual(['9:backslash']);
+    expect(outcome.message).toBe('Diagonales quitadas: 2 casillas.');
+  });
+
+  test('keeps to the map when the drag leaves it', () => {
+    const outcome = drawShape(map, crossed({}), at(6.5, 4.5), at(12, 9), CELL);
+    expect(marked(outcome.map)).toEqual(['38:backslash', '47:backslash']);
+    const before = drawShape(map, crossed({}), at(1.5, 1.5), at(-4, -4), CELL);
+    expect(marked(before.map)).toEqual(['0:backslash', '9:backslash']);
+  });
+
+  test('a drag beyond the bottom or the right of the map ends on its last row or column', () => {
+    const outcome = drawShape(map, crossed({}), at(1.5, 1.5), at(4.5, 20), CELL);
+    expect(marked(outcome.map)).toEqual([
+      '9:backslash',
+      '18:backslash',
+      '27:backslash',
+      '35:backslash',
+      '44:backslash',
+    ]);
+    const wide = drawShape(map, crossed({}), at(1.5, 1.5), at(40, 4.5), CELL);
+    expect(marked(wide.map)).toEqual([
+      '9:backslash',
+      '18:backslash',
+      '19:backslash',
+      '28:backslash',
+      '29:backslash',
+      '38:backslash',
+      '39:backslash',
+    ]);
+  });
+
+  test('says it was already so when nothing changes', () => {
+    const first = drawShape(map, crossed({}), at(2.5, 1.5), at(2.5, 1.5), CELL);
+    expect(drawShape(first.map, crossed({}), at(2.5, 1.5), at(2.5, 1.5), CELL)).toEqual({
+      map: first.map,
+      message: 'Ya estaba así.',
+    });
+    expect(drawShape(map, crossed({ diagonal: 'none' }), at(2.5, 1.5), at(2.5, 1.5), CELL)).toEqual(
+      {
+        map,
+        message: 'Ya estaba así.',
+      },
+    );
   });
 });

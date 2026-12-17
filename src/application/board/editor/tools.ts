@@ -106,6 +106,7 @@ export const DEFAULT_SETTINGS: ToolSettings = {
   shapeEdge: 'wall',
   arcFrom: 0,
   arcTo: 90,
+  diagonal: 'backslash',
   token: {
     source: 'generic',
     name: '',

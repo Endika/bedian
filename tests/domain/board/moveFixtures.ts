@@ -102,6 +102,12 @@ export function withTerrain(map: GridMap, at: Cell, terrain: Terrain): GridMap {
   return { ...map, terrain: cells };
 }
 
+export function withDiagonal(map: GridMap, at: Cell, diagonal: Diagonal): GridMap {
+  const cells = [...map.diagonals];
+  cells[at.y * map.width + at.x] = diagonal;
+  return { ...map, diagonals: cells };
+}
+
 export const context = (overrides: Partial<MoveContext> = {}): MoveContext => ({
   remainingFeet: 30,
   allegiance: 'party',

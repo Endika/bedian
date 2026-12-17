@@ -54,6 +54,7 @@ const sameStill = (a: GridMap, b: GridMap): boolean =>
   a.height === b.height &&
   a.terrain === b.terrain &&
   a.floor === b.floor &&
+  a.diagonals === b.diagonals &&
   a.edges === b.edges &&
   a.zones === b.zones &&
   a.tokens === b.tokens &&
@@ -185,6 +186,11 @@ export function changedCells(before: GridMap, after: GridMap): Cell[] | null {
   if (before.floor !== after.floor) {
     after.floor.forEach((material, index) => {
       if (material !== before.floor[index]) cells.push(cellOf(index, width));
+    });
+  }
+  if (before.diagonals !== after.diagonals) {
+    after.diagonals.forEach((diagonal, index) => {
+      if (diagonal !== before.diagonals[index]) cells.push(cellOf(index, width));
     });
   }
   if (before.edges !== after.edges) {

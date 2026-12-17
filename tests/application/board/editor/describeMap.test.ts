@@ -12,7 +12,7 @@ import {
 } from '../../../../src/application/board/editor/EditorCommand';
 import { setFloor } from '../../../../src/application/board/editor/floor';
 import { horizontalIndex, verticalIndex } from '../../../../src/domain/board/edges';
-import type { GridMap } from '../../../../src/domain/board/GridMap';
+import type { Diagonal, GridMap } from '../../../../src/domain/board/GridMap';
 
 describe('describeMap', () => {
   test('an empty map', () => {
@@ -103,6 +103,46 @@ describe('the floor in words', () => {
     );
     expect(describeCell(blankMap(8, 8), { x: 1, y: 1 }, 'm')).toBe(
       'columna 2, fila 2: terreno normal; sin bordes',
+    );
+  });
+});
+
+describe('diagonal walls in words', () => {
+  const crossed = (marks: [number, Diagonal][]): GridMap => ({
+    ...blankMap(8, 8),
+    diagonals: blankMap(8, 8).diagonals.map((d, i) => marks.find(([at]) => at === i)?.[1] ?? d),
+  });
+
+  test('the map counts them next to the walls', () => {
+    expect(describeMap(crossed([[0, 'slash']]))).toContain('1 muro en diagonal');
+    expect(
+      describeMap(
+        crossed([
+          [0, 'slash'],
+          [9, 'backslash'],
+        ]),
+      ),
+    ).toContain('2 muros en diagonal');
+    expect(describeMap(blankMap(8, 8))).not.toContain('diagonal');
+  });
+
+  test('the map is not empty when it has only diagonals', () => {
+    expect(describeMap(crossed([[0, 'slash']]))).not.toContain('sin muros');
+  });
+
+  test('a cell says which way its wall runs', () => {
+    const map = crossed([
+      [0, 'slash'],
+      [9, 'backslash'],
+    ]);
+    expect(describeCell(map, { x: 0, y: 0 }, 'm')).toBe(
+      'columna 1, fila 1: terreno normal; sin bordes; muro en diagonal ascendente',
+    );
+    expect(describeCell(map, { x: 1, y: 1 }, 'm')).toBe(
+      'columna 2, fila 2: terreno normal; sin bordes; muro en diagonal descendente',
+    );
+    expect(describeCell(map, { x: 2, y: 2 }, 'm')).toBe(
+      'columna 3, fila 3: terreno normal; sin bordes',
     );
   });
 });
