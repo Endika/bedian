@@ -4,9 +4,9 @@ export type NameBook = {
   /** The person looking at the table. */
   userId: string;
   /** What that person is called at the table, if they have said. */
-  ownName: string | null;
+  ownName: string | null | undefined;
   /** What another member is called, if known. */
-  nameOf(userId: string): string | undefined;
+  nameOf(userId: string): string | null | undefined;
 };
 
 const YOU = 'Tú';
