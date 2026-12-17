@@ -9,8 +9,15 @@ import {
   SCENE_NOT_NOTED_MESSAGE,
 } from './playMessages';
 
-/** What to tell the game master after taking the table to a board. `ok` says the table is on it now. */
-export type BringOutcome = { ok: boolean; message: string };
+/**
+ * What to tell the game master after taking the table to a board. `ok` says the table is on it now; `arrival`
+ * says which board that is and whether the trip made it, for a trip to a map.
+ */
+export type BringOutcome = {
+  ok: boolean;
+  message: string;
+  arrival?: { boardId: string; created: boolean };
+};
 
 /**
  * Brings the party to a board the table is on already. The server moves the tokens in one step, so a failure
@@ -55,7 +62,11 @@ export async function bringGroupToMap(
 ): Promise<BringOutcome> {
   const origin = await boardOfGroup(board, campaignId);
   const went = await goToPlace(board, campaignId, mapId);
-  return went.ok ? crossGroup(board, went.boardId, origin) : { ok: false, message: went.message };
+  if (!went.ok) return { ok: false, message: went.message };
+  return {
+    ...(await crossGroup(board, went.boardId, origin)),
+    arrival: { boardId: went.boardId, created: went.created },
+  };
 }
 
 /** Takes the table to a board of the campaign and brings the party along. */

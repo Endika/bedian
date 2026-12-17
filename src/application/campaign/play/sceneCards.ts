@@ -1,4 +1,8 @@
-import type { Dossier, DossierPlace } from '../../../domain/campaign/dossier/Dossier';
+import type {
+  Dossier,
+  DossierEncounter,
+  DossierPlace,
+} from '../../../domain/campaign/dossier/Dossier';
 import type { MapSummary } from '../../board/MapRepository';
 import { type PlaceMapState, placeMapState } from '../dossier/placeMap';
 
@@ -12,6 +16,8 @@ export type SceneCard = {
   /** The place the group is taken to; null when the scene names none. */
   place: DossierPlace | null;
   map: PlaceMapState;
+  /** The encounters of the place that name foes, in the dossier's order. */
+  encounters: DossierEncounter[];
   /** The group is here now. */
   current: boolean;
 };
@@ -42,6 +48,12 @@ export function sceneCards(
       summary: scene.summary,
       place,
       map: placeMapState(place?.mapId ?? null, owned),
+      encounters:
+        place === null
+          ? []
+          : dossier.encounters.filter(
+              (encounter) => encounter.placeId === place.id && encounter.foeList.length > 0,
+            ),
       current: scene.id === currentSceneId,
     };
   });

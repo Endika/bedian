@@ -112,3 +112,38 @@ test('marks only the scene the group is in', () => {
   expect(cards.map((card) => card.current)).toStrictEqual([false, true]);
   expect(sceneCards(dossier({}), [], null)[0]?.current).toBe(false);
 });
+
+test('lists the encounters of the place of the card that name foes, in the dossier order', () => {
+  const encounter = (n: number, placeId: string | null, foes: number) => ({
+    id: id(n),
+    title: `Encuentro ${n}`,
+    where: '',
+    foes: '',
+    notes: '',
+    placeId,
+    foeList: Array.from({ length: foes }, () => ({ monsterId: 'gul', count: 1 })),
+  });
+  const cards = sceneCards(
+    dossier({
+      scenes: [
+        { id: id(10), title: 'Uno', summary: '', placeIds: [id(1)] },
+        { id: id(11), title: 'Dos', summary: '', placeIds: [] },
+      ],
+      places: [place(1, null), place(2, null)],
+      encounters: [
+        encounter(20, id(1), 1),
+        encounter(21, id(2), 1),
+        encounter(22, id(1), 0),
+        encounter(23, null, 1),
+        encounter(24, id(1), 2),
+      ],
+    }),
+    [],
+    null,
+  );
+  expect(cards[0]?.encounters.map(({ id: encounterId }) => encounterId)).toStrictEqual([
+    id(20),
+    id(24),
+  ]);
+  expect(cards[1]?.encounters).toStrictEqual([]);
+});

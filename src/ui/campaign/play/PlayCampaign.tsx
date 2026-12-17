@@ -16,9 +16,16 @@ import {
   IMPROVISED_MADE_MESSAGE,
   NO_SCENES_MESSAGE,
 } from '../../../application/campaign/play/playMessages';
+import {
+  type EncounterToPrepare,
+  prepareEncounter,
+  prepareOnArrival,
+} from '../../../application/campaign/play/prepareEncounter';
 import { saveScenes, sceneProblem } from '../../../application/campaign/play/saveScenes';
 import { type SceneCard, sceneCards } from '../../../application/campaign/play/sceneCards';
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
+import type { GmMode } from '../../../domain/campaign/tableSettings';
+import type { MonsterIndexEntry } from '../../../domain/rules/RuleProfile';
 import { focusField } from '../../auth/focusField';
 import { useServices } from '../../services/ServicesProvider';
 import { MapGenerationNotice } from '../dossier/MapGenerationNotice';
@@ -26,7 +33,7 @@ import { useMapGeneration } from '../dossier/useMapGeneration';
 import { useMapShelf } from '../dossier/useMapShelf';
 import { ImprovisedBoards, improvisedButtonId } from './ImprovisedBoards';
 import { type ImprovisedMap, ImprovisedScene } from './ImprovisedScene';
-import { playButtonId, SceneCardView } from './SceneCardView';
+import { encounterButtonId, playButtonId, SceneCardView } from './SceneCardView';
 import '../dossier/dossier.css';
 import './play.css';
 
@@ -41,13 +48,34 @@ type Props = {
   stored: Dossier;
   version: number;
   currentSceneId: string | null;
+  /** The creatures of the bestiary, to name and size the foes of an encounter. */
+  monsters: readonly MonsterIndexEntry[];
+  /** With the AI as game master the foes of a place are put on its board as the group arrives. */
+  gmMode: GmMode | null;
 };
 
 /** What a scene's place is called on a map: the name the game master gave it, or else its position. */
 const mapNameOf = (card: SceneCard): string => card.place?.name || sceneLabel(card.number);
 
+/** The foes of these encounters of the place of a card, which the card's map draws. */
+const placeEncounters = (
+  card: LinkedCard,
+  encounters: SceneCard['encounters'],
+): EncounterToPrepare => ({
+  foeList: encounters.flatMap(({ foeList }) => foeList),
+  placeName: mapNameOf(card),
+  mapId: card.map.map.id,
+});
+
 /** The scenes of a campaign as cards: take the table to one, give it a map, or make one up. */
-export function PlayCampaign({ campaignId, stored, version: firstVersion, currentSceneId }: Props) {
+export function PlayCampaign({
+  campaignId,
+  stored,
+  version: firstVersion,
+  currentSceneId,
+  monsters,
+  gmMode,
+}: Props) {
   const { board, dossiers, maps } = useServices();
   const library = useMapShelf();
   const [dossier, setDossier] = useState(stored);
@@ -57,6 +85,7 @@ export function PlayCampaign({ campaignId, stored, version: firstVersion, curren
   const running = useRef(false);
   const [message, setMessage] = useState('');
   const [bringing, setBringing] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState<string | null>(null);
   const [drawingScene, setDrawingScene] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ id: string } | null>(null);
   const focusAfter = useRef('');
@@ -189,16 +218,41 @@ export function PlayCampaign({ campaignId, stored, version: firstVersion, curren
       focusAfter.current = playButtonId('bring', card.id);
       setBringing(card.id);
       setMessage('');
+      const arrived = await bringGroupToMap(board, campaignId, card.map.map.id);
       const outcome = await noteScene(
         dossiers,
         campaignId,
         card.id,
-        await bringGroupToMap(board, campaignId, card.map.map.id),
+        gmMode === 'ia'
+          ? await prepareOnArrival(
+              board,
+              campaignId,
+              arrived,
+              placeEncounters(card, card.encounters),
+              monsters,
+            )
+          : arrived,
       );
       if (outcome.noted) setCurrent(card.id);
       setMessage(outcome.message);
       setBringing(null);
       await refreshBoards();
+    }, undefined);
+
+  const prepare = (card: LinkedCard, encounterId: string) =>
+    exclusive(async () => {
+      focusAfter.current = encounterButtonId(encounterId);
+      setPreparing(encounterId);
+      setMessage('');
+      const encounter = card.encounters.filter(({ id }) => id === encounterId);
+      const prepared = await prepareEncounter(
+        board,
+        campaignId,
+        placeEncounters(card, encounter),
+        monsters,
+      );
+      setMessage(prepared.message);
+      setPreparing(null);
     }, undefined);
 
   const bringImprovised = (boardId: string) =>
@@ -268,13 +322,16 @@ export function PlayCampaign({ campaignId, stored, version: firstVersion, curren
               card={card}
               busy={busy}
               doing={
-                bringing === card.id
-                  ? 'bring'
-                  : generation.working !== null && drawingScene === card.id
-                    ? 'draw'
-                    : null
+                preparing !== null && card.encounters.some(({ id }) => id === preparing)
+                  ? preparing
+                  : bringing === card.id
+                    ? 'bring'
+                    : generation.working !== null && drawingScene === card.id
+                      ? 'draw'
+                      : null
               }
               onBring={() => void bring(card as LinkedCard)}
+              onPrepare={(encounterId) => void prepare(card as LinkedCard, encounterId)}
               onGenerate={(prompt) => generate(card, prompt)}
               onBasic={() => void basic(card)}
             />

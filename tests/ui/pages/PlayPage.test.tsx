@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
-import type { BoardSummary } from '../../../src/application/board/BoardGateway';
+import type { BoardSummary, PlaceManyRequest } from '../../../src/application/board/BoardGateway';
 import { boardErrorMessage } from '../../../src/application/board/boardMessages';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
 import { MAP_LIMIT, type MapRepository } from '../../../src/application/board/MapRepository';
@@ -18,6 +18,7 @@ import {
   MISSING_MAP_MESSAGE,
   RETRY_SAVE_LABEL,
 } from '../../../src/application/campaign/dossier/placeMapMessages';
+import { ENCOUNTER_NOT_HERE_MESSAGE } from '../../../src/application/campaign/play/encounterMessages';
 import {
   groupArrivedMessage,
   IMPROVISED_MADE_MESSAGE,
@@ -27,11 +28,14 @@ import {
   NO_SCENES_MESSAGE,
   UNREADABLE_DOSSIER_MESSAGE,
 } from '../../../src/application/campaign/play/playMessages';
+import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import type { Dossier } from '../../../src/domain/campaign/dossier/Dossier';
+import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 import { mapOf } from '../../application/board/generated/generatedMapFixtures';
 import { makeDossier as fixture, id } from '../../domain/campaign/dossier/dossierFixtures';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
+import { createFakeCompendium } from '../../fakes/fakeCompendium';
 import { createFakeDossierStore } from '../../fakes/fakeDossiers';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { recordingContext } from '../maps/fakeContext';
@@ -114,7 +118,14 @@ function stubBoard(
       value: { boardId: NEW_BOARD, created: true },
     })),
     activate: vi.fn(async (boardId: string) => ({ ok: true as const, value: { boardId } })),
-    viewAs: vi.fn(async () => ({ ok: true as const, value: { version: 2 } })),
+    viewAs: vi.fn(async () => ({
+      ok: true as const,
+      value: { version: 2, map: blankMap(10, 8), tokens: [] as BoardToken[] },
+    })),
+    placeMany: vi.fn(async (_request: PlaceManyRequest) => ({
+      ok: true as const,
+      value: { version: 3, tokenIds: [], tokens: [] },
+    })),
     transfer: vi.fn(async () => ({
       ok: true as const,
       value: { fromBoardId: OLD_BOARD, moved: 2, elsewhere: 0, version: 3 },
@@ -142,9 +153,9 @@ async function open(
   seated: Seat,
   more: Parameters<typeof renderApp>[1] = {},
   dossier: Dossier | null = makeDossier(),
+  board: Stub = stubBoard(),
 ) {
   if (dossier) await seated.dossiers.save(seated.campaignId, dossier, NO_DOSSIER_VERSION);
-  const board = stubBoard();
   renderApp(pathOf(seated.campaignId), {
     auth: seated.auth,
     campaigns: seated.campaigns,
@@ -794,6 +805,253 @@ describe('giving a scene a map', () => {
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(false);
+  });
+});
+
+describe('preparing the encounter of a place', () => {
+  const FOES_AT_THE_PIER = {
+    id: id(30),
+    title: 'Emboscada',
+    where: '',
+    foes: '',
+    notes: '',
+    placeId: id(20),
+    foeList: [{ monsterId: 'goblin', count: 2 }],
+  };
+  const withEncounters = (...encounters: Dossier['encounters']) =>
+    makeDossier({ encounters: [...encounters] });
+  const onThePierBoard = () =>
+    stubBoard([
+      {
+        id: NEW_BOARD,
+        name: 'Muelle',
+        version: 2,
+        createdAt: '',
+        sourceMapId: MAP_A,
+        active: true,
+      },
+    ]);
+  const prepareButton = (title: string) =>
+    within(card('El puerto')).getByRole('button', {
+      name: new RegExp(`^Preparar el encuentro: ${title}`),
+    }) as HTMLButtonElement;
+
+  async function openAtThePier(dossier: Dossier, board: Stub = onThePierBoard()) {
+    const seated = await seat();
+    await seated.dossiers.save(seated.campaignId, dossier, NO_DOSSIER_VERSION);
+    await seated.dossiers.setCurrentScene(seated.campaignId, SCENE_1);
+    await open(seated, {}, null, board);
+    await cards();
+    await within(card('El puerto')).findByRole('img');
+    return { seated, board };
+  }
+
+  test('puts the foes of the encounter on the board of the place, hidden, and says so', async () => {
+    const { board } = await openAtThePier(withEncounters(FOES_AT_THE_PIER));
+    await act(async () => {
+      fireEvent.click(prepareButton('Emboscada'));
+    });
+    expect(await screen.findByText('Encuentro preparado: 2 × Goblin, ocultos.')).toBeTruthy();
+    const request = board.placeMany.mock.calls[0]?.[0];
+    expect(request?.boardId).toBe(NEW_BOARD);
+    expect(request?.version).toBe(2);
+    expect(
+      request?.tokens.map((token) => ({
+        label: 'label' in token ? token.label : '',
+        hidden: 'hidden' in token ? token.hidden : null,
+      })),
+    ).toStrictEqual([
+      { label: 'Goblin 1', hidden: true },
+      { label: 'Goblin 2', hidden: true },
+    ]);
+  });
+
+  test('is offered for every encounter of the place that names foes, and for no other', async () => {
+    await openAtThePier(
+      withEncounters(
+        FOES_AT_THE_PIER,
+        {
+          ...FOES_AT_THE_PIER,
+          id: id(31),
+          title: 'Abismo',
+          foeList: [{ monsterId: 'aboleth', count: 1 }],
+        },
+        { ...FOES_AT_THE_PIER, id: id(32), title: 'Sin enemigos', foeList: [] },
+        { ...FOES_AT_THE_PIER, id: id(33), title: 'Otro lugar', placeId: id(21) },
+      ),
+    );
+    const here = within(card('El puerto')).getAllByRole('button', {
+      name: /^Preparar el encuentro/,
+    });
+    expect(here).toHaveLength(2);
+    expect(within(card('La cripta')).queryByRole('button', { name: /^Preparar/ })).toBeNull();
+  });
+
+  test('is not offered on a scene the group is not in', async () => {
+    const seated = await seat();
+    await open(seated, {}, withEncounters(FOES_AT_THE_PIER), onThePierBoard());
+    await cards();
+    expect(screen.queryByRole('button', { name: /^Preparar el encuentro/ })).toBeNull();
+  });
+
+  test('is not offered while the place of the scene has no map to put them on', async () => {
+    const seated = await seat();
+    await seated.dossiers.save(
+      seated.campaignId,
+      withEncounters({ ...FOES_AT_THE_PIER, placeId: id(21) }),
+      NO_DOSSIER_VERSION,
+    );
+    await seated.dossiers.setCurrentScene(seated.campaignId, SCENE_2);
+    await open(seated, {}, null, onThePierBoard());
+    await cards();
+    expect(within(card('La cripta')).getByText('El grupo está aquí')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Preparar el encuentro/ })).toBeNull();
+  });
+
+  test('says to bring the group first when the table is on another board', async () => {
+    const { board } = await openAtThePier(withEncounters(FOES_AT_THE_PIER), stubBoard());
+    await act(async () => {
+      fireEvent.click(prepareButton('Emboscada'));
+    });
+    expect(await screen.findByText(ENCOUNTER_NOT_HERE_MESSAGE)).toBeTruthy();
+    expect(board.placeMany).not.toHaveBeenCalled();
+  });
+
+  test('keeps every button off while it works, and says what it is doing', async () => {
+    const board = onThePierBoard();
+    let release = () => {};
+    board.viewAs.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = () =>
+            resolve({ ok: true, value: { version: 2, map: blankMap(10, 8), tokens: [] } });
+        }),
+    );
+    await openAtThePier(withEncounters(FOES_AT_THE_PIER), board);
+    await act(async () => {
+      fireEvent.click(prepareButton('Emboscada'));
+    });
+    const working = document.getElementById(`play-encounter-${id(30)}`) as HTMLButtonElement;
+    expect(working.textContent).toContain('Preparando…');
+    expect(working.disabled).toBe(true);
+    expect(
+      (
+        within(card('El puerto')).getByRole('button', {
+          name: /^Llevar al grupo/,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    await act(async () => release());
+    await waitFor(() => expect(prepareButton('Emboscada').disabled).toBe(false));
+  });
+
+  test('says which creatures the bestiary lacks when it cannot be read', async () => {
+    const seated = await seat();
+    await seated.dossiers.save(
+      seated.campaignId,
+      withEncounters(FOES_AT_THE_PIER),
+      NO_DOSSIER_VERSION,
+    );
+    await seated.dossiers.setCurrentScene(seated.campaignId, SCENE_1);
+    const compendium = createFakeCompendium();
+    await open(
+      seated,
+      { compendium: { ...compendium, monsters: async () => Promise.reject(new Error('down')) } },
+      null,
+      onThePierBoard(),
+    );
+    await cards();
+    await within(card('El puerto')).findByRole('img');
+    await act(async () => {
+      fireEvent.click(prepareButton('Emboscada'));
+    });
+    expect(await screen.findByText('No están en el bestiario: 2 × goblin.')).toBeTruthy();
+  });
+
+  describe('with the AI as game master', () => {
+    const dossier = () =>
+      withEncounters(FOES_AT_THE_PIER, {
+        ...FOES_AT_THE_PIER,
+        id: id(34),
+        title: 'Más',
+        foeList: [{ monsterId: 'aboleth', count: 1 }],
+      });
+
+    async function bringTo(modeOf: 'ia' | 'copiloto' | 'humano', board: Stub = stubBoard()) {
+      const seated = await seat();
+      await seated.campaigns.setTableSettings(seated.campaignId, {
+        ...DEFAULT_TABLE_SETTINGS,
+        gmMode: modeOf,
+      });
+      await open(seated, {}, dossier(), board);
+      await cards();
+      await within(card('El puerto')).findByRole('img');
+      await act(async () => {
+        fireEvent.click(
+          within(card('El puerto')).getByRole('button', { name: /^Llevar al grupo aquí/ }),
+        );
+      });
+      await screen.findByText(/El grupo está aquí/);
+      return board;
+    }
+
+    test('puts every encounter of a place on the board that was just made, once the group is there', async () => {
+      const board = await bringTo('ia');
+      expect(board.placeMany).toHaveBeenCalledTimes(1);
+      expect(board.placeMany.mock.calls[0]?.[0].boardId).toBe(NEW_BOARD);
+      expect(board.placeMany.mock.calls[0]?.[0].tokens).toHaveLength(3);
+      expect(board.transfer.mock.invocationCallOrder[0]).toBeLessThan(
+        board.placeMany.mock.invocationCallOrder[0] as number,
+      );
+      expect(
+        screen.getByText(
+          `${groupArrivedMessage(2)} Encuentro preparado: 2 × Goblin y 1 × Aboleth, ocultos.`,
+        ),
+      ).toBeTruthy();
+    });
+
+    test('leaves a board that was already there as it is', async () => {
+      const board = stubBoard();
+      board.goToMap.mockResolvedValueOnce({
+        ok: true,
+        value: { boardId: NEW_BOARD, created: false },
+      });
+      await bringTo('ia', board);
+      expect(board.placeMany).not.toHaveBeenCalled();
+    });
+
+    test('does not guess the mode when the settings cannot be read', async () => {
+      const board = stubBoard();
+      const seated = await seat();
+      await open(
+        seated,
+        {
+          campaigns: {
+            ...seated.campaigns,
+            getSettings: async () => ({ ok: false, error: 'network' }),
+          },
+        },
+        dossier(),
+        board,
+      );
+      await cards();
+      await within(card('El puerto')).findByRole('img');
+      await act(async () => {
+        fireEvent.click(
+          within(card('El puerto')).getByRole('button', { name: /^Llevar al grupo aquí/ }),
+        );
+      });
+      await screen.findByText(/El grupo está aquí/);
+      expect(board.placeMany).not.toHaveBeenCalled();
+    });
+
+    test.each(['copiloto', 'humano'] as const)(
+      'does nothing for a table in %s mode',
+      async (mode) => {
+        const board = await bringTo(mode);
+        expect(board.placeMany).not.toHaveBeenCalled();
+      },
+    );
   });
 });
 

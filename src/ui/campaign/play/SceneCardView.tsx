@@ -9,15 +9,19 @@ type Props = {
   card: SceneCard;
   /** Something is under way: no button works until it ends. */
   busy: boolean;
-  /** What is under way on this scene, if anything. */
-  doing: 'bring' | 'draw' | null;
+  /** What is under way on this scene, if anything: `'bring'`, `'draw'` or the id of the encounter being prepared. */
+  doing: string | null;
   onBring(): void;
+  /** Puts the foes of the encounter on the board of this place, hidden. */
+  onPrepare(encounterId: string): void;
   /** `prompt` is what the game master read and agreed to send to the AI. */
   onGenerate(prompt: string): void;
   onBasic(): void;
 };
 
 export type PlayButton = 'bring' | 'generate' | 'basic';
+
+export const encounterButtonId = (encounterId: string): string => `play-encounter-${encounterId}`;
 
 export const playButtonId = (kind: PlayButton, sceneId: string): string =>
   `play-${kind}-${sceneId}`;
@@ -26,7 +30,15 @@ export const playButtonId = (kind: PlayButton, sceneId: string): string =>
 const LONG_SUMMARY = 140;
 
 /** A scene of the dossier, with the picture of its map and what can be done with it at the table. */
-export function SceneCardView({ card, busy, doing, onBring, onGenerate, onBasic }: Props) {
+export function SceneCardView({
+  card,
+  busy,
+  doing,
+  onBring,
+  onPrepare,
+  onGenerate,
+  onBasic,
+}: Props) {
   const promptId = useId();
   const summaryId = useId();
   const [expanded, setExpanded] = useState(false);
@@ -36,6 +48,7 @@ export function SceneCardView({ card, busy, doing, onBring, onGenerate, onBasic 
     placeRequest({ name: card.place?.name ?? '', description: card.place?.description ?? '' }) ??
     '';
   const long = card.summary.length > LONG_SUMMARY;
+  const encounters = card.current && card.map.kind === 'linked' ? card.encounters : [];
   const of = (
     <span class="visually-hidden">
       {' '}
@@ -105,6 +118,25 @@ export function SceneCardView({ card, busy, doing, onBring, onGenerate, onBasic 
             </button>
           </div>
         </form>
+      ) : null}
+      {encounters.length > 0 ? (
+        <ul class="play-encounters" aria-label="Encuentros de este lugar">
+          {encounters.map((encounter) => (
+            <li key={encounter.id}>
+              <span class="play-encounter-title">{encounter.title}</span>
+              <button
+                id={encounterButtonId(encounter.id)}
+                class="button button-quiet"
+                type="button"
+                disabled={busy}
+                onClick={() => onPrepare(encounter.id)}
+              >
+                {doing === encounter.id ? 'Preparando…' : 'Preparar el encuentro'}
+                <span class="visually-hidden">: {encounter.title}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : null}
       <div class="dossier-actions">
         {card.map.kind === 'linked' ? (
