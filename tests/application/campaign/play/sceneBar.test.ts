@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { sceneBar } from '../../../../src/application/campaign/play/sceneBar';
+import { sceneBar, scenePicker } from '../../../../src/application/campaign/play/sceneBar';
 import type { Dossier } from '../../../../src/domain/campaign/dossier/Dossier';
 import { id, makeDossier } from '../../../domain/campaign/dossier/dossierFixtures';
 
@@ -127,4 +127,53 @@ test('offers no encounter while the group is elsewhere, or the table is on no pl
   expect(away?.at).toBeNull();
   expect(away?.encounters).toStrictEqual([]);
   expect(sceneBar(dossier(), owned, id(11), id(11), null)?.at).toBeNull();
+});
+
+test('the picker has every scene in order with its title, summary and the mark of the current one', () => {
+  const scenes = scenePicker(
+    dossier({
+      scenes: [
+        { id: id(10), title: 'Puerto', summary: 'Sal.', placeIds: [] },
+        { id: id(11), title: 'Cripta', summary: '', placeIds: [] },
+      ],
+    }),
+    owned,
+    id(11),
+  );
+  expect(
+    scenes.map(({ id: sceneId, number, title, summary, current }) => [
+      sceneId,
+      number,
+      title,
+      summary,
+      current,
+    ]),
+  ).toStrictEqual([
+    [id(10), 1, 'Puerto', 'Sal.', false],
+    [id(11), 2, 'Cripta', '', true],
+  ]);
+});
+
+test('the picker lists every place of a scene, those without a map too, and drops the ones the dossier lost', () => {
+  const scene = scenePicker(dossier(), owned, null)[1];
+  expect(scene?.places.map(({ id: placeId, name, mapId }) => [placeId, name, mapId])).toStrictEqual(
+    [
+      [id(21), 'Nave', id(91)],
+      [id(22), 'Escena 2', id(92)],
+      [id(23), 'Perdido', null],
+    ],
+  );
+});
+
+test('the picker gives a place without a map none, and keeps the encounters of each place', () => {
+  const [scene] = scenePicker(dossier({ places: [place(20, 'Muelle', null)] }), owned, null);
+  expect(scene?.places).toStrictEqual([
+    { id: id(20), name: 'Muelle', mapId: null, encounters: [] },
+  ]);
+  const nave = scenePicker(dossier(), owned, null)[1]?.places[0];
+  expect(nave?.encounters.map(({ id: encounterId }) => encounterId)).toStrictEqual([id(30)]);
+});
+
+test('the picker has no scenes for a dossier without them', () => {
+  expect(scenePicker(dossier({ scenes: [] }), owned, null)).toStrictEqual([]);
 });
