@@ -10,7 +10,8 @@
 -- own: a `narration` event, or a `speech` event named as the proposal named the token (`names`), or
 -- 'alguien' if it has no name. If the round is waiting for this very proposal it moves on to the
 -- companions, answered up to what the proposal covered: what was said while the gm reviewed it is
--- still unanswered and opens the next round.  Says false for a proposal that is not
+-- still unanswered and opens the next round. A speech whose speaker is not a token id is kept in the
+-- narration and the proposal but is not recorded. Says false for a proposal that is not
 -- waiting, of another campaign or whose person is not a gm of it. Only the server calls it.
 create or replace function public.approve_gm_proposal(
   p_id uuid,
@@ -54,6 +55,8 @@ begin
     insert into public.table_narrations (campaign_id, proposal_id, blocks, names, edited)
     values (v_campaign, p_id, p_blocks, v_speakers, p_edited);
     for v_block in select b from jsonb_array_elements(p_blocks) with ordinality t (b, i) order by i loop
+      continue when v_block ->> 'kind' = 'speech' and not coalesce(
+        (v_block ->> 'speakerId') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', false);
       perform public.append_game_event(
         v_campaign, 'person', p_user, null,
         v_block ->> 'kind', 'all', null,

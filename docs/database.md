@@ -226,7 +226,7 @@ companion acts once in the order of its seat, and the table is back with the pla
   visibility `all`), one `narration` event (`{text}`) for each narration block that stays and one `speech`
   event (`{token_id, name, text}`) for each speech block, in the order of the blocks. The name is the one
   the proposal keeps for the token (`gm_proposals.names`), or `alguien`, cut to 80 characters; a paragraph
-  the gm removed is not among the blocks, so it is not recorded. `table_narrations` is still written, in the
+  the gm removed is not among the blocks, so it is not recorded; a speech whose speaker is not a token id (a UUID) is kept in `table_narrations` but left out of the record. `table_narrations` is still written, in the
   same transaction and so with the same `created_at`, which is how a screen that reads the record hides
   what it already has.
 - Not here yet: the trigger that opens a round when a message is written.
