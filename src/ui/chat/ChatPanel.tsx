@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { createChatDraftStore } from '../../application/gamelog/chatDraft';
-import { type ChatLine, type Opened, toChatLines } from '../../application/gamelog/chatLines';
+import {
+  type ChatLine,
+  type Opened,
+  portraitInitial,
+  toChatLines,
+} from '../../application/gamelog/chatLines';
 import type { GameActor } from '../../application/gamelog/GameEvent';
 import { STYLE_LABELS } from '../../application/gamelog/messages';
 import { browserStorage } from '../../application/shared/storage';
@@ -27,11 +32,17 @@ const timeOf = (iso: string): string =>
   new Date(iso).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
 
 function Line({ line }: { line: ChatLine }) {
+  const portrait = (
+    <span class="chat-portrait" aria-hidden="true">
+      {portraitInitial(line.who)}
+    </span>
+  );
   const time = <time dateTime={line.createdAt}>{timeOf(line.createdAt)}</time>;
   switch (line.kind) {
     case 'action':
       return (
         <li class="chat-line chat-action">
+          {portrait}
           {time}{' '}
           <em>
             {line.who} {line.text}
@@ -41,12 +52,14 @@ function Line({ line }: { line: ChatLine }) {
     case 'speech':
       return (
         <li class="chat-line chat-speech">
+          {portrait}
           {time} <strong>{line.who}:</strong> «{line.text}»
         </li>
       );
     case 'ooc':
       return (
         <li class="chat-line chat-ooc">
+          {portrait}
           {time} <span>(fuera de personaje) </span>
           <strong>{line.who}:</strong> {line.text}
         </li>
@@ -60,18 +73,21 @@ function Line({ line }: { line: ChatLine }) {
     case 'reveal':
       return (
         <li class="chat-line chat-roll">
+          {portrait}
           {time} {line.who} ha revelado una tirada oculta: {line.total}.
         </li>
       );
     case 'roll':
       return line.sealed ? (
         <li class="chat-line chat-roll chat-roll-sealed">
+          {portrait}
           {time} {line.who} ha hecho una tirada oculta ({line.spec}
           {line.purpose ? `, ${line.purpose}` : ''}):{' '}
           {line.hidden === 'gm' ? 'solo la ve el máster.' : 'solo la ve quien la ha hecho.'}
         </li>
       ) : (
         <li class="chat-line chat-roll">
+          {portrait}
           {time} {line.who} tira {line.spec}
           {line.purpose ? ` (${line.purpose})` : ''}: <strong>{line.total}</strong>
           {line.revealedBy ? ` (el máster, ${line.revealedBy}, la ha revelado)` : ''}

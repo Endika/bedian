@@ -260,6 +260,57 @@ describe('the chat', () => {
     }
   });
 
+  test('puts the initial of whoever speaks before each of their lines, and none before the narrator', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    const common = {
+      campaignId: CAMPAIGN,
+      visibility: 'all',
+      audienceUserId: null,
+      requestKey: null,
+    } as const;
+    const bodies = [
+      ['message', { style: 'speech', text: 'Hola' }],
+      ['message', { style: 'ooc', text: 'Un momento' }],
+      ['roll', { roll_id: ID, spec: '1d20', purpose: '', sealed: false, total: 9, success: null }],
+      ['roll_revealed', { roll_id: K1, total: 4, success: null }],
+      ['roll', { roll_id: K2, spec: '1d4', purpose: '', sealed: true, hidden: 'gm' }],
+    ] as const;
+    for (const [kind, body] of bodies) {
+      await fake.store.append({
+        ...common,
+        actor: { kind: 'person', userId: 'eva' },
+        kind,
+        body,
+      } as never);
+    }
+    await fake.store.append({
+      ...common,
+      actor: { kind: 'ai_gm' },
+      kind: 'narration',
+      body: { text: 'Llueve.' },
+    });
+    setup(fake.as('ana'));
+    await screen.findByText(/Llueve\./);
+    const portraits = [...document.querySelectorAll('.chat-portrait')];
+    expect(portraits.map((portrait) => portrait.textContent)).toStrictEqual([
+      'E',
+      'E',
+      'E',
+      'E',
+      'E',
+    ]);
+    expect(portraits.every((portrait) => portrait.getAttribute('aria-hidden') === 'true')).toBe(
+      true,
+    );
+    expect(
+      screen
+        .getByText(/Llueve\./)
+        .closest('li')
+        ?.querySelector('.chat-portrait'),
+    ).toBeNull();
+  });
+
   test('shows an open roll and a narration of the AI, and a lone reveal', async () => {
     const fake = createFakeGameLog();
     fake.seat(CAMPAIGN, 'ana');

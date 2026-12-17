@@ -43,12 +43,14 @@ import { isNarrow, opensWide } from './opensWide';
 import { PieceOverlay } from './PieceOverlay';
 import { PiecesPanel } from './PiecesPanel';
 import { SecretDoorMenu } from './SecretDoorMenu';
+import { SpeechBubbles } from './SpeechBubbles';
 import { TokenMenu } from './TokenMenu';
 import { useBoardView } from './useBoardView';
 import { useGmTools } from './useGmTools';
 import { useLiveRefresh } from './useLiveRefresh';
 import { useRefreshWhileVisible } from './useRefreshWhileVisible';
 import { useSeats } from './useSeats';
+import { useSpeechBubbles } from './useSpeechBubbles';
 import { useTableControl } from './useTableControl';
 import { useTransient } from './useTransient';
 
@@ -243,6 +245,7 @@ function LoadedStage({
   const helpId = `board-help-${board.id}`;
 
   const { map, mine } = scene;
+  const bubbles = useSpeechBubbles(campaignId, map.tokens);
   const { secretDoor } = control;
   const zoomTo = (next: View) => setSeen(keepInReach(next, map, screen));
   return (
@@ -311,6 +314,7 @@ function LoadedStage({
           landing={gm.group.landing}
           fog={gm.fog}
         />
+        <SpeechBubbles bubbles={bubbles} view={seen} screen={screen} />
         {overlay?.(view.tokens)}
         <div class="table-board-bar">
           {gm.isGm ? (

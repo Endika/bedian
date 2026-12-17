@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { mergeEvents, toChatLines } from '../../../src/application/gamelog/chatLines';
+import {
+  mergeEvents,
+  portraitInitial,
+  toChatLines,
+} from '../../../src/application/gamelog/chatLines';
 import type { GameActor, GameEvent } from '../../../src/application/gamelog/GameEvent';
 
 const ID = '10000000-0000-4000-8000-000000000001';
@@ -202,5 +206,17 @@ describe('toChatLines', () => {
     );
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ total: 3 });
+  });
+});
+
+describe('portraitInitial', () => {
+  test.each([
+    ['ana', 'A'],
+    ['  Éva', 'É'],
+    ['😀 Risas', '😀'],
+    ['', '?'],
+    ['   ', '?'],
+  ])('is the first letter of %j: %j', (name, initial) => {
+    expect(portraitInitial(name)).toBe(initial);
   });
 });

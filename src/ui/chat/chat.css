@@ -25,6 +25,23 @@
   white-space: pre-wrap;
 }
 
+.chat-portrait {
+  display: inline-grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-right: var(--space-1);
+  place-items: center;
+  vertical-align: middle;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  background: var(--color-hover);
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: normal;
+}
+
 .chat-line time {
   color: var(--color-text-muted);
   font-size: 0.8125rem;
