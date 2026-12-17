@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.139.0](https://github.com/Endika/bedian/compare/v0.138.0...v0.139.0) (2026-12-17)
+
+
+### Features
+
+* **maps:** let a map hide Bedian's grid over its picture on the table ([b6ad7ea](https://github.com/Endika/bedian/commit/b6ad7ea0b25e811ac02c26ba3aa67e16e6359666))
+
 ## [0.138.0](https://github.com/Endika/bedian/compare/v0.137.0...v0.138.0) (2026-12-17)
 
 
