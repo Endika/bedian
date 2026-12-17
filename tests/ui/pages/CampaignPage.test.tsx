@@ -134,14 +134,17 @@ describe('the campaign', () => {
       expect(screen.queryByRole('link', { name: /^Continuar/ })).toBeNull();
     });
 
-    test('offers nothing when the dossier cannot be read', async () => {
+    test.each([
+      ['the dossier cannot be read', { ok: false as const, error: 'network' as const }],
+      ['the campaign has no dossier', { ok: true as const, value: null }],
+      ['the dossier is empty', { ok: true as const, value: { dossier: null, version: 1 } }],
+    ])('offers nothing when %s', async (_name, answer) => {
       const seated = await withDossier(dossierId(10));
-      const broken = {
-        ...seated.dossiers,
-        load: async () => ({ ok: false as const, error: 'network' as const }),
-      };
-      renderApp(`${PATH}/${seated.id}`, { ...seated, dossiers: broken });
+      const load = vi.fn(async () => answer);
+      renderApp(`${PATH}/${seated.id}`, { ...seated, dossiers: { ...seated.dossiers, load } });
       await screen.findByRole('link', { name: 'Jugar' });
+      await waitFor(() => expect(load).toHaveBeenCalled());
+      await act(async () => {});
       expect(screen.queryByRole('link', { name: /^Continuar/ })).toBeNull();
     });
 
