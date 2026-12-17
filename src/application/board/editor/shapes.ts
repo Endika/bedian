@@ -4,10 +4,13 @@ import {
   discCells,
   lineEdges,
   ringEdges,
+  type SmoothShape,
+  smoothLine,
+  smoothRing,
 } from '../../../domain/board/edgeShapes';
 import type { Cell, EdgeAddress } from '../../../domain/board/edges';
-import type { Diagonal, Edge, GridMap } from '../../../domain/board/GridMap';
-import { paintDiagonalCells, paintEdges, paintTerrainCells } from './EditorCommand';
+import type { Diagonal, GridMap } from '../../../domain/board/GridMap';
+import { paintDiagonalCells, paintShape, paintTerrainCells } from './EditorCommand';
 import type { Layout, Point } from './snapToEdge';
 
 /** What the shape tool draws: a straight line of edges, a ring of them, a stretch of a ring, a solid disc of cells, or a run of cells crossed by a diagonal wall. */
@@ -22,6 +25,8 @@ export type ShapeOptions = {
   /** Where an arc starts and ends, in whole degrees clockwise from east. */
   arcFrom: number;
   arcTo: number;
+  /** Whether a wall line, circle or arc cuts its steps with diagonal walls; windows have none, so they stay a staircase. */
+  smooth: boolean;
   /** The wall the diagonal shape lays across each cell; none takes it away. */
   diagonal: Diagonal;
 };
@@ -80,21 +85,28 @@ const radiusText = (radius2: number): string =>
 
 const EDGE_NAMES: Readonly<Record<ShapeEdge, string>> = { wall: 'muro', window: 'ventana' };
 
-function laidEdges(
+function laidShape(
   map: GridMap,
   options: ShapeOptions,
-  edges: readonly EdgeAddress[],
+  shape: SmoothShape,
   title: string,
 ): ShapeOutcome {
-  if (edges.length === 0) return { map, message: NOTHING_TO_DRAW_MESSAGE };
-  const edge: Edge = { kind: options.shapeEdge };
-  const next = paintEdges(map, edges, edge);
-  const message =
-    next === map
-      ? 'Ya estaba así.'
-      : `${title}: ${count(edges.length, 'tramo', 'tramos')} de ${EDGE_NAMES[options.shapeEdge]}.`;
-  return { map: next, message };
+  const { edges, diagonals } = shape;
+  if (edges.length + diagonals.length === 0) return { map, message: NOTHING_TO_DRAW_MESSAGE };
+  const next = paintShape(map, edges, { kind: options.shapeEdge }, diagonals);
+  if (next === map) return { map, message: 'Ya estaba así.' };
+  const parts = [
+    ...(edges.length > 0 ? [count(edges.length, 'tramo', 'tramos')] : []),
+    ...(diagonals.length > 0 ? [count(diagonals.length, 'diagonal', 'diagonales')] : []),
+  ];
+  const of = diagonals.length === 0 ? ` de ${EDGE_NAMES[options.shapeEdge]}` : '';
+  return { map: next, message: `${title}: ${parts.join(' y ')}${of}.` };
 }
+
+/** Whether the shape is cut with diagonal walls: only walls have a diagonal, so windows keep the staircase. */
+const smooths = (options: ShapeOptions): boolean => options.smooth && options.shapeEdge === 'wall';
+
+const staircase = (edges: EdgeAddress[]): SmoothShape => ({ edges, diagonals: [] });
 
 /** The cell under a point in map pixels, kept on the map. */
 const cellUnder = (point: Point, { width, height, cellPx }: Layout): Cell => ({
@@ -125,7 +137,7 @@ function crossedCells(
 /**
  * The map with the shape drawn from the point where the pointer pressed to the point where it is now
  * (map pixels): a line between the two nearest corners, or a circle, arc or disc centred on the press
- * with the drag as its radius, in steps of half a cell. The circle and the arc are rings of edges, the
+ * with the drag as its radius, in steps of half a cell. The circle and the arc are rings of edges (cut with diagonal walls when `smooth` is on and they are walls), the
  * disc turns its cells into impassable terrain, and the diagonal crosses the cells from the one pressed to the
  * one where the pointer is, in a straight run, with a wall from corner to corner. The same map, with a message, when there is nothing to draw.
  */
@@ -139,8 +151,11 @@ export function drawShape(
   const layout = { width: map.width, height: map.height, cellPx };
   if (options.shape === 'diagonal') return crossedCells(map, options, from, to, layout);
   if (options.shape === 'line') {
-    const edges = lineEdges(cornerAt(from, layout), cornerAt(to, layout), map.width, map.height);
-    return laidEdges(map, options, edges, 'Línea');
+    const [a, b] = [cornerAt(from, layout), cornerAt(to, layout)];
+    const shape = smooths(options)
+      ? smoothLine(a, b, map.width, map.height)
+      : staircase(lineEdges(a, b, map.width, map.height));
+    return laidShape(map, options, shape, 'Línea');
   }
   const centre = centreAt(from, layout);
   const radius2 = Math.round(
@@ -162,9 +177,13 @@ export function drawShape(
   }
   if (options.shape === 'arc') {
     const arc = { from: options.arcFrom, to: options.arcTo };
-    const edges = ringEdges(centre, radius2, map.width, map.height, arc);
-    return laidEdges(map, options, edges, `Arco de radio ${radius}, de ${arc.from}° a ${arc.to}°`);
+    const shape = smooths(options)
+      ? smoothRing(centre, radius2, map.width, map.height, arc)
+      : staircase(ringEdges(centre, radius2, map.width, map.height, arc));
+    return laidShape(map, options, shape, `Arco de radio ${radius}, de ${arc.from}° a ${arc.to}°`);
   }
-  const edges = ringEdges(centre, radius2, map.width, map.height);
-  return laidEdges(map, options, edges, `Círculo de radio ${radius}`);
+  const shape = smooths(options)
+    ? smoothRing(centre, radius2, map.width, map.height)
+    : staircase(ringEdges(centre, radius2, map.width, map.height));
+  return laidShape(map, options, shape, `Círculo de radio ${radius}`);
 }

@@ -18,9 +18,9 @@ const EDGES = Object.keys(SHAPE_EDGE_LABELS) as ShapeEdge[];
 const DIAGONALS = Object.keys(DIAGONAL_LABELS) as Diagonal[];
 
 const SHAPE_HINTS: Readonly<Record<ShapeKind, string>> = {
-  line: 'Pulsa en una esquina de la cuadrícula y arrastra hasta otra: se traza la escalera de lados que mejor sigue la recta.',
+  line: 'Pulsa en una esquina de la cuadrícula y arrastra hasta otra: se traza la recta con lados y, en los escalones, muros en diagonal.',
   circle:
-    'Pulsa en el centro (una esquina o el medio de una casilla) y arrastra hasta el radio: se traza el anillo de lados.',
+    'Pulsa en el centro (una esquina o el medio de una casilla) y arrastra hasta el radio: se traza el anillo de lados, con muros en diagonal en los escalones.',
   arc: 'Como el círculo, pero solo entre los dos ángulos: 0° es el este y crecen en el sentido de las agujas del reloj (90° es el sur).',
   disc: 'Pulsa en el centro y arrastra hasta el radio: las casillas de dentro pasan a ser terreno intransitable, para una fuente o una columna. No bloquea la vista.',
   diagonal:
@@ -36,6 +36,8 @@ function degrees(text: string): number | null {
 /** The options of the shape tool: what to draw, what its edges are, and for an arc where it starts and ends. */
 export function ShapeTool({ settings, onChange }: Props) {
   const lays = settings.shape !== 'disc' && settings.shape !== 'diagonal';
+  const windows = settings.shapeEdge === 'window';
+  const smooths = settings.smooth && !windows;
   const angle = (field: 'arcFrom' | 'arcTo') => (event: Event) => {
     const value = degrees((event.currentTarget as HTMLInputElement).value);
     if (value !== null) onChange({ ...settings, [field]: value });
@@ -71,6 +73,19 @@ export function ShapeTool({ settings, onChange }: Props) {
             </button>
           ))}
         </fieldset>
+      ) : null}
+      {lays ? (
+        <div class="token-options">
+          <label class="check-inline">
+            <input
+              type="checkbox"
+              checked={smooths}
+              disabled={windows}
+              onChange={(event) => onChange({ ...settings, smooth: event.currentTarget.checked })}
+            />
+            Suavizar con diagonales
+          </label>
+        </div>
       ) : null}
       {settings.shape === 'diagonal' ? (
         <fieldset class="tool-group">
@@ -113,6 +128,9 @@ export function ShapeTool({ settings, onChange }: Props) {
         </div>
       ) : null}
       <p class="tool-hint">{SHAPE_HINTS[settings.shape]}</p>
+      {lays && windows ? (
+        <p class="tool-hint">Las ventanas no tienen diagonal: se trazan en escalera.</p>
+      ) : null}
     </>
   );
 }

@@ -104,6 +104,7 @@ export const DEFAULT_SETTINGS: ToolSettings = {
   presetId: 'torch',
   shape: 'line',
   shapeEdge: 'wall',
+  smooth: true,
   arcFrom: 0,
   arcTo: 90,
   diagonal: 'backslash',
