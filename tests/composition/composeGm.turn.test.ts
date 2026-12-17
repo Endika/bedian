@@ -5,7 +5,7 @@ import type {
   GameMasterRequest,
   GameMasterResult,
 } from '../../src/application/ai/GameMasterAI';
-import { GM_TOOLS } from '../../src/application/ai/gmTools';
+import { GM_TOOLS_IN_PLAY } from '../../src/application/ai/gmTools';
 import { packMap } from '../../src/application/board/mapCodec';
 import {
   composeGm,
@@ -232,7 +232,7 @@ describe('a whole turn through the composition', () => {
     });
     expect(requests).toHaveLength(1);
     expect(requests[0]?.context).toStrictEqual([]);
-    expect(requests[0]?.tools).toBe(GM_TOOLS);
+    expect(requests[0]?.tools).toBe(GM_TOOLS_IN_PLAY);
   });
 
   test('keeps the scene free of speakers: a speech block is refused and the model is told', async () => {

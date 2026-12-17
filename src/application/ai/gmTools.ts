@@ -190,6 +190,11 @@ export const GM_TOOLS: readonly GmTool[] = [
   },
 ];
 
+/** The tools the server carries out today, the only ones the game master is offered: the others wait for the combat engine. */
+export const GM_TOOLS_IN_PLAY: readonly GmTool[] = GM_TOOLS.filter(
+  (tool) => tool.name === 'move_token' || tool.name === 'request_roll',
+);
+
 /** What a companion of the party may do: move itself and roll for itself, nothing of the game master's. */
 export const COMPANION_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
   (tool) => tool.name === 'move_token' || tool.name === 'request_roll',

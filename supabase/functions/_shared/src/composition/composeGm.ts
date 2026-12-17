@@ -2,7 +2,7 @@
 import { draftCompanion } from '../application/ai/companionDraft.ts';
 import { draftDossier } from '../application/ai/dossierDraft.ts';
 import type { GameMasterAI } from '../application/ai/GameMasterAI.ts';
-import { GM_TOOLS, validateToolCall } from '../application/ai/gmTools.ts';
+import { GM_TOOLS, GM_TOOLS_IN_PLAY, validateToolCall } from '../application/ai/gmTools.ts';
 import { draftMap } from '../application/ai/mapDraft.ts';
 import { spokeEvents, validateNarration } from '../application/ai/narration.ts';
 import { mapToJson } from '../application/board/generated/mapJson.ts';
@@ -128,14 +128,14 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const approveProposal = createProposalHandler({
     roles,
     proposals,
-    tools: GM_TOOLS,
+    tools: GM_TOOLS_IN_PLAY,
     validateNarration,
     validateToolCall,
     run: createToolRunner({ boards, move: turnMove, roll: turnRoll, movementFor, newId }),
   });
   const turn = createGmTurnHandler({
     gm: deps.gm,
-    tools: GM_TOOLS,
+    tools: GM_TOOLS_IN_PLAY,
     validateNarration,
     spokeEvents,
     validateToolCall,
