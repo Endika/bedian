@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.129.0](https://github.com/Endika/bedian/compare/v0.128.0...v0.129.0) (2026-12-17)
+
+
+### Features
+
+* **gamelog:** add the append-only record of the game with its export and privacy line ([fbbfcf9](https://github.com/Endika/bedian/commit/fbbfcf999cb3bc67e7f8ca59bcd4037f961b6e9a))
+* **maps:** draw the floor materials with seamless procedural tiles and soft borders ([22d648b](https://github.com/Endika/bedian/commit/22d648b627da0305ae3e734488338661e117613e))
+
 ## [0.128.0](https://github.com/Endika/bedian/compare/v0.127.0...v0.128.0) (2026-12-17)
 
 
