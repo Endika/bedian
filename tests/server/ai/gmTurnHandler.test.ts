@@ -827,6 +827,32 @@ describe('the limits of one Bedrock call', () => {
   });
 });
 
+describe('a refused narration in the open', () => {
+  test('still runs the calls of its step, and goes on with the feedback', async () => {
+    const { handler, requests, boards } = setup({
+      steps: [
+        {
+          narration: [{ kind: 'speech', speakerId: 'spider', text: 'Ssss.' }],
+          toolCalls: [move('a', T1, 2, 1)],
+        },
+        { narration: say('Listo.') },
+      ],
+    });
+    const reply = ok(await handler(GM, body()));
+    expect(reply).toMatchObject({ steps: 2, stop: 'done', refused: true });
+    expect(boards.moves).toHaveLength(1);
+    expect(requests[1]?.context.at(-1)?.content).not.toContain('were not taken');
+  });
+
+  test('keeps asking up to the steps of the turn', async () => {
+    const { handler, requests } = setup({
+      steps: () => ({ narration: [{ kind: 'speech', speakerId: 'spider', text: 'Ssss.' }] }),
+    });
+    expect(ok(await handler(GM, body()))).toMatchObject({ steps: 4, stop: 'max_steps' });
+    expect(requests).toHaveLength(4);
+  });
+});
+
 describe('a table with a copilot', () => {
   const copilot = (over: Partial<Options> = {}) =>
     setup({
@@ -857,7 +883,7 @@ describe('a table with a copilot', () => {
       proposed: true,
       proposalId: proposals.kept[0]?.id,
       steps: 1,
-      stop: 'max_steps',
+      stop: 'done',
     });
     expect(proposals.kept).toHaveLength(1);
     expect(proposals.kept[0]).toMatchObject({
@@ -916,7 +942,7 @@ describe('a table with a copilot', () => {
 
   test('an answer with nothing to propose is invalid_reply and keeps nothing', async () => {
     const { handler, proposals } = copilot({
-      steps: [{ narration: [{ kind: 'shout', text: 'x' }], toolCalls: [] }],
+      steps: () => ({ narration: [{ kind: 'shout', text: 'x' }], toolCalls: [] }),
     });
     expect(await handler(GM, body())).toStrictEqual({ ok: false, error: 'invalid_reply' });
     expect(proposals.kept).toHaveLength(0);
@@ -970,5 +996,67 @@ describe('a table with a copilot', () => {
     const { handler, proposals } = copilot();
     expect(await handler('u1', body())).toStrictEqual({ ok: false, error: 'not_found' });
     expect(proposals.kept).toHaveLength(0);
+  });
+
+  describe('a narration that the code refuses', () => {
+    const spider = [
+      { kind: 'narration', text: 'Una araña baja del techo.' },
+      { kind: 'speech', speakerId: 'spider', text: 'Ssss.' },
+    ];
+
+    test('is asked for again once, and the proposal is the second answer alone', async () => {
+      const { handler, requests, proposals, boards } = copilot({
+        steps: [
+          { narration: spider, toolCalls: [move('lost', T1, 3, 1), rollCall('lostroll')] },
+          { narration: say('Aldara ataca.'), toolCalls: [move('kept', T1, 2, 1)] },
+        ],
+      });
+      const reply = proposed(await handler(GM, body()));
+      expect(requests).toHaveLength(2);
+      expect(reply).toMatchObject({ steps: 2, stop: 'done' });
+      expect(proposals.kept).toHaveLength(1);
+      expect(proposals.kept[0]?.blocks).toStrictEqual([
+        { kind: 'narration', text: 'Aldara ataca.' },
+      ]);
+      expect(proposals.kept[0]?.calls.map((call) => call.id)).toStrictEqual(['kept']);
+      expect(boards.moves).toHaveLength(0);
+    });
+
+    test('goes back to the model with why, and with the calls that were not taken', async () => {
+      const { handler, requests } = copilot({
+        steps: [
+          { narration: spider, toolCalls: [move('lost', T1, 3, 1)] },
+          { narration: say('Hola.') },
+        ],
+      });
+      proposed(await handler(GM, body()));
+      expect(requests[0]?.context).toStrictEqual([]);
+      const feedback = requests[1]?.context.at(-1)?.content ?? '';
+      expect(feedback).toContain('Step 1:');
+      expect(feedback).toContain('- narration refused:');
+      expect(feedback).toContain('the tool calls of this step were not taken');
+      expect(feedback).not.toContain('lost');
+    });
+
+    test('twice is invalid_reply after two calls to the model, both booked and settled', async () => {
+      const { handler, requests, proposals, queries, inserted } = copilot({
+        steps: [
+          { narration: spider, toolCalls: [move('a', T1, 3, 1)] },
+          { narration: spider, toolCalls: [move('b', T1, 3, 1)] },
+          { narration: say('Never asked.') },
+        ],
+      });
+      expect(await handler(GM, body())).toStrictEqual({ ok: false, error: 'invalid_reply' });
+      expect(requests).toHaveLength(2);
+      expect(queries).toHaveLength(2);
+      expect(inserted).toHaveLength(2);
+      expect(proposals.kept).toHaveLength(0);
+    });
+
+    test('is not asked for again when the first answer is good', async () => {
+      const { handler, requests } = copilot({ steps: [{ narration: say('Hola.') }] });
+      proposed(await handler(GM, body()));
+      expect(requests).toHaveLength(1);
+    });
   });
 });
