@@ -26,6 +26,7 @@ const TABLE = {
     veils: [],
     romance: false,
     distanceUnit: 'm' as const,
+    replyLength: 'breve' as const,
   },
 };
 const PROFILE = { id: 'a-profile' } as unknown as RuleProfile;

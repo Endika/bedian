@@ -1,6 +1,7 @@
 // Generated from src/domain/campaign/tableSettings.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { trimSpaces } from '../shared/trimSpaces.ts';
 import { DEFAULT_DISTANCE_UNIT, type DistanceUnit } from './distanceUnit.ts';
+import { DEFAULT_REPLY_LENGTH, type ReplyLength } from './replyLength.ts';
 
 export const PLAY_MODES = ['facil', 'normal', 'heroe'] as const;
 export const GM_MODES = ['ia', 'copiloto', 'humano'] as const;
@@ -19,6 +20,8 @@ export type TableSettings = {
   romance: boolean;
   /** What distances are shown and typed in at this table; the rules stay in feet. */
   distanceUnit: DistanceUnit;
+  /** How much the AI writes in each reply. */
+  replyLength: ReplyLength;
 };
 
 export const DEFAULT_TABLE_SETTINGS: TableSettings = {
@@ -28,6 +31,7 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   veils: [],
   romance: false,
   distanceUnit: DEFAULT_DISTANCE_UNIT,
+  replyLength: DEFAULT_REPLY_LENGTH,
 };
 
 export const MAX_LIMITS = 10;

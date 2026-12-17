@@ -37,7 +37,7 @@ describe('the order of the blocks', () => {
     const input = baseInput();
     expect(buildContext(input, HUGE).map((b) => b.content)).toStrictEqual([
       GM_INSTRUCTIONS,
-      renderTableSettings(input.table),
+      renderTableSettings(input.table, { withReplyLength: true }),
       renderRules(full),
       renderDossier(input.dossier as Dossier),
       renderParty(input.party, full, input.table.distanceUnit),
@@ -176,7 +176,7 @@ describe('the budget', () => {
     const blocks = buildContext(input(), { turns: 0, summaries: 0, total: 0 });
     expect(blocks.map((b) => b.content)).toStrictEqual([
       GM_INSTRUCTIONS,
-      renderTableSettings(input().table),
+      renderTableSettings(input().table, { withReplyLength: true }),
       renderRules(full),
       renderDossier(input().dossier as Dossier),
       renderParty(input().party, full, 'm'),
@@ -225,6 +225,14 @@ describe('the cacheable prefix', () => {
     const other = {
       ...baseInput(),
       table: { ...DEFAULT_TABLE_SETTINGS, playMode: 'heroe' as const },
+    };
+    expect(prefixOf(buildContext(other, HUGE))).not.toBe(prefixOf(buildContext(baseInput(), HUGE)));
+  });
+
+  test('changes when the reply length does', () => {
+    const other = {
+      ...baseInput(),
+      table: { ...DEFAULT_TABLE_SETTINGS, replyLength: 'detallado' as const },
     };
     expect(prefixOf(buildContext(other, HUGE))).not.toBe(prefixOf(buildContext(baseInput(), HUGE)));
   });

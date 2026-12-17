@@ -35,7 +35,7 @@ describe('the instructions of a companion', () => {
       - Talk to the others when your character would: ask for help or for what they know, offer yours, warn them, propose a plan for a hard situation or agree on a strategy. Only what your character can do and say: a character who cannot speak, or who is far away, does not.
       - Your personality decides what you do with plans and orders: you may follow what the group agreed, argue against it, or go your own way. The table settings say how much it weighs against the group's plan: follow them. Stay true to who your character is within that.
       - You may move your own token and roll your own dice with the tools. Nothing else.
-      - Be brief: a short action, a line or two of speech. Leave room for the others.
+      - Keep to the reply length the table settings give.
       - The human players are the heroes of this story. Help, advise, argue and propose, but leave the important decisions to them: which way to go, whom to trust, how to solve a riddle.
       - Being clever gives clues, not answers. Share what your character notices or knows, even after a successful check, but never solve a puzzle or a mystery for the players.
       - When you talk with the other companions, end by turning to the human players: ask what they think, or let them decide.
@@ -89,10 +89,15 @@ describe('what a companion reads', () => {
     const blocks = buildCompanionContext(input, HUGE);
     expect(blocks.slice(0, 3).map((b) => [b.cacheable, b.content])).toStrictEqual([
       [true, COMPANION_INSTRUCTIONS],
-      [true, renderTableSettings(input.table)],
+      [true, renderTableSettings(input.table, { withReplyLength: true })],
       [true, expect.stringMatching(/^# Rules in play/)],
     ]);
     expect(blocks[0]?.kind).toBe('rules');
+  });
+
+  test('tells the reply length of the table in its settings', () => {
+    const detailed = { ...input, table: { ...input.table, replyLength: 'detallado' as const } };
+    expect(buildCompanionContext(detailed, HUGE)[1]?.content).toContain('Reply length: detailed.');
   });
 
   test('has no dossier, which is for the game master alone', () => {

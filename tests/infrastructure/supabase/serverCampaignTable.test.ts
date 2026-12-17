@@ -12,6 +12,7 @@ const ROW = {
   veils: ['sangre'],
   romance: true,
   distance_unit: 'ft',
+  reply_length: 'detallado',
 };
 
 function fakeApi(reply: { data?: unknown; error?: { code?: string } | null }) {
@@ -41,12 +42,13 @@ describe('the table of a campaign', () => {
         veils: ['sangre'],
         romance: true,
         distanceUnit: 'ft',
+        replyLength: 'detallado',
       },
     });
     expect(calls).toStrictEqual([
       [
         'campaigns',
-        'profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit',
+        'profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit, reply_length',
         'id',
         'c1',
       ],

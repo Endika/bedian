@@ -4,6 +4,7 @@ import { UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
 import { campaignErrorMessage, campaignLoadMessage } from '../../application/campaign/messages';
 import { withBase } from '../../application/navigation/paths';
 import { DISTANCE_UNITS, type DistanceUnit } from '../../domain/campaign/distanceUnit';
+import { REPLY_LENGTHS, type ReplyLength } from '../../domain/campaign/replyLength';
 import {
   GM_MODES,
   type GmMode,
@@ -70,19 +71,44 @@ const DISTANCE_UNIT_TEXT: Record<DistanceUnit, { label: string; line: string }> 
   },
 };
 
+const REPLY_LENGTH_TEXT: Record<ReplyLength, { label: string; line: string }> = {
+  breve: {
+    label: 'Breve (recomendado)',
+    line: 'Unas pocas frases cada vez: ágil y fácil de seguir en el chat.',
+  },
+  normal: {
+    label: 'Normal',
+    line: 'Una escena algo más descrita, con respuestas de una longitud media.',
+  },
+  detallado: {
+    label: 'Detallado',
+    line: 'Descripciones más ricas, sin pasar nunca de dos párrafos cortos.',
+  },
+};
+
 type Choice<T extends string> = {
   name: string;
   legend: string;
+  hint?: string;
   value: T;
   options: readonly T[];
   text: Record<T, { label: string; line: string }>;
   onChange(value: T): void;
 };
 
-function Choices<T extends string>({ name, legend, value, options, text, onChange }: Choice<T>) {
+function Choices<T extends string>({
+  name,
+  legend,
+  hint,
+  value,
+  options,
+  text,
+  onChange,
+}: Choice<T>) {
   return (
     <fieldset class="settings-group">
       <legend>{legend}</legend>
+      {hint && <p class="form-note">{hint}</p>}
       {options.map((option) => (
         <div class="settings-choice" key={option}>
           <input
@@ -200,6 +226,15 @@ function Editor({ campaignId }: { campaignId: string }) {
           options={DISTANCE_UNITS}
           text={DISTANCE_UNIT_TEXT}
           onChange={(distanceUnit) => change({ distanceUnit })}
+        />
+        <Choices
+          name="reply-length"
+          legend="Largo de las respuestas de la IA"
+          hint="Cuánto escriben el máster y los compañeros IA cada vez que les toca."
+          value={draft.replyLength}
+          options={REPLY_LENGTHS}
+          text={REPLY_LENGTH_TEXT}
+          onChange={(replyLength) => change({ replyLength })}
         />
         <LimitList
           field="lines"

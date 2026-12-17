@@ -16,6 +16,7 @@ const tableColumns = {
   veils: [] as string[],
   romance: false,
   distance_unit: 'm',
+  reply_length: 'breve',
 };
 const settingsRow = (overrides = {}) => ({
   allow_physical_dice: false,
@@ -118,6 +119,7 @@ describe('exportAll', () => {
           veils: ['miedo', 'duelo'],
           romance: true,
           distance_unit: 'ft',
+          reply_length: 'detallado',
         }),
       ],
     });
@@ -147,6 +149,7 @@ describe('exportAll', () => {
           veils: ['miedo', 'duelo'],
           romance: true,
           distanceUnit: 'ft',
+          replyLength: 'detallado',
           role: 'player',
           memberCount: 3,
           ownedByYou: false,
@@ -170,6 +173,8 @@ describe('exportAll', () => {
       { romance: null },
       { distance_unit: 'yd' },
       { distance_unit: undefined },
+      { reply_length: 'largo' },
+      { reply_length: undefined },
     ]) {
       const api = createFakeCampaignsApi({ rows: [exportedRow(), exportedRow(bad)] });
       expect(await createSupabaseCampaigns(api).exportAll()).toStrictEqual(failed('unknown'));
@@ -213,7 +218,7 @@ const CALL_SELECT = {
   method: 'select',
   args: {
     table: 'campaigns',
-    columns: 'allow_physical_dice,play_mode,gm_mode,lines,veils,romance,distance_unit',
+    columns: 'allow_physical_dice,play_mode,gm_mode,lines,veils,romance,distance_unit,reply_length',
     column: 'id',
     value: ID,
   },
@@ -240,6 +245,7 @@ describe('getSettings', () => {
         veils: ['c'],
         romance: true,
         distance_unit: 'ft',
+        reply_length: 'detallado',
       }),
       gm: false,
     });
@@ -253,6 +259,7 @@ describe('getSettings', () => {
         veils: ['c'],
         romance: true,
         distanceUnit: 'ft',
+        replyLength: 'detallado',
         role: 'player',
       },
     });
@@ -310,6 +317,8 @@ describe('getSettings', () => {
       { romance: undefined },
       { distance_unit: 'yd' },
       { distance_unit: null },
+      { reply_length: 'largo' },
+      { reply_length: null },
       { allow_physical_dice: 'true' },
       { allow_physical_dice: null },
     ]) {
@@ -416,6 +425,7 @@ describe('setTableSettings', () => {
     veils: ['miedo'],
     romance: true,
     distanceUnit: 'ft',
+    replyLength: 'detallado',
   } as const;
   const call = {
     method: 'rpc',
@@ -429,6 +439,7 @@ describe('setTableSettings', () => {
         p_veils: ['miedo'],
         p_romance: true,
         p_distance_unit: 'ft',
+        p_reply_length: 'detallado',
       },
     },
   };
@@ -439,6 +450,7 @@ describe('setTableSettings', () => {
     veils: ['miedo'],
     romance: true,
     distance_unit: 'ft',
+    reply_length: 'detallado',
   });
 
   test('sends every field as the function expects and returns what is stored, with the role', async () => {

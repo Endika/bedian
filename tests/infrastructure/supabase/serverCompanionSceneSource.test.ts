@@ -83,6 +83,7 @@ function worldWith(over: Record<string, Reply> = {}): Record<string, Reply> {
         veils: [],
         romance: false,
         distance_unit: 'm',
+        reply_length: 'breve',
       },
     }),
     campaign_dossiers: ok({ data: { title: 'Secreto del máster' } }),

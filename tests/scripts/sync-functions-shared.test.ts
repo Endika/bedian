@@ -172,6 +172,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/campaign/dossier/linkLegacyDossier.ts',
       'src/domain/campaign/dossier/parseDossier.ts',
       'src/domain/campaign/proposal/proposalRequest.ts',
+      'src/domain/campaign/replyLength.ts',
       'src/domain/campaign/tableSettings.ts',
       'src/domain/campaign/turn/turnRequest.ts',
       'src/domain/character/Advancement.ts',
@@ -530,7 +531,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(117);
+    expect(changed).toHaveLength(118);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -560,7 +561,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(117);
+    expect(outOfDate(root)).toHaveLength(118);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -572,7 +573,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(117);
-    expect(syncShared(root)).toHaveLength(117);
+    expect(outOfDate(root)).toHaveLength(118);
+    expect(syncShared(root)).toHaveLength(118);
   });
 });
