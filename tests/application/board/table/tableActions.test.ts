@@ -568,6 +568,16 @@ describe('sending a batch of edges', () => {
     });
   });
 
+  test('an undo that fails for another reason is not taken for a stale one', async () => {
+    const failure: BoardFailure = { ok: false, error: 'network' };
+    expect(
+      await sendEdges(gateway({ edges: async () => failure }), 'b1', 8, steps, 'undo'),
+    ).toStrictEqual({
+      message: boardFailureMessage(failure),
+      reload: false,
+    });
+  });
+
   test('a function that does not know the route, and an edge off the map, are told apart', async () => {
     const missing = await sendEdges(
       gateway({ edges: async () => ({ ok: false, error: 'not_found' }) }),
