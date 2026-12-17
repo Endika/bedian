@@ -49,7 +49,7 @@ describe('the campaigns to carry a map to', () => {
     ]);
     expect(listed).toEqual([
       { id: 'a', title: 'Mía', tablePath: '/campanas/a/mesa' },
-      { id: 's', title: 'Mesa de pruebas', tablePath: '/mesa' },
+      { id: 's', title: 'Partida rápida', tablePath: '/mesa' },
     ]);
   });
 

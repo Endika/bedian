@@ -99,5 +99,5 @@ export async function noteScene(
   const noted = await dossiers.setCurrentScene(campaignId, sceneId);
   return noted.ok
     ? { ...outcome, noted: true }
-    : { ok: true, message: `${outcome.message} ${SCENE_NOT_NOTED_MESSAGE}`, noted: false };
+    : { ...outcome, message: `${outcome.message} ${SCENE_NOT_NOTED_MESSAGE}`, noted: false };
 }

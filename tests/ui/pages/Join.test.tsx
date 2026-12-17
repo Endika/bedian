@@ -183,7 +183,9 @@ describe('signed in', () => {
     expect(world.campaigns.roleOf(id, ME)).toBeUndefined();
     expect(world.store.rows(id)[0]?.userId).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Unirme' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'La mina' })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Gestionar la partida' }),
+    ).toBeTruthy();
     expect(location.pathname).toBe(`/bedian/campanas/${id}`);
     expect(world.store.rows(id)[0]?.userId).toBe(ME);
     expect(pendingInvite.load()).toBeNull();
@@ -206,7 +208,7 @@ describe('signed in', () => {
       true,
     );
     release();
-    await screen.findByRole('heading', { level: 1, name: 'La mina' });
+    await screen.findByRole('heading', { level: 1, name: 'Gestionar la partida' });
   });
 
   test('an invitation already used is told with humour, focus goes to the message and the token is dropped', async () => {

@@ -150,7 +150,7 @@ describe('who is shown', () => {
 
   test('a table run by a person has no companions panel', async () => {
     await table({ gmMode: 'humano' });
-    await screen.findByRole('heading', { level: 2, name: 'La cripta' });
+    await screen.findByRole('application');
     expect(screen.queryByRole('region', { name: 'Compañeros IA' })).toBeNull();
   });
 

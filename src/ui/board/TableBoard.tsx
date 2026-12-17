@@ -46,6 +46,12 @@ type Props = {
   tableSeats?: readonly Seat[] | undefined;
   onTokens?: ((tokens: readonly BoardToken[]) => void) | undefined;
   onSelected?: ((tokenId: string | null) => void) | undefined;
+  /** Told the boards of the table whenever they are read. */
+  onBoards?: ((boards: readonly BoardSummary[]) => void) | undefined;
+  /** The game master was taken to this board from outside the table: it opens on it, now. `seq` tells one trip from the next. */
+  arrival?: { boardId: string; seq: number } | null | undefined;
+  /** What the game master is offered, in place of the way to the library, while there is no board. */
+  start?: ComponentChildren | undefined;
 };
 
 /** The boards of a table: which one is open, remembered for next time, and what to show when there is none. */
@@ -60,6 +66,9 @@ export function TableBoard({
   tableSeats,
   onTokens,
   onSelected,
+  onBoards,
+  arrival,
+  start,
 }: Props) {
   const { board } = useServices();
   const [boards, setBoards] = useState<BoardSummary[] | null>(null);
@@ -69,17 +78,22 @@ export function TableBoard({
   read.current = { boards, picked };
   const [activating, setActivating] = useState(false);
   const [said, setSaid] = useState('');
-  const pickRef = useRef<HTMLSelectElement>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
   const focusNext = useRef(false);
 
   // The button that was pressed is gone once its board is the active one: the keyboard goes on from the
-  // boards, or from the notice when there is only one, never back to the top of the page.
+  // notice, never back to the top of the page.
   useEffect(() => {
     if (!focusNext.current) return;
     focusNext.current = false;
-    (pickRef.current ?? noticeRef.current)?.focus();
+    noticeRef.current?.focus();
   });
+
+  const choose = (id: string) => {
+    setPicked(id);
+    setSaid('');
+    rememberBoard(browserStorage(), campaignId, id);
+  };
 
   const load = useCallback(async () => {
     const reply = await board.listBoards(campaignId);
@@ -99,6 +113,14 @@ export function TableBoard({
   useEffect(() => {
     load();
   }, [load]);
+  useEffect(() => {
+    if (boards) onBoards?.(boards);
+  }, [boards]);
+  useEffect(() => {
+    if (!arrival) return;
+    choose(arrival.boardId);
+    load();
+  }, [arrival?.seq]);
   const link = useLiveRefresh(
     campaignId,
     (notice) =>
@@ -145,6 +167,7 @@ export function TableBoard({
   const shownId = chooseBoard(boards, picked, isGm);
   const shown = boards.find((candidate) => candidate.id === shownId);
   if (!shown) {
+    if (isGm && start) return <div class="panel">{start}</div>;
     return (
       <p class="panel">
         {isGm ? (
@@ -158,11 +181,6 @@ export function TableBoard({
     );
   }
 
-  const choose = (id: string) => {
-    setPicked(id);
-    setSaid('');
-    rememberBoard(browserStorage(), campaignId, id);
-  };
   const stage = (floating: ComponentChildren) => (
     <BoardStage
       key={shown.id}
@@ -186,38 +204,46 @@ export function TableBoard({
           {error}
         </p>
       ) : null}
-      <div class="table-board-head">
-        {isGm && boards.length > 1 ? (
-          <label class="table-board-pick">
-            Tablero{' '}
-            <select
-              ref={pickRef}
-              class="control"
-              value={shown.id}
-              onChange={(event) => choose(event.currentTarget.value)}
-            >
-              {boards.map((candidate) => (
-                <option key={candidate.id} value={candidate.id}>
-                  {candidate.active ? `${candidate.name} (activo)` : candidate.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <h2 class="table-board-name">{shown.name}</h2>
-        )}
-        {isGm && shown.active ? <p class="table-board-active">El grupo juega aquí</p> : null}
-        {isGm && !shown.active ? (
-          <button
-            type="button"
-            class="button"
-            aria-disabled={activating ? 'true' : undefined}
-            onClick={() => activate(shown)}
-          >
-            Llevar al grupo aquí
-          </button>
-        ) : null}
-      </div>
+      {!isGm ? (
+        <h2 class="table-board-name">{shown.name}</h2>
+      ) : shown.active && boards.length < 2 ? null : (
+        <div class="table-board-head">
+          {shown.active ? null : (
+            <>
+              <p class="table-board-active">
+                Estás viendo «{shown.name}»: el grupo juega en otro tablero.
+              </p>
+              <button
+                type="button"
+                class="button"
+                aria-disabled={activating ? 'true' : undefined}
+                onClick={() => activate(shown)}
+              >
+                Llevar al grupo aquí
+              </button>
+            </>
+          )}
+          {boards.length > 1 ? (
+            <details class="table-board-menu">
+              <summary class="button button-quiet">Cambiar de tablero</summary>
+              <label class="table-board-pick">
+                Tablero{' '}
+                <select
+                  class="control"
+                  value={shown.id}
+                  onChange={(event) => choose(event.currentTarget.value)}
+                >
+                  {boards.map((candidate) => (
+                    <option key={candidate.id} value={candidate.id}>
+                      {candidate.active ? `${candidate.name} (activo)` : candidate.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </details>
+          ) : null}
+        </div>
+      )}
       {isGm && !boards.some((candidate) => candidate.active) ? (
         <p class="table-board-none">{NO_GROUP_BOARD_MESSAGE}</p>
       ) : null}
