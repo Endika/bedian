@@ -2,9 +2,10 @@ import { useState } from 'preact/hooks';
 import { useRoute } from 'preact-iso';
 import type { CampaignStoreError } from '../../application/campaign/CampaignAccess';
 import { campaignLoadMessage } from '../../application/campaign/messages';
-import { roleLead, summaryTitle } from '../../application/campaign/summary';
+import { roleLead, summaryPath, summaryTitle } from '../../application/campaign/summary';
 import { withBase } from '../../application/navigation/paths';
 import { CompanionsSection } from '../campaign/companion/CompanionsSection';
+import { ScenesSection } from '../campaign/play/ScenesSection';
 import { SeatsSection } from '../campaign/SeatsSection';
 import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
@@ -12,29 +13,7 @@ import { SignedIn } from './characters/SignedIn';
 import { useLoad } from './compendium/useLoad';
 import '../auth/forms.css';
 
-const TITLE = 'Campaña';
-
-/** Where the group left off, for the game master only: the title of a scene is the game master's own and no player is ever sent it. */
-function Continue({ id }: { id: string }) {
-  const { dossiers } = useServices();
-  const { state } = useLoad(async () => {
-    const current = await dossiers.currentScene(id);
-    if (!current.ok || current.value === null) return null;
-    const stored = await dossiers.load(id);
-    const scenes = stored.ok ? (stored.value?.dossier?.scenes ?? []) : [];
-    const position = scenes.findIndex((scene) => scene.id === current.value);
-    const scene = scenes[position];
-    return scene ? { number: position + 1, title: scene.title } : null;
-  }, [dossiers, id]);
-  if (state.status !== 'ready' || state.data === null) return null;
-  return (
-    <p>
-      <a class="cta" href={withBase(`/campanas/${id}/jugar`)}>
-        Continuar · Escena {state.data.number}: {state.data.title}
-      </a>
-    </p>
-  );
-}
+const TITLE = 'Gestionar la partida';
 
 function Opened({ id }: { id: string }) {
   const { campaigns } = useServices();
@@ -77,23 +56,10 @@ function Opened({ id }: { id: string }) {
   }
   return (
     <>
-      <PageHeader title={summaryTitle(found)} lead={roleLead(found.role)} />
-      {found.role === 'gm' ? (
-        <>
-          <Continue id={found.id} />
-          <p>
-            <a class="cta" href={withBase(`/campanas/${found.id}/jugar`)}>
-              Jugar
-            </a>
-          </p>
-        </>
-      ) : null}
+      <PageHeader title={TITLE} lead={`${summaryTitle(found)}. ${roleLead(found.role)}`} />
       <p>
-        <a
-          class={found.role === 'gm' ? 'button' : 'cta'}
-          href={withBase(`/campanas/${found.id}/mesa`)}
-        >
-          Ir a la mesa
+        <a class="cta" href={withBase(summaryPath(found))}>
+          Volver a la mesa
         </a>
       </p>
       <p>
@@ -103,6 +69,9 @@ function Opened({ id }: { id: string }) {
         <p>
           <a href={withBase(`/campanas/${found.id}/dosier`)}>Dosier del máster</a>
         </p>
+      ) : null}
+      {found.role === 'gm' && found.kind === 'campaign' ? (
+        <ScenesSection campaignId={found.id} />
       ) : null}
       <SeatsSection campaign={found} changed={seatsChanged} />
       <CompanionsSection
@@ -119,7 +88,7 @@ function Opened({ id }: { id: string }) {
 export function CampaignPage() {
   const { id } = useRoute().params as { id: string };
   return (
-    <SignedIn title={TITLE} purpose="abrir tu campaña">
+    <SignedIn title={TITLE} purpose="gestionar tu partida">
       {() => (
         <div class="page-narrow">
           <Opened id={id} />

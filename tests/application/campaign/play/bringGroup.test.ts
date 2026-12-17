@@ -9,6 +9,7 @@ import type {
 import { boardErrorMessage } from '../../../../src/application/board/boardMessages';
 import type { DossierRepository } from '../../../../src/application/campaign/dossier/DossierRepository';
 import {
+  type BringOutcome,
   bringGroupToBoard,
   bringGroupToMap,
   noteScene,
@@ -71,8 +72,10 @@ function setup(script: Script = {}) {
     dossiers,
     toMap: () => bringGroupToMap(gateway, CAMPAIGN, MAP),
     toBoard: () => bringGroupToBoard(gateway, CAMPAIGN, TO),
-    note: (sceneId: string | null = SCENE, outcome = { ok: true, message: 'Hecho.' }) =>
-      noteScene(repository, CAMPAIGN, sceneId, outcome),
+    note: (
+      sceneId: string | null = SCENE,
+      outcome: BringOutcome = { ok: true, message: 'Hecho.' },
+    ) => noteScene(repository, CAMPAIGN, sceneId, outcome),
   };
 }
 
@@ -195,6 +198,12 @@ describe('noting the scene of the group', () => {
       message: `Hecho. ${SCENE_NOT_NOTED_MESSAGE}`,
       noted: false,
     });
+  });
+
+  test('keeps the board the table arrived at when the scene could not be noted', async () => {
+    const { note } = setup({ noted: { ok: false, error: 'unknown' } as never });
+    const arrival = { boardId: 'b1', created: true };
+    expect(await note(SCENE, { ok: true, message: 'Hecho.', arrival })).toMatchObject({ arrival });
   });
 });
 

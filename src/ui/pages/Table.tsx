@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useRoute } from 'preact-iso';
 import { UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
+import type { BoardSummary } from '../../application/board/BoardGateway';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import { campaignErrorMessage } from '../../application/campaign/messages';
 import { principalOf } from '../../application/campaign/seats';
@@ -41,6 +42,9 @@ import { DieStage } from '../dice/DieStage';
 import { RollLog } from '../dice/RollLog';
 import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
+import { QuickStart } from '../table/QuickStart';
+import { SceneBar } from '../table/SceneBar';
+import { TableHeader } from '../table/TableHeader';
 import { panelId, TableTabs, tabId } from '../table/TableTabs';
 import { TurnBanner } from '../table/TurnBanner';
 import { useChatUnread } from '../table/useChatUnread';
@@ -51,8 +55,6 @@ import '../dice/dice.css';
 import '../table/layout.css';
 
 const TITLE = 'Mesa';
-const LEAD =
-  'Tira los dados y deja constancia: cada tirada la decide el servidor, no el dado de la pantalla.';
 const YOU = 'Tú';
 const SOMEONE = 'Alguien de la mesa';
 const LOG_REFRESH_MS = 5000;
@@ -64,9 +66,15 @@ type Landing = Pick<Throw, 'logged' | 'secret'>;
 
 type Throw = { shown: OpenRoll; logged: RollMessage; secret?: RollSecret };
 
-type SeatProps = { campaignId: string; settingsPath: string; userId: string };
+type SeatProps = {
+  campaignId: string;
+  settingsPath: string;
+  userId: string;
+  /** The quick game: no dossier, no scenes, and a map to pick when there is none. */
+  quick?: boolean;
+};
 
-function Seat({ campaignId, settingsPath, userId }: SeatProps) {
+function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
   const { campaigns, dice } = useServices();
   const { displayName, dieColor } = useProfile();
   const [role, setRole] = useState<CampaignRole | null>(null);
@@ -106,6 +114,9 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   const [log, setLog] = useState<readonly RollMessage[]>([]);
   const listedOnce = useRef(false);
   const [boardShown, setBoardShown] = useState(false);
+  const [boards, setBoards] = useState<readonly BoardSummary[]>([]);
+  const [hinted, setHinted] = useState(false);
+  const [arrival, setArrival] = useState<{ boardId: string; seq: number } | null>(null);
   const [secrets, setSecrets] = useState<Readonly<Record<string, RollSecret>>>({});
   const secretsRef = useRef<Readonly<Record<string, RollSecret>>>({});
   const [revealError, setRevealError] = useState<string | null>(null);
@@ -369,121 +380,141 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
     </div>
   );
 
+  const arrive = (boardId: string) =>
+    setArrival((last) => ({ boardId, seq: (last?.seq ?? 0) + 1 }));
+
   return (
-    <div class="table-stage">
-      <TurnBanner turn={turn} isGm={isGm} seats={seats} />
-      {bareChat ? null : (
-        <TableTabs tabs={tabs} selected={tab} onSelect={setSelectedTab} unread={unread} />
-      )}
-      <section
-        class="table-panel table-board-area"
-        role={wide ? undefined : 'tabpanel'}
-        id={panelId('board')}
-        aria-label={wide ? 'Tablero' : undefined}
-        aria-labelledby={wide ? undefined : tabId('board')}
-        data-shown={boardVisible}
-      >
-        <TableBoard
-          tableSeats={seats}
-          onTokens={setBoardTokens}
-          onSelected={setSelectedToken}
-          campaignId={campaignId}
-          role={role}
-          userId={userId}
-          gmMode={gmMode}
-          unit={distanceUnit}
-          overlay={boardVisible ? die : undefined}
-          onShown={setBoardShown}
-        />
-      </section>
-      {panel(
-        'chat',
-        tab === 'chat',
-        'table-panel table-chat',
-        <ChatPanel
-          campaignId={campaignId}
-          log={record}
-          userId={userId}
-          whoOf={whoOfActor}
-          speakers={speakers}
-          tokens={boardTokens}
-          isGm={isGm}
-          selectedId={selectedToken}
-          queued={turn.state.phase !== 'players'}
-          active={tab === 'chat'}
-          narrations={narrations.waiting}
-          thinking={narrations.thinking && !isGm}
-          rolling={
-            <>
-              <DiceTray
-                campaignId={campaignId}
-                isGm={isGm}
-                allowPhysical={allowPhysical}
-                disabled={phase !== 'idle'}
-                onStart={(spec) => {
-                  dropSpectating();
-                  setStage(null);
-                  setShakeSides(firstSides(spec));
-                  setPhase('waiting');
-                }}
-                onResult={(roll) => {
-                  if (roll.source === 'physical') {
-                    // Real dice have nothing to throw: the log card is the whole answer.
-                    setStage(null);
-                    settle({ logged: roll });
-                  } else if (isOpen(roll) && animates) {
-                    setStage({ shown: roll, logged: roll });
-                    setPhase('animating');
-                  } else if (isOpen(roll)) {
-                    setStage(null);
-                    settle({ logged: roll });
-                  } else {
-                    setStage(null);
-                    keepSealed(roll);
-                  }
-                }}
-                onFail={() => {
-                  setStage(null);
-                  setPhase('idle');
-                }}
-              >
-                <DiceSettings
-                  role={role}
-                  settingsPath={settingsPath}
-                  allowPhysical={allowPhysical}
-                  saving={savingSettings}
-                  error={settingsError}
-                  onToggle={(allowed) => togglePhysical(campaignId, allowed)}
-                />
-              </DiceTray>
-              <details class="chat-roll-detail">
-                <summary>Detalle de las tiradas</summary>
-                {revealError ? (
-                  <p class="form-error" role="alert">
-                    {revealError}
-                  </p>
-                ) : null}
-                <RollLog
-                  rolls={log}
-                  whoOf={whoOf}
-                  secrets={secrets}
+    <>
+      {isGm && !quick ? (
+        <SceneBar campaignId={campaignId} gmMode={gmMode} boards={boards} onArrived={arrive} />
+      ) : null}
+      {quick && arrival && !hinted ? (
+        <p class="panel table-quick-hint" role="status">
+          Mapa en la mesa. Ahora pon a tus personajes: abre «Fichas» en el tablero y arrástralos a
+          su casilla.{' '}
+          <button type="button" class="button button-quiet" onClick={() => setHinted(true)}>
+            Entendido
+          </button>
+        </p>
+      ) : null}
+      <div class="table-stage">
+        <TurnBanner turn={turn} isGm={isGm} seats={seats} />
+        {bareChat ? null : (
+          <TableTabs tabs={tabs} selected={tab} onSelect={setSelectedTab} unread={unread} />
+        )}
+        <section
+          class="table-panel table-board-area"
+          role={wide ? undefined : 'tabpanel'}
+          id={panelId('board')}
+          aria-label={wide ? 'Tablero' : undefined}
+          aria-labelledby={wide ? undefined : tabId('board')}
+          data-shown={boardVisible}
+        >
+          <TableBoard
+            tableSeats={seats}
+            onTokens={setBoardTokens}
+            onSelected={setSelectedToken}
+            campaignId={campaignId}
+            role={role}
+            userId={userId}
+            gmMode={gmMode}
+            unit={distanceUnit}
+            overlay={boardVisible ? die : undefined}
+            onShown={setBoardShown}
+            onBoards={setBoards}
+            arrival={arrival}
+            start={quick ? <QuickStart campaignId={campaignId} onStarted={arrive} /> : undefined}
+          />
+        </section>
+        {panel(
+          'chat',
+          tab === 'chat',
+          'table-panel table-chat',
+          <ChatPanel
+            campaignId={campaignId}
+            log={record}
+            userId={userId}
+            whoOf={whoOfActor}
+            speakers={speakers}
+            tokens={boardTokens}
+            isGm={isGm}
+            selectedId={selectedToken}
+            queued={turn.state.phase !== 'players'}
+            active={tab === 'chat'}
+            narrations={narrations.waiting}
+            thinking={narrations.thinking && !isGm}
+            rolling={
+              <>
+                <DiceTray
+                  campaignId={campaignId}
                   isGm={isGm}
-                  onReveal={reveal}
-                />
-              </details>
-            </>
-          }
-        />,
-      )}
-      {withCopilot
-        ? panel(
-            'copilot',
-            tab === 'copilot',
-            'table-panel table-copilot',
-            <CopilotPanel campaignId={campaignId} />,
-          )
-        : null}
-    </div>
+                  allowPhysical={allowPhysical}
+                  disabled={phase !== 'idle'}
+                  onStart={(spec) => {
+                    dropSpectating();
+                    setStage(null);
+                    setShakeSides(firstSides(spec));
+                    setPhase('waiting');
+                  }}
+                  onResult={(roll) => {
+                    if (roll.source === 'physical') {
+                      // Real dice have nothing to throw: the log card is the whole answer.
+                      setStage(null);
+                      settle({ logged: roll });
+                    } else if (isOpen(roll) && animates) {
+                      setStage({ shown: roll, logged: roll });
+                      setPhase('animating');
+                    } else if (isOpen(roll)) {
+                      setStage(null);
+                      settle({ logged: roll });
+                    } else {
+                      setStage(null);
+                      keepSealed(roll);
+                    }
+                  }}
+                  onFail={() => {
+                    setStage(null);
+                    setPhase('idle');
+                  }}
+                >
+                  <DiceSettings
+                    role={role}
+                    settingsPath={settingsPath}
+                    allowPhysical={allowPhysical}
+                    saving={savingSettings}
+                    error={settingsError}
+                    onToggle={(allowed) => togglePhysical(campaignId, allowed)}
+                  />
+                </DiceTray>
+                <details class="chat-roll-detail">
+                  <summary>Detalle de las tiradas</summary>
+                  {revealError ? (
+                    <p class="form-error" role="alert">
+                      {revealError}
+                    </p>
+                  ) : null}
+                  <RollLog
+                    rolls={log}
+                    whoOf={whoOf}
+                    secrets={secrets}
+                    isGm={isGm}
+                    onReveal={reveal}
+                  />
+                </details>
+              </>
+            }
+          />,
+        )}
+        {withCopilot
+          ? panel(
+              'copilot',
+              tab === 'copilot',
+              'table-panel table-copilot',
+              <CopilotPanel campaignId={campaignId} />,
+            )
+          : null}
+      </div>
+    </>
   );
 }
 
@@ -504,7 +535,7 @@ function SandboxSeat({ userId }: { userId: string }) {
       </p>
     );
   }
-  return <Seat campaignId={campaignId} settingsPath="/mesa/ajustes" userId={userId} />;
+  return <Seat campaignId={campaignId} settingsPath="/mesa/ajustes" userId={userId} quick />;
 }
 
 export function Table() {
@@ -539,9 +570,7 @@ export function Table() {
 
   return (
     <>
-      <div class="table-header">
-        <PageHeader title={TITLE} lead={LEAD} />
-      </div>
+      <TableHeader campaignId={id ?? null} />
       {id ? (
         <Seat
           key={id}

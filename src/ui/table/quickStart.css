@@ -1,0 +1,51 @@
+.quick-start,
+.quick-start-steps,
+.quick-start-maps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quick-start h2,
+.quick-start h3 {
+  margin: 0;
+}
+
+.quick-start-steps > li {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.quick-start-maps {
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.quick-start-maps .button {
+  width: 100%;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.table-quick-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0 0 var(--space-2);
+  padding-block: var(--space-2);
+}
+
+.table-quick-hint .button-quiet {
+  width: auto;
+  min-height: 2.25rem;
+  padding-block: 0;
+}
+
+.quick-start .dossier-actions {
+  align-items: center;
+}

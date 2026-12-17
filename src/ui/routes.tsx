@@ -4,6 +4,7 @@ import { Catalog } from './pages/Catalog';
 import { ForgotPassword } from './pages/ForgotPassword';
 import { Home } from './pages/Home';
 import { NotFound } from './pages/NotFound';
+import { PlayRedirect } from './pages/PlayRedirect';
 import { Privacy } from './pages/Privacy';
 import { ResetPassword } from './pages/ResetPassword';
 import { SignIn } from './pages/SignIn';
@@ -23,9 +24,6 @@ const Campaigns = staleChunkReload.lazyPage(() =>
 );
 const CampaignPage = staleChunkReload.lazyPage(() =>
   import('./pages/CampaignPage').then((module) => module.CampaignPage),
-);
-const PlayPage = staleChunkReload.lazyPage(() =>
-  import('./pages/PlayPage').then((module) => module.PlayPage),
 );
 const DossierPage = staleChunkReload.lazyPage(() =>
   import('./pages/DossierPage').then((module) => module.DossierPage),
@@ -111,7 +109,7 @@ export const routes: AppRoute[] = [
     inNav: false,
   },
   { path: '/campanas', title: 'Tus partidas', component: Campaigns, signedIn: true },
-  { path: '/campanas/:id', title: 'Campaña', component: CampaignPage, inNav: false },
+  { path: '/campanas/:id', title: 'Gestionar la partida', component: CampaignPage, inNav: false },
   { path: '/campanas/:id/mesa', title: 'Mesa', component: Table, inNav: false },
   {
     path: '/campanas/:id/ajustes',
@@ -119,7 +117,7 @@ export const routes: AppRoute[] = [
     component: TableSettings,
     inNav: false,
   },
-  { path: '/campanas/:id/jugar', title: 'Jugar', component: PlayPage, inNav: false },
+  { path: '/campanas/:id/jugar', title: 'Mesa', component: PlayRedirect, inNav: false },
   { path: '/campanas/:id/dosier', title: 'Dosier', component: DossierPage, inNav: false },
   { path: '/unirse', title: 'Invitación', component: Join, inNav: false },
   { path: '/entrar', title: 'Entrar', component: SignIn, inNav: false },

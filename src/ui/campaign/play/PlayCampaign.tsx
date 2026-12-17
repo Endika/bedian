@@ -1,28 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { addBlankMap } from '../../../application/board/addBlankMap';
 import type { BoardSummary } from '../../../application/board/BoardGateway';
 import { boardFailureMessage } from '../../../application/board/boardMessages';
-import { blankMap } from '../../../application/board/editor/blankMap';
-import { mapErrorMessage } from '../../../application/board/messages';
-import { libraryFullMessage } from '../../../application/campaign/dossier/placeMap';
 import { MAP_WORKING_MESSAGE } from '../../../application/campaign/dossier/writerMessages';
-import {
-  bringGroupToBoard,
-  bringGroupToMap,
-  noteScene,
-} from '../../../application/campaign/play/bringGroup';
+import { bringGroupToBoard, noteScene } from '../../../application/campaign/play/bringGroup';
 import { improvisedBoards } from '../../../application/campaign/play/improvisedScenes';
 import { linkSceneMap, sceneLabel } from '../../../application/campaign/play/linkSceneMap';
 import {
   IMPROVISED_MADE_MESSAGE,
   NO_SCENES_MESSAGE,
 } from '../../../application/campaign/play/playMessages';
-import {
-  type EncounterToPrepare,
-  prepareEncounter,
-  prepareOnArrival,
-} from '../../../application/campaign/play/prepareEncounter';
+import { prepareEncounter } from '../../../application/campaign/play/prepareEncounter';
 import { saveScenes, sceneProblem } from '../../../application/campaign/play/saveScenes';
 import { type SceneCard, sceneCards } from '../../../application/campaign/play/sceneCards';
+import { placeEncounters, travel } from '../../../application/campaign/play/travel';
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import type { GmMode } from '../../../domain/campaign/tableSettings';
 import type { MonsterIndexEntry } from '../../../domain/rules/RuleProfile';
@@ -56,16 +47,6 @@ type Props = {
 
 /** What a scene's place is called on a map: the name the game master gave it, or else its position. */
 const mapNameOf = (card: SceneCard): string => card.place?.name || sceneLabel(card.number);
-
-/** The foes of these encounters of the place of a card, which the card's map draws. */
-const placeEncounters = (
-  card: LinkedCard,
-  encounters: SceneCard['encounters'],
-): EncounterToPrepare => ({
-  foeList: encounters.flatMap(({ foeList }) => foeList),
-  placeName: mapNameOf(card),
-  mapId: card.map.map.id,
-});
 
 /** The scenes of a campaign as cards: take the table to one, give it a map, or make one up. */
 export function PlayCampaign({
@@ -168,25 +149,13 @@ export function PlayCampaign({
 
   /** A blank map in the library under `name`, or null with the reason said. */
   const basicMap = async (name: string): Promise<string | null> => {
-    const full = await libraryFullMessage(library.shelf, maps);
-    if (full !== null) {
-      setMessage(full);
-      return null;
-    }
-    const id = crypto.randomUUID();
-    const made = await maps.create({ id, name, map: blankMap(BASIC_COLUMNS, BASIC_ROWS) });
+    const made = await addBlankMap(maps, library.shelf, name, BASIC_COLUMNS, BASIC_ROWS);
     if (!made.ok) {
-      setMessage(mapErrorMessage(made.error));
+      setMessage(made.message);
       return null;
     }
-    library.added({
-      id,
-      name,
-      width: BASIC_COLUMNS,
-      height: BASIC_ROWS,
-      updatedAt: made.value.updatedAt,
-    });
-    return id;
+    library.added(made.map);
+    return made.map.id;
   };
 
   /** Takes a map made for a task that then failed out of the library, so that none is left that nothing uses. */
@@ -218,20 +187,16 @@ export function PlayCampaign({
       focusAfter.current = playButtonId('bring', card.id);
       setBringing(card.id);
       setMessage('');
-      const arrived = await bringGroupToMap(board, campaignId, card.map.map.id);
-      const outcome = await noteScene(
-        dossiers,
+      const outcome = await travel(
+        { board, dossiers },
         campaignId,
-        card.id,
-        gmMode === 'ia'
-          ? await prepareOnArrival(
-              board,
-              campaignId,
-              arrived,
-              placeEncounters(card, card.encounters),
-              monsters,
-            )
-          : arrived,
+        {
+          sceneId: card.id,
+          mapId: card.map.map.id,
+          placeName: mapNameOf(card),
+          encounters: card.encounters,
+        },
+        { gmMode, monsters },
       );
       if (outcome.noted) setCurrent(card.id);
       setMessage(outcome.message);
@@ -248,7 +213,7 @@ export function PlayCampaign({
       const prepared = await prepareEncounter(
         board,
         campaignId,
-        placeEncounters(card, encounter),
+        placeEncounters({ mapId: card.map.map.id, placeName: mapNameOf(card) }, encounter),
         monsters,
       );
       setMessage(prepared.message);

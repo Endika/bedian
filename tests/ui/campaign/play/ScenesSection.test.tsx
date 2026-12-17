@@ -1,24 +1,26 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
-import type { BoardSummary, PlaceManyRequest } from '../../../src/application/board/BoardGateway';
-import { boardErrorMessage } from '../../../src/application/board/boardMessages';
-import { blankMap } from '../../../src/application/board/editor/blankMap';
-import { MAP_LIMIT, type MapRepository } from '../../../src/application/board/MapRepository';
-import { mapErrorMessage } from '../../../src/application/board/messages';
+import type {
+  BoardSummary,
+  PlaceManyRequest,
+} from '../../../../src/application/board/BoardGateway';
+import { boardErrorMessage } from '../../../../src/application/board/boardMessages';
+import { blankMap } from '../../../../src/application/board/editor/blankMap';
+import { MAP_LIMIT, type MapRepository } from '../../../../src/application/board/MapRepository';
+import { mapErrorMessage } from '../../../../src/application/board/messages';
 import type {
   CampaignWriter,
   GeneratedMap,
   MapDraftRequest,
   WriterResult,
-} from '../../../src/application/campaign/dossier/CampaignWriter';
-import { NO_DOSSIER_VERSION } from '../../../src/application/campaign/dossier/DossierRepository';
-import { dossierErrorMessage } from '../../../src/application/campaign/dossier/dossierMessages';
+} from '../../../../src/application/campaign/dossier/CampaignWriter';
+import { NO_DOSSIER_VERSION } from '../../../../src/application/campaign/dossier/DossierRepository';
+import { dossierErrorMessage } from '../../../../src/application/campaign/dossier/dossierMessages';
 import {
   MISSING_MAP_MESSAGE,
   RETRY_SAVE_LABEL,
-} from '../../../src/application/campaign/dossier/placeMapMessages';
-import { ENCOUNTER_NOT_HERE_MESSAGE } from '../../../src/application/campaign/play/encounterMessages';
+} from '../../../../src/application/campaign/dossier/placeMapMessages';
+import { ENCOUNTER_NOT_HERE_MESSAGE } from '../../../../src/application/campaign/play/encounterMessages';
 import {
   groupArrivedMessage,
   IMPROVISED_MADE_MESSAGE,
@@ -27,19 +29,19 @@ import {
   NO_GROUP_MESSAGE,
   NO_SCENES_MESSAGE,
   UNREADABLE_DOSSIER_MESSAGE,
-} from '../../../src/application/campaign/play/playMessages';
-import type { BoardToken } from '../../../src/domain/board/BoardToken';
-import type { Dossier } from '../../../src/domain/campaign/dossier/Dossier';
-import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
-import { mapOf } from '../../application/board/generated/generatedMapFixtures';
-import { makeDossier as fixture, id } from '../../domain/campaign/dossier/dossierFixtures';
-import { createFakeAuth } from '../../fakes/fakeAuth';
-import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
-import { createFakeCompendium } from '../../fakes/fakeCompendium';
-import { createFakeDossierStore } from '../../fakes/fakeDossiers';
-import { createFakeMapStore } from '../../fakes/fakeMaps';
-import { recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
+} from '../../../../src/application/campaign/play/playMessages';
+import type { BoardToken } from '../../../../src/domain/board/BoardToken';
+import type { Dossier } from '../../../../src/domain/campaign/dossier/Dossier';
+import { DEFAULT_TABLE_SETTINGS } from '../../../../src/domain/campaign/tableSettings';
+import { mapOf } from '../../../application/board/generated/generatedMapFixtures';
+import { makeDossier as fixture, id } from '../../../domain/campaign/dossier/dossierFixtures';
+import { createFakeAuth } from '../../../fakes/fakeAuth';
+import { createFakeCampaignStore } from '../../../fakes/fakeCampaigns';
+import { createFakeCompendium } from '../../../fakes/fakeCompendium';
+import { createFakeDossierStore } from '../../../fakes/fakeDossiers';
+import { createFakeMapStore } from '../../../fakes/fakeMaps';
+import { recordingContext } from '../../maps/fakeContext';
+import { renderApp } from '../../renderApp';
 
 beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(recordingContext() as never);
@@ -147,7 +149,7 @@ function stubBoard(
 
 type Stub = ReturnType<typeof stubBoard>;
 
-const pathOf = (campaignId: string) => `/bedian/campanas/${campaignId}/jugar`;
+const pathOf = (campaignId: string) => `/bedian/campanas/${campaignId}`;
 
 async function open(
   seated: Seat,
@@ -167,6 +169,7 @@ async function open(
   return board;
 }
 
+const section = async () => within(await screen.findByRole('region', { name: 'Escenas y mapas' }));
 const card = (title: string) =>
   screen.getByRole('heading', { level: 2, name: new RegExp(title) }).closest('li') as HTMLElement;
 const cards = async () => {
@@ -180,12 +183,6 @@ const savedDossier = async (seated: Seat) => {
 };
 
 describe('access', () => {
-  test('without accounts only the closed tavern message shows', async () => {
-    renderApp(pathOf('x'), { features: { accounts: false } });
-    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Jugar');
-    expect(screen.getByText(UNCONFIGURED_MESSAGE)).toBeTruthy();
-  });
-
   test('signed out, it points at the sign in', async () => {
     renderApp(pathOf('x'));
     expect((await screen.findByRole('link', { name: 'entra primero' })).getAttribute('href')).toBe(
@@ -202,7 +199,7 @@ describe('access', () => {
     expect((await screen.findByRole('status')).textContent).toBe('Abriendo la campaña…');
   });
 
-  test('a player is told it is for the game master', async () => {
+  test('a player has no scenes to manage', async () => {
     const seated = await seat();
     seated.store.addPlayer(seated.campaignId, 'user-ben@example.com');
     renderApp(pathOf(seated.campaignId), {
@@ -210,13 +207,8 @@ describe('access', () => {
       campaigns: seated.store.as('user-ben@example.com'),
       dossiers: seated.dossierStore.as('user-ben@example.com'),
     });
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      dossierErrorMessage('forbidden'),
-    );
-    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Volver a la campaña' }).getAttribute('href')).toBe(
-      `/bedian/campanas/${seated.campaignId}`,
-    );
+    await screen.findByRole('link', { name: 'Volver a la mesa' });
+    expect(screen.queryByRole('region', { name: 'Escenas y mapas' })).toBeNull();
   });
 
   test('a campaign the person does not sit at says so, with no retry', async () => {
@@ -246,10 +238,11 @@ describe('access', () => {
       campaigns: seated.campaigns,
       dossiers: failing.as(USER),
     });
-    expect((await screen.findByRole('alert')).textContent).toContain(
+    const scenes = await section();
+    expect((await scenes.findByRole('alert')).textContent).toContain(
       dossierErrorMessage('network'),
     );
-    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    expect(scenes.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
   });
 
   test('a failed read of the campaign says so and tries again', async () => {
@@ -264,10 +257,37 @@ describe('access', () => {
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
   });
 
+  test('a person who stopped running the campaign meanwhile is told it is not theirs, with no retry', async () => {
+    const seated = await seat();
+    let asked = 0;
+    renderApp(pathOf(seated.campaignId), {
+      auth: seated.auth,
+      campaigns: {
+        ...seated.campaigns,
+        listMine: async () => {
+          asked += 1;
+          const mine = await seated.campaigns.listMine();
+          if (!mine.ok || asked === 1) return mine;
+          return {
+            ok: true as const,
+            value: mine.value.map((summary) =>
+              summary.id === seated.campaignId ? { ...summary, role: 'player' as const } : summary,
+            ),
+          };
+        },
+      },
+    });
+    const scenes = await section();
+    expect((await scenes.findByRole('alert')).textContent).toContain(
+      dossierErrorMessage('forbidden'),
+    );
+    expect(scenes.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+  });
+
   test('a campaign with no dossier sends the person to write one', async () => {
     const seated = await seat();
     await open(seated, {}, null);
-    expect((await screen.findByRole('alert')).textContent).toContain(NO_DOSSIER_MESSAGE);
+    expect(await (await section()).findByText(NO_DOSSIER_MESSAGE)).toBeTruthy();
   });
 
   test('a dossier that cannot be read is told so', async () => {
@@ -275,7 +295,9 @@ describe('access', () => {
     await seated.dossiers.save(seated.campaignId, makeDossier(), NO_DOSSIER_VERSION);
     seated.dossierStore.corrupt(seated.campaignId, { junk: 1 });
     await open(seated, {}, null);
-    expect((await screen.findByRole('alert')).textContent).toContain(UNREADABLE_DOSSIER_MESSAGE);
+    expect((await (await section()).findByRole('alert')).textContent).toContain(
+      UNREADABLE_DOSSIER_MESSAGE,
+    );
   });
 });
 
@@ -369,15 +391,12 @@ describe('the scenes', () => {
     expect(await screen.findByText(mapErrorMessage('network'))).toBeTruthy();
   });
 
-  test('link to the table and back to the campaign', async () => {
+  test('the campaign page leads back to the table', async () => {
     const seated = await seat();
     await open(seated);
     await cards();
-    expect(screen.getByRole('link', { name: 'Ir a la mesa' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Volver a la mesa' }).getAttribute('href')).toBe(
       `/bedian/campanas/${seated.campaignId}/mesa`,
-    );
-    expect(screen.getByRole('link', { name: 'Volver a la campaña' }).getAttribute('href')).toBe(
-      `/bedian/campanas/${seated.campaignId}`,
     );
   });
 });
@@ -797,7 +816,7 @@ describe('giving a scene a map', () => {
     generate('La cripta');
     await waitFor(() => expect(pending).toHaveLength(1));
     await answer(pending[0] as Pending, { ok: false, error: 'unavailable' } as never);
-    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(await (await section()).findByRole('alert')).toBeTruthy();
     expect(
       (
         within(card('La cripta')).getByRole('button', {

@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, describe, expect, test } from 'vitest';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
 import type { CampaignAccess } from '../../../src/application/campaign/CampaignAccess';
+import { QUICK_GAME_LEAD } from '../../../src/application/campaign/summary';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { renderApp } from '../renderApp';
@@ -62,31 +63,31 @@ describe('the list', () => {
     await screen.findByRole('link', { name: 'La mina' });
     const items = [...document.querySelectorAll('.campaign-list > li')] as HTMLElement[];
     expect(items.map((item) => item.textContent)).toStrictEqual([
-      'Mesa de pruebasDiriges · 1 persona',
+      `Partida rápida${QUICK_GAME_LEAD}Diriges · 1 persona`,
       'Lost MineJuegas · 3 personas',
       'La minaDiriges · 1 persona',
     ]);
     const hrefs = items.map((item) => within(item).getByRole('link').getAttribute('href'));
-    expect(hrefs).toStrictEqual(['/bedian/mesa', `/bedian/campanas/${joined}`, hrefs[2]]);
-    expect(hrefs[2]).toMatch(/^\/bedian\/campanas\/[0-9a-f-]+$/);
+    expect(hrefs).toStrictEqual(['/bedian/mesa', `/bedian/campanas/${joined}/mesa`, hrefs[2]]);
+    expect(hrefs[2]).toMatch(/^\/bedian\/campanas\/[0-9a-f-]+\/mesa$/);
   });
 
-  test('always points at the test table, even before one has been made', async () => {
+  test('lists the quick game first even before one has been made', async () => {
     const { auth, campaigns } = await seat();
     renderApp(PATH, { auth, campaigns });
     await screen.findByRole('heading', { level: 2, name: 'Nueva campaña' });
-    const link = screen.getByRole('link', { name: 'Mesa de pruebas' });
+    const link = await screen.findByRole('link', { name: 'Partida rápida' });
     expect(link.getAttribute('href')).toBe('/bedian/mesa');
-    expect(link.closest('p')?.textContent).toMatch(/sin tocar ninguna campaña/);
+    expect(link.closest('li')?.textContent).toBe(`Partida rápida${QUICK_GAME_LEAD}`);
+    expect(document.querySelector('.campaign-list > li:first-child')?.contains(link)).toBe(true);
   });
 
   test('a person with no campaigns sees the form and an empty shelf', async () => {
     const { auth, campaigns } = await seat();
     renderApp(PATH, { auth, campaigns });
     await screen.findByRole('heading', { level: 2, name: 'Nueva campaña' });
-    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
-    expect(screen.getByText('Tu estantería está vacía: crea tu primera campaña.')).toBeTruthy();
-    expect(document.querySelector('.campaign-list')).toBeNull();
+    expect(await screen.findByText('Aún no tienes campañas: crea la primera.')).toBeTruthy();
+    expect(document.querySelectorAll('.campaign-list > li')).toHaveLength(1);
   });
 
   test('says it is loading', async () => {
@@ -129,7 +130,7 @@ describe('the new campaign form', () => {
     renderApp(PATH, { auth, campaigns });
     await screen.findByRole('button', { name: 'Crear campaña' });
     submit('  La mina perdida ');
-    expect(await screen.findByRole('heading', { level: 1, name: 'La mina perdida' })).toBeTruthy();
+    expect(await screen.findByText('La mina perdida. Diriges esta campaña.')).toBeTruthy();
     expect(location.pathname).toMatch(/^\/bedian\/campanas\/[0-9a-f-]+$/);
   });
 
@@ -162,7 +163,7 @@ describe('the new campaign form', () => {
     fireEvent.click(create());
     await screen.findByText(/pergamino en blanco/);
     submit('Ya tengo título');
-    await screen.findByRole('heading', { level: 1, name: 'Ya tengo título' });
+    await screen.findByText('Ya tengo título. Diriges esta campaña.');
   });
 
   test('at the limit it says so clearly and keeps the title', async () => {
