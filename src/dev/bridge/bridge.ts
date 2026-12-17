@@ -145,6 +145,7 @@ export async function startBridge(deps: BridgeDeps): Promise<{
       ).auth,
     allowedOrigin: DEV_ORIGINS[0] as string,
     leaseSeconds: BRIDGE_LEASE_SECONDS,
+    modelConfigured: true,
   });
   const server = await listenLocal({
     host: LOOPBACK,

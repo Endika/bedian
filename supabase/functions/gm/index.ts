@@ -79,6 +79,8 @@ const bedrock = <T>(
   }
 };
 
+let modelConfigured = true;
+
 const bedrockGameMaster = () =>
   bedrock(
     (settings) =>
@@ -92,7 +94,10 @@ const bedrockGameMaster = () =>
         fetch,
         () => new Date(),
       ),
-    (reason) => createUnavailableGameMaster(log, reason),
+    (reason) => {
+      modelConfigured = false;
+      return createUnavailableGameMaster(log, reason);
+    },
   );
 
 const bedrockTextModel = () =>
@@ -114,10 +119,12 @@ const bedrockTextModel = () =>
 const profiles = createSrdRuleProfiles(createSrdProfileSource());
 const ambientScripts = await loadAmbientScripts();
 
+const gameMaster = bedrockGameMaster();
+
 Deno.serve(
   composeGm({
     admin,
-    gm: bedrockGameMaster(),
+    gm: gameMaster,
     text: bedrockTextModel(),
     creatures: createSrdCreatureSource(),
     profiles,
@@ -133,5 +140,6 @@ Deno.serve(
       }).auth,
     allowedOrigin: env.allowedOrigin,
     leaseSeconds: LEASE_SECONDS,
+    modelConfigured,
   }),
 );

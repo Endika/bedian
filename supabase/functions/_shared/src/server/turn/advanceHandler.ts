@@ -44,6 +44,8 @@ export type AdvanceDeps<Tool extends { name: string }> = {
   clock: Clock;
   /** How long a step belongs to whoever claimed it before it counts as lost. */
   leaseSeconds: number;
+  /** Whether a model is wired: without one every step would fail the same way, so none is tried. */
+  modelConfigured: boolean;
   /** Called with a short fixed code, never with text from a person or a model. */
   log(code: string): void;
 };
@@ -134,6 +136,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
   }
 
   async function attempt(campaignId: string, claim: TurnClaim): Promise<Outcome> {
+    if (!deps.modelConfigured) return { ok: false, error: 'not_configured' };
     try {
       return await playStep(campaignId, claim);
     } catch {

@@ -183,6 +183,7 @@ function setup(options: { profile?: string; steps: GameMasterResult[]; ledgerFai
     authApiFor: () => ({ getUser: async () => ({ data: { user: { id: USER } }, error: null }) }),
     allowedOrigin: 'https://app.example',
     leaseSeconds: 150,
+    modelConfigured: true,
   });
   const play = async () => {
     const before = Date.now();

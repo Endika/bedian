@@ -56,6 +56,7 @@ type Options = {
   steps: GameMasterResult[];
   role?: string | null;
   after?: unknown;
+  modelConfigured?: boolean;
 };
 
 function setup(options: Options) {
@@ -159,6 +160,7 @@ function setup(options: Options) {
     }),
     allowedOrigin: 'https://app.example',
     leaseSeconds: 150,
+    modelConfigured: options.modelConfigured ?? true,
   });
   const advance = () =>
     handle(
@@ -244,6 +246,20 @@ describe('the advance action through the composition', () => {
           body: { token_id: TOKEN, name: 'Aldara', text: 'Cuidado.' },
         },
       ],
+    });
+  });
+
+  test('fails the step as not configured, for good, when no model is wired', async () => {
+    const { advance, rpcs } = setup({
+      claim: gmClaim,
+      steps: [],
+      modelConfigured: false,
+      after: { phase: 'players', gm_step: null },
+    });
+    expect(await (await advance()).json()).toStrictEqual({ ran: 'gm', next: 'idle' });
+    expect(rpcs.find((call) => call.fn === 'fail_turn_step')?.args).toMatchObject({
+      p_error: 'not_configured',
+      p_retryable: false,
     });
   });
 

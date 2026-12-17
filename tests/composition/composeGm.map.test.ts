@@ -68,6 +68,7 @@ function setup(
     }),
     allowedOrigin: 'https://app.example',
     leaseSeconds: 150,
+    modelConfigured: true,
   };
   const handle = composeGm(deps);
   const post = (body: unknown) =>
