@@ -108,6 +108,7 @@ describe('claim', () => {
     ['a game master step without its limit', { data: { ...gmClaim, answering_upto: '17' } }],
     ['a companion step without its seat', { data: { ...companionClaim, seat_id: 'x' } }],
     ['a step that is neither', { data: { ...gmClaim, step: 'other' } }],
+    ['a step that is neither, with a seat', { data: { ...companionClaim, step: 'other' } }],
   ])('refuses %s', async (_name, reply) => {
     await expect(
       createServerTurnStore(fakeApi({ claim_turn_step: reply }).api).claim(CAMPAIGN, 150),
@@ -130,7 +131,7 @@ describe('finish', () => {
     expect(await createServerTurnStore(api).finish(CAMPAIGN, LEASE, events, null)).toStrictEqual({
       phase: 'companions',
       gmStep: null,
-      retryAt: null,
+      retryAt: 0,
       busy: false,
     });
     expect(calls).toStrictEqual([
@@ -188,6 +189,16 @@ describe('finish', () => {
     await expect(createServerTurnStore(odd).finish(CAMPAIGN, LEASE, [], null)).rejects.toThrow(
       /turn lookup failed/,
     );
+    const array = fakeApi({
+      finish_turn_step: { data: Object.assign(['x'], { phase: 'gm' }) },
+    }).api;
+    await expect(createServerTurnStore(array).finish(CAMPAIGN, LEASE, [], null)).rejects.toThrow(
+      /turn lookup failed/,
+    );
+    const numeric = fakeApi({ finish_turn_step: { data: { phase: 5 } } }).api;
+    await expect(createServerTurnStore(numeric).finish(CAMPAIGN, LEASE, [], null)).rejects.toThrow(
+      /turn lookup failed/,
+    );
     const text = fakeApi({ finish_turn_step: { data: 'x' } }).api;
     await expect(createServerTurnStore(text).finish(CAMPAIGN, LEASE, [], null)).rejects.toThrow(
       /turn lookup failed/,
@@ -240,7 +251,7 @@ describe('fail', () => {
       {
         phase: 'players',
         gmStep: null,
-        retryAt: null,
+        retryAt: 0,
         busy: false,
       },
     );
@@ -266,7 +277,7 @@ describe('position', () => {
     expect(await createServerTurnStore(api).position(CAMPAIGN)).toStrictEqual({
       phase: 'companions',
       gmStep: null,
-      retryAt: null,
+      retryAt: 0,
       busy: true,
     });
     expect(calls).toStrictEqual([

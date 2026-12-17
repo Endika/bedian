@@ -32,6 +32,7 @@ const person = (seq: number, kind: string, body: unknown, user: string | null = 
 type Options = {
   events?: Row[];
   eventsError?: boolean;
+  eventsNull?: boolean;
   profiles?: { id: string; display_name: string }[];
   profilesError?: boolean;
   seats?: { seat_id: string; characters: { data: unknown } }[];
@@ -58,9 +59,9 @@ function fakeApi(options: Options = {}) {
                         order: [c4, o],
                         count,
                       });
-                      return options.eventsError
-                        ? { data: null, error: { code: 'x' } }
-                        : { data: [...(options.events ?? [])].reverse(), error: null };
+                      const data = [...(options.events ?? [])].reverse();
+                      if (options.eventsNull) return { data: null, error: null };
+                      return { data, error: options.eventsError ? { code: 'x' } : null };
                     },
                   }),
                 }),
@@ -174,6 +175,24 @@ describe('the lines of a step', () => {
     ).toStrictEqual([{ author: GM_AUTHOR, text: 'tira 1d20 (Sigilo): 9' }]);
   });
 
+  test('names the author of a roll as the person or the companion it belongs to', async () => {
+    const roll = { spec: '1d4', purpose: 'Sigilo', sealed: false, total: 2 };
+    const { api } = fakeApi({
+      profiles: [{ id: ANA, display_name: 'Ana' }],
+      seats: [{ seat_id: SEAT, characters: { data: { name: 'Bran' } } }],
+      events: [
+        person(1, 'roll', roll),
+        { ...person(2, 'roll', roll, null), actor_kind: 'companion', actor_seat_id: SEAT },
+      ],
+    });
+    expect(
+      await createServerRoundLog(api).recent({ campaignId: CAMPAIGN, upTo: null, withGm: false }),
+    ).toStrictEqual([
+      { author: 'Ana', text: 'tira 1d4 (Sigilo): 2' },
+      { author: 'Bran', text: 'tira 1d4 (Sigilo): 2' },
+    ]);
+  });
+
   test('uses a neutral name for a person or a companion it cannot name', async () => {
     const { api } = fakeApi({
       events: [
@@ -243,6 +262,9 @@ describe('the lines of a step', () => {
 
   test.each([
     ['a body that is no object', person(1, 'message', 'x')],
+    ['a body that is null', person(1, 'message', null)],
+    ['a reveal that looks like a voice', person(1, 'roll_revealed', { text: 'a', name: 'b' })],
+    ['a reveal that looks like a roll', person(1, 'roll_revealed', { spec: '1d4', purpose: '' })],
     ['a message without text', person(1, 'message', { style: 'action' })],
     ['a narration without text', person(1, 'narration', {})],
     ['a speech without text', person(1, 'speech', { name: 'Bran' })],
@@ -265,6 +287,7 @@ describe('the lines of a step', () => {
         withGm: false,
       });
     await expect(log({ eventsError: true })).rejects.toThrow(/round lookup failed/);
+    await expect(log({ eventsNull: true })).rejects.toThrow(/round lookup failed/);
     await expect(
       log({ events: [person(1, 'message', { style: 'action', text: 'a' })], profilesError: true }),
     ).rejects.toThrow(/round lookup failed/);
