@@ -49,3 +49,19 @@ export function chooseBoard(
   if (!isGm) return active?.id ?? null;
   return boards.find((board) => board.id === remembered)?.id ?? (active ?? boards[0])?.id ?? null;
 }
+
+/**
+ * The board the game master should move to when the list of boards is read again, or null to stay.
+ * When the group moved to another board and the game master was looking at the one it left, they go
+ * with the group; whoever was looking at some other board stays there.
+ */
+export function boardToFollow(
+  before: readonly BoardSummary[],
+  after: readonly BoardSummary[],
+  picked: string | null,
+): string | null {
+  const left = before.find((board) => board.active)?.id;
+  const now = after.find((board) => board.active)?.id;
+  if (now === undefined || left === now) return null;
+  return chooseBoard(before, picked, true) === left ? now : null;
+}
