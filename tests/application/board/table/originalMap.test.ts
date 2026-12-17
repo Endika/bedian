@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import {
   findOriginal,
   pendingForOriginal,
@@ -33,6 +33,13 @@ describe('findOriginal', () => {
     expect(await findOriginal(maps, null, openMap(8, 8))).toBeNull();
     expect(await findOriginal(maps, undefined, openMap(8, 8))).toBeNull();
     expect(await findOriginal(maps, '', openMap(8, 8))).toBeNull();
+  });
+
+  test('does not ask the library at all for a board that came from no map', async () => {
+    const maps = await library();
+    const get = vi.spyOn(maps, 'get');
+    for (const none of [null, undefined, '']) await findOriginal(maps, none, openMap(8, 8));
+    expect(get).not.toHaveBeenCalled();
   });
 
   test('is none when the map is no longer in the library', async () => {

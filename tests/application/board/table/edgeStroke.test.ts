@@ -72,4 +72,25 @@ describe('extendStroke', () => {
     const back = extendStroke(out, at(1, 3.5), layout);
     expect(back.run).toStrictEqual([down(1, 3), down(1, 4), down(1, 5)]);
   });
+
+  test('a move too short to pick an axis keeps the edge the press took, whatever lies along the move', () => {
+    const start = startStroke(at(2, 3.2), layout);
+    const moved = extendStroke(start, at(2.3, 3.2), layout);
+    expect(moved.axis).toBeNull();
+    expect(moved.run).toStrictEqual([down(2, 3)]);
+  });
+
+  test('once the axis is set, a diagonal drag stays on it', () => {
+    const locked = extendStroke(startStroke(at(1, 3.5), layout), at(1, 4.5), layout);
+    const moved = extendStroke(locked, at(4, 6.5), layout);
+    expect(moved.axis).toBe('vertical');
+    expect(moved.run.every(({ axis }) => axis === 'vertical')).toBe(true);
+    expect(moved.run).toStrictEqual([
+      down(1, 3),
+      { axis: 'vertical', index: 37 },
+      { axis: 'vertical', index: 47 },
+      { axis: 'vertical', index: 48 },
+      { axis: 'vertical', index: 58 },
+    ]);
+  });
 });
