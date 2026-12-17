@@ -168,6 +168,8 @@ export type GridMap = {
   grid: { cellPx: number; offsetX: number; offsetY: number };
   /** Whether the table draws the grid of the map over its picture; a map with no picture always shows it. */
   gridShown: boolean;
+  /** Whether the table draws the walls and windows of the map over its picture; doors are always drawn, and nothing in the rules changes. */
+  wallsShown: boolean;
   edges: MapEdges;
   /** One per cell, by `y * width + x`. */
   terrain: readonly Terrain[];

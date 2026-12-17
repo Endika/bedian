@@ -706,3 +706,58 @@ describe('the grid of the map being hidden', () => {
     expect(migrateMapData({ gridShown: false }, 3)).toBeNull();
   });
 });
+
+describe('the walls of the map being hidden', () => {
+  const hidden = (): GridMap => simpleMap({ wallsShown: false });
+
+  test('are left out of the data while the walls are shown, so that a client from before it reads the map', () => {
+    expect(dataOf(simpleMap())).not.toHaveProperty('wallsShown');
+    expect(dataOf(hidden())).toHaveProperty('wallsShown', false);
+    expect(dataOf(hidden())).not.toHaveProperty('gridShown');
+    expect(dataOf(simpleMap({ gridShown: false }))).not.toHaveProperty('wallsShown');
+  });
+
+  test('do not change the version the map is written with', () => {
+    expect(toColumns(hidden()).schemaVersion).toBe(toColumns(simpleMap()).schemaVersion);
+    expect(toColumns({ ...paintedMap(), wallsShown: false }).schemaVersion).toBe(
+      MAP_SCHEMA_VERSION,
+    );
+  });
+
+  test('round trip, with and without a material, and apart from the grid', () => {
+    expect(fromRecord(record(hidden()))?.map).toMatchObject({ wallsShown: false, gridShown: true });
+    expect(fromRecord(record({ ...paintedMap(), wallsShown: false }))?.map.wallsShown).toBe(false);
+    expect(fromRecord(record(simpleMap({ gridShown: false })))?.map).toMatchObject({
+      wallsShown: true,
+      gridShown: false,
+    });
+    expect(fromRecord(record(simpleMap()))?.map.wallsShown).toBe(true);
+  });
+
+  test('read as shown the data of every version that has no such field', () => {
+    const { ambience: _ambience, ambientLight: _ambientLight, ...first } = dataOf(simpleMap());
+    const { ambientLight: _light, ...second } = dataOf(simpleMap());
+    expect(migrateMapData(first, 1)?.wallsShown).toBe(true);
+    expect(migrateMapData(second, 2)?.wallsShown).toBe(true);
+    expect(migrateMapData(dataOf(simpleMap()), 3)?.wallsShown).toBe(true);
+    expect(migrateMapData(dataOf(paintedMap()), 4)?.wallsShown).toBe(true);
+  });
+
+  test('are read from versions 1 and 2 too, as any version may carry them', () => {
+    const { ambience: _ambience, ambientLight: _ambientLight, ...first } = dataOf(hidden());
+    const { ambientLight: _light, ...second } = dataOf(hidden());
+    expect(migrateMapData(first, 1)?.wallsShown).toBe(false);
+    expect(migrateMapData(second, 2)?.wallsShown).toBe(false);
+  });
+
+  test('are read when written as true, which a later writer may do', () => {
+    expect(migrateMapData({ ...dataOf(simpleMap()), wallsShown: true }, 3)?.wallsShown).toBe(true);
+  });
+
+  test('are refused when not a boolean, or when the rest is not a map', () => {
+    expect(migrateMapData({ ...dataOf(simpleMap()), wallsShown: 'no' }, 3)).toBeNull();
+    expect(migrateMapData({ ...dataOf(simpleMap()), wallsShown: null }, 3)).toBeNull();
+    expect(migrateMapData({ wallsShown: false }, 3)).toBeNull();
+    expect(migrateMapData('map', 3)).toBeNull();
+  });
+});

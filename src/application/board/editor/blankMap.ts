@@ -11,6 +11,7 @@ export function blankMap(width: number, height: number): GridMap {
     cellFeet: CELL_FEET,
     grid: { cellPx: DEFAULT_CELL_PX, offsetX: 0, offsetY: 0 },
     gridShown: true,
+    wallsShown: true,
     edges: emptyEdges(width, height),
     terrain: Array.from({ length: width * height }, () => 'normal'),
     floor: Array.from({ length: width * height }, () => null),

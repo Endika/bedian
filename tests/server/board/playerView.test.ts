@@ -68,6 +68,11 @@ describe('projectMapForPlayers', () => {
     expect(projectMapForPlayers(openMap(5, 5)).gridShown).toBe(true);
   });
 
+  test('whether the walls are shown is as the map has it', () => {
+    expect(projectMapForPlayers({ ...openMap(5, 5), wallsShown: false }).wallsShown).toBe(false);
+    expect(projectMapForPlayers(openMap(5, 5)).wallsShown).toBe(true);
+  });
+
   test('the zones of every kind are left out', () => {
     const zone = { id: 'z', name: 'Z', dc: null, skillId: null, cells: [1] };
     const map = {

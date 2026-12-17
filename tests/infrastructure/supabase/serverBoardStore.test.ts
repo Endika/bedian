@@ -203,6 +203,19 @@ describe('load', () => {
     expect((await createServerBoardStore(loaded().api).load(BOARD))?.map.gridShown).toBe(true);
   });
 
+  test('reads whether the walls of the map are shown, which they are when the data says nothing', async () => {
+    const hidden = { ...secretMap, wallsShown: false };
+    const { api } = fakeApi({
+      board: {
+        data: { ...ROW, board_secrets: { data: JSON.parse(JSON.stringify(packMap(hidden))) } },
+        error: null,
+      },
+      tokens: { data: [], error: null },
+    });
+    expect((await createServerBoardStore(api).load(BOARD))?.map.wallsShown).toBe(false);
+    expect((await createServerBoardStore(loaded().api).load(BOARD))?.map.wallsShown).toBe(true);
+  });
+
   test('puts the background of the board on the map', async () => {
     const { api } = fakeApi({
       board: { data: { ...ROW, background_asset_id: 'asset1' }, error: null },
@@ -891,6 +904,21 @@ describe('create', () => {
     });
     await createServerBoardCreator(api).create(newBoard());
     expect(calls[1]?.[2]).not.toHaveProperty('p_snapshot.gridShown');
+  });
+
+  test('sends the maps with the walls hidden when the whole map hides them', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: { id: BOARD, version: 1 }, error: null } });
+    const hidden = { ...newBoard(), whole: { ...secretMap, wallsShown: false } };
+    await createServerBoardCreator(api).create({
+      ...hidden,
+      shown: { ...hidden.shown, wallsShown: false },
+    });
+    expect(calls[0]?.[2]).toMatchObject({
+      p_snapshot: { wallsShown: false },
+      p_secret: { wallsShown: false },
+    });
+    await createServerBoardCreator(api).create(newBoard());
+    expect(calls[1]?.[2]).not.toHaveProperty('p_snapshot.wallsShown');
   });
 
   test('sends no background when the map has none', async () => {

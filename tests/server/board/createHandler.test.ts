@@ -162,6 +162,21 @@ describe('making a board from a map', () => {
     expect(boards.made[0]?.shown.gridShown).toBe(true);
   });
 
+  test('both copies of the map keep hiding the walls of the map', async () => {
+    const { boards, library, create } = setup();
+    library.add('gm', MAP, { ...libraryMap(), wallsShown: false });
+    await create('gm');
+    expect(boards.made[0]?.whole.wallsShown).toBe(false);
+    expect(boards.made[0]?.shown.wallsShown).toBe(false);
+  });
+
+  test('both copies of a map that shows its walls show them', async () => {
+    const { boards, create } = setup();
+    await create('gm');
+    expect(boards.made[0]?.whole.wallsShown).toBe(true);
+    expect(boards.made[0]?.shown.wallsShown).toBe(true);
+  });
+
   test('the whole map keeps its secrets and the lights of its tokens, but holds no token itself', async () => {
     const { boards, create } = setup();
     await create('gm');

@@ -52,6 +52,7 @@ describe('blankMap', () => {
     expect(() => assertGridMap(map)).not.toThrow();
     expect(map.fog).toBe(true);
     expect(map.gridShown).toBe(true);
+    expect(map.wallsShown).toBe(true);
     expect(map.background).toBeNull();
     expect(map.edges.horizontal).toHaveLength(horizontalCount(7, 9));
     expect(map.edges.vertical).toHaveLength(verticalCount(7, 9));
