@@ -14,6 +14,7 @@ import type { CharacterRepository } from '../application/character/CharacterRepo
 import type { DiceGateway } from '../application/dice/DiceGateway';
 import type { GameLogGateway } from '../application/gamelog/GameLogGateway';
 import type { TableEvents } from '../application/table/TableEvents';
+import type { TurnGateway } from '../application/table/TurnGateway';
 
 function noop(): void {}
 
@@ -193,4 +194,13 @@ export function createUnconfiguredAssets(): AssetGateway {
 
 export function createUnconfiguredTableEvents(): TableEvents {
   return { watch: () => noop };
+}
+
+export function createUnconfiguredTurn(): TurnGateway {
+  return {
+    read: async () => UNAVAILABLE,
+    advance: async () => UNAVAILABLE,
+    endGmAnswer: async () => UNAVAILABLE,
+    retry: async () => UNAVAILABLE,
+  };
 }

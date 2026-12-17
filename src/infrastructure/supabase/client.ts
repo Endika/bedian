@@ -14,6 +14,7 @@ import type { SupabaseGmApi } from './supabaseGm';
 import type { SupabaseMapsApi } from './supabaseMaps';
 import type { SupabaseSeatsApi } from './supabaseSeats';
 import type { SupabaseTableApi } from './supabaseTableEvents';
+import type { SupabaseTurnApi } from './supabaseTurn';
 
 export function createSupabaseApis(
   url: string,
@@ -34,6 +35,7 @@ export function createSupabaseApis(
   companions: SupabaseCompanionApi;
   assets: SupabaseAssetsApi;
   tableEvents: SupabaseTableApi;
+  turn: SupabaseTurnApi;
   /** The JWT of the person signed in, or null. */
   accessToken(): Promise<string | null>;
 } {
@@ -93,6 +95,11 @@ export function createSupabaseApis(
     assets: {
       functions: { invoke: (name, options) => client.functions.invoke(name, options) },
       rpc: (fn) => client.rpc(fn),
+    },
+    turn: {
+      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
+      rpc: client.rpc.bind(client) as unknown as SupabaseTurnApi['rpc'],
+      from: client.from.bind(client) as unknown as SupabaseTurnApi['from'],
     },
     tableEvents: {
       channel: (topic, options) =>

@@ -8,7 +8,9 @@ import {
 } from '../../application/ai/copilotMessages';
 import type { Proposal } from '../../application/ai/proposals';
 import { describeCall, describeReport, speakerOf } from '../../application/ai/proposalText';
+import { askEvery, isNoticeOf } from '../../application/table/noticeRules';
 import { MAX_INPUT_LENGTH } from '../../domain/campaign/proposal/proposalRequest';
+import { useLiveRefresh } from '../board/useLiveRefresh';
 import { useRefreshWhileVisible } from '../board/useRefreshWhileVisible';
 import { useServices } from '../services/ServicesProvider';
 import './copilot.css';
@@ -53,7 +55,8 @@ export function CopilotPanel({ campaignId }: Props) {
   useEffect(() => {
     load();
   }, [load]);
-  useRefreshWhileVisible(load, REFRESH_MS);
+  const link = useLiveRefresh(campaignId, isNoticeOf('turn'), load);
+  useRefreshWhileVisible(load, askEvery(link, REFRESH_MS));
 
   // A new proposal starts from its own text; the same one keeps what the gm has typed.
   const proposalId = proposal?.id ?? null;

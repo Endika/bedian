@@ -12,6 +12,7 @@ import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { createFakeGameLog } from '../../fakes/fakeGameLog';
 import { createFakeSeatStore } from '../../fakes/fakeSeats';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
+import { createFakeTurn, turnState } from '../../fakes/fakeTurn';
 import { isLocked } from '../dice/fixtures';
 import { renderApp } from '../renderApp';
 
@@ -48,6 +49,33 @@ function reduceMotion() {
     vi.fn(() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} })),
   );
 }
+
+describe('the round', () => {
+  const NOTE = 'Se tendrá en cuenta en la próxima respuesta del máster';
+
+  test('is on a banner above the chat, with the note for the chat once it is past the players', async () => {
+    const { auth, campaigns } = await seat();
+    const turn = createFakeTurn(turnState({ phase: 'gm', gmStep: 'ai', openedBy: 'other' }));
+    renderApp('/bedian/mesa', { auth, campaigns, turn });
+    expect(await screen.findByText('El máster está pensando…')).toBeTruthy();
+    expect(screen.getByText(NOTE)).toBeTruthy();
+  });
+
+  test('asks the players what they do when it is their turn, and the chat has no note', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns });
+    expect(await screen.findByText('Os toca: ¿qué hacéis?')).toBeTruthy();
+    expect(screen.queryByText(NOTE)).toBeNull();
+  });
+
+  test('is told to the game master of a table run by a person, who can say they have answered', async () => {
+    const { auth, campaigns } = await seat();
+    const turn = createFakeTurn(turnState({ phase: 'gm', gmStep: 'person', round: 2 }));
+    renderApp('/bedian/mesa', { auth, campaigns, turn });
+    fireEvent.click(await screen.findByRole('button', { name: 'He terminado de responder' }));
+    await waitFor(() => expect(turn.calls).toContain('end:2'));
+  });
+});
 
 describe('access', () => {
   test('without accounts configured only the closed tavern message shows', async () => {
@@ -114,9 +142,9 @@ describe('the sandbox', () => {
     expect(dice.querySelector('summary')?.textContent).toBe('Dados y tiradas');
     await waitFor(() => expect(dice.open).toBe(false));
     expect(dice.previousElementSibling?.classList.contains('chat-panel')).toBe(true);
-    expect(
-      dice.previousElementSibling?.previousElementSibling?.classList.contains('table-board-area'),
-    ).toBe(true);
+    const banner = dice.previousElementSibling?.previousElementSibling;
+    expect(banner?.classList.contains('turn-banner')).toBe(true);
+    expect(banner?.previousElementSibling?.classList.contains('table-board-area')).toBe(true);
   });
 
   test('does not touch the page if it was left before the campaign came', async () => {

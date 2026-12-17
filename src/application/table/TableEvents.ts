@@ -11,7 +11,9 @@ export type TableNotice =
   | { kind: 'seats' }
   | { kind: 'narrations' }
   /** A line was added to the record of the table: chat, speech. */
-  | { kind: 'events' };
+  | { kind: 'events' }
+  /** The round of the table moved: who it waits for changed. */
+  | { kind: 'turn' };
 
 /** Whether notices are reaching this screen: they stop when the connection is lost, and nothing says what was missed meanwhile. */
 export type TableLink = 'live' | 'down';

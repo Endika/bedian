@@ -1,0 +1,115 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
+import { afterEach, describe, expect, test } from 'vitest';
+import type { Services } from '../../../src/application/services';
+import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
+import { TurnBanner } from '../../../src/ui/table/TurnBanner';
+import { TURN_ERROR, useTurn } from '../../../src/ui/table/useTurn';
+import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
+import { createFakeTurn, type FakeTurn, turnState } from '../../fakes/fakeTurn';
+
+afterEach(cleanup);
+
+const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
+const seats = [{ id: 's1', characters: [{ id: 'c1', name: 'Ada', principal: true }] }];
+
+function Banner({ isGm }: { isGm: boolean }) {
+  const turn = useTurn(CAMPAIGN, 'viewer');
+  return <TurnBanner turn={turn} isGm={isGm} seats={seats} />;
+}
+
+function mount(turn: FakeTurn, isGm = false) {
+  render(
+    <ServicesProvider
+      services={{ turn, tableEvents: createFakeTableEvents() } as unknown as Services}
+    >
+      <Banner isGm={isGm} />
+    </ServicesProvider>,
+  );
+}
+
+const status = () => screen.getByRole('status');
+
+describe('the banner above the chat', () => {
+  test('tells the players it is their turn, with no button', async () => {
+    mount(createFakeTurn());
+    expect(status().textContent).toBe('Os toca: ¿qué hacéis?');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  test('says the AI is thinking, and which attempt it is on', async () => {
+    mount(createFakeTurn(turnState({ phase: 'gm', gmStep: 'ai', openedBy: 'other', attempts: 1 })));
+    await waitFor(() =>
+      expect(status().textContent).toBe('El máster está pensando… Reintentando (2 de 3)…'),
+    );
+  });
+
+  test('names the companion who acts', async () => {
+    mount(
+      createFakeTurn(turnState({ phase: 'companions', actingSeatId: 's1', openedBy: 'other' })),
+    );
+    await waitFor(() => expect(status().textContent).toBe('Ada está pensando su turno…'));
+  });
+
+  test('offers to try again after a failure, and asks for it', async () => {
+    const turn = createFakeTurn(turnState({ lastError: 'timeout' }));
+    mount(turn);
+    await waitFor(() =>
+      expect(status().textContent).toBe(
+        'El máster no ha podido responder. Vuestras acciones siguen guardadas.',
+      ),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    await waitFor(() => expect(turn.calls).toContain('retry'));
+  });
+
+  test('says there is no AI here, with no button to try again', async () => {
+    mount(createFakeTurn(turnState({ lastError: 'not_configured' })));
+    await waitFor(() => expect(status().textContent).toBe('La IA no está disponible aquí'));
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  test('asks the game master to answer, and tells the round when they are done', async () => {
+    const turn = createFakeTurn(turnState({ phase: 'gm', gmStep: 'person', round: 3 }));
+    mount(turn, true);
+    await waitFor(() => expect(status().textContent).toBe('Te toca responder'));
+    fireEvent.click(screen.getByRole('button', { name: 'He terminado de responder' }));
+    await waitFor(() => expect(turn.calls).toContain('end:3'));
+  });
+
+  test('tells the players the game master is answering, with no button', async () => {
+    mount(createFakeTurn(turnState({ phase: 'gm', gmStep: 'person' })));
+    await waitFor(() => expect(status().textContent).toBe('El máster está respondiendo…'));
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  test('locks the button while the request is on its way, and says when it failed', async () => {
+    const turn = createFakeTurn(turnState({ lastError: 'timeout' }));
+    mount(turn);
+    const retry = await screen.findByRole('button', { name: 'Reintentar' });
+    turn.failure = 'network';
+    fireEvent.click(retry);
+    expect((await screen.findByRole('alert')).textContent).toBe(TURN_ERROR);
+    expect(retry.getAttribute('aria-disabled')).toBeNull();
+  });
+
+  test('a press on a locked button does nothing', async () => {
+    const turn = createFakeTurn(turnState({ lastError: 'timeout' }));
+    mount(turn);
+    const retry = await screen.findByRole('button', { name: 'Reintentar' });
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const original = turn.retry;
+    turn.retry = async (id) => {
+      await held;
+      return original(id);
+    };
+    fireEvent.click(retry);
+    await waitFor(() => expect(retry.getAttribute('aria-disabled')).toBe('true'));
+    fireEvent.click(retry);
+    release();
+    await waitFor(() => expect(retry.getAttribute('aria-disabled')).toBeNull());
+    expect(turn.calls.filter((call) => call === 'retry')).toHaveLength(1);
+  });
+});

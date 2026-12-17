@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { EVENT_COLUMNS } from '../../../src/application/gamelog/GameEvent';
+import { TURN_COLUMNS } from '../../../src/application/table/TurnState';
 import { createSupabaseApis } from '../../../src/infrastructure/supabase/client';
 
 type Request = { url: string; method: string; body: string | null };
@@ -95,6 +96,19 @@ test('the gm api invokes the gm function', async () => {
   const { gm } = createSupabaseApis(URL_BASE, 'anon-key');
   await gm.functions.invoke('gm', { body: { campaignId: 'c' } });
   expect(requests[0]?.url).toBe(`${URL_BASE}/functions/v1/gm`);
+});
+
+test('the turn api reads the table, calls the database and invokes the gm function', async () => {
+  const requests = stubFetch();
+  const { turn } = createSupabaseApis(URL_BASE, 'anon-key');
+  await turn.from('turn_states').select(TURN_COLUMNS).eq('campaign_id', 'c').maybeSingle();
+  await turn.rpc('retry_turn', { p_campaign: 'c' });
+  await turn.functions.invoke('gm', { body: {} });
+  expect(requests.map((r) => r.url)).toStrictEqual([
+    `${URL_BASE}/rest/v1/turn_states?select=${encodeURIComponent(TURN_COLUMNS.replaceAll(' ', ''))}&campaign_id=eq.c`,
+    `${URL_BASE}/rest/v1/rpc/retry_turn`,
+    `${URL_BASE}/functions/v1/gm`,
+  ]);
 });
 
 test('the copilot, companions and assets apis invoke their functions', async () => {

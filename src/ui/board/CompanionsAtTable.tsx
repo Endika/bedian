@@ -1,13 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
-import {
-  readAutoCompanions,
-  rememberAutoCompanions,
-} from '../../application/campaign/companionTable/autoCompanions';
 import { EMPTY_CHRONICLE } from '../../application/campaign/companionTable/chronicle';
 import { tableCompanions } from '../../application/campaign/companionTable/companionRound';
 import { withBase } from '../../application/navigation/paths';
-import { browserStorage } from '../../application/shared/storage';
 import { opensWide } from './opensWide';
 import { useCompanionTurns } from './useCompanionTurns';
 import { useSeats } from './useSeats';
@@ -20,8 +15,6 @@ type Props = {
   boardId: string | null;
   /** Whether this table has companions at all: when it has not, the panel is not given and nothing runs. */
   enabled: boolean;
-  /** Goes up by one each time a person finishes a turn. */
-  turn: number;
   /** The board, given the panel to float over it: this stays mounted when another board is shown. */
   children(panel: ComponentChildren): ComponentChildren;
 };
@@ -30,16 +23,14 @@ type PanelProps = {
   campaignId: string;
   hasBoard: boolean;
   companions: ReturnType<typeof tableCompanions>;
-  auto: boolean;
-  onAuto(on: boolean): void;
   turns: ReturnType<typeof useCompanionTurns>;
   open: boolean;
   unread: number;
   onToggle(): void;
 };
 
-function Roster({ campaignId, hasBoard, companions, auto, onAuto, turns }: PanelProps) {
-  const { log, thinking, play, stop } = turns;
+function Roster({ campaignId, hasBoard, companions, turns }: PanelProps) {
+  const { log, thinking, play } = turns;
   const busy = thinking !== null;
   if (!hasBoard) {
     return (
@@ -58,18 +49,9 @@ function Roster({ campaignId, hasBoard, companions, auto, onAuto, turns }: Panel
   }
   return (
     <>
-      <label class="companions-auto">
-        <input
-          type="checkbox"
-          checked={auto}
-          onChange={(event) => onAuto(event.currentTarget.checked)}
-        />{' '}
-        Los compañeros actúan solos
-      </label>
       <p class="form-note">
-        {auto
-          ? 'Cuando una persona termina su turno, cada compañero juega el suyo, una vez y por orden.'
-          : 'Los compañeros esperan: dales la palabra tú con su botón.'}
+        Los compañeros juegan solos después de cada respuesta del máster; con su botón les das la
+        palabra fuera de turno.
       </p>
       <ul class="companions-list">
         {companions.map((companion) => (
@@ -87,11 +69,6 @@ function Roster({ campaignId, hasBoard, companions, auto, onAuto, turns }: Panel
           </li>
         ))}
       </ul>
-      {busy ? (
-        <button type="button" class="button button-quiet" onClick={stop}>
-          Parar los turnos que faltan
-        </button>
-      ) : null}
       <h3 id="companions-log-title">Crónica de los compañeros</h3>
       <div class="companions-log" role="log" aria-labelledby="companions-log-title">
         {log.length === 0 ? (
@@ -183,16 +160,12 @@ const stopEvent = (event: Event) => event.stopPropagation();
  * What the game master of a table played by the AI has for its companions: who they are, when they
  * play, and what they told. The turns are one per table, whichever board the game master looks at.
  */
-export function CompanionsAtTable({ campaignId, boardId, enabled, turn, children }: Props) {
+export function CompanionsAtTable({ campaignId, boardId, enabled, children }: Props) {
   const seats = useSeats(campaignId, enabled, REFRESH_MS);
   const companions = tableCompanions(seats);
-  const [auto, setAuto] = useState(() => readAutoCompanions(browserStorage(), campaignId));
   const turns = useCompanionTurns({
     campaignId,
     boardId: enabled ? boardId : null,
-    companions,
-    auto,
-    turn,
   });
   const [open, setOpen] = useState(opensWide);
   const [read, setRead] = useState(0);
@@ -201,18 +174,12 @@ export function CompanionsAtTable({ campaignId, boardId, enabled, turn, children
     if (open) setRead(turns.finished);
     setOpen(!open);
   };
-  const choose = (on: boolean) => {
-    setAuto(on);
-    rememberAutoCompanions(browserStorage(), campaignId, on);
-  };
   return children(
     !enabled ? null : (
       <Panel
         campaignId={campaignId}
         hasBoard={boardId !== null}
         companions={companions}
-        auto={auto}
-        onAuto={choose}
         turns={turns}
         open={open}
         unread={open ? 0 : turns.finished - read}

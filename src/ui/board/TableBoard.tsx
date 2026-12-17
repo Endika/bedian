@@ -35,8 +35,6 @@ type Props = {
   gmMode: GmMode | null;
   /** What distances are shown in; the table has its own from its settings. */
   unit: DistanceUnit;
-  /** Goes up by one each time a person finishes a turn away from the board, such as a roll. */
-  turns: number;
   /** What goes over the board that is shown, such as the die; see `BoardStage`. */
   overlay?: BoardOverlay | undefined;
   /** Told when there is a board on screen and when there is none. */
@@ -44,23 +42,13 @@ type Props = {
 };
 
 /** The boards of a table: which one is open, remembered for next time, and what to show when there is none. */
-export function TableBoard({
-  campaignId,
-  role,
-  userId,
-  gmMode,
-  unit,
-  turns,
-  overlay,
-  onShown,
-}: Props) {
+export function TableBoard({ campaignId, role, userId, gmMode, unit, overlay, onShown }: Props) {
   const { board } = useServices();
   const [boards, setBoards] = useState<BoardSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState(() => readRememberedBoard(browserStorage(), campaignId));
   const [activating, setActivating] = useState(false);
   const [said, setSaid] = useState('');
-  const [moves, setMoves] = useState(0);
   const pickRef = useRef<HTMLSelectElement>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
   const focusNext = useRef(false);
@@ -158,7 +146,6 @@ export function TableBoard({
       userId={userId}
       role={role}
       unit={unit}
-      onHumanMove={() => setMoves((count) => count + 1)}
       floating={floating}
       overlay={overlay}
       onShown={onShown}
@@ -213,7 +200,6 @@ export function TableBoard({
         campaignId={campaignId}
         boardId={boards.find((candidate) => candidate.active)?.id ?? null}
         enabled={isGm && gmMode !== null && gmMode !== 'humano'}
-        turn={turns + moves}
       >
         {stage}
       </CompanionsAtTable>

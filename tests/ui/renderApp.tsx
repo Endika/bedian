@@ -23,6 +23,7 @@ import { createFakeMapStore } from '../fakes/fakeMaps';
 import { createFakeProfiles, createFakeRandom, type FakeProfiles } from '../fakes/fakeProfiles';
 import { createFakeSeatStore } from '../fakes/fakeSeats';
 import { createFakeTableEvents } from '../fakes/fakeTableEvents';
+import { createFakeTurn } from '../fakes/fakeTurn';
 import { createFakeUploads } from '../fakes/fakeUploads';
 import { board } from '../server/board/boardFixtures';
 
@@ -45,6 +46,7 @@ type Setup = {
   copilot?: Services['copilot'];
   board?: Services['board'];
   tableEvents?: Services['tableEvents'];
+  turn?: Services['turn'];
   ambient?: Services['ambient'];
   movement?: Services['movement'];
   assets?: Services['assets'];
@@ -75,6 +77,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     gameLog: setup.gameLog ?? createFakeGameLog().as('ana'),
     board: setup.board ?? createFakeBoard(board()).as('ana'),
     tableEvents: setup.tableEvents ?? createFakeTableEvents(),
+    turn: setup.turn ?? createFakeTurn(),
     ambient: setup.ambient ?? createContentAmbientLibrary(),
     movement: setup.movement ?? srdMovement,
     gm: setup.gm ?? createFakeGm(),

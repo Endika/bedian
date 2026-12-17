@@ -27,7 +27,6 @@ import {
 } from '../../application/board/table/viewpoints';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import type { Seat } from '../../application/campaign/CampaignSeats';
-import { isCompanionToken } from '../../application/campaign/companionTable/companionRound';
 import { askEvery, movesBoard } from '../../application/table/noticeRules';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { EdgeAddress } from '../../domain/board/edges';
@@ -97,8 +96,6 @@ type Props = {
   role: CampaignRole | null;
   /** What distances are shown in at this table. */
   unit: DistanceUnit;
-  /** A person moved their own piece, which is a turn done. */
-  onHumanMove(): void;
   /** Goes with the tools of the game master in the bar over the board, so only the game master has it. */
   floating?: ComponentChildren;
   /** Drawn over the map and its pieces, without taking clicks. */
@@ -114,7 +111,6 @@ export function BoardStage({
   userId,
   role,
   unit,
-  onHumanMove,
   floating,
   overlay,
   onShown,
@@ -150,7 +146,6 @@ export function BoardStage({
       userId={userId}
       role={role}
       unit={unit}
-      onHumanMove={onHumanMove}
       floating={floating}
       overlay={overlay}
       onShown={onShown}
@@ -179,7 +174,6 @@ function LoadedStage({
   userId,
   role,
   unit,
-  onHumanMove,
   floating,
   overlay,
   onShown,
@@ -215,9 +209,6 @@ function LoadedStage({
     reload,
     onMoved: setLastMove,
     onChanged: () => setLastMove(null),
-    onOwnMove: (token) => {
-      if (!isCompanionToken(seats, token)) onHumanMove();
-    },
   });
   const stage = useRef<HTMLDivElement>(null);
   const focusMap = () => stage.current?.querySelector('canvas')?.focus();

@@ -1,4 +1,3 @@
-import type { BoardToken } from '../../../domain/board/BoardToken';
 import type { GmError, GmGateway, GmTurnAnswer } from '../../ai/GmGateway';
 import type { BudgetScope } from '../../ai/TextModel';
 import type { Seat } from '../CampaignSeats';
@@ -65,7 +64,3 @@ export async function playRound(
   }
   return { kind: 'done', played };
 }
-
-/** Whether the token is the one of an AI companion: moving it is not a turn of a person. */
-export const isCompanionToken = (seats: readonly Seat[], token: BoardToken): boolean =>
-  seats.some((seat) => seat.controller === 'ai' && principalOf(seat)?.id === token.characterId);

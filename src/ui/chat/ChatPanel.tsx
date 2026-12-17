@@ -26,6 +26,8 @@ type Props = {
   userId: string;
   /** The name to show for whoever wrote or did something. */
   whoOf: (actor: GameActor) => string;
+  /** Whether the round is past the players: what is said now waits for the game master's next answer. */
+  queued?: boolean;
   /** A fresh key for each message; replaced in tests. */
   newKey?: () => string;
 };
@@ -105,6 +107,7 @@ export function ChatPanel({
   log,
   userId,
   whoOf,
+  queued = false,
   newKey = () => crypto.randomUUID(),
 }: Props) {
   const { dice } = useServices();
@@ -247,6 +250,11 @@ export function ChatPanel({
         <p class="form-note" id={`chat-hint-${campaignId}`}>
           Intro envía; Mayús + Intro añade una línea. Lo «fuera de personaje» no cuenta como acción.
         </p>
+        {queued ? (
+          <p class="form-note" role="status">
+            Se tendrá en cuenta en la próxima respuesta del máster
+          </p>
+        ) : null}
         {log.sendError ? (
           <p class="form-error" role="alert">
             {log.sendError}
