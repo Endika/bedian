@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.149.0](https://github.com/Endika/bedian/compare/v0.148.0...v0.149.0) (2026-12-17)
+
+
+### Features
+
+* **ai:** advance the round one step at a time on the server ([cb7012b](https://github.com/Endika/bedian/commit/cb7012bacf23359b41b4b13707fc4767bb1a663a))
+
+
+### Bug Fixes
+
+* **ai:** fail a step as not configured when no model is wired ([42449a7](https://github.com/Endika/bedian/commit/42449a790ed2754eae7036ae03e35ea6d1b0ac81))
+
 ## [0.148.0](https://github.com/Endika/bedian/compare/v0.147.0...v0.148.0) (2026-12-17)
 
 
