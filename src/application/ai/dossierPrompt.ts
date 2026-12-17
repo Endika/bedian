@@ -110,7 +110,7 @@ export function buildDossierPrompt(input: DossierPromptInput): TextRequest {
   return {
     system: DOSSIER_INSTRUCTIONS,
     user: [
-      renderTableSettings(input.tableSettings),
+      renderTableSettings(input.tableSettings, { withReplyLength: false }),
       renderParty(input.players),
       [
         `# Creatures you may use, up to challenge rating ${challenge(cap)}`,
