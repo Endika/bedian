@@ -2,6 +2,7 @@
 import {
   type BoardToken,
   DEFAULT_SPEED_FEET,
+  isMonsterId,
   MAX_BOARD_TOKENS,
 } from '../../domain/board/BoardToken.ts';
 import {
@@ -121,6 +122,7 @@ export function createBoardMaker({
       category: token.category,
       label: token.label,
       ambientScript: null,
+      monsterId: isMonsterId(token.monsterId) ? token.monsterId : null,
       speedFeet: DEFAULT_SPEED_FEET,
       darkvisionFeet: 0,
       light: null,

@@ -43,14 +43,6 @@ describe('moveAnswerFromJson', () => {
     expect(moveAnswerFromJson(move({ tokens: [] }))?.tokens).toStrictEqual([]);
   });
 
-  test('sets aside the bestiary creature a newer function names, whatever it is', () => {
-    for (const monsterId of ['giant-spider', null, 7]) {
-      expect(moveAnswerFromJson(move({ tokens: [{ ...boardToken(), monsterId }] }))).toStrictEqual(
-        move(),
-      );
-    }
-  });
-
   test('refuses a token that is no object', () => {
     expect(moveAnswerFromJson(move({ tokens: [null] }))).toBeNull();
     expect(moveAnswerFromJson(move({ tokens: ['t1'] }))).toBeNull();
@@ -334,6 +326,31 @@ describe('a token with a cover', () => {
     ['a name that is no text', { label: 3, side: 'foe' }],
   ])('refuses a cover with %s', (_, cover) => {
     expect(tokensAnswerFromJson({ version: 3, tokens: [{ ...boardToken(), cover }] })).toBeNull();
+  });
+});
+
+describe('a token with a creature', () => {
+  test('is read with the creature, and without one as null', () => {
+    const spider = boardToken({ monsterId: 'giant-spider' });
+    expect(
+      tokensAnswerFromJson({ version: 3, tokens: [spider, boardToken()] })?.tokens,
+    ).toStrictEqual([spider, boardToken()]);
+  });
+
+  test('is read from a function that does not know the creature yet, as none', () => {
+    const { monsterId: _, ...old } = boardToken();
+    expect(tokensAnswerFromJson({ version: 3, tokens: [old] })?.tokens).toStrictEqual([
+      boardToken({ monsterId: null }),
+    ]);
+  });
+
+  test('is refused with a creature that is no text, or with one key more', () => {
+    expect(
+      tokensAnswerFromJson({ version: 3, tokens: [{ ...boardToken(), monsterId: 3 }] }),
+    ).toBeNull();
+    expect(
+      tokensAnswerFromJson({ version: 3, tokens: [{ ...boardToken(), extra: null }] }),
+    ).toBeNull();
   });
 });
 

@@ -380,7 +380,7 @@ describe('place', () => {
         name: 'board/place',
         body: {
           ...placeRequest(),
-          token: { ...placeRequest().token, ownerId: null, ambientScript: null },
+          token: { ...placeRequest().token, ownerId: null, ambientScript: null, monsterId: null },
         },
       },
     ]);
@@ -399,6 +399,15 @@ describe('place', () => {
     expect(calls[0]?.body).toMatchObject({
       token: { side: 'ambient', ambientScript: 'guardia-de-ronda' },
     });
+  });
+
+  test('sends the creature of a token made from the bestiary', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, tokenId: 't9', tokens: [] } });
+    await gateway.place({
+      ...placeRequest(),
+      token: { ...placeRequest().token, monsterId: 'giant-spider' },
+    });
+    expect(calls[0]?.body).toMatchObject({ token: { monsterId: 'giant-spider' } });
   });
 
   test('sends only the character and the cell of a token made from a character', async () => {
@@ -488,13 +497,14 @@ describe('placeMany', () => {
           boardId: 'b',
           version: 5,
           tokens: [
-            { ...placeRequest().token, ownerId: null, ambientScript: null },
+            { ...placeRequest().token, ownerId: null, ambientScript: null, monsterId: null },
             {
               ...placeRequest().token,
               side: 'party',
               hidden: false,
               ownerId: 'u2',
               ambientScript: null,
+              monsterId: null,
             },
           ],
           ignoring: [],

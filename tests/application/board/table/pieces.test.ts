@@ -59,7 +59,7 @@ describe('the kinds of piece', () => {
 
 describe('a new piece', () => {
   test('is named as typed, of the side of its kind and with no owner', () => {
-    expect(newPiece(ALLY, '  Remedios ', 'large')).toStrictEqual({
+    expect(newPiece(ALLY, '  Remedios ', 'large', null)).toStrictEqual({
       label: 'Remedios',
       side: 'party',
       category: 'large',
@@ -67,18 +67,25 @@ describe('a new piece', () => {
       characterId: null,
     });
     const foe = PIECE_KINDS.find((kind) => kind.id === 'foe') as PieceKind;
-    expect(newPiece(foe, 'Orco', 'medium').side).toBe('foe');
+    expect(newPiece(foe, 'Orco', 'medium', null).side).toBe('foe');
   });
 
   test('is named after its kind when no name is typed', () => {
-    expect(newPiece(ALLY, '   ', 'medium').label).toBe('Ficha del grupo');
-    expect(newPiece(ALLY, '', 'medium').label).toBe('Ficha del grupo');
+    expect(newPiece(ALLY, '   ', 'medium', null).label).toBe('Ficha del grupo');
+    expect(newPiece(ALLY, '', 'medium', null).label).toBe('Ficha del grupo');
+  });
+
+  test('remembers the creature of the bestiary it is made from, and a generic one has none', () => {
+    expect(newPiece(ALLY, 'Lobo', 'medium', 'wolf')).toMatchObject({ monsterId: 'wolf' });
+    expect('monsterId' in newPiece(ALLY, 'Lobo', 'medium', null)).toBe(false);
   });
 
   test('has a name no longer than a token allows, cut by letters', () => {
-    expect(newPiece(ALLY, 'a'.repeat(40), 'medium').label).toBe('a'.repeat(40));
-    expect(newPiece(ALLY, 'a'.repeat(41), 'medium').label).toBe('a'.repeat(40));
-    expect(newPiece(ALLY, `${'a'.repeat(39)}😀😀`, 'medium').label).toBe(`${'a'.repeat(39)}😀`);
+    expect(newPiece(ALLY, 'a'.repeat(40), 'medium', null).label).toBe('a'.repeat(40));
+    expect(newPiece(ALLY, 'a'.repeat(41), 'medium', null).label).toBe('a'.repeat(40));
+    expect(newPiece(ALLY, `${'a'.repeat(39)}😀😀`, 'medium', null).label).toBe(
+      `${'a'.repeat(39)}😀`,
+    );
   });
 });
 
@@ -269,5 +276,11 @@ describe('a background character as a piece', () => {
     const asked = placeRequest('b1', 4, ambientPiece(script()), { x: 1, y: 2 }).token;
     expect(asked).toMatchObject({ side: 'ambient', ambientScript: 'guardia-de-ronda' });
     expect('ambientScript' in placeRequest('b1', 4, piece(), { x: 1, y: 2 }).token).toBe(false);
+  });
+
+  test('is asked for with its creature, and a generic piece asks for none at all', () => {
+    const asked = placeRequest('b1', 4, piece({ monsterId: 'giant-spider' }), { x: 1, y: 2 }).token;
+    expect(asked).toMatchObject({ monsterId: 'giant-spider' });
+    expect('monsterId' in placeRequest('b1', 4, piece(), { x: 1, y: 2 }).token).toBe(false);
   });
 });

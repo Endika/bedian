@@ -4,12 +4,19 @@ import { boardFailureMessage } from '../../../../src/application/board/boardMess
 import { sendPaste } from '../../../../src/application/board/table/pasteActions';
 import type { PasteSpot } from '../../../../src/domain/board/pastePlan';
 
-const spot = (label: string, x: number, y: number, moved = false): PasteSpot => ({
+const spot = (
+  label: string,
+  x: number,
+  y: number,
+  moved = false,
+  monsterId: string | null = null,
+): PasteSpot => ({
   token: {
     label,
     side: 'party',
     category: 'medium',
     ambientScript: null,
+    monsterId,
     speedFeet: 25,
     hidden: false,
     ownerId: 'u1',
@@ -20,7 +27,7 @@ const spot = (label: string, x: number, y: number, moved = false): PasteSpot => 
   at: { x, y },
   moved,
 });
-const spots = [spot('Aldara', 1, 2), spot('Bran', 3, 2, true)];
+const spots = [spot('Aldara', 1, 2), spot('Bran', 3, 2, true, 'wolf')];
 const ok = <T>(value: T) => ({ ok: true as const, value });
 const placed = (version: number) => ok({ version, tokenIds: ['n1', 'n2'], tokens: [] });
 const removed = (version: number) => ok({ version, tokens: [] });
@@ -66,6 +73,7 @@ describe('pasting a copy', () => {
           side: 'party',
           category: 'medium',
           ambientScript: null,
+          monsterId: null,
           x: 1,
           y: 2,
           speedFeet: 25,
@@ -77,6 +85,7 @@ describe('pasting a copy', () => {
           side: 'party',
           category: 'medium',
           ambientScript: null,
+          monsterId: 'wolf',
           x: 3,
           y: 2,
           speedFeet: 25,

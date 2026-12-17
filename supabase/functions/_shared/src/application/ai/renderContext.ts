@@ -5,7 +5,8 @@ import type { Dossier } from '../../domain/campaign/dossier/Dossier.ts';
 import type { PlayMode, TableSettings } from '../../domain/campaign/tableSettings.ts';
 import type { Character } from '../../domain/character/Character.ts';
 import { deriveStats } from '../../domain/character/deriveStats.ts';
-import type { CharacterClass, RuleProfile, Species } from '../../domain/rules/RuleProfile.ts';
+import type { CharacterClass, Monster, RuleProfile, Species } from '../../domain/rules/RuleProfile.ts';
+import { formatChallengeRating } from '../compendium/format.ts';
 import { isOpen, type RollMessage } from '../dice/RollMessage.ts';
 
 /** `companion` marks a character that an AI plays, so the game master and the other companions know whom they may speak for. */
@@ -265,8 +266,29 @@ function renderRoll(
   return `- ${rollerOf(roll, shown, rollers)} rolled ${roll.spec} for "${roll.purpose}": ${roll.result.total}${verdict}`;
 }
 
+/** The bestiary creature a token was made from, or null for a generic token or one of an unknown creature. */
+const creatureOf = (token: BoardToken, monsters: readonly Monster[]): Monster | null =>
+  monsters.find(({ id }) => id === token.monsterId) ?? null;
+
+/** The languages of the creature of a token, or null when it has none known: such a token may speak. */
+export const languagesOf = (
+  token: BoardToken,
+  monsters: readonly Monster[],
+): readonly string[] | null => creatureOf(token, monsters)?.languages.languageIds ?? null;
+
+const describeCreature = (monster: Monster): string => {
+  const { languageIds } = monster.languages;
+  const languages = languageIds.length === 0 ? 'none' : languageIds.join(', ');
+  return `, ${monster.name}, CR ${formatChallengeRating(monster.challenge.rating)}, languages: ${languages}`;
+};
+
+const creatureNote = (token: BoardToken, monsters: readonly Monster[]): string => {
+  const monster = creatureOf(token, monsters);
+  return monster ? describeCreature(monster) : '';
+};
+
 /** What only the game master knows of the tokens, which the narration must keep from the players. */
-function renderSecrets(tokens: readonly BoardToken[]): string[] {
+function renderSecrets(tokens: readonly BoardToken[], monsters: readonly Monster[]): string[] {
   const secrets = tokens.flatMap((t) => [
     ...(t.copyOf === null
       ? []
@@ -274,7 +296,7 @@ function renderSecrets(tokens: readonly BoardToken[]): string[] {
     ...(t.cover === null
       ? []
       : [
-          `- token ${t.id} is shown to the players as ${quote(t.cover.label)} (${t.cover.side}) but it really is ${quote(t.label)} (${t.side})`,
+          `- token ${t.id} is shown to the players as ${quote(t.cover.label)} (${t.cover.side}) but it really is ${quote(t.label)} (${t.side})${creatureNote(t, monsters)}`,
         ]),
   ]);
   return secrets.length === 0
@@ -285,13 +307,18 @@ function renderSecrets(tokens: readonly BoardToken[]): string[] {
       ];
 }
 
-export function renderScene(scene: SceneView): string {
+/**
+ * `monsters` are the creatures of the rules: a token made from one of them says what it is, unless it
+ * wears a disguise, whose truth is for the secrets of the game master.
+ */
+export function renderScene(scene: SceneView, monsters: readonly Monster[]): string {
   const seen = scene.tokens.filter(isShownToPlayers);
   const inSight = seen.map(shownToPlayers);
   const tokens = seen.map((token) => {
     const t = shownToPlayers(token);
-    const voice = mayBeVoiced(token) ? ', may speak' : '';
-    return `- ${t.id} "${t.label}" (${t.side}) at ${t.x},${t.y}, size ${t.size}${voice}`;
+    const what = token.cover === null ? creatureNote(token, monsters) : '';
+    const voice = mayBeVoiced(token, languagesOf(token, monsters)) ? ', may speak' : '';
+    return `- ${t.id} "${t.label}" (${t.side}) at ${t.x},${t.y}, size ${t.size}${what}${voice}`;
   });
   const shown = new Map<string | null, string>(inSight.map((t) => [t.id, t.label]));
   const rolls = scene.rolls
@@ -305,7 +332,7 @@ export function renderScene(scene: SceneView): string {
     'Tokens in sight (id, label, side, column and row of the top left cell):',
     ...tokens,
     ...(rolls.length > 0 ? ['Recent public rolls:', ...rolls] : []),
-    ...renderSecrets(scene.tokens),
+    ...renderSecrets(scene.tokens, monsters),
   ].join('\n');
 }
 

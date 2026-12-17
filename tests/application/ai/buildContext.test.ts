@@ -42,7 +42,7 @@ describe('the order of the blocks', () => {
       renderDossier(input.dossier as Dossier),
       renderParty(input.party, full),
       renderSummaries(input.summaries),
-      renderScene(input.scene),
+      renderScene(input.scene, full.monsters),
       renderTurns(input.turns),
     ]);
   });
@@ -180,7 +180,7 @@ describe('the budget', () => {
       renderRules(full),
       renderDossier(input().dossier as Dossier),
       renderParty(input().party, full),
-      renderScene(input().scene),
+      renderScene(input().scene, full.monsters),
     ]);
   });
 });

@@ -8,6 +8,7 @@ const piece = (dx: number, dy: number) => ({
   side: 'foe' as const,
   category: 'medium' as const,
   ambientScript: null,
+  monsterId: null,
   speedFeet: 30,
   hidden: false,
   ownerId: null,

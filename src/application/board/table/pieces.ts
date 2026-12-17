@@ -26,6 +26,8 @@ export type NewPiece = {
   ownerId: string | null;
   /** The slug of the ambient script of a background character. */
   ambientScript?: string;
+  /** The slug of the bestiary creature the piece is made from. */
+  monsterId?: string;
   characterId: string | null;
 };
 
@@ -60,7 +62,12 @@ export const PIECE_KINDS: readonly PieceKind[] = [
 ];
 
 /** A piece of a kind, named as the game master typed it or else as its kind, and cut to the longest name a token has. */
-export function newPiece(kind: PieceKind, name: string, category: SizeCategory): NewPiece {
+export function newPiece(
+  kind: PieceKind,
+  name: string,
+  category: SizeCategory,
+  monsterId: string | null,
+): NewPiece {
   const typed = name.trim();
   return {
     label: [...(typed === '' ? kind.name : typed)].slice(0, MAX_LABEL_LENGTH).join(''),
@@ -68,6 +75,7 @@ export function newPiece(kind: PieceKind, name: string, category: SizeCategory):
     category,
     ownerId: null,
     characterId: null,
+    ...(monsterId === null ? {} : { monsterId }),
   };
 }
 
@@ -151,6 +159,7 @@ export function placeRequest(
       hidden: false,
       ...(piece.side === 'party' ? { ownerId: piece.ownerId } : {}),
       ...(piece.ambientScript === undefined ? {} : { ambientScript: piece.ambientScript }),
+      ...(piece.monsterId === undefined ? {} : { monsterId: piece.monsterId }),
     },
   };
 }

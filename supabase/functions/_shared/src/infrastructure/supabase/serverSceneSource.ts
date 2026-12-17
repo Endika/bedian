@@ -2,7 +2,12 @@
 import { buildContext, type ContextBudget } from '../../application/ai/buildContext.ts';
 import { buildCompanionContext } from '../../application/ai/companionInstructions.ts';
 import { placedAmbientOf, renderAmbient } from '../../application/ai/renderAmbient.ts';
-import type { PartyMember, SceneView, Turn } from '../../application/ai/renderContext.ts';
+import {
+  languagesOf,
+  type PartyMember,
+  type SceneView,
+  type Turn,
+} from '../../application/ai/renderContext.ts';
 import { migrateMapData } from '../../application/board/mapCodec.ts';
 import { fromRecord } from '../../application/character/characterDto.ts';
 import { rollMessageFromRow } from '../../application/dice/RollMessage.ts';
@@ -334,8 +339,10 @@ export function createServerSceneSource(
           SCENE_BUDGET,
         ),
         gmMode: table.gmMode,
-        // The game master gives voice to what the party sees, never to a player character or a companion.
-        speakerIds: tokens.filter(mayBeVoiced).map((t) => t.id),
+        // The game master gives voice to what the party sees, never to a player character, a companion or a creature with no language.
+        speakerIds: tokens
+          .filter((t) => mayBeVoiced(t, languagesOf(t, profile.monsters)))
+          .map((t) => t.id),
       };
     },
   };

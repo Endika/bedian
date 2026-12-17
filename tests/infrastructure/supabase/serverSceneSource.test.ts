@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { validateNarration } from '../../../src/application/ai/narration';
 import { renderDossier } from '../../../src/application/ai/renderContext';
 import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
 import { packMap } from '../../../src/application/board/mapCodec';
@@ -370,6 +371,42 @@ describe('who sees what', () => {
       worldWith({ tokens: ok([tokenRow({ visible_to_party: true }), foe({ id: 't-1' })]) }),
     );
     expect((await load())?.speakerIds).toStrictEqual(['t-1']);
+  });
+
+  test('lets no creature without a language speak: the server refuses its speech and the scene says why', async () => {
+    const { load } = setup(
+      worldWith({
+        tokens: ok([
+          tokenRow({}),
+          foe({
+            id: 't-spider',
+            label: 'Bicho',
+            visible_to_party: true,
+            monster_id: 'giant-spider',
+          }),
+          foe({
+            id: 't-goblin',
+            label: 'Goblin',
+            visible_to_party: true,
+            monster_id: 'goblin-warrior',
+          }),
+          foe({ id: 't-orc', label: 'Orco', visible_to_party: true, monster_id: null }),
+        ]),
+      }),
+    );
+    const scene = await load('Miro.');
+    expect(scene?.speakerIds).toStrictEqual(['t-goblin', 't-orc']);
+    const text = allText(scene) as string;
+    expect(text).toContain(
+      '- t-spider "Bicho" (foe) at 1,2, size 1, Araña gigante, CR 1, languages: none\n',
+    );
+    expect(text).toContain('Guerrero goblin, CR 1/4, languages: common, goblin, may speak');
+    const speech = (speakerId: string) => [{ kind: 'speech', speakerId, text: 'Hola' }];
+    expect(validateNarration(speech('t-spider'), scene?.speakerIds ?? [])).toStrictEqual({
+      ok: false,
+      error: 'block 0: speaker is not in the scene',
+    });
+    expect(validateNarration(speech('t-goblin'), scene?.speakerIds ?? []).ok).toBe(true);
   });
 
   test('writes and lets speak only what the party sees', async () => {

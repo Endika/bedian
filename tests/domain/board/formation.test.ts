@@ -41,6 +41,7 @@ describe('the formation of some tokens', () => {
         side: 'party',
         category: 'medium',
         ambientScript: null,
+        monsterId: null,
         speedFeet: 25,
         hidden: false,
         ownerId: 'u1',
@@ -53,6 +54,7 @@ describe('the formation of some tokens', () => {
         side: 'foe',
         category: 'large',
         ambientScript: null,
+        monsterId: null,
         speedFeet: 30,
         hidden: true,
         ownerId: null,
@@ -61,6 +63,10 @@ describe('the formation of some tokens', () => {
         dy: 1,
       },
     ]);
+  });
+
+  test('keeps the creature of a token of the bestiary', () => {
+    expect(formationOf([boardToken({ monsterId: 'wolf' })])).toMatchObject([{ monsterId: 'wolf' }]);
   });
 
   test('keeps the script of a background character', () => {
@@ -79,6 +85,7 @@ const formation = (...at: [number, number, 'medium' | 'large'][]): Formation =>
     side: 'foe',
     category,
     ambientScript: null,
+    monsterId: null,
     speedFeet: 30,
     hidden: false,
     ownerId: null,

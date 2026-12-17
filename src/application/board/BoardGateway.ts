@@ -79,6 +79,8 @@ export type CustomTokenSpec = {
   category: SizeCategory;
   /** The slug of an ambient script, only for a token of the ambient side; none when left out. */
   ambientScript?: string | null;
+  /** The slug of the bestiary creature it is made from; none when left out. */
+  monsterId?: string | null;
   /** The top left cell of the square it covers. */
   x: number;
   y: number;

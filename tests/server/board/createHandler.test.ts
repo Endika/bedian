@@ -40,7 +40,7 @@ function libraryMap(): GridMap {
         kind: 'monster',
         side: 'foe',
         hidden: true,
-        monsterId: null,
+        monsterId: 'orc',
         ownerId: null,
       },
       {
@@ -184,6 +184,7 @@ describe('making a board from a map', () => {
         category: 'medium',
         label: 'Orco',
         ambientScript: null,
+        monsterId: 'orc',
         speedFeet: 30,
         darkvisionFeet: 0,
         copyOf: null,
@@ -203,6 +204,7 @@ describe('making a board from a map', () => {
         category: 'large',
         label: 'Aldara',
         ambientScript: null,
+        monsterId: null,
         speedFeet: 30,
         darkvisionFeet: 0,
         copyOf: null,
@@ -212,6 +214,21 @@ describe('making a board from a map', () => {
         hidden: false,
       },
     ]);
+  });
+
+  test.each([
+    ['a slug the database accepts', 'giant-spider', 'giant-spider'],
+    ['an id the database would refuse', 'Giant Spider', null],
+    ['an id that is too long', 'a'.repeat(61), null],
+  ])('a token of the map made from %s remembers %j as %j', async (_, monsterId, kept) => {
+    const { boards, library, create } = setup();
+    const map = libraryMap();
+    library.add('gm', MAP, {
+      ...map,
+      tokens: map.tokens.map((token) => ({ ...token, monsterId })),
+    });
+    await create('gm');
+    expect(boards.made[0]?.tokens.map((token) => token.monsterId)).toStrictEqual([kept, kept]);
   });
 
   test('a token of the party that is hidden in the library comes as seen, as players always see the party', async () => {
