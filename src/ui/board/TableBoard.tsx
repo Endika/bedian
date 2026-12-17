@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { BoardSummary } from '../../application/board/BoardGateway';
 import { boardFailureMessage } from '../../application/board/boardMessages';
 import {
+  boardToFollow,
   chooseBoard,
   readRememberedBoard,
   rememberBoard,
@@ -47,6 +48,8 @@ export function TableBoard({ campaignId, role, userId, gmMode, unit, overlay, on
   const [boards, setBoards] = useState<BoardSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState(() => readRememberedBoard(browserStorage(), campaignId));
+  const read = useRef({ boards, picked });
+  read.current = { boards, picked };
   const [activating, setActivating] = useState(false);
   const [said, setSaid] = useState('');
   const pickRef = useRef<HTMLSelectElement>(null);
@@ -64,6 +67,11 @@ export function TableBoard({ campaignId, role, userId, gmMode, unit, overlay, on
   const load = useCallback(async () => {
     const reply = await board.listBoards(campaignId);
     if (reply.ok) {
+      const follows = boardToFollow(read.current.boards ?? [], reply.value, read.current.picked);
+      if (follows !== null) {
+        setPicked(follows);
+        rememberBoard(browserStorage(), campaignId, follows);
+      }
       setBoards(reply.value);
       setError(null);
     } else {

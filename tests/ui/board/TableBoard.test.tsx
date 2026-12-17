@@ -948,6 +948,36 @@ describe('the board the group plays on', () => {
   });
 });
 
+describe('the game master follows the group to another board', () => {
+  const picker = () => screen.getByRole('combobox', { name: 'Tablero' }) as HTMLSelectElement;
+
+  test('when the group moves from the board they were looking at, the table follows and remembers it', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const world = await tableWorld('gm', [cripta, bosque]);
+    open(world);
+    await screen.findByRole('application', { name: /^Tablero La cripta/ });
+    world.gateway.moveGroup(B);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
+    expect(await screen.findByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
+    expect(picker().value).toBe(B);
+    expect(localStorage.getItem(rememberedBoardKey(world.campaignId))).toBe(B);
+  });
+
+  test('when they were looking at another board, they stay there', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const torre = { id: 'b0000000-0000-4000-8000-00000000000c', name: 'La torre' };
+    const world = await tableWorld('gm', [cripta, bosque, torre]);
+    open(world);
+    await screen.findByRole('application', { name: /^Tablero La cripta/ });
+    fireEvent.change(picker(), { target: { value: B } });
+    expect(await screen.findByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
+    world.gateway.moveGroup(torre.id);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
+    expect(screen.getByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
+    expect(localStorage.getItem(rememberedBoardKey(world.campaignId))).toBe(B);
+  });
+});
+
 describe('what the table is told as it happens', () => {
   test('a board that moved past the one shown is asked for at once, without the five seconds', async () => {
     const events = createFakeTableEvents();
