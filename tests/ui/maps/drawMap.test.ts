@@ -845,6 +845,31 @@ describe('drawStill with the walls hidden over a picture', () => {
     expect(styles(drawn(edge, true))).toContain('wall');
   });
 
+  test('hides a diagonal wall with the others, and draws it when the map shows them', () => {
+    const crossedAt = (wallsShown: boolean) => {
+      const ctx = recordingContext();
+      const plain = blankMap(5, 5);
+      const map = {
+        ...plain,
+        diagonals: plain.diagonals.map((d, i) => (i === 7 ? 'slash' : d)),
+        wallsShown,
+      };
+      const frame: Frame = {
+        cellPx: 40,
+        pixelRatio: 1,
+        x: 0,
+        y: 0,
+        width: 200,
+        height: 200,
+        range: { column0: 0, column1: 5, row0: 0, row1: 5 },
+      };
+      drawStill(ctx, map, frame, PALETTE, TEXTURES, { background: picture, edgeFocus: true });
+      return ctx.calls;
+    };
+    expect(styles(crossedAt(true))).toContain('wall');
+    expect(styles(crossedAt(false))).not.toContain('wall');
+  });
+
   test('draws the walls of a map that hides them when the picture has not come', () => {
     expect(styles(drawn({ kind: 'wall' }, false, null))).toContain('wall');
     expect(styles(drawn({ kind: 'window' }, false, null))).toContain('glass');
