@@ -346,7 +346,37 @@ describe('rendering the context', () => {
         'Tokens in sight (id, label, side, column and row of the top left cell):',
         '- t-1 "Aldara" (party) at 3,4, size 1',
         '- t-2 "Goblin" (foe) at 5,6, size 2, may speak',
+        'Secrets of the game master (the players do not know them: never reveal them in narration):',
+        '- token t-4 "Statue" (ambient) at 3,4, size 1, is hidden from the players until you reveal it',
       ].join('\n'),
+    );
+  });
+
+  test('tells the game master where a hidden foe stands and what creature it is, quoted', () => {
+    const scene = renderScene(
+      {
+        ...baseInput().scene,
+        tokens: [
+          token({
+            id: 't-7',
+            label: 'Huesos "1"',
+            side: 'foe',
+            x: 8,
+            y: 9,
+            size: 2,
+            hidden: true,
+            monsterId: 'skeleton',
+          }),
+        ],
+      },
+      full.monsters,
+      'm',
+    );
+    expect(scene).not.toContain(
+      'Tokens in sight (id, label, side, column and row of the top left cell):\n- t-7',
+    );
+    expect(scene.split('\n').at(-1)).toBe(
+      '- token t-7 "Huesos \\"1\\"" (foe) at 8,9, size 2, is hidden from the players until you reveal it, Esqueleto, CR 1/4, languages: understands common, cannot speak',
     );
   });
 

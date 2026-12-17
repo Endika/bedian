@@ -15,6 +15,7 @@ import type {
 import { DEFAULT_TURN_LIMITS } from '../../../src/server/ai/gmTurnHandler';
 import type { NewAiCall } from '../../../src/server/ai/ports';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
+import { createPatchHandler } from '../../../src/server/board/patchHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import {
   type AdvanceDeps,
@@ -172,6 +173,7 @@ function setup(options: Options = {}) {
       movementFor: () => srdMovement,
       visionFor: () => srdVision,
     }),
+    patch: createPatchHandler({ store: boards, roles: boards, visionFor: () => srdVision }),
     roll: createRollHandler({
       store: rolls,
       membership: rolls,

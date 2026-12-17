@@ -68,6 +68,7 @@ import type { SpendReserver } from '../server/ai/ports';
 import { createProposalHandler } from '../server/ai/proposalHandler';
 import { type AuthApi, createAuthenticator } from '../server/auth';
 import { createMoveHandler } from '../server/board/moveHandler';
+import { createPatchHandler } from '../server/board/patchHandler';
 import { createRollHandler } from '../server/dice/rollHandler';
 import type { EventActor } from '../server/gamelog/ports';
 import { createRollEvents } from '../server/gamelog/rollEvents';
@@ -135,6 +136,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const roles = createServerRoles(admin);
   const newId = () => crypto.randomUUID();
   const turnMove = createMoveHandler({ store: boards, roles, movementFor, visionFor });
+  const turnPatch = createPatchHandler({ store: boards, roles, visionFor });
   const gameEvents = createServerGameEventStore(admin);
   // A step's rolls are written as the one who plays it, not as the owner whose budget pays for it.
   const rollAs = (actor?: EventActor) =>
@@ -154,7 +156,14 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     tools: GM_TOOLS_IN_PLAY,
     validateNarration,
     validateToolCall,
-    run: createToolRunner({ boards, move: turnMove, roll: rollAs(), movementFor, newId }),
+    run: createToolRunner({
+      boards,
+      move: turnMove,
+      patch: turnPatch,
+      roll: rollAs(),
+      movementFor,
+      newId,
+    }),
   });
   const gmDeps = (actor?: EventActor) => ({
     gm: deps.gm,
@@ -173,6 +182,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     prices: deps.prices,
     log: deps.log,
     move: turnMove,
+    patch: turnPatch,
     roll: rollAs(actor),
     movementFor,
     newId,
@@ -194,6 +204,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     prices: deps.prices,
     log: deps.log,
     move: turnMove,
+    patch: turnPatch,
     roll: rollAs(actor),
     movementFor,
     newId,

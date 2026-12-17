@@ -26,6 +26,7 @@ import {
 } from '../../../src/server/ai/gmTurnHandler';
 import type { NewAiCall, SpendReserver } from '../../../src/server/ai/ports';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
+import { createPatchHandler } from '../../../src/server/board/patchHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
@@ -171,6 +172,7 @@ function setup(options: Options = {}) {
       movementFor: () => srdMovement,
       visionFor: () => srdVision,
     }),
+    patch: createPatchHandler({ store: boards, roles: boards, visionFor: () => srdVision }),
     roll: createRollHandler({
       store: rolls,
       membership: rolls,
@@ -260,6 +262,7 @@ describe('a turn with the scripted game master', () => {
         movementFor: () => srdMovement,
         visionFor: () => srdVision,
       }),
+      patch: createPatchHandler({ store: boards, roles: boards, visionFor: () => srdVision }),
       roll: createRollHandler({
         store: rolls,
         membership: rolls,
@@ -646,6 +649,7 @@ describe('the spend', () => {
       limits: DEFAULT_TURN_LIMITS,
       log: () => {},
       move: async () => ({ ok: false, error: 'unavailable' }),
+      patch: async () => ({ ok: false, error: 'unavailable' }),
       roll: async () => ({ ok: false, error: 'unavailable' }),
       movementFor: () => srdMovement,
       newId: () => 'x',

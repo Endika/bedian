@@ -196,6 +196,28 @@ describe('the scene of a companion', () => {
     expect(text).not.toContain('Secrets of the game master');
   });
 
+  test('is not told of a hidden foe, which only the game master knows', async () => {
+    const lurker = {
+      ...tokenRow('t-lurker', ALDARA, 'Gul 1'),
+      side: 'foe',
+      character_id: null,
+      visible_to_party: true,
+      hidden: true,
+      monster_id: 'skeleton',
+    } as TokenRow;
+    const world = worldWith({
+      tokens: ok([
+        tokenRow('t-b', BRUNILDA, 'Brunilda'),
+        tokenRow('t-a', ALDARA, 'Aldara'),
+        lurker,
+      ]),
+    });
+    const scene = await setup(world).load();
+    const text = scene?.blocks.map((b) => b.content).join('\n') as string;
+    expect(text).not.toContain('Gul 1');
+    expect(text).not.toContain('t-lurker');
+  });
+
   test('puts the stored personality, quoted, in the prompt of the turn, with the instructions of a companion', async () => {
     const scene = await setup().load();
     const text = scene?.blocks.map((b) => b.content).join('\n') as string;

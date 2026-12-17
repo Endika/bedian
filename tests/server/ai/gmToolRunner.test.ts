@@ -5,12 +5,13 @@ import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import type { ToolCall } from '../../../src/server/ai/gmPorts';
 import { createToolRunner, type ToolContext } from '../../../src/server/ai/gmToolRunner';
 import { createMoveHandler, type MoveReply } from '../../../src/server/board/moveHandler';
+import { createPatchHandler, type PatchReply } from '../../../src/server/board/patchHandler';
 import type { RollReply } from '../../../src/server/dice/rollHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
-import { board, boardToken, FOE, T1, table } from '../board/boardFixtures';
+import { board, boardToken, FOE, HIDDEN_FOE, T1, table } from '../board/boardFixtures';
 
 const BOARD_CAMPAIGN = board().campaignId;
 
@@ -39,8 +40,13 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}) {
   const rolls = createFakeRollStore();
   rolls.addMember(BOARD_CAMPAIGN, GM, 'gm');
   const rng = sequenceRng([14, 123456, 5, 6, 7]);
-  const bodies: { move: unknown[]; roll: unknown[] } = { move: [], roll: [] };
+  const bodies: { move: unknown[]; roll: unknown[]; patch: unknown[] } = {
+    move: [],
+    roll: [],
+    patch: [],
+  };
   const realMove = createMoveHandler({ store: boards, roles: boards, movementFor, visionFor });
+  const realPatch = createPatchHandler({ store: boards, roles: boards, visionFor });
   const realRoll = createRollHandler({
     store: rolls,
     membership: rolls,
@@ -50,11 +56,15 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}) {
     sha256: webCryptoSha256,
     newId: () => ROLL_ID,
   });
-  const stub: { move?: MoveReply; roll?: RollReply } = {};
+  const stub: { move?: MoveReply; roll?: RollReply; patch?: PatchReply } = {};
   const run = createToolRunner({
     boards,
     movementFor,
     newId: () => KEY,
+    patch: async (userId, body) => {
+      bodies.patch.push(body);
+      return stub.patch ?? realPatch(userId, body);
+    },
     move: async (userId, body) => {
       bodies.move.push(body);
       return stub.move ?? realMove(userId, body);
@@ -261,6 +271,73 @@ describe('request_roll', () => {
   });
 });
 
+describe('reveal', () => {
+  test('shows a hidden token through the patch use case at the version it read', async () => {
+    const { run, boards, bodies } = setup();
+    const result = await run(context(), call('reveal', { tokenId: HIDDEN_FOE }));
+    expect(result).toStrictEqual({
+      id: 'call-1',
+      name: 'reveal',
+      ok: true,
+      data: { version: 8 },
+    });
+    expect(bodies.patch).toStrictEqual([
+      { boardId: board().id, tokenId: HIDDEN_FOE, version: 7, hidden: false },
+    ]);
+    expect(boards.board.tokens.find((token) => token.id === HIDDEN_FOE)?.hidden).toBe(false);
+  });
+
+  test('refuses a token that is not hidden, and writes nothing', async () => {
+    const { run, bodies } = setup();
+    const result = await run(context(), call('reveal', { tokenId: FOE }));
+    expect(result).toMatchObject({ ok: false, code: 'not_hidden' });
+    expect(bodies.patch).toStrictEqual([]);
+  });
+
+  test('refuses a token that is not on the board', async () => {
+    const { run, bodies } = setup();
+    const result = await run(
+      context(),
+      call('reveal', { tokenId: 'a0000000-0000-4000-8000-0000000000ff' }),
+    );
+    expect(result).toMatchObject({ ok: false, code: 'token_not_found' });
+    expect(bodies.patch).toStrictEqual([]);
+  });
+
+  test('refuses a board that is not there or belongs to another campaign', async () => {
+    const { run, bodies } = setup();
+    expect(
+      await run(
+        context({ boardId: 'f0000000-0000-4000-8000-000000000009' }),
+        call('reveal', { tokenId: HIDDEN_FOE }),
+      ),
+    ).toMatchObject({ ok: false, code: 'board_not_found' });
+    expect(
+      await run(context({ campaignId: 'other' }), call('reveal', { tokenId: HIDDEN_FOE })),
+    ).toMatchObject({ ok: false, code: 'board_not_found' });
+    expect(bodies.patch).toStrictEqual([]);
+  });
+
+  test('is refused by the use case for a person who does not run the campaign', async () => {
+    const { run, boards } = setup();
+    const result = await run(context({ userId: 'u1' }), call('reveal', { tokenId: HIDDEN_FOE }));
+    expect(result).toMatchObject({ ok: false });
+    expect(boards.board.tokens.find((token) => token.id === HIDDEN_FOE)?.hidden).toBe(true);
+  });
+
+  test('says why the use case refused', async () => {
+    const { run, stub } = setup();
+    stub.patch = { ok: false, error: 'stale_version' };
+    expect(await run(context(), call('reveal', { tokenId: HIDDEN_FOE }))).toStrictEqual({
+      id: 'call-1',
+      name: 'reveal',
+      ok: false,
+      code: 'stale_version',
+      data: {},
+    });
+  });
+});
+
 describe('the tools without a use case yet', () => {
   test.each([
     'roll_passive',
@@ -269,7 +346,6 @@ describe('the tools without a use case yet', () => {
     'update_sheet',
     'spawn_token',
     'remove_token',
-    'reveal',
     'start_combat',
     'end_combat',
     'grant_xp',
@@ -284,7 +360,7 @@ describe('the tools without a use case yet', () => {
       code: 'not_available_yet',
       data: {},
     });
-    expect(bodies).toStrictEqual({ move: [], roll: [] });
+    expect(bodies).toStrictEqual({ move: [], roll: [], patch: [] });
     expect(boards.moves).toStrictEqual([]);
     expect(rolls.rows).toStrictEqual([]);
   });

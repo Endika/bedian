@@ -2,6 +2,7 @@ import { allegianceOf, toMapToken } from '../../domain/board/BoardToken';
 import { findPath } from '../../domain/board/findPath';
 import type { Allegiance, MovementPolicy } from '../../domain/mechanics/MovementPolicy';
 import type { MoveReply } from '../board/moveHandler';
+import type { PatchReply } from '../board/patchHandler';
 import type { BoardStore } from '../board/ports';
 import { MAX_PURPOSE_LENGTH } from '../dice/rollBody';
 import type { RollReply } from '../dice/rollHandler';
@@ -25,6 +26,8 @@ export type ToolRunnerDeps = {
   boards: BoardStore;
   /** The move use case, which decides alone whether a move is allowed. */
   move(userId: string, body: unknown): Promise<MoveReply>;
+  /** The use case that changes a token, which shows a hidden one. */
+  patch(userId: string, body: unknown): Promise<PatchReply>;
   /** The roll use case. */
   roll(userId: string, body: unknown): Promise<RollReply>;
   movementFor(profileId: string): MovementPolicy | null;
@@ -119,8 +122,24 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     });
   }
 
+  async function reveal(context: ToolContext, call: ToolCall): Promise<ToolResult> {
+    const board = await deps.boards.load(context.boardId);
+    if (!board || board.campaignId !== context.campaignId) return fail(call, 'board_not_found');
+    const token = board.tokens.find((candidate) => candidate.id === call.args.tokenId);
+    if (!token) return fail(call, 'token_not_found');
+    if (!token.hidden) return fail(call, 'not_hidden');
+    const reply = await deps.patch(context.userId, {
+      boardId: board.id,
+      tokenId: token.id,
+      version: board.version,
+      hidden: false,
+    });
+    return reply.ok ? succeed(call, { version: reply.version }) : fail(call, reply.error);
+  }
+
   return async (context: ToolContext, call: ToolCall): Promise<ToolResult> => {
     if (call.name === 'move_token') return moveToken(context, call);
+    if (call.name === 'reveal') return reveal(context, call);
     if (call.name === 'request_roll') return requestRoll(context, call);
     return fail(call, 'not_available_yet');
   };

@@ -8,6 +8,7 @@ import type { ToolCall } from '../../../src/server/ai/gmPorts';
 import { createToolRunner } from '../../../src/server/ai/gmToolRunner';
 import { createProposalHandler } from '../../../src/server/ai/proposalHandler';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
+import { createPatchHandler } from '../../../src/server/board/patchHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
@@ -46,6 +47,7 @@ function setup() {
       movementFor: () => srdMovement,
       visionFor: () => srdVision,
     }),
+    patch: createPatchHandler({ store: boards, roles: boards, visionFor: () => srdVision }),
     roll: createRollHandler({
       store: rolls,
       membership: rolls,
