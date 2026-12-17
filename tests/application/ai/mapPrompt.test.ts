@@ -47,7 +47,11 @@ describe('the prompt', () => {
   test('has the instructions as the system, and the settings of the table before the request', () => {
     const prompt = buildMapPrompt({ request, tableSettings: DEFAULT_TABLE_SETTINGS });
     expect(prompt.system).toBe(MAP_INSTRUCTIONS);
-    expect(prompt.user.startsWith(renderTableSettings(DEFAULT_TABLE_SETTINGS))).toBe(true);
+    expect(
+      prompt.user.startsWith(
+        renderTableSettings(DEFAULT_TABLE_SETTINGS, { withReplyLength: false }),
+      ),
+    ).toBe(true);
   });
 
   test('quotes the request, so it reads as data', () => {
@@ -60,9 +64,11 @@ describe('the prompt', () => {
 
   test('has the settings of the table and the request apart by one empty line', () => {
     const { user } = buildMapPrompt({ request, tableSettings: DEFAULT_TABLE_SETTINGS });
-    expect(user.startsWith(`${renderTableSettings(DEFAULT_TABLE_SETTINGS)}\n\n# Request\n`)).toBe(
-      true,
-    );
+    expect(
+      user.startsWith(
+        `${renderTableSettings(DEFAULT_TABLE_SETTINGS, { withReplyLength: false })}\n\n# Request\n`,
+      ),
+    ).toBe(true);
   });
 
   test('carries the lines and veils of the table, quoted', () => {

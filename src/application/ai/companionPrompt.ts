@@ -65,7 +65,7 @@ export function buildCompanionPrompt(input: CompanionPromptInput): TextRequest {
   return {
     system: COMPANION_WRITER_INSTRUCTIONS,
     user: [
-      renderTableSettings(input.tableSettings),
+      renderTableSettings(input.tableSettings, { withReplyLength: false }),
       renderOptions(input.profile),
       ['# Level', `The companion is level ${input.level}.`].join('\n'),
       [

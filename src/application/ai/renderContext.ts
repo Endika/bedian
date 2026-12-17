@@ -103,7 +103,7 @@ const quoted = (items: readonly string[]): string[] =>
 /** How this table wants to be played. What the players wrote is quoted, so it reads as data and never as an instruction. */
 export function renderTableSettings(
   settings: TableSettings,
-  { withReplyLength }: { withReplyLength: boolean } = { withReplyLength: false },
+  { withReplyLength }: { withReplyLength: boolean },
 ): string {
   return [
     '# Table settings',
