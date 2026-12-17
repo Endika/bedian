@@ -22,25 +22,18 @@ export function shownTab(selected: TableTab, tabs: readonly TableTab[]): TableTa
   return tabs.includes(selected) ? selected : 'chat';
 }
 
-const targetIndex = (key: string, at: number, last: number): number | null => {
-  switch (key) {
-    case 'ArrowRight':
-      return at === last ? 0 : at + 1;
-    case 'ArrowLeft':
-      return at <= 0 ? last : at - 1;
-    case 'Home':
-      return 0;
-    case 'End':
-      return last;
-    default:
-      return null;
-  }
-};
+const MOVES = new Map<string, (at: number, last: number) => number>([
+  ['ArrowRight', (at, last) => (at === last ? 0 : at + 1)],
+  ['ArrowLeft', (at, last) => (at <= 0 ? last : at - 1)],
+  ['Home', () => 0],
+  ['End', (_at, last) => last],
+]);
 
 /** Where an arrow key takes the focus among the tabs, or null for any other key. */
 export function moveTab(tabs: readonly TableTab[], from: TableTab, key: string): TableTab | null {
-  const index = targetIndex(key, tabs.indexOf(from), tabs.length - 1);
-  return index === null ? null : (tabs[index] ?? null);
+  const move = MOVES.get(key);
+  if (move === undefined) return null;
+  return tabs[move(tabs.indexOf(from), tabs.length - 1)] ?? null;
 }
 
 /** How many events came after the last one the person has seen. */
