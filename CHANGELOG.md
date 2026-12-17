@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.148.0](https://github.com/Endika/bedian/compare/v0.147.0...v0.148.0) (2026-12-17)
+
+
+### Features
+
+* **ai:** an approved proposal goes to the record and moves the round ([97e56a6](https://github.com/Endika/bedian/commit/97e56a61279014a659169942d08b65f29ddf3e00))
+
+
+### Bug Fixes
+
+* **ai:** an approval answers what the proposal covered and no more ([d1bd7bd](https://github.com/Endika/bedian/commit/d1bd7bdac1c12279346bb45f7008a2b5adceebc5))
+* **ai:** an approval skips a speech whose speaker is not a token ([e9de9bb](https://github.com/Endika/bedian/commit/e9de9bb3f5d3f74f1f6625f83c6e6b9f043eef4c))
+* **ai:** hide a speech-only narration that the record already has ([16b4ab8](https://github.com/Endika/bedian/commit/16b4ab83fe7f1de41c7c89165756f631ffee2ea9))
+
 ## [0.147.0](https://github.com/Endika/bedian/compare/v0.146.0...v0.147.0) (2026-12-17)
 
 
