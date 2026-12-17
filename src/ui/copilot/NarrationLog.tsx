@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { THINKING_MESSAGE } from '../../application/ai/copilotMessages';
+import { notInRecord } from '../../application/ai/narrationRecord';
 import type { PublishedNarration } from '../../application/ai/proposals';
 import { speakerOf } from '../../application/ai/proposalText';
+import type { GameEvent } from '../../application/gamelog/GameEvent';
 import { isNoticeOf } from '../../application/table/noticeRules';
 import { useLiveRefresh } from '../board/useLiveRefresh';
 import { useRefreshWhileVisible } from '../board/useRefreshWhileVisible';
@@ -14,10 +16,12 @@ type Props = {
   campaignId: string;
   /** The gm sees the proposal itself, so only the others are told that the narrator is thinking. */
   isGm: boolean;
+  /** The record of the table, whose narrations are not shown twice. */
+  recorded: readonly GameEvent[];
 };
 
 /** What the gm has published to the table, and for the players a note while a proposal is waiting. */
-export function NarrationLog({ campaignId, isGm }: Props) {
+export function NarrationLog({ campaignId, isGm, recorded }: Props) {
   const { copilot } = useServices();
   const [narrations, setNarrations] = useState<readonly PublishedNarration[]>([]);
   const [thinking, setThinking] = useState(false);
@@ -38,8 +42,9 @@ export function NarrationLog({ campaignId, isGm }: Props) {
   useLiveRefresh(campaignId, isNoticeOf('narrations'), load);
   useRefreshWhileVisible(load, REFRESH_MS);
 
+  const shown = notInRecord(narrations, recorded);
   const showThinking = thinking && !isGm;
-  if (narrations.length === 0 && !showThinking) return null;
+  if (shown.length === 0 && !showThinking) return null;
   return (
     <section class="section narration-log" aria-labelledby="narration-title">
       <h2 id="narration-title">Lo que cuenta el máster</h2>
@@ -48,7 +53,7 @@ export function NarrationLog({ campaignId, isGm }: Props) {
       </p>
       <div role="log" aria-live="polite" aria-relevant="additions" aria-label="Narración">
         <ol class="narration-list">
-          {narrations.map((narration) => (
+          {shown.map((narration) => (
             <li key={narration.id}>
               {narration.blocks.map((block, index) => (
                 <p key={index}>

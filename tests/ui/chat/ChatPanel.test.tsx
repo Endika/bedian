@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { GameLogGateway } from '../../../src/application/gamelog/GameLogGateway';
 import type { Services } from '../../../src/application/services';
 import { ChatPanel } from '../../../src/ui/chat/ChatPanel';
+import { useGameLog } from '../../../src/ui/chat/useGameLog';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { createFakeGameLog } from '../../fakes/fakeGameLog';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
@@ -20,6 +21,19 @@ const whoOf = (actor: { kind: string; userId?: string }) =>
   actor.kind === 'person' ? (actor.userId === 'ana' ? 'Ana' : 'Eva') : 'Máster';
 
 const tableEvents = createFakeTableEvents();
+
+function Chat({ newKey }: { newKey: () => string }) {
+  const log = useGameLog(CAMPAIGN);
+  return (
+    <ChatPanel
+      campaignId={CAMPAIGN}
+      log={log}
+      userId="ana"
+      whoOf={whoOf as never}
+      newKey={newKey}
+    />
+  );
+}
 
 function setup(
   gameLog?: GameLogGateway,
@@ -46,12 +60,7 @@ function setup(
         } as unknown as Services
       }
     >
-      <ChatPanel
-        campaignId={CAMPAIGN}
-        userId="ana"
-        whoOf={whoOf as never}
-        newKey={() => next.shift() ?? 'extra'}
-      />
+      <Chat newKey={() => next.shift() ?? 'extra'} />
     </ServicesProvider>,
   );
   return { fake, view };

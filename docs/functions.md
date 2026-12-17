@@ -693,13 +693,19 @@ in it, so the players see «El máster está pensando…».
 `POST /functions/v1/gm` with `{ action: 'approve_proposal', campaignId, proposalId, texts? }`
 approves it. `texts` replaces the text of each block (same count, validated as a narration against
 the speakers of the proposal). The approval marks the proposal approved, publishes the blocks to
-`table_narrations` (readable by the whole table, with only the names of whoever speaks) and then
+`table_narrations` (readable by the whole table, with only the names of whoever speaks) and, in the
+same transaction, to the record of the table: a `narration` event for each narration block that stays and a
+`speech` event (`{token_id, name, text}`) for each speech block, as the gm who approves and visible to all, and
+then
 runs the stored calls as the gm, each validated again, through the same tool runner as a turn. The
 answer is `{ ok, tools }`. A proposal that is no longer pending, or a person who is not the gm, gets
 `404 not_found`.
 
 The web app uses `CopilotGateway` (`Services.copilot`): `CopilotPanel` for the gm and
-`NarrationLog` for everyone. Proposals and published narrations are not part of the data export.
+`NarrationLog` for everyone; `NarrationLog` hides the narrations that the record already tells (the same
+instant as a `narration` event of a person), so a table that reads the record shows each one once. If the round
+of the table waits for the proposal (`turn_states`), approving it hands the round to the companions and
+discarding it leaves the answer to the gm in person. Proposals and published narrations are not part of the data export.
 The table does not ask for a proposal by itself yet: the gm does, from the panel.
 
 ### Playing the game master locally
