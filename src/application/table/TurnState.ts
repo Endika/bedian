@@ -104,7 +104,7 @@ export function turnStateFromRow(raw: unknown): TurnState | null {
   };
 }
 
-/** Whether the round waits for the AI: the game master's own step, or the companions. */
+/** Whether the round waits for the AI: the game master's own step, or the companions. Only the game master's phase has a step. */
 export function waitsForAi(state: TurnState): boolean {
-  return state.phase === 'companions' || (state.phase === 'gm' && state.gmStep === 'ai');
+  return state.phase === 'companions' || state.gmStep === 'ai';
 }
