@@ -35,6 +35,7 @@ import {
 } from '../_shared/src/server/board/createHandler.ts';
 import { createDisguiseHandler } from '../_shared/src/server/board/disguiseHandler.ts';
 import { createDoorHandler } from '../_shared/src/server/board/doorHandler.ts';
+import { createFogHandler } from '../_shared/src/server/board/fogHandler.ts';
 import { createGoToMapHandler } from '../_shared/src/server/board/goToMapHandler.ts';
 import { createMoveHandler } from '../_shared/src/server/board/moveHandler.ts';
 import { createPatchHandler } from '../_shared/src/server/board/patchHandler.ts';
@@ -95,6 +96,7 @@ Deno.serve(
       )(jwt),
     move: createMoveHandler({ store, roles, movementFor, visionFor }),
     door: createDoorHandler({ store, roles, visionFor }),
+    fog: createFogHandler({ store, roles }),
     create: createCreateHandler(boardMaking),
     place: createPlaceHandler({
       store,

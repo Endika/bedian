@@ -5,6 +5,7 @@ import type { CopyReply } from '../../../src/server/board/copyHandler';
 import type { CreateReply } from '../../../src/server/board/createHandler';
 import type { DisguiseReply } from '../../../src/server/board/disguiseHandler';
 import type { DoorReply } from '../../../src/server/board/doorHandler';
+import type { FogReply } from '../../../src/server/board/fogHandler';
 import type { GoToMapReply } from '../../../src/server/board/goToMapHandler';
 import type { MoveReply } from '../../../src/server/board/moveHandler';
 import type { PatchReply } from '../../../src/server/board/patchHandler';
@@ -32,6 +33,7 @@ type Options = {
   copy?: CopyReply | Error;
   disguise?: DisguiseReply | Error;
   reveal?: RevealReply | Error;
+  fog?: FogReply | Error;
   removeCopies?: RemoveCopiesReply | Error;
   user?: string | null;
 };
@@ -58,6 +60,7 @@ function setup({
   patch = { ok: true, version: 11, tokens: [] },
   disguise = { ok: true, version: 15, tokens: [] },
   reveal = { ok: true, version: 16, tokens: [] },
+  fog = { ok: true, version: 17 },
   copy = { ok: true, version: 13, tokenIds: ['c1'], tokens: [] },
   removeCopies = { ok: true, version: 14, tokens: [] },
   user = 'ana',
@@ -134,6 +137,11 @@ function setup({
       Object.assign(seen, { user: userId, body, route: 'reveal' });
       if (reveal instanceof Error) throw reveal;
       return reveal;
+    },
+    async fog(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'fog' });
+      if (fog instanceof Error) throw fog;
+      return fog;
     },
     async copy(userId, body) {
       Object.assign(seen, { user: userId, body, route: 'copy' });
@@ -249,6 +257,7 @@ describe('a move or door request', () => {
     ['remove-copies', { version: 14, tokens: [] }],
     ['disguise', { version: 15, tokens: [] }],
     ['reveal', { version: 16, tokens: [] }],
+    ['fog', { version: 17 }],
   ] as const)(
     'to the %s route goes to its handler and answers without the ok flag',
     async (route, answer) => {
@@ -330,6 +339,7 @@ describe('a move or door request', () => {
     ['removeCopies', 'remove-copies'],
     ['disguise', 'disguise'],
     ['reveal', 'reveal'],
+    ['fog', 'fog'],
   ])('a %s that makes its handler fail answers a generic error', async (option, route) => {
     const response = await setup({ [option]: new Error('tokens table exploded') }).call(route);
     expect(response.status).toBe(500);
@@ -390,6 +400,19 @@ describe('a move or door request', () => {
     ['unavailable', 500],
   ] as const)('a refused move %s is a %i with only its code', async (error, status) => {
     const response = await setup({ move: { ok: false, error } }).call();
+    expect(response.status).toBe(status);
+    expect(await response.json()).toStrictEqual({ error });
+  });
+
+  test.each([
+    ['invalid_request', 400],
+    ['board_not_found', 404],
+    ['forbidden', 403],
+    ['out_of_bounds', 422],
+    ['stale_version', 409],
+    ['unavailable', 500],
+  ] as const)('a refused fog stroke %s is a %i with only its code', async (error, status) => {
+    const response = await setup({ fog: { ok: false, error } }).call('fog');
     expect(response.status).toBe(status);
     expect(await response.json()).toStrictEqual({ error });
   });
@@ -487,6 +510,7 @@ describe('a move or door request', () => {
       copy: async () => ({ ok: false, error: 'unavailable' }),
       disguise: async () => ({ ok: false, error: 'unavailable' }),
       reveal: async () => ({ ok: false, error: 'unavailable' }),
+      fog: async () => ({ ok: false, error: 'unavailable' }),
       removeCopies: async () => ({ ok: false, error: 'unavailable' }),
     });
     const response = await handle(

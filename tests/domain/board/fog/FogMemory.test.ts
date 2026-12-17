@@ -6,6 +6,7 @@ import {
   fogFromBytes,
   isExplored,
   mergeFog,
+  paintFogCells,
 } from '../../../../src/domain/board/fog/FogMemory';
 import {
   computeVisibility,
@@ -176,5 +177,29 @@ describe('fogCellState', () => {
   test('refuses a visibility for a map of another size', () => {
     expect(() => fogCellState(memory(), seeing([], 3), 0)).toThrow('different sizes');
     expect(() => fogCellState(memory(), seeing([], 5), 0)).toThrow('different sizes');
+  });
+});
+
+describe('paintFogCells', () => {
+  const start = paintFogCells(emptyFog(5, 4), [0, 7, 8, 19], true);
+
+  test('remembers the cells asked, in any byte, and leaves the others', () => {
+    expect(exploredCells(start)).toStrictEqual([0, 7, 8, 19]);
+    expect(exploredCells(paintFogCells(start, [1, 9, 8], true))).toStrictEqual([0, 1, 7, 8, 9, 19]);
+  });
+
+  test('forgets only the cells asked, and one that is not remembered stays so', () => {
+    expect(exploredCells(paintFogCells(start, [7, 8, 3], false))).toStrictEqual([0, 19]);
+  });
+
+  test('does not change the memory it was given, and keeps the size', () => {
+    const before = Uint8Array.from(start.bits);
+    const next = paintFogCells(start, [0, 7], false);
+    expect(start.bits).toStrictEqual(before);
+    expect([next.width, next.height]).toStrictEqual([5, 4]);
+  });
+
+  test('a list with nothing in it is the same memory', () => {
+    expect(paintFogCells(start, [], false).bits).toStrictEqual(start.bits);
   });
 });

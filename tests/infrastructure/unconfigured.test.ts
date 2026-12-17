@@ -109,6 +109,7 @@ test('the board adapter answers network to everything', async () => {
   const network = { ok: false, error: 'network' };
   expect(await board.move({} as never)).toStrictEqual(network);
   expect(await board.door({} as never)).toStrictEqual(network);
+  expect(await board.fog({} as never)).toStrictEqual(network);
   expect(await board.viewAs({} as never)).toStrictEqual(network);
   expect(await board.create({} as never)).toStrictEqual(network);
   expect(await board.place({} as never)).toStrictEqual(network);

@@ -20,6 +20,7 @@ import type {
   CopyAnswer,
   CreatedBoard,
   DoorAnswer,
+  FogAnswer,
   MoveAnswer,
   PlaceManyAnswer,
   PlaceTokenAnswer,
@@ -89,6 +90,15 @@ export const placeManyAnswerFromJson = (raw: unknown): PlaceManyAnswer | null =>
 /** The answer of a remove or a patch as the function sends it, or null if it is not exactly that. */
 export const tokensAnswerFromJson = (raw: unknown): TokensAnswer | null =>
   readOrNull(tokensAnswer, raw);
+
+/** The answer of a fog stroke: the new version. Other fields a newer function may add are ignored. */
+export function fogAnswerFromJson(raw: unknown): FogAnswer | null {
+  const version =
+    typeof raw === 'object' && raw !== null ? (raw as { version?: unknown }).version : null;
+  return Number.isInteger(version) && (version as number) >= 1
+    ? { version: version as number }
+    : null;
+}
 
 export const doorAnswerFromJson = (raw: unknown): DoorAnswer | null => readOrNull(doorAnswer, raw);
 

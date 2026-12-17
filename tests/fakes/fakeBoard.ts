@@ -10,6 +10,7 @@ import { createCopyHandler } from '../../src/server/board/copyHandler';
 import { createBoardMaker, createCreateHandler } from '../../src/server/board/createHandler';
 import { createDisguiseHandler } from '../../src/server/board/disguiseHandler';
 import { createDoorHandler } from '../../src/server/board/doorHandler';
+import { createFogHandler } from '../../src/server/board/fogHandler';
 import { createGoToMapHandler } from '../../src/server/board/goToMapHandler';
 import { createMoveHandler } from '../../src/server/board/moveHandler';
 import { createPatchHandler } from '../../src/server/board/patchHandler';
@@ -61,6 +62,7 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
   const store = createFakeBoardStore(initial);
   const move = createMoveHandler({ store, roles: store, movementFor, visionFor });
   const door = createDoorHandler({ store, roles: store, visionFor });
+  const fog = createFogHandler({ store, roles: store });
   const view = createViewHandler({
     store,
     roles: store,
@@ -143,6 +145,15 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
           };
         }
         return failure(reply);
+      },
+      async fog({ boardId, version, cells, mode }) {
+        const reply = await fog(userId, {
+          boardId,
+          version,
+          cells: cells.map(({ x, y }) => [x, y]),
+          mode,
+        });
+        return reply.ok ? { ok: true, value: { version: reply.version } } : failure(reply);
       },
       async viewAs({ boardId, viewer }) {
         const reply = await view(userId, { boardId, as: viewer });

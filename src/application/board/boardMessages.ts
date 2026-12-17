@@ -36,6 +36,7 @@ const MESSAGES: Record<BoardError, string> = {
   door_locked: 'La puerta está cerrada con llave: hará falta una ganzúa o una buena excusa.',
   forbidden: 'Eso solo puede hacerlo quien dirige la partida.',
   not_a_secret_door: 'Esa puerta ya no es secreta: la mesa ha cambiado.',
+  not_found: 'La mesa no conoce esa orden todavía: recarga la página dentro de unos minutos.',
   network: NETWORK_MESSAGE,
   unknown: UNKNOWN_MESSAGE,
 };
