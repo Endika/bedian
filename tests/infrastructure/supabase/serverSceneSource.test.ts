@@ -185,8 +185,18 @@ function setup(world: World = worldWith(), profile: 'srd' | 'none' = 'srd') {
     },
   };
   const source = createServerSceneSource(api, profiles, ambientScripts);
-  const load = (input: string | null = null, userId = USER) =>
-    source.load({ campaignId: CAMPAIGN, boardId: BOARD, userId, input });
+  const load = (
+    input: string | null = null,
+    userId = USER,
+    turns?: { author: string; text: string }[],
+  ) =>
+    source.load({
+      campaignId: CAMPAIGN,
+      boardId: BOARD,
+      userId,
+      input,
+      ...(turns ? { turns } : {}),
+    });
   return { load, queries, loaded };
 }
 
@@ -596,6 +606,26 @@ describe('the companions of the party', () => {
       }),
     );
     expect(allText(await load('Vamos.'))).toContain('[Aldara] Vamos.');
+  });
+});
+
+describe('the turns given by the caller', () => {
+  test('are the recent turns, instead of the ones the input makes', async () => {
+    const { load } = setup();
+    const scene = await load('Vamos.', USER, [
+      { author: 'Aldara', text: 'Entro.' },
+      { author: 'Bran', text: 'Te sigo.' },
+    ]);
+    expect(scene?.blocks.at(-1)?.content).toBe(
+      '# Recent turns, oldest first\n[Aldara] Entro.\n[Bran] Te sigo.',
+    );
+    expect(allText(scene)).not.toContain('Vamos.');
+  });
+
+  test('may be none, and then the input is not shown either', async () => {
+    const scene = await setup().load('Vamos.', USER, []);
+    expect(allText(scene)).not.toContain('Recent turns');
+    expect(allText(scene)).not.toContain('Vamos.');
   });
 });
 

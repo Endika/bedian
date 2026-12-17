@@ -43,64 +43,99 @@ export type GmTurnError = TurnError | 'human_gm';
 export type GmTurnHandlerDeps<Tool extends { name: string }> = GmTurnDeps<Tool> &
   Omit<ToolRunnerDeps, 'boards'> & { proposals: ProposalStore };
 
+/** What a turn that is already allowed needs besides its scene: who plays it, where, and how far it may go. */
+export type GmTurnContext = {
+  userId: string;
+  campaignId: string;
+  boardId: string;
+  /** What the person said or did to prompt the turn, kept with a proposal. */
+  input: string | null;
+  limits: TurnLimits;
+};
+
+export type GmTurnScene = Pick<GmScene, 'blocks' | 'speakerIds'>;
+
+/**
+ * Plays the turn of the game master in a scene, as `context.userId`. The caller has already decided
+ * that this person may ask for it: nothing is checked here.
+ */
+export function playGmTurn<Tool extends { name: string }>(
+  deps: GmTurnHandlerDeps<Tool>,
+  context: GmTurnContext,
+  scene: GmTurnScene,
+): Promise<GmTurnReply> {
+  return playTurn(
+    { ...deps, limits: context.limits },
+    {
+      userId: context.userId,
+      campaignId: context.campaignId,
+      boardId: context.boardId,
+      role: 'gm',
+      blocks: scene.blocks,
+      validateNarration: (raw) => deps.validateNarration(raw, scene.speakerIds),
+      run: createToolRunner(deps),
+    },
+  );
+}
+
+/**
+ * The turn of a table with a copilot: nothing is shown or run, the model answers once, or twice if
+ * the code refuses its narration, and its narration and its valid calls are kept as a proposal.
+ */
+export async function proposeGmTurn<Tool extends { name: string }>(
+  deps: GmTurnHandlerDeps<Tool>,
+  context: GmTurnContext,
+  scene: GmTurnScene,
+): Promise<GmTurnReply> {
+  const calls: ToolCall[] = [];
+  const defer: ToolRunner = async (_context, call) => {
+    calls.push(call);
+    // Stryker disable next-line ObjectLiteral,BooleanLiteral: equivalent, the step that defers calls ends the proposal, so what a deferred call answers is never read
+    return { id: call.id, name: call.name, ok: true, data: { deferred: true } };
+  };
+  const turn = await playTurn(
+    { ...deps, limits: { ...context.limits, maxSteps: 2 } },
+    {
+      userId: context.userId,
+      campaignId: context.campaignId,
+      boardId: context.boardId,
+      role: 'gm',
+      blocks: scene.blocks,
+      validateNarration: (raw) => deps.validateNarration(raw, scene.speakerIds),
+      run: defer,
+      endsAtAcceptedNarration: true,
+    },
+  );
+  if (!turn.ok) return turn;
+  if (turn.blocks.length === 0 && calls.length === 0) return { ok: false, error: 'invalid_reply' };
+  const board = await deps.boards.load(context.boardId);
+  const saved = await deps.proposals.create({
+    campaignId: context.campaignId,
+    boardId: context.boardId,
+    requestedBy: context.userId,
+    input: context.input,
+    blocks: turn.blocks,
+    calls,
+    names: board ? namesOf(board.tokens, turn.blocks, calls) : {},
+  });
+  if (!saved.ok) return { ok: false, error: 'unavailable' };
+  return {
+    ok: true,
+    actor: 'ia',
+    proposed: true,
+    proposalId: saved.id,
+    steps: turn.steps,
+    stop: turn.stop,
+  };
+}
+
 /**
  * One turn of the game master. Only a game master of the campaign may ask for it, and the board must
- * be the campaign's: anyone else gets `not_found`. The turn itself is played by `playTurn`, and every
- * tool call is run through the use case a person would use. With a copilot (`copiloto`) nothing is
- * shown or run: the model answers once, or twice if the code refuses its narration, and its narration and its valid calls are kept as a
- * proposal for the gm, who approves it, corrected or not, or discards it.
+ * be the campaign's: anyone else gets `not_found`. The turn itself is played by `playGmTurn`, or
+ * proposed by `proposeGmTurn` with a copilot (`copiloto`), whose proposal the gm approves, corrected
+ * or not, or discards.
  */
 export function createGmTurnHandler<Tool extends { name: string }>(deps: GmTurnHandlerDeps<Tool>) {
-  const run = createToolRunner(deps);
-
-  const propose = async (
-    userId: string,
-    request: { campaignId: string; boardId: string; input: string | null },
-    scene: { blocks: GmScene['blocks']; speakerIds: readonly string[] },
-  ): Promise<GmTurnReply> => {
-    const calls: ToolCall[] = [];
-    const defer: ToolRunner = async (_context, call) => {
-      calls.push(call);
-      // Stryker disable next-line ObjectLiteral,BooleanLiteral: equivalent, the step that defers calls ends the proposal, so what a deferred call answers is never read
-      return { id: call.id, name: call.name, ok: true, data: { deferred: true } };
-    };
-    const turn = await playTurn(
-      { ...deps, limits: { ...deps.limits, maxSteps: 2 } },
-      {
-        userId,
-        campaignId: request.campaignId,
-        boardId: request.boardId,
-        role: 'gm',
-        blocks: scene.blocks,
-        validateNarration: (raw) => deps.validateNarration(raw, scene.speakerIds),
-        run: defer,
-        endsAtAcceptedNarration: true,
-      },
-    );
-    if (!turn.ok) return turn;
-    if (turn.blocks.length === 0 && calls.length === 0)
-      return { ok: false, error: 'invalid_reply' };
-    const board = await deps.boards.load(request.boardId);
-    const saved = await deps.proposals.create({
-      campaignId: request.campaignId,
-      boardId: request.boardId,
-      requestedBy: userId,
-      input: request.input,
-      blocks: turn.blocks,
-      calls,
-      names: board ? namesOf(board.tokens, turn.blocks, calls) : {},
-    });
-    if (!saved.ok) return { ok: false, error: 'unavailable' };
-    return {
-      ok: true,
-      actor: 'ia',
-      proposed: true,
-      proposalId: saved.id,
-      steps: turn.steps,
-      stop: turn.stop,
-    };
-  };
-
   return async (userId: string, body: unknown): Promise<GmTurnReply> => {
     const request = parseGmBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
@@ -110,16 +145,9 @@ export function createGmTurnHandler<Tool extends { name: string }>(deps: GmTurnH
     const scene = await deps.scenes.load({ ...request, userId });
     if (!scene) return { ok: false, error: 'not_found' };
     if (scene.gmMode === 'humano') return { ok: false, error: 'human_gm' };
-    if (scene.gmMode === 'copiloto') return propose(userId, request, scene);
-
-    return playTurn(deps, {
-      userId,
-      campaignId: request.campaignId,
-      boardId: request.boardId,
-      role: 'gm',
-      blocks: scene.blocks,
-      validateNarration: (raw) => deps.validateNarration(raw, scene.speakerIds),
-      run,
-    });
+    const context = { ...request, userId, limits: deps.limits };
+    return scene.gmMode === 'copiloto'
+      ? proposeGmTurn(deps, context, scene)
+      : playGmTurn(deps, context, scene);
   };
 }

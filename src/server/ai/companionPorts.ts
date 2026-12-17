@@ -1,4 +1,4 @@
-import type { ContextBlock } from './gmPorts';
+import type { ContextBlock, TurnLine } from './gmPorts';
 
 /** The one character a companion plays, as it exists on the board. */
 export type CompanionSelf = { tokenId: string; characterId: string };
@@ -19,5 +19,7 @@ export type CompanionSceneSource = {
     companionId: string;
     /** What the person said or did to prompt the turn, or null for a turn that just goes on. */
     input: string | null;
+    /** The recent turns to show instead of the ones `input` makes. */
+    turns?: readonly TurnLine[];
   }): Promise<CompanionScene | null>;
 };

@@ -1,5 +1,5 @@
 // Generated from src/server/ai/companionPorts.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import type { ContextBlock } from './gmPorts.ts';
+import type { ContextBlock, TurnLine } from './gmPorts.ts';
 
 /** The one character a companion plays, as it exists on the board. */
 export type CompanionSelf = { tokenId: string; characterId: string };
@@ -20,5 +20,7 @@ export type CompanionSceneSource = {
     companionId: string;
     /** What the person said or did to prompt the turn, or null for a turn that just goes on. */
     input: string | null;
+    /** The recent turns to show instead of the ones `input` makes. */
+    turns?: readonly TurnLine[];
   }): Promise<CompanionScene | null>;
 };

@@ -19,7 +19,10 @@ import {
   DEFAULT_TURN_LIMITS,
   GM_CALL_TIMEOUT_MS,
   GM_MAX_OUTPUT_TOKENS,
+  type GmTurnHandlerDeps,
   type GmTurnReply,
+  playGmTurn,
+  proposeGmTurn,
 } from '../../../src/server/ai/gmTurnHandler';
 import type { NewAiCall, SpendReserver } from '../../../src/server/ai/ports';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
@@ -124,7 +127,7 @@ function setup(options: Options = {}) {
           gmMode: 'ia',
         }
       : options.scene;
-  const handler = createGmTurnHandler({
+  const deps: GmTurnHandlerDeps<(typeof GM_TOOLS)[number]> = {
     gm: {
       async takeTurn(request): Promise<GameMasterAnswer> {
         requests.push(request);
@@ -182,8 +185,10 @@ function setup(options: Options = {}) {
       let n = 0;
       return () => `e0000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
     })(),
-  });
+  };
+  const handler = createGmTurnHandler(deps);
   return {
+    deps,
     handler,
     boards,
     rolls,
@@ -1058,5 +1063,106 @@ describe('a table with a copilot', () => {
       proposed(await handler(GM, body()));
       expect(requests).toHaveLength(1);
     });
+  });
+});
+
+describe('the turns without the check of the request', () => {
+  const scene = { blocks: [], speakerIds: ['npc-1'] };
+  const context = (extra: object = {}) => ({
+    userId: 'someone-else',
+    campaignId: CAMPAIGN,
+    boardId: BOARD,
+    input: 'The party enters.',
+    limits: { ...DEFAULT_TURN_LIMITS, estimateMicrousd: 100 },
+    ...extra,
+  });
+
+  test('play a turn for anyone, without asking the access or the scene', async () => {
+    const { deps, requests, queries, loads, boards } = setup({
+      steps: [{ narration: say('Hola.'), toolCalls: [move('m1', T1, 3, 1)] }, {}],
+    });
+    const reply = await playGmTurn(deps, context(), scene);
+    expect(reply).toMatchObject({ ok: true, actor: 'ia', steps: 2, stop: 'done' });
+    expect(loads).toHaveLength(0);
+    expect(queries).toStrictEqual([{ userId: 'someone-else' }, { userId: 'someone-else' }]);
+    expect(requests[0]?.role).toBe('gm');
+    expect(boards.moves).toHaveLength(0);
+    expect(reply).toMatchObject({ tools: [{ id: 'm1', ok: false }] });
+  });
+
+  test('play a turn within the limits of the context, not those of the deps', async () => {
+    const { deps, requests } = setup({
+      steps: (index) => ({ narration: say(`Step ${index}`), toolCalls: [rollCall(`r${index}`)] }),
+    });
+    const reply = await playGmTurn(
+      deps,
+      context({ limits: { ...deps.limits, maxSteps: 1 } }),
+      scene,
+    );
+    expect(reply).toMatchObject({ steps: 1, stop: 'max_steps' });
+    expect(requests).toHaveLength(1);
+  });
+
+  test('play a turn that only lets the speakers of the scene talk', async () => {
+    const { deps, requests } = setup({
+      steps: [
+        { narration: [{ kind: 'speech', speakerId: 'nobody', text: 'Hi' }] },
+        { narration: say('Fine.') },
+      ],
+    });
+    const reply = await playGmTurn(deps, context(), scene);
+    expect(reply).toMatchObject({ ok: true, steps: 2 });
+    expect(requests).toHaveLength(2);
+  });
+
+  test('propose keeps the input, the person and the calls of the turn, and runs nothing', async () => {
+    const { deps, proposals, boards, requests } = setup({
+      steps: [{ narration: say('Hola.'), toolCalls: [move('m1', T1, 3, 1)] }],
+    });
+    const reply = await proposeGmTurn(deps, context(), scene);
+    expect(reply).toMatchObject({ ok: true, proposed: true, steps: 1, stop: 'done' });
+    expect(requests).toHaveLength(1);
+    expect(proposals.kept).toHaveLength(1);
+    expect(proposals.kept[0]).toMatchObject({
+      campaignId: CAMPAIGN,
+      boardId: BOARD,
+      requestedBy: 'someone-else',
+      input: 'The party enters.',
+    });
+    expect(proposals.kept[0]?.calls.map((call) => call.id)).toStrictEqual(['m1']);
+    expect(boards.moves).toHaveLength(0);
+  });
+
+  test('propose keeps a null input as null', async () => {
+    const { deps, proposals } = setup({ steps: [{ narration: say('Hola.') }] });
+    await proposeGmTurn(deps, context({ input: null }), scene);
+    expect(proposals.kept[0]?.input).toBeNull();
+  });
+
+  test('propose never goes past two steps, whatever the limits of the context', async () => {
+    const { deps, requests } = setup({
+      steps: [
+        { narration: [{ kind: 'speech', speakerId: 'nobody', text: 'Hi' }] },
+        { narration: [{ kind: 'speech', speakerId: 'nobody', text: 'Hi' }] },
+        { narration: say('Never.') },
+      ],
+    });
+    const reply = await proposeGmTurn(
+      deps,
+      context({ limits: { ...deps.limits, maxSteps: 4 } }),
+      scene,
+    );
+    expect(reply).toStrictEqual({ ok: false, error: 'invalid_reply' });
+    expect(requests).toHaveLength(2);
+  });
+
+  test('propose uses the other limits of the context', async () => {
+    const { deps } = setup({ steps: [{ narration: say('Hola.') }] });
+    const reply = await proposeGmTurn(
+      deps,
+      context({ limits: { ...deps.limits, estimateMicrousd: 10_000_000 } }),
+      scene,
+    );
+    expect(reply).toMatchObject({ ok: false, error: 'out_of_budget' });
   });
 });

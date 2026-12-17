@@ -72,6 +72,9 @@ export type GmScene = {
   gmMode: GmMode;
 };
 
+/** One line of what was said or done at the table, as the model reads it. */
+export type TurnLine = { author: string; text: string };
+
 export type SceneSource = {
   /** The scene of the board for this turn, or null if there is none to play. */
   load(request: {
@@ -79,6 +82,8 @@ export type SceneSource = {
     boardId: string;
     userId: string;
     input: string | null;
+    /** The recent turns to show instead of the ones `input` makes. */
+    turns?: readonly TurnLine[];
   }): Promise<GmScene | null>;
 };
 
