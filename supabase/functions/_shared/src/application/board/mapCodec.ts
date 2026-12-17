@@ -17,6 +17,8 @@ import {
   MAX_SIDE,
   type MapToken,
   type Material,
+  type PlacedProp,
+  PROP_ROTATIONS,
   SIZE_CATEGORIES,
   type Terrain,
   TOKEN_SIDES,
@@ -67,6 +69,8 @@ export type MapData = {
   wallsShown?: false;
   /** Written only while some cell has a diagonal wall, for the same reason as `gridShown`. */
   diagonals?: string;
+  /** Written only while the map has props, for the same reason as `gridShown`. */
+  props?: PlacedProp[];
 };
 
 /** What version 3 stored: the map before it had a floor. */
@@ -223,6 +227,16 @@ const parseTokens = list(
   }),
 );
 
+const parseProps = list(
+  shape({
+    id: string,
+    propId: string,
+    x: integer,
+    y: integer,
+    rotation: literal(...PROP_ROTATIONS),
+  }),
+);
+
 const parseGeometry = {
   width: integer,
   height: integer,
@@ -267,7 +281,7 @@ const parseMapDataV4: Parser<MapData> = (raw) => {
 
 type MapBody = Omit<GridMap, 'background'>;
 type Flags = Pick<GridMap, 'gridShown' | 'wallsShown'>;
-type VersionedBody = Omit<MapBody, keyof Flags | 'diagonals'>;
+type VersionedBody = Omit<MapBody, keyof Flags | 'diagonals' | 'props'>;
 
 /**
  * The stored data in the shape of the current map. The edges are the horizontal ones followed by the
@@ -345,22 +359,33 @@ function migrateVersioned(
   }
 }
 
+type Optionals = {
+  rest: Record<string, unknown>;
+  flags: Flags;
+  diagonals: string | undefined;
+  props: PlacedProp[] | undefined;
+};
+
 /**
  * The data without its optional fields, which any version may carry; null when the data is no record,
- * a flag is not a boolean or the diagonals are not text.
+ * a flag is not a boolean, the diagonals are not text or the props are not a list of props.
  */
-function splitFlags(
-  raw: unknown,
-): { rest: Record<string, unknown>; flags: Flags; diagonals: string | undefined } | null {
+function splitFlags(raw: unknown): Optionals | null {
   if (!isRecord(raw)) return null;
-  const { gridShown = true, wallsShown = true, diagonals, ...rest } = raw;
+  const { gridShown = true, wallsShown = true, diagonals, props, ...rest } = raw;
   const grid = readOrNull(boolean, gridShown);
   const walls = readOrNull(boolean, wallsShown);
   const crossing = diagonals === undefined ? undefined : readOrNull(string, diagonals);
-  if (grid === null || walls === null) return null;
+  const furniture = props === undefined ? undefined : readOrNull(parseProps, props);
+  if (grid === null || walls === null || furniture === null) return null;
   // Stryker disable next-line ConditionalExpression: equivalent, what is no text does not unpack to the cells either
   if (crossing === null) return null;
-  return { rest, flags: { gridShown: grid, wallsShown: walls }, diagonals: crossing };
+  return {
+    rest,
+    flags: { gridShown: grid, wallsShown: walls },
+    diagonals: crossing,
+    props: furniture,
+  };
 }
 
 /** The diagonal of each of `count` cells from their text, none anywhere when there is no text; null when it does not unpack. */
@@ -374,7 +399,7 @@ function unpackDiagonals(text: string | undefined, count: number): Diagonal[] | 
 /**
  * The stored data of a schema version, in the shape of the current map; null when it cannot be read.
  * Data without `gridShown` or `wallsShown`, which is every map written before they could be hidden, shows them;
- * data without `diagonals` has none.
+ * data without `diagonals` has none, and data without `props` has none.
  */
 export function migrateMapData(raw: unknown, schemaVersion: number): MapBody | null {
   const split = splitFlags(raw);
@@ -382,13 +407,16 @@ export function migrateMapData(raw: unknown, schemaVersion: number): MapBody | n
   const body = migrateVersioned(split.rest, schemaVersion);
   if (body === null) return null;
   const diagonals = unpackDiagonals(split.diagonals, body.width * body.height);
-  return diagonals && { ...body, ...split.flags, diagonals };
+  return (
+    diagonals && { ...body, ...split.flags, diagonals, ...(split.props && { props: split.props }) }
+  );
 }
 
 /** The data of the map as the column keeps it: its edges, terrain and floor packed, without the background. */
 export function packMap(map: GridMap): MapData {
   const painted = map.floor.some((material) => material !== null);
   const crossed = map.diagonals.some((diagonal) => diagonal !== 'none');
+  const props = map.props ?? [];
   return {
     width: map.width,
     height: map.height,
@@ -414,6 +442,7 @@ export function packMap(map: GridMap): MapData {
         map.diagonals.map((diagonal) => DIAGONAL_CODES.get(diagonal) as number),
       ),
     }),
+    ...(props.length > 0 && { props: [...props] }),
     ...(!map.gridShown && { gridShown: false as const }),
     ...(!map.wallsShown && { wallsShown: false as const }),
   };

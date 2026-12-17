@@ -12,6 +12,7 @@ export const MIN_DC = 1;
 export const MAX_DC = 30;
 export const MIN_INTENSITY = 1;
 export const MAX_INTENSITY = 3;
+export const MAX_PROPS = 200;
 
 export type DoorState = 'closed' | 'open' | 'locked';
 
@@ -32,6 +33,24 @@ export type MapEdges = { horizontal: readonly Edge[]; vertical: readonly Edge[] 
 /** A wall across a cell from corner to corner: `backslash` runs from the top left to the bottom right, `slash` from the bottom left to the top right. */
 export const DIAGONALS = ['none', 'backslash', 'slash'] as const;
 export type Diagonal = (typeof DIAGONALS)[number];
+
+/** The quarter turns a prop may be placed at; at 90 and 270 its width and height swap. */
+export const PROP_ROTATIONS = [0, 90, 180, 270] as const;
+export type PropRotation = (typeof PROP_ROTATIONS)[number];
+
+/**
+ * A piece of furniture or decoration from the catalogue (`propById`), placed with its top left cell at
+ * (`x`, `y`) once turned: the cells it covers are those of its footprint, with width and height swapped
+ * when `rotation` is 90 or 270.
+ */
+export type PlacedProp = {
+  /** Stable among the props of the map, so that a selection survives edits to the list. */
+  id: string;
+  propId: string;
+  x: number;
+  y: number;
+  rotation: PropRotation;
+};
 
 export type Terrain = 'normal' | 'difficult' | 'water' | 'impassable';
 
@@ -183,6 +202,8 @@ export type GridMap = {
   zones: readonly Zone[];
   lights: readonly Light[];
   tokens: readonly MapToken[];
+  /** Furniture and decoration; a map with none may leave it out, as every map from before props did. */
+  props?: readonly PlacedProp[];
   /** Motion painted over the still picture; a cell has at most one layer of each kind. */
   ambience: readonly AmbienceLayer[];
   background: MapBackground | null;

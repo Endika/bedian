@@ -79,6 +79,13 @@ describe('projectMapForPlayers', () => {
     expect(projectMapForPlayers({ ...map, diagonals }).diagonals).toStrictEqual(diagonals);
   });
 
+  test('the props are as the map has them, and a map without props has no key', () => {
+    const map = openMap(5, 5);
+    const props = [{ id: 'p1', propId: 'column', x: 2, y: 2, rotation: 0 as const }];
+    expect(projectMapForPlayers({ ...map, props }).props).toStrictEqual(props);
+    expect(projectMapForPlayers(map)).not.toHaveProperty('props');
+  });
+
   test('the zones of every kind are left out', () => {
     const zone = { id: 'z', name: 'Z', dc: null, skillId: null, cells: [1] };
     const map = {

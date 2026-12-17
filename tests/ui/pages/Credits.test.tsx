@@ -13,10 +13,10 @@ const AUTHORS = [
 test('names the licence and the source of the icons', async () => {
   renderApp('/bedian/creditos');
   expect(await screen.findByRole('heading', { level: 1, name: 'Créditos' })).toBeTruthy();
-  expect(screen.getByRole('link', { name: 'game-icons.net' }).getAttribute('href')).toBe(
+  expect(screen.getAllByRole('link', { name: 'game-icons.net' })[0]?.getAttribute('href')).toBe(
     'https://game-icons.net',
   );
-  expect(screen.getByRole('link', { name: 'CC BY 3.0' }).getAttribute('href')).toBe(
+  expect(screen.getAllByRole('link', { name: 'CC BY 3.0' })[0]?.getAttribute('href')).toBe(
     'https://creativecommons.org/licenses/by/3.0/',
   );
 });
@@ -24,7 +24,7 @@ test('names the licence and the source of the icons', async () => {
 test('lists the fifteen icons, each with its page and its author', async () => {
   renderApp('/bedian/creditos');
   await screen.findByRole('heading', { level: 1, name: 'Créditos' });
-  const items = screen.getAllByRole('listitem').filter((item) => item.querySelector('img'));
+  const items = [...(document.querySelectorAll('.credits-list')[0]?.querySelectorAll('li') ?? [])];
   expect(items).toHaveLength(15);
   for (const [, label, name, author] of AUTHORS) {
     const item = items.find((candidate) => candidate.textContent?.startsWith(label));
@@ -38,11 +38,26 @@ test('lists the fifteen icons, each with its page and its author', async () => {
   }
 });
 
+test('lists the icons of the props after those of the creatures, with their pages and authors', async () => {
+  renderApp('/bedian/creditos');
+  expect(await screen.findByRole('heading', { level: 2, name: 'Iconos de objetos' })).toBeTruthy();
+  const items = [...(document.querySelectorAll('.credits-list')[1]?.querySelectorAll('li') ?? [])];
+  expect(items).toHaveLength(25);
+  expect(items[0]?.textContent).toBe('Sarcófago: sarcophagus, de Delapouite');
+  const links = items[0]?.querySelectorAll('a') ?? [];
+  expect(links[0]?.getAttribute('href')).toBe(
+    'https://game-icons.net/1x1/delapouite/sarcophagus.html',
+  );
+  expect(items.find((item) => item.textContent?.startsWith('Yunque'))?.textContent).toBe(
+    'Yunque: anvil, de Lorc',
+  );
+});
+
 test('shows each icon as a decorative image', async () => {
   renderApp('/bedian/creditos');
   await screen.findByRole('heading', { level: 1, name: 'Créditos' });
   const images = document.querySelectorAll('.credits-list img');
-  expect(images).toHaveLength(15);
+  expect(images).toHaveLength(15 + 25);
   for (const image of images) {
     expect(image.getAttribute('alt')).toBe('');
     expect(image.getAttribute('src')).toMatch(/^(?:data:image\/svg\+xml[,;]|.+\.svg$)/);
