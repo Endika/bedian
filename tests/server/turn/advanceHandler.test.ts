@@ -27,6 +27,7 @@ import type { StepActor, TurnClaim, TurnPosition } from '../../../src/server/tur
 import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
+import { noTravel } from '../../fakes/fakeTravel';
 import { createFakeRoundLog, createFakeTurnStore } from '../../fakes/fakeTurnStore';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
@@ -183,6 +184,7 @@ function setup(options: Options = {}) {
       sha256: webCryptoSha256,
       newId: () => 'e0000000-0000-4000-8000-000000000002',
     }),
+    travel: noTravel,
     movementFor: () => srdMovement,
     newId: () => 'e0000000-0000-4000-8000-000000000001',
   };

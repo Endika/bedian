@@ -15,6 +15,8 @@ export function describeCall(call: ProposedCall, names: Names): string {
   const { args } = call;
   if (call.name === 'move_token') {
     const who = names[text(args.tokenId)] ?? SOMETHING;
+    if (args.near !== undefined)
+      return `Mover a ${who} junto a ${names[text(args.near)] ?? SOMETHING}`;
     return `Mover a ${who} a la casilla (${text(args.x)}, ${text(args.y)})`;
   }
   if (call.name === 'request_roll') {
@@ -22,6 +24,7 @@ export function describeCall(call: ProposedCall, names: Names): string {
     const secret = args.visibility === 'gm' ? ', en secreto' : '';
     return `Tirar ${text(args.dice)}${reason === '' ? '' : ` para «${reason}»`}${secret}`;
   }
+  if (call.name === 'go_to_place') return 'Llevar al grupo a otro lugar de la campaña';
   return 'Una acción que todavía no se puede hacer en la mesa';
 }
 
@@ -33,11 +36,13 @@ export function speakerOf(block: NarrationBlock, names: Names): string {
 const DONE: Readonly<Record<string, string>> = {
   move_token: 'Ficha movida.',
   request_roll: 'Tirada hecha.',
+  go_to_place: 'El grupo ha llegado al nuevo lugar.',
 };
 
 const NOT_DONE: Readonly<Record<string, string>> = {
   move_token: 'No se pudo mover la ficha',
   request_roll: 'No se pudo hacer la tirada',
+  go_to_place: 'No se pudo llevar al grupo',
 };
 
 const REASONS: Readonly<Record<string, string>> = {
@@ -45,6 +50,12 @@ const REASONS: Readonly<Record<string, string>> = {
   move_blocked: 'algo se interpone en el camino',
   no_route: 'no hay camino hasta esa casilla',
   already_there: 'ya está en esa casilla',
+  near_itself: 'una ficha no puede ponerse junto a sí misma',
+  near_not_found: 'la ficha de destino ya no está',
+  no_route_near: 'no hay camino hasta un sitio libre junto a esa ficha',
+  place_not_found: 'ese lugar ya no está en la campaña',
+  place_has_no_map: 'ese lugar no tiene mapa',
+  already_here: 'el grupo ya está en ese lugar',
   stale_version: 'la mesa ha cambiado mientras tanto',
   token_not_found: 'esa ficha ya no está',
   board_not_found: 'ese tablero ya no está',

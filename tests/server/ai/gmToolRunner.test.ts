@@ -4,6 +4,7 @@ import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import type { ToolCall } from '../../../src/server/ai/gmPorts';
 import { createToolRunner, type ToolContext } from '../../../src/server/ai/gmToolRunner';
+import type { TravelReply } from '../../../src/server/ai/placeTravel';
 import { createMoveHandler, type MoveReply } from '../../../src/server/board/moveHandler';
 import { createPatchHandler, type PatchReply } from '../../../src/server/board/patchHandler';
 import type { RollReply } from '../../../src/server/dice/rollHandler';
@@ -11,7 +12,7 @@ import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
-import { board, boardToken, FOE, HIDDEN_FOE, T1, table } from '../board/boardFixtures';
+import { board, boardToken, FOE, HIDDEN_FOE, T1, T2, table } from '../board/boardFixtures';
 
 const BOARD_CAMPAIGN = board().campaignId;
 
@@ -40,10 +41,11 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}) {
   const rolls = createFakeRollStore();
   rolls.addMember(BOARD_CAMPAIGN, GM, 'gm');
   const rng = sequenceRng([14, 123456, 5, 6, 7]);
-  const bodies: { move: unknown[]; roll: unknown[]; patch: unknown[] } = {
+  const bodies: { move: unknown[]; roll: unknown[]; patch: unknown[]; travel: unknown[][] } = {
     move: [],
     roll: [],
     patch: [],
+    travel: [],
   };
   const realMove = createMoveHandler({ store: boards, roles: boards, movementFor, visionFor });
   const realPatch = createPatchHandler({ store: boards, roles: boards, visionFor });
@@ -56,7 +58,7 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}) {
     sha256: webCryptoSha256,
     newId: () => ROLL_ID,
   });
-  const stub: { move?: MoveReply; roll?: RollReply; patch?: PatchReply } = {};
+  const stub: { move?: MoveReply; roll?: RollReply; patch?: PatchReply; travel?: TravelReply } = {};
   const run = createToolRunner({
     boards,
     movementFor,
@@ -64,6 +66,10 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}) {
     patch: async (userId, body) => {
       bodies.patch.push(body);
       return stub.patch ?? realPatch(userId, body);
+    },
+    travel: async (...asked) => {
+      bodies.travel.push(asked);
+      return stub.travel ?? { ok: false, error: 'place_not_found' };
     },
     move: async (userId, body) => {
       bodies.move.push(body);
@@ -193,6 +199,153 @@ describe('move_token', () => {
     boards.failNextWrite('unavailable');
     const down = await run(context(), call('move_token', { tokenId: T1, x: 2, y: 2 }));
     expect(down).toMatchObject({ ok: false, code: 'unavailable' });
+  });
+});
+
+describe('move_token beside another token', () => {
+  const near = (tokenId: string, to: string) => call('move_token', { tokenId, near: to });
+
+  test('walks to the cheapest free cell beside the target, through the move use case', async () => {
+    const { run, boards, bodies } = setup();
+    const result = await run(context(), near(T1, FOE));
+    expect(result).toStrictEqual({
+      id: 'call-1',
+      name: 'move_token',
+      ok: true,
+      data: { version: 8, cost: 10 },
+    });
+    expect(bodies.move).toStrictEqual([
+      {
+        boardId: board().id,
+        tokenId: T1,
+        path: [
+          { x: 2, y: 2 },
+          { x: 3, y: 3 },
+        ],
+        version: 7,
+      },
+    ]);
+    expect(boards.board.tokens.find((token) => token.id === T1)).toMatchObject({ x: 3, y: 3 });
+  });
+
+  test('picks the same cell on the same input', async () => {
+    const first = setup();
+    const second = setup();
+    await first.run(context(), near(T2, FOE));
+    await second.run(context(), near(T2, FOE));
+    const at = (world: typeof first) =>
+      world.boards.board.tokens.find((token) => token.id === T2) as { x: number; y: number };
+    expect(at(first)).toMatchObject({ x: 5, y: 5 });
+    expect(at(second)).toStrictEqual(at(first));
+  });
+
+  test('says the token is already beside the target and moves nothing', async () => {
+    const { run, bodies } = setup({
+      tokens: [
+        boardToken({ id: T1, x: 3, y: 3 }),
+        boardToken({ id: FOE, side: 'foe', ownerId: null, x: 4, y: 4 }),
+      ],
+    });
+    expect(await run(context(), near(T1, FOE))).toMatchObject({
+      ok: false,
+      code: 'already_there',
+    });
+    expect(bodies.move).toStrictEqual([]);
+  });
+
+  test('refuses to put a token beside itself', async () => {
+    const { run } = setup();
+    expect(await run(context(), near(T1, T1))).toMatchObject({
+      ok: false,
+      code: 'near_itself',
+      data: {},
+    });
+  });
+
+  test('refuses a target that is not on the board', async () => {
+    const { run, bodies } = setup();
+    const result = await run(context(), near(T1, 'a0000000-0000-4000-8000-0000000000ff'));
+    expect(result).toMatchObject({ ok: false, code: 'near_not_found', data: {} });
+    expect(bodies.move).toStrictEqual([]);
+  });
+
+  test('refuses when no cell beside the target can be reached', async () => {
+    const wall = (n: number, x: number, y: number) =>
+      boardToken({
+        id: `a0000000-0000-4000-8000-00000000020${n}`,
+        x,
+        y,
+        side: 'foe',
+        ownerId: null,
+      });
+    const { run, bodies } = setup({
+      tokens: [
+        boardToken({ id: T1, x: 5, y: 5 }),
+        boardToken({ id: FOE, side: 'foe', ownerId: null, x: 0, y: 0 }),
+        wall(1, 1, 0),
+        wall(2, 0, 1),
+        wall(3, 1, 1),
+      ],
+    });
+    expect(await run(context(), near(T1, FOE))).toMatchObject({
+      ok: false,
+      code: 'no_route_near',
+      data: {},
+    });
+    expect(bodies.move).toStrictEqual([]);
+  });
+
+  test('still lets the rules refuse a target that is too far to reach this turn', async () => {
+    const { run, boards } = setup({
+      tokens: [
+        boardToken({ id: T1, x: 0, y: 0, speedFeet: 10 }),
+        boardToken({ id: FOE, side: 'foe', ownerId: null, x: 6, y: 6 }),
+      ],
+    });
+    expect(await run(context(), near(T1, FOE))).toMatchObject({
+      ok: false,
+      code: 'move_refused',
+      data: { reason: 'too_far' },
+    });
+    expect(boards.moves).toStrictEqual([]);
+  });
+});
+
+describe('go_to_place', () => {
+  const PLACE = 'f0000000-0000-4000-8000-000000000001';
+  const go = () => call('go_to_place', { placeId: PLACE });
+
+  test('takes the party to the place from the board of the turn, as the game master', async () => {
+    const { run, bodies, stub } = setup();
+    stub.travel = { ok: true, boardId: 'b-new', created: true, moved: 3 };
+    expect(await run(context(), go())).toStrictEqual({
+      id: 'call-1',
+      name: 'go_to_place',
+      ok: true,
+      data: { boardId: 'b-new', created: true, moved: 3 },
+    });
+    expect(bodies.travel).toStrictEqual([[GM, BOARD_CAMPAIGN, board().id, PLACE]]);
+  });
+
+  test('tells the model when the party could not be brought along', async () => {
+    const { run, stub } = setup();
+    stub.travel = { ok: true, boardId: 'b-new', created: false, moved: 0, stayed: 'no_party' };
+    expect(await run(context(), go())).toMatchObject({
+      ok: true,
+      data: { boardId: 'b-new', created: false, moved: 0, stayed: 'no_party' },
+    });
+  });
+
+  test('refuses by the code of the reason, with no data, so the model narrates without changing', async () => {
+    const { run, stub } = setup();
+    stub.travel = { ok: false, error: 'place_has_no_map' };
+    expect(await run(context(), go())).toStrictEqual({
+      id: 'call-1',
+      name: 'go_to_place',
+      ok: false,
+      code: 'place_has_no_map',
+      data: {},
+    });
   });
 });
 
@@ -360,7 +513,7 @@ describe('the tools without a use case yet', () => {
       code: 'not_available_yet',
       data: {},
     });
-    expect(bodies).toStrictEqual({ move: [], roll: [], patch: [] });
+    expect(bodies).toStrictEqual({ move: [], roll: [], patch: [], travel: [] });
     expect(boards.moves).toStrictEqual([]);
     expect(rolls.rows).toStrictEqual([]);
   });

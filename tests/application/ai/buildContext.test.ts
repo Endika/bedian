@@ -3,6 +3,7 @@ import { buildContext, type ContextInput } from '../../../src/application/ai/bui
 import { GM_INSTRUCTIONS } from '../../../src/application/ai/gmInstructions';
 import {
   DOSSIER_UNREADABLE,
+  renderCurrentPlace,
   renderDossier,
   renderParty,
   renderReplyLength,
@@ -15,7 +16,7 @@ import {
 import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
 import type { Dossier } from '../../../src/domain/campaign/dossier/Dossier';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
-import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
+import { id, makeDossier, makeLinkedDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
 import { baseInput, full, HUGE, roll, token } from './contextFixtures';
 
@@ -43,9 +44,21 @@ describe('the order of the blocks', () => {
       renderDossier(input.dossier as Dossier),
       renderParty(input.party, full, input.table.distanceUnit),
       renderSummaries(input.summaries),
-      renderScene(input.scene, full.monsters, input.table.distanceUnit),
+      `${renderScene(input.scene, full.monsters, input.table.distanceUnit)}\n${renderCurrentPlace(input.dossier, input.scene.mapId)}`,
       renderTurns(input.turns),
     ]);
+  });
+
+  test('tells in the scene which place of the dossier the board is, and nothing when it cannot tell', () => {
+    const sceneOf = (input: ContextInput) =>
+      buildContext(input, HUGE).find((b) => b.content.startsWith('# Current scene'))?.content;
+    const input = baseInput();
+    const linked = makeLinkedDossier();
+    expect(
+      sceneOf({ ...input, dossier: linked, scene: { ...input.scene, mapId: id(90) } }),
+    ).toContain(`\nPlace of the dossier the party is in: "El pozo" (id ${id(2)})`);
+    expect(sceneOf({ ...input, dossier: null })).not.toContain('Place of the dossier');
+    expect(sceneOf({ ...input, dossier: 'unreadable' })).not.toContain('Place of the dossier');
   });
 
   test('says in the cached prefix that the dossier is unreadable, and nothing else of it', () => {
@@ -181,7 +194,7 @@ describe('the budget', () => {
       renderRules(full),
       renderDossier(input().dossier as Dossier),
       renderParty(input().party, full, 'm'),
-      renderScene(input().scene, full.monsters, 'm'),
+      `${renderScene(input().scene, full.monsters, 'm')}\n${renderCurrentPlace(input().dossier, undefined)}`,
     ]);
   });
 });
