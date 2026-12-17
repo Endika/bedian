@@ -14,6 +14,7 @@ import {
   paintDiagonalCells,
   paintEdge,
   paintEdges,
+  paintShape,
   paintTerrain,
   paintTerrainCells,
   placeLight,
@@ -110,6 +111,35 @@ describe('paintTerrainCells', () => {
     expect(paintTerrainCells(next, [1, 2], 'water')).toBe(next);
     expect(paintTerrainCells(map, [], 'water')).toBe(map);
     expect(paintTerrainCells(next, [1, 3], 'water')).not.toBe(next);
+  });
+});
+
+describe('paintShape', () => {
+  const map = blankMap(4, 4);
+  const wall = { kind: 'wall' } as const;
+  const edges = [{ axis: 'horizontal', index: 0 }] as const;
+
+  test('lays the edges and each diagonal, all in one map', () => {
+    const next = paintShape(map, edges, wall, [
+      { cell: 5, diagonal: 'backslash' },
+      { cell: 6, diagonal: 'slash' },
+    ]);
+    expect(next.edges.horizontal[0]).toEqual(wall);
+    expect(next.diagonals.flatMap((d, i) => (d === 'none' ? [] : [`${i}:${d}`]))).toEqual([
+      '5:backslash',
+      '6:slash',
+    ]);
+    expect(map.diagonals.every((d) => d === 'none')).toBe(true);
+  });
+
+  test('lays only the edges, or only the diagonals, when that is all there is', () => {
+    expect(paintShape(map, edges, wall, []).diagonals).toBe(map.diagonals);
+    expect(paintShape(map, [], wall, [{ cell: 2, diagonal: 'slash' }]).edges).toBe(map.edges);
+  });
+
+  test('is the same map when nothing changes', () => {
+    const next = paintShape(map, edges, wall, [{ cell: 5, diagonal: 'slash' }]);
+    expect(paintShape(next, edges, wall, [{ cell: 5, diagonal: 'slash' }])).toBe(next);
   });
 });
 

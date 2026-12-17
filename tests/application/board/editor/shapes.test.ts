@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../../src/application/board/editor/blankMap';
 import {
   paintEdges,
+  paintShape,
   paintTerrainCells,
 } from '../../../../src/application/board/editor/EditorCommand';
 import {
@@ -11,7 +12,13 @@ import {
   NOTHING_TO_DRAW_MESSAGE,
   type ShapeOptions,
 } from '../../../../src/application/board/editor/shapes';
-import { discCells, lineEdges, ringEdges } from '../../../../src/domain/board/edgeShapes';
+import {
+  discCells,
+  lineEdges,
+  ringEdges,
+  smoothLine,
+  smoothRing,
+} from '../../../../src/domain/board/edgeShapes';
 import type { Edge } from '../../../../src/domain/board/GridMap';
 
 const CELL = 32;
@@ -22,6 +29,7 @@ const at = (x: number, y: number) => ({ x: x * CELL, y: y * CELL });
 const options = (change: Partial<ShapeOptions> = {}): ShapeOptions => ({
   shape: 'line',
   shapeEdge: 'wall',
+  smooth: false,
   arcFrom: 0,
   arcTo: 90,
   diagonal: 'backslash',
@@ -200,6 +208,94 @@ describe('drawShape', () => {
       map,
       message: NOTHING_TO_DRAW_MESSAGE,
     });
+  });
+});
+
+describe('drawShape: smoothed', () => {
+  const map = blankMap(8, 6);
+  const smooth = (change: Partial<ShapeOptions>) => options({ smooth: true, ...change });
+  const marked = (next: typeof map) =>
+    next.diagonals.flatMap((d, i) => (d === 'none' ? [] : [`${i}:${d}`]));
+
+  test('a circle lays its edges and its diagonals in one map and counts both', () => {
+    const outcome = drawShape(map, smooth({ shape: 'circle' }), at(4, 3), at(7, 3), CELL);
+    expect(outcome.message).toBe('Círculo de radio 3: 8 tramos y 8 diagonales.');
+    expect(lit(outcome.map.edges.horizontal) + lit(outcome.map.edges.vertical)).toBe(8);
+    expect(marked(outcome.map)).toHaveLength(8);
+    expect(outcome.map.terrain).toBe(map.terrain);
+  });
+
+  test('a circle that is only diagonals says only diagonals', () => {
+    const outcome = drawShape(map, smooth({ shape: 'circle' }), at(4, 3), at(5, 3), CELL);
+    expect(outcome.message).toBe('Círculo de radio 1: 4 diagonales.');
+    expect(outcome.map.edges).toBe(map.edges);
+  });
+
+  test('a circle with no step keeps the message of edges alone', () => {
+    const outcome = drawShape(map, smooth({ shape: 'circle' }), at(3.5, 2.5), at(3.5, 3), CELL);
+    expect(outcome.message).toBe('Círculo de radio 0,5: 4 tramos de muro.');
+  });
+
+  test('a line is cut with a diagonal at 45 degrees', () => {
+    const outcome = drawShape(map, smooth({}), at(1, 1), at(4, 4), CELL);
+    expect(marked(outcome.map)).toEqual(['9:backslash', '18:backslash', '27:backslash']);
+    expect(outcome.message).toBe('Línea: 3 diagonales.');
+  });
+
+  test('a line with one diagonal says it in the singular', () => {
+    const outcome = drawShape(map, smooth({}), at(1, 1), at(2, 2), CELL);
+    expect(outcome.message).toBe('Línea: 1 diagonal.');
+  });
+
+  test('an arc is cut only within its angles', () => {
+    const outcome = drawShape(
+      map,
+      smooth({ shape: 'arc', arcFrom: 0, arcTo: 180 }),
+      at(4, 3),
+      at(7, 3),
+      CELL,
+    );
+    expect(outcome.message).toBe('Arco de radio 3, de 0° a 180°: 4 tramos y 4 diagonales.');
+  });
+
+  test('the shapes land where the geometry puts them', () => {
+    const wall = { kind: 'wall' } as const;
+    const centre = { x2: 8, y2: 6 };
+    const lands = (shape: ReturnType<typeof smoothRing>) =>
+      paintShape(map, shape.edges, wall, shape.diagonals);
+    expect(drawShape(map, smooth({}), at(1, 1), at(5, 3), CELL).map).toEqual(
+      lands(smoothLine({ x: 1, y: 1 }, { x: 5, y: 3 }, 8, 6)),
+    );
+    expect(drawShape(map, smooth({ shape: 'circle' }), at(4, 3), at(7, 3), CELL).map).toEqual(
+      lands(smoothRing(centre, 6, 8, 6)),
+    );
+    expect(
+      drawShape(map, smooth({ shape: 'arc', arcFrom: 10, arcTo: 200 }), at(4, 3), at(7, 3), CELL)
+        .map,
+    ).toEqual(lands(smoothRing(centre, 6, 8, 6, { from: 10, to: 200 })));
+  });
+
+  test('windows stay a staircase whatever the setting says', () => {
+    const outcome = drawShape(
+      map,
+      smooth({ shape: 'circle', shapeEdge: 'window' }),
+      at(4, 3),
+      at(7, 3),
+      CELL,
+    );
+    expect(marked(outcome.map)).toEqual([]);
+    expect(outcome.message).toBe('Círculo de radio 3: 24 tramos de ventana.');
+  });
+
+  test('is the same map when it was already so', () => {
+    const first = drawShape(map, smooth({ shape: 'circle' }), at(4, 3), at(7, 3), CELL);
+    const again = drawShape(first.map, smooth({ shape: 'circle' }), at(4, 3), at(7, 3), CELL);
+    expect(again).toEqual({ map: first.map, message: 'Ya estaba así.' });
+  });
+
+  test('a circle wholly off the map has nothing to draw', () => {
+    const outcome = drawShape(map, smooth({ shape: 'circle' }), at(0, 0), at(0.5, 0), CELL);
+    expect(outcome.message).toBe(NOTHING_TO_DRAW_MESSAGE);
   });
 });
 
