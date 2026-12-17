@@ -53,7 +53,7 @@ export const PLACING_CANCELLED_MESSAGE = 'Has dejado de colocar la ficha.';
 
 /** What the keyboard does at the table for the game master, who may pick any token. */
 export const GM_KEYBOARD_HELP =
-  'Con el teclado: Intro elige una ficha y, otra vez, pasa a la siguiente (con Mayús, a la anterior), las flechas la mueven una casilla, M abre su menú, P abre o cierra la puerta de al lado (o descubre una secreta), y Escape suelta la ficha. Para varias fichas: S suma o quita al grupo la ficha elegida, y con el ratón Mayús y clic o Mayús y un recuadro; Ctrl y C copia el grupo, Ctrl y X lo corta y Ctrl y V lo pega: las flechas mueven las fichas pegadas, Intro las pega y Escape lo deja; Escape también suelta el grupo. Con el pincel de niebla: las flechas mueven el cursor, Espacio marca casillas, Intro las aplica y Escape las quita y, después, sale.';
+  'Con el teclado: Intro elige una ficha y, otra vez, pasa a la siguiente (con Mayús, a la anterior), las flechas la mueven una casilla, M abre su menú, P abre o cierra la puerta de al lado (o descubre una secreta), y Escape suelta la ficha. Para varias fichas: S suma o quita al grupo la ficha elegida, y con el ratón Mayús y clic o Mayús y un recuadro; Ctrl y C copia el grupo, Ctrl y X lo corta y Ctrl y V lo pega: las flechas mueven las fichas pegadas, Intro las pega y Escape lo deja; Escape también suelta el grupo. Con el pincel de niebla: las flechas mueven el cursor, Espacio marca casillas, Intro las aplica y Escape las quita y, después, sale. Con el editor de paredes: las flechas mueven el cursor, Mayús y flecha marca un lado de su casilla, Intro lo aplica y Escape quita las marcas y, después, sale.';
 
 export const undoneMessage = (label: string): string =>
   `Movimiento deshecho: ${label} vuelve a su casilla.`;
@@ -162,3 +162,36 @@ export const fogModeMessage = (mode: 'cover' | 'reveal'): string =>
 
 export const fogCursorMessage = (cell: { x: number; y: number }): string =>
   `Columna ${cell.x + 1}, fila ${cell.y + 1}.`;
+
+const tramos = (count: number): string => (count === 1 ? '1 tramo' : `${count} tramos`);
+
+export const EDGES_ON_MESSAGE =
+  'Editar paredes: elige muro, puerta, ventana, puerta secreta o goma y arrastra sobre las líneas de la cuadrícula; al soltar se aplica. Con el teclado, las flechas mueven el cursor, Mayús y flecha marca un lado, Intro aplica y Escape sale.';
+export const EDGES_OFF_MESSAGE = 'Editar paredes apagado.';
+export const EDGES_NOT_WHOLE_MESSAGE =
+  'Para editar paredes mira el tablero como máster, no como el grupo o un jugador: así no se pierden las puertas secretas.';
+export const EDGES_NOTHING_MESSAGE = 'Ahí no hay nada que cambiar: ya está como lo has elegido.';
+export const EDGES_NOTHING_MARKED_MESSAGE =
+  'No hay tramos marcados: arrastra sobre las líneas del tablero o marca un lado con Mayús y flecha.';
+export const EDGES_CLEARED_MESSAGE = 'Marcas quitadas.';
+export const EDGES_UNSUPPORTED_MESSAGE =
+  'La mesa aún no sabe editar paredes: recarga la página dentro de unos minutos.';
+export const EDGES_OFF_MAP_MESSAGE = 'Ese tramo no está en el mapa: recarga la mesa.';
+
+export const edgesMarkedMessage = (count: number): string =>
+  `${tramos(count)} ${count === 1 ? 'marcado' : 'marcados'}. Intro los aplica.`;
+
+export const edgesDoneMessage = (count: number): string =>
+  `${count === 1 ? 'Cambiado' : 'Cambiados'} ${tramos(count)} del tablero.`;
+
+export const edgesUndoneMessage = (count: number): string =>
+  `${count === 1 ? 'Deshecho' : 'Deshechos'} ${tramos(count)} del tablero.`;
+
+export const ORIGINAL_SAVED_MESSAGE = 'Guardado también en el mapa original.';
+export const ORIGINAL_CONFLICT_MESSAGE =
+  'El mapa original ha cambiado desde que lo llevaste a la mesa: ábrelo en el editor y aplica el cambio a mano.';
+export const ORIGINAL_FAILED_MESSAGE =
+  'No se ha podido guardar en el mapa original: inténtalo de nuevo.';
+
+export const EDGES_HINT =
+  'Arrastra sobre las líneas de la cuadrícula para poner un muro, una puerta, una ventana o una puerta secreta; la goma quita lo que haya. Al soltar, el cambio llega a todas las pantallas y la niebla y la luz se recalculan. Las puertas secretas las ves tú; el grupo ve un muro. Si el tablero viene de un mapa de tu biblioteca, aparece «Guardar también en el mapa original» para llevar allí los cambios: solo si lo pides, y nunca cambia una partida en curso.';

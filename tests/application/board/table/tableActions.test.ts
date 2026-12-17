@@ -10,6 +10,7 @@ import {
   refusalOf,
   sendChange,
   sendDoor,
+  sendEdges,
   sendFog,
   sendMove,
   sendPlace,
@@ -481,6 +482,121 @@ describe('sending a fog stroke', () => {
       message: `${boardFailureMessage({ ok: false, error: 'network' })} Solo se ha aplicado una parte de la niebla: repite el trazo.`,
       reload: true,
       version: 9,
+    });
+  });
+});
+
+describe('sending a batch of edges', () => {
+  const wall = { kind: 'wall' } as const;
+  const steps = [
+    { edge: { axis: 'vertical', index: 2 }, before: { kind: 'none' }, after: wall },
+    {
+      edge: { axis: 'horizontal', index: 5 },
+      before: { kind: 'door', state: 'open' },
+      after: wall,
+    },
+  ] as const;
+  const answer = (changed: number, version = 9) =>
+    vi.fn(async (_: unknown) => ({ ok: true as const, value: { version, changed } }));
+
+  test('makes the batch against the version on screen and says how many edges changed', async () => {
+    const edges = answer(2);
+    const outcome = await sendEdges(gateway({ edges }), 'b1', 8, steps, 'make');
+    expect(edges).toHaveBeenCalledWith({
+      boardId: 'b1',
+      version: 8,
+      changes: [
+        { edge: steps[0].edge, to: wall },
+        { edge: steps[1].edge, to: wall },
+      ],
+    });
+    expect(outcome).toStrictEqual({
+      message: 'Cambiados 2 tramos del tablero.',
+      reload: true,
+      version: 9,
+    });
+  });
+
+  test('says one edge in the singular', async () => {
+    const outcome = await sendEdges(gateway({ edges: answer(1) }), 'b1', 8, steps, 'make');
+    expect(outcome.message).toBe('Cambiado 1 tramo del tablero.');
+  });
+
+  test('undoing sends the edges as they were, and says so', async () => {
+    const edges = answer(2, 10);
+    const outcome = await sendEdges(gateway({ edges }), 'b1', 9, steps, 'undo');
+    expect(edges).toHaveBeenCalledWith({
+      boardId: 'b1',
+      version: 9,
+      changes: [
+        { edge: steps[0].edge, to: { kind: 'none' } },
+        { edge: steps[1].edge, to: { kind: 'door', state: 'open' } },
+      ],
+    });
+    expect(outcome).toStrictEqual({
+      message: 'Deshechos 2 tramos del tablero.',
+      reload: true,
+      version: 10,
+    });
+    expect((await sendEdges(gateway({ edges: answer(1) }), 'b1', 9, steps, 'undo')).message).toBe(
+      'Deshecho 1 tramo del tablero.',
+    );
+  });
+
+  test('a batch that changed nothing says so and does not load the board again', async () => {
+    const outcome = await sendEdges(gateway({ edges: answer(0, 8) }), 'b1', 8, steps, 'make');
+    expect(outcome).toStrictEqual({
+      message: 'Ahí no hay nada que cambiar: ya está como lo has elegido.',
+      reload: false,
+      version: 8,
+    });
+  });
+
+  test('a board that moved asks for the board again, and an undo says it can no longer be done', async () => {
+    const stale = { ok: false as const, error: 'stale_version' as const };
+    expect(
+      await sendEdges(gateway({ edges: async () => stale }), 'b1', 8, steps, 'make'),
+    ).toStrictEqual({
+      message: boardFailureMessage(stale),
+      reload: true,
+    });
+    expect(
+      await sendEdges(gateway({ edges: async () => stale }), 'b1', 8, steps, 'undo'),
+    ).toStrictEqual({
+      message: 'Ya no se puede deshacer: la mesa ha cambiado.',
+      reload: true,
+    });
+  });
+
+  test('a function that does not know the route, and an edge off the map, are told apart', async () => {
+    const missing = await sendEdges(
+      gateway({ edges: async () => ({ ok: false, error: 'not_found' }) }),
+      'b1',
+      8,
+      steps,
+      'make',
+    );
+    expect(missing).toStrictEqual({
+      message: 'La mesa aún no sabe editar paredes: recarga la página dentro de unos minutos.',
+      reload: false,
+    });
+    const off = await sendEdges(
+      gateway({ edges: async () => ({ ok: false, error: 'out_of_bounds' }) }),
+      'b1',
+      8,
+      steps,
+      'make',
+    );
+    expect(off.message).toBe('Ese tramo no está en el mapa: recarga la mesa.');
+  });
+
+  test('any other refusal says why and leaves the board as it is', async () => {
+    const failure: BoardFailure = { ok: false, error: 'board_not_found' };
+    expect(
+      await sendEdges(gateway({ edges: async () => failure }), 'b1', 8, steps, 'make'),
+    ).toStrictEqual({
+      message: boardFailureMessage(failure),
+      reload: false,
     });
   });
 });
