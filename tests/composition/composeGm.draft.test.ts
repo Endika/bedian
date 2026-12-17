@@ -25,6 +25,7 @@ const CAMPAIGN_ROW = {
   veils: [],
   romance: false,
   distance_unit: 'm',
+  reply_length: 'breve',
 };
 
 function setup(

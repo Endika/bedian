@@ -32,6 +32,7 @@ const CHOSEN: TableSettings = {
   veils: ['miedo'],
   romance: true,
   distanceUnit: 'ft',
+  replyLength: 'detallado',
 };
 const fail = (error: string) => ({ ok: false, error });
 

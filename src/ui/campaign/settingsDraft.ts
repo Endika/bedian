@@ -14,6 +14,7 @@ export function pickTableSettings(settings: TableSettings): TableSettings {
     veils: settings.veils,
     romance: settings.romance,
     distanceUnit: settings.distanceUnit,
+    replyLength: settings.replyLength,
   };
 }
 
@@ -37,6 +38,7 @@ export function sameSettings(a: TableSettings, b: TableSettings): boolean {
     left.gmMode === right.gmMode &&
     left.romance === right.romance &&
     left.distanceUnit === right.distanceUnit &&
+    left.replyLength === right.replyLength &&
     sameList(left.lines, right.lines) &&
     sameList(left.veils, right.veils)
   );

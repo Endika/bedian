@@ -33,6 +33,7 @@ const TABLE = {
     veils: [],
     romance: false,
     distanceUnit: 'm' as const,
+    replyLength: 'breve' as const,
   },
 };
 const CREATURES: CreatureRef[] = [{ name: 'Rata', challengeRating: 0 }];

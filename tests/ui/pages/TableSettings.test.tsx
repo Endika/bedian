@@ -27,7 +27,10 @@ const stored = async (campaigns: CampaignAccess, id: string) => {
   return result.value;
 };
 
-const radio = (name: string) => screen.getByRole('radio', { name }) as HTMLInputElement;
+const radio = (name: string, group?: string) =>
+  (group ? within(screen.getByRole('group', { name: group })) : screen).getByRole('radio', {
+    name,
+  }) as HTMLInputElement;
 const save = () => screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement;
 
 async function add(label: 'Líneas' | 'Velos', text: string) {
@@ -164,9 +167,10 @@ describe('the settings of a campaign by its id', () => {
 describe('the gm', () => {
   test('sees the defaults, each mode with its line, and Guardar off while nothing changed', async () => {
     await open();
-    expect(radio('Normal').checked).toBe(true);
+    expect(radio('Normal', 'Modo de juego').checked).toBe(true);
     expect(radio('IA').checked).toBe(true);
     expect(radio('Metros (1,5 m por casilla)').checked).toBe(true);
+    expect(radio('Breve (recomendado)').checked).toBe(true);
     expect((screen.getByLabelText(/Puede haber romance/) as HTMLInputElement).checked).toBe(false);
     expect(
       screen.getByText(/^Nadie muere\. .*segundas oportunidades.*Los compañeros colaboran/),
@@ -197,6 +201,23 @@ describe('the gm', () => {
     expect(save().disabled).toBe(false);
     fireEvent.click(save());
     await waitFor(async () => expect((await stored(campaigns, id)).distanceUnit).toBe('m'));
+  });
+
+  test('saves the length of the replies of the AI, and only that change enables Guardar', async () => {
+    const { campaigns, id } = await open();
+    expect(screen.getByRole('group', { name: 'Largo de las respuestas de la IA' })).toBeTruthy();
+    expect(
+      screen.getByText('Cuánto escriben el máster y los compañeros IA cada vez que les toca.'),
+    ).toBeTruthy();
+    expect(save().disabled).toBe(true);
+    fireEvent.click(radio('Detallado'));
+    expect(save().disabled).toBe(false);
+    fireEvent.click(save());
+    expect(await screen.findByText('Ajustes guardados.')).toBeTruthy();
+    expect((await stored(campaigns, id)).replyLength).toBe('detallado');
+    fireEvent.click(radio('Normal', 'Largo de las respuestas de la IA'));
+    fireEvent.click(save());
+    await waitFor(async () => expect((await stored(campaigns, id)).replyLength).toBe('normal'));
   });
 
   test('saves the play mode, who runs the table and the romance', async () => {
@@ -436,6 +457,7 @@ describe('a player', () => {
       veils: ['Duelos'],
       romance: true,
       distanceUnit: 'ft',
+      replyLength: 'breve',
     });
     const own = store.as(USER);
     // The player's own sandbox call would create another table, so the page is given the shared one.

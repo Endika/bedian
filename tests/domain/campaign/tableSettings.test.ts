@@ -24,7 +24,7 @@ test('the constants', () => {
   expect(GM_MODES).toStrictEqual(['ia', 'copiloto', 'humano']);
 });
 
-test('the defaults are a normal game run by the AI, in metres, with no limits and no romance', () => {
+test('the defaults are a normal game run by the AI, in metres, with brief replies, no limits and no romance', () => {
   expect(DEFAULT_TABLE_SETTINGS).toStrictEqual({
     playMode: 'normal',
     gmMode: 'ia',
@@ -32,6 +32,7 @@ test('the defaults are a normal game run by the AI, in metres, with no limits an
     veils: [],
     romance: false,
     distanceUnit: 'm',
+    replyLength: 'breve',
   });
 });
 

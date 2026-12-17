@@ -53,6 +53,7 @@ const campaignRow = (
   veils: [],
   romance: false,
   distance_unit: 'm',
+  reply_length: 'breve',
   ...over,
 });
 
@@ -216,7 +217,7 @@ describe('the scene of a board', () => {
         steps: [
           [
             'select',
-            'id, name, map_snapshot, schema_version, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit)',
+            'id, name, map_snapshot, schema_version, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit, reply_length)',
           ],
           ['eq', 'id', BOARD],
           ['eq', 'campaign_id', CAMPAIGN],
@@ -692,6 +693,15 @@ describe('the table settings of the campaign', () => {
     expect(text(feet, '# Party')).toContain('speed 30 ft,');
   });
 
+  test('say how long the replies are, brief by default', async () => {
+    const brief = await withCampaign({}).load();
+    const detailed = await withCampaign({ reply_length: 'detallado' }).load();
+    const settings = (scene: typeof brief) =>
+      scene?.blocks.find((b) => b.content.startsWith('# Table settings'))?.content;
+    expect(settings(brief)).toContain('Reply length: brief.');
+    expect(settings(detailed)).toContain('Reply length: detailed.');
+  });
+
   test('say gmMode ia by default', async () => {
     expect((await setup().load())?.gmMode).toBe('ia');
   });
@@ -711,6 +721,8 @@ describe('the table settings of the campaign', () => {
     ['a romance that is not a boolean', { romance: 'yes' }],
     ['a unit that is not one', { distance_unit: 'yd' }],
     ['no unit', { distance_unit: undefined }],
+    ['a reply length that is not one', { reply_length: 'largo' }],
+    ['no reply length', { reply_length: undefined }],
   ])('are refused with %s', async (_name, over) => {
     await expect(withCampaign(over as Parameters<typeof campaignRow>[0]).load()).rejects.toThrow(
       'scene lookup failed',

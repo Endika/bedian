@@ -66,7 +66,7 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
   const { profile } = input;
   const prefix = [
     block('rules', GM_INSTRUCTIONS, true),
-    block('rules', renderTableSettings(input.table), true),
+    block('rules', renderTableSettings(input.table, { withReplyLength: true }), true),
     block('rules', renderRules(profile), true),
     ...(input.dossier === null ? [] : [block('rules', dossierText(input.dossier), true)]),
   ];

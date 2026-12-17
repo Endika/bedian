@@ -39,6 +39,7 @@ describe('sameSettings', () => {
     ['gmMode', { gmMode: 'humano' }],
     ['romance', { romance: true }],
     ['distanceUnit', { distanceUnit: 'ft' }],
+    ['replyLength', { replyLength: 'detallado' }],
     ['lines', { lines: ['a'] }],
     ['lines content', { lines: ['a', 'x'] }],
     ['veils', { veils: ['c', 'd'] }],

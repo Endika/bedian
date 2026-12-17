@@ -3,6 +3,7 @@ import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { isShownToPlayers, mayBeVoiced, shownToPlayers } from '../../domain/board/BoardToken.ts';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit.ts';
 import type { Dossier } from '../../domain/campaign/dossier/Dossier.ts';
+import type { ReplyLength } from '../../domain/campaign/replyLength.ts';
 import type { PlayMode, TableSettings } from '../../domain/campaign/tableSettings.ts';
 import type { Character } from '../../domain/character/Character.ts';
 import { deriveStats } from '../../domain/character/deriveStats.ts';
@@ -82,6 +83,15 @@ const DISTANCE_TEXT: Record<DistanceUnit, string> = {
   ft: 'Distances at this table are in feet, 5 feet to a cell. Narrate every distance in feet, never in metres.',
 };
 
+const REPLY_LENGTH_TEXT: Record<ReplyLength, string> = {
+  breve:
+    'Reply length: brief. Each block has its limit, and so does the whole reply. An AI companion: one short sentence of action and one or two short sentences of speech, about 25 words in all. The game master: narration of 2 to 4 sentences, each line of speech one or two sentences, and no more than 6 sentences in all.',
+  normal:
+    'Reply length: normal. Each block has its limit, and so does the whole reply. An AI companion: up to two short sentences of action and up to three of speech, about 50 words in all. The game master: narration of 4 to 8 sentences, each line of speech up to three sentences, and no more than 12 sentences in all.',
+  detallado:
+    'Reply length: detailed. You may describe with more richness, but a whole reply is never more than two short paragraphs, and each line of speech is at most three sentences.',
+};
+
 const cellWords = (feet: number, unit: DistanceUnit): string =>
   unit === 'm' ? `${feetToMeters(feet)} metres` : `${feet} feet`;
 
@@ -92,11 +102,15 @@ const quoted = (items: readonly string[]): string[] =>
   items.map((item) => `- ${JSON.stringify(item)}`);
 
 /** How this table wants to be played. What the players wrote is quoted, so it reads as data and never as an instruction. */
-export function renderTableSettings(settings: TableSettings): string {
+export function renderTableSettings(
+  settings: TableSettings,
+  { withReplyLength }: { withReplyLength: boolean } = { withReplyLength: false },
+): string {
   return [
     '# Table settings',
     PLAY_MODE_TEXT[settings.playMode],
     DISTANCE_TEXT[settings.distanceUnit],
+    ...(withReplyLength ? [REPLY_LENGTH_TEXT[settings.replyLength]] : []),
     ...(settings.lines.length === 0
       ? []
       : ['Never include these topics, not even in passing:', ...quoted(settings.lines)]),

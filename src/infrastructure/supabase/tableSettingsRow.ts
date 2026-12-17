@@ -1,4 +1,5 @@
 import { DISTANCE_UNITS } from '../../domain/campaign/distanceUnit';
+import { REPLY_LENGTHS } from '../../domain/campaign/replyLength';
 import { GM_MODES, PLAY_MODES, type TableSettings } from '../../domain/campaign/tableSettings';
 
 /** The table settings columns of a `public.campaigns` row, as the database sends them. */
@@ -9,6 +10,7 @@ export type TableSettingsColumns = {
   veils: unknown;
   romance: unknown;
   distance_unit: unknown;
+  reply_length: unknown;
 };
 
 const isTextList = (value: unknown): value is string[] =>
@@ -16,19 +18,29 @@ const isTextList = (value: unknown): value is string[] =>
 
 /** The settings a row holds, or null when it is not the shape the table enforces. */
 export function tableSettingsFromRow(row: TableSettingsColumns): TableSettings | null {
-  const { play_mode: playMode, gm_mode: gmMode, lines, veils, romance, distance_unit: unit } = row;
+  const {
+    play_mode: playMode,
+    gm_mode: gmMode,
+    lines,
+    veils,
+    romance,
+    distance_unit: unit,
+    reply_length: length,
+  } = row;
   const play = PLAY_MODES.find((mode) => mode === playMode);
   const gm = GM_MODES.find((mode) => mode === gmMode);
   const distanceUnit = DISTANCE_UNITS.find((known) => known === unit);
+  const replyLength = REPLY_LENGTHS.find((known) => known === length);
   if (
     !play ||
     !gm ||
     !distanceUnit ||
+    !replyLength ||
     !isTextList(lines) ||
     !isTextList(veils) ||
     typeof romance !== 'boolean'
   ) {
     return null;
   }
-  return { playMode: play, gmMode: gm, lines, veils, romance, distanceUnit };
+  return { playMode: play, gmMode: gm, lines, veils, romance, distanceUnit, replyLength };
 }

@@ -35,6 +35,7 @@ function setup(
               veils: [],
               romance: false,
               distance_unit: 'm',
+              reply_length: 'breve',
             },
       error: null,
     }),
