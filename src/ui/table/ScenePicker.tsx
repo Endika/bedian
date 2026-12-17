@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import type { BarPlace, PickerScene } from '../../application/campaign/play/sceneBar';
 import { withBase } from '../../application/navigation/paths';
-import { MapThumbnail } from '../campaign/dossier/MapThumbnail';
+import { MapThumbnail } from '../maps/MapThumbnail';
 
 const NO_MAP_LABEL = 'Sin mapa';
 
@@ -13,26 +13,6 @@ type Props = {
   onGo(scene: PickerScene, place: BarPlace): void;
   onClose(): void;
 };
-
-/** The picture of a map, asked for only once it is on screen: each one downloads the whole map. */
-function LazyThumbnail({ mapId, name }: { mapId: string; name: string }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [seen, setSeen] = useState(typeof IntersectionObserver === 'undefined');
-  useEffect(() => {
-    const element = box.current;
-    if (seen || !element) return;
-    const watcher = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) setSeen(true);
-    });
-    watcher.observe(element);
-    return () => watcher.disconnect();
-  }, [seen]);
-  return (
-    <div ref={box} class="scene-picker-thumb">
-      {seen ? <MapThumbnail mapId={mapId} name={name} /> : null}
-    </div>
-  );
-}
 
 /** Every scene of the dossier as a compact card, for the game master to see where to take the group. */
 export function ScenePicker({ campaignId, scenes, busy, onGo, onClose }: Props) {
@@ -90,7 +70,9 @@ export function ScenePicker({ campaignId, scenes, busy, onGo, onClose }: Props) 
                     </>
                   ) : (
                     <>
-                      <LazyThumbnail mapId={place.mapId} name={place.name} />
+                      <div class="scene-picker-thumb">
+                        <MapThumbnail mapId={place.mapId} name={place.name} />
+                      </div>
                       <button
                         type="button"
                         class="button"
