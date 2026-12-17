@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.146.0](https://github.com/Endika/bedian/compare/v0.145.0...v0.146.0) (2026-12-17)
+
+
+### Features
+
+* **gamelog:** show speech events in the chat and as bubbles ([ce1e957](https://github.com/Endika/bedian/commit/ce1e957f0efa94850f68d76f2f10166ba2f54eb0))
+
 ## [0.145.0](https://github.com/Endika/bedian/compare/v0.144.0...v0.145.0) (2026-12-17)
 
 
