@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.137.0](https://github.com/Endika/bedian/compare/v0.136.0...v0.137.0) (2026-12-17)
+
+
+### Features
+
+* **board:** carry the bestiary creature onto the board and mute languageless ones ([d9a8f77](https://github.com/Endika/bedian/commit/d9a8f77bf8385d1f6559b87e2ff83712472ea43b))
+* **board:** let a token remember its bestiary creature in the database ([e9685a9](https://github.com/Endika/bedian/commit/e9685a95758ebfc4684713ded9a5f91d90565e58))
+* **board:** mute creatures that understand a language but cannot speak ([c142f94](https://github.com/Endika/bedian/commit/c142f94a89e847a0466b1486d200afa1ef63a9a6))
+* **copilot:** let the game master remove a paragraph from a proposal ([282c7ba](https://github.com/Endika/bedian/commit/282c7ba1b09399c33ea28e470686d5d87f95541f))
+
+
+### Bug Fixes
+
+* **copilot:** tell which paragraph each undo brings back ([71da2d9](https://github.com/Endika/bedian/commit/71da2d93f8353fe50559b86f131606fe868be935))
+* **db:** keep the bestiary creature of a token out of what players may read ([84a8215](https://github.com/Endika/bedian/commit/84a82152dd63ec61cf6472397d8467e2e1919ec4))
+
 ## [0.136.0](https://github.com/Endika/bedian/compare/v0.135.2...v0.136.0) (2026-12-17)
 
 
