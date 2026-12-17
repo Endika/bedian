@@ -180,6 +180,22 @@ describe('making a board from a map', () => {
     expect(boards.made[0]?.shown.diagonals).toStrictEqual(diagonals);
   });
 
+  test('both copies of the map keep its props', async () => {
+    const { boards, library, create } = setup();
+    const props = [{ id: 'p1', propId: 'sarcophagus', x: 1, y: 1, rotation: 0 as const }];
+    library.add('gm', MAP, { ...libraryMap(), props });
+    await create('gm');
+    expect(boards.made[0]?.whole.props).toStrictEqual(props);
+    expect(boards.made[0]?.shown.props).toStrictEqual(props);
+  });
+
+  test('a map without props makes boards without them', async () => {
+    const { boards, create } = setup();
+    await create('gm');
+    expect(boards.made[0]?.whole).not.toHaveProperty('props');
+    expect(boards.made[0]?.shown).not.toHaveProperty('props');
+  });
+
   test('both copies of a map that shows its walls show them', async () => {
     const { boards, create } = setup();
     await create('gm');

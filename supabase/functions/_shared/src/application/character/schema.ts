@@ -37,7 +37,7 @@ export const finite: Parser<number> = (value) =>
 export const boolean: Parser<boolean> = (value) => (typeof value === 'boolean' ? value : fail());
 
 export const literal =
-  <T extends string>(...allowed: readonly T[]): Parser<T> =>
+  <T extends string | number>(...allowed: readonly T[]): Parser<T> =>
   (value) =>
     allowed.find((candidate) => candidate === value) ?? fail();
 

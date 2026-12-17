@@ -25,8 +25,8 @@ export type IconEntry = {
   src: string;
 };
 
-const LORC = { name: 'Lorc', url: 'https://lorcblog.blogspot.com' };
-const DELAPOUITE = { name: 'Delapouite', url: 'https://delapouite.com' };
+export const LORC = { name: 'Lorc', url: 'https://lorcblog.blogspot.com' };
+export const DELAPOUITE = { name: 'Delapouite', url: 'https://delapouite.com' };
 const SBED = { name: 'sbed', url: 'https://opengameart.org/content/95-game-icons' };
 
 export const ICON_LICENSE = {

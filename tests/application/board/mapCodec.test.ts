@@ -19,6 +19,7 @@ import {
   type GridMap,
   MATERIALS,
   type Material,
+  type PlacedProp,
   type Terrain,
 } from '../../../src/domain/board/GridMap';
 import { ASSET_ID, simpleMap as paintedMap, randomMap } from '../../domain/board/mapFixtures';
@@ -845,5 +846,109 @@ describe('the diagonal walls of the map', () => {
   test('are stored by the store only when they are a valid map', () => {
     expect(toValidColumns(crossed())).not.toBeNull();
     expect(toValidColumns(simpleMap({ diagonals: crossed().diagonals.slice(1) }))).toBeNull();
+  });
+});
+
+describe('the props of the map', () => {
+  const furnished = (): GridMap =>
+    simpleMap({
+      props: [
+        { id: 'p1', propId: 'sarcophagus', x: 6, y: 5, rotation: 90 },
+        { id: 'p2', propId: 'column', x: 9, y: 0, rotation: 0 },
+      ],
+    });
+
+  test('are left out of the data while the map has none, so that a client from before them reads the map', () => {
+    expect(dataOf(simpleMap())).not.toHaveProperty('props');
+    expect(dataOf(simpleMap({ props: [] }))).not.toHaveProperty('props');
+    expect(dataOf(furnished())).toHaveProperty('props');
+  });
+
+  test('are written as the list the map has, with each prop as it is', () => {
+    expect(dataOf(furnished()).props).toStrictEqual(furnished().props);
+  });
+
+  test('do not change the version the map is written with, or the flags', () => {
+    expect(toColumns(furnished()).schemaVersion).toBe(toColumns(simpleMap()).schemaVersion);
+    expect(dataOf(furnished())).not.toHaveProperty('gridShown');
+    expect(dataOf(furnished())).not.toHaveProperty('diagonals');
+  });
+
+  test('round trip, with and without a material', () => {
+    expect(fromRecord(record(furnished()))?.map).toStrictEqual(furnished());
+    const painted = paintedMap({ props: furnished().props as PlacedProp[] });
+    expect(fromRecord(record(painted))?.map).toStrictEqual(painted);
+  });
+
+  test('read as none, with no key at all, the data of every version that has no such field', () => {
+    const { ambience: _ambience, ambientLight: _ambientLight, ...first } = dataOf(simpleMap());
+    const { ambientLight: _light, ...second } = dataOf(simpleMap());
+    for (const [data, version] of [
+      [first, 1],
+      [second, 2],
+      [dataOf(simpleMap()), 3],
+      [dataOf(paintedMap()), 4],
+    ] as const) {
+      expect(migrateMapData(data, version)).not.toHaveProperty('props');
+    }
+    expect(fromRecord(record(simpleMap()))?.map).not.toHaveProperty('props');
+  });
+
+  test('are read from versions 1 and 2 too, as any version may carry them', () => {
+    const { ambience: _ambience, ambientLight: _ambientLight, ...first } = dataOf(furnished());
+    const { ambientLight: _light, ...second } = dataOf(furnished());
+    expect(migrateMapData(first, 1)?.props).toStrictEqual(furnished().props);
+    expect(migrateMapData(second, 2)?.props).toStrictEqual(furnished().props);
+  });
+
+  test('an empty list is read as an empty list', () => {
+    expect(migrateMapData({ ...dataOf(simpleMap()), props: [] }, 3)?.props).toStrictEqual([]);
+  });
+
+  test('are refused when they are not a list of props as written, quarter turns included', () => {
+    const base = dataOf(simpleMap());
+    const prop = { id: 'p1', propId: 'chair', x: 1, y: 1, rotation: 0 };
+    expect(migrateMapData({ ...base, props: [prop] }, 3)?.props).toStrictEqual([prop]);
+    for (const props of [
+      'chair',
+      null,
+      {},
+      [null],
+      [{ ...prop, rotation: 45 }],
+      [{ ...prop, rotation: '90' }],
+      [{ ...prop, x: 1.5 }],
+      [{ ...prop, id: 3 }],
+      [{ ...prop, propId: null }],
+      [{ ...prop, extra: true }],
+      [{ id: 'p1', propId: 'chair', x: 1, y: 1 }],
+    ]) {
+      expect(migrateMapData({ ...base, props }, 3)).toBeNull();
+    }
+    for (const rotation of [0, 90, 180, 270]) {
+      expect(migrateMapData({ ...base, props: [{ ...prop, rotation }] }, 3)).not.toBeNull();
+    }
+  });
+
+  test('are stored by the store only when they are a valid map', () => {
+    expect(toValidColumns(furnished())).not.toBeNull();
+    const outside = { id: 'p1', propId: 'sarcophagus', x: 9, y: 7, rotation: 0 } as const;
+    expect(toValidColumns(simpleMap({ props: [outside] }))).toBeNull();
+    const clash = [
+      { id: 'a', propId: 'chair', x: 1, y: 1, rotation: 0 },
+      { id: 'b', propId: 'chair', x: 1, y: 1, rotation: 0 },
+    ] as const;
+    expect(toValidColumns(simpleMap({ props: clash }))).toBeNull();
+  });
+
+  test('a map from the store with a prop outside of it, or unknown to the catalogue, is not a map', () => {
+    const stored = record(furnished());
+    const data = stored.data as MapData;
+    const props = data.props ?? [];
+    expect(
+      fromRecord({ ...stored, data: { ...data, props: [{ ...props[0], propId: 'dragon' }] } }),
+    ).toBeNull();
+    expect(
+      fromRecord({ ...stored, data: { ...data, props: [{ ...props[0], x: 20 }] } }),
+    ).toBeNull();
   });
 });

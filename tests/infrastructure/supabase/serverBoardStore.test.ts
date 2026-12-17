@@ -237,6 +237,22 @@ describe('load', () => {
     );
   });
 
+  test('reads the props of the map, which it has none of when the data says nothing', async () => {
+    const props = [{ id: 'p1', propId: 'chair', x: 1, y: 1, rotation: 0 as const }];
+    const furnished = { ...secretMap, props };
+    const { api } = fakeApi({
+      board: {
+        data: { ...ROW, board_secrets: { data: JSON.parse(JSON.stringify(packMap(furnished))) } },
+        error: null,
+      },
+      tokens: { data: [], error: null },
+    });
+    expect((await createServerBoardStore(api).load(BOARD))?.map.props).toStrictEqual(props);
+    expect((await createServerBoardStore(loaded().api).load(BOARD))?.map).not.toHaveProperty(
+      'props',
+    );
+  });
+
   test('puts the background of the board on the map', async () => {
     const { api } = fakeApi({
       board: { data: { ...ROW, background_asset_id: 'asset1' }, error: null },
@@ -959,6 +975,23 @@ describe('create', () => {
     await createServerBoardCreator(api).create(newBoard());
     expect(calls[1]?.[2]).not.toHaveProperty('p_snapshot.diagonals');
     expect(calls[1]?.[2]).not.toHaveProperty('p_secret.diagonals');
+  });
+
+  test('sends the props in both copies, and nothing when there are none', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: { id: BOARD, version: 1 }, error: null } });
+    const props = [{ id: 'p1', propId: 'chair', x: 1, y: 1, rotation: 0 as const }];
+    const furnished = { ...newBoard(), whole: { ...secretMap, props } };
+    await createServerBoardCreator(api).create({
+      ...furnished,
+      shown: { ...furnished.shown, props },
+    });
+    expect(calls[0]?.[2]).toMatchObject({
+      p_snapshot: { props },
+      p_secret: { props },
+    });
+    await createServerBoardCreator(api).create(newBoard());
+    expect(calls[1]?.[2]).not.toHaveProperty('p_snapshot.props');
+    expect(calls[1]?.[2]).not.toHaveProperty('p_secret.props');
   });
 
   test('sends no background when the map has none', async () => {

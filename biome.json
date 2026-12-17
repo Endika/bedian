@@ -10,6 +10,7 @@
       "**",
       "!dist",
       "!src/content/icons/*.svg",
+      "!src/content/props/*.svg",
       "!node_modules",
       "!coverage",
       "!supabase/functions/_shared",

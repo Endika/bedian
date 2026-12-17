@@ -11,6 +11,7 @@ import {
 } from '../../../src/domain/board/GridMap';
 import { GridMapError, type GridMapReason } from '../../../src/domain/board/GridMapError';
 import { ASSET_ID, randomMap, simpleMap } from './mapFixtures';
+import { placed } from './propFixtures';
 
 const catching = (map: GridMap): GridMapError | undefined => {
   try {
@@ -494,6 +495,92 @@ describe('the lights', () => {
   test('are carried only by a token of the map', () => {
     accepts(withLight({ tokenId: null }));
     rejects(withLight({ tokenId: 'nobody' }), 'light-token-unknown', '0');
+  });
+});
+
+describe('the props', () => {
+  const furnished = (...props: ReturnType<typeof placed>[]) => sized(8, 6, { props });
+
+  test('a map with none, an empty list or props in bounds is accepted', () => {
+    accepts(sized(8, 6));
+    accepts(furnished());
+    accepts(furnished(placed('table', 1, 1), placed('chair', 3, 1), placed('sarcophagus', 6, 4)));
+  });
+
+  test('a prop may stand against every border of the map, turned or not', () => {
+    accepts(furnished(placed('sarcophagus', 0, 0)));
+    accepts(furnished(placed('sarcophagus', 7, 4)));
+    accepts(furnished(placed('sarcophagus', 6, 5, 90)));
+    accepts(furnished(placed('table', 0, 0, 270)));
+    accepts(furnished(placed('table', 6, 5, 180)));
+  });
+
+  test('a prop that sticks out of the map, on any side, is refused', () => {
+    rejects(furnished(placed('sarcophagus', 7, 5, 0, 'a')), 'prop-outside', 'a');
+    rejects(furnished(placed('sarcophagus', 7, 4, 90, 'a')), 'prop-outside', 'a');
+    rejects(furnished(placed('table', 7, 0, 0, 'a')), 'prop-outside', 'a');
+    rejects(furnished(placed('table', 6, 5, 90, 'a')), 'prop-outside', 'a');
+    rejects(furnished(placed('chair', -1, 0, 0, 'a')), 'prop-outside', 'a');
+    rejects(furnished(placed('chair', 0, -1, 0, 'a')), 'prop-outside', 'a');
+    rejects(furnished(placed('chair', 8, 0, 0, 'a')), 'prop-outside', 'a');
+    rejects(furnished(placed('chair', 0, 6, 0, 'a')), 'prop-outside', 'a');
+  });
+
+  test('a prop off the grid lines is refused', () => {
+    rejects(furnished(placed('chair', 1.5, 1, 0, 'a')), 'prop-outside', 'a');
+    rejects(furnished(placed('chair', 1, 1.5, 0, 'a')), 'prop-outside', 'a');
+  });
+
+  test('a prop that is not in the catalogue is refused', () => {
+    rejects(furnished(placed('dragon', 1, 1, 0, 'a')), 'prop-unknown', 'a');
+  });
+
+  test('a rotation that is not a quarter turn is refused', () => {
+    rejects(
+      furnished({ ...placed('chair', 1, 1, 0, 'a'), rotation: 45 as 0 }),
+      'prop-rotation-invalid',
+      'a',
+    );
+  });
+
+  test('ids must be clean, not too long and not repeated', () => {
+    rejects(furnished(placed('chair', 1, 1, 0, '')), 'prop-id-invalid', '');
+    rejects(furnished(placed('chair', 1, 1, 0, 'x'.repeat(65))), 'prop-id-invalid', 'x'.repeat(65));
+    accepts(furnished(placed('chair', 1, 1, 0, 'x'.repeat(64))));
+    rejects(
+      furnished(placed('chair', 1, 1, 0, 'a'), placed('chair', 3, 3, 0, 'a')),
+      'prop-id-duplicate',
+      'a',
+    );
+  });
+
+  test('two props may not share a cell, in any part of either', () => {
+    rejects(furnished(placed('chair', 1, 1), placed('chair', 1, 1, 0, 'b')), 'prop-overlap', 'b');
+    rejects(furnished(placed('table', 1, 1), placed('chair', 2, 1, 0, 'b')), 'prop-overlap', 'b');
+    rejects(
+      furnished(placed('table', 1, 1, 90), placed('chair', 1, 2, 0, 'b')),
+      'prop-overlap',
+      'b',
+    );
+    accepts(furnished(placed('table', 1, 1), placed('chair', 3, 1)));
+    accepts(furnished(placed('table', 1, 1, 90), placed('chair', 2, 1), placed('chair', 1, 3)));
+  });
+
+  test('a prop may lie over walls, terrain, tokens and lights', () => {
+    const map = simpleMap();
+    accepts({ ...map, props: [placed('chair', map.tokens[0]?.x ?? 0, map.tokens[0]?.y ?? 0)] });
+  });
+
+  test('at most two hundred', () => {
+    const rows = Array.from({ length: 200 }, (_, index) =>
+      placed('chair', index % 30, Math.floor(index / 30)),
+    );
+    accepts(sized(30, 8, { props: rows }));
+    rejects(
+      sized(30, 8, { props: [...rows, placed('chair', 20, 7, 0, 'extra')] }),
+      'props-too-many',
+      '201',
+    );
   });
 });
 

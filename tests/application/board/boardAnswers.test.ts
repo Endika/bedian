@@ -239,6 +239,14 @@ describe('viewAnswerFromJson', () => {
     expect(viewAnswerFromJson(view())?.map.diagonals).toStrictEqual(map.diagonals);
   });
 
+  test('reads the props: as the map has them, none, with no key, when it says nothing', () => {
+    const map = openMap(3, 2);
+    const props = [{ id: 'p1', propId: 'chair', x: 1, y: 0, rotation: 90 as const }];
+    const furnished = JSON.parse(JSON.stringify(packMap({ ...map, props })));
+    expect(viewAnswerFromJson(view({ map: furnished }))?.map.props).toStrictEqual(props);
+    expect(viewAnswerFromJson(view())?.map).not.toHaveProperty('props');
+  });
+
   test('puts the background asset on the map', () => {
     expect(viewAnswerFromJson(view({ backgroundAssetId: 'a1' }))?.map.background).toStrictEqual({
       assetId: 'a1',
