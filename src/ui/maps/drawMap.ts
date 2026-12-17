@@ -230,7 +230,8 @@ function doorGlyph(
 }
 
 /**
- * The doorways, windows and secret doors (the walls go in one path elsewhere). Each kind has its own
+ * The doorways, windows and secret doors (the walls go in one path elsewhere). With `stubs` false only
+ * the badge of a door is drawn, without the wall it sits in. Each kind has its own
  * shape, so they tell apart without colour: a window is two stubs of wall bridged by a thin pane; a door
  * is two stubs and a round badge in the gap with a door in it, closed, locked or ajar; a secret door is
  * the same with dashed stubs and a dashed badge. The badge is drawn as paths, so it is sharp at any zoom.
@@ -241,15 +242,17 @@ function drawOpening(
   s: Segment,
   cellPx: number,
   palette: Palette,
+  stubs: boolean,
 ) {
-  const width = wallWidth(cellPx);
   const secret = edge.kind === 'secretDoor';
-  ctx.setLineDash(secret ? DASH : []);
-  ctx.beginPath();
-  pathBetween(ctx, s, 0, 0.2);
-  pathBetween(ctx, s, 0.8, 1);
-  cased(ctx, width, palette, palette.wall);
-  ctx.setLineDash([]);
+  if (stubs) {
+    ctx.setLineDash(secret ? DASH : []);
+    ctx.beginPath();
+    pathBetween(ctx, s, 0, 0.2);
+    pathBetween(ctx, s, 0.8, 1);
+    cased(ctx, wallWidth(cellPx), palette, palette.wall);
+    ctx.setLineDash([]);
+  }
   if (edge.kind === 'window') {
     ctx.beginPath();
     pathBetween(ctx, s, 0.2, 0.8);
@@ -397,6 +400,10 @@ function drawBackground(ctx: DrawContext, map: GridMap, frame: Frame, layer: Bac
   ctx.restore();
 }
 
+/** Whether the walls and windows of the map are drawn, on the same terms as its grid; the doors always are. */
+export const isWallsDrawn = (map: GridMap, background: BackgroundLayer | null): boolean =>
+  background === null || map.wallsShown;
+
 /** Whether the grid of the map is drawn: always without a picture, as then there is nothing else to see, and as the map says with one. */
 export const isGridDrawn = (map: GridMap, background: BackgroundLayer | null): boolean =>
   background === null || map.gridShown;
@@ -458,16 +465,24 @@ const QUIET_WALLS = 0.72;
 /**
  * All the walls in one cased path, so that runs join cleanly at corners, then the openings one by one.
  * With `focus` (a wall tool is in hand) they are at full strength and their joints and loose ends are
- * marked with nodes, as Foundry shows them; otherwise they step back a little.
+ * marked with nodes, as Foundry shows them; otherwise they step back a little. Without `walls` only
+ * the badges of the doors are drawn, as a door is always there to be seen and clicked.
  */
-function drawEdges(ctx: DrawContext, map: GridMap, frame: Frame, palette: Palette, focus: boolean) {
+function drawEdges(
+  ctx: DrawContext,
+  map: GridMap,
+  frame: Frame,
+  palette: Palette,
+  focus: boolean,
+  walls: boolean,
+) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.globalAlpha = focus ? 1 : QUIET_WALLS;
   ctx.beginPath();
   let any = false;
   eachEdge(map, frame, (edge, s) => {
-    if (edge.kind !== 'wall') return;
+    if (!walls || edge.kind !== 'wall') return;
     any = true;
     ctx.moveTo(s.x1, s.y1);
     ctx.lineTo(s.x2, s.y2);
@@ -475,11 +490,10 @@ function drawEdges(ctx: DrawContext, map: GridMap, frame: Frame, palette: Palett
   if (any) cased(ctx, wallWidth(frame.cellPx), palette, palette.wall);
   ctx.globalAlpha = 1;
   eachEdge(map, frame, (edge, s) => {
-    if (edge.kind !== 'none' && edge.kind !== 'wall') {
-      drawOpening(ctx, edge, s, frame.cellPx, palette);
-    }
+    if (edge.kind === 'none' || edge.kind === 'wall') return;
+    if (walls || edge.kind !== 'window') drawOpening(ctx, edge, s, frame.cellPx, palette, walls);
   });
-  if (focus) drawNodes(ctx, map, frame, palette);
+  if (focus && walls) drawNodes(ctx, map, frame, palette);
 }
 
 /**
@@ -519,7 +533,7 @@ function drawNodes(ctx: DrawContext, map: GridMap, frame: Frame, palette: Palett
 
 /**
  * By night the remembered cells are told from the unexplored by their lines alone: over the fog, only on
- * the cells `shade` marks as remembered, the grid (when `withGrid`) and the walls in the muted colour of the memory.
+ * the cells `shade` marks as remembered, the grid (when `withGrid`), the walls (when `withWalls`) and the doors in the muted colour of the memory.
  */
 export function drawMemoryTrace(
   ctx: DrawContext,
@@ -528,6 +542,7 @@ export function drawMemoryTrace(
   palette: Palette,
   shade: FogShade,
   withGrid: boolean,
+  withWalls: boolean,
 ) {
   const trace = {
     ...palette,
@@ -550,7 +565,7 @@ export function drawMemoryTrace(
   });
   ctx.clip();
   if (withGrid) drawGrid(ctx, frame, trace, false);
-  drawEdges(ctx, map, frame, trace, true);
+  drawEdges(ctx, map, frame, trace, true, withWalls);
   ctx.restore();
 }
 
@@ -605,6 +620,6 @@ export function drawStill(
   drawTerrain(ctx, map, frame, palette, textures, background ? TERRAIN_OVER_PICTURE : 1);
   drawZones(ctx, map, frame, palette);
   if (isGridDrawn(map, background)) drawGrid(ctx, frame, palette, background !== null);
-  drawEdges(ctx, map, frame, palette, edgeFocus);
+  drawEdges(ctx, map, frame, palette, edgeFocus, isWallsDrawn(map, background));
   ctx.restore();
 }

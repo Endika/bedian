@@ -20,6 +20,8 @@ type Props = {
   onCalibrate(): void;
   /** Shows or hides the grid of Bedian on the table. */
   onGridShown(shown: boolean): void;
+  /** Shows or hides the walls and windows of Bedian on the table. */
+  onWallsShown(shown: boolean): void;
   /** Whether the editor draws the map as the table will, without a grid that is hidden. */
   previewing: boolean;
   onPreview(on: boolean): void;
@@ -37,6 +39,7 @@ export function BackgroundTool({
   onUploaded,
   onCalibrate,
   onGridShown,
+  onWallsShown,
   previewing,
   onPreview,
   onRemove,
@@ -114,12 +117,28 @@ export function BackgroundTool({
             />
             Mostrar la rejilla de Bedian
           </label>
-          {map.gridShown ? null : (
+          <label class="check-inline">
+            <input
+              type="checkbox"
+              checked={map.wallsShown}
+              onChange={(event) => onWallsShown(event.currentTarget.checked)}
+            />
+            Dibujar los muros de Bedian
+          </label>
+          {map.gridShown && map.wallsShown ? null : (
             <>
-              <p class="form-note">
-                En la mesa solo se verá la rejilla de la imagen. Aquí sigue la de Bedian para que
-                puedas colocar los muros.
-              </p>
+              {map.gridShown ? null : (
+                <p class="form-note">
+                  En la mesa solo se verá la rejilla de la imagen. Aquí sigue la de Bedian para que
+                  puedas colocar los muros.
+                </p>
+              )}
+              {map.wallsShown ? null : (
+                <p class="form-note">
+                  En la mesa no se dibujarán los muros ni las ventanas, solo las puertas; siguen
+                  bloqueando el paso y la vista. Aquí se ven para que puedas editarlos.
+                </p>
+              )}
               <label class="check-inline">
                 <input
                   type="checkbox"

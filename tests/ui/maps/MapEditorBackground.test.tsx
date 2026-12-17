@@ -4,7 +4,7 @@ import type { AssetGateway } from '../../../src/application/assets/AssetGateway'
 import { assetErrorMessage, compressErrorMessage } from '../../../src/application/assets/messages';
 import { SEND_FAILED_MESSAGE, STAGE_LABELS } from '../../../src/application/assets/uploadImage';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
-import { setBackground } from '../../../src/application/board/editor/EditorCommand';
+import { paintEdge, setBackground } from '../../../src/application/board/editor/EditorCommand';
 import type { MapRepository, StoredMap } from '../../../src/application/board/MapRepository';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import { BACKGROUND_UNREADABLE_MESSAGE } from '../../../src/ui/maps/useBackgroundImage';
@@ -564,5 +564,80 @@ describe('the grid of Bedian over the picture', () => {
     await openEditor({ seed: true, map: withPicture() });
     open();
     expect(screen.queryByRole('checkbox', { name: PREVIEW })).toBeNull();
+  });
+});
+
+describe('the walls of Bedian over the picture', () => {
+  const withPicture = (over: Partial<GridMap> = {}): GridMap => ({
+    ...setBackground(blankMap(8, 6), ASSET, { cellPx: 100, offsetX: 0, offsetY: 0 }),
+    ...over,
+  });
+  const WALLS = 'Dibujar los muros de Bedian';
+  const PREVIEW = 'Ver el plano como se verá en la mesa';
+  const walled = (over: Partial<GridMap> = {}): GridMap =>
+    paintEdge(withPicture(over), { axis: 'horizontal', index: 9 }, { kind: 'wall' });
+  const wallStrokes = (): number =>
+    ctx.calls.filter((c) => c.name === 'stroke' && c.lineWidth >= 6).length;
+  const drawnPicture = () => waitFor(() => expect(pictures().length).toBeGreaterThan(0));
+
+  test('has a checkbox, checked by default, only when the map has a picture', async () => {
+    await openEditor({ seed: true, map: withPicture() });
+    open();
+    expect((screen.getByRole('checkbox', { name: WALLS }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByRole('checkbox', { name: PREVIEW })).toBeNull();
+    cleanup();
+    await openEditor();
+    open();
+    expect(screen.queryByRole('checkbox', { name: WALLS })).toBeNull();
+  });
+
+  test('hiding them is a step that can be undone and saved, and says what the table will show', async () => {
+    const { maps } = await openEditor({ seed: true, map: withPicture() });
+    open();
+    fireEvent.click(screen.getByRole('checkbox', { name: WALLS }));
+    expect((screen.getByRole('checkbox', { name: WALLS }) as HTMLInputElement).checked).toBe(false);
+    expect(heard()).toBe('La mesa ya no dibujará los muros de Bedian, solo las puertas.');
+    expect(screen.getByText(/no se dibujarán los muros ni las ventanas/)).toBeTruthy();
+    expect(screen.queryByText(/solo se verá la rejilla de la imagen/)).toBeNull();
+    expect(state()).toBe('Cambios sin guardar');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(state()).toBe('Todo guardado'));
+    const saved = (await stored(maps)).map;
+    expect(saved.wallsShown).toBe(false);
+    expect(saved.gridShown).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect((screen.getByRole('checkbox', { name: WALLS }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole('checkbox', { name: WALLS }));
+    fireEvent.click(screen.getByRole('checkbox', { name: WALLS }));
+    expect(heard()).toBe('La mesa dibujará los muros de Bedian.');
+  });
+
+  test('keeps drawing the walls in the editor while the map hides them, to edit them', async () => {
+    await openEditor({ seed: true, map: walled({ wallsShown: false }) });
+    await drawnPicture();
+    expect(wallStrokes()).toBeGreaterThan(0);
+  });
+
+  test('previews the table without them, and goes back', async () => {
+    await openEditor({ seed: true, map: walled({ wallsShown: false }) });
+    await drawnPicture();
+    open();
+    const toggle = () => fireEvent.click(screen.getByRole('checkbox', { name: PREVIEW }));
+    ctx.calls.length = 0;
+    toggle();
+    await drawnPicture();
+    expect(wallStrokes()).toBe(0);
+    ctx.calls.length = 0;
+    toggle();
+    await drawnPicture();
+    expect(wallStrokes()).toBeGreaterThan(0);
+  });
+
+  test('offers the preview, and the note of the grid only when the grid is hidden', async () => {
+    await openEditor({ seed: true, map: withPicture({ wallsShown: false, gridShown: false }) });
+    open();
+    expect(screen.getByRole('checkbox', { name: PREVIEW })).toBeTruthy();
+    expect(screen.getByText(/solo se verá la rejilla de la imagen/)).toBeTruthy();
+    expect(screen.getByText(/no se dibujarán los muros ni las ventanas/)).toBeTruthy();
   });
 });

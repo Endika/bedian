@@ -24,6 +24,7 @@ import {
   setBackground,
   setGrid,
   setGridShown,
+  setWallsShown,
   type TokenDraft,
   toggleFog,
   updateLight,
@@ -288,6 +289,33 @@ describe('setGridShown', () => {
   });
 });
 
+describe('setWallsShown', () => {
+  test('hides and shows the walls, and keeps the map it was given', () => {
+    const map = blankMap(5, 5);
+    const hidden = setWallsShown(map, false);
+    expect(hidden.wallsShown).toBe(false);
+    expect(setWallsShown(hidden, true).wallsShown).toBe(true);
+    expect(map.wallsShown).toBe(true);
+  });
+
+  test('is the same map when it already is so, and leaves the grid alone', () => {
+    const map = blankMap(5, 5);
+    expect(setWallsShown(map, true)).toBe(map);
+    const hidden = setWallsShown(map, false);
+    expect(setWallsShown(hidden, false)).toBe(hidden);
+    expect(hidden.gridShown).toBe(true);
+    expect(setGridShown(map, false).wallsShown).toBe(true);
+  });
+});
+
+test('placing a picture or calibrating the grid keeps whether the walls are shown', () => {
+  const hidden = setWallsShown(blankMap(5, 5), false);
+  const grid = { cellPx: 64, offsetX: 3, offsetY: 4 };
+  expect(setBackground(hidden, ASSET_ID, grid).wallsShown).toBe(false);
+  expect(setGrid(hidden, grid).wallsShown).toBe(false);
+  expect(clearBackground(setBackground(hidden, ASSET_ID, grid)).wallsShown).toBe(false);
+});
+
 test('placing a picture or calibrating the grid keeps whether the grid is shown', () => {
   const hidden = setGridShown(blankMap(5, 5), false);
   const grid = { cellPx: 64, offsetX: 3, offsetY: 4 };
@@ -306,6 +334,14 @@ describe('asDrawnInEditor', () => {
 
   test('draws it as the table will when previewing', () => {
     expect(asDrawnInEditor(hidden, true)).toBe(hidden);
+  });
+
+  test('draws the walls of a map that hides them, and keeps hiding its grid apart', () => {
+    const noWalls = setWallsShown(blankMap(5, 5), false);
+    expect(asDrawnInEditor(noWalls, false)).toMatchObject({ gridShown: true, wallsShown: true });
+    expect(asDrawnInEditor(hidden, false).wallsShown).toBe(true);
+    expect(asDrawnInEditor(noWalls, true)).toBe(noWalls);
+    expect(noWalls.wallsShown).toBe(false);
   });
 
   test('is the same map when its grid is shown', () => {

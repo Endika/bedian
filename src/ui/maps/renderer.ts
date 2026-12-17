@@ -20,6 +20,7 @@ import {
   drawStill,
   type Frame,
   isGridDrawn,
+  isWallsDrawn,
   type Palette,
   type Textures,
 } from './drawMap';
@@ -149,6 +150,7 @@ export function createRenderer(make: MakeSurface): Renderer {
         palette,
         shade,
         isGridDrawn(input.map, input.background),
+        isWallsDrawn(input.map, input.background),
       );
     }
     ctx.restore();
