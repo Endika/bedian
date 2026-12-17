@@ -1,5 +1,5 @@
 begin;
-select plan(58);
+select plan(61);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -13,7 +13,8 @@ insert into public.campaigns (id, owner_id, title, profile_id, kind, gm_mode) va
   ('f4000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Sin ronda', 'srd-5.2', 'campaign', 'copiloto'),
   ('f4000000-0000-0000-0000-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Otra propuesta', 'srd-5.2', 'campaign', 'copiloto'),
   ('f4000000-0000-0000-0000-000000000005', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Descartes', 'srd-5.2', 'campaign', 'copiloto'),
-  ('f4000000-0000-0000-0000-000000000006', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Habla durante la revisión', 'srd-5.2', 'campaign', 'copiloto');
+  ('f4000000-0000-0000-0000-000000000006', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Habla durante la revisión', 'srd-5.2', 'campaign', 'copiloto'),
+  ('f4000000-0000-0000-0000-000000000007', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Quien habla no es una ficha', 'srd-5.2', 'campaign', 'copiloto');
 insert into public.campaign_members (campaign_id, user_id, role) values
   ('f4000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'player'),
   ('f4000000-0000-0000-0000-000000000005', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'player'),
@@ -30,7 +31,7 @@ insert into public.seat_characters (seat_id, character_id, principal) values
 insert into public.boards (id, campaign_id, map_snapshot, schema_version)
 select ('b400000' || n || '-0000-0000-0000-000000000001')::uuid, ('f4000000-0000-0000-0000-00000000000' || n)::uuid,
   '{"edges":"EQ==","zones":[],"tokens":[]}', 1
-from generate_series(0, 6) as n(n) where n > 0;
+from generate_series(0, 7) as n(n) where n > 0;
 
 -- A proposal waiting at each table: the first speaks as two tokens, one of which has no name.
 insert into public.gm_proposals (id, campaign_id, board_id, requested_by, blocks, calls, names) values
@@ -46,7 +47,9 @@ insert into public.gm_proposals (id, campaign_id, board_id, requested_by, blocks
   ('d4000000-0000-0000-0000-000000000005', 'f4000000-0000-0000-0000-000000000005', 'b4000005-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
     '[{"kind":"narration","text":"Se descarta."}]', '[]', '{}'),
   ('d4000000-0000-0000-0000-000000000009', 'f4000000-0000-0000-0000-000000000006', 'b4000006-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-    '[{"kind":"narration","text":"Responde."}]', '[]', '{}');
+    '[{"kind":"narration","text":"Responde."}]', '[]', '{}'),
+  ('d4000000-0000-0000-0000-00000000000a', 'f4000000-0000-0000-0000-000000000007', 'b4000007-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    '[{"kind":"narration","text":"Cae la noche."},{"kind":"speech","speakerId":"el herrero","text":"Quién va."}]', '[]', '{"el herrero":"Herrero"}');
 
 -- Tables 1, 2 and 5 are waiting on their proposal in review; table 4 on another one (not this
 -- proposal), and table 3 has no round at all.
@@ -213,6 +216,14 @@ select public.fail_turn_step('f4000000-0000-0000-0000-000000000006', (pg_temp.tu
 select is((pg_temp.turn('f4000000-0000-0000-0000-000000000006')).round, 2::bigint, 'and when they are done the next round opens');
 select is((pg_temp.turn('f4000000-0000-0000-0000-000000000006')).phase, 'gm', 'with the game master');
 select is((pg_temp.turn('f4000000-0000-0000-0000-000000000006')).opened_seq, 2::bigint, 'on what was said during the review');
+
+-- A speaker that is not a token id does not stop the approval: it stays out of the record only.
+select is(public.approve_gm_proposal('d4000000-0000-0000-0000-00000000000a', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+  '[{"kind":"narration","text":"Cae la noche."},{"kind":"speech","speakerId":"el herrero","text":"Quién va."}]', false),
+  true, 'a speech that no token says is still approved');
+select is(pg_temp.events('f4000000-0000-0000-0000-000000000007'), 1::bigint, 'the record keeps the narration and not that speech');
+select is((select jsonb_array_length(blocks) from public.table_narrations where proposal_id = 'd4000000-0000-0000-0000-00000000000a'), 2,
+  'the narration of the table keeps both');
 
 select * from finish();
 rollback;
