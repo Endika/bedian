@@ -1,0 +1,84 @@
+import { describe, expect, test } from 'vitest';
+import {
+  moveTab,
+  shownTab,
+  type TableTab,
+  unreadAfter,
+  visibleTabs,
+} from '../../../src/application/table/tabs';
+
+describe('the tabs on offer', () => {
+  test('a narrow screen has the board as a tab', () => {
+    expect(visibleTabs(false, false)).toEqual(['board', 'chat', 'dice']);
+  });
+
+  test('a wide screen has the board as a column, with no tab', () => {
+    expect(visibleTabs(false, true)).toEqual(['chat', 'dice']);
+  });
+
+  test('the copilot has a tab only when there is one', () => {
+    expect(visibleTabs(true, true)).toEqual(['chat', 'dice', 'copilot']);
+    expect(visibleTabs(true, false)).toEqual(['board', 'chat', 'dice', 'copilot']);
+  });
+});
+
+describe('the tab shown', () => {
+  const tabs: readonly TableTab[] = ['chat', 'dice'];
+
+  test('is the one chosen when it is on offer', () => {
+    expect(shownTab('dice', tabs)).toBe('dice');
+  });
+
+  test('is the chat when the one chosen is gone', () => {
+    expect(shownTab('board', tabs)).toBe('chat');
+    expect(shownTab('copilot', tabs)).toBe('chat');
+  });
+});
+
+describe('the arrow keys', () => {
+  const tabs: readonly TableTab[] = ['board', 'chat', 'dice'];
+
+  test('go to the next tab and wrap at the end', () => {
+    expect(moveTab(tabs, 'board', 'ArrowRight')).toBe('chat');
+    expect(moveTab(tabs, 'dice', 'ArrowRight')).toBe('board');
+  });
+
+  test('go to the previous tab and wrap at the start', () => {
+    expect(moveTab(tabs, 'dice', 'ArrowLeft')).toBe('chat');
+    expect(moveTab(tabs, 'board', 'ArrowLeft')).toBe('dice');
+  });
+
+  test('Home and End go to the first and the last', () => {
+    expect(moveTab(tabs, 'chat', 'Home')).toBe('board');
+    expect(moveTab(tabs, 'chat', 'End')).toBe('dice');
+  });
+
+  test('any other key moves nothing', () => {
+    expect(moveTab(tabs, 'chat', 'Enter')).toBeNull();
+  });
+
+  test('a tab that is not offered starts from the edges', () => {
+    expect(moveTab(['chat', 'dice'], 'board', 'ArrowRight')).toBe('chat');
+    expect(moveTab(['chat', 'dice'], 'board', 'ArrowLeft')).toBe('dice');
+  });
+
+  test('without tabs there is nowhere to go', () => {
+    expect(moveTab([], 'chat', 'Home')).toBeNull();
+  });
+});
+
+describe('what is unread', () => {
+  const events = [{ seq: 1 }, { seq: 2 }, { seq: 3 }];
+
+  test('counts the events after the last one seen', () => {
+    expect(unreadAfter(events, 1)).toBe(2);
+  });
+
+  test('the last one seen is not new', () => {
+    expect(unreadAfter(events, 3)).toBe(0);
+  });
+
+  test('everything is new before the first', () => {
+    expect(unreadAfter(events, 0)).toBe(3);
+  });
+});

@@ -77,6 +77,99 @@ describe('the round', () => {
   });
 });
 
+function narrowScreen() {
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        matches: false,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList,
+  );
+}
+
+const shownPanels = () =>
+  [...document.querySelectorAll('.table-panel')]
+    .filter((panel) => panel.getAttribute('data-shown') === 'true')
+    .map((panel) => panel.id);
+
+describe('the layout of the table', () => {
+  test('with room, the board is a column of its own and the tabs are for the chat and the dice', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns });
+    await screen.findByRole('heading', { level: 2, name: 'Conversación de la mesa' });
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Chat', 'Dados']);
+    expect(shownPanels()).toEqual(['table-panel-board', 'table-panel-chat']);
+    expect(screen.getByRole('region', { name: 'Tablero' }).id).toBe('table-panel-board');
+    const stage = document.querySelector('.table-stage') as HTMLElement;
+    expect([...stage.children].slice(0, 2).map((part) => part.className)).toEqual([
+      'turn-banner',
+      'table-tabs',
+    ]);
+  });
+
+  test('with room, the dice tab swaps the chat for the dice', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Dados' }));
+    expect(shownPanels()).toEqual(['table-panel-board', 'table-panel-dice']);
+    expect(screen.getByRole('heading', { level: 2, name: 'Dados y tiradas' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Bandeja de dados' })).toBeTruthy();
+  });
+
+  test('narrow, the board is a tab too, and it opens first', async () => {
+    narrowScreen();
+    const { auth, campaigns } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns });
+    await screen.findByRole('heading', { level: 2, name: 'Bandeja de dados' });
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Tablero',
+      'Chat',
+      'Dados',
+    ]);
+    expect(shownPanels()).toEqual(['table-panel-board']);
+    expect(screen.getByRole('tabpanel', { name: 'Tablero' }).id).toBe('table-panel-board');
+  });
+
+  test('narrow, the other tabs keep their panel mounted, with the draft in it', async () => {
+    narrowScreen();
+    const { auth, campaigns } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Chat' }));
+    expect(shownPanels()).toEqual(['table-panel-chat']);
+    fireEvent.input(screen.getByLabelText('Tu mensaje'), { target: { value: 'Borrador' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Tablero' }));
+    expect(shownPanels()).toEqual(['table-panel-board']);
+    expect((screen.getByLabelText('Tu mensaje') as HTMLTextAreaElement).value).toBe('Borrador');
+    expect(screen.getByRole('tab', { name: 'Tablero', selected: true })).toBeTruthy();
+  });
+
+  test('narrow, lines that come to the chat while it is out of sight are counted on its tab until it is opened', async () => {
+    narrowScreen();
+    const events = createFakeTableEvents();
+    const { auth, campaigns, id } = await seat();
+    const log = createFakeGameLog();
+    log.seat(id, USER, 'gm');
+    renderApp('/bedian/mesa', { auth, campaigns, gameLog: log.as(USER), tableEvents: events });
+    await screen.findByRole('heading', { level: 2, name: 'Bandeja de dados' });
+    await waitFor(() => expect(events.watching(id)).toBeGreaterThan(0));
+    await log.store.append({
+      campaignId: id,
+      actor: { kind: 'person', userId: 'someone-else' },
+      kind: 'message',
+      body: { style: 'speech', text: 'Buenas' },
+      visibility: 'all',
+      audienceUserId: null,
+      requestKey: null,
+    });
+    act(() => events.emit(id, { kind: 'events' }));
+    expect(await screen.findByRole('tab', { name: 'Chat, 1 sin leer' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: /Chat/ }));
+    expect(screen.getByRole('tab', { name: 'Chat' })).toBeTruthy();
+  });
+});
+
 describe('access', () => {
   test('without accounts configured only the closed tavern message shows', async () => {
     renderApp('/bedian/mesa', { features: { accounts: false } });
@@ -132,19 +225,6 @@ describe('the sandbox', () => {
         'Tira los dados y deja constancia: cada tirada la decide el servidor, no el dado de la pantalla.',
       ),
     ).toBeTruthy();
-  });
-
-  test('keeps the dice under the board, folded for the master', async () => {
-    const { auth, campaigns } = await seat();
-    renderApp('/bedian/mesa', { auth, campaigns });
-    await screen.findByRole('heading', { level: 2, name: 'Bandeja de dados' });
-    const dice = document.querySelector('.table-dice') as HTMLDetailsElement;
-    expect(dice.querySelector('summary')?.textContent).toBe('Dados y tiradas');
-    await waitFor(() => expect(dice.open).toBe(false));
-    expect(dice.previousElementSibling?.classList.contains('chat-panel')).toBe(true);
-    const banner = dice.previousElementSibling?.previousElementSibling;
-    expect(banner?.classList.contains('turn-banner')).toBe(true);
-    expect(banner?.previousElementSibling?.classList.contains('table-board-area')).toBe(true);
   });
 
   test('does not touch the page if it was left before the campaign came', async () => {
@@ -625,7 +705,7 @@ describe('the role at the table', () => {
     expect(screen.queryByRole('link', { name: 'Ajustes de la mesa' })).toBeNull();
     expect(screen.queryByLabelText('Permitir dados físicos en esta mesa')).toBeNull();
     expect(screen.getByText('En esta mesa solo cuentan los dados del servidor.')).toBeTruthy();
-    expect((document.querySelector('.table-dice') as HTMLDetailsElement).open).toBe(true);
+    expect(document.querySelector('.table-dice')?.getAttribute('data-shown')).toBe('false');
   });
 
   test('a player at a table that takes physical dice is told so', async () => {

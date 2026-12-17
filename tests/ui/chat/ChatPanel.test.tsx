@@ -581,6 +581,37 @@ describe('the chat', () => {
     }
   });
 
+  test('goes back to the newest line when a chat that was hidden is shown again', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    function Shown({ active }: { active: boolean }) {
+      const log = useGameLog(CAMPAIGN);
+      return (
+        <ChatPanel
+          campaignId={CAMPAIGN}
+          log={log}
+          userId="ana"
+          whoOf={whoOf as never}
+          active={active}
+        />
+      );
+    }
+    const tree = (active: boolean) => (
+      <ServicesProvider
+        services={{ gameLog: fake.as('ana'), tableEvents, dice: {} } as unknown as Services}
+      >
+        <Shown active={active} />
+      </ServicesProvider>
+    );
+    const view = render(tree(false));
+    const log = await screen.findByRole('log');
+    Object.defineProperty(log, 'scrollHeight', { get: () => 700, configurable: true });
+    Object.defineProperty(log, 'clientHeight', { value: 100, configurable: true });
+    expect(log.scrollTop).toBe(0);
+    view.rerender(tree(true));
+    await waitFor(() => expect(log.scrollTop).toBe(700));
+  });
+
   test('tries the first page again on the next look when it failed', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

@@ -32,3 +32,8 @@ configure({ asyncUtilTimeout: 5000 });
 
 // jsdom does not lay anything out, so it has nothing to scroll.
 Element.prototype.scrollIntoView = () => {};
+
+// jsdom's window is 1024 px wide, which is a desktop to the table but not wide enough for the board to open its panels by itself.
+const jsdomMatchMedia = window.matchMedia.bind(window);
+window.matchMedia = (query: string) =>
+  jsdomMatchMedia(query.replace('(min-width: 90rem)', '(min-width: 64rem)'));

@@ -1,0 +1,194 @@
+.table-panel[data-shown='false'] {
+  display: none;
+}
+
+.table-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.table-tab {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.table-tab:hover {
+  color: var(--color-text);
+}
+
+.table-tab[aria-selected='true'] {
+  border-bottom-color: var(--color-gold);
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.table-tab:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.table-tab-badge {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 var(--space-1);
+  border-radius: 999px;
+  background: var(--color-focus);
+  color: light-dark(#fff, #14100b);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .table-tab {
+    transition:
+      color 0.15s,
+      border-color 0.15s;
+  }
+}
+
+.table-chat .narration-log {
+  max-height: 8rem;
+  overflow-y: auto;
+}
+
+@media (min-width: 64rem) {
+  .table-stage {
+    --stage-h: max(24rem, calc(100dvh - 12rem));
+    grid-template-columns: minmax(0, 1fr) clamp(22.5rem, 30vw, 26rem);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    height: var(--stage-h);
+  }
+
+  .table-stage > .table-board-area {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .table-stage > .turn-banner,
+  .table-stage > .table-tabs,
+  .table-stage > .table-panel:not(.table-board-area) {
+    grid-column: 2;
+  }
+
+  .table-stage > .turn-banner {
+    grid-row: 1;
+  }
+
+  .table-stage > .table-tabs {
+    grid-row: 2;
+  }
+
+  .table-stage > .table-panel:not(.table-board-area) {
+    grid-row: 3;
+    align-self: stretch;
+    min-height: 0;
+    max-height: 100%;
+  }
+
+  .table-stage > .table-dice,
+  .table-stage > .table-copilot {
+    overflow-y: auto;
+  }
+
+  .table-boards,
+  .table-board {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .table-boards .table-board-stage {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+  }
+
+  .table-stage > .table-chat:not([data-shown='false']) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    overflow: hidden;
+  }
+
+  .table-chat .chat-panel {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-3);
+  }
+
+  .table-chat .chat-panel > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .table-chat .chat-log {
+    flex: 1 1 0;
+    min-height: 6rem;
+    max-height: none;
+  }
+
+  .table-chat .chat-form {
+    flex: none;
+    gap: var(--space-1);
+  }
+
+  .table-chat .chat-form textarea {
+    min-height: 3.5rem;
+  }
+
+  .table-chat .chat-styles {
+    gap: 0 var(--space-3);
+  }
+
+  .table-chat .chat-styles legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .table-chat .chat-styles label {
+    min-height: 2rem;
+  }
+
+  .table-chat .chat-form .form-note {
+    font-size: 0.8125rem;
+  }
+}
+
+@media (min-width: 90rem) {
+  .shell:has(.table-stage) .shell-bar,
+  .shell:has(.table-stage) .container {
+    max-width: 100rem;
+  }
+}

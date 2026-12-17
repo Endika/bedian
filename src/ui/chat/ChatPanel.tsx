@@ -28,6 +28,8 @@ type Props = {
   whoOf: (actor: GameActor) => string;
   /** Whether the round is past the players: what is said now waits for the game master's next answer. */
   queued?: boolean;
+  /** Whether the chat is on screen: a chat that was hidden goes back to the newest line when it shows. */
+  active?: boolean;
   /** A fresh key for each message; replaced in tests. */
   newKey?: () => string;
 };
@@ -108,6 +110,7 @@ export function ChatPanel({
   userId,
   whoOf,
   queued = false,
+  active = true,
   newKey = () => crypto.randomUUID(),
 }: Props) {
   const { dice } = useServices();
@@ -153,7 +156,7 @@ export function ChatPanel({
   useEffect(() => {
     const box = logBox.current;
     if (box && atBottom.current) box.scrollTop = box.scrollHeight;
-  }, [lines]);
+  }, [lines, active]);
 
   const change = (next: { style?: MessageStyle; text?: string }) => {
     const draft = { style: next.style ?? style, text: next.text ?? text };

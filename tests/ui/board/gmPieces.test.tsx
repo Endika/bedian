@@ -180,7 +180,7 @@ describe('the panel of pieces', () => {
 
   test('is open when the screen reports it is wide', async () => {
     vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-      screenReporting(query, query === '(min-width: 64rem)'),
+      screenReporting(query, query === '(min-width: 90rem)'),
     );
     await table();
     expect(document.querySelector('.table-pieces')).not.toBeNull();
