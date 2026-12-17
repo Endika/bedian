@@ -166,6 +166,7 @@ describe('the gm', () => {
     await open();
     expect(radio('Normal').checked).toBe(true);
     expect(radio('IA').checked).toBe(true);
+    expect(radio('Metros (1,5 m por casilla)').checked).toBe(true);
     expect((screen.getByLabelText(/Puede haber romance/) as HTMLInputElement).checked).toBe(false);
     expect(
       screen.getByText(/^Nadie muere\. .*segundas oportunidades.*Los compañeros colaboran/),
@@ -182,6 +183,20 @@ describe('the gm', () => {
     ).toBeTruthy();
     expect(save().disabled).toBe(true);
     expect(screen.queryByText(PLAYER_NOTE)).toBeNull();
+  });
+
+  test('saves the unit of the distances, and only that change enables Guardar', async () => {
+    const { campaigns, id } = await open();
+    expect(screen.getByRole('group', { name: 'Distancias' })).toBeTruthy();
+    fireEvent.click(radio('Pies (5 pies por casilla)'));
+    expect(save().disabled).toBe(false);
+    fireEvent.click(save());
+    expect(await screen.findByText('Ajustes guardados.')).toBeTruthy();
+    expect((await stored(campaigns, id)).distanceUnit).toBe('ft');
+    fireEvent.click(radio('Metros (1,5 m por casilla)'));
+    expect(save().disabled).toBe(false);
+    fireEvent.click(save());
+    await waitFor(async () => expect((await stored(campaigns, id)).distanceUnit).toBe('m'));
   });
 
   test('saves the play mode, who runs the table and the romance', async () => {
@@ -420,6 +435,7 @@ describe('a player', () => {
       lines: ['Arañas'],
       veils: ['Duelos'],
       romance: true,
+      distanceUnit: 'ft',
     });
     const own = store.as(USER);
     // The player's own sandbox call would create another table, so the page is given the shared one.
@@ -446,6 +462,7 @@ describe('a player', () => {
     expect(screen.getByText(PLAYER_NOTE)).toBeTruthy();
     expect(radio('Héroe').checked).toBe(true);
     expect(radio('Una persona').checked).toBe(true);
+    expect(radio('Pies (5 pies por casilla)').checked).toBe(true);
     expect(screen.getByText('Arañas')).toBeTruthy();
     expect(screen.getByText('Duelos')).toBeTruthy();
     expect((screen.getByLabelText(/Puede haber romance/) as HTMLInputElement).checked).toBe(true);

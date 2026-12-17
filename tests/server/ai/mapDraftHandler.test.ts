@@ -21,6 +21,7 @@ const TABLE = {
     lines: ['arañas'],
     veils: [],
     romance: false,
+    distanceUnit: 'm' as const,
   },
 };
 const OK: MapDraftAnswer = { ok: true, map: { name: 'Cripta', schemaVersion: 3, data: {} } };

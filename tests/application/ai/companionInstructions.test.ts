@@ -115,9 +115,11 @@ describe('what a companion reads', () => {
       ['turns', false, '# Recent turns, oldest first'],
     ]);
     expect(blocks[3]?.content).toBe(
-      ['# Your character', renderSheet(SELF, full), renderCompanionPersonality(PERSONALITY)].join(
-        '\n',
-      ),
+      [
+        '# Your character',
+        renderSheet(SELF, full, 'm'),
+        renderCompanionPersonality(PERSONALITY),
+      ].join('\n'),
     );
     expect(blocks[4]?.content).not.toContain('Brunilda');
   });
@@ -130,7 +132,7 @@ describe('what a companion reads', () => {
     expect(bare[3]?.content).toBe(
       [
         '# Your character',
-        renderSheet({ ...SELF, character: { ...SELF.character, personality: null } }, full),
+        renderSheet({ ...SELF, character: { ...SELF.character, personality: null } }, full, 'm'),
       ].join('\n'),
     );
   });

@@ -2,9 +2,10 @@ import { expect, it } from 'vitest';
 import {
   feetToMeters,
   formatDecimal,
+  metersToFeet,
   milesToKilometers,
   poundsToKilograms,
-} from '../../../../src/content/srd-5.2/mapping/units';
+} from '../../../src/domain/shared/units';
 
 it('converts feet to metres at 5 ft = 1.5 m', () => {
   expect(feetToMeters(5)).toBe(1.5);
@@ -31,4 +32,12 @@ it('writes decimals with a comma', () => {
   expect(formatDecimal(1.5)).toBe('1,5');
   expect(formatDecimal(18)).toBe('18');
   expect(formatDecimal(0.25)).toBe('0,25');
+});
+
+it('converts metres to the nearest five feet', () => {
+  expect(metersToFeet(1.5)).toBe(5);
+  expect(metersToFeet(9)).toBe(30);
+  expect(metersToFeet(0)).toBe(0);
+  expect(metersToFeet(2.2)).toBe(5);
+  expect(metersToFeet(2.3)).toBe(10);
 });

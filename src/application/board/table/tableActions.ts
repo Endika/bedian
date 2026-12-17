@@ -1,6 +1,7 @@
 import type { Cell, EdgeAddress } from '../../../domain/board/edges';
 import { fogBatches } from '../../../domain/board/fog/brush';
 import { moveError } from '../../../domain/board/MoveError';
+import type { DistanceUnit } from '../../../domain/campaign/distanceUnit';
 import type { BoardGateway, FogMode, RemoveTokenRequest } from '../BoardGateway';
 import { boardFailureMessage } from '../boardMessages';
 import { type NearDoor, toggleAction } from './nearDoors';
@@ -46,10 +47,15 @@ export async function sendMove(
   tokenId: string,
   path: readonly Cell[],
   mover: string | null,
+  unit: DistanceUnit,
 ): Promise<Outcome> {
   const reply = await gateway.move({ boardId, tokenId, path, version });
   return reply.ok
-    ? { message: movedMessage(reply.value.cost, mover), reload: true, version: reply.value.version }
+    ? {
+        message: movedMessage(reply.value.cost, mover, unit),
+        reload: true,
+        version: reply.value.version,
+      }
     : { message: boardFailureMessage(reply), reload: OUT_OF_DATE.has(reply.error) };
 }
 

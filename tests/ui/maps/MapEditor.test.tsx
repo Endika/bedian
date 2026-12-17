@@ -1548,8 +1548,9 @@ describe('lights', () => {
     await openEditor();
     const canvas = await canvasOf();
     fireEvent.click(button('Luz'));
-    expect(button('Antorcha 20/20').getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(button('Linterna 30/30'));
+    expect(button('Antorcha 6/6 m').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText(/Brillante y tenue, en metros\./)).toBeTruthy();
+    fireEvent.click(button('Linterna 9/9 m'));
     tap(canvas, 3, 2);
     expect(summary()).toContain('1 luz');
     expect(stored().lights).toStrictEqual([
@@ -1565,7 +1566,7 @@ describe('lights', () => {
       },
     ]);
     expect(screen.getByRole('heading', { level: 2, name: 'Luz' })).toBeTruthy();
-    expect(field('Luz brillante (pies)').value).toBe('30');
+    expect(field('Luz brillante (metros)').value).toBe('9');
     expect(heard()).toBe('Se ha puesto «Linterna» en la casilla.');
   });
 
@@ -1587,8 +1588,8 @@ describe('lights', () => {
     const canvas = await canvasOf();
     fireEvent.click(button('Luz'));
     tap(canvas, 1, 1);
-    fireEvent.change(field('Luz brillante (pies)'), { target: { value: '0' } });
-    fireEvent.change(field('Luz tenue (pies)'), { target: { value: '45' } });
+    fireEvent.change(field('Luz brillante (metros)'), { target: { value: '0' } });
+    fireEvent.change(field('Luz tenue (metros)'), { target: { value: '13.5' } });
     fireEvent.change(field('Color'), { target: { value: '#00ff00' } });
     fireEvent.change(field('Parpadeo'), { target: { value: 'magic' } });
     expect(stored().lights[0]).toMatchObject({
@@ -1597,12 +1598,16 @@ describe('lights', () => {
       color: '#00ff00',
       flicker: 'magic',
     });
-    fireEvent.click(within(inspector()).getByRole('button', { name: 'Vela 5/5' }));
+    fireEvent.click(within(inspector()).getByRole('button', { name: 'Vela 1,5/1,5 m' }));
     expect(stored().lights[0]).toMatchObject({ brightFeet: 5, dimFeet: 5, flicker: 'torch' });
-    fireEvent.change(field('Luz brillante (pies)'), { target: { value: '-5' } });
-    expect(screen.getByText('Un número entero de 0 a 1000.')).toBeTruthy();
+    fireEvent.change(field('Luz brillante (metros)'), { target: { value: '-1.5' } });
+    expect(screen.getByText('Un múltiplo de 1,5 m de 0 a 300 m.')).toBeTruthy();
+    fireEvent.change(field('Luz brillante (metros)'), { target: { value: '2' } });
+    expect(screen.getByText('Un múltiplo de 1,5 m de 0 a 300 m.')).toBeTruthy();
+    fireEvent.change(field('Luz brillante (metros)'), { target: { value: '301.5' } });
+    expect(screen.getByText('Un múltiplo de 1,5 m de 0 a 300 m.')).toBeTruthy();
     expect(stored().lights[0].brightFeet).toBe(5);
-    expect(field('Luz brillante (pies)').getAttribute('aria-invalid')).toBe('true');
+    expect(field('Luz brillante (metros)').getAttribute('aria-invalid')).toBe('true');
   });
 });
 
@@ -1924,7 +1929,7 @@ describe('the keyboard with things', () => {
     fireEvent.keyDown(canvas, { key: 'ArrowRight' });
     fireEvent.keyDown(canvas, { key: 'ArrowLeft' });
     expect(heard()).toBe(
-      'columna 1, fila 1: terreno normal; sin bordes; luz de 20 pies brillante y 20 tenue',
+      'columna 1, fila 1: terreno normal; sin bordes; luz de 6 m brillante y 6 m tenue',
     );
     fireEvent.keyDown(canvas, { key: 'Delete' });
     expect(summary()).not.toContain('luz');
@@ -2217,7 +2222,7 @@ describe('the panel and what is selected', () => {
     expect(inspector().getAttribute('data-empty')).toBe('true');
     expect(document.activeElement).toBe(canvas);
     tap(canvas, 1, 1);
-    fireEvent.keyDown(field('Luz brillante (pies)'), { key: 'Escape' });
+    fireEvent.keyDown(field('Luz brillante (metros)'), { key: 'Escape' });
     expect(inspector().getAttribute('data-empty')).toBe('true');
     expect(document.activeElement).toBe(canvas);
   });
@@ -2228,11 +2233,11 @@ describe('the panel and what is selected', () => {
     const closed = (event: Partial<KeyboardEventInit>) => {
       const key = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...event });
       key.preventDefault();
-      field('Luz brillante (pies)').dispatchEvent(key);
+      field('Luz brillante (metros)').dispatchEvent(key);
     };
     closed({ key: 'Escape' });
     expect(inspector().getAttribute('data-empty')).toBeNull();
-    fireEvent.keyDown(field('Luz brillante (pies)'), { key: 'a' });
+    fireEvent.keyDown(field('Luz brillante (metros)'), { key: 'a' });
     expect(inspector().getAttribute('data-empty')).toBeNull();
   });
 
@@ -2310,14 +2315,14 @@ describe('the panel and what is selected', () => {
   test('a field shows the value the map has when the map refuses the one typed', async () => {
     const canvas = await twoLights();
     tap(canvas, 1, 1);
-    fireEvent.change(field('Luz tenue (pies)'), { target: { value: '0' } });
-    expect(field('Luz tenue (pies)').value).toBe('0');
-    fireEvent.change(field('Luz brillante (pies)'), { target: { value: '0' } });
+    fireEvent.change(field('Luz tenue (metros)'), { target: { value: '0' } });
+    expect(field('Luz tenue (metros)').value).toBe('0');
+    fireEvent.change(field('Luz brillante (metros)'), { target: { value: '0' } });
     expect(within(inspector()).getByRole('alert').textContent).toBe(
       'Así la luz no alumbraría: deja al menos un radio.',
     );
-    expect(field('Luz brillante (pies)').value).toBe('20');
-    fireEvent.change(field('Luz brillante (pies)'), { target: { value: '25' } });
+    expect(field('Luz brillante (metros)').value).toBe('6');
+    fireEvent.change(field('Luz brillante (metros)'), { target: { value: '7.5' } });
     expect(within(inspector()).queryByRole('alert')).toBeNull();
   });
 
@@ -2391,7 +2396,7 @@ describe('the panel and what is selected', () => {
   test('typing what a field already has is not a refusal', async () => {
     const canvas = await twoLights();
     tap(canvas, 1, 1);
-    fireEvent.change(field('Luz brillante (pies)'), { target: { value: '20' } });
+    fireEvent.change(field('Luz brillante (metros)'), { target: { value: '6' } });
     expect(within(inspector()).queryByRole('alert')).toBeNull();
   });
 });

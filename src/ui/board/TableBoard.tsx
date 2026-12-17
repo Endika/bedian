@@ -15,6 +15,7 @@ import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import { withBase } from '../../application/navigation/paths';
 import { browserStorage } from '../../application/shared/storage';
 import { askEvery, changesBoardList } from '../../application/table/noticeRules';
+import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import type { GmMode } from '../../domain/campaign/tableSettings';
 import { useServices } from '../services/ServicesProvider';
 import { type BoardOverlay, BoardStage, REFRESH_MS } from './BoardStage';
@@ -32,6 +33,8 @@ type Props = {
   userId: string;
   /** How the table is run, once known: only a table the AI runs or helps to run has companions. */
   gmMode: GmMode | null;
+  /** What distances are shown in; the table has its own from its settings. */
+  unit: DistanceUnit;
   /** Goes up by one each time a person finishes a turn away from the board, such as a roll. */
   turns: number;
   /** What goes over the board that is shown, such as the die; see `BoardStage`. */
@@ -41,7 +44,16 @@ type Props = {
 };
 
 /** The boards of a table: which one is open, remembered for next time, and what to show when there is none. */
-export function TableBoard({ campaignId, role, userId, gmMode, turns, overlay, onShown }: Props) {
+export function TableBoard({
+  campaignId,
+  role,
+  userId,
+  gmMode,
+  unit,
+  turns,
+  overlay,
+  onShown,
+}: Props) {
   const { board } = useServices();
   const [boards, setBoards] = useState<BoardSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -145,6 +157,7 @@ export function TableBoard({ campaignId, role, userId, gmMode, turns, overlay, o
       campaignId={campaignId}
       userId={userId}
       role={role}
+      unit={unit}
       onHumanMove={() => setMoves((count) => count + 1)}
       floating={floating}
       overlay={overlay}

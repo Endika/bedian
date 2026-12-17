@@ -10,6 +10,7 @@ afterEach(cleanup);
 const view = { cellPx: 40, x: 10, y: 20 };
 const screen = { width: 800, height: 600 };
 const none = {
+  unit: 'ft' as const,
   view,
   screen,
   mapWidth: 8,
@@ -222,6 +223,17 @@ describe('the token in hand', () => {
       y: '70',
       width: '64',
     });
+  });
+
+  test('the cost is said in the unit of the table', () => {
+    const plan: Carry['plan'] = { kind: 'go', path: [{ x: 3, y: 2 }], cost: 10 };
+    expect(
+      show({ carry: carryOf(plan), unit: 'm' }).querySelector('.piece-cost text')?.textContent,
+    ).toBe('3 m');
+    const far: Carry['plan'] = { kind: 'far', path: [{ x: 3, y: 2 }], cost: 35 };
+    expect(
+      show({ carry: carryOf(far), unit: 'm' }).querySelector('.piece-cost text')?.textContent,
+    ).toBe('10,5 m: no te llega');
   });
 
   test('a walk that is too long says so', () => {

@@ -40,9 +40,9 @@ describe('the order of the blocks', () => {
       renderTableSettings(input.table),
       renderRules(full),
       renderDossier(input.dossier as Dossier),
-      renderParty(input.party, full),
+      renderParty(input.party, full, input.table.distanceUnit),
       renderSummaries(input.summaries),
-      renderScene(input.scene, full.monsters),
+      renderScene(input.scene, full.monsters, input.table.distanceUnit),
       renderTurns(input.turns),
     ]);
   });
@@ -179,8 +179,8 @@ describe('the budget', () => {
       renderTableSettings(input().table),
       renderRules(full),
       renderDossier(input().dossier as Dossier),
-      renderParty(input().party, full),
-      renderScene(input().scene, full.monsters),
+      renderParty(input().party, full, 'm'),
+      renderScene(input().scene, full.monsters, 'm'),
     ]);
   });
 });

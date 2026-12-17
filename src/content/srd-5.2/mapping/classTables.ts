@@ -3,11 +3,11 @@ import type {
   ProgressionUnit,
   Spellcasting,
 } from '../../../domain/rules/RuleProfile.ts';
+import { feetToMeters } from '../../../domain/shared/units.ts';
 import { MAX_LEVEL } from './core.ts';
 import type { ClassFixes, ProgressionFix } from './fixes.ts';
 import { type Glossary, translate } from './glossary.ts';
 import type { RawClass, RawLevel } from './raw.ts';
-import { feetToMeters } from './units.ts';
 
 type ClassSpecific = NonNullable<RawLevel['class_specific']>[string];
 

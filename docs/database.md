@@ -26,6 +26,7 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   `search_path`, and executable only by `authenticated`.
 - `public.export_campaigns()` gives the caller their campaigns with their own role, the number of
   members and whether they own it: no ids of other people.
+- `public.campaigns.distance_unit` (`'m'` by default, or `'ft'`) is the unit a table is shown and types distances in; the rules and the board keep feet. Only a `gm` changes it, through `public.set_campaign_settings`, whose last argument leaves it as it is when omitted.
 - `public.list_my_campaigns()` gives the caller their campaigns (id, title, kind, role, member count,
   creation date), the sandbox first and then the newest. A campaign is created with a plain insert of
   `(title, profile_id, kind = 'campaign')`: the trigger makes the creator its gm.

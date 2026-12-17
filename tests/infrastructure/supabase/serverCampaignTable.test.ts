@@ -11,6 +11,7 @@ const ROW = {
   lines: ['arañas'],
   veils: ['sangre'],
   romance: true,
+  distance_unit: 'ft',
 };
 
 function fakeApi(reply: { data?: unknown; error?: { code?: string } | null }) {
@@ -39,10 +40,16 @@ describe('the table of a campaign', () => {
         lines: ['arañas'],
         veils: ['sangre'],
         romance: true,
+        distanceUnit: 'ft',
       },
     });
     expect(calls).toStrictEqual([
-      ['campaigns', 'profile_id, play_mode, gm_mode, lines, veils, romance', 'id', 'c1'],
+      [
+        'campaigns',
+        'profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit',
+        'id',
+        'c1',
+      ],
     ]);
   });
 

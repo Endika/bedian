@@ -30,6 +30,7 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
     lines: ['sin sangre'],
     veils: ['miedo'],
     romance: true,
+    distanceUnit: 'ft' as const,
     role: 'gm' as const,
     memberCount: 1,
     ownedByYou: true,

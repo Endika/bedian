@@ -304,6 +304,7 @@ describe('starting the bridge', () => {
               lines: [],
               veils: [],
               romance: false,
+              distance_unit: 'm',
             },
           });
         }
@@ -345,6 +346,7 @@ describe('starting the bridge', () => {
               lines: ['arañas'],
               veils: [],
               romance: false,
+              distance_unit: 'm',
             },
             error: null,
           }),
@@ -400,6 +402,7 @@ describe('starting the bridge', () => {
               lines: ['arañas'],
               veils: [],
               romance: false,
+              distance_unit: 'm',
             },
             error: null,
           }),
@@ -459,6 +462,7 @@ describe('starting the bridge', () => {
               lines: ['arañas'],
               veils: [],
               romance: false,
+              distance_unit: 'm',
             },
             error: null,
           }),

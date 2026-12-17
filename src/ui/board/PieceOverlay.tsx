@@ -5,11 +5,13 @@ import type { NearDoor } from '../../application/board/table/nearDoors';
 import type { Placing } from '../../application/board/table/placement';
 import type { Cell } from '../../domain/board/edges';
 import { FOOTPRINT_OF } from '../../domain/board/GridMap';
+import { type DistanceUnit, distanceText } from '../../domain/campaign/distanceUnit';
 import type { Carry, Sent } from './useTableControl';
 
 type Props = {
   view: View;
   screen: Size;
+  unit: DistanceUnit;
   mapWidth: number;
   selected: { x: number; y: number; size: number } | null;
   doors: readonly NearDoor[];
@@ -73,14 +75,16 @@ function Cost({
   goal,
   size,
   walk,
+  unit,
 }: {
   view: View;
   screen: Size;
   goal: Cell;
   size: number;
   walk: Walk;
+  unit: DistanceUnit;
 }) {
-  const text = `${walk.cost} pies${walk.far ? ': no te llega' : ''}`;
+  const text = `${distanceText(walk.cost, unit)}${walk.far ? ': no te llega' : ''}`;
   const width = text.length * CHAR_WIDTH + 2 * LABEL_PADDING;
   const at = placeLabel(footprint(view, goal, size), { width, height: LABEL_HEIGHT }, screen);
   return (
@@ -94,7 +98,17 @@ function Cost({
 }
 
 /** The token in hand: where it would land, the route there and what it costs. A cell with no route has only the shadow. */
-function CarryMark({ view, screen, carry }: { view: View; screen: Size; carry: Carry }) {
+function CarryMark({
+  view,
+  screen,
+  carry,
+  unit,
+}: {
+  view: View;
+  screen: Size;
+  carry: Carry;
+  unit: DistanceUnit;
+}) {
   const { token, goal, plan } = carry;
   const walk: Walk | null =
     plan.kind === 'go' || plan.kind === 'far'
@@ -104,7 +118,9 @@ function CarryMark({ view, screen, carry }: { view: View; screen: Size; carry: C
     <g class="piece-carry" data-kind={plan.kind}>
       {walk ? <Route view={view} from={token} size={token.size} walk={walk} /> : null}
       <rect class="piece-shadow" {...footprint(view, goal, token.size)} />
-      {walk ? <Cost view={view} screen={screen} goal={goal} size={token.size} walk={walk} /> : null}
+      {walk ? (
+        <Cost view={view} screen={screen} goal={goal} size={token.size} walk={walk} unit={unit} />
+      ) : null}
     </g>
   );
 }
@@ -147,6 +163,7 @@ function ScriptMark({ view, at }: { view: View; at: Mark }) {
 export function PieceOverlay({
   view,
   screen,
+  unit,
   mapWidth,
   selected,
   doors,
@@ -196,7 +213,7 @@ export function PieceOverlay({
       {selected ? (
         <rect class="piece-selected" {...footprint(view, selected, selected.size)} />
       ) : null}
-      {carry ? <CarryMark view={view} screen={screen} carry={carry} /> : null}
+      {carry ? <CarryMark view={view} screen={screen} carry={carry} unit={unit} /> : null}
       {sent ? <Ghost view={view} sent={sent} /> : null}
       {landing.map((mark, index) => (
         <rect

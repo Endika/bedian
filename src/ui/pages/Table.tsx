@@ -18,6 +18,7 @@ import type { GameActor } from '../../application/gamelog/GameEvent';
 import { withBase } from '../../application/navigation/paths';
 import { askEvery, isNoticeOf } from '../../application/table/noticeRules';
 import type { BoardToken } from '../../domain/board/BoardToken';
+import { DEFAULT_DISTANCE_UNIT, type DistanceUnit } from '../../domain/campaign/distanceUnit';
 import type { GmMode } from '../../domain/campaign/tableSettings';
 import { useProfile } from '../auth/ProfileProvider';
 import { useSessionState } from '../auth/SessionProvider';
@@ -58,6 +59,7 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   const { displayName, dieColor } = useProfile();
   const [role, setRole] = useState<CampaignRole | null>(null);
   const [gmMode, setGmMode] = useState<GmMode | null>(null);
+  const [distanceUnit, setDistanceUnit] = useState<DistanceUnit>(DEFAULT_DISTANCE_UNIT);
   const [turns, setTurns] = useState(0);
   const isGm = role === 'gm';
   const [phase, setPhase] = useState<Phase>('idle');
@@ -97,6 +99,7 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
         setAllowPhysical(result.value.allowPhysicalDice);
         setRole(result.value.role);
         setGmMode(result.value.gmMode);
+        setDistanceUnit(result.value.distanceUnit);
       } else setSettingsError(campaignErrorMessage(result.error));
     });
     return () => {
@@ -315,6 +318,7 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
           role={role}
           userId={userId}
           gmMode={gmMode}
+          unit={distanceUnit}
           turns={turns}
           overlay={(tokens) => die(true, tokens)}
           onShown={setBoardShown}

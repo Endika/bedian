@@ -31,6 +31,7 @@ const CHOSEN: TableSettings = {
   lines: ['sangre', 'duelo'],
   veils: ['miedo'],
   romance: true,
+  distanceUnit: 'ft',
 };
 const fail = (error: string) => ({ ok: false, error });
 

@@ -7,7 +7,7 @@ import {
 import type { GridMap, Light, MapToken } from '../../../domain/board/GridMap';
 import { AMBIENCE_LABELS, INTENSITY_LABELS } from '../ambience/AmbienceLayer';
 import { describeCell } from './describeMap';
-import { type Selection, selectionExists, selectionName } from './entities';
+import { EDITOR_DISTANCE_UNIT, type Selection, selectionExists, selectionName } from './entities';
 import { MATERIAL_LABELS } from './floor';
 import {
   applyToolAt,
@@ -136,7 +136,12 @@ export function pressKey(state: EditorState, input: KeyInput, newId: () => strin
       x: Math.min(Math.max(cursor.x + arrow.dx, 0), map.width - 1),
       y: Math.min(Math.max(cursor.y + arrow.dy, 0), map.height - 1),
     };
-    return { ...idle, cursor: next, handled: true, message: describeCell(map, next) };
+    return {
+      ...idle,
+      cursor: next,
+      handled: true,
+      message: describeCell(map, next, EDITOR_DISTANCE_UNIT),
+    };
   }
 
   if (arrow) {

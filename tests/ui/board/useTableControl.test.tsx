@@ -6,6 +6,8 @@ import { fitView, NO_INSET } from '../../../src/application/board/editor/viewpor
 import { withEdgeAt } from '../../../src/domain/board/doors';
 import { horizontalIndex, verticalIndex } from '../../../src/domain/board/edges';
 import type { Edge } from '../../../src/domain/board/GridMap';
+import type { DistanceUnit } from '../../../src/domain/campaign/distanceUnit';
+import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 import { openMap, withEdge, withWall } from '../../domain/board/moveFixtures';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
@@ -42,8 +44,21 @@ const canvas = () => screen.getByRole('application');
 const overlay = (selector: string) => document.querySelector(`.piece-overlay ${selector}`);
 const status = () => document.querySelector('.table-board-status')?.textContent;
 
-async function table(role: 'gm' | 'player' = 'player', map = { ...openMap(8, 8), fog: false }) {
+async function table(
+  role: 'gm' | 'player' = 'player',
+  map = { ...openMap(8, 8), fog: false },
+  distanceUnit: DistanceUnit = 'm',
+) {
   const world = await tableWorld(role, [{ id: A, name: 'La cripta', map }]);
+  if (role === 'player') {
+    await world.campaignStore
+      .as('owner')
+      .setTableSettings(world.campaignId, { ...DEFAULT_TABLE_SETTINGS, distanceUnit });
+  } else {
+    await world.campaignStore
+      .as(USER)
+      .setTableSettings(world.campaignId, { ...DEFAULT_TABLE_SETTINGS, distanceUnit });
+  }
   renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
     auth: world.auth,
     campaigns: world.campaignStore.as(USER),
@@ -81,15 +96,31 @@ describe('dragging a token', () => {
     carry([1, 1], [3, 1]);
     const shown = overlay('.piece-carry') as Element;
     expect(shown.getAttribute('data-kind')).toBe('go');
-    expect(overlay('.piece-cost')?.textContent).toBe('10 pies');
+    expect(overlay('.piece-cost')?.textContent).toBe('3 m');
     expect(overlay('.piece-route')?.getAttribute('points')).toBeTruthy();
     expect(overlay('.piece-selected')).toBeTruthy();
     await drop([3, 1]);
-    await waitFor(() => expect(status()).toBe('Te mueves 10 pies.'));
+    await waitFor(() => expect(status()).toBe('Te mueves 3 m.'));
     expect(store(world).moves).toStrictEqual([{ tokenId: MINE, to: { x: 3, y: 1 }, version: 7 }]);
     expect(overlay('.piece-carry')).toBeNull();
     expect(overlay('.piece-sent')).toBeNull();
     expect(world.gateway.views.length).toBeGreaterThan(asked);
+  });
+
+  test('says the route and the move in feet when the table counts in feet', async () => {
+    await table('player', { ...openMap(8, 8), fog: false }, 'ft');
+    carry([1, 1], [3, 1]);
+    expect(overlay('.piece-cost')?.textContent).toBe('10 pies');
+    await drop([3, 1]);
+    await waitFor(() => expect(status()).toBe('Te mueves 10 pies.'));
+  });
+
+  test('says them in feet for the game master too, who moves a token that is not theirs', async () => {
+    await table('gm', { ...openMap(8, 8), fog: false }, 'ft');
+    carry([4, 4], [4, 6]);
+    expect(overlay('.piece-cost')?.textContent).toBe('10 pies');
+    await drop([4, 6]);
+    await waitFor(() => expect(status()).toMatch(/ se mueve 10 pies\.$/));
   });
 
   test('a token carried by a corner of its cell lands on the cell under the pointer', async () => {
@@ -97,7 +128,7 @@ describe('dragging a token', () => {
     fireEvent.pointerDown(canvas(), { ...mouse, ...at(1.9, 1.1) });
     fireEvent.pointerMove(canvas(), { ...mouse, ...at(3.9, 1.1) });
     await drop([3, 1]);
-    await waitFor(() => expect(status()).toBe('Te mueves 10 pies.'));
+    await waitFor(() => expect(status()).toBe('Te mueves 3 m.'));
     expect(store(world).moves[0]?.to).toStrictEqual({ x: 3, y: 1 });
   });
 
@@ -123,12 +154,12 @@ describe('dragging a token', () => {
     await table();
     carry([1, 1], [3, 1]);
     fireEvent.pointerMove(canvas(), { ...mouse, ...cell(3, 2) });
-    expect(overlay('.piece-cost')?.textContent).toBe('10 pies');
+    expect(overlay('.piece-cost')?.textContent).toBe('3 m');
     expect(overlay('.piece-shadow')?.getAttribute('y')).toBe(
       String(Math.round(fit.y + 2 * fit.cellPx)),
     );
     fireEvent.pointerMove(canvas(), { ...mouse, ...cell(5, 2) });
-    expect(overlay('.piece-cost')?.textContent).toBe('20 pies');
+    expect(overlay('.piece-cost')?.textContent).toBe('6 m');
   });
 
   test('a new action clears what the last one said while it waits', async () => {
@@ -146,7 +177,7 @@ describe('dragging a token', () => {
     await drop([3, 1]);
     expect(status()).toBe('');
     await act(async () => answer());
-    await waitFor(() => expect(status()).toBe('Te mueves 10 pies.'));
+    await waitFor(() => expect(status()).toBe('Te mueves 3 m.'));
   });
 
   test('moving within the same cell keeps the same plan', async () => {
@@ -167,7 +198,7 @@ describe('dragging a token', () => {
     fireEvent.pointerDown(canvas(), { ...mouse, ...point(1, 1) });
     fireEvent.pointerMove(canvas(), { ...mouse, ...point(9, 1) });
     expect(overlay('.piece-carry')?.getAttribute('data-kind')).toBe('far');
-    expect(overlay('.piece-cost')?.textContent).toBe('40 pies: no te llega');
+    expect(overlay('.piece-cost')?.textContent).toBe('12 m: no te llega');
     await act(async () => {
       fireEvent.pointerUp(canvas(), { ...mouse, ...point(9, 1) });
     });
@@ -218,7 +249,7 @@ describe('dragging a token', () => {
     expect(moves).toHaveBeenCalledTimes(1);
     await act(async () => answer());
     await waitFor(() => expect(overlay('.piece-sent')).toBeNull());
-    expect(status()).toBe('Te mueves 10 pies.');
+    expect(status()).toBe('Te mueves 3 m.');
   });
 
   test('a refusal puts it back and says why', async () => {
@@ -269,7 +300,7 @@ describe('dragging a token', () => {
     const world = await table('gm');
     carry([4, 4], [4, 5]);
     await drop([4, 5]);
-    await waitFor(() => expect(status()).toBe('Orco se mueve 5 pies.'));
+    await waitFor(() => expect(status()).toBe('Orco se mueve 1,5 m.'));
     expect(store(world).moves[0]?.tokenId).toBe(ORC);
   });
 
@@ -588,7 +619,7 @@ describe('the keyboard', () => {
     expect(status()).toBe(SELECTED);
     expect(overlay('.piece-selected')).toBeTruthy();
     fireEvent.keyDown(canvas(), { key: 'ArrowRight' });
-    await waitFor(() => expect(status()).toBe('Te mueves 5 pies.'));
+    await waitFor(() => expect(status()).toBe('Te mueves 1,5 m.'));
     fireEvent.keyDown(canvas(), { key: 'ArrowDown' });
     await waitFor(() => expect(store(world).moves).toHaveLength(2));
     expect(store(world).moves.map(({ to }) => to)).toStrictEqual([

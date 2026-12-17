@@ -33,20 +33,28 @@ describe('sending a move', () => {
       value: { version: 10, cost: 15, tokens: [] },
     }));
     const path = [{ x: 1, y: 0 }];
-    const outcome = await sendMove(gateway({ move }), 'b1', 4, 't1', path, null);
+    const outcome = await sendMove(gateway({ move }), 'b1', 4, 't1', path, null, 'ft');
     expect(move).toHaveBeenCalledWith({ boardId: 'b1', tokenId: 't1', path, version: 4 });
     expect(outcome).toStrictEqual({ message: 'Te mueves 15 pies.', reload: true, version: 10 });
   });
 
   test("names the token when it is not the person's own", async () => {
     const move = async () => ({ ok: true as const, value: { version: 10, cost: 10, tokens: [] } });
-    const outcome = await sendMove(gateway({ move }), 'b1', 4, 't1', [], 'Remedios');
-    expect(outcome.message).toBe('Remedios se mueve 10 pies.');
+    const outcome = await sendMove(gateway({ move }), 'b1', 4, 't1', [], 'Remedios', 'm');
+    expect(outcome.message).toBe('Remedios se mueve 3 m.');
   });
 
   test('a refusal says why and leaves the board as it is', async () => {
     const failure: BoardFailure = { ok: false, error: 'move_refused', reason: 'occupied', step: 1 };
-    const outcome = await sendMove(gateway({ move: async () => failure }), 'b1', 9, 't1', [], null);
+    const outcome = await sendMove(
+      gateway({ move: async () => failure }),
+      'b1',
+      9,
+      't1',
+      [],
+      null,
+      'm',
+    );
     expect(outcome).toStrictEqual({ message: boardFailureMessage(failure), reload: false });
   });
 
@@ -61,6 +69,7 @@ describe('sending a move', () => {
         't1',
         [],
         null,
+        'm',
       );
       expect(outcome).toStrictEqual({ message: boardFailureMessage(failure), reload: true });
     },
@@ -77,6 +86,7 @@ describe('sending a move', () => {
         't1',
         [],
         null,
+        'm',
       );
       expect(outcome.reload).toBe(false);
     },

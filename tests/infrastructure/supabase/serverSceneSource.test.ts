@@ -52,6 +52,7 @@ const campaignRow = (
   lines: [],
   veils: [],
   romance: false,
+  distance_unit: 'm',
   ...over,
 });
 
@@ -205,7 +206,7 @@ describe('the scene of a board', () => {
         steps: [
           [
             'select',
-            'id, name, map_snapshot, schema_version, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance)',
+            'id, name, map_snapshot, schema_version, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit)',
           ],
           ['eq', 'id', BOARD],
           ['eq', 'campaign_id', CAMPAIGN],
@@ -333,7 +334,7 @@ describe('the scene of a board', () => {
       [
         '# Current scene, as the party sees it',
         'Location: La cripta de Arnel',
-        'Map: 8 by 5 cells, 5 feet each.',
+        'Map: 8 by 5 cells, 1.5 metres each.',
         'Tokens in sight (id, label, side, column and row of the top left cell):',
         '- t-aldara "Aldara" (party) at 1,2, size 1',
       ].join('\n'),
@@ -649,6 +650,18 @@ describe('the table settings of the campaign', () => {
     expect(scene?.gmMode).toBe('copiloto');
   });
 
+  test('say in which unit to count the distances, and how big a cell is in it', async () => {
+    const metres = await withCampaign({}).load();
+    const feet = await withCampaign({ distance_unit: 'ft' }).load();
+    const text = (scene: typeof metres, start: string) =>
+      scene?.blocks.find((b) => b.content.startsWith(start))?.content;
+    expect(text(metres, '# Table settings')).toContain('in metres, 1.5 m to a cell');
+    expect(text(metres, '# Current scene')).toContain('cells, 1.5 metres each.');
+    expect(text(feet, '# Table settings')).toContain('in feet, 5 feet to a cell');
+    expect(text(feet, '# Current scene')).toContain('cells, 5 feet each.');
+    expect(text(feet, '# Party')).toContain('speed 30 ft,');
+  });
+
   test('say gmMode ia by default', async () => {
     expect((await setup().load())?.gmMode).toBe('ia');
   });
@@ -666,6 +679,8 @@ describe('the table settings of the campaign', () => {
     ['veils that are not a list', { veils: null }],
     ['veils with something that is not text', { veils: [null] }],
     ['a romance that is not a boolean', { romance: 'yes' }],
+    ['a unit that is not one', { distance_unit: 'yd' }],
+    ['no unit', { distance_unit: undefined }],
   ])('are refused with %s', async (_name, over) => {
     await expect(withCampaign(over as Parameters<typeof campaignRow>[0]).load()).rejects.toThrow(
       'scene lookup failed',

@@ -1,5 +1,6 @@
 import { type Cell, horizontalIndex, verticalIndex } from '../../../domain/board/edges';
 import type { Edge, GridMap, Material, Terrain } from '../../../domain/board/GridMap';
+import { type DistanceUnit, distanceText } from '../../../domain/campaign/distanceUnit';
 import { describeAmbience } from '../ambience/AmbienceLayer';
 import { CATEGORY_LABELS, SIDE_LABELS, ZONE_KIND_LABELS } from './entities';
 import { MATERIAL_LABELS } from './floor';
@@ -74,7 +75,7 @@ function edgeWords(edge: Edge): string | null {
 }
 
 /** One cell in words, as the game master's view (hidden tokens and every zone included, see `describeMap`): where it is, its terrain and what lies on each of its sides, for the cursor to be heard. */
-export function describeCell(map: GridMap, cell: Cell): string {
+export function describeCell(map: GridMap, cell: Cell, unit: DistanceUnit): string {
   const { width, edges } = map;
   const sides = [
     ['norte', edges.horizontal[horizontalIndex(width, cell.x, cell.y)]],
@@ -90,12 +91,12 @@ export function describeCell(map: GridMap, cell: Cell): string {
   const ground = TERRAIN_WORDS[map.terrain[cell.y * width + cell.x] as Terrain];
   const terrain =
     material === null ? ground : `${ground}, suelo de ${MATERIAL_LABELS[material].toLowerCase()}`;
-  const here = [...thingsAt(map, cell)];
+  const here = [...thingsAt(map, cell, unit)];
   const tail = here.length > 0 ? `; ${here.join('; ')}` : '';
   return `columna ${cell.x + 1}, fila ${cell.y + 1}: ${terrain}; ${found.length > 0 ? found.join(', ') : 'sin bordes'}${tail}`;
 }
 
-function* thingsAt(map: GridMap, cell: Cell): Generator<string> {
+function* thingsAt(map: GridMap, cell: Cell, unit: DistanceUnit): Generator<string> {
   for (const token of map.tokens) {
     const covers =
       cell.x >= token.x &&
@@ -109,7 +110,7 @@ function* thingsAt(map: GridMap, cell: Cell): Generator<string> {
   }
   for (const light of map.lights) {
     if (light.x === cell.x && light.y === cell.y) {
-      yield `luz de ${light.brightFeet} pies brillante y ${light.dimFeet} tenue`;
+      yield `luz de ${distanceText(light.brightFeet, unit)} brillante y ${distanceText(light.dimFeet, unit)} tenue`;
     }
   }
   const index = cell.y * map.width + cell.x;

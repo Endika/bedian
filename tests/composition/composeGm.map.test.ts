@@ -34,6 +34,7 @@ function setup(
               lines: ['arañas'],
               veils: [],
               romance: false,
+              distance_unit: 'm',
             },
       error: null,
     }),
