@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.144.0](https://github.com/Endika/bedian/compare/v0.143.0...v0.144.0) (2026-12-17)
+
+
+### Features
+
+* **board:** add edge geometry for lines, rings and discs ([554d4e6](https://github.com/Endika/bedian/commit/554d4e6b98f7154b4f30e59becae540b2fda3a3d))
+* **editor:** add the shapes tool for lines, circles, arcs and obstacles ([3036cc0](https://github.com/Endika/bedian/commit/3036cc065b3e59b1ac92a13d47f4171bb8e6a6c6))
+* **maps:** let a map hide Bedian's walls over its picture on the table ([80b83e9](https://github.com/Endika/bedian/commit/80b83e9f271e50e2d51bf31ffd8502e8a1b0f92f))
+
 ## [0.143.0](https://github.com/Endika/bedian/compare/v0.142.0...v0.143.0) (2026-12-17)
 
 
