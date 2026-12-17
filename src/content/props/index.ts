@@ -44,6 +44,7 @@ export const propIconSvg = (icon: string): string | undefined => FILES[`./${icon
 
 /** The outline of an icon: the path of the white drawing in its svg, in a 512 by 512 box; null when there is none. */
 export function propIconPath(icon: string): string | null {
+  // Stryker disable next-line OptionalChaining: equivalent, every svg of the catalogue holds the white path, so the match is never null
   return propIconSvg(icon)?.match(/<path fill="#fff" d="([^"]+)"/)?.[1] ?? null;
 }
 

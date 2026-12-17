@@ -4,6 +4,7 @@ import {
   propBoxesWhere,
   propCells,
   propCellsWhere,
+  propsOf,
   turnedSize,
 } from '../../../src/domain/board/props';
 import { openMap } from './moveFixtures';
@@ -76,6 +77,7 @@ describe('what the props of a map block', () => {
   });
 
   test('lists nothing for a map without props, or with one that is not in the catalogue', () => {
+    expect(propsOf(openMap(6, 6))).toStrictEqual([]);
     expect(propBoxesWhere(openMap(6, 6), 'blocksMove')).toStrictEqual([]);
     expect(
       propCellsWhere(withProps(openMap(6, 6), [placed('dragon', 1, 1)]), 'blocksMove').size,

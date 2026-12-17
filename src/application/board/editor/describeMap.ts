@@ -1,7 +1,7 @@
 import { type Cell, horizontalIndex, verticalIndex } from '../../../domain/board/edges';
 import type { Diagonal, Edge, GridMap, Material, Terrain } from '../../../domain/board/GridMap';
 import { type PropDefinition, propById } from '../../../domain/board/propCatalog';
-import { propCells } from '../../../domain/board/props';
+import { propCells, propsOf } from '../../../domain/board/props';
 import { type DistanceUnit, distanceText } from '../../../domain/campaign/distanceUnit';
 import { describeAmbience } from '../ambience/AmbienceLayer';
 import { CATEGORY_LABELS, SIDE_LABELS, ZONE_KIND_LABELS } from './entities';
@@ -47,7 +47,7 @@ export function describeMap(map: GridMap): string {
     'casilla con suelo pintado',
     'casillas con suelo pintado',
   );
-  add((map.props ?? []).length, 'objeto', 'objetos');
+  add(propsOf(map).length, 'objeto', 'objetos');
   add(map.zones.length, 'zona', 'zonas');
   add(map.lights.length, 'luz', 'luces');
   add(map.tokens.length, 'ficha', 'fichas');
@@ -109,7 +109,7 @@ const DIAGONAL_WORDS = { backslash: 'descendente', slash: 'ascendente' } as cons
 function* thingsAt(map: GridMap, cell: Cell, unit: DistanceUnit): Generator<string> {
   const diagonal = map.diagonals[cell.y * map.width + cell.x] as Diagonal;
   if (diagonal !== 'none') yield `muro en diagonal ${DIAGONAL_WORDS[diagonal]}`;
-  for (const prop of map.props ?? []) {
+  for (const prop of propsOf(map)) {
     if (propCells(prop).some(({ x, y }) => x === cell.x && y === cell.y)) {
       yield `objeto: ${(propById(prop.propId) as PropDefinition).name.toLowerCase()}`;
     }
