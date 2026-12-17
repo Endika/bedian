@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.134.0](https://github.com/Endika/bedian/compare/v0.133.0...v0.134.0) (2026-12-17)
+
+
+### Features
+
+* **gamelog:** add the table chat with action, speech and out of character messages ([8c74ef7](https://github.com/Endika/bedian/commit/8c74ef7dfaf7dc13cfd3a9148b58302890781ee5))
+
 ## [0.133.0](https://github.com/Endika/bedian/compare/v0.132.0...v0.133.0) (2026-12-17)
 
 
