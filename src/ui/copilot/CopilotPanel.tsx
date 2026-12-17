@@ -214,9 +214,12 @@ export function CopilotPanel({ campaignId }: Props) {
               const speech = block.kind === 'speech';
               return removed[index] ? (
                 <li key={`${proposal.id}:${index}`} class="field copilot-removed">
-                  <span>{speech ? 'Frase quitada' : 'Párrafo quitado'}</span>
+                  <span id={`copilot-removed-${index}`}>
+                    {speech ? 'Frase' : 'Párrafo'} {index + 1} {speech ? 'quitada' : 'quitado'}
+                  </span>
                   <button
                     id={`copilot-undo-${index}`}
+                    aria-describedby={`copilot-removed-${index}`}
                     class="button button-quiet"
                     type="button"
                     onClick={() => setRemoved(proposal.id, index, false)}
