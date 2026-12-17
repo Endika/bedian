@@ -96,6 +96,8 @@ describe('gameEventFromRow', () => {
     ['a message with an extra key', { body: { style: 'ooc', text: 'x', more: 1 } }],
     ['a person without id', { actor_user_id: null }],
     ['a companion without seat', { actor_kind: 'companion', actor_user_id: null }],
+    ['a person with a seat but no id', { actor_user_id: null, actor_seat_id: 's1' }],
+    ['a companion with an id but no seat', { actor_kind: 'companion' }],
     ['an unknown actor', { actor_kind: 'robot' }],
     ['a visibility that does not exist', { visibility: 'secret' }],
     ['an extra column', { extra: 1 }],

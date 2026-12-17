@@ -266,4 +266,12 @@ describe('exportMine', () => {
       await createSupabaseGameLog(fakeApi({ rpc: { error: { code: '42501' } } }).api).exportMine(),
     ).toStrictEqual({ ok: false, error: 'unknown' });
   });
+
+  test('is a failure when the database refuses, whatever rows came with the refusal', async () => {
+    expect(
+      await createSupabaseGameLog(
+        fakeApi({ rpc: { data: [{ seq: 1 }], error: { code: '42501' } } }).api,
+      ).exportMine(),
+    ).toStrictEqual({ ok: false, error: 'unknown' });
+  });
 });
