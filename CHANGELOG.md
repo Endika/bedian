@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.156.0](https://github.com/Endika/bedian/compare/v0.155.0...v0.156.0) (2026-12-17)
+
+
+### Features
+
+* **board:** cut the steps of a ring or a line with diagonal walls ([cb40f78](https://github.com/Endika/bedian/commit/cb40f7885d5c8dad381a71b83681d9018258fe04))
+* **maps:** show a lazy-loaded preview of each map in the library ([bd60309](https://github.com/Endika/bedian/commit/bd603098df3d4b9f8e7d92d9f53936aceac76fa5))
+* **maps:** smooth the line, circle and arc shapes with diagonal walls ([5196c7b](https://github.com/Endika/bedian/commit/5196c7bbed6167b7d6bb292100e008691ccc06f7))
+
 ## [0.155.0](https://github.com/Endika/bedian/compare/v0.154.0...v0.155.0) (2026-12-17)
 
 
