@@ -58,6 +58,8 @@ export type MapData = {
   ambience: AmbienceLayer[];
   ambientLight: AmbientLight;
   fog: boolean;
+  /** Written only as `false`: a map that shows its grid is exactly what a client from before this field reads. */
+  gridShown?: false;
 };
 
 /** What version 3 stored: the map before it had a floor. */
@@ -254,13 +256,14 @@ const parseMapDataV4: Parser<MapData> = (raw) => {
 };
 
 type MapBody = Omit<GridMap, 'background'>;
+type VersionedBody = Omit<MapBody, 'gridShown'>;
 
 /**
  * The stored data in the shape of the current map. The edges are the horizontal ones followed by the
  * vertical ones, in one run of four-bit values; the sizes are known from the map, so the text must
  * be exactly as long as they say. Null when the data does not unpack.
  */
-function unpack(data: MapData): MapBody | null {
+function unpack(data: MapData): VersionedBody | null {
   const { width, height } = data;
   // Only the upper bound guards the allocation below; a side too small is refused by the rules of a map.
   if (!(width <= MAX_SIDE && height <= MAX_SIDE)) return null;
@@ -305,7 +308,7 @@ function unpack(data: MapData): MapBody | null {
  * carried lights, so no rule on whether a map has any could give the same answer for both copies.
  * Maps from before the floor have no material anywhere, which draws them as they always were.
  */
-export function migrateMapData(raw: unknown, schemaVersion: number): MapBody | null {
+function migrateVersioned(raw: unknown, schemaVersion: number): VersionedBody | null {
   switch (schemaVersion) {
     case 1: {
       const data = readOrNull(parseMapDataV1, fillOlderFields(raw));
@@ -326,6 +329,24 @@ export function migrateMapData(raw: unknown, schemaVersion: number): MapBody | n
     default:
       return null;
   }
+}
+
+/** The data without its `gridShown`, which any version may carry; the flag is null when it is not a boolean. */
+function splitGridShown(raw: unknown): { rest: unknown; shown: boolean | null } {
+  if (!isRecord(raw) || !Object.hasOwn(raw, 'gridShown')) return { rest: raw, shown: true };
+  const { gridShown, ...rest } = raw;
+  return { rest, shown: readOrNull(boolean, gridShown) };
+}
+
+/**
+ * The stored data of a schema version, in the shape of the current map; null when it cannot be read.
+ * Data without `gridShown`, which is every map written before the grid could be hidden, shows it.
+ */
+export function migrateMapData(raw: unknown, schemaVersion: number): MapBody | null {
+  const { rest, shown } = splitGridShown(raw);
+  if (shown === null) return null;
+  const body = migrateVersioned(rest, schemaVersion);
+  return body && { ...body, gridShown: shown };
 }
 
 /** The data of the map as the column keeps it: its edges, terrain and floor packed, without the background. */
@@ -351,6 +372,7 @@ export function packMap(map: GridMap): MapData {
     ambience: [...map.ambience],
     ambientLight: map.ambientLight,
     fog: map.fog,
+    ...(!map.gridShown && { gridShown: false as const }),
   };
 }
 

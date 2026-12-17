@@ -35,6 +35,7 @@ export function simpleMap(overrides: Partial<GridMap> = {}): GridMap {
     height: 8,
     cellFeet: 5,
     grid: { cellPx: 70, offsetX: 12, offsetY: 3 },
+    gridShown: true,
     edges: { horizontal, vertical: edges.vertical },
     terrain,
     floor,
@@ -182,5 +183,6 @@ export function randomMap(seed: number): GridMap {
         : { assetId: `00000000-0000-4000-8000-${String(seed).padStart(12, '0')}` },
     ambientLight: AMBIENT_LIGHTS[rng.nextInt(0, 2)] as AmbientLight,
     fog: rng.nextInt(0, 1) === 0,
+    gridShown: rng.nextInt(0, 1) === 0,
   };
 }
