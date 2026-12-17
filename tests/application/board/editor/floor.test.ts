@@ -46,11 +46,38 @@ describe('setFloor', () => {
     expect(hard.terrain[0]).toBe('impassable');
   });
 
-  test('none takes the material away and leaves the rule as it is', () => {
+  test('none takes the material away and the rule it brought', () => {
     const lava = setFloor(map, [0], 'lava');
     const bare = setFloor(lava, [0], null);
     expect(bare.floor[0]).toBeNull();
-    expect(bare.terrain[0]).toBe('impassable');
+    expect(bare.terrain[0]).toBe('normal');
+    expect(setFloor(setFloor(map, [0], 'deep'), [0], null).terrain[0]).toBe('normal');
+  });
+
+  test('none keeps a rule the game master changed by hand after the material', () => {
+    const lava = setFloor(map, [0], 'lava');
+    const hand = paintTerrain(lava, { x: 0, y: 0 }, 'difficult', 1);
+    const bare = setFloor(hand, [0], null);
+    expect(bare.floor[0]).toBeNull();
+    expect(bare.terrain[0]).toBe('difficult');
+  });
+
+  test('none on a cell with a rule but no material leaves it alone', () => {
+    const rough = paintTerrain(map, { x: 0, y: 0 }, 'impassable', 1);
+    expect(setFloor(rough, [0], null)).toBe(rough);
+  });
+
+  test('none judges each cell by its own material', () => {
+    const mixed = setFloor(setFloor(map, [0], 'lava'), [1], 'mud');
+    const bare = setFloor(mixed, [0, 1], null);
+    expect(bare.terrain[0]).toBe('normal');
+    expect(bare.terrain[1]).toBe('normal');
+  });
+
+  test('a material that is replaced gives its rule to the new one', () => {
+    const next = setFloor(setFloor(map, [0], 'lava'), [0], 'stone');
+    expect(next.terrain[0]).toBe('normal');
+    expect(setFloor(setFloor(map, [0], 'mud'), [0], 'deep').terrain[0]).toBe('water');
   });
 
   test('is the same map when nothing changes, and does not touch the one it was given', () => {

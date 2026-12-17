@@ -4,6 +4,7 @@ import {
   type GridMap,
   type Material,
   RULE_OF_MATERIAL,
+  type Terrain,
 } from '../../../domain/board/GridMap';
 import { brushCells } from '../ambience/AmbienceLayer';
 
@@ -27,9 +28,14 @@ export const MATERIAL_LABELS: Readonly<Record<Material, string>> = {
 /** What the floor tool puts on a cell: a material, or none to go back to the plain ground of the terrain. */
 export type FloorChoice = Material | null;
 
+/** A cell without material has no rule of its own to take away: the lookup finds nothing and the terrain stays. */
+const terrainAfterRemoving = (material: Material | null, terrain: Terrain): Terrain =>
+  RULE_OF_MATERIAL[material as Material] === terrain ? 'normal' : terrain;
+
 /**
  * The map with `choice` on the cells. A material also sets the rule it brings (mud is difficult, lava
- * cannot be crossed), which the terrain tool can change afterwards; none leaves the rule as it is.
+ * cannot be crossed), which the terrain tool can change afterwards; none takes away the rule of the
+ * material it removes, but only when the cell still has that rule: a terrain set by hand stays.
  * The same map when nothing would change.
  */
 export function setFloor(map: GridMap, cells: readonly number[], choice: FloorChoice): GridMap {
@@ -37,7 +43,10 @@ export function setFloor(map: GridMap, cells: readonly number[], choice: FloorCh
   const terrain = map.terrain.slice();
   let changed = false;
   for (const cell of cells) {
-    const rule = choice === null ? terrain[cell] : RULE_OF_MATERIAL[choice];
+    const rule =
+      choice === null
+        ? terrainAfterRemoving(floor[cell] as Material | null, terrain[cell] as Terrain)
+        : RULE_OF_MATERIAL[choice];
     if (floor[cell] === choice && terrain[cell] === rule) continue;
     floor[cell] = choice;
     terrain[cell] = rule as (typeof terrain)[number];
