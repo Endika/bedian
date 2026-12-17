@@ -168,7 +168,7 @@ export function Account() {
     const logged = await gameLog.exportMine();
     if (!logged.ok) {
       setExporting(false);
-      setExportError(accountErrorMessage(logged.error));
+      setExportError(accountErrorMessage(logged.error === 'network' ? 'network' : 'unknown'));
       return;
     }
     const library = await maps.exportAll();

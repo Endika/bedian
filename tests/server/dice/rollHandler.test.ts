@@ -4,6 +4,7 @@ import { computeCommitment } from '../../../src/domain/dice/commitment';
 import type { RollStore } from '../../../src/server/dice/ports';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
+import { noRollEvents, recordingRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
 
 const CAMPAIGN = 'a0000000-0000-4000-8000-000000000001';
@@ -31,7 +32,14 @@ function setup(values: readonly number[] = [14, 123456], options = {}) {
   store.addMember(CAMPAIGN, BEN);
   store.addMember(CAMPAIGN, GM, 'gm');
   const rng = sequenceRng(values);
-  const roll = createRollHandler({ store, membership: store, settings: store, rng, ...crypto });
+  const roll = createRollHandler({
+    store,
+    membership: store,
+    settings: store,
+    events: noRollEvents,
+    rng,
+    ...crypto,
+  });
   return { store, rng, roll };
 }
 
@@ -171,6 +179,7 @@ describe('the same request key', () => {
       store: real,
       membership: real,
       settings: real,
+      events: noRollEvents,
       rng,
       ...crypto,
     });
@@ -188,6 +197,7 @@ describe('the same request key', () => {
       store: racing,
       membership: real,
       settings: real,
+      events: noRollEvents,
       rng,
       ...crypto,
     });
@@ -208,6 +218,7 @@ describe('the same request key', () => {
       store,
       membership: real,
       settings: real,
+      events: noRollEvents,
       rng: sequenceRng([1, 1]),
       ...crypto,
     });
@@ -228,6 +239,7 @@ describe('a request that is refused', () => {
         },
       },
       settings: store,
+      events: noRollEvents,
       rng: sequenceRng([]),
       ...crypto,
     });
@@ -289,6 +301,7 @@ describe('a request that is refused', () => {
       store: down,
       membership: full.store,
       settings: full.store,
+      events: noRollEvents,
       rng: sequenceRng([1, 1]),
       ...crypto,
     });
@@ -301,6 +314,7 @@ describe('a request that is refused', () => {
       store,
       membership: store,
       settings: store,
+      events: noRollEvents,
       rng: {
         nextInt() {
           throw new RangeError('boom');
@@ -549,6 +563,7 @@ describe('a physical roll', () => {
       store: racing,
       membership: store,
       settings: store,
+      events: noRollEvents,
       rng: sequenceRng([]),
       ...crypto,
     });
@@ -569,6 +584,7 @@ describe('a physical roll', () => {
       store: limited,
       membership: store,
       settings: store,
+      events: noRollEvents,
       rng: sequenceRng([]),
       ...crypto,
     });
@@ -653,5 +669,43 @@ describe('a physical roll', () => {
     const first = await roll(ANA, physical());
     expect(await roll(ANA, physical({ faces: [1, 1] }))).toStrictEqual(first);
     expect(store.rows).toHaveLength(1);
+  });
+});
+
+describe('a roll in the record', () => {
+  function recorded() {
+    const store = createFakeRollStore();
+    store.addMember(CAMPAIGN, ANA);
+    const events = recordingRollEvents();
+    const roll = createRollHandler({
+      store,
+      membership: store,
+      settings: store,
+      events,
+      rng: sequenceRng([14, 123456, 7, 99, ...Array.from({ length: 40 }, (_, i) => i + 1)]),
+      ...crypto,
+    });
+    return { events, roll };
+  }
+
+  test('is told to the record once, as the row that was stored, and not again on a replay', async () => {
+    const { events, roll } = recorded();
+    const first = await roll(ANA, body());
+    await roll(ANA, body());
+    expect(events.rolls).toStrictEqual([first.ok ? first.roll : null]);
+  });
+
+  test('is told sealed when it is hidden', async () => {
+    const { events, roll } = recorded();
+    await roll(ANA, body({ visibility: 'self' }));
+    expect(events.rolls).toHaveLength(1);
+    expect(events.rolls[0]).toMatchObject({ visibility: 'self', total: null });
+  });
+
+  test('is not told when it is refused', async () => {
+    const { events, roll } = recorded();
+    await roll(ANA, body({ spec: 'nope' }));
+    await roll(BEN, body());
+    expect(events.rolls).toStrictEqual([]);
   });
 });

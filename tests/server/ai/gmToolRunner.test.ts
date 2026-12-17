@@ -8,6 +8,7 @@ import { createMoveHandler, type MoveReply } from '../../../src/server/board/mov
 import type { RollReply } from '../../../src/server/dice/rollHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
+import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
 import { board, boardToken, FOE, T1, table } from '../board/boardFixtures';
 
@@ -44,6 +45,7 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}) {
     store: rolls,
     membership: rolls,
     settings: rolls,
+    events: noRollEvents,
     rng,
     sha256: webCryptoSha256,
     newId: () => ROLL_ID,

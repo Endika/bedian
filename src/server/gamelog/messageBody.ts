@@ -1,0 +1,28 @@
+import { cleanMessageText, isMessageStyle, type MessageStyle } from '../../domain/gamelog/message';
+import { isUuid } from '../ids';
+
+export type MessageBody = {
+  campaignId: string;
+  requestKey: string;
+  style: MessageStyle;
+  text: string;
+};
+
+/**
+ * Reads the body of a message request, or returns null. Only the known fields are read: whoever the
+ * message is from and who may read it are decided by the server, never by the request.
+ */
+export function parseMessageBody(body: unknown): MessageBody | null {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
+  const { campaignId, requestKey, style, text } = body as Record<string, unknown>;
+  if (!isUuid(campaignId) || !isUuid(requestKey) || !isMessageStyle(style)) return null;
+  if (typeof text !== 'string') return null;
+  const clean = cleanMessageText(text);
+  if (clean === null) return null;
+  return {
+    campaignId: campaignId.toLowerCase(),
+    requestKey: requestKey.toLowerCase(),
+    style,
+    text: clean,
+  };
+}

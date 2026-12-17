@@ -70,7 +70,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     dossiers: setup.dossiers ?? createFakeDossierStore({ campaigns: campaignStore }).as('ana'),
     maps: setup.maps ?? createFakeMapStore().as('ana'),
     dice: setup.dice ?? createFakeDiceStore().as('ana'),
-    gameLog: setup.gameLog ?? createFakeGameLog(),
+    gameLog: setup.gameLog ?? createFakeGameLog().as('ana'),
     board: setup.board ?? createFakeBoard(board()).as('ana'),
     ambient: setup.ambient ?? createContentAmbientLibrary(),
     movement: setup.movement ?? srdMovement,
