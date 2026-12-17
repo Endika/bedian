@@ -161,7 +161,7 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   `request_key` (`unique (campaign_id, request_key)`, so a retry gives back the first event, and only to
   the same actor and kind: anyone else gets `42501`). The key is the server's: `authenticated` cannot
   read that column. A reveal has no key; one `roll_revealed` per roll is kept by a unique index.
-- The kinds today are `message` (`{style: action|speech|ooc, text}`), `narration`, `roll`,
+- The kinds today are `message` (`{style: action|speech|ooc, text, token_id?}`; the optional `token_id` names the token that speaks, and `append_game_event` accepts it only for a `party` token of the campaign's boards that the person owns, or any party token for the gm: otherwise `42501`), `narration`, `roll`,
   `roll_revealed` and `speech` (`{token_id, name 1..80, text 1..400}`, the block of speech of the AI
   game master, of a companion or of an approved proposal). `public.game_event_body_ok` checks the body of each kind in a table constraint; a new
   kind comes with its own migration.
