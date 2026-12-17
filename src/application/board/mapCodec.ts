@@ -366,7 +366,7 @@ function splitFlags(
 function unpackDiagonals(text: string | undefined, count: number): Diagonal[] | null {
   if (text === undefined) return Array.from({ length: count }, () => 'none');
   const codes = unpackNibbles(text, count);
-  const diagonals = codes?.map((code) => DIAGONAL_VALUES[code]);
+  const diagonals = codes?.map((code): Diagonal | undefined => DIAGONAL_VALUES[code]);
   return diagonals && !diagonals.includes(undefined) ? (diagonals as Diagonal[]) : null;
 }
 
