@@ -345,6 +345,19 @@ describe('clearOfEachOther', () => {
     expect(clearOfEachOther([at(0, 100), at(100, 100), at(0, 140)])).toEqual([100, 100, 140]);
   });
 
+  it.each([
+    ['one to the right of the earlier one', at(0, 100), at(200, 100)],
+    ['one to the left of the earlier one', at(200, 100), at(0, 100)],
+    ['one below the earlier one', at(0, 100), at(0, 300)],
+    ['one above the earlier one', at(0, 300), at(0, 100)],
+    ['one touching the earlier one on its right', at(0, 100), at(100, 100)],
+    ['one touching the earlier one on its left', at(100, 100), at(0, 100)],
+    ['one touching the earlier one below', at(0, 100), at(0, 140)],
+    ['one touching the earlier one above', at(0, 140), at(0, 100)],
+  ])('leaves %s where it is', (_, first, second) => {
+    expect(clearOfEachOther([first, second])).toEqual([first.y, second.y]);
+  });
+
   it('keeps the first bubble where it is', () => {
     expect(clearOfEachOther([at(0, 100)])).toEqual([100]);
     expect(clearOfEachOther([])).toEqual([]);

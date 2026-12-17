@@ -24,6 +24,7 @@ export function speechMessages(events: readonly GameEvent[]): Utterance[] {
   return events.flatMap(({ seq, actor, visibility, content }): Utterance[] =>
     actor.kind === 'person' &&
     visibility === 'all' &&
+    // Stryker disable next-line ConditionalExpression: only a message has a style, so the kind check serves the types and nothing else
     content.kind === 'message' &&
     content.style === 'speech'
       ? [{ key: `event:${seq}`, speaker: { person: actor.userId }, text: content.text }]
