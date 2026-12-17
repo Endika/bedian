@@ -33,7 +33,7 @@
   margin-right: var(--space-1);
   place-items: center;
   vertical-align: middle;
-  border: 1px solid var(--color-line);
+  border: 2px solid var(--speaker, var(--color-line));
   border-radius: 50%;
   background: var(--color-hover);
   color: var(--color-text);
@@ -45,7 +45,38 @@
 
 .chat-line time {
   color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-name {
+  text-decoration: underline var(--speaker, transparent) 2px;
+  text-underline-offset: 0.2em;
+}
+
+.chat-you {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.chat-day {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-block: var(--space-1);
+  color: var(--color-text-muted);
+  font-family: var(--font-ui);
   font-size: 0.8125rem;
+  text-align: center;
+}
+
+.chat-day::before,
+.chat-day::after {
+  flex: 1;
+  height: 1px;
+  content: '';
+  background: var(--color-line);
 }
 
 .chat-ooc {

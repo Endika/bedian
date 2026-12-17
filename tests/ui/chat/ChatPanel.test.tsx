@@ -3,6 +3,7 @@ import type { ComponentProps } from 'preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { GameLogGateway } from '../../../src/application/gamelog/GameLogGateway';
 import type { Services } from '../../../src/application/services';
+import { createSpeakers } from '../../../src/application/table/speakers';
 import { ChatPanel } from '../../../src/ui/chat/ChatPanel';
 import { useGameLog } from '../../../src/ui/chat/useGameLog';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
@@ -23,7 +24,20 @@ const whoOf = (actor: { kind: string; userId?: string }) =>
 
 const tableEvents = createFakeTableEvents();
 
-type Extras = Pick<ComponentProps<typeof ChatPanel>, 'narrations' | 'thinking' | 'rolling'>;
+const speakers = createSpeakers({
+  seats: [
+    {
+      id: 's1',
+      position: 1,
+      userId: 'ana',
+      characters: [{ id: 'c1', name: 'Mara', principal: true }],
+    },
+  ],
+  tokens: [],
+  viewerId: 'ana',
+});
+
+type Extras = Pick<ComponentProps<typeof ChatPanel>, 'narrations' | 'thinking' | 'rolling' | 'now'>;
 
 function Chat({
   newKey,
@@ -41,6 +55,7 @@ function Chat({
       log={log}
       userId="ana"
       whoOf={whoOf as never}
+      speakers={speakers}
       newKey={newKey}
       {...extras}
       {...(queued === undefined ? {} : { queued })}
@@ -108,6 +123,47 @@ describe('while the round is past the players', () => {
   test('says nothing by default', () => {
     setup();
     expect(screen.queryByText(NOTE)).toBeNull();
+  });
+});
+
+describe('the speakers of the chat', () => {
+  test('colours the portrait and the name of each speaker, and marks the own lines with «tú»', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    fake.seat(CAMPAIGN, 'eva');
+    for (const [userId, style, text] of [
+      ['ana', 'speech', 'Hola'],
+      ['eva', 'ooc', 'Ojo'],
+    ] as const) {
+      await fake.store.append({
+        campaignId: CAMPAIGN,
+        visibility: 'all',
+        audienceUserId: null,
+        requestKey: null,
+        actor: { kind: 'person', userId },
+        kind: 'message',
+        body: { style, text },
+      });
+    }
+    setup(fake.as('ana'));
+    const mine = (await screen.findByText(/Hola/)).closest('li') as HTMLElement;
+    const theirs = (await screen.findByText(/Ojo/)).closest('li') as HTMLElement;
+    expect(mine.querySelector('.chat-portrait')?.getAttribute('data-tint')).toBe('1');
+    expect(mine.querySelector('.chat-name')?.getAttribute('data-tint')).toBe('1');
+    expect(mine.querySelector('.chat-you')?.textContent).toBe(' (tú)');
+    expect(theirs.querySelector('.chat-name')?.getAttribute('data-tint')).toBe('neutral');
+    expect(theirs.querySelector('.chat-you')).toBeNull();
+  });
+
+  test('opens the list with the day of the first line and gives each time its full date', async () => {
+    setup(undefined, [K1], {}, undefined, { now: () => new Date('2027-01-01T12:00:00Z') });
+    write('Hola');
+    send();
+    const line = (await screen.findByText(/Hola/)).closest('li') as HTMLElement;
+    const day = screen.getByRole('separator');
+    expect(day.textContent).toMatch(/^(Hoy|Ayer|\d+ de \w+)/);
+    expect(day.getAttribute('aria-label')).toMatch(/^Mensajes de /);
+    expect(line.querySelector('time')?.getAttribute('title')).toMatch(/ de \d{4}, \d\d:\d\d$/);
   });
 });
 
@@ -229,7 +285,7 @@ describe('the chat', () => {
       ],
     });
     await screen.findByText(/Hola/);
-    const items = [...screen.getByRole('log').querySelectorAll('li')].map(
+    const items = [...screen.getByRole('log').querySelectorAll('li.chat-line')].map(
       (item) => item.textContent,
     );
     expect(items[0]).toMatch(/Truena\./);
@@ -238,7 +294,7 @@ describe('the chat', () => {
   });
 
   test.each([
-    ['Mi personaje hace…', 'action', /Ana abro la puerta/],
+    ['Mi personaje hace…', 'action', /Ana \(tú\) abro la puerta/],
     ['Mi personaje dice…', 'speech', /Ana:.*«abro la puerta»/],
     ['Comentario fuera de personaje', 'ooc', /fuera de personaje.*Ana:.*abro la puerta/],
   ])('sends a message as %s and shows it', async (label, style, shown) => {
@@ -753,6 +809,7 @@ describe('the chat', () => {
           log={log}
           userId="ana"
           whoOf={whoOf as never}
+          speakers={speakers}
           active={active}
         />
       );

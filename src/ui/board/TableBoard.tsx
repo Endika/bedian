@@ -12,9 +12,11 @@ import {
   NO_GROUP_BOARD_MESSAGE,
 } from '../../application/board/table/tableMessages';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
+import type { Seat } from '../../application/campaign/CampaignSeats';
 import { withBase } from '../../application/navigation/paths';
 import { browserStorage } from '../../application/shared/storage';
 import { askEvery, changesBoardList } from '../../application/table/noticeRules';
+import type { BoardToken } from '../../domain/board/BoardToken';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import type { GmMode } from '../../domain/campaign/tableSettings';
 import { useServices } from '../services/ServicesProvider';
@@ -39,10 +41,23 @@ type Props = {
   overlay?: BoardOverlay | undefined;
   /** Told when there is a board on screen and when there is none. */
   onShown?: ((shown: boolean) => void) | undefined;
+  /** What the board gives the speakers of the table: see `BoardStage`. */
+  tableSeats?: readonly Seat[] | undefined;
+  onTokens?: ((tokens: readonly BoardToken[]) => void) | undefined;
 };
 
 /** The boards of a table: which one is open, remembered for next time, and what to show when there is none. */
-export function TableBoard({ campaignId, role, userId, gmMode, unit, overlay, onShown }: Props) {
+export function TableBoard({
+  campaignId,
+  role,
+  userId,
+  gmMode,
+  unit,
+  overlay,
+  onShown,
+  tableSeats,
+  onTokens,
+}: Props) {
   const { board } = useServices();
   const [boards, setBoards] = useState<BoardSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -149,6 +164,8 @@ export function TableBoard({ campaignId, role, userId, gmMode, unit, overlay, on
       floating={floating}
       overlay={overlay}
       onShown={onShown}
+      tableSeats={tableSeats}
+      onTokens={onTokens}
     />
   );
   return (

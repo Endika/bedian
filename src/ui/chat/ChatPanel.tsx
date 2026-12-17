@@ -16,9 +16,11 @@ import {
   MODE_TEXTS,
   PLACEHOLDERS,
 } from '../../application/gamelog/composer';
+import { fullStamp, withDays } from '../../application/gamelog/days';
 import type { GameActor } from '../../application/gamelog/GameEvent';
 import { toTimeline } from '../../application/gamelog/timeline';
 import { browserStorage } from '../../application/shared/storage';
+import type { Speakers } from '../../application/table/speakers';
 import {
   cleanMessageText,
   MAX_MESSAGE_LENGTH,
@@ -47,20 +49,39 @@ type Props = {
   thinking?: boolean;
   /** What the «Tirada» mode shows in place of the box: the dice and their options. */
   rolling?: ComponentChildren;
+  /** The colour of each speaker, and which lines are the viewer's own. */
+  speakers: Speakers;
+  /** The moment the day separators count from; replaced in tests. */
+  now?: () => Date;
   /** A fresh key for each message; replaced in tests. */
   newKey?: () => string;
 };
 
+const currentTime = () => new Date();
+
 const timeOf = (iso: string): string =>
   new Date(iso).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
 
-function Line({ line }: { line: ChatLine }) {
+function Line({ line, speakers }: { line: ChatLine; speakers: Speakers }) {
+  const look = speakers.ofAuthor(line.by);
   const portrait = (
-    <span class="chat-portrait" aria-hidden="true">
+    <span class="chat-portrait" data-tint={look.tint} aria-hidden="true">
       {portraitInitial(line.who)}
     </span>
   );
-  const time = <time dateTime={line.createdAt}>{timeOf(line.createdAt)}</time>;
+  const name = (text: string) => (
+    <>
+      <strong class="chat-name" data-tint={look.tint}>
+        {text}
+      </strong>
+      {look.you ? <small class="chat-you"> (tú)</small> : null}
+    </>
+  );
+  const time = (
+    <time dateTime={line.createdAt} title={fullStamp(line.createdAt)}>
+      {timeOf(line.createdAt)}
+    </time>
+  );
   switch (line.kind) {
     case 'action':
       return (
@@ -68,7 +89,7 @@ function Line({ line }: { line: ChatLine }) {
           {portrait}
           {time}{' '}
           <em>
-            {line.who} {line.text}
+            {name(line.who)} {line.text}
           </em>
         </li>
       );
@@ -76,7 +97,7 @@ function Line({ line }: { line: ChatLine }) {
       return (
         <li class="chat-line chat-speech">
           {portrait}
-          {time} <strong>{line.who}:</strong> «{line.text}»
+          {time} {name(`${line.who}:`)} «{line.text}»
         </li>
       );
     case 'ooc':
@@ -84,7 +105,7 @@ function Line({ line }: { line: ChatLine }) {
         <li class="chat-line chat-ooc">
           {portrait}
           {time} <span>(fuera de personaje) </span>
-          <strong>{line.who}:</strong> {line.text}
+          {name(`${line.who}:`)} {line.text}
         </li>
       );
     case 'narration':
@@ -139,6 +160,8 @@ export function ChatPanel({
   narrations = [],
   thinking = false,
   rolling,
+  speakers,
+  now = currentTime,
   newKey = () => crypto.randomUUID(),
 }: Props) {
   const { dice } = useServices();
@@ -169,6 +192,7 @@ export function ChatPanel({
     [log.events, whoOf, secrets],
   );
   const timeline = useMemo(() => toTimeline(lines, narrations), [lines, narrations]);
+  const items = useMemo(() => withDays(timeline, now()), [timeline, now]);
 
   // A hidden roll this reader may read (the gm for the gm's, the roller for their own) is shown open to them.
   useEffect(() => {
@@ -255,9 +279,22 @@ export function ChatPanel({
           <p class="form-note">Aún no se ha dicho nada en esta mesa.</p>
         ) : null}
         <ol class="chat-list">
-          {timeline.map(({ key: id, line }) => (
-            <Line key={id} line={line} />
-          ))}
+          {items.map((item) =>
+            item.kind === 'day' ? (
+              <li key={item.key} role="none" class="chat-day-item">
+                {/* biome-ignore lint/a11y/useSemanticElements: an hr cannot hold the visible name of the day */}
+                <div
+                  class="chat-day"
+                  role="separator"
+                  aria-label={`Mensajes de ${item.label.toLowerCase()}`}
+                >
+                  {item.label}
+                </div>
+              </li>
+            ) : (
+              <Line key={item.key} line={item.entry.line} speakers={speakers} />
+            ),
+          )}
         </ol>
       </div>
       {thinking ? (

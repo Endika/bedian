@@ -183,3 +183,56 @@ button {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Speakers: one colour per seat of a table, in the order of the seats; gold is the game master's. */
+:root {
+  --color-speaker-1: light-dark(#1f5fae, #7ab0f0);
+  --color-speaker-2: light-dark(#5b3fb3, #b4a0f2);
+  --color-speaker-3: light-dark(#a3197a, #ee8ad0);
+  --color-speaker-4: light-dark(#0c6e82, #5cc7de);
+  --color-speaker-5: light-dark(#b0305a, #f592ae);
+  --color-speaker-6: light-dark(#a4500c, #f0a064);
+  --color-speaker-7: light-dark(#3a4fa8, #9fb0f4);
+  --color-speaker-8: light-dark(#7a3f8f, #d6a0e8);
+  --color-speaker-neutral: light-dark(#5c5a57, #a9a6b0);
+}
+
+[data-tint='gm'] {
+  --speaker: var(--color-gold);
+}
+
+[data-tint='neutral'] {
+  --speaker: var(--color-speaker-neutral);
+}
+
+[data-tint='1'] {
+  --speaker: var(--color-speaker-1);
+}
+
+[data-tint='2'] {
+  --speaker: var(--color-speaker-2);
+}
+
+[data-tint='3'] {
+  --speaker: var(--color-speaker-3);
+}
+
+[data-tint='4'] {
+  --speaker: var(--color-speaker-4);
+}
+
+[data-tint='5'] {
+  --speaker: var(--color-speaker-5);
+}
+
+[data-tint='6'] {
+  --speaker: var(--color-speaker-6);
+}
+
+[data-tint='7'] {
+  --speaker: var(--color-speaker-7);
+}
+
+[data-tint='8'] {
+  --speaker: var(--color-speaker-8);
+}

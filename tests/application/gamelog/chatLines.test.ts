@@ -37,14 +37,36 @@ describe('toChatLines', () => {
   test('shows a speech event as speech of the token, not of whoever wrote it', () => {
     const speech = { kind: 'speech', tokenId: ID, name: 'Orco', text: 'Grr' } as const;
     expect(toChatLines([event(1, speech, { kind: 'ai_gm' })], () => 'Máster')).toStrictEqual([
-      { seq: 1, who: 'Orco', createdAt: '2027-01-01T00:00:01Z', kind: 'speech', text: 'Grr' },
+      {
+        seq: 1,
+        who: 'Orco',
+        createdAt: '2027-01-01T00:00:01Z',
+        by: { actor: { kind: 'ai_gm' }, tokenId: ID },
+        kind: 'speech',
+        text: 'Grr',
+      },
     ]);
   });
 
   test.each(['action', 'speech', 'ooc'] as const)('shows a %s message as such', (style) => {
     expect(toChatLines([event(1, { kind: 'message', style, text: 'x' })], who)).toStrictEqual([
-      { seq: 1, who: 'Ana', createdAt: '2027-01-01T00:00:01Z', kind: style, text: 'x' },
+      {
+        seq: 1,
+        who: 'Ana',
+        createdAt: '2027-01-01T00:00:01Z',
+        by: { actor: ana },
+        kind: style,
+        text: 'x',
+      },
     ]);
+  });
+
+  test('names the token a message was said through', () => {
+    const [line] = toChatLines(
+      [event(1, { kind: 'message', style: 'speech', text: 'x', tokenId: ID })],
+      who,
+    );
+    expect(line?.by).toStrictEqual({ actor: ana, tokenId: ID });
   });
 
   test('shows a narration of the AI', () => {
@@ -58,6 +80,7 @@ describe('toChatLines', () => {
         seq: 1,
         who: 'Máster',
         createdAt: '2027-01-01T00:00:01Z',
+        by: { actor: { kind: 'ai_gm' } },
         kind: 'narration',
         text: 'Truena',
       },
@@ -79,6 +102,7 @@ describe('toChatLines', () => {
         seq: 1,
         who: 'Ana',
         createdAt: '2027-01-01T00:00:01Z',
+        by: { actor: ana },
         kind: 'roll',
         spec: '1d20',
         purpose: 'Sigilo',
@@ -105,6 +129,7 @@ describe('toChatLines', () => {
         seq: 1,
         who: 'Ana',
         createdAt: '2027-01-01T00:00:01Z',
+        by: { actor: ana },
         kind: 'roll',
         spec: '1d20',
         purpose: '',
@@ -190,6 +215,7 @@ describe('toChatLines', () => {
         seq: 2,
         who: 'Ana',
         createdAt: '2027-01-01T00:00:02Z',
+        by: { actor: ana },
         kind: 'reveal',
         total: 7,
         success: null,

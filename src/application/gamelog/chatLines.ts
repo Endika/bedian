@@ -1,3 +1,4 @@
+import type { Author } from '../table/speakers';
 import type { GameActor, GameEvent } from './GameEvent';
 
 export type Opened = { total: number; success: boolean | null };
@@ -6,6 +7,8 @@ export type ChatLine = {
   seq: number;
   who: string;
   createdAt: string;
+  /** Who wrote it, to give it the colour of its speaker. */
+  by: Author;
 } & (
   | { kind: 'action' | 'speech' | 'ooc'; text: string }
   | { kind: 'narration'; text: string }
@@ -68,14 +71,34 @@ export function toChatLines(
   }
   return events.flatMap((event): ChatLine[] => {
     const { content } = event;
-    const base = { seq: event.seq, who: whoOf(event.actor), createdAt: event.createdAt };
+    const base = {
+      seq: event.seq,
+      who: whoOf(event.actor),
+      createdAt: event.createdAt,
+      by: { actor: event.actor },
+    };
     switch (content.kind) {
       case 'message':
-        return [{ ...base, kind: content.style, text: content.text }];
+        return [
+          {
+            ...base,
+            by: content.tokenId === undefined ? base.by : { ...base.by, tokenId: content.tokenId },
+            kind: content.style,
+            text: content.text,
+          },
+        ];
       case 'narration':
         return [{ ...base, kind: 'narration', text: content.text }];
       case 'speech':
-        return [{ ...base, who: content.name, kind: 'speech', text: content.text }];
+        return [
+          {
+            ...base,
+            by: { ...base.by, tokenId: content.tokenId },
+            who: content.name,
+            kind: 'speech',
+            text: content.text,
+          },
+        ];
       case 'roll': {
         const { rollId, spec, purpose } = content;
         if (!content.sealed) {
