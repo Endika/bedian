@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.143.0](https://github.com/Endika/bedian/compare/v0.142.0...v0.143.0) (2026-12-17)
+
+
+### Features
+
+* **board:** add a wall editor to the table toolbar ([f76e463](https://github.com/Endika/bedian/commit/f76e463dc550cbc1d014ebae7c902326b9af958f))
+* **board:** let the game master edit edges of a live board ([28a271d](https://github.com/Endika/bedian/commit/28a271d7bca7afaa54798bb29fcc261ba1d28be0))
+* **board:** plan table edge edits and carry them to the original map ([35351be](https://github.com/Endika/bedian/commit/35351be61796ca1944efbae4d86223db7498410d))
+
 ## [0.142.0](https://github.com/Endika/bedian/compare/v0.141.0...v0.142.0) (2026-12-17)
 
 
