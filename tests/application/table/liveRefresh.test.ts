@@ -8,9 +8,12 @@ const seats: TableNotice = { kind: 'seats' };
 function setup(matters: (notice: TableNotice) => boolean = () => true, hidden = false) {
   const refresh = vi.fn();
   const cancelled = vi.fn();
+  const started = vi.fn();
+  const asked: TableNotice[] = [];
   const state = { hidden, matters };
   const live = createLiveRefresh({
     startTimer: (run, ms) => {
+      started(ms);
       const timer = setTimeout(run, ms);
       return () => {
         cancelled();
@@ -18,10 +21,13 @@ function setup(matters: (notice: TableNotice) => boolean = () => true, hidden = 
       };
     },
     isHidden: () => state.hidden,
-    matters: (notice) => state.matters(notice),
+    matters: (notice) => {
+      asked.push(notice);
+      return state.matters(notice);
+    },
     refresh,
   });
-  return { live, refresh, cancelled, state };
+  return { live, refresh, cancelled, started, asked, state };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -120,6 +126,40 @@ describe('notices', () => {
     live.notice(seats);
     vi.advanceTimersByTime(GATHER_MS);
     expect(refresh).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('what is judged', () => {
+  test('a burst is judged by the notices heard and nothing else, each burst on its own', () => {
+    const { live, asked } = setup();
+    live.notice(rolls);
+    live.notice(seats);
+    vi.advanceTimersByTime(GATHER_MS);
+    expect(asked).toStrictEqual([rolls, seats, rolls]);
+    asked.length = 0;
+    live.notice(seats);
+    vi.advanceTimersByTime(GATHER_MS);
+    expect(asked).toStrictEqual([seats, seats]);
+  });
+
+  test('what was heard before stopping is not judged again by the next burst', () => {
+    const { live, asked } = setup();
+    live.notice(rolls);
+    live.stop();
+    asked.length = 0;
+    live.notice(seats);
+    vi.advanceTimersByTime(GATHER_MS);
+    expect(asked).toStrictEqual([seats, seats]);
+  });
+
+  test('a notice heard while one is waiting does not start another wait', () => {
+    const { live, started, cancelled } = setup();
+    live.notice(rolls);
+    live.notice(seats);
+    expect(started).toHaveBeenCalledTimes(1);
+    expect(started).toHaveBeenCalledWith(GATHER_MS);
+    live.stop();
+    expect(cancelled).toHaveBeenCalledTimes(1);
   });
 });
 
