@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.141.0](https://github.com/Endika/bedian/compare/v0.140.0...v0.141.0) (2026-12-17)
+
+
+### Features
+
+* **board:** decide which speech bubbles show, where and for how long ([7d174f8](https://github.com/Endika/bedian/commit/7d174f86f6fff936ac51901e9e1b6eb12f345d18))
+* **board:** show speech bubbles over the tokens and a portrait in each chat line ([22c6c78](https://github.com/Endika/bedian/commit/22c6c78261c5f8821f1cf2d19e18e5851a526c3a))
+* **table:** tell every screen at once when the record of the table grows ([18c6357](https://github.com/Endika/bedian/commit/18c6357d7c0e100c8a64aae2710a872120fccbf1))
+
 ## [0.140.0](https://github.com/Endika/bedian/compare/v0.139.0...v0.140.0) (2026-12-17)
 
 
