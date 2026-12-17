@@ -1,12 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import type { Seat } from '../../../../src/application/campaign/CampaignSeats';
 import {
-  isCompanionToken,
   playRound,
   type TableCompanion,
   tableCompanions,
 } from '../../../../src/application/campaign/companionTable/companionRound';
-import type { BoardToken } from '../../../../src/domain/board/BoardToken';
 import { createFakeGm } from '../../../fakes/fakeGm';
 
 type SeatSpec = Partial<Seat> & {
@@ -149,20 +147,5 @@ describe('playRound', () => {
       kind: 'done',
       played: 0,
     });
-  });
-});
-
-describe('isCompanionToken', () => {
-  const token = (characterId: string | null) => ({ characterId }) as BoardToken;
-
-  test('is the token of the character of an AI seat', () => {
-    const seats = [seat({ characterId: 'a' }), seat({ controller: 'player', characterId: 'p' })];
-    expect(isCompanionToken(seats, token('a'))).toBe(true);
-    expect(isCompanionToken(seats, token('p'))).toBe(false);
-    expect(isCompanionToken(seats, token(null))).toBe(false);
-  });
-
-  test("a token with no character is nobody's even beside an AI seat with none", () => {
-    expect(isCompanionToken([seat({ characterId: null })], token(null))).toBe(false);
   });
 });

@@ -668,12 +668,10 @@ Two screens use them (E7.2), only for the game master of a table the AI runs or 
   and an idea for each, drafts them one at a time at the level of the party, and shows the sheet and
   the personality. Nothing is saved until the game master presses «Aceptar» (`add_ai_companion`);
   «Otra idea» drafts the same idea again.
-- At the table, after a person finishes a turn on the game master's screen (a roll or a move of their
-  own piece), each companion plays one turn, in the order of the seats and one after the other; the
-  first failure ends the round, and a turn that arrives during a round is dropped, so they never loop.
-  «Los compañeros actúan solos» (on by default, kept in the browser per table) switches that off, and
-  each companion has a «Que actúe» button. What they say and do is kept in the log of the table in
-  this browser.
+- At the table the companions play with the round (see «The `advance` action»), one each after the game
+  master's answer. The game master can still give the word to one by hand with its «Que actúe» button. What
+  they say and do goes to the record of the table; the chronicle of the panel keeps the turns given by hand
+  in this browser.
 
 ### The `advance` action
 
@@ -711,7 +709,18 @@ there is more work for the AI right now (the round is with the companions, or th
 due for a retry), `wait` when the round waits for a retry time, for a step in somebody's hands or for a
 person (`review`, `person`), and `idle` when it is the players' turn.
 
-The web app does not call it yet: the screen that drives the round comes in the next release.
+The table screen drives the round (`src/ui/table/useTurn.ts`, `src/application/table/turnDriver.ts`). It
+reads `turn_states` (the columns granted to a member, `TURN_COLUMNS`) when the table sends a notice of kind
+`turn`, and every 5 s (30 s with notices live) while the page is on screen. If the AI has work, the screen of
+whoever opened the round, and that of whoever was just answered `next: 'run'`, calls `advance` at once and again
+while it answers `run`; every other screen only watches, and calls after a random 1.5 to 3 s once the work has
+waited 10 s after the lease ran out, after the retry time, or after the round last moved. The lease and the
+database make it one step at a time whoever calls. Opening the table again picks the round up where it is.
+A step that fails as `not_configured` (no model wired, as with `VITE_GM=off`) shows «La IA no está
+disponible aquí» and the screen does not call again. The banner above the chat says whose turn it is; «Reintentar»
+calls `retry_turn` and «He terminado de responder» calls `end_gm_answer` for the round on screen. The web calls the
+function through the same client as every other action, so with `VITE_GM=bridge` it goes to the local bridge. The
+trigger that opens the round from a message ships with this screen (migration `20270601000000_turn_open_on_action`).
 
 ### With a copilot: proposals and the `approve_proposal` action
 

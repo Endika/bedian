@@ -22,7 +22,7 @@ const whoOf = (actor: { kind: string; userId?: string }) =>
 
 const tableEvents = createFakeTableEvents();
 
-function Chat({ newKey }: { newKey: () => string }) {
+function Chat({ newKey, queued }: { newKey: () => string; queued?: boolean }) {
   const log = useGameLog(CAMPAIGN);
   return (
     <ChatPanel
@@ -31,6 +31,7 @@ function Chat({ newKey }: { newKey: () => string }) {
       userId="ana"
       whoOf={whoOf as never}
       newKey={newKey}
+      {...(queued === undefined ? {} : { queued })}
     />
   );
 }
@@ -39,6 +40,7 @@ function setup(
   gameLog?: GameLogGateway,
   keys = [K1, K2, K3],
   secrets: Record<string, { total: number; success: boolean | null }> = {},
+  queued?: boolean,
 ) {
   const fake = createFakeGameLog();
   fake.seat(CAMPAIGN, 'ana');
@@ -60,7 +62,7 @@ function setup(
         } as unknown as Services
       }
     >
-      <Chat newKey={() => next.shift() ?? 'extra'} />
+      <Chat newKey={() => next.shift() ?? 'extra'} {...(queued === undefined ? {} : { queued })} />
     </ServicesProvider>,
   );
   return { fake, view };
@@ -69,6 +71,28 @@ function setup(
 const write = (text: string) =>
   fireEvent.input(screen.getByLabelText('Tu mensaje'), { target: { value: text } });
 const send = () => fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+
+describe('while the round is past the players', () => {
+  const NOTE = 'Se tendrá en cuenta en la próxima respuesta del máster';
+
+  test('says what is written now waits for the next answer of the game master, and still lets it be sent', async () => {
+    setup(undefined, [K1], {}, true);
+    expect(screen.getByText(NOTE)).toBeTruthy();
+    write('Abro la puerta');
+    send();
+    expect(await screen.findByText(/Abro la puerta/)).toBeTruthy();
+  });
+
+  test('says nothing while it is the turn of the players', () => {
+    setup(undefined, [K1], {}, false);
+    expect(screen.queryByText(NOTE)).toBeNull();
+  });
+
+  test('says nothing by default', () => {
+    setup();
+    expect(screen.queryByText(NOTE)).toBeNull();
+  });
+});
 
 describe('the chat', () => {
   test('says so when nobody has spoken, in a log that announces what is added', async () => {

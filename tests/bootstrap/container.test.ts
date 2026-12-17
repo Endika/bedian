@@ -372,17 +372,20 @@ test('a game master and a writer given by the caller replace the function ones, 
     ok: false,
     error: 'unknown',
   });
+  // the round of the table is pushed on through it too, so the bridge answers `advance`
+  expect(await services.turn.advance('c')).toStrictEqual({ ok: false, error: 'unknown' });
   expect(seen).toHaveLength(1);
   expect(await seen[0]?.()).toBeNull();
 });
 
 test('without the variables there is no game master or writer of the caller either', async () => {
-  const { gm, writer, companions, copilot } = createServices({}, ORIGIN, () => {
+  const { gm, writer, companions, copilot, turn } = createServices({}, ORIGIN, () => {
     throw new Error('must not be built');
   });
   expect(await gm.takeTurn({} as never)).toStrictEqual({ ok: false, error: 'not_configured' });
   expect(await writer.draft({} as never)).toStrictEqual({ ok: false, error: 'not_configured' });
   expect(await copilot.pending('c')).toStrictEqual({ ok: false, error: 'network' });
+  expect(await turn.advance('c')).toStrictEqual({ ok: false, error: 'network' });
   expect(await writer.draftMap({} as never)).toStrictEqual({ ok: false, error: 'not_configured' });
   expect(await companions.draft({} as never)).toStrictEqual({ ok: false, error: 'not_configured' });
   expect(await companions.save('c', {} as never)).toStrictEqual({ ok: false, error: 'network' });

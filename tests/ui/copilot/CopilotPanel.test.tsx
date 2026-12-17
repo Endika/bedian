@@ -5,6 +5,7 @@ import type { Services } from '../../../src/application/services';
 import { CopilotPanel } from '../../../src/ui/copilot/CopilotPanel';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { createFakeCopilot } from '../../fakes/fakeCopilot';
+import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 
 afterEach(cleanup);
 
@@ -21,15 +22,16 @@ const summary = (active: boolean) => ({
 
 function setup(active = true) {
   const copilot = createFakeCopilot();
+  const tableEvents = createFakeTableEvents();
   const board = {
     listBoards: async () => ({ ok: true as const, value: [summary(active)] }),
   } as unknown as BoardGateway;
   const view = render(
-    <ServicesProvider services={{ copilot, board } as unknown as Services}>
+    <ServicesProvider services={{ copilot, board, tableEvents } as unknown as Services}>
       <CopilotPanel campaignId={CAMPAIGN} />
     </ServicesProvider>,
   );
-  return { copilot, view };
+  return { copilot, tableEvents, view };
 }
 
 const ask = async () => {
@@ -99,8 +101,9 @@ describe('asking for a proposal', () => {
     const board = {
       listBoards: async () => ({ ok: false as const, error: 'network' as const }),
     } as unknown as BoardGateway;
+    const tableEvents = createFakeTableEvents();
     render(
-      <ServicesProvider services={{ copilot, board } as unknown as Services}>
+      <ServicesProvider services={{ copilot, board, tableEvents } as unknown as Services}>
         <CopilotPanel campaignId={CAMPAIGN} />
       </ServicesProvider>,
     );
@@ -164,12 +167,36 @@ describe('asking for a proposal', () => {
     const copilot = createFakeCopilot();
     await copilot.ask({ campaignId: CAMPAIGN, boardId: BOARD });
     render(
-      <ServicesProvider services={{ copilot, board: {} } as unknown as Services}>
+      <ServicesProvider
+        services={
+          { copilot, board: {}, tableEvents: createFakeTableEvents() } as unknown as Services
+        }
+      >
         <CopilotPanel campaignId={CAMPAIGN} />
       </ServicesProvider>,
     );
     expect(await screen.findByRole('heading', { name: 'Propuesta pendiente' })).toBeTruthy();
     expect(document.activeElement?.tagName).toBe('BODY');
+  });
+});
+
+describe('the round of the table', () => {
+  test('a notice of the turn brings the proposal the AI has just made', async () => {
+    const { copilot, tableEvents } = setup();
+    await waitFor(() => expect(tableEvents.watching(CAMPAIGN)).toBe(1));
+    expect(screen.queryByRole('heading', { name: 'Propuesta pendiente' })).toBeNull();
+    await copilot.ask({ campaignId: CAMPAIGN, boardId: BOARD });
+    tableEvents.emit(CAMPAIGN, { kind: 'turn' });
+    expect(await screen.findByRole('heading', { name: 'Propuesta pendiente' })).toBeTruthy();
+  });
+
+  test('a notice of something else does not ask again', async () => {
+    const { copilot, tableEvents } = setup();
+    await waitFor(() => expect(tableEvents.watching(CAMPAIGN)).toBe(1));
+    const before = copilot.calls.length;
+    tableEvents.emit(CAMPAIGN, { kind: 'seats' });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(copilot.calls).toHaveLength(before);
   });
 });
 

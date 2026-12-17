@@ -16,6 +16,7 @@ import {
   createUnconfiguredMaps,
   createUnconfiguredSeats,
   createUnconfiguredTableEvents,
+  createUnconfiguredTurn,
   createUnconfiguredWriter,
 } from '../../src/infrastructure/unconfigured';
 
@@ -205,4 +206,13 @@ test('the table events adapter hears nothing and has nothing to stop', () => {
     throw new Error('heard');
   });
   expect(stop()).toBeUndefined();
+});
+
+test('the turn adapter answers network to everything', async () => {
+  const turn = createUnconfiguredTurn();
+  const network = { ok: false, error: 'network' };
+  expect(await turn.read('c')).toStrictEqual(network);
+  expect(await turn.advance('c')).toStrictEqual(network);
+  expect(await turn.endGmAnswer('c', 1)).toStrictEqual(network);
+  expect(await turn.retry('c')).toStrictEqual(network);
 });
