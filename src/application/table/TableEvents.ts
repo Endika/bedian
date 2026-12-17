@@ -9,7 +9,9 @@ export type TableNotice =
   | { kind: 'boards' }
   | { kind: 'rolls' }
   | { kind: 'seats' }
-  | { kind: 'narrations' };
+  | { kind: 'narrations' }
+  /** A line was added to the record of the table: chat, speech. */
+  | { kind: 'events' };
 
 /** Whether notices are reaching this screen: they stop when the connection is lost, and nothing says what was missed meanwhile. */
 export type TableLink = 'live' | 'down';

@@ -1,5 +1,5 @@
 begin;
-select plan(48);
+select plan(50);
 
 -- Realtime sends the whole row of a published table to whoever may read it, so only a slim table of
 -- notices is published: no map, no text, no secret ever travels through it.
@@ -44,14 +44,14 @@ select is(
 select is(
   (select count(*)::int from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname like 'table\_notice%'),
-  8,
-  'a function writes the notices and seven triggers call it'
+  9,
+  'a function writes the notices and eight triggers call it'
 );
 select is(
   (select count(*)::int from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname like 'table\_notice%'
       and p.prosecdef and p.proconfig = array['search_path=""']),
-  8,
+  9,
   'all of them run as the owner with an empty search path'
 );
 select is(
@@ -63,8 +63,8 @@ select is(
 );
 select is(
   (select count(*)::int from pg_trigger where tgname like 'table\_notice%' and not tgisinternal),
-  7,
-  'seven triggers keep the notices'
+  8,
+  'eight triggers keep the notices'
 );
 select is(
   (select count(*)::int from pg_publication_tables
@@ -95,7 +95,8 @@ create function pg_temp.next_transaction() returns void language sql as $$
   select set_config('bedian.noticed.' || key, '', true) from (values
     ('board_0a000000000000000000000000000001'), ('board_0a000000000000000000000000000002'),
     ('boards_a0000000000000000000000000000001'), ('rolls_a0000000000000000000000000000001'),
-    ('seats_a0000000000000000000000000000001'), ('narrations_a0000000000000000000000000000001')
+    ('seats_a0000000000000000000000000000001'), ('narrations_a0000000000000000000000000000001'),
+    ('events_a0000000000000000000000000000001')
   ) as keys (key)
 $$;
 create function pg_temp.board_version(p_board uuid) returns bigint language sql as $$
@@ -205,9 +206,18 @@ insert into public.table_narrations (campaign_id, blocks, edited) values
   ('a0000000-0000-0000-0000-000000000001', '[{"kind":"narration","text":"Llueve."}]', false);
 select is(pg_temp.notice('narrations'), 1::bigint, 'a narration is a notice');
 
+select pg_temp.next_transaction();
+select public.append_game_event('a0000000-0000-0000-0000-000000000001', 'person', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', null,
+  'message', 'all', null, '{"style":"speech","text":"Hola"}', null);
+select is(pg_temp.notice('events'), 1::bigint, 'a new line of the record is a notice');
+select pg_temp.next_transaction();
+select public.append_game_event('a0000000-0000-0000-0000-000000000001', 'person', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', null,
+  'message', 'gm', null, '{"style":"ooc","text":"Solo el máster"}', null);
+select is(pg_temp.notice('events'), 2::bigint, 'and so is one only the gm may read, which says nothing of what it holds');
+
 select is(
   (select count(*)::int from public.table_notices where campaign_id = 'a0000000-0000-0000-0000-000000000001'),
-  6,
+  7,
   'one row for each thing that can change, however many changes there were'
 );
 select ok(
@@ -220,7 +230,7 @@ set local request.jwt.claims = '{"sub":"dddddddd-dddd-dddd-dddd-dddddddddddd","r
 select is((select count(*)::int from public.table_notices), 0, 'a person outside the table hears nothing');
 
 set local request.jwt.claims = '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}';
-select is((select count(*)::int from public.table_notices where kind <> 'board'), 4, 'a player hears the list, the seats, the rolls and the narrations');
+select is((select count(*)::int from public.table_notices where kind <> 'board'), 5, 'a player hears the list, the seats, the rolls, the narrations and the record');
 select results_eq(
   $$ select subject from public.table_notices where kind = 'board' $$,
   $$ values ('0a000000-0000-0000-0000-000000000001'::uuid) $$,
@@ -236,7 +246,7 @@ select throws_ok(
 
 set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}';
 select is((select count(*)::int from public.table_notices where kind = 'board'), 2, 'the gm hears of every board');
-select is((select count(*)::int from public.table_notices), 6, 'and of everything else');
+select is((select count(*)::int from public.table_notices), 7, 'and of everything else');
 select throws_ok(
   $$ delete from public.table_notices $$, '42501', null, 'the gm cannot delete them either'
 );
@@ -252,7 +262,7 @@ select is(
 select is(pg_temp.notice('boards'), 2::bigint, 'and the list of boards changes');
 select is(
   (select count(*)::int from public.table_notices where campaign_id = 'a0000000-0000-0000-0000-000000000001'),
-  5,
+  6,
   'so there are no notices of boards that are gone'
 );
 
@@ -262,7 +272,7 @@ select lives_ok(
   'the active board can be deleted'
 );
 select is(
-  (select count(*)::int from public.table_notices where kind = 'board'), 0, 'with its notice'
+  (select count(*)::int from public.table_notices where kind = 'board' and campaign_id = 'a0000000-0000-0000-0000-000000000001'), 0, 'with its notice'
 );
 
 select lives_ok(

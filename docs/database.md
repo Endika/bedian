@@ -173,6 +173,9 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
 - A member reads what is for everyone, what they wrote, what is addressed to them and, if they run the
   table, what is for the gms. `public.export_game_events()` gives the caller their own and the ones
   addressed to them for the export of their data.
+- Each new event is a notice (`table_notices`, kind `events`, trigger `table_notice_events`): it says that
+  the record grew and nothing of what it holds, so every screen reads the new lines at once and the
+  speech bubbles over the tokens come with them.
 - Rolls, `table_narrations` and the companions' chronicle are not migrated: they keep being read from
   their own tables, and only new events land here.
 
