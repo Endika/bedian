@@ -50,7 +50,7 @@ export const PLACING_CANCELLED_MESSAGE = 'Has dejado de colocar la ficha.';
 
 /** What the keyboard does at the table for the game master, who may pick any token. */
 export const GM_KEYBOARD_HELP =
-  'Con el teclado: Intro elige una ficha y, otra vez, pasa a la siguiente (con Mayús, a la anterior), las flechas la mueven una casilla, M abre su menú, P abre o cierra la puerta de al lado (o descubre una secreta), y Escape suelta la ficha. Para varias fichas: S suma o quita al grupo la ficha elegida, y con el ratón Mayús y clic o Mayús y un recuadro; Ctrl y C copia el grupo, Ctrl y X lo corta y Ctrl y V lo pega: las flechas mueven las fichas pegadas, Intro las pega y Escape lo deja; Escape también suelta el grupo.';
+  'Con el teclado: Intro elige una ficha y, otra vez, pasa a la siguiente (con Mayús, a la anterior), las flechas la mueven una casilla, M abre su menú, P abre o cierra la puerta de al lado (o descubre una secreta), y Escape suelta la ficha. Para varias fichas: S suma o quita al grupo la ficha elegida, y con el ratón Mayús y clic o Mayús y un recuadro; Ctrl y C copia el grupo, Ctrl y X lo corta y Ctrl y V lo pega: las flechas mueven las fichas pegadas, Intro las pega y Escape lo deja; Escape también suelta el grupo. Con el pincel de niebla: las flechas mueven el cursor, Espacio marca casillas, Intro las aplica y Escape las quita y, después, sale.';
 
 export const undoneMessage = (label: string): string =>
   `Movimiento deshecho: ${label} vuelve a su casilla.`;
@@ -124,3 +124,38 @@ export const cutDoneMessage = (count: number): string =>
 
 export const cutFailedMessage = (removed: number, total: number, reason: string): string =>
   `No se han podido quitar todas del tablero de origen (${removed} de ${total}): quita las que sobran a mano. ${reason}`;
+
+export const FOG_LABELS = { cover: 'Tapar', reveal: 'Revelar' } as const;
+
+export const FOG_HINT =
+  'Tapar devuelve las casillas a sin explorar para el grupo. Revelar se las enseña como ya exploradas, sin enemigos ni trampas. Lo que una ficha del grupo ve ahora se sigue viendo aunque lo tapes.';
+
+export const FOG_ON_MESSAGE =
+  'Pincel de niebla: arrastra por el tablero, o mueve el cursor con las flechas, Espacio marca casillas, Intro aplica y Escape sale.';
+export const FOG_OFF_MESSAGE = 'Pincel de niebla apagado.';
+export const FOG_NONE_MESSAGE =
+  'Este tablero no tiene niebla: no hay nada que tapar ni que revelar.';
+export const FOG_NOTHING_MARKED_MESSAGE =
+  'No hay casillas marcadas: pinta sobre el tablero o marca alguna con Espacio.';
+export const FOG_CLEARED_MESSAGE = 'Marcas quitadas.';
+export const FOG_OUTDATED_MESSAGE =
+  'La mesa aún no sabe pintar niebla: recarga la página dentro de unos minutos.';
+export const FOG_PARTIAL_MESSAGE = 'Solo se ha aplicado una parte de la niebla: repite el trazo.';
+
+const casillas = (count: number): string => (count === 1 ? '1 casilla' : `${count} casillas`);
+
+export const fogMarkedMessage = (count: number): string =>
+  `${casillas(count)} ${count === 1 ? 'marcada' : 'marcadas'}. Intro las aplica.`;
+
+export const fogDoneMessage = (mode: 'cover' | 'reveal', count: number): string =>
+  mode === 'cover'
+    ? `${count === 1 ? 'Tapada' : 'Tapadas'} ${casillas(count)} para el grupo.`
+    : `${count === 1 ? 'Revelada' : 'Reveladas'} ${casillas(count)} al grupo.`;
+
+export const fogModeMessage = (mode: 'cover' | 'reveal'): string =>
+  mode === 'cover'
+    ? 'Tapar: las casillas vuelven a ser desconocidas.'
+    : 'Revelar: las casillas pasan a explorarse.';
+
+export const fogCursorMessage = (cell: { x: number; y: number }): string =>
+  `Columna ${cell.x + 1}, fila ${cell.y + 1}.`;

@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { cellOfPoint, cellUnder } from '../../../../src/application/board/table/cellAt';
+import {
+  cellAtCenter,
+  cellOfPoint,
+  cellUnder,
+} from '../../../../src/application/board/table/cellAt';
 
 describe('the cell under a point of the map', () => {
   test('is the whole cell it falls in, edges to the cell after', () => {
@@ -27,5 +31,25 @@ describe('the cell under a point of the screen', () => {
 
   test('may be off the map', () => {
     expect(cellUnder(view, { x: 0, y: 0 }, { x: 0, y: 0 })).toStrictEqual({ x: -1, y: -1 });
+  });
+});
+
+describe('the cell in the middle of the screen', () => {
+  const screen = { width: 800, height: 600 };
+  const map = { width: 20, height: 15 };
+
+  test('is the cell under the middle point', () => {
+    expect(cellAtCenter({ cellPx: 40, x: 0, y: 0 }, screen, map)).toStrictEqual({ x: 10, y: 7 });
+    expect(cellAtCenter({ cellPx: 40, x: -80, y: -40 }, screen, map)).toStrictEqual({
+      x: 12,
+      y: 8,
+    });
+  });
+
+  test('is the nearest cell of the map when the middle lies off it, on every side', () => {
+    expect(cellAtCenter({ cellPx: 40, x: 2000, y: 0 }, screen, map).x).toBe(0);
+    expect(cellAtCenter({ cellPx: 40, x: 0, y: 2000 }, screen, map).y).toBe(0);
+    expect(cellAtCenter({ cellPx: 40, x: -2000, y: 0 }, screen, map).x).toBe(19);
+    expect(cellAtCenter({ cellPx: 40, x: 0, y: -2000 }, screen, map).y).toBe(14);
   });
 });

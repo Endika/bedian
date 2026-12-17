@@ -23,6 +23,7 @@ const none = {
   chosen: [],
   marquee: null,
   landing: [],
+  fog: { mode: 'cover' as const, marked: [], under: [] },
 };
 
 const show = (over: Partial<Parameters<typeof PieceOverlay>[0]> = {}) =>
@@ -37,6 +38,38 @@ const carryOf = (plan: Carry['plan'], size = 1): Carry => ({
   grip: { x: 0, y: 0 },
   goal: { x: 3, y: 2 },
   plan,
+});
+
+describe('the fog brush over the map', () => {
+  const rects = (svg: SVGElement, selector: string) =>
+    [...svg.querySelectorAll(selector)].map((rect) =>
+      attrs(rect, ['x', 'y', 'width', 'height', 'data-mode']),
+    );
+
+  test('boxes the marked cells and the cells under the brush, each in the mode of the brush', () => {
+    const svg = show({
+      fog: {
+        mode: 'reveal',
+        marked: [{ x: 1, y: 2 }],
+        under: [
+          { x: 3, y: 0 },
+          { x: 4, y: 0 },
+        ],
+      },
+    });
+    expect(rects(svg, '.piece-fog-marked')).toStrictEqual([
+      { x: '50', y: '100', width: '40', height: '40', 'data-mode': 'reveal' },
+    ]);
+    expect(rects(svg, '.piece-fog-under')).toStrictEqual([
+      { x: '130', y: '20', width: '40', height: '40', 'data-mode': 'reveal' },
+      { x: '170', y: '20', width: '40', height: '40', 'data-mode': 'reveal' },
+    ]);
+  });
+
+  test('says cover when it covers', () => {
+    const svg = show({ fog: { mode: 'cover', marked: [{ x: 0, y: 0 }], under: [] } });
+    expect(svg.querySelector('.piece-fog-marked')?.getAttribute('data-mode')).toBe('cover');
+  });
 });
 
 describe('what is drawn over the map', () => {
