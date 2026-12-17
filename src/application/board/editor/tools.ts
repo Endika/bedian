@@ -125,6 +125,7 @@ export const TOOL_LABELS: Readonly<Record<ToolId, string>> = {
   ambience: 'Ambiente',
 };
 
+/** The tools of the rail, in the order they are laid out and listed in the help. */
 export const TOOL_ORDER: readonly ToolId[] = [
   'select',
   'wall',
@@ -135,9 +136,17 @@ export const TOOL_ORDER: readonly ToolId[] = [
   'terrain',
   'floor',
   'zone',
+  'ambience',
   'light',
   'token',
-  'ambience',
+];
+
+/** The rail splits its tools by what they do: choose, trace edges, paint cells, put things. */
+export const TOOL_GROUPS: readonly { label: string; tools: readonly ToolId[] }[] = [
+  { label: 'Elegir', tools: ['select'] },
+  { label: 'Trazar', tools: ['wall', 'door', 'window', 'secretDoor', 'eraser'] },
+  { label: 'Pintar', tools: ['terrain', 'floor', 'zone', 'ambience'] },
+  { label: 'Poner', tools: ['light', 'token'] },
 ];
 
 export const DOOR_STATE_LABELS: Readonly<Record<DoorState, string>> = {

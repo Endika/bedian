@@ -2,8 +2,8 @@ import { TOOL_KEYS } from '../../../application/board/editor/keyboard';
 import {
   DOOR_STATE_LABELS,
   TERRAIN_LABELS,
+  TOOL_GROUPS,
   TOOL_LABELS,
-  TOOL_ORDER,
   type ToolId,
   type ToolSettings,
 } from '../../../application/board/editor/tools';
@@ -83,29 +83,35 @@ export function ToolPalette({ settings, activeZone, onChange, onNewZone }: Props
     <>
       <fieldset class="map-rail">
         <legend class="visually-hidden">Herramientas</legend>
-        {TOOL_ORDER.map((id) => (
-          <button
-            key={id}
-            type="button"
-            class="rail-tool"
-            aria-label={TOOL_LABELS[id]}
-            aria-pressed={tool === id}
-            aria-keyshortcuts={KEY_OF[id]}
-            aria-describedby={tool === id ? TOOL_HINT_ID : undefined}
-            data-tip={`${TOOL_LABELS[id]} · ${KEY_OF[id]}`}
-            data-hint={TOOL_HINTS[id]}
-            onClick={() => onChange({ ...settings, tool: id })}
-          >
-            <EditorIcon name={id} />
-          </button>
+        {TOOL_GROUPS.map(({ label, tools }) => (
+          <fieldset key={label} class="rail-group">
+            <legend class="rail-heading">{label}</legend>
+            <div class="rail-items">
+              {tools.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  class="rail-tool"
+                  aria-label={TOOL_LABELS[id]}
+                  aria-pressed={tool === id}
+                  aria-keyshortcuts={KEY_OF[id]}
+                  aria-describedby={tool === id ? TOOL_HINT_ID : undefined}
+                  data-tip={`${TOOL_LABELS[id]} · ${KEY_OF[id]}`}
+                  data-hint={TOOL_HINTS[id]}
+                  onClick={() => onChange({ ...settings, tool: id })}
+                >
+                  <EditorIcon name={id} />
+                  <span class="rail-label" aria-hidden="true">
+                    {TOOL_LABELS[id]}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
         ))}
       </fieldset>
       {WITH_OPTIONS.has(tool) ? (
-        <section
-          class="map-options"
-          aria-label={`Opciones de ${TOOL_LABELS[tool].toLowerCase()}`}
-          style={{ '--tool-row': TOOL_ORDER.indexOf(tool) }}
-        >
+        <section class="map-options" aria-label={`Opciones de ${TOOL_LABELS[tool].toLowerCase()}`}>
           <p class="map-options-title">{TOOL_LABELS[tool]}</p>
           {isDoor ? (
             <fieldset class="tool-group">

@@ -21,6 +21,7 @@ import {
   paintTerrainWith,
   placementMessage,
   removeSelection,
+  TOOL_GROUPS,
   TOOL_LABELS,
   TOOL_ORDER,
   type ToolSettings,
@@ -30,6 +31,14 @@ import { NO_EDGE } from '../../../../src/domain/board/edges';
 describe('tools', () => {
   test('every tool has a label and a place in the palette', () => {
     expect([...TOOL_ORDER].sort()).toEqual(Object.keys(TOOL_LABELS).sort());
+  });
+
+  test('the groups of the rail hold every tool once, in the order of the palette', () => {
+    expect(TOOL_GROUPS.map(({ label }) => label)).toEqual(['Elegir', 'Trazar', 'Pintar', 'Poner']);
+    expect(TOOL_GROUPS.flatMap(({ tools }) => tools)).toEqual(TOOL_ORDER);
+    expect(
+      TOOL_GROUPS.find(({ label }) => label === 'Trazar')?.tools.every((tool) => isEdgeTool(tool)),
+    ).toBe(true);
   });
 
   test('edge tools lay their edge; the door ones take the door state', () => {
@@ -50,9 +59,9 @@ describe('tools', () => {
       'terrain',
       'floor',
       'zone',
+      'ambience',
       'light',
       'token',
-      'ambience',
     ]);
     expect(TOOL_ORDER.filter(isEntityTool)).toEqual(['select', 'zone', 'light', 'token']);
   });
