@@ -150,6 +150,11 @@ describe('bringing the party', () => {
     ]);
     expect(board.remove.mock.calls.map((call) => asks(call).tokenId)).toStrictEqual(['p1', 'p2']);
     expect(board.remove.mock.calls.every((call) => asks(call).boardId === FROM)).toBe(true);
+    expect(board.viewAs.mock.calls.map((call) => asks(call))).toStrictEqual([
+      { boardId: FROM, viewer: 'gm' },
+      { boardId: TO, viewer: 'gm' },
+      { boardId: FROM, viewer: 'gm' },
+    ]);
   });
 
   test('keeps the formation of the group, around the centre of the map', async () => {
