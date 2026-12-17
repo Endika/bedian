@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.151.0](https://github.com/Endika/bedian/compare/v0.150.0...v0.151.0) (2026-12-17)
+
+
+### Features
+
+* **board:** draw diagonal walls and apply them to movement, sight and light ([a5dfb3f](https://github.com/Endika/bedian/commit/a5dfb3fc7071fcb0991a013afc6919197678093e))
+* **maps:** hide diagonal walls with the others over a picture ([044839a](https://github.com/Endika/bedian/commit/044839ae3b7f90997d05faa13558f83f92f99534))
+
 ## [0.150.0](https://github.com/Endika/bedian/compare/v0.149.0...v0.150.0) (2026-12-17)
 
 
