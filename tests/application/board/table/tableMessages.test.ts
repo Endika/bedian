@@ -9,6 +9,9 @@ import {
   cutMessage,
   doorMessage,
   droppedMessage,
+  edgesDoneMessage,
+  edgesMarkedMessage,
+  edgesUndoneMessage,
   FOG_CLEARED_MESSAGE,
   FOG_HINT,
   FOG_LABELS,
@@ -98,7 +101,7 @@ describe('what the game master hears of the keyboard', () => {
 
   test('has its own help and its own words for no token', () => {
     expect(GM_KEYBOARD_HELP).toBe(
-      'Con el teclado: Intro elige una ficha y, otra vez, pasa a la siguiente (con Mayús, a la anterior), las flechas la mueven una casilla, M abre su menú, P abre o cierra la puerta de al lado (o descubre una secreta), y Escape suelta la ficha. Para varias fichas: S suma o quita al grupo la ficha elegida, y con el ratón Mayús y clic o Mayús y un recuadro; Ctrl y C copia el grupo, Ctrl y X lo corta y Ctrl y V lo pega: las flechas mueven las fichas pegadas, Intro las pega y Escape lo deja; Escape también suelta el grupo. Con el pincel de niebla: las flechas mueven el cursor, Espacio marca casillas, Intro las aplica y Escape las quita y, después, sale.',
+      'Con el teclado: Intro elige una ficha y, otra vez, pasa a la siguiente (con Mayús, a la anterior), las flechas la mueven una casilla, M abre su menú, P abre o cierra la puerta de al lado (o descubre una secreta), y Escape suelta la ficha. Para varias fichas: S suma o quita al grupo la ficha elegida, y con el ratón Mayús y clic o Mayús y un recuadro; Ctrl y C copia el grupo, Ctrl y X lo corta y Ctrl y V lo pega: las flechas mueven las fichas pegadas, Intro las pega y Escape lo deja; Escape también suelta el grupo. Con el pincel de niebla: las flechas mueven el cursor, Espacio marca casillas, Intro las aplica y Escape las quita y, después, sale. Con el editor de paredes: las flechas mueven el cursor, Mayús y flecha marca un lado de su casilla, Intro lo aplica y Escape quita las marcas y, después, sale.',
     );
     expect(NO_TOKEN_TO_PICK_MESSAGE).toBe('No hay ninguna ficha a la vista en este tablero.');
     expect(PICK_FIRST_MESSAGE).toBe(
@@ -229,5 +232,16 @@ describe('what the table says of groups of tokens', () => {
     expect(activatedMessage('La cripta')).toBe(
       'El grupo juega ahora en «La cripta»: lo verá en cuanto se refresque la mesa.',
     );
+  });
+});
+
+describe('what the table says of the wall editor', () => {
+  test('counts the edges marked, done and undone, in the singular and the plural', () => {
+    expect(edgesMarkedMessage(1)).toBe('1 tramo marcado. Intro los aplica.');
+    expect(edgesMarkedMessage(3)).toBe('3 tramos marcados. Intro los aplica.');
+    expect(edgesDoneMessage(1)).toBe('Cambiado 1 tramo del tablero.');
+    expect(edgesDoneMessage(4)).toBe('Cambiados 4 tramos del tablero.');
+    expect(edgesUndoneMessage(1)).toBe('Deshecho 1 tramo del tablero.');
+    expect(edgesUndoneMessage(2)).toBe('Deshechos 2 tramos del tablero.');
   });
 });

@@ -4,11 +4,17 @@ import { moveError } from '../../../domain/board/MoveError';
 import type { DistanceUnit } from '../../../domain/campaign/distanceUnit';
 import type { BoardGateway, FogMode, RemoveTokenRequest } from '../BoardGateway';
 import { boardFailureMessage } from '../boardMessages';
+import { backwardOf, type EdgeStep, forwardOf } from './edgeEditing';
 import { type NearDoor, toggleAction } from './nearDoors';
 import { type NewPiece, placeRequest } from './pieces';
 import type { MovePlan } from './planMove';
 import {
   doorMessage,
+  EDGES_NOTHING_MESSAGE,
+  EDGES_OFF_MAP_MESSAGE,
+  EDGES_UNSUPPORTED_MESSAGE,
+  edgesDoneMessage,
+  edgesUndoneMessage,
   FOG_OUTDATED_MESSAGE,
   FOG_PARTIAL_MESSAGE,
   fogDoneMessage,
@@ -203,4 +209,37 @@ export async function sendFog(
     applied += batch.length;
   }
   return { message: fogDoneMessage(mode, applied), reload: true, version: current };
+}
+
+const EDGES_FAILURES: Readonly<Record<string, string>> = {
+  not_found: EDGES_UNSUPPORTED_MESSAGE,
+  out_of_bounds: EDGES_OFF_MAP_MESSAGE,
+};
+
+/**
+ * Sends a batch of edges, judged against `version`, or its inverse to undo it, and says how it went. An
+ * undo refused for a version says that the batch can no longer be undone, as an undone move does.
+ */
+export async function sendEdges(
+  gateway: BoardGateway,
+  boardId: string,
+  version: number,
+  steps: readonly EdgeStep[],
+  direction: 'make' | 'undo',
+): Promise<Outcome> {
+  const changes = direction === 'make' ? forwardOf(steps) : backwardOf(steps);
+  const reply = await gateway.edges({ boardId, version, changes });
+  if (reply.ok) {
+    const { changed, version: next } = reply.value;
+    if (changed === 0) return { message: EDGES_NOTHING_MESSAGE, reload: false, version: next };
+    const message = direction === 'make' ? edgesDoneMessage(changed) : edgesUndoneMessage(changed);
+    return { message, reload: true, version: next };
+  }
+  const stale = direction === 'undo' && reply.error === 'stale_version';
+  return {
+    message: stale
+      ? UNDO_STALE_MESSAGE
+      : (EDGES_FAILURES[reply.error] ?? boardFailureMessage(reply)),
+    reload: OUT_OF_DATE.has(reply.error),
+  };
 }
