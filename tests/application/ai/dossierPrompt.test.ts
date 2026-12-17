@@ -143,7 +143,7 @@ describe('buildDossierPrompt', () => {
   test('respects the table: its settings, with the lines and the veils quoted, are in the prompt', () => {
     const settings = { ...DEFAULT_TABLE_SETTINGS, lines: ['arañas'], veils: ['sangre'] };
     const { user } = buildDossierPrompt({ ...INPUT, tableSettings: settings });
-    expect(user.startsWith(renderTableSettings(settings, { withReplyLength: false }))).toBe(true);
+    expect(user.startsWith(renderTableSettings(settings))).toBe(true);
     expect(user).toContain('- "arañas"');
     expect(user).toContain('- "sangre"');
   });

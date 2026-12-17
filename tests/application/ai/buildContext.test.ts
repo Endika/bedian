@@ -5,6 +5,7 @@ import {
   DOSSIER_UNREADABLE,
   renderDossier,
   renderParty,
+  renderReplyLength,
   renderRules,
   renderScene,
   renderSummaries,
@@ -37,7 +38,7 @@ describe('the order of the blocks', () => {
     const input = baseInput();
     expect(buildContext(input, HUGE).map((b) => b.content)).toStrictEqual([
       GM_INSTRUCTIONS,
-      renderTableSettings(input.table, { withReplyLength: true }),
+      `${renderTableSettings(input.table)}\n${renderReplyLength(input.table.replyLength)}`,
       renderRules(full),
       renderDossier(input.dossier as Dossier),
       renderParty(input.party, full, input.table.distanceUnit),
@@ -176,7 +177,7 @@ describe('the budget', () => {
     const blocks = buildContext(input(), { turns: 0, summaries: 0, total: 0 });
     expect(blocks.map((b) => b.content)).toStrictEqual([
       GM_INSTRUCTIONS,
-      renderTableSettings(input().table, { withReplyLength: true }),
+      `${renderTableSettings(input().table)}\n${renderReplyLength(input().table.replyLength)}`,
       renderRules(full),
       renderDossier(input().dossier as Dossier),
       renderParty(input().party, full, 'm'),
