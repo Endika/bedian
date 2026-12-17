@@ -1,10 +1,17 @@
 begin;
-select plan(47);
+select plan(48);
 
 -- Realtime sends the whole row of a published table to whoever may read it, so only a slim table of
 -- notices is published: no map, no text, no secret ever travels through it.
 
--- The notice of a board waits for the end of the transaction; here every one is asked for at once.
+-- The notice of a board waits for the end of the transaction, so it goes out once with the final version.
+select ok(
+  (select tgdeferrable and tginitdeferred from pg_trigger
+    where tgname = 'table_notice_board' and tgrelid = 'public.boards'::regclass),
+  'the notice of a board is written at commit'
+);
+
+-- Here every notice is asked for at once.
 set constraints all immediate;
 
 select is(

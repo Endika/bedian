@@ -892,6 +892,32 @@ describe('the log of the table', () => {
     expect(document.querySelectorAll('.roll-card')).toHaveLength(0);
     releaseRoll();
   });
+
+  test('a list thrown away because a die went up is asked for again once it lands', async () => {
+    reduceMotion();
+    const { auth, campaigns, dice, diceStore } = await seat();
+    const real = diceStore.as(USER);
+    let releaseList: () => void = () => {};
+    const heldList = new Promise<void>((resolve) => (releaseList = resolve));
+    let asked = 0;
+    const slow: DiceGateway = {
+      ...dice,
+      listTable: async (campaign) => {
+        asked += 1;
+        const listed = await real.listTable(campaign);
+        if (asked === 3) await heldList;
+        return listed;
+      },
+    };
+    renderApp('/bedian/mesa', { auth, campaigns, dice: slow });
+    await screen.findByRole('link', { name: 'Ajustes de la mesa' });
+    await waitFor(() => expect(asked).toBe(2));
+    document.dispatchEvent(new Event('visibilitychange'));
+    await waitFor(() => expect(asked).toBe(3));
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar un d6' }));
+    releaseList();
+    await waitFor(() => expect(asked).toBe(4));
+  });
 });
 
 describe('the chat', () => {
