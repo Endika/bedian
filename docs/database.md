@@ -220,7 +220,7 @@ companion acts once in the order of its seat, and the table is back with the pla
   `retry_turn(campaign)` (any member) reopens a round that failed.
 - `approve_gm_proposal` and `discard_gm_proposal` take the lock of the record first and move the round
   when it waits for that very proposal (`proposal_id`, `gm`, `review`): an approval hands it to the
-  companions, answered up to the last event, and a discard leaves the answer to the game master in
+  companions, answered up to what the proposal covered, and a discard leaves the answer to the game master in
   person (`person`). With no row of turns, or a round on another proposal or step, no turn changes
   and no row is made. Approving also appends to the record, as the gm who approves (a `person` actor,
   visibility `all`), one `narration` event (`{text}`) for each narration block that stays and one `speech`
