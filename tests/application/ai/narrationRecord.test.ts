@@ -43,6 +43,16 @@ describe('the narrations the record does not tell yet', () => {
     expect(notInRecord([A], [event('2027-05-31T10:00:00.124+00:00')])).toStrictEqual([A]);
   });
 
+  test('drops the one that a speech of a person made at the same instant', () => {
+    const speech: EventContent = { kind: 'speech', tokenId: 't', name: 'Mara', text: 'x' };
+    expect(notInRecord([A, B], [event(A.createdAt, speech)])).toStrictEqual([B]);
+  });
+
+  test('keeps the one whose speech is not of a person', () => {
+    const speech: EventContent = { kind: 'speech', tokenId: 't', name: 'Mara', text: 'x' };
+    expect(notInRecord([A], [event(A.createdAt, speech, { kind: 'ai_gm' })])).toStrictEqual([A]);
+  });
+
   test('ignores an event that is not a narration', () => {
     const message: EventContent = { kind: 'message', style: 'speech', text: 'x' };
     expect(notInRecord([A], [event(A.createdAt, message)])).toStrictEqual([A]);

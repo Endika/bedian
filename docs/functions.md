@@ -703,7 +703,7 @@ answer is `{ ok, tools }`. A proposal that is no longer pending, or a person who
 
 The web app uses `CopilotGateway` (`Services.copilot`): `CopilotPanel` for the gm and
 `NarrationLog` for everyone; `NarrationLog` hides the narrations that the record already tells (the same
-instant as a `narration` event of a person), so a table that reads the record shows each one once. If the round
+instant as a `narration` or `speech` event of a person), so a table that reads the record shows each one once. If the round
 of the table waits for the proposal (`turn_states`), approving it hands the round to the companions and
 discarding it leaves the answer to the gm in person. Proposals and published narrations are not part of the data export.
 The table does not ask for a proposal by itself yet: the gm does, from the panel.
