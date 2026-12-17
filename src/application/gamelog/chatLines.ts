@@ -135,3 +135,7 @@ export function toChatLines(
     }
   });
 }
+
+/** The letter that stands for a speaker where there is no picture of them. */
+export const portraitInitial = (name: string): string =>
+  (Array.from(name.trim())[0] ?? '?').toUpperCase();

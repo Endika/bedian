@@ -1,5 +1,5 @@
 import type { Size } from '../editor/viewport';
-import { type Box, placeLabel } from './labelPlace';
+import { type Box, LABEL_GAP, placeLabel } from './labelPlace';
 
 /** Who a line is said by: a token of the board, or the character a person plays. */
 export type Speaker = { token: string } | { person: string };
@@ -155,4 +155,27 @@ export function bubblePlace(
     below: at.y > box.y,
     tail: Math.max(TAIL_EDGE, Math.min(size.width - TAIL_EDGE, middle - at.x)),
   };
+}
+
+const overlaps = (a: Box, b: Box): boolean =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/**
+ * The top of each bubble once it is moved clear of those before it, so that two speakers side by side
+ * do not hide each other: away from its token, up for one above it and down for one below.
+ */
+export function clearOfEachOther(bubbles: readonly (Box & { below: boolean })[]): number[] {
+  const tops: number[] = [];
+  for (const bubble of bubbles) {
+    let y = bubble.y;
+    for (const [before, top] of tops.entries()) {
+      const placed = { ...(bubbles[before] as Box), y: top };
+      if (!overlaps({ ...bubble, y }, placed)) continue;
+      y = bubble.below
+        ? placed.y + placed.height + LABEL_GAP
+        : placed.y - bubble.height - LABEL_GAP;
+    }
+    tops.push(y);
+  }
+  return tops;
 }

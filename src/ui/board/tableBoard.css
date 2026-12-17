@@ -226,6 +226,61 @@
   pointer-events: none;
 }
 
+.speech-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.speech-bubble {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--space-2) calc(var(--space-2) + 0.25rem);
+  overflow-wrap: anywhere;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--float-surface);
+  box-shadow: var(--float-shadow);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  line-height: 18px;
+}
+
+.speech-bubble::after {
+  position: absolute;
+  top: 100%;
+  left: calc(var(--tail) - 6px);
+  width: 10px;
+  height: 10px;
+  content: '';
+  transform: translateY(-6px) rotate(45deg);
+  border: solid var(--color-line);
+  border-width: 0 1px 1px 0;
+  background: var(--float-surface);
+}
+
+.speech-bubble[data-below='true']::after {
+  top: -5px;
+  border-width: 1px 0 0 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .speech-bubble {
+    animation: speech-pop 0.18s ease-out;
+  }
+}
+
+@keyframes speech-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+}
+
 .piece-selected,
 .piece-shadow {
   fill: none;

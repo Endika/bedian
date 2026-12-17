@@ -7,6 +7,7 @@ import {
   bubblePlace,
   bubbleSize,
   bubbleText,
+  clearOfEachOther,
   EMPTY_BOOK,
   hear,
   know,
@@ -316,5 +317,36 @@ describe('bubblePlace', () => {
     expect(far.tail).toBe(14);
     const beyond = bubblePlace({ x: 2000, y: 300, width: 40, height: 40 }, size, screen);
     expect(beyond.tail).toBe(86);
+  });
+});
+
+describe('clearOfEachOther', () => {
+  const at = (x: number, y: number, below = false) => ({ x, y, width: 100, height: 40, below });
+
+  it('leaves bubbles that do not touch where they are', () => {
+    expect(clearOfEachOther([at(0, 100), at(100, 100), at(0, 140), at(500, 500)])).toEqual([
+      100, 100, 140, 500,
+    ]);
+  });
+
+  it('puts a bubble above its token over the one it covers', () => {
+    expect(clearOfEachOther([at(0, 100), at(50, 100)])).toEqual([100, 54]);
+  });
+
+  it('puts a bubble below its token under the one it covers', () => {
+    expect(clearOfEachOther([at(0, 100, true), at(50, 100, true)])).toEqual([100, 146]);
+  });
+
+  it('moves clear of each of the bubbles before it', () => {
+    expect(clearOfEachOther([at(0, 100), at(50, 100), at(25, 100)])).toEqual([100, 54, 8]);
+  });
+
+  it('does not count bubbles that only touch at an edge', () => {
+    expect(clearOfEachOther([at(0, 100), at(100, 100), at(0, 140)])).toEqual([100, 100, 140]);
+  });
+
+  it('keeps the first bubble where it is', () => {
+    expect(clearOfEachOther([at(0, 100)])).toEqual([100]);
+    expect(clearOfEachOther([])).toEqual([]);
   });
 });
