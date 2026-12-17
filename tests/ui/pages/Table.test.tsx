@@ -842,15 +842,23 @@ describe('the log of the table', () => {
 
   test('a list that cannot be read leaves the log as it was', async () => {
     reduceMotion();
+    let asked = 0;
     const { auth, campaigns, dice, diceStore, id } = await seat();
     await diceStore.as(USER).roll({ campaignId: id, ...REQUEST, visibility: 'public' });
     renderApp('/bedian/mesa', {
       auth,
       campaigns,
-      dice: { ...dice, listTable: async () => ({ ok: false, error: 'network' }) },
+      dice: {
+        ...dice,
+        listTable: async () => {
+          asked += 1;
+          return { ok: false, error: 'network' };
+        },
+      },
     });
     await screen.findByRole('log', { name: 'Tiradas' });
     await refresh();
+    await waitFor(() => expect(asked).toBeGreaterThan(0));
     expect(document.querySelectorAll('.roll-card')).toHaveLength(0);
   });
 
