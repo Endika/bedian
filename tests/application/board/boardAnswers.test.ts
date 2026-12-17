@@ -149,6 +149,7 @@ describe('fogAnswerFromJson', () => {
   });
 
   test.each([
+    ['nothing', undefined],
     ['null', null],
     ['text', 'x'],
     ['no version', {}],
