@@ -91,8 +91,8 @@ select ok(
   (select bool_and(prosecdef and proconfig = array['search_path=""'])
      from pg_proc where oid in (
        'public.board_apply_place_many(uuid, int, jsonb, text, uuid[])'::regprocedure,
-       'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[])'::regprocedure))
-  and has_function_privilege('service_role', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[])', 'execute')
+       'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int)'::regprocedure))
+  and has_function_privilege('service_role', 'public.board_apply_patch(uuid, uuid, text, boolean, text, uuid, int, text, uuid[], int, int)', 'execute')
   and not has_function_privilege('authenticated', 'public.board_apply_place_many(uuid, int, jsonb, text, uuid[])', 'execute'),
   'the rewritten functions keep their empty search path and their grants'
 );

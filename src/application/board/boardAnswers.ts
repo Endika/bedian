@@ -1,6 +1,7 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { COVER_SIDES } from '../../domain/board/BoardToken';
 import { SIZE_CATEGORIES, TOKEN_SIDES } from '../../domain/board/GridMap';
+import { HP_STATES } from '../../domain/board/hitPoints';
 import {
   boolean,
   integer,
@@ -56,14 +57,19 @@ const tokenShape = shape({
   light: nullable(plainObject),
   visibleToParty: boolean,
   hidden: boolean,
+  hpCurrent: nullable(integer),
+  hpMax: nullable(integer),
+  hpState: nullable(literal(...HP_STATES)),
   copyOf: nullable(string),
   cover: nullable(shape({ label: string, side: literal(...COVER_SIDES) })),
 });
 
-/** A function that does not know the creature of a token yet leaves `monsterId` out: it reads as none. */
+/** A function that does not know the creature or the hit points of a token yet leaves them out: they read as none. */
 const token: Parser<BoardToken> = (value) =>
   tokenShape(
-    isObject(value) && !Object.hasOwn(value, 'monsterId') ? { ...value, monsterId: null } : value,
+    isObject(value)
+      ? { monsterId: null, hpCurrent: null, hpMax: null, hpState: null, ...value }
+      : value,
   );
 
 const moveAnswer = shape({ version: integer, cost: integer, tokens: list(token) });

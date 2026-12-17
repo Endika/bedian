@@ -20,6 +20,7 @@ import {
   TOKEN_SIDES,
   type TokenSide,
 } from '../../domain/board/GridMap.ts';
+import { isTokenHp } from '../../domain/board/hitPoints.ts';
 import { cleanTokenLabel } from '../../domain/board/tokenLabel.ts';
 import { isUuid } from '../ids.ts';
 
@@ -156,6 +157,9 @@ export type NewToken = {
   speedFeet: number;
   hidden: boolean;
   ownerId: string | null;
+  /** Its hit points: what is left and the most it can have, both null for a token with none to count. */
+  hpCurrent: number | null;
+  hpMax: number | null;
 };
 
 /** A token to make from a character cast at the table: the sheet says the rest, and the seat says who moves it. */
@@ -180,10 +184,23 @@ const isSide = (value: unknown): value is TokenSide => TOKEN_SIDES.some((side) =
 const isCategory = (value: unknown): value is SizeCategory =>
   SIZE_CATEGORIES.some((category) => category === value);
 
+export type HitPointsChange = { hpCurrent: number | null; hpMax: number | null };
+
+/** The hit points of a body as `{ current, max }`, or none as null; null again if it is neither. */
+function readHitPoints(hp: unknown): HitPointsChange | null {
+  if (isRecord(hp)) {
+    return isTokenHp(hp.current, hp.max)
+      ? { hpCurrent: hp.current as number, hpMax: hp.max as number }
+      : null;
+  }
+  return hp === null ? { hpCurrent: null, hpMax: null } : null;
+}
+
 /**
  * Reads a token to place, or returns null. Every field is required but the owner, which only a token
  * of the party may have, the ambient script, which only a token of the ambient side may have and
- * which must be one of `scripts`, and the slug of the creature it is made from; all three are none when left out. The size follows from the category, so
+ * which must be one of `scripts`, the slug of the creature it is made from and its hit points
+ * (`hp`, as `{ current, max }`); all four are none when left out. The size follows from the category, so
  * none is read. A token of the party is never hidden: players always see it. The label comes back
  * trimmed and the owner lowercase.
  */
@@ -200,6 +217,7 @@ function readNewToken(token: unknown, scripts: ReadonlySet<string>): NewToken | 
     ownerId = null,
     ambientScript = null,
     monsterId = null,
+    hp = null,
   } = token;
   const clean = typeof label === 'string' ? cleanTokenLabel(label) : null;
   if (clean === null || !isSide(side) || !isCategory(category)) return null;
@@ -214,6 +232,8 @@ function readNewToken(token: unknown, scripts: ReadonlySet<string>): NewToken | 
   if (ownerId !== null && (!isUuid(ownerId) || side !== 'party')) return null;
   if (side === 'party' && hidden) return null;
   if (monsterId !== null && !isMonsterId(monsterId)) return null;
+  const points = readHitPoints(hp);
+  if (points === null) return null;
   const script = ambientScript as string | null;
   if (script !== null && (side !== 'ambient' || !scripts.has(script))) return null;
   return {
@@ -227,6 +247,7 @@ function readNewToken(token: unknown, scripts: ReadonlySet<string>): NewToken | 
     speedFeet: speedFeet as number,
     hidden,
     ownerId: ownerId === null ? null : ownerId.toLowerCase(),
+    ...points,
   };
 }
 
@@ -343,25 +364,31 @@ export type PatchBody = RemoveBody & {
   label: string | undefined;
   /** A player of the campaign to give the token to, or null to take it from whoever has it. */
   ownerId: string | null | undefined;
+  /** The hit points to set, or to take away with `{ hpCurrent: null, hpMax: null }`. */
+  hp: HitPointsChange | undefined;
 };
 
 /**
- * Reads the body of a patch request, or returns null. At least one of `hidden`, `side`, `label` and
- * `ownerId` must be there, and only those are read: the position and the speed are not changed this way.
+ * Reads the body of a patch request, or returns null. At least one of `hidden`, `side`, `label`,
+ * `ownerId` and `hp` (`{ current, max }`, or null to take the hit points away) must be there, and only
+ * those are read: the position and the speed are not changed this way.
  */
 export function parsePatchBody(body: unknown): PatchBody | null {
   const target = parseRemoveBody(body);
   if (!target) return null;
-  const { hidden, side, label, ownerId } = body as Record<string, unknown>;
-  if ([hidden, side, label, ownerId].every((change) => change === undefined)) return null;
+  const { hidden, side, label, ownerId, hp } = body as Record<string, unknown>;
+  if ([hidden, side, label, ownerId, hp].every((change) => change === undefined)) return null;
   if (hidden !== undefined && typeof hidden !== 'boolean') return null;
   if (side !== undefined && !isSide(side)) return null;
   if (label !== undefined && typeof label !== 'string') return null;
   const clean = label === undefined ? undefined : cleanTokenLabel(label);
   if (clean === null) return null;
   if (ownerId !== undefined && ownerId !== null && !isUuid(ownerId)) return null;
+  const points = hp === undefined ? undefined : readHitPoints(hp);
+  if (points === null) return null;
   return {
     ...target,
+    hp: points,
     hidden,
     side,
     label: clean,

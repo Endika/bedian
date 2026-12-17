@@ -69,6 +69,8 @@ const TOKEN: TokenRow = {
   light: { brightFeet: 10 },
   visible_to_party: true,
   hidden: false,
+  hp_current: 12,
+  hp_max: 30,
 };
 
 type Replies = {
@@ -155,6 +157,9 @@ describe('load', () => {
         light: { brightFeet: 10 },
         visibleToParty: true,
         hidden: false,
+        hpCurrent: 12,
+        hpMax: 30,
+        hpState: null,
         copyOf: null,
         cover: null,
       },
@@ -687,6 +692,8 @@ describe('patchToken', () => {
           p_version: 4,
           p_explored: 'BQ==',
           p_seen: ['f1', 'f2'],
+          p_hp_current: 12,
+          p_hp_max: 30,
         },
       ],
     ]);

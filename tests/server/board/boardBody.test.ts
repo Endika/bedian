@@ -408,6 +408,8 @@ describe('parsePlaceBody', () => {
         speedFeet: 40,
         hidden: true,
         ownerId: null,
+        hpCurrent: null,
+        hpMax: null,
       },
     });
   });
@@ -460,6 +462,34 @@ describe('parsePlaceBody', () => {
     );
     expect(ordinary(parsePlaceBody(place({ monsterId: null }))).monsterId).toBeNull();
     expect(ordinary(parsePlaceBody(place())).monsterId).toBeNull();
+  });
+
+  test('reads the hit points of a token, and takes none as none', () => {
+    expect(ordinary(parsePlaceBody(place({ hp: { current: 7, max: 11 } })))).toMatchObject({
+      hpCurrent: 7,
+      hpMax: 11,
+    });
+    expect(ordinary(parsePlaceBody(place({ hp: null })))).toMatchObject({
+      hpCurrent: null,
+      hpMax: null,
+    });
+    expect(ordinary(parsePlaceBody(place({ hp: { current: -9999, max: 9999 } })))).toMatchObject({
+      hpCurrent: -9999,
+      hpMax: 9999,
+    });
+  });
+
+  test.each([
+    ['hit points that are not an object', { hp: 5 }],
+    ['hit points with no current value', { hp: { max: 5 } }],
+    ['hit points with no maximum', { hp: { current: 5 } }],
+    ['a maximum of zero', { hp: { current: 0, max: 0 } }],
+    ['a maximum of ten thousand', { hp: { current: 1, max: 10000 } }],
+    ['more than the maximum', { hp: { current: 6, max: 5 } }],
+    ['less than minus 9999', { hp: { current: -10000, max: 5 } }],
+    ['a value that is not whole', { hp: { current: 1.5, max: 5 } }],
+  ])('refuses %s', (_, over) => {
+    expect(parsePlaceBody(place(over))).toBeNull();
   });
 
   test.each([
@@ -707,6 +737,7 @@ describe('parsePatchBody', () => {
       side: undefined,
       label: undefined,
       ownerId: undefined,
+      hp: undefined,
     });
     expect(parsePatchBody(patch({ side: 'neutral' }))).toStrictEqual({
       ...target(),
@@ -714,6 +745,7 @@ describe('parsePatchBody', () => {
       side: 'neutral',
       label: undefined,
       ownerId: undefined,
+      hp: undefined,
     });
     expect(parsePatchBody(patch({ label: ' Sombra ' }))).toStrictEqual({
       ...target(),
@@ -721,6 +753,7 @@ describe('parsePatchBody', () => {
       side: undefined,
       label: 'Sombra',
       ownerId: undefined,
+      hp: undefined,
     });
   });
 
@@ -735,6 +768,7 @@ describe('parsePatchBody', () => {
       side: 'foe',
       label: 'Orco',
       ownerId: OWNER.toLowerCase(),
+      hp: undefined,
     });
   });
 
@@ -745,9 +779,36 @@ describe('parsePatchBody', () => {
       side: undefined,
       label: undefined,
       ownerId: OWNER.toLowerCase(),
+      hp: undefined,
     });
     expect(parsePatchBody(patch({ ownerId: null }))?.ownerId).toBeNull();
     expect(parsePatchBody(patch({ label: 'x' }))?.ownerId).toBeUndefined();
+  });
+
+  test('reads the hit points alone, and null as taking them away', () => {
+    expect(parsePatchBody(patch({ hp: { current: -3, max: 12 } }))).toStrictEqual({
+      ...target(),
+      hidden: undefined,
+      side: undefined,
+      label: undefined,
+      ownerId: undefined,
+      hp: { hpCurrent: -3, hpMax: 12 },
+    });
+    expect(parsePatchBody(patch({ hp: null }))?.hp).toStrictEqual({ hpCurrent: null, hpMax: null });
+    expect(parsePatchBody(patch({ label: 'x' }))?.hp).toBeUndefined();
+  });
+
+  test('accepts the limits of the hit points and no more', () => {
+    expect(parsePatchBody(patch({ hp: { current: -9999, max: 9999 } }))?.hp).toStrictEqual({
+      hpCurrent: -9999,
+      hpMax: 9999,
+    });
+    expect(parsePatchBody(patch({ hp: { current: 1, max: 1 } }))?.hp).toStrictEqual({
+      hpCurrent: 1,
+      hpMax: 1,
+    });
+    expect(parsePatchBody(patch({ hp: { current: 0, max: 10000 } }))).toBeNull();
+    expect(parsePatchBody(patch({ hp: { current: -10000, max: 5 } }))).toBeNull();
   });
 
   test.each([
@@ -768,6 +829,13 @@ describe('parsePatchBody', () => {
     ['a label of forty-one characters', patch({ label: 'x'.repeat(41) })],
     ['one good change and one bad', patch({ hidden: true, side: 'enemy' })],
     ['a good change beside a bad label', patch({ hidden: true, label: '' })],
+    ['hit points that are not an object', patch({ hp: 5 })],
+    ['hit points with no maximum', patch({ hp: { current: 3 } })],
+    ['hit points with no current value', patch({ hp: { max: 3 } })],
+    ['a maximum of zero', patch({ hp: { current: 0, max: 0 } })],
+    ['a maximum that is not whole', patch({ hp: { current: 1, max: 2.5 } })],
+    ['more hit points than the maximum', patch({ hp: { current: 4, max: 3 } })],
+    ['a good change beside bad hit points', patch({ hidden: true, hp: { current: 4, max: 3 } })],
   ])('refuses %s', (_, body) => {
     expect(parsePatchBody(body)).toBeNull();
   });
@@ -809,6 +877,8 @@ describe('parsePlaceManyBody', () => {
           speedFeet: 40,
           hidden: true,
           ownerId: null,
+          hpCurrent: null,
+          hpMax: null,
         },
         {
           label: 'Orco',
@@ -821,6 +891,8 @@ describe('parsePlaceManyBody', () => {
           speedFeet: 40,
           hidden: false,
           ownerId: OWNER.toLowerCase(),
+          hpCurrent: null,
+          hpMax: null,
         },
       ],
       ignoring: [],

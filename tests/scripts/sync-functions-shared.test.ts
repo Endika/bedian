@@ -148,6 +148,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/board/footprint.ts',
       'src/domain/board/formation.ts',
       'src/domain/board/gridLine.ts',
+      'src/domain/board/hitPoints.ts',
       'src/domain/board/lights.ts',
       'src/domain/board/moveStep.ts',
       'src/domain/board/pastePlan.ts',

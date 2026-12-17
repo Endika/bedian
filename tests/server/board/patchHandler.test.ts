@@ -319,3 +319,71 @@ describe('changing a token', () => {
     expect(await patch('gm', { hidden: true })).toStrictEqual({ ok: false, error });
   });
 });
+
+describe('changing the hit points of a token', () => {
+  test('the game master sets them: the version moves and the store keeps them', async () => {
+    const { store, patch, tokenOf } = setup();
+    const reply = await patch('gm', { hp: { current: 4, max: 11 } });
+    expect(reply).toMatchObject({ ok: true, version: 8 });
+    expect(tokenOf(FOE)).toMatchObject({ hpCurrent: 4, hpMax: 11 });
+    expect(store.board.version).toBe(8);
+  });
+
+  test('takes them away with null', async () => {
+    const { patch, tokenOf } = setup();
+    await patch('gm', { hp: { current: 4, max: 11 } });
+    const reply = await patch('gm', { hp: null }, FOE, 8);
+    expect(reply).toMatchObject({ ok: true, version: 9 });
+    expect(tokenOf(FOE)).toMatchObject({ hpCurrent: null, hpMax: null });
+  });
+
+  test('leaves them as they are when the change is about something else', async () => {
+    const { patch, tokenOf } = setup();
+    await patch('gm', { hp: { current: 4, max: 11 } });
+    await patch('gm', { label: 'Gran orco' }, FOE, 8);
+    expect(tokenOf(FOE)).toMatchObject({ hpCurrent: 4, hpMax: 11, label: 'Gran orco' });
+  });
+
+  test('asking for the same writes nothing and keeps the version', async () => {
+    const { store, patch } = setup();
+    await patch('gm', { hp: { current: 4, max: 11 } });
+    const writes = store.tokenWrites;
+    expect(await patch('gm', { hp: { current: 4, max: 11 } }, FOE, 8)).toMatchObject({
+      ok: true,
+      version: 8,
+    });
+    expect(store.tokenWrites).toBe(writes);
+  });
+
+  test('a change of only the maximum, or only what is left, is a change', async () => {
+    const { patch, tokenOf } = setup();
+    await patch('gm', { hp: { current: 4, max: 11 } });
+    expect(await patch('gm', { hp: { current: 4, max: 12 } }, FOE, 8)).toMatchObject({
+      version: 9,
+    });
+    expect(await patch('gm', { hp: { current: 5, max: 12 } }, FOE, 9)).toMatchObject({
+      version: 10,
+    });
+    expect(tokenOf(FOE)).toMatchObject({ hpCurrent: 5, hpMax: 12 });
+  });
+
+  test('a player cannot, and the board is not even there for them', async () => {
+    const { patch, tokenOf } = setup();
+    expect(await patch(DAN, { hp: { current: 1, max: 1 } })).toStrictEqual({
+      ok: false,
+      error: 'board_not_found',
+    });
+    expect(tokenOf(FOE)?.hpCurrent).toBeNull();
+  });
+
+  test('is refused for a token with copies, as for any change: a difference would tell which is real', async () => {
+    const { store, patch } = setup();
+    store.board.tokens.push(
+      boardToken({ id: 'c0000000-0000-4000-8000-000000000001', x: 5, y: 5, copyOf: FOE }),
+    );
+    expect(await patch('gm', { hp: { current: 1, max: 1 } })).toStrictEqual({
+      ok: false,
+      error: 'token_linked',
+    });
+  });
+});

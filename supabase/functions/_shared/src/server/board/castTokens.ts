@@ -31,6 +31,8 @@ const fromCharacter = (
   speedFeet: traits.speedFeet,
   hidden: false,
   ownerId,
+  hpCurrent: null,
+  hpMax: null,
   characterId,
   darkvisionFeet: traits.darkvisionFeet,
 });

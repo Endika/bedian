@@ -17,6 +17,7 @@ import type { RemoveReply } from '../../../src/server/board/removeHandler';
 import type { RevealReply } from '../../../src/server/board/revealHandler';
 import type { TransferReply } from '../../../src/server/board/transferHandler';
 import type { ViewReply } from '../../../src/server/board/viewHandler';
+import { boardToken } from './boardFixtures';
 
 const JWT = 'aaa.bbb.ccc';
 const ORIGIN = 'https://endika.github.io';
@@ -190,6 +191,49 @@ describe('a move or door request', () => {
     expect(await response.json()).toStrictEqual({ version: 2, cost: 5, tokens: [] });
     expect(seen).toStrictEqual({ jwt: JWT, user: 'ana', body: { hello: 1 }, route: 'move' });
     expect(response.headers.get('Content-Type')).toBe('application/json');
+  });
+
+  test.each([
+    'move',
+    'view-as',
+    'place',
+    'place-many',
+    'remove',
+    'patch',
+    'copy',
+    'disguise',
+    'reveal',
+  ] as const)('the tokens of the answer of %s carry no hit points yet', async (route) => {
+    const token = boardToken({ hpCurrent: 3, hpMax: 9, hpState: 'bloodied' });
+    const tokens = [token];
+    const { call } = setup({
+      move: { ok: true, version: 2, cost: 5, tokens },
+      view: {
+        ok: true,
+        version: 4,
+        viewer: 'party',
+        map: {},
+        backgroundAssetId: null,
+        fog: '',
+        tokens,
+        viewers: [],
+      },
+      place: { ok: true, version: 9, tokenId: 't9', tokens },
+      placeMany: { ok: true, version: 9, tokenIds: ['t9'], tokens },
+      remove: { ok: true, version: 9, tokens },
+      patch: { ok: true, version: 9, tokens },
+      copy: { ok: true, version: 9, tokenIds: ['t9'], tokens },
+      disguise: { ok: true, version: 9, tokens },
+      reveal: { ok: true, version: 9, tokens },
+    });
+    const { tokens: answered } = (await (await call(route)).json()) as {
+      tokens: Record<string, unknown>[];
+    };
+    expect(answered).toHaveLength(1);
+    expect(answered[0]).not.toHaveProperty('hpCurrent');
+    expect(answered[0]).not.toHaveProperty('hpMax');
+    expect(answered[0]).not.toHaveProperty('hpState');
+    expect(answered[0]).toMatchObject({ id: token.id, label: token.label, hidden: false });
   });
 
   test('to the door route goes to the door handler', async () => {

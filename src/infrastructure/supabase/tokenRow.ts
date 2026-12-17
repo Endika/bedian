@@ -19,6 +19,9 @@ export type TokenRow = {
   light: Record<string, unknown> | null;
   visible_to_party: boolean;
   hidden: boolean;
+  /** Absent in a row of a database that does not have the columns yet. */
+  hp_current?: number | null;
+  hp_max?: number | null;
 };
 
 /** What `public.token_secrets` keeps of a token: only the server reads it, never the web. */
@@ -63,6 +66,9 @@ export const toToken = (row: StoredTokenRow): BoardToken => {
     light: row.light,
     visibleToParty: row.visible_to_party,
     hidden: row.hidden,
+    hpCurrent: row.hp_current ?? null,
+    hpMax: row.hp_max ?? null,
+    hpState: null,
     copyOf: secret?.copy_of ?? null,
     cover: null,
   };
@@ -96,5 +102,7 @@ export const toTokenRow = (token: BoardToken): TokenWrite => ({
   light: token.light as TokenRow['light'],
   visible_to_party: token.visibleToParty,
   hidden: token.hidden,
+  hp_current: token.hpCurrent,
+  hp_max: token.hpMax,
   copy_of: token.copyOf,
 });
