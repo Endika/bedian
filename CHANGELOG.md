@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.133.0](https://github.com/Endika/bedian/compare/v0.132.0...v0.133.0) (2026-12-17)
+
+
+### Features
+
+* **maps:** give each planned room a floor material, guessed from its name when the model omits it ([0f162b0](https://github.com/Endika/bedian/commit/0f162b06577f5a08142126c479515d2b51deeb57))
+
 ## [0.132.0](https://github.com/Endika/bedian/compare/v0.131.0...v0.132.0) (2026-12-17)
 
 
