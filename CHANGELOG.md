@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.131.0](https://github.com/Endika/bedian/compare/v0.130.0...v0.131.0) (2026-12-17)
+
+
+### Features
+
+* **campaign:** play a campaign from its scenes with the group brought along ([c860261](https://github.com/Endika/bedian/commit/c860261870765f5d4c60d1b263393732004004b8))
+* **campaign:** remember the scene the group is in ([ff5caff](https://github.com/Endika/bedian/commit/ff5caff75d79163c92044cdc44fd572944031d01))
+* **dossier:** go to the board of a place from its editor ([a6e1e51](https://github.com/Endika/bedian/commit/a6e1e51df5acf468345246f1c35c4e362b8b0d68))
+
+
+### Bug Fixes
+
+* **campaign:** widen the play screen and cap the length of a scene summary ([32bf7be](https://github.com/Endika/bedian/commit/32bf7be951637532f56a1172c81600d419cfcc6f))
+
 ## [0.130.0](https://github.com/Endika/bedian/compare/v0.129.0...v0.130.0) (2026-12-17)
 
 
