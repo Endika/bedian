@@ -163,7 +163,11 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
       dice.listTable(campaignId),
       dice.tableDieColors(campaignId),
     ]);
-    if (!listed.ok || phaseRef.current !== 'idle') return;
+    if (phaseRef.current !== 'idle') {
+      missedLog.current = true;
+      return;
+    }
+    if (!listed.ok) return;
     if (palette.ok) setColors(palette.value);
     // What others rolled since the last listing is thrown here too, from the same seed. The first
     // listing is the history of the table, and a tab that was hidden missed the throws: both only log.
