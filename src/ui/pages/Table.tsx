@@ -143,8 +143,8 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
     (actor: GameActor) =>
       actorName(actor, {
         userId,
-        ownName: displayName ?? null,
-        nameOf: (id) => seats.find((seat) => seat.userId === id)?.displayName ?? undefined,
+        ownName: displayName,
+        nameOf: (id) => seats.find((seat) => seat.userId === id)?.displayName,
       }),
     [userId, displayName, seats],
   );
