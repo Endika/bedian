@@ -71,7 +71,7 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
     ...(input.dossier === null ? [] : [block('rules', dossierText(input.dossier), true)]),
   ];
   const party = block('scene', renderParty(input.party, profile), false);
-  const scene = block('scene', renderScene(input.scene), false);
+  const scene = block('scene', renderScene(input.scene, profile.monsters), false);
   const ambient = input.ambient ? [block('scene', input.ambient, false)] : [];
   const fixed = [...prefix, party, scene, ...ambient].reduce(
     (sum, b) => sum + estimateTokens(b.content),

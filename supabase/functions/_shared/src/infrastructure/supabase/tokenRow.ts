@@ -13,6 +13,8 @@ export type TokenRow = {
   category: SizeCategory;
   label: string;
   ambient_script: string | null;
+  /** Absent in a row of a database that does not have the column yet. */
+  monster_id?: string | null;
   speed_feet: number;
   darkvision_feet: number;
   light: Record<string, unknown> | null;
@@ -56,6 +58,7 @@ export const toToken = (row: StoredTokenRow): BoardToken => {
     category: row.category,
     label: row.label,
     ambientScript: row.ambient_script,
+    monsterId: row.monster_id ?? null,
     speedFeet: row.speed_feet,
     darkvisionFeet: row.darkvision_feet,
     light: row.light,
@@ -88,6 +91,7 @@ export const toTokenRow = (token: BoardToken): TokenWrite => ({
   size: token.size,
   category: token.category,
   ambient_script: token.ambientScript,
+  monster_id: token.monsterId,
   speed_feet: token.speedFeet,
   darkvision_feet: token.darkvisionFeet,
   light: token.light as TokenRow['light'],

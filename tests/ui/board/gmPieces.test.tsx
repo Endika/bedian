@@ -257,7 +257,17 @@ describe('a new piece from the bestiary', () => {
     expect(tokens(world).find((token) => token.label === 'Goblin')).toMatchObject({
       side: 'foe',
       category: 'small',
+      monsterId: 'goblin',
     });
+  });
+
+  test('a generic piece is placed with no creature', async () => {
+    const world = await table();
+    fireEvent.input(within(panel()).getByLabelText('Nombre'), { target: { value: 'Orco' } });
+    fireEvent.dragStart(chipOf('Orco'));
+    dropAt(stageBox(), cell(2, 2));
+    await waitFor(() => expect(tokens(world).some((token) => token.label === 'Orco')).toBe(true));
+    expect(tokens(world).find((token) => token.label === 'Orco')?.monsterId).toBeNull();
   });
 
   test('changing the origin clears the name and the chosen monster; pressing the same keeps them', async () => {

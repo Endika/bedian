@@ -29,7 +29,7 @@ export function PiecesPanel({ id, pending, onPlace, onDragStart, onDragEnd, onCl
   const [monsterId, setMonsterId] = useState<string | null>(null);
   const [category, setCategory] = useState<SizeCategory>('medium');
   const handlers = { onPlace, onDragStart, onDragEnd };
-  const made = newPiece(kind, name, category);
+  const made = newPiece(kind, name, category, monsterId);
   return (
     <aside class="table-pieces" id={id} aria-label="Fichas">
       <header class="table-pieces-head">

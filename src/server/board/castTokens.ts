@@ -24,6 +24,7 @@ const fromCharacter = (
   side: 'party',
   category: traits.category,
   ambientScript: null,
+  monsterId: null,
   x,
   y,
   speedFeet: traits.speedFeet,

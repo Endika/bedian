@@ -16,6 +16,10 @@ export const MAX_COPIES = 8;
 /** The speed of a token made without one: the walking speed of a medium creature in the SRD. */
 export const DEFAULT_SPEED_FEET = 30;
 
+/** Whether `value` is the slug of a creature a token may remember: at most 60 characters, as the database allows. */
+export const isMonsterId = (value: unknown): value is string =>
+  typeof value === 'string' && value.length <= 60 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value);
+
 /** The sides a disguise shows: the party and the scenery are what they are. */
 export const COVER_SIDES = ['foe', 'neutral'] as const;
 
@@ -34,6 +38,8 @@ export type BoardToken = {
   size: number;
   category: SizeCategory;
   label: string;
+  /** The slug of the bestiary creature the token was made from, or null for a generic token. Only the game master and the server know it. */
+  monsterId: string | null;
   /** The slug of the ambient script of a background character, only for a token of the ambient side. */
   ambientScript: string | null;
   /** The most feet one move may cost. */
@@ -66,14 +72,15 @@ export const looksForParty = (token: BoardToken): boolean =>
   token.side === 'party' && token.copyOf === null;
 
 /**
- * The token as a player may read it: nothing that tells a copy from the token it copies, and the
- * face of the cover where the token wears one.
+ * The token as a player may read it: nothing that tells a copy from the token it copies, nor what
+ * creature it is (a disguise would give it away), and the face of the cover where the token wears one.
  */
 export const shownToPlayers = (token: BoardToken): BoardToken => ({
   ...token,
   ...shownFace(token),
   copyOf: null,
   cover: null,
+  monsterId: null,
 });
 
 /**
@@ -84,9 +91,16 @@ export const shownToPlayers = (token: BoardToken): BoardToken => ({
 export const isShownToPlayers = (token: BoardToken): boolean =>
   token.side === 'party' || (!token.hidden && (token.side === 'ambient' || token.visibleToParty));
 
-/** Whom the game master may give a voice: what the party sees, never a player character or a companion. */
-export const mayBeVoiced = (token: BoardToken): boolean =>
-  token.side !== 'party' && token.visibleToParty && !token.hidden;
+/**
+ * Whom the game master may give a voice: what the party sees, never a player character or a companion,
+ * and never a creature that knows no language. `languageIds` are those of the creature the token
+ * is made from, or null when the token is no known creature, which may speak.
+ */
+export const mayBeVoiced = (token: BoardToken, languageIds: readonly string[] | null): boolean =>
+  token.side !== 'party' &&
+  token.visibleToParty &&
+  !token.hidden &&
+  (languageIds === null || languageIds.length > 0);
 
 /** Only foes are hostile to the party: the rest can be walked through like allies. */
 export const allegianceOf = (side: TokenSide): Allegiance => (side === 'foe' ? 'foe' : 'party');

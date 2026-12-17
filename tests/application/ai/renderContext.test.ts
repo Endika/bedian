@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { GM_INSTRUCTIONS } from '../../../src/application/ai/gmInstructions';
 import {
+  languagesOf,
   renderDossier,
   renderParty,
   renderRules,
@@ -246,20 +247,23 @@ describe('rendering the context', () => {
   });
 
   test('writes the scene as the party sees it, without hidden or unseen tokens', () => {
-    const scene = renderScene({
-      location: 'Nave',
-      mapWidth: 20,
-      mapHeight: 15,
-      cellFeet: 5,
-      rollers: new Map(),
-      tokens: [
-        token({}),
-        token({ id: 't-2', label: 'Goblin', side: 'foe', x: 5, y: 6, size: 2 }),
-        token({ id: 't-3', label: 'Lurker', side: 'foe', visibleToParty: false }),
-        token({ id: 't-4', label: 'Statue', side: 'ambient', hidden: true }),
-      ],
-      rolls: [],
-    });
+    const scene = renderScene(
+      {
+        location: 'Nave',
+        mapWidth: 20,
+        mapHeight: 15,
+        cellFeet: 5,
+        rollers: new Map(),
+        tokens: [
+          token({}),
+          token({ id: 't-2', label: 'Goblin', side: 'foe', x: 5, y: 6, size: 2 }),
+          token({ id: 't-3', label: 'Lurker', side: 'foe', visibleToParty: false }),
+          token({ id: 't-4', label: 'Statue', side: 'ambient', hidden: true }),
+        ],
+        rolls: [],
+      },
+      full.monsters,
+    );
     expect(scene).toBe(
       [
         '# Current scene, as the party sees it',
@@ -273,15 +277,18 @@ describe('rendering the context', () => {
   });
 
   test('keeps for the game master, apart, which token is a copy of which', () => {
-    const scene = renderScene({
-      location: 'Nave',
-      mapWidth: 20,
-      mapHeight: 15,
-      cellFeet: 5,
-      tokens: [token({}), token({ id: 't-2', copyOf: 't-1', x: 4 })],
-      rolls: [],
-      rollers: new Map(),
-    });
+    const scene = renderScene(
+      {
+        location: 'Nave',
+        mapWidth: 20,
+        mapHeight: 15,
+        cellFeet: 5,
+        tokens: [token({}), token({ id: 't-2', copyOf: 't-1', x: 4 })],
+        rolls: [],
+        rollers: new Map(),
+      },
+      full.monsters,
+    );
     expect(scene.split('\n').slice(-2)).toStrictEqual([
       'Secrets of the game master (the players do not know them: never reveal them in narration):',
       '- token t-2 is an illusory copy of token t-1, which is the real one',
@@ -290,23 +297,26 @@ describe('rendering the context', () => {
   });
 
   test('lists a disguised token as the party sees it and keeps the truth apart, quoted', () => {
-    const scene = renderScene({
-      location: 'Nave',
-      mapWidth: 20,
-      mapHeight: 15,
-      cellFeet: 5,
-      tokens: [
-        token({
-          id: 't-2',
-          label: 'Doppelganger',
-          side: 'foe',
-          visibleToParty: true,
-          cover: { label: 'La "posadera"', side: 'neutral' },
-        }),
-      ],
-      rolls: [],
-      rollers: new Map(),
-    });
+    const scene = renderScene(
+      {
+        location: 'Nave',
+        mapWidth: 20,
+        mapHeight: 15,
+        cellFeet: 5,
+        tokens: [
+          token({
+            id: 't-2',
+            label: 'Doppelganger',
+            side: 'foe',
+            visibleToParty: true,
+            cover: { label: 'La "posadera"', side: 'neutral' },
+          }),
+        ],
+        rolls: [],
+        rollers: new Map(),
+      },
+      full.monsters,
+    );
     const [listed, secret] = [
       scene.split('\n').find((line) => line.startsWith('- t-2')),
       scene.split('\n').at(-1),
@@ -318,27 +328,121 @@ describe('rendering the context', () => {
     );
   });
 
-  test('lists only the public rolls that are open', () => {
-    const scene = renderScene({
-      ...baseInput().scene,
-      rolls: [
-        roll({ actorTokenId: 't-1' }),
-        roll({
-          actorTokenId: 't-1',
-          spec: '1d20',
-          purpose: 'Save',
-          result: { dice: [], total: 9, success: true, hit: null },
-        }),
-        roll({
-          spec: '1d8',
-          purpose: 'Hit',
-          result: { dice: [], total: 2, success: false, hit: null },
-        }),
-        roll({ purpose: 'Secret', visibility: 'gm' }),
-        roll({ purpose: 'Mine', visibility: 'self' }),
-        roll({ purpose: 'Sealed', result: null }),
-      ],
+  describe('the creature of a token', () => {
+    const sceneOf = (...tokens: Parameters<typeof token>[0][]) =>
+      renderScene(
+        { ...baseInput().scene, tokens: tokens.map((overrides) => token(overrides)) },
+        full.monsters,
+      )
+        .split('\n')
+        .filter((line) => line.startsWith('- t-'));
+
+    test('says what a token of the bestiary is, its challenge and its languages', () => {
+      expect(
+        sceneOf(
+          { id: 't-2', label: 'Bicho', side: 'foe', monsterId: 'giant-spider' },
+          { id: 't-3', label: 'Goblin', side: 'foe', monsterId: 'goblin-warrior' },
+          { id: 't-4', label: 'Tendero', side: 'neutral', monsterId: 'commoner' },
+        ),
+      ).toStrictEqual([
+        '- t-2 "Bicho" (foe) at 3,4, size 1, Araña gigante, CR 1, languages: none',
+        '- t-3 "Goblin" (foe) at 3,4, size 1, Guerrero goblin, CR 1/4, languages: common, goblin, may speak',
+        '- t-4 "Tendero" (neutral) at 3,4, size 1, Plebeyo, CR 0, languages: common, may speak',
+      ]);
     });
+
+    test('says nothing of a generic token or one of a creature the rules do not have', () => {
+      expect(
+        sceneOf(
+          { id: 't-2', label: 'Orco', side: 'foe' },
+          { id: 't-3', label: 'Rareza', side: 'foe', monsterId: 'no-such-creature' },
+        ),
+      ).toStrictEqual([
+        '- t-2 "Orco" (foe) at 3,4, size 1, may speak',
+        '- t-3 "Rareza" (foe) at 3,4, size 1, may speak',
+      ]);
+    });
+
+    test('keeps the creature of a disguised token among the secrets, not where the party reads it', () => {
+      const lines = renderScene(
+        {
+          ...baseInput().scene,
+          tokens: [
+            token({
+              id: 't-2',
+              label: 'Doppelganger',
+              side: 'foe',
+              monsterId: 'giant-spider',
+              cover: { label: 'Posadera', side: 'neutral' },
+            }),
+          ],
+        },
+        full.monsters,
+      ).split('\n');
+      expect(lines.find((line) => line.startsWith('- t-2'))).toBe(
+        '- t-2 "Posadera" (neutral) at 3,4, size 1',
+      );
+      expect(lines.at(-1)).toBe(
+        '- token t-2 is shown to the players as "Posadera" (neutral) but it really is "Doppelganger" (foe), Araña gigante, CR 1, languages: none',
+      );
+    });
+
+    test('a disguise over a generic token has no creature to tell', () => {
+      const lines = renderScene(
+        {
+          ...baseInput().scene,
+          tokens: [
+            token({
+              id: 't-2',
+              label: 'Doppelganger',
+              side: 'foe',
+              cover: { label: 'Posadera', side: 'neutral' },
+            }),
+          ],
+        },
+        full.monsters,
+      ).split('\n');
+      expect(lines.at(-1)).toBe(
+        '- token t-2 is shown to the players as "Posadera" (neutral) but it really is "Doppelganger" (foe)',
+      );
+    });
+  });
+
+  describe('languagesOf', () => {
+    test.each([
+      ['giant-spider', []],
+      ['goblin-warrior', ['common', 'goblin']],
+      ['no-such-creature', null],
+      [null, null],
+    ])('%s: %j', (monsterId, languages) => {
+      expect(languagesOf(token({ monsterId }), full.monsters)).toStrictEqual(languages);
+    });
+  });
+
+  test('lists only the public rolls that are open', () => {
+    const scene = renderScene(
+      {
+        ...baseInput().scene,
+        rolls: [
+          roll({ actorTokenId: 't-1' }),
+          roll({
+            actorTokenId: 't-1',
+            spec: '1d20',
+            purpose: 'Save',
+            result: { dice: [], total: 9, success: true, hit: null },
+          }),
+          roll({
+            spec: '1d8',
+            purpose: 'Hit',
+            result: { dice: [], total: 2, success: false, hit: null },
+          }),
+          roll({ purpose: 'Secret', visibility: 'gm' }),
+          roll({ purpose: 'Mine', visibility: 'self' }),
+          roll({ purpose: 'Sealed', result: null }),
+        ],
+      },
+      full.monsters,
+    );
     expect(scene.split('\n').slice(5)).toStrictEqual([
       'Recent public rolls:',
       '- Aldara rolled 1d20+3 for "Stealth check": 15',
@@ -348,23 +452,26 @@ describe('rendering the context', () => {
   });
 
   test('names who rolled only by a token the party sees, never by a person or a hidden token', () => {
-    const scene = renderScene({
-      ...baseInput().scene,
-      tokens: [
-        token({}),
-        token({ id: 't-2', label: 'Lurker', side: 'foe', visibleToParty: false }),
-        token({ id: 't-3', label: 'Statue', side: 'ambient', hidden: true }),
-        token({ id: 't-4', label: '', side: 'foe' }),
-      ],
-      rolls: [
-        roll({ actorTokenId: 't-1' }),
-        roll({ actorTokenId: 't-2' }),
-        roll({ actorTokenId: 't-3' }),
-        roll({ actorTokenId: 't-4' }),
-        roll({ actorTokenId: 't-gone' }),
-        roll({ actorTokenId: null }),
-      ],
-    });
+    const scene = renderScene(
+      {
+        ...baseInput().scene,
+        tokens: [
+          token({}),
+          token({ id: 't-2', label: 'Lurker', side: 'foe', visibleToParty: false }),
+          token({ id: 't-3', label: 'Statue', side: 'ambient', hidden: true }),
+          token({ id: 't-4', label: '', side: 'foe' }),
+        ],
+        rolls: [
+          roll({ actorTokenId: 't-1' }),
+          roll({ actorTokenId: 't-2' }),
+          roll({ actorTokenId: 't-3' }),
+          roll({ actorTokenId: 't-4' }),
+          roll({ actorTokenId: 't-gone' }),
+          roll({ actorTokenId: null }),
+        ],
+      },
+      full.monsters,
+    );
     const rolled = scene.split('\n').filter((line) => line.includes(' rolled '));
     expect(rolled.map((line) => line.slice(2, line.indexOf(' rolled ')))).toStrictEqual([
       'Aldara',
@@ -378,15 +485,18 @@ describe('rendering the context', () => {
   });
 
   test('names a roll with no token by the character of the person, never by their id', () => {
-    const scene = renderScene({
-      ...baseInput().scene,
-      rollers: new Map([['u-1', 'Aldara']]),
-      rolls: [
-        roll({ actorId: 'u-1', actorTokenId: null }),
-        roll({ actorId: 'u-2', actorTokenId: null }),
-        roll({ actorId: 'u-1', actorTokenId: 't-gone' }),
-      ],
-    });
+    const scene = renderScene(
+      {
+        ...baseInput().scene,
+        rollers: new Map([['u-1', 'Aldara']]),
+        rolls: [
+          roll({ actorId: 'u-1', actorTokenId: null }),
+          roll({ actorId: 'u-2', actorTokenId: null }),
+          roll({ actorId: 'u-1', actorTokenId: 't-gone' }),
+        ],
+      },
+      full.monsters,
+    );
     const rolled = scene.split('\n').filter((line) => line.includes(' rolled '));
     expect(rolled.map((line) => line.slice(2, line.indexOf(' rolled ')))).toStrictEqual([
       'Aldara',

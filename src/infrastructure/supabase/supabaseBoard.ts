@@ -135,6 +135,7 @@ const tokenBody = (token: TokenSpec): object =>
         side: token.side,
         category: token.category,
         ambientScript: token.ambientScript ?? null,
+        monsterId: token.monsterId ?? null,
         x: token.x,
         y: token.y,
         speedFeet: token.speedFeet,

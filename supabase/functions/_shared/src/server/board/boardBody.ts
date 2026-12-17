@@ -1,6 +1,7 @@
 // Generated from src/server/board/boardBody.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import {
   COVER_SIDES,
+  isMonsterId,
   MAX_COPIES,
   MAX_PASTED_TOKENS,
   MAX_SPEED_FEET,
@@ -145,6 +146,8 @@ export type NewToken = {
   category: SizeCategory;
   /** The slug of a script of the ambient library, only for a token of the ambient side. */
   ambientScript: string | null;
+  /** The slug of the bestiary creature it is made from. */
+  monsterId: string | null;
   x: number;
   y: number;
   speedFeet: number;
@@ -176,8 +179,8 @@ const isCategory = (value: unknown): value is SizeCategory =>
 
 /**
  * Reads a token to place, or returns null. Every field is required but the owner, which only a token
- * of the party may have, and the ambient script, which only a token of the ambient side may have and
- * which must be one of `scripts`; both are none when left out. The size follows from the category, so
+ * of the party may have, the ambient script, which only a token of the ambient side may have and
+ * which must be one of `scripts`, and the slug of the creature it is made from; all three are none when left out. The size follows from the category, so
  * none is read. A token of the party is never hidden: players always see it. The label comes back
  * trimmed and the owner lowercase.
  */
@@ -193,6 +196,7 @@ function readNewToken(token: unknown, scripts: ReadonlySet<string>): NewToken | 
     hidden,
     ownerId = null,
     ambientScript = null,
+    monsterId = null,
   } = token;
   const clean = typeof label === 'string' ? cleanTokenLabel(label) : null;
   if (clean === null || !isSide(side) || !isCategory(category)) return null;
@@ -206,6 +210,7 @@ function readNewToken(token: unknown, scripts: ReadonlySet<string>): NewToken | 
   }
   if (ownerId !== null && (!isUuid(ownerId) || side !== 'party')) return null;
   if (side === 'party' && hidden) return null;
+  if (monsterId !== null && !isMonsterId(monsterId)) return null;
   const script = ambientScript as string | null;
   if (script !== null && (side !== 'ambient' || !scripts.has(script))) return null;
   return {
@@ -213,6 +218,7 @@ function readNewToken(token: unknown, scripts: ReadonlySet<string>): NewToken | 
     side,
     category,
     ambientScript: script,
+    monsterId,
     x,
     y,
     speedFeet: speedFeet as number,

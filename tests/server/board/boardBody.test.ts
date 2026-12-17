@@ -313,6 +313,7 @@ describe('parsePlaceBody', () => {
         side: 'foe',
         category: 'large',
         ambientScript: null,
+        monsterId: null,
         x: 3,
         y: 4,
         speedFeet: 40,
@@ -362,6 +363,23 @@ describe('parsePlaceBody', () => {
       ordinary(parsePlaceBody(place({ ...ambient, ambientScript: null }))).ambientScript,
     ).toBeNull();
     expect(ordinary(parsePlaceBody(place(ambient))).ambientScript).toBeNull();
+  });
+
+  test('reads the creature of a token of the bestiary, and takes none as none', () => {
+    expect(ordinary(parsePlaceBody(place({ monsterId: 'giant-spider' }))).monsterId).toBe(
+      'giant-spider',
+    );
+    expect(ordinary(parsePlaceBody(place({ monsterId: null }))).monsterId).toBeNull();
+    expect(ordinary(parsePlaceBody(place())).monsterId).toBeNull();
+  });
+
+  test.each([
+    ['a creature that is no text', { monsterId: 7 }],
+    ['a creature with capitals and spaces', { monsterId: 'Giant Spider' }],
+    ['an empty creature', { monsterId: '' }],
+    ['a creature of sixty-one characters', { monsterId: 'a'.repeat(61) }],
+  ])('refuses %s', (_, over) => {
+    expect(parsePlaceBody(place(over))).toBeNull();
   });
 
   test.each([
@@ -696,6 +714,7 @@ describe('parsePlaceManyBody', () => {
           side: 'foe',
           category: 'large',
           ambientScript: null,
+          monsterId: null,
           x: 3,
           y: 4,
           speedFeet: 40,
@@ -707,6 +726,7 @@ describe('parsePlaceManyBody', () => {
           side: 'party',
           category: 'large',
           ambientScript: null,
+          monsterId: null,
           x: 3,
           y: 4,
           speedFeet: 40,
@@ -726,6 +746,10 @@ describe('parsePlaceManyBody', () => {
       parsePlaceManyBody(many([guard, token({ ambientScript: 'guardia-de-ronda' })])),
     ).toBeNull();
     expect(parsePlaceManyBody(many([guard, { ...guard, ambientScript: 'no-existe' }]))).toBeNull();
+    expect(parsePlaceManyBody(many([token({ monsterId: 'wolf' })]))?.tokens[0]).toMatchObject({
+      monsterId: 'wolf',
+    });
+    expect(parsePlaceManyBody(many([token(), token({ monsterId: 'Wolf' })]))).toBeNull();
   });
 
   test('reads the tokens a cut takes away, in lower case, and no more than a paste holds', () => {
