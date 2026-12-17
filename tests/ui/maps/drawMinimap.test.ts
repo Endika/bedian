@@ -83,6 +83,27 @@ describe('drawMinimap', () => {
     expect(calls.slice(zone).find((c) => c.name === 'fill')?.fillStyle).toMatch(/^rgb\(/);
   });
 
+  test('a diagonal wall is a line of the wall colour from corner to corner of its cell', () => {
+    const base = blankMap(10, 8);
+    const map = {
+      ...base,
+      diagonals: base.diagonals.map((d, i) =>
+        i === 12 ? ('backslash' as const) : i === 25 ? ('slash' as const) : d,
+      ),
+    };
+    const calls = draw(map);
+    const lines = calls
+      .filter((c) => c.name === 'moveTo' || c.name === 'lineTo')
+      .map((c) => c.args);
+    expect(lines).toEqual([
+      [8, 4],
+      [12, 8],
+      [20, 12],
+      [24, 8],
+    ]);
+    expect(named(calls, 'stroke')[0]?.strokeStyle).toBe('wall');
+  });
+
   test('every edge that is not empty is one line of the wall colour, at least 1 px wide', () => {
     let map = paintEdge(blankMap(10, 8), { axis: 'horizontal', index: 12 }, { kind: 'wall' });
     map = paintEdge(map, { axis: 'vertical', index: 13 }, { kind: 'window' });

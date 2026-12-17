@@ -9,8 +9,10 @@ export const SIGHT_SCALE = 4;
  * The map on a finer grid of `scale` tiles to a cell side (an even number). Cell (x, y) is the
  * tile at its centre, `scale * x + scale / 2` by `scale * y + scale / 2`; the edge between two
  * cells is the line of `scale + 1` tiles that runs along it, ends included. A tile is opaque when
- * it is part of a sight-blocking edge, so a wall ends in a pillar of one tile, and the outer frame
- * of the grid is always opaque. Around it lies a margin of opaque tiles wide enough that no sweep
+ * it is part of a sight-blocking edge, so a wall ends in a pillar of one tile, or of a diagonal wall
+ * (a line of `scale + 1` tiles from corner to corner of its cell, ends included, so it is welded to the
+ * pillars of the edges that meet it, and one tile wider so that the line has no gap at the vertex
+ * where two of its tiles touch), and the outer frame of the grid is always opaque. Around it lies a margin of opaque tiles wide enough that no sweep
  * can ever read beyond the array.
  */
 export type Opacity = {
@@ -25,6 +27,8 @@ export type Opacity = {
   stride: number;
   /** 1 where the tile blocks sight, by `(row + pad) * stride + column + pad`. */
   opaque: Uint8Array;
+  /** The cells with a diagonal wall, as indices `y * width + x`: the centre of each is opaque, so sight reaches the cell only through a neighbour. */
+  crossed: readonly number[];
 };
 
 /**
@@ -62,5 +66,17 @@ export function buildOpacity(map: GridMap, scale: number): Opacity {
       }
     }
   }
-  return { scale, columns, rows, pad, stride, opaque };
+  const crossed: number[] = [];
+  map.diagonals.forEach((diagonal, index) => {
+    if (diagonal === 'none') return;
+    crossed.push(index);
+    const left = scale * (index % width);
+    const top = scale * Math.floor(index / width);
+    for (let tile = 0; tile <= scale; tile++) {
+      const y = diagonal === 'backslash' ? top + tile : top + scale - tile;
+      opaque[at(left + tile, y)] = 1;
+      if (tile < scale) opaque[at(left + tile + 1, y)] = 1;
+    }
+  });
+  return { scale, columns, rows, pad, stride, opaque, crossed };
 }

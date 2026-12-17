@@ -11,6 +11,7 @@ import {
   eraseEdge,
   moveLight,
   moveToken,
+  paintDiagonalCells,
   paintEdge,
   paintEdges,
   paintTerrain,
@@ -109,6 +110,39 @@ describe('paintTerrainCells', () => {
     expect(paintTerrainCells(next, [1, 2], 'water')).toBe(next);
     expect(paintTerrainCells(map, [], 'water')).toBe(map);
     expect(paintTerrainCells(next, [1, 3], 'water')).not.toBe(next);
+  });
+});
+
+describe('paintDiagonalCells', () => {
+  const map = blankMap(4, 4);
+
+  test('puts the diagonal on the cells and nowhere else', () => {
+    const next = paintDiagonalCells(map, [0, 5, 15], 'slash');
+    expect(next.diagonals.flatMap((d, i) => (d === 'slash' ? [i] : []))).toEqual([0, 5, 15]);
+    expect(map.diagonals.every((d) => d === 'none')).toBe(true);
+    expect(next.terrain).toBe(map.terrain);
+  });
+
+  test('takes it away with none, and swaps one for the other', () => {
+    const next = paintDiagonalCells(map, [1, 2], 'slash');
+    expect(paintDiagonalCells(next, [1], 'none').diagonals.slice(0, 3)).toEqual([
+      'none',
+      'none',
+      'slash',
+    ]);
+    expect(paintDiagonalCells(next, [2], 'backslash').diagonals.slice(0, 3)).toEqual([
+      'none',
+      'slash',
+      'backslash',
+    ]);
+  });
+
+  test('is the same map when nothing changes', () => {
+    const next = paintDiagonalCells(map, [1, 2], 'backslash');
+    expect(paintDiagonalCells(next, [1, 2], 'backslash')).toBe(next);
+    expect(paintDiagonalCells(map, [], 'slash')).toBe(map);
+    expect(paintDiagonalCells(map, [3], 'none')).toBe(map);
+    expect(paintDiagonalCells(next, [1, 3], 'backslash')).not.toBe(next);
   });
 });
 
