@@ -71,6 +71,15 @@ describe('the list', () => {
     expect(hrefs[2]).toMatch(/^\/bedian\/campanas\/[0-9a-f-]+$/);
   });
 
+  test('always points at the test table, even before one has been made', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp(PATH, { auth, campaigns });
+    await screen.findByRole('heading', { level: 2, name: 'Nueva campaña' });
+    const link = screen.getByRole('link', { name: 'Mesa de pruebas' });
+    expect(link.getAttribute('href')).toBe('/bedian/mesa');
+    expect(link.closest('p')?.textContent).toMatch(/sin tocar ninguna campaña/);
+  });
+
   test('a person with no campaigns sees the form and an empty shelf', async () => {
     const { auth, campaigns } = await seat();
     renderApp(PATH, { auth, campaigns });

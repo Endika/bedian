@@ -3,223 +3,195 @@ import type {
   BoardFailure,
   BoardGateway,
   BoardResult,
+  TransferredGroup,
   ViewAnswer,
 } from '../../../../src/application/board/BoardGateway';
 import { boardErrorMessage } from '../../../../src/application/board/boardMessages';
-import {
-  WENT_TO_BOARD_MESSAGE,
-  WENT_TO_NEW_BOARD_MESSAGE,
-} from '../../../../src/application/board/goToPlace';
 import type { DossierRepository } from '../../../../src/application/campaign/dossier/DossierRepository';
-import { bringGroupToScene } from '../../../../src/application/campaign/play/bringGroup';
 import {
+  bringGroupToBoard,
+  bringGroupToMap,
+  noteScene,
+} from '../../../../src/application/campaign/play/bringGroup';
+import {
+  groupArrivedMessage,
+  groupStayedMessage,
   NO_GROUP_MESSAGE,
-  NO_ROOM_FOR_GROUP_REASON,
   SCENE_NOT_NOTED_MESSAGE,
 } from '../../../../src/application/campaign/play/playMessages';
-import { openMap } from '../../../domain/board/moveFixtures';
-import { boardToken } from '../../../server/board/boardFixtures';
 
+const FROM = 'board-from';
 const CAMPAIGN = 'c1';
 const SCENE = 's1';
 const MAP = 'm1';
-const FROM = 'board-from';
 const TO = 'board-to';
 
 const fail = (error: BoardFailure['error'] = 'network'): BoardFailure =>
   ({ ok: false, error }) as BoardFailure;
 
-const view = (overrides: Partial<ViewAnswer>, size = 8): ViewAnswer => ({
-  version: 3,
-  viewer: 'gm',
-  map: { ...openMap(size, size), fog: false },
-  fog: { explored: new Uint8Array(0), width: 0, height: 0 } as never,
-  tokens: [],
-  viewers: [],
-  ...overrides,
-});
-
-const party = [
-  boardToken({ id: 'p1', x: 1, y: 1 }),
-  boardToken({ id: 'p2', x: 2, y: 1, label: 'Bran' }),
-];
-const foe = boardToken({ id: 'f1', side: 'foe', ownerId: null, x: 5, y: 5 });
-const copy = boardToken({ id: 'c1', x: 3, y: 3, copyOf: 'p1' });
-
 type Script = {
-  boards?: BoardResult<{ id: string; active: boolean }[]>;
+  activated?: BoardResult<{ boardId: string }>;
   went?: BoardResult<{ boardId: string; created: boolean }>;
-  views?: Record<string, BoardResult<ViewAnswer>>;
-  placed?: BoardResult<{ version: number; tokenIds: string[]; tokens: [] }>;
-  removed?: BoardResult<{ version: number; tokens: [] }>;
+  view?: BoardResult<Pick<ViewAnswer, 'version'>>;
+  listed?: BoardResult<readonly { id: string; active: boolean }[]>;
+  transferred?: BoardResult<TransferredGroup>;
   noted?: Awaited<ReturnType<DossierRepository['setCurrentScene']>>;
 };
 
 function setup(script: Script = {}) {
   const board = {
-    listBoards: vi.fn(
-      async () => script.boards ?? { ok: true, value: [{ id: FROM, active: true }] },
-    ),
+    activate: vi.fn(async () => script.activated ?? { ok: true, value: { boardId: TO } }),
     goToMap: vi.fn(async () => script.went ?? { ok: true, value: { boardId: TO, created: true } }),
-    viewAs: vi.fn(async ({ boardId }: { boardId: string }) => {
-      const wanted = script.views?.[boardId];
-      if (wanted) return wanted;
-      return { ok: true, value: view(boardId === FROM ? { tokens: [...party, foe, copy] } : {}) };
-    }),
-    placeMany: vi.fn(
-      async () => script.placed ?? { ok: true, value: { version: 4, tokenIds: [], tokens: [] } },
+    listBoards: vi.fn(
+      async () =>
+        script.listed ?? {
+          ok: true,
+          value: [
+            { id: FROM, active: true },
+            { id: TO, active: false },
+          ],
+        },
     ),
-    remove: vi.fn(async () => script.removed ?? { ok: true, value: { version: 5, tokens: [] } }),
+    viewAs: vi.fn(async () => script.view ?? { ok: true, value: { version: 7 } }),
+    transfer: vi.fn(
+      async () =>
+        script.transferred ?? {
+          ok: true,
+          value: { fromBoardId: 'board-from', moved: 3, elsewhere: 0, version: 8 },
+        },
+    ),
   };
   const dossiers = {
     setCurrentScene: vi.fn(async () => script.noted ?? { ok: true, value: null }),
   };
-  const run = () =>
-    bringGroupToScene(
-      {
-        board: board as unknown as BoardGateway,
-        dossiers: dossiers as unknown as DossierRepository,
-      },
-      CAMPAIGN,
-      SCENE,
-      MAP,
-    );
-  return { board, dossiers, run };
+  const gateway = board as unknown as BoardGateway;
+  const repository = dossiers as unknown as DossierRepository;
+  return {
+    board,
+    dossiers,
+    toMap: () => bringGroupToMap(gateway, CAMPAIGN, MAP),
+    toBoard: () => bringGroupToBoard(gateway, CAMPAIGN, TO),
+    note: (sceneId: string | null = SCENE, outcome = { ok: true, message: 'Hecho.' }) =>
+      noteScene(repository, CAMPAIGN, sceneId, outcome),
+  };
 }
 
-const asks = (call: unknown) => (call as [Record<string, unknown>])[0];
-
-describe('taking the table to the scene', () => {
-  test('asks to go to the map of the campaign and notes the scene', async () => {
-    const { board, dossiers, run } = setup();
-    await run();
+describe('taking the table to a map', () => {
+  test('goes to the map, reads the version of its board as the game master and transfers the group', async () => {
+    const { board, toMap } = setup();
+    expect(await toMap()).toStrictEqual({ ok: true, message: groupArrivedMessage(3) });
     expect(board.goToMap).toHaveBeenCalledWith(CAMPAIGN, MAP);
-    expect(dossiers.setCurrentScene).toHaveBeenCalledWith(CAMPAIGN, SCENE);
+    expect(board.viewAs).toHaveBeenCalledWith({ boardId: TO, viewer: 'gm' });
+    expect(board.transfer).toHaveBeenCalledWith(TO, 7, FROM);
   });
 
-  test('says nothing was done and notes nothing when the board cannot be reached', async () => {
-    const { board, dossiers, run } = setup({ went: fail('map_not_found') });
-    expect(await run()).toStrictEqual({ ok: false, message: boardErrorMessage('map_not_found') });
-    expect(dossiers.setCurrentScene).not.toHaveBeenCalled();
-    expect(board.viewAs).not.toHaveBeenCalled();
+  test('says nothing was done when the board cannot be reached', async () => {
+    const { board, toMap } = setup({ went: fail('map_not_found') });
+    expect(await toMap()).toStrictEqual({ ok: false, message: boardErrorMessage('map_not_found') });
+    expect(board.transfer).not.toHaveBeenCalled();
   });
 
-  test('is on the board even if the scene could not be noted, and says so', async () => {
-    const { run } = setup({
-      boards: { ok: true, value: [] },
-      went: { ok: true, value: { boardId: TO, created: false } },
-      noted: { ok: false, error: 'network' },
-    });
-    expect(await run()).toStrictEqual({
+  test('is on the board but leaves the group where it was when the version cannot be read', async () => {
+    const { board, toMap } = setup({ view: fail('network') });
+    expect(await toMap()).toStrictEqual({
       ok: true,
-      message: `${WENT_TO_BOARD_MESSAGE} ${SCENE_NOT_NOTED_MESSAGE}`,
+      message: groupStayedMessage(boardErrorMessage('network')),
     });
+    expect(board.transfer).not.toHaveBeenCalled();
   });
 
-  test('moves nobody when the table was on no board, or cannot be told where it was', async () => {
-    for (const boards of [
-      { ok: true, value: [{ id: 'other', active: false }] },
-      fail(),
-    ] as NonNullable<Script['boards']>[]) {
-      const { board, run } = setup({ boards });
-      expect(await run()).toStrictEqual({ ok: true, message: WENT_TO_NEW_BOARD_MESSAGE });
-      expect(board.viewAs).not.toHaveBeenCalled();
-    }
+  test('tells there was no group to bring when no board holds one', async () => {
+    const { toMap } = setup({ transferred: fail('no_party') });
+    expect(await toMap()).toStrictEqual({ ok: true, message: NO_GROUP_MESSAGE });
   });
 
-  test('moves nobody when the table is on that board already', async () => {
-    const { board, run } = setup({ boards: { ok: true, value: [{ id: TO, active: true }] } });
-    expect(await run()).toStrictEqual({ ok: true, message: WENT_TO_NEW_BOARD_MESSAGE });
-    expect(board.viewAs).not.toHaveBeenCalled();
+  test.each(['no_room', 'stale_version', 'board_full'] as const)(
+    'says why the group could not cross on %s',
+    async (error) => {
+      const { toMap } = setup({ transferred: fail(error) });
+      expect(await toMap()).toStrictEqual({
+        ok: true,
+        message: groupStayedMessage(boardErrorMessage(error)),
+      });
+    },
+  );
+});
+
+describe('taking the table to a board of the campaign', () => {
+  test('activates it, reads its version as the game master and transfers the group', async () => {
+    const { board, toBoard } = setup();
+    expect(await toBoard()).toStrictEqual({ ok: true, message: groupArrivedMessage(3) });
+    expect(board.activate).toHaveBeenCalledWith(TO);
+    expect(board.transfer).toHaveBeenCalledWith(TO, 7, FROM);
+  });
+
+  test('does not name the board of origin when it cannot be told, or is the board it goes to', async () => {
+    const unlisted = setup({ listed: fail() });
+    await unlisted.toBoard();
+    expect(unlisted.board.transfer).toHaveBeenCalledWith(TO, 7, undefined);
+    const same = setup({ listed: { ok: true, value: [{ id: TO, active: true }] } });
+    await same.toBoard();
+    expect(same.board.transfer).toHaveBeenCalledWith(TO, 7, undefined);
+  });
+
+  test('does nothing more when the board cannot be activated', async () => {
+    const { board, toBoard } = setup({ activated: fail('board_not_found') });
+    expect(await toBoard()).toStrictEqual({
+      ok: false,
+      message: boardErrorMessage('board_not_found'),
+    });
+    expect(board.transfer).not.toHaveBeenCalled();
   });
 });
 
-describe('bringing the party', () => {
-  test('puts the tokens of the party, and only them, on the new board and takes them off the old one', async () => {
-    const { board, run } = setup();
-    const outcome = await run();
-    expect(outcome.ok).toBe(true);
-    expect(outcome.message).toContain('Pegadas 2 fichas.');
-    expect(outcome.message).toContain('Se han quitado del tablero de origen.');
-    const placed = asks(board.placeMany.mock.calls[0]);
-    expect(placed.boardId).toBe(TO);
-    expect(placed.version).toBe(3);
-    expect((placed.tokens as { label: string }[]).map((token) => token.label)).toStrictEqual([
-      'Aldara',
-      'Bran',
-    ]);
-    expect(board.remove.mock.calls.map((call) => asks(call).tokenId)).toStrictEqual(['p1', 'p2']);
-    expect(board.remove.mock.calls.every((call) => asks(call).boardId === FROM)).toBe(true);
-    expect(board.viewAs.mock.calls.map((call) => asks(call))).toStrictEqual([
-      { boardId: FROM, viewer: 'gm' },
-      { boardId: TO, viewer: 'gm' },
-      { boardId: FROM, viewer: 'gm' },
-    ]);
+describe('noting the scene of the group', () => {
+  test('notes the scene once the table has gone', async () => {
+    const { dossiers, note } = setup();
+    expect(await note()).toStrictEqual({ ok: true, message: 'Hecho.', noted: true });
+    expect(dossiers.setCurrentScene).toHaveBeenCalledWith(CAMPAIGN, SCENE);
   });
 
-  test('keeps the formation of the group, around the centre of the map', async () => {
-    const { board, run } = setup();
-    await run();
-    const placed = asks(board.placeMany.mock.calls[0]);
-    expect((placed.tokens as { x: number; y: number }[]).map(({ x, y }) => [x, y])).toStrictEqual([
-      [3, 3],
-      [4, 3],
-    ]);
+  test('notes that the group is in no scene for a board made up at the table', async () => {
+    const { dossiers, note } = setup();
+    await note(null);
+    expect(dossiers.setCurrentScene).toHaveBeenCalledWith(CAMPAIGN, null);
   });
 
-  test('tells there was nobody to bring, and asks for nothing of the new board', async () => {
-    const { board, run } = setup({
-      views: { [FROM]: { ok: true, value: view({ tokens: [foe, copy] }) } },
+  test('notes nothing when the table did not go', async () => {
+    const { dossiers, note } = setup();
+    expect(await note(SCENE, { ok: false, message: 'No.' })).toStrictEqual({
+      ok: false,
+      message: 'No.',
+      noted: false,
     });
-    expect(await run()).toStrictEqual({ ok: true, message: NO_GROUP_MESSAGE });
-    expect(board.viewAs).toHaveBeenCalledTimes(1);
-    expect(board.placeMany).not.toHaveBeenCalled();
+    expect(dossiers.setCurrentScene).not.toHaveBeenCalled();
   });
 
-  test('leaves the group where it was when either board cannot be read', async () => {
-    for (const board of [FROM, TO]) {
-      const { board: gateway, run } = setup({
-        views: {
-          [board]: fail('board_not_found'),
-          ...(board === TO ? { [FROM]: { ok: true, value: view({ tokens: party }) } } : {}),
-        } as never,
-      });
-      const outcome = await run();
-      expect(outcome.ok).toBe(true);
-      expect(outcome.message).toContain('el grupo no ha podido cruzar');
-      expect(outcome.message).toContain(boardErrorMessage('board_not_found'));
-      expect(gateway.placeMany).not.toHaveBeenCalled();
-    }
+  test('says so when the scene could not be noted, without undoing the trip', async () => {
+    const { note } = setup({ noted: { ok: false, error: 'unknown' } as never });
+    expect(await note()).toStrictEqual({
+      ok: true,
+      message: `Hecho. ${SCENE_NOT_NOTED_MESSAGE}`,
+      noted: false,
+    });
   });
+});
 
-  test('says the group does not fit when the new map has no room for it', async () => {
-    const blocked = Array.from({ length: 4 }, (_, index) =>
-      boardToken({ id: `w${index}`, side: 'foe', x: index % 2, y: Math.floor(index / 2) }),
+describe('the messages', () => {
+  test('say how many tokens crossed, in the singular and the plural', () => {
+    expect(groupArrivedMessage(1)).toBe(
+      'La mesa está en la escena y el grupo ha llegado con ella (1 ficha).',
     );
-    const { board, run } = setup({
-      views: {
-        [TO]: { ok: true, value: view({ tokens: blocked }, 1) },
-      },
-    });
-    const outcome = await run();
-    expect(outcome.message).toContain(NO_ROOM_FOR_GROUP_REASON);
-    expect(board.placeMany).not.toHaveBeenCalled();
+    expect(groupArrivedMessage(4)).toBe(
+      'La mesa está en la escena y el grupo ha llegado con ella (4 fichas).',
+    );
+    expect(groupArrivedMessage(2, 1)).toContain('quedan fichas del grupo en otro tablero');
+    expect(groupArrivedMessage(2, 3)).toContain('en otros 3 tableros');
   });
 
-  test('keeps the group where it was when the new board refuses it', async () => {
-    const { board, run } = setup({ placed: fail('board_full') });
-    const outcome = await run();
-    expect(outcome.ok).toBe(true);
-    expect(outcome.message).toContain('el grupo no ha podido cruzar');
-    expect(outcome.message).toContain(boardErrorMessage('board_full'));
-    expect(board.remove).not.toHaveBeenCalled();
-  });
-
-  test('says how far the removal got when the old board keeps some tokens', async () => {
-    const { run } = setup({ removed: fail('unknown') });
-    const outcome = await run();
-    expect(outcome.ok).toBe(true);
-    expect(outcome.message).toContain('Pegadas 2 fichas.');
-    expect(outcome.message).toContain('No se han podido quitar todas');
+  test('tell what kept the group from crossing', () => {
+    expect(groupStayedMessage('Motivo.')).toBe(
+      'La mesa ya está en la escena, pero el grupo no ha podido cruzar. Motivo.',
+    );
   });
 });

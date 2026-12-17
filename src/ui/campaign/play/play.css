@@ -44,7 +44,6 @@
   font-weight: 700;
 }
 
-
 .play-improvised {
   margin: var(--space-3) 0;
 }
@@ -79,4 +78,23 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 5;
   overflow: hidden;
+}
+
+.play-card-summary[data-open='true'] {
+  display: block;
+  overflow: visible;
+}
+
+.play-card-more {
+  justify-self: start;
+}
+
+.play-prompt {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.play-prompt textarea {
+  width: 100%;
+  box-sizing: border-box;
 }

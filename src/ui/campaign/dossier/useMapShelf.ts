@@ -44,5 +44,17 @@ export function useMapShelf() {
           : now,
       );
     },
+    /** A map taken out of the library, such as one made for a task that then failed, leaves the shelf at once. */
+    removed(mapId: string) {
+      setShelf((now) =>
+        now.status === 'ready'
+          ? {
+              status: 'ready',
+              maps: now.maps.filter((map) => map.id !== mapId),
+              total: Math.max(0, now.total - 1),
+            }
+          : now,
+      );
+    },
   };
 }

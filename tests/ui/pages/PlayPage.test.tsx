@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
+import type { BoardSummary } from '../../../src/application/board/BoardGateway';
+import { boardErrorMessage } from '../../../src/application/board/boardMessages';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
 import { MAP_LIMIT, type MapRepository } from '../../../src/application/board/MapRepository';
 import { mapErrorMessage } from '../../../src/application/board/messages';
@@ -10,31 +12,28 @@ import type {
   MapDraftRequest,
   WriterResult,
 } from '../../../src/application/campaign/dossier/CampaignWriter';
-import {
-  type DossierRepository,
-  NO_DOSSIER_VERSION,
-} from '../../../src/application/campaign/dossier/DossierRepository';
+import { NO_DOSSIER_VERSION } from '../../../src/application/campaign/dossier/DossierRepository';
 import { dossierErrorMessage } from '../../../src/application/campaign/dossier/dossierMessages';
 import {
   MISSING_MAP_MESSAGE,
   RETRY_SAVE_LABEL,
 } from '../../../src/application/campaign/dossier/placeMapMessages';
 import {
+  groupArrivedMessage,
+  IMPROVISED_MADE_MESSAGE,
   IMPROVISED_NAME_MESSAGE,
   NO_DOSSIER_MESSAGE,
+  NO_GROUP_MESSAGE,
   NO_SCENES_MESSAGE,
-  SCENE_ADDED_MESSAGE,
   UNREADABLE_DOSSIER_MESSAGE,
 } from '../../../src/application/campaign/play/playMessages';
 import type { Dossier } from '../../../src/domain/campaign/dossier/Dossier';
 import { mapOf } from '../../application/board/generated/generatedMapFixtures';
-import { openMap } from '../../domain/board/moveFixtures';
 import { makeDossier as fixture, id } from '../../domain/campaign/dossier/dossierFixtures';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeDossierStore } from '../../fakes/fakeDossiers';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
-import { boardToken } from '../../server/board/boardFixtures';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
 
@@ -101,39 +100,38 @@ type Seat = Awaited<ReturnType<typeof seat>>;
 const OLD_BOARD = 'board-old';
 const NEW_BOARD = 'board-new';
 
-/** A table that was on another board with two of the party on it, and a map that has no board yet. */
-function stubBoard() {
-  const party = [boardToken({ id: 'p1', x: 1, y: 1 }), boardToken({ id: 'p2', x: 2, y: 1 })];
-  const view = (tokens: ReturnType<typeof boardToken>[]) => ({
-    ok: true as const,
-    value: {
-      version: 2,
-      viewer: 'gm',
-      map: { ...openMap(10, 8), fog: false },
-      fog: {} as never,
-      tokens,
-      viewers: [],
-    },
-  });
-  const board = {
-    listBoards: vi.fn(async () => ({
-      ok: true as const,
-      value: [{ id: OLD_BOARD, name: 'Viejo', version: 1, createdAt: '', active: true }],
-    })),
+/** A table that was on another board with the party on it, a map that has no board yet and a place to make boards. */
+function stubBoard(
+  boards: BoardSummary[] = [
+    { id: OLD_BOARD, name: 'Viejo', version: 1, createdAt: '', active: true },
+  ],
+) {
+  const made: BoardSummary[] = [...boards];
+  return {
+    listBoards: vi.fn(async () => ({ ok: true as const, value: [...made] })),
     goToMap: vi.fn(async () => ({
       ok: true as const,
       value: { boardId: NEW_BOARD, created: true },
     })),
-    viewAs: vi.fn(async ({ boardId }: { boardId: string }) =>
-      view(boardId === OLD_BOARD ? party : []),
-    ),
-    placeMany: vi.fn(async () => ({
+    activate: vi.fn(async (boardId: string) => ({ ok: true as const, value: { boardId } })),
+    viewAs: vi.fn(async () => ({ ok: true as const, value: { version: 2 } })),
+    transfer: vi.fn(async () => ({
       ok: true as const,
-      value: { version: 3, tokenIds: [], tokens: [] },
+      value: { fromBoardId: OLD_BOARD, moved: 2, elsewhere: 0, version: 3 },
     })),
-    remove: vi.fn(async () => ({ ok: true as const, value: { version: 4, tokens: [] } })),
+    create: vi.fn(async ({ mapId, name }: { campaignId: string; mapId: string; name: string }) => {
+      const boardId = `board-made-${made.length}`;
+      made.push({
+        id: boardId,
+        name,
+        version: 1,
+        createdAt: '',
+        sourceMapId: mapId,
+        active: false,
+      });
+      return { ok: true as const, value: { boardId, version: 1 } };
+    }),
   };
-  return board;
 }
 
 type Stub = ReturnType<typeof stubBoard>;
@@ -161,8 +159,8 @@ async function open(
 const card = (title: string) =>
   screen.getByRole('heading', { level: 2, name: new RegExp(title) }).closest('li') as HTMLElement;
 const cards = async () => {
-  await waitFor(() => expect(document.querySelector('.play-cards')).not.toBeNull());
-  return Array.from(document.querySelectorAll('.play-cards > li')) as HTMLElement[];
+  await waitFor(() => expect(document.querySelector('ol.play-cards')).not.toBeNull());
+  return Array.from(document.querySelectorAll('ol.play-cards > li')) as HTMLElement[];
 };
 const savedDossier = async (seated: Seat) => {
   const result = await seated.dossiers.load(seated.campaignId);
@@ -395,9 +393,9 @@ describe('taking the group to a scene', () => {
       expect(within(card('El puerto')).getByText('El grupo está aquí')).toBeTruthy(),
     );
     expect(board.goToMap).toHaveBeenCalledWith(seated.campaignId, MAP_A);
-    expect(board.placeMany).toHaveBeenCalledTimes(1);
-    expect(board.remove).toHaveBeenCalledTimes(2);
-    expect(screen.getByText(/La mesa está en la escena\. Pegadas 2 fichas\./)).toBeTruthy();
+    expect(board.viewAs).toHaveBeenCalledWith({ boardId: NEW_BOARD, viewer: 'gm' });
+    expect(board.transfer).toHaveBeenCalledWith(NEW_BOARD, 2, OLD_BOARD);
+    expect(screen.getByText(groupArrivedMessage(2))).toBeTruthy();
     expect(await seated.dossiers.currentScene(seated.campaignId)).toStrictEqual({
       ok: true,
       value: SCENE_1,
@@ -425,18 +423,68 @@ describe('taking the group to a scene', () => {
     await cards();
     await within(card('El puerto')).findByRole('img');
     fireEvent.click(bringButton('El puerto'));
-    await waitFor(() => expect(bringButton('El puerto').textContent).toBe('Llevando…'));
+    await within(card('El puerto')).findByRole('button', { name: /^Llevando…/ });
     const buttons = [
       ...document.querySelectorAll<HTMLButtonElement>('.play-cards button'),
-      screen.getByRole('button', { name: 'Crear escena' }) as HTMLButtonElement,
+      screen.getByRole('button', { name: 'Preparar escena' }) as HTMLButtonElement,
     ];
     expect(buttons.length).toBeGreaterThan(3);
     expect(buttons.every((button) => button.disabled)).toBe(true);
-    fireEvent.click(bringButton('El puerto'));
+    fireEvent.click(within(card('El puerto')).getByRole('button', { name: /^Llevando…/ }));
     await act(async () => release());
-    await waitFor(() => expect(bringButton('El puerto').textContent).toBe('Llevar al grupo aquí'));
+    await waitFor(() =>
+      expect(bringButton('El puerto').textContent).toMatch(/^Llevar al grupo aquí/),
+    );
     expect(board.goToMap).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(bringButton('El puerto').disabled).toBe(false));
+  });
+
+  test('keeps the focus on the button once it works again', async () => {
+    const seated = await seat();
+    const board = await open(seated);
+    await bring(board, seated);
+    await waitFor(() => expect(document.activeElement).toBe(bringButton('El puerto')));
     expect(bringButton('El puerto').disabled).toBe(false);
+  });
+
+  test('names each button after its scene for a screen reader, with the visible words first', async () => {
+    const seated = await seat();
+    await open(seated);
+    await cards();
+    await within(card('El puerto')).findByRole('img');
+    expect(bringButton('El puerto').textContent).toBe(
+      'Llevar al grupo aquí de la escena 1: El puerto',
+    );
+    expect(bringButton('El puerto').hasAttribute('aria-label')).toBe(false);
+  });
+
+  test('does not mark the scene when it could not be noted, and says so', async () => {
+    const seated = await seat();
+    const noting = {
+      ...seated.dossiers,
+      setCurrentScene: async () => ({ ok: false as const, error: 'network' as const }),
+    };
+    const board = await open(seated, { dossiers: noting as never });
+    await bring(board, seated);
+    expect(await screen.findByText(/No hemos podido apuntarla/)).toBeTruthy();
+    expect(screen.queryByText('El grupo está aquí')).toBeNull();
+  });
+
+  test('says there was no group to bring when no board held one', async () => {
+    const seated = await seat();
+    const board = stubBoard();
+    board.transfer.mockResolvedValue({ ok: false, error: 'no_party' } as never);
+    await seated.dossiers.save(seated.campaignId, makeDossier(), NO_DOSSIER_VERSION);
+    renderApp(pathOf(seated.campaignId), {
+      auth: seated.auth,
+      campaigns: seated.campaigns,
+      dossiers: seated.dossiers,
+      maps: seated.maps,
+      board: board as never,
+    });
+    await bring(board, seated);
+    expect(await screen.findByText(NO_GROUP_MESSAGE)).toBeTruthy();
+    expect(within(card('El puerto')).getByText('El grupo está aquí')).toBeTruthy();
   });
 
   test('says why when the table cannot go, and marks nothing', async () => {
@@ -492,7 +540,7 @@ describe('giving a scene a map', () => {
     expect((await savedDossier(seated)).dossier?.places[1]?.mapId).toBe(made?.id);
   });
 
-  test('a basic map for a scene with no place makes the place, named after the scene', async () => {
+  test('a basic map for a scene with no place makes the place, named after its position and never its title', async () => {
     const seated = await seat();
     await open(seated);
     await cards();
@@ -501,8 +549,11 @@ describe('giving a scene a map', () => {
     const { dossier } = await savedDossier(seated);
     const scene = dossier?.scenes[2];
     const made = dossier?.places.find((candidate) => candidate.id === scene?.placeIds[0]);
-    expect(made?.name).toBe('El puente');
+    expect(made?.name).toBe('Escena 3');
     expect(made?.mapId).not.toBeNull();
+    const listed = await seated.maps.list();
+    expect(listed.ok && listed.value.maps.map((map) => map.name)).toContain('Escena 3');
+    expect(listed.ok && listed.value.maps.map((map) => map.name)).not.toContain('El puente');
   });
 
   test('no basic map is made when the library is full', async () => {
@@ -542,19 +593,98 @@ describe('giving a scene a map', () => {
     fireEvent.click(within(card('La cripta')).getByRole('button', { name: /^Mapa básico/ }));
     expect(await screen.findByText(dossierErrorMessage('conflict'))).toBeTruthy();
     expect((await savedDossier(seated)).dossier?.title).toBe('Cambiado');
+    const listed = await seated.maps.list();
+    expect(listed.ok && listed.value.maps.map((map) => map.name)).toStrictEqual([
+      'Bosque',
+      'Puerto viejo',
+    ]);
+    expect(within(card('La cripta')).queryByRole('button', { name: /^Llevar/ })).toBeNull();
   });
 
-  test('the AI draws the map of the place from its name and the summary of the scene, and it is linked', async () => {
+  test('keeps the drawn map in the library and says so when the dossier changed meanwhile', async () => {
+    const seated = await seat();
+    const { writer, pending } = mapWriter();
+    await open(seated, { writer });
+    await cards();
+    generate('La cripta');
+    await waitFor(() => expect(pending).toHaveLength(1));
+    await seated.dossiers.save(seated.campaignId, makeDossier({ title: 'Cambiado' }), 1);
+    await answer(pending[0] as Pending, { ok: true, value: mapOf() });
+    expect(await screen.findByText(dossierErrorMessage('conflict'))).toBeTruthy();
+    expect(within(card('La cripta')).queryByRole('button', { name: /^Llevar/ })).toBeNull();
+    const listed = await seated.maps.list();
+    expect(listed.ok && listed.value.maps).toHaveLength(3);
+  });
+
+  test('keeps a blank map it cannot take back, rather than claiming it is gone', async () => {
+    const seated = await seat();
+    const stuck: MapRepository = {
+      ...seated.maps,
+      delete: async () => ({ ok: false, error: 'network' }),
+    };
+    await open(seated, { maps: stuck });
+    await cards();
+    await seated.dossiers.save(seated.campaignId, makeDossier({ title: 'Cambiado' }), 1);
+    fireEvent.click(within(card('La cripta')).getByRole('button', { name: /^Mapa básico/ }));
+    expect(await screen.findByText(dossierErrorMessage('conflict'))).toBeTruthy();
+    const listed = await seated.maps.list();
+    expect(listed.ok && listed.value.maps).toHaveLength(3);
+  });
+
+  test('makes no map at all for a dossier that could not keep one more place', async () => {
+    const seated = await seat();
+    const crowded = makeDossier({
+      places: Array.from({ length: 40 }, (_, n) => place(100 + n, `Lugar ${n}`, null)),
+      scenes: [{ id: SCENE_1, title: 'El puente', summary: '', placeIds: [] }],
+    });
+    const create = vi.fn(seated.maps.create);
+    await open(seated, { maps: { ...seated.maps, create } }, crowded);
+    await cards();
+    fireEvent.click(within(card('El puente')).getByRole('button', { name: /^Mapa básico/ }));
+    expect(await screen.findByText(dossierErrorMessage('invalid'))).toBeTruthy();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  test('asks nothing of the AI for a dossier that could not keep one more place', async () => {
+    const seated = await seat();
+    const { writer, pending } = mapWriter();
+    const crowded = makeDossier({
+      places: Array.from({ length: 40 }, (_, n) => place(100 + n, `Lugar ${n}`, null)),
+      scenes: [{ id: SCENE_1, title: 'El puente', summary: '', placeIds: [] }],
+    });
+    await open(seated, { writer }, crowded);
+    await cards();
+    fireEvent.click(within(card('El puente')).getByRole('button', { name: /^Generar mapa/ }));
+    fireEvent.input(screen.getByLabelText('Qué debe dibujar la IA'), {
+      target: { value: 'Un puente' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Dibujar mapa' }));
+    expect(await screen.findByText(dossierErrorMessage('invalid'))).toBeTruthy();
+    expect(pending).toHaveLength(0);
+  });
+
+  const generate = (title: string, text?: string) => {
+    fireEvent.click(within(card(title)).getByRole('button', { name: /^Generar mapa/ }));
+    const field = screen.getByLabelText('Qué debe dibujar la IA') as HTMLTextAreaElement;
+    if (text !== undefined) fireEvent.input(field, { target: { value: text } });
+    fireEvent.click(screen.getByRole('button', { name: 'Dibujar mapa' }));
+    return field;
+  };
+
+  test('the AI draws what the game master read and agreed to, which starts as the place and never as the summary', async () => {
     const seated = await seat();
     const { writer, pending } = mapWriter();
     await open(seated, { writer });
     await cards();
     const button = () =>
-      within(card('La cripta')).getByRole('button', { name: /^Generar mapa/ }) as HTMLButtonElement;
-    fireEvent.click(button());
+      within(card('La cripta')).getByRole('button', { name: /^Dibujando…/ }) as HTMLButtonElement;
+    fireEvent.click(within(card('La cripta')).getByRole('button', { name: /^Generar mapa/ }));
+    const field = screen.getByLabelText('Qué debe dibujar la IA') as HTMLTextAreaElement;
+    expect(field.value).toBe('Cripta');
+    fireEvent.click(screen.getByRole('button', { name: 'Dibujar mapa' }));
     await waitFor(() => expect(pending).toHaveLength(1));
-    expect(pending[0]?.request.request).toBe('Cripta: Huele a humedad.');
-    expect(button().textContent).toBe('Dibujando…');
+    expect(pending[0]?.request.request).toBe('Cripta');
+    expect(JSON.stringify(pending[0]?.request)).not.toContain('humedad');
     expect(button().disabled).toBe(true);
     expect(within(card('El puerto')).getByRole('button', { name: /^Llevar/ })).toHaveProperty(
       'disabled',
@@ -567,19 +697,65 @@ describe('giving a scene a map', () => {
     const mapId = (await savedDossier(seated)).dossier?.places[1]?.mapId;
     const listed = await seated.maps.list();
     expect(listed.ok && listed.value.maps.some((map) => map.id === mapId)).toBe(true);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(card('La cripta')).getByRole('button', { name: /^Llevar al grupo aquí/ }),
+      ),
+    );
   });
 
-  test('asks for the title of a scene with no place', async () => {
+  test('a place with a description starts the prompt with it', async () => {
+    const seated = await seat();
+    await open(
+      seated,
+      {},
+      makeDossier({
+        places: [
+          place(20, 'Muelle', MAP_A),
+          { ...place(21, 'Cripta', null), description: 'Un pasillo de piedra.' },
+        ],
+      }),
+    );
+    await cards();
+    fireEvent.click(within(card('La cripta')).getByRole('button', { name: /^Generar mapa/ }));
+    expect((screen.getByLabelText('Qué debe dibujar la IA') as HTMLTextAreaElement).value).toBe(
+      'Cripta: Un pasillo de piedra.',
+    );
+  });
+
+  test('a scene with no place has an empty prompt to fill in, and nothing is drawn without one', async () => {
     const seated = await seat();
     const { writer, pending } = mapWriter();
     await open(seated, { writer });
     await cards();
     fireEvent.click(within(card('El puente')).getByRole('button', { name: /^Generar mapa/ }));
+    const field = screen.getByLabelText('Qué debe dibujar la IA') as HTMLTextAreaElement;
+    expect(field.value).toBe('');
+    expect(
+      (screen.getByRole('button', { name: 'Dibujar mapa' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    fireEvent.submit(field.closest('form') as HTMLFormElement);
+    expect(pending).toHaveLength(0);
+    fireEvent.input(field, { target: { value: '  Un puente de cuerda  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Dibujar mapa' }));
     await waitFor(() => expect(pending).toHaveLength(1));
-    expect(pending[0]?.request.request).toBe('El puente');
+    expect(pending[0]?.request.request).toBe('Un puente de cuerda');
     await answer(pending[0] as Pending, { ok: true, value: mapOf() });
     await within(card('El puente')).findByRole('button', { name: /^Llevar al grupo aquí/ });
-    expect((await savedDossier(seated)).dossier?.places).toHaveLength(3);
+    const { dossier } = await savedDossier(seated);
+    expect(dossier?.places).toHaveLength(3);
+    expect(dossier?.places[2]?.name).toBe('Escena 3');
+  });
+
+  test('the prompt can be given up, and nothing is asked', async () => {
+    const seated = await seat();
+    const { writer, pending } = mapWriter();
+    await open(seated, { writer });
+    await cards();
+    fireEvent.click(within(card('La cripta')).getByRole('button', { name: /^Generar mapa/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByLabelText('Qué debe dibujar la IA')).toBeNull();
+    expect(pending).toHaveLength(0);
   });
 
   test('a drawn map that could not be kept is kept on retry, and linked then', async () => {
@@ -593,7 +769,7 @@ describe('giving a scene a map', () => {
     const { writer, pending } = mapWriter();
     await open(seated, { writer, maps: flaky });
     await cards();
-    fireEvent.click(within(card('La cripta')).getByRole('button', { name: /^Generar mapa/ }));
+    generate('La cripta');
     await waitFor(() => expect(pending).toHaveLength(1));
     await answer(pending[0] as Pending, { ok: true, value: mapOf() });
     failing = false;
@@ -607,7 +783,7 @@ describe('giving a scene a map', () => {
     const { writer, pending } = mapWriter();
     await open(seated, { writer });
     await cards();
-    fireEvent.click(within(card('La cripta')).getByRole('button', { name: /^Generar mapa/ }));
+    generate('La cripta');
     await waitFor(() => expect(pending).toHaveLength(1));
     await answer(pending[0] as Pending, { ok: false, error: 'unavailable' } as never);
     expect(await screen.findByRole('alert')).toBeTruthy();
@@ -623,129 +799,332 @@ describe('giving a scene a map', () => {
 
 describe('an improvised scene', () => {
   const open_ = () => {
-    const summary = screen.getByText('Escena improvisada');
+    const summary = screen.getByText('Improvisar una escena');
     (summary.closest('details') as HTMLDetailsElement).open = true;
   };
   const nameField = () => screen.getByLabelText('Nombre de la escena') as HTMLInputElement;
   const mapField = () => screen.getByLabelText('Mapa') as HTMLSelectElement;
-  const create = () => fireEvent.click(screen.getByRole('button', { name: 'Crear escena' }));
+  const make = () => fireEvent.click(screen.getByRole('button', { name: 'Preparar escena' }));
+  const improvised = () =>
+    screen
+      .getByRole('heading', { level: 2, name: 'Escenas improvisadas' })
+      .closest('section') as HTMLElement;
 
-  test('needs a name, and says so on the field', async () => {
+  test('needs a name, and says so on the field, which the message describes', async () => {
+    const seated = await seat();
+    const board = await open(seated);
+    await cards();
+    open_();
+    fireEvent.input(nameField(), { target: { value: '   ' } });
+    make();
+    const problem = await screen.findByText(IMPROVISED_NAME_MESSAGE);
+    expect(nameField().getAttribute('aria-invalid')).toBe('true');
+    expect(nameField().getAttribute('aria-describedby')).toContain(problem.id);
+    expect(document.activeElement).toBe(nameField());
+    expect(board.create).not.toHaveBeenCalled();
+  });
+
+  test('proposes the name the next scene would have, and warns that the players read it', async () => {
     const seated = await seat();
     await open(seated);
     await cards();
     open_();
-    fireEvent.input(nameField(), { target: { value: '   ' } });
-    create();
-    expect((await screen.findByText(IMPROVISED_NAME_MESSAGE)).textContent).toBe(
-      IMPROVISED_NAME_MESSAGE,
+    expect(nameField().value).toBe('Escena 5');
+    expect(screen.getByText('Los jugadores verán este nombre.').id).toBe(
+      nameField().getAttribute('aria-describedby'),
     );
-    expect(nameField().getAttribute('aria-invalid')).toBe('true');
-    expect(document.activeElement).toBe(nameField());
-    expect((await savedDossier(seated)).dossier?.scenes).toHaveLength(3);
   });
 
-  test('offers a blank map, none and the maps of the library, a blank one first', async () => {
+  test('offers a blank map and the maps of the library, a blank one first', async () => {
     const seated = await seat();
     await open(seated);
     await cards();
     open_();
     expect(Array.from(mapField().options).map((option) => option.textContent)).toStrictEqual([
       'Mapa básico en blanco',
-      'Sin mapa todavía',
       'Bosque',
       'Puerto viejo',
     ]);
     expect(mapField().value).toBe('basic');
   });
 
-  test('is added to the dossier with a blank map of its own and shows as a card', async () => {
+  test('becomes a board of the campaign with a blank map, and is listed apart from the scenes', async () => {
     const seated = await seat();
-    await open(seated);
+    const board = await open(seated);
     await cards();
     open_();
     fireEvent.input(nameField(), { target: { value: ' Batalla del puente ' } });
-    create();
-    expect(await screen.findByText(SCENE_ADDED_MESSAGE)).toBeTruthy();
-    expect(
-      await within(card('Batalla del puente')).findByRole('button', {
-        name: /^Llevar al grupo aquí/,
-      }),
-    ).toBeTruthy();
-    expect(screen.getByText('Escena 4')).toBeTruthy();
-    expect(nameField().value).toBe('');
+    make();
+    expect(await screen.findByText(IMPROVISED_MADE_MESSAGE)).toBeTruthy();
+    const listed = await within(improvised()).findByRole('heading', { name: 'Batalla del puente' });
+    expect(listed).toBeTruthy();
+    expect(board.create).toHaveBeenCalledWith({
+      campaignId: seated.campaignId,
+      mapId: expect.any(String),
+      name: 'Batalla del puente',
+    });
+    expect(nameField().value).toBe('Escena 6');
+    expect(screen.queryByText('Escena 4')).toBeNull();
     const { dossier } = await savedDossier(seated);
-    expect(dossier?.scenes[3]?.title).toBe('Batalla del puente');
-    expect(dossier?.places[2]?.name).toBe('Batalla del puente');
-    expect(dossier?.places[2]?.mapId).not.toBeNull();
-    expect(dossier?.scenes[3]?.placeIds).toStrictEqual([dossier?.places[2]?.id]);
+    expect(dossier?.scenes).toHaveLength(3);
+    expect(dossier?.places).toHaveLength(2);
+    const maps = await seated.maps.list();
+    expect(maps.ok && maps.value.maps.some((map) => map.name === 'Batalla del puente')).toBe(true);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(improvised()).getByRole('button', { name: /a Batalla del puente$/ }),
+      ),
+    );
   });
 
-  test('may take a map of the library, or none yet', async () => {
+  test('may take a map of the library, whose picture it shows', async () => {
     const seated = await seat();
-    await open(seated);
+    const board = await open(seated);
     await cards();
     open_();
     fireEvent.input(nameField(), { target: { value: 'Emboscada' } });
     fireEvent.change(mapField(), { target: { value: MAP_B } });
-    create();
-    await screen.findByText(SCENE_ADDED_MESSAGE);
-    fireEvent.input(nameField(), { target: { value: 'Persecución' } });
-    fireEvent.change(mapField(), { target: { value: 'none' } });
-    create();
-    await waitFor(() => expect(screen.getAllByText('Escena 5')).toHaveLength(1));
-    const { dossier } = await savedDossier(seated);
-    expect([dossier?.places[2]?.mapId, dossier?.places[3]?.mapId]).toStrictEqual([MAP_B, null]);
-    expect(within(card('Persecución')).getByRole('button', { name: /^Generar mapa/ })).toBeTruthy();
+    make();
+    await within(improvised()).findByRole('heading', { name: 'Emboscada' });
+    expect(board.create).toHaveBeenCalledWith({
+      campaignId: seated.campaignId,
+      mapId: MAP_B,
+      name: 'Emboscada',
+    });
+    expect(
+      await within(improvised()).findByRole('img', { name: 'Vista previa del mapa Bosque' }),
+    ).toBeTruthy();
+    const maps = await seated.maps.list();
+    expect(maps.ok && maps.value.maps).toHaveLength(2);
   });
 
-  test('keeps the name when it cannot be saved, and says why', async () => {
+  test('lists only the boards no scene of the dossier takes the group to', async () => {
     const seated = await seat();
-    const refusing: DossierRepository = {
-      ...seated.dossiers,
-      save: async () => ({ ok: false, error: 'invalid' }),
-    };
-    await open(seated, { dossiers: refusing });
+    const boards: BoardSummary[] = [
+      {
+        id: 'b1',
+        name: 'Del puerto',
+        version: 1,
+        createdAt: '',
+        sourceMapId: MAP_A,
+        active: false,
+      },
+      { id: 'b2', name: 'Batalla', version: 1, createdAt: '', sourceMapId: MAP_B, active: true },
+      { id: 'b3', name: 'A mano', version: 1, createdAt: '', sourceMapId: null, active: false },
+    ];
+    const stub = stubBoard(boards);
+    await open(seated, { board: stub as never });
     await cards();
-    open_();
-    fireEvent.input(nameField(), { target: { value: 'Emboscada' } });
-    fireEvent.change(mapField(), { target: { value: 'none' } });
-    create();
-    expect(await screen.findByText(dossierErrorMessage('invalid'))).toBeTruthy();
-    expect(nameField().value).toBe('Emboscada');
-    expect(screen.queryByText('Escena 4')).toBeNull();
+    const section = within(
+      await screen
+        .findByRole('heading', { name: 'Escenas improvisadas' })
+        .then((h) => h.closest('section') as HTMLElement),
+    );
+    expect(section.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toStrictEqual([
+      'Batalla',
+      'A mano',
+    ]);
+    expect(section.getByText('La mesa juega aquí')).toBeTruthy();
+    expect(screen.queryByText('Del puerto')).toBeNull();
   });
 
-  test('is not made when its blank map cannot be kept', async () => {
+  test('has no section when every board is a scene of the dossier', async () => {
+    const seated = await seat();
+    const stub = stubBoard([
+      {
+        id: 'b1',
+        name: 'Del puerto',
+        version: 1,
+        createdAt: '',
+        sourceMapId: MAP_A,
+        active: false,
+      },
+    ]);
+    await open(seated, { board: stub as never });
+    await cards();
+    await waitFor(() => expect(stub.listBoards).toHaveBeenCalled());
+    expect(screen.queryByRole('heading', { name: 'Escenas improvisadas' })).toBeNull();
+  });
+
+  test('has no section either when the boards cannot be listed', async () => {
+    const seated = await seat();
+    const stub = stubBoard();
+    stub.listBoards.mockResolvedValue({ ok: false, error: 'network' } as never);
+    await open(seated, { board: stub as never });
+    await cards();
+    await waitFor(() => expect(stub.listBoards).toHaveBeenCalled());
+    expect(screen.queryByRole('heading', { name: 'Escenas improvisadas' })).toBeNull();
+  });
+
+  describe('taking the group to it', () => {
+    const boards: BoardSummary[] = [
+      { id: 'b2', name: 'Batalla', version: 1, createdAt: '', sourceMapId: MAP_B, active: false },
+    ];
+    const bringButton = () =>
+      within(improvised()).getByRole('button', {
+        name: /^Llevar al grupo aquí/,
+      }) as HTMLButtonElement;
+
+    test('activates its board, moves the party and says the group is in no scene of the dossier', async () => {
+      const seated = await seat();
+      await seated.dossiers.setCurrentScene(seated.campaignId, SCENE_1);
+      const stub = stubBoard(boards);
+      await open(seated, { board: stub as never });
+      await cards();
+      await screen.findByRole('heading', { name: 'Escenas improvisadas' });
+      expect(screen.getByText('El grupo está aquí')).toBeTruthy();
+      fireEvent.click(bringButton());
+      expect(await screen.findByText(groupArrivedMessage(2))).toBeTruthy();
+      expect(stub.activate).toHaveBeenCalledWith('b2');
+      expect(stub.transfer).toHaveBeenCalledWith('b2', 2, undefined);
+      expect(await seated.dossiers.currentScene(seated.campaignId)).toStrictEqual({
+        ok: true,
+        value: null,
+      });
+      await waitFor(() => expect(screen.queryByText('El grupo está aquí')).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(bringButton()));
+    });
+
+    test('says why when the board cannot be activated', async () => {
+      const seated = await seat();
+      const stub = stubBoard(boards);
+      stub.activate.mockResolvedValue({ ok: false, error: 'board_not_found' } as never);
+      await open(seated, { board: stub as never });
+      await cards();
+      await screen.findByRole('heading', { name: 'Escenas improvisadas' });
+      fireEvent.click(bringButton());
+      expect(await screen.findByText(/Este tablero se ha esfumado/)).toBeTruthy();
+      expect(stub.transfer).not.toHaveBeenCalled();
+    });
+
+    test('waits for the answer, with every button off', async () => {
+      const seated = await seat();
+      const stub = stubBoard(boards);
+      let release: () => void = () => {};
+      stub.activate.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            release = () => resolve({ ok: true, value: { boardId: 'b2' } } as never);
+          }),
+      );
+      await open(seated, { board: stub as never });
+      await cards();
+      await screen.findByRole('heading', { name: 'Escenas improvisadas' });
+      fireEvent.click(bringButton());
+      await within(improvised()).findByRole('button', { name: /^Llevando…/ });
+      expect(screen.getByRole('button', { name: 'Preparar escena' })).toHaveProperty(
+        'disabled',
+        true,
+      );
+      await act(async () => release());
+      await waitFor(() => expect(bringButton().disabled).toBe(false));
+      expect(stub.activate).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  test('keeps the name when its blank map cannot be kept, and says why', async () => {
     const seated = await seat();
     const failing: MapRepository = {
       ...seated.maps,
       create: async () => ({ ok: false, error: 'network' }),
     };
-    await open(seated, { maps: failing });
+    const board = await open(seated, { maps: failing });
     await cards();
     open_();
     fireEvent.input(nameField(), { target: { value: 'Emboscada' } });
-    create();
+    make();
     expect(await screen.findByText(mapErrorMessage('network'))).toBeTruthy();
-    expect((await savedDossier(seated)).dossier?.scenes).toHaveLength(3);
+    expect(nameField().value).toBe('Emboscada');
+    expect(board.create).not.toHaveBeenCalled();
+  });
+
+  test('leaves no blank map behind when its board cannot be made', async () => {
+    const seated = await seat();
+    const stub = stubBoard();
+    stub.create.mockResolvedValue({ ok: false, error: 'too_many_boards' } as never);
+    await open(seated, { board: stub as never });
+    await cards();
+    open_();
+    fireEvent.input(nameField(), { target: { value: 'Emboscada' } });
+    make();
+    expect(await screen.findByText(boardErrorMessage('too_many_boards'))).toBeTruthy();
+    expect(nameField().value).toBe('Emboscada');
+    const maps = await seated.maps.list();
+    expect(maps.ok && maps.value.maps.map((map) => map.name)).toStrictEqual([
+      'Bosque',
+      'Puerto viejo',
+    ]);
+    expect(screen.queryByRole('option', { name: 'Emboscada' })).toBeNull();
+  });
+
+  test('keeps a map of the library when its board cannot be made', async () => {
+    const seated = await seat();
+    const stub = stubBoard();
+    stub.create.mockResolvedValue({ ok: false, error: 'too_many_boards' } as never);
+    await open(seated, { board: stub as never });
+    await cards();
+    open_();
+    fireEvent.input(nameField(), { target: { value: 'Emboscada' } });
+    fireEvent.change(mapField(), { target: { value: MAP_B } });
+    make();
+    await screen.findByText(boardErrorMessage('too_many_boards'));
+    const maps = await seated.maps.list();
+    expect(maps.ok && maps.value.maps).toHaveLength(2);
   });
 
   test('does nothing while another thing is under way', async () => {
     const seated = await seat();
-    const board = stubBoard();
-    board.goToMap.mockImplementation(() => new Promise(() => {}));
-    await open(seated, { board: board as never });
+    const stub = stubBoard();
+    stub.goToMap.mockImplementation(() => new Promise(() => {}));
+    await open(seated, { board: stub as never });
     await cards();
     await within(card('El puerto')).findByRole('img');
     fireEvent.click(within(card('El puerto')).getByRole('button', { name: /^Llevar/ }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Crear escena' })).toHaveProperty('disabled', true),
+      expect(screen.getByRole('button', { name: 'Preparar escena' })).toHaveProperty(
+        'disabled',
+        true,
+      ),
     );
     open_();
     fireEvent.input(nameField(), { target: { value: 'Emboscada' } });
     fireEvent.submit(nameField().closest('form') as HTMLFormElement);
     await act(async () => {});
-    expect((await savedDossier(seated)).dossier?.scenes).toHaveLength(3);
+    expect(stub.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('a long summary', () => {
+  const long = 'Una larga historia de gaviotas y de sal. '.repeat(6).trim();
+
+  test('is cut to a few lines and can be read in full by keyboard or touch', async () => {
+    const seated = await seat();
+    await open(
+      seated,
+      {},
+      makeDossier({
+        scenes: [{ id: SCENE_1, title: 'El puerto', summary: long, placeIds: [id(20)] }],
+      }),
+    );
+    await cards();
+    const summary = within(card('El puerto')).getByText(long);
+    const more = within(card('El puerto')).getByRole('button', { name: 'Leer más' });
+    expect(summary.hasAttribute('data-open')).toBe(false);
+    expect(summary.hasAttribute('title')).toBe(false);
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(more.getAttribute('aria-controls')).toBe(summary.id);
+    fireEvent.click(more);
+    expect(summary.getAttribute('data-open')).toBe('true');
+    expect(more.textContent).toBe('Leer menos');
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(more);
+    expect(summary.hasAttribute('data-open')).toBe(false);
+  });
+
+  test('has no button to read more when it is short', async () => {
+    const seated = await seat();
+    await open(seated);
+    await cards();
+    expect(screen.queryByRole('button', { name: 'Leer más' })).toBeNull();
   });
 });

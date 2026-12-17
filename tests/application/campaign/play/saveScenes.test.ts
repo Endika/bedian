@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { dossierErrorMessage } from '../../../../src/application/campaign/dossier/dossierMessages';
-import { saveScenes } from '../../../../src/application/campaign/play/saveScenes';
-import { makeDossier } from '../../../domain/campaign/dossier/dossierFixtures';
+import { saveScenes, sceneProblem } from '../../../../src/application/campaign/play/saveScenes';
+import { id, makeDossier } from '../../../domain/campaign/dossier/dossierFixtures';
 import { createFakeCampaignStore } from '../../../fakes/fakeCampaigns';
 import { createFakeDossierStore } from '../../../fakes/fakeDossiers';
 
@@ -23,4 +23,20 @@ test('says why in words when the dossier is refused', async () => {
     ok: false,
     message: dossierErrorMessage('conflict'),
   });
+});
+
+test('finds no problem with a dossier that can be kept', () => {
+  expect(sceneProblem(makeDossier())).toBeNull();
+});
+
+test('says in words that a dossier past the limits cannot be kept, before anything is made for it', () => {
+  const crowded = makeDossier({
+    scenes: Array.from({ length: 31 }, (_, n) => ({
+      id: id(100 + n),
+      title: `Escena ${n}`,
+      summary: '',
+      placeIds: [],
+    })),
+  });
+  expect(sceneProblem(crowded)).toBe(dossierErrorMessage('invalid'));
 });

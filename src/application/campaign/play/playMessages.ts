@@ -5,17 +5,19 @@ export const NO_SCENES_MESSAGE =
 export const UNREADABLE_DOSSIER_MESSAGE =
   'El dosier guardado está dañado y no se puede abrir: arréglalo en el dosier antes de jugar.';
 export const IMPROVISED_NAME_MESSAGE = 'Ponle un nombre a la escena.';
-export const SCENE_ADDED_MESSAGE = 'Escena añadida al dosier.';
+export const IMPROVISED_MADE_MESSAGE =
+  'Escena improvisada preparada. Ya puedes llevar al grupo a ella.';
 
 export const NO_GROUP_MESSAGE = 'La mesa está en la escena. No había fichas del grupo que llevar.';
 
-export const groupArrivedMessage = (detail: string): string =>
-  `La mesa está en la escena. ${detail}`;
+export const groupArrivedMessage = (moved: number, elsewhere = 0): string =>
+  `La mesa está en la escena y el grupo ha llegado con ella (${moved} ${moved === 1 ? 'ficha' : 'fichas'}).${
+    elsewhere > 0
+      ? ` Aún quedan fichas del grupo en ${elsewhere === 1 ? 'otro tablero' : `otros ${elsewhere} tableros`}: llévalas desde la mesa si hacen falta.`
+      : ''
+  }`;
 
 export const groupStayedMessage = (reason: string): string =>
   `La mesa ya está en la escena, pero el grupo no ha podido cruzar. ${reason}`;
-
-export const NO_ROOM_FOR_GROUP_REASON =
-  'En el mapa no cabe el grupo entero: haz sitio y llévalo desde la mesa.';
 
 export const SCENE_NOT_NOTED_MESSAGE = 'No hemos podido apuntarla como la escena actual.';

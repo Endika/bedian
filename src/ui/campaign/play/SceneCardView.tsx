@@ -1,5 +1,8 @@
+import { useId, useState } from 'preact/hooks';
 import { MISSING_MAP_MESSAGE } from '../../../application/campaign/dossier/placeMapMessages';
+import { placeRequest } from '../../../application/campaign/dossier/placeRequest';
 import type { SceneCard } from '../../../application/campaign/play/sceneCards';
+import { MAX_MAP_REQUEST_LENGTH } from '../../../domain/board/plan/mapRequest';
 import { MapThumbnail } from '../dossier/MapThumbnail';
 
 type Props = {
@@ -9,15 +12,37 @@ type Props = {
   /** What is under way on this scene, if anything. */
   doing: 'bring' | 'draw' | null;
   onBring(): void;
-  onGenerate(): void;
+  /** `prompt` is what the game master read and agreed to send to the AI. */
+  onGenerate(prompt: string): void;
   onBasic(): void;
 };
 
-const bringButtonId = (sceneId: string): string => `play-bring-${sceneId}`;
+export type PlayButton = 'bring' | 'generate' | 'basic';
+
+export const playButtonId = (kind: PlayButton, sceneId: string): string =>
+  `play-${kind}-${sceneId}`;
+
+/** A summary longer than this is cut to a few lines until the person asks for the rest. */
+const LONG_SUMMARY = 140;
 
 /** A scene of the dossier, with the picture of its map and what can be done with it at the table. */
 export function SceneCardView({ card, busy, doing, onBring, onGenerate, onBasic }: Props) {
-  const name = `Escena ${card.number}: ${card.title}`;
+  const promptId = useId();
+  const summaryId = useId();
+  const [expanded, setExpanded] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [prompt, setPrompt] = useState('');
+  const startingPrompt = () =>
+    placeRequest({ name: card.place?.name ?? '', description: card.place?.description ?? '' }) ??
+    '';
+  const long = card.summary.length > LONG_SUMMARY;
+  const of = (
+    <span class="visually-hidden">
+      {' '}
+      de la escena {card.number}: {card.title}
+    </span>
+  );
+
   return (
     <li class="play-card" data-current={card.current ? 'true' : undefined}>
       <h2 class="play-card-title">
@@ -25,9 +50,22 @@ export function SceneCardView({ card, busy, doing, onBring, onGenerate, onBasic 
       </h2>
       {card.current ? <p class="play-card-here">El grupo está aquí</p> : null}
       {card.summary ? (
-        <p class="play-card-summary" title={card.summary}>
-          {card.summary}
-        </p>
+        <>
+          <p id={summaryId} class="play-card-summary" data-open={expanded ? 'true' : undefined}>
+            {card.summary}
+          </p>
+          {long ? (
+            <button
+              class="button button-quiet play-card-more"
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={summaryId}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {expanded ? 'Leer menos' : 'Leer más'}
+            </button>
+          ) : null}
+        </>
       ) : null}
       {card.place ? <p class="form-note">Lugar: {card.place.name}</p> : null}
       {card.map.kind === 'linked' ? (
@@ -39,37 +77,72 @@ export function SceneCardView({ card, busy, doing, onBring, onGenerate, onBasic 
           {card.place ? 'Este lugar aún no tiene mapa.' : 'Esta escena no tiene lugar ni mapa.'}
         </p>
       ) : null}
+      {asking && card.map.kind !== 'linked' ? (
+        <form
+          class="play-prompt"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (busy || prompt.trim() === '') return;
+            setAsking(false);
+            onGenerate(prompt.trim());
+          }}
+        >
+          <label for={promptId}>Qué debe dibujar la IA</label>
+          <textarea
+            id={promptId}
+            rows={3}
+            maxLength={MAX_MAP_REQUEST_LENGTH}
+            value={prompt}
+            onInput={(event) => setPrompt(event.currentTarget.value)}
+          />
+          <p class="form-note">Esto es lo único que se envía a la IA, y el mapa será tuyo.</p>
+          <div class="dossier-actions">
+            <button class="button" type="submit" disabled={busy || prompt.trim() === ''}>
+              Dibujar mapa
+            </button>
+            <button class="button button-quiet" type="button" onClick={() => setAsking(false)}>
+              Cancelar
+            </button>
+          </div>
+        </form>
+      ) : null}
       <div class="dossier-actions">
         {card.map.kind === 'linked' ? (
           <button
-            id={bringButtonId(card.id)}
+            id={playButtonId('bring', card.id)}
             class="button"
             type="button"
             disabled={busy}
-            aria-label={`Llevar al grupo aquí: ${name}`}
             onClick={onBring}
           >
             {doing === 'bring' ? 'Llevando…' : 'Llevar al grupo aquí'}
+            {of}
           </button>
         ) : (
           <>
             <button
+              id={playButtonId('generate', card.id)}
               class="button"
               type="button"
               disabled={busy}
-              aria-label={`Generar mapa de ${name}`}
-              onClick={onGenerate}
+              aria-expanded={asking}
+              onClick={() => {
+                setPrompt(startingPrompt());
+                setAsking(true);
+              }}
             >
               {doing === 'draw' ? 'Dibujando…' : 'Generar mapa'}
+              {of}
             </button>
             <button
+              id={playButtonId('basic', card.id)}
               class="button button-quiet"
               type="button"
               disabled={busy}
-              aria-label={`Mapa básico para ${name}`}
               onClick={onBasic}
             >
               Mapa básico
+              {of}
             </button>
           </>
         )}
