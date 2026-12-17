@@ -687,7 +687,7 @@ describe('keyboard', () => {
     expect(document.activeElement).toBe(within(panel).getByRole('heading'));
     const table = (caption: string) => within(panel).getByRole('table', { name: caption });
     expect(
-      within(table('Muros, puertas y ventanas')).getByText(/Pone la herramienta/),
+      within(table('Muros, puertas, ventanas y formas')).getByText(/Pone la herramienta/),
     ).toBeTruthy();
     const undoRow = within(table('Historial')).getByRole('row', { name: /Deshace/ });
     expect(undoRow.querySelectorAll('kbd')).toHaveLength(2);
@@ -2009,6 +2009,7 @@ describe('the palette keeps its other tools', () => {
       'Puerta',
       'Ventana',
       'Puerta secreta',
+      'Formas',
       'Goma',
       'Terreno',
       'Suelo',
@@ -2022,7 +2023,7 @@ describe('the palette keeps its other tools', () => {
     );
     expect(tools.map((tool) => tool.getAttribute('aria-label'))).toEqual(labels);
     expect(tools.map((tool) => tool.getAttribute('aria-keyshortcuts')).join('')).toBe(
-      'EMPVSGTUZALF',
+      'EMPVSOGTUZALF',
     );
     const groups = within(screen.getByRole('group', { name: 'Herramientas' })).getAllByRole(
       'group',
@@ -2036,13 +2037,95 @@ describe('the palette keeps its other tools', () => {
       ]),
     ).toEqual([
       ['Elegir', ['Elegir']],
-      ['Trazar', ['Muro', 'Puerta', 'Ventana', 'Puerta secreta', 'Goma']],
+      ['Trazar', ['Muro', 'Puerta', 'Ventana', 'Puerta secreta', 'Formas', 'Goma']],
       ['Pintar', ['Terreno', 'Suelo', 'Zona', 'Ambiente']],
       ['Poner', ['Luz', 'Ficha']],
     ]);
     expect(tools[1]?.dataset.tip).toBe('Muro · M');
     fireEvent.click(button('Elegir'));
     expect(screen.getByText(/Toca una zona, una luz o una ficha/)).toBeTruthy();
+  });
+});
+
+describe('the shape tool', () => {
+  const pickShape = async (name: string) => {
+    const canvas = await canvasOf();
+    fireEvent.click(button('Formas'));
+    if (name !== 'Línea') fireEvent.click(button(name));
+    return canvas;
+  };
+
+  test('a line is drawn as a staircase of walls while dragging and is one step to undo', async () => {
+    await openEditor();
+    const canvas = await pickShape('Línea');
+    fireEvent.pointerDown(canvas, { ...mouse, ...point(1, 1) });
+    fireEvent.pointerMove(canvas, { ...mouse, ...point(4, 3) });
+    expect(summary()).toContain('5 muros');
+    expect(isOff(button('Deshacer'))).toBe(true);
+    fireEvent.pointerUp(canvas, { ...mouse, ...point(4, 3) });
+    expect(summary()).toContain('5 muros');
+    expect(heard()).toBe('Línea: 5 tramos de muro.');
+    expect(isOff(button('Deshacer'))).toBe(false);
+    fireEvent.click(button('Deshacer'));
+    expect(summary()).toContain('sin muros');
+  });
+
+  test('a press that does not move draws nothing, says why and leaves no step', async () => {
+    await openEditor();
+    const canvas = await pickShape('Línea');
+    drag(canvas, point(2, 2), point(2, 2));
+    expect(heard()).toBe('Arrastra más lejos para trazar la forma.');
+    expect(isOff(button('Deshacer'))).toBe(true);
+  });
+
+  test('a window line lays windows', async () => {
+    await openEditor();
+    const canvas = await pickShape('Línea');
+    fireEvent.click(button('Ventanas'));
+    drag(canvas, point(1, 1), point(4, 1));
+    expect(summary()).toContain('3 ventanas');
+  });
+
+  test('a circle rings the cells around the press, as far as the drag reaches', async () => {
+    await openEditor();
+    const canvas = await pickShape('Círculo');
+    drag(canvas, point(4, 3), point(6, 3));
+    expect(heard()).toBe('Círculo de radio 2: 16 tramos de muro.');
+    fireEvent.click(button('Deshacer'));
+    expect(summary()).toContain('sin muros');
+  });
+
+  test('an arc takes the angles typed, and ignores what is not a number', async () => {
+    await openEditor();
+    const canvas = await pickShape('Arco');
+    const from = screen.getByLabelText('Desde (grados)') as HTMLInputElement;
+    const to = screen.getByLabelText('Hasta (grados)') as HTMLInputElement;
+    expect([from.value, to.value]).toEqual(['0', '90']);
+    fireEvent.input(from, { target: { value: '180' } });
+    fireEvent.input(to, { target: { value: '270' } });
+    fireEvent.input(to, { target: { value: '' } });
+    fireEvent.input(to, { target: { value: '-' } });
+    drag(canvas, point(4, 3), point(6, 3));
+    expect(heard()).toBe('Arco de radio 2, de 180° a 270°: 4 tramos de muro.');
+  });
+
+  test('the fill makes impassable terrain and has no edge to choose', async () => {
+    await openEditor();
+    const canvas = await pickShape('Relleno');
+    expect(screen.queryByRole('button', { name: 'Ventanas' })).toBeNull();
+    expect(screen.queryByLabelText('Desde (grados)')).toBeNull();
+    drag(canvas, point(3.5, 2.5), point(4.5, 2.5));
+    expect(heard()).toBe('Relleno de radio 1: 5 casillas intransitables.');
+    expect(summary()).toContain('5 casillas intransitables');
+  });
+
+  test('its letter picks the tool and the keyboard says it is drawn with the pointer', async () => {
+    await openEditor();
+    const canvas = await canvasOf();
+    fireEvent.keyDown(canvas, { key: 'o' });
+    expect(button('Formas').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.keyDown(canvas, { key: 'Enter' });
+    expect(heard()).toContain('arrastrando');
   });
 });
 

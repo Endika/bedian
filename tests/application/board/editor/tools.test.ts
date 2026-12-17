@@ -37,7 +37,9 @@ describe('tools', () => {
     expect(TOOL_GROUPS.map(({ label }) => label)).toEqual(['Elegir', 'Trazar', 'Pintar', 'Poner']);
     expect(TOOL_GROUPS.flatMap(({ tools }) => tools)).toEqual(TOOL_ORDER);
     expect(
-      TOOL_GROUPS.find(({ label }) => label === 'Trazar')?.tools.every((tool) => isEdgeTool(tool)),
+      TOOL_GROUPS.find(({ label }) => label === 'Trazar')?.tools.every(
+        (tool) => isEdgeTool(tool) || tool === 'shape',
+      ),
     ).toBe(true);
   });
 
@@ -56,6 +58,7 @@ describe('tools', () => {
   test('the tools that are not edge tools are the terrain and the ones for things', () => {
     expect(TOOL_ORDER.filter((tool) => !isEdgeTool(tool))).toEqual([
       'select',
+      'shape',
       'terrain',
       'floor',
       'zone',
@@ -64,6 +67,8 @@ describe('tools', () => {
       'token',
     ]);
     expect(TOOL_ORDER.filter(isEntityTool)).toEqual(['select', 'zone', 'light', 'token']);
+    expect(isEntityTool('shape')).toBe(false);
+    expect(isEdgeTool('shape')).toBe(false);
   });
 
   test('paintEdgeWith and paintTerrainWith apply the settings', () => {

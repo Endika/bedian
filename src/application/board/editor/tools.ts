@@ -41,6 +41,7 @@ import {
   type Selection,
 } from './entities';
 import { type FloorChoice, fillFloor, paintFloor } from './floor';
+import type { ShapeOptions } from './shapes';
 
 export type ToolId =
   | 'select'
@@ -48,6 +49,7 @@ export type ToolId =
   | 'door'
   | 'window'
   | 'secretDoor'
+  | 'shape'
   | 'eraser'
   | 'terrain'
   | 'floor'
@@ -67,7 +69,7 @@ export type TokenSettings = {
   monsterId: string | null;
 };
 
-export type ToolSettings = {
+export type ToolSettings = ShapeOptions & {
   tool: ToolId;
   doorState: DoorState;
   terrain: Terrain;
@@ -100,6 +102,10 @@ export const DEFAULT_SETTINGS: ToolSettings = {
   ambienceIntensity: 2,
   ambienceMode: 'paint',
   presetId: 'torch',
+  shape: 'line',
+  shapeEdge: 'wall',
+  arcFrom: 0,
+  arcTo: 90,
   token: {
     source: 'generic',
     name: '',
@@ -116,6 +122,7 @@ export const TOOL_LABELS: Readonly<Record<ToolId, string>> = {
   door: 'Puerta',
   window: 'Ventana',
   secretDoor: 'Puerta secreta',
+  shape: 'Formas',
   eraser: 'Goma',
   terrain: 'Terreno',
   floor: 'Suelo',
@@ -132,6 +139,7 @@ export const TOOL_ORDER: readonly ToolId[] = [
   'door',
   'window',
   'secretDoor',
+  'shape',
   'eraser',
   'terrain',
   'floor',
@@ -144,7 +152,7 @@ export const TOOL_ORDER: readonly ToolId[] = [
 /** The rail splits its tools by what they do: choose, trace edges, paint cells, put things. */
 export const TOOL_GROUPS: readonly { label: string; tools: readonly ToolId[] }[] = [
   { label: 'Elegir', tools: ['select'] },
-  { label: 'Trazar', tools: ['wall', 'door', 'window', 'secretDoor', 'eraser'] },
+  { label: 'Trazar', tools: ['wall', 'door', 'window', 'secretDoor', 'shape', 'eraser'] },
   { label: 'Pintar', tools: ['terrain', 'floor', 'zone', 'ambience'] },
   { label: 'Poner', tools: ['light', 'token'] },
 ];
@@ -166,9 +174,13 @@ const EDGE_TOOLS: readonly ToolId[] = ['wall', 'door', 'window', 'secretDoor', '
 
 export const isEdgeTool = (tool: ToolId): boolean => EDGE_TOOLS.includes(tool);
 
-/** The tools that work on whole things instead of on edges or terrain. */
+/** The tools that work on whole things instead of on edges, terrain or shapes. */
 export const isEntityTool = (tool: ToolId): boolean =>
-  tool !== 'terrain' && tool !== 'floor' && tool !== 'ambience' && !isEdgeTool(tool);
+  tool !== 'terrain' &&
+  tool !== 'floor' &&
+  tool !== 'ambience' &&
+  tool !== 'shape' &&
+  !isEdgeTool(tool);
 
 /** The edge an edge tool lays down (nothing, for the eraser). */
 export function edgeOfTool({ tool, doorState }: ToolSettings): Edge {
