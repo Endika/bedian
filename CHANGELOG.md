@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.155.0](https://github.com/Endika/bedian/compare/v0.154.0...v0.155.0) (2026-12-17)
+
+
+### Features
+
+* **board:** add hit points to tokens, readers that accept them and a projection for players ([abcc938](https://github.com/Endika/bedian/commit/abcc9386789d65cae4f2d2f041aec6732c1f3e64))
+
 ## [0.154.0](https://github.com/Endika/bedian/compare/v0.153.0...v0.154.0) (2026-12-17)
 
 
