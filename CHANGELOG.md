@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.127.0](https://github.com/Endika/bedian/compare/v0.126.2...v0.127.0) (2026-12-17)
+
+
+### Features
+
+* **dice:** choose the colour of your dice and read the table's through an RPC ([004504c](https://github.com/Endika/bedian/commit/004504cce08183a61247c2ab3798743278d01275))
+* **dice:** throw the die over the board with the roller's piece, colour and flair ([b02cafb](https://github.com/Endika/bedian/commit/b02cafb61319d9036295793cd331d0c8bf86033d))
+
 ## [0.126.2](https://github.com/Endika/bedian/compare/v0.126.1...v0.126.2) (2026-12-17)
 
 
