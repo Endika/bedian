@@ -7,6 +7,8 @@ export type GridMapReason =
   | 'edges-size-mismatch'
   | 'terrain-size-mismatch'
   | 'floor-size-mismatch'
+  | 'diagonals-size-mismatch'
+  | 'diagonal-invalid'
   | 'zone-id-invalid'
   | 'zone-id-duplicate'
   | 'text-invalid'

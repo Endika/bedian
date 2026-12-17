@@ -73,6 +73,12 @@ describe('projectMapForPlayers', () => {
     expect(projectMapForPlayers(openMap(5, 5)).wallsShown).toBe(true);
   });
 
+  test('the diagonal walls are as the map has them', () => {
+    const map = openMap(5, 5);
+    const diagonals = map.diagonals.map((_, index) => (index === 6 ? 'backslash' : 'none'));
+    expect(projectMapForPlayers({ ...map, diagonals }).diagonals).toStrictEqual(diagonals);
+  });
+
   test('the zones of every kind are left out', () => {
     const zone = { id: 'z', name: 'Z', dc: null, skillId: null, cells: [1] };
     const map = {

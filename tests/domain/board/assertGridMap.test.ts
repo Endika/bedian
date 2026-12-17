@@ -1,7 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { assertGridMap } from '../../../src/domain/board/assertGridMap';
 import { emptyEdges } from '../../../src/domain/board/edges';
-import type { AmbienceLayer, GridMap, MapToken, Zone } from '../../../src/domain/board/GridMap';
+import {
+  type AmbienceLayer,
+  DIAGONALS,
+  type Diagonal,
+  type GridMap,
+  type MapToken,
+  type Zone,
+} from '../../../src/domain/board/GridMap';
 import { GridMapError, type GridMapReason } from '../../../src/domain/board/GridMapError';
 import { ASSET_ID, randomMap, simpleMap } from './mapFixtures';
 
@@ -28,6 +35,7 @@ const sized = (width: number, height: number, extra: Partial<GridMap> = {}): Gri
   height,
   edges: emptyEdges(width, height),
   terrain: Array.from({ length: width * height }, () => 'normal' as const),
+  diagonals: Array.from({ length: width * height }, () => 'none' as const),
   floor: Array.from({ length: width * height }, () => null),
   ...extra,
 });
@@ -154,6 +162,29 @@ describe('the edges and the terrain', () => {
     const { floor } = simpleMap();
     rejects(simpleMap({ floor: floor.slice(1) }), 'floor-size-mismatch', 'floor');
     rejects(simpleMap({ floor: [...floor, null] }), 'floor-size-mismatch', 'floor');
+  });
+
+  test('diagonals one cell short or long are refused', () => {
+    const { diagonals } = simpleMap();
+    rejects(simpleMap({ diagonals: diagonals.slice(1) }), 'diagonals-size-mismatch', 'diagonals');
+    rejects(
+      simpleMap({ diagonals: [...diagonals, 'none'] }),
+      'diagonals-size-mismatch',
+      'diagonals',
+    );
+  });
+
+  test('a diagonal that is not none, backslash or slash is refused, naming its cell', () => {
+    const { diagonals } = simpleMap();
+    const wrong = diagonals.map((diagonal, index) =>
+      index === 7 ? ('wall' as unknown as Diagonal) : diagonal,
+    );
+    rejects(simpleMap({ diagonals: wrong }), 'diagonal-invalid', '7');
+  });
+
+  test('every kind of diagonal is accepted', () => {
+    const { diagonals } = simpleMap();
+    accepts(simpleMap({ diagonals: diagonals.map((_, i) => DIAGONALS[i % 3] as Diagonal) }));
   });
 });
 

@@ -170,6 +170,16 @@ describe('making a board from a map', () => {
     expect(boards.made[0]?.shown.wallsShown).toBe(false);
   });
 
+  test('both copies of the map keep its diagonal walls', async () => {
+    const { boards, library, create } = setup();
+    const map = libraryMap();
+    const diagonals = map.diagonals.map((_, index) => (index === 4 ? 'slash' : 'none'));
+    library.add('gm', MAP, { ...map, diagonals });
+    await create('gm');
+    expect(boards.made[0]?.whole.diagonals).toStrictEqual(diagonals);
+    expect(boards.made[0]?.shown.diagonals).toStrictEqual(diagonals);
+  });
+
   test('both copies of a map that shows its walls show them', async () => {
     const { boards, create } = setup();
     await create('gm');

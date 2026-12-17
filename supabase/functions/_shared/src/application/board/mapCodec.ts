@@ -7,6 +7,8 @@ import {
   AMBIENT_LIGHTS,
   type AmbienceLayer,
   type AmbientLight,
+  DIAGONALS,
+  type Diagonal,
   type DoorState,
   type Edge,
   type GridMap,
@@ -63,6 +65,8 @@ export type MapData = {
   gridShown?: false;
   /** Written only as `false`, for the same reason as `gridShown`. */
   wallsShown?: false;
+  /** Written only while some cell has a diagonal wall, for the same reason as `gridShown`. */
+  diagonals?: string;
 };
 
 /** What version 3 stored: the map before it had a floor. */
@@ -103,12 +107,16 @@ const TERRAIN_VALUES: readonly Terrain[] = ['normal', 'difficult', 'water', 'imp
 /** The value of each material in its four bits: its position in this list plus one, zero being no material. */
 const FLOOR_VALUES: readonly (Material | null)[] = [null, ...MATERIALS];
 
+/** The value of each diagonal in its four bits: its position in this list. */
+const DIAGONAL_VALUES: readonly Diagonal[] = DIAGONALS;
+
 const edgeKey = (edge: Edge): string =>
   'state' in edge ? `${edge.kind}:${edge.state}` : edge.kind;
 
 const EDGE_CODES = new Map(EDGE_VALUES.map((edge, code) => [edgeKey(edge), code]));
 const TERRAIN_CODES = new Map(TERRAIN_VALUES.map((terrain, code) => [terrain, code]));
 const FLOOR_CODES = new Map(FLOOR_VALUES.map((material, code) => [material, code]));
+const DIAGONAL_CODES = new Map(DIAGONAL_VALUES.map((diagonal, code) => [diagonal, code]));
 
 function toBase64(bytes: Uint8Array): string {
   return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
@@ -259,7 +267,7 @@ const parseMapDataV4: Parser<MapData> = (raw) => {
 
 type MapBody = Omit<GridMap, 'background'>;
 type Flags = Pick<GridMap, 'gridShown' | 'wallsShown'>;
-type VersionedBody = Omit<MapBody, keyof Flags>;
+type VersionedBody = Omit<MapBody, keyof Flags | 'diagonals'>;
 
 /**
  * The stored data in the shape of the current map. The edges are the horizontal ones followed by the
@@ -337,30 +345,50 @@ function migrateVersioned(
   }
 }
 
-/** The data without its flags, which any version may carry; null when the data is no record or a flag is not a boolean. */
-function splitFlags(raw: unknown): { rest: Record<string, unknown>; flags: Flags } | null {
+/**
+ * The data without its optional fields, which any version may carry; null when the data is no record,
+ * a flag is not a boolean or the diagonals are not text.
+ */
+function splitFlags(
+  raw: unknown,
+): { rest: Record<string, unknown>; flags: Flags; diagonals: string | undefined } | null {
   if (!isRecord(raw)) return null;
-  const { gridShown = true, wallsShown = true, ...rest } = raw;
+  const { gridShown = true, wallsShown = true, diagonals, ...rest } = raw;
   const grid = readOrNull(boolean, gridShown);
   const walls = readOrNull(boolean, wallsShown);
+  const crossing = diagonals === undefined ? undefined : readOrNull(string, diagonals);
   if (grid === null || walls === null) return null;
-  return { rest, flags: { gridShown: grid, wallsShown: walls } };
+  // Stryker disable next-line ConditionalExpression: equivalent, what is no text does not unpack to the cells either
+  if (crossing === null) return null;
+  return { rest, flags: { gridShown: grid, wallsShown: walls }, diagonals: crossing };
+}
+
+/** The diagonal of each of `count` cells from their text, none anywhere when there is no text; null when it does not unpack. */
+function unpackDiagonals(text: string | undefined, count: number): Diagonal[] | null {
+  if (text === undefined) return Array.from({ length: count }, () => 'none');
+  const codes = unpackNibbles(text, count);
+  const diagonals = codes?.map((code) => DIAGONAL_VALUES[code]);
+  return diagonals && !diagonals.includes(undefined) ? (diagonals as Diagonal[]) : null;
 }
 
 /**
  * The stored data of a schema version, in the shape of the current map; null when it cannot be read.
- * Data without `gridShown` or `wallsShown`, which is every map written before they could be hidden, shows them.
+ * Data without `gridShown` or `wallsShown`, which is every map written before they could be hidden, shows them;
+ * data without `diagonals` has none.
  */
 export function migrateMapData(raw: unknown, schemaVersion: number): MapBody | null {
   const split = splitFlags(raw);
   if (split === null) return null;
   const body = migrateVersioned(split.rest, schemaVersion);
-  return body && { ...body, ...split.flags };
+  if (body === null) return null;
+  const diagonals = unpackDiagonals(split.diagonals, body.width * body.height);
+  return diagonals && { ...body, ...split.flags, diagonals };
 }
 
 /** The data of the map as the column keeps it: its edges, terrain and floor packed, without the background. */
 export function packMap(map: GridMap): MapData {
   const painted = map.floor.some((material) => material !== null);
+  const crossed = map.diagonals.some((diagonal) => diagonal !== 'none');
   return {
     width: map.width,
     height: map.height,
@@ -381,6 +409,11 @@ export function packMap(map: GridMap): MapData {
     ambience: [...map.ambience],
     ambientLight: map.ambientLight,
     fog: map.fog,
+    ...(crossed && {
+      diagonals: packNibbles(
+        map.diagonals.map((diagonal) => DIAGONAL_CODES.get(diagonal) as number),
+      ),
+    }),
     ...(!map.gridShown && { gridShown: false as const }),
     ...(!map.wallsShown && { wallsShown: false as const }),
   };

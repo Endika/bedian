@@ -15,6 +15,7 @@ export function blankMap(width: number, height: number): GridMap {
     wallsShown: true,
     edges: emptyEdges(width, height),
     terrain: Array.from({ length: width * height }, () => 'normal'),
+    diagonals: Array.from({ length: width * height }, () => 'none'),
     floor: Array.from({ length: width * height }, () => null),
     zones: [],
     lights: [],

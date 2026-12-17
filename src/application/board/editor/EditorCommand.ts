@@ -10,6 +10,7 @@ import {
 import { fitsAt } from '../../../domain/board/footprint';
 import {
   type AmbientLight,
+  type Diagonal,
   type Edge,
   type FlickerKind,
   FOOTPRINT_OF,
@@ -156,6 +157,13 @@ export function resizeMap(map: GridMap, width: number, height: number): GridMap 
       ? (map.floor[y * map.width + x] as Material | null)
       : null;
   });
+  const diagonals = Array.from({ length: width * height }, (_, index): Diagonal => {
+    const x = index % width;
+    const y = Math.floor(index / width);
+    return x < map.width && y < map.height
+      ? (map.diagonals[y * map.width + x] as Diagonal)
+      : 'none';
+  });
   const tokens = map.tokens.filter(
     (token) => token.x + token.size <= width && token.y + token.size <= height,
   );
@@ -170,6 +178,7 @@ export function resizeMap(map: GridMap, width: number, height: number): GridMap 
     height,
     edges: { horizontal, vertical },
     terrain,
+    diagonals,
     floor,
     zones: keptCells(map.zones, map, width, height),
     ambience: keptCells(map.ambience, map, width, height),

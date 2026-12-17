@@ -1,6 +1,7 @@
 import type { Cell } from '../../../src/domain/board/edges';
 import { emptyEdges, horizontalIndex, verticalIndex } from '../../../src/domain/board/edges';
 import type {
+  Diagonal,
   Edge,
   GridMap,
   MapToken,
@@ -68,6 +69,7 @@ export function openMap(width: number, height: number, tokens: readonly MapToken
     wallsShown: true,
     edges: emptyEdges(width, height),
     terrain: Array.from({ length: width * height }, (): Terrain => 'normal'),
+    diagonals: Array.from({ length: width * height }, (): Diagonal => 'none'),
     floor: Array.from({ length: width * height }, () => null),
     zones: [],
     lights: [],

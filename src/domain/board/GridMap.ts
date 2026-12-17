@@ -29,6 +29,10 @@ export type Edge =
  */
 export type MapEdges = { horizontal: readonly Edge[]; vertical: readonly Edge[] };
 
+/** A wall across a cell from corner to corner: `backslash` runs from the top left to the bottom right, `slash` from the bottom left to the top right. */
+export const DIAGONALS = ['none', 'backslash', 'slash'] as const;
+export type Diagonal = (typeof DIAGONALS)[number];
+
 export type Terrain = 'normal' | 'difficult' | 'water' | 'impassable';
 
 /** What a cell looks like underfoot, apart from the rule of its terrain; the rule each one brings when painted is in `RULE_OF_MATERIAL`. */
@@ -172,6 +176,8 @@ export type GridMap = {
   edges: MapEdges;
   /** One per cell, by `y * width + x`. */
   terrain: readonly Terrain[];
+  /** One per cell, by `y * width + x`: the wall that crosses it, if any. */
+  diagonals: readonly Diagonal[];
   /** One per cell, by `y * width + x`: the material painted there, or null for the plain ground that the terrain of the cell draws. */
   floor: readonly (Material | null)[];
   zones: readonly Zone[];
