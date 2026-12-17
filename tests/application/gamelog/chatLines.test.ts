@@ -34,6 +34,13 @@ describe('mergeEvents', () => {
 });
 
 describe('toChatLines', () => {
+  test('shows a speech event as speech of the token, not of whoever wrote it', () => {
+    const speech = { kind: 'speech', tokenId: ID, name: 'Orco', text: 'Grr' } as const;
+    expect(toChatLines([event(1, speech, { kind: 'ai_gm' })], () => 'Máster')).toStrictEqual([
+      { seq: 1, who: 'Orco', createdAt: '2027-01-01T00:00:01Z', kind: 'speech', text: 'Grr' },
+    ]);
+  });
+
   test.each(['action', 'speech', 'ooc'] as const)('shows a %s message as such', (style) => {
     expect(toChatLines([event(1, { kind: 'message', style, text: 'x' })], who)).toStrictEqual([
       { seq: 1, who: 'Ana', createdAt: '2027-01-01T00:00:01Z', kind: style, text: 'x' },

@@ -74,6 +74,8 @@ export function toChatLines(
         return [{ ...base, kind: content.style, text: content.text }];
       case 'narration':
         return [{ ...base, kind: 'narration', text: content.text }];
+      case 'speech':
+        return [{ ...base, who: content.name, kind: 'speech', text: content.text }];
       case 'roll': {
         const { rollId, spec, purpose } = content;
         if (!content.sealed) {

@@ -11,7 +11,11 @@ import {
   type Voice,
   visibleBubbles,
 } from '../../application/board/table/speechBubbles';
-import { narrationLines, speechMessages } from '../../application/board/table/spokenLines';
+import {
+  narrationLines,
+  speechEvents,
+  speechMessages,
+} from '../../application/board/table/spokenLines';
 import { askEvery, isNoticeOf } from '../../application/table/noticeRules';
 import { useGameLog } from '../chat/useGameLog';
 import { useServices } from '../services/ServicesProvider';
@@ -63,7 +67,7 @@ export function useSpeechBubbles<Token extends Voice>(
     if (narrations !== null) take('narrations', narrationLines(narrations));
   }, [narrations, take]);
   useEffect(() => {
-    if (loaded) take('events', speechMessages(events));
+    if (loaded) take('events', [...speechMessages(events), ...speechEvents(events)]);
   }, [events, loaded, take]);
 
   useEffect(() => {

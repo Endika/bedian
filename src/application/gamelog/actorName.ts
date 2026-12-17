@@ -7,6 +7,8 @@ export type NameBook = {
   ownName: string | null | undefined;
   /** What another member is called, if known. */
   nameOf(userId: string): string | null | undefined;
+  /** What the character of a companion's seat is called, if known. */
+  companionName(seatId: string): string | null | undefined;
 };
 
 const YOU = 'Tú';
@@ -17,7 +19,7 @@ const COMPANION = 'Un compañero';
 /** How the chat calls whoever wrote or did something. */
 export function actorName(actor: GameActor, book: NameBook): string {
   if (actor.kind === 'ai_gm') return NARRATOR;
-  if (actor.kind === 'companion') return COMPANION;
+  if (actor.kind === 'companion') return book.companionName(actor.seatId) ?? COMPANION;
   if (actor.userId === book.userId) return book.ownName ?? YOU;
   return book.nameOf(actor.userId) ?? SOMEONE;
 }

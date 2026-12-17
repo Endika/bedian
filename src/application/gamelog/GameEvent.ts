@@ -1,4 +1,5 @@
 import { isMessageStyle, type MessageStyle } from '../../domain/gamelog/message';
+import { isUuid } from '../../domain/shared/uuid';
 import {
   boolean,
   integer,
@@ -33,6 +34,7 @@ export type EventContent =
       /** Who may read the result: the gms, or only the person who rolled. */
       hidden: 'gm' | 'self';
     }
+  | { kind: 'speech'; tokenId: string; name: string; text: string }
   | ({ kind: 'roll'; rollId: string; spec: string; purpose: string; sealed: false } & Open)
   | ({ kind: 'roll_revealed'; rollId: string } & Open);
 
@@ -86,6 +88,23 @@ const message = shape({ style, text: string });
 
 const narration = shape({ text: string, speaker: nullable(string) });
 
+const uuid: Parser<string> = (value) => {
+  if (!isUuid(value)) throw new Mismatch();
+  return value;
+};
+
+/** A string of `min` to `max` characters, counted as the database counts them: by code point. */
+const bounded =
+  (min: number, max: number): Parser<string> =>
+  (value) => {
+    const text = string(value);
+    const length = Array.from(text).length;
+    if (length < min || length > max) throw new Mismatch();
+    return text;
+  };
+
+const speech = shape({ token_id: uuid, name: bounded(1, 80), text: bounded(1, 400) });
+
 const bareNarration = shape({ text: string });
 
 const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
@@ -94,6 +113,10 @@ const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
     isObject(value) && !Object.hasOwn(value, 'speaker')
       ? { kind: 'narration', ...bareNarration(value), speaker: null }
       : { kind: 'narration', ...narration(value) },
+  speech: (value) => {
+    const { token_id: tokenId, name, text } = speech(value);
+    return { kind: 'speech', tokenId, name, text };
+  },
   roll: (value) => {
     if (isObject(value) && value.sealed === true) {
       const { roll_id: rollId, spec, purpose, hidden } = sealedRoll(value);

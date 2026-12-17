@@ -126,6 +126,55 @@ describe('gameEventFromRow', () => {
   });
 });
 
+const speechRow = (body: Record<string, unknown>, over: Record<string, unknown> = {}) =>
+  row({ kind: 'speech', actor_kind: 'ai_gm', actor_user_id: null, body, ...over });
+const SPEECH = { token_id: ID, name: 'Orco', text: 'Grr' };
+
+describe('speech events', () => {
+  test('reads a speech with the names of the client', () => {
+    expect(gameEventFromRow(speechRow(SPEECH))?.content).toStrictEqual({
+      kind: 'speech',
+      tokenId: ID,
+      name: 'Orco',
+      text: 'Grr',
+    });
+  });
+
+  test('accepts the longest name and text, counted by characters', () => {
+    const name = '😀'.repeat(80);
+    const text = '😀'.repeat(400);
+    expect(gameEventFromRow(speechRow({ ...SPEECH, name, text }))?.content).toMatchObject({
+      name,
+      text,
+    });
+    expect(gameEventFromRow(speechRow({ ...SPEECH, name: 'a', text: 'b' }))).not.toBeNull();
+  });
+
+  test.each([
+    ['an empty name', { ...SPEECH, name: '' }],
+    ['a name of 81 characters', { ...SPEECH, name: '😀'.repeat(81) }],
+    ['an empty text', { ...SPEECH, text: '' }],
+    ['a text of 401 characters', { ...SPEECH, text: '😀'.repeat(401) }],
+    ['a name that is not text', { ...SPEECH, name: 3 }],
+    ['a token that is not a uuid', { ...SPEECH, token_id: 'orc' }],
+    ['a token that is not text', { ...SPEECH, token_id: 7 }],
+    ['an extra key', { ...SPEECH, extra: 1 }],
+    ['a missing key', { token_id: ID, name: 'Orco' }],
+  ])('does not read %s', (_, body) => {
+    expect(gameEventFromRow(speechRow(body))).toBeNull();
+  });
+
+  test('counts the number of a speech it cannot read, and of a kind it does not know', () => {
+    const read = readRows([
+      speechRow(SPEECH, { seq: 3 }),
+      speechRow({ ...SPEECH, name: '' }, { seq: 2 }),
+      speechRow(SPEECH, { seq: 1, kind: 'whisper' }),
+    ]);
+    expect(read?.events.map((e) => e.seq)).toStrictEqual([3]);
+    expect([read?.count, read?.first, read?.last]).toStrictEqual([3, 3, 1]);
+  });
+});
+
 describe('readRows', () => {
   test('keeps the order, leaves out unknown kinds and counts every row', () => {
     const read = readRows([

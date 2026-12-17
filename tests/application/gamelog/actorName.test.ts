@@ -5,6 +5,7 @@ const book = (over: Partial<NameBook> = {}): NameBook => ({
   userId: 'ana',
   ownName: 'Ana',
   nameOf: (id) => (id === 'eva' ? 'Eva' : undefined),
+  companionName: (id) => (id === 'c1' ? 'Bruni' : undefined),
   ...over,
 });
 
@@ -12,6 +13,10 @@ describe('actorName', () => {
   test('calls the AI the master and a companion a companion', () => {
     expect(actorName({ kind: 'ai_gm' }, book())).toBe('El máster');
     expect(actorName({ kind: 'companion', seatId: 's' }, book())).toBe('Un compañero');
+  });
+
+  test('calls a companion by the character of its seat when it is known', () => {
+    expect(actorName({ kind: 'companion', seatId: 'c1' }, book())).toBe('Bruni');
   });
 
   test('uses the own name of the person looking, or you', () => {

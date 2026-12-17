@@ -84,6 +84,16 @@ async function table(
       kind: 'message',
       body: { style, text },
     });
+  const speak = (tokenId: string, text: string) =>
+    gameLog.store.append({
+      campaignId: world.campaignId,
+      visibility: 'all',
+      audienceUserId: null,
+      requestKey: null,
+      actor: { kind: 'ai_gm' },
+      kind: 'speech',
+      body: { token_id: tokenId, name: 'Orco', text },
+    });
   const publish = async (entry: PublishedNarration) => {
     copilot.narrations_ = [entry, ...copilot.narrations_];
     await act(async () => {
@@ -104,7 +114,7 @@ async function table(
       await vi.advanceTimersByTimeAsync(300);
     });
   };
-  return { world, copilot, gameLog, mount, say, publish, heardChat, opened };
+  return { world, copilot, gameLog, mount, say, speak, publish, heardChat, opened };
 }
 
 const bubbles = () => [...document.querySelectorAll<HTMLElement>('.speech-bubble')];
@@ -142,6 +152,18 @@ describe('speech bubbles on the board', () => {
     await t.say('speech', 'Yo iré delante');
     await t.heardChat();
     expect(texts()).toEqual(['Yo iré delante']);
+  });
+
+  test('shows what a speech event makes a token say, whoever wrote it, and only once the board is open', async () => {
+    const t = await table();
+    await t.speak(ORCO, 'Dicho de antes');
+    t.mount();
+    await t.opened();
+    await later(500);
+    expect(bubbles()).toEqual([]);
+    await t.speak(ORCO, 'Grrr, ¡fuera!');
+    await t.heardChat();
+    expect(texts()).toEqual(['Grrr, ¡fuera!']);
   });
 
   test('shows nothing of what was said before the board opened, even after reopening it', async () => {
@@ -222,6 +244,9 @@ describe('speech bubbles on the board', () => {
     await t.publish(narration('n1', ['Nadie me ve']));
     expect(bubbles()).toEqual([]);
     await t.say('speech', 'Yo sí');
+    await t.heardChat();
+    expect(texts()).toEqual(['Yo sí']);
+    await t.speak(ORCO, 'Tampoco me ven');
     await t.heardChat();
     expect(texts()).toEqual(['Yo sí']);
   });
