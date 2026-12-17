@@ -24,7 +24,11 @@ export function SceneCardView({ card, busy, doing, onBring, onGenerate, onBasic 
         <span class="play-card-number">Escena {card.number}</span> {card.title}
       </h2>
       {card.current ? <p class="play-card-here">El grupo está aquí</p> : null}
-      {card.summary ? <p class="play-card-summary">{card.summary}</p> : null}
+      {card.summary ? (
+        <p class="play-card-summary" title={card.summary}>
+          {card.summary}
+        </p>
+      ) : null}
       {card.place ? <p class="form-note">Lugar: {card.place.name}</p> : null}
       {card.map.kind === 'linked' ? (
         <MapThumbnail mapId={card.map.map.id} name={card.map.map.name} />

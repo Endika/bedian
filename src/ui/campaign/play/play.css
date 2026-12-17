@@ -44,9 +44,6 @@
   font-weight: 700;
 }
 
-.play-card-summary {
-  overflow-wrap: anywhere;
-}
 
 .play-improvised {
   margin: var(--space-3) 0;
@@ -70,4 +67,16 @@
 .play-improvised-form input {
   width: 100%;
   box-sizing: border-box;
+}
+
+.play-page {
+  max-width: 64rem;
+}
+
+.play-card-summary {
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
 }
