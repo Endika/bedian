@@ -1,4 +1,5 @@
 import { assertGridMap } from '../../../domain/board/assertGridMap';
+import type { DiagonalCell } from '../../../domain/board/edgeShapes';
 import {
   type EdgeAddress,
   emptyEdges,
@@ -120,6 +121,26 @@ export function paintDiagonalCells(
     }
   }
   return changed ? { ...map, diagonals: next } : map;
+}
+
+/**
+ * The map with `edge` on every border of `edges` and the diagonal walls of `diagonals`, in one step so
+ * that a shape is a single undo; the same map when none of them changes.
+ */
+export function paintShape(
+  map: GridMap,
+  edges: readonly EdgeAddress[],
+  edge: Edge,
+  diagonals: readonly DiagonalCell[],
+): GridMap {
+  const cellsOf = (kind: DiagonalCell['diagonal']) =>
+    diagonals.filter(({ diagonal }) => diagonal === kind).map(({ cell }) => cell);
+  const walled = paintDiagonalCells(
+    paintEdges(map, edges, edge),
+    cellsOf('backslash'),
+    'backslash',
+  );
+  return paintDiagonalCells(walled, cellsOf('slash'), 'slash');
 }
 
 function keptCells<T extends { cells: readonly number[] }>(

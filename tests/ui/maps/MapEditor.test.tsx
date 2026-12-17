@@ -2048,6 +2048,8 @@ describe('the palette keeps its other tools', () => {
 });
 
 describe('the shape tool', () => {
+  const smoothToggle = () => screen.getByLabelText('Suavizar con diagonales') as HTMLInputElement;
+
   const pickShape = async (name: string) => {
     const canvas = await canvasOf();
     fireEvent.click(button('Formas'));
@@ -2055,9 +2057,27 @@ describe('the shape tool', () => {
     return canvas;
   };
 
-  test('a line is drawn as a staircase of walls while dragging and is one step to undo', async () => {
+  test('a line is drawn with diagonal walls at its steps while dragging and is one step to undo', async () => {
     await openEditor();
     const canvas = await pickShape('Línea');
+    expect(smoothToggle().checked).toBe(true);
+    fireEvent.pointerDown(canvas, { ...mouse, ...point(1, 1) });
+    fireEvent.pointerMove(canvas, { ...mouse, ...point(4, 3) });
+    expect(summary()).toContain('1 muro, 2 muros en diagonal');
+    fireEvent.pointerUp(canvas, { ...mouse, ...point(4, 3) });
+    expect(heard()).toBe('Línea: 1 tramo y 2 diagonales.');
+    expect(isOff(button('Deshacer'))).toBe(false);
+    fireEvent.click(button('Deshacer'));
+    expect(summary()).toContain('sin muros');
+    expect(summary()).not.toContain('diagonal');
+    expect(isOff(button('Deshacer'))).toBe(true);
+  });
+
+  test('a line is drawn as a staircase of walls with the smoothing off, and is one step to undo', async () => {
+    await openEditor();
+    const canvas = await pickShape('Línea');
+    fireEvent.click(smoothToggle());
+    expect(smoothToggle().checked).toBe(false);
     fireEvent.pointerDown(canvas, { ...mouse, ...point(1, 1) });
     fireEvent.pointerMove(canvas, { ...mouse, ...point(4, 3) });
     expect(summary()).toContain('5 muros');
@@ -2086,9 +2106,39 @@ describe('the shape tool', () => {
     expect(summary()).toContain('3 ventanas');
   });
 
+  test('windows have no diagonal, so the smoothing is off for them and the hint says why', async () => {
+    await openEditor();
+    const canvas = await pickShape('Círculo');
+    expect(smoothToggle().disabled).toBe(false);
+    expect(screen.queryByText(/Las ventanas no tienen diagonal/)).toBeNull();
+    fireEvent.click(button('Ventanas'));
+    expect(smoothToggle().disabled).toBe(true);
+    expect(smoothToggle().checked).toBe(false);
+    expect(screen.getByText(/Las ventanas no tienen diagonal/)).toBeTruthy();
+    drag(canvas, point(4, 3), point(6, 3));
+    expect(heard()).toBe('Círculo de radio 2: 16 tramos de ventana.');
+    fireEvent.click(button('Muros'));
+    expect(smoothToggle().checked).toBe(true);
+  });
+
+  test('the fill and the diagonal have nothing to smooth', async () => {
+    await openEditor();
+    await pickShape('Círculo');
+    fireEvent.click(button('Ventanas'));
+    fireEvent.click(button('Relleno'));
+    expect(screen.queryByText(/Las ventanas no tienen diagonal/)).toBeNull();
+    expect(screen.queryByLabelText('Suavizar con diagonales')).toBeNull();
+    fireEvent.click(button('Diagonal'));
+    expect(screen.queryByLabelText('Suavizar con diagonales')).toBeNull();
+  });
+
   test('a circle rings the cells around the press, as far as the drag reaches', async () => {
     await openEditor();
     const canvas = await pickShape('Círculo');
+    drag(canvas, point(4, 3), point(6, 3));
+    expect(heard()).toBe('Círculo de radio 2: 8 diagonales.');
+    fireEvent.click(button('Deshacer'));
+    fireEvent.click(smoothToggle());
     drag(canvas, point(4, 3), point(6, 3));
     expect(heard()).toBe('Círculo de radio 2: 16 tramos de muro.');
     fireEvent.click(button('Deshacer'));
@@ -2106,7 +2156,7 @@ describe('the shape tool', () => {
     fireEvent.input(to, { target: { value: '' } });
     fireEvent.input(to, { target: { value: '-' } });
     drag(canvas, point(4, 3), point(6, 3));
-    expect(heard()).toBe('Arco de radio 2, de 180° a 270°: 4 tramos de muro.');
+    expect(heard()).toBe('Arco de radio 2, de 180° a 270°: 2 diagonales.');
   });
 
   test('the fill makes impassable terrain and has no edge to choose', async () => {
