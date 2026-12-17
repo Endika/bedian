@@ -27,6 +27,10 @@ import {
   type ServerCampaignApi,
 } from '../infrastructure/supabase/serverCampaignTable';
 import {
+  createServerGameEventStore,
+  type ServerGameLogApi,
+} from '../infrastructure/supabase/serverGameLogStore';
+import {
   createServerProposalStore,
   type ServerProposalApi,
 } from '../infrastructure/supabase/serverProposalStore';
@@ -56,11 +60,12 @@ import { createProposalHandler } from '../server/ai/proposalHandler';
 import { type AuthApi, createAuthenticator } from '../server/auth';
 import { createMoveHandler } from '../server/board/moveHandler';
 import { createRollHandler } from '../server/dice/rollHandler';
+import { createRollEvents } from '../server/gamelog/rollEvents';
 import { isRecord } from '../server/record';
 
 export type GmCompositionDeps = {
   /** A service-role client: it bypasses row level security, so only a server host may hold it. */
-  admin: ServerBoardApi & ServerRollsApi & ServerCampaignApi & ServerProposalApi;
+  admin: ServerBoardApi & ServerRollsApi & ServerCampaignApi & ServerProposalApi & ServerGameLogApi;
   gm: GameMasterAI;
   /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
@@ -113,6 +118,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     store: createServerRollStore(admin),
     membership: createServerMembership(admin),
     settings: createServerSettings(admin),
+    events: createRollEvents(createServerGameEventStore(admin)),
     rng: cryptoRng((array) => crypto.getRandomValues(array)),
     sha256: async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data)),
     newId,

@@ -123,6 +123,10 @@ export function createUnconfiguredDice(): DiceGateway {
 
 export function createUnconfiguredGameLog(): GameLogGateway {
   return {
+    say: async () => UNAVAILABLE,
+    latest: async () => UNAVAILABLE,
+    older: async () => UNAVAILABLE,
+    newer: async () => UNAVAILABLE,
     exportMine: async () => UNAVAILABLE,
   };
 }

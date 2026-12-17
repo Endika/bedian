@@ -1,0 +1,131 @@
+import { describe, expect, test } from 'vitest';
+import { gameEventFromRow, readRows } from '../../../src/application/gamelog/GameEvent';
+
+const row = (over: Record<string, unknown> = {}) => ({
+  seq: 4,
+  actor_kind: 'person',
+  actor_user_id: 'u1',
+  actor_seat_id: null,
+  kind: 'message',
+  visibility: 'all',
+  body: { style: 'speech', text: 'Hola' },
+  created_at: '2027-01-01T00:00:00Z',
+  ...over,
+});
+
+const ID = '10000000-0000-4000-8000-000000000001';
+
+describe('gameEventFromRow', () => {
+  test('reads a message of a person', () => {
+    expect(gameEventFromRow(row())).toStrictEqual({
+      seq: 4,
+      actor: { kind: 'person', userId: 'u1' },
+      visibility: 'all',
+      createdAt: '2027-01-01T00:00:00Z',
+      content: { kind: 'message', style: 'speech', text: 'Hola' },
+    });
+  });
+
+  test('reads the AI and a companion by their actor', () => {
+    expect(
+      gameEventFromRow(row({ actor_kind: 'ai_gm', actor_user_id: null }))?.actor,
+    ).toStrictEqual({
+      kind: 'ai_gm',
+    });
+    expect(
+      gameEventFromRow(row({ actor_kind: 'companion', actor_user_id: null, actor_seat_id: 's1' }))
+        ?.actor,
+    ).toStrictEqual({ kind: 'companion', seatId: 's1' });
+  });
+
+  test('reads a narration with or without a speaker', () => {
+    expect(
+      gameEventFromRow(row({ kind: 'narration', body: { text: 'Truena', speaker: null } }))
+        ?.content,
+    ).toStrictEqual({ kind: 'narration', text: 'Truena', speaker: null });
+    expect(
+      gameEventFromRow(row({ kind: 'narration', body: { text: 'Ven', speaker: 'Araña' } }))
+        ?.content,
+    ).toStrictEqual({ kind: 'narration', text: 'Ven', speaker: 'Araña' });
+  });
+
+  test('reads a sealed roll, an open one and a reveal', () => {
+    const sealed = { roll_id: ID, spec: '1d20', purpose: '', sealed: true };
+    expect(gameEventFromRow(row({ kind: 'roll', body: sealed }))?.content).toStrictEqual({
+      kind: 'roll',
+      rollId: ID,
+      spec: '1d20',
+      purpose: '',
+      sealed: true,
+    });
+    const open = { ...sealed, sealed: false, total: 12, success: null };
+    expect(gameEventFromRow(row({ kind: 'roll', body: open }))?.content).toStrictEqual({
+      kind: 'roll',
+      rollId: ID,
+      spec: '1d20',
+      purpose: '',
+      sealed: false,
+      total: 12,
+      success: null,
+    });
+    expect(
+      gameEventFromRow(
+        row({ kind: 'roll_revealed', body: { roll_id: ID, total: 3, success: false } }),
+      )?.content,
+    ).toStrictEqual({ kind: 'roll_revealed', rollId: ID, total: 3, success: false });
+  });
+
+  test.each([
+    ['a kind this version does not know', { kind: 'move', body: {} }],
+    [
+      'a sealed roll with a result',
+      { kind: 'roll', body: { roll_id: ID, spec: 'x', purpose: '', sealed: true, total: 1 } },
+    ],
+    [
+      'an open roll without a result',
+      { kind: 'roll', body: { roll_id: ID, spec: 'x', purpose: '', sealed: false } },
+    ],
+    [
+      'a roll that is neither sealed nor open',
+      {
+        kind: 'roll',
+        body: { roll_id: ID, spec: 'x', purpose: '', sealed: 'yes', total: 1, success: null },
+      },
+    ],
+    ['a message with another style', { body: { style: 'shout', text: 'x' } }],
+    ['a message with an extra key', { body: { style: 'ooc', text: 'x', more: 1 } }],
+    ['a person without id', { actor_user_id: null }],
+    ['a companion without seat', { actor_kind: 'companion', actor_user_id: null }],
+    ['an unknown actor', { actor_kind: 'robot' }],
+    ['a visibility that does not exist', { visibility: 'secret' }],
+    ['an extra column', { extra: 1 }],
+  ])('gives null for %s', (_name, over) => {
+    expect(gameEventFromRow(row(over))).toBeNull();
+  });
+
+  test('gives null for what is not an object', () => {
+    expect(gameEventFromRow(null)).toBeNull();
+  });
+});
+
+describe('readRows', () => {
+  test('keeps the order, leaves out unknown kinds and counts every row', () => {
+    const read = readRows([
+      row({ seq: 9 }),
+      row({ seq: 8, kind: 'move', body: {} }),
+      row({ seq: 7 }),
+    ]);
+    expect(read?.events.map((event) => event.seq)).toStrictEqual([9, 7]);
+    expect([read?.count, read?.first, read?.last]).toStrictEqual([3, 9, 7]);
+  });
+
+  test('reads an empty list', () => {
+    expect(readRows([])).toStrictEqual({ events: [], count: 0, first: null, last: null });
+  });
+
+  test.each([
+    ['not a list', {}],
+    ['a malformed row', [row(), { seq: 'x' }]],
+    ['a known kind with a bad body', [row({ body: { style: 'ooc' } })]],
+  ])('is null for %s', (_name, rows) => expect(readRows(rows)).toBeNull());
+});

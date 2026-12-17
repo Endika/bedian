@@ -1,0 +1,181 @@
+import { isMessageStyle, type MessageStyle } from '../../domain/gamelog/message';
+import {
+  boolean,
+  integer,
+  isObject,
+  literal,
+  Mismatch,
+  nullable,
+  type Parser,
+  readOrNull,
+  shape,
+  string,
+} from '../character/schema';
+
+export type GameActor =
+  | { kind: 'person'; userId: string }
+  | { kind: 'ai_gm' }
+  | { kind: 'companion'; seatId: string };
+
+export type EventVisibility = 'all' | 'gm' | 'person';
+
+type Open = { total: number; success: boolean | null };
+
+export type EventContent =
+  | { kind: 'message'; style: MessageStyle; text: string }
+  | { kind: 'narration'; text: string; speaker: string | null }
+  | { kind: 'roll'; rollId: string; spec: string; purpose: string; sealed: true }
+  | ({ kind: 'roll'; rollId: string; spec: string; purpose: string; sealed: false } & Open)
+  | ({ kind: 'roll_revealed'; rollId: string } & Open);
+
+export type GameEvent = {
+  /** The place of the event in the record of its table: later events have larger numbers. */
+  seq: number;
+  actor: GameActor;
+  visibility: EventVisibility;
+  createdAt: string;
+  content: EventContent;
+};
+
+/** The columns of a row of `game_events` the client reads, in the order it asks for them. */
+export const EVENT_COLUMNS =
+  'seq, actor_kind, actor_user_id, actor_seat_id, kind, visibility, body, created_at';
+
+const style: Parser<MessageStyle> = (value) => {
+  if (!isMessageStyle(value)) throw new Mismatch();
+  return value;
+};
+
+const verdict = nullable(boolean);
+
+const anything: Parser<unknown> = (value) => value;
+
+const unsealed: Parser<false> = (value) => {
+  if (value !== false) throw new Mismatch();
+  return value;
+};
+
+const sealedRoll = shape({
+  roll_id: string,
+  spec: string,
+  purpose: string,
+  sealed: anything,
+});
+
+const openRoll = shape({
+  roll_id: string,
+  spec: string,
+  purpose: string,
+  sealed: unsealed,
+  total: integer,
+  success: verdict,
+});
+
+const revealedRoll = shape({ roll_id: string, total: integer, success: verdict });
+
+const message = shape({ style, text: string });
+
+const narration = shape({ text: string, speaker: nullable(string) });
+
+const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
+  message: (value) => ({ kind: 'message', ...message(value) }),
+  narration: (value) => ({ kind: 'narration', ...narration(value) }),
+  roll: (value) => {
+    if (isObject(value) && value.sealed === true) {
+      const { roll_id: rollId, spec, purpose } = sealedRoll(value);
+      return { kind: 'roll', rollId, spec, purpose, sealed: true };
+    }
+    const { roll_id: rollId, ...rest } = openRoll(value);
+    return { kind: 'roll', rollId, ...rest };
+  },
+  roll_revealed: (value) => {
+    const { roll_id: rollId, ...rest } = revealedRoll(value);
+    return { kind: 'roll_revealed', rollId, ...rest };
+  },
+};
+
+const envelope = shape({
+  seq: integer,
+  actor_kind: literal('person', 'ai_gm', 'companion'),
+  actor_user_id: nullable(string),
+  actor_seat_id: nullable(string),
+  kind: string,
+  visibility: literal<EventVisibility>('all', 'gm', 'person'),
+  body: anything,
+  created_at: string,
+});
+
+type Envelope = ReturnType<typeof envelope>;
+
+const actorOf = (row: Envelope): GameActor => {
+  if (row.actor_kind === 'ai_gm') return { kind: 'ai_gm' };
+  if (row.actor_kind === 'person' && row.actor_user_id !== null) {
+    return { kind: 'person', userId: row.actor_user_id };
+  }
+  if (row.actor_kind === 'companion' && row.actor_seat_id !== null) {
+    return { kind: 'companion', seatId: row.actor_seat_id };
+  }
+  throw new Mismatch();
+};
+
+type Read = { seq: number; event: GameEvent | null };
+
+/** One row as the client reads it; `event` is null for a kind of event this version does not know. */
+const rowOf: Parser<Read> = (value) => {
+  const row = envelope(value);
+  const body = Object.hasOwn(BODIES, row.kind) ? BODIES[row.kind] : undefined;
+  if (body === undefined) return { seq: row.seq, event: null };
+  const event: GameEvent = {
+    seq: row.seq,
+    actor: actorOf(row),
+    visibility: row.visibility,
+    createdAt: row.created_at,
+    content: body(row.body),
+  };
+  return { seq: row.seq, event };
+};
+
+/** The event a row holds, or null if it is unreadable or of a kind this version does not know. */
+export const gameEventFromRow = (value: unknown): GameEvent | null =>
+  readOrNull(rowOf, value)?.event ?? null;
+
+/** How many events a page holds at most. */
+export const EVENT_PAGE_SIZE = 50;
+
+/** How many new events one look for them returns at most; more are picked up by the next look. */
+export const NEWER_LIMIT = 200;
+
+/** The events of some rows, in the order of the rows, and the numbers of the first and last of them. */
+export type EventRows = {
+  /** Kinds this version cannot show are left out, but they still count for the numbers. */
+  events: readonly GameEvent[];
+  /** How many rows there were, the unknown ones included. */
+  count: number;
+  first: number | null;
+  last: number | null;
+};
+
+/** Reads rows in the order given, or returns null if any is malformed. */
+export function readRows(rows: unknown): EventRows | null {
+  if (!Array.isArray(rows)) return null;
+  const reads = rows.map((row) => readOrNull(rowOf, row));
+  if (reads.some((read) => read === null)) return null;
+  const all = reads as Read[];
+  return {
+    events: all.flatMap((read) => (read.event ? [read.event] : [])),
+    count: all.length,
+    first: all[0]?.seq ?? null,
+    last: all.at(-1)?.seq ?? null,
+  };
+}
+
+/** A page of the record, oldest event first. */
+export type EventPage = {
+  events: readonly GameEvent[];
+  /** The number to ask `before` with for the older events, or null when there are none. */
+  older: number | null;
+  /** The number of the newest event seen, or null if the record is empty. */
+  newest: number | null;
+};
+
+export type NewEvents = { events: readonly GameEvent[]; newest: number };

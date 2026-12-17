@@ -184,6 +184,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/dice/outcomeFromFaces.ts',
       'src/domain/dice/parseDiceSpec.ts',
       'src/domain/dice/rollDice.ts',
+      'src/domain/gamelog/message.ts',
       'src/domain/mechanics/AdvancementPolicy.ts',
       'src/domain/mechanics/DerivationPolicy.ts',
       'src/domain/mechanics/MechanicsError.ts',
@@ -256,6 +257,7 @@ describe('the committed copies of the shared code', () => {
       'src/infrastructure/supabase/serverBoardStore.ts',
       'src/infrastructure/supabase/serverCampaignTable.ts',
       'src/infrastructure/supabase/serverCastRoster.ts',
+      'src/infrastructure/supabase/serverGameLogStore.ts',
       'src/infrastructure/supabase/serverMapLibrary.ts',
       'src/infrastructure/supabase/serverProposalStore.ts',
       'src/infrastructure/supabase/serverRollStore.ts',
@@ -334,6 +336,11 @@ describe('the committed copies of the shared code', () => {
       'src/server/dice/rollHandler.ts',
       'src/server/dice/rollHttp.ts',
       'src/server/env.ts',
+      'src/server/gamelog/gameLogHttp.ts',
+      'src/server/gamelog/messageBody.ts',
+      'src/server/gamelog/messageHandler.ts',
+      'src/server/gamelog/ports.ts',
+      'src/server/gamelog/rollEvents.ts',
       'src/server/http.ts',
       'src/server/ids.ts',
       'src/server/record.ts',
@@ -505,7 +512,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(110);
+    expect(changed).toHaveLength(112);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -535,7 +542,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(110);
+    expect(outOfDate(root)).toHaveLength(112);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -547,7 +554,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(110);
-    expect(syncShared(root)).toHaveLength(110);
+    expect(outOfDate(root)).toHaveLength(112);
+    expect(syncShared(root)).toHaveLength(112);
   });
 });

@@ -1,6 +1,6 @@
 # Edge Functions
 
-Server-side code runs as Supabase Edge Functions (Deno). They are `roll`, `board`, `assets` and `gm`.
+Server-side code runs as Supabase Edge Functions (Deno). They are `roll`, `board`, `assets`, `gm` and `table`.
 
 ## Layout
 
@@ -189,6 +189,34 @@ of the free plan.
 A SQL function using `extensions.gen_random_bytes` (pgcrypto) could roll inside Postgres with rejection
 sampling, and no invocation. It would need a second implementation of the notation in SQL, so it is
 not used; the function above is the single source of the rolls.
+
+## The `table` function
+
+`POST /functions/v1/table` with the person's JWT and `{ campaignId, requestKey, style, text }`: what a
+member says at the table (F2). `style` is `action` (what their character does), `speech` (what it
+says) or `ooc` (a comment from outside the story, which the AI must never take as an action). The text
+is trimmed and is 1 to 2 000 characters with no control character other than a line break. The body
+is at most 12 KiB (`413 payload_too_large`).
+
+1. Authentication is as in `roll`. The function checks the body (`invalid_request`) and that the
+   person is a member of the campaign (`not_member`).
+2. It calls `public.append_game_event` with the service role. The author is the person of the token,
+   the event is for everyone (`visibility = 'all'`) and nothing else in the body is read.
+3. The same `requestKey` in a campaign returns the first event and writes nothing.
+4. It answers with the event as a row with only `seq`, `actor_kind`, `actor_user_id`,
+   `actor_seat_id`, `kind`, `visibility`, `body` and `created_at`. Errors are `{ "error": "<code>" }`:
+   `invalid_request` 400, `unauthorized` 401, `not_member` and `forbidden` 403, `campaign_full` 409
+   (200 000 events), `rate_limited` 429 (30 messages a minute per person), `daily_limit` 429 (1 000 a day), `unavailable` 500.
+
+The web app reads the record straight from `public.game_events` with its own session (row level
+security decides what each person sees): the newest 50 events, `seq < before` for older pages and
+`seq > after` for what is new. It never loads the whole record, and it selects explicit columns, so a
+column added later does not reach an old client.
+
+The `roll` function (and the game master's rolls in `gm`) also write into the record, after the roll
+is stored and without ever failing it: a `roll` event (sealed for a hidden roll, with its result for
+an open one) under the roll's own `requestKey`, and a `roll_revealed` event when a gm reveals one.
+Rolls, `table_narrations` and the companions' chronicle are read from their own tables as before.
 
 ## The `board` function
 

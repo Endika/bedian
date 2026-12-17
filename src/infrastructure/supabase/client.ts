@@ -68,7 +68,9 @@ export function createSupabaseApis(
       from: client.from.bind(client) as unknown as SupabaseDiceApi['from'],
     },
     gameLog: {
+      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
       rpc: (fn) => client.rpc(fn),
+      from: client.from.bind(client) as unknown as SupabaseGameLogApi['from'],
     },
     board: {
       functions: { invoke: (name, options) => client.functions.invoke(name, options) },

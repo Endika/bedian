@@ -4,6 +4,7 @@ import type { RevealStore } from '../../../src/server/dice/ports';
 import { createRevealHandler } from '../../../src/server/dice/revealHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
+import { noRollEvents, recordingRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
 
 const CAMPAIGN = 'a0000000-0000-4000-8000-000000000001';
@@ -27,6 +28,7 @@ async function setup() {
     store,
     membership: store,
     settings: store,
+    events: noRollEvents,
     rng: sequenceRng([14, 5, ...SALT_BYTES, 7, 6, ...SALT_BYTES]),
     sha256: webCryptoSha256,
     newId: () => ids.shift() as string,
@@ -40,7 +42,7 @@ async function setup() {
   });
   await roll(GM, body('gm', 1));
   await roll(GM, body('self', 2));
-  return { store, reveal: createRevealHandler({ store }) };
+  return { store, reveal: createRevealHandler({ store, events: noRollEvents }) };
 }
 
 const ask = (rollId: unknown) => ({ action: 'reveal', rollId });
@@ -123,18 +125,41 @@ describe('a reveal that is refused', () => {
         return { ok: true, roll: {} as never };
       },
     };
-    expect(await createRevealHandler({ store: spy })(GM, body)).toStrictEqual({
-      ok: false,
-      error: 'invalid_request',
-    });
+    expect(await createRevealHandler({ store: spy, events: noRollEvents })(GM, body)).toStrictEqual(
+      {
+        ok: false,
+        error: 'invalid_request',
+      },
+    );
     expect(looked).toStrictEqual([]);
   });
 
   test('passes on a store that is down as unavailable', async () => {
     const down: RevealStore = { reveal: async () => ({ ok: false, error: 'unavailable' }) };
-    expect(await createRevealHandler({ store: down })(GM, ask(ROLL))).toStrictEqual({
+    expect(
+      await createRevealHandler({ store: down, events: noRollEvents })(GM, ask(ROLL)),
+    ).toStrictEqual({
       ok: false,
       error: 'unavailable',
     });
+  });
+});
+
+describe('a reveal in the record', () => {
+  test('is told to the record with the row and the gm who revealed it', async () => {
+    const { store } = await setup();
+    const events = recordingRollEvents();
+    const reveal = createRevealHandler({ store, events });
+    const reply = await reveal(GM2, ask(ROLL));
+    expect(events.reveals).toStrictEqual([{ roll: reply.ok ? reply.roll : null, userId: GM2 }]);
+  });
+
+  test('is not told when it is refused', async () => {
+    const { store } = await setup();
+    const events = recordingRollEvents();
+    const reveal = createRevealHandler({ store, events });
+    await reveal(PLAYER, ask(ROLL));
+    await reveal(GM, ask('nope'));
+    expect(events.reveals).toStrictEqual([]);
   });
 });

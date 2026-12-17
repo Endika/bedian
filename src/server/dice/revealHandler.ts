@@ -1,4 +1,4 @@
-import type { RevealStore } from './ports';
+import type { RevealStore, RollEvents } from './ports';
 import type { RollReply } from './rollHandler';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -9,7 +9,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * a gm roll and one in another campaign all answer `forbidden`, so the answer says nothing about
  * which. Revealing again returns the same row.
  */
-export function createRevealHandler({ store }: { store: RevealStore }) {
+export function createRevealHandler({ store, events }: { store: RevealStore; events: RollEvents }) {
   return async (userId: string, body: unknown): Promise<RollReply> => {
     const rollId =
       typeof body === 'object' && body !== null
@@ -19,6 +19,8 @@ export function createRevealHandler({ store }: { store: RevealStore }) {
       return { ok: false, error: 'invalid_request' };
     }
     const revealed = await store.reveal(rollId.toLowerCase(), userId);
-    return revealed.ok ? { ok: true, roll: revealed.roll } : revealed;
+    if (!revealed.ok) return revealed;
+    await events.revealed(revealed.roll, userId);
+    return { ok: true, roll: revealed.roll };
   };
 }
