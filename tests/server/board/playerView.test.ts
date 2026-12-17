@@ -63,6 +63,11 @@ describe('projectMapForPlayers', () => {
     expect(seen.edges.vertical).toEqual([...edges].reverse());
   });
 
+  test('whether the grid is shown is as the map has it', () => {
+    expect(projectMapForPlayers({ ...openMap(5, 5), gridShown: false }).gridShown).toBe(false);
+    expect(projectMapForPlayers(openMap(5, 5)).gridShown).toBe(true);
+  });
+
   test('the zones of every kind are left out', () => {
     const zone = { id: 'z', name: 'Z', dc: null, skillId: null, cells: [1] };
     const map = {

@@ -165,6 +165,8 @@ export type GridMap = {
   cellFeet: number;
   /** Where the grid sits on the background: the size of a cell in pixels and the offset of the first one. */
   grid: { cellPx: number; offsetX: number; offsetY: number };
+  /** Whether the table draws the grid of the map over its picture; a map with no picture always shows it. */
+  gridShown: boolean;
   edges: MapEdges;
   /** One per cell, by `y * width + x`. */
   terrain: readonly Terrain[];

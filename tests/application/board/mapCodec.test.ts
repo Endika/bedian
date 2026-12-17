@@ -660,3 +660,49 @@ describe('the floor', () => {
     expect(fromRecord(record(worst))?.map).toStrictEqual(worst);
   });
 });
+
+describe('the grid of the map being hidden', () => {
+  const hidden = (): GridMap => simpleMap({ gridShown: false });
+
+  test('is left out of the data while the grid is shown, so that a client from before it reads the map', () => {
+    expect(dataOf(simpleMap())).not.toHaveProperty('gridShown');
+    expect(dataOf(hidden())).toHaveProperty('gridShown', false);
+  });
+
+  test('does not change the version the map is written with', () => {
+    expect(toColumns(hidden()).schemaVersion).toBe(toColumns(simpleMap()).schemaVersion);
+    expect(toColumns({ ...paintedMap(), gridShown: false }).schemaVersion).toBe(MAP_SCHEMA_VERSION);
+  });
+
+  test('round trips, with and without a material', () => {
+    expect(fromRecord(record(hidden()))?.map.gridShown).toBe(false);
+    expect(fromRecord(record({ ...paintedMap(), gridShown: false }))?.map.gridShown).toBe(false);
+    expect(fromRecord(record(simpleMap()))?.map.gridShown).toBe(true);
+  });
+
+  test('reads as shown the data of every version that has no such field', () => {
+    const { ambience: _ambience, ambientLight: _ambientLight, ...first } = dataOf(simpleMap());
+    const { ambientLight: _light, ...second } = dataOf(simpleMap());
+    expect(migrateMapData(first, 1)?.gridShown).toBe(true);
+    expect(migrateMapData(second, 2)?.gridShown).toBe(true);
+    expect(migrateMapData(dataOf(simpleMap()), 3)?.gridShown).toBe(true);
+    expect(migrateMapData(dataOf(paintedMap()), 4)?.gridShown).toBe(true);
+  });
+
+  test('is read from versions 1 and 2 too, as any version may carry it', () => {
+    const { ambience: _ambience, ambientLight: _ambientLight, ...first } = dataOf(hidden());
+    const { ambientLight: _light, ...second } = dataOf(hidden());
+    expect(migrateMapData(first, 1)?.gridShown).toBe(false);
+    expect(migrateMapData(second, 2)?.gridShown).toBe(false);
+  });
+
+  test('is read when written as true, which a later writer may do', () => {
+    expect(migrateMapData({ ...dataOf(simpleMap()), gridShown: true }, 3)?.gridShown).toBe(true);
+  });
+
+  test('is refused when it is not a boolean, or when the rest is not a map', () => {
+    expect(migrateMapData({ ...dataOf(simpleMap()), gridShown: 'no' }, 3)).toBeNull();
+    expect(migrateMapData({ ...dataOf(simpleMap()), gridShown: null }, 3)).toBeNull();
+    expect(migrateMapData({ gridShown: false }, 3)).toBeNull();
+  });
+});

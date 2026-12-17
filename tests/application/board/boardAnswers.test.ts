@@ -190,6 +190,12 @@ describe('viewAnswerFromJson', () => {
     });
   });
 
+  test('reads whether the grid is shown: hidden when the map says so, shown when it says nothing', () => {
+    const hidden = JSON.parse(JSON.stringify(packMap({ ...openMap(3, 2), gridShown: false })));
+    expect(viewAnswerFromJson(view({ map: hidden }))?.map.gridShown).toBe(false);
+    expect(viewAnswerFromJson(view())?.map.gridShown).toBe(true);
+  });
+
   test('puts the background asset on the map', () => {
     expect(viewAnswerFromJson(view({ backgroundAssetId: 'a1' }))?.map.background).toStrictEqual({
       assetId: 'a1',
