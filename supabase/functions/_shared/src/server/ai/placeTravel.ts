@@ -1,0 +1,76 @@
+// Generated from src/server/ai/placeTravel.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import type { GoToMapReply } from '../board/goToMapHandler.ts';
+import type { BoardStore } from '../board/ports.ts';
+import type { TransferReply } from '../board/transferHandler.ts';
+
+/** What the dossier says of a place: the map of the library that shows it, if it has one. */
+export type PlaceMap = { mapId: string | null };
+
+export type PlaceSource = {
+  /** The place of the campaign's dossier with that id, or null when the dossier has none, or none that can be read. */
+  find(campaignId: string, placeId: string): Promise<PlaceMap | null>;
+};
+
+export type TravelError =
+  | 'place_not_found'
+  | 'place_has_no_map'
+  | 'already_here'
+  | 'board_not_found'
+  | Extract<GoToMapReply, { ok: false }>['error'];
+
+export type TravelReply =
+  | {
+      ok: true;
+      boardId: string;
+      created: boolean;
+      /** How many tokens came along; none when the party could not be brought, which `stayed` says why. */
+      moved: number;
+      stayed?: Extract<TransferReply, { ok: false }>['error'];
+    }
+  | { ok: false; error: TravelError };
+
+export type PlaceTravelDeps = {
+  places: PlaceSource;
+  boards: Pick<BoardStore, 'load'>;
+  /** The go-to-map use case a person goes through. */
+  goToMap(userId: string, body: unknown): Promise<GoToMapReply>;
+  /** The use case that brings the group to a board. */
+  transfer(userId: string, body: unknown): Promise<TransferReply>;
+};
+
+/**
+ * Takes the table to the place of the dossier, as the game master of the campaign: the board made from
+ * its map becomes the one the campaign plays on, and the party comes along from `fromBoardId`. A party
+ * that cannot be brought leaves the table where the place is and says why in `stayed`, as it does for a person.
+ */
+export function createPlaceTravel(deps: PlaceTravelDeps) {
+  return async (
+    userId: string,
+    campaignId: string,
+    fromBoardId: string,
+    placeId: string,
+  ): Promise<TravelReply> => {
+    const place = await deps.places.find(campaignId, placeId);
+    if (place === null) return { ok: false, error: 'place_not_found' };
+    if (place.mapId === null) return { ok: false, error: 'place_has_no_map' };
+    const went = await deps.goToMap(userId, { campaignId, mapId: place.mapId });
+    if (!went.ok) return went;
+    if (went.boardId === fromBoardId) return { ok: false, error: 'already_here' };
+    const board = await deps.boards.load(went.boardId);
+    if (!board) return { ok: false, error: 'board_not_found' };
+    const brought = await deps.transfer(userId, {
+      boardId: board.id,
+      version: board.version,
+      fromBoardId,
+    });
+    return brought.ok
+      ? { ok: true, boardId: went.boardId, created: went.created, moved: brought.moved }
+      : {
+          ok: true,
+          boardId: went.boardId,
+          created: went.created,
+          moved: 0,
+          stayed: brought.error,
+        };
+  };
+}

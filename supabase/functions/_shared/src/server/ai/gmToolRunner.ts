@@ -1,12 +1,14 @@
 // Generated from src/server/ai/gmToolRunner.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { allegianceOf, toMapToken } from '../../domain/board/BoardToken.ts';
-import { findPath } from '../../domain/board/findPath.ts';
+import { findPath, type Route } from '../../domain/board/findPath.ts';
+import { findPathNear } from '../../domain/board/findPathNear.ts';
 import type { Allegiance, MovementPolicy } from '../../domain/mechanics/MovementPolicy.ts';
 import type { MoveReply } from '../board/moveHandler.ts';
 import type { BoardStore } from '../board/ports.ts';
 import { MAX_PURPOSE_LENGTH } from '../dice/rollBody.ts';
 import type { RollReply } from '../dice/rollHandler.ts';
 import type { ToolCall } from './gmPorts.ts';
+import type { TravelReply } from './placeTravel.ts';
 
 export type ResultData = Readonly<Record<string, string | number | boolean | null>>;
 
@@ -28,6 +30,13 @@ export type ToolRunnerDeps = {
   move(userId: string, body: unknown): Promise<MoveReply>;
   /** The roll use case. */
   roll(userId: string, body: unknown): Promise<RollReply>;
+  /** Takes the table to a place of the dossier and brings the party along, as the game master. */
+  travel(
+    userId: string,
+    campaignId: string,
+    fromBoardId: string,
+    placeId: string,
+  ): Promise<TravelReply>;
   movementFor(profileId: string): MovementPolicy | null;
   newId(): string;
 };
@@ -66,20 +75,32 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     if (!token) return fail(call, 'token_not_found');
     const policy = deps.movementFor(board.profileId);
     if (!policy) return fail(call, 'unavailable');
-    const route = findPath(
-      { ...board.map, tokens: board.tokens.map(toMapToken) },
-      toMapToken(token),
-      { x: call.args.x as number, y: call.args.y as number },
-      policy,
-      {
-        remainingFeet: token.speedFeet,
-        allegiance: allegianceOf(token.side),
-        occupants: new Map<string, Allegiance>(
-          board.tokens.map((other) => [other.id, allegianceOf(other.side)]),
-        ),
-      },
-    );
-    if (!route) return fail(call, 'no_route');
+    const map = { ...board.map, tokens: board.tokens.map(toMapToken) };
+    const mover = toMapToken(token);
+    const rules = {
+      remainingFeet: token.speedFeet,
+      allegiance: allegianceOf(token.side),
+      occupants: new Map<string, Allegiance>(
+        board.tokens.map((other) => [other.id, allegianceOf(other.side)]),
+      ),
+    };
+    let route: Route | null;
+    if (call.args.near === undefined) {
+      route = findPath(
+        map,
+        mover,
+        { x: call.args.x as number, y: call.args.y as number },
+        policy,
+        rules,
+      );
+      if (!route) return fail(call, 'no_route');
+    } else {
+      if (call.args.near === token.id) return fail(call, 'near_itself');
+      const target = board.tokens.find((candidate) => candidate.id === call.args.near);
+      if (!target) return fail(call, 'near_not_found');
+      route = findPathNear(map, mover, toMapToken(target), policy, rules);
+      if (!route) return fail(call, 'no_route_near');
+    }
     if (route.path.length === 0) return fail(call, 'already_there');
     const reply = await deps.move(context.userId, {
       boardId: board.id,
@@ -91,6 +112,22 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     return reply.error === 'move_refused'
       ? fail(call, reply.error, { reason: reply.reason, step: reply.step })
       : fail(call, reply.error);
+  }
+
+  async function goToPlace(context: ToolContext, call: ToolCall): Promise<ToolResult> {
+    const reply = await deps.travel(
+      context.userId,
+      context.campaignId,
+      context.boardId,
+      call.args.placeId as string,
+    );
+    if (!reply.ok) return fail(call, reply.error);
+    return succeed(call, {
+      boardId: reply.boardId,
+      created: reply.created,
+      moved: reply.moved,
+      ...(reply.stayed === undefined ? {} : { stayed: reply.stayed }),
+    });
   }
 
   async function requestRoll(context: ToolContext, call: ToolCall): Promise<ToolResult> {
@@ -123,6 +160,7 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
   return async (context: ToolContext, call: ToolCall): Promise<ToolResult> => {
     if (call.name === 'move_token') return moveToken(context, call);
     if (call.name === 'request_roll') return requestRoll(context, call);
+    if (call.name === 'go_to_place') return goToPlace(context, call);
     return fail(call, 'not_available_yet');
   };
 }

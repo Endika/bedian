@@ -34,6 +34,7 @@ export type SceneBoardRow = {
   name: string;
   map_snapshot: unknown;
   schema_version: number;
+  source_map_id: string | null;
   campaigns: (TableSettingsColumns & { profile_id: string }) | null;
 };
 
@@ -46,7 +47,7 @@ type SceneCharacterRow = {
 };
 
 const BOARD_COLUMNS =
-  'id, name, map_snapshot, schema_version, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit)';
+  'id, name, map_snapshot, schema_version, source_map_id, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit)';
 /** The characters cast in the AI seats of a table: every one of them is played by the AI. */
 const AI_CAST_COLUMNS = 'character_id, campaign_seats!inner(campaign_id, controller)';
 const CHARACTER_COLUMNS = 'id, profile_id, schema_version, data, updated_at';
@@ -275,6 +276,7 @@ async function readScene(
     seated,
     scene: {
       location: board.name,
+      mapId: board.source_map_id,
       mapWidth: map.width,
       mapHeight: map.height,
       cellFeet: map.cellFeet,

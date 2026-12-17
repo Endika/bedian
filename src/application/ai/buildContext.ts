@@ -6,6 +6,7 @@ import { GM_INSTRUCTIONS } from './gmInstructions';
 import {
   DOSSIER_UNREADABLE,
   type PartyMember,
+  renderCurrentPlace,
   renderDossier,
   renderParty,
   renderRules,
@@ -70,9 +71,12 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
     ...(input.dossier === null ? [] : [block('rules', dossierText(input.dossier), true)]),
   ];
   const party = block('scene', renderParty(input.party, profile, input.table.distanceUnit), false);
+  const where = renderCurrentPlace(input.dossier, input.scene.mapId);
   const scene = block(
     'scene',
-    renderScene(input.scene, profile.monsters, input.table.distanceUnit),
+    [renderScene(input.scene, profile.monsters, input.table.distanceUnit), where]
+      .filter((part) => part !== null)
+      .join('\n'),
     false,
   );
   const ambient = input.ambient ? [block('scene', input.ambient, false)] : [];

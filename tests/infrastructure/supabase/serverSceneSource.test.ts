@@ -19,6 +19,7 @@ import { full } from '../../application/ai/contextFixtures';
 import { openMap } from '../../domain/board/moveFixtures';
 import {
   asJson,
+  id,
   makeDossier,
   makeLinkedDossier,
 } from '../../domain/campaign/dossier/dossierFixtures';
@@ -61,6 +62,7 @@ const boardRow = (over: Partial<SceneBoardRow> = {}): SceneBoardRow => ({
   name: 'La cripta de Arnel',
   map_snapshot: JSON.parse(JSON.stringify(packMap(openMap(8, 5)))),
   schema_version: 3,
+  source_map_id: null,
   campaigns: campaignRow(),
   ...over,
 });
@@ -216,7 +218,7 @@ describe('the scene of a board', () => {
         steps: [
           [
             'select',
-            'id, name, map_snapshot, schema_version, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit)',
+            'id, name, map_snapshot, schema_version, source_map_id, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit)',
           ],
           ['eq', 'id', BOARD],
           ['eq', 'campaign_id', CAMPAIGN],
@@ -778,6 +780,18 @@ describe('the dossier of the campaign', () => {
       worldWith({ campaign_dossiers: ok({ data: asJson(makeLinkedDossier()) }) }),
     ).load();
     expect(dossierBlock(scene)?.content).toBe(renderDossier(makeLinkedDossier()));
+  });
+
+  test('says which place of the dossier the board is when it was made from the map of one', async () => {
+    const scene = await setup(
+      worldWith({
+        boards: ok(boardRow({ source_map_id: id(90) })),
+        campaign_dossiers: ok({ data: asJson(makeLinkedDossier()) }),
+      }),
+    ).load();
+    expect(sceneOf(scene)).toContain(
+      `\nPlace of the dossier the party is in: "El pozo" (id ${id(2)})`,
+    );
   });
 
   test('goes on without a dossier that cannot be read, and says so', async () => {

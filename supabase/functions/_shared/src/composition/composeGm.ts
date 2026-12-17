@@ -20,7 +20,12 @@ import { srdMovement } from '../domain/mechanics/srd/srdMovement.ts';
 import { srdVision } from '../domain/mechanics/srd/srdVision.ts';
 import { cryptoRng } from '../infrastructure/random/cryptoRng.ts';
 import {
+  createServerBoardActivator,
+  createServerBoardCreator,
+  createServerBoardSources,
   createServerBoardStore,
+  createServerPartyLocator,
+  createServerProfiles,
   createServerRoles,
   type ServerBoardApi,
 } from '../infrastructure/supabase/serverBoardStore.ts';
@@ -32,6 +37,14 @@ import {
   createServerGameEventStore,
   type ServerGameLogApi,
 } from '../infrastructure/supabase/serverGameLogStore.ts';
+import {
+  createServerMapLibrary,
+  type ServerMapApi,
+} from '../infrastructure/supabase/serverMapLibrary.ts';
+import {
+  createServerPlaceSource,
+  type ServerPlaceApi,
+} from '../infrastructure/supabase/serverPlaceSource.ts';
 import {
   createServerProposalStore,
   type ServerProposalApi,
@@ -65,10 +78,14 @@ import type { SceneSource } from '../server/ai/gmPorts.ts';
 import { createToolRunner } from '../server/ai/gmToolRunner.ts';
 import { createGmTurnHandler, DEFAULT_TURN_LIMITS } from '../server/ai/gmTurnHandler.ts';
 import { createMapDraftHandler } from '../server/ai/mapDraftHandler.ts';
+import { createPlaceTravel } from '../server/ai/placeTravel.ts';
 import type { SpendReserver } from '../server/ai/ports.ts';
 import { createProposalHandler } from '../server/ai/proposalHandler.ts';
 import { type AuthApi, createAuthenticator } from '../server/auth.ts';
+import { createBoardMaker } from '../server/board/createHandler.ts';
+import { createGoToMapHandler } from '../server/board/goToMapHandler.ts';
 import { createMoveHandler } from '../server/board/moveHandler.ts';
+import { createTransferHandler } from '../server/board/transferHandler.ts';
 import { createRollHandler } from '../server/dice/rollHandler.ts';
 import type { EventActor } from '../server/gamelog/ports.ts';
 import { createRollEvents } from '../server/gamelog/rollEvents.ts';
@@ -83,7 +100,9 @@ export type GmCompositionDeps = {
     ServerProposalApi &
     ServerGameLogApi &
     ServerTurnApi &
-    ServerRoundApi;
+    ServerRoundApi &
+    ServerMapApi &
+    ServerPlaceApi;
   gm: GameMasterAI;
   /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
@@ -136,6 +155,30 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const roles = createServerRoles(admin);
   const newId = () => crypto.randomUUID();
   const turnMove = createMoveHandler({ store: boards, roles, movementFor, visionFor });
+  const travel = createPlaceTravel({
+    places: createServerPlaceSource(admin),
+    boards,
+    goToMap: createGoToMapHandler({
+      roles,
+      sources: createServerBoardSources(admin),
+      make: createBoardMaker({
+        boards: createServerBoardCreator(admin),
+        roles,
+        library: createServerMapLibrary(admin),
+        profiles: createServerProfiles(admin),
+        visionFor,
+        newId,
+      }),
+      activator: createServerBoardActivator(admin),
+    }),
+    transfer: createTransferHandler({
+      store: boards,
+      roles,
+      parties: createServerPartyLocator(admin),
+      visionFor,
+      newId,
+    }),
+  });
   const gameEvents = createServerGameEventStore(admin);
   // A step's rolls are written as the one who plays it, not as the owner whose budget pays for it.
   const rollAs = (actor?: EventActor) =>
@@ -155,7 +198,14 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     tools: GM_TOOLS_IN_PLAY,
     validateNarration,
     validateToolCall,
-    run: createToolRunner({ boards, move: turnMove, roll: rollAs(), movementFor, newId }),
+    run: createToolRunner({
+      boards,
+      move: turnMove,
+      roll: rollAs(),
+      travel,
+      movementFor,
+      newId,
+    }),
   });
   const gmDeps = (actor?: EventActor) => ({
     gm: deps.gm,
@@ -175,6 +225,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     log: deps.log,
     move: turnMove,
     roll: rollAs(actor),
+    travel,
     movementFor,
     newId,
   });
@@ -196,6 +247,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     log: deps.log,
     move: turnMove,
     roll: rollAs(actor),
+    travel,
     movementFor,
     newId,
   });

@@ -30,6 +30,7 @@ import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
+import { noTravel } from '../../fakes/fakeTravel';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
 import { board, boardToken, T1, T2, table } from '../board/boardFixtures';
@@ -180,6 +181,7 @@ function setup(options: Options = {}) {
       sha256: webCryptoSha256,
       newId: () => 'e0000000-0000-4000-8000-000000000002',
     }),
+    travel: noTravel,
     movementFor: () => srdMovement,
     newId: (() => {
       let n = 0;
@@ -269,6 +271,7 @@ describe('a turn with the scripted game master', () => {
         sha256: webCryptoSha256,
         newId: () => 'e0000000-0000-4000-8000-000000000002',
       }),
+      travel: noTravel,
       movementFor: () => srdMovement,
       newId: () => 'e0000000-0000-4000-8000-000000000001',
     });
@@ -647,6 +650,7 @@ describe('the spend', () => {
       log: () => {},
       move: async () => ({ ok: false, error: 'unavailable' }),
       roll: async () => ({ ok: false, error: 'unavailable' }),
+      travel: noTravel,
       movementFor: () => srdMovement,
       newId: () => 'x',
     });

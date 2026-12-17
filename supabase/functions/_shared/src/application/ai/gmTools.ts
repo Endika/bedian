@@ -28,6 +28,8 @@ export type GmTool = {
   /** For the model: what the tool does and when to use it. */
   description: string;
   args: Readonly<Record<string, ArgSpec>>;
+  /** Groups of optional arguments of which a call sends exactly one, whole. */
+  exactlyOne?: readonly (readonly string[])[];
 };
 
 export type ArgValue = string | number | boolean | string[];
@@ -60,8 +62,8 @@ const integer = (description: string, min: number, max: number, required = true)
   description,
   required,
 });
-const coordinate = (axis: string): ArgSpec =>
-  integer(`Grid ${axis}, counted from 0`, 0, LAST_COORDINATE);
+const coordinate = (axis: string, required = true): ArgSpec =>
+  integer(`Grid ${axis}, counted from 0`, 0, LAST_COORDINATE, required);
 const visibility: ArgSpec = {
   type: 'enum',
   values: ['public', 'gm', 'self'],
@@ -69,13 +71,19 @@ const visibility: ArgSpec = {
   required: false,
 };
 
-/** The thirteen tools the game master may use; humans and the AI go through the same ones. */
+/** The fourteen tools the game master may use; humans and the AI go through the same ones. */
 export const GM_TOOLS: readonly GmTool[] = [
   {
     name: 'move_token',
     description:
-      'Move a token to a cell. The move follows the movement rules and is refused if it is not allowed.',
-    args: { tokenId: id('The token to move'), x: coordinate('column'), y: coordinate('row') },
+      'Move a token, to a cell with "x" and "y" or beside another token with "near" (send one of the two). The server finds the nearest free cell beside "near" and the way there. The move follows the movement rules and is refused if it is not allowed.',
+    args: {
+      tokenId: id('The token to move'),
+      x: coordinate('column', false),
+      y: coordinate('row', false),
+      near: id('The token to stand beside, instead of "x" and "y"', false),
+    },
+    exactlyOne: [['x', 'y'], ['near']],
   },
   {
     name: 'request_roll',
@@ -168,6 +176,12 @@ export const GM_TOOLS: readonly GmTool[] = [
   },
   { name: 'end_combat', description: 'End the combat that is running.', args: {} },
   {
+    name: 'go_to_place',
+    description:
+      'Take the party to another place of the dossier that has a map: the table plays on that place from the next turn and the party tokens come along. Refused when the place has no map. Move no tokens in the same turn after it.',
+    args: { placeId: id('The id of the place in the dossier') },
+  },
+  {
     name: 'grant_xp',
     description: 'Give experience points to characters.',
     args: {
@@ -193,7 +207,8 @@ export const GM_TOOLS: readonly GmTool[] = [
 
 /** The tools the server carries out today, the only ones the game master is offered: the others wait for the combat engine. */
 export const GM_TOOLS_IN_PLAY: readonly GmTool[] = GM_TOOLS.filter(
-  (tool) => tool.name === 'move_token' || tool.name === 'request_roll',
+  (tool) =>
+    tool.name === 'move_token' || tool.name === 'request_roll' || tool.name === 'go_to_place',
 );
 
 /** What a companion of the party may do: move itself and roll for itself, nothing of the game master's. */
@@ -272,6 +287,17 @@ function readArg(value: unknown, spec: ArgSpec): { value: ArgValue } | { expecte
   }
 }
 
+/** Whether the call sends the arguments of one group, all of them, and none of any other. */
+function sendsOneWholeGroup(
+  groups: readonly (readonly string[])[],
+  args: Readonly<Record<string, ArgValue>>,
+): boolean {
+  const sent = groups.filter((group) => group.some((name) => Object.hasOwn(args, name)));
+  return (
+    sent.length === 1 && (sent[0] as readonly string[]).every((name) => Object.hasOwn(args, name))
+  );
+}
+
 /**
  * Checks a call against the catalogue. The error names the tool and the first problem and is meant
  * to be sent back to the model so that it can try again.
@@ -293,6 +319,10 @@ export function validateToolCall(call: RawToolCall, catalogue: readonly GmTool[]
     const read = readArg(sent[name], spec);
     if ('expected' in read) return refuse(`${tool.name}: "${name}" must be ${read.expected}`);
     args[name] = read.value;
+  }
+  if (tool.exactlyOne && !sendsOneWholeGroup(tool.exactlyOne, args)) {
+    const options = tool.exactlyOne.map((group) => group.map((name) => `"${name}"`).join(' and '));
+    return refuse(`${tool.name}: send ${options.join(' or ')}, not a mix`);
   }
   return { ok: true, call: { id: call.id, name: tool.name, args } };
 }

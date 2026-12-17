@@ -21,6 +21,12 @@ describe('namesOf', () => {
     ).toStrictEqual({ t1: 'Mara', t2: 'Orco' });
   });
 
+  test('names the token a move goes beside too', () => {
+    expect(
+      namesOf(tokens, [], [{ id: 'c1', name: 'move_token', args: { tokenId: 't1', near: 't3' } }]),
+    ).toStrictEqual({ t1: 'Mara', t3: 'Sombra' });
+  });
+
   test('leaves out an id that is no token, and an argument that is not an id', () => {
     expect(
       namesOf(
