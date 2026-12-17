@@ -34,6 +34,16 @@ describe('rollerPiece', () => {
     expect(rollerPiece({ actorId: 'u-1' }, [aldara, brann], seats)?.label).toBe('Brann');
   });
 
+  test('looks for the seat of the roller and no other', () => {
+    const seats = [
+      seat('u-2', [{ id: 'c-a', name: 'Aldara', principal: true }]),
+      seat('u-1', [{ id: 'c-b', name: 'Brann', principal: true }]),
+    ];
+    const plain = token({ id: 't-p', label: 'Plain', characterId: null, ownerId: 'u-0' });
+    expect(rollerPiece({ actorId: 'u-1' }, [aldara, brann, plain], seats)?.label).toBe('Brann');
+    expect(rollerPiece({ actorId: 'u-3' }, [aldara], seats)).toBeNull();
+  });
+
   test('is the party token they move when there is no seat or no main character on the board', () => {
     expect(rollerPiece({ actorId: 'u-1' }, [aldara], [])?.label).toBe('Aldara');
     const seats = [seat('u-1', [{ id: 'c-z', name: 'Zed', principal: true }])];

@@ -308,6 +308,20 @@ describe('the camera over the play zone', () => {
     expect(projectDie([0.5, 0.5, 0.8], 1.5).y).toBeLessThan(base.y);
   });
 
+  test.each([
+    [[0.2, 0.7, 0.4], 1.5, 0.2222435437318072, 0.5188012635142009],
+    [[0.9, 0.1, 0], 0.5, 0.8000525527577484, 0.3933699769266035],
+    [[0.5, 0.5, 0], 1.5, 0.5, 0.4511085047043379],
+    [[0.5, 0.5, 1], 2.5, 0.5, 0.16514160626733665],
+  ] as const)(
+    'puts a die at %o on a stage of aspect %f where the camera sees it',
+    (position, aspect, x, y) => {
+      const shown = projectDie([...position], aspect);
+      expect(shown.x).toBeCloseTo(x, 9);
+      expect(shown.y).toBeCloseTo(y, 9);
+    },
+  );
+
   test('keeps the whole zone in sight on a tall stage', () => {
     for (const x of [0.08, 0.92]) {
       const seen = projectDie([x, 0.5, 0], 0.5).x;

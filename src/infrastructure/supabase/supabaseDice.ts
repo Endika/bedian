@@ -67,11 +67,10 @@ const failure = async (error: unknown): Promise<Failure> => ({
 const dieColorRows = list(shape({ user_id: string, die_color: nullable(string) }));
 
 /** What PostgREST answers for a function the database does not have: an old database before the migration. */
-const isMissingFunction = (error: unknown) =>
-  typeof error === 'object' &&
-  error !== null &&
-  ((error as { code?: unknown }).code === 'PGRST202' ||
-    (error as { status?: unknown }).status === 404);
+const isMissingFunction = (error: unknown) => {
+  const { code, status } = (error ?? {}) as { code?: unknown; status?: unknown };
+  return code === 'PGRST202' || status === 404;
+};
 
 const UNKNOWN: Failure = { ok: false, error: 'unknown' };
 

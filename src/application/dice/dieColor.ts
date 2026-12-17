@@ -47,5 +47,8 @@ export function contrastRatio(a: string, b: string): number {
 
 /** The ink for the numbers on a die of this colour: whichever of the two reads better. */
 export function inkOn(body: string): string {
-  return contrastRatio(body, DARK_INK) >= contrastRatio(body, LIGHT_INK) ? DARK_INK : LIGHT_INK;
+  const [best] = [DARK_INK, LIGHT_INK].sort(
+    (a, b) => contrastRatio(body, b) - contrastRatio(body, a),
+  );
+  return best as string;
 }
