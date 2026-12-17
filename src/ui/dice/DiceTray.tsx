@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { diceErrorMessage } from '../../application/dice/messages';
 import { checkFaces, faceSlots } from '../../application/dice/physicalFaces';
@@ -26,6 +27,8 @@ type DiceTrayProps = {
   onStart(spec: string): void;
   onResult(roll: RollMessage): void;
   onFail(): void;
+  /** Settings of the table that go with the dice, shown among the options. */
+  children?: ComponentChildren;
   newKey?: () => string;
 };
 
@@ -51,6 +54,7 @@ export function DiceTray({
   onStart,
   onResult,
   onFail,
+  children,
   newKey = () => crypto.randomUUID(),
 }: DiceTrayProps) {
   const { dice } = useServices();
@@ -148,106 +152,117 @@ export function DiceTray({
   );
 
   return (
-    <section class="section dice-tray" aria-labelledby="dice-tray-title">
-      <h2 id="dice-tray-title">Bandeja de dados</h2>
-      <fieldset class="dice-quick-row">
-        <legend>Dados rápidos</legend>
-        {QUICK_DICE.map(quick)}
-      </fieldset>
-      <fieldset class="dice-quick-row">
-        <legend>Ventaja y desventaja</legend>
-        {quick(ADVANTAGE)}
-        {quick(DISADVANTAGE)}
-      </fieldset>
+    <section class="dice-tray" aria-labelledby="dice-tray-title">
+      <h2 id="dice-tray-title" class="visually-hidden">
+        Bandeja de dados
+      </h2>
+      <div class="dice-quick-rows">
+        <fieldset class="dice-quick-row">
+          <legend class="dice-sr">Dados rápidos</legend>
+          {QUICK_DICE.map(quick)}
+        </fieldset>
+        <fieldset class="dice-quick-row">
+          <legend class="dice-sr">Ventaja y desventaja</legend>
+          {quick(ADVANTAGE)}
+          {quick(DISADVANTAGE)}
+        </fieldset>
+      </div>
       <form
-        class="form"
+        class="form dice-form"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
           roll(spec);
         }}
       >
-        <Field
-          id="dice-spec"
-          label="Notación"
-          type="text"
-          value={spec}
-          autocomplete="off"
-          error={undefined}
-          maxLength={64}
-          onInput={setSpec}
-        />
-        <p class="form-note">Por ejemplo: 2d20kh1+5&gt;=15, 1d8+3 o 1d6[6-5-4(3)].</p>
-        <Field
-          id="dice-purpose"
-          label="¿Para qué es?"
-          type="text"
-          value={purpose}
-          autocomplete="off"
-          error={undefined}
-          maxLength={PURPOSE_MAX_LENGTH}
-          onInput={setPurpose}
-        />
-        {allowPhysical ? (
-          <label class="dice-physical">
-            <input
-              type="checkbox"
-              checked={physical}
-              onChange={(event) => {
-                setPhysical(event.currentTarget.checked);
-                setProblems([]);
-              }}
-            />{' '}
-            Dado físico
-            <span class="dice-sr">: apunta lo que ha salido en dados de verdad</span>
-          </label>
-        ) : null}
-        {byHand ? (
-          <>
-            <p class="form-note">
-              Escribe la notación de los dados que has tirado y apunta lo que salió en cada uno. El
-              servidor comprueba las caras y hace la cuenta.
-            </p>
-            {slots ? (
-              <PhysicalFaces
-                slots={slots}
-                typed={typed}
-                problems={problems}
-                onInput={(index, value) => {
-                  setTyped((known) => {
-                    const next = [...known];
-                    next[index] = value;
-                    return next;
-                  });
-                  setProblems([]);
-                }}
-              />
-            ) : null}
-          </>
-        ) : (
-          <fieldset class="dice-visibility">
-            <legend>¿Quién ve el resultado?</legend>
-            {CHOICES.filter((choice) => isGm || !choice.gmOnly).map((choice) => (
-              <label key={choice.value}>
-                <input
-                  type="radio"
-                  name="dice-visibility"
-                  value={choice.value}
-                  checked={visibility === choice.value}
-                  onChange={() => setVisibility(choice.value)}
-                />{' '}
-                {choice.label}
-              </label>
-            ))}
-          </fieldset>
-        )}
+        <div class="dice-fields">
+          <Field
+            id="dice-spec"
+            label="Notación"
+            type="text"
+            value={spec}
+            autocomplete="off"
+            error={undefined}
+            maxLength={64}
+            placeholder="1d20+3"
+            title="Por ejemplo: 2d20kh1+5>=15, 1d8+3 o 1d6[6-5-4(3)]"
+            onInput={setSpec}
+          />
+          <Field
+            id="dice-purpose"
+            label="¿Para qué es?"
+            type="text"
+            value={purpose}
+            autocomplete="off"
+            error={undefined}
+            maxLength={PURPOSE_MAX_LENGTH}
+            onInput={setPurpose}
+          />
+          <button class="button dice-go" type="submit" aria-disabled={locked ? 'true' : undefined}>
+            {byHand ? 'Anotar tirada' : 'Tirar'}
+          </button>
+        </div>
         <p class="dice-status" role="status">
           {busy ? (byHand ? 'Anotando…' : 'Tirando…') : ''}
         </p>
         <div role="alert">{error ? <p class="form-error">{error}</p> : null}</div>
-        <button class="button" type="submit" aria-disabled={locked ? 'true' : undefined}>
-          {byHand ? 'Anotar tirada' : 'Tirar'}
-        </button>
+        <details class="dice-options">
+          <summary>Opciones de la tirada y de la mesa</summary>
+          {allowPhysical ? (
+            <label class="dice-physical">
+              <input
+                type="checkbox"
+                checked={physical}
+                onChange={(event) => {
+                  setPhysical(event.currentTarget.checked);
+                  setProblems([]);
+                }}
+              />{' '}
+              Dado físico
+              <span class="dice-sr">: apunta lo que ha salido en dados de verdad</span>
+            </label>
+          ) : null}
+          {byHand ? (
+            <>
+              <p class="form-note">
+                Escribe la notación de los dados que has tirado y apunta lo que salió en cada uno.
+                El servidor comprueba las caras y hace la cuenta.
+              </p>
+              {slots ? (
+                <PhysicalFaces
+                  slots={slots}
+                  typed={typed}
+                  problems={problems}
+                  onInput={(index, value) => {
+                    setTyped((known) => {
+                      const next = [...known];
+                      next[index] = value;
+                      return next;
+                    });
+                    setProblems([]);
+                  }}
+                />
+              ) : null}
+            </>
+          ) : (
+            <fieldset class="dice-visibility">
+              <legend>¿Quién ve el resultado?</legend>
+              {CHOICES.filter((choice) => isGm || !choice.gmOnly).map((choice) => (
+                <label key={choice.value}>
+                  <input
+                    type="radio"
+                    name="dice-visibility"
+                    value={choice.value}
+                    checked={visibility === choice.value}
+                    onChange={() => setVisibility(choice.value)}
+                  />{' '}
+                  {choice.label}
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {children}
+        </details>
       </form>
     </section>
   );

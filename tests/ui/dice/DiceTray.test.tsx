@@ -139,9 +139,12 @@ describe('the notation form', () => {
     expect((screen.getByLabelText('¿Para qué es?') as HTMLInputElement).maxLength).toBe(80);
   });
 
-  test('shows an example of the notation', () => {
+  test('shows examples of the notation in the field', () => {
     setup();
-    expect(screen.getByText('Por ejemplo: 2d20kh1+5>=15, 1d8+3 o 1d6[6-5-4(3)].')).toBeTruthy();
+    expect(screen.getByLabelText('Notación').getAttribute('placeholder')).toBe('1d20+3');
+    expect(screen.getByLabelText('Notación').getAttribute('title')).toBe(
+      'Por ejemplo: 2d20kh1+5>=15, 1d8+3 o 1d6[6-5-4(3)]',
+    );
   });
 
   test('an empty notation asks for dice without calling the server, and puts the cursor there', () => {

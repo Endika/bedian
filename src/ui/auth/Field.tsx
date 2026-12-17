@@ -8,6 +8,8 @@ type FieldProps = {
   autocomplete: string;
   error: string | undefined;
   maxLength?: number;
+  placeholder?: string;
+  title?: string;
   onInput(value: string): void;
 };
 
@@ -19,6 +21,8 @@ export function Field({
   autocomplete,
   error,
   maxLength,
+  placeholder,
+  title,
   onInput,
 }: FieldProps) {
   const errorId = `${id}-error`;
@@ -30,6 +34,8 @@ export function Field({
         type={type as 'text'}
         value={value}
         maxLength={maxLength}
+        placeholder={placeholder}
+        title={title}
         autocomplete={autocomplete}
         aria-invalid={error ? 'true' : undefined}
         aria-describedby={error ? errorId : undefined}

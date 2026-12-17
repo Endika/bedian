@@ -1,4 +1,7 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { THINKING_MESSAGE } from '../../application/ai/copilotMessages';
+import type { PublishedNarration } from '../../application/ai/proposals';
 import { createChatDraftStore } from '../../application/gamelog/chatDraft';
 import {
   type ChatLine,
@@ -6,15 +9,23 @@ import {
   portraitInitial,
   toChatLines,
 } from '../../application/gamelog/chatLines';
+import {
+  boxTitle,
+  COMPOSER_MODES,
+  isWriting,
+  MODE_TEXTS,
+  PLACEHOLDERS,
+} from '../../application/gamelog/composer';
 import type { GameActor } from '../../application/gamelog/GameEvent';
-import { STYLE_LABELS } from '../../application/gamelog/messages';
+import { toTimeline } from '../../application/gamelog/timeline';
 import { browserStorage } from '../../application/shared/storage';
 import {
   cleanMessageText,
   MAX_MESSAGE_LENGTH,
-  MESSAGE_STYLES,
   type MessageStyle,
 } from '../../domain/gamelog/message';
+import { FAILURE_LABEL, SUCCESS_LABEL } from '../dice/verdicts';
+import { Icon } from '../layout/icons';
 import { useServices } from '../services/ServicesProvider';
 import type { GameLogView } from './useGameLog';
 import './chat.css';
@@ -30,6 +41,12 @@ type Props = {
   queued?: boolean;
   /** Whether the chat is on screen: a chat that was hidden goes back to the newest line when it shows. */
   active?: boolean;
+  /** Narrations the record does not hold, shown among its lines at the time they were published. */
+  narrations?: readonly PublishedNarration[];
+  /** Whether the narrator is thinking of an answer. */
+  thinking?: boolean;
+  /** What the «Tirada» mode shows in place of the box: the dice and their options. */
+  rolling?: ComponentChildren;
   /** A fresh key for each message; replaced in tests. */
   newKey?: () => string;
 };
@@ -79,23 +96,31 @@ function Line({ line }: { line: ChatLine }) {
     case 'reveal':
       return (
         <li class="chat-line chat-roll">
-          {portrait}
-          {time} {line.who} ha revelado una tirada oculta: {line.total}.
+          <Icon name="d20" size={16} />
+          {time} {line.who} ha revelado una tirada oculta: <strong>{line.total}</strong>.
         </li>
       );
     case 'roll':
       return line.sealed ? (
         <li class="chat-line chat-roll chat-roll-sealed">
-          {portrait}
+          <Icon name="sealed" size={16} />
           {time} {line.who} ha hecho una tirada oculta ({line.spec}
           {line.purpose ? `, ${line.purpose}` : ''}):{' '}
           {line.hidden === 'gm' ? 'solo la ve el máster.' : 'solo la ve quien la ha hecho.'}
         </li>
       ) : (
         <li class="chat-line chat-roll">
-          {portrait}
+          <Icon name="d20" size={16} />
           {time} {line.who} tira {line.spec}
           {line.purpose ? ` (${line.purpose})` : ''}: <strong>{line.total}</strong>
+          {line.success === null ? null : (
+            <>
+              {' '}
+              <span class="roll-badge" data-ok={line.success ? 'true' : 'false'}>
+                {line.success ? SUCCESS_LABEL : FAILURE_LABEL}
+              </span>
+            </>
+          )}
           {line.revealedBy ? ` (el máster, ${line.revealedBy}, la ha revelado)` : ''}
           {line.private ? ' (solo la ves tú)' : ''}
         </li>
@@ -111,6 +136,9 @@ export function ChatPanel({
   whoOf,
   queued = false,
   active = true,
+  narrations = [],
+  thinking = false,
+  rolling,
   newKey = () => crypto.randomUUID(),
 }: Props) {
   const { dice } = useServices();
@@ -124,6 +152,8 @@ export function ChatPanel({
   );
   const [style, setStyle] = useState<MessageStyle>(() => drafts.load().style);
   const [text, setText] = useState(() => drafts.load().text);
+  const [rollMode, setRollMode] = useState(false);
+  const mode = rollMode ? 'roll' : style;
   const [busy, setBusy] = useState(false);
   const key = useRef<{ style: MessageStyle; text: string; value: string } | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -138,6 +168,7 @@ export function ChatPanel({
     () => toChatLines(log.events, whoOf, secrets),
     [log.events, whoOf, secrets],
   );
+  const timeline = useMemo(() => toTimeline(lines, narrations), [lines, narrations]);
 
   // A hidden roll this reader may read (the gm for the gm's, the roller for their own) is shown open to them.
   useEffect(() => {
@@ -156,7 +187,15 @@ export function ChatPanel({
   useEffect(() => {
     const box = logBox.current;
     if (box && atBottom.current) box.scrollTop = box.scrollHeight;
-  }, [lines, active]);
+  }, [timeline, active]);
+
+  // The box is one line until the text needs more; the style caps it at about four.
+  useEffect(() => {
+    const box = field.current;
+    if (!box) return;
+    box.style.height = 'auto';
+    box.style.height = `${box.scrollHeight}px`;
+  }, [text, rollMode]);
 
   const change = (next: { style?: MessageStyle; text?: string }) => {
     const draft = { style: next.style ?? style, text: next.text ?? text };
@@ -185,7 +224,9 @@ export function ChatPanel({
 
   return (
     <section class="section chat-panel" aria-labelledby="chat-title">
-      <h2 id="chat-title">Conversación de la mesa</h2>
+      <h2 id="chat-title" class="visually-hidden">
+        Conversación de la mesa
+      </h2>
       {log.error ? (
         <p class="form-error" role="alert">
           {log.error}
@@ -210,51 +251,43 @@ export function ChatPanel({
           atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 24;
         }}
       >
-        {log.loaded && lines.length === 0 ? (
+        {log.loaded && timeline.length === 0 ? (
           <p class="form-note">Aún no se ha dicho nada en esta mesa.</p>
         ) : null}
         <ol class="chat-list">
-          {lines.map((line) => (
-            <Line key={line.seq} line={line} />
+          {timeline.map(({ key: id, line }) => (
+            <Line key={id} line={line} />
           ))}
         </ol>
       </div>
+      {thinking ? (
+        <p class="chat-note" role="status">
+          {THINKING_MESSAGE}
+        </p>
+      ) : null}
       <form class="chat-form" onSubmit={send}>
-        <fieldset class="chat-styles">
-          <legend>Qué quieres hacer</legend>
-          {MESSAGE_STYLES.map((option) => (
-            <label key={option}>
+        <fieldset class="chat-modes">
+          <legend class="visually-hidden">Qué quieres hacer</legend>
+          {COMPOSER_MODES.map((option) => (
+            <label key={option} class="chat-mode" title={MODE_TEXTS[option].name}>
               <input
                 type="radio"
+                class="visually-hidden"
                 name={`chat-style-${campaignId}`}
                 value={option}
-                checked={style === option}
-                onChange={() => change({ style: option })}
-              />{' '}
-              {STYLE_LABELS[option]}
+                aria-label={MODE_TEXTS[option].name}
+                checked={mode === option}
+                onChange={() => {
+                  setRollMode(!isWriting(option));
+                  if (isWriting(option)) change({ style: option });
+                }}
+              />
+              <span aria-hidden="true">{MODE_TEXTS[option].label}</span>
             </label>
           ))}
         </fieldset>
-        <label class="chat-label" htmlFor={`chat-text-${campaignId}`}>
-          Tu mensaje
-        </label>
-        <textarea
-          id={`chat-text-${campaignId}`}
-          ref={field}
-          value={text}
-          rows={3}
-          maxLength={MAX_MESSAGE_LENGTH}
-          aria-describedby={`chat-hint-${campaignId}`}
-          onInput={(event) => change({ text: event.currentTarget.value })}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) send(event);
-          }}
-        />
-        <p class="form-note" id={`chat-hint-${campaignId}`}>
-          Intro envía; Mayús + Intro añade una línea. Lo «fuera de personaje» no cuenta como acción.
-        </p>
         {queued ? (
-          <p class="form-note" role="status">
+          <p class="chat-note" role="status">
             Se tendrá en cuenta en la próxima respuesta del máster
           </p>
         ) : null}
@@ -263,10 +296,37 @@ export function ChatPanel({
             {log.sendError}
           </p>
         ) : null}
-        <button class="button" type="submit" disabled={busy || cleanMessageText(text) === null}>
-          Enviar
-        </button>
+        {rollMode ? null : (
+          <div class="chat-compose">
+            <textarea
+              id={`chat-text-${campaignId}`}
+              ref={field}
+              value={text}
+              rows={1}
+              maxLength={MAX_MESSAGE_LENGTH}
+              aria-label="Tu mensaje"
+              placeholder={PLACEHOLDERS[style]}
+              title={boxTitle(style)}
+              onInput={(event) => change({ text: event.currentTarget.value })}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) send(event);
+              }}
+            />
+            <button
+              class="button chat-send"
+              type="submit"
+              aria-label="Enviar"
+              title="Enviar"
+              disabled={busy || cleanMessageText(text) === null}
+            >
+              <Icon name="send" size={20} />
+            </button>
+          </div>
+        )}
       </form>
+      <div class="chat-rolling" data-shown={rollMode}>
+        {rolling}
+      </div>
     </section>
   );
 }

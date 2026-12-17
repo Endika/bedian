@@ -11,7 +11,8 @@ type IconName =
   | 'sealed-checked'
   | 'tampered'
   | 'unchecked'
-  | 'hand';
+  | 'hand'
+  | 'send';
 
 const PATHS: Record<IconName, ComponentChildren> = {
   d20: (
@@ -71,6 +72,7 @@ const PATHS: Record<IconName, ComponentChildren> = {
       <path d="M17 9.5a1.5 1.5 0 0 1 3 0V15c0 3.5-2.5 6-6 6h-1.5c-2 0-3.3-.9-4.5-2.5L4.4 13.7a1.5 1.5 0 0 1 2.3-1.9L8 13" />
     </>
   ),
+  send: <path d="M4 12 20 4l-4.5 16-3.5-6.5ZM12 13.5 20 4" />,
   tampered: (
     <>
       <path d="M12 3 22 20H2Z" />

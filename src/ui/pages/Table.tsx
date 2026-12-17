@@ -19,7 +19,7 @@ import { actorName } from '../../application/gamelog/actorName';
 import type { GameActor } from '../../application/gamelog/GameEvent';
 import { withBase } from '../../application/navigation/paths';
 import { askEvery, isNoticeOf } from '../../application/table/noticeRules';
-import { shownTab, type TableTab, visibleTabs } from '../../application/table/tabs';
+import { shownTab, TAB_LABELS, type TableTab, visibleTabs } from '../../application/table/tabs';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { DEFAULT_DISTANCE_UNIT, type DistanceUnit } from '../../domain/campaign/distanceUnit';
 import type { GmMode } from '../../domain/campaign/tableSettings';
@@ -33,7 +33,8 @@ import { useSandbox } from '../campaign/useSandbox';
 import { ChatPanel } from '../chat/ChatPanel';
 import { useGameLog } from '../chat/useGameLog';
 import { CopilotPanel } from '../copilot/CopilotPanel';
-import { NarrationLog } from '../copilot/NarrationLog';
+import { useNarrations } from '../copilot/useNarrations';
+import { DiceSettings } from '../dice/DiceSettings';
 import { DiceTray } from '../dice/DiceTray';
 import { DieStage } from '../dice/DieStage';
 import { RollLog } from '../dice/RollLog';
@@ -77,8 +78,10 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   const [selectedTab, setSelectedTab] = useState<TableTab>('board');
   const withCopilot = isGm && gmMode === 'copiloto';
   const tabs = visibleTabs(withCopilot, wide);
+  const bareChat = tabs.length < 2;
   const tab = shownTab(selectedTab, tabs);
   const boardVisible = wide || tab === 'board';
+  const narrations = useNarrations(campaignId, record.events);
   const unread = useChatUnread(record.events, record.loaded, tab === 'chat');
   const [phase, setPhase] = useState<Phase>('idle');
   const phaseRef = useRef(phase);
@@ -105,6 +108,8 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   const [secrets, setSecrets] = useState<Readonly<Record<string, RollSecret>>>({});
   const secretsRef = useRef<Readonly<Record<string, RollSecret>>>({});
   const [revealError, setRevealError] = useState<string | null>(null);
+  // Dice are thrown only where the board shows them; elsewhere the result goes straight to the chat.
+  const animates = boardShown && boardVisible;
   const [allowPhysical, setAllowPhysical] = useState(false);
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
@@ -260,17 +265,25 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   // The throws of others wait for the own die: only a roll of this person locks the tray.
   useEffect(() => {
     const [next, ...rest] = queue;
-    if (phase !== 'idle' || flying || !next) return;
+    if (!animates || phase !== 'idle' || flying || !next) return;
     flyingRef.current = true;
     queueRef.current = rest;
     setStage(next);
     setFlying(true);
     setQueue(rest);
-  }, [queue, flying, phase]);
+  }, [queue, flying, phase, animates]);
+
+  // The board went out of sight with a die in the air: what was thrown goes to the log as it is.
+  useEffect(() => {
+    if (animates) return;
+    if (phase === 'animating') settle(stageRef.current as Throw);
+    if (flyingRef.current || queueRef.current.length > 0) dropSpectating();
+  }, [animates, phase, flying, queue]);
 
   const settle = (thrown: Landing) => {
     land(thrown);
     setPhase('idle');
+    record.refresh();
   };
 
   // Only a die on the stage lands, so there is a throw whenever this runs.
@@ -291,9 +304,9 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
     return roll.actorId === userId ? dieColor : (colors[roll.actorId] ?? null);
   };
 
-  const die = (overlay: boolean, tokens: readonly BoardToken[]) => (
+  const die = (tokens: readonly BoardToken[]) => (
     <DieStage
-      overlay={overlay}
+      overlay
       roll={thrown?.shown ?? null}
       waiting={phase === 'waiting'}
       waitingSides={shakeSides}
@@ -313,8 +326,8 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   const keepSealed = async (roll: RollMessage) => {
     const secret = await dice.readSecret(roll.id);
     const read = secret.ok ? secret.value : null;
-    if (!read) {
-      settle({ logged: roll });
+    if (!read || !animates) {
+      settle({ logged: roll, ...(read ? { secret: read } : {}) });
       return;
     }
     setStage({ shown: { ...roll, result: read.result }, logged: roll, secret: read });
@@ -339,10 +352,11 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   ) => (
     <div
       class={className}
-      role="tabpanel"
       id={panelId(which)}
-      aria-labelledby={tabId(which)}
       data-shown={shown}
+      {...(bareChat
+        ? { role: 'region', 'aria-label': TAB_LABELS[which] }
+        : { role: 'tabpanel', 'aria-labelledby': tabId(which) })}
     >
       {children}
     </div>
@@ -351,7 +365,9 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   return (
     <div class="table-stage">
       <TurnBanner turn={turn} isGm={isGm} seats={seats} />
-      <TableTabs tabs={tabs} selected={tab} onSelect={setSelectedTab} unread={unread} />
+      {bareChat ? null : (
+        <TableTabs tabs={tabs} selected={tab} onSelect={setSelectedTab} unread={unread} />
+      )}
       <section
         class="table-panel table-board-area"
         role={wide ? undefined : 'tabpanel'}
@@ -366,7 +382,7 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
           userId={userId}
           gmMode={gmMode}
           unit={distanceUnit}
-          overlay={boardVisible ? (tokens) => die(true, tokens) : undefined}
+          overlay={boardVisible ? die : undefined}
           onShown={setBoardShown}
         />
       </section>
@@ -374,57 +390,17 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
         'chat',
         tab === 'chat',
         'table-panel table-chat',
-        <>
-          <NarrationLog campaignId={campaignId} isGm={isGm} recorded={record.events} />
-          <ChatPanel
-            campaignId={campaignId}
-            log={record}
-            userId={userId}
-            whoOf={whoOfActor}
-            queued={turn.state.phase !== 'players'}
-            active={tab === 'chat'}
-          />
-        </>,
-      )}
-      {panel(
-        'dice',
-        tab === 'dice',
-        'table-panel table-dice',
-        <>
-          <h2>Dados y tiradas</h2>
-          <div class="table-layout">
-            <div class="table-main">
-              {isGm ? (
-                <p class="dice-settings">
-                  <a href={withBase(settingsPath)}>Ajustes de la mesa</a>
-                </p>
-              ) : null}
-              <div class="dice-settings">
-                {isGm ? (
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={allowPhysical}
-                      aria-disabled={savingSettings ? 'true' : undefined}
-                      onChange={(event) => togglePhysical(campaignId, event.currentTarget.checked)}
-                    />{' '}
-                    Permitir dados físicos en esta mesa
-                  </label>
-                ) : null}
-                {role === 'player' ? (
-                  <p class="form-note">
-                    {allowPhysical
-                      ? 'En esta mesa se aceptan dados físicos.'
-                      : 'En esta mesa solo cuentan los dados del servidor.'}
-                  </p>
-                ) : null}
-                {settingsError ? (
-                  <p class="form-error" role="alert">
-                    {settingsError}
-                  </p>
-                ) : null}
-              </div>
-              {boardShown && boardVisible ? null : die(false, [])}
+        <ChatPanel
+          campaignId={campaignId}
+          log={record}
+          userId={userId}
+          whoOf={whoOfActor}
+          queued={turn.state.phase !== 'players'}
+          active={tab === 'chat'}
+          narrations={narrations.waiting}
+          thinking={narrations.thinking && !isGm}
+          rolling={
+            <>
               <DiceTray
                 campaignId={campaignId}
                 isGm={isGm}
@@ -441,9 +417,12 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
                     // Real dice have nothing to throw: the log card is the whole answer.
                     setStage(null);
                     settle({ logged: roll });
-                  } else if (isOpen(roll)) {
+                  } else if (isOpen(roll) && animates) {
                     setStage({ shown: roll, logged: roll });
                     setPhase('animating');
+                  } else if (isOpen(roll)) {
+                    setStage(null);
+                    settle({ logged: roll });
                   } else {
                     setStage(null);
                     keepSealed(roll);
@@ -453,18 +432,34 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
                   setStage(null);
                   setPhase('idle');
                 }}
-              />
-            </div>
-            <div>
-              {revealError ? (
-                <p class="form-error" role="alert">
-                  {revealError}
-                </p>
-              ) : null}
-              <RollLog rolls={log} whoOf={whoOf} secrets={secrets} isGm={isGm} onReveal={reveal} />
-            </div>
-          </div>
-        </>,
+              >
+                <DiceSettings
+                  role={role}
+                  settingsPath={settingsPath}
+                  allowPhysical={allowPhysical}
+                  saving={savingSettings}
+                  error={settingsError}
+                  onToggle={(allowed) => togglePhysical(campaignId, allowed)}
+                />
+              </DiceTray>
+              <details class="chat-roll-detail">
+                <summary>Detalle de las tiradas</summary>
+                {revealError ? (
+                  <p class="form-error" role="alert">
+                    {revealError}
+                  </p>
+                ) : null}
+                <RollLog
+                  rolls={log}
+                  whoOf={whoOf}
+                  secrets={secrets}
+                  isGm={isGm}
+                  onReveal={reveal}
+                />
+              </details>
+            </>
+          }
+        />,
       )}
       {withCopilot
         ? panel(
