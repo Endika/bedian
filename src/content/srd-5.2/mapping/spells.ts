@@ -4,9 +4,9 @@ import type {
   SpellSchool,
   SpellSchoolInfo,
 } from '../../../domain/rules/RuleProfile.ts';
+import { feetToMeters, formatDecimal, milesToKilometers } from '../../../domain/shared/units.ts';
 import { type Glossary, translate } from './glossary.ts';
 import type { RawSpell, RawTerm } from './raw.ts';
-import { feetToMeters, formatDecimal, milesToKilometers } from './units.ts';
 
 const SPELL_LEVELS: readonly SpellLevel[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 

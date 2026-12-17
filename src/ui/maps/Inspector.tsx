@@ -7,8 +7,10 @@ import {
 } from '../../application/board/editor/EditorCommand';
 import {
   CATEGORY_LABELS,
+  EDITOR_DISTANCE_UNIT,
   FLICKER_LABELS,
   LIGHT_PRESETS,
+  lightPresetText,
   type Selection,
   SIDE_LABELS,
   ZONE_KIND_LABELS,
@@ -32,6 +34,14 @@ import {
   type ZoneKind,
 } from '../../domain/board/GridMap';
 import { lightCell } from '../../domain/board/lights';
+import {
+  type DistanceUnit,
+  distanceFieldValue,
+  distanceRangeMessage,
+  distanceStep,
+  distanceUnitName,
+  parseDistance,
+} from '../../domain/campaign/distanceUnit';
 import { useLoad } from '../pages/compendium/useLoad';
 import { useServices } from '../services/ServicesProvider';
 import { ConfirmBar } from './ConfirmBar';
@@ -115,9 +125,32 @@ function TextField({ label, value, max, onCommit }: FieldProps<string> & { max: 
   );
 }
 
-const show = (value: number | null): string => (value === null ? '' : String(value));
+/** How a number field writes its value, reads what is typed and says what it refuses. */
+type Codec = {
+  show(value: number): string;
+  /** The value the text means, or null when it is not one. */
+  parse(raw: string): number | null;
+  /** A bound of the range as the input attributes want it. */
+  bound(value: number): number;
+  rangeMessage(min: number, max: number): string;
+};
 
-/** A whole-number field with a range; empty means «none» when `optional`. */
+const INTEGERS: Codec = {
+  show: String,
+  parse: (raw) => (raw !== '' && Number.isInteger(Number(raw)) ? Number(raw) : null),
+  bound: (value) => value,
+  rangeMessage: (min, max) => `Un número entero de ${min} a ${max}.`,
+};
+
+/** A field of distances: the value is in feet, what is shown and typed is in the unit. */
+const distances = (unit: DistanceUnit): Codec => ({
+  show: (value) => distanceFieldValue(value, unit),
+  parse: (raw) => parseDistance(raw, unit),
+  bound: (value) => Number(distanceFieldValue(value, unit)),
+  rangeMessage: (min, max) => distanceRangeMessage(min, max, unit),
+});
+
+/** A number field with a range; empty means «none» when `optional`. Whole numbers unless it has a `codec`. */
 function NumberField({
   label,
   value,
@@ -125,13 +158,16 @@ function NumberField({
   max,
   step,
   optional,
+  codec = INTEGERS,
   onCommit,
 }: FieldProps<number | null> & {
   min: number;
   max: number;
   step?: number;
   optional?: boolean;
+  codec?: Codec;
 }) {
+  const show = (shown: number | null): string => (shown === null ? '' : codec.show(shown));
   const [text, setText] = useState(show(value));
   const [error, setError] = useState<string | null>(null);
   const messageId = useMessageId();
@@ -143,8 +179,8 @@ function NumberField({
         id={`${messageId}-input`}
         type="number"
         inputMode="numeric"
-        min={min}
-        max={max}
+        min={codec.bound(min)}
+        max={codec.bound(max)}
         step={step}
         value={text}
         aria-invalid={error ? 'true' : undefined}
@@ -157,9 +193,9 @@ function NumberField({
             onCommit(null);
             return;
           }
-          const number = Number(raw);
-          if (raw === '' || !Number.isInteger(number) || number < min || number > max) {
-            setError(`Un número entero de ${min} a ${max}.`);
+          const number = codec.parse(raw);
+          if (number === null || number < min || number > max) {
+            setError(codec.rangeMessage(min, max));
             return;
           }
           setError(null);
@@ -384,24 +420,26 @@ function LightForm({
               })
             }
           >
-            {preset.label} {preset.brightFeet}/{preset.dimFeet}
+            {lightPresetText(preset, EDITOR_DISTANCE_UNIT)}
           </button>
         ))}
       </fieldset>
       <NumberField
-        label="Luz brillante (pies)"
+        label={`Luz brillante (${distanceUnitName(EDITOR_DISTANCE_UNIT)})`}
         value={light.brightFeet}
         min={0}
         max={MAX_LIGHT_FEET}
-        step={5}
+        step={distanceStep(EDITOR_DISTANCE_UNIT)}
+        codec={distances(EDITOR_DISTANCE_UNIT)}
         onCommit={(brightFeet) => apply({ brightFeet: brightFeet as number })}
       />
       <NumberField
-        label="Luz tenue (pies)"
+        label={`Luz tenue (${distanceUnitName(EDITOR_DISTANCE_UNIT)})`}
         value={light.dimFeet}
         min={0}
         max={MAX_LIGHT_FEET}
-        step={5}
+        step={distanceStep(EDITOR_DISTANCE_UNIT)}
+        codec={distances(EDITOR_DISTANCE_UNIT)}
         onCommit={(dimFeet) => apply({ dimFeet: dimFeet as number })}
       />
       <label class="field-inline">

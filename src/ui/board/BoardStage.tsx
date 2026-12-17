@@ -31,6 +31,7 @@ import { isCompanionToken } from '../../application/campaign/companionTable/comp
 import { askEvery, movesBoard } from '../../application/table/noticeRules';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { EdgeAddress } from '../../domain/board/edges';
+import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import { EditorIcon } from '../maps/icons';
 import { FIRST_VIEW, MapCanvas } from '../maps/MapCanvas';
 import { Minimap } from '../maps/Minimap';
@@ -91,6 +92,8 @@ type Props = {
   campaignId: string;
   userId: string;
   role: CampaignRole | null;
+  /** What distances are shown in at this table. */
+  unit: DistanceUnit;
   /** A person moved their own piece, which is a turn done. */
   onHumanMove(): void;
   /** Goes with the tools of the game master in the bar over the board, so only the game master has it. */
@@ -107,6 +110,7 @@ export function BoardStage({
   campaignId,
   userId,
   role,
+  unit,
   onHumanMove,
   floating,
   overlay,
@@ -142,6 +146,7 @@ export function BoardStage({
       campaignId={campaignId}
       userId={userId}
       role={role}
+      unit={unit}
       onHumanMove={onHumanMove}
       floating={floating}
       overlay={overlay}
@@ -170,6 +175,7 @@ function LoadedStage({
   campaignId,
   userId,
   role,
+  unit,
   onHumanMove,
   floating,
   overlay,
@@ -201,6 +207,7 @@ function LoadedStage({
     scene,
     userId,
     role,
+    unit,
     cellPx: seen.cellPx,
     reload,
     onMoved: setLastMove,
@@ -290,6 +297,7 @@ function LoadedStage({
         <PieceOverlay
           view={seen}
           screen={screen}
+          unit={unit}
           mapWidth={map.width}
           selected={control.selected}
           doors={control.doors}

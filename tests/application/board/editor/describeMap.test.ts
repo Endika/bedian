@@ -94,14 +94,14 @@ describe('the floor in words', () => {
 
   test('a cell says its material after its terrain', () => {
     const map = setFloor(blankMap(8, 8), [0], 'cave');
-    expect(describeCell(map, { x: 0, y: 0 })).toBe(
+    expect(describeCell(map, { x: 0, y: 0 }, 'm')).toBe(
       'columna 1, fila 1: terreno normal, suelo de roca de cueva; sin bordes',
     );
     const mud = setFloor(blankMap(8, 8), [9], 'mud');
-    expect(describeCell(mud, { x: 1, y: 1 })).toBe(
+    expect(describeCell(mud, { x: 1, y: 1 }, 'm')).toBe(
       'columna 2, fila 2: terreno difícil, suelo de barro; sin bordes',
     );
-    expect(describeCell(blankMap(8, 8), { x: 1, y: 1 })).toBe(
+    expect(describeCell(blankMap(8, 8), { x: 1, y: 1 }, 'm')).toBe(
       'columna 2, fila 2: terreno normal; sin bordes',
     );
   });
@@ -111,12 +111,14 @@ describe('describeCell', () => {
   const map = blankMap(5, 5);
 
   test('a bare cell', () => {
-    expect(describeCell(map, { x: 0, y: 0 })).toBe('columna 1, fila 1: terreno normal; sin bordes');
+    expect(describeCell(map, { x: 0, y: 0 }, 'm')).toBe(
+      'columna 1, fila 1: terreno normal; sin bordes',
+    );
   });
 
   test('names each terrain', () => {
     const terrain = (kind: 'difficult' | 'water' | 'impassable') =>
-      describeCell(paintTerrain(map, { x: 2, y: 3 }, kind, 1), { x: 2, y: 3 });
+      describeCell(paintTerrain(map, { x: 2, y: 3 }, kind, 1), { x: 2, y: 3 }, 'm');
     expect(terrain('difficult')).toBe('columna 3, fila 4: terreno difícil; sin bordes');
     expect(terrain('water')).toBe('columna 3, fila 4: agua; sin bordes');
     expect(terrain('impassable')).toBe('columna 3, fila 4: intransitable; sin bordes');
@@ -135,11 +137,11 @@ describe('describeCell', () => {
     at('vertical', verticalIndex(5, 3, 2), { kind: 'window' });
     at('horizontal', horizontalIndex(5, 2, 3), { kind: 'door', state: 'locked' });
     at('vertical', verticalIndex(5, 2, 2), { kind: 'secretDoor', state: 'open' });
-    expect(describeCell(drawn, { x: 2, y: 2 })).toBe(
+    expect(describeCell(drawn, { x: 2, y: 2 }, 'm')).toBe(
       'columna 3, fila 3: terreno normal; muro al norte, ventana al este, puerta con llave al sur, puerta secreta abierta al oeste',
     );
     at('horizontal', horizontalIndex(5, 2, 2), { kind: 'door', state: 'open' });
-    expect(describeCell(drawn, { x: 2, y: 2 })).toContain('puerta abierta al norte');
+    expect(describeCell(drawn, { x: 2, y: 2 }, 'm')).toContain('puerta abierta al norte');
   });
 
   test('the cells on the border of the map see their outer edges', () => {
@@ -148,7 +150,7 @@ describe('describeCell', () => {
       { axis: 'vertical', index: verticalIndex(5, 5, 4) },
       { kind: 'wall' },
     );
-    expect(describeCell(drawn, { x: 4, y: 4 })).toBe(
+    expect(describeCell(drawn, { x: 4, y: 4 }, 'm')).toBe(
       'columna 5, fila 5: terreno normal; muro al este',
     );
   });
@@ -232,19 +234,22 @@ describe('what lies on the map and on a cell', () => {
       color: '#ffffff',
       flicker: 'none',
     });
-    expect(describeCell(map, { x: 1, y: 2 })).toContain('luz de 20 pies');
+    expect(describeCell(map, { x: 1, y: 2 }, 'm')).toContain('luz de 6 m brillante y 3 m tenue');
+    expect(describeCell(map, { x: 1, y: 2 }, 'ft')).toContain(
+      'luz de 20 pies brillante y 10 pies tenue',
+    );
     for (const [x, y] of [
       [1, 0],
       [0, 2],
       [3, 3],
     ] as const) {
-      expect(describeCell(map, { x, y })).not.toContain('luz');
+      expect(describeCell(map, { x, y }, 'm')).not.toContain('luz');
     }
   });
 
   test('describeCell names the token, light and zones on the cell, in that order', () => {
-    expect(describeCell(crowded(), { x: 1, y: 1 })).toBe(
-      'columna 2, fila 2: terreno normal; sin bordes; ficha «Ogro» (hostil, grande, oculta); luz de 20 pies brillante y 10 tenue; zona de trampa «Dardos»; zona de secreto «Sala oculta»',
+    expect(describeCell(crowded(), { x: 1, y: 1 }, 'm')).toBe(
+      'columna 2, fila 2: terreno normal; sin bordes; ficha «Ogro» (hostil, grande, oculta); luz de 6 m brillante y 3 m tenue; zona de trampa «Dardos»; zona de secreto «Sala oculta»',
     );
   });
 
@@ -260,18 +265,26 @@ describe('what lies on the map and on a cell', () => {
       hidden: false,
       monsterId: null,
     });
-    expect(describeCell(map, { x: 3, y: 3 })).toBe(
+    expect(describeCell(map, { x: 3, y: 3 }, 'm')).toBe(
       'columna 4, fila 4: terreno normal; sin bordes; ficha «Troll» (escenario, grande)',
     );
-    expect(describeCell(map, { x: 4, y: 3 })).toBe('columna 5, fila 4: terreno normal; sin bordes');
-    expect(describeCell(map, { x: 1, y: 2 })).toBe('columna 2, fila 3: terreno normal; sin bordes');
-    expect(describeCell(map, { x: 2, y: 4 })).toBe('columna 3, fila 5: terreno normal; sin bordes');
-    expect(describeCell(map, { x: 2, y: 1 })).toBe('columna 3, fila 2: terreno normal; sin bordes');
+    expect(describeCell(map, { x: 4, y: 3 }, 'm')).toBe(
+      'columna 5, fila 4: terreno normal; sin bordes',
+    );
+    expect(describeCell(map, { x: 1, y: 2 }, 'm')).toBe(
+      'columna 2, fila 3: terreno normal; sin bordes',
+    );
+    expect(describeCell(map, { x: 2, y: 4 }, 'm')).toBe(
+      'columna 3, fila 5: terreno normal; sin bordes',
+    );
+    expect(describeCell(map, { x: 2, y: 1 }, 'm')).toBe(
+      'columna 3, fila 2: terreno normal; sin bordes',
+    );
   });
 
   test('a zone is named only on its own cells', () => {
-    expect(describeCell(crowded(), { x: 2, y: 1 })).toContain('zona de trampa «Dardos»');
-    expect(describeCell(crowded(), { x: 3, y: 1 })).not.toContain('zona');
+    expect(describeCell(crowded(), { x: 2, y: 1 }, 'm')).toContain('zona de trampa «Dardos»');
+    expect(describeCell(crowded(), { x: 3, y: 1 }, 'm')).not.toContain('zona');
   });
 });
 
@@ -284,12 +297,14 @@ describe('describeCell with ambience', () => {
         { id: 'dust-3', kind: 'dust', intensity: 3, cells: [6, 7] },
       ],
     } as GridMap;
-    expect(describeCell(map, { x: 1, y: 1 })).toBe(
+    expect(describeCell(map, { x: 1, y: 1 }, 'm')).toBe(
       'columna 2, fila 2: terreno normal; sin bordes; ambiente: lluvia (suave), polvo en la luz (intensa)',
     );
-    expect(describeCell(map, { x: 2, y: 1 })).toBe(
+    expect(describeCell(map, { x: 2, y: 1 }, 'm')).toBe(
       'columna 3, fila 2: terreno normal; sin bordes; ambiente: polvo en la luz (intensa)',
     );
-    expect(describeCell(map, { x: 0, y: 0 })).toBe('columna 1, fila 1: terreno normal; sin bordes');
+    expect(describeCell(map, { x: 0, y: 0 }, 'm')).toBe(
+      'columna 1, fila 1: terreno normal; sin bordes',
+    );
   });
 });

@@ -12,6 +12,7 @@ import type {
   MonsterSkill,
   MonsterSpeed,
 } from '../../../domain/rules/RuleProfile.ts';
+import { feetToMeters } from '../../../domain/shared/units.ts';
 import {
   CONDITION_IDS,
   CREATURE_SIZE_IDS,
@@ -23,7 +24,6 @@ import {
 import type { ClassFixes, MonsterSpeedFix } from './fixes.ts';
 import { type Glossary, type MonsterEntryText, type MonsterText, translate } from './glossary.ts';
 import type { RawMonster } from './raw.ts';
-import { feetToMeters } from './units.ts';
 
 export class MonsterDataError extends Error {
   constructor(monsterId: string, problem: string) {

@@ -13,6 +13,7 @@ export function pickTableSettings(settings: TableSettings): TableSettings {
     lines: settings.lines,
     veils: settings.veils,
     romance: settings.romance,
+    distanceUnit: settings.distanceUnit,
   };
 }
 
@@ -35,6 +36,7 @@ export function sameSettings(a: TableSettings, b: TableSettings): boolean {
     left.playMode === right.playMode &&
     left.gmMode === right.gmMode &&
     left.romance === right.romance &&
+    left.distanceUnit === right.distanceUnit &&
     sameList(left.lines, right.lines) &&
     sameList(left.veils, right.veils)
   );

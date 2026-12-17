@@ -25,6 +25,7 @@ const TABLE = {
     lines: ['arañas'],
     veils: [],
     romance: false,
+    distanceUnit: 'm' as const,
   },
 };
 const PROFILE = { id: 'a-profile' } as unknown as RuleProfile;

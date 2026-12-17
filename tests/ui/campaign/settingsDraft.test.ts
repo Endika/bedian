@@ -38,6 +38,7 @@ describe('sameSettings', () => {
     ['playMode', { playMode: 'facil' }],
     ['gmMode', { gmMode: 'humano' }],
     ['romance', { romance: true }],
+    ['distanceUnit', { distanceUnit: 'ft' }],
     ['lines', { lines: ['a'] }],
     ['lines content', { lines: ['a', 'x'] }],
     ['veils', { veils: ['c', 'd'] }],

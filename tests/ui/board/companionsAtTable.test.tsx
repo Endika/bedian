@@ -580,7 +580,7 @@ describe('after the turn of a person', () => {
     fireEvent.keyDown(canvas, { key: 'Enter' });
     fireEvent.keyDown(canvas, { key: 'ArrowRight' });
     await waitFor(() =>
-      expect(document.querySelector('.table-board-status')?.textContent).toBe('Te mueves 5 pies.'),
+      expect(document.querySelector('.table-board-status')?.textContent).toBe('Te mueves 1,5 m.'),
     );
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(gm.companionRequests).toHaveLength(0);

@@ -8,9 +8,9 @@ import type {
   WeaponMastery,
   WeaponRange,
 } from '../../../domain/rules/RuleProfile.ts';
+import { feetToMeters, poundsToKilograms } from '../../../domain/shared/units.ts';
 import { type Glossary, translate } from './glossary.ts';
 import type { RawEquipment, RawRange } from './raw.ts';
-import { feetToMeters, poundsToKilograms } from './units.ts';
 
 export interface MappedEquipment {
   readonly items: Item[];

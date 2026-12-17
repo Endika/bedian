@@ -24,6 +24,7 @@ const CAMPAIGN_ROW = {
   lines: ['arañas'],
   veils: [],
   romance: false,
+  distance_unit: 'm',
 };
 
 function setup(

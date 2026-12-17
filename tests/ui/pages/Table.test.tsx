@@ -637,6 +637,7 @@ describe('the copilot at the table', () => {
       lines: [],
       veils: [],
       romance: false,
+      distanceUnit: 'm',
     });
     return seated;
   };

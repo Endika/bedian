@@ -1,5 +1,6 @@
 // Generated from src/domain/campaign/tableSettings.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { trimSpaces } from '../shared/trimSpaces.ts';
+import { DEFAULT_DISTANCE_UNIT, type DistanceUnit } from './distanceUnit.ts';
 
 export const PLAY_MODES = ['facil', 'normal', 'heroe'] as const;
 export const GM_MODES = ['ia', 'copiloto', 'humano'] as const;
@@ -16,6 +17,8 @@ export type TableSettings = {
   /** Topics that may happen but are told without detail. */
   veils: readonly string[];
   romance: boolean;
+  /** What distances are shown and typed in at this table; the rules stay in feet. */
+  distanceUnit: DistanceUnit;
 };
 
 export const DEFAULT_TABLE_SETTINGS: TableSettings = {
@@ -24,6 +27,7 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   lines: [],
   veils: [],
   romance: false,
+  distanceUnit: DEFAULT_DISTANCE_UNIT,
 };
 
 export const MAX_LIMITS = 10;

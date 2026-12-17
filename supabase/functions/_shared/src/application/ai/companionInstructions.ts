@@ -66,7 +66,7 @@ export function buildCompanionContext(
   const { self, others, ...shared } = input;
   const own = [
     '# Your character',
-    renderSheet(self, input.profile),
+    renderSheet(self, input.profile, input.table.distanceUnit),
     ...(self.character.personality === null
       ? []
       : [renderCompanionPersonality(self.character.personality)]),

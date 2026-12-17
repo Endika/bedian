@@ -49,9 +49,11 @@ import {
 } from '../../../../src/application/board/table/tableMessages';
 
 describe('what the table says', () => {
-  test('a move says the feet walked', () => {
-    expect(movedMessage(15, null)).toBe('Te mueves 15 pies.');
-    expect(movedMessage(10, 'Remedios')).toBe('Remedios se mueve 10 pies.');
+  test('a move says the distance walked, in the unit of the table', () => {
+    expect(movedMessage(15, null, 'ft')).toBe('Te mueves 15 pies.');
+    expect(movedMessage(10, 'Remedios', 'ft')).toBe('Remedios se mueve 10 pies.');
+    expect(movedMessage(15, null, 'm')).toBe('Te mueves 4,5 m.');
+    expect(movedMessage(10, 'Remedios', 'm')).toBe('Remedios se mueve 3 m.');
   });
 
   test('a door says its new state', () => {

@@ -1,9 +1,12 @@
 import type { DoorState } from '../../../domain/board/GridMap';
+import { type DistanceUnit, distanceText } from '../../../domain/campaign/distanceUnit';
 
 /** What the table says aloud, and shows, of a move or a door that the server accepted. */
 /** `mover` names the token when it is not the person's own, as when the game master moves it. */
-export const movedMessage = (cost: number, mover: string | null): string =>
-  mover === null ? `Te mueves ${cost} pies.` : `${mover} se mueve ${cost} pies.`;
+export const movedMessage = (cost: number, mover: string | null, unit: DistanceUnit): string =>
+  mover === null
+    ? `Te mueves ${distanceText(cost, unit)}.`
+    : `${mover} se mueve ${distanceText(cost, unit)}.`;
 
 export const doorMessage = (state: DoorState): string =>
   state === 'open' ? 'Puerta abierta.' : 'Puerta cerrada.';

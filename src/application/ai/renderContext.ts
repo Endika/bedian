@@ -1,10 +1,12 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { isShownToPlayers, mayBeVoiced, shownToPlayers } from '../../domain/board/BoardToken';
+import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import type { Dossier } from '../../domain/campaign/dossier/Dossier';
 import type { PlayMode, TableSettings } from '../../domain/campaign/tableSettings';
 import type { Character } from '../../domain/character/Character';
 import { deriveStats } from '../../domain/character/deriveStats';
 import type { CharacterClass, Monster, RuleProfile, Species } from '../../domain/rules/RuleProfile';
+import { feetToMeters, metersToFeet } from '../../domain/shared/units';
 import { formatChallengeRating } from '../compendium/format';
 import { isOpen, type RollMessage } from '../dice/RollMessage';
 
@@ -74,6 +76,17 @@ const PLAY_MODE_TEXT: Record<PlayMode, string> = {
     'Hero mode: characters never step out of their role; a chaotic one stays chaotic even if it sinks the party, and the AI companions play them that way. Do not look after the players: go by the decisions taken and by the rules. Give few hints. If the decisions leave everyone dead, the campaign ends.',
 };
 
+const DISTANCE_TEXT: Record<DistanceUnit, string> = {
+  m: 'Distances at this table are in metres, 1.5 m to a cell. Narrate every distance in metres, never in feet.',
+  ft: 'Distances at this table are in feet, 5 feet to a cell. Narrate every distance in feet, never in metres.',
+};
+
+const cellWords = (feet: number, unit: DistanceUnit): string =>
+  unit === 'm' ? `${feetToMeters(feet)} metres` : `${feet} feet`;
+
+const speedWords = (metres: number, unit: DistanceUnit): string =>
+  unit === 'm' ? `${metres} m` : `${metersToFeet(metres)} ft`;
+
 const quoted = (items: readonly string[]): string[] =>
   items.map((item) => `- ${JSON.stringify(item)}`);
 
@@ -82,6 +95,7 @@ export function renderTableSettings(settings: TableSettings): string {
   return [
     '# Table settings',
     PLAY_MODE_TEXT[settings.playMode],
+    DISTANCE_TEXT[settings.distanceUnit],
     ...(settings.lines.length === 0
       ? []
       : ['Never include these topics, not even in passing:', ...quoted(settings.lines)]),
@@ -194,6 +208,7 @@ export function renderDossier(dossier: Dossier): string {
 export function renderSheet(
   { character, tokenId, companion }: PartyMember,
   profile: RuleProfile,
+  unit: DistanceUnit,
 ): string {
   // deriveStats has refused any species or class the profile does not know.
   const stats = deriveStats(character, profile);
@@ -208,7 +223,7 @@ export function renderSheet(
     character.hitPoints.temporary > 0 ? ` (+${character.hitPoints.temporary} temporary)` : '';
   const lines = [
     `## ${JSON.stringify(character.name)} (id ${character.id}${tokenId === null ? '' : `, token ${tokenId}`}${companion === true ? ', AI companion' : ''}): ${species.name}, ${classes}`,
-    `HP ${character.hitPoints.current}/${stats.maxHitPoints}${temporary}, AC ${stats.armorClass.value}, speed ${stats.speed} m, initiative ${signed(stats.initiative)}, proficiency ${signed(stats.proficiencyBonus)}, passive Perception ${stats.passivePerception}`,
+    `HP ${character.hitPoints.current}/${stats.maxHitPoints}${temporary}, AC ${stats.armorClass.value}, speed ${speedWords(stats.speed, unit)}, initiative ${signed(stats.initiative)}, proficiency ${signed(stats.proficiencyBonus)}, passive Perception ${stats.passivePerception}`,
     list(
       'Abilities',
       stats.abilities.map((a) => `${a.id} ${a.score} (${signed(a.modifier)})`),
@@ -234,8 +249,11 @@ export function renderSheet(
   return lines.join('\n');
 }
 
-export const renderParty = (party: readonly PartyMember[], profile: RuleProfile): string =>
-  ['# Party', ...party.map((member) => renderSheet(member, profile))].join('\n');
+export const renderParty = (
+  party: readonly PartyMember[],
+  profile: RuleProfile,
+  unit: DistanceUnit,
+): string => ['# Party', ...party.map((member) => renderSheet(member, profile, unit))].join('\n');
 
 export const renderSummaries = (summaries: readonly SessionSummary[]): string =>
   ['# Earlier sessions', ...summaries.map((s) => `Session ${s.session}: ${s.text}`)].join('\n');
@@ -333,7 +351,11 @@ function renderSecrets(tokens: readonly BoardToken[], monsters: readonly Monster
  * `monsters` are the creatures of the rules: a token made from one of them says what it is, unless it
  * wears a disguise, whose truth is for the secrets of the game master.
  */
-export function renderScene(scene: SceneView, monsters: readonly Monster[]): string {
+export function renderScene(
+  scene: SceneView,
+  monsters: readonly Monster[],
+  unit: DistanceUnit,
+): string {
   const seen = scene.tokens.filter(isShownToPlayers);
   const inSight = seen.map(shownToPlayers);
   const tokens = seen.map((token) => {
@@ -350,7 +372,7 @@ export function renderScene(scene: SceneView, monsters: readonly Monster[]): str
   return [
     '# Current scene, as the party sees it',
     `Location: ${scene.location}`,
-    `Map: ${scene.mapWidth} by ${scene.mapHeight} cells, ${scene.cellFeet} feet each.`,
+    `Map: ${scene.mapWidth} by ${scene.mapHeight} cells, ${cellWords(scene.cellFeet, unit)} each.`,
     'Tokens in sight (id, label, side, column and row of the top left cell):',
     ...tokens,
     ...(rolls.length > 0 ? ['Recent public rolls:', ...rolls] : []),

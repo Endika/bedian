@@ -47,9 +47,9 @@ select is(
   false,
   'a new table keeps romance off'
 );
-select ok(has_function_privilege('authenticated', 'public.set_campaign_settings(uuid, text, text, text[], text[], boolean)', 'execute'), 'a signed-in person can call the setter');
-select ok(not has_function_privilege('anon', 'public.set_campaign_settings(uuid, text, text, text[], text[], boolean)', 'execute'), 'anon cannot call it');
-select ok(not has_function_privilege('public', 'public.set_campaign_settings(uuid, text, text, text[], text[], boolean)', 'execute'), 'nobody gets it by default');
+select ok(has_function_privilege('authenticated', 'public.set_campaign_settings(uuid, text, text, text[], text[], boolean, text)', 'execute'), 'a signed-in person can call the setter');
+select ok(not has_function_privilege('anon', 'public.set_campaign_settings(uuid, text, text, text[], text[], boolean, text)', 'execute'), 'anon cannot call it');
+select ok(not has_function_privilege('public', 'public.set_campaign_settings(uuid, text, text, text[], text[], boolean, text)', 'execute'), 'nobody gets it by default');
 select is(
   (select array_agg(column_name::text order by column_name) from information_schema.column_privileges where table_schema = 'public' and table_name = 'campaigns' and grantee = 'authenticated' and privilege_type = 'UPDATE'),
   array['title'],
@@ -137,7 +137,7 @@ select throws_ok(
 );
 select is(
   public.set_campaign_settings('a0000000-0000-0000-0000-000000000001', 'heroe', 'humano', array['spiders', 'war'], array['torture'], true),
-  '{"play_mode":"heroe","gm_mode":"humano","lines":["spiders","war"],"veils":["torture"],"romance":true}'::jsonb,
+  '{"play_mode":"heroe","gm_mode":"humano","lines":["spiders","war"],"veils":["torture"],"romance":true,"distance_unit":"m"}'::jsonb,
   'the gm changes every setting and gets the stored ones back'
 );
 select is(

@@ -33,6 +33,7 @@ type TableSettingsColumns = {
   lines: string[];
   veils: string[];
   romance: boolean;
+  distance_unit: string;
 };
 
 export type SettingsRow = TableSettingsColumns & { allow_physical_dice: boolean };
@@ -61,7 +62,7 @@ export type CampaignSummaryRow = {
 export type CreatedCampaignRow = Omit<CampaignRow, 'owner_id'>;
 
 const CREATED_COLUMNS = 'id,title,profile_id,kind,created_at';
-const SETTINGS_COLUMNS = 'allow_physical_dice,play_mode,gm_mode,lines,veils,romance';
+const SETTINGS_COLUMNS = 'allow_physical_dice,play_mode,gm_mode,lines,veils,romance,distance_unit';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -81,6 +82,7 @@ export type SupabaseCampaignsApi = {
       p_lines: string[];
       p_veils: string[];
       p_romance: boolean;
+      p_distance_unit: string;
     },
   ): Reply<unknown>;
   /** Row level security hides the campaigns the person does not belong to. */
@@ -227,6 +229,7 @@ export function createSupabaseCampaigns(api: SupabaseCampaignsApi): CampaignAcce
           p_lines: [...settings.lines],
           p_veils: [...settings.veils],
           p_romance: settings.romance,
+          p_distance_unit: settings.distanceUnit,
         });
         return error ? settingsFailure(error) : readSettings(campaignId);
       }),

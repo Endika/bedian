@@ -87,7 +87,7 @@ describe('the game master with the keyboard', () => {
     key('Enter');
     key('ArrowRight');
     await waitFor(() => expect(token(world, ORC)?.x).toBe(5));
-    await waitFor(() => expect(status()).toBe('Orco se mueve 5 pies.'));
+    await waitFor(() => expect(status()).toBe('Orco se mueve 1,5 m.'));
   });
 
   test('P with no token picked asks to pick one, and does not say they have none', async () => {

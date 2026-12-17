@@ -5,10 +5,10 @@ import type {
   Species,
   SpeciesChoice,
 } from '../../../domain/rules/RuleProfile.ts';
+import { feetToMeters } from '../../../domain/shared/units.ts';
 import type { ClassFixes } from './fixes.ts';
 import { type Glossary, translate } from './glossary.ts';
 import type { RawRef, RawSpecies, RawTrait } from './raw.ts';
-import { feetToMeters } from './units.ts';
 
 /** The trait of each species that opens its lineage, ancestry or legacy choice. */
 const LINEAGE_TRAITS: Readonly<Record<string, string>> = {

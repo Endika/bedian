@@ -36,6 +36,7 @@ import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { edgeAt } from '../../domain/board/doors';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
+import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import type { PieceHandlers } from '../maps/MapCanvas';
 import { useServices } from '../services/ServicesProvider';
 
@@ -84,6 +85,7 @@ type Inputs = {
   scene: BoardScene;
   userId: string;
   role: CampaignRole | null;
+  unit: DistanceUnit;
   /** Pixels of a cell on screen, to tell which cell a point is in. */
   cellPx: number;
   reload(): Promise<void>;
@@ -106,6 +108,7 @@ export function useTableControl({
   scene,
   userId,
   role,
+  unit,
   cellPx,
   reload,
   onMoved,
@@ -161,7 +164,7 @@ export function useTableControl({
     const goal = plan.path.at(-1) as Cell;
     const mover = token.ownerId === userId ? null : token.label;
     const outcome = await settle({ token, goal }, () =>
-      sendMove(gateway, board.id, version, token.id, plan.path, mover),
+      sendMove(gateway, board.id, version, token.id, plan.path, mover, unit),
     );
     if (mover === null && outcome.version !== undefined) onOwnMove(token);
     if (role === 'gm' && outcome.version !== undefined) {

@@ -10,6 +10,15 @@ import type {
   ZoneKind,
 } from '../../../domain/board/GridMap.ts';
 import { lightCell } from '../../../domain/board/lights.ts';
+import {
+  DEFAULT_DISTANCE_UNIT,
+  type DistanceUnit,
+  distanceAmount,
+  distanceUnitWord,
+} from '../../../domain/campaign/distanceUnit.ts';
+
+/** The map editor lives outside any campaign, so it counts distances in the default unit. */
+export const EDITOR_DISTANCE_UNIT = DEFAULT_DISTANCE_UNIT;
 
 /** What the editor has picked: a zone, a light or a token, by its id. */
 export type Selection = { type: 'zone' | 'light' | 'token'; id: string };
@@ -119,6 +128,10 @@ export type LightPreset = {
   color: string;
   flicker: FlickerKind;
 };
+
+/** A preset as its button says it: «Antorcha 6/6 m». */
+export const lightPresetText = (preset: LightPreset, unit: DistanceUnit): string =>
+  `${preset.label} ${distanceAmount(preset.brightFeet, unit)}/${distanceAmount(preset.dimFeet, unit)} ${distanceUnitWord(unit)}`;
 
 /** The SRD lights: a torch and a lantern shed bright and dim light, as do a candle and the spell Light. */
 export const LIGHT_PRESETS: readonly LightPreset[] = [

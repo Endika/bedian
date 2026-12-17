@@ -3,6 +3,7 @@ import { useRoute } from 'preact-iso';
 import { UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
 import { campaignErrorMessage, campaignLoadMessage } from '../../application/campaign/messages';
 import { withBase } from '../../application/navigation/paths';
+import { DISTANCE_UNITS, type DistanceUnit } from '../../domain/campaign/distanceUnit';
 import {
   GM_MODES,
   type GmMode,
@@ -55,6 +56,17 @@ const GM_MODE_TEXT: Record<GmMode, { label: string; line: string }> = {
   humano: {
     label: 'Una persona',
     line: 'Una persona de la mesa hace de máster y la IA no narra.',
+  },
+};
+
+const DISTANCE_UNIT_TEXT: Record<DistanceUnit, { label: string; line: string }> = {
+  m: {
+    label: 'Metros (1,5 m por casilla)',
+    line: 'Lo que se mide en la mesa, como el movimiento o las luces, se muestra y se escribe en metros, y el máster de la IA narra así las distancias. Las reglas siguen contando en pies por debajo.',
+  },
+  ft: {
+    label: 'Pies (5 pies por casilla)',
+    line: 'Lo que se mide en la mesa, como el movimiento o las luces, se muestra y se escribe en pies, y el máster de la IA narra así las distancias.',
   },
 };
 
@@ -180,6 +192,14 @@ function Editor({ campaignId }: { campaignId: string }) {
           options={GM_MODES}
           text={GM_MODE_TEXT}
           onChange={(gmMode) => change({ gmMode })}
+        />
+        <Choices
+          name="distance-unit"
+          legend="Distancias"
+          value={draft.distanceUnit}
+          options={DISTANCE_UNITS}
+          text={DISTANCE_UNIT_TEXT}
+          onChange={(distanceUnit) => change({ distanceUnit })}
         />
         <LimitList
           field="lines"
