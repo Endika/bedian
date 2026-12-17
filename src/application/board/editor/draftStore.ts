@@ -2,6 +2,7 @@ import { assertGridMap } from '../../../domain/board/assertGridMap';
 import type { GridMap } from '../../../domain/board/GridMap';
 import { GridMapError } from '../../../domain/board/GridMapError';
 import { dossierDraftPrefix } from '../../campaign/dossier/dossierDraftStore';
+import { chatDraftPrefix } from '../../gamelog/chatDraft';
 import {
   type DraftStorage,
   guarded,
@@ -114,7 +115,11 @@ export function clearLocalData(
   userId: string,
   storage: LocalStorageLike | null = browserStorage(),
 ): void {
-  removeWithPrefixes(storage, [ownerPrefix(userId), dossierDraftPrefix(userId)]);
+  removeWithPrefixes(storage, [
+    ownerPrefix(userId),
+    dossierDraftPrefix(userId),
+    chatDraftPrefix(userId),
+  ]);
 }
 
 export type SaveOutcome =

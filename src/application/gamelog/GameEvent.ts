@@ -24,7 +24,15 @@ type Open = { total: number; success: boolean | null };
 export type EventContent =
   | { kind: 'message'; style: MessageStyle; text: string }
   | { kind: 'narration'; text: string; speaker: string | null }
-  | { kind: 'roll'; rollId: string; spec: string; purpose: string; sealed: true }
+  | {
+      kind: 'roll';
+      rollId: string;
+      spec: string;
+      purpose: string;
+      sealed: true;
+      /** Who may read the result: the gms, or only the person who rolled. */
+      hidden: 'gm' | 'self';
+    }
   | ({ kind: 'roll'; rollId: string; spec: string; purpose: string; sealed: false } & Open)
   | ({ kind: 'roll_revealed'; rollId: string } & Open);
 
@@ -60,6 +68,7 @@ const sealedRoll = shape({
   spec: string,
   purpose: string,
   sealed: anything,
+  hidden: literal<'gm' | 'self'>('gm', 'self'),
 });
 
 const openRoll = shape({
@@ -77,13 +86,18 @@ const message = shape({ style, text: string });
 
 const narration = shape({ text: string, speaker: nullable(string) });
 
+const bareNarration = shape({ text: string });
+
 const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
   message: (value) => ({ kind: 'message', ...message(value) }),
-  narration: (value) => ({ kind: 'narration', ...narration(value) }),
+  narration: (value) =>
+    isObject(value) && !Object.hasOwn(value, 'speaker')
+      ? { kind: 'narration', ...bareNarration(value), speaker: null }
+      : { kind: 'narration', ...narration(value) },
   roll: (value) => {
     if (isObject(value) && value.sealed === true) {
-      const { roll_id: rollId, spec, purpose } = sealedRoll(value);
-      return { kind: 'roll', rollId, spec, purpose, sealed: true };
+      const { roll_id: rollId, spec, purpose, hidden } = sealedRoll(value);
+      return { kind: 'roll', rollId, spec, purpose, sealed: true, hidden };
     }
     const { roll_id: rollId, ...rest } = openRoll(value);
     return { kind: 'roll', rollId, ...rest };
@@ -120,19 +134,37 @@ const actorOf = (row: Envelope): GameActor => {
 
 type Read = { seq: number; event: GameEvent | null };
 
-/** One row as the client reads it; `event` is null for a kind of event this version does not know. */
-const rowOf: Parser<Read> = (value) => {
+const seqOf: Parser<number> = (value) => {
+  if (!isObject(value)) throw new Mismatch();
+  return integer(value.seq);
+};
+
+/** The event of a row, or null for a kind this version does not know. */
+const eventOf: Parser<GameEvent | null> = (value) => {
   const row = envelope(value);
   const body = Object.hasOwn(BODIES, row.kind) ? BODIES[row.kind] : undefined;
-  if (body === undefined) return { seq: row.seq, event: null };
-  const event: GameEvent = {
+  if (body === undefined) return null;
+  return {
     seq: row.seq,
     actor: actorOf(row),
     visibility: row.visibility,
     createdAt: row.created_at,
     content: body(row.body),
   };
-  return { seq: row.seq, event };
+};
+
+/**
+ * One row as the client reads it. A row it cannot make sense of (a kind it does not know, or a
+ * known one in a shape it does not expect) has no event, but its number still counts, so that one
+ * odd row never hides the rest of the record. Only a row with no number is unreadable.
+ */
+const rowOf: Parser<Read> = (value) => {
+  const seq = seqOf(value);
+  try {
+    return { seq, event: eventOf(value) };
+  } catch {
+    return { seq, event: null };
+  }
 };
 
 /** The event a row holds, or null if it is unreadable or of a kind this version does not know. */
@@ -155,7 +187,7 @@ export type EventRows = {
   last: number | null;
 };
 
-/** Reads rows in the order given, or returns null if any is malformed. */
+/** Reads rows in the order given, or returns null if the answer is not a list of rows with numbers. */
 export function readRows(rows: unknown): EventRows | null {
   if (!Array.isArray(rows)) return null;
   const reads = rows.map((row) => readOrNull(rowOf, row));

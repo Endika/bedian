@@ -9,6 +9,7 @@ import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
+import { createFakeGameLog } from '../../fakes/fakeGameLog';
 import { createFakeSeatStore } from '../../fakes/fakeSeats';
 import { isLocked } from '../dice/fixtures';
 import { renderApp } from '../renderApp';
@@ -111,7 +112,10 @@ describe('the sandbox', () => {
     const dice = document.querySelector('.table-dice') as HTMLDetailsElement;
     expect(dice.querySelector('summary')?.textContent).toBe('Dados y tiradas');
     await waitFor(() => expect(dice.open).toBe(false));
-    expect(dice.previousElementSibling?.classList.contains('table-board-area')).toBe(true);
+    expect(dice.previousElementSibling?.classList.contains('chat-panel')).toBe(true);
+    expect(
+      dice.previousElementSibling?.previousElementSibling?.classList.contains('table-board-area'),
+    ).toBe(true);
   });
 
   test('does not touch the page if it was left before the campaign came', async () => {
@@ -845,5 +849,60 @@ describe('the log of the table', () => {
     expect(asked).toBe(3);
     expect(document.querySelectorAll('.roll-card')).toHaveLength(0);
     releaseRoll();
+  });
+});
+
+describe('the chat', () => {
+  test('is at the table, and what the person writes shows with their own name', async () => {
+    const { auth, campaigns, id } = await seat();
+    const log = createFakeGameLog();
+    log.seat(id, USER, 'gm');
+    renderApp('/bedian/mesa', { auth, campaigns, gameLog: log.as(USER) });
+    expect(await screen.findByRole('heading', { name: 'Conversación de la mesa' })).toBeTruthy();
+    fireEvent.input(screen.getByLabelText('Tu mensaje'), { target: { value: 'Abro la puerta' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    await waitFor(() =>
+      expect(screen.getByRole('log', { name: 'Mensajes de la mesa' }).textContent).toMatch(
+        /Abro la puerta/,
+      ),
+    );
+    expect(log.store.rows[0]).toMatchObject({ actor_user_id: USER, visibility: 'all' });
+  });
+
+  test('names a person it does not know as someone at the table, and the master as such', async () => {
+    const { auth, campaigns, id } = await seat();
+    const log = createFakeGameLog();
+    log.seat(id, USER, 'gm');
+    await log.store.append({
+      campaignId: id,
+      actor: { kind: 'person', userId: 'someone-else' },
+      kind: 'message',
+      body: { style: 'speech', text: 'Buenas' },
+      visibility: 'all',
+      audienceUserId: null,
+      requestKey: null,
+    });
+    renderApp('/bedian/mesa', { auth, campaigns, gameLog: log.as(USER) });
+    expect(await screen.findByText(/Alguien de la mesa:/)).toBeTruthy();
+  });
+
+  test('names a person by the seat they hold at the table', async () => {
+    const { auth, campaigns, id } = await seat();
+    const log = createFakeGameLog();
+    log.seat(id, USER, 'gm');
+    await log.store.append({
+      campaignId: id,
+      actor: { kind: 'person', userId: 'eva-id' },
+      kind: 'message',
+      body: { style: 'speech', text: 'Buenas' },
+      visibility: 'all',
+      audienceUserId: null,
+      requestKey: null,
+    });
+    const seats = {
+      list: async () => ({ ok: true, value: [{ userId: 'eva-id', displayName: 'Eva' }] }),
+    } as unknown as CampaignSeats;
+    renderApp('/bedian/mesa', { auth, campaigns, seats, gameLog: log.as(USER) });
+    expect(await screen.findByText(/Eva:/)).toBeTruthy();
   });
 });

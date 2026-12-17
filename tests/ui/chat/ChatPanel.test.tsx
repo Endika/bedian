@@ -1,0 +1,553 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { GameLogGateway } from '../../../src/application/gamelog/GameLogGateway';
+import type { Services } from '../../../src/application/services';
+import { ChatPanel } from '../../../src/ui/chat/ChatPanel';
+import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
+import { createFakeGameLog } from '../../fakes/fakeGameLog';
+
+const CAMPAIGN = 'a0000000-0000-4000-8000-000000000001';
+const ID = '10000000-0000-4000-8000-000000000001';
+const K1 = 'b0000000-0000-4000-8000-000000000001';
+const K2 = 'b0000000-0000-4000-8000-000000000002';
+const K3 = 'b0000000-0000-4000-8000-000000000003';
+
+beforeEach(() => localStorage.clear());
+afterEach(cleanup);
+
+const whoOf = (actor: { kind: string; userId?: string }) =>
+  actor.kind === 'person' ? (actor.userId === 'ana' ? 'Ana' : 'Eva') : 'Máster';
+
+function setup(
+  gameLog?: GameLogGateway,
+  keys = [K1, K2, K3],
+  secrets: Record<string, { total: number; success: boolean | null }> = {},
+) {
+  const fake = createFakeGameLog();
+  fake.seat(CAMPAIGN, 'ana');
+  fake.seat(CAMPAIGN, 'eva', 'gm');
+  const gateway = gameLog ?? fake.as('ana');
+  const next = [...keys];
+  const view = render(
+    <ServicesProvider
+      services={
+        {
+          gameLog: gateway,
+          dice: {
+            readSecret: async (rollId: string) => {
+              const result = secrets[rollId];
+              return { ok: true, value: result ? { rollId, result, salt: 's' } : null };
+            },
+          },
+        } as unknown as Services
+      }
+    >
+      <ChatPanel
+        campaignId={CAMPAIGN}
+        userId="ana"
+        whoOf={whoOf as never}
+        newKey={() => next.shift() ?? 'extra'}
+      />
+    </ServicesProvider>,
+  );
+  return { fake, view };
+}
+
+const write = (text: string) =>
+  fireEvent.input(screen.getByLabelText('Tu mensaje'), { target: { value: text } });
+const send = () => fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+
+describe('the chat', () => {
+  test('says so when nobody has spoken, in a log that announces what is added', async () => {
+    setup();
+    expect(await screen.findByText('Aún no se ha dicho nada en esta mesa.')).toBeTruthy();
+    const log = screen.getByRole('log', { name: 'Mensajes de la mesa' });
+    expect(log.getAttribute('aria-live')).toBe('polite');
+    expect(log.getAttribute('aria-relevant')).toBe('additions');
+  });
+
+  test('offers the three kinds of message and starts on action', () => {
+    setup();
+    const group = screen.getByRole('group', { name: 'Qué quieres hacer' });
+    const radios = within(group).getAllByRole('radio') as HTMLInputElement[];
+    expect(radios.map((radio) => radio.checked)).toStrictEqual([true, false, false]);
+    expect(within(group).getByLabelText('Mi personaje hace…')).toBeTruthy();
+    expect(within(group).getByLabelText('Mi personaje dice…')).toBeTruthy();
+    expect(within(group).getByLabelText('Comentario fuera de personaje')).toBeTruthy();
+  });
+
+  test.each([
+    ['Mi personaje hace…', 'action', /Ana abro la puerta/],
+    ['Mi personaje dice…', 'speech', /Ana:.*«abro la puerta»/],
+    ['Comentario fuera de personaje', 'ooc', /fuera de personaje.*Ana:.*abro la puerta/],
+  ])('sends a message as %s and shows it', async (label, style, shown) => {
+    const { fake } = setup();
+    fireEvent.click(screen.getByLabelText(label));
+    write('abro la puerta');
+    send();
+    await waitFor(() => expect(screen.getByRole('log').textContent).toMatch(shown));
+    expect(fake.store.rows[0]?.body).toStrictEqual({ style, text: 'abro la puerta' });
+  });
+
+  test('empties the box after sending and keeps the kind chosen', async () => {
+    setup();
+    fireEvent.click(screen.getByLabelText('Mi personaje dice…'));
+    write('hola');
+    send();
+    await waitFor(() =>
+      expect((screen.getByLabelText('Tu mensaje') as HTMLTextAreaElement).value).toBe(''),
+    );
+    expect((screen.getByLabelText('Mi personaje dice…') as HTMLInputElement).checked).toBe(true);
+    expect(document.activeElement).toBe(screen.getByLabelText('Tu mensaje'));
+  });
+
+  test('sends with Enter, adds a line with Shift and Enter', async () => {
+    const { fake } = setup();
+    write('uno');
+    fireEvent.keyDown(screen.getByLabelText('Tu mensaje'), { key: 'Enter', shiftKey: true });
+    expect(fake.store.rows).toHaveLength(0);
+    fireEvent.keyDown(screen.getByLabelText('Tu mensaje'), { key: 'Enter' });
+    await waitFor(() => expect(fake.store.rows).toHaveLength(1));
+  });
+
+  test('does not send an empty message, and the button says so', () => {
+    const { fake } = setup();
+    const button = screen.getByRole('button', { name: 'Enviar' }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    write('   ');
+    expect(button.disabled).toBe(true);
+    fireEvent.keyDown(screen.getByLabelText('Tu mensaje'), { key: 'Enter' });
+    expect(fake.store.rows).toHaveLength(0);
+    write('x');
+    expect(button.disabled).toBe(false);
+  });
+
+  test('keeps the draft in the browser and gives it back', () => {
+    setup();
+    fireEvent.click(screen.getByLabelText('Comentario fuera de personaje'));
+    write('a medias');
+    cleanup();
+    setup();
+    expect((screen.getByLabelText('Tu mensaje') as HTMLTextAreaElement).value).toBe('a medias');
+    expect(
+      (screen.getByLabelText('Comentario fuera de personaje') as HTMLInputElement).checked,
+    ).toBe(true);
+  });
+
+  test('forgets the draft once it is sent', async () => {
+    setup();
+    write('hola');
+    send();
+    await waitFor(() =>
+      expect((screen.getByLabelText('Tu mensaje') as HTMLTextAreaElement).value).toBe(''),
+    );
+    expect(localStorage.length).toBe(0);
+  });
+
+  test('shows the error and keeps the text when sending fails, and retries with the same key', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    const real = fake.as('ana');
+    const keys: string[] = [];
+    let fail = true;
+    const gateway: GameLogGateway = {
+      ...real,
+      say: async (request) => {
+        keys.push(request.requestKey);
+        return fail ? { ok: false, error: 'rate_limited' } : real.say(request);
+      },
+    };
+    setup(gateway);
+    write('hola');
+    send();
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Hablas más deprisa/);
+    expect((screen.getByLabelText('Tu mensaje') as HTMLTextAreaElement).value).toBe('hola');
+    fail = false;
+    send();
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(keys).toStrictEqual([K1, K1]);
+  });
+
+  test('uses a new key when the text changes between attempts', async () => {
+    const keys: string[] = [];
+    const gateway = {
+      ...createFakeGameLog().as('ana'),
+      say: async (request: { requestKey: string }) => {
+        keys.push(request.requestKey);
+        return { ok: false, error: 'unknown' } as const;
+      },
+    } as unknown as GameLogGateway;
+    setup(gateway);
+    write('uno');
+    send();
+    await screen.findByRole('alert');
+    write('dos');
+    send();
+    await waitFor(() => expect(keys).toHaveLength(2));
+    expect(keys).toStrictEqual([K1, K2]);
+  });
+
+  test('shows a sealed roll as a sealed card and opens it when it is revealed', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const fake = createFakeGameLog();
+      fake.seat(CAMPAIGN, 'ana');
+      const common = {
+        campaignId: CAMPAIGN,
+        visibility: 'all',
+        audienceUserId: null,
+        requestKey: null,
+      } as const;
+      await fake.store.append({
+        ...common,
+        actor: { kind: 'person', userId: 'eva' },
+        kind: 'roll',
+        body: { roll_id: ID, spec: '1d20', purpose: 'Sigilo', sealed: true, hidden: 'gm' },
+      });
+      setup(fake.as('ana'));
+      expect(
+        await screen.findByText(
+          /Eva ha hecho una tirada oculta \(1d20, Sigilo\): solo la ve el máster\./,
+        ),
+      ).toBeTruthy();
+      await fake.store.append({
+        ...common,
+        actor: { kind: 'person', userId: 'eva' },
+        kind: 'roll_revealed',
+        body: { roll_id: ID, total: 15, success: null },
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5100);
+      });
+      await waitFor(() =>
+        expect(screen.getByRole('log').textContent).toMatch(
+          /Eva tira 1d20 \(Sigilo\): 15 \(el máster, Eva, la ha revelado\)/,
+        ),
+      );
+      expect(screen.queryByText(/tirada oculta/)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('shows an open roll and a narration of the AI, and a lone reveal', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    const common = {
+      campaignId: CAMPAIGN,
+      visibility: 'all',
+      audienceUserId: null,
+      requestKey: null,
+    } as const;
+    await fake.store.append({
+      ...common,
+      actor: { kind: 'person', userId: 'ana' },
+      kind: 'roll',
+      body: { roll_id: ID, spec: '2d6', purpose: '', sealed: false, total: 8, success: null },
+    });
+    await fake.store.append({
+      ...common,
+      actor: { kind: 'ai_gm' },
+      kind: 'narration',
+      body: { text: 'Truena a lo lejos' },
+    });
+    await fake.store.append({
+      ...common,
+      actor: { kind: 'person', userId: 'eva' },
+      kind: 'roll_revealed',
+      body: { roll_id: 'ffffffff-0000-4000-8000-000000000001', total: 4, success: null },
+    });
+    setup(fake.as('ana'));
+    const log = await screen.findByRole('log');
+    await waitFor(() => expect(log.textContent).toMatch(/Ana tira 2d6: 8/));
+    await waitFor(() => expect(log.textContent).toMatch(/Truena a lo lejos/));
+    await waitFor(() => expect(log.textContent).toMatch(/Eva ha revelado una tirada oculta: 4\./));
+  });
+
+  test('loads older messages on request, and only while there are some', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    for (let n = 1; n <= 60; n += 1) {
+      await fake.store.append({
+        campaignId: CAMPAIGN,
+        actor: { kind: 'person', userId: 'ana' },
+        kind: 'message',
+        body: { style: 'ooc', text: `mensaje ${n}` },
+        visibility: 'all',
+        audienceUserId: null,
+        requestKey: null,
+      });
+    }
+    setup(fake.as('ana'));
+    const more = await screen.findByRole('button', { name: 'Ver mensajes anteriores' });
+    expect(screen.queryByText(/mensaje 5$/)).toBeNull();
+    expect(screen.getByText(/mensaje 60$/)).toBeTruthy();
+    fireEvent.click(more);
+    await waitFor(() => expect(screen.getByText(/mensaje 5$/)).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Ver mensajes anteriores' })).toBeNull();
+  });
+
+  test('says what failed when the record cannot be read, and when older ones cannot', async () => {
+    const fake = createFakeGameLog().as('ana');
+    let calls = 0;
+    const gateway: GameLogGateway = {
+      ...fake,
+      latest: async () => {
+        calls += 1;
+        return calls === 1
+          ? { ok: false, error: 'network' }
+          : { ok: true, value: { events: [], older: 5, newest: 9 } };
+      },
+      older: async () => ({ ok: false, error: 'unknown' }),
+    };
+    const { view } = setup(gateway);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/cuervos mensajeros/);
+    view.unmount();
+    setup(gateway);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver mensajes anteriores' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/se ha perdido en el camino/);
+  });
+
+  test('looks for news every few seconds and ignores a look that fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const fake = createFakeGameLog();
+      fake.seat(CAMPAIGN, 'ana');
+      const real = fake.as('ana');
+      let fail = true;
+      const looks: number[] = [];
+      const gateway: GameLogGateway = {
+        ...real,
+        newer: async (campaignId, after) => {
+          looks.push(after);
+          return fail ? { ok: false, error: 'network' } : real.newer(campaignId, after);
+        },
+      };
+      setup(gateway);
+      await screen.findByText('Aún no se ha dicho nada en esta mesa.');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5100);
+      });
+      expect(looks).toStrictEqual([0]);
+      fail = false;
+      await fake.store.append({
+        campaignId: CAMPAIGN,
+        actor: { kind: 'person', userId: 'eva' },
+        kind: 'message',
+        body: { style: 'speech', text: 'Buenas' },
+        visibility: 'all',
+        audienceUserId: null,
+        requestKey: null,
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5100);
+      });
+      expect(await screen.findByText(/Buenas/)).toBeTruthy();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5100);
+      });
+      expect(looks).toStrictEqual([0, 0, 1]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('shows a sealed roll that has no reason without a trailing comma', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    await fake.store.append({
+      campaignId: CAMPAIGN,
+      actor: { kind: 'person', userId: 'ana' },
+      kind: 'roll',
+      body: { roll_id: ID, spec: '1d20', purpose: '', sealed: true, hidden: 'gm' },
+      visibility: 'all',
+      audienceUserId: null,
+      requestKey: null,
+    });
+    setup(fake.as('ana'));
+    expect(
+      await screen.findByText(/Ana ha hecho una tirada oculta \(1d20\): solo la ve el máster\./),
+    ).toBeTruthy();
+  });
+
+  test('says a roll hidden from everyone is for the roller alone', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    await fake.store.append({
+      campaignId: CAMPAIGN,
+      actor: { kind: 'person', userId: 'eva' },
+      kind: 'roll',
+      body: { roll_id: ID, spec: '1d20', purpose: '', sealed: true, hidden: 'self' },
+      visibility: 'all',
+      audienceUserId: null,
+      requestKey: null,
+    });
+    setup(fake.as('ana'));
+    expect(await screen.findByText(/solo la ve quien la ha hecho\./)).toBeTruthy();
+  });
+
+  test('shows a hidden roll open to the reader who may read its secret, and says it is private', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    await fake.store.append({
+      campaignId: CAMPAIGN,
+      actor: { kind: 'person', userId: 'ana' },
+      kind: 'roll',
+      body: { roll_id: ID, spec: '1d20', purpose: '', sealed: true, hidden: 'self' },
+      visibility: 'all',
+      audienceUserId: null,
+      requestKey: null,
+    });
+    setup(fake.as('ana'), undefined, { [ID]: { total: 13, success: null } });
+    await waitFor(() =>
+      expect(screen.getByRole('log').textContent).toMatch(/Ana tira 1d20: 13 \(solo la ves tú\)/),
+    );
+  });
+
+  test('keeps the log silent until the first page has come, and announces afterwards', async () => {
+    let release: () => void = () => {};
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    const real = fake.as('ana');
+    const gateway: GameLogGateway = {
+      ...real,
+      latest: async (campaignId) => {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return real.latest(campaignId);
+      },
+    };
+    setup(gateway);
+    const log = screen.getByRole('log');
+    expect(log.getAttribute('aria-live')).toBe('off');
+    await act(async () => release());
+    await waitFor(() => expect(log.getAttribute('aria-live')).toBe('polite'));
+  });
+
+  test('follows the newest line unless the reader has scrolled up', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const fake = createFakeGameLog();
+      fake.seat(CAMPAIGN, 'ana');
+      const add = (text: string) =>
+        fake.store.append({
+          campaignId: CAMPAIGN,
+          actor: { kind: 'person', userId: 'eva' },
+          kind: 'message',
+          body: { style: 'ooc', text },
+          visibility: 'all',
+          audienceUserId: null,
+          requestKey: null,
+        });
+      await add('uno');
+      setup(fake.as('ana'));
+      const log = await screen.findByRole('log');
+      await screen.findByText(/uno/);
+      let height = 500;
+      Object.defineProperty(log, 'scrollHeight', { get: () => height, configurable: true });
+      Object.defineProperty(log, 'clientHeight', { value: 100, configurable: true });
+      await add('dos');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5100);
+      });
+      await screen.findByText(/dos/);
+      expect(log.scrollTop).toBe(500);
+      log.scrollTop = 100;
+      fireEvent.scroll(log);
+      height = 900;
+      await add('tres');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5100);
+      });
+      await screen.findByText(/tres/);
+      expect(log.scrollTop).toBe(100);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('tries the first page again on the next look when it failed', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const fake = createFakeGameLog();
+      fake.seat(CAMPAIGN, 'ana');
+      await fake.store.append({
+        campaignId: CAMPAIGN,
+        actor: { kind: 'person', userId: 'eva' },
+        kind: 'message',
+        body: { style: 'ooc', text: 'hola de nuevo' },
+        visibility: 'all',
+        audienceUserId: null,
+        requestKey: null,
+      });
+      const real = fake.as('ana');
+      let attempts = 0;
+      const gateway: GameLogGateway = {
+        ...real,
+        latest: async (campaignId) => {
+          attempts += 1;
+          return attempts === 1 ? { ok: false, error: 'not_ready' } : real.latest(campaignId);
+        },
+      };
+      setup(gateway);
+      expect(await screen.findByText(/aún no está disponible/)).toBeTruthy();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5100);
+      });
+      expect(await screen.findByText(/hola de nuevo/)).toBeTruthy();
+      expect(screen.queryByText(/aún no está disponible/)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('does not look for news before the first page has come, nor twice at once', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const fake = createFakeGameLog();
+      fake.seat(CAMPAIGN, 'ana');
+      const real = fake.as('ana');
+      let releaseFirst: () => void = () => {};
+      let releaseLook: () => void = () => {};
+      const looks: number[] = [];
+      const gateway: GameLogGateway = {
+        ...real,
+        latest: async (campaignId) => {
+          await new Promise<void>((resolve) => {
+            releaseFirst = resolve;
+          });
+          return real.latest(campaignId);
+        },
+        newer: async (campaignId, after) => {
+          looks.push(after);
+          await new Promise<void>((resolve) => {
+            releaseLook = resolve;
+          });
+          return real.newer(campaignId, after);
+        },
+      };
+      setup(gateway);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5100);
+      });
+      expect(looks).toStrictEqual([]);
+      await act(async () => {
+        releaseFirst();
+        await vi.advanceTimersByTimeAsync(5100);
+      });
+      expect(looks).toStrictEqual([0]);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5100);
+      });
+      expect(looks).toStrictEqual([0]);
+      await act(async () => {
+        releaseLook();
+        await vi.advanceTimersByTimeAsync(5100);
+      });
+      expect(looks).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

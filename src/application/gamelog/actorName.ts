@@ -1,0 +1,23 @@
+import type { GameActor } from './GameEvent';
+
+export type NameBook = {
+  /** The person looking at the table. */
+  userId: string;
+  /** What that person is called at the table, if they have said. */
+  ownName: string | null;
+  /** What another member is called, if known. */
+  nameOf(userId: string): string | undefined;
+};
+
+const YOU = 'Tú';
+const SOMEONE = 'Alguien de la mesa';
+const NARRATOR = 'El máster';
+const COMPANION = 'Un compañero';
+
+/** How the chat calls whoever wrote or did something. */
+export function actorName(actor: GameActor, book: NameBook): string {
+  if (actor.kind === 'ai_gm') return NARRATOR;
+  if (actor.kind === 'companion') return COMPANION;
+  if (actor.userId === book.userId) return book.ownName ?? YOU;
+  return book.nameOf(actor.userId) ?? SOMEONE;
+}
