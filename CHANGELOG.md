@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.135.2](https://github.com/Endika/bedian/compare/v0.135.1...v0.135.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **ai:** ask a copilot again once when its narration is refused ([362fe34](https://github.com/Endika/bedian/commit/362fe34f6a9fc0980ff4d715f471c0bc0a151281))
+
 ## [0.135.1](https://github.com/Endika/bedian/compare/v0.135.0...v0.135.1) (2026-12-17)
 
 
