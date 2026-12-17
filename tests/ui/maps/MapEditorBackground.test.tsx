@@ -498,3 +498,71 @@ describe('the picture under the grid', () => {
     expect(loads).toHaveLength(0);
   });
 });
+
+describe('the grid of Bedian over the picture', () => {
+  const withPicture = (over: Partial<GridMap> = {}): GridMap => ({
+    ...setBackground(blankMap(8, 6), ASSET, { cellPx: 100, offsetX: 0, offsetY: 0 }),
+    ...over,
+  });
+  const SHOW = 'Mostrar la rejilla de Bedian';
+  const PREVIEW = 'Ver el plano como se verá en la mesa';
+  /** The case that the grid gets over a picture: it is there only while a grid is drawn over one. */
+  const gridCases = (): number =>
+    ctx.calls.filter((c) => c.name === 'stroke' && c.lineWidth === 3 && c.alpha === 0.4).length;
+  const drawnPicture = () => waitFor(() => expect(pictures().length).toBeGreaterThan(0));
+
+  test('has a checkbox, checked by default, only when the map has a picture', async () => {
+    await openEditor({ seed: true, map: withPicture() });
+    open();
+    expect((screen.getByRole('checkbox', { name: SHOW }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByRole('checkbox', { name: PREVIEW })).toBeNull();
+    cleanup();
+    await openEditor();
+    open();
+    expect(screen.queryByRole('checkbox', { name: SHOW })).toBeNull();
+  });
+
+  test('hiding it is a step that can be undone and saved, and says what the table will show', async () => {
+    const { maps } = await openEditor({ seed: true, map: withPicture() });
+    open();
+    fireEvent.click(screen.getByRole('checkbox', { name: SHOW }));
+    expect((screen.getByRole('checkbox', { name: SHOW }) as HTMLInputElement).checked).toBe(false);
+    expect(heard()).toBe('La mesa ya no mostrará la rejilla de Bedian, solo la de la imagen.');
+    expect(state()).toBe('Cambios sin guardar');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(state()).toBe('Todo guardado'));
+    expect((await stored(maps)).map.gridShown).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect((screen.getByRole('checkbox', { name: SHOW }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole('checkbox', { name: SHOW }));
+    fireEvent.click(screen.getByRole('checkbox', { name: SHOW }));
+    expect(heard()).toBe('La mesa mostrará la rejilla de Bedian.');
+  });
+
+  test('keeps drawing the grid in the editor while the map hides it, to place walls', async () => {
+    await openEditor({ seed: true, map: withPicture({ gridShown: false }) });
+    await drawnPicture();
+    expect(gridCases()).toBeGreaterThan(0);
+  });
+
+  test('previews the table without it, and goes back', async () => {
+    await openEditor({ seed: true, map: withPicture({ gridShown: false }) });
+    await drawnPicture();
+    open();
+    const toggle = () => fireEvent.click(screen.getByRole('checkbox', { name: PREVIEW }));
+    ctx.calls.length = 0;
+    toggle();
+    await drawnPicture();
+    expect(gridCases()).toBe(0);
+    ctx.calls.length = 0;
+    toggle();
+    await drawnPicture();
+    expect(gridCases()).toBeGreaterThan(0);
+  });
+
+  test('offers no preview while the grid is shown', async () => {
+    await openEditor({ seed: true, map: withPicture() });
+    open();
+    expect(screen.queryByRole('checkbox', { name: PREVIEW })).toBeNull();
+  });
+});

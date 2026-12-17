@@ -397,6 +397,10 @@ function drawBackground(ctx: DrawContext, map: GridMap, frame: Frame, layer: Bac
   ctx.restore();
 }
 
+/** Whether the grid of the map is drawn: always without a picture, as then there is nothing else to see, and as the map says with one. */
+export const isGridDrawn = (map: GridMap, background: BackgroundLayer | null): boolean =>
+  background === null || map.gridShown;
+
 function drawGrid(ctx: DrawContext, frame: Frame, palette: Palette, cased: boolean) {
   const { cellPx } = frame;
   const { column0, column1, row0, row1 } = frame.range;
@@ -515,7 +519,7 @@ function drawNodes(ctx: DrawContext, map: GridMap, frame: Frame, palette: Palett
 
 /**
  * By night the remembered cells are told from the unexplored by their lines alone: over the fog, only on
- * the cells `shade` marks as remembered, the grid and the walls in the muted colour of the memory.
+ * the cells `shade` marks as remembered, the grid (when `withGrid`) and the walls in the muted colour of the memory.
  */
 export function drawMemoryTrace(
   ctx: DrawContext,
@@ -523,6 +527,7 @@ export function drawMemoryTrace(
   frame: Frame,
   palette: Palette,
   shade: FogShade,
+  withGrid: boolean,
 ) {
   const trace = {
     ...palette,
@@ -544,7 +549,7 @@ export function drawMemoryTrace(
     }
   });
   ctx.clip();
-  drawGrid(ctx, frame, trace, false);
+  if (withGrid) drawGrid(ctx, frame, trace, false);
   drawEdges(ctx, map, frame, trace, true);
   ctx.restore();
 }
@@ -599,7 +604,7 @@ export function drawStill(
   if (background) drawBackground(ctx, map, frame, background);
   drawTerrain(ctx, map, frame, palette, textures, background ? TERRAIN_OVER_PICTURE : 1);
   drawZones(ctx, map, frame, palette);
-  drawGrid(ctx, frame, palette, background !== null);
+  if (isGridDrawn(map, background)) drawGrid(ctx, frame, palette, background !== null);
   drawEdges(ctx, map, frame, palette, edgeFocus);
   ctx.restore();
 }

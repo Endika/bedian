@@ -159,6 +159,17 @@ export const setAmbientLight = (map: GridMap, ambientLight: AmbientLight): GridM
 
 export const toggleFog = (map: GridMap): GridMap => ({ ...map, fog: !map.fog });
 
+/** The map showing or hiding its own grid on the table; the same map when it already does. */
+export const setGridShown = (map: GridMap, gridShown: boolean): GridMap =>
+  map.gridShown === gridShown ? map : { ...map, gridShown };
+
+/**
+ * The map as the editor draws it: with its grid, which placing walls needs, unless the game master
+ * previews the table, which draws it as the table will.
+ */
+export const asDrawnInEditor = (map: GridMap, preview: boolean): GridMap =>
+  preview || map.gridShown ? map : { ...map, gridShown: true };
+
 /** The map when it is one the rules of the board accept, and the map it came from when it is not. */
 function accepted(next: GridMap, from: GridMap): GridMap {
   try {

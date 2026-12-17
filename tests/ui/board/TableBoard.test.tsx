@@ -315,6 +315,39 @@ describe('what goes wrong', () => {
     expect(screen.queryByText(NETWORK_MESSAGE)).toBeNull();
   });
 
+  test.each([
+    ['shows', true],
+    ['does not show', false],
+  ])('a map over its picture %s the grid of Bedian when the map says so', async (_, gridShown) => {
+    const asset = 'b0000000-0000-4000-8000-000000000042';
+    const files = createFakeAssetGatewayStore();
+    files.store.seed({ id: asset, owner_id: USER, width: 1000, height: 800 });
+    const map = { ...openMap(8, 8), fog: false, gridShown, background: { assetId: asset } };
+    const world = await tableWorld('gm', [{ ...cripta, map }]);
+    open(world, { assets: files.as(USER) });
+    await waitFor(() => expect(loads).toBe(1));
+    const cased = () =>
+      ctx.calls.filter(
+        (call) => call.name === 'stroke' && call.lineWidth === 3 && call.alpha === 0.4,
+      ).length;
+    await waitFor(() =>
+      expect(
+        ctx.calls.some((call) => call.name === 'drawImage' && call.args[0] instanceof FakeImage),
+      ).toBe(true),
+    );
+    expect(cased() > 0).toBe(gridShown);
+  });
+
+  test('a map with no picture shows its grid even when it says to hide it', async () => {
+    const map = { ...openMap(8, 8), fog: false, gridShown: false };
+    const world = await tableWorld('gm', [{ ...cripta, map }]);
+    open(world);
+    await screen.findByRole('application');
+    await waitFor(() =>
+      expect(ctx.calls.some((call) => call.name === 'stroke' && call.lineWidth === 1)).toBe(true),
+    );
+  });
+
   test('a background that cannot be opened says so, and trying again loads it', async () => {
     failLoads = true;
     const asset = 'b0000000-0000-4000-8000-000000000042';

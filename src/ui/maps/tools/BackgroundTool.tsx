@@ -18,6 +18,11 @@ type Props = {
   background: BackgroundState;
   onUploaded(asset: StoredAsset): void;
   onCalibrate(): void;
+  /** Shows or hides the grid of Bedian on the table. */
+  onGridShown(shown: boolean): void;
+  /** Whether the editor draws the map as the table will, without a grid that is hidden. */
+  previewing: boolean;
+  onPreview(on: boolean): void;
   onRemove(): void;
   onRetry(): void;
 };
@@ -31,6 +36,9 @@ export function BackgroundTool({
   background,
   onUploaded,
   onCalibrate,
+  onGridShown,
+  previewing,
+  onPreview,
   onRemove,
   onRetry,
 }: Props) {
@@ -96,6 +104,34 @@ export function BackgroundTool({
         </p>
       ) : null}
       {missing ? <p class="form-note">{missing}</p> : null}
+      {map.background ? (
+        <>
+          <label class="check-inline">
+            <input
+              type="checkbox"
+              checked={map.gridShown}
+              onChange={(event) => onGridShown(event.currentTarget.checked)}
+            />
+            Mostrar la rejilla de Bedian
+          </label>
+          {map.gridShown ? null : (
+            <>
+              <p class="form-note">
+                En la mesa solo se verá la rejilla de la imagen. Aquí sigue la de Bedian para que
+                puedas colocar los muros.
+              </p>
+              <label class="check-inline">
+                <input
+                  type="checkbox"
+                  checked={previewing}
+                  onChange={(event) => onPreview(event.currentTarget.checked)}
+                />
+                Ver el plano como se verá en la mesa
+              </label>
+            </>
+          )}
+        </>
+      ) : null}
       {busy ? (
         <p role="status" class="background-progress">
           <progress aria-label="Subiendo la imagen" />

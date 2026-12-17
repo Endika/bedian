@@ -59,6 +59,7 @@ const sameStill = (a: GridMap, b: GridMap): boolean =>
   a.tokens === b.tokens &&
   a.lights === b.lights &&
   a.grid === b.grid &&
+  a.gridShown === b.gridShown &&
   a.background === b.background;
 
 /** Where the corner of the map sits in the key of a cache of the window. */
@@ -173,6 +174,7 @@ export function changedCells(before: GridMap, after: GridMap): Cell[] | null {
   const { width, height } = after;
   if (before.width !== width || before.height !== height) return null;
   if (before.grid !== after.grid || before.background !== after.background) return null;
+  if (before.gridShown !== after.gridShown) return null;
   const cells: Cell[] = [];
   if (before.terrain !== after.terrain) {
     after.terrain.forEach((terrain, index) => {
