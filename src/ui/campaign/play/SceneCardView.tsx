@@ -3,7 +3,7 @@ import { MISSING_MAP_MESSAGE } from '../../../application/campaign/dossier/place
 import { placeRequest } from '../../../application/campaign/dossier/placeRequest';
 import type { SceneCard } from '../../../application/campaign/play/sceneCards';
 import { MAX_MAP_REQUEST_LENGTH } from '../../../domain/board/plan/mapRequest';
-import { MapThumbnail } from '../dossier/MapThumbnail';
+import { MapThumbnail } from '../../maps/MapThumbnail';
 
 type Props = {
   card: SceneCard;

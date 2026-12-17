@@ -489,23 +489,6 @@ html:has(.dossier) {
   align-items: center;
 }
 
-.dossier-map-thumb {
-  max-width: 100%;
-  line-height: 0;
-}
-
-.dossier-map-thumb canvas {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius);
-}
-
-.dossier-map-thumb-empty {
-  line-height: inherit;
-}
-
 .dossier-map-info {
   display: grid;
   gap: var(--space-1);

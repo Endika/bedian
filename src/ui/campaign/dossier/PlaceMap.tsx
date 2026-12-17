@@ -10,8 +10,8 @@ import {
 import { mapEditorFromDossier } from '../../../application/navigation/dossierReturn';
 import type { DossierPlace } from '../../../domain/campaign/dossier/Dossier';
 import { focusField } from '../../auth/focusField';
+import { MapThumbnail } from '../../maps/MapThumbnail';
 import { SearchCombobox } from '../../search/SearchCombobox';
-import { MapThumbnail } from './MapThumbnail';
 
 type Props = {
   campaignId: string;

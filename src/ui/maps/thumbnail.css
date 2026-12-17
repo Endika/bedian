@@ -1,0 +1,23 @@
+.map-thumb {
+  max-width: 100%;
+  line-height: 0;
+}
+
+.map-thumb canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+}
+
+.map-thumb-note {
+  line-height: inherit;
+}
+
+.map-thumb-pending {
+  width: 160px;
+  height: 112px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+}

@@ -1,6 +1,6 @@
 import type { BoardSummary } from '../../../application/board/BoardGateway';
 import type { MapSummary } from '../../../application/board/MapRepository';
-import { MapThumbnail } from '../dossier/MapThumbnail';
+import { MapThumbnail } from '../../maps/MapThumbnail';
 
 type Props = {
   boards: readonly BoardSummary[];
