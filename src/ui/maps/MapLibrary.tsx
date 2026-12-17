@@ -28,6 +28,7 @@ import { useServices } from '../services/ServicesProvider';
 import { CarryToTable } from './CarryToTable';
 import { ConfirmBar } from './ConfirmBar';
 import { MapsGate } from './MapsGate';
+import { MapThumbnail } from './MapThumbnail';
 import './maps.css';
 
 type Row =
@@ -240,6 +241,9 @@ function Library({ userId }: { userId: string }) {
                 </form>
               ) : (
                 <>
+                  <a class="map-item-thumb" href={withBase(`/mapas/${map.id}`)} tabIndex={-1}>
+                    <MapThumbnail mapId={map.id} name={map.name} />
+                  </a>
                   <div class="map-item-head">
                     <h2>
                       <a href={withBase(`/mapas/${map.id}`)}>{map.name}</a>

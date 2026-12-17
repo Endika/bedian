@@ -1,12 +1,13 @@
 import { act, cleanup, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { blankMap } from '../../../../src/application/board/editor/blankMap';
-import type { MapRepository } from '../../../../src/application/board/MapRepository';
-import type { Services } from '../../../../src/application/services';
-import { MapThumbnail, THUMBNAIL_BOX } from '../../../../src/ui/campaign/dossier/MapThumbnail';
-import { ServicesProvider } from '../../../../src/ui/services/ServicesProvider';
-import { createFakeMapStore } from '../../../fakes/fakeMaps';
-import { recordingContext } from '../../maps/fakeContext';
+import { blankMap } from '../../../src/application/board/editor/blankMap';
+import type { MapRepository } from '../../../src/application/board/MapRepository';
+import type { Services } from '../../../src/application/services';
+import { MapThumbnail, THUMBNAIL_BOX } from '../../../src/ui/maps/MapThumbnail';
+import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
+import { createFakeMapStore } from '../../fakes/fakeMaps';
+import { recordingContext } from './fakeContext';
+import { watchObservers } from './fakeObserver';
 
 const ID = '00000000-0000-4000-8000-0000000000a1';
 
@@ -20,6 +21,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   vi.stubGlobal('devicePixelRatio', 1);
 });
 
@@ -111,4 +113,36 @@ test('a browser with no canvas draws nothing and does not fail', async () => {
   await show(await stored());
   expect(canvas()).toBeTruthy();
   expect(ctx.calls).toStrictEqual([]);
+});
+
+test('with no IntersectionObserver the picture is read at once', async () => {
+  await show(await stored());
+  expect(canvas()).toBeTruthy();
+  expect(document.querySelector('.map-thumb-pending')).toBeNull();
+});
+
+test('waits for the map to be near the screen before reading it', async () => {
+  const observers = watchObservers();
+  const reads: string[] = [];
+  const inner = await stored();
+  await show({
+    ...inner,
+    get: (id: string) => {
+      reads.push(id);
+      return inner.get(id);
+    },
+  } as MapRepository);
+  expect(reads).toStrictEqual([]);
+  expect(document.querySelector('.map-thumb-pending')).not.toBeNull();
+  expect(observers[0]?.options).toStrictEqual({ rootMargin: '300px' });
+  await act(async () => observers[0]?.report(false));
+  expect(reads).toStrictEqual([]);
+  await act(async () => observers[0]?.report(true));
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(reads).toStrictEqual([ID]);
+  expect(canvas()).toBeTruthy();
+  expect(document.querySelector('.map-thumb-pending')).toBeNull();
+  expect(observers[0]?.disconnected).toBe(true);
 });

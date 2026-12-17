@@ -13,6 +13,7 @@ import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { renderApp } from '../renderApp';
 import { recordingContext } from './fakeContext';
+import { watchObservers } from './fakeObserver';
 
 const USER = 'user-ana@example.com';
 const A = '11111111-1111-4111-8111-111111111111';
@@ -34,6 +35,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 type Fakes = { maps: MapRepository; store: ReturnType<typeof createFakeMapStore> };
@@ -101,6 +103,38 @@ describe('the list', () => {
     expect(within(cripta).getByRole('button', { name: 'Duplicar Cripta' })).toBeTruthy();
     expect(within(cripta).getByRole('button', { name: 'Borrar Cripta' })).toBeTruthy();
     expect(screen.getByText('2 de 100 mapas')).toBeTruthy();
+  });
+
+  test('each map shows its picture, and the picture opens the editor', async () => {
+    await openLibrary();
+    const pictures = await screen.findAllByRole('img');
+    expect(pictures.map((picture) => picture.getAttribute('aria-label'))).toStrictEqual([
+      'Vista previa del mapa Torre',
+      'Vista previa del mapa Cripta',
+    ]);
+    const link = pictures[1]?.closest('a');
+    expect(link?.getAttribute('href')).toBe(`/bedian/mapas/${A}`);
+    expect(link?.getAttribute('tabindex')).toBe('-1');
+  });
+
+  test('a map far down the list is read only when it comes near the screen', async () => {
+    const observers = watchObservers();
+    const reads: string[] = [];
+    await openLibrary({
+      wrap: (maps) => ({
+        ...maps,
+        list: () => maps.list(),
+        get: (id: string) => {
+          reads.push(id);
+          return maps.get(id);
+        },
+      }),
+    });
+    await screen.findByRole('heading', { name: 'Torre' });
+    expect(reads).toStrictEqual([]);
+    await waitFor(() => expect(observers).toHaveLength(2));
+    await act(async () => observers[0]?.report(true));
+    await waitFor(() => expect(reads).toStrictEqual([B]));
   });
 
   test('an empty library shows the empty state', async () => {
