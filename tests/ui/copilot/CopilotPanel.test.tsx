@@ -332,9 +332,10 @@ describe('removing a block', () => {
     copilot.next = twoBlocks;
     await ask();
     fireEvent.click(screen.getByRole('button', { name: 'Quitar este párrafo' }));
-    expect(screen.getByText('Párrafo quitado')).toBeTruthy();
     expect(screen.queryByLabelText('Narración')).toBeNull();
     expect(document.activeElement?.id).toBe('copilot-undo-0');
+    const told = document.activeElement?.getAttribute('aria-describedby') ?? '';
+    expect(document.getElementById(told)?.textContent).toBe('Párrafo 1 quitado');
     fireEvent.click(approveButton());
     await waitFor(() => expect(copilot.narrations_).toHaveLength(1));
     expect(copilot.calls).toContain('approve:p1:<removed>|Alto.');
@@ -349,8 +350,8 @@ describe('removing a block', () => {
     copilot.next = twoBlocks;
     await ask();
     fireEvent.click(screen.getByRole('button', { name: 'Quitar esta frase' }));
-    expect(screen.getByText('Frase quitada')).toBeTruthy();
-    expect(screen.queryByText('Párrafo quitado')).toBeNull();
+    expect(screen.getByText('Frase 2 quitada')).toBeTruthy();
+    expect(screen.queryByText(/^Párrafo \d+ quitado$/)).toBeNull();
     expect(document.activeElement?.id).toBe('copilot-undo-1');
   });
 
@@ -362,7 +363,7 @@ describe('removing a block', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
     expect((screen.getByLabelText('Narración') as HTMLTextAreaElement).value).toBe('Mi versión');
     expect(document.activeElement?.id).toBe('copilot-text-0');
-    expect(screen.queryByText('Párrafo quitado')).toBeNull();
+    expect(screen.queryByText(/^Párrafo \d+ quitado$/)).toBeNull();
     fireEvent.click(approveButton());
     await waitFor(() => expect(copilot.narrations_).toHaveLength(1));
     expect(copilot.calls).toContain('approve:p1:Mi versión');
@@ -384,7 +385,7 @@ describe('removing a block', () => {
     await ask();
     fireEvent.click(screen.getByRole('button', { name: 'Quitar este párrafo' }));
     fireEvent.input(screen.getByLabelText('Mara'), { target: { value: 'Quieto.' } });
-    expect(screen.getByText('Párrafo quitado')).toBeTruthy();
+    expect(screen.getByText(/^Párrafo \d+ quitado$/)).toBeTruthy();
     fireEvent.click(approveButton());
     await waitFor(() => expect(copilot.narrations_).toHaveLength(1));
     expect(copilot.calls).toContain('approve:p1:<removed>|Quieto.');
@@ -398,7 +399,7 @@ describe('removing a block', () => {
     await waitFor(() =>
       expect(copilot.calls.filter((call) => call === 'pending').length).toBeGreaterThan(1),
     );
-    expect(screen.getByText('Párrafo quitado')).toBeTruthy();
+    expect(screen.getByText(/^Párrafo \d+ quitado$/)).toBeTruthy();
   });
 
   test('a removed block that was left empty does not stop the approval', async () => {
