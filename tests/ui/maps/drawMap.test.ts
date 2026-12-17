@@ -875,3 +875,40 @@ describe('drawStill with the walls hidden over a picture', () => {
     expect(styles(drawn({ kind: 'window' }, false, null))).toContain('glass');
   });
 });
+
+describe('props in the still layers', () => {
+  const OUTLINE = { outline: 'chair' } as unknown as Path2D;
+  const furnished = (): GridMap => ({
+    ...blankMap(5, 5),
+    props: [{ id: 'a', propId: 'chair', x: 2, y: 2, rotation: 0 }],
+  });
+  const drawWith = (map: GridMap, textures = { ...TEXTURES, props: () => OUTLINE }) => {
+    const ctx = recordingContext();
+    const frame: Frame = {
+      cellPx: 40,
+      pixelRatio: 1,
+      x: 0,
+      y: 0,
+      width: 200,
+      height: 200,
+      range: { column0: 0, column1: 5, row0: 0, row1: 5 },
+    };
+    drawStill(ctx, map, frame, PALETTE, textures, {});
+    return ctx.calls;
+  };
+
+  test('are drawn over the terrain and under the grid and the walls', () => {
+    const calls = drawWith(paintTerrain(furnished(), { x: 0, y: 0 }, 'water', 1));
+    const icon = calls.findIndex((call) => call.name === 'fill' && call.args[0] === OUTLINE);
+    const terrain = calls.findIndex((call) => String(call.fillStyle).includes('water'));
+    const grid = calls.findIndex((call) => call.name === 'stroke' && call.strokeStyle === 'grid');
+    expect(terrain).toBeGreaterThan(-1);
+    expect(icon).toBeGreaterThan(terrain);
+    expect(grid).toBeGreaterThan(icon);
+  });
+
+  test('are not drawn for a map without them', () => {
+    const calls = drawWith(blankMap(5, 5));
+    expect(calls.some((call) => call.name === 'fill' && call.args[0] === OUTLINE)).toBe(false);
+  });
+});

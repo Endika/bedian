@@ -1,6 +1,7 @@
 import type { Cell } from '../../../domain/board/edges';
 import type { GridMap, Light, Zone } from '../../../domain/board/GridMap';
 import { lightCell } from '../../../domain/board/lights';
+import { propCells } from '../../../domain/board/props';
 import type { Size, View, Window } from './viewport';
 
 /** Backing pixels the cache of the whole map may take; past it, only what is on the screen is cached. */
@@ -55,6 +56,7 @@ const sameStill = (a: GridMap, b: GridMap): boolean =>
   a.terrain === b.terrain &&
   a.floor === b.floor &&
   a.diagonals === b.diagonals &&
+  a.props === b.props &&
   a.edges === b.edges &&
   a.zones === b.zones &&
   a.tokens === b.tokens &&
@@ -192,6 +194,16 @@ export function changedCells(before: GridMap, after: GridMap): Cell[] | null {
     after.diagonals.forEach((diagonal, index) => {
       if (diagonal !== before.diagonals[index]) cells.push(cellOf(index, width));
     });
+  }
+  if (before.props !== after.props) {
+    const was = before.props ?? [];
+    const now = after.props ?? [];
+    for (const prop of [
+      ...was.filter((p) => !now.includes(p)),
+      ...now.filter((p) => !was.includes(p)),
+    ]) {
+      for (const { x, y } of propCells(prop)) cells.push({ x, y });
+    }
   }
   if (before.edges !== after.edges) {
     after.edges.horizontal.forEach((edge, index) => {

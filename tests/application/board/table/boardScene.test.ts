@@ -6,6 +6,7 @@ import type { BoardToken } from '../../../../src/domain/board/BoardToken';
 import { emptyFog } from '../../../../src/domain/board/fog/FogMemory';
 import type { GridMap, Light } from '../../../../src/domain/board/GridMap';
 import { openMap, withWall } from '../../../domain/board/moveFixtures';
+import { placed } from '../../../domain/board/propFixtures';
 import { boardToken } from '../../../server/board/boardFixtures';
 
 const ME = 'u1';
@@ -410,5 +411,55 @@ describe('the board as one player sees it', () => {
     expect(
       buildScene(asViewer('gm', view([party(), second()], lit())), 'Cripta', 'u2').mine?.id,
     ).toBe('p2');
+  });
+});
+
+describe('the props of the board', () => {
+  const props = [
+    placed('chair', 2, 2, 0, 'near'),
+    placed('bench', 5, 6, 0, 'half-remembered'),
+    placed('sarcophagus', 0, 6, 0, 'unseen'),
+  ];
+  const furnished = () => cutMap({ lights: [lamp('near', 2, 1)], props });
+  const idsOf = (scene: ReturnType<typeof buildScene>) => scene.map.props?.map(({ id }) => id);
+
+  test('a player is shown those on a cell the party sees or remembers, even one of their cells', () => {
+    const scene = buildScene(view([party()], furnished(), [at(6, 6)]), 'Cripta', ME);
+    expect(idsOf(scene)).toStrictEqual(['near', 'half-remembered']);
+  });
+
+  test('and none of those in a room the party has not been to', () => {
+    expect(idsOf(buildScene(view([party()], furnished()), 'Cripta', ME))).toStrictEqual(['near']);
+  });
+
+  test('a prop lies in the cells it covers once turned: remembering its far cell is enough', () => {
+    const turned = cutMap({
+      lights: [lamp('near', 2, 1)],
+      props: [placed('sarcophagus', 5, 5, 90, 'turned')],
+    });
+    expect(idsOf(buildScene(view([party()], turned, [at(6, 5)]), 'Cripta', ME))).toStrictEqual([
+      'turned',
+    ]);
+    expect(idsOf(buildScene(view([party()], turned, [at(5, 6)]), 'Cripta', ME))).toStrictEqual([]);
+  });
+
+  test('the game master has them all, in sight or not', () => {
+    const scene = buildScene(asViewer('gm', view([party()], furnished())), 'Cripta', ME);
+    expect(idsOf(scene)).toStrictEqual(['near', 'half-remembered', 'unseen']);
+  });
+
+  test('a map without fog shows them all to everyone', () => {
+    const open = cutMap({ fog: false, props });
+    expect(idsOf(buildScene(view([party()], open), 'Cripta', ME))).toStrictEqual([
+      'near',
+      'half-remembered',
+      'unseen',
+    ]);
+  });
+
+  test('a map without props has none in the scene either, and the summary counts what is shown', () => {
+    expect(buildScene(view([party()]), 'Cripta', ME).map).not.toHaveProperty('props');
+    const scene = buildScene(view([party()], furnished(), [at(6, 6)]), 'Cripta', ME);
+    expect(scene.summary).toContain('2 objetos');
   });
 });

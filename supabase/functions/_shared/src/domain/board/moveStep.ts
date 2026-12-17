@@ -4,6 +4,7 @@ import { type Cell, horizontalIndex, verticalIndex } from './edges.ts';
 import { fitsAt } from './footprint.ts';
 import type { Edge, GridMap, MapToken, Terrain } from './GridMap.ts';
 import type { MoveReason } from './MoveError.ts';
+import { propCellsWhere } from './props.ts';
 
 /**
  * What the mover knows about the rest of the table. Secret doors stay walls for it: once the
@@ -24,6 +25,8 @@ export type MoveWorld = {
   token: MapToken;
   policy: MovementPolicy;
   context: MoveContext;
+  /** The cells, as indices `y * width + x`, that a prop with no way through covers. */
+  solid: ReadonlySet<number>;
   /** The other token on each cell, by `y * width + x`. */
   owners: readonly (MapToken | undefined)[];
   /** The feet that a footprint with its top left cell on each cell costs; NaN until asked, infinity when it cannot be crossed. */
@@ -53,6 +56,7 @@ export function buildWorld(
     token,
     policy,
     context,
+    solid: propCellsWhere(map, 'blocksMove'),
     owners,
     anchorFeet: new Float64Array(cellCount).fill(Number.NaN),
     cellOpen: new Uint8Array(cellCount),
@@ -109,10 +113,10 @@ function shiftsFreely(world: MoveWorld, from: Cell, dx: number, dy: number): boo
   return free;
 }
 
-/** A cell with a diagonal wall is solid, as a pillar is: nobody stands or passes in either of its triangles. */
+/** A cell with a diagonal wall, or under a prop nobody can cross, is solid, as a pillar is: nobody stands or passes there. */
 const terrainAt = (world: MoveWorld, x: number, y: number): Terrain => {
   const index = y * world.map.width + x;
-  return world.map.diagonals[index] === 'none'
+  return world.map.diagonals[index] === 'none' && !world.solid.has(index)
     ? (world.map.terrain[index] as Terrain)
     : 'impassable';
 };

@@ -19,7 +19,7 @@ import {
   staticLayerKey,
 } from '../../../../src/application/board/editor/layerCache';
 import { horizontalIndex, verticalIndex } from '../../../../src/domain/board/edges';
-import type { GridMap, MapToken } from '../../../../src/domain/board/GridMap';
+import type { GridMap, MapToken, PlacedProp } from '../../../../src/domain/board/GridMap';
 
 describe('cachePlan', () => {
   test('the pixel ratio multiplies each side', () => {
@@ -156,6 +156,7 @@ describe('refreshOf', () => {
       terrain: watched('terrain', map.terrain),
       floor: watched('floor', map.floor),
       diagonals: watched('diagonals', map.diagonals),
+      props: watched('props', [] as PlacedProp[]),
       edges: {
         horizontal: watched('horizontal', map.edges.horizontal),
         vertical: watched('vertical', map.edges.vertical),
@@ -257,6 +258,7 @@ describe('refreshOf', () => {
       terrain: { ...map, terrain: [...map.terrain] },
       floor: { ...map, floor: [...map.floor] },
       diagonals: { ...map, diagonals: [...map.diagonals] },
+      props: { ...map, props: [] },
       edges: { ...map, edges: { ...map.edges } },
       zones: { ...map, zones: [...map.zones] },
       tokens: { ...map, tokens: [...map.tokens] },
@@ -399,6 +401,34 @@ describe('changedCells', () => {
     expect(changedCells(map, crossed)).toEqual([{ x: 2, y: 1 }]);
     expect(changedCells(crossed, map)).toEqual([{ x: 2, y: 1 }]);
     expect(changedCells(crossed, { ...crossed, diagonals: [...crossed.diagonals] })).toEqual([]);
+  });
+
+  test('props: the cells of the ones that came, went or were replaced, turned ones included', () => {
+    const chair = { id: 'a', propId: 'chair', x: 1, y: 1, rotation: 0 } as const;
+    const bed = { id: 'b', propId: 'bed', x: 3, y: 2, rotation: 90 } as const;
+    const furnished = { ...map, props: [chair, bed] };
+    expect(changedCells(map, furnished)).toEqual([
+      { x: 1, y: 1 },
+      { x: 3, y: 2 },
+      { x: 4, y: 2 },
+    ]);
+    expect(changedCells(furnished, map)).toEqual([
+      { x: 1, y: 1 },
+      { x: 3, y: 2 },
+      { x: 4, y: 2 },
+    ]);
+    expect(changedCells(furnished, { ...furnished, props: [chair] })).toEqual([
+      { x: 3, y: 2 },
+      { x: 4, y: 2 },
+    ]);
+    const moved = { ...bed, x: 0 };
+    expect(changedCells(furnished, { ...furnished, props: [chair, moved] })).toEqual([
+      { x: 3, y: 2 },
+      { x: 4, y: 2 },
+      { x: 0, y: 2 },
+      { x: 1, y: 2 },
+    ]);
+    expect(changedCells(furnished, { ...furnished, props: [...furnished.props] })).toEqual([]);
   });
 
   test('a horizontal edge: the cells above and below it, or the one cell at the border', () => {

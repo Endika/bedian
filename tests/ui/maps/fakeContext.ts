@@ -133,6 +133,7 @@ export function recordingContext(
     'strokeText',
     'translate',
     'scale',
+    'rotate',
     'drawImage',
     'clip',
   ] as const) {
@@ -189,6 +190,7 @@ export const TEXTURES = {
   difficult: 'tex-difficult',
   water: 'tex-water',
   impassable: 'tex-impassable',
+  props: () => null,
   floor: {
     paint: (material: string) => `floor-${material}`,
     tint: (material: string) => `tint-${material}`,

@@ -15,13 +15,28 @@ function surfaces() {
 }
 
 describe('makeTextures', () => {
+  test('hands out the outline of the icon of each prop of the catalogue, and none for a prop it does not know', () => {
+    class FakePath {
+      readonly d: string;
+      constructor(d: string) {
+        this.d = d;
+      }
+    }
+    vi.stubGlobal('Path2D', FakePath);
+    const { props } = makeTextures(recordingContext(), surfaces().make, PALETTE);
+    const outline = props('sarcophagus') as unknown as FakePath;
+    expect(outline.d).toMatch(/^M\d/);
+    expect(props('dragon')).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   test('makes a tile for the ground and each terrain and repeats it as a pattern', () => {
     const target = recordingContext();
     const { made, make } = surfaces();
     const textures = makeTextures(target, make, PALETTE);
     expect(made.map((m) => m.width)).toEqual([128, 64, 64, 64]);
     expect(made.map((m) => m.height)).toEqual([128, 64, 64, 64]);
-    const { floor, ...tiles } = textures;
+    const { floor, props: _props, ...tiles } = textures;
     expect(floor.tint('grass')).toBe('#6a9a4a');
     expect(tiles).toEqual({
       ground: { pattern: { tile: 0 } },
@@ -135,7 +150,11 @@ describe('makeTextures', () => {
   });
 
   test('without an offscreen canvas or a pattern, the plain colours stand in', () => {
-    const { floor, ...tiles } = makeTextures(recordingContext(), () => null, PALETTE);
+    const {
+      floor,
+      props: _props,
+      ...tiles
+    } = makeTextures(recordingContext(), () => null, PALETTE);
     expect(tiles).toEqual({
       ground: 'ground',
       difficult: 'difficult',

@@ -1,4 +1,7 @@
+import { propIconPath } from '../../content/props';
+import { propById } from '../../domain/board/propCatalog';
 import type { DrawContext, Palette, Textures } from './drawMap';
+import { makePropArt } from './drawProps';
 import { makeFloor } from './floorTextures';
 import { isDark } from './palette';
 import { blot, type MakeSurface, sequence, wrapped } from './tileKit';
@@ -159,7 +162,17 @@ const paintRock: Painter = (ctx, size, palette, next) => {
   ctx.globalAlpha = 1;
 };
 
-const TILES: readonly [Exclude<keyof Textures, 'floor'>, number, Painter, keyof Palette][] = [
+const outlineOfProp = (propId: string): string | null => {
+  const definition = propById(propId);
+  return definition ? propIconPath(definition.icon) : null;
+};
+
+const TILES: readonly [
+  Exclude<keyof Textures, 'floor' | 'props'>,
+  number,
+  Painter,
+  keyof Palette,
+][] = [
   ['ground', 128, paintGround, 'ground'],
   ['difficult', 64, paintRubble, 'difficult'],
   ['water', 64, paintWater, 'water'],
@@ -172,7 +185,10 @@ const TILES: readonly [Exclude<keyof Textures, 'floor'>, number, Painter, keyof 
  * Without an offscreen canvas or a pattern, the plain colour stands in.
  */
 export function makeTextures(target: DrawContext, make: MakeSurface, palette: Palette): Textures {
-  const textures = { floor: makeFloor(target, make, isDark(palette.ground)) } as Textures;
+  const textures = {
+    floor: makeFloor(target, make, isDark(palette.ground)),
+    props: makePropArt(outlineOfProp),
+  } as Textures;
   TILES.forEach(([name, size, paint, fallback], at) => {
     const surface = make(size, size);
     if (surface) paint(surface.ctx, size, palette, sequence(at + 7));
