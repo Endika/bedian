@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.159.1](https://github.com/Endika/bedian/compare/v0.159.0...v0.159.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **dice:** shrink the board die to about one or two cells ([d5da85a](https://github.com/Endika/bedian/commit/d5da85ad5bfbace5012eee1c57024a586c523876))
+
 ## [0.159.0](https://github.com/Endika/bedian/compare/v0.158.0...v0.159.0) (2026-12-17)
 
 
