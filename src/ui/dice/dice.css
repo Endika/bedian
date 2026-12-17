@@ -465,6 +465,11 @@
 .die-overlay {
   position: absolute;
   inset: 0;
+  margin: auto;
+  /* The die fills about a quarter of this box's width: with 16rem it is the size of one to one and a half cells. */
+  width: min(16rem, 100%);
+  height: min(10.75rem, 100%);
+  --spark-reach: 4.5rem;
   z-index: 7;
   display: grid;
   place-items: center;
@@ -482,23 +487,33 @@
 }
 
 .die-overlay .stage-readout {
-  inset-block-end: var(--space-4);
-  padding-inline: var(--space-4);
-  font-size: 3rem;
+  inset-block-end: var(--space-1);
+  padding-inline: var(--space-2);
+  font-size: 1.75rem;
   text-shadow: 0 0 6px var(--color-panel), 0 0 14px var(--color-panel), 0 2px 0 var(--color-panel);
 }
 
 .die-overlay .flat-die {
-  box-shadow: inset 0 0 0 3px var(--color-panel), var(--shadow-card);
+  width: 3.5rem;
+  border-width: 1px;
+  box-shadow: inset 0 0 0 2px var(--color-panel), var(--shadow-card);
+}
+
+.die-overlay .flat-die-sides {
+  font-size: 0.6875rem;
+}
+
+.die-overlay .flat-die-value {
+  font-size: 1.25rem;
 }
 
 /* Faint, and a little smaller than a token of the board, so the die is the one that is read. */
 .die-token {
   position: absolute;
   z-index: -1;
-  width: 2.75rem;
-  height: 2.75rem;
-  font-size: 1.25rem;
+  width: 2rem;
+  height: 2rem;
+  font-size: 1rem;
   opacity: 0.45;
   transform: translate(-50%, -50%);
 }
@@ -506,11 +521,11 @@
 .die-flair-label {
   position: absolute;
   inset-inline: 0;
-  inset-block-end: 6rem;
+  inset-block-end: 2.25rem;
   margin: 0;
   text-align: center;
   font-family: var(--font-display);
-  font-size: 2rem;
+  font-size: 1.25rem;
   font-weight: 700;
   line-height: 1;
   color: var(--color-text);
@@ -600,7 +615,7 @@
   }
   to {
     opacity: 0;
-    transform: rotate(var(--angle)) translateX(9rem) scale(0.2);
+    transform: rotate(var(--angle)) translateX(var(--spark-reach, 9rem)) scale(0.2);
   }
 }
 
