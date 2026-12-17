@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.128.0](https://github.com/Endika/bedian/compare/v0.127.0...v0.128.0) (2026-12-17)
+
+
+### Features
+
+* **board:** add the game master's fog brush action that covers or reveals cells for the party ([cae858a](https://github.com/Endika/bedian/commit/cae858ae8107411411b87639fdd9e37a79489743))
+* **table:** add a fog brush tool to the game master's table with cover and reveal modes ([a863590](https://github.com/Endika/bedian/commit/a8635907ec0faeecc80f754c4098f34db57941b5))
+
 ## [0.127.0](https://github.com/Endika/bedian/compare/v0.126.2...v0.127.0) (2026-12-17)
 
 
