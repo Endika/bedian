@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.132.0](https://github.com/Endika/bedian/compare/v0.131.0...v0.132.0) (2026-12-17)
+
+
+### Features
+
+* **gamelog:** post table messages through a function and read the record by pages ([309de2f](https://github.com/Endika/bedian/commit/309de2f04beab72290f78f2febc75e4505222313))
+
 ## [0.131.0](https://github.com/Endika/bedian/compare/v0.130.0...v0.131.0) (2026-12-17)
 
 
