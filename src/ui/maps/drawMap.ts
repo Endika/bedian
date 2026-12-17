@@ -506,11 +506,13 @@ function drawEdges(
     ctx.moveTo(s.x1, s.y1);
     ctx.lineTo(s.x2, s.y2);
   });
-  eachDiagonal(map, frame, (s) => {
-    any = true;
-    ctx.moveTo(s.x1, s.y1);
-    ctx.lineTo(s.x2, s.y2);
-  });
+  if (walls) {
+    eachDiagonal(map, frame, (s) => {
+      any = true;
+      ctx.moveTo(s.x1, s.y1);
+      ctx.lineTo(s.x2, s.y2);
+    });
+  }
   if (any) cased(ctx, wallWidth(frame.cellPx), palette, palette.wall);
   ctx.globalAlpha = 1;
   eachEdge(map, frame, (edge, s) => {
