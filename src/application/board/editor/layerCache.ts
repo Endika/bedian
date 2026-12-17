@@ -1,5 +1,5 @@
 import type { Cell } from '../../../domain/board/edges';
-import type { GridMap, Light, MapToken, Zone } from '../../../domain/board/GridMap';
+import type { GridMap, Light, Zone } from '../../../domain/board/GridMap';
 import { lightCell } from '../../../domain/board/lights';
 import type { Size, View, Window } from './viewport';
 
@@ -121,14 +121,6 @@ const cellOf = (index: number, width: number): Cell => ({
   y: Math.floor(index / width),
 });
 
-const footprint = (map: GridMap, token: MapToken): number[] => {
-  const cells: number[] = [];
-  for (let y = token.y; y < token.y + token.size; y++) {
-    for (let x = token.x; x < token.x + token.size; x++) cells.push(y * map.width + x);
-  }
-  return cells;
-};
-
 /** The cells under the tokens and lights that were added, removed or changed, before and after. */
 function piecesCells(before: GridMap, after: GridMap): Set<number> {
   const touched = new Set<number>();
@@ -137,7 +129,9 @@ function piecesCells(before: GridMap, after: GridMap): Set<number> {
     ...b.filter((item) => !a.includes(item)).map((item) => [after, item] as const),
   ];
   for (const [map, token] of differing(before.tokens, after.tokens)) {
-    for (const index of footprint(map, token)) touched.add(index);
+    for (let y = token.y; y < token.y + token.size; y++) {
+      for (let x = token.x; x < token.x + token.size; x++) touched.add(y * map.width + x);
+    }
   }
   const indexOf = (map: GridMap, light: Light): number => {
     const at = lightCell(map, light);

@@ -154,6 +154,7 @@ describe('refreshOf', () => {
     const before: GridMap = {
       ...map,
       terrain: watched('terrain', map.terrain),
+      floor: watched('floor', map.floor),
       edges: {
         horizontal: watched('horizontal', map.edges.horizontal),
         vertical: watched('vertical', map.edges.vertical),
