@@ -7,6 +7,7 @@ const line = (seq: number, createdAt: string): ChatLine => ({
   seq,
   who: 'Ana',
   createdAt,
+  by: { actor: { kind: 'person', userId: 'ana' } },
   kind: 'action',
   text: `línea ${seq}`,
 });
@@ -42,6 +43,7 @@ describe('the timeline of the chat', () => {
       seq: 0,
       who: 'Narración',
       createdAt: '2027-01-01T10:02:00Z',
+      by: { actor: { kind: 'ai_gm' } },
       kind: 'narration',
       text: 'Truena.',
     });
@@ -91,6 +93,11 @@ describe('the timeline of the chat', () => {
       ['narration:n1:0', 'narration', 'Narración', 'La puerta se abre.'],
       ['narration:n1:1', 'speech', 'Mara', 'Pasad.'],
       ['narration:n1:2', 'speech', 'alguien', 'Quién va.'],
+    ]);
+    expect(entries.map(({ line: entry }) => entry.by)).toStrictEqual([
+      { actor: { kind: 'ai_gm' } },
+      { actor: { kind: 'ai_gm' }, tokenId: 't1' },
+      { actor: { kind: 'ai_gm' }, tokenId: 'zz' },
     ]);
   });
 });

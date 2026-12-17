@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useRoute } from 'preact-iso';
 import { UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
@@ -19,6 +19,7 @@ import { actorName } from '../../application/gamelog/actorName';
 import type { GameActor } from '../../application/gamelog/GameEvent';
 import { withBase } from '../../application/navigation/paths';
 import { askEvery, isNoticeOf } from '../../application/table/noticeRules';
+import { createSpeakers } from '../../application/table/speakers';
 import { shownTab, TAB_LABELS, type TableTab, visibleTabs } from '../../application/table/tabs';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { DEFAULT_DISTANCE_UNIT, type DistanceUnit } from '../../domain/campaign/distanceUnit';
@@ -168,6 +169,11 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
     setFlying(false);
     setQueue([]);
   };
+  const [boardTokens, setBoardTokens] = useState<readonly BoardToken[]>([]);
+  const speakers = useMemo(
+    () => createSpeakers({ seats, tokens: boardTokens, viewerId: userId }),
+    [seats, boardTokens, userId],
+  );
   const whoOfActor = useCallback(
     (actor: GameActor) =>
       actorName(actor, {
@@ -377,6 +383,8 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
         data-shown={boardVisible}
       >
         <TableBoard
+          tableSeats={seats}
+          onTokens={setBoardTokens}
           campaignId={campaignId}
           role={role}
           userId={userId}
@@ -395,6 +403,7 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
           log={record}
           userId={userId}
           whoOf={whoOfActor}
+          speakers={speakers}
           queued={turn.state.phase !== 'players'}
           active={tab === 'chat'}
           narrations={narrations.waiting}

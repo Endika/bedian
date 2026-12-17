@@ -118,7 +118,8 @@ async function table(
 }
 
 const bubbles = () => [...document.querySelectorAll<HTMLElement>('.speech-bubble')];
-const texts = () => bubbles().map((bubble) => bubble.textContent);
+const texts = () =>
+  bubbles().map((bubble) => bubble.querySelector('[aria-hidden="true"]')?.textContent);
 const later = (ms: number) =>
   act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
@@ -133,7 +134,9 @@ describe('speech bubbles on the board', () => {
     await t.publish(narration('n1', ['¡Alto ahí, viajeros!']));
     expect(texts()).toEqual(['¡Alto ahí, viajeros!']);
     const [bubble] = bubbles();
-    expect(bubble?.closest('[aria-hidden="true"]')).toBe(bubble?.parentElement);
+    expect(bubble?.querySelector('[aria-hidden="true"]')?.textContent).toBe('¡Alto ahí, viajeros!');
+    expect(bubble?.closest('[aria-hidden="true"]')).toBeNull();
+    expect(bubble?.getAttribute('data-tint')).toBe('gm');
     expect(bubble?.parentElement?.className).toBe('speech-layer');
     await later(3000 + 60 * 19 - 400);
     expect(texts()).toEqual(['¡Alto ahí, viajeros!']);
@@ -152,6 +155,20 @@ describe('speech bubbles on the board', () => {
     await t.say('speech', 'Yo iré delante');
     await t.heardChat();
     expect(texts()).toEqual(['Yo iré delante']);
+  });
+
+  test('gives the bubble of a person and their line in the chat the same colour and the «tú»', async () => {
+    const t = await table();
+    t.mount();
+    await t.opened();
+    await t.say('speech', 'Yo iré delante');
+    await t.heardChat();
+    const [bubble] = bubbles();
+    expect(bubble?.getAttribute('data-tint')).toBe('neutral');
+    expect(bubble?.querySelector('[aria-label="Habla tu personaje"]')?.textContent).toBe('tú');
+    const line = await screen.findByText(/Yo iré delante/, { selector: 'li' });
+    expect(line.querySelector('.chat-portrait')?.getAttribute('data-tint')).toBe('neutral');
+    expect(line.querySelector('.chat-you')).not.toBeNull();
   });
 
   test('shows what a speech event makes a token say, whoever wrote it, and only once the board is open', async () => {

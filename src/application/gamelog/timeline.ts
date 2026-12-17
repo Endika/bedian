@@ -11,12 +11,18 @@ const entriesOf = (narration: PublishedNarration): readonly TimelineEntry[] =>
       seq: 0,
       who: speakerOf(block, narration.names),
       createdAt: narration.createdAt,
+      by: { actor: { kind: 'ai_gm' } as const },
     };
     return {
       key: `narration:${narration.id}:${index}`,
       line:
         block.kind === 'speech'
-          ? { ...base, kind: 'speech', text: block.text }
+          ? {
+              ...base,
+              by: { ...base.by, tokenId: block.speakerId },
+              kind: 'speech',
+              text: block.text,
+            }
           : { ...base, kind: 'narration', text: block.text },
     };
   });

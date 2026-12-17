@@ -28,6 +28,7 @@ import {
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import type { Seat } from '../../application/campaign/CampaignSeats';
 import { askEvery, movesBoard } from '../../application/table/noticeRules';
+import { createSpeakers } from '../../application/table/speakers';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { EdgeAddress } from '../../domain/board/edges';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
@@ -102,6 +103,10 @@ type Props = {
   overlay?: BoardOverlay | undefined;
   /** Told when a board is on screen, and when it goes: the table keeps its die elsewhere while there is none. */
   onShown?: ((shown: boolean) => void) | undefined;
+  /** The seats of the table, which give each speaker its colour. */
+  tableSeats?: readonly Seat[] | undefined;
+  /** Told the tokens of the board that is shown, so that the chat gives them the same colours. */
+  onTokens?: ((tokens: readonly BoardToken[]) => void) | undefined;
 };
 
 /** One board of the table, as the person is shown it: loaded from the server, refreshed, and worked with their own pieces. */
@@ -114,6 +119,8 @@ export function BoardStage({
   floating,
   overlay,
   onShown,
+  tableSeats,
+  onTokens,
 }: Props) {
   const [chosen, setChosen] = useState(GM_VIEWER);
   const seats = useSeats(campaignId, role === 'gm', REFRESH_MS);
@@ -149,6 +156,8 @@ export function BoardStage({
       floating={floating}
       overlay={overlay}
       onShown={onShown}
+      tableSeats={tableSeats}
+      onTokens={onTokens}
       seats={seats}
       viewer={viewer}
       onViewer={setChosen}
@@ -158,6 +167,8 @@ export function BoardStage({
     />
   );
 }
+
+const NO_SEATS: readonly Seat[] = [];
 
 type LoadedProps = Props & {
   view: ViewAnswer;
@@ -177,6 +188,8 @@ function LoadedStage({
   floating,
   overlay,
   onShown,
+  tableSeats = NO_SEATS,
+  onTokens,
   seats,
   viewer,
   onViewer,
@@ -240,6 +253,13 @@ function LoadedStage({
 
   const { map, mine } = scene;
   const bubbles = useSpeechBubbles(campaignId, map.tokens);
+  const speakers = useMemo(
+    () => createSpeakers({ seats: tableSeats, tokens: view.tokens, viewerId: userId }),
+    [tableSeats, view.tokens, userId],
+  );
+  const reportTokens = useRef(onTokens);
+  reportTokens.current = onTokens;
+  useEffect(() => reportTokens.current?.(view.tokens), [view.tokens]);
   const { secretDoor } = control;
   const zoomTo = (next: View) => setSeen(keepInReach(next, map, screen));
   return (
@@ -312,7 +332,7 @@ function LoadedStage({
           landing={gm.group.landing}
           fog={gm.fog}
         />
-        <SpeechBubbles bubbles={bubbles} view={seen} screen={screen} />
+        <SpeechBubbles bubbles={bubbles} speakers={speakers} view={seen} screen={screen} />
         {overlay?.(view.tokens)}
         <div class="table-board-bar">
           {gm.isGm ? (

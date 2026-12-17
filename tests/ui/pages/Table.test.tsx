@@ -1103,7 +1103,20 @@ describe('the chat', () => {
       requestKey: null,
     });
     const seats = {
-      list: async () => ({ ok: true, value: [{ userId: 'eva-id', displayName: 'Eva' }] }),
+      list: async () => ({
+        ok: true,
+        value: [
+          {
+            id: 's9',
+            controller: 'player',
+            position: 1,
+            userId: 'eva-id',
+            displayName: 'Eva',
+            characters: [],
+            isMe: false,
+          },
+        ],
+      }),
     } as unknown as CampaignSeats;
     renderApp('/bedian/mesa', { auth, campaigns, seats, gameLog: log.as(USER) });
     expect(await screen.findByText(/Eva:/)).toBeTruthy();
@@ -1137,7 +1150,8 @@ describe('the chat', () => {
       list: async () => ({ ok: true, value: [companion] }),
     } as unknown as CampaignSeats;
     renderApp('/bedian/mesa', { auth, campaigns, seats, gameLog: log.as(USER) });
-    expect(await screen.findByText(/Bruni Avanza s1/)).toBeTruthy();
-    expect(await screen.findByText(/Un compañero Avanza s2/)).toBeTruthy();
+    const line = async (text: RegExp) => (await screen.findByText(text)).closest('li')?.textContent;
+    expect(await line(/Avanza s1/)).toMatch(/Bruni Avanza s1/);
+    expect(await line(/Avanza s2/)).toMatch(/Un compañero Avanza s2/);
   });
 });
