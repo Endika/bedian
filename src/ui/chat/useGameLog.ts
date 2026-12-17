@@ -3,6 +3,8 @@ import { mergeEvents } from '../../application/gamelog/chatLines';
 import type { GameEvent } from '../../application/gamelog/GameEvent';
 import type { MessageRequest } from '../../application/gamelog/GameLogGateway';
 import { gameLogErrorMessage } from '../../application/gamelog/messages';
+import { askEvery, isNoticeOf } from '../../application/table/noticeRules';
+import { useLiveRefresh } from '../board/useLiveRefresh';
 import { useRefreshWhileVisible } from '../board/useRefreshWhileVisible';
 import { useServices } from '../services/ServicesProvider';
 
@@ -21,7 +23,8 @@ export type GameLogView = {
 
 /**
  * The record of a table as the person reads it: the newest page first, older ones on request, and
- * what is new asked for every few seconds while the page is on screen.
+ * what is new asked for as soon as the table says there is something, and every few seconds while
+ * the page is on screen when it does not.
  */
 export function useGameLog(campaignId: string): GameLogView {
   const { gameLog } = useServices();
@@ -72,7 +75,8 @@ export function useGameLog(campaignId: string): GameLogView {
       looking.current = false;
     });
   }, [first]);
-  useRefreshWhileVisible(look, REFRESH_MS);
+  const link = useLiveRefresh(campaignId, isNoticeOf('events'), look);
+  useRefreshWhileVisible(look, askEvery(link, REFRESH_MS));
 
   const loadOlder = async (before: number) => {
     const page = await gameLog.older(campaignId, before);

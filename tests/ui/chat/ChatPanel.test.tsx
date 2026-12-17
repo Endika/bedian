@@ -5,6 +5,7 @@ import type { Services } from '../../../src/application/services';
 import { ChatPanel } from '../../../src/ui/chat/ChatPanel';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { createFakeGameLog } from '../../fakes/fakeGameLog';
+import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 
 const CAMPAIGN = 'a0000000-0000-4000-8000-000000000001';
 const ID = '10000000-0000-4000-8000-000000000001';
@@ -17,6 +18,8 @@ afterEach(cleanup);
 
 const whoOf = (actor: { kind: string; userId?: string }) =>
   actor.kind === 'person' ? (actor.userId === 'ana' ? 'Ana' : 'Eva') : 'Máster';
+
+const tableEvents = createFakeTableEvents();
 
 function setup(
   gameLog?: GameLogGateway,
@@ -33,6 +36,7 @@ function setup(
       services={
         {
           gameLog: gateway,
+          tableEvents,
           dice: {
             readSecret: async (rollId: string) => {
               const result = secrets[rollId];
@@ -225,6 +229,32 @@ describe('the chat', () => {
         ),
       );
       expect(screen.queryByText(/tirada oculta/)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('reads a new line as soon as the table says the record grew, without waiting for the next look', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const fake = createFakeGameLog();
+      fake.seat(CAMPAIGN, 'ana');
+      setup(fake.as('ana'));
+      await screen.findByText('Aún no se ha dicho nada en esta mesa.');
+      await fake.store.append({
+        campaignId: CAMPAIGN,
+        visibility: 'all',
+        audienceUserId: null,
+        requestKey: null,
+        actor: { kind: 'person', userId: 'eva' },
+        kind: 'message',
+        body: { style: 'speech', text: 'Ya estoy aquí' },
+      });
+      act(() => tableEvents.emit(CAMPAIGN, { kind: 'events' }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(200);
+      });
+      expect(await screen.findByText(/Ya estoy aquí/)).toBeTruthy();
     } finally {
       vi.useRealTimers();
     }
