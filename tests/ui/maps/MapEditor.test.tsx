@@ -887,7 +887,7 @@ describe('fog, size and zoom', () => {
     expect(screen.getByRole('status', { name: 'Zoom' }).textContent).toBe(percent);
   });
 
-  test('only the tools with options fly them out, beside their button; the status line says what the tool does', async () => {
+  test('only the tools with options fly them out; the status line says what the tool does', async () => {
     await openEditor();
     await canvasOf();
     const options = () => document.querySelector('.map-options') as HTMLElement | null;
@@ -897,18 +897,9 @@ describe('fog, size and zoom', () => {
       expect(options(), name).toBeNull();
       expect(status().textContent).toMatch(new RegExp(`^${name} `));
     }
-    for (const [name, row] of [
-      ['Puerta', '2'],
-      ['Terreno', '6'],
-      ['Suelo', '7'],
-      ['Zona', '8'],
-      ['Luz', '9'],
-      ['Ficha', '10'],
-      ['Ambiente', '11'],
-    ] as const) {
+    for (const name of ['Puerta', 'Terreno', 'Suelo', 'Zona', 'Luz', 'Ficha', 'Ambiente']) {
       fireEvent.click(button(name));
       expect(options()?.getAttribute('aria-label')).toBe(`Opciones de ${name.toLowerCase()}`);
-      expect(options()?.style.getPropertyValue('--tool-row')).toBe(row);
     }
     fireEvent.click(button('Ficha'));
     const pressed = button('Ficha');
@@ -2022,17 +2013,33 @@ describe('the palette keeps its other tools', () => {
       'Terreno',
       'Suelo',
       'Zona',
+      'Ambiente',
       'Luz',
       'Ficha',
-      'Ambiente',
     ];
     const tools = within(screen.getByRole('group', { name: 'Herramientas' })).getAllByRole(
       'button',
     );
     expect(tools.map((tool) => tool.getAttribute('aria-label'))).toEqual(labels);
     expect(tools.map((tool) => tool.getAttribute('aria-keyshortcuts')).join('')).toBe(
-      'EMPVSGTUZLFA',
+      'EMPVSGTUZALF',
     );
+    const groups = within(screen.getByRole('group', { name: 'Herramientas' })).getAllByRole(
+      'group',
+    );
+    expect(
+      groups.map((group) => [
+        group.querySelector('legend')?.textContent,
+        within(group)
+          .getAllByRole('button')
+          .map((tool) => tool.textContent),
+      ]),
+    ).toEqual([
+      ['Elegir', ['Elegir']],
+      ['Trazar', ['Muro', 'Puerta', 'Ventana', 'Puerta secreta', 'Goma']],
+      ['Pintar', ['Terreno', 'Suelo', 'Zona', 'Ambiente']],
+      ['Poner', ['Luz', 'Ficha']],
+    ]);
     expect(tools[1]?.dataset.tip).toBe('Muro · M');
     fireEvent.click(button('Elegir'));
     expect(screen.getByText(/Toca una zona, una luz o una ficha/)).toBeTruthy();

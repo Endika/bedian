@@ -719,9 +719,55 @@ main .map-back:not(.cta) {
   z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
+  max-height: calc(100% - var(--float-gap) * 3 - var(--topbar-height));
   margin: 0;
   padding: var(--space-1);
+  overflow-y: auto;
+}
+
+.rail-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rail-group + .rail-group {
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--color-line-faint);
+}
+
+.rail-heading {
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.rail-items {
+  display: grid;
+  gap: 2px;
+}
+
+.rail-tool {
+  gap: 2px;
+  align-content: center;
+  width: 3.75rem;
+  height: 3.25rem;
+}
+
+.rail-label {
+  font-size: 0.6875rem;
+  line-height: 1.05;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .rail-tool[data-tip]::after {
@@ -754,11 +800,11 @@ main .map-back:not(.cta) {
 /* The options of the tool in hand fly out beside its button, from its row of the rail down. */
 .map-options {
   --rail-top: calc(var(--float-gap) * 2 + var(--topbar-height));
-  --flyout-top: calc(var(--rail-top) + var(--space-1) + var(--tool-row, 0) * (2.75rem + 2px));
+  --flyout-top: var(--rail-top);
 
   position: absolute;
   top: var(--flyout-top);
-  left: calc(var(--float-gap) + 3.25rem + 2px + var(--space-2));
+  left: calc(var(--float-gap) + 4.25rem + 2px + var(--space-2));
   z-index: 3;
   display: flex;
   flex-wrap: wrap;
@@ -1274,17 +1320,29 @@ main .map-back:not(.cta) {
     bottom: var(--float-gap);
     flex-direction: row;
     max-width: calc(100% - 2 * var(--float-gap));
-    overflow-x: auto;
+    max-height: none;
+    overflow: auto hidden;
+  }
+
+  .rail-group + .rail-group {
+    padding-top: 0;
+    padding-left: var(--space-1);
+    border-top: 0;
+    border-left: 1px solid var(--color-line-faint);
+  }
+
+  .rail-items {
+    grid-auto-flow: column;
   }
 
   .map-options,
   .map-options:has(.token-tool),
   .map-options:has(.floor-palette) {
     top: auto;
-    bottom: calc(var(--float-gap) * 2 + 3.25rem + 2px);
+    bottom: calc(var(--float-gap) * 2 + 5rem + 2px);
     left: var(--float-gap);
     max-width: calc(100% - 2 * var(--float-gap));
-    max-height: calc(100% - var(--topbar-height) - 3.25rem - var(--float-gap) * 4);
+    max-height: calc(100% - var(--topbar-height) - 5rem - var(--float-gap) * 4);
   }
 
   .minimap {
