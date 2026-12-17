@@ -20,6 +20,7 @@ import type { LoadedBoard } from '../../src/server/board/ports';
 import { createRemoveCopiesHandler } from '../../src/server/board/removeCopiesHandler';
 import { createRemoveHandler } from '../../src/server/board/removeHandler';
 import { createRevealHandler } from '../../src/server/board/revealHandler';
+import { createTransferHandler } from '../../src/server/board/transferHandler';
 import { createViewHandler } from '../../src/server/board/viewHandler';
 import {
   createFakeActivator,
@@ -112,6 +113,14 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
     visionFor,
     newId: () => `a2000000-0000-4000-8000-${String(++created).padStart(12, '0')}`,
   };
+  let transferred = 0;
+  const transfer = createTransferHandler({
+    store,
+    roles: store,
+    parties: { holdingParty: async () => [] },
+    visionFor,
+    newId: () => `a7000000-0000-4000-8000-${String(++transferred).padStart(12, '0')}`,
+  });
   const create = createCreateHandler(making);
   const goneTo = createFakeActivator();
   const goToMap = createGoToMapHandler({
@@ -187,6 +196,12 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
         return reply.ok
           ? { ok: true, value: { boardId: reply.boardId, created: reply.created } }
           : failure(reply);
+      },
+      async transfer(boardId, version) {
+        const reply = await transfer(userId, { boardId, version });
+        if (!reply.ok) return failure(reply);
+        const { ok: _ok, ...value } = reply;
+        return { ok: true, value };
       },
       async remove(request) {
         const reply = await remove(userId, request);

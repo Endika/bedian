@@ -39,6 +39,25 @@ export type PlaceResult = { ok: true; version: number } | { ok: false; error: Pl
  */
 export type Sight = { explored: FogMemory; seen: readonly string[] };
 
+/** What a board is left with by a transfer: the map when a light moved with a token (null when none did), and what the party sees. */
+export type TransferSide = {
+  boardId: string;
+  version: number;
+  whole: GridMap | null;
+  sight: Sight;
+};
+
+export type Transfer = {
+  from: TransferSide;
+  to: TransferSide;
+  /** The tokens that go from the first board to the second, where they stand there. */
+  moves: readonly { id: string; x: number; y: number }[];
+};
+
+export type TransferResult =
+  | { ok: true; fromVersion: number; toVersion: number }
+  | { ok: false; error: WriteFailure };
+
 export type BoardStore = {
   load(boardId: string): Promise<LoadedBoard | null>;
   /**
@@ -123,6 +142,12 @@ export type BoardStore = {
     version: number,
     sight: Sight,
   ): Promise<WriteResult>;
+  /**
+   * Moves tokens from one board of a campaign to another and records what the party sees of both, in one
+   * step with one move of each version and only if both boards are still at the version they were read at:
+   * the tokens keep their ids, so everything that belongs to a token goes with it.
+   */
+  transferTokens(transfer: Transfer): Promise<TransferResult>;
   /**
    * Writes the side, the label, the owner and the hidden flag of a token, and records what the party
    * sees, in one step and only if the board is still at `version`.
@@ -209,4 +234,9 @@ export type MapLibrary = {
 export type BoardSources = {
   /** The newest board of the campaign made from the map, or null if there is none. */
   newestFrom(campaignId: string, mapId: string): Promise<string | null>;
+};
+
+export type PartyLocator = {
+  /** The boards of the campaign other than `exceptId` that hold a token of the party that someone owns or a character stands for, the one touched last first. */
+  holdingParty(campaignId: string, exceptId: string): Promise<string[]>;
 };

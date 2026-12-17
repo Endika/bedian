@@ -25,6 +25,7 @@ import type {
   PlaceManyAnswer,
   PlaceTokenAnswer,
   TokensAnswer,
+  TransferredGroup,
   ViewAnswer,
   WentToMap,
 } from './BoardGateway';
@@ -164,11 +165,26 @@ const wentToMap: Parser<WentToMap> = (value) => {
 /** The answer of a go-to-map as the function sends it, or null if it names no board. */
 export const wentToMapFromJson = (raw: unknown): WentToMap | null => readOrNull(wentToMap, raw);
 
+/** Strict, but for `elsewhere`, which an older function does not send: it reads as none. */
+const transferredGroup: Parser<TransferredGroup> = (value) => {
+  if (!isObject(value)) throw new Mismatch();
+  const { elsewhere, ...rest } = value;
+  return {
+    ...shape({ fromBoardId: string, moved: integer, version: integer })(rest),
+    elsewhere: elsewhere === undefined ? 0 : integer(elsewhere),
+  };
+};
+
+/** The answer of a transfer as the function sends it, or null if it is not that. */
+export const transferredGroupFromJson = (raw: unknown): TransferredGroup | null =>
+  readOrNull(transferredGroup, raw);
+
 const boardRow = shape({
   id: string,
   name: string,
   version: integer,
   created_at: string,
+  source_map_id: nullable(string),
   campaigns: nullable(shape({ active_board_id: nullable(string) })),
 });
 
@@ -176,11 +192,12 @@ const boardRow = shape({
 export function boardSummariesFromRows(raw: unknown): BoardSummary[] | null {
   const rows = readOrNull(list(boardRow), raw);
   return (
-    rows?.map(({ id, name, version, created_at, campaigns }) => ({
+    rows?.map(({ id, name, version, created_at, source_map_id, campaigns }) => ({
       id,
       name,
       version,
       createdAt: created_at,
+      sourceMapId: source_map_id,
       active: campaigns?.active_board_id === id,
     })) ?? null
   );

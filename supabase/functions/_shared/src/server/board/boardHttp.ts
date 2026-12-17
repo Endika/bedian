@@ -14,6 +14,7 @@ import type { PlaceManyError, PlaceManyReply } from './placeManyHandler.ts';
 import type { RemoveCopiesError, RemoveCopiesReply } from './removeCopiesHandler.ts';
 import type { RemoveError, RemoveReply } from './removeHandler.ts';
 import type { RevealError, RevealReply } from './revealHandler.ts';
+import type { TransferError, TransferReply } from './transferHandler.ts';
 import type { ViewError, ViewReply } from './viewHandler.ts';
 
 export type BoardHttpDeps = {
@@ -28,6 +29,7 @@ export type BoardHttpDeps = {
   placeMany(userId: string, body: unknown): Promise<PlaceManyReply>;
   activate(userId: string, body: unknown): Promise<ActivateReply>;
   goToMap(userId: string, body: unknown): Promise<GoToMapReply>;
+  transfer(userId: string, body: unknown): Promise<TransferReply>;
   remove(userId: string, body: unknown): Promise<RemoveReply>;
   patch(userId: string, body: unknown): Promise<PatchReply>;
   copy(userId: string, body: unknown): Promise<CopyReply>;
@@ -50,6 +52,7 @@ const STATUS: Record<
   | PlaceManyError
   | ActivateError
   | GoToMapError
+  | TransferError
   | RemoveError
   | PatchError
   | CopyError
@@ -80,6 +83,8 @@ const STATUS: Record<
   too_many_boards: 409,
   map_too_crowded: 409,
   board_full: 409,
+  no_party: 409,
+  no_room: 409,
   no_room_for_copies: 409,
   token_linked: 409,
   character_on_board: 409,
@@ -110,6 +115,7 @@ const ROUTES = [
   'reveal',
   'activate',
   'go-to-map',
+  'transfer',
 ] as const;
 type Route = (typeof ROUTES)[number];
 
@@ -129,6 +135,7 @@ const HANDLER_OF = {
   reveal: 'reveal',
   activate: 'activate',
   'go-to-map': 'goToMap',
+  transfer: 'transfer',
 } as const satisfies Record<Route, keyof BoardHttpDeps>;
 
 const routeOf = (request: Request): Route | null => {
@@ -137,7 +144,7 @@ const routeOf = (request: Request): Route | null => {
 };
 
 /**
- * Turns a request to `board/move`, `board/door`, `board/fog`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/activate` or `board/go-to-map` into a response. An error carries a short code, and
+ * Turns a request to `board/move`, `board/door`, `board/fog`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/activate`, `board/go-to-map` or `board/transfer` into a response. An error carries a short code, and
  * a refused move also the rule it broke and the step: never a message, a table or a provider.
  */
 export function createBoardHttpHandler(deps: BoardHttpDeps) {

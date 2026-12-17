@@ -14,6 +14,7 @@ import type { PlaceManyReply } from '../../../src/server/board/placeManyHandler'
 import type { RemoveCopiesReply } from '../../../src/server/board/removeCopiesHandler';
 import type { RemoveReply } from '../../../src/server/board/removeHandler';
 import type { RevealReply } from '../../../src/server/board/revealHandler';
+import type { TransferReply } from '../../../src/server/board/transferHandler';
 import type { ViewReply } from '../../../src/server/board/viewHandler';
 
 const JWT = 'aaa.bbb.ccc';
@@ -28,6 +29,7 @@ type Options = {
   placeMany?: PlaceManyReply | Error;
   activate?: ActivateReply | Error;
   goToMap?: GoToMapReply | Error;
+  transfer?: TransferReply | Error;
   remove?: RemoveReply | Error;
   patch?: PatchReply | Error;
   copy?: CopyReply | Error;
@@ -56,6 +58,7 @@ function setup({
   placeMany = { ok: true, version: 12, tokenIds: ['t1', 't2'], tokens: [] },
   activate = { ok: true, boardId: 'b1' },
   goToMap = { ok: true, boardId: 'b2', created: true },
+  transfer = { ok: true, fromBoardId: 'b1', moved: 3, elsewhere: 0, version: 8 },
   remove = { ok: true, version: 10, tokens: [] },
   patch = { ok: true, version: 11, tokens: [] },
   disguise = { ok: true, version: 15, tokens: [] },
@@ -112,6 +115,11 @@ function setup({
       Object.assign(seen, { user: userId, body, route: 'go-to-map' });
       if (goToMap instanceof Error) throw goToMap;
       return goToMap;
+    },
+    async transfer(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'transfer' });
+      if (transfer instanceof Error) throw transfer;
+      return transfer;
     },
     async activate(userId, body) {
       Object.assign(seen, { user: userId, body, route: 'activate' });
@@ -313,6 +321,35 @@ describe('a move or door request', () => {
     expect(await response.json()).toStrictEqual({ error });
   });
 
+  test('a transfer answers what it moved, without its ok', async () => {
+    const { call, seen } = setup();
+    const response = await call('transfer');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({
+      fromBoardId: 'b1',
+      moved: 3,
+      elsewhere: 0,
+      version: 8,
+    });
+    expect(seen.route).toBe('transfer');
+  });
+
+  test.each([
+    ['invalid_request', 400],
+    ['board_not_found', 404],
+    ['token_not_found', 404],
+    ['stale_version', 409],
+    ['no_party', 409],
+    ['no_room', 409],
+    ['board_full', 409],
+    ['character_on_board', 409],
+    ['unavailable', 500],
+  ] as const)('a refused transfer %s is a %i with only its code', async (error, status) => {
+    const response = await setup({ transfer: { ok: false, error } }).call('transfer');
+    expect(response.status).toBe(status);
+    expect(await response.json()).toStrictEqual({ error });
+  });
+
   test.each([
     ['invalid_request', 400],
     ['board_not_found', 404],
@@ -333,6 +370,7 @@ describe('a move or door request', () => {
     ['placeMany', 'place-many'],
     ['activate', 'activate'],
     ['goToMap', 'go-to-map'],
+    ['transfer', 'transfer'],
     ['remove', 'remove'],
     ['patch', 'patch'],
     ['copy', 'copy'],
@@ -505,6 +543,7 @@ describe('a move or door request', () => {
       placeMany: async () => ({ ok: false, error: 'unavailable' }),
       activate: async () => ({ ok: false, error: 'unavailable' }),
       goToMap: async () => ({ ok: false, error: 'unavailable' }),
+      transfer: async () => ({ ok: false, error: 'unavailable' }),
       remove: async () => ({ ok: false, error: 'unavailable' }),
       patch: async () => ({ ok: false, error: 'unavailable' }),
       copy: async () => ({ ok: false, error: 'unavailable' }),

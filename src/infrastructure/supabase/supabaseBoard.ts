@@ -15,6 +15,7 @@ import {
   placeAnswerFromJson,
   placeManyAnswerFromJson,
   tokensAnswerFromJson,
+  transferredGroupFromJson,
   viewAnswerFromJson,
   wentToMapFromJson,
 } from '../../application/board/boardAnswers';
@@ -33,6 +34,7 @@ type BoardFunction =
   | 'board/place-many'
   | 'board/activate'
   | 'board/go-to-map'
+  | 'board/transfer'
   | 'board/remove'
   | 'board/patch'
   | 'board/copy'
@@ -41,7 +43,7 @@ type BoardFunction =
   | 'board/reveal';
 
 const LIST_COLUMNS =
-  'id, name, version, created_at, campaigns!boards_campaign_id_fkey(active_board_id)';
+  'id, name, version, created_at, source_map_id, campaigns!boards_campaign_id_fkey(active_board_id)';
 
 export type SupabaseBoardApi = {
   functions: {
@@ -66,6 +68,8 @@ const CODES = [
   'too_many_boards',
   'map_too_crowded',
   'board_full',
+  'no_party',
+  'no_room',
   'token_not_found',
   'not_your_token',
   'player_not_found',
@@ -191,6 +195,8 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
     activate: (boardId) => call('board/activate', { boardId }, activatedBoardFromJson),
     goToMap: (campaignId, mapId) =>
       call('board/go-to-map', { campaignId, mapId }, wentToMapFromJson),
+    transfer: (boardId, version, fromBoardId) =>
+      call('board/transfer', { boardId, version, fromBoardId }, transferredGroupFromJson),
     remove: ({ boardId, tokenId, version }) =>
       call('board/remove', { boardId, tokenId, version }, tokensAnswerFromJson),
     patch: ({ boardId, tokenId, version, hidden, side, label, ownerId }) =>

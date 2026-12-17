@@ -122,6 +122,23 @@ export function parseGoToMapBody(body: unknown): GoToMapBody | null {
   return { campaignId: body.campaignId.toLowerCase(), mapId: body.mapId.toLowerCase() };
 }
 
+export type TransferBody = { boardId: string; version: number; fromBoardId: string | null };
+
+/**
+ * Reads the body of a transfer, which names the board the group goes to and the version the caller saw of
+ * it, and may name the board the group is on, or returns null.
+ */
+export function parseTransferBody(body: unknown): TransferBody | null {
+  if (!isRecord(body) || !isUuid(body.boardId) || !isVersion(body.version)) return null;
+  const { fromBoardId } = body;
+  if (fromBoardId !== undefined && fromBoardId !== null && !isUuid(fromBoardId)) return null;
+  return {
+    boardId: body.boardId.toLowerCase(),
+    version: body.version,
+    fromBoardId: typeof fromBoardId === 'string' ? fromBoardId.toLowerCase() : null,
+  };
+}
+
 export type NewToken = {
   label: string;
   side: TokenSide;

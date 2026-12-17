@@ -1,7 +1,7 @@
+import type { PasteSpot } from '../../../domain/board/pastePlan';
 import type { BoardGateway } from '../BoardGateway';
 import { boardFailureMessage } from '../boardMessages';
 import type { Clipboard } from './clipboard';
-import type { PasteSpot } from './pastePlan';
 import { OUT_OF_DATE, type Outcome } from './tableActions';
 import { cutDoneMessage, cutFailedMessage, pastedMessage } from './tableMessages';
 

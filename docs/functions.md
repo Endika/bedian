@@ -220,7 +220,7 @@ Rolls, `table_narrations` and the companions' chronicle are read from their own 
 
 ## The `board` function
 
-`POST /functions/v1/board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/fog` and `board/activate`, with the person's JWT. The body is at
+`POST /functions/v1/board/move`, `board/door`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/fog`, `board/activate`, `board/go-to-map` and `board/transfer`, with the person's JWT. The body is at
 most 16 KiB. The server is the authority: it loads the whole map (`board_secrets`, real secret doors
 included) and the tokens, and takes nothing from the client but the cells it wants to walk.
 
@@ -336,6 +336,25 @@ campaign (a player and an outsider are told `404 board_not_found`), and only on 
 - `activate { boardId }`: only the `gm` (anyone else is told `404 board_not_found`). Makes it the board the
   group plays on and answers `{ boardId }`; it takes no version. While it is not the active one, `view-as`,
   `move` and `door` tell a player `404 board_not_found` for a board, as the database does for a read.
+- `transfer { boardId, version, fromBoardId? }`: only the `gm` (anyone else is told `404 board_not_found`). Takes the party to
+  the board named, which must be at `version` (`409 stale_version`), from `fromBoardId`, the board the group is
+  on, if it is another board of the same campaign that holds a real party token (an owner or a character);
+  otherwise from the board of the campaign that holds one and was touched last (the table has usually been
+  moved to the new board by `go-to-map` first, so the web names the board it was playing on before). `409
+  no_party` if no other board holds any. The party is
+  every token with side `party` that is no copy, and the copies of them. They are moved, not remade: the tokens
+  keep their ids, so size, owner, character, hidden flag, darkvision, light, cover and copies (`token_secrets`)
+  go with them, and the lights of the map that they carry move to the new map. They are placed around the
+  centre of the new map on the free cells nearest to where the formation puts them (`409 no_room` if there is
+  none; the ground is not judged, as in a paste). Nothing of the new board is taken off, the
+  ownerless party tokens a library map brought included (they cannot be told from others), and the party goes
+  around them; the board of origin is never one that holds only those. A light that moves is put on the cell
+  its carrier arrives at. A character that is already on the new board is `409 character_on_board`, and past 300 tokens it is
+  `409 board_full`. The write is `board_apply_transfer`: both boards are locked (lower id first), each version
+  is checked (`40001`) and moves once, the party's sight of both boards is recorded, all in one transaction.
+  Answers `{ fromBoardId, moved, elsewhere, version }`: `elsewhere` is how many other boards still hold some
+  of the party, and `version` that of the new board. A function that does not have the
+  route answers `404 not_found` and the web shows a generic message; a web that does not call it changes nothing.
 - `remove`: the light the token carried is taken out of the whole map in the same step, and so are its
   illusory copies if it has any.
 - **Fog brush.** `fog { boardId, version, cells, mode }`, only the `gm` (a player of the campaign is `403 forbidden`;

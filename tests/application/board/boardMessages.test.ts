@@ -11,6 +11,8 @@ const ERRORS: BoardError[] = [
   'too_many_boards',
   'map_too_crowded',
   'board_full',
+  'no_party',
+  'no_room',
   'token_not_found',
   'not_your_token',
   'player_not_found',

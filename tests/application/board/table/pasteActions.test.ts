@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import type { BoardFailure, BoardGateway } from '../../../../src/application/board/BoardGateway';
 import { boardFailureMessage } from '../../../../src/application/board/boardMessages';
 import { sendPaste } from '../../../../src/application/board/table/pasteActions';
-import type { PasteSpot } from '../../../../src/application/board/table/pastePlan';
+import type { PasteSpot } from '../../../../src/domain/board/pastePlan';
 
 const spot = (label: string, x: number, y: number, moved = false): PasteSpot => ({
   token: {

@@ -12,6 +12,7 @@ import {
   createServerBoardCreator,
   createServerBoardSources,
   createServerBoardStore,
+  createServerPartyLocator,
   createServerProfiles,
   createServerRoles,
   createServerSeatHolders,
@@ -44,6 +45,7 @@ import { createPlaceManyHandler } from '../_shared/src/server/board/placeManyHan
 import { createRemoveCopiesHandler } from '../_shared/src/server/board/removeCopiesHandler.ts';
 import { createRemoveHandler } from '../_shared/src/server/board/removeHandler.ts';
 import { createRevealHandler } from '../_shared/src/server/board/revealHandler.ts';
+import { createTransferHandler } from '../_shared/src/server/board/transferHandler.ts';
 import { createViewHandler } from '../_shared/src/server/board/viewHandler.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
 
@@ -120,6 +122,13 @@ Deno.serve(
       sources: createServerBoardSources(admin),
       make: createBoardMaker(boardMaking),
       activator: createServerBoardActivator(admin),
+    }),
+    transfer: createTransferHandler({
+      store,
+      roles,
+      parties: createServerPartyLocator(admin),
+      visionFor,
+      newId: () => crypto.randomUUID(),
     }),
     remove: createRemoveHandler({ store, roles, visionFor }),
     patch: createPatchHandler({ store, roles, visionFor }),

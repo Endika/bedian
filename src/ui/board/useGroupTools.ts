@@ -10,7 +10,6 @@ import {
   standingAfterCut,
   writeClipboard,
 } from '../../application/board/table/clipboard';
-import { formationOf } from '../../application/board/table/formation';
 import {
   addIds,
   cellRectBetween,
@@ -19,7 +18,6 @@ import {
 } from '../../application/board/table/groupSelection';
 import { movedBeyondSlop } from '../../application/board/table/hold';
 import { sendPaste } from '../../application/board/table/pasteActions';
-import { planPaste } from '../../application/board/table/pastePlan';
 import {
   type Pasting,
   type PastingAction,
@@ -42,7 +40,9 @@ import { tokenAt } from '../../application/board/table/tokenControl';
 import { GM_VIEWER } from '../../application/board/table/viewpoints';
 import { sessionStorageOrNull } from '../../application/shared/storage';
 import { MAX_PASTED_TOKENS } from '../../domain/board/BoardToken';
+import { formationOf } from '../../domain/board/formation';
 import { FOOTPRINT_OF } from '../../domain/board/GridMap';
+import { planPaste } from '../../domain/board/pastePlan';
 import { useServices } from '../services/ServicesProvider';
 import type { TableControl } from './useTableControl';
 

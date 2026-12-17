@@ -1,7 +1,7 @@
-import type { Cell } from '../../../domain/board/edges';
-import { refusalToPlace } from '../../../domain/board/footprint';
-import { FOOTPRINT_OF, type GridMap, type MapToken } from '../../../domain/board/GridMap';
+import type { Cell } from './edges';
+import { refusalToPlace } from './footprint';
 import type { Formation, FormationToken } from './formation';
+import { FOOTPRINT_OF, type GridMap, type MapToken } from './GridMap';
 
 type Occupant = Pick<MapToken, 'x' | 'y' | 'size'>;
 
