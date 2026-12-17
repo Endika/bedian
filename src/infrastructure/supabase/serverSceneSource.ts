@@ -318,11 +318,11 @@ export function createServerSceneSource(
   ambientScripts: readonly AmbientScript[],
 ): SceneSource {
   return {
-    async load({ campaignId, boardId, userId, input }) {
+    async load({ campaignId, boardId, userId, input, turns: given }) {
       const data = await readScene(api, profiles, campaignId, boardId);
       if (!data) return null;
       const { profile, table, dossier, scene, tokens, seated } = data;
-      const turns = turnsOf(authorOf(seated, userId), input);
+      const turns = given ?? turnsOf(authorOf(seated, userId), input);
       return {
         blocks: buildContext(
           {
@@ -357,7 +357,7 @@ export function createServerCompanionSceneSource(
   profiles: RuleProfiles,
 ): CompanionSceneSource {
   return {
-    async load({ campaignId, boardId, userId, companionId, input }) {
+    async load({ campaignId, boardId, userId, companionId, input, turns }) {
       const data = await readScene(api, profiles, campaignId, boardId);
       if (!data) return null;
       const self = data.seated.find(
@@ -378,7 +378,7 @@ export function createServerCompanionSceneSource(
             others: partyOf(seated.filter((member) => member !== self)),
             summaries: [],
             scene,
-            turns: turnsOf(authorOf(seated, userId), input),
+            turns: turns ?? turnsOf(authorOf(seated, userId), input),
           },
           SCENE_BUDGET,
         ),

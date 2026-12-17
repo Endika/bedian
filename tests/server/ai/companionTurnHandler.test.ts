@@ -8,9 +8,11 @@ import { createBedrockGameMaster } from '../../../src/infrastructure/ai/bedrockG
 import type { BudgetLimits } from '../../../src/server/ai/budget';
 import type { CompanionScene } from '../../../src/server/ai/companionPorts';
 import {
+  type CompanionTurnHandlerDeps,
   type CompanionTurnReply,
   createCompanionTurnHandler,
   DEFAULT_COMPANION_LIMITS,
+  playCompanionTurn,
 } from '../../../src/server/ai/companionTurnHandler';
 import type {
   ContextBlock,
@@ -114,7 +116,7 @@ function setup(options: Options = {}) {
           characterId: CHARACTER,
         }
       : options.scene;
-  const handler = createCompanionTurnHandler({
+  const deps: CompanionTurnHandlerDeps<(typeof COMPANION_TOOLS)[number]> = {
     gm: options.gm ?? {
       async takeTurn(request): Promise<GameMasterAnswer> {
         requests.push(request);
@@ -169,8 +171,9 @@ function setup(options: Options = {}) {
     }),
     movementFor: () => srdMovement,
     newId: () => 'e0000000-0000-4000-8000-000000000001',
-  });
-  return { handler, boards, rolls, requests, inserted, queries, loads, logs };
+  };
+  const handler = createCompanionTurnHandler(deps);
+  return { deps, handler, boards, rolls, requests, inserted, queries, loads, logs };
 }
 
 const body = (extra: object = {}) => ({
@@ -537,5 +540,65 @@ describe('when the model cannot answer', () => {
   test('in the first step the error is the error of the turn', async () => {
     const { handler } = setup({ steps: [{ error: 'timeout' }] });
     expect(await handler(GM, body())).toStrictEqual({ ok: false, error: 'timeout' });
+  });
+});
+
+describe('the companion turn without the check of the request', () => {
+  const scene: CompanionScene = {
+    blocks: [{ kind: 'scene', content: 'S', cacheable: false }],
+    tokenId: T1,
+    characterId: CHARACTER,
+  };
+  const context = (extra: object = {}) => ({
+    userId: 'someone-else',
+    campaignId: CAMPAIGN,
+    boardId: BOARD,
+    limits: { ...DEFAULT_COMPANION_LIMITS, estimateMicrousd: 100 },
+    ...extra,
+  });
+
+  test('plays as the person of the context, with the companion catalogue, without loading the scene', async () => {
+    const { deps, requests, queries, loads } = setup({
+      steps: [{ narration: speech(T1, 'Hi.') }],
+    });
+    const reply = await playCompanionTurn(deps, context(), scene);
+    expect(reply).toMatchObject({ ok: true, actor: 'ia', steps: 1, stop: 'done' });
+    expect(loads).toHaveLength(0);
+    expect(queries).toStrictEqual([{ userId: 'someone-else' }]);
+    expect(requests[0]?.role).toBe('companion');
+    expect(requests[0]?.context).toStrictEqual(scene.blocks);
+  });
+
+  test('speaks in its own voice when the model gives the character id', async () => {
+    const { deps } = setup({ steps: [{ narration: speech(CHARACTER, 'Not me.') }] });
+    const reply = ok(await playCompanionTurn(deps, context(), scene));
+    expect(reply.blocks).toStrictEqual([{ kind: 'speech', speakerId: T1, text: 'Not me.' }]);
+  });
+
+  test('refuses the calls that are not its own', async () => {
+    const { deps, boards } = setup({
+      gmEverywhere: true,
+      steps: [{ toolCalls: [move('m', T2, 2, 1)] }, { narration: speech(T1, 'Done.') }],
+    });
+    const reply = ok(await playCompanionTurn(deps, context(), scene));
+    expect(reply.tools[0]).toMatchObject({ id: 'm', ok: false });
+    expect(boards.moves).toHaveLength(0);
+  });
+
+  test('stays within the limits of the context, not those of the deps', async () => {
+    const { deps, requests } = setup({
+      limits: { maxSteps: 5 },
+      steps: (index) => ({
+        narration: speech(T1, `S${index}`),
+        toolCalls: [rollCall(`r${index}`)],
+      }),
+    });
+    const reply = await playCompanionTurn(
+      deps,
+      context({ limits: { ...deps.limits, maxSteps: 1 } }),
+      scene,
+    );
+    expect(reply).toMatchObject({ steps: 1, stop: 'max_steps' });
+    expect(requests).toHaveLength(1);
   });
 });

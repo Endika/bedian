@@ -125,10 +125,41 @@ function setup(world: Record<string, Reply> = worldWith(), hasRules = true) {
   } as unknown as ServerSceneApi;
   const profiles: RuleProfiles = { load: async () => (hasRules ? full : null) };
   const source = createServerCompanionSceneSource(api, profiles);
-  const load = (companionId = BRUNILDA, input: string | null = null) =>
-    source.load({ userId: GM, campaignId: CAMPAIGN, boardId: BOARD, companionId, input });
+  const load = (
+    companionId = BRUNILDA,
+    input: string | null = null,
+    turns?: { author: string; text: string }[],
+  ) =>
+    source.load({
+      userId: GM,
+      campaignId: CAMPAIGN,
+      boardId: BOARD,
+      companionId,
+      input,
+      ...(turns ? { turns } : {}),
+    });
   return { load, queries };
 }
+
+describe('the turns given by the caller to a companion', () => {
+  const textOf = (scene: Awaited<ReturnType<ReturnType<typeof setup>['load']>>, head: string) =>
+    scene?.blocks.find((b) => b.content.startsWith(head))?.content;
+
+  test('are the recent turns, instead of the ones the input makes', async () => {
+    const scene = await setup().load(BRUNILDA, 'Vamos.', [
+      { author: 'Aldara', text: 'Entro.' },
+      { author: 'Bran', text: 'Te sigo.' },
+    ]);
+    expect(textOf(scene, '# Recent turns')).toBe(
+      '# Recent turns, oldest first\n[Aldara] Entro.\n[Bran] Te sigo.',
+    );
+  });
+
+  test('may be none, and then the input is not shown either', async () => {
+    const scene = await setup().load(BRUNILDA, 'Vamos.', []);
+    expect(textOf(scene, '# Recent turns')).toBeUndefined();
+  });
+});
 
 describe('the scene of a companion', () => {
   test('asks for the AI seats of the campaign', async () => {

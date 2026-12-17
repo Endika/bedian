@@ -71,6 +71,31 @@ describe('a roll in the record', () => {
     });
   });
 
+  describe('with a fixed actor', () => {
+    const actor = { kind: 'ai_gm' } as const;
+
+    test('writes the roll and its reveal as that actor, not as the person', async () => {
+      const log = createFakeGameLog();
+      const events = createRollEvents(log.store, actor);
+      await events.rolled({ ...base, total: 9, success: null, visibility: 'public' });
+      await events.revealed({ ...base, total: 9, success: null }, 'gema');
+      expect(log.store.rows).toHaveLength(2);
+      expect(log.store.rows.map((row) => row.actor_kind)).toStrictEqual(['ai_gm', 'ai_gm']);
+      expect(log.store.rows.map((row) => row.actor_user_id)).toStrictEqual([null, null]);
+    });
+
+    test('still writes the same lines otherwise', async () => {
+      const log = createFakeGameLog();
+      await createRollEvents(log.store, actor).rolled(base);
+      expect(log.store.rows[0]).toMatchObject({
+        kind: 'roll',
+        visibility: 'all',
+        key: base.request_key,
+        body: { roll_id: base.id, sealed: true },
+      });
+    });
+  });
+
   test('writes no reveal for a roll that still has no result', async () => {
     const log = createFakeGameLog();
     await createRollEvents(log.store).revealed(base, 'gema');
