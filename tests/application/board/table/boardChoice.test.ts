@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { BoardSummary } from '../../../../src/application/board/BoardGateway';
 import {
+  boardToFollow,
   chooseBoard,
   readRememberedBoard,
   rememberBoard,
@@ -85,5 +86,35 @@ describe('choosing the board to open', () => {
     expect(chooseBoard([], null, true)).toBeNull();
     expect(chooseBoard([], 'a', true)).toBeNull();
     expect(chooseBoard([], 'a', false)).toBeNull();
+  });
+});
+
+describe('following the group to another board', () => {
+  const before = [board('a', true), board('b'), board('c')];
+  const after = [board('a'), board('b', true), board('c')];
+
+  test('the game master who was looking at the board the group left goes with it', () => {
+    expect(boardToFollow(before, after, 'a')).toBe('b');
+  });
+
+  test('so does one who remembered nothing, who was shown the active board', () => {
+    expect(boardToFollow(before, after, null)).toBe('b');
+    expect(boardToFollow(before, after, 'gone')).toBe('b');
+  });
+
+  test('one who was looking at another board stays there', () => {
+    expect(boardToFollow(before, after, 'c')).toBeNull();
+    expect(boardToFollow(before, after, 'b')).toBeNull();
+  });
+
+  test('nobody moves while the group stays where it was', () => {
+    expect(boardToFollow(before, before, 'a')).toBeNull();
+  });
+
+  test('nobody moves when the group had no board, or has none now, or no list was read before', () => {
+    const none = [board('a'), board('b')];
+    expect(boardToFollow(none, after, null)).toBeNull();
+    expect(boardToFollow(before, none, 'a')).toBeNull();
+    expect(boardToFollow([], after, null)).toBeNull();
   });
 });
