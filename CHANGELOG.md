@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.152.0](https://github.com/Endika/bedian/compare/v0.151.0...v0.152.0) (2026-12-17)
+
+
+### Features
+
+* **db:** let a chat message name the token that speaks ([b51d69e](https://github.com/Endika/bedian/commit/b51d69e18a9b592ed635b82673d36a6dfcbab8fb))
+* **web:** read the token a chat message names and speak with it ([15af2d1](https://github.com/Endika/bedian/commit/15af2d1afa70bb8e41cf71511d60545e2c04aeb2))
+
 ## [0.151.0](https://github.com/Endika/bedian/compare/v0.150.0...v0.151.0) (2026-12-17)
 
 
