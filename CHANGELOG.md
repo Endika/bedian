@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.150.0](https://github.com/Endika/bedian/compare/v0.149.0...v0.150.0) (2026-12-17)
+
+
+### Features
+
+* **db:** open the round when a person acts in character ([ab08f52](https://github.com/Endika/bedian/commit/ab08f522af50381c2d3883c7ccef893548018a88))
+* **table:** the round on every screen ([b98fb81](https://github.com/Endika/bedian/commit/b98fb81e5a151f6b4242533a8bf5419ace51c38b))
+
 ## [0.149.0](https://github.com/Endika/bedian/compare/v0.148.0...v0.149.0) (2026-12-17)
 
 
