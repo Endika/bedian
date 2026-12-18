@@ -32,6 +32,7 @@ const character = (id: string, ...levels: number[]): CharacterSummary => ({
   backgroundId: 'sage',
   grammaticalGender: 'neutral',
   updatedAt: '2026-12-14T10:00:00Z',
+  portraitAssetId: null,
 });
 
 const form = (over: Partial<DraftForm> = {}): DraftForm => ({

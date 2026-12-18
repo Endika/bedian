@@ -20,7 +20,7 @@ const THIRD = '33333333-3333-4333-8333-333333333333';
 const fighter = fighterCharacter({ id: ID });
 const { data } = toColumns(fighter);
 const TIME = '2026-12-12T10:00:00.123456+00:00';
-const COLUMNS = 'id, profile_id, schema_version, data, created_at, updated_at';
+const COLUMNS = 'id, profile_id, schema_version, data, created_at, updated_at, portrait_asset_id';
 const CREATED = '2026-12-12T09:00:00.123456+00:00';
 const row = (overrides = {}) => ({
   id: ID,
@@ -29,6 +29,7 @@ const row = (overrides = {}) => ({
   data,
   created_at: CREATED,
   updated_at: TIME,
+  portrait_asset_id: null,
   ...overrides,
 });
 const failed = (error: string) => ({ ok: false, error });
@@ -49,6 +50,7 @@ describe('list', () => {
             backgroundId: fighter.backgroundId,
             grammaticalGender: fighter.grammaticalGender,
             updatedAt: TIME,
+            portraitAssetId: null,
           },
         ],
         unreadableIds: [],
@@ -65,6 +67,18 @@ describe('list', () => {
         },
       },
     ]);
+  });
+
+  test('carries the stored portrait of each row, in the same read', async () => {
+    const api = createFakeCharactersApi({
+      rows: [row({ portrait_asset_id: OTHER }), row({ id: THIRD })],
+    });
+    const listing = await createSupabaseCharacters(api).list();
+    expect(listing.ok && listing.value.characters.map((c) => c.portraitAssetId)).toStrictEqual([
+      OTHER,
+      null,
+    ]);
+    expect(api.calls).toHaveLength(1);
   });
 
   test('names the rows it cannot read instead of dropping them', async () => {

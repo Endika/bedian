@@ -60,14 +60,14 @@ test('the characters api reads, writes and deletes through the rest endpoint', a
   const { characters } = createSupabaseApis(URL_BASE, 'anon-key');
   await characters
     .from('characters')
-    .select('id, profile_id, schema_version, data, created_at, updated_at')
+    .select('id, profile_id, schema_version, data, created_at, updated_at, portrait_asset_id')
     .eq('id', 'c1')
     .maybeSingle();
   await characters.from('characters').delete().eq('id', 'c1').select('id');
   expect(requests.map((r) => [r.method, r.url])).toStrictEqual([
     [
       'GET',
-      `${URL_BASE}/rest/v1/characters?select=id%2Cprofile_id%2Cschema_version%2Cdata%2Ccreated_at%2Cupdated_at&id=eq.c1`,
+      `${URL_BASE}/rest/v1/characters?select=id%2Cprofile_id%2Cschema_version%2Cdata%2Ccreated_at%2Cupdated_at%2Cportrait_asset_id&id=eq.c1`,
     ],
     ['DELETE', `${URL_BASE}/rest/v1/characters?id=eq.c1&select=id`],
   ]);

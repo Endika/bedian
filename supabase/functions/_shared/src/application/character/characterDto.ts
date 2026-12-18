@@ -205,7 +205,10 @@ export function fromRecord(record: CharacterRecord): StoredCharacter | null {
       };
 }
 
-export function summarize({ character, profileId, updatedAt }: StoredCharacter): CharacterSummary {
+export function summarize(
+  { character, profileId, updatedAt }: StoredCharacter,
+  portraitAssetId: string | null,
+): CharacterSummary {
   return {
     id: character.id,
     name: character.name,
@@ -215,5 +218,6 @@ export function summarize({ character, profileId, updatedAt }: StoredCharacter):
     backgroundId: character.backgroundId,
     grammaticalGender: character.grammaticalGender,
     updatedAt,
+    portraitAssetId,
   };
 }

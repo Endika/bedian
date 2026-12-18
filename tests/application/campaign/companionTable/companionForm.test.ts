@@ -31,6 +31,7 @@ const summary = (id: string, ...levels: number[]): CharacterSummary => ({
   backgroundId: 'soldier',
   grammaticalGender: 'neutral',
   updatedAt: '2026-01-01T00:00:00Z',
+  portraitAssetId: null,
 });
 
 describe('companionSeats and roomForCompanions', () => {

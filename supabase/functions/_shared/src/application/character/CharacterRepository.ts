@@ -23,6 +23,8 @@ export type CharacterSummary = {
   backgroundId: string;
   grammaticalGender: GrammaticalGender;
   updatedAt: string;
+  /** The stored file of its portrait, or null when it has none. */
+  portraitAssetId: string | null;
 };
 
 /** What the person owns. A record that cannot be read any more is listed by id, never dropped silently. */

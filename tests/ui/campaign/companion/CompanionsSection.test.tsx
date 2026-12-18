@@ -43,6 +43,7 @@ const summary = (id: string, level: number): CharacterSummary => ({
   backgroundId: 'soldier',
   grammaticalGender: 'neutral',
   updatedAt: '2026-01-01T00:00:00Z',
+  portraitAssetId: null,
 });
 
 type Options = {

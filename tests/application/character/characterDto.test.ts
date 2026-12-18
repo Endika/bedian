@@ -299,7 +299,7 @@ describe('sameJson', () => {
 describe('summarize', () => {
   test('keeps what the list shows and nothing else', () => {
     const stored = fromRecord(record(dataOf(rich)));
-    expect(summarize(stored as never)).toStrictEqual({
+    expect(summarize(stored as never, null)).toStrictEqual({
       id: ID,
       name: rich.name,
       profileId: 'srd-5.2',
@@ -311,6 +311,12 @@ describe('summarize', () => {
       backgroundId: rich.backgroundId,
       grammaticalGender: rich.grammaticalGender,
       updatedAt: '2026-12-12T10:00:00+00:00',
+      portraitAssetId: null,
     });
+  });
+
+  test('carries the portrait file it is given', () => {
+    const stored = fromRecord(record(dataOf(rich)));
+    expect(summarize(stored as never, 'asset-1').portraitAssetId).toBe('asset-1');
   });
 });

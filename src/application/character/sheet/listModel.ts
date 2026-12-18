@@ -8,6 +8,7 @@ export interface ListRow {
   readonly line: string;
   readonly level: number;
   readonly updated: string;
+  readonly portraitAssetId: string | null;
 }
 
 export interface ListModel {
@@ -38,6 +39,7 @@ export function listModel(listing: CharacterListing, profile: RuleProfile): List
         line,
         level,
         updated: formatUpdated(summary.updatedAt),
+        portraitAssetId: summary.portraitAssetId,
       };
     }),
     unreadable: listing.unreadableIds.map((id, index) => ({
