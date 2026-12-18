@@ -60,6 +60,13 @@ export type BoardToken = {
   hpState: HpState | null;
   /** The bars it carries besides its hit points. Players read only those that are shown to the table, and the owner of the token all of its own. */
   bars: TokenBars;
+  /** The colour of its border as `#rrggbb`, or null for the colour of its side. */
+  borderColor: string | null;
+  /**
+   * The stored file of the portrait its character wears, or null for none: the character holds it, the token only
+   * reads it. Players are told `null` of a disguised token, whose portrait would give it away.
+   */
+  portraitAssetId: string | null;
   /**
    * The token this one is an illusory copy of. Only the game master and the server know it: players
    * are told `null` of every token (`shownToPlayers`), so a copy reads like the real one.
@@ -96,12 +103,14 @@ const shownHitPoints = (token: BoardToken): Pick<BoardToken, 'hpCurrent' | 'hpMa
  * creature it is (a disguise would give it away), and the face of the cover where the token wears one.
  * Its hit points are numbers for the party and only a state for anyone else. Its bars are those shown to
  * the table, and all of them for `viewer`, the person who carries the token (null when it is not a person).
+ * A disguised token wears no portrait.
  */
 export const shownToPlayers = (token: BoardToken, viewer: string | null): BoardToken => ({
   ...token,
   ...shownFace(token),
   ...shownHitPoints(token),
   bars: shownBars(token.bars, viewer !== null && token.ownerId === viewer),
+  portraitAssetId: token.cover ? null : token.portraitAssetId,
   copyOf: null,
   cover: null,
   monsterId: null,
@@ -141,4 +150,6 @@ export const toMapToken = (token: BoardToken): MapToken => ({
   hidden: token.hidden,
   monsterId: null,
   ownerId: token.ownerId,
+  borderColor: token.borderColor,
+  portraitAssetId: token.portraitAssetId,
 });

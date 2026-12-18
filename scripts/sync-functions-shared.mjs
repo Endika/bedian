@@ -89,6 +89,7 @@ export const SHARED_SOURCES = [
   'src/domain/mechanics',
   'src/domain/rules',
   'src/domain/shared/Rng.ts',
+  'src/domain/shared/hexColor.ts',
   'src/domain/shared/lists.ts',
   'src/domain/shared/seededRng.ts',
   'src/domain/shared/trimSpaces.ts',

@@ -91,3 +91,26 @@ describe('the bars of a token', () => {
     expect(toTokenRow(boardToken()).bars).toStrictEqual([null, null, null]);
   });
 });
+
+describe('the border colour of a token', () => {
+  test('is read from its row', () => {
+    expect(toToken(row({ border_color: '#12ab9f' })).borderColor).toBe('#12ab9f');
+  });
+
+  test('is none in a row of a database that has no such column yet, or when the row has none', () => {
+    expect(toToken(row()).borderColor).toBeNull();
+    expect(toToken(row({ border_color: null })).borderColor).toBeNull();
+  });
+
+  test('is written to its row, and a token with none writes none', () => {
+    expect(toTokenRow(boardToken({ borderColor: '#12ab9f' })).border_color).toBe('#12ab9f');
+    expect(toTokenRow(boardToken()).border_color).toBeNull();
+  });
+
+  test('the portrait is the one of its character, so the row of a token does not keep it', () => {
+    expect(toToken(row()).portraitAssetId).toBeNull();
+    expect(toTokenRow(boardToken({ portraitAssetId: 'asset-1' }))).not.toHaveProperty(
+      'portrait_asset_id',
+    );
+  });
+});

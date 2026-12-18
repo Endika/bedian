@@ -36,6 +36,8 @@ export const boardToken = (overrides: Partial<BoardToken> = {}): BoardToken => (
   hpMax: null,
   hpState: null,
   bars: NO_BARS,
+  borderColor: null,
+  portraitAssetId: null,
   copyOf: null,
   cover: null,
   ...overrides,

@@ -26,6 +26,8 @@ export type TokenRow = {
   hp_max?: number | null;
   /** Absent in a row of a database that does not have the column yet. */
   bars?: TokenBars;
+  /** Absent in a row of a database that does not have the column yet. */
+  border_color?: string | null;
 };
 
 /** What `public.token_secrets` keeps of a token: only the server reads it, never the web. */
@@ -74,6 +76,8 @@ export const toToken = (row: StoredTokenRow): BoardToken => {
     hpMax: row.hp_max ?? null,
     hpState: null,
     bars: row.bars ?? NO_BARS,
+    borderColor: row.border_color ?? null,
+    portraitAssetId: null,
     copyOf: secret?.copy_of ?? null,
     cover: null,
   };
@@ -110,5 +114,6 @@ export const toTokenRow = (token: BoardToken): TokenWrite => ({
   hp_current: token.hpCurrent,
   hp_max: token.hpMax,
   bars: token.bars,
+  border_color: token.borderColor,
   copy_of: token.copyOf,
 });
