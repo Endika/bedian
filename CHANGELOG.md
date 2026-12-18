@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.170.0](https://github.com/Endika/bedian/compare/v0.169.0...v0.170.0) (2026-12-18)
+
+
+### Features
+
+* **rules:** the combat policy of the SRD ([c926ba4](https://github.com/Endika/bedian/commit/c926ba473f61b4e9a4513ae951ce1610c991d984))
+
 ## [0.169.0](https://github.com/Endika/bedian/compare/v0.168.0...v0.169.0) (2026-12-18)
 
 
