@@ -76,6 +76,7 @@ export function createMoveHandler({ store, roles, movementFor, visionFor }: Move
     end: Cell,
     cost: number,
     role: BoardRole,
+    userId: string,
   ): Promise<MoveReply> {
     const vision = visionFor(board.profileId) as VisionPolicy;
     const moved = board.tokens.map((other) =>
@@ -84,7 +85,7 @@ export function createMoveHandler({ store, roles, movementFor, visionFor }: Move
     const { tokens, sight } = observe(board.map, moved, vision);
     const saved = await store.moveToken(board.id, token.id, end, board.version, sight);
     if (!saved.ok) return { ok: false, error: WRITE_ERRORS[saved.error] };
-    return { ok: true, version: saved.version, cost, tokens: tokensFor(role, tokens) };
+    return { ok: true, version: saved.version, cost, tokens: tokensFor(role, tokens, userId) };
   }
 
   return async (userId: string, body: unknown): Promise<MoveReply> => {
@@ -119,7 +120,7 @@ export function createMoveHandler({ store, roles, movementFor, visionFor }: Move
       if (!openGroundOf(board.map)(token.size, end.x, end.y)) {
         return { ok: false, error: 'move_refused', reason: 'impassable_terrain', step: 0 };
       }
-      return save(board, token, end, 0, role);
+      return save(board, token, end, 0, role, userId);
     }
 
     const check = (tokens: readonly BoardToken[]) =>
@@ -136,13 +137,13 @@ export function createMoveHandler({ store, roles, movementFor, visionFor }: Move
           ),
         },
       );
-    const checked = check(tokensFor(role, board.tokens));
+    const checked = check(tokensFor(role, board.tokens, userId));
     if (!checked.ok) {
       const { reason, step } = checked.error;
       return { ok: false, error: 'move_refused', reason, step };
     }
     if (!check(board.tokens).ok) return { ok: false, error: 'move_blocked' };
 
-    return save(board, token, checked.end, checked.cost, role);
+    return save(board, token, checked.end, checked.cost, role, userId);
   };
 }

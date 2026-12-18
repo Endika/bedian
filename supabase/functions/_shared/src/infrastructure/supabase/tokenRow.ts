@@ -1,6 +1,7 @@
 // Generated from src/infrastructure/supabase/tokenRow.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type BoardToken, shownFace } from '../../domain/board/BoardToken.ts';
 import type { SizeCategory, TokenSide } from '../../domain/board/GridMap.ts';
+import { NO_BARS, type TokenBars } from '../../domain/board/tokenBars.ts';
 
 export type TokenRow = {
   id: string;
@@ -23,6 +24,8 @@ export type TokenRow = {
   /** Absent in a row of a database that does not have the columns yet. */
   hp_current?: number | null;
   hp_max?: number | null;
+  /** Absent in a row of a database that does not have the column yet. */
+  bars?: TokenBars;
 };
 
 /** What `public.token_secrets` keeps of a token: only the server reads it, never the web. */
@@ -70,6 +73,7 @@ export const toToken = (row: StoredTokenRow): BoardToken => {
     hpCurrent: row.hp_current ?? null,
     hpMax: row.hp_max ?? null,
     hpState: null,
+    bars: row.bars ?? NO_BARS,
     copyOf: secret?.copy_of ?? null,
     cover: null,
   };
@@ -105,5 +109,6 @@ export const toTokenRow = (token: BoardToken): TokenWrite => ({
   hidden: token.hidden,
   hp_current: token.hpCurrent,
   hp_max: token.hpMax,
+  bars: token.bars,
   copy_of: token.copyOf,
 });

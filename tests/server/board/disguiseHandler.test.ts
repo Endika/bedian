@@ -46,11 +46,11 @@ describe('disguising a token', () => {
   test('a player is shown the cover as the name and the side, and no sign that there is one', async () => {
     const { store, disguise } = setup();
     await disguise('gm');
-    const shown = tokensFor('player', store.board.tokens);
+    const shown = tokensFor('player', store.board.tokens, null);
     const seen = shown.find((token) => token.id === FOE);
     expect(seen).toMatchObject({ label: 'La posadera', side: 'neutral', cover: null });
     expect(JSON.stringify(shown)).not.toContain('Orco');
-    expect(tokensFor('gm', store.board.tokens).find((token) => token.id === FOE)?.label).toBe(
+    expect(tokensFor('gm', store.board.tokens, null).find((token) => token.id === FOE)?.label).toBe(
       'Orco',
     );
   });
@@ -215,7 +215,7 @@ describe('disguising a token', () => {
   test('a disguised foe that is hidden stays hidden from the players, cover or not', async () => {
     const { store, disguise } = setup();
     await disguise('gm', { tokenId: HIDDEN_FOE });
-    expect(tokensFor('player', store.board.tokens).map((token) => token.id)).not.toContain(
+    expect(tokensFor('player', store.board.tokens, null).map((token) => token.id)).not.toContain(
       HIDDEN_FOE,
     );
   });
@@ -227,9 +227,9 @@ describe('revealing a token', () => {
     await disguise('gm');
     expect(await reveal('gm')).toMatchObject({ ok: true, version: 9 });
     expect(tokenOf(FOE)).toMatchObject({ label: 'Orco', side: 'foe', cover: null });
-    expect(tokensFor('player', store.board.tokens).find((token) => token.id === FOE)?.label).toBe(
-      'Orco',
-    );
+    expect(
+      tokensFor('player', store.board.tokens, null).find((token) => token.id === FOE)?.label,
+    ).toBe('Orco');
   });
 
   test('the answer holds every token, and only the one revealed lost its cover', async () => {

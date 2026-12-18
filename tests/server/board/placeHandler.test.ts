@@ -68,6 +68,7 @@ describe('placing a token', () => {
       hpCurrent: null,
       hpMax: null,
       hpState: null,
+      bars: [null, null, null],
     });
   });
 
@@ -364,6 +365,7 @@ describe('placing a character of the cast', () => {
       hpCurrent: null,
       hpMax: null,
       hpState: null,
+      bars: [null, null, null],
     });
   });
 

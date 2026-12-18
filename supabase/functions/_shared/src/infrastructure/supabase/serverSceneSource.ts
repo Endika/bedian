@@ -411,7 +411,9 @@ export function createServerCompanionSceneSource(
       const { profile, table, seated } = data;
       const scene = {
         ...data.scene,
-        tokens: data.scene.tokens.filter(({ hidden }) => !hidden).map(shownToPlayers),
+        tokens: data.scene.tokens
+          .filter(({ hidden }) => !hidden)
+          .map((token) => shownToPlayers(token, null)),
       };
       return {
         tokenId: self.token.id,

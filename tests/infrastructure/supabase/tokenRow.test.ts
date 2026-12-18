@@ -74,3 +74,20 @@ describe('the hit points of a token', () => {
     expect(toTokenRow(boardToken())).toMatchObject({ hp_current: null, hp_max: null });
   });
 });
+
+describe('the bars of a token', () => {
+  const bars = [null, { name: 'Magia', current: 2, max: 3, extra: 1, shown: false }, null];
+
+  test('are read from its row', () => {
+    expect(toToken(row({ bars })).bars).toStrictEqual(bars);
+  });
+
+  test('are none in a row of a database that has no such column yet', () => {
+    expect(toToken(row()).bars).toStrictEqual([null, null, null]);
+  });
+
+  test('are written to its row', () => {
+    expect(toTokenRow(boardToken({ bars })).bars).toStrictEqual(bars);
+    expect(toTokenRow(boardToken()).bars).toStrictEqual([null, null, null]);
+  });
+});

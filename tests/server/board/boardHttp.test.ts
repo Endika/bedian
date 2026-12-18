@@ -240,6 +240,55 @@ describe('a move or door request', () => {
     });
   });
 
+  test.each([
+    'move',
+    'view-as',
+    'place',
+    'place-many',
+    'remove',
+    'patch',
+    'copy',
+    'disguise',
+    'reveal',
+  ] as const)('the tokens of the answer of %s carry no bars yet', async (route) => {
+    const token = boardToken({
+      bars: [{ name: 'Magia', current: 1, max: 2, extra: 0, shown: true }, null, null],
+    });
+    const tokens = [token];
+    const { call } = setup({
+      move: { ok: true, version: 2, cost: 5, tokens },
+      view: {
+        ok: true,
+        version: 4,
+        viewer: 'party',
+        map: {},
+        backgroundAssetId: null,
+        fog: '',
+        tokens,
+        viewers: [],
+      },
+      place: { ok: true, version: 9, tokenId: 't9', tokens },
+      placeMany: { ok: true, version: 9, tokenIds: ['t9'], tokens },
+      remove: { ok: true, version: 9, tokens },
+      patch: { ok: true, version: 9, tokens },
+      copy: { ok: true, version: 9, tokenIds: ['t9'], tokens },
+      disguise: { ok: true, version: 9, tokens },
+      reveal: { ok: true, version: 9, tokens },
+    });
+    const { tokens: answered } = (await (await call(route)).json()) as {
+      tokens: Record<string, unknown>[];
+    };
+    expect(answered).toHaveLength(1);
+    expect(answered[0]).not.toHaveProperty('bars');
+    expect(answered[0]).toMatchObject({ id: token.id, label: token.label, hpCurrent: null });
+  });
+
+  test('an answer with no tokens is left as it is', async () => {
+    const { call } = setup();
+    expect(await (await call('door')).json()).toMatchObject({ version: expect.any(Number) });
+    expect(await (await call('go-to-map')).json()).toStrictEqual({ boardId: 'b2', created: true });
+  });
+
   test('to the door route goes to the door handler', async () => {
     const { call, seen } = setup();
     const response = await call('door');

@@ -143,21 +143,21 @@ describe('tokensFor', () => {
   ];
 
   test('the game master gets every token, in a copy', () => {
-    const all = tokensFor('gm', tokens);
+    const all = tokensFor('gm', tokens, null);
     expect(all).toEqual(tokens);
     expect(all).not.toBe(tokens);
   });
 
   test('a player gets the ones that are shown to players, in order', () => {
-    expect(tokensFor('player', tokens).map((token) => token.id)).toEqual(['party', 'seen']);
+    expect(tokensFor('player', tokens, null).map((token) => token.id)).toEqual(['party', 'seen']);
   });
 
   test('a player is not told which token is a copy, and the game master is', () => {
     const copy = boardToken({ id: 'copy', side: 'foe', visibleToParty: true, copyOf: 'seen' });
-    const shown = tokensFor('player', [...tokens, copy]);
+    const shown = tokensFor('player', [...tokens, copy], null);
     expect(shown.map((token) => token.copyOf)).toEqual([null, null, null]);
     expect(shown.find((token) => token.id === 'copy')).toEqual({ ...copy, copyOf: null });
-    expect(tokensFor('gm', [copy])[0]?.copyOf).toBe('seen');
+    expect(tokensFor('gm', [copy], null)[0]?.copyOf).toBe('seen');
   });
 
   test('a player gets the numbers of the party and only the state of a foe, and the game master gets the numbers of all', () => {
@@ -165,21 +165,43 @@ describe('tokensFor', () => {
       boardToken({ id: 'ally', side: 'party', hpCurrent: 4, hpMax: 9 }),
       boardToken({ id: 'orc', side: 'foe', visibleToParty: true, hpCurrent: 4, hpMax: 9 }),
     ];
-    expect(tokensFor('player', mixed)).toMatchObject([
+    expect(tokensFor('player', mixed, null)).toMatchObject([
       { id: 'ally', hpCurrent: 4, hpMax: 9, hpState: null },
       { id: 'orc', hpCurrent: null, hpMax: null, hpState: 'bloodied' },
     ]);
-    expect(tokensFor('gm', mixed)).toMatchObject([
+    expect(tokensFor('gm', mixed, null)).toMatchObject([
       { id: 'ally', hpCurrent: 4, hpMax: 9, hpState: null },
       { id: 'orc', hpCurrent: 4, hpMax: 9, hpState: null },
     ]);
   });
 
+  test('a player gets all the bars of the token they carry and only the shown bars of the others', () => {
+    const own = { name: 'Fuerza', current: 4, max: 10, extra: 0, shown: false };
+    const shown = { name: 'Magia', current: 1, max: 3, extra: 0, shown: true };
+    const hidden = { name: 'Furia', current: 2, max: 3, extra: 0, shown: false };
+    const party = [
+      boardToken({ id: 'a', ownerId: 'ana', bars: [own, shown, null] }),
+      boardToken({ id: 'b', ownerId: 'ben', bars: [hidden, shown, null] }),
+    ];
+    expect(tokensFor('player', party, 'ana').map((token) => token.bars)).toEqual([
+      [own, shown, null],
+      [null, shown, null],
+    ]);
+    expect(tokensFor('player', party, null).map((token) => token.bars)).toEqual([
+      [null, shown, null],
+      [null, shown, null],
+    ]);
+    expect(tokensFor('gm', party, null).map((token) => token.bars)).toEqual([
+      [own, shown, null],
+      [hidden, shown, null],
+    ]);
+  });
+
   test('a player gets them in order of id, whatever order they were placed in', () => {
     const placed = ['c', 'a', 'b'].map((id) => boardToken({ id, side: 'party' }));
-    expect(tokensFor('player', placed).map((token) => token.id)).toEqual(['a', 'b', 'c']);
+    expect(tokensFor('player', placed, null).map((token) => token.id)).toEqual(['a', 'b', 'c']);
     expect(placed.map((token) => token.id)).toEqual(['c', 'a', 'b']);
-    expect(tokensFor('gm', placed).map((token) => token.id)).toEqual(['c', 'a', 'b']);
+    expect(tokensFor('gm', placed, null).map((token) => token.id)).toEqual(['c', 'a', 'b']);
   });
 
   test('tokens with the same id keep the order they came in', () => {
@@ -187,11 +209,14 @@ describe('tokensFor', () => {
       boardToken({ id: 'a', label: 'first', side: 'party' }),
       boardToken({ id: 'a', label: 'second', side: 'party' }),
     ];
-    expect(tokensFor('player', twins).map((token) => token.label)).toEqual(['first', 'second']);
+    expect(tokensFor('player', twins, null).map((token) => token.label)).toEqual([
+      'first',
+      'second',
+    ]);
   });
 
   test('a player gets none when none is shown', () => {
-    expect(tokensFor('player', [boardToken({ side: 'foe' })])).toEqual([]);
+    expect(tokensFor('player', [boardToken({ side: 'foe' })], null)).toEqual([]);
   });
 });
 

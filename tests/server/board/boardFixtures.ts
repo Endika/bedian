@@ -1,5 +1,6 @@
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import type { GridMap } from '../../../src/domain/board/GridMap';
+import { NO_BARS } from '../../../src/domain/board/tokenBars';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import type { LoadedBoard } from '../../../src/server/board/ports';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
@@ -34,6 +35,7 @@ export const boardToken = (overrides: Partial<BoardToken> = {}): BoardToken => (
   hpCurrent: null,
   hpMax: null,
   hpState: null,
+  bars: NO_BARS,
   copyOf: null,
   cover: null,
   ...overrides,

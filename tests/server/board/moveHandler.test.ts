@@ -57,6 +57,33 @@ describe('a good move', () => {
     ]);
   });
 
+  test('tells a player all the bars of their own token and the shown ones of the others', async () => {
+    const own = { name: 'Fuerza', current: 4, max: 10, extra: 0, shown: false };
+    const shown = { name: 'Magia', current: 1, max: 3, extra: 0, shown: true };
+    const store = table();
+    store.board.tokens[0] = boardToken({
+      id: T1,
+      ownerId: 'u1',
+      x: 1,
+      y: 1,
+      bars: [own, shown, null],
+    });
+    store.board.tokens[1] = boardToken({
+      id: T2,
+      ownerId: 'u2',
+      x: 6,
+      y: 6,
+      bars: [own, shown, null],
+    });
+    const { move } = setup(store);
+    const reply = await move('u1', T1, [[2, 1]]);
+    expect(reply.ok && reply.tokens.map((t) => [t.id, t.bars])).toStrictEqual([
+      [T1, [own, shown, null]],
+      [T2, [null, shown, null]],
+      [FOE, [null, null, null]],
+    ]);
+  });
+
   test('tells the game master of all of them', async () => {
     const { move } = setup();
     const reply = await move('gm', T1, [[2, 1]]);

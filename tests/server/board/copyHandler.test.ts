@@ -59,11 +59,11 @@ describe('making copies of a token', () => {
     const { store, copy } = setup();
     await copy('gm', FOE, 2);
     const { tokens } = observe(store.board.map, store.board.tokens, srdVision);
-    const shown = tokensFor('player', tokens);
+    const shown = tokensFor('player', tokens, null);
     expect(shown.filter((token) => token.label === 'Orco')).toHaveLength(3);
     expect(shown.every((token) => token.copyOf === null)).toBe(true);
     expect(JSON.stringify(shown)).not.toContain('copyOf":"');
-    expect(tokensFor('gm', tokens).filter((token) => token.copyOf === FOE)).toHaveLength(2);
+    expect(tokensFor('gm', tokens, null).filter((token) => token.copyOf === FOE)).toHaveLength(2);
   });
 
   test('the copies of a token of the party look at nothing: the fog is cleared from the token alone', async () => {

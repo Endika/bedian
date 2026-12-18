@@ -540,3 +540,34 @@ describe('a token with hit points', () => {
     ).toBe(hpState);
   });
 });
+
+describe('a token with bars', () => {
+  const bars = [{ name: 'Magia', current: 2, max: 3, extra: 1, shown: true }, null, null];
+
+  test('is read with its bars', () => {
+    const caster = boardToken({ bars });
+    expect(tokensAnswerFromJson({ version: 3, tokens: [caster] })?.tokens).toStrictEqual([caster]);
+  });
+
+  test('is read from a function that does not know bars yet, as none', () => {
+    const { bars: _bars, ...old } = boardToken();
+    expect(tokensAnswerFromJson({ version: 3, tokens: [old] })?.tokens).toStrictEqual([
+      boardToken(),
+    ]);
+  });
+
+  test.each([
+    ['that are not a list', {}],
+    ['that are null', null],
+    ['of two places', [null, null]],
+    ['with a bar that is not one', [{ name: 'Magia' }, null, null]],
+    [
+      'with a bar of a maximum of 0',
+      [{ name: 'Magia', current: 0, max: 0, extra: 0, shown: true }, null, null],
+    ],
+  ])('is refused with bars %s', (_, over) => {
+    expect(
+      tokensAnswerFromJson({ version: 3, tokens: [{ ...boardToken(), bars: over }] }),
+    ).toBeNull();
+  });
+});

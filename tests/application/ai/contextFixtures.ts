@@ -1,6 +1,7 @@
 import type { ContextBudget, ContextInput } from '../../../src/application/ai/buildContext';
 import type { RollMessage } from '../../../src/application/dice/RollMessage';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
+import { NO_BARS } from '../../../src/domain/board/tokenBars';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { makeCharacter, srdProfile } from '../../domain/character/characterFixtures';
@@ -38,6 +39,7 @@ export const token = (overrides: Partial<BoardToken>): BoardToken => ({
   hpCurrent: null,
   hpMax: null,
   hpState: null,
+  bars: NO_BARS,
   copyOf: null,
   cover: null,
   ...overrides,
