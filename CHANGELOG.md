@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.181.0](https://github.com/Endika/bedian/compare/v0.180.0...v0.181.0) (2026-12-18)
+
+
+### Features
+
+* **assets:** forget the images of deleted characters and campaigns ([18cab76](https://github.com/Endika/bedian/commit/18cab76df66a4b79454eb8e60d896af5c983c88b))
+
 ## [0.180.0](https://github.com/Endika/bedian/compare/v0.179.1...v0.180.0) (2026-12-18)
 
 
