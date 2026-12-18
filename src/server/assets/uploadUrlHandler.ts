@@ -1,5 +1,5 @@
 import { parseUploadBody } from './body';
-import { cleanStalePending } from './cleanup';
+import { cleanStalePending, forgetUnused } from './cleanup';
 import type { AssetStore, ObjectStorage, ServerClock } from './ports';
 import {
   CACHE_CONTROL,
@@ -46,6 +46,7 @@ export function createUploadUrlHandler(deps: UploadUrlDeps) {
     const { kind, type, bytes, width, height } = parsed.request;
 
     await cleanStalePending(deps, userId);
+    await forgetUnused(deps, userId);
     const usage = await store.usage(userId);
     if (usage.files >= MAX_FILES || usage.bytes + bytes > MAX_TOTAL_BYTES) {
       return { ok: false, error: 'quota_exceeded' };

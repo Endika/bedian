@@ -166,4 +166,20 @@ describe('the store of assets', () => {
       new Error('assets visibility lookup failed'),
     );
   });
+
+  test('unused calls the function of the database with the owner and the moment', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: [{ id: 'f1', key: 'k' }] } });
+    const before = new Date('2026-12-20T09:30:00.000Z');
+    expect(await createServerAssetStore(api).unused('ana', before)).toStrictEqual([
+      { id: 'f1', key: 'k' },
+    ]);
+    expect(calls).toStrictEqual([
+      ['rpc', 'assets_unused', { p_owner: 'ana', p_before: '2026-12-20T09:30:00.000Z' }],
+    ]);
+    expect(await createServerAssetStore(fakeApi().api).unused('ana', before)).toStrictEqual([]);
+    const failing = fakeApi({ rpc: { error: {} } });
+    await expect(createServerAssetStore(failing.api).unused('a', before)).rejects.toStrictEqual(
+      new Error('assets unused lookup failed'),
+    );
+  });
 });

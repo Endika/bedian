@@ -13,6 +13,8 @@ export const MAX_TOTAL_BYTES = 100_000_000;
 
 /** A file that never got confirmed is forgotten after this long. */
 export const PENDING_TTL_MS = 60 * 60 * 1000;
+/** A confirmed file that nothing uses is forgotten after this long: the editor uploads before it saves. */
+export const UNUSED_GRACE_MS = 24 * 60 * 60 * 1000;
 export const UPLOAD_TTL_SECONDS = 300;
 export const CACHE_CONTROL = 'private, max-age=3600';
 /** How much of a file the confirmation reads to check what it really is. */

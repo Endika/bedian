@@ -26,6 +26,10 @@ export type ServerAssetsApi = {
     delete(): { eq(column: 'id', value: string): Reply<null> };
   };
   rpc(
+    fn: 'assets_unused',
+    args: { p_owner: string; p_before: string },
+  ): Reply<{ id: string; key: string }[]>;
+  rpc(
     fn: 'assets_visible',
     args: { p_user: string; p_ids: string[] },
   ): Reply<{ id: string; key: string }[]>;
@@ -81,6 +85,15 @@ export function createServerAssetStore(api: ServerAssetsApi): AssetStore {
         .eq('status', 'pending')
         .lt('created_at', before.toISOString());
       check(error, 'cleanup lookup');
+      return data ?? [];
+    },
+
+    async unused(ownerId, before) {
+      const { data, error } = await api.rpc('assets_unused', {
+        p_owner: ownerId,
+        p_before: before.toISOString(),
+      });
+      check(error, 'unused lookup');
       return data ?? [];
     },
 
