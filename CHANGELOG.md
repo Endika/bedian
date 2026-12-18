@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.167.0](https://github.com/Endika/bedian/compare/v0.166.0...v0.167.0) (2026-12-18)
+
+
+### Features
+
+* **srd:** count every attack that a monster Multiattack names ([f5993b4](https://github.com/Endika/bedian/commit/f5993b4674599541ba45aad10fcc917c54115b10))
+* **srd:** read the attacks and saving throws of the monster stat blocks ([86feddd](https://github.com/Endika/bedian/commit/86fedddc6e1efde940a1c97c7eaae6ae73cf6303))
+
 ## [0.166.0](https://github.com/Endika/bedian/compare/v0.165.0...v0.166.0) (2026-12-18)
 
 
