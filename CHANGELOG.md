@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.165.0](https://github.com/Endika/bedian/compare/v0.164.0...v0.165.0) (2026-12-18)
+
+
+### Features
+
+* **table:** list the scenes with map previews to take the group to one ([6e926fd](https://github.com/Endika/bedian/commit/6e926fd1e2610c9ff070960c17ed553642165ad6))
+* **table:** play a game at its own table with a scene bar, and a quick game with a map to pick ([02ade25](https://github.com/Endika/bedian/commit/02ade25dc52255326659a364f05ded5ab98f1861))
+
+
+### Bug Fixes
+
+* **table:** take the scene previews from the map library thumbnail ([da3d1c5](https://github.com/Endika/bedian/commit/da3d1c51aa98d3d24b2934fefaa8d3e7e0f0ee37))
+
 ## [0.164.0](https://github.com/Endika/bedian/compare/v0.163.0...v0.164.0) (2026-12-18)
 
 
