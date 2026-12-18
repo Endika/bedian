@@ -226,6 +226,22 @@ describe('mapMonster', () => {
     expect(monster.attacksPerAction).toBe(2);
   });
 
+  it('counts the attacks of the Multiattack action, wherever it is among the actions', () => {
+    const monster = map(
+      {},
+      {
+        actions: [
+          { name: 'Corte', description: 'Un tajo que realiza tres ataques.' },
+          {
+            name: 'Ataque múltiple',
+            description: 'El goblin realiza dos ataques con su cimitarra.',
+          },
+        ],
+      },
+    );
+    expect(monster.attacksPerAction).toBe(2);
+  });
+
   it('maps the bonus actions and the reactions', () => {
     const monster = map(
       {},

@@ -122,10 +122,13 @@ export function attackFrom(description: string, glossary: Glossary): MonsterAtta
 /** The saving throw an entry asks for ("Tirada de salvación de Destreza: CD 13, …"); null if it asks for none. */
 export function saveFrom(description: string, glossary: Glossary): MonsterSave | null {
   const head = SAVE_HEAD.exec(description);
+  if (head === null) {
+    return null;
+  }
   const abilityId = Object.entries(glossary.abilities).find(
-    ([, { name }]) => name === head?.[1],
+    ([, { name }]) => name === head[1],
   )?.[0];
-  if (head === null || abilityId === undefined) {
+  if (abilityId === undefined) {
     return null;
   }
   const failure = FAILURE.exec(description);
