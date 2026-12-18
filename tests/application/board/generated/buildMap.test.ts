@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { LIGHT_PRESETS } from '../../../../src/application/board/editor/entities';
 import { buildMapFromPlan } from '../../../../src/application/board/generated/buildMap';
+import { mapFromJson, mapToJson } from '../../../../src/application/board/generated/mapJson';
 import { MAP_NAME_MAX_LENGTH } from '../../../../src/application/board/MapRepository';
 import { assertGridMap } from '../../../../src/domain/board/assertGridMap';
 import { type Cell, edgeBetween } from '../../../../src/domain/board/edges';
@@ -10,6 +11,7 @@ import {
   PLAN_LIMITS,
   type RoomPlan,
 } from '../../../../src/domain/board/plan/RoomPlan';
+import { propCells } from '../../../../src/domain/board/props';
 import { PLAN } from '../../../domain/board/plan/planFixtures';
 
 const counter = () => {
@@ -289,4 +291,53 @@ test('every kind of light a plan may ask for has a preset', () => {
 
 test('the longest name of a plan is the longest name of a map', () => {
   expect(PLAN_LIMITS.mapName).toBe(MAP_NAME_MAX_LENGTH);
+});
+
+describe('the furnishing of a plan', () => {
+  const furnished = (props: NonNullable<RoomPlan['props']>): RoomPlan => ({ ...PLAN, props });
+  const crypt = furnished([
+    { room: 'r3', prop: 'sarcophagus', count: 1, place: 'center' },
+    { room: 'r3', prop: 'column', count: 4, place: 'corner' },
+    { room: 'r1', prop: 'barrel', count: 2, place: 'wall' },
+  ]);
+
+  test('puts the props in the map, inside their rooms and clear of the doors', () => {
+    const map = buildMapFromPlan(crypt, counter());
+    expect(() => assertGridMap(map)).not.toThrow();
+    const props = map.props ?? [];
+    expect(props.filter((prop) => prop.propId === 'sarcophagus')).toHaveLength(1);
+    expect(props.filter((prop) => prop.propId === 'column')).toHaveLength(4);
+    const zone = (name: string) => map.zones.find((one) => one.name === name)?.cells ?? [];
+    const altar = new Set(zone('Sala del altar'));
+    for (const prop of props.filter((one) => one.propId !== 'barrel')) {
+      expect(altar.has(prop.y * map.width + prop.x)).toBe(true);
+    }
+  });
+
+  test('gives the same map for the same plan', () => {
+    expect(buildMapFromPlan(crypt, counter())).toStrictEqual(buildMapFromPlan(crypt, counter()));
+  });
+
+  test('leaves the map without the key when the plan has no props, or none fit', () => {
+    expect('props' in buildMapFromPlan(PLAN, counter())).toBe(false);
+    expect('props' in buildMapFromPlan(furnished([]), counter())).toBe(false);
+  });
+
+  test('survives the trip through the stored form', () => {
+    const map = buildMapFromPlan(crypt, counter());
+    const back = mapFromJson(mapToJson({ name: 'Cripta', map }));
+    expect(back?.map.props).toStrictEqual(map.props);
+  });
+
+  test('keeps the way between the doors of a room free of anything that blocks', () => {
+    const plan = furnished([{ room: 'r1', prop: 'column', count: 8, place: 'scatter' }]);
+    const map = buildMapFromPlan(plan, counter());
+    const doorway = edgeBetween(map.width, map.height, { x: 6, y: 2 }, { x: 7, y: 2 });
+    expect(doorway).not.toBeNull();
+    const covered = new Set(
+      (map.props ?? []).flatMap((prop) => propCells(prop).map(({ x, y }) => `${x},${y}`)),
+    );
+    expect(covered.has('6,2')).toBe(false);
+    expect(covered.has('7,2')).toBe(false);
+  });
 });

@@ -64,7 +64,11 @@ describe('the material of a room', () => {
 
 describe('a plan that is valid', () => {
   test('is read as it is, with the lights without a cell in the middle of their room', () => {
-    expect(parseRoomPlan(RAW_PLAN)).toStrictEqual({ ok: true, plan: PLAN });
+    expect(parseRoomPlan(RAW_PLAN)).toStrictEqual({
+      ok: true,
+      plan: PLAN,
+      warnings: [],
+    });
   });
 
   test('has the light dim, the doors closed and no lights or doors when it leaves them out', () => {
@@ -83,6 +87,7 @@ describe('a plan that is valid', () => {
         doors: [{ from: 'a', to: 'b', state: 'closed' }],
         lights: [],
       },
+      warnings: [],
     });
     expect(parseRoomPlan({ ...rest, rooms: [room('a', 0, 0)] })).toMatchObject({
       ok: true,
@@ -523,5 +528,110 @@ describe('the way through the doors', () => {
     expect(issuesOf(rawWith({ rooms, doors: [{ from: 'a', to: 'z' }], lights: [] }))).toHaveLength(
       1,
     );
+  });
+});
+
+describe('the furnishing of the rooms', () => {
+  const entry = { room: 'r3', prop: 'sarcophagus', count: 1, place: 'center' };
+  const parsed = (props: unknown) => parseRoomPlan(rawWith({ props }));
+  const read = (props: unknown) => {
+    const result = parsed(props);
+    if (!result.ok) throw new Error('the plan was refused');
+    return result;
+  };
+
+  test('is read as written, without the key when the plan has none', () => {
+    expect(read([entry]).plan.props).toStrictEqual([entry]);
+    expect(read([entry]).warnings).toStrictEqual([]);
+    expect('props' in read([]).plan).toBe(false);
+    expect('props' in read(undefined).plan).toBe(false);
+  });
+
+  test('puts the prop in the middle of the room when the model gives no place', () => {
+    const { place, ...bare } = entry;
+    expect(read([bare]).plan.props).toStrictEqual([entry]);
+  });
+
+  test.each(['center', 'wall', 'corner', 'row', 'scatter', 'door-side'])(
+    'accepts the place %s',
+    (place) => {
+      expect(read([{ ...entry, place }]).plan.props?.[0]?.place).toBe(place);
+    },
+  );
+
+  test('drops a prop that is not in the catalogue with a warning and keeps the plan', () => {
+    const result = read([{ ...entry, prop: 'dragon-egg' }, entry, { ...entry, prop: 7 }]);
+    expect(result.plan.props).toStrictEqual([entry]);
+    expect(result.warnings).toStrictEqual([
+      { path: 'props[0].prop', reason: 'unknown_prop', detail: 'dragon-egg' },
+      { path: 'props[2].prop', reason: 'unknown_prop', detail: '7' },
+    ]);
+  });
+
+  test('refuses a room that does not exist', () => {
+    expect(issuesOf(rawWith({ props: [{ ...entry, room: 'zz' }] }))).toStrictEqual([
+      { path: 'props[0]', reason: 'unknown_room', detail: 'zz' },
+    ]);
+  });
+
+  test.each([0, 9, 1.5, '2', null, undefined])('refuses the count %s', (count) => {
+    expect(issuesOf(rawWith({ props: [{ ...entry, count }] }))).toStrictEqual([
+      { path: 'props[0].count', reason: 'out_of_range', detail: '1 to 8' },
+    ]);
+  });
+
+  test('accepts the smallest and the largest count', () => {
+    expect(read([{ ...entry, count: 1 }]).plan.props?.[0]?.count).toBe(1);
+    expect(read([{ ...entry, count: 8 }]).plan.props?.[0]?.count).toBe(8);
+  });
+
+  test.each(['middle', 7, ''])('refuses the place %s', (place) => {
+    expect(issuesOf(rawWith({ props: [{ ...entry, place }] }))).toStrictEqual([
+      { path: 'props[0].place', reason: 'invalid_place' },
+    ]);
+  });
+
+  test('refuses a list that is not a list, too long, or has things that are not objects', () => {
+    expect(issuesOf(rawWith({ props: 'a table' }))).toStrictEqual([
+      { path: 'props', reason: 'expected_a_list', detail: '0 to 60 items' },
+    ]);
+    expect(issuesOf(rawWith({ props: Array(61).fill(entry) }))[0]).toMatchObject({
+      reason: 'expected_a_list',
+    });
+    expect(issuesOf(rawWith({ props: [3] }))).toStrictEqual([
+      { path: 'props[0]', reason: 'expected_an_object' },
+    ]);
+  });
+
+  test('allows eight entries for a room and refuses the ninth', () => {
+    const entries = (n: number) => Array.from({ length: n }, () => entry);
+    expect(read(entries(8)).plan.props).toHaveLength(8);
+    expect(issuesOf(rawWith({ props: entries(9) }))).toStrictEqual([
+      { path: 'props[8]', reason: 'too_many_props_in_a_room', detail: 'r3' },
+    ]);
+    expect(read([...entries(8), { ...entry, room: 'r1' }]).plan.props).toHaveLength(9);
+  });
+
+  test('reports every problem, together with those of the rest of the plan', () => {
+    const issues = issuesOf(
+      rawWith({ lights: [{ room: 'z', kind: 'torch' }], props: [{ ...entry, room: 'zz' }] }),
+    );
+    expect(issues.map((issue) => issue.path)).toStrictEqual(['lights[0]', 'props[0]']);
+  });
+
+  test('allows sixty entries in all and refuses sixty-one', () => {
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+    const plan = (count: number) =>
+      parseRoomPlan({
+        name: 'Fila',
+        rooms: ids.map((id, n) => room(id, n * 2, 0)),
+        doors: ids.slice(1).map((id, n) => ({ from: ids[n], to: id })),
+        props: Array.from({ length: count }, (_, n) => ({
+          ...entry,
+          room: ids[Math.floor(n / 8)],
+        })),
+      });
+    expect(plan(60).ok).toBe(true);
+    expect(plan(61).ok).toBe(false);
   });
 });

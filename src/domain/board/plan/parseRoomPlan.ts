@@ -1,5 +1,6 @@
 import { isCleanText } from '../cleanText';
 import { AMBIENT_LIGHTS, type AmbientLight, type DoorState, MAX_SIDE } from '../GridMap';
+import { propById } from '../propCatalog';
 import {
   LIGHT_KINDS,
   type LightKind,
@@ -8,13 +9,19 @@ import {
   type PlanDoor,
   type PlanIssue,
   type PlanLight,
+  type PlanProp,
   type PlanRoom,
+  PROP_PLACES,
+  type PropPlace,
   type RoomPlan,
 } from './RoomPlan';
 import { materialForRoomName, PLAN_MATERIALS, type PlanMaterial } from './roomMaterial';
 import { sharedWall } from './sharedWall';
 
-export type PlanResult = { ok: true; plan: RoomPlan } | { ok: false; issues: readonly PlanIssue[] };
+/** A plan that passed may still carry warnings: details of it that were dropped, which are not worth asking the model again for. */
+export type PlanResult =
+  | { ok: true; plan: RoomPlan; warnings: readonly PlanIssue[] }
+  | { ok: false; issues: readonly PlanIssue[] };
 
 const ID = /^[A-Za-z0-9_-]+$/;
 
@@ -205,6 +212,54 @@ function readLights(raw: unknown, rooms: readonly PlanRoom[], issues: PlanIssue[
   return lights;
 }
 
+/**
+ * The furnishing of the rooms. A prop that is not in the catalogue is a detail the model got wrong, as
+ * a material can be, so it is dropped with a warning and the plan stands; anything else wrong is an issue.
+ */
+function readProps(
+  raw: unknown,
+  rooms: readonly PlanRoom[],
+  issues: PlanIssue[],
+  warnings: PlanIssue[],
+): PlanProp[] {
+  const ids = new Set(rooms.map((room) => room.id));
+  const items = raw === undefined ? [] : records(raw, 'props', PLAN_LIMITS.props, issues);
+  const props: PlanProp[] = [];
+  const perRoom = new Map<string, number>();
+  items.forEach((item, index) => {
+    const path = `props[${index}]`;
+    const room = item.room as string;
+    const place = item.place ?? 'center';
+    if (!ids.has(room)) {
+      issues.push({ path, reason: 'unknown_room', detail: String(item.room) });
+      return;
+    }
+    if (!isInt(item.count, 1, PLAN_LIMITS.propCount)) {
+      issues.push({
+        path: `${path}.count`,
+        reason: 'out_of_range',
+        detail: `1 to ${PLAN_LIMITS.propCount}`,
+      });
+      return;
+    }
+    if (!PROP_PLACES.includes(place as PropPlace)) {
+      issues.push({ path: `${path}.place`, reason: 'invalid_place' });
+      return;
+    }
+    perRoom.set(room, (perRoom.get(room) ?? 0) + 1);
+    if ((perRoom.get(room) as number) > PLAN_LIMITS.propsPerRoom) {
+      issues.push({ path, reason: 'too_many_props_in_a_room', detail: room });
+      return;
+    }
+    if (typeof item.prop !== 'string' || propById(item.prop) === undefined) {
+      warnings.push({ path: `${path}.prop`, reason: 'unknown_prop', detail: String(item.prop) });
+      return;
+    }
+    props.push({ room, prop: item.prop, count: item.count, place: place as PropPlace });
+  });
+  return props;
+}
+
 /** The rooms that cannot be reached from the first one through the doors. */
 function unreachable(rooms: readonly PlanRoom[], doors: readonly PlanDoor[]): PlanRoom[] {
   const reached = new Set([(rooms[0] as PlanRoom).id]);
@@ -249,10 +304,20 @@ export function parseRoomPlan(raw: unknown): PlanResult {
       })),
     );
   }
+  const warnings: PlanIssue[] = [];
+  const props = readProps(raw.props, rooms, issues, warnings);
   return issues.length === 0
     ? {
         ok: true,
-        plan: { name: name as string, ambientLight: light as AmbientLight, rooms, doors, lights },
+        plan: {
+          name: name as string,
+          ambientLight: light as AmbientLight,
+          rooms,
+          doors,
+          lights,
+          ...(props.length > 0 ? { props } : {}),
+        },
+        warnings,
       }
     : { ok: false, issues };
 }

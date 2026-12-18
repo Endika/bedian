@@ -10,6 +10,7 @@ import {
   type Terrain,
   type Zone,
 } from '../../../domain/board/GridMap';
+import { furnishRooms, seedOf } from '../../../domain/board/plan/furnishRooms';
 import type { PlanLight, PlanRoom, RoomPlan } from '../../../domain/board/plan/RoomPlan';
 import { sharedWall } from '../../../domain/board/plan/sharedWall';
 import { blankMap } from '../editor/blankMap';
@@ -45,7 +46,7 @@ const lightOf = (
  * The map of a plan, worked out and not drawn: the plan is moved to leave a cell of margin, the
  * floor of every room is normal terrain, or the material of the room with the rule it brings, and the rest solid rock, every border between a room and
  * anything else is a wall, and each door takes the middle of the wall its two rooms share. A room
- * is a zone of its own with its name, and a light stands in its room. The map is checked with the
+ * is a zone of its own with its name, and a light stands in its room. The props of the plan are placed by `furnishRooms`, and a map with none has no `props` key. The map is checked with the
  * rules of every map, so what comes out is one the editor opens.
  */
 export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
@@ -84,6 +85,7 @@ export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
     const y = Math.floor(index / (width + 1));
     return border(ownerAt(x - 1, y), ownerAt(x, y));
   });
+  const doorCells: { x: number; y: number }[] = [];
   for (const { from, to, state } of plan.doors) {
     const walls = sharedWall(
       rooms.find((room) => room.id === from) as PlanRoom,
@@ -94,6 +96,7 @@ export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
       ReturnType<typeof edgeBetween>
     >;
     (axis === 'horizontal' ? horizontal : vertical)[index] = { kind: 'door', state };
+    doorCells.push(a, b);
   }
 
   const zones: Zone[] = rooms.map((room, index) => ({
@@ -104,8 +107,14 @@ export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
     skillId: null,
     cells: owner.flatMap((who, cell) => (who === index ? [cell] : [])),
   }));
+  const furnishing = furnishRooms(
+    { rooms, doorCells, props: plan.props ?? [] },
+    seedOf(plan.name),
+    newId,
+  );
   const map: GridMap = {
     ...blank,
+    ...(furnishing.props.length > 0 ? { props: furnishing.props } : {}),
     edges: { horizontal, vertical },
     terrain: owner.map((who): Terrain => {
       const material = materialAt(who);

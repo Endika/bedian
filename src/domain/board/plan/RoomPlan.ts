@@ -11,6 +11,11 @@ export const PLAN_LIMITS = {
   rooms: 12,
   doors: 24,
   lights: 16,
+  /** The entries of furnishing of one room, and of the whole plan. */
+  propsPerRoom: 8,
+  props: 60,
+  /** How many of one kind of prop an entry may ask for. */
+  propCount: 8,
   /** The side of a room, in cells. */
   roomSide: 30,
   /** The farthest a room may start from the corner of the plan, in cells. */
@@ -38,6 +43,13 @@ export type PlanDoor = { from: string; to: string; state: DoorState };
 /** A light in a room; `at` is a cell inside it, or null for its middle. */
 export type PlanLight = { room: string; kind: LightKind; at: { x: number; y: number } | null };
 
+/** What the model means by where in a room the props go; the program finds the cells. */
+export const PROP_PLACES = ['center', 'wall', 'corner', 'row', 'scatter', 'door-side'] as const;
+export type PropPlace = (typeof PROP_PLACES)[number];
+
+/** Furnishing of a room: `count` props of the catalogue id `prop`, laid out as `place` says. */
+export type PlanProp = { room: string; prop: string; count: number; place: PropPlace };
+
 /**
  * A place described as rooms, doors and lights, which is all a model is asked for: the walls, the
  * floor and the size of the map are worked out from it, never written by the model.
@@ -48,6 +60,8 @@ export type RoomPlan = {
   rooms: readonly PlanRoom[];
   doors: readonly PlanDoor[];
   lights: readonly PlanLight[];
+  /** What furnishes the rooms; a plan may leave it out. */
+  props?: readonly PlanProp[];
 };
 
 /** A thing wrong with a plan, said so that the model can fix it. */
