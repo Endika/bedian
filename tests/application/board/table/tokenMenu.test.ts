@@ -76,6 +76,12 @@ describe('the menu of a token', () => {
     expect(entries[4]?.label).toBe('Asignar quién la lleva');
   });
 
+  test('of a character that has hit points changes them but never takes them away', () => {
+    expect(ids(rootEntries(ally({ characterId: 'c1', hpCurrent: 5, hpMax: 9 }), []))).toStrictEqual(
+      ['sheet', 'hp-damage', 'hp-heal', 'hp-set', 'side', 'rename', 'owner', 'copies', 'remove'],
+    );
+  });
+
   test('goes to a step with the first four and takes the token away with the last', () => {
     const entries = rootEntries(ally(), []);
     expect(entries.map((entry) => entry.command)).toStrictEqual([

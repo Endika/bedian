@@ -20,7 +20,7 @@ export async function withStartingHp(
         return token;
       }
       const average = await bestiary.averageHitPoints(profileId, token.monsterId);
-      const hp = average === null ? null : startingHp(average);
+      const hp = startingHp(average);
       return hp ? { ...token, hpCurrent: hp.current, hpMax: hp.max } : token;
     }),
   );
