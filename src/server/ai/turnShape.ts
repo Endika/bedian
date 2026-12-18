@@ -5,6 +5,7 @@ const OVERLAP = 0.7;
 
 const wordsOf = (text: string): Set<string> =>
   new Set(
+    // Stryker disable next-line MethodExpression: equivalent, folding to upper case instead of lower tells the same words apart
     text
       .normalize('NFD')
       .replace(/\p{M}/gu, '')
