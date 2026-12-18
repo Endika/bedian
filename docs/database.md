@@ -172,7 +172,8 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   read that column. A reveal has no key; one `roll_revealed` per roll is kept by a unique index.
 - The kinds today are `message` (`{style: action|speech|ooc, text, token_id?}`; the optional `token_id` names the token that speaks, and `append_game_event` accepts it only for a `party` token of the campaign's boards that the person owns, or any party token for the gm: otherwise `42501`), `narration`, `roll`,
   `roll_revealed` and `speech` (`{token_id, name 1..80, text 1..400}`, the block of speech of the AI
-  game master, of a companion or of an approved proposal). `public.game_event_body_ok` checks the body of each kind in a table constraint; a new
+  game master, of a companion or of an approved proposal), and the three of a combat (see "The combat of a table").
+  `public.game_event_body_ok` checks the body of each kind in a table constraint; a new
   kind comes with its own migration.
 - Nobody writes from the browser: `authenticated` has `select` on the columns but `request_key`. The Edge Function calls
   `public.append_game_event` with the service role, which checks the actor and the addressee are members,
@@ -244,6 +245,63 @@ companion acts once in the order of its seat, and the table is back with the pla
   already holds, and nobody runs it by hand. Lines of the AI game master and of a companion never open one,
   whatever they say. A table that is not with the players takes the line as part of the round under way
   (see `turn_open`).
+
+## The combat of a table
+
+A table has at most one combat, from the moment the game master starts it until it ends; then it and its order
+are deleted. Nothing in it is read or written from the browser: `public.combats` and `public.combatants` have row level
+security with no policy and no grant for `anon` or `authenticated`, and the server (the service role) reaches them
+only through the functions below. They take the advisory lock of the record (`game_events:campaign:<id>`) and the row
+of `turn_states` first, as the functions of the turn do, then the combat. What a person sees of a combat
+comes later, through a function of its own. The rules (how far a turn lets a token go, what an attack does) are the
+server's: the database keeps the order and counts what is spent.
+
+- `combats`: one row for each campaign (unique index), on a `board_id` that must be the active board when it starts;
+  `round` (from 1), `turn_position` (the slot whose turn it is; a group of identical creatures shares a slot),
+  `turn_done` (the step of the AI for this turn is over and the turn only waits to be passed on), `version` (moves with
+  every update, and with the explicit bump the functions do after changing the order or what is spent), `started_by`
+  (null if the AI started it) and `created_at`. Each insert, update and delete is a notice (`table_notices`, kind
+  `combat`, trigger `table_notice_combat`). Deleting the combat, whatever does it (`combat_finish`, or its board or
+  campaign going), leaves `turn_states.combat_id` null and gives the table back to the players (trigger
+  `combats_released`), unless a step holds the lease: that step's own finish does it.
+- `combatants`: primary key `(combat_id, token_id)`, a token that leaves the board leaves the order. `position`,
+  `initiative`, `initiative_bonus` (to break ties), `surprised`, `controller` (`gm`, `player` or `companion`, with a
+  `seat_id` exactly when it is a companion; a seat that goes takes its combatant with it) and what it has spent of its
+  turn: `moved_feet`, `dashes`, `action_used`, `bonus_used`, `attacks_made`, `disengaged`, `dodging`, `reaction_used`.
+- `turn_states.combat_id` says which combat the table is in. A member may read it (it says nothing secret). In a combat the
+  three phases are reused: a slot of the game master is `gm` (`person` at a `humano` table, `ai` at the others), a companion's
+  is `companions` with `acting_seat_id`, a player's is `players`. Every turn is a new `round` of `turn_states`.
+- `combat_begin(campaign, board, combatants, events, started_by)` starts it. `combatants` is the order:
+  `[{token_id, position, initiative, initiative_bonus?, surprised?, controller, seat_id?}]`. Refused with `55000`
+  `combat_running` if there is one, and `22023` `not_active_board` if the board is not the active one. If no step holds
+  the lease the first turn begins at once (`combat_enter_turn`); if one does, it begins when that step is over.
+- `combat_join(combat, round, position, combatants, events)` replaces the order with the whole new one; the slot whose turn it
+  is keeps it wherever the new order puts it (or the next slot, if all of it is gone) and what the others spent is kept.
+- `combat_apply(combat, round, position, request_key, board, board_version, tokens, sheets, spent, events)` applies one
+  action in one transaction: `tokens` `[{id, hp_current?, conditions?, exhaustion?, death_successes?, death_failures?,
+  stable?}]`, `sheets` `[{character_id, current?, temporary?}]` (the hit points the sheet keeps, of characters on the board),
+  `spent` (adds `moved_feet`, `dashes` and `attacks_made`, sets to true the five booleans) and `events`. The key is the one
+  of the first event; asking again with it changes nothing and says `replayed`. It also says `turn_moved` (the turn is not the
+  one the caller saw) and `stale` (the board is not at `board_version`), applying nothing in either case. At least one
+  event is required, since it carries the key.
+- `combat_advance(combat, round, position, next_round, next_position, events)` passes the turn, only from the turn the caller saw
+  (`turn_moved` otherwise, so two calls in a row pass it once), to a later slot of this round or to any slot of the next one.
+  What the new slot spent is renewed, `turn_done` goes back to false and the table goes to whoever owns the slot.
+- `combat_finish(combat, events)` appends the last events and deletes the combat; it says whether there was one.
+- `board_apply_move` has an overload with `(combat, round, position, feet)` that, in the same transaction as the move, checks
+  the turn (`55000`, `the turn has moved`; `it is not the turn of that token`) and adds the feet to the combatant.
+- `board_activate` and `board_apply_transfer` take the lock of the record and refuse with `55000` `combat_running` while
+  a combat is on: a combat is the turn of the table, on its board.
+- While a combat is on, `turn_opens_round` and `turn_open` open an answer of the game master only for what the owner of a token of the
+  slot in turn says or does in character, and `claim_turn_step` hands out no step (the AI does not play a combat yet).
+- Events: the kinds `combat` (`{combat_id, step: start|round|turn|end, round, who?, group?, reason?: gm|no_foes, twin?}`),
+  `combat_roll` (`{roll_id, what: initiative|attack|save|death_save|check, who, spec, total, natural?, label?, target?,
+  against?, outcome?, range?, damage?: {roll_id, spec, total, damage_type_id}, surprised?, group?, twin?}`) and `combat_effect`
+  (`{what: damage|heal|down|dying|stable|dead|condition_on|condition_off|action, who, by?, amount?, damage_type_id?,
+  condition_id?, action_id?: dash|disengage|dodge, twin?}`). A token is `{token_id, name 1..80}`, or null when the table does not
+  know who it is. `twin` ties the two lines written when the game master and the group see different things. The helpers
+  of the combat (`combat_lock`, `combat_enter_turn`, `combat_set_combatants`, `combat_append_events`, `combat_turn_user_acts`) are not
+  executable by anyone.
 
 ## Boards
 
