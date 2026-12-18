@@ -7,11 +7,15 @@ import {
   speaksOf,
   type Turn,
 } from '../../application/ai/renderContext';
+import { decodeFog } from '../../application/board/fogCodec';
 import { migrateMapData } from '../../application/board/mapCodec';
 import { fromRecord } from '../../application/character/characterDto';
 import { rollMessageFromRow } from '../../application/dice/RollMessage';
 import type { AmbientScript } from '../../domain/ambient/AmbientScript';
 import { type BoardToken, mayBeVoiced, shownToPlayers } from '../../domain/board/BoardToken';
+import { isExplored } from '../../domain/board/fog/FogMemory';
+import type { GridMap, PlacedProp } from '../../domain/board/GridMap';
+import { isPropKnown, propsOf } from '../../domain/board/props';
 import type { Dossier } from '../../domain/campaign/dossier/Dossier';
 import { parseDossier } from '../../domain/campaign/dossier/parseDossier';
 import type { Character } from '../../domain/character/Character';
@@ -63,6 +67,16 @@ export type ServerSceneApi = {
         value: string,
       ): {
         eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<SceneBoardRow> };
+      };
+    };
+  };
+  from(table: 'fog'): {
+    select(columns: 'explored'): {
+      eq(
+        column: 'board_id',
+        value: string,
+      ): {
+        eq(column: 'group_key', value: 'party'): { maybeSingle(): Reply<{ explored: string }> };
       };
     };
   };
@@ -161,6 +175,31 @@ async function dossierOf(
   if (!data) return null;
   const parsed = parseDossier(data.data);
   return parsed.ok ? parsed.dossier : 'unreadable';
+}
+
+/**
+ * The props the party has seen or remembers, as the table shows them: all of them on a map with no
+ * fog, and on one with fog those over a cell the party has explored. A memory that cannot be read
+ * shows none, so nothing of a room that was never seen can reach the model.
+ */
+async function propsKnownToParty(
+  api: ServerSceneApi,
+  boardId: string,
+  map: Pick<GridMap, 'width' | 'height' | 'fog' | 'props'>,
+): Promise<readonly PlacedProp[]> {
+  const props = propsOf(map);
+  if (!map.fog || props.length === 0) return props;
+  const { data, error } = await api
+    .from('fog')
+    .select('explored')
+    .eq('board_id', boardId)
+    .eq('group_key', 'party')
+    .maybeSingle();
+  if (error) return failed();
+  const memory = data ? decodeFog(data.explored, map.width, map.height) : null;
+  return memory === null
+    ? []
+    : props.filter((prop) => isPropKnown(prop, map.width, (index) => isExplored(memory, index)));
 }
 
 type SceneData = {
@@ -280,6 +319,7 @@ async function readScene(
       mapHeight: map.height,
       cellFeet: map.cellFeet,
       tokens,
+      props: await propsKnownToParty(api, boardId, map),
       rolls,
       rollers: new Map(
         rolls.flatMap(({ actorId }) => {

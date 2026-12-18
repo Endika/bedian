@@ -268,3 +268,55 @@ describe('the cacheable prefix', () => {
     ]);
   });
 });
+
+describe('the objects of the scene', () => {
+  const furnished = (): ContextInput => {
+    const base = baseInput();
+    return {
+      ...base,
+      summaries: [],
+      scene: {
+        ...base.scene,
+        props: [{ id: 'p-1', propId: 'sarcophagus', x: 4, y: 3, rotation: 0 }],
+      },
+    };
+  };
+  const sceneOf = (blocks: ReturnType<typeof buildContext>) =>
+    blocks.find((b) => b.content.startsWith('# Current scene'))?.content;
+  const total = (input: ContextInput) =>
+    buildContext(input, { ...HUGE, turns: 0 }).reduce(
+      (sum, b) => sum + estimateTokens(b.content),
+      0,
+    );
+
+  test('are in the scene while the blocks that are always sent fit the context', () => {
+    const input = furnished();
+    expect(sceneOf(buildContext(input, { ...HUGE, total: total(input) }))).toContain(
+      'Objects in sight',
+    );
+  });
+
+  test('are the first thing left out when those blocks no longer fit, before any turn is dropped', () => {
+    const input = furnished();
+    const blocks = buildContext(input, { ...HUGE, total: total(input) - 1 });
+    expect(sceneOf(blocks)).not.toContain('Objects in sight');
+    expect(sceneOf(blocks)).toBe(
+      `${renderScene({ ...input.scene, props: [] }, full.monsters, 'm')}\n${renderCurrentPlace(input.dossier, input.scene.mapId)}`,
+    );
+  });
+
+  test('come with an instruction to use only the objects that are listed, for cover and to block the way', () => {
+    expect(GM_INSTRUCTIONS).toContain('Narrate only objects that are listed');
+    expect(GM_INSTRUCTIONS).toContain('a creature may take cover behind one that gives cover');
+    expect(GM_INSTRUCTIONS).toContain('nobody walks through one that blocks movement');
+    expect(GM_INSTRUCTIONS).toContain('Do not invent furniture the list does not have');
+  });
+
+  test('are kept when the room is enough for them and for the turns that fit', () => {
+    const input = furnished();
+    const blocks = buildContext(input, { ...HUGE, total: total(input) + 1 });
+    expect(sceneOf(blocks)).toBe(
+      `${renderScene(input.scene, full.monsters, 'm')}\n${renderCurrentPlace(input.dossier, input.scene.mapId)}`,
+    );
+  });
+});

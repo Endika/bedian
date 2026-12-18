@@ -2,9 +2,12 @@ import { describe, expect, test } from 'vitest';
 import { validateNarration } from '../../../src/application/ai/narration';
 import { renderDossier } from '../../../src/application/ai/renderContext';
 import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
+import { encodeFog } from '../../../src/application/board/fogCodec';
 import { packMap } from '../../../src/application/board/mapCodec';
 import { toColumns } from '../../../src/application/character/characterDto';
 import type { AmbientScript } from '../../../src/domain/ambient/AmbientScript';
+import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
+import type { PlacedProp } from '../../../src/domain/board/GridMap';
 import {
   createServerSceneSource,
   RECENT_ROLLS,
@@ -121,6 +124,7 @@ const rollRow = (id: string, over: Record<string, unknown> = {}) => ({
 type Reply = { data: unknown; error: { code?: string } | null };
 type World = {
   boards: Reply;
+  fog: Reply;
   campaign_dossiers: Reply;
   tokens: Reply;
   rolls: Reply;
@@ -134,6 +138,7 @@ const ok = (data: unknown): Reply => ({ data, error: null });
 function worldWith(over: Partial<World> = {}): World {
   return {
     boards: ok(boardRow()),
+    fog: ok(null),
     campaign_dossiers: ok(null),
     tokens: ok([tokenRow({})]),
     rolls: ok([]),
@@ -826,6 +831,90 @@ describe('the dossier of the campaign', () => {
   test('fails the turn when the database cannot be read', async () => {
     await expect(
       setup(worldWith({ campaign_dossiers: { data: null, error: { code: 'XX000' } } })).load(),
+    ).rejects.toThrow('scene lookup failed');
+  });
+});
+
+describe('the props of the scene', () => {
+  const SARCOPHAGUS: PlacedProp = {
+    id: 'p-sarcophagus',
+    propId: 'sarcophagus',
+    x: 1,
+    y: 1,
+    rotation: 0,
+  };
+  const TABLE: PlacedProp = { id: 'p-table', propId: 'table', x: 5, y: 3, rotation: 0 };
+  const furnished = (fog: boolean) =>
+    boardRow({
+      map_snapshot: JSON.parse(
+        JSON.stringify(packMap({ ...openMap(8, 5), fog, props: [SARCOPHAGUS, TABLE] })),
+      ),
+    });
+  const exploredAt = (...cells: number[]) => {
+    const memory = emptyFog(8, 5);
+    for (const index of cells)
+      memory.bits[index >> 3] = (memory.bits[index >> 3] as number) | (1 << (index & 7));
+    return ok({ explored: encodeFog(memory) });
+  };
+  const objects = async (world: World) =>
+    (sceneOf(await setup(world).load()) as string)
+      .split('\n')
+      .filter((line) => line.includes(' "S') || line.includes(' "M'));
+
+  test('lists those over a cell the party has explored, and not the others', async () => {
+    const lines = await objects(
+      worldWith({ boards: ok(furnished(true)), fog: exploredAt(1 * 8 + 1) }),
+    );
+    expect(lines).toStrictEqual([
+      '- p-sarcophagus "Sarcófago" at 1,1, 1x2, half cover (+2), blocks movement',
+    ]);
+  });
+
+  test('lists a prop of which the party has explored only one of its cells', async () => {
+    const lines = await objects(
+      worldWith({ boards: ok(furnished(true)), fog: exploredAt(2 * 8 + 1) }),
+    );
+    expect(lines).toHaveLength(1);
+  });
+
+  test('reads the memory of the party of the board, and only when there are props and fog', async () => {
+    const { load, queries } = setup(worldWith({ boards: ok(furnished(true)), fog: exploredAt(9) }));
+    await load();
+    expect(queries.filter(({ table }) => table === 'fog')).toStrictEqual([
+      {
+        table: 'fog',
+        steps: [
+          ['select', 'explored'],
+          ['eq', 'board_id', BOARD],
+          ['eq', 'group_key', 'party'],
+          ['maybeSingle'],
+        ],
+      },
+    ]);
+    const noFog = setup(worldWith({ boards: ok(furnished(false)) }));
+    await noFog.load();
+    expect(noFog.queries.some(({ table }) => table === 'fog')).toBe(false);
+  });
+
+  test('lists all of them on a map with no fog', async () => {
+    expect(await objects(worldWith({ boards: ok(furnished(false)) }))).toHaveLength(2);
+  });
+
+  test('lists none when the party has explored nothing, or the memory cannot be read', async () => {
+    for (const fog of [ok(null), ok({ explored: 'no es base64' }), exploredAt()]) {
+      expect(await objects(worldWith({ boards: ok(furnished(true)), fog }))).toStrictEqual([]);
+    }
+  });
+
+  test('says nothing of objects on a map that has none', async () => {
+    expect(sceneOf(await setup().load())).not.toContain('Objects in sight');
+  });
+
+  test('fails the turn when the memory cannot be read from the database', async () => {
+    await expect(
+      setup(
+        worldWith({ boards: ok(furnished(true)), fog: { data: null, error: { code: 'XX000' } } }),
+      ).load(),
     ).rejects.toThrow('scene lookup failed');
   });
 });

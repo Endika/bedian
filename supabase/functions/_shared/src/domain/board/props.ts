@@ -36,6 +36,16 @@ export function propCells(prop: Pick<PlacedProp, 'propId' | 'x' | 'y' | 'rotatio
   return cells;
 }
 
+/**
+ * Whether the party knows the prop: it has seen or remembers any cell it covers, as `known` tells by
+ * the index of the cell. Furniture does not move, so a room left behind keeps its look.
+ */
+export const isPropKnown = (
+  prop: Pick<PlacedProp, 'propId' | 'x' | 'y' | 'rotation'>,
+  width: number,
+  known: (index: number) => boolean,
+): boolean => propCells(prop).some(({ x, y }) => known(y * width + x));
+
 /** The rectangles of the props of the map that have the property. */
 export function propBoxesWhere(map: GridMap, property: 'blocksMove' | 'blocksSight'): Box[] {
   return propsOf(map).flatMap((prop) => {
