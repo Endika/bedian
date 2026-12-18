@@ -1,9 +1,15 @@
 import { describe, expect, test } from 'vitest';
-import { buildMapPrompt, MAP_INSTRUCTIONS } from '../../../src/application/ai/mapPrompt';
+import {
+  buildMapPrompt,
+  MAP_INSTRUCTIONS,
+  renderPropCatalog,
+} from '../../../src/application/ai/mapPrompt';
 import { renderTableSettings } from '../../../src/application/ai/renderContext';
+import { buildMapFromPlan } from '../../../src/application/board/generated/buildMap';
 import { parseRoomPlan } from '../../../src/domain/board/plan/parseRoomPlan';
-import { LIGHT_KINDS, PLAN_LIMITS } from '../../../src/domain/board/plan/RoomPlan';
+import { LIGHT_KINDS, PLAN_LIMITS, PROP_PLACES } from '../../../src/domain/board/plan/RoomPlan';
 import { PLAN_MATERIALS } from '../../../src/domain/board/plan/roomMaterial';
+import { PROP_CATALOG } from '../../../src/domain/board/propCatalog';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 
 describe('the instructions', () => {
@@ -38,6 +44,48 @@ describe('the instructions', () => {
   test('end with an example that is itself a plan the program accepts', () => {
     const example = JSON.parse(MAP_INSTRUCTIONS.split('\n').at(-1) as string);
     expect(parseRoomPlan(example).ok).toBe(true);
+  });
+});
+
+describe('the props', () => {
+  test('are one line each in the catalogue: id, size, whether it blocks, and its tags', () => {
+    expect(renderPropCatalog().split('; ')).toHaveLength(PROP_CATALOG.length);
+    expect(renderPropCatalog()).toContain('sarcophagus 1x2 blocks (crypt, temple, dungeon)');
+    expect(renderPropCatalog()).toContain('rug 2x3 (house');
+  });
+
+  test('can all be asked for: every id of the catalogue is in the instructions', () => {
+    for (const { id } of PROP_CATALOG) expect(MAP_INSTRUCTIONS).toContain(`${id} `);
+  });
+
+  test('are described with their limits and their places, and never with cells', () => {
+    expect(MAP_INSTRUCTIONS).toContain(`up to ${PLAN_LIMITS.propsPerRoom} kinds in a room`);
+    expect(MAP_INSTRUCTIONS).toContain(`${PLAN_LIMITS.props} in all`);
+    expect(MAP_INSTRUCTIONS).toContain(`from 1 to ${PLAN_LIMITS.propCount}`);
+    for (const place of PROP_PLACES) expect(MAP_INSTRUCTIONS).toContain(`"${place}"`);
+    expect(MAP_INSTRUCTIONS).toContain('You never write a cell for a prop');
+  });
+
+  test('come with the rules to furnish by what the place is and to leave narrow corridors bare', () => {
+    expect(MAP_INSTRUCTIONS).toContain('read in the request what is in it');
+    expect(MAP_INSTRUCTIONS).toContain(
+      '1 or 2 cells wide without furniture, except "cobweb" or "rubble"',
+    );
+  });
+
+  test('are furnished in the example, which the program draws with all of them in place', () => {
+    const example = parseRoomPlan(JSON.parse(MAP_INSTRUCTIONS.split('\n').at(-1) as string));
+    if (!example.ok) throw new Error('the example is not a plan');
+    const wanted = example.plan.props ?? [];
+    expect(wanted.length).toBeGreaterThan(0);
+    let next = 0;
+    const map = buildMapFromPlan(example.plan, () => `id-${++next}`);
+    for (const { prop, count } of wanted) {
+      expect(map.props?.filter((placed) => placed.propId === prop)).toHaveLength(
+        wanted.filter((entry) => entry.prop === prop).reduce((sum, entry) => sum + entry.count, 0),
+      );
+      expect(count).toBeGreaterThan(0);
+    }
   });
 });
 

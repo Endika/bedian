@@ -88,6 +88,44 @@ describe('a plan with materials', () => {
   });
 });
 
+describe('a plan with props', () => {
+  const furnished = (props: unknown) => rawWith({ props });
+
+  test('is drawn with the props, each in a room, and the ids made by the code', async () => {
+    const { run } = setup([
+      text(furnished([{ room: 'r3', prop: 'sarcophagus', count: 2, place: 'row' }])),
+    ]);
+    const result = await run();
+    expect(result.ok && result.map.map.props?.map((prop) => prop.propId)).toStrictEqual([
+      'sarcophagus',
+      'sarcophagus',
+    ]);
+  });
+
+  test('is not refused, nor asked again, because of a prop that is not in the catalogue', async () => {
+    const { model, run } = setup([
+      text(
+        furnished([
+          { room: 'r3', prop: 'spaceship', count: 1, place: 'center' },
+          { room: 'r3', prop: 'altar', count: 1, place: 'wall' },
+        ]),
+      ),
+    ]);
+    const result = await run();
+    expect(result.ok && result.map.map.props?.map((prop) => prop.propId)).toStrictEqual(['altar']);
+    expect(model.requests).toHaveLength(1);
+  });
+
+  test('is asked for again when a prop names a room that is not there', async () => {
+    const { model, run } = setup([
+      text(furnished([{ room: 'nowhere', prop: 'altar', count: 1, place: 'wall' }])),
+      text(RAW_PLAN),
+    ]);
+    expect((await run()).ok).toBe(true);
+    expect(model.requests).toHaveLength(2);
+  });
+});
+
 describe('a plan that is refused', () => {
   test('is asked for again once, with the prompt, what was wrong and the answer', async () => {
     const { model, run } = setup([text(OVERLAPPING), text(RAW_PLAN)]);
