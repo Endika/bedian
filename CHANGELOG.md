@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.183.1](https://github.com/Endika/bedian/compare/v0.183.0...v0.183.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **board:** a disguised token shows no conditions to players ([80f209c](https://github.com/Endika/bedian/commit/80f209c4c7baaa80ac8c3b006f6d8e1164e4f229))
+
 ## [0.183.0](https://github.com/Endika/bedian/compare/v0.182.0...v0.183.0) (2026-12-18)
 
 
