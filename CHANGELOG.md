@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.171.0](https://github.com/Endika/bedian/compare/v0.170.0...v0.171.0) (2026-12-18)
+
+
+### Features
+
+* **board:** let the game master put a token on any free ground ([d1f98f5](https://github.com/Endika/bedian/commit/d1f98f535321327f98aedfc5b06be763021c2f3a))
+
+
+### Bug Fixes
+
+* **board:** land the party on standable ground of one region on arrival ([a04cff7](https://github.com/Endika/bedian/commit/a04cff7e9ad91d9b95a01f3b1fd4b8aa051c6e3f))
+
 ## [0.170.0](https://github.com/Endika/bedian/compare/v0.169.0...v0.170.0) (2026-12-18)
 
 
