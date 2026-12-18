@@ -5257,7 +5257,7 @@
     ],
     "alignment": "caótico malvado",
     "armorClass": 19,
-    "attacksPerAction": 1,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
         "attack": null,
@@ -5664,7 +5664,7 @@
     ],
     "alignment": "legal malvado",
     "armorClass": 16,
-    "attacksPerAction": 2,
+    "attacksPerAction": 3,
     "bonusActions": [],
     "challenge": {
       "rating": 9,
@@ -6061,7 +6061,7 @@
     ],
     "alignment": "caótica malvada",
     "armorClass": 14,
-    "attacksPerAction": 1,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 6,
@@ -10721,7 +10721,7 @@
     ],
     "alignment": "caótico malvado",
     "armorClass": 16,
-    "attacksPerAction": 1,
+    "attacksPerAction": 6,
     "bonusActions": [
       {
         "attack": null,
@@ -10949,7 +10949,7 @@
     ],
     "alignment": "legal malvada",
     "armorClass": 15,
-    "attacksPerAction": 2,
+    "attacksPerAction": 3,
     "bonusActions": [
       {
         "attack": null,
@@ -11970,7 +11970,7 @@
     ],
     "alignment": "legal malvado",
     "armorClass": 21,
-    "attacksPerAction": 1,
+    "attacksPerAction": 4,
     "bonusActions": [],
     "challenge": {
       "rating": 20,
@@ -12376,7 +12376,7 @@
     ],
     "alignment": "sin alineamiento",
     "armorClass": 18,
-    "attacksPerAction": 1,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
         "attack": null,
@@ -14671,7 +14671,7 @@
     ],
     "alignment": "sin alineamiento",
     "armorClass": 25,
-    "attacksPerAction": 1,
+    "attacksPerAction": 4,
     "bonusActions": [
       {
         "attack": null,
@@ -15083,7 +15083,7 @@
     ],
     "alignment": "sin alineamiento",
     "armorClass": 13,
-    "attacksPerAction": 1,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 8,
@@ -15643,7 +15643,7 @@
     ],
     "alignment": "sin alineamiento",
     "armorClass": 14,
-    "attacksPerAction": 1,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 6,

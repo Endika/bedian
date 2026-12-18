@@ -1768,7 +1768,7 @@
     ],
     "alignment": "sin alineamiento",
     "armorClass": 11,
-    "attacksPerAction": 1,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 1,
@@ -3197,7 +3197,7 @@
     ],
     "alignment": "neutral malvada",
     "armorClass": 13,
-    "attacksPerAction": 1,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
         "attack": null,
@@ -5794,7 +5794,7 @@
     ],
     "alignment": "sin alineamiento",
     "armorClass": 14,
-    "attacksPerAction": 1,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 2,

@@ -889,7 +889,7 @@
     ],
     "alignment": "legal malvado",
     "armorClass": 13,
-    "attacksPerAction": 1,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -2575,7 +2575,7 @@
     ],
     "alignment": "caótico malvado",
     "armorClass": 12,
-    "attacksPerAction": 1,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 4,
@@ -3381,7 +3381,7 @@
     ],
     "alignment": "sin alineamiento",
     "armorClass": 14,
-    "attacksPerAction": 1,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -3537,7 +3537,7 @@
     ],
     "alignment": "sin alineamiento",
     "armorClass": 15,
-    "attacksPerAction": 2,
+    "attacksPerAction": 3,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -6890,7 +6890,7 @@
     ],
     "alignment": "neutral",
     "armorClass": 14,
-    "attacksPerAction": 1,
+    "attacksPerAction": 3,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -7498,7 +7498,7 @@
     ],
     "alignment": "neutral malvada",
     "armorClass": 20,
-    "attacksPerAction": 2,
+    "attacksPerAction": 4,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -8814,7 +8814,7 @@
     ],
     "alignment": "legal bueno",
     "armorClass": 12,
-    "attacksPerAction": 1,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
         "attack": null,
@@ -11023,7 +11023,7 @@
     ],
     "alignment": "neutral",
     "armorClass": 19,
-    "attacksPerAction": 1,
+    "attacksPerAction": 4,
     "bonusActions": [
       {
         "attack": null,

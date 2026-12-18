@@ -59,10 +59,55 @@ describe('the attacks and saving throws of the shipped monsters', () => {
     expect(saves.filter(({ halfOnSuccess }) => halfOnSuccess)).toHaveLength(68);
   });
 
-  it('counts the attacks of the Multiattack that the text counts: 153 monsters, none above 4', () => {
-    expect(monsters.filter(({ attacksPerAction }) => attacksPerAction > 1)).toHaveLength(153);
-    expect(Math.max(...monsters.map(({ attacksPerAction }) => attacksPerAction))).toBe(4);
-    expect(monsters.filter(({ attacksPerAction }) => attacksPerAction === 1)).toHaveLength(177);
+  it('gives every Multiattack its count: 171 name two or more attacks, 6 name only one', () => {
+    const multiattacks = monsters.flatMap((monster) => {
+      const action = monster.actions.find(({ name }) => name === 'Ataque múltiple');
+      return action === undefined ? [] : [{ monster, action }];
+    });
+    const count = (n: number) =>
+      multiattacks.filter(({ monster }) => monster.attacksPerAction === n).length;
+    expect(multiattacks).toHaveLength(177);
+    expect([1, 2, 3, 4, 5, 6].map(count)).toEqual([6, 108, 57, 5, 0, 1]);
+    expect(
+      monsters.filter(
+        ({ attacksPerAction, actions }) =>
+          attacksPerAction !== 1 && !actions.some(({ name }) => name === 'Ataque múltiple'),
+      ),
+    ).toEqual([]);
+  });
+
+  it('lists the Multiattacks that still count as one attack, with their text', () => {
+    expect(
+      monsters
+        .filter(
+          ({ attacksPerAction, actions }) =>
+            attacksPerAction === 1 && actions.some(({ name }) => name === 'Ataque múltiple'),
+        )
+        .sort((a, b) => a.id.localeCompare(b.id, 'en'))
+        .map(({ id, actions }) => [
+          id,
+          actions.find(({ name }) => name === 'Ataque múltiple')?.description,
+        ]),
+    ).toEqual([
+      ['behir', 'El behir realiza un ataque de mordisco y emplea su acción de constreñir.'],
+      [
+        'dryad',
+        'La dríade realiza un ataque con su latigazo de enredadera o su estallido de espinas y puede utilizar su lanzamiento de conjuros para lanzar hechizar monstruo.',
+      ],
+      [
+        'giant-constrictor-snake',
+        'La serpiente realiza un ataque de mordisco y emplea su acción de constreñir.',
+      ],
+      ['hydra', 'La hidra realiza un ataque de mordisco por cada cabeza que tenga.'],
+      [
+        'mummy-lord',
+        'La momia realiza un ataque con su puño putrefacto o de canalizar energía negativa y utiliza su mirada espantosa.',
+      ],
+      [
+        'succubus',
+        'El súcubo realiza un ataque con su toque infernal y emplea su beso debilitador o su acción de hechizar.',
+      ],
+    ]);
   });
 
   it('reads known stat blocks exactly', () => {
