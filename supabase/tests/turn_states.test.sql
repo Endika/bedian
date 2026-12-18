@@ -114,14 +114,14 @@ select is(
     where table_schema = 'public' and table_name = 'turn_states'),
   array['campaign_id', 'round', 'phase', 'gm_step', 'proposal_id', 'opened_by', 'opened_seq', 'answering_upto',
     'answered_seq', 'companion_after', 'acting_seat_id', 'attempts', 'retry_at', 'last_error', 'busy_until',
-    'lease_id', 'updated_at'],
+    'lease_id', 'updated_at', 'combat_id'],
   'a turn has the columns of the design');
 select ok((select relrowsecurity from pg_class where oid = 'public.turn_states'::regclass), 'it has row level security on');
 select is(
   (select array_agg(column_name::text order by column_name) from information_schema.column_privileges
     where table_schema = 'public' and table_name = 'turn_states' and grantee = 'authenticated' and privilege_type = 'SELECT'),
-  array['acting_seat_id', 'answered_seq', 'attempts', 'busy_until', 'campaign_id', 'companion_after', 'gm_step',
-    'last_error', 'opened_by', 'opened_seq', 'phase', 'retry_at', 'round', 'updated_at'],
+  array['acting_seat_id', 'answered_seq', 'attempts', 'busy_until', 'campaign_id', 'combat_id', 'companion_after',
+    'gm_step', 'last_error', 'opened_by', 'opened_seq', 'phase', 'retry_at', 'round', 'updated_at'],
   'a person reads all but the lease, the proposal and what the answer covers');
 select ok(not has_table_privilege('authenticated', 'public.turn_states', 'insert'), 'nobody inserts from the browser');
 select ok(not has_table_privilege('authenticated', 'public.turn_states', 'update'), 'nor updates');
