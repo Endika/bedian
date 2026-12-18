@@ -287,6 +287,19 @@ companion acts once in the order of its seat, and the table is back with the pla
   `src/domain/board/tokenBars.ts`). `board_create` and `board_apply_place_many` take them from the tokens they
   are given (none when left out); `board_apply_bars(p_board_id, p_version, p_token_id, p_bars)` (service role
   only) replaces them after the `board` function has checked that the caller is the game master or carries the token.
+- `tokens.border_color` is the colour of the border of a token, lowercase `#rrggbb` as a colour picker gives it, or
+  null for the colour of its side (`tokens_border_color_check`). Players hold no grant on the column; the `board`
+  function tells them. `board_create` and `board_apply_place_many` take it from the tokens they are given;
+  `board_apply_border(p_board_id, p_version, p_token_id, p_color)` (service role only) replaces it after the
+  `board` function has checked that the caller is the game master or carries the token.
+- `characters.portrait_asset_id` is the portrait of a character: one `assets` row of kind `portrait` (`on delete set
+  null`). The character is the only place it lives: a token reads it through `character_id`, and a token that is a
+  disguise is told to players without it. `set_character_portrait(p_character, p_asset)` (signed-in callers) gives
+  the portrait or, with null, takes it away; it is for the owner and for the `gm` of a table where the character
+  sits, and the file must be a ready `portrait` of the caller (`42501` and `22023` otherwise).
+  `character_portrait(p_character)` answers it to the same two people and null to anyone else. The grant of
+  `update` on `characters` does not include the column, and changing only the portrait leaves `updated_at` as it
+  was, so an open sheet is still saved. `runs_character_table` is the check both functions share, not callable.
 - `public.campaigns.bar_colors` are the colours of the three bars, as three lowercase hex colours (red, green and
   blue at first). Only a `gm` changes them, through `public.set_campaign_settings`, whose last argument leaves them
   as they are when omitted; `export_campaigns` carries them.
@@ -329,7 +342,9 @@ companion acts once in the order of its seat, and the table is back with the pla
   100 MB (error `54000`), the status starts `pending` and the date is the server's.
 - `public.assets_visible(user, ids)` (service role only) lists the ready files a person may see: their own,
   and the background of a board of a campaign they are in when whoever uploaded it is a game master of
-  that campaign, so naming someone else's file as a background shows nothing.
+  that campaign, so naming someone else's file as a background shows nothing. It also lists the portrait of a
+  character to its owner, to the `gm` of a table where it sits and to anyone in a campaign that has a token of
+  that character on a board.
 - `public.export_assets()` lists the caller's files without keys for the export of their data.
 - Rows are deleted with their owner's account; the objects in R2 are deleted first, by the `delete-account`
   route of the `assets` function.

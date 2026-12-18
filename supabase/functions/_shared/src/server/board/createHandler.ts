@@ -134,6 +134,8 @@ export function createBoardMaker({
       hpMax: null,
       hpState: null,
       bars: NO_BARS,
+      borderColor: null,
+      portraitAssetId: null,
       hidden: token.side === 'party' ? false : token.hidden,
     }));
     const { tokens, sight } = observe(whole, placed, vision);

@@ -60,6 +60,8 @@ export async function makeNewTokens(
       visibleToParty: false,
       hpState: null,
       bars: NO_BARS,
+      borderColor: null,
+      portraitAssetId: null,
     });
   }
   return { ok: true, tokens: await withStartingHp(made, board.profileId, bestiary) };

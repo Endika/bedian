@@ -178,6 +178,10 @@ export type MapToken = {
   /** The compendium monster it was made from, or null for a generic token. */
   monsterId: string | null;
   ownerId: string | null;
+  /** The colour of its border as `#rrggbb`, or none for the colour of its side. Only a token at a table has one. */
+  borderColor?: string | null;
+  /** The stored file of the portrait it wears in place of its initial. Only a token at a table has one. */
+  portraitAssetId?: string | null;
 };
 
 /** The picture under the grid, by the id of the stored file. */

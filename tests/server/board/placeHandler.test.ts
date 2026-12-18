@@ -69,6 +69,8 @@ describe('placing a token', () => {
       hpMax: null,
       hpState: null,
       bars: [null, null, null],
+      borderColor: null,
+      portraitAssetId: null,
     });
   });
 
@@ -366,6 +368,8 @@ describe('placing a character of the cast', () => {
       hpMax: null,
       hpState: null,
       bars: [null, null, null],
+      borderColor: null,
+      portraitAssetId: null,
     });
   });
 

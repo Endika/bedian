@@ -3,6 +3,7 @@ import { COVER_SIDES } from '../../domain/board/BoardToken';
 import { SIZE_CATEGORIES, TOKEN_SIDES } from '../../domain/board/GridMap';
 import { HP_STATES } from '../../domain/board/hitPoints';
 import { isTokenBars, NO_BARS, type TokenBars } from '../../domain/board/tokenBars';
+import { isHexColor } from '../../domain/shared/hexColor';
 import {
   boolean,
   integer,
@@ -41,6 +42,12 @@ const bars: Parser<TokenBars> = (value) => {
   return value;
 };
 
+/** The colour of a border: lowercase `#rrggbb`. */
+const hexColor: Parser<string> = (value) => {
+  if (!isHexColor(value)) throw new Mismatch();
+  return value;
+};
+
 /** Only ever read through `nullable`, or by something that reads it strictly after. */
 const plainObject: Parser<Record<string, unknown>> = (value) => {
   if (typeof value !== 'object' || Array.isArray(value)) throw new Mismatch();
@@ -68,15 +75,26 @@ const tokenShape = shape({
   hpMax: nullable(integer),
   hpState: nullable(literal(...HP_STATES)),
   bars,
+  borderColor: nullable(hexColor),
+  portraitAssetId: nullable(string),
   copyOf: nullable(string),
   cover: nullable(shape({ label: string, side: literal(...COVER_SIDES) })),
 });
 
-/** A function that does not know the creature or the hit points of a token yet leaves them out: they read as none. */
+/** A function that does not know the creature, the hit points, the bars, the border or the portrait of a token yet leaves them out: they read as none. */
 const token: Parser<BoardToken> = (value) =>
   tokenShape(
     isObject(value)
-      ? { monsterId: null, hpCurrent: null, hpMax: null, hpState: null, bars: NO_BARS, ...value }
+      ? {
+          monsterId: null,
+          hpCurrent: null,
+          hpMax: null,
+          hpState: null,
+          bars: NO_BARS,
+          borderColor: null,
+          portraitAssetId: null,
+          ...value,
+        }
       : value,
   );
 

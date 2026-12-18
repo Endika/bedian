@@ -72,6 +72,32 @@ describe('shownToPlayers', () => {
     });
   });
 
+  describe('portrait', () => {
+    test('is told as it is', () => {
+      expect(shownToPlayers(boardToken({ portraitAssetId: 'asset-1' }), null).portraitAssetId).toBe(
+        'asset-1',
+      );
+    });
+
+    test('is not told of a disguised token, whose portrait would give it away', () => {
+      const disguised = boardToken({
+        portraitAssetId: 'asset-1',
+        cover: { label: 'Mercader', side: 'neutral' },
+      });
+      expect(shownToPlayers(disguised, null).portraitAssetId).toBeNull();
+    });
+
+    test('is none for a token that has none', () => {
+      expect(shownToPlayers(boardToken(), null).portraitAssetId).toBeNull();
+    });
+  });
+
+  test('tells the border colour as it is', () => {
+    expect(shownToPlayers(boardToken({ borderColor: '#12ab9f' }), null).borderColor).toBe(
+      '#12ab9f',
+    );
+  });
+
   test('never tells what creature a token is: a disguise would give it away', () => {
     expect(shownToPlayers(boardToken({ monsterId: 'giant-spider' }), null).monsterId).toBeNull();
   });
@@ -193,7 +219,15 @@ describe('toMapToken', () => {
       hidden: true,
       monsterId: null,
       ownerId: null,
+      borderColor: null,
+      portraitAssetId: null,
     });
+  });
+
+  test('carries the border colour and the portrait it is drawn with', () => {
+    expect(
+      toMapToken(boardToken({ borderColor: '#12ab9f', portraitAssetId: 'asset-1' })),
+    ).toMatchObject({ borderColor: '#12ab9f', portraitAssetId: 'asset-1' });
   });
 
   test.each([

@@ -571,3 +571,34 @@ describe('a token with bars', () => {
     ).toBeNull();
   });
 });
+
+describe('a token with a border colour and a portrait', () => {
+  test('is read with both', () => {
+    const framed = boardToken({ borderColor: '#12ab9f', portraitAssetId: 'asset-1' });
+    expect(tokensAnswerFromJson({ version: 3, tokens: [framed] })?.tokens).toStrictEqual([framed]);
+  });
+
+  test('is read from a function that does not know them yet, as none', () => {
+    const { borderColor: _border, portraitAssetId: _portrait, ...old } = boardToken();
+    expect(tokensAnswerFromJson({ version: 3, tokens: [old] })?.tokens).toStrictEqual([
+      boardToken(),
+    ]);
+  });
+
+  test.each([
+    ['in capitals', '#ABCDEF'],
+    ['a name', 'red'],
+    ['short', '#abc'],
+    ['a number', 0x12ab9f],
+  ])('is refused with a border colour %s', (_, borderColor) => {
+    expect(
+      tokensAnswerFromJson({ version: 3, tokens: [{ ...boardToken(), borderColor }] }),
+    ).toBeNull();
+  });
+
+  test('is refused with a portrait that is no text', () => {
+    expect(
+      tokensAnswerFromJson({ version: 3, tokens: [{ ...boardToken(), portraitAssetId: 7 }] }),
+    ).toBeNull();
+  });
+});
