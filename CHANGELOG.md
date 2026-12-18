@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.174.0](https://github.com/Endika/bedian/compare/v0.173.0...v0.174.0) (2026-12-18)
+
+
+### Features
+
+* **board:** add bars to tokens, readers that accept them and a projection for players ([2d32ff2](https://github.com/Endika/bedian/commit/2d32ff2bce20d23874296fa52fccd915ed898e3e))
+
+
+### Bug Fixes
+
+* **table:** scene bar says where the group is, apart from the scene viewed ([e739e8d](https://github.com/Endika/bedian/commit/e739e8d5731489f4425301573d904c0fe2f2ab53))
+
 ## [0.173.0](https://github.com/Endika/bedian/compare/v0.172.0...v0.173.0) (2026-12-18)
 
 
