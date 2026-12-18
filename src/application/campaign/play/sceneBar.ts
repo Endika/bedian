@@ -56,8 +56,7 @@ function placesOf(
       (encounter) => encounter.placeId === place.id && encounter.foeList.length > 0,
     );
     const name = place.name || sceneLabel(number);
-    const mapId =
-      place.mapId !== null && owned.some((map) => map.id === place.mapId) ? place.mapId : null;
+    const mapId = owned.some((map) => map.id === place.mapId) ? place.mapId : null;
     return [{ id: place.id, name, mapId, encounters }];
   });
 }
