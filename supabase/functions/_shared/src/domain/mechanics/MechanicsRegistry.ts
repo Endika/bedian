@@ -1,12 +1,14 @@
 // Generated from src/domain/mechanics/MechanicsRegistry.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { RuleProfile } from '../rules/RuleProfile.ts';
 import type { AdvancementPolicy } from './AdvancementPolicy.ts';
+import type { CombatPolicy } from './CombatPolicy.ts';
 import type { DerivationPolicy } from './DerivationPolicy.ts';
 import { MechanicsError } from './MechanicsError.ts';
 import type { MovementPolicy } from './MovementPolicy.ts';
 import { SRD_MECHANICS_ID } from './mechanicsIds.ts';
 import type { SheetLayout } from './SheetLayout.ts';
 import { srdAdvancement } from './srd/srdAdvancement.ts';
+import { srdCombat } from './srd/srdCombat.ts';
 import { srdDerivation } from './srd/srdDerivation.ts';
 import { srdMovement } from './srd/srdMovement.ts';
 import { srdSheetLayout } from './srd/srdSheetLayout.ts';
@@ -20,6 +22,7 @@ export interface MechanicsPolicies {
   readonly sheet: SheetLayout;
   readonly movement: MovementPolicy;
   readonly vision: VisionPolicy;
+  readonly combat: CombatPolicy;
 }
 
 export class MechanicsRegistry {
@@ -44,6 +47,7 @@ export const srdMechanics: MechanicsPolicies = {
   sheet: srdSheetLayout,
   movement: srdMovement,
   vision: srdVision,
+  combat: srdCombat,
 };
 
 export const standardMechanics = new MechanicsRegistry(new Map([[SRD_MECHANICS_ID, srdMechanics]]));

@@ -10,6 +10,7 @@ import {
   standardMechanics,
 } from '../../../src/domain/mechanics/MechanicsRegistry';
 import { srdAdvancement } from '../../../src/domain/mechanics/srd/srdAdvancement';
+import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
 import { srdDerivation } from '../../../src/domain/mechanics/srd/srdDerivation';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdSheetLayout } from '../../../src/domain/mechanics/srd/srdSheetLayout';
@@ -26,6 +27,7 @@ describe('MechanicsRegistry', () => {
       sheet: srdSheetLayout,
       movement: srdMovement,
       vision: srdVision,
+      combat: srdCombat,
     };
     const registry = new MechanicsRegistry(new Map([['house', policies]]));
     expect(registry.forProfile({ mechanicsId: 'house' })).toBe(policies);
@@ -47,6 +49,7 @@ describe('MechanicsRegistry', () => {
     expect(srdMechanics.sheet).toBe(srdSheetLayout);
     expect(srdMechanics.movement).toBe(srdMovement);
     expect(srdMechanics.vision).toBe(srdVision);
+    expect(srdMechanics.combat).toBe(srdCombat);
   });
 });
 
