@@ -93,8 +93,8 @@ select is(
   public.approve_gm_proposal('d4000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
     '[{"kind":"narration","text":"Cae la noche."},{"kind":"speech","speakerId":"11111111-1111-4111-8111-111111111111","text":"Quién va."},{"kind":"speech","speakerId":"22222222-2222-4222-8222-222222222222","text":"Nadie."}]', true),
   true, 'a gm approves');
-select is((select count(*)::int from public.table_narrations where proposal_id = 'd4000000-0000-0000-0000-000000000001'), 1,
-  'the narration is still written for the screens that read it');
+select is((select count(*)::int from public.table_narrations where proposal_id = 'd4000000-0000-0000-0000-000000000001'), 0,
+  'the narration is no longer written to the table of narrations');
 select is(pg_temp.events('f4000000-0000-0000-0000-000000000001'), 3::bigint, 'one event for each block that stays');
 select is(pg_temp.events('f4000000-0000-0000-0000-000000000001', 'narration'), 1::bigint, 'one of them a narration');
 select is(pg_temp.events('f4000000-0000-0000-0000-000000000001', 'speech'), 2::bigint, 'and two speeches');
@@ -226,8 +226,8 @@ select is(public.approve_gm_proposal('d4000000-0000-0000-0000-00000000000a', 'aa
   '[{"kind":"narration","text":"Cae la noche."},{"kind":"speech","speakerId":"el herrero","text":"Quién va."}]', false),
   true, 'a speech that no token says is still approved');
 select is(pg_temp.events('f4000000-0000-0000-0000-000000000007'), 1::bigint, 'the record keeps the narration and not that speech');
-select is((select jsonb_array_length(blocks) from public.table_narrations where proposal_id = 'd4000000-0000-0000-0000-00000000000a'), 2,
-  'the narration of the table keeps both');
+select is((select count(*)::int from public.table_narrations where proposal_id = 'd4000000-0000-0000-0000-00000000000a'), 0,
+  'and neither is that one');
 
 select * from finish();
 rollback;

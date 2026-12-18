@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { narrationFromRow, proposalFromRow } from '../../../src/application/ai/proposals';
+import { proposalFromRow } from '../../../src/application/ai/proposals';
 
 const proposalRow = {
   id: 'p1',
@@ -19,16 +19,6 @@ const proposalRow = {
   status: 'pending',
   created_at: '2027-04-10T10:00:00+00:00',
   decided_at: null,
-};
-
-const narrationRow = {
-  id: 'n1',
-  campaign_id: 'c1',
-  proposal_id: null,
-  blocks: [{ kind: 'narration', text: 'Hola' }],
-  names: {},
-  edited: true,
-  created_at: '2027-04-10T10:00:00+00:00',
 };
 
 describe('proposalFromRow', () => {
@@ -61,28 +51,5 @@ describe('proposalFromRow', () => {
     for (const value of bad) expect(proposalFromRow(value)).toBeNull();
     const { names: _names, ...missing } = proposalRow;
     expect(proposalFromRow(missing)).toBeNull();
-  });
-});
-
-describe('narrationFromRow', () => {
-  test('reads a row of the table', () => {
-    expect(narrationFromRow(narrationRow)).toStrictEqual({
-      id: 'n1',
-      blocks: narrationRow.blocks,
-      names: {},
-      edited: true,
-      createdAt: '2027-04-10T10:00:00+00:00',
-    });
-  });
-
-  test('refuses what is not exactly a row', () => {
-    for (const value of [
-      { ...narrationRow, edited: 'yes' },
-      { ...narrationRow, extra: 1 },
-      { ...narrationRow, blocks: 'x' },
-      null,
-    ]) {
-      expect(narrationFromRow(value)).toBeNull();
-    }
   });
 });

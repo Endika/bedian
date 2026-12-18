@@ -1,23 +1,5 @@
-import type { PublishedNarration } from '../../ai/proposals';
 import type { GameEvent } from '../../gamelog/GameEvent';
 import type { Utterance } from './speechBubbles';
-
-/** The lines the game master has published for tokens to say, oldest first: each speech block, in order. The narrations come newest first. */
-export function narrationLines(narrations: readonly PublishedNarration[]): Utterance[] {
-  return [...narrations].reverse().flatMap(({ id, blocks }) =>
-    blocks.flatMap((block, index): Utterance[] =>
-      block.kind === 'speech'
-        ? [
-            {
-              key: `narration:${id}:${index}`,
-              speaker: { token: block.speakerId },
-              text: block.text,
-            },
-          ]
-        : [],
-    ),
-  );
-}
 
 /** What people say in character in the chat, which their character says aloud for all to see: the token a message names, else the first of theirs. */
 export function speechMessages(events: readonly GameEvent[]): Utterance[] {

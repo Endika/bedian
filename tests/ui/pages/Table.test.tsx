@@ -8,7 +8,6 @@ import { createFakeAccount } from '../../fakes/fakeAccount';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
-import { createFakeCopilot } from '../../fakes/fakeCopilot';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { createFakeGameLog } from '../../fakes/fakeGameLog';
 import { createFakeSeatStore } from '../../fakes/fakeSeats';
@@ -745,33 +744,6 @@ describe('the copilot at the table', () => {
     renderApp('/bedian/mesa', { auth, campaigns });
     await screen.findByRole('heading', { name: 'Propuestas del copiloto' });
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Chat', 'Copiloto']);
-  });
-
-  describe('the narrator thinking, in the chat', () => {
-    const BOARD = 'b0000000-0000-4000-8000-000000000001';
-    const THINKING = 'El máster está pensando…';
-
-    test('is told to the players, among the lines of the chat', async () => {
-      const { auth, campaignStore, campaigns: gmSide, id } = await copilotTable();
-      campaignStore.addPlayer(id, 'user-pau@example.com');
-      const campaigns: CampaignAccess = {
-        ...campaignStore.as('user-pau@example.com'),
-        ensureSandbox: gmSide.ensureSandbox,
-      };
-      const copilot = createFakeCopilot();
-      await copilot.ask({ campaignId: id, boardId: BOARD });
-      renderApp('/bedian/mesa', { auth, campaigns, copilot });
-      await waitFor(() => expect(document.querySelector('.chat-note')?.textContent).toBe(THINKING));
-    });
-
-    test('is not told to the gm, who is the one reading the proposal', async () => {
-      const { auth, campaigns, id } = await copilotTable();
-      const copilot = createFakeCopilot();
-      await copilot.ask({ campaignId: id, boardId: BOARD });
-      renderApp('/bedian/mesa', { auth, campaigns, copilot });
-      await waitFor(() => expect(copilot.calls).toContain('waiting'));
-      expect(document.querySelector('.chat-note')).toBeNull();
-    });
   });
 
   test('the gm of a table run by the AI does not', async () => {

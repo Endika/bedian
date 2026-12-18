@@ -167,8 +167,6 @@ export function createUnconfiguredCopilot(): CopilotGateway {
     pending: async () => UNAVAILABLE,
     approve: async () => NO_AI,
     discard: async () => NO_AI,
-    waiting: async () => UNAVAILABLE,
-    narrations: async () => UNAVAILABLE,
     exportMine: async () => UNAVAILABLE,
   };
 }

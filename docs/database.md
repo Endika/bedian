@@ -227,9 +227,9 @@ companion acts once in the order of its seat, and the table is back with the pla
   visibility `all`), one `narration` event (`{text}`) for each narration block that stays and one `speech`
   event (`{token_id, name, text}`) for each speech block, in the order of the blocks. The name is the one
   the proposal keeps for the token (`gm_proposals.names`), or `alguien`, cut to 80 characters; a paragraph
-  the gm removed is not among the blocks, so it is not recorded; a speech whose speaker is not a token id (a UUID) is kept in `table_narrations` but left out of the record. `table_narrations` is still written, in the
-  same transaction and so with the same `created_at`, which is how a screen that reads the record hides
-  what it already has.
+  the gm removed is not among the blocks, so it is not recorded; a speech whose speaker is not a token id (a UUID) is kept in the proposal but left out of the record. `table_narrations` is no longer written: the
+  record is the only place the narrations go, and the table and its export stay as the history of what was
+  published before.
 - The trigger `turn_open_on_action` (after insert on `game_events`) opens the round: for each line written by a
   `person` it asks `turn_opens_round` and, if the line starts a round, calls `turn_open` with the author and
   the `seq` of the line. It runs inside the transaction of `append_game_event`, under the lock that function

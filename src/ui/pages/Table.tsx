@@ -37,7 +37,6 @@ import { useSandbox } from '../campaign/useSandbox';
 import { ChatPanel } from '../chat/ChatPanel';
 import { useGameLog } from '../chat/useGameLog';
 import { CopilotPanel } from '../copilot/CopilotPanel';
-import { useNarrations } from '../copilot/useNarrations';
 import { DiceSettings } from '../dice/DiceSettings';
 import { DiceTray } from '../dice/DiceTray';
 import { DieStage } from '../dice/DieStage';
@@ -100,7 +99,6 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
   const bareChat = tabs.length < 2;
   const tab = shownTab(selectedTab, tabs);
   const boardVisible = wide || tab === 'board';
-  const narrations = useNarrations(campaignId, record.events);
   const unread = useChatUnread(record.events, record.loaded, tab === 'chat');
   const [phase, setPhase] = useState<Phase>('idle');
   const phaseRef = useRef(phase);
@@ -453,8 +451,6 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
             selectedId={selectedToken}
             queued={turn.state.phase !== 'players'}
             active={tab === 'chat'}
-            narrations={narrations.waiting}
-            thinking={narrations.thinking && !isGm}
             rolling={
               <>
                 <DiceTray
