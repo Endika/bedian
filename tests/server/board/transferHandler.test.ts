@@ -4,6 +4,7 @@ import { isExplored } from '../../../src/domain/board/fog/FogMemory';
 import type { Light } from '../../../src/domain/board/GridMap';
 import type { LoadedBoard, Transfer, TransferResult } from '../../../src/server/board/ports';
 import { createTransferHandler } from '../../../src/server/board/transferHandler';
+import { galleryMap } from '../../domain/board/galleryMap';
 import { openMap } from '../../domain/board/moveFixtures';
 import { boardToken, visionFor } from './boardFixtures';
 
@@ -126,6 +127,36 @@ describe('taking the party to another board', () => {
       { id: id(1), x: 3, y: 4 },
       { id: id(2), x: 4, y: 4 },
     ]);
+  });
+
+  test('puts the party on the floor of a map with rock, in one region, whatever the old formation', async () => {
+    const scattered = origin({
+      tokens: [
+        boardToken({ id: id(1), x: 0, y: 0, label: 'Aldara', ownerId: 'u1', characterId: 'ch1' }),
+        boardToken({ id: id(2), x: 0, y: 5, label: 'Bran', ownerId: 'u2' }),
+        boardToken({ id: id(3), x: 0, y: 6, label: 'Cira', ownerId: 'u3' }),
+      ],
+    });
+    const { run, written } = setup({
+      boards: [scattered, loaded(TO, { map: { ...galleryMap(), fog: false } })],
+    });
+    expect(await run()).toMatchObject({ ok: true, moved: 3 });
+    expect((written[0] as Transfer).moves).toStrictEqual([
+      { id: id(1), x: 18, y: 3 },
+      { id: id(2), x: 18, y: 4 },
+      { id: id(3), x: 17, y: 4 },
+    ]);
+  });
+
+  test('says there is no room when the new map has no ground for the party', async () => {
+    const solid = {
+      ...openMap(10, 10),
+      fog: false,
+      terrain: openMap(10, 10).terrain.map(() => 'impassable' as const),
+    };
+    const { run, written } = setup({ boards: [origin(), loaded(TO, { map: solid })] });
+    expect(await run()).toStrictEqual({ ok: false, error: 'no_room' });
+    expect(written).toStrictEqual([]);
   });
 
   test('is for the game master of the campaign: anyone else is told the board is not there', async () => {
