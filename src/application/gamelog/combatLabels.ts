@@ -42,13 +42,13 @@ const ACTION_PHRASES: Readonly<Record<CombatActionId, string>> = {
   dodge: 'esquiva',
 };
 
-export const OUTCOME_WORDS: Readonly<Record<CombatOutcome, string>> = {
-  hit: 'Impacta',
-  miss: 'Falla',
-  crit: '¡Crítico!',
-  success: 'Supera',
-  failure: 'Falla',
-};
+export const OUTCOME_WORDS: ReadonlyMap<CombatOutcome | undefined, string> = new Map([
+  ['hit', 'Impacta'],
+  ['miss', 'Falla'],
+  ['crit', '¡Crítico!'],
+  ['success', 'Supera'],
+  ['failure', 'Falla'],
+]);
 
 /** What a type of damage is called after «de daño»; a type the table does not know shows as its id. */
 export const damagePhrase = (id: string): string => DAMAGE_PHRASES.get(id) ?? id;

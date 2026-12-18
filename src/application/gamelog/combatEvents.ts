@@ -93,9 +93,7 @@ const record =
     if (!Object.keys(value).every((key) => known.includes(key))) throw new Mismatch();
     const read: Record<string, unknown> = {};
     for (const [key, parse] of Object.entries(required)) {
-      const wire = wireKey(key);
-      if (!Object.hasOwn(value, wire)) throw new Mismatch();
-      read[key] = parse(value[wire]);
+      read[key] = parse(value[wireKey(key)]);
     }
     for (const [key, parse] of Object.entries(optional)) {
       const wire = wireKey(key);
