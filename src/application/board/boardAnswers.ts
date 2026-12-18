@@ -264,6 +264,7 @@ const boardRow = shape({
   version: integer,
   created_at: string,
   source_map_id: nullable(string),
+  background_asset_id: nullable(string),
   campaigns: nullable(shape({ active_board_id: nullable(string) })),
 });
 
@@ -271,13 +272,16 @@ const boardRow = shape({
 export function boardSummariesFromRows(raw: unknown): BoardSummary[] | null {
   const rows = readOrNull(list(boardRow), raw);
   return (
-    rows?.map(({ id, name, version, created_at, source_map_id, campaigns }) => ({
-      id,
-      name,
-      version,
-      createdAt: created_at,
-      sourceMapId: source_map_id,
-      active: campaigns?.active_board_id === id,
-    })) ?? null
+    rows?.map(
+      ({ id, name, version, created_at, source_map_id, background_asset_id, campaigns }) => ({
+        id,
+        name,
+        version,
+        createdAt: created_at,
+        sourceMapId: source_map_id,
+        backgroundAssetId: background_asset_id,
+        active: campaigns?.active_board_id === id,
+      }),
+    ) ?? null
   );
 }
