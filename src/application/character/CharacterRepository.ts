@@ -55,6 +55,11 @@ export type CharacterRepository = {
   exportAll(): Promise<StoreResult<readonly ExportedCharacter[]>>;
   /** Null when there is no such character for this person. */
   get(id: string): Promise<StoreResult<StoredCharacter | null>>;
+  /**
+   * A character cast at a table the person runs, read without owning it; null when there is none such
+   * for them. It is for reading: the character is not theirs to change.
+   */
+  getInParty(id: string): Promise<StoreResult<StoredCharacter | null>>;
   create(character: Character, profileId: string): Promise<StoreResult<Saved>>;
   /** Conflict when the stored character is no longer the version `expectedUpdatedAt`. */
   update(character: Character, expectedUpdatedAt: string): Promise<StoreResult<Saved>>;

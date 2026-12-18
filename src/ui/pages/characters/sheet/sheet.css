@@ -99,6 +99,10 @@
   display: grid;
   gap: var(--space-4);
   align-items: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 @media (min-width: 48rem) {

@@ -4,7 +4,7 @@ import { validateCreation } from '../../domain/character/creation';
 import { deriveStats } from '../../domain/character/deriveStats';
 import { isBlocking } from '../../domain/character/ValidationIssue';
 import type { RuleProfile } from '../../domain/rules/RuleProfile';
-import type { CharacterRepository } from './CharacterRepository';
+import type { CharacterRepository, StoredCharacter, StoreResult } from './CharacterRepository';
 
 const INVALID = { ok: false, error: 'invalid' } as const;
 
@@ -28,16 +28,21 @@ export function withProfileCheck(
   repository: CharacterRepository,
   profile: RuleProfile,
 ): CharacterRepository {
+  const checked = (found: StoreResult<StoredCharacter | null>) =>
+    found.ok &&
+    found.value !== null &&
+    (found.value.profileId !== profile.id || !fitsProfile(found.value.character, profile))
+      ? INVALID
+      : found;
   return {
     ...repository,
 
     async get(id) {
-      const found = await repository.get(id);
-      return found.ok &&
-        found.value !== null &&
-        (found.value.profileId !== profile.id || !fitsProfile(found.value.character, profile))
-        ? INVALID
-        : found;
+      return checked(await repository.get(id));
+    },
+
+    async getInParty(id) {
+      return checked(await repository.getInParty(id));
     },
 
     async create(character, profileId) {

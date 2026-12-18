@@ -74,7 +74,7 @@ function AbilityTable({
   );
 }
 
-function StatBlock({ monster, lookups }: { monster: Monster; lookups: Lookups }) {
+export function StatBlock({ monster, lookups }: { monster: Monster; lookups: Lookups }) {
   const extra: (readonly [string, string])[] = [
     [
       'Habilidades',

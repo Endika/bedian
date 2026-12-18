@@ -26,7 +26,7 @@ import {
   UNDO_STALE_MESSAGE,
   undoneMessage,
 } from './tableMessages';
-import type { MenuCommand } from './tokenMenu';
+import type { ServerCommand } from './tokenMenu';
 import type { UndoPlan } from './undo';
 
 /** What the table tells the person about an action, and whether it must ask the server for the board again. */
@@ -117,11 +117,7 @@ export async function sendPlace(
 }
 
 /** The request that an entry of the menu of a token makes to the server. */
-function ask(
-  gateway: BoardGateway,
-  request: RemoveTokenRequest,
-  command: Exclude<MenuCommand, { kind: 'step' }>,
-) {
+function ask(gateway: BoardGateway, request: RemoveTokenRequest, command: ServerCommand) {
   switch (command.kind) {
     case 'patch':
       return gateway.patch({ ...request, ...command.patch });
@@ -144,7 +140,7 @@ export async function sendChange(
   boardId: string,
   version: number,
   tokenId: string,
-  command: Exclude<MenuCommand, { kind: 'step' }>,
+  command: ServerCommand,
 ): Promise<Outcome> {
   const reply = await ask(gateway, { boardId, version, tokenId }, command);
   return reply.ok

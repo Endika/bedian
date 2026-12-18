@@ -15,13 +15,14 @@ import {
   placingMessage,
 } from '../../application/board/table/tableMessages';
 import { tokenAt } from '../../application/board/table/tokenControl';
+import { type HpForm, hpCommand, hpFormOf } from '../../application/board/table/tokenHp';
 import {
   coverCommand,
   entriesOf,
-  type MenuCommand,
   type MenuEntry,
   type MenuStep,
   renameCommand,
+  type ServerCommand,
   seatPeople,
 } from '../../application/board/table/tokenMenu';
 import { type LastMove, planUndo } from '../../application/board/table/undo';
@@ -53,6 +54,8 @@ type Inputs = {
   forgetMove(): void;
   /** Gives the keyboard back to the map. */
   focusMap(): void;
+  /** The person asked for the sheet of a token. */
+  onSheet(token: BoardToken): void;
 };
 
 type OpenMenu = {
@@ -61,6 +64,9 @@ type OpenMenu = {
   entries: MenuEntry[];
   choose(entry: MenuEntry): void;
   rename(typed: string): void;
+  /** What the hit points step asks, or null at any other step. */
+  hpForm: HpForm | null;
+  hp(typed: { amount: string; max: string }): void;
 };
 
 type Point = { x: number; y: number };
@@ -81,11 +87,13 @@ export function useGmTools({
   lastMove,
   forgetMove,
   focusMap,
+  onSheet,
 }: Inputs) {
   const { board: gateway, movement } = useServices();
   const [placing, setPlacing] = useState<Placing | null>(null);
   const [preview, setPreview] = useState<Placing | null>(null);
   const [menu, steer] = useReducer(menuReducer, null);
+  const [hpError, setHpError] = useState<string | null>(null);
   const dragged = useRef<NewPiece | null>(null);
   const holding = useRef<{ timer: ReturnType<typeof setTimeout>; from: Point } | null>(null);
   const isGm = role === 'gm';
@@ -143,7 +151,8 @@ export function useGmTools({
   }
 
   function openMenu(token: BoardToken) {
-    control.select(token.id);
+    if (isGm) control.select(token.id);
+    setHpError(null);
     steer({ type: 'open', tokenId: token.id });
   }
 
@@ -165,6 +174,18 @@ export function useGmTools({
   }
 
   function onKeyDown(event: KeyboardEvent): boolean {
+    if (
+      !isGm &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      event.key.toLowerCase() === 'm'
+    ) {
+      if (!control.selected) return false;
+      event.preventDefault();
+      openMenu(control.selected);
+      return true;
+    }
     if (!isGm || event.altKey) return false;
     if (event.ctrlKey || event.metaKey) return onClipboardKey(event);
     if (!placing && !group.pasting && (fog.onKeyDown(event) || edges.onKeyDown(event))) return true;
@@ -195,7 +216,7 @@ export function useGmTools({
     return true;
   }
 
-  function run(token: BoardToken, command: Exclude<MenuCommand, { kind: 'step' }>) {
+  function run(token: BoardToken, command: ServerCommand) {
     dismiss();
     return control.act(null, () => sendChange(gateway, board.id, view.version, token.id, command));
   }
@@ -204,11 +225,24 @@ export function useGmTools({
     return {
       token,
       step,
-      entries: entriesOf(step, token, seatPeople(seats), view.tokens),
+      entries: entriesOf(step, token, seatPeople(seats), view.tokens, isGm),
       choose(entry) {
         if (control.busy()) return;
-        if (entry.command.kind === 'step') steer({ type: 'go', step: entry.command.step });
-        else run(token, entry.command);
+        if (entry.command.kind === 'step') {
+          setHpError(null);
+          steer({ type: 'go', step: entry.command.step });
+        } else if (entry.command.kind === 'sheet') {
+          dismiss();
+          onSheet(token);
+        } else run(token, entry.command);
+      },
+      hpForm: hpFormOf(token, step, hpError),
+      hp(typed) {
+        if (control.busy() || typeof step !== 'object' || !('hp' in step)) return;
+        const outcome = hpCommand(token, step.hp, typed);
+        if (outcome === null) dismiss();
+        else if (outcome.kind === 'invalid') setHpError(outcome.message);
+        else run(token, outcome);
       },
       rename(typed) {
         if (control.busy()) return;
@@ -248,7 +282,7 @@ export function useGmTools({
       if (!placing && edges.on) return edges.pointer.grab(point);
       if (!placing && group.takes(shift)) return group.pointer.grab(point);
       const taken = control.pieces.grab(point, pointerType, shift);
-      if (taken && isGm && holdsForMenu(pointerType)) {
+      if (taken && holdsForMenu(pointerType)) {
         holding.current = {
           from: point,
           timer: setTimeout(() => {
@@ -327,9 +361,8 @@ export function useGmTools({
     },
   };
 
-  /** A right click on a token opens its menu; anywhere else the browser keeps its own. */
+  /** A right click on a token opens its menu, which holds its sheet for anyone and what the game master does for the game master; anywhere else the browser keeps its own. */
   function onContextMenu(event: MouseEvent, origin: Origin) {
-    if (!isGm) return;
     const token = tokenAtCell(cellOfEvent(event, origin));
     if (!token) return;
     event.preventDefault();

@@ -9,16 +9,21 @@ import {
 
 describe('the tabs on offer', () => {
   test('a narrow screen has the board as a tab', () => {
-    expect(visibleTabs(false, false)).toEqual(['board', 'chat']);
+    expect(visibleTabs(false, false, false)).toEqual(['board', 'chat']);
   });
 
   test('a wide screen has the board as a column, with no tab', () => {
-    expect(visibleTabs(false, true)).toEqual(['chat']);
+    expect(visibleTabs(false, true, false)).toEqual(['chat']);
   });
 
   test('the copilot has a tab only when there is one', () => {
-    expect(visibleTabs(true, true)).toEqual(['chat', 'copilot']);
-    expect(visibleTabs(true, false)).toEqual(['board', 'chat', 'copilot']);
+    expect(visibleTabs(true, true, false)).toEqual(['chat', 'copilot']);
+    expect(visibleTabs(true, false, false)).toEqual(['board', 'chat', 'copilot']);
+  });
+
+  test('the sheet has a tab, between the chat and the copilot, only when there is a sheet to read', () => {
+    expect(visibleTabs(true, false, true)).toEqual(['board', 'chat', 'sheet', 'copilot']);
+    expect(visibleTabs(false, true, true)).toEqual(['chat', 'sheet']);
   });
 });
 

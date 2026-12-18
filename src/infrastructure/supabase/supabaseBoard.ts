@@ -216,10 +216,10 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
       call('board/transfer', { boardId, version, fromBoardId }, transferredGroupFromJson),
     remove: ({ boardId, tokenId, version }) =>
       call('board/remove', { boardId, tokenId, version }, tokensAnswerFromJson),
-    patch: ({ boardId, tokenId, version, hidden, side, label, ownerId }) =>
+    patch: ({ boardId, tokenId, version, hidden, side, label, ownerId, hp }) =>
       call(
         'board/patch',
-        { boardId, tokenId, version, hidden, side, label, ownerId },
+        { boardId, tokenId, version, hidden, side, label, ownerId, hp },
         tokensAnswerFromJson,
       ),
     copy: ({ boardId, tokenId, version, count }) =>
