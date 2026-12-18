@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.172.0](https://github.com/Endika/bedian/compare/v0.171.0...v0.172.0) (2026-12-18)
+
+
+### Features
+
+* **ai:** ask for one narration block and companions that speak only if they add ([58b6973](https://github.com/Endika/bedian/commit/58b697314008c0113a7257ea8680c6b3da2157f0))
+* **ai:** cap narration per turn and drop lines that repeat the table ([61263b4](https://github.com/Endika/bedian/commit/61263b487947bf7aa4cd7801600cbd46bff3ad77))
+
 ## [0.171.0](https://github.com/Endika/bedian/compare/v0.170.0...v0.171.0) (2026-12-18)
 
 
