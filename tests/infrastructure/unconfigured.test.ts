@@ -70,6 +70,8 @@ test('the campaigns adapter answers network to everything', async () => {
   expect(await campaigns.getSettings('c')).toStrictEqual(network);
   expect(await campaigns.setPhysicalDice('c', true)).toStrictEqual(network);
   expect(await campaigns.setTableSettings('c', DEFAULT_TABLE_SETTINGS)).toStrictEqual(network);
+  expect(await campaigns.deleteCampaign('c')).toStrictEqual(network);
+  expect(await campaigns.leaveCampaign('c')).toStrictEqual(network);
   expect(await campaigns.exportAll()).toStrictEqual(network);
 });
 

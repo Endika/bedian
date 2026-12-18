@@ -163,7 +163,8 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
     else setSettingsError(campaignErrorMessage(result.error));
   };
 
-  const seats = useSeats(campaignId, true, LOG_REFRESH_MS);
+  const [removed, setRemoved] = useState(false);
+  const seats = useSeats(campaignId, true, LOG_REFRESH_MS, () => setRemoved(true));
   const whoOf = (roll: RollMessage) =>
     roll.actorId === userId
       ? (displayName ?? YOU)
@@ -393,6 +394,20 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
 
   const arrive = (boardId: string) =>
     setArrival((last) => ({ boardId, seq: (last?.seq ?? 0) + 1 }));
+
+  if (removed) {
+    return (
+      <div class="panel" role="alert">
+        <p>
+          Ya no te sientas a esta mesa: la partida se ha borrado, has salido de ella o te han
+          quitado la plaza. Para volver, necesitarás una invitación nueva.
+        </p>
+        <p>
+          <a href={withBase('/campanas')}>Volver a tus campañas</a>
+        </p>
+      </div>
+    );
+  }
 
   return (
     <>

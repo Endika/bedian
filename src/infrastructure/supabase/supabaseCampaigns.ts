@@ -74,6 +74,7 @@ export type SupabaseCampaignsApi = {
   rpc(fn: 'list_my_campaigns'): Reply<CampaignSummaryRow[]>;
   rpc(fn: 'export_campaigns'): Reply<ExportedCampaignRow[]>;
   rpc(fn: 'set_physical_dice', args: { p_campaign: string; p_enabled: boolean }): Reply<boolean>;
+  rpc(fn: 'delete_campaign' | 'leave_campaign', args: { p_campaign: string }): Reply<unknown>;
   /** Its one argument is named `c` in the database. */
   rpc(fn: 'is_campaign_gm', args: { c: string }): Reply<boolean>;
   rpc(
@@ -106,6 +107,7 @@ const attempt = <T>(run: () => Promise<T>) => attemptOf(run, mapCampaignError);
 
 const INVALID = { ok: false, error: 'invalid' } as const;
 const NOT_ALLOWED = { ok: false, error: 'forbidden' } as const;
+const GONE = { ok: true, value: null } as const;
 
 /**
  * Like the other calls, but a refusal by the database says the person may not, not that something
@@ -239,6 +241,18 @@ export function createSupabaseCampaigns(api: SupabaseCampaignsApi): CampaignAcce
           p_bar_colors: [...settings.barColors],
         });
         return error ? settingsFailure(error) : readSettings(campaignId);
+      }),
+
+    deleteCampaign: (campaignId) =>
+      attempt(async () => {
+        const { error } = await api.rpc('delete_campaign', { p_campaign: campaignId });
+        return error ? settingsFailure(error) : GONE;
+      }),
+
+    leaveCampaign: (campaignId) =>
+      attempt(async () => {
+        const { error } = await api.rpc('leave_campaign', { p_campaign: campaignId });
+        return error ? settingsFailure(error) : GONE;
       }),
 
     exportAll: () =>

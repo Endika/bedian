@@ -235,6 +235,8 @@ describe('the sandbox', () => {
       getSettings: async () => ({ ok: false, error: 'unknown' }),
       setPhysicalDice: async () => ({ ok: false, error: 'unknown' }),
       setTableSettings: async () => ({ ok: false, error: 'unknown' }),
+      deleteCampaign: async () => ({ ok: false, error: 'unknown' }),
+      leaveCampaign: async () => ({ ok: false, error: 'unknown' }),
       exportAll: async () => ({ ok: false, error: 'unknown' }),
     };
     const { view } = renderApp('/bedian/mesa', { auth, campaigns });
@@ -257,6 +259,8 @@ describe('the sandbox', () => {
       getSettings: async () => ({ ok: false, error }),
       setPhysicalDice: async () => ({ ok: false, error }),
       setTableSettings: async () => ({ ok: false, error }),
+      deleteCampaign: async () => ({ ok: false, error }),
+      leaveCampaign: async () => ({ ok: false, error }),
       exportAll: async () => ({ ok: false, error }),
     };
     renderApp('/bedian/mesa', { auth, campaigns });
@@ -1127,5 +1131,33 @@ describe('the chat', () => {
     const line = async (text: RegExp) => (await screen.findByText(text)).closest('li')?.textContent;
     expect(await line(/Avanza s1/)).toMatch(/Bruni Avanza s1/);
     expect(await line(/Avanza s2/)).toMatch(/Un compañero Avanza s2/);
+  });
+});
+
+describe('a table the person is no longer at', () => {
+  const refusing = (error: 'forbidden' | 'unknown'): CampaignSeats =>
+    ({ list: async () => ({ ok: false, error }) }) as unknown as CampaignSeats;
+
+  test('says so, instead of showing the table, and points at the list', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns, seats: refusing('forbidden') });
+    const alert = (await screen.findByText(/Ya no te sientas a esta mesa/)).closest(
+      '[role="alert"]',
+    ) as HTMLElement;
+    expect(alert.textContent).toContain('Ya no te sientas a esta mesa');
+    expect(alert.textContent).toContain('necesitarás una invitación nueva');
+    expect(
+      within(alert).getByRole('link', { name: 'Volver a tus campañas' }).getAttribute('href'),
+    ).toBe('/bedian/campanas');
+    expect(screen.queryByRole('heading', { level: 2, name: 'Conversación de la mesa' })).toBeNull();
+  });
+
+  test('another failure to read the seats keeps the table', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns, seats: refusing('unknown') });
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Conversación de la mesa' }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Ya no te sientas a esta mesa/)).toBeNull();
   });
 });

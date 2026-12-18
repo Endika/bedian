@@ -72,6 +72,16 @@ export type CampaignAccess = {
     campaignId: string,
     settings: TableSettings,
   ): Promise<CampaignResult<CampaignSettings>>;
+  /**
+   * Deletes the campaign with everything in it, for every member. Only the person who made it may; for
+   * anyone else, or for one that is not there, `forbidden`.
+   */
+  deleteCampaign(campaignId: string): Promise<CampaignResult<null>>;
+  /**
+   * The person leaves the campaign: it is no longer theirs and it goes on for the rest, so coming back takes
+   * a new invitation. Only a player may; the gm gets `forbidden`, for they delete instead.
+   */
+  leaveCampaign(campaignId: string): Promise<CampaignResult<null>>;
   /** Every campaign the person belongs to, for the export of their data. */
   exportAll(): Promise<CampaignResult<readonly ExportedCampaign[]>>;
 };

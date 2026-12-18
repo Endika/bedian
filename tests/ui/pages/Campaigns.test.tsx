@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, describe, expect, test } from 'vitest';
-import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
+import { NETWORK_MESSAGE, UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
 import type { CampaignAccess } from '../../../src/application/campaign/CampaignAccess';
 import { QUICK_GAME_LEAD } from '../../../src/application/campaign/summary';
 import { createFakeAuth } from '../../fakes/fakeAuth';
@@ -64,8 +64,8 @@ describe('the list', () => {
     const items = [...document.querySelectorAll('.campaign-list > li')] as HTMLElement[];
     expect(items.map((item) => item.textContent)).toStrictEqual([
       `Partida rápida${QUICK_GAME_LEAD}Diriges · 1 persona`,
-      'Lost MineJuegas · 3 personas',
-      'La minaDiriges · 1 persona',
+      'Lost MineJuegas · 3 personasSalir de la partida',
+      'La minaDiriges · 1 personaBorrar la partida',
     ]);
     const hrefs = items.map((item) => within(item).getByRole('link').getAttribute('href'));
     expect(hrefs).toStrictEqual(['/bedian/mesa', `/bedian/campanas/${joined}/mesa`, hrefs[2]]);
@@ -212,5 +212,95 @@ describe('the new campaign form', () => {
     expect(calls).toBe(1);
     await act(async () => finish({ ok: false, error: 'network' }));
     expect(create().disabled).toBe(false);
+  });
+});
+
+describe('removing a campaign from the list', () => {
+  const itemOf = (name: string) => screen.getByRole('link', { name }).closest('li') as HTMLElement;
+
+  test('the gm is asked, with the dialog saying it goes for everyone, and then it is gone', async () => {
+    const { auth, store, campaigns } = await seat();
+    await campaigns.create('La mina');
+    const joined = store.withPlayer(USER, 'ben');
+    renderApp(PATH, { auth, campaigns });
+    await screen.findByRole('link', { name: 'La mina' });
+    fireEvent.click(within(itemOf('La mina')).getByRole('button', { name: 'Borrar la partida' }));
+    const dialog = screen.getByRole('alertdialog');
+    expect(within(dialog).getByRole('heading', { name: '¿Borrar «La mina»?' })).toBeTruthy();
+    expect(
+      within(dialog).getByText(/para todo el mundo, también para las personas invitadas/),
+    ).toBeTruthy();
+    expect(within(dialog).getByText(/no se puede deshacer/)).toBeTruthy();
+    expect(document.activeElement).toBe(
+      within(dialog).getByRole('button', { name: 'Conservarla' }),
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Conservarla' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByRole('link', { name: 'La mina' })).toBeTruthy();
+
+    fireEvent.click(within(itemOf('La mina')).getByRole('button', { name: 'Borrar la partida' }));
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar la partida' }),
+    );
+    const notice = await screen.findByText('Has borrado «La mina».');
+    expect(screen.queryByRole('link', { name: 'La mina' })).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(notice));
+    expect(store.roleOf(joined, 'ben')).toBe('player');
+    const left = await campaigns.listMine();
+    expect(left.ok && left.value.map((campaign) => campaign.title)).toStrictEqual(['Lost Mine']);
+  });
+
+  test('a player is asked to leave, told they will need a new invitation, and the campaign goes on', async () => {
+    const { auth, store, campaigns } = await seat();
+    const id = store.withPlayer('ben', USER);
+    renderApp(PATH, { auth, campaigns });
+    await screen.findByRole('link', { name: 'Lost Mine' });
+    expect(
+      within(itemOf('Lost Mine')).queryByRole('button', { name: 'Borrar la partida' }),
+    ).toBeNull();
+    fireEvent.click(
+      within(itemOf('Lost Mine')).getByRole('button', { name: 'Salir de la partida' }),
+    );
+    const dialog = screen.getByRole('alertdialog');
+    expect(within(dialog).getByRole('heading', { name: '¿Salir de «Lost Mine»?' })).toBeTruthy();
+    expect(within(dialog).getByText(/necesitarás una invitación nueva/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salir de la partida' }));
+    expect(
+      await screen.findByText(
+        'Has salido de «Lost Mine». Para volver necesitarás una invitación nueva.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Lost Mine' })).toBeNull();
+    expect(store.roleOf(id, USER)).toBeUndefined();
+    expect(store.roleOf(id, 'ben')).toBe('gm');
+  });
+
+  test('the quick game has nothing to remove', async () => {
+    const { auth, campaigns } = await seat();
+    await campaigns.ensureSandbox('srd-5.2');
+    renderApp(PATH, { auth, campaigns });
+    await screen.findByRole('link', { name: 'Partida rápida' });
+    expect(
+      screen.queryByRole('button', { name: /Borrar la partida|Salir de la partida/ }),
+    ).toBeNull();
+  });
+
+  test('a refusal is told inside the dialog, which stays open, and the campaign stays', async () => {
+    const { auth, campaigns } = await seat();
+    await campaigns.create('La mina');
+    renderApp(PATH, {
+      auth,
+      campaigns: { ...campaigns, deleteCampaign: async () => ({ ok: false, error: 'network' }) },
+    });
+    await screen.findByRole('link', { name: 'La mina' });
+    fireEvent.click(within(itemOf('La mina')).getByRole('button', { name: 'Borrar la partida' }));
+    const dialog = screen.getByRole('alertdialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Borrar la partida' }));
+    expect((await within(dialog).findByRole('alert')).textContent).toBe(NETWORK_MESSAGE);
+    expect(screen.getByRole('link', { name: 'La mina' })).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Conservarla' }));
+    fireEvent.click(within(itemOf('La mina')).getByRole('button', { name: 'Borrar la partida' }));
+    expect(within(screen.getByRole('alertdialog')).queryByRole('alert')).toBeNull();
   });
 });

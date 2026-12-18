@@ -55,6 +55,24 @@ type Setup = {
   extraRoutes?: readonly AppRoute[];
 };
 
+/**
+ * The seats a test gets when it brings none. Its campaigns may come from a store of its own that these do
+ * not know, which would answer that the person is not at the table; here that table has no seats.
+ */
+function tableSeatsOf(
+  campaigns: ReturnType<typeof createFakeCampaignStore>,
+  characters: ReturnType<typeof createFakeCharacterStore>,
+): Services['seats'] {
+  const seats = createFakeSeatStore({ campaigns, characters }).as('ana');
+  return {
+    ...seats,
+    list: async (campaignId) => {
+      const listed = await seats.list(campaignId);
+      return !listed.ok && listed.error === 'forbidden' ? { ok: true, value: [] } : listed;
+    },
+  };
+}
+
 export function renderApp(path: string, setup: Setup = {}) {
   const auth = setup.auth ?? createFakeAuth({ 'ana@example.com': 'secret123' });
   const account = setup.account ?? createFakeAccount();
@@ -68,9 +86,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     account,
     characters: setup.characters ?? characterStore.as('ana'),
     campaigns: setup.campaigns ?? campaignStore.as('ana'),
-    seats:
-      setup.seats ??
-      createFakeSeatStore({ campaigns: campaignStore, characters: characterStore }).as('ana'),
+    seats: setup.seats ?? tableSeatsOf(campaignStore, characterStore),
     dossiers: setup.dossiers ?? createFakeDossierStore({ campaigns: campaignStore }).as('ana'),
     maps: setup.maps ?? createFakeMapStore().as('ana'),
     dice: setup.dice ?? createFakeDiceStore().as('ana'),

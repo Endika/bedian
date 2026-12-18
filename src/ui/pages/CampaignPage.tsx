@@ -1,11 +1,13 @@
 import { useState } from 'preact/hooks';
-import { useRoute } from 'preact-iso';
+import { useLocation, useRoute } from 'preact-iso';
 import type { CampaignStoreError } from '../../application/campaign/CampaignAccess';
 import { campaignLoadMessage } from '../../application/campaign/messages';
 import { roleLead, summaryPath, summaryTitle } from '../../application/campaign/summary';
 import { withBase } from '../../application/navigation/paths';
 import { CompanionsSection } from '../campaign/companion/CompanionsSection';
+import { setFlash } from '../campaign/flash';
 import { ScenesSection } from '../campaign/play/ScenesSection';
+import { RemoveCampaign } from '../campaign/RemoveCampaign';
 import { SeatsSection } from '../campaign/SeatsSection';
 import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
@@ -19,6 +21,7 @@ function Opened({ id }: { id: string }) {
   const { campaigns } = useServices();
   const { state, retry } = useLoad(() => campaigns.listMine(), [campaigns, id]);
   const [seatsChanged, setSeatsChanged] = useState(0);
+  const { route } = useLocation();
 
   if (state.status === 'loading') {
     return (
@@ -78,6 +81,15 @@ function Opened({ id }: { id: string }) {
         campaign={found}
         onSeatsChanged={() => setSeatsChanged((count) => count + 1)}
       />
+      <p>
+        <RemoveCampaign
+          campaign={found}
+          onRemoved={(done) => {
+            setFlash(done);
+            route(withBase('/campanas'));
+          }}
+        />
+      </p>
       <p>
         <a href={withBase('/campanas')}>Volver a tus campañas</a>
       </p>
