@@ -1,5 +1,5 @@
 // Generated from src/server/assets/signUrlsHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { parseSignBody } from './body.ts';
+import { parseIdsBody } from './body.ts';
 import type { AssetStore, ObjectStorage, ServerClock } from './ports.ts';
 
 export type SignError = 'invalid_request';
@@ -31,7 +31,7 @@ export function createSignUrlsHandler({
   now: ServerClock;
 }) {
   return async (userId: string, body: unknown): Promise<SignReply> => {
-    const ids = parseSignBody(body);
+    const ids = parseIdsBody(body);
     if (!ids) return { ok: false, error: 'invalid_request' };
     const signedAt = new Date(Math.floor(now().getTime() / HOUR_MS) * HOUR_MS);
     const allowed = await store.visible(userId, ids);

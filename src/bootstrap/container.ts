@@ -1,4 +1,8 @@
 import type { GmGateway } from '../application/ai/GmGateway';
+import {
+  forgettingDroppedBackgrounds,
+  forgettingDroppedPortraits,
+} from '../application/assets/forgetReplaced';
 import type { CampaignWriter } from '../application/campaign/dossier/CampaignWriter';
 import { appUrl, recoveryUrl } from '../application/navigation/paths';
 import type { Services } from '../application/services';
@@ -102,14 +106,15 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
   }
   const apis = createSupabaseApis(url, anonKey);
   const local = bridge?.(apis.accessToken);
+  const assets = createSupabaseAssets(apis.assets);
   return {
     auth: createSupabaseAuth(apis.auth, appUrl(origin), recoveryUrl(origin)),
     account: createSupabaseAccount(apis.account),
-    characters: createSupabaseCharacters(apis.characters),
+    characters: forgettingDroppedPortraits(createSupabaseCharacters(apis.characters), assets),
     campaigns: createSupabaseCampaigns(apis.campaigns),
     seats: createSupabaseSeats(apis.seats),
     dossiers: createSupabaseDossiers(apis.dossiers),
-    maps: createSupabaseMaps(apis.maps),
+    maps: forgettingDroppedBackgrounds(createSupabaseMaps(apis.maps), assets),
     dice: createSupabaseDice(apis.dice),
     gameLog: createSupabaseGameLog(apis.gameLog),
     board: createSupabaseBoard(apis.board),
@@ -130,7 +135,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       ...apis.companions,
       functions: local?.functions ?? apis.companions.functions,
     }),
-    assets: createSupabaseAssets(apis.assets),
+    assets,
     uploads,
     compendium,
     profiles,

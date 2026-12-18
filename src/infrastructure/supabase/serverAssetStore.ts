@@ -30,6 +30,10 @@ export type ServerAssetsApi = {
     args: { p_owner: string; p_before: string },
   ): Reply<{ id: string; key: string }[]>;
   rpc(
+    fn: 'assets_unused_among',
+    args: { p_owner: string; p_ids: string[] },
+  ): Reply<{ id: string; key: string }[]>;
+  rpc(
     fn: 'assets_visible',
     args: { p_user: string; p_ids: string[] },
   ): Reply<{ id: string; key: string }[]>;
@@ -92,6 +96,15 @@ export function createServerAssetStore(api: ServerAssetsApi): AssetStore {
       const { data, error } = await api.rpc('assets_unused', {
         p_owner: ownerId,
         p_before: before.toISOString(),
+      });
+      check(error, 'unused lookup');
+      return data ?? [];
+    },
+
+    async unusedAmong(ownerId, ids) {
+      const { data, error } = await api.rpc('assets_unused_among', {
+        p_owner: ownerId,
+        p_ids: [...ids],
       });
       check(error, 'unused lookup');
       return data ?? [];

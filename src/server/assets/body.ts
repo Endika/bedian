@@ -44,8 +44,8 @@ export function parseConfirmBody(body: unknown): string | null {
   return isUuid(id) ? id.toLowerCase() : null;
 }
 
-/** The distinct ids to sign, or null if there are none, too many, or one is not an id. */
-export function parseSignBody(body: unknown): string[] | null {
+/** The distinct ids a request names (to sign, to forget), or null if there are none, too many, or one is not an id. */
+export function parseIdsBody(body: unknown): string[] | null {
   const ids = record(body).assetIds;
   if (!Array.isArray(ids) || ids.length < 1 || ids.length > MAX_SIGN_IDS) return null;
   if (!ids.every(isUuid)) return null;
