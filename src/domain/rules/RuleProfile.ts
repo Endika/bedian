@@ -415,11 +415,47 @@ export interface MonsterChallenge {
   readonly xpInLair: number | null;
 }
 
-/** A trait, action, bonus action, reaction or legendary action, with its text. */
+/** An amount of damage: `dice` is a roll such as "2d6+3", or a fixed amount such as "5". */
+export interface MonsterDamage {
+  readonly dice: string;
+  readonly damageTypeId: string;
+}
+
+/**
+ * The attack roll of an action, read from its text: distances in metres, and the damage that
+ * always comes with a hit (not the extra amounts that depend on a condition).
+ */
+export interface MonsterAttack {
+  readonly range: 'melee' | 'ranged' | 'both';
+  readonly bonus: number;
+  /** Set when the attack reaches in melee. */
+  readonly reachMetres: number | null;
+  /** Set when the attack is at range: the normal distance and, if there is one, the long one. */
+  readonly normalMetres: number | null;
+  readonly longMetres: number | null;
+  /** Empty when a hit does no damage of its own. */
+  readonly damage: readonly MonsterDamage[];
+}
+
+/** The saving throw an entry asks for, read from its text. */
+export interface MonsterSave {
+  readonly abilityId: AbilityId;
+  readonly dc: number;
+  /** The damage on a failure; empty when a failure has other effects. */
+  readonly damage: readonly MonsterDamage[];
+  readonly halfOnSuccess: boolean;
+}
+
+/**
+ * A trait, action, bonus action, reaction or legendary action, with its text. `attack` and `save`
+ * are what the text states when it is an attack roll or a saving throw; the text always stays.
+ */
 export interface MonsterEntry {
   readonly name: string;
   /** One paragraph or list line per line. */
   readonly description: string;
+  readonly attack: MonsterAttack | null;
+  readonly save: MonsterSave | null;
 }
 
 export interface MonsterLegendaryActions {
@@ -461,6 +497,8 @@ export interface Monster {
   readonly proficiencyBonus: number;
   readonly traits: readonly MonsterEntry[];
   readonly actions: readonly MonsterEntry[];
+  /** The attacks of its Multiattack action; 1 when it has none or the text does not count them. */
+  readonly attacksPerAction: number;
   readonly bonusActions: readonly MonsterEntry[];
   readonly reactions: readonly MonsterEntry[];
   readonly legendaryActions: MonsterLegendaryActions | null;

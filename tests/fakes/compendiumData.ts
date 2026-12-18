@@ -15,6 +15,7 @@ import type {
   Feat,
   Item,
   Monster,
+  MonsterEntry,
   MonsterIndexEntry,
   Poison,
   RuleEntry,
@@ -207,6 +208,13 @@ const abilities = (scores: number[]): Monster['abilities'] =>
     return { abilityId, score, modifier, save: modifier + (abilityId === 'dex' ? 2 : 0) };
   });
 
+const entry = (name: string, description: string): MonsterEntry => ({
+  name,
+  description,
+  attack: null,
+  save: null,
+});
+
 export function monster(overrides: Partial<Monster> & Pick<Monster, 'id' | 'name'>): Monster {
   return {
     sizes: ['medium'],
@@ -235,6 +243,7 @@ export function monster(overrides: Partial<Monster> & Pick<Monster, 'id' | 'name
     actions: [],
     bonusActions: [],
     reactions: [],
+    attacksPerAction: 1,
     legendaryActions: null,
     ...overrides,
   };
@@ -249,11 +258,9 @@ export const goblin = monster({
   gear: ['cimitarra'],
   senses: [{ senseId: 'darkvision', metres: 18 }],
   languages: { languageIds: ['common'], description: 'común, goblin' },
-  traits: [
-    { name: 'Huida ágil', description: 'Puede retirarse o esconderse como acción adicional.' },
-  ],
-  actions: [{ name: 'Cimitarra', description: 'Tirada de ataque cuerpo a cuerpo: +4.' }],
-  bonusActions: [{ name: 'Esconderse', description: 'El goblin se esconde.' }],
+  traits: [entry('Huida ágil', 'Puede retirarse o esconderse como acción adicional.')],
+  actions: [entry('Cimitarra', 'Tirada de ataque cuerpo a cuerpo: +4.')],
+  bonusActions: [entry('Esconderse', 'El goblin se esconde.')],
 });
 
 export const redDragon = monster({
@@ -285,24 +292,18 @@ export const redDragon = monster({
   languages: { languageIds: ['common', 'draconic'], description: 'común, dracónico' },
   challenge: { rating: 17, xp: 18000, xpInLair: 20000 },
   proficiencyBonus: 6,
-  traits: [
-    { name: 'Resistencia legendaria (3/día)', description: 'Puede superar una salvación fallada.' },
-  ],
+  traits: [entry('Resistencia legendaria (3/día)', 'Puede superar una salvación fallada.')],
   actions: [
-    {
-      name: 'Desgarro',
-      description: 'Tirada de ataque cuerpo a cuerpo: +14.\n• Daño cortante.\n• Daño de fuego.',
-    },
-    {
-      name: 'Lanzamiento de conjuros',
-      description:
-        'El dragón lanza uno de los siguientes conjuros:\nA voluntad: detectar magia, orden imperiosa (versión de nivel 2)\n1/día: bola de fuego',
-    },
+    entry('Desgarro', 'Tirada de ataque cuerpo a cuerpo: +14.\n• Daño cortante.\n• Daño de fuego.'),
+    entry(
+      'Lanzamiento de conjuros',
+      'El dragón lanza uno de los siguientes conjuros:\nA voluntad: detectar magia, orden imperiosa (versión de nivel 2)\n1/día: bola de fuego',
+    ),
   ],
-  reactions: [{ name: 'Cola', description: 'Golpea con la cola.' }],
+  reactions: [entry('Cola', 'Golpea con la cola.')],
   legendaryActions: {
     description: 'Usos de acciones legendarias: 3.',
-    actions: [{ name: 'Abalanzarse', description: 'Se mueve y ataca.' }],
+    actions: [entry('Abalanzarse', 'Se mueve y ataca.')],
   },
 });
 

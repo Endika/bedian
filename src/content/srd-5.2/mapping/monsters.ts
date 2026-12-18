@@ -23,6 +23,7 @@ import {
 } from './creatures.ts';
 import type { ClassFixes, MonsterSpeedFix } from './fixes.ts';
 import { type Glossary, type MonsterEntryText, type MonsterText, translate } from './glossary.ts';
+import { attackFrom, attacksPerActionFrom, saveFrom } from './monsterAttacks.ts';
 import type { RawMonster } from './raw.ts';
 
 export class MonsterDataError extends Error {
@@ -225,13 +226,23 @@ export function languageIdsIn(text: string, languageIds: readonly string[]): str
     .map(({ id }) => id);
 }
 
-const entriesOf = (entries: readonly MonsterEntryText[]): MonsterEntry[] =>
-  entries.map(({ name, description }) => ({ name, description }));
+const entriesOf = (entries: readonly MonsterEntryText[], glossary: Glossary): MonsterEntry[] =>
+  entries.map(({ name, description }) => ({
+    name,
+    description,
+    attack: attackFrom(description, glossary),
+    save: saveFrom(description, glossary),
+  }));
 
-function legendaryOf(text: MonsterText): MonsterLegendaryActions | null {
+const MULTIATTACK_NAME = 'Ataque múltiple';
+
+function legendaryOf(text: MonsterText, glossary: Glossary): MonsterLegendaryActions | null {
   return text.legendary === null
     ? null
-    : { description: text.legendary.description, actions: entriesOf(text.legendary.actions) };
+    : {
+        description: text.legendary.description,
+        actions: entriesOf(text.legendary.actions, glossary),
+      };
 }
 
 function initiativeOf(raw: RawMonster, fixes: ClassFixes): Monster['initiative'] {
@@ -290,11 +301,14 @@ export function mapMonster(
       xpInLair: raw.xp_in_lair ?? null,
     },
     proficiencyBonus: raw.proficiency_bonus,
-    traits: entriesOf(text.traits),
-    actions: entriesOf(text.actions),
-    bonusActions: entriesOf(text.bonusActions),
-    reactions: entriesOf(text.reactions),
-    legendaryActions: legendaryOf(text),
+    traits: entriesOf(text.traits, glossary),
+    actions: entriesOf(text.actions, glossary),
+    attacksPerAction: attacksPerActionFrom(
+      text.actions.find(({ name }) => name === MULTIATTACK_NAME)?.description,
+    ),
+    bonusActions: entriesOf(text.bonusActions, glossary),
+    reactions: entriesOf(text.reactions, glossary),
+    legendaryActions: legendaryOf(text, glossary),
   };
 }
 
