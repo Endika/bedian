@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import {
   placementProblem,
+  rotateProp,
   updateLight,
   updateToken,
   updateZone,
@@ -16,6 +17,7 @@ import {
   ZONE_KIND_LABELS,
   ZONE_KINDS,
 } from '../../application/board/editor/entities';
+import { propRulesText, propSizeText } from '../../application/board/editor/propPicker';
 import { placementMessage, removeSelection } from '../../application/board/editor/tools';
 import { LOAD_ERROR } from '../../application/compendium/messages';
 import {
@@ -34,6 +36,8 @@ import {
   type ZoneKind,
 } from '../../domain/board/GridMap';
 import { lightCell } from '../../domain/board/lights';
+import { type PropDefinition, propById } from '../../domain/board/propCatalog';
+import { propsOf, turnedSize } from '../../domain/board/props';
 import {
   type DistanceUnit,
   distanceFieldValue,
@@ -557,7 +561,49 @@ function TokenForm({
   );
 }
 
-const TITLES = { zone: 'Zona', light: 'Luz', token: 'Ficha' } as const;
+function PropForm({ map, id, onApply }: { map: GridMap; id: string; onApply(map: GridMap): void }) {
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => setNotice(null), [id]);
+  const prop = propsOf(map).find((placed) => placed.id === id);
+  if (!prop) return null;
+  const definition = propById(prop.propId) as PropDefinition;
+  const turn = () => {
+    const turned = rotateProp(map, id);
+    setNotice(
+      turned === map ? 'Girado no cabe: se saldría del plano o pisaría otro objeto.' : null,
+    );
+    if (turned !== map) onApply(turned);
+  };
+  const { width, height } = turnedSize(definition, prop.rotation);
+  return (
+    <>
+      <p class="tool-hint">
+        <strong>{definition.name}</strong>, {propSizeText({ width, height })}, girado{' '}
+        {prop.rotation}
+        °.
+      </p>
+      <p class="tool-hint">{propRulesText(definition)}</p>
+      <button type="button" class="tool" onClick={turn}>
+        Girar
+      </button>
+      {notice ? (
+        <p class="map-notice" role="alert">
+          {notice}
+        </p>
+      ) : null}
+      <p class="tool-hint">{place(prop.x, prop.y)}. Arrástralo con la herramienta Elegir.</p>
+    </>
+  );
+}
+
+const TITLES = { zone: 'Zona', light: 'Luz', token: 'Ficha', prop: 'Objeto' } as const;
+
+const DELETE_QUESTIONS = {
+  zone: '¿Borrar esta zona? Se puede deshacer.',
+  light: '¿Borrar esta luz? Se puede deshacer.',
+  token: '¿Borrar esta ficha? Se puede deshacer.',
+  prop: '¿Borrar este objeto? Se puede deshacer.',
+} as const;
 
 /**
  * The panel of what is selected: a column beside the map on wide screens and a sheet over its bottom
@@ -609,13 +655,15 @@ export function Inspector({ map, selection, onApply, onClose }: Props) {
               <ZoneForm map={map} id={selection.id} onApply={onApply} />
             ) : selection.type === 'light' ? (
               <LightForm map={map} id={selection.id} onApply={onApply} />
+            ) : selection.type === 'prop' ? (
+              <PropForm map={map} id={selection.id} onApply={onApply} />
             ) : (
               <TokenForm map={map} id={selection.id} onApply={onApply} />
             )}
           </div>
           {confirming ? (
             <ConfirmBar
-              question={`¿Borrar esta ${TITLES[selection.type].toLowerCase()}? Se puede deshacer.`}
+              question={DELETE_QUESTIONS[selection.type]}
               confirmLabel="Sí, borrar"
               onConfirm={() => remove(selection)}
               onCancel={() => setConfirming(false)}
@@ -627,7 +675,9 @@ export function Inspector({ map, selection, onApply, onClose }: Props) {
           )}
         </>
       ) : (
-        <p class="tool-hint">Elige una zona, una luz o una ficha en el plano para editarla aquí.</p>
+        <p class="tool-hint">
+          Elige una zona, una luz, una ficha o un objeto en el plano para editarlo aquí.
+        </p>
       )}
     </aside>
   );

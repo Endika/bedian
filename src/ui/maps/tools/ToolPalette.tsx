@@ -13,6 +13,7 @@ import { EditorIcon } from '../icons';
 import { AmbienceTool } from './AmbienceTool';
 import { FloorTool } from './FloorTool';
 import { LightTool } from './LightTool';
+import { PropTool } from './PropTool';
 import { ShapeTool } from './ShapeTool';
 import { TokenTool } from './TokenTool';
 import { ZoneTool } from './ZoneTool';
@@ -22,7 +23,7 @@ const EDGE_HINT =
 
 /** What each tool does, said in the tooltip of the rail and in the status line at the foot of the plan. */
 const TOOL_HINTS: Readonly<Record<ToolId, string>> = {
-  select: 'Toca una zona, una luz o una ficha para editarla; arrástrala para moverla.',
+  select: 'Toca una zona, una luz, una ficha o un objeto para editarlo; arrástralo para moverlo.',
   wall: EDGE_HINT,
   door: EDGE_HINT,
   window: EDGE_HINT,
@@ -36,6 +37,7 @@ const TOOL_HINTS: Readonly<Record<ToolId, string>> = {
   zone: 'Arrastra por las casillas para pintar la zona.',
   light: 'Toca una casilla para poner la luz.',
   token: 'Toca una casilla para poner la ficha.',
+  prop: 'Elige un objeto del catálogo y toca una casilla para ponerlo; R lo gira.',
   ambience: 'Arrastra por las casillas para pintar agua, niebla, lluvia o polvo.',
 };
 
@@ -51,6 +53,7 @@ const WITH_OPTIONS: ReadonlySet<ToolId> = new Set([
   'zone',
   'light',
   'token',
+  'prop',
   'ambience',
 ]);
 
@@ -171,6 +174,7 @@ export function ToolPalette({ settings, activeZone, onChange, onNewZone }: Props
           {tool === 'ambience' ? <AmbienceTool settings={settings} onChange={onChange} /> : null}
           {tool === 'light' ? <LightTool settings={settings} onChange={onChange} /> : null}
           {tool === 'token' ? <TokenTool settings={settings} onChange={onChange} /> : null}
+          {tool === 'prop' ? <PropTool settings={settings} onChange={onChange} /> : null}
         </section>
       ) : null}
       <p class="map-status" id={TOOL_HINT_ID}>

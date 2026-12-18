@@ -2017,13 +2017,14 @@ describe('the palette keeps its other tools', () => {
       'Ambiente',
       'Luz',
       'Ficha',
+      'Objetos',
     ];
     const tools = within(screen.getByRole('group', { name: 'Herramientas' })).getAllByRole(
       'button',
     );
     expect(tools.map((tool) => tool.getAttribute('aria-label'))).toEqual(labels);
     expect(tools.map((tool) => tool.getAttribute('aria-keyshortcuts')).join('')).toBe(
-      'EMPVSOGTUZALF',
+      'EMPVSOGTUZALFJ',
     );
     const groups = within(screen.getByRole('group', { name: 'Herramientas' })).getAllByRole(
       'group',
@@ -2039,11 +2040,11 @@ describe('the palette keeps its other tools', () => {
       ['Elegir', ['Elegir']],
       ['Trazar', ['Muro', 'Puerta', 'Ventana', 'Puerta secreta', 'Formas', 'Goma']],
       ['Pintar', ['Terreno', 'Suelo', 'Zona', 'Ambiente']],
-      ['Poner', ['Luz', 'Ficha']],
+      ['Poner', ['Luz', 'Ficha', 'Objetos']],
     ]);
     expect(tools[1]?.dataset.tip).toBe('Muro · M');
     fireEvent.click(button('Elegir'));
-    expect(screen.getByText(/Toca una zona, una luz o una ficha/)).toBeTruthy();
+    expect(screen.getByText(/Toca una zona, una luz, una ficha o un objeto/)).toBeTruthy();
   });
 });
 

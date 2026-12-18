@@ -8,26 +8,35 @@ import {
   type GridMap,
   type Light,
   type MapToken,
+  type PlacedProp,
+  type PropRotation,
   type SizeCategory,
   type Terrain,
   type ZoneKind,
 } from '../../../domain/board/GridMap';
+import { type PropDefinition, propById } from '../../../domain/board/propCatalog';
+import { type PropProblem, propPlacementProblem, propsOf } from '../../../domain/board/props';
 import { brushCells, eraseAmbience, paintAmbience } from '../ambience/AmbienceLayer';
 import {
   addZoneCells,
   type Brush,
   createZone,
   deleteLight,
+  deleteProp,
   deleteToken,
   deleteZone,
   moveLight,
+  moveProp,
   moveToken,
+  nextRotation,
   paintEdge,
   paintTerrain,
   placeLight,
   placementProblem,
+  placeProp,
   placeToken,
   removeZoneCells,
+  rotateProp,
 } from './EditorCommand';
 import {
   CATEGORY_LABELS,
@@ -41,6 +50,7 @@ import {
   type Selection,
 } from './entities';
 import { type FloorChoice, fillFloor, paintFloor } from './floor';
+import type { HeldProp } from './propPicker';
 import type { ShapeOptions } from './shapes';
 
 export type ToolId =
@@ -56,6 +66,7 @@ export type ToolId =
   | 'zone'
   | 'light'
   | 'token'
+  | 'prop'
   | 'ambience';
 
 /** Where the next token comes from: a monster of the compendium or a generic piece with a name of the person's choosing. */
@@ -68,6 +79,9 @@ export type TokenSettings = {
   /** The monster picked from the compendium; null for a generic piece. */
   monsterId: string | null;
 };
+
+/** The prop in hand: a catalogue id, or null with nothing in hand, and the turn it is placed at. */
+export type PropSettings = { propId: string | null; rotation: PropRotation };
 
 export type ToolSettings = ShapeOptions & {
   tool: ToolId;
@@ -87,6 +101,7 @@ export type ToolSettings = ShapeOptions & {
   ambienceMode: 'paint' | 'erase';
   presetId: string;
   token: TokenSettings;
+  prop: PropSettings;
 };
 
 export const DEFAULT_SETTINGS: ToolSettings = {
@@ -116,6 +131,7 @@ export const DEFAULT_SETTINGS: ToolSettings = {
     hidden: false,
     monsterId: null,
   },
+  prop: { propId: null, rotation: 0 },
 };
 
 export const TOOL_LABELS: Readonly<Record<ToolId, string>> = {
@@ -131,6 +147,7 @@ export const TOOL_LABELS: Readonly<Record<ToolId, string>> = {
   zone: 'Zona',
   light: 'Luz',
   token: 'Ficha',
+  prop: 'Objetos',
   ambience: 'Ambiente',
 };
 
@@ -149,6 +166,7 @@ export const TOOL_ORDER: readonly ToolId[] = [
   'ambience',
   'light',
   'token',
+  'prop',
 ];
 
 /** The rail splits its tools by what they do: choose, trace edges, paint cells, put things. */
@@ -156,7 +174,7 @@ export const TOOL_GROUPS: readonly { label: string; tools: readonly ToolId[] }[]
   { label: 'Elegir', tools: ['select'] },
   { label: 'Trazar', tools: ['wall', 'door', 'window', 'secretDoor', 'shape', 'eraser'] },
   { label: 'Pintar', tools: ['terrain', 'floor', 'zone', 'ambience'] },
-  { label: 'Poner', tools: ['light', 'token'] },
+  { label: 'Poner', tools: ['light', 'token', 'prop'] },
 ];
 
 export const DOOR_STATE_LABELS: Readonly<Record<DoorState, string>> = {
@@ -302,6 +320,47 @@ function placeZoneCell(
   return { map: next, selection: { type: 'zone', id }, message: `Zona «${name}» creada.` };
 }
 
+const PROP_PROBLEM_WORDS: Readonly<Record<PropProblem, string>> = {
+  unknown: 'ese objeto no existe',
+  out_of_bounds: 'se sale del plano',
+  overlap: 'ya hay otro objeto',
+  too_many: 'el mapa ya tiene el máximo de objetos',
+};
+
+/** The reason, for people, why a prop cannot lie where it was asked to. */
+export const propProblemMessage = (problem: PropProblem): string =>
+  `Ahí no cabe: ${PROP_PROBLEM_WORDS[problem]}.`;
+
+export const EMPTY_HAND_MESSAGE = 'Elige un objeto del catálogo o toca uno ya puesto.';
+
+/** A touch with the prop tool: it picks the prop that is there, or places the one in hand with its top left cell on the cell. */
+function touchWithProp(
+  map: GridMap,
+  hand: PropSettings,
+  cell: { x: number; y: number },
+  here: readonly Selection[],
+  selection: Selection | null,
+  newId: () => string,
+): ToolOutcome {
+  const placed = here.find((entity) => entity.type === 'prop');
+  if (placed) return { map, selection: placed, message: 'Objeto elegido.' };
+  if (hand.propId === null) return { map, selection, message: EMPTY_HAND_MESSAGE };
+  const problem = propPlacementProblem(map, {
+    propId: hand.propId,
+    ...cell,
+    rotation: hand.rotation,
+  });
+  if (problem) return { map, selection, message: propProblemMessage(problem) };
+  const id = newId();
+  const next = placeProp(map, hand.propId, cell, hand.rotation, () => id);
+  const { name } = propById(hand.propId) as PropDefinition;
+  return {
+    map: next,
+    selection: { type: 'prop', id },
+    message: `Se ha puesto «${name}» en la casilla.`,
+  };
+}
+
 /**
  * What one touch of the cell does with the active tool: the selection tool picks what is there; the
  * zone tool paints or erases the selected zone, starting a new one when none is selected; the light
@@ -341,6 +400,8 @@ export function applyToolAt(
     };
   }
 
+  if (tool === 'prop') return touchWithProp(map, settings.prop, cell, here, selection, newId);
+
   const token = here.find((entity) => entity.type === 'token');
   if (token) return { map, selection: token, message: 'Ficha elegida.' };
   const { name, category, side, hidden, source, monsterId } = settings.token;
@@ -375,12 +436,14 @@ export function removeSelection(map: GridMap, selection: Selection): GridMap {
       return deleteZone(map, selection.id);
     case 'light':
       return deleteLight(map, selection.id);
+    case 'prop':
+      return deleteProp(map, selection.id);
     default:
       return deleteToken(map, selection.id);
   }
 }
 
-/** The selection moved so that its top left cell is `to`; zones do not move, and a token that does not fit stays. */
+/** The selection moved so that its top left cell is `to`; zones do not move, and a token or a prop that does not fit stays. */
 export function moveSelection(
   map: GridMap,
   selection: Selection,
@@ -388,6 +451,7 @@ export function moveSelection(
 ): GridMap {
   if (selection.type === 'token') return moveToken(map, selection.id, to);
   if (selection.type === 'light') return moveLight(map, selection.id, to);
+  if (selection.type === 'prop') return moveProp(map, selection.id, to);
   return map;
 }
 
@@ -402,8 +466,56 @@ export function moveBlockedMessage(
     const problem = placementProblem(map, to, token.size, token.id);
     return problem ? placementMessage(problem) : '';
   }
+  if (selection.type === 'prop') {
+    const prop = propsOf(map).find((p) => p.id === selection.id) as PlacedProp;
+    const problem = propPlacementProblem(map, { ...prop, ...to }, prop.id);
+    return problem ? propProblemMessage(problem) : '';
+  }
   const light = map.lights.find((l) => l.id === selection.id) as Light;
   if (light.x === to.x && light.y === to.y) return '';
   if (light.tokenId !== null) return 'Esa luz va con su ficha: mueve la ficha.';
   return fitsAt(map, 1, to) ? 'Ahí ya hay otra luz.' : placementMessage('outside');
+}
+
+/** Whether a touch on a piece of the map picks it up to be dragged: with the select tool, or the prop tool with nothing in hand. */
+export const dragsPieces = ({ tool, prop }: ToolSettings): boolean =>
+  tool === 'select' || (tool === 'prop' && prop.propId === null);
+
+/** The prop the prop tool has in hand, or null when another tool is in hand or the hand is empty. */
+export const heldProp = ({ tool, prop }: ToolSettings): HeldProp | null =>
+  tool === 'prop' && prop.propId !== null ? { propId: prop.propId, rotation: prop.rotation } : null;
+
+const turnedText = (rotation: PropRotation): string => `${rotation}°`;
+
+export type TurnOutcome = { map: GridMap; settings: ToolSettings; message: string } | null;
+
+/**
+ * What the turn key does: it turns the prop in hand when there is one, or else the prop that is
+ * selected; null when neither is there to turn.
+ */
+export function turnProp(
+  map: GridMap,
+  settings: ToolSettings,
+  selection: Selection | null,
+): TurnOutcome {
+  if (settings.tool === 'prop' && settings.prop.propId !== null) {
+    const rotation = nextRotation(settings.prop.rotation);
+    return {
+      map,
+      settings: { ...settings, prop: { ...settings.prop, rotation } },
+      message: `Objeto en la mano girado a ${turnedText(rotation)}.`,
+    };
+  }
+  if (selection?.type !== 'prop') return null;
+  const turned = rotateProp(map, selection.id);
+  const placed = propsOf(map).find((prop) => prop.id === selection.id) as PlacedProp;
+  const { name } = propById(placed.propId) as PropDefinition;
+  return {
+    map: turned,
+    settings,
+    message:
+      turned === map
+        ? `«${name}» no cabe girado.`
+        : `«${name}» girado a ${turnedText(nextRotation(placed.rotation))}.`,
+  };
 }

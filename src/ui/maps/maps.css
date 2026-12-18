@@ -383,7 +383,8 @@ fieldset.tool-group {
 }
 
 .token-tool,
-.token-picker {
+.token-picker,
+.prop-tool {
   display: grid;
   gap: var(--space-2);
   flex-basis: 100%;
@@ -412,6 +413,53 @@ fieldset.tool-group {
     top: var(--rail-top);
     max-height: calc(100% - var(--rail-top) - var(--float-gap));
   }
+}
+
+.prop-search input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-table);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.prop-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prop-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  text-align: left;
+}
+
+.prop-choice small {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+.prop-icon {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.prop-hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
 }
 
 .floor-choice {
@@ -828,7 +876,8 @@ main .map-back:not(.cta) {
 }
 
 /* Tall options climb back up the rail rather than run off the foot of the plan. */
-.map-options:has(.token-tool) {
+.map-options:has(.token-tool),
+.map-options:has(.prop-tool) {
   top: var(--rail-top);
   max-height: calc(100% - var(--rail-top) - var(--float-gap));
 }
@@ -864,7 +913,7 @@ main .map-back:not(.cta) {
 .map-status {
   position: absolute;
   bottom: var(--float-gap);
-  left: var(--float-gap);
+  left: calc(var(--float-gap) + 4.25rem + 2px + var(--space-2));
   z-index: 2;
   max-width: min(30rem, calc(100% - 30rem));
   margin: 0;

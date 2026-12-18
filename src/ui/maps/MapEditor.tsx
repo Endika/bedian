@@ -54,6 +54,8 @@ import {
 import {
   applyToolAt,
   DEFAULT_SETTINGS,
+  dragsPieces,
+  heldProp,
   isEdgeTool,
   isEntityTool,
   moveBlockedMessage,
@@ -81,8 +83,9 @@ import { isMapId } from '../../application/board/mapCodec';
 import { editorBack } from '../../application/navigation/dossierReturn';
 import { browserStorage } from '../../application/shared/storage';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
-import type { GridMap, Light, MapToken, Zone } from '../../domain/board/GridMap';
+import type { GridMap, Light, MapToken, PlacedProp, Zone } from '../../domain/board/GridMap';
 import { lightCell } from '../../domain/board/lights';
+import { propsOf } from '../../domain/board/props';
 import { PageHeader } from '../layout/PageHeader';
 import { NotFound } from '../pages/NotFound';
 import { useServices } from '../services/ServicesProvider';
@@ -147,7 +150,7 @@ type Stroke = {
 /** The panels that float over the plan from the buttons of the top bar. */
 type Panel = 'properties' | 'help';
 
-type MovableSelection = Selection & { type: 'token' | 'light' };
+type MovableSelection = Selection & { type: 'token' | 'light' | 'prop' };
 
 const sameCell = (a: Cell | null, b: Cell): boolean => a !== null && a.x === b.x && a.y === b.y;
 
@@ -168,6 +171,10 @@ function anchorOf(map: GridMap, selection: Selection): Cell {
   }
   if (selection.type === 'light') {
     return lightCell(map, map.lights.find((l) => l.id === selection.id) as Light);
+  }
+  if (selection.type === 'prop') {
+    const prop = propsOf(map).find((p) => p.id === selection.id) as PlacedProp;
+    return { x: prop.x, y: prop.y };
   }
   const first = (map.zones.find((z) => z.id === selection.id) as Zone).cells[0] as number;
   return { x: first % map.width, y: Math.floor(first / map.width) };
@@ -340,13 +347,15 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
     const cell = cellOf(point);
     if (!cell) return;
     const outcome = applyToolAt(present, settings, cell, selection, newId, 'keep');
-    const piece = settings.tool === 'select' ? outcome.selection : null;
+    const piece = dragsPieces(settings) ? outcome.selection : null;
     const origin =
       piece?.type === 'token'
         ? present.tokens.find((token) => token.id === piece.id)
         : piece?.type === 'light'
           ? present.lights.find((light) => light.id === piece.id)
-          : undefined;
+          : piece?.type === 'prop'
+            ? propsOf(present).find((prop) => prop.id === piece.id)
+            : undefined;
     live.current = {
       base: present,
       map: outcome.map,
@@ -706,6 +715,7 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
           onScreen={setScreen}
           fitInset={fitInset}
           tool={settings.tool}
+          held={heldProp(settings)}
           run={run}
           cursor={visibleCursor}
           selection={selection}

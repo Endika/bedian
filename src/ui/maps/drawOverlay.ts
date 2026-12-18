@@ -2,8 +2,9 @@ import { edgeSegment, runPreview } from '../../application/board/editor/edgePrev
 import type { Selection } from '../../application/board/editor/entities';
 import type { ToolId } from '../../application/board/editor/tools';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
-import type { GridMap, Light, MapToken, Zone } from '../../domain/board/GridMap';
+import type { GridMap, Light, MapToken, PlacedProp, Zone } from '../../domain/board/GridMap';
 import { lightCell } from '../../domain/board/lights';
+import { propBox, propsOf } from '../../domain/board/props';
 import { circle, drawZoneLabel, labelSpots, outlinePath } from './drawEntities';
 import { type DrawContext, type Frame, type Palette, wallWidth } from './drawMap';
 
@@ -91,6 +92,20 @@ function drawSelection(
     const token = map.tokens.find((t) => t.id === selection.id) as MapToken;
     const span = token.size * cellPx;
     framed(ctx, { x: token.x * cellPx, y: token.y * cellPx, width: span, height: span }, palette);
+    return;
+  }
+  if (selection.type === 'prop') {
+    const box = propBox(propsOf(map).find((p) => p.id === selection.id) as PlacedProp) as Box;
+    framed(
+      ctx,
+      {
+        x: box.x * cellPx,
+        y: box.y * cellPx,
+        width: box.width * cellPx,
+        height: box.height * cellPx,
+      },
+      palette,
+    );
     return;
   }
   const at = lightCell(map, map.lights.find((l) => l.id === selection.id) as Light);
@@ -193,6 +208,23 @@ function drawRun(
   for (const point of nodes) node(ctx, point.x * cellPx, point.y * cellPx, radius, colour, palette);
 }
 
+/** Where the prop in hand would lie under the pointer, and whether it fits there. */
+export type Ghost = { box: Box; fits: boolean };
+
+function drawGhost(ctx: DrawContext, ghost: Ghost, { cellPx }: Frame, palette: Palette) {
+  const { box } = ghost;
+  const colour = ghost.fits ? palette.accent : palette.zoneTrap;
+  ctx.fillStyle = colour;
+  ctx.globalAlpha = 0.28;
+  ctx.fillRect(box.x * cellPx, box.y * cellPx, box.width * cellPx, box.height * cellPx);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = colour;
+  ctx.lineWidth = 3;
+  ctx.setLineDash(ghost.fits ? [] : [6, 4]);
+  ctx.strokeRect(box.x * cellPx, box.y * cellPx, box.width * cellPx, box.height * cellPx);
+  ctx.setLineDash([]);
+}
+
 export type Overlay = {
   selection: Selection | null;
   cursor: Cell | null;
@@ -203,6 +235,8 @@ export type Overlay = {
   run: readonly EdgeAddress[];
   /** The zone under the pointer, whose whole name is shown. */
   zone: string | null;
+  /** The prop in hand, where the pointer would put it. */
+  ghost?: Ghost | null;
 };
 
 const isEdgeStyle = (tool: ToolId): tool is EdgeTool => tool in PREVIEW_STYLE;
@@ -241,5 +275,6 @@ export function drawOverlay(
     if (overlay.run.length > 0) drawRun(ctx, overlay.run, overlay.tool, map, frame, palette);
     else if (overlay.hover) drawHover(ctx, overlay.hover, overlay.tool, map, frame, palette);
   }
+  if (overlay.ghost) drawGhost(ctx, overlay.ghost, frame, palette);
   if (overlay.cursor) drawCursor(ctx, overlay.cursor, frame, palette);
 }

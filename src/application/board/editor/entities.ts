@@ -9,6 +9,8 @@ import type {
   ZoneKind,
 } from '../../../domain/board/GridMap';
 import { lightCell } from '../../../domain/board/lights';
+import { type PropDefinition, propById } from '../../../domain/board/propCatalog';
+import { propCells, propsOf } from '../../../domain/board/props';
 import {
   DEFAULT_DISTANCE_UNIT,
   type DistanceUnit,
@@ -19,8 +21,8 @@ import {
 /** The map editor lives outside any campaign, so it counts distances in the default unit. */
 export const EDITOR_DISTANCE_UNIT = DEFAULT_DISTANCE_UNIT;
 
-/** What the editor has picked: a zone, a light or a token, by its id. */
-export type Selection = { type: 'zone' | 'light' | 'token'; id: string };
+/** What the editor has picked: a zone, a light, a token or a prop, by its id. */
+export type Selection = { type: 'zone' | 'light' | 'token' | 'prop'; id: string };
 
 export const sameSelection = (a: Selection | null, b: Selection | null): boolean =>
   a === null || b === null ? a === b : a.type === b.type && a.id === b.id;
@@ -32,6 +34,8 @@ export function selectionExists(map: GridMap, selection: Selection): boolean {
       return map.zones.some((zone) => zone.id === selection.id);
     case 'light':
       return map.lights.some((light) => light.id === selection.id);
+    case 'prop':
+      return propsOf(map).some((prop) => prop.id === selection.id);
     default:
       return map.tokens.some((token) => token.id === selection.id);
   }
@@ -43,7 +47,8 @@ export const isNewZone = (before: GridMap, selection: Selection | null): boolean
 
 /**
  * Everything on a cell, the topmost first, in the order the canvas paints from the top down: the
- * lights (a light carried by a token stands on the token's cell), then the tokens, then the zones.
+ * lights (a light carried by a token stands on the token's cell), then the tokens, then the props,
+ * then the zones.
  */
 export function entitiesAt(map: GridMap, cell: Cell): Selection[] {
   const found: Selection[] = [];
@@ -54,6 +59,11 @@ export function entitiesAt(map: GridMap, cell: Cell): Selection[] {
   for (const token of map.tokens) {
     if (footprintCells(token).some(({ x, y }) => x === cell.x && y === cell.y)) {
       found.push({ type: 'token', id: token.id });
+    }
+  }
+  for (const prop of propsOf(map)) {
+    if (propCells(prop).some(({ x, y }) => x === cell.x && y === cell.y)) {
+      found.push({ type: 'prop', id: prop.id });
     }
   }
   const index = cell.y * map.width + cell.x;
@@ -174,13 +184,20 @@ export function nextZoneName(map: GridMap, kind: ZoneKind): string {
   }
 }
 
-/** What the selection is called: the name of a zone, the label of a token, «Luz» for a light. */
+const propNameOf = (map: GridMap, id: string): string => {
+  const placed = propsOf(map).find((prop) => prop.id === id);
+  return placed ? (propById(placed.propId) as PropDefinition).name : '';
+};
+
+/** What the selection is called: the name of a zone, the label of a token, the name of a prop, «Luz» for a light. */
 export function selectionName(map: GridMap, selection: Selection): string {
   switch (selection.type) {
     case 'zone':
       return map.zones.find((zone) => zone.id === selection.id)?.name ?? '';
     case 'light':
       return 'Luz';
+    case 'prop':
+      return propNameOf(map, selection.id);
     default:
       return map.tokens.find((token) => token.id === selection.id)?.label ?? '';
   }
@@ -194,6 +211,8 @@ export function pickedMessage(map: GridMap, selection: Selection): string {
       return `Se ha elegido la zona «${name}».`;
     case 'light':
       return 'Se ha elegido la luz.';
+    case 'prop':
+      return `Se ha elegido el objeto «${name}».`;
     default:
       return `Se ha elegido la ficha «${name}».`;
   }

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { hoverEdge } from '../../application/board/editor/edgePreview';
 import type { Selection } from '../../application/board/editor/entities';
+import { ghostOf, type HeldProp } from '../../application/board/editor/propPicker';
 import type { Point } from '../../application/board/editor/snapToEdge';
 import type { ToolId } from '../../application/board/editor/tools';
 import {
@@ -86,6 +87,8 @@ export type MapCanvasProps = {
   /** The arrows are the owner's, not the map's: they reach `onKeyDown` instead of panning. */
   takesArrows?: boolean;
   tool?: ToolId;
+  /** The prop the prop tool has in hand, shown where the pointer would put it. */
+  held?: HeldProp | null;
   /** The edges of the stroke in progress, shown as a preview with nodes at its ends. */
   run?: readonly EdgeAddress[];
   cursor?: Cell | null;
@@ -118,12 +121,18 @@ const snapped = (view: View, ratio: number): View => ({
 type Pan = { id: number; last: Point };
 type Tap = { travelled: number };
 
-/** The id of the topmost zone under a point in map pixels, if any. */
-function zoneAt(map: GridMap, at: Point, cellPx: number): string | null {
+/** The cell under a point in map pixels, if it is on the map. */
+function cellAt(map: GridMap, at: Point, cellPx: number): Cell | null {
   const x = Math.floor(at.x / cellPx);
   const y = Math.floor(at.y / cellPx);
-  if (x < 0 || y < 0 || x >= map.width || y >= map.height) return null;
-  const index = y * map.width + x;
+  return x < 0 || y < 0 || x >= map.width || y >= map.height ? null : { x, y };
+}
+
+/** The id of the topmost zone under a point in map pixels, if any. */
+function zoneAt(map: GridMap, at: Point, cellPx: number): string | null {
+  const cell = cellAt(map, at, cellPx);
+  if (!cell) return null;
+  const index = cell.y * map.width + cell.x;
   const under = map.zones.filter((zone) => zone.cells.includes(index));
   return under.at(-1)?.id ?? null;
 }
@@ -145,6 +154,7 @@ export function MapCanvas(props: MapCanvasProps) {
     fog,
     viewOnly,
     tool = 'select',
+    held = null,
     run = NO_RUN,
     cursor = null,
     selection = null,
@@ -168,11 +178,16 @@ export function MapCanvas(props: MapCanvasProps) {
   const [resized, setResized] = useState(0);
   const [hover, setHover] = useState<EdgeAddress | null>(null);
   const [hoverZone, setHoverZone] = useState<string | null>(null);
+  const [hoverCell, setHoverCell] = useState<Cell | null>(null);
   const [grabbing, setGrabbing] = useState(false);
   const [spaceDown, setSpaceDown] = useState(false);
   const theme = useThemeVersion();
   const screen = measured ?? FIRST_SCREEN;
   const pixelRatio = backingRatio(window.devicePixelRatio, screen.width, screen.height);
+  const ghost = useMemo(
+    () => (held && hoverCell ? ghostOf(map, held, hoverCell) : null),
+    [map, held?.propId, held?.rotation, hoverCell?.x, hoverCell?.y],
+  );
   const budget = useMotionBudget();
   const visible = usePageVisible();
   const animate =
@@ -226,7 +241,7 @@ export function MapCanvas(props: MapCanvasProps) {
         dark: isDark(palette.ground),
         time: animate ? (now - started.current) / 1000 : null,
         ambienceTime: moving ? (now - started.current) / 1000 : null,
-        overlay: { selection, cursor, tool, hover, run, zone: hoverZone },
+        overlay: { selection, cursor, tool, hover, run, zone: hoverZone, ghost },
         background,
         fog,
       });
@@ -249,6 +264,7 @@ export function MapCanvas(props: MapCanvasProps) {
     tool,
     hover,
     hoverZone,
+    ghost,
     run,
     pixelRatio,
     theme,
@@ -312,6 +328,7 @@ export function MapCanvas(props: MapCanvasProps) {
     pointers.current.set(event.pointerId, point);
     target.setPointerCapture(event.pointerId);
     setHover(null);
+    setHoverCell(null);
     if (pointers.current.size > 1) {
       abandon();
       drawing.current = null;
@@ -352,6 +369,7 @@ export function MapCanvas(props: MapCanvasProps) {
       const at = toMapPoint(event);
       setHover(hoverEdge(tool, at, { ...map, cellPx: view.cellPx }));
       setHoverZone(zoneAt(map, at, view.cellPx));
+      setHoverCell(cellAt(map, at, view.cellPx));
       return;
     }
     const before = pointers.current.get(event.pointerId) as Point;
@@ -465,6 +483,7 @@ export function MapCanvas(props: MapCanvasProps) {
         onPointerLeave={() => {
           setHover(null);
           setHoverZone(null);
+          setHoverCell(null);
         }}
         onKeyDown={onKeyDown}
         onKeyUp={onKeyUp}

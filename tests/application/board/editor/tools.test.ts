@@ -3,12 +3,16 @@ import { blankMap } from '../../../../src/application/board/editor/blankMap';
 import {
   createZone,
   placeLight,
+  placeProp,
   placeToken,
 } from '../../../../src/application/board/editor/EditorCommand';
 import {
   applyToolAt,
   DEFAULT_SETTINGS,
+  dragsPieces,
+  EMPTY_HAND_MESSAGE,
   edgeOfTool,
+  heldProp,
   isEdgeTool,
   isEntityTool,
   moveBlockedMessage,
@@ -20,13 +24,16 @@ import {
   paintsAlongStroke,
   paintTerrainWith,
   placementMessage,
+  propProblemMessage,
   removeSelection,
   TOOL_GROUPS,
   TOOL_LABELS,
   TOOL_ORDER,
   type ToolSettings,
+  turnProp,
 } from '../../../../src/application/board/editor/tools';
 import { NO_EDGE } from '../../../../src/domain/board/edges';
+import { placed, withProps } from '../../../domain/board/propFixtures';
 
 describe('tools', () => {
   test('every tool has a label and a place in the palette', () => {
@@ -65,8 +72,9 @@ describe('tools', () => {
       'ambience',
       'light',
       'token',
+      'prop',
     ]);
-    expect(TOOL_ORDER.filter(isEntityTool)).toEqual(['select', 'zone', 'light', 'token']);
+    expect(TOOL_ORDER.filter(isEntityTool)).toEqual(['select', 'zone', 'light', 'token', 'prop']);
     expect(isEntityTool('shape')).toBe(false);
     expect(isEdgeTool('shape')).toBe(false);
   });
@@ -616,5 +624,135 @@ describe('removeSelection and moveSelection', () => {
   test('placementMessage words each problem', () => {
     expect(placementMessage('outside')).toBe('Ahí no cabe: se sale del plano.');
     expect(placementMessage('overlap')).toBe('Ahí no cabe: ya hay otra ficha.');
+  });
+});
+
+describe('the prop tool', () => {
+  const hand = (propId: string | null, rotation: 0 | 90 | 180 | 270 = 0) =>
+    using({ tool: 'prop', prop: { propId, rotation } });
+  const room = blankMap(6, 6);
+
+  test('places the prop in hand with its top left cell on the cell, and picks it', () => {
+    const out = applyToolAt(room, hand('sarcophagus', 90), { x: 2, y: 3 }, null, ids());
+    expect(out.map.props).toStrictEqual([
+      { id: 'new-1', propId: 'sarcophagus', x: 2, y: 3, rotation: 90 },
+    ]);
+    expect(out.selection).toEqual({ type: 'prop', id: 'new-1' });
+    expect(out.message).toBe('Se ha puesto «Sarcófago» en la casilla.');
+  });
+
+  test('asks for a prop when the hand is empty, and keeps what was picked', () => {
+    const picked = { type: 'zone', id: 'z' } as const;
+    const out = applyToolAt(room, hand(null), { x: 0, y: 0 }, picked, ids());
+    expect(out.map).toBe(room);
+    expect(out.selection).toBe(picked);
+    expect(out.message).toBe(EMPTY_HAND_MESSAGE);
+  });
+
+  test('picks the prop that is on the cell, with the hand empty or full', () => {
+    const map = withProps(room, [placed('chest', 1, 1, 0, 'c')]);
+    for (const settings of [hand(null), hand('chest')]) {
+      const out = applyToolAt(map, settings, { x: 1, y: 1 }, null, ids());
+      expect(out.map).toBe(map);
+      expect(out.selection).toEqual({ type: 'prop', id: 'c' });
+      expect(out.message).toBe('Objeto elegido.');
+    }
+  });
+
+  test('says why it does not fit and changes nothing', () => {
+    const picked = { type: 'light', id: 'l' } as const;
+    const outside = applyToolAt(room, hand('sarcophagus'), { x: 0, y: 5 }, picked, ids());
+    expect(outside.map).toBe(room);
+    expect(outside.selection).toBe(picked);
+    expect(outside.message).toBe('Ahí no cabe: se sale del plano.');
+    const map = withProps(room, [placed('chest', 1, 2, 0, 'c')]);
+    const over = applyToolAt(map, hand('sarcophagus'), { x: 1, y: 1 }, null, ids());
+    expect(over.map).toBe(map);
+    expect(over.message).toBe('Ahí no cabe: ya hay otro objeto.');
+  });
+
+  test('has a reason for each problem', () => {
+    expect(propProblemMessage('unknown')).toBe('Ahí no cabe: ese objeto no existe.');
+    expect(propProblemMessage('out_of_bounds')).toBe('Ahí no cabe: se sale del plano.');
+    expect(propProblemMessage('overlap')).toBe('Ahí no cabe: ya hay otro objeto.');
+    expect(propProblemMessage('too_many')).toBe(
+      'Ahí no cabe: el mapa ya tiene el máximo de objetos.',
+    );
+  });
+
+  test('puts the select tool and the prop tool with an empty hand in charge of dragging', () => {
+    expect(dragsPieces(using({ tool: 'select' }))).toBe(true);
+    expect(dragsPieces(hand(null))).toBe(true);
+    expect(dragsPieces(hand('chest'))).toBe(false);
+    expect(dragsPieces(using({ tool: 'light' }))).toBe(false);
+  });
+
+  test('holds a prop only with the prop tool and something in hand', () => {
+    expect(heldProp(hand('chest', 180))).toStrictEqual({ propId: 'chest', rotation: 180 });
+    expect(heldProp(hand(null))).toBeNull();
+    expect(heldProp({ ...hand('chest'), tool: 'select' })).toBeNull();
+  });
+});
+
+describe('turning props', () => {
+  const room = blankMap(6, 6);
+  const map = withProps(room, [placed('sarcophagus', 1, 1, 0, 'a')]);
+  const inHand = using({ tool: 'prop', prop: { propId: 'chest', rotation: 270 } });
+
+  test('turns the prop in hand a quarter, round to the start, and leaves the map', () => {
+    const out = turnProp(map, inHand, { type: 'prop', id: 'a' });
+    expect(out?.settings.prop).toStrictEqual({ propId: 'chest', rotation: 0 });
+    expect(out?.map).toBe(map);
+    expect(out?.message).toBe('Objeto en la mano girado a 0°.');
+    expect(
+      turnProp(map, using({ tool: 'prop', prop: { propId: 'chest', rotation: 0 } }), null)?.message,
+    ).toBe('Objeto en la mano girado a 90°.');
+  });
+
+  test('turns the selected prop when there is nothing in hand', () => {
+    for (const settings of [DEFAULT_SETTINGS, using({ tool: 'prop' })]) {
+      const out = turnProp(map, settings, { type: 'prop', id: 'a' });
+      expect(out?.map.props?.[0]?.rotation).toBe(90);
+      expect(out?.settings).toBe(settings);
+      expect(out?.message).toBe('«Sarcófago» girado a 90°.');
+    }
+  });
+
+  test('says when the selected prop does not fit turned', () => {
+    const edge = withProps(room, [placed('sarcophagus', 5, 0, 0, 'a')]);
+    const out = turnProp(edge, DEFAULT_SETTINGS, { type: 'prop', id: 'a' });
+    expect(out?.map).toBe(edge);
+    expect(out?.message).toBe('«Sarcófago» no cabe girado.');
+  });
+
+  test('has nothing to turn without a prop in hand or selected', () => {
+    expect(turnProp(map, DEFAULT_SETTINGS, null)).toBeNull();
+    expect(turnProp(map, DEFAULT_SETTINGS, { type: 'zone', id: 'a' })).toBeNull();
+    expect(turnProp(map, using({ tool: 'prop' }), null)).toBeNull();
+  });
+
+  test('the prop in hand is for the prop tool only', () => {
+    const select = { ...inHand, tool: 'select' as const };
+    expect(turnProp(map, select, { type: 'prop', id: 'a' })?.map.props?.[0]?.rotation).toBe(90);
+  });
+});
+
+describe('props and the selection', () => {
+  const room = blankMap(6, 6);
+  const map = placeProp(room, 'sarcophagus', { x: 1, y: 1 }, 0, () => 'a');
+  const prop = { type: 'prop', id: 'a' } as const;
+
+  test('removeSelection takes the prop away and moveSelection shifts it', () => {
+    expect(removeSelection(map, prop).props).toBeUndefined();
+    expect(moveSelection(map, prop, { x: 3, y: 3 }).props?.[0]).toMatchObject({ x: 3, y: 3 });
+  });
+
+  test('moveBlockedMessage says why a prop stays, and nothing when it would not move', () => {
+    expect(moveBlockedMessage(map, prop, { x: 1, y: 5 })).toBe('Ahí no cabe: se sale del plano.');
+    expect(moveBlockedMessage(map, prop, { x: 1, y: 1 })).toBe('');
+    const crowded = withProps(map, [...(map.props ?? []), placed('chest', 4, 4, 0, 'b')]);
+    expect(moveBlockedMessage(crowded, prop, { x: 4, y: 3 })).toBe(
+      'Ahí no cabe: ya hay otro objeto.',
+    );
   });
 });

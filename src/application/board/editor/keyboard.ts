@@ -4,7 +4,8 @@ import {
   horizontalIndex,
   verticalIndex,
 } from '../../../domain/board/edges';
-import type { GridMap, Light, MapToken } from '../../../domain/board/GridMap';
+import type { GridMap, Light, MapToken, PlacedProp } from '../../../domain/board/GridMap';
+import { propsOf } from '../../../domain/board/props';
 import { AMBIENCE_LABELS, INTENSITY_LABELS } from '../ambience/AmbienceLayer';
 import { describeCell } from './describeMap';
 import { EDITOR_DISTANCE_UNIT, type Selection, selectionExists, selectionName } from './entities';
@@ -22,6 +23,7 @@ import {
   TOOL_LABELS,
   type ToolId,
   type ToolSettings,
+  turnProp,
 } from './tools';
 
 export type KeyInput = { key: string; shift: boolean; ctrl: boolean };
@@ -62,6 +64,7 @@ export const TOOL_KEYS: Readonly<Record<string, ToolId>> = {
   z: 'zone',
   l: 'light',
   f: 'token',
+  j: 'prop',
   m: 'wall',
   p: 'door',
   v: 'window',
@@ -74,6 +77,9 @@ export const TOOL_KEYS: Readonly<Record<string, ToolId>> = {
 };
 
 export const BRUSH_KEY = 'b';
+
+/** Turns the prop in hand, or the prop that is selected, a quarter turn. */
+const TURN_KEY = 'r';
 
 /** What a tool that paints cells paints, for the message when an arrow is pressed with Shift. */
 const PAINTED_THING = {
@@ -113,7 +119,7 @@ export function shortcutOf({ key, shift, ctrl }: KeyInput): Shortcut | null {
 
 /**
  * What a key does on the canvas: arrows move the cursor cell, Shift+arrow puts the active edge tool on
- * that side of the cursor cell (or moves the selected token or light one cell), Space or Enter uses the
+ * that side of the cursor cell (or moves the selected token, light or prop one cell), Space or Enter uses the
  * active tool on the cursor cell, Delete removes the selection and Escape drops it, the letters of
  * `TOOL_KEYS` choose a tool and B switches the terrain brush between 1 and 3 cells.
  */
@@ -238,6 +244,10 @@ export function pressKey(state: EditorState, input: KeyInput, newId: () => strin
   }
 
   const letter = input.key.toLowerCase();
+  if (letter === TURN_KEY) {
+    const turned = turnProp(map, settings, selection);
+    if (turned) return { ...idle, ...turned, handled: true };
+  }
   const tool = TOOL_KEYS[letter];
   if (tool) {
     return {
@@ -259,23 +269,25 @@ export function pressKey(state: EditorState, input: KeyInput, newId: () => strin
   return idle;
 }
 
-/** Shift+arrow with a tool that works on things: moves the selected token or light one cell and takes the cursor along. */
+/** Shift+arrow with a tool that works on things: moves the selected token, light or prop one cell and takes the cursor along. */
 function nudge(
   idle: EditorState & { handled: false; message: null },
   arrow: { dx: number; dy: number },
 ): KeyOutcome {
   const { map, selection } = idle;
-  if (selection?.type !== 'token' && selection?.type !== 'light') {
+  if (!selection || selection.type === 'zone') {
     return {
       ...idle,
       handled: true,
-      message: 'Elige una ficha o una luz para moverla con Mayús y las flechas.',
+      message: 'Elige una ficha, una luz o un objeto para moverlo con Mayús y las flechas.',
     };
   }
   const from =
     selection.type === 'token'
       ? (map.tokens.find((t) => t.id === selection.id) as MapToken)
-      : (map.lights.find((l) => l.id === selection.id) as Light);
+      : selection.type === 'light'
+        ? (map.lights.find((l) => l.id === selection.id) as Light)
+        : (propsOf(map).find((p) => p.id === selection.id) as PlacedProp);
   const to = { x: from.x + arrow.dx, y: from.y + arrow.dy };
   const next = moveSelection(map, selection, to);
   if (next === map) {

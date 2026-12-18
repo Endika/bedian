@@ -30,7 +30,7 @@ import {
   type Zone,
 } from './GridMap.ts';
 import { GridMapError, type GridMapReason } from './GridMapError.ts';
-import { propBox } from './props.ts';
+import { propCells, propProblem } from './props.ts';
 
 const ASSET_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COLOR = /^#[0-9a-f]{6}$/i;
@@ -109,27 +109,22 @@ function assertToken(token: MapToken, width: number, height: number): void {
   ensure(token.ownerId === null || isId(token.ownerId), 'token-owner-invalid', id);
 }
 
-function assertProp(prop: PlacedProp, width: number, height: number, taken: Set<number>): void {
+const PROP_REASON = {
+  unknown: 'prop-unknown',
+  out_of_bounds: 'prop-outside',
+  overlap: 'prop-overlap',
+} as const;
+
+function assertProp(
+  prop: PlacedProp,
+  size: { width: number; height: number },
+  taken: Set<number>,
+): void {
   const { id } = prop;
   ensure(PROP_ROTATIONS.includes(prop.rotation), 'prop-rotation-invalid', id);
-  const box = propBox(prop);
-  if (box === null) throw new GridMapError('prop-unknown', id);
-  ensure(
-    isInteger(box.x) &&
-      isInteger(box.y) &&
-      box.x >= 0 &&
-      box.y >= 0 &&
-      box.x + box.width <= width &&
-      box.y + box.height <= height,
-    'prop-outside',
-    id,
-  );
-  for (let y = box.y; y < box.y + box.height; y++) {
-    for (let x = box.x; x < box.x + box.width; x++) {
-      ensure(!taken.has(y * width + x), 'prop-overlap', id);
-      taken.add(y * width + x);
-    }
-  }
+  const problem = propProblem(prop, size, taken);
+  if (problem) throw new GridMapError(PROP_REASON[problem], id);
+  for (const { x, y } of propCells(prop)) taken.add(y * size.width + x);
 }
 
 /** Throws a `GridMapError` for the first thing that makes the map unplayable; returns when there is none. */
@@ -190,7 +185,7 @@ export function assertGridMap(map: GridMap): void {
     ensure(isId(prop.id), 'prop-id-invalid', prop.id);
     ensure(!propIds.has(prop.id), 'prop-id-duplicate', prop.id);
     propIds.add(prop.id);
-    assertProp(prop, width, height, covered);
+    assertProp(prop, map, covered);
   }
 
   const lightIds = new Set<string>();
