@@ -78,6 +78,7 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
     store,
     roles: store,
     roster: store,
+    bestiary: store,
     visionFor,
     ambientScripts: AMBIENT_SCRIPTS,
     newId: () => `a4000000-0000-4000-8000-${String(++placed).padStart(12, '0')}`,
@@ -87,13 +88,14 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
     store,
     roles: store,
     roster: store,
+    bestiary: store,
     visionFor,
     ambientScripts: AMBIENT_SCRIPTS,
     newId: () => `a5000000-0000-4000-8000-${String(++placedMany).padStart(12, '0')}`,
   });
   const activate = createActivateHandler({ store, roles: store, activator: store });
   const remove = createRemoveHandler({ store, roles: store, visionFor });
-  const patch = createPatchHandler({ store, roles: store, visionFor });
+  const patch = createPatchHandler({ store, roles: store, vitals: store, visionFor });
   let copied = 0;
   const copy = createCopyHandler({
     store,

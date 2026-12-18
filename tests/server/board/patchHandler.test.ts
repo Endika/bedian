@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { createPatchHandler } from '../../../src/server/board/patchHandler';
+import { withSheetHitPoints } from '../../../src/server/board/sheetHitPoints';
 import {
   BOARD,
   boardToken,
@@ -385,5 +386,140 @@ describe('changing the hit points of a token', () => {
       ok: false,
       error: 'token_linked',
     });
+  });
+});
+
+describe('changing the hit points of a character', () => {
+  const CHARACTER = 'e0000000-0000-4000-8000-000000000001';
+  const world = () => {
+    const base = setup();
+    base.store.board.tokens[0] = boardToken({
+      id: T1,
+      ownerId: 'u1',
+      characterId: CHARACTER,
+      x: 1,
+      y: 1,
+      hpCurrent: 20,
+      hpMax: 30,
+    });
+    base.store.sheets.set(CHARACTER, { current: 20, max: 30 });
+    const handle = createPatchHandler({
+      store: withSheetHitPoints(base.store, base.store),
+      roles: base.store,
+      vitals: base.store,
+      visionFor,
+    });
+    const change = (hp: unknown, version = 7) =>
+      handle('gm', { boardId: BOARD, tokenId: T1, version, hp });
+    return { ...base, change };
+  };
+
+  test('is written on the sheet, and the answer and the token have what is left there', async () => {
+    const { store, change } = world();
+    const reply = await change({ current: 8, max: 30 });
+    expect(reply).toMatchObject({ ok: true, version: 8 });
+    expect(reply.ok && reply.tokens.find((token) => token.id === T1)).toMatchObject({
+      hpCurrent: 8,
+      hpMax: 30,
+    });
+    expect(store.sheetWrites).toStrictEqual([{ characterId: CHARACTER, current: 8 }]);
+    expect(store.sheets.get(CHARACTER)).toStrictEqual({ current: 8, max: 30 });
+  });
+
+  test('may leave it at 0 and fill it to the maximum', async () => {
+    const { store, change } = world();
+    expect(await change({ current: 0, max: 30 })).toMatchObject({ ok: true });
+    expect(await change({ current: 30, max: 30 }, 8)).toMatchObject({ ok: true });
+    expect(store.sheetWrites.map(({ current }) => current)).toStrictEqual([0, 30]);
+  });
+
+  test.each([
+    ['takes none away', null],
+    ['changes the most the sheet allows', { current: 8, max: 40 }],
+    ['goes past the most', { current: 31, max: 30 }],
+    ['goes below 0', { current: -1, max: 30 }],
+  ])('refuses a change that %s', async (_, hp) => {
+    const { store, change } = world();
+    expect(await change(hp)).toStrictEqual({ ok: false, error: 'invalid_request' });
+    expect(store.sheetWrites).toStrictEqual([]);
+    expect(store.board.version).toBe(7);
+  });
+
+  test('refuses it when the sheet cannot be read', async () => {
+    const { store, change } = world();
+    store.sheets.clear();
+    expect(await change({ current: 8, max: 30 })).toStrictEqual({
+      ok: false,
+      error: 'invalid_request',
+    });
+  });
+
+  test('refuses taking the hit points away when the sheet cannot be read either', async () => {
+    const { store, change } = world();
+    store.sheets.clear();
+    expect(await change(null)).toStrictEqual({ ok: false, error: 'invalid_request' });
+  });
+
+  test('asking for what is left already writes no sheet', async () => {
+    const { store, change } = world();
+    expect(await change({ current: 20, max: 30 })).toMatchObject({ ok: true, version: 7 });
+    expect(store.sheetWrites).toStrictEqual([]);
+  });
+
+  test('a store that keeps the token keeps what is left as the sheet has it', async () => {
+    const { store, change } = world();
+    await change({ current: 8, max: 30 });
+    expect(store.board.tokens[0]).toMatchObject({
+      characterId: CHARACTER,
+      hpCurrent: 8,
+      hpMax: 30,
+    });
+  });
+
+  test.each([
+    ['not_found', 'token_not_found'],
+    ['unavailable', 'unavailable'],
+  ] as const)('a sheet that fails with %s answers %s', async (failure, error) => {
+    const { store, change } = world();
+    store.failNextSheetWrite(failure);
+    expect(await change({ current: 8, max: 30 })).toStrictEqual({ ok: false, error });
+  });
+
+  test('a store that fails leaves the sheet alone', async () => {
+    const { store, change } = world();
+    store.failNextWrite('stale');
+    expect(await change({ current: 8, max: 30 })).toStrictEqual({
+      ok: false,
+      error: 'stale_version',
+    });
+    expect(store.sheetWrites).toStrictEqual([]);
+  });
+
+  test('without a place to write sheets, a character keeps its hit points', async () => {
+    const base = setup();
+    base.store.board.tokens[0] = boardToken({
+      id: T1,
+      characterId: CHARACTER,
+      hpMax: 30,
+      hpCurrent: 20,
+    });
+    const handle = createPatchHandler({ store: base.store, roles: base.store, visionFor });
+    expect(
+      await handle('gm', { boardId: BOARD, tokenId: T1, version: 7, hp: { current: 8, max: 30 } }),
+    ).toStrictEqual({ ok: false, error: 'invalid_request' });
+  });
+
+  test('a change that is about something else asks nothing of the sheet', async () => {
+    const { store } = world();
+    const handle = createPatchHandler({
+      store: withSheetHitPoints(store, store),
+      roles: store,
+      vitals: store,
+      visionFor,
+    });
+    expect(
+      await handle('gm', { boardId: BOARD, tokenId: T1, version: 7, label: 'Nueva' }),
+    ).toMatchObject({ ok: true, version: 8 });
+    expect(store.sheetWrites).toStrictEqual([]);
   });
 });

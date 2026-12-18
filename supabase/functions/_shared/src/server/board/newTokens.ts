@@ -4,7 +4,8 @@ import { refusalToPlace } from '../../domain/board/footprint.ts';
 import { FOOTPRINT_OF } from '../../domain/board/GridMap.ts';
 import type { WantedToken } from './boardBody.ts';
 import { type CastTokensError, readyTokens } from './castTokens.ts';
-import type { CampaignRoles, CastRoster, LoadedBoard } from './ports.ts';
+import type { Bestiary, CampaignRoles, CastRoster, LoadedBoard } from './ports.ts';
+import { withStartingHp } from './startingHp.ts';
 
 export type NewTokensError =
   | 'owner_not_player'
@@ -25,7 +26,7 @@ const REFUSALS = { out_of_bounds: 'out_of_bounds', occupied: 'cell_occupied' } a
  */
 export async function makeNewTokens(
   board: LoadedBoard,
-  { roles, roster }: { roles: CampaignRoles; roster: CastRoster },
+  { roles, roster, bestiary }: { roles: CampaignRoles; roster: CastRoster; bestiary: Bestiary },
   asked: readonly WantedToken[],
   newId: () => string,
   ignoring: readonly string[],
@@ -60,5 +61,5 @@ export async function makeNewTokens(
       hpState: null,
     });
   }
-  return { ok: true, tokens: made };
+  return { ok: true, tokens: await withStartingHp(made, board.profileId, bestiary) };
 }
