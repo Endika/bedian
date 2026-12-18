@@ -189,6 +189,8 @@ describe('a failing store', () => {
     expect(await ana.getSettings('x')).toStrictEqual(failed);
     expect(await ana.setPhysicalDice('x', true)).toStrictEqual(failed);
     expect(await ana.setTableSettings('x', DEFAULT_TABLE_SETTINGS)).toStrictEqual(failed);
+    expect(await ana.deleteCampaign('x')).toStrictEqual(failed);
+    expect(await ana.leaveCampaign('x')).toStrictEqual(failed);
     expect(await ana.exportAll()).toStrictEqual(failed);
   });
 });
@@ -202,6 +204,8 @@ test('the store records the calls', async () => {
   await store.as('ana').getSettings('x');
   await store.as('ana').setPhysicalDice('x', true);
   await store.as('ana').setTableSettings('x', DEFAULT_TABLE_SETTINGS);
+  await store.as('ana').deleteCampaign('x');
+  await store.as('ana').leaveCampaign('x');
   expect(store.calls).toStrictEqual([
     'create:ana',
     'listMine:ana',
@@ -210,5 +214,7 @@ test('the store records the calls', async () => {
     'getSettings:ana',
     'setPhysicalDice:ana',
     'setTableSettings:ana',
+    'deleteCampaign:ana',
+    'leaveCampaign:ana',
   ]);
 });

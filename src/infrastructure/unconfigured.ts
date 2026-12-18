@@ -69,6 +69,8 @@ export function createUnconfiguredCampaigns(): CampaignAccess {
     getSettings: async () => UNAVAILABLE,
     setPhysicalDice: async () => UNAVAILABLE,
     setTableSettings: async () => UNAVAILABLE,
+    deleteCampaign: async () => UNAVAILABLE,
+    leaveCampaign: async () => UNAVAILABLE,
     exportAll: async () => UNAVAILABLE,
   };
 }

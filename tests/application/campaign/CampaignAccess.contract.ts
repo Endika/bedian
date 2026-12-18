@@ -308,6 +308,51 @@ export function describeCampaignAccess(name: string, makeStore: CampaignFactory)
       expect(await store.as(ANA).listMine()).toStrictEqual(ok([]));
     });
 
+    test('the person who made a campaign deletes it for everyone', async () => {
+      const store = makeStore();
+      const id = store.withPlayer(ANA, BEN);
+      expect(await store.as(ANA).deleteCampaign(id)).toStrictEqual(ok(null));
+      expect(await store.as(ANA).listMine()).toStrictEqual(ok([]));
+      expect(await store.as(BEN).listMine()).toStrictEqual(ok([]));
+      expect(await store.as(BEN).getSettings(id)).toStrictEqual(fail('forbidden'));
+    });
+
+    test('a player and a stranger cannot delete a campaign, and it stays', async () => {
+      const store = makeStore();
+      const id = store.withPlayer(ANA, BEN);
+      expect(await store.as(BEN).deleteCampaign(id)).toStrictEqual(fail('forbidden'));
+      expect(await store.as('eli').deleteCampaign(id)).toStrictEqual(fail('forbidden'));
+      const listed = await store.as(ANA).listMine();
+      expect(listed.ok && listed.value.map((campaign) => campaign.id)).toStrictEqual([id]);
+    });
+
+    test('deleting a campaign that is not there is forbidden, the same as not being its owner', async () => {
+      expect(await makeStore().as(ANA).deleteCampaign('nada')).toStrictEqual(fail('forbidden'));
+    });
+
+    test('a player leaves, and the campaign goes on for the rest', async () => {
+      const store = makeStore();
+      const id = store.withPlayer(ANA, BEN);
+      expect(await store.as(BEN).leaveCampaign(id)).toStrictEqual(ok(null));
+      expect(await store.as(BEN).listMine()).toStrictEqual(ok([]));
+      expect(await store.as(BEN).getSettings(id)).toStrictEqual(fail('forbidden'));
+      const owner = await store.as(ANA).listMine();
+      expect(owner.ok && owner.value).toStrictEqual([
+        expect.objectContaining({ id, role: 'gm', memberCount: 1 }),
+      ]);
+    });
+
+    test('the one who made a campaign cannot leave it, nor a stranger, nor twice', async () => {
+      const store = makeStore();
+      const id = store.withPlayer(ANA, BEN);
+      expect(await store.as(ANA).leaveCampaign(id)).toStrictEqual(fail('forbidden'));
+      expect(await store.as('eli').leaveCampaign(id)).toStrictEqual(fail('forbidden'));
+      await store.as(BEN).leaveCampaign(id);
+      expect(await store.as(BEN).leaveCampaign(id)).toStrictEqual(fail('forbidden'));
+      const owner = await store.as(ANA).listMine();
+      expect(owner.ok && owner.value.map((campaign) => campaign.id)).toStrictEqual([id]);
+    });
+
     test('a campaign carries the date it was created at', async () => {
       const ana = makeStore().as(ANA);
       const created = await ana.create('Con fecha');

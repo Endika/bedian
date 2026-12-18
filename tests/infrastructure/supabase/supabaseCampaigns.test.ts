@@ -524,6 +524,39 @@ describe('setTableSettings', () => {
   });
 });
 
+describe.each([
+  ['deleteCampaign', 'delete_campaign'],
+  ['leaveCampaign', 'leave_campaign'],
+] as const)('%s', (method, fn) => {
+  const expected = { method: 'rpc', args: { fn, args: { p_campaign: ID } } };
+
+  test('calls the function with the campaign and answers that it is done', async () => {
+    const api = createFakeCampaignsApi();
+    expect(await createSupabaseCampaigns(api)[method](ID)).toStrictEqual({ ok: true, value: null });
+    expect(api.calls).toStrictEqual([expected]);
+  });
+
+  test('maps the refusals to their reasons', async () => {
+    for (const [code, error] of [
+      ['42501', 'forbidden'],
+      ['23514', 'invalid'],
+      ['XX000', 'unknown'],
+    ] as const) {
+      const api = createFakeCampaignsApi({ rpcError: { code, message: 'x' } });
+      expect(await createSupabaseCampaigns(api)[method](ID)).toStrictEqual(failed(error));
+    }
+  });
+
+  test('a network failure, returned or thrown, is a network error', async () => {
+    const returned = createFakeCampaignsApi({
+      rpcError: { message: 'TypeError: Failed to fetch', code: '' },
+    });
+    expect(await createSupabaseCampaigns(returned)[method](ID)).toStrictEqual(failed('network'));
+    const thrown = createFakeCampaignsApi({ rpcThrows: new TypeError('x') });
+    expect(await createSupabaseCampaigns(thrown)[method](ID)).toStrictEqual(failed('network'));
+  });
+});
+
 describe('create', () => {
   const createdRow = { ...sandboxRow, kind: 'campaign' as const, title: 'La mina' };
   const { owner_id: _owner, ...created } = createdRow;

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen } from '@testing-library/preact';
+import { cleanup, fireEvent, screen, within } from '@testing-library/preact';
 import { afterEach, describe, expect, test } from 'vitest';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
 import { createFakeAuth } from '../../fakes/fakeAuth';
@@ -161,5 +161,47 @@ describe('the campaign', () => {
       '/bedian/mesa',
     );
     expect(screen.queryByRole('region', { name: 'Escenas y mapas' })).toBeNull();
+  });
+});
+
+describe('removing the campaign', () => {
+  test('the gm deletes it after the question and lands on the list, which tells it', async () => {
+    const { auth, store, campaigns, seats } = await seat();
+    const created = await campaigns.create('La mina');
+    if (!created.ok) throw new Error('no campaign');
+    renderApp(`${PATH}/${created.value.id}`, { auth, campaigns, seats });
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar la partida' }));
+    const dialog = screen.getByRole('alertdialog');
+    expect(within(dialog).getByText(/también para las personas invitadas/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Borrar la partida' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tus partidas' })).toBeTruthy();
+    expect(location.pathname).toBe('/bedian/campanas');
+    expect(await screen.findByText('Has borrado «La mina».')).toBeTruthy();
+    expect(store.roleOf(created.value.id, USER)).toBeUndefined();
+  });
+
+  test('a player leaves it after the question and lands on the list, which tells it', async () => {
+    const { auth, store, campaigns, seats } = await seat();
+    const id = store.withPlayer('ben', USER);
+    renderApp(`${PATH}/${id}`, { auth, campaigns, seats });
+    expect(screen.queryByRole('button', { name: 'Borrar la partida' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Salir de la partida' }));
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Salir de la partida' }),
+    );
+    expect(await screen.findByText(/Has salido de «Lost Mine»/)).toBeTruthy();
+    expect(location.pathname).toBe('/bedian/campanas');
+    expect(store.roleOf(id, 'ben')).toBe('gm');
+  });
+
+  test('the quick game has no such button', async () => {
+    const { auth, campaigns, seats } = await seat();
+    const sandbox = await campaigns.ensureSandbox('srd-5.2');
+    if (!sandbox.ok) throw new Error('no sandbox');
+    renderApp(`${PATH}/${sandbox.value.id}`, { auth, campaigns, seats });
+    await screen.findByRole('heading', { level: 2, name: 'Plazas' });
+    expect(
+      screen.queryByRole('button', { name: /Borrar la partida|Salir de la partida/ }),
+    ).toBeNull();
   });
 });

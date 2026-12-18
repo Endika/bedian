@@ -60,6 +60,14 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   - `leave_seat(p_seat)` (the person in it) and `release_seat(p_seat)` (gm): free a `player` seat and
     take the person out of `campaign_members` unless they are a gm. `release_seat` also drops the
     open invitations; `remove_seat` removes the person the same way.
+  - `delete_campaign(p_campaign)` (only the person who made the table, `42501` otherwise) deletes it and
+    everything that hangs from it by `on delete cascade`, for everyone. It leaves the images alone: a
+    sweep of the unused ones takes them later.
+  - `leave_campaign(p_campaign)` (a member who is a `player`, `42501` otherwise: the gm deletes instead)
+    frees their seat through `leave_seat` and ends their membership. Their characters stay theirs. They
+    come back only with a new invitation.
+  - `drop_seat_member`, which every one of those paths ends in, also sets `owner_id` to null on the
+    tokens the person had on the boards of that table: they stay there and the gm moves them.
 - `list_seats(p_campaign) returns table (id, controller, position, user_id, display_name,
   characters, is_me)`, ordered by position, members only (`42501` otherwise). `characters` is a
   `jsonb` array of `{id, name, principal}`, the principal first. Members cannot read each other's

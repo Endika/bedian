@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { useLocation } from 'preact-iso';
 import { campaignErrorMessage, campaignTitleMessage } from '../../application/campaign/messages';
 import { listedGames } from '../../application/campaign/summary';
@@ -7,6 +7,7 @@ import { checkCampaignTitle } from '../../domain/campaign/campaignTitle';
 import { Field } from '../auth/Field';
 import { focusField } from '../auth/focusField';
 import { FlashNotice } from '../campaign/FlashNotice';
+import { RemoveCampaign } from '../campaign/RemoveCampaign';
 import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
 import { SignedIn } from './characters/SignedIn';
@@ -70,6 +71,13 @@ function NewCampaign() {
 function Listing() {
   const { campaigns } = useServices();
   const { state, retry } = useLoad(() => campaigns.listMine(), [campaigns]);
+  const [gone, setGone] = useState<readonly string[]>([]);
+  const [notice, setNotice] = useState('');
+  const noticeBox = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (notice) noticeBox.current?.focus();
+  }, [notice]);
 
   if (state.status === 'loading') {
     return (
@@ -89,19 +97,39 @@ function Listing() {
       </div>
     );
   }
-  const games = listedGames(state.data.value);
+  const shelf = state.data.value.filter(({ id }) => !gone.includes(id));
+  const games = listedGames(shelf);
   return (
     <>
+      <div role="status">
+        {notice ? (
+          <p class="panel" ref={noticeBox} tabIndex={-1}>
+            {notice}
+          </p>
+        ) : null}
+      </div>
       <ul class="campaign-list">
-        {games.map((game) => (
-          <li key={game.id} class="campaign-item">
-            <h2>
-              <a href={withBase(game.path)}>{game.title}</a>
-            </h2>
-            {game.lead ? <p>{game.lead}</p> : null}
-            {game.detail ? <p>{game.detail}</p> : null}
-          </li>
-        ))}
+        {games.map((game) => {
+          const summary = shelf.find(({ id }) => id === game.id);
+          return (
+            <li key={game.id} class="campaign-item">
+              <h2>
+                <a href={withBase(game.path)}>{game.title}</a>
+              </h2>
+              {game.lead ? <p>{game.lead}</p> : null}
+              {game.detail ? <p>{game.detail}</p> : null}
+              {summary ? (
+                <RemoveCampaign
+                  campaign={summary}
+                  onRemoved={(done) => {
+                    setGone([...gone, summary.id]);
+                    setNotice(done);
+                  }}
+                />
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
       {games.length === 1 ? <p class="panel">Aún no tienes campañas: crea la primera.</p> : null}
     </>

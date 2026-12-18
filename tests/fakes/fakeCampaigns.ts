@@ -189,6 +189,23 @@ export function createFakeCampaignStore(options: FakeCampaignsOptions = {}): Fak
           return { ok: true, value: settingsOf(row, 'gm') };
         },
 
+        async deleteCampaign(campaignId) {
+          calls.push(`deleteCampaign:${userId}`);
+          if (failure) return failure;
+          if (rows.get(campaignId)?.ownerId !== userId) return { ok: false, error: 'forbidden' };
+          rows.delete(campaignId);
+          return { ok: true, value: null };
+        },
+
+        async leaveCampaign(campaignId) {
+          calls.push(`leaveCampaign:${userId}`);
+          if (failure) return failure;
+          const members = rows.get(campaignId)?.members;
+          if (members?.get(userId) !== 'player') return { ok: false, error: 'forbidden' };
+          members.delete(userId);
+          return { ok: true, value: null };
+        },
+
         async exportAll() {
           calls.push(`exportAll:${userId}`);
           if (failure) return failure;
