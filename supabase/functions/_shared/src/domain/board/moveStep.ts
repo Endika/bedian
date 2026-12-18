@@ -64,7 +64,8 @@ export function buildWorld(
   };
 }
 
-const blocks = (edge: Edge): boolean =>
+/** Whether an edge stops a creature walking across it: a wall, a window, a secret door or a door that is not open. */
+export const blocks = (edge: Edge): boolean =>
   edge.kind === 'wall' ||
   edge.kind === 'window' ||
   edge.kind === 'secretDoor' ||

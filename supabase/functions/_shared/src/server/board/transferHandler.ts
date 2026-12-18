@@ -1,8 +1,9 @@
 // Generated from src/server/board/transferHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { planArrival } from '../../domain/board/arrivalPlan.ts';
 import { type BoardToken, looksForParty, MAX_BOARD_TOKENS } from '../../domain/board/BoardToken.ts';
 import { clampCorner, extentOf, formationOf } from '../../domain/board/formation.ts';
 import type { Light } from '../../domain/board/GridMap.ts';
-import { type PasteSpot, planPaste } from '../../domain/board/pastePlan.ts';
+import type { PasteSpot } from '../../domain/board/pastePlan.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { parseTransferBody } from './boardBody.ts';
 import { loadBoardForGm } from './gmBoard.ts';
@@ -53,8 +54,11 @@ const isRealParty = (token: BoardToken): boolean =>
 /**
  * Takes the party to the board the request names, for the game master of their campaign, in one step: the
  * tokens keep their ids, so their light, size, cover, owner, character, hidden flag and copies go with them,
- * and only their cells change. The party is put around the centre of the new map on the nearest free cells
- * and nothing of the new board is taken off: the placeholders a library map brought stay where they are.
+ * and only their cells change. The party keeps its formation around the centre of the new map where it can,
+ * but every token stands on ground a creature can stand on and all of them in one walkable region, the one
+ * nearest to the middle that has room (`planArrival`): the rest take the nearest free cell of it, so nobody
+ * arrives inside rock or cut off from the others. Nothing of the new board is taken off: the placeholders a
+ * library map brought stay where they are; with no region that has room for everybody the answer is `no_room`.
  * Both boards must be at the version read: the new one at the version sent, the old one as found. The old
  * board is the one the caller says the group is on, if it is of the same campaign and holds real party
  * tokens (an owner or a character); otherwise the board of the campaign that does and was touched last. When
@@ -106,7 +110,7 @@ export function createTransferHandler({
       formation,
       to.map,
     );
-    const plan = planPaste(formation, corner, to.map, remaining);
+    const plan = planArrival(formation, corner, to.map, remaining);
     if (!plan.ok) return { ok: false, error: 'no_room' };
 
     const goingIds = new Set<string | null>(going.map(({ id }) => id));

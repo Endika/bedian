@@ -1,14 +1,8 @@
 // Generated from src/domain/board/encounter/placeFoes.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../BoardToken.ts';
 import { footprintCells } from '../footprint.ts';
-import {
-  type Edge,
-  FOOTPRINT_OF,
-  type GridMap,
-  type SizeCategory,
-  type Terrain,
-  type Zone,
-} from '../GridMap.ts';
+import { FOOTPRINT_OF, type GridMap, type SizeCategory, type Zone } from '../GridMap.ts';
+import { openGroundOf } from '../openGround.ts';
 
 /** A foe to place: `label` is what the board shows and `name` the creature's own name. */
 export type WantedFoe = { label: string; name: string; monsterId: string; category: SizeCategory };
@@ -23,8 +17,6 @@ export type FoePlan = {
 
 /** How many cells apart from the party a foe stands when there is room to keep that far. */
 export const PARTY_CLEARANCE = 3;
-
-const STANDABLE: ReadonlySet<Terrain> = new Set(['normal', 'difficult']);
 
 const squash = (text: string): string =>
   // Stryker disable next-line MethodExpression: equivalent, both names are folded the same way, so upper or lower case compare alike
@@ -43,31 +35,13 @@ function roomOf(map: GridMap, placeName: string): ReadonlySet<number> | null {
   return rooms.length === 1 ? new Set((rooms[0] as Zone).cells) : null;
 }
 
-/** Whether a square of `size` cells with its top left cell at (x, y) is open ground a creature can stand on, with no wall inside it. */
-function isOpenGround(map: GridMap, size: number, x: number, y: number): boolean {
-  for (let dy = 0; dy < size; dy++) {
-    for (let dx = 0; dx < size; dx++) {
-      const at = (y + dy) * map.width + x + dx;
-      if (!STANDABLE.has(map.terrain[at] as Terrain) || map.diagonals[at] !== 'none') return false;
-      const insideRight = dx < size - 1;
-      const insideBelow = dy < size - 1;
-      const right = map.edges.vertical[(y + dy) * (map.width + 1) + x + dx + 1] as Edge;
-      const below = map.edges.horizontal[(y + dy + 1) * map.width + x + dx] as Edge;
-      if ((insideRight && right.kind !== 'none') || (insideBelow && below.kind !== 'none')) {
-        return false;
-      }
-    }
-  }
-  return true;
-}
-
 const key = (map: GridMap, x: number, y: number): number => y * map.width + x;
 
 /**
  * Chooses the cells for the foes of an encounter, which stand hidden where the party has not yet been.
  * They go in the room of the map named like the place when there is exactly one, else on open ground; in
  * both they gather round the middle of that space, the biggest first, never on a wall, a diagonal wall,
- * impassable or watery ground, nor on a token of the board or a foe placed before. They keep
+ * impassable or watery ground, nor under a prop with no way through, nor on a token of the board or a foe placed before. They keep
  * `PARTY_CLEARANCE` cells from the party where there is room to, and stand nearer when there is not.
  * What finds no room is returned in `left`, never dropped. Ties keep the order of the scan, so the foes
  * asked first and the cell nearest the top left corner come first (the sort is stable).
@@ -79,6 +53,7 @@ export function placeFoes(
   placeName: string,
 ): FoePlan {
   const room = roomOf(map, placeName);
+  const isOpenGround = openGroundOf(map);
   const taken = new Set(tokens.flatMap(footprintCells).map(({ x, y }) => key(map, x, y)));
   const watchers = tokens.filter(({ side }) => side === 'party');
   const nearParty = (x: number, y: number): boolean =>
@@ -104,7 +79,7 @@ export function placeFoes(
         const covered = footprintCells({ x, y, size });
         const cells = covered.map((cell) => key(map, cell.x, cell.y));
         if (cells.some((cell) => taken.has(cell) || (room !== null && !room.has(cell)))) continue;
-        if (!isOpenGround(map, size, x, y)) continue;
+        if (!isOpenGround(size, x, y)) continue;
         fits.push({
           x,
           y,

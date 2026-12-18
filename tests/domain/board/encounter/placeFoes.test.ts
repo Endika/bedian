@@ -5,7 +5,9 @@ import {
   type WantedFoe,
 } from '../../../../src/domain/board/encounter/placeFoes';
 import type { GridMap, SizeCategory, Terrain, Zone } from '../../../../src/domain/board/GridMap';
+import { galleryMap } from '../galleryMap';
 import { openMap, withDiagonal, withEdge, withTerrain, withWall } from '../moveFixtures';
+import { placed, withProps } from '../propFixtures';
 
 const foe = (label: string, category: SizeCategory = 'medium'): WantedFoe => ({
   label,
@@ -332,5 +334,26 @@ describe('placing the foes of an encounter', () => {
     const plan = placeFoes(map, [], [foe('A'), foe('B', 'large'), foe('C')], '');
     expect(plan.placed.map(({ label }) => label)).toStrictEqual(['A']);
     expect(plan.left.map(({ label }) => label)).toStrictEqual(['B', 'C']);
+  });
+
+  test('never puts a foe on the rock of the gallery, in the room it is asked for or out of it', () => {
+    const gallery = room(galleryMap(), 'Cámara', [
+      [24, 5],
+      [25, 5],
+      [24, 6],
+      [25, 6],
+    ]);
+    const plan = placeFoes(gallery, [], [foe('A'), foe('B')], 'Cámara');
+    expect(at(plan)).toStrictEqual(['A@24,5', 'B@25,5']);
+    const anywhere = placeFoes(galleryMap(), [], [foe('A'), foe('B')], '');
+    expect(at(anywhere)).toStrictEqual(['A@18,4', 'B@19,4']);
+  });
+
+  test('keeps foes from a prop with no way through', () => {
+    const map = withProps(openMap(3, 1), [placed('sarcophagus', 1, 0)]);
+    expect(at(placeFoes(map, [], [foe('A'), foe('B'), foe('C')], ''))).toStrictEqual([
+      'A@0,0',
+      'B@2,0',
+    ]);
   });
 });
