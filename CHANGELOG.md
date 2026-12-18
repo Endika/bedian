@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.174.1](https://github.com/Endika/bedian/compare/v0.174.0...v0.174.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **board:** show whether free movement is on ([3b66efb](https://github.com/Endika/bedian/commit/3b66efb275af3e9d7da5d7dd7c5a8611573783e7))
+
 ## [0.174.0](https://github.com/Endika/bedian/compare/v0.173.0...v0.174.0) (2026-12-18)
 
 
