@@ -188,7 +188,6 @@ export const srdCombat: CombatPolicy = {
   onHeal(vital, amount, maxHitPoints) {
     if (vital.status === 'dead' || amount <= 0) return vital;
     const hitPoints = Math.min(maxHitPoints, vital.hitPoints + amount);
-    if (vital.hitPoints > 0) return { ...vital, hitPoints };
     return {
       ...vital,
       hitPoints,
