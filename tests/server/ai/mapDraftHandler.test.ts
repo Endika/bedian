@@ -81,8 +81,8 @@ function setup(
   };
 }
 
-test('a map is estimated at 0.05 USD', () => {
-  expect(MAP_ESTIMATE_MICROUSD).toBe(50_000);
+test('a map is estimated at 0.06 USD', () => {
+  expect(MAP_ESTIMATE_MICROUSD).toBe(60_000);
 });
 
 describe('the request', () => {

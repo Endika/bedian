@@ -6,10 +6,10 @@ import { createMeteredModel, type MeteredModelDeps } from './meteredModel';
 
 /**
  * A map is described in at most two calls (the second only after a plan that did not pass) with the
- * model of the dossier, which writes at most 3 000 tokens and gives up after 70 s: a plan is about
- * 600 tokens, and about 3 000 are read, so 0.03 USD, estimated at 0.05.
+ * model of the dossier, which writes at most 3 000 tokens and gives up after 70 s: a plan with its
+ * furniture is about 1 000 tokens, and about 3 800 are read, so 0.053 USD, estimated at 0.06.
  */
-export const MAP_ESTIMATE_MICROUSD = 50_000;
+export const MAP_ESTIMATE_MICROUSD = 60_000;
 
 export type MapDraftReply = MapDraftAnswer | { ok: false; error: 'invalid_request' | 'not_found' };
 export type MapDraftError = Extract<MapDraftReply, { ok: false }>['error'];
