@@ -30,6 +30,7 @@ describe('isTokenBar', () => {
     expect(
       isTokenBar(bar({ current: MAX_BAR_VALUE, max: MAX_BAR_VALUE, extra: MAX_BAR_VALUE })),
     ).toBe(true);
+    expect(isTokenBar(bar({ name: 'F' }))).toBe(true);
     expect(isTokenBar(bar({ name: 'é'.repeat(MAX_BAR_NAME) }))).toBe(true);
     expect(isTokenBar(bar({ name: '😀'.repeat(MAX_BAR_NAME) }))).toBe(true);
   });
