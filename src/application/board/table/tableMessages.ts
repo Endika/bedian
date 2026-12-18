@@ -10,7 +10,7 @@ export const movedMessage = (cost: number, mover: string | null, unit: DistanceU
 
 /** What the table says of a token the game master put on a cell with a free move; `mover` names the token. */
 export const placedFreelyMessage = (mover: string | null): string =>
-  mover === null ? 'Te has colocado.' : `${mover} colocada.`;
+  mover === null ? 'Te has colocado.' : `Has colocado a ${mover}.`;
 
 export const FREE_MOVE_NOTE = 'Movimiento libre: las fichas atraviesan muros.';
 
