@@ -34,7 +34,8 @@ describe('the sheet of a character', () => {
       label: 'Aldara',
       own: false,
     });
-    expect(sheetTargetOf(aldara({ ownerId: 'gm' }), gm)).toMatchObject({ own: false });
+    expect(sheetTargetOf(aldara({ ownerId: null }), gm)).toMatchObject({ own: false });
+    expect(sheetTargetOf(aldara({ ownerId: 'gm' }), gm)).toMatchObject({ own: true });
   });
 
   test('is not for another player, who is shown a card with what they may know', () => {
