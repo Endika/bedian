@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.173.0](https://github.com/Endika/bedian/compare/v0.172.0...v0.173.0) (2026-12-18)
+
+
+### Features
+
+* **board:** add a free movement toggle for the game master ([7fdd7c8](https://github.com/Endika/bedian/commit/7fdd7c8a0770ebf5675eb16e5fb301d212fd6b55))
+
+
+### Bug Fixes
+
+* **board:** say who the game master placed without guessing gender ([e5bcffe](https://github.com/Endika/bedian/commit/e5bcffec80dbbbd1d93575eaa8e2a51082dc293c))
+
 ## [0.172.0](https://github.com/Endika/bedian/compare/v0.171.0...v0.172.0) (2026-12-18)
 
 
