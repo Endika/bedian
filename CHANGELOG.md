@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.168.0](https://github.com/Endika/bedian/compare/v0.167.0...v0.168.0) (2026-12-18)
+
+
+### Features
+
+* **rules:** weapon attacks and attacks per action in the derived sheet ([7e0c32c](https://github.com/Endika/bedian/commit/7e0c32c4670219d8a7b49d61f2766696a5155664))
+
 ## [0.167.0](https://github.com/Endika/bedian/compare/v0.166.0...v0.167.0) (2026-12-18)
 
 
