@@ -22,6 +22,7 @@ import {
 } from '../../domain/board/GridMap.ts';
 import { isTokenHp } from '../../domain/board/hitPoints.ts';
 import { isTokenBars, type TokenBars } from '../../domain/board/tokenBars.ts';
+import { isConditionList, isExhaustion } from '../../domain/board/tokenConditions.ts';
 import { cleanTokenLabel } from '../../domain/board/tokenLabel.ts';
 import { isHexColor } from '../../domain/shared/hexColor.ts';
 import { isUuid } from '../ids.ts';
@@ -45,6 +46,8 @@ const isDoorAction = (value: unknown): value is DoorAction => DOOR_ACTIONS.inclu
 export type FogMode = 'cover' | 'reveal';
 export type FogBody = { boardId: string; version: number; cells: Cell[]; mode: FogMode };
 export type DoorBody = { boardId: string; edge: EdgeAddress; action: DoorAction };
+
+const isSet = (ids: readonly string[]): boolean => new Set(ids).size === ids.length;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -397,18 +400,31 @@ export type PatchBody = RemoveBody & {
   ownerId: string | null | undefined;
   /** The hit points to set, or to take away with `{ hpCurrent: null, hpMax: null }`. */
   hp: HitPointsChange | undefined;
+  /** The ids of the conditions it has from now on, with no repeats. */
+  conditions: readonly string[] | undefined;
+  /** Its level of exhaustion from now on. */
+  exhaustion: number | undefined;
 };
 
 /**
  * Reads the body of a patch request, or returns null. At least one of `hidden`, `side`, `label`,
- * `ownerId` and `hp` (`{ current, max }`, or null to take the hit points away) must be there, and only
- * those are read: the position and the speed are not changed this way.
+ * `ownerId`, `hp` (`{ current, max }`, or null to take the hit points away), `conditions` (ids, each once)
+ * and `exhaustion` must be there, and only those are read: the position and the speed are not changed this way.
  */
 export function parsePatchBody(body: unknown): PatchBody | null {
   const target = parseRemoveBody(body);
   if (!target) return null;
-  const { hidden, side, label, ownerId, hp } = body as Record<string, unknown>;
-  if ([hidden, side, label, ownerId, hp].every((change) => change === undefined)) return null;
+  const { hidden, side, label, ownerId, hp, conditions, exhaustion } = body as Record<
+    string,
+    unknown
+  >;
+  if (
+    [hidden, side, label, ownerId, hp, conditions, exhaustion].every(
+      (change) => change === undefined,
+    )
+  ) {
+    return null;
+  }
   if (hidden !== undefined && typeof hidden !== 'boolean') return null;
   if (side !== undefined && !isSide(side)) return null;
   if (label !== undefined && typeof label !== 'string') return null;
@@ -417,9 +433,13 @@ export function parsePatchBody(body: unknown): PatchBody | null {
   if (ownerId !== undefined && ownerId !== null && !isUuid(ownerId)) return null;
   const points = hp === undefined ? undefined : readHitPoints(hp);
   if (points === null) return null;
+  if (conditions !== undefined && !(isConditionList(conditions) && isSet(conditions))) return null;
+  if (exhaustion !== undefined && !isExhaustion(exhaustion)) return null;
   return {
     ...target,
     hp: points,
+    conditions,
+    exhaustion,
     hidden,
     side,
     label: clean,

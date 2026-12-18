@@ -24,6 +24,7 @@ import {
   createServerCastRoster,
   type ServerCastApi,
 } from '../_shared/src/infrastructure/supabase/serverCastRoster.ts';
+import { createServerConditions } from '../_shared/src/infrastructure/supabase/serverConditions.ts';
 import {
   createServerMapLibrary,
   type ServerMapApi,
@@ -148,7 +149,13 @@ Deno.serve(
       newId: () => crypto.randomUUID(),
     }),
     remove: createRemoveHandler({ store, roles, visionFor }),
-    patch: createPatchHandler({ store, roles, vitals, visionFor }),
+    patch: createPatchHandler({
+      store,
+      roles,
+      vitals,
+      conditions: createServerConditions(profiles),
+      visionFor,
+    }),
     copy: createCopyHandler({ store, roles, visionFor, newId: () => crypto.randomUUID() }),
     removeCopies: createRemoveCopiesHandler({ store, roles, visionFor }),
     disguise: createDisguiseHandler({ store, roles, visionFor }),

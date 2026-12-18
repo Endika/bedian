@@ -1,5 +1,6 @@
 import type { Size, View } from '../../application/board/editor/viewport';
 import type { BarMark } from '../../application/board/table/barMarks';
+import { badgeLayout, type ConditionMark } from '../../application/board/table/conditionMarks';
 import { edgeSegment } from '../../application/board/table/edgeSegment';
 import { barFill, HP_STATE_LABELS, type HpMark } from '../../application/board/table/hitPointBars';
 import { placeLabel } from '../../application/board/table/labelPlace';
@@ -39,6 +40,8 @@ type Props = {
   /** The hit points to show, as far as the person may read them. */
   hp: readonly HpMark[];
   bars: readonly BarMark[];
+  /** The conditions and the exhaustion to show, as far as the person may read them. */
+  conditions: readonly ConditionMark[];
 };
 
 type Mark = { x: number; y: number; size: number };
@@ -279,6 +282,43 @@ function BarStack({ view, mark }: { view: View; mark: BarMark }) {
 }
 
 /**
+ * The conditions of a token as small badges in a row along the top of its square, never outside it: each
+ * with the short code of its name, and a «+N» in the last place when they do not all fit. Their names are the title of each.
+ */
+function ConditionBadges({ view, mark }: { view: View; mark: ConditionMark }) {
+  const box = footprint(view, mark, mark.size);
+  const { badge, inset, shown, hidden } = badgeLayout(view.cellPx, mark.size, mark.badges.length);
+  const at = (place: number) => box.x + inset + place * (badge + 2);
+  return (
+    <g class="piece-conditions">
+      {mark.badges.slice(0, shown).map(({ name, code }, place) => (
+        <g key={name} class="piece-condition">
+          <title>{name}</title>
+          <rect x={at(place)} y={box.y + inset} width={badge} height={badge} rx={badge / 4} />
+          <text x={at(place) + badge / 2} y={box.y + inset + badge / 2}>
+            {code}
+          </text>
+        </g>
+      ))}
+      {hidden > 0 ? (
+        <g class="piece-condition" data-more="true">
+          <title>
+            {mark.badges
+              .slice(shown)
+              .map(({ name }) => name)
+              .join(', ')}
+          </title>
+          <rect x={at(shown)} y={box.y + inset} width={badge} height={badge} rx={badge / 4} />
+          <text x={at(shown) + badge / 2} y={box.y + inset + badge / 2}>
+            +{hidden}
+          </text>
+        </g>
+      ) : null}
+    </g>
+  );
+}
+
+/**
  * What is drawn over the map while pieces are handled: the token in hand with its route and cost, the
  * one waiting for the server's answer, the one chosen, and the doors that it stands against.
  */
@@ -300,6 +340,7 @@ export function PieceOverlay({
   fog,
   hp,
   bars,
+  conditions,
 }: Props) {
   return (
     <svg class="piece-overlay" aria-hidden="true">
@@ -328,6 +369,9 @@ export function PieceOverlay({
       ))}
       {bars.map((mark) => (
         <BarStack key={mark.id} view={view} mark={mark} />
+      ))}
+      {conditions.map((mark) => (
+        <ConditionBadges key={mark.id} view={view} mark={mark} />
       ))}
       {secrets.map((mark) => (
         <rect

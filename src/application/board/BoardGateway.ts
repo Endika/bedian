@@ -142,6 +142,10 @@ export type PatchTokenRequest = RemoveTokenRequest & {
   ownerId?: string | null;
   /** The hit points to give the token, or null to take them away; for a character only `current` may differ from its sheet. */
   hp?: HitPoints | null;
+  /** The ids of the conditions the token has from now on, which replace the ones it had. */
+  conditions?: readonly string[];
+  /** The level of exhaustion the token has from now on, 0 to 6. */
+  exhaustion?: number;
 };
 
 /** The bars to give a token, the three places of them; a place with null has none. */

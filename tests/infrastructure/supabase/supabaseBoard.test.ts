@@ -890,6 +890,14 @@ describe('removeCopies', () => {
 describe('patch', () => {
   const patchRequest = () => ({ boardId: 'b', tokenId: 't', version: 5 });
 
+  test('sends the conditions and the exhaustion as they are, and nothing else', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [] } });
+    await gateway.patch({ ...patchRequest(), conditions: ['prone'], exhaustion: 0 });
+    expect(calls).toMatchObject([
+      { name: 'board/patch', body: { ...patchRequest(), conditions: ['prone'], exhaustion: 0 } },
+    ]);
+  });
+
   test('calls board/patch with only what is to change', async () => {
     const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [] } });
     const reply = await gateway.patch({
@@ -910,6 +918,8 @@ describe('patch', () => {
           label: 'Sombra',
           ownerId: 'u2',
           hp: { current: 3, max: 9 },
+          conditions: undefined,
+          exhaustion: undefined,
         },
       },
     ]);

@@ -811,6 +811,54 @@ describe('parsePatchBody', () => {
     boardId: BOARD.toLowerCase(),
     tokenId: TOKEN.toLowerCase(),
     version: 3,
+    conditions: undefined,
+    exhaustion: undefined,
+  });
+
+  test('reads the conditions and the exhaustion, each alone or with the rest', () => {
+    const only = {
+      hidden: undefined,
+      side: undefined,
+      label: undefined,
+      ownerId: undefined,
+      hp: undefined,
+    };
+    expect(parsePatchBody(patch({ conditions: ['prone', 'blinded'] }))).toStrictEqual({
+      ...target(),
+      ...only,
+      conditions: ['prone', 'blinded'],
+    });
+    expect(parsePatchBody(patch({ conditions: [] }))).toStrictEqual({
+      ...target(),
+      ...only,
+      conditions: [],
+    });
+    expect(parsePatchBody(patch({ exhaustion: 0 }))).toStrictEqual({
+      ...target(),
+      ...only,
+      exhaustion: 0,
+    });
+    expect(parsePatchBody(patch({ exhaustion: 6, label: 'Orco' }))).toStrictEqual({
+      ...target(),
+      ...only,
+      label: 'Orco',
+      exhaustion: 6,
+    });
+  });
+
+  test.each([
+    ['a repeated condition', { conditions: ['prone', 'prone'] }],
+    ['a condition that is no slug', { conditions: ['Prone'] }],
+    ['a list that is no list', { conditions: 'prone' }],
+    ['null conditions', { conditions: null }],
+    ['sixteen conditions', { conditions: Array.from({ length: 16 }, (_, i) => `c${i}`) }],
+    ['a level that is too high', { exhaustion: 7 }],
+    ['a level below none', { exhaustion: -1 }],
+    ['a level with decimals', { exhaustion: 1.5 }],
+    ['a level that is text', { exhaustion: '2' }],
+    ['a null level', { exhaustion: null }],
+  ])('refuses %s', (_name, change) => {
+    expect(parsePatchBody(patch({ label: 'Orco', ...change }))).toBeNull();
   });
 
   test('reads each change alone, and what is left out stays undefined', () => {

@@ -310,7 +310,7 @@ companion acts once in the order of its seat, and the table is back with the pla
   take them from the tokens they are given (none when left out; a copy is made from the token it copies, so it keeps
   its conditions). `board_apply_patch(…, p_hp_current, p_hp_max, p_conditions, p_exhaustion)` (service role only) is
   an overload that also replaces the conditions and the exhaustion; the one without them stays and leaves them as they
-  are. No screen sets them yet, and the server still keeps them from its answers until the web that reads them is out.
+  are; the server calls the one with them, and the game master sets them from the menu of a token (`board/patch`).
 - `characters.portrait_asset_id` is the portrait of a character: one `assets` row of kind `portrait` (`on delete set
   null`). The character is the only place it lives: a token reads it through `character_id`, and a token that is a
   disguise is told to players without it. `set_character_portrait(p_character, p_asset)` (signed-in callers) gives

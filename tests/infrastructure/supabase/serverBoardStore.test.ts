@@ -701,6 +701,8 @@ describe('patchToken', () => {
       hidden: true,
       label: 'Troll',
       side: 'party' as const,
+      conditions: ['blinded', 'prone'],
+      exhaustion: 3,
     };
     const result = await createServerBoardStore(api).patchToken(BOARD, token, 4, SIGHT);
     return { result, calls };
@@ -725,6 +727,8 @@ describe('patchToken', () => {
           p_seen: ['f1', 'f2'],
           p_hp_current: 12,
           p_hp_max: 30,
+          p_conditions: ['blinded', 'prone'],
+          p_exhaustion: 3,
         },
       ],
     ]);

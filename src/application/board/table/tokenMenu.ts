@@ -15,10 +15,14 @@ import {
   mayAdjustToken,
 } from './tokenBarsMenu';
 import { type BORDER_STEP, type BorderCommand, borderEntry } from './tokenBorderMenu';
+import { type CONDITIONS_STEP, conditionsEntry } from './tokenConditionsMenu';
 import { clearHpCommand, type HpKind, hitPointsOf, keepsMaximum } from './tokenHp';
 
 /** What the game master changes of a token with one entry of its menu. */
-export type TokenPatch = Pick<PatchTokenRequest, 'hidden' | 'side' | 'label' | 'ownerId' | 'hp'>;
+export type TokenPatch = Pick<
+  PatchTokenRequest,
+  'hidden' | 'side' | 'label' | 'ownerId' | 'hp' | 'conditions' | 'exhaustion'
+>;
 
 /**
  * `leave` asks, before a token of the party leaves it for `leave`; `cover` asks the name that the
@@ -36,6 +40,7 @@ export type MenuStep =
   | { hp: HpKind }
   | 'bars'
   | typeof BORDER_STEP
+  | typeof CONDITIONS_STEP
   | BarStep;
 
 type CoverSide = (typeof COVER_SIDES)[number];
@@ -85,6 +90,10 @@ function hpEntries(token: BoardToken): MenuEntry[] {
 /** The entry that opens the bars of a token, for the game master: none for scenery. */
 const barsEntries = (token: BoardToken): MenuEntry[] =>
   token.side === 'ambient' ? [] : [barsEntry];
+
+/** The entry that opens the conditions of a token, for the game master: none for scenery. */
+const conditionsEntries = (token: BoardToken): MenuEntry[] =>
+  token.side === 'ambient' ? [] : [conditionsEntry];
 
 /** A person of the table who may carry a token of the party. */
 export type Person = { userId: string; label: string };
@@ -160,6 +169,7 @@ function disguisedEntries(token: BoardToken): MenuEntry[] {
     sheetEntry,
     ...hpEntries(token),
     ...barsEntries(token),
+    ...conditionsEntries(token),
     borderEntry,
     hiddenEntry(token),
     going('cover', 'Cambiar disfraz', 'cover'),
@@ -222,6 +232,7 @@ export function rootEntries(token: BoardToken, tokens: readonly BoardToken[]): M
     sheetEntry,
     ...hpEntries(token),
     ...barsEntries(token),
+    ...conditionsEntries(token),
     borderEntry,
     ...(party ? [] : [hiddenEntry(token)]),
     going('side', 'Cambiar bando', 'side'),

@@ -344,6 +344,11 @@ campaign (a player and an outsider are told `404 board_not_found`), and only on 
   answer carries `hpCurrent`, `hpMax` and `hpState` on its tokens: the game master gets the numbers of all of them;
   players get the numbers of the party and only the state of anyone else. The tokens of a character read their hit
   points off the sheet whenever a board is loaded (`withSheetHitPoints`); a sheet that cannot be read leaves them with none.
+- **Conditions.** `patch` takes `conditions` (the whole list of ids of the profile's conditions, each once, exhaustion
+  not among them: a token counts it in levels) and `exhaustion` (0 to 6). The server keeps the ids in the order of the
+  profile and answers `400 invalid_request` for one the profile does not have. Only the game master sets them; a token
+  with copies, or a copy, answers `409 token_linked`. Every `board/*` answer carries `conditions`, `exhaustion` and
+  `deathSaves` on its tokens, and players are told the conditions of every token they are shown, a disguised one too.
 - `place-many { boardId, version, tokens: [...], ignoring?: [tokenId] }` (1 to 40 tokens of the shape of `place`): what a paste
   sends. `ignoring` names tokens of the board that a cut is taking away (up to 40): they are not in the way of the new ones. All are placed or none (`422 out_of_bounds`, `422 cell_occupied` also against the tokens of the
   same batch, `409 board_full` if the board would pass 300). The sight is worked out once with all of them

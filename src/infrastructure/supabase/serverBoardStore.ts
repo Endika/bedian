@@ -246,6 +246,8 @@ export type ServerBoardApi = {
       p_seen: readonly string[];
       p_hp_current: number | null;
       p_hp_max: number | null;
+      p_conditions: readonly string[];
+      p_exhaustion: number;
     },
   ): Reply<number>;
   rpc(
@@ -479,6 +481,8 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
           p_seen: sight.seen,
           p_hp_current: token.hpCurrent,
           p_hp_max: token.hpMax,
+          p_conditions: token.conditions,
+          p_exhaustion: token.exhaustion,
         }),
       );
     },
