@@ -69,12 +69,12 @@ export function createPlaceHandler({
     const vision = visionFor(board.profileId);
     if (!vision) return { ok: false, error: 'unavailable' };
 
-    // Stryker disable next-line ArrayDeclaration: no token id equals a made-up one, so ignoring it ignores nothing
     const made = await makeNewTokens(
       board,
       { roles, roster, bestiary },
       [request.token],
       newId,
+      // Stryker disable next-line ArrayDeclaration: no token id equals a made-up one, so ignoring it ignores nothing
       [],
     );
     if (!made.ok) return made;

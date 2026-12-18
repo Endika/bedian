@@ -62,6 +62,16 @@ describe('isTokenHp', () => {
 describe('applyHpChange', () => {
   const hp = { current: 10, max: 20 };
 
+  test.each([
+    ['damage', { kind: 'damage', amount: null }],
+    ['heal', { kind: 'heal', amount: null }],
+    ['set with no current', { kind: 'set', current: null, max: 20 }],
+    ['set with no max', { kind: 'set', current: 5, max: null }],
+    ['set with neither', { kind: 'set', current: null, max: null }],
+  ] as const)('%s with a number missing is no change', (_, change) => {
+    expect(applyHpChange(hp, change)).toBeNull();
+  });
+
   test('damage takes the amount off', () => {
     expect(applyHpChange(hp, { kind: 'damage', amount: 4 })).toStrictEqual({ current: 6, max: 20 });
   });
@@ -143,6 +153,10 @@ describe('startingHp', () => {
     expect(startingHp(45)).toStrictEqual({ current: 45, max: 45 });
     expect(startingHp(1)).toStrictEqual({ current: 1, max: 1 });
     expect(startingHp(MAX_TOKEN_HP)).toStrictEqual({ current: MAX_TOKEN_HP, max: MAX_TOKEN_HP });
+  });
+
+  test('no average is no count of hit points', () => {
+    expect(startingHp(null)).toBeNull();
   });
 
   test.each([0, -4, 2.5, MAX_TOKEN_HP + 1, Number.NaN])(

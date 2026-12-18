@@ -93,13 +93,12 @@ export function hpCommand(
   const amount = wholeNumber(typed.amount);
   if (kind === 'set') {
     const max = keepsMaximum(token) ? (held?.max ?? null) : wholeNumber(typed.max);
-    const next =
-      amount === null || max === null ? null : applyHpChange(held, { kind, current: amount, max });
+    const next = applyHpChange(held, { kind, current: amount, max });
     if (next === null) return invalid(keepsMaximum(token) ? HP_CURRENT_MESSAGE : HP_SET_MESSAGE);
     if (held?.current === next.current && held.max === next.max) return null;
     return settled(token, next, `queda con ${next.current} de ${next.max} PG.`);
   }
-  const next = amount === null ? null : applyHpChange(held, { kind, amount });
+  const next = applyHpChange(held, { kind, amount });
   if (next === null) return invalid(HP_AMOUNT_MESSAGE);
   if (next.current === (held as HitPoints).current) return null;
   return settled(
