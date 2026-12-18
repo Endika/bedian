@@ -1,6 +1,6 @@
 // Generated from src/server/assets/uploadUrlHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { parseUploadBody } from './body.ts';
-import { cleanStalePending } from './cleanup.ts';
+import { cleanStalePending, forgetUnused } from './cleanup.ts';
 import type { AssetStore, ObjectStorage, ServerClock } from './ports.ts';
 import {
   CACHE_CONTROL,
@@ -47,6 +47,7 @@ export function createUploadUrlHandler(deps: UploadUrlDeps) {
     const { kind, type, bytes, width, height } = parsed.request;
 
     await cleanStalePending(deps, userId);
+    await forgetUnused(deps, userId);
     const usage = await store.usage(userId);
     if (usage.files >= MAX_FILES || usage.bytes + bytes > MAX_TOTAL_BYTES) {
       return { ok: false, error: 'quota_exceeded' };

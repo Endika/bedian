@@ -10,6 +10,8 @@ import { MAX_FILES, MAX_TOTAL_BYTES } from '../../src/server/assets/rules';
 export type FakeAssetStore = AssetStore & {
   rows: AssetRow[];
   calls: string[];
+  /** The ids that a map, a board or a character uses. */
+  used: Set<string>;
   /** What `insertPending` answers instead of storing, once. */
   failNextInsert?: InsertResult;
   seed(row: Partial<AssetRow> & { id: string; owner_id: string }): AssetRow;
@@ -25,6 +27,7 @@ export function createFakeAssetStore(createdAt = '2026-12-21T10:00:00.000Z'): Fa
   const store: FakeAssetStore = {
     rows,
     calls,
+    used: new Set(),
     seed(partial) {
       const row: AssetRow = {
         key: `u/${partial.owner_id}/${partial.id}.webp`,
@@ -79,6 +82,18 @@ export function createFakeAssetStore(createdAt = '2026-12-21T10:00:00.000Z'): Fa
           row.status === 'pending' &&
           Date.parse(row.created_at) < before.getTime(),
       );
+    },
+    async unused(ownerId, before) {
+      calls.push(`unused:${before.toISOString()}`);
+      return rows
+        .filter(
+          (row) =>
+            row.owner_id === ownerId &&
+            row.status === 'ready' &&
+            Date.parse(row.created_at) < before.getTime() &&
+            !store.used.has(row.id),
+        )
+        .map((row) => ({ id: row.id, key: row.key }));
     },
     async visible(userId, ids) {
       return rows

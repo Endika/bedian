@@ -4,6 +4,7 @@ import { createFakeAssetStore, createFakeObjectStorage } from '../../fakes/fakeA
 
 const NOW = new Date('2026-12-21T10:30:00.000Z');
 const NEW_ID = 'b0000000-0000-4000-8000-000000000001';
+const DAY = 86_400_000;
 const body = { kind: 'image', type: 'image/webp', bytes: 1000, width: 100, height: 50 };
 
 function setup() {
@@ -167,6 +168,7 @@ describe('the uploads nobody confirmed', () => {
     expect(store.calls).toStrictEqual([
       `stale:${new Date(NOW.getTime() - 3_600_000).toISOString()}`,
       'remove:old',
+      `unused:${new Date(NOW.getTime() - DAY).toISOString()}`,
       `insert:${NEW_ID}`,
     ]);
     expect(store.rows.some((row) => row.id === 'old')).toBe(false);
@@ -192,6 +194,44 @@ describe('the uploads nobody confirmed', () => {
   test('a request that is refused cleans nothing', async () => {
     const { store, handle } = setup();
     store.seed({ id: 'old', owner_id: 'ana', status: 'pending', created_at: hourAgo(1) });
+    await handle('ana', { ...body, bytes: 0 });
+    expect(store.rows).toHaveLength(1);
+  });
+});
+
+describe('the files nobody uses', () => {
+  const daysAgo = (extraMs: number) => new Date(NOW.getTime() - DAY - extraMs).toISOString();
+
+  test('a confirmed file that nothing uses and is over a day old is deleted, object first and then row, before the quota is counted', async () => {
+    const { store, storage, handle } = setup();
+    for (let n = 0; n < 299; n += 1) store.seed({ id: `f${n}`, owner_id: 'ana', bytes: 1 });
+    const old = store.seed({ id: 'old', owner_id: 'ana', created_at: daysAgo(1) });
+    storage.put(old.key, new Uint8Array(3), 'image/webp');
+    expect((await handle('ana', body)).ok).toBe(true);
+    expect(storage.calls).toStrictEqual([`delete:${old.key}`]);
+    expect(store.calls).toStrictEqual([
+      `stale:${new Date(NOW.getTime() - 3_600_000).toISOString()}`,
+      `unused:${new Date(NOW.getTime() - DAY).toISOString()}`,
+      'remove:old',
+      `insert:${NEW_ID}`,
+    ]);
+    expect(store.rows.some((row) => row.id === 'old')).toBe(false);
+  });
+
+  test('one of exactly a day, one that something uses and one of someone else are kept', async () => {
+    const { store, storage, handle } = setup();
+    store.seed({ id: 'exact', owner_id: 'ana', created_at: daysAgo(0) });
+    store.seed({ id: 'used', owner_id: 'ana', created_at: daysAgo(99_999) });
+    store.used.add('used');
+    store.seed({ id: 'theirs', owner_id: 'ben', created_at: daysAgo(99_999) });
+    await handle('ana', body);
+    expect(store.rows.map((row) => row.id)).toStrictEqual(['exact', 'used', 'theirs', NEW_ID]);
+    expect(storage.calls).toStrictEqual([]);
+  });
+
+  test('a request that is refused forgets nothing', async () => {
+    const { store, handle } = setup();
+    store.seed({ id: 'old', owner_id: 'ana', created_at: daysAgo(1) });
     await handle('ana', { ...body, bytes: 0 });
     expect(store.rows).toHaveLength(1);
   });
