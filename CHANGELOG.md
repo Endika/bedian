@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.175.0](https://github.com/Endika/bedian/compare/v0.174.1...v0.175.0) (2026-12-18)
+
+
+### Features
+
+* **board:** serve the bars of a token and let its owner and the game master edit them ([f3acb55](https://github.com/Endika/bedian/commit/f3acb550714328c931b10433333a04d9ddebcd19))
+
 ## [0.174.1](https://github.com/Endika/bedian/compare/v0.174.0...v0.174.1) (2026-12-18)
 
 
