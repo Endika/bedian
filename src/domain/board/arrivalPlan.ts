@@ -60,9 +60,8 @@ function regionsByCentre(map: GridMap, regions: readonly (readonly number[])[]):
       ),
     ),
   );
-  return [...regions.keys()].sort(
-    (a, b) => (nearest[a] as number) - (nearest[b] as number) || a - b,
-  );
+  // Array sort is stable, so regions as near as each other keep their scan order.
+  return [...regions.keys()].sort((a, b) => (nearest[a] as number) - (nearest[b] as number));
 }
 
 /**
