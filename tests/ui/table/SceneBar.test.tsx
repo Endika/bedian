@@ -216,11 +216,20 @@ describe('who has the bar', () => {
     expect(scene.getByText('Escena 1 de 3')).toBeTruthy();
   });
 
-  test('opens on the first scene when the group is in none', async () => {
+  test('tells where the group is by its board even when no scene was noted', async () => {
     open(await table('gm', dossier(), null));
     const scene = await bar();
     expect(scene.getByText('Escena 1 de 3')).toBeTruthy();
-    expect(scene.queryByText('El grupo está aquí')).toBeNull();
+    expect(scene.getByText('El grupo está aquí')).toBeTruthy();
+    expect(scene.queryByText(/^Estás viendo/)).toBeNull();
+    expect(scene.queryByText(/^El grupo está en:/)).toBeNull();
+  });
+
+  test('puts the group where its board is, not in the scene last noted', async () => {
+    open(await table('gm', dossier(), SCENE_2));
+    const scene = await bar();
+    expect(scene.getByText('La cripta')).toBeTruthy();
+    expect(scene.getByText('El grupo está aquí')).toBeTruthy();
   });
 });
 
@@ -235,6 +244,8 @@ describe('moving between scenes', () => {
     expect(scene.getByText('Escena 2 de 3')).toBeTruthy();
     expect(scene.getByText('El bosque')).toBeTruthy();
     expect(scene.queryByText('El grupo está aquí')).toBeNull();
+    expect(scene.getByText('El grupo está en: La cripta')).toBeTruthy();
+    expect(scene.getByText('Estás viendo:')).toBeTruthy();
     fireEvent.click(next);
     expect(scene.getByText('El puente')).toBeTruthy();
     expect(next.disabled).toBe(true);
@@ -286,7 +297,8 @@ describe('going to a place', () => {
     fireEvent.click(scene.getByRole('button', { name: 'Claro' }));
     expect(await scene.findByText(/el grupo ha llegado con ella \(1 ficha\)/)).toBeTruthy();
     expect(t.trips).toStrictEqual([MAP_B]);
-    expect(scene.getByText('El grupo está aquí')).toBeTruthy();
+    expect(await scene.findByText('El grupo está aquí')).toBeTruthy();
+    expect(scene.queryByText(/^El grupo está en:/)).toBeNull();
     expect(await screen.findByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
     const current = await t.dossiers.currentScene(t.world.campaignId);
     expect(current.ok && current.value).toBe(SCENE_2);
@@ -423,11 +435,11 @@ describe('preparing the encounter', () => {
     expect(await scene.findByText('No están en el bestiario: 2 × goblin.')).toBeTruthy();
   });
 
-  test('is not offered while the group is in another scene or the table is on another place', async () => {
-    open(await table('gm', dossier(), SCENE_2));
+  test('is not offered while the scene seen is not the one the group is in', async () => {
+    open(await table('gm'));
     const scene = await bar();
-    expect(scene.queryByRole('button', { name: /^Preparar el encuentro/ })).toBeNull();
-    fireEvent.click(scene.getByRole('button', { name: 'Anterior' }));
+    await scene.findByRole('button', { name: /^Preparar el encuentro/ });
+    fireEvent.click(scene.getByRole('button', { name: 'Siguiente' }));
     expect(scene.queryByRole('button', { name: /^Preparar el encuentro/ })).toBeNull();
   });
 

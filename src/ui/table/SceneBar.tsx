@@ -3,6 +3,7 @@ import type { BoardSummary } from '../../application/board/BoardGateway';
 import { prepareEncounter } from '../../application/campaign/play/prepareEncounter';
 import {
   type BarPlace,
+  groupSceneId,
   type PickerScene,
   sceneBar,
   scenePicker,
@@ -29,9 +30,9 @@ type Props = {
 };
 
 /**
- * What the game master directs from the table: the scene open, those next to it, the places of the scene
- * to take the group to, and the encounters of the place it is on. Only the game master has it: the title of
- * a scene is never sent to a player.
+ * What the game master directs from the table: where the group is, the scene open, those next to it, the
+ * places of the scene to take the group to, and the encounters of the place it is on. Only the game master
+ * has it: the title of a scene is never sent to a player.
  */
 export function SceneBar({ campaignId, gmMode, boards, onArrived }: Props) {
   const { dossiers, board, compendium } = useServices();
@@ -62,8 +63,16 @@ export function SceneBar({ campaignId, gmMode, boards, onArrived }: Props) {
     return null;
   }
   const currentId = moved ? moved.id : state.data.current;
-  const activeMapId = boards.find(({ active }) => active)?.sourceMapId ?? null;
-  const bar = sceneBar(state.data.dossier, library.shelf.maps, open, currentId, activeMapId);
+  const activeBoard = boards.find(({ active }) => active);
+  const activeMapId = activeBoard?.sourceMapId ?? null;
+  const bar = sceneBar(
+    state.data.dossier,
+    library.shelf.maps,
+    open,
+    currentId,
+    activeMapId,
+    activeBoard?.name ?? null,
+  );
   if (bar === null) return null;
 
   const exclusive = async (task: () => Promise<void>) => {
@@ -128,7 +137,11 @@ export function SceneBar({ campaignId, gmMode, boards, onArrived }: Props) {
 
   return (
     <section class="scene-bar" aria-label="Escena de la partida">
+      {bar.here || bar.group === null ? null : (
+        <p class="scene-bar-group">El grupo está en: {bar.group}</p>
+      )}
       <p class="scene-bar-title">
+        {bar.here ? null : <span class="scene-bar-viewing">Estás viendo:</span>}
         <span class="scene-bar-number">
           Escena {bar.number} de {bar.total}
         </span>
@@ -202,7 +215,11 @@ export function SceneBar({ campaignId, gmMode, boards, onArrived }: Props) {
       {listing ? (
         <ScenePicker
           campaignId={campaignId}
-          scenes={scenePicker(state.data.dossier, library.shelf.maps, currentId)}
+          scenes={scenePicker(
+            state.data.dossier,
+            library.shelf.maps,
+            groupSceneId(state.data.dossier, currentId, activeMapId),
+          )}
           busy={pending}
           onGo={(scene: PickerScene, place) => void go(scene, place)}
           onClose={closeList}

@@ -22,12 +22,34 @@ export type SceneBar = {
   nextId: string | null;
   /** The group is in this scene. */
   here: boolean;
+  /** Where the group is: the title of its scene, else the name of the board it plays on; null when it has neither. */
+  group: string | null;
   places: BarPlace[];
   /** The place the table is on, if it is one of the scene's. */
   at: BarPlace | null;
   /** The encounters that can be prepared now: those of the place the table is on, once the group is in the scene. */
   encounters: BarPlace['encounters'];
 };
+
+/**
+ * The scene the group is in, told by the board it plays on: the scene `currentId` when one of its places is
+ * that board's map, else the first scene with such a place. The scene the game master last noted does not
+ * count when the table has moved on since.
+ */
+export function groupSceneId(
+  dossier: Dossier,
+  currentId: string | null,
+  activeMapId: string | null,
+): string | null {
+  const holds = (scene: Dossier['scenes'][number]) =>
+    scene.placeIds.some(
+      (placeId) => dossier.places.find((place) => place.id === placeId)?.mapId === activeMapId,
+    );
+  if (activeMapId === null) return null;
+  const noted = dossier.scenes.find((scene) => scene.id === currentId);
+  if (noted && holds(noted)) return noted.id;
+  return dossier.scenes.find(holds)?.id ?? null;
+}
 
 /** A place of a scene as the picker lists it: `mapId` is null when the place has no map in the library. */
 export type PickerPlace = BarPlace | (Omit<BarPlace, 'mapId'> & { mapId: null });
@@ -67,21 +89,21 @@ const isLinked = (place: PickerPlace): place is BarPlace => place.mapId !== null
 export function scenePicker(
   dossier: Dossier,
   owned: readonly MapSummary[],
-  currentId: string | null,
+  groupId: string | null,
 ): PickerScene[] {
   return dossier.scenes.map((scene, index) => ({
     id: scene.id,
     number: index + 1,
     title: scene.title,
     summary: scene.summary,
-    current: scene.id === currentId,
+    current: scene.id === groupId,
     places: placesOf(dossier, scene.placeIds, index + 1, owned),
   }));
 }
 
 /**
  * The bar for the scene `openId`, or else the one the group is in, or else the first; none when the dossier has
- * no scenes. `activeMapId` is the map the board of the table was made from.
+ * no scenes. `activeMapId` is the map the board of the table was made from, and `activeBoardName` its name.
  */
 export function sceneBar(
   dossier: Dossier,
@@ -89,20 +111,22 @@ export function sceneBar(
   openId: string | null,
   currentId: string | null,
   activeMapId: string | null,
+  activeBoardName: string | null,
 ): SceneBar | null {
   const scenes = dossier.scenes;
+  const groupId = groupSceneId(dossier, currentId, activeMapId);
   const found = scenes.findIndex((scene) => scene.id === openId);
   const position =
     found >= 0
       ? found
       : Math.max(
           0,
-          scenes.findIndex((scene) => scene.id === currentId),
+          scenes.findIndex((scene) => scene.id === groupId),
         );
   const scene = scenes[position];
   if (!scene) return null;
   const places = placesOf(dossier, scene.placeIds, position + 1, owned).filter(isLinked);
-  const here = scene.id === currentId;
+  const here = scene.id === groupId;
   const at = places.find((place) => place.mapId === activeMapId) ?? null;
   return {
     id: scene.id,
@@ -112,6 +136,7 @@ export function sceneBar(
     previousId: scenes[position - 1]?.id ?? null,
     nextId: scenes[position + 1]?.id ?? null,
     here,
+    group: scenes.find((candidate) => candidate.id === groupId)?.title ?? activeBoardName,
     places,
     at,
     encounters: here && at ? at.encounters : [],
