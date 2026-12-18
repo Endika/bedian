@@ -216,6 +216,25 @@ describe('who has the bar', () => {
     expect(scene.getByText('Escena 1 de 3')).toBeTruthy();
   });
 
+  test('with no board active it tells no group and opens on the first scene', async () => {
+    const t = await table('gm', dossier(), SCENE_2);
+    open(t, {
+      board: {
+        ...t.gateway,
+        listBoards: async (campaignId) => {
+          const listed = await t.gateway.listBoards(campaignId);
+          return listed.ok
+            ? { ok: true, value: listed.value.map((summary) => ({ ...summary, active: false })) }
+            : listed;
+        },
+      },
+    });
+    const scene = await bar();
+    expect(scene.getByText('Escena 1 de 3')).toBeTruthy();
+    expect(scene.queryByText('El grupo está aquí')).toBeNull();
+    expect(scene.queryByText(/^El grupo está en:/)).toBeNull();
+  });
+
   test('tells where the group is by its board even when no scene was noted', async () => {
     open(await table('gm', dossier(), null));
     const scene = await bar();
