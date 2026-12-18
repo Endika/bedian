@@ -3,7 +3,6 @@ import type { SeatError } from '../../../../src/application/campaign/CampaignSea
 import {
   companionDraftMessage,
   companionSaveMessage,
-  companionTurnMessage,
 } from '../../../../src/application/campaign/companionTable/companionMessages';
 import type { WriterError } from '../../../../src/application/campaign/dossier/CampaignWriter';
 
@@ -55,30 +54,5 @@ describe('companionSaveMessage', () => {
     for (const error of ['invalid_invitation', 'own_campaign', 'network', 'unknown'] as const) {
       expect(companionSaveMessage(error)).not.toBe('');
     }
-  });
-});
-
-describe('companionTurnMessage', () => {
-  test('has a different message for each failure of a turn', () => {
-    const errors = [
-      'invalid_request',
-      'human_gm',
-      'out_of_budget',
-      'timeout',
-      'network',
-      'unknown',
-    ] as const;
-    expect(new Set(errors.map((error) => companionTurnMessage(error, 'Ada'))).size).toBe(
-      errors.length,
-    );
-    expect(companionTurnMessage('unavailable', 'Ada')).toMatch(/no está disponible ahora mismo/);
-    expect(companionTurnMessage('out_of_budget', 'Ada')).toMatch(/sin compañeros/);
-    expect(companionTurnMessage('out_of_budget', 'Ada', 'monthly')).toMatch(/el mes que viene/);
-  });
-
-  test('a companion that is not on the board is asked to be placed, by name', () => {
-    expect(companionTurnMessage('not_found', 'Brunilda')).toBe(
-      'Coloca a Brunilda en el tablero para que pueda actuar.',
-    );
   });
 });

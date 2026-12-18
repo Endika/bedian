@@ -430,7 +430,6 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
             campaignId={campaignId}
             role={role}
             userId={userId}
-            gmMode={gmMode}
             unit={distanceUnit}
             overlay={boardVisible ? die : undefined}
             onShown={setBoardShown}

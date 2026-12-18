@@ -1,8 +1,6 @@
-import { parseCompanionBody } from './companionBody';
-import type { CompanionScene, CompanionSceneSource } from './companionPorts';
+import type { CompanionScene } from './companionPorts';
 import { restrictToCompanion } from './companionToolRunner';
 import { ownVoice } from './companionVoice';
-import { isGameMasterOfBoard } from './gmAccess';
 import type { GmTurnDeps, TurnLimits } from './gmPorts';
 import { createToolRunner, type ToolRunnerDeps } from './gmToolRunner';
 import { playTurn, type TurnReply } from './turnLoop';
@@ -17,16 +15,11 @@ export const DEFAULT_COMPANION_LIMITS: TurnLimits = {
 
 export type CompanionTurnReply = TurnReply;
 
-export type CompanionTurnHandlerDeps<Tool extends { name: string }> = Omit<
+export type CompanionTurnPlayDeps<Tool extends { name: string }> = Omit<
   GmTurnDeps<Tool>,
   'scenes'
 > &
-  Omit<ToolRunnerDeps, 'boards'> & { companions: CompanionSceneSource };
-
-export type CompanionTurnPlayDeps<Tool extends { name: string }> = Omit<
-  CompanionTurnHandlerDeps<Tool>,
-  'companions'
->;
+  Omit<ToolRunnerDeps, 'boards'>;
 
 /** What a companion's turn that is already allowed needs besides its scene. */
 export type CompanionTurnContext = {
@@ -60,28 +53,4 @@ export function playCompanionTurn<Tool extends { name: string }>(
       run: restrictToCompanion(createToolRunner(deps), scene),
     },
   );
-}
-
-/**
- * One turn of an AI companion. Only the game master of the campaign may ask for it (in solo play, the
- * owner), and the board must be the campaign's: anyone else gets `not_found`.
- */
-export function createCompanionTurnHandler<Tool extends { name: string }>(
-  deps: CompanionTurnHandlerDeps<Tool>,
-) {
-  return async (userId: string, body: unknown): Promise<CompanionTurnReply> => {
-    const request = parseCompanionBody(body);
-    if (!request) return { ok: false, error: 'invalid_request' };
-    if (!(await isGameMasterOfBoard(deps, userId, request.campaignId, request.boardId))) {
-      return { ok: false, error: 'not_found' };
-    }
-    const scene = await deps.companions.load({ ...request, userId });
-    if (!scene) return { ok: false, error: 'not_found' };
-
-    return playCompanionTurn(
-      deps,
-      { userId, campaignId: request.campaignId, boardId: request.boardId, limits: deps.limits },
-      scene,
-    );
-  };
 }

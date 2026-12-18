@@ -1,6 +1,5 @@
 import type { GmError, GmGateway, GmResult, GmTurnAnswer } from '../../application/ai/GmGateway';
 import { gmAnswerFromJson } from '../../application/ai/gmAnswers';
-import { COMPANION_TURN_ACTION } from '../../domain/campaign/companion/companionRequest';
 import { mapFunctionFailure } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
@@ -35,13 +34,5 @@ export function createSupabaseGm(api: SupabaseGmApi): GmGateway {
   return {
     takeTurn: ({ campaignId, boardId, input }) =>
       ask(input === undefined ? { campaignId, boardId } : { campaignId, boardId, input }),
-    takeCompanionTurn: ({ campaignId, boardId, companionId, input }) =>
-      ask({
-        action: COMPANION_TURN_ACTION,
-        campaignId,
-        boardId,
-        companionId,
-        ...(input === undefined ? {} : { input }),
-      }),
   };
 }

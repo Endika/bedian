@@ -19,10 +19,8 @@ import { browserStorage } from '../../application/shared/storage';
 import { askEvery, changesBoardList } from '../../application/table/noticeRules';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
-import type { GmMode } from '../../domain/campaign/tableSettings';
 import { useServices } from '../services/ServicesProvider';
 import { type BoardOverlay, BoardStage, REFRESH_MS } from './BoardStage';
-import { CompanionsAtTable } from './CompanionsAtTable';
 import { useLiveRefresh } from './useLiveRefresh';
 import { useRefreshWhileVisible } from './useRefreshWhileVisible';
 
@@ -34,8 +32,6 @@ type Props = {
   /** What the person is at this table, once known: the empty table says something different to each. */
   role: CampaignRole | null;
   userId: string;
-  /** How the table is run, once known: only a table the AI runs or helps to run has companions. */
-  gmMode: GmMode | null;
   /** What distances are shown in; the table has its own from its settings. */
   unit: DistanceUnit;
   /** What goes over the board that is shown, such as the die; see `BoardStage`. */
@@ -61,7 +57,6 @@ export function TableBoard({
   campaignId,
   role,
   userId,
-  gmMode,
   unit,
   overlay,
   onShown,
@@ -184,7 +179,7 @@ export function TableBoard({
     );
   }
 
-  const stage = (floating: ComponentChildren) => (
+  const stage = (
     <BoardStage
       key={shown.id}
       board={shown}
@@ -192,7 +187,6 @@ export function TableBoard({
       userId={userId}
       role={role}
       unit={unit}
-      floating={floating}
       overlay={overlay}
       onShown={onShown}
       tableSeats={tableSeats}
@@ -254,13 +248,7 @@ export function TableBoard({
       <p class="form-note table-board-notice" role="status" tabIndex={-1} ref={noticeRef}>
         {said}
       </p>
-      <CompanionsAtTable
-        campaignId={campaignId}
-        boardId={boards.find((candidate) => candidate.active)?.id ?? null}
-        enabled={isGm && gmMode !== null && gmMode !== 'humano'}
-      >
-        {stage}
-      </CompanionsAtTable>
+      {stage}
     </div>
   );
 }

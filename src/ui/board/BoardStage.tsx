@@ -98,8 +98,6 @@ type Props = {
   role: CampaignRole | null;
   /** What distances are shown in at this table. */
   unit: DistanceUnit;
-  /** Goes with the tools of the game master in the bar over the board, so only the game master has it. */
-  floating?: ComponentChildren;
   /** Drawn over the map and its pieces, without taking clicks. */
   overlay?: BoardOverlay | undefined;
   /** Told when a board is on screen, and when it goes: the table keeps its die elsewhere while there is none. */
@@ -121,7 +119,6 @@ export function BoardStage({
   userId,
   role,
   unit,
-  floating,
   overlay,
   onShown,
   tableSeats,
@@ -160,7 +157,6 @@ export function BoardStage({
       userId={userId}
       role={role}
       unit={unit}
-      floating={floating}
       overlay={overlay}
       onShown={onShown}
       tableSeats={tableSeats}
@@ -194,7 +190,6 @@ function LoadedStage({
   userId,
   role,
   unit,
-  floating,
   overlay,
   onShown,
   tableSeats = NO_SEATS,
@@ -384,7 +379,6 @@ function LoadedStage({
                   ))}
                 </select>
               </label>
-              {floating}
             </div>
           ) : null}
           {gm.isGm ? (
