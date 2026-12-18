@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.179.0](https://github.com/Endika/bedian/compare/v0.178.0...v0.179.0) (2026-12-18)
+
+
+### Features
+
+* **characters:** show each portrait in the list of characters ([843a21e](https://github.com/Endika/bedian/commit/843a21e5f11feef53ecfb86dd6fc66d0ba44f35f))
+
 ## [0.178.0](https://github.com/Endika/bedian/compare/v0.177.0...v0.178.0) (2026-12-18)
 
 
