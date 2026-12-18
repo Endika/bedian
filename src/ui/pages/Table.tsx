@@ -189,6 +189,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
     setQueue([]);
   };
   const [selectedToken, setSelectedToken] = useState<string | null>(null);
+  const [looksAsGm, setLooksAsGm] = useState(true);
   const speakers = useMemo(
     () => createSpeakers({ seats, tokens: boardTokens, viewerId: userId }),
     [seats, boardTokens, userId],
@@ -421,6 +422,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
             tableSeats={seats}
             onTokens={setBoardTokens}
             onSelected={setSelectedToken}
+            onLooking={setLooksAsGm}
             onSheet={(token) => {
               setViewedId(token.id);
               setSelectedTab('sheet');
@@ -446,6 +448,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
             userId={userId}
             whoOf={whoOfActor}
             speakers={speakers}
+            asGm={isGm && looksAsGm}
             tokens={boardTokens}
             isGm={isGm}
             selectedId={selectedToken}

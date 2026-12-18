@@ -9,6 +9,7 @@ import { GM_EMPTY_LEAD, PLAYER_EMPTY } from '../../../src/ui/board/TableBoard';
 import { BACKGROUND_UNREADABLE_MESSAGE } from '../../../src/ui/maps/useBackgroundImage';
 import { openMap, withWall } from '../../domain/board/moveFixtures';
 import { createFakeAssetGatewayStore } from '../../fakes/fakeAssetGateway';
+import { createFakeGameLog } from '../../fakes/fakeGameLog';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { type Call, recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
@@ -725,6 +726,63 @@ describe('looking from another place', () => {
     expect((screen.getByRole('combobox', { name: 'Ver como' }) as HTMLSelectElement).value).toBe(
       'gm',
     );
+  });
+
+  describe('the combat lines of the chat', () => {
+    const FOE = 'a0000000-0000-4000-8000-0000000000f1';
+    const TWIN = 'b0000000-0000-4000-8000-0000000000e1';
+
+    async function withTwinLines(role: 'gm' | 'player') {
+      const world = await tableWorld(role, [cripta]);
+      const log = createFakeGameLog();
+      log.seat(world.campaignId, USER, role);
+      const common = {
+        campaignId: world.campaignId,
+        actor: { kind: 'ai_gm' },
+        kind: 'combat_roll',
+        audienceUserId: null,
+        requestKey: null,
+      } as const;
+      const roll = (who: unknown, visibility: 'all' | 'gm') =>
+        log.store.append({
+          ...common,
+          visibility,
+          body: {
+            roll_id: 'r1',
+            what: 'attack',
+            who,
+            spec: '1d20+4',
+            total: 17,
+            twin: TWIN,
+          },
+        } as never);
+      await roll({ token_id: FOE, name: 'Orco' }, 'gm');
+      await roll(null, 'all');
+      return { world, log };
+    }
+
+    test('the master reads the true one from the master place and the one of the party from the party', async () => {
+      const { world, log } = await withTwinLines('gm');
+      open(world, { gameLog: log.as(USER) });
+      await screen.findByRole('application');
+      await screen.findByText(/ataca: 17/);
+      expect(screen.getByText('Orco')).toBeTruthy();
+      expect(screen.queryByText('Desconocido')).toBeNull();
+      lookFrom('party');
+      await screen.findByText('Desconocido');
+      expect(screen.queryByText('Orco')).toBeNull();
+      lookFrom('gm');
+      await screen.findByText('Orco');
+      expect(screen.queryByText('Desconocido')).toBeNull();
+    });
+
+    test('a player reads the one of the party', async () => {
+      const { world, log } = await withTwinLines('player');
+      open(world, { gameLog: log.as(USER) });
+      await screen.findByRole('application');
+      await screen.findByText('Desconocido');
+      expect(screen.queryByText('Orco')).toBeNull();
+    });
   });
 
   test('a player has no way to choose', async () => {

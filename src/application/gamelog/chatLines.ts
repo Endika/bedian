@@ -1,4 +1,5 @@
 import type { Author } from '../table/speakers';
+import { called, combatSpeech, UNKNOWN_NAME } from './combatLines';
 import type { GameActor, GameEvent } from './GameEvent';
 
 export type Opened = { total: number; success: boolean | null };
@@ -31,6 +32,12 @@ export type ChatLine = {
       private: boolean;
     } & Opened)
   | ({ kind: 'reveal' } & Opened)
+  | {
+      kind: 'combat';
+      /** Whether the line is about someone: a seen token, a creature the viewer cannot see, or nobody. */
+      subject: 'seen' | 'unseen' | 'none';
+      text: string;
+    }
 );
 
 /** The events in order of number and without repeats; an event already held is replaced by the new one. */
@@ -44,20 +51,41 @@ export function mergeEvents(
 }
 
 /**
+ * Where the server wrote two versions of one combat line (they share a `twin`), the one this
+ * viewer may read: the game master's looking from the master's place, the party's otherwise.
+ */
+function oneOfEachTwin(events: readonly GameEvent[], asGm: boolean): readonly GameEvent[] {
+  const twinOf = ({ content }: GameEvent): string | undefined =>
+    'twin' in content ? content.twin : undefined;
+  const mastered = new Set(
+    events.flatMap((event) => (event.visibility === 'gm' ? [twinOf(event)] : [])),
+  );
+  return events.filter((event) => {
+    const twin = twinOf(event);
+    if (twin === undefined) return true;
+    if (event.visibility === 'gm') return asGm;
+    return !(asGm && mastered.has(twin));
+  });
+}
+
+/**
  * What the chat shows. A sealed roll turns into an open one when its reveal is among the events
  * (and says who revealed it) or when this reader may read its secret; a reveal whose roll is older
  * than the page shows alone. A message said through a token carries the name of that token while it
- * is known, and the name of whoever wrote it when it is not.
+ * is known, and the name of whoever wrote it when it is not. Of two versions of one combat line,
+ * only the one for this reader is shown (`asGm`: the game master looking from the master's place).
  */
 export function toChatLines(
   events: readonly GameEvent[],
   whoOf: (actor: GameActor) => string,
   secrets: Readonly<Record<string, Opened>> = {},
   tokenName?: (tokenId: string) => string | undefined,
+  asGm = false,
 ): readonly ChatLine[] {
+  const shown = oneOfEachTwin(events, asGm);
   const revealed = new Map<string, Opened & { by: string }>();
   const rolls = new Set<string>();
-  for (const { content, actor } of events) {
+  for (const { content, actor } of shown) {
     switch (content.kind) {
       case 'roll_revealed':
         revealed.set(content.rollId, {
@@ -71,7 +99,7 @@ export function toChatLines(
         break;
     }
   }
-  return events.flatMap((event): ChatLine[] => {
+  return shown.flatMap((event): ChatLine[] => {
     const { content } = event;
     const base = {
       seq: event.seq,
@@ -157,6 +185,34 @@ export function toChatLines(
           { ...base, kind: 'roll', rollId, spec, purpose, sealed: true, hidden: content.hidden },
         ];
       }
+      case 'combat':
+      case 'combat_roll':
+      case 'combat_effect': {
+        const { subject, text } = combatSpeech(content);
+        if (subject === undefined) return [{ ...base, kind: 'combat', subject: 'none', text }];
+        if (subject === null) {
+          return [
+            {
+              ...base,
+              who: UNKNOWN_NAME,
+              by: { actor: { kind: 'ai_gm' } },
+              kind: 'combat',
+              subject: 'unseen',
+              text,
+            },
+          ];
+        }
+        return [
+          {
+            ...base,
+            who: called(subject),
+            by: { ...base.by, tokenId: subject.tokenId },
+            kind: 'combat',
+            subject: 'seen',
+            text,
+          },
+        ];
+      }
       default:
         return rolls.has(content.rollId)
           ? []
@@ -168,3 +224,7 @@ export function toChatLines(
 /** The letter that stands for a speaker where there is no picture of them. */
 export const portraitInitial = (name: string): string =>
   (Array.from(name.trim())[0] ?? '?').toUpperCase();
+
+/** What stands in the portrait of a line: the initial of who speaks, or a question mark for a creature not seen. */
+export const portraitOf = (line: ChatLine): string =>
+  line.kind === 'combat' && line.subject === 'unseen' ? '?' : portraitInitial(line.who);
