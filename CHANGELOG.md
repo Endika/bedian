@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.178.0](https://github.com/Endika/bedian/compare/v0.177.0...v0.178.0) (2026-12-18)
+
+
+### Features
+
+* **campaign:** delete a campaign as its owner or leave it as a player ([b676dca](https://github.com/Endika/bedian/commit/b676dca29b698e3ceee7eac363af4b09e18b8536))
+
+
+### Bug Fixes
+
+* **campaign:** leave a table only through «Salir de la partida» ([0b2579f](https://github.com/Endika/bedian/commit/0b2579fe193ec02fe9add5ebc6148d863b8cf3bd))
+
 ## [0.177.0](https://github.com/Endika/bedian/compare/v0.176.1...v0.177.0) (2026-12-18)
 
 
