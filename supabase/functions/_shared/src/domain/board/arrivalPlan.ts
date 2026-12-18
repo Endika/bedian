@@ -1,9 +1,8 @@
 // Generated from src/domain/board/arrivalPlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import type { Cell } from './edges.ts';
-import { horizontalIndex, verticalIndex } from './edges.ts';
+import { type Cell, horizontalIndex, verticalIndex } from './edges.ts';
 import { refusalToPlace } from './footprint.ts';
 import type { Formation } from './formation.ts';
-import { FOOTPRINT_OF, type GridMap, type MapToken } from './GridMap.ts';
+import { type Edge, FOOTPRINT_OF, type GridMap, type MapToken } from './GridMap.ts';
 import { blocks } from './moveStep.ts';
 import { type OpenGround, openGroundOf } from './openGround.ts';
 import type { PastePlan, PasteSpot } from './pastePlan.ts';
@@ -13,60 +12,58 @@ type Occupant = Pick<MapToken, 'x' | 'y' | 'size'>;
 const NO_REGION = -1;
 
 /**
- * The walkable region of every cell, as `y * width + x`: a number for the cells a creature can stand on,
- * the same for the cells that can reach each other by steps along the four sides that no wall, window,
- * secret door or shut door stops, and `NO_REGION` for the rest.
+ * The walkable regions of the map, each as the cells it holds (indices `y * width + x`): the cells a
+ * creature can stand on that reach each other by steps along the four sides that no wall, window, secret
+ * door or shut door stops. The regions come in the order of their first cell, row by row.
  */
-function regionsOf(map: GridMap, ground: OpenGround): Int32Array {
-  const { width, height } = map;
-  const regions = new Int32Array(width * height).fill(NO_REGION);
-  const standable = (x: number, y: number): boolean => ground(1, x, y);
-  const open = (edges: readonly { kind: string }[], index: number): boolean =>
-    !blocks(edges[index] as Parameters<typeof blocks>[0]);
-  let count = 0;
-  for (let start = 0; start < regions.length; start++) {
-    if (regions[start] !== NO_REGION || !standable(start % width, Math.floor(start / width))) {
+function regionsOf(map: GridMap, ground: OpenGround): number[][] {
+  const { width } = map;
+  const labels = new Int32Array(width * map.height).fill(NO_REGION);
+  const regions: number[][] = [];
+  const open = (edge: Edge | undefined): boolean => !blocks(edge as Edge);
+  for (const start of labels.keys()) {
+    if (labels[start] !== NO_REGION || !ground(1, start % width, Math.floor(start / width))) {
       continue;
     }
-    regions[start] = count;
-    const pending = [start];
-    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-      const x = next % width;
-      const y = Math.floor(next / width);
-      const around: [number, number, boolean][] = [
-        [x + 1, y, x + 1 < width && open(map.edges.vertical, verticalIndex(width, x + 1, y))],
-        [x - 1, y, x > 0 && open(map.edges.vertical, verticalIndex(width, x, y))],
-        [x, y + 1, y + 1 < height && open(map.edges.horizontal, horizontalIndex(width, x, y + 1))],
-        [x, y - 1, y > 0 && open(map.edges.horizontal, horizontalIndex(width, x, y))],
+    const cells = [start];
+    labels[start] = regions.length;
+    for (const cell of cells) {
+      const x = cell % width;
+      const y = Math.floor(cell / width);
+      // Above or below the map there is no cell to label; at the sides the row would wrap to the next or the last one.
+      const around: [number, number, Edge | undefined][] = [
+        [x + 1, y, x + 1 < width ? map.edges.vertical[verticalIndex(width, x + 1, y)] : undefined],
+        [x - 1, y, x > 0 ? map.edges.vertical[verticalIndex(width, x, y)] : undefined],
+        [x, y + 1, map.edges.horizontal[horizontalIndex(width, x, y + 1)]],
+        [x, y - 1, map.edges.horizontal[horizontalIndex(width, x, y)]],
       ];
-      for (const [nx, ny, passes] of around) {
+      for (const [nx, ny, edge] of around) {
         const index = ny * width + nx;
-        if (passes && regions[index] === NO_REGION && standable(nx, ny)) {
-          regions[index] = count;
-          pending.push(index);
+        if (edge !== undefined && open(edge) && labels[index] === NO_REGION && ground(1, nx, ny)) {
+          labels[index] = regions.length;
+          cells.push(index);
         }
       }
     }
-    count++;
+    regions.push(cells);
   }
   return regions;
 }
 
-/** The regions that have a cell, nearest first by the cell of each that lies nearest to the middle of the map, then by scan order. */
-function regionsByCentre(map: GridMap, regions: Int32Array): number[] {
-  const nearest = new Map<number, number>();
-  for (const [index, region] of regions.entries()) {
-    if (region === NO_REGION) continue;
-    const distance =
-      ((index % map.width) + 0.5 - map.width / 2) ** 2 +
-      (Math.floor(index / map.width) + 0.5 - map.height / 2) ** 2;
-    if (distance < (nearest.get(region) ?? Number.POSITIVE_INFINITY)) {
-      nearest.set(region, distance);
-    }
-  }
-  return [...nearest.entries()]
-    .sort((a, b) => a[1] - b[1] || a[0] - b[0])
-    .map(([region]) => region);
+/** The numbers of the regions, nearest first by the cell of each that lies nearest to the middle of the map, then by scan order. */
+function regionsByCentre(map: GridMap, regions: readonly (readonly number[])[]): number[] {
+  const nearest = regions.map((cells) =>
+    Math.min(
+      ...cells.map(
+        (cell) =>
+          ((cell % map.width) + 0.5 - map.width / 2) ** 2 +
+          (Math.floor(cell / map.width) + 0.5 - map.height / 2) ** 2,
+      ),
+    ),
+  );
+  return [...regions.keys()].sort(
+    (a, b) => (nearest[a] as number) - (nearest[b] as number) || a - b,
+  );
 }
 
 /**
@@ -85,6 +82,7 @@ export function planArrival(
 ): PastePlan {
   const ground = openGroundOf(map);
   const regions = regionsOf(map, ground);
+  const regionOf = new Map(regions.flatMap((cells, number) => cells.map((cell) => [cell, number])));
   const slots = formation.map((token) => ({
     token,
     size: FOOTPRINT_OF[token.category],
@@ -93,7 +91,7 @@ export function planArrival(
   for (const region of regionsByCentre(map, regions)) {
     const stands = (taken: readonly Occupant[], size: number, at: Cell): boolean =>
       refusalToPlace(map, taken, size, at) === null &&
-      regions[at.y * map.width + at.x] === region &&
+      regionOf.get(at.y * map.width + at.x) === region &&
       ground(size, at.x, at.y);
     const fits = slots.map((slot) => stands(others, slot.size, slot.wanted));
     const taken: Occupant[] = [
@@ -108,9 +106,7 @@ export function planArrival(
         spots.push({ token: slot.token, at: slot.wanted, moved: false });
         continue;
       }
-      const at = nearestStanding(map, slot.size, slot.wanted, (cell) =>
-        stands(taken, slot.size, cell),
-      );
+      const at = nearestStanding(map, slot.wanted, (cell) => stands(taken, slot.size, cell));
       if (!at) break;
       taken.push({ ...at, size: slot.size });
       spots.push({ token: slot.token, at, moved: true });
@@ -123,16 +119,11 @@ export function planArrival(
 }
 
 /** The cell nearest to `wanted` that `stands`, the topmost and leftmost of equals, or null when there is none. */
-function nearestStanding(
-  map: GridMap,
-  size: number,
-  wanted: Cell,
-  stands: (cell: Cell) => boolean,
-): Cell | null {
+function nearestStanding(map: GridMap, wanted: Cell, stands: (cell: Cell) => boolean): Cell | null {
   let best: Cell | null = null;
   let bestDistance = Number.POSITIVE_INFINITY;
-  for (let y = 0; y + size <= map.height; y++) {
-    for (let x = 0; x + size <= map.width; x++) {
+  for (const y of Array.from({ length: map.height }, (_, row) => row)) {
+    for (const x of Array.from({ length: map.width }, (_, column) => column)) {
       const distance = (x - wanted.x) ** 2 + (y - wanted.y) ** 2;
       if (distance < bestDistance && stands({ x, y })) {
         best = { x, y };
