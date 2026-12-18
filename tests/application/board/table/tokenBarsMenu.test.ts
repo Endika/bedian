@@ -216,6 +216,10 @@ describe('barAmountCommand', () => {
     ).toBeNull();
   });
 
+  test('spends an amount of 1', () => {
+    expect(spend('1')).toMatchObject({ bars: [{ current: 4, extra: 4 }, null, magia] });
+  });
+
   test.each(['', 'x', '0', '-3', '2.5', '12345'])('asks again for %j', (amount) => {
     expect(spend(amount)).toStrictEqual({ kind: 'invalid', message: HP_AMOUNT_MESSAGE });
   });
@@ -322,6 +326,10 @@ describe('barEditCommand', () => {
     ['a negative extra', { extra: '-1' }],
   ])('asks again for %s', (_name, over) => {
     expect(edit(over)).toStrictEqual({ kind: 'invalid', message: BAR_NUMBERS_MESSAGE });
+  });
+
+  test('accepts a name of one character', () => {
+    expect(edit({ name: 'K' })).toMatchObject({ bars: [fuerza, { name: 'K' }, magia] });
   });
 
   test('accepts the limits: what is left of 0 and the same as the maximum, an extra of 9999', () => {

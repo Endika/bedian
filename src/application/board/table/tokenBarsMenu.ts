@@ -114,7 +114,7 @@ export function barAmountCommand(
   const bar = token.bars[step.place];
   if (!bar) return null;
   const amount = wholeNumber(typed.amount);
-  if (amount === null || amount < 1) return invalid(HP_AMOUNT_MESSAGE);
+  if (!amount) return invalid(HP_AMOUNT_MESSAGE);
   const next = step.bar === 'spend' ? spendOnBar(bar, amount) : recoverOnBar(bar, amount);
   const bars = withBar(token.bars, step.place, next);
   if (sameBars(bars, token.bars)) return null;
@@ -173,7 +173,7 @@ export function barEditCommand(
   const max = wholeNumber(typed.max);
   const current = trimSpaces(typed.current) === '' ? max : wholeNumber(typed.current);
   const extra = trimSpaces(typed.extra) === '' ? 0 : wholeNumber(typed.extra);
-  if (max === null || max < 1 || current === null || current > max || extra === null) {
+  if (!max || current === null || current > max || extra === null) {
     return invalid(BAR_NUMBERS_MESSAGE);
   }
   const bars = withBar(token.bars, step.place, { name, current, max, extra, shown: typed.shown });
