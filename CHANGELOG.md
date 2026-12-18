@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.162.0](https://github.com/Endika/bedian/compare/v0.161.0...v0.162.0) (2026-12-18)
+
+
+### Features
+
+* **chat:** pick which character speaks when there is more than one ([70dc664](https://github.com/Endika/bedian/commit/70dc664a7929bfaffd6c4e493bfb1fc0c928a384))
+
 ## [0.161.0](https://github.com/Endika/bedian/compare/v0.160.0...v0.161.0) (2026-12-18)
 
 
