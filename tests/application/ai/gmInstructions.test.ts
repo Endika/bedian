@@ -22,4 +22,10 @@ describe('the instructions of the game master about the board', () => {
       '- Never narrate the party arriving at another place of the dossier without calling go_to_place first; if it is refused, narrate that they stay where they are.',
     ]);
   });
+
+  test('let a hostile creature that knows of the party act on its own in the game master turn', () => {
+    expect(rule('- A hostile creature the party can see')).toStrictEqual([
+      '- A hostile creature the party can see, or that has seen or heard the party, never waits for the players to act: in your turn it acts on its own, as it would. It comes closer with move_token, threatens, attacks, calls for help, sets an ambush or flees; tell what it does and ask for the rolls it needs with request_roll.',
+    ]);
+  });
 });
