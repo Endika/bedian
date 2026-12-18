@@ -25,6 +25,7 @@ import { ownCharacterToken } from '../../application/table/ownSheet';
 import { createSpeakers } from '../../application/table/speakers';
 import { shownTab, TAB_LABELS, type TableTab, visibleTabs } from '../../application/table/tabs';
 import type { BoardToken } from '../../domain/board/BoardToken';
+import { type BarColors, DEFAULT_BAR_COLORS } from '../../domain/campaign/barColors';
 import { DEFAULT_DISTANCE_UNIT, type DistanceUnit } from '../../domain/campaign/distanceUnit';
 import type { GmMode } from '../../domain/campaign/tableSettings';
 import { useProfile } from '../auth/ProfileProvider';
@@ -82,6 +83,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
   const [role, setRole] = useState<CampaignRole | null>(null);
   const [gmMode, setGmMode] = useState<GmMode | null>(null);
   const [distanceUnit, setDistanceUnit] = useState<DistanceUnit>(DEFAULT_DISTANCE_UNIT);
+  const [barColors, setBarColors] = useState<BarColors>(DEFAULT_BAR_COLORS);
   const record = useGameLog(campaignId);
   const turn = useTurn(campaignId, userId);
   const isGm = role === 'gm';
@@ -143,6 +145,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
         setRole(result.value.role);
         setGmMode(result.value.gmMode);
         setDistanceUnit(result.value.distanceUnit);
+        setBarColors(result.value.barColors);
       } else setSettingsError(campaignErrorMessage(result.error));
     });
     return () => {
@@ -431,6 +434,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
             role={role}
             userId={userId}
             unit={distanceUnit}
+            barColors={barColors}
             overlay={boardVisible ? die : undefined}
             onShown={setBoardShown}
             onBoards={setBoards}

@@ -3,6 +3,7 @@ import { useRoute } from 'preact-iso';
 import { UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
 import { campaignErrorMessage, campaignLoadMessage } from '../../application/campaign/messages';
 import { withBase } from '../../application/navigation/paths';
+import { withBarColor } from '../../domain/campaign/barColors';
 import { DISTANCE_UNITS, type DistanceUnit } from '../../domain/campaign/distanceUnit';
 import { REPLY_LENGTHS, type ReplyLength } from '../../domain/campaign/replyLength';
 import {
@@ -27,6 +28,9 @@ const LEAD =
   'Cómo se juega en esta mesa y qué temas no queréis ver. Lo decide el máster, mejor después de hablarlo con todo el grupo. La IA lo tiene en cuenta en cada escena, y se puede cambiar cuando haga falta.';
 const ROMANCE_HINT =
   'Si lo marcas, puede surgir el amor o el coqueteo entre personajes, también con los compañeros IA. Si no, el máster y los compañeros lo esquivan.';
+const BAR_COLORS_HINT =
+  'Cada ficha puede llevar hasta tres barras además de los puntos de golpe, y cada persona las usa para lo que quiera: fuerza, magia, energía… Aquí eliges el color de la primera, la segunda y la tercera en esta mesa.';
+const BAR_NAMES = ['Primera barra', 'Segunda barra', 'Tercera barra'] as const;
 const SAVED_MESSAGE = 'Ajustes guardados.';
 const PLAYER_NOTE = 'Solo el máster de la mesa puede cambiar estos ajustes.';
 
@@ -236,6 +240,27 @@ function Editor({ campaignId }: { campaignId: string }) {
           text={REPLY_LENGTH_TEXT}
           onChange={(replyLength) => change({ replyLength })}
         />
+        <fieldset class="settings-group">
+          <legend>Colores de las barras</legend>
+          <p id="bar-colors-hint" class="form-note">
+            {BAR_COLORS_HINT}
+          </p>
+          {draft.barColors.map((color, place) => (
+            <label class="settings-color" key={BAR_NAMES[place]}>
+              <input
+                type="color"
+                aria-describedby="bar-colors-hint"
+                value={color}
+                onInput={(event) =>
+                  change({
+                    barColors: withBarColor(draft.barColors, place, event.currentTarget.value),
+                  })
+                }
+              />{' '}
+              {BAR_NAMES[place]}
+            </label>
+          ))}
+        </fieldset>
         <LimitList
           field="lines"
           legend="Líneas"

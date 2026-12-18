@@ -6,6 +6,7 @@ import type { FogMemory } from '../../domain/board/fog/FogMemory';
 import type { DoorState, GridMap, SizeCategory, TokenSide } from '../../domain/board/GridMap';
 import type { HitPoints } from '../../domain/board/hitPoints';
 import type { MoveReason } from '../../domain/board/MoveError';
+import type { TokenBars } from '../../domain/board/tokenBars';
 
 export type BoardError =
   | 'invalid_request'
@@ -143,6 +144,9 @@ export type PatchTokenRequest = RemoveTokenRequest & {
   hp?: HitPoints | null;
 };
 
+/** The bars to give a token, the three places of them; a place with null has none. */
+export type SetBarsRequest = RemoveTokenRequest & { bars: TokenBars };
+
 /** Copies of a token to make: the server puts each on the free cell nearest to it. */
 export type CopyRequest = RemoveTokenRequest & { count: number };
 
@@ -242,6 +246,8 @@ export type BoardGateway = {
   remove(request: RemoveTokenRequest): Promise<BoardResult<TokensAnswer>>;
   /** Only for the game master. A token that leaves the party loses its owner. */
   patch(request: PatchTokenRequest): Promise<BoardResult<TokensAnswer>>;
+  /** For the game master, or the person who carries the token. Replaces the bars it carries: the server tells the others only of those shown to the table. */
+  setBars(request: SetBarsRequest): Promise<BoardResult<TokensAnswer>>;
   /** Only for the game master. Makes copies of a token that look exactly like it: only the game master is told which is the real one. */
   copy(request: CopyRequest): Promise<BoardResult<CopyAnswer>>;
   /** Only for the game master. Makes a token show the group another name and side; the truth stays with the server and the game master. */

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { PRICES } from '../../../src/domain/ai/CostLedger';
+import { DEFAULT_BAR_COLORS } from '../../../src/domain/campaign/barColors';
 import { DEFAULT_LIMITS } from '../../../src/server/ai/budget';
 import {
   createDossierHandler,
@@ -34,6 +35,7 @@ const TABLE = {
     romance: false,
     distanceUnit: 'm' as const,
     replyLength: 'breve' as const,
+    barColors: DEFAULT_BAR_COLORS,
   },
 };
 const CREATURES: CreatureRef[] = [{ name: 'Rata', challengeRating: 0 }];

@@ -4,6 +4,7 @@ import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
 import type { CampaignAccess } from '../../../src/application/campaign/CampaignAccess';
 import type { CampaignSeats, Seat } from '../../../src/application/campaign/CampaignSeats';
 import type { DiceGateway } from '../../../src/application/dice/DiceGateway';
+import { DEFAULT_BAR_COLORS } from '../../../src/domain/campaign/barColors';
 import { createFakeAccount } from '../../fakes/fakeAccount';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
@@ -729,6 +730,7 @@ describe('the copilot at the table', () => {
       romance: false,
       distanceUnit: 'm',
       replyLength: 'breve',
+      barColors: DEFAULT_BAR_COLORS,
     });
     return seated;
   };

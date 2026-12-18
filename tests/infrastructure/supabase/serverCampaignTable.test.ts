@@ -13,6 +13,7 @@ const ROW = {
   romance: true,
   distance_unit: 'ft',
   reply_length: 'detallado',
+  bar_colors: ['#c93c3c', '#3f9d57', '#3b78d4'],
 };
 
 function fakeApi(reply: { data?: unknown; error?: { code?: string } | null }) {
@@ -43,12 +44,13 @@ describe('the table of a campaign', () => {
         romance: true,
         distanceUnit: 'ft',
         replyLength: 'detallado',
+        barColors: ['#c93c3c', '#3f9d57', '#3b78d4'],
       },
     });
     expect(calls).toStrictEqual([
       [
         'campaigns',
-        'profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit, reply_length',
+        'profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit, reply_length, bar_colors',
         'id',
         'c1',
       ],

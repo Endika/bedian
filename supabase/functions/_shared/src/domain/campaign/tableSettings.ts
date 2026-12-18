@@ -1,5 +1,6 @@
 // Generated from src/domain/campaign/tableSettings.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { trimSpaces } from '../shared/trimSpaces.ts';
+import { type BarColors, DEFAULT_BAR_COLORS } from './barColors.ts';
 import { DEFAULT_DISTANCE_UNIT, type DistanceUnit } from './distanceUnit.ts';
 import { DEFAULT_REPLY_LENGTH, type ReplyLength } from './replyLength.ts';
 
@@ -22,6 +23,8 @@ export type TableSettings = {
   distanceUnit: DistanceUnit;
   /** How much the AI writes in each reply. */
   replyLength: ReplyLength;
+  /** The colours of the three bars of a token at this table. */
+  barColors: BarColors;
 };
 
 export const DEFAULT_TABLE_SETTINGS: TableSettings = {
@@ -32,6 +35,7 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   romance: false,
   distanceUnit: DEFAULT_DISTANCE_UNIT,
   replyLength: DEFAULT_REPLY_LENGTH,
+  barColors: DEFAULT_BAR_COLORS,
 };
 
 export const MAX_LIMITS = 10;

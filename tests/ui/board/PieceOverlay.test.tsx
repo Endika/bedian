@@ -26,6 +26,7 @@ const none = {
   landing: [],
   fog: { mode: 'cover' as const, marked: [], under: [] },
   hp: [],
+  bars: [],
 };
 
 const show = (over: Partial<Parameters<typeof PieceOverlay>[0]> = {}) =>
@@ -323,5 +324,76 @@ describe('what is drawn for a group of tokens', () => {
       { x: '90', y: '140', width: '40', height: '40', moved: null },
       { x: '210', y: '60', width: '80', height: '80', moved: 'true' },
     ]);
+  });
+});
+
+describe('the bars of a token', () => {
+  const bar = (place: number, over = {}) => ({
+    place,
+    color: '#c93c3c',
+    ink: '#ffffff',
+    left: 0.4,
+    extra: 0.2,
+    numbers: '6/10 (+2)',
+    text: 'Fuerza 6/10 (+2)',
+    ...over,
+  });
+  const mark = (over = {}) => ({
+    id: 't1',
+    x: 1,
+    y: 1,
+    size: 1,
+    aboveHp: false,
+    bars: [bar(0)],
+    ...over,
+  });
+  const rect = (svg: SVGElement, selector: string) =>
+    attrs(svg.querySelector(selector), ['x', 'y', 'width', 'height']);
+
+  test('are as long as what they hold, the extra after what is left, with their numbers where there is room', () => {
+    const svg = show({ bars: [mark()], view: { ...none.view, cellPx: 40 } });
+    const track = rect(svg, '.piece-bar-track');
+    const fill = rect(svg, '.piece-bar-fill');
+    const extra = rect(svg, '.piece-bar-extra');
+    expect(Number(fill.width)).toBeCloseTo(Number(track.width) * 0.4);
+    expect(Number(extra.width)).toBeCloseTo(Number(track.width) * 0.2);
+    expect(Number(extra.x)).toBeCloseTo(Number(fill.x) + Number(fill.width));
+    expect(svg.querySelector('.piece-bar-numbers')?.textContent).toBe('6/10 (+2)');
+    expect(svg.querySelector('.piece-bar-numbers')?.getAttribute('stroke')).toBe('#000000');
+  });
+
+  test('have no numbers on a token too small for them, and no extra stretch when there is none', () => {
+    const svg = show({
+      bars: [mark({ bars: [bar(0, { extra: 0, ink: '#000000' })] })],
+      view: { ...none.view, cellPx: 20 },
+    });
+    expect(svg.querySelector('.piece-bar-numbers')).toBeNull();
+    expect(svg.querySelector('.piece-bar-extra')).toBeNull();
+  });
+
+  test('stack upwards, and rise over the hit points bar when the token has one', () => {
+    const two = [bar(0), bar(1)];
+    const low = show({ bars: [mark({ bars: two })] });
+    const [first, second] = [...low.querySelectorAll('.piece-bar-track')].map((track) =>
+      Number(track.getAttribute('y')),
+    );
+    expect(second).toBeLessThan(first as number);
+    const high = show({ bars: [mark({ bars: two, aboveHp: true })] });
+    expect(Number(high.querySelector('.piece-bar-track')?.getAttribute('y'))).toBeLessThan(
+      first as number,
+    );
+  });
+
+  test('rise further over the hit points when their word is written', () => {
+    const rise = (cellPx: number) => {
+      const view = { ...none.view, cellPx };
+      const plain = show({ bars: [mark()], view });
+      const lifted = show({ bars: [mark({ aboveHp: true })], view });
+      return (
+        Number(plain.querySelector('.piece-bar-track')?.getAttribute('y')) -
+        Number(lifted.querySelector('.piece-bar-track')?.getAttribute('y'))
+      );
+    };
+    expect(rise(40)).toBeGreaterThan(rise(20) + 10);
   });
 });

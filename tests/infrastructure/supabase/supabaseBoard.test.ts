@@ -797,6 +797,34 @@ describe('disguise and reveal', () => {
   });
 });
 
+describe('setBars', () => {
+  const bars = [null, { name: 'Magia', current: 2, max: 3, extra: 1, shown: true }, null];
+
+  test('calls board/bars with the token, the version and the three places, and nothing else', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [] } });
+    expect(
+      await gateway.setBars({ boardId: 'b', tokenId: 't', version: 5, bars, extra: 1 } as never),
+    ).toStrictEqual({ ok: true, value: { version: 6, tokens: [] } });
+    expect(calls).toStrictEqual([
+      { name: 'board/bars', body: { boardId: 'b', tokenId: 't', version: 5, bars } },
+    ]);
+  });
+
+  test.each(['not_your_token', 'token_linked', 'stale_version'] as const)(
+    'reads the code %s of a refusal',
+    async (code) => {
+      expect(
+        await fakeApi({ error: httpError({ error: code }) }).gateway.setBars({
+          boardId: 'b',
+          tokenId: 't',
+          version: 5,
+          bars,
+        }),
+      ).toStrictEqual({ ok: false, error: code });
+    },
+  );
+});
+
 describe('removeCopies', () => {
   test('calls board/remove-copies with the board and the version, and the token when there is one', async () => {
     const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [] } });

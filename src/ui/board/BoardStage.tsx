@@ -12,6 +12,7 @@ import {
   type View,
   zoomPercent,
 } from '../../application/board/editor/viewport';
+import { barMarks, barsSummary } from '../../application/board/table/barMarks';
 import { buildScene } from '../../application/board/table/boardScene';
 import { centerOn, startView } from '../../application/board/table/centerView';
 import { edgeSegment } from '../../application/board/table/edgeSegment';
@@ -38,6 +39,7 @@ import { askEvery, movesBoard } from '../../application/table/noticeRules';
 import { createSpeakers } from '../../application/table/speakers';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { EdgeAddress } from '../../domain/board/edges';
+import type { BarColors } from '../../domain/campaign/barColors';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import { EditorIcon } from '../maps/icons';
 import { FIRST_VIEW, MapCanvas } from '../maps/MapCanvas';
@@ -104,6 +106,8 @@ type Props = {
   role: CampaignRole | null;
   /** What distances are shown in at this table. */
   unit: DistanceUnit;
+  /** The colours of the three bars of a token at this table. */
+  barColors: BarColors;
   /** Drawn over the map and its pieces, without taking clicks. */
   overlay?: BoardOverlay | undefined;
   /** Told when a board is on screen, and when it goes: the table keeps its die elsewhere while there is none. */
@@ -127,6 +131,7 @@ export function BoardStage({
   userId,
   role,
   unit,
+  barColors,
   overlay,
   onShown,
   tableSeats,
@@ -166,6 +171,7 @@ export function BoardStage({
       userId={userId}
       role={role}
       unit={unit}
+      barColors={barColors}
       overlay={overlay}
       onShown={onShown}
       tableSeats={tableSeats}
@@ -200,6 +206,7 @@ function LoadedStage({
   userId,
   role,
   unit,
+  barColors,
   overlay,
   onShown,
   tableSeats = NO_SEATS,
@@ -251,6 +258,7 @@ function LoadedStage({
     view,
     scene,
     role,
+    userId,
     seats,
     seen,
     screen,
@@ -268,6 +276,10 @@ function LoadedStage({
       ? leaveNotice(gm.menu.open.token)
       : null;
   const marks = useMemo(() => hpMarks(view.tokens, whole), [view.tokens, whole]);
+  const bars = useMemo(
+    () => barMarks(view.tokens, barColors, new Set(marks.map(({ id }) => id))),
+    [view.tokens, barColors, marks],
+  );
   const summaryId = `board-summary-${board.id}`;
   const panelId = `board-pieces-${board.id}`;
   const helpId = `board-help-${board.id}`;
@@ -360,6 +372,7 @@ function LoadedStage({
           landing={gm.group.landing}
           fog={gm.fog}
           hp={marks}
+          bars={bars}
         />
         <SpeechBubbles bubbles={bubbles} speakers={speakers} view={seen} screen={screen} />
         {overlay?.(view.tokens)}
@@ -557,17 +570,21 @@ function LoadedStage({
               gm.menu.open.token,
               gm.menu.open.step === 'rename'
                 ? 3
-                : gm.menu.open.hpForm
-                  ? 4 + (gm.menu.open.hpForm.error ? 1 : 0)
-                  : gm.menu.open.entries.length + (menuNotice ? 2 : 0),
+                : gm.menu.open.barForm
+                  ? 12 + (gm.menu.open.barForm.error ? 1 : 0)
+                  : gm.menu.open.amountForm
+                    ? 4 + (gm.menu.open.amountForm.error ? 1 : 0)
+                    : gm.menu.open.entries.length + (menuNotice ? 2 : 0),
             )}
             step={gm.menu.open.step}
             entries={gm.menu.open.entries}
             notice={menuNotice}
-            hpForm={gm.menu.open.hpForm}
+            amountForm={gm.menu.open.amountForm}
+            barForm={gm.menu.open.barForm}
             onChoose={gm.menu.open.choose}
             onRename={gm.menu.open.rename}
-            onHp={gm.menu.open.hp}
+            onAmount={gm.menu.open.amount}
+            onBar={gm.menu.open.bar}
             onBack={gm.menu.back}
             onDismiss={gm.menu.dismiss}
           />
@@ -643,7 +660,9 @@ function LoadedStage({
         <Minimap map={map} view={seen} screen={screen} onView={setSeen} fog={scene.fog} />
       </div>
       <p id={summaryId} class="visually-hidden">
-        {[scene.summary, hpSummary(marks)].filter(Boolean).join(' ')}
+        {[scene.summary, hpSummary(marks), barsSummary(bars, view.tokens)]
+          .filter(Boolean)
+          .join(' ')}
       </p>
       <p id={helpId} class="visually-hidden">
         {role === 'gm' ? GM_KEYBOARD_HELP : KEYBOARD_HELP}

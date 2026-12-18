@@ -31,6 +31,18 @@
   font-size: 0.9375rem;
 }
 
+.settings-color {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.settings-color input {
+  width: 3rem;
+  height: 2.25rem;
+  padding: 0;
+}
+
 .limit-items {
   display: grid;
   gap: var(--space-2);

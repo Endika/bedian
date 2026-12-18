@@ -21,6 +21,7 @@ import {
   type TokenSide,
 } from '../../domain/board/GridMap.ts';
 import { isTokenHp } from '../../domain/board/hitPoints.ts';
+import { isTokenBars, type TokenBars } from '../../domain/board/tokenBars.ts';
 import { cleanTokenLabel } from '../../domain/board/tokenLabel.ts';
 import { isUuid } from '../ids.ts';
 
@@ -364,6 +365,16 @@ export function parseRemoveBody(body: unknown): RemoveBody | null {
   const { boardId, tokenId, version } = body;
   if (!isUuid(boardId) || !isUuid(tokenId) || !isVersion(version)) return null;
   return { boardId: boardId.toLowerCase(), tokenId: tokenId.toLowerCase(), version };
+}
+
+export type BarsBody = RemoveBody & { bars: TokenBars };
+
+/** Reads the body of a request to set the bars of a token, or returns null: the three places, each a bar or nothing. */
+export function parseBarsBody(body: unknown): BarsBody | null {
+  const target = parseRemoveBody(body);
+  if (!target) return null;
+  const { bars } = body as Record<string, unknown>;
+  return isTokenBars(bars) ? { ...target, bars } : null;
 }
 
 /** What to change of a token: what is left out stays as it is. */

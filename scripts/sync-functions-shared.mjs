@@ -75,6 +75,7 @@ export const SHARED_SOURCES = [
   'src/domain/ambient',
   'src/domain/assets',
   'src/domain/board',
+  'src/domain/campaign/barColors.ts',
   'src/domain/campaign/companion',
   'src/domain/campaign/distanceUnit.ts',
   'src/domain/campaign/dossier',

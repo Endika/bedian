@@ -6,7 +6,7 @@ type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>
 export type CampaignTableRow = TableSettingsColumns & { profile_id: string };
 
 const COLUMNS =
-  'profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit, reply_length';
+  'profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit, reply_length, bar_colors';
 
 /** The slice of a service-role Supabase client that reads what a campaign is played with. */
 export type ServerCampaignApi = {

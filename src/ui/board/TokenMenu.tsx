@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MENU_WIDTH } from '../../application/board/table/menuPosition';
-import { HP_MAX_ASK, type HpForm } from '../../application/board/table/tokenHp';
+import type { BarForm, TypedBar } from '../../application/board/table/tokenBarsMenu';
+import { type AmountForm, HP_MAX_ASK } from '../../application/board/table/tokenHp';
 import { asksName, type MenuEntry, type MenuStep } from '../../application/board/table/tokenMenu';
 import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap';
+import { MAX_BAR_NAME } from '../../domain/board/tokenBars';
 
 type Props = {
   /** The name of the token, for those who cannot see which one the menu is of. */
@@ -13,11 +15,14 @@ type Props = {
   entries: readonly MenuEntry[];
   /** What the step asks, for the one that asks before leaving the party. */
   notice: string | null;
-  /** What the hit points step asks, or null at any other step. */
-  hpForm: HpForm | null;
+  /** What the hit points step, or the step of spending from a bar, asks, or null at any other step. */
+  amountForm: AmountForm | null;
+  /** What the step of writing a bar asks, or null at any other step. */
+  barForm: BarForm | null;
   onChoose(entry: MenuEntry): void;
   onRename(typed: string): void;
-  onHp(typed: { amount: string; max: string }): void;
+  onAmount(typed: { amount: string; max: string }): void;
+  onBar(typed: TypedBar): void;
   /** Escape: back to the first step, or out of the menu from there. */
   onBack(): void;
   /** Tab or a press elsewhere: out of the menu. */
@@ -35,10 +40,12 @@ export function TokenMenu({
   step,
   entries,
   notice,
-  hpForm,
+  amountForm,
+  barForm,
   onChoose,
   onRename,
-  onHp,
+  onAmount,
+  onBar,
   onBack,
   onDismiss,
 }: Props) {
@@ -47,26 +54,54 @@ export function TokenMenu({
   const [active, setActive] = useState(0);
   const [amount, setAmount] = useState('');
   const [max, setMax] = useState('');
-  const asking = hpForm !== null;
+  const [barName, setBarName] = useState('');
+  const [barCurrent, setBarCurrent] = useState('');
+  const [barMax, setBarMax] = useState('');
+  const [barExtra, setBarExtra] = useState('');
+  const [barShown, setBarShown] = useState(false);
+  const asking = amountForm !== null || barForm !== null;
   const latest = useRef({ onBack, onDismiss });
   latest.current = { onBack, onDismiss };
   const renaming = asksName(step);
   const covering = renaming && step !== 'rename';
 
-  const opening = hpForm?.kind ?? null;
-  const startAmount = hpForm?.amount ?? '';
-  const startMax = hpForm?.max ?? '';
+  const opening = amountForm?.key ?? barForm?.key ?? null;
+  const startAmount = amountForm?.amount ?? '';
+  const startMax = amountForm?.max ?? '';
+  const startBarName = barForm?.name ?? '';
+  const startBarCurrent = barForm?.current ?? '';
+  const startBarMax = barForm?.max ?? '';
+  const startBarExtra = barForm?.extra ?? '';
+  const startBarShown = barForm?.shown ?? false;
   useLayoutEffect(() => {
     setActive(0);
     setTyped(covering ? '' : label);
     setAmount(startAmount);
     setMax(startMax);
+    setBarName(startBarName);
+    setBarCurrent(startBarCurrent);
+    setBarMax(startBarMax);
+    setBarExtra(startBarExtra);
+    setBarShown(startBarShown);
     const first = root.current?.querySelector<HTMLInputElement | HTMLButtonElement>(
       renaming || opening !== null ? 'input' : '[role="menuitem"]',
     );
     first?.focus();
     if (first instanceof HTMLInputElement) first.select();
-  }, [step, renaming, covering, label, opening, startAmount, startMax]);
+  }, [
+    step,
+    renaming,
+    covering,
+    label,
+    opening,
+    startAmount,
+    startMax,
+    startBarName,
+    startBarCurrent,
+    startBarMax,
+    startBarExtra,
+    startBarShown,
+  ]);
 
   useEffect(() => {
     const away = (event: PointerEvent) => {
@@ -120,17 +155,17 @@ export function TokenMenu({
       class="token-menu"
       style={{ left: `${at.left}px`, top: `${at.top}px`, width: `${MENU_WIDTH}px` }}
     >
-      {hpForm ? (
+      {amountForm ? (
         <form
-          aria-label={`Puntos de golpe de ${label}`}
+          aria-label={amountForm.title}
           onKeyDown={onKeyDown}
           onSubmit={(event) => {
             event.preventDefault();
-            onHp({ amount, max });
+            onAmount({ amount, max });
           }}
         >
           <label>
-            {hpForm.ask}
+            {amountForm.ask}
             <input
               type="text"
               inputMode="numeric"
@@ -141,7 +176,7 @@ export function TokenMenu({
               onInput={(event) => setAmount(event.currentTarget.value)}
             />
           </label>
-          {hpForm.withMax ? (
+          {amountForm.withMax ? (
             <label>
               {HP_MAX_ASK}
               <input
@@ -155,13 +190,96 @@ export function TokenMenu({
               />
             </label>
           ) : null}
-          {hpForm.error ? (
+          {amountForm.error ? (
             <p class="token-menu-notice form-error" role="alert">
-              {hpForm.error}
+              {amountForm.error}
             </p>
           ) : null}
           <button type="submit" class="button">
             Aplicar
+          </button>
+          <button type="button" class="button button-quiet" onClick={onBack}>
+            Cancelar
+          </button>
+        </form>
+      ) : barForm ? (
+        <form
+          class="token-menu-bar"
+          aria-label={barForm.title}
+          onKeyDown={onKeyDown}
+          onSubmit={(event) => {
+            event.preventDefault();
+            onBar({
+              name: barName,
+              current: barCurrent,
+              max: barMax,
+              extra: barExtra,
+              shown: barShown,
+            });
+          }}
+        >
+          <label>
+            Nombre de la {barForm.ask.toLowerCase()}
+            <input
+              type="text"
+              autocomplete="off"
+              class="control"
+              value={barName}
+              maxLength={MAX_BAR_NAME}
+              onInput={(event) => setBarName(event.currentTarget.value)}
+            />
+          </label>
+          <label>
+            Valor actual (si lo dejas vacío, el máximo)
+            <input
+              type="text"
+              inputMode="numeric"
+              autocomplete="off"
+              class="control"
+              value={barCurrent}
+              maxLength={4}
+              onInput={(event) => setBarCurrent(event.currentTarget.value)}
+            />
+          </label>
+          <label>
+            Máximo
+            <input
+              type="text"
+              inputMode="numeric"
+              autocomplete="off"
+              class="control"
+              value={barMax}
+              maxLength={4}
+              onInput={(event) => setBarMax(event.currentTarget.value)}
+            />
+          </label>
+          <label>
+            Extra por encima del máximo
+            <input
+              type="text"
+              inputMode="numeric"
+              autocomplete="off"
+              class="control"
+              value={barExtra}
+              maxLength={4}
+              onInput={(event) => setBarExtra(event.currentTarget.value)}
+            />
+          </label>
+          <label class="token-menu-check">
+            <input
+              type="checkbox"
+              checked={barShown}
+              onChange={(event) => setBarShown(event.currentTarget.checked)}
+            />{' '}
+            La ven todos
+          </label>
+          {barForm.error ? (
+            <p class="token-menu-notice form-error" role="alert">
+              {barForm.error}
+            </p>
+          ) : null}
+          <button type="submit" class="button">
+            Guardar
           </button>
           <button type="button" class="button button-quiet" onClick={onBack}>
             Cancelar

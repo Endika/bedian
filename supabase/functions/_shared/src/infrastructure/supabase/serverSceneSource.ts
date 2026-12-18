@@ -51,7 +51,7 @@ type SceneCharacterRow = {
 };
 
 const BOARD_COLUMNS =
-  'id, name, map_snapshot, schema_version, source_map_id, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit, reply_length)';
+  'id, name, map_snapshot, schema_version, source_map_id, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit, reply_length, bar_colors)';
 /** The characters cast in the AI seats of a table: every one of them is played by the AI. */
 const AI_CAST_COLUMNS = 'character_id, campaign_seats!inner(campaign_id, controller)';
 const CHARACTER_COLUMNS = 'id, profile_id, schema_version, data, updated_at';

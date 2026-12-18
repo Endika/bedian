@@ -9,6 +9,7 @@ import { integer, readOrNull, shape, string } from '../../application/character/
 import { shownFace } from '../../domain/board/BoardToken';
 import { emptyFog, type FogMemory } from '../../domain/board/fog/FogMemory';
 import type { GridMap } from '../../domain/board/GridMap';
+import type { TokenBars } from '../../domain/board/tokenBars';
 import type { BoardRole } from '../../server/board/playerView';
 import type {
   BoardActivator,
@@ -248,6 +249,10 @@ export type ServerBoardApi = {
     },
   ): Reply<number>;
   rpc(
+    fn: 'board_apply_bars',
+    args: { p_board_id: string; p_version: number; p_token_id: string; p_bars: TokenBars },
+  ): Reply<number>;
+  rpc(
     fn: 'board_create',
     args: {
       p_campaign_id: string;
@@ -470,6 +475,17 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
           p_seen: sight.seen,
           p_hp_current: token.hpCurrent,
           p_hp_max: token.hpMax,
+        }),
+      );
+    },
+
+    async setBars(boardId, tokenId, bars, version) {
+      return written(
+        await api.rpc('board_apply_bars', {
+          p_board_id: boardId,
+          p_version: version,
+          p_token_id: tokenId,
+          p_bars: bars,
         }),
       );
     },

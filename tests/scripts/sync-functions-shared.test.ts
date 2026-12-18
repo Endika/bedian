@@ -172,6 +172,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/board/visibility/lightLevels.ts',
       'src/domain/board/visibility/opacity.ts',
       'src/domain/board/visibility/shadowcast.ts',
+      'src/domain/campaign/barColors.ts',
       'src/domain/campaign/companion/companionRequest.ts',
       'src/domain/campaign/distanceUnit.ts',
       'src/domain/campaign/dossier/Dossier.ts',
@@ -336,6 +337,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/auth.ts',
       'src/server/aws/sigv4.ts',
       'src/server/board/activateHandler.ts',
+      'src/server/board/barsHandler.ts',
       'src/server/board/boardBody.ts',
       'src/server/board/boardHttp.ts',
       'src/server/board/castTokens.ts',
@@ -549,7 +551,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(121);
+    expect(changed).toHaveLength(122);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -579,7 +581,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(121);
+    expect(outOfDate(root)).toHaveLength(122);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -591,7 +593,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(121);
-    expect(syncShared(root)).toHaveLength(121);
+    expect(outOfDate(root)).toHaveLength(122);
+    expect(syncShared(root)).toHaveLength(122);
   });
 });
