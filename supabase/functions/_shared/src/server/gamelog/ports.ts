@@ -10,7 +10,7 @@ export type EventVisibility = 'all' | 'gm' | 'person';
 
 /** What each kind of event carries; the database checks the same shapes. */
 export type EventBody =
-  | { kind: 'message'; body: { style: MessageStyle; text: string } }
+  | { kind: 'message'; body: { style: MessageStyle; text: string; token_id?: string } }
   | { kind: 'narration'; body: { text: string; speaker?: string } }
   | { kind: 'speech'; body: { token_id: string; name: string; text: string } }
   | {

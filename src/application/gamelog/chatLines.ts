@@ -46,12 +46,14 @@ export function mergeEvents(
 /**
  * What the chat shows. A sealed roll turns into an open one when its reveal is among the events
  * (and says who revealed it) or when this reader may read its secret; a reveal whose roll is older
- * than the page shows alone.
+ * than the page shows alone. A message said through a token carries the name of that token while it
+ * is known, and the name of whoever wrote it when it is not.
  */
 export function toChatLines(
   events: readonly GameEvent[],
   whoOf: (actor: GameActor) => string,
   secrets: Readonly<Record<string, Opened>> = {},
+  tokenName?: (tokenId: string) => string | undefined,
 ): readonly ChatLine[] {
   const revealed = new Map<string, Opened & { by: string }>();
   const rolls = new Set<string>();
@@ -82,6 +84,8 @@ export function toChatLines(
         return [
           {
             ...base,
+            who:
+              content.tokenId === undefined ? base.who : (tokenName?.(content.tokenId) ?? base.who),
             by: content.tokenId === undefined ? base.by : { ...base.by, tokenId: content.tokenId },
             kind: content.style,
             text: content.text,

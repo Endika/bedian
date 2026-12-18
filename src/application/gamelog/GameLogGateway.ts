@@ -21,6 +21,8 @@ export type MessageRequest = {
   requestKey: string;
   style: MessageStyle;
   text: string;
+  /** The party token that speaks; the server accepts one of the person's own, or any for the game master. */
+  tokenId?: string;
 };
 
 /**

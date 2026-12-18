@@ -76,6 +76,15 @@ describe('say', () => {
     expect(calls).toStrictEqual([{ name: 'table', options: { body: request } }]);
   });
 
+  test('sends the token that speaks only when there is one', async () => {
+    const { api, calls } = fakeApi({
+      invoke: { data: row(1, { body: { style: 'speech', text: 'Hola' } }) },
+    });
+    const tokenId = 'c0000000-0000-4000-8000-000000000001';
+    await createSupabaseGameLog(api).say({ ...request, tokenId });
+    expect(calls).toStrictEqual([{ name: 'table', options: { body: { ...request, tokenId } } }]);
+  });
+
   test('is unknown when the answer is not an event', async () => {
     expect(
       await createSupabaseGameLog(fakeApi({ invoke: { data: { seq: 1 } } }).api).say(request),

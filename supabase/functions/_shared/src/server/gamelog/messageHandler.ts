@@ -28,7 +28,11 @@ export function createMessageHandler({ store, membership }: MessageHandlerDeps) 
       campaignId: request.campaignId,
       actor: { kind: 'person', userId },
       kind: 'message',
-      body: { style: request.style, text: request.text },
+      body: {
+        style: request.style,
+        text: request.text,
+        ...(request.tokenId && request.style !== 'ooc' ? { token_id: request.tokenId } : {}),
+      },
       visibility: 'all',
       audienceUserId: null,
       requestKey: request.requestKey,
