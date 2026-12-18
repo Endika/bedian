@@ -1,3 +1,4 @@
+import { CONDITION_IDS } from '../../src/application/board/table/conditionLabels';
 import type { Cell } from '../../src/domain/board/edges';
 import { emptyFog, type FogMemory } from '../../src/domain/board/fog/FogMemory';
 import type { GridMap } from '../../src/domain/board/GridMap';
@@ -19,6 +20,10 @@ import type {
   Sight,
   WriteFailure,
 } from '../../src/server/board/ports';
+
+/** The conditions of the SRD profile, and none for a profile that is not known. */
+export const conditionIds = async (profileId: string) =>
+  profileId === 'srd-5.2' ? CONDITION_IDS.map(({ id }) => id) : null;
 
 export type FakeBoardStore = BoardStore &
   BoardActivator &
@@ -252,6 +257,8 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
         ambientScript: token.ambientScript,
         hpCurrent: token.hpCurrent,
         hpMax: token.hpMax,
+        conditions: token.conditions,
+        exhaustion: token.exhaustion,
       });
       store.tokenWrites += 1;
       record(sight);

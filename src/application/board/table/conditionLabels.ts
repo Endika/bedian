@@ -1,0 +1,42 @@
+/** The conditions a token may carry, in the order of the rules, each with its name and the short code its badge shows. */
+export const CONDITION_IDS: readonly { id: string; name: string; code: string }[] = [
+  { id: 'grappled', name: 'Agarrado', code: 'Ag' },
+  { id: 'restrained', name: 'Apresado', code: 'Ap' },
+  { id: 'frightened', name: 'Asustado', code: 'As' },
+  { id: 'stunned', name: 'Aturdido', code: 'At' },
+  { id: 'blinded', name: 'Cegado', code: 'Ce' },
+  { id: 'prone', name: 'Derribado', code: 'De' },
+  { id: 'deafened', name: 'Ensordecido', code: 'Es' },
+  { id: 'poisoned', name: 'Envenenado', code: 'Ev' },
+  { id: 'charmed', name: 'Hechizado', code: 'He' },
+  { id: 'incapacitated', name: 'Incapacitado', code: 'Ic' },
+  { id: 'unconscious', name: 'Inconsciente', code: 'In' },
+  { id: 'invisible', name: 'Invisible', code: 'Iv' },
+  { id: 'paralyzed', name: 'Paralizado', code: 'Pa' },
+  { id: 'petrified', name: 'Petrificado', code: 'Pe' },
+];
+
+export const EXHAUSTION_NAME = 'Cansancio';
+
+/** What a token carries of the conditions, as far as they are read: the ids and the level of exhaustion. */
+type Carried = { conditions: readonly string[]; exhaustion: number };
+
+/** One badge: the name of what it stands for, as it reads aloud, and its short code. */
+export type Badge = { name: string; code: string };
+
+/** The badges of what a token carries, the conditions in the order of the rules and then the exhaustion; a condition the table does not know shows as its id. */
+export function badgesOf({ conditions, exhaustion }: Carried): Badge[] {
+  const named = CONDITION_IDS.filter(({ id }) => conditions.includes(id));
+  const unknown = conditions.filter((id) => !CONDITION_IDS.some((known) => known.id === id));
+  return [
+    ...named,
+    ...unknown.map((id) => ({ name: id, code: id.slice(0, 2) })),
+    ...(exhaustion === 0
+      ? []
+      : [{ name: `${EXHAUSTION_NAME} ${exhaustion}`, code: `C${exhaustion}` }]),
+  ];
+}
+
+/** The names of what a token carries, as they read aloud. */
+export const conditionNamesOf = (carried: Carried): string[] =>
+  badgesOf(carried).map(({ name }) => name);

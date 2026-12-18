@@ -684,6 +684,19 @@
   gap: var(--space-1);
 }
 
+.token-menu-conditions {
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+}
+
+.token-menu-conditions-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .token-menu-item {
   min-height: 2.75rem;
   padding: 0 var(--space-2);
@@ -869,6 +882,20 @@
   stroke: rgb(20 16 10 / 0.9);
   stroke-width: 3px;
   font: 600 11px var(--font-ui);
+  pointer-events: none;
+}
+
+.piece-condition rect {
+  fill: rgb(20 16 10 / 0.82);
+  stroke: rgb(255 249 228 / 0.85);
+  stroke-width: 1;
+}
+
+.piece-condition text {
+  fill: #fff;
+  font: 700 8px var(--font-ui);
+  text-anchor: middle;
+  dominant-baseline: central;
   pointer-events: none;
 }
 

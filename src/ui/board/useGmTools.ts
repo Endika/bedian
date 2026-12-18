@@ -30,6 +30,12 @@ import {
   borderCommand,
   borderFormOf,
 } from '../../application/board/table/tokenBorderMenu';
+import {
+  type ConditionsForm,
+  conditionsCommand,
+  conditionsFormOf,
+  type TypedConditions,
+} from '../../application/board/table/tokenConditionsMenu';
 import { tokenAt } from '../../application/board/table/tokenControl';
 import {
   type AmountForm,
@@ -43,6 +49,7 @@ import {
   entriesOf,
   type MenuEntry,
   type MenuStep,
+  type PatchCommand,
   renameCommand,
   type ServerCommand,
   seatPeople,
@@ -97,6 +104,9 @@ type OpenMenu = {
   borderForm: BorderForm | null;
   /** Sets the colour chosen, or null for the one of the side. */
   border(color: string | null): void;
+  /** What the step of the conditions asks, or null at any other step. */
+  conditionsForm: ConditionsForm | null;
+  conditions(typed: TypedConditions): void;
 };
 
 type Point = { x: number; y: number };
@@ -253,7 +263,10 @@ export function useGmTools({
   }
 
   /** Sends what a form came to, or says what is wrong with it and asks again, or leaves the menu when it changes nothing. */
-  function finish(token: BoardToken, outcome: HpOutcome | BarsOutcome | BorderCommand | null) {
+  function finish(
+    token: BoardToken,
+    outcome: HpOutcome | BarsOutcome | BorderCommand | PatchCommand | null,
+  ) {
     if (outcome === null) dismiss();
     else if (outcome.kind === 'invalid') setFormError(outcome.message);
     else run(token, outcome);
@@ -288,6 +301,11 @@ export function useGmTools({
       border(color) {
         if (control.busy()) return;
         finish(token, borderCommand(token, color));
+      },
+      conditionsForm: conditionsFormOf(token, step),
+      conditions(typed) {
+        if (control.busy()) return;
+        finish(token, conditionsCommand(token, typed));
       },
       barForm: barFormOf(token, step, formError),
       bar(typed) {

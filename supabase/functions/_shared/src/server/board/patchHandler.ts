@@ -3,7 +3,13 @@ import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { type HitPointsChange, parsePatchBody } from './boardBody.ts';
 import { loadBoardForGm } from './gmBoard.ts';
-import type { BoardStore, CampaignRoles, PartyVitals, WriteFailure } from './ports.ts';
+import type {
+  BoardStore,
+  CampaignRoles,
+  ConditionCatalog,
+  PartyVitals,
+  WriteFailure,
+} from './ports.ts';
 import { observe } from './sight.ts';
 
 export type PatchError =
@@ -24,6 +30,8 @@ export type PatchHandlerDeps = {
   roles: CampaignRoles;
   /** Where a character's hit points are written, which is its sheet; without it they cannot be changed. */
   vitals?: PartyVitals;
+  /** Which conditions a token may carry; without it they cannot be changed. */
+  conditions?: ConditionCatalog;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;
 };
@@ -44,7 +52,8 @@ const fitsSheet = (hp: HitPointsChange, token: BoardToken): boolean =>
   token.hpMax !== null && hp.hpMax === token.hpMax && (hp.hpCurrent as number) >= 0;
 
 /**
- * Hides, shows, renames, changes the side, the owner or the hit points of a token for the game master of its campaign.
+ * Hides, shows, renames, changes the side, the owner, the hit points, the conditions or the exhaustion of a token for the game master of its campaign.
+ * The conditions asked for must be ones of the rule profile and are kept in its order; they are the whole list, not what is added to it.
  * The hit points of a token made from a character are the ones on its sheet: only what is left may be
  * changed, within the most the sheet allows, and it is written there once the token is saved.
  * Only a token of the party has an owner, who must be a player of the campaign, so one that leaves the
@@ -55,7 +64,13 @@ const fitsSheet = (hp: HitPointsChange, token: BoardToken): boolean =>
  * writes nothing and keeps the version. Otherwise the party's sight is worked out again, as a new
  * side may be a new watcher or a new thing to watch, and saved with the change.
  */
-export function createPatchHandler({ store, roles, vitals, visionFor }: PatchHandlerDeps) {
+export function createPatchHandler({
+  store,
+  roles,
+  vitals,
+  conditions: catalog,
+  visionFor,
+}: PatchHandlerDeps) {
   return async (userId: string, body: unknown): Promise<PatchReply> => {
     const request = parsePatchBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
@@ -86,6 +101,15 @@ export function createPatchHandler({ store, roles, vitals, visionFor }: PatchHan
     if (onSheet && request.hp !== undefined && (!vitals || !fitsSheet(request.hp, current))) {
       return { ok: false, error: 'invalid_request' };
     }
+    let conditions = current.conditions;
+    const listed = request.conditions;
+    if (listed !== undefined) {
+      const known = await catalog?.idsOf(board.profileId);
+      if (!known || !listed.every((id) => known.includes(id))) {
+        return { ok: false, error: 'invalid_request' };
+      }
+      conditions = known.filter((id) => listed.includes(id));
+    }
     const kept = request.ownerId === undefined ? current.ownerId : request.ownerId;
     const changed: BoardToken = {
       ...current,
@@ -94,6 +118,8 @@ export function createPatchHandler({ store, roles, vitals, visionFor }: PatchHan
       label: request.label ?? current.label,
       ownerId: side === 'party' ? kept : null,
       ambientScript: side === 'ambient' ? current.ambientScript : null,
+      conditions,
+      exhaustion: request.exhaustion ?? current.exhaustion,
       ...(onSheet ? { hpCurrent: request.hp?.hpCurrent ?? current.hpCurrent } : request.hp),
     };
     const same =
@@ -102,7 +128,9 @@ export function createPatchHandler({ store, roles, vitals, visionFor }: PatchHan
       changed.label === current.label &&
       changed.ownerId === current.ownerId &&
       changed.hpCurrent === current.hpCurrent &&
-      changed.hpMax === current.hpMax;
+      changed.hpMax === current.hpMax &&
+      changed.exhaustion === current.exhaustion &&
+      changed.conditions.join() === current.conditions.join();
     if (same) return { ok: true, version: board.version, tokens: board.tokens };
     const linked =
       current.copyOf !== null || board.tokens.some((token) => token.copyOf === current.id);

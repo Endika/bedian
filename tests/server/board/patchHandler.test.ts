@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
+import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { createPatchHandler } from '../../../src/server/board/patchHandler';
 import { withSheetHitPoints } from '../../../src/server/board/sheetHitPoints';
+import { conditionIds } from '../../fakes/fakeBoardStore';
 import {
   BOARD,
   boardToken,
@@ -15,11 +17,19 @@ import {
 const DAN = 'd0000000-0000-4000-8000-000000000001';
 const GM = 'd0000000-0000-4000-8000-000000000002';
 
-function setup(deps: { store?: ReturnType<typeof table>; visionFor?: typeof visionFor } = {}) {
+function setup(
+  deps: {
+    store?: ReturnType<typeof table>;
+    visionFor?: typeof visionFor;
+    /** What the catalog of conditions answers, or null for a handler that has none. */
+    conditions?: typeof conditionIds | null;
+  } = {},
+) {
   const store = deps.store ?? table();
   const handle = createPatchHandler({
     store,
     roles: store,
+    ...(deps.conditions === null ? {} : { conditions: { idsOf: deps.conditions ?? conditionIds } }),
     visionFor: deps.visionFor ?? visionFor,
   });
   const patch = (user: string, change: Record<string, unknown>, tokenId = FOE, version = 7) =>
@@ -535,5 +545,131 @@ describe('changing the hit points of a character', () => {
       await handle('gm', { boardId: BOARD, tokenId: FOE, version: 7, hp: { current: 1, max: 5 } }),
     ).toMatchObject({ ok: true, version: 8 });
     expect(store.sheetWrites).toStrictEqual([]);
+  });
+});
+
+describe('changing the conditions and the exhaustion of a token', () => {
+  /** The world with the foe already carrying what is given. */
+  const carrying = (held: Partial<Pick<BoardToken, 'conditions' | 'exhaustion'>>) => {
+    const world = setup();
+    Object.assign(world.tokenOf(FOE) as BoardToken, held);
+    return world;
+  };
+
+  test('the game master sets them: the version moves, the store keeps them and the answer holds them', async () => {
+    const { store, patch, tokenOf } = setup();
+    const reply = await patch('gm', { conditions: ['prone', 'blinded'], exhaustion: 3 });
+    expect(reply).toMatchObject({ ok: true, version: 8 });
+    expect(reply.ok && reply.tokens.find((token) => token.id === FOE)).toMatchObject({
+      conditions: ['blinded', 'prone'],
+      exhaustion: 3,
+    });
+    expect(tokenOf(FOE)).toMatchObject({ conditions: ['blinded', 'prone'], exhaustion: 3 });
+    expect(store.tokenWrites).toBe(1);
+  });
+
+  test('they are the whole list: what is left out is taken away', async () => {
+    const { patch, tokenOf } = carrying({ conditions: ['prone', 'blinded'] });
+    expect(await patch('gm', { conditions: ['prone'] })).toMatchObject({ ok: true });
+    expect(tokenOf(FOE)?.conditions).toStrictEqual(['prone']);
+    expect(await patch('gm', { conditions: [] }, FOE, 8)).toMatchObject({ ok: true });
+    expect(tokenOf(FOE)?.conditions).toStrictEqual([]);
+  });
+
+  test('only the conditions leave the exhaustion as it is, and the other way round', async () => {
+    const { patch, tokenOf } = setup({
+      store: table({
+        tokens: [boardToken({ id: FOE, side: 'foe', conditions: ['prone'], exhaustion: 2 })],
+      }),
+    });
+    expect(await patch('gm', { conditions: ['stunned'] })).toMatchObject({ ok: true });
+    expect(tokenOf(FOE)).toMatchObject({ conditions: ['stunned'], exhaustion: 2 });
+    expect(await patch('gm', { exhaustion: 0 }, FOE, 8)).toMatchObject({ ok: true });
+    expect(tokenOf(FOE)).toMatchObject({ conditions: ['stunned'], exhaustion: 0 });
+  });
+
+  test('another change leaves them as they are', async () => {
+    const { patch, tokenOf } = setup({
+      store: table({
+        tokens: [boardToken({ id: FOE, side: 'foe', conditions: ['prone'], exhaustion: 2 })],
+      }),
+    });
+    expect(await patch('gm', { label: 'Orca' })).toMatchObject({ ok: true });
+    expect(tokenOf(FOE)).toMatchObject({ conditions: ['prone'], exhaustion: 2, label: 'Orca' });
+  });
+
+  test('asking for what the token has writes nothing and keeps the version, whatever the order', async () => {
+    const { store, patch } = carrying({ conditions: ['blinded', 'prone'], exhaustion: 2 });
+    for (const change of [
+      { conditions: ['blinded', 'prone'] },
+      { conditions: ['prone', 'blinded'] },
+      { exhaustion: 2 },
+      { conditions: ['prone', 'blinded'], exhaustion: 2 },
+    ]) {
+      expect(await patch('gm', change)).toMatchObject({ ok: true, version: 7 });
+    }
+    expect(store.tokenWrites).toBe(0);
+  });
+
+  test('a difference in the conditions alone, or in the exhaustion alone, is a write', async () => {
+    const { store, patch } = carrying({ conditions: ['blinded'], exhaustion: 2 });
+    await patch('gm', { conditions: ['blinded'], exhaustion: 2 });
+    expect(store.tokenWrites).toBe(0);
+    await patch('gm', { conditions: ['prone'], exhaustion: 2 }, FOE, 7);
+    await patch('gm', { conditions: ['prone'], exhaustion: 3 }, FOE, 8);
+    expect(store.tokenWrites).toBe(2);
+  });
+
+  test('a condition the profile does not have, or a list with no catalog to check it, is refused and nothing is written', async () => {
+    const { store, patch } = setup();
+    expect(await patch('gm', { conditions: ['prone', 'dazed'] })).toStrictEqual({
+      ok: false,
+      error: 'invalid_request',
+    });
+    expect(await patch('gm', { conditions: ['exhaustion'] })).toStrictEqual({
+      ok: false,
+      error: 'invalid_request',
+    });
+    const unchecked = setup({ conditions: null });
+    expect(await unchecked.patch('gm', { conditions: ['prone'] })).toStrictEqual({
+      ok: false,
+      error: 'invalid_request',
+    });
+    const unknown = setup({ conditions: async () => null });
+    expect(await unknown.patch('gm', { conditions: [] })).toStrictEqual({
+      ok: false,
+      error: 'invalid_request',
+    });
+    expect(store.tokenWrites + unchecked.store.tokenWrites + unknown.store.tokenWrites).toBe(0);
+  });
+
+  test('the exhaustion needs no catalog', async () => {
+    const { patch, tokenOf } = setup({ conditions: null });
+    expect(await patch('gm', { exhaustion: 1 })).toMatchObject({ ok: true });
+    expect(tokenOf(FOE)?.exhaustion).toBe(1);
+  });
+
+  test('is refused for a token with copies, or a copy: a difference would tell which is real', async () => {
+    const COPY = 'c0000000-0000-4000-8000-000000000001';
+    const { store, patch, tokenOf } = setup();
+    store.board.tokens.push(boardToken({ ...tokenOf(FOE), id: COPY, x: 5, y: 5, copyOf: FOE }));
+    expect(await patch('gm', { conditions: ['prone'] }, FOE)).toStrictEqual({
+      ok: false,
+      error: 'token_linked',
+    });
+    expect(await patch('gm', { exhaustion: 1 }, COPY)).toStrictEqual({
+      ok: false,
+      error: 'token_linked',
+    });
+    expect(store.tokenWrites).toBe(0);
+  });
+
+  test('a player cannot, and the board is not even there for them', async () => {
+    const { store, patch } = setup();
+    expect(await patch(DAN, { conditions: ['prone'] })).toStrictEqual({
+      ok: false,
+      error: 'board_not_found',
+    });
+    expect(store.tokenWrites).toBe(0);
   });
 });

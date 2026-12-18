@@ -153,22 +153,6 @@ const HANDLER_OF = {
   transfer: 'transfer',
 } as const satisfies Record<Route, keyof BoardHttpDeps>;
 
-/**
- * The answer without the conditions, the exhaustion and the death saves of its tokens. The web app that is
- * already open reads a token strictly and would refuse one with keys it does not know, so the server keeps
- * them to itself until the readers that accept them are out; release 2 takes this away.
- */
-const withoutConditions = (answer: object): object => {
-  const { tokens } = answer as { tokens?: unknown };
-  if (!Array.isArray(tokens)) return answer;
-  return {
-    ...answer,
-    tokens: tokens.map(
-      ({ conditions: _conditions, exhaustion: _exhaustion, deathSaves: _saves, ...rest }) => rest,
-    ),
-  };
-};
-
 const routeOf = (request: Request): Route | null => {
   const last = new URL(request.url).pathname.split('/').filter(Boolean).at(-1);
   return ROUTES.find((route) => route === last) ?? null;
@@ -198,7 +182,7 @@ export function createBoardHttpHandler(deps: BoardHttpDeps) {
       const reply = await deps[HANDLER_OF[route]](userId, body);
       if (reply.ok) {
         const { ok: _ok, ...answer } = reply;
-        return json(200, withoutConditions(answer));
+        return json(200, answer);
       }
       return 'reason' in reply
         ? fail(reply.error, { reason: reply.reason, step: reply.step })

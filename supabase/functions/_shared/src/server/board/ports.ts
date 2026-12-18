@@ -151,7 +151,7 @@ export type BoardStore = {
    */
   transferTokens(transfer: Transfer): Promise<TransferResult>;
   /**
-   * Writes the side, the label, the owner and the hidden flag of a token, and records what the party
+   * Writes the side, the label, the owner, the hidden flag, the hit points, the conditions and the exhaustion of a token, and records what the party
    * sees, in one step and only if the board is still at `version`.
    */
   patchToken(
@@ -259,6 +259,12 @@ export type Bestiary = {
 
 /** `unavailable` is a failed write; `not_found` a character that is not there. */
 export type SheetWriteResult = { ok: true } | { ok: false; error: 'not_found' | 'unavailable' };
+
+/** The conditions a token may carry under a rule profile, as a profile lists them. */
+export type ConditionCatalog = {
+  /** The ids of the conditions of the profile a token carries one by one, or null for a profile that is not known. Exhaustion is a level, not one of them. */
+  idsOf(profileId: string): Promise<readonly string[] | null>;
+};
 
 export type PartyVitals = {
   /**

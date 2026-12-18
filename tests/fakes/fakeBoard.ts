@@ -34,7 +34,7 @@ import {
   type FakeBoardCreator,
   type FakeMapLibrary,
 } from './fakeBoardCreator';
-import { createFakeBoardStore, type FakeBoardStore } from './fakeBoardStore';
+import { conditionIds, createFakeBoardStore, type FakeBoardStore } from './fakeBoardStore';
 
 export type FakeBoard = {
   /** The gateway as one person sees it: the same handlers the function runs, over an in-memory board. */
@@ -97,7 +97,13 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
   });
   const activate = createActivateHandler({ store, roles: store, activator: store });
   const remove = createRemoveHandler({ store, roles: store, visionFor });
-  const patch = createPatchHandler({ store, roles: store, vitals: store, visionFor });
+  const patch = createPatchHandler({
+    store,
+    roles: store,
+    vitals: store,
+    conditions: { idsOf: conditionIds },
+    visionFor,
+  });
   let copied = 0;
   const copy = createCopyHandler({
     store,

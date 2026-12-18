@@ -27,6 +27,7 @@ const none = {
   fog: { mode: 'cover' as const, marked: [], under: [] },
   hp: [],
   bars: [],
+  conditions: [],
 };
 
 const show = (over: Partial<Parameters<typeof PieceOverlay>[0]> = {}) =>

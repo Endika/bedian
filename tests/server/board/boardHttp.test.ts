@@ -278,7 +278,7 @@ describe('a move or door request', () => {
     'bars',
     'border',
   ] as const)(
-    'the tokens of the answer of %s carry no conditions or death saves yet',
+    'the tokens of the answer of %s carry their conditions, exhaustion and death saves',
     async (route) => {
       const token = boardToken({
         conditions: ['prone'],
@@ -311,11 +311,7 @@ describe('a move or door request', () => {
       const { tokens: answered } = (await (await call(route)).json()) as {
         tokens: Record<string, unknown>[];
       };
-      expect(answered).toHaveLength(1);
-      expect(answered[0]).not.toHaveProperty('conditions');
-      expect(answered[0]).not.toHaveProperty('exhaustion');
-      expect(answered[0]).not.toHaveProperty('deathSaves');
-      expect(answered[0]).toMatchObject({ id: token.id, label: token.label, hpCurrent: null });
+      expect(answered).toStrictEqual([token]);
     },
   );
 

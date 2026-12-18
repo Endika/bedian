@@ -2,6 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MENU_WIDTH } from '../../application/board/table/menuPosition';
 import type { BarForm, TypedBar } from '../../application/board/table/tokenBarsMenu';
 import { type BorderForm, NEUTRAL_BORDER } from '../../application/board/table/tokenBorderMenu';
+import type {
+  ConditionsForm,
+  TypedConditions,
+} from '../../application/board/table/tokenConditionsMenu';
 import { type AmountForm, HP_MAX_ASK } from '../../application/board/table/tokenHp';
 import { asksName, type MenuEntry, type MenuStep } from '../../application/board/table/tokenMenu';
 import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap';
@@ -22,12 +26,16 @@ type Props = {
   barForm: BarForm | null;
   /** What the step of choosing the colour of the border asks, or null at any other step. */
   borderForm: BorderForm | null;
+  /** What the step of setting the conditions asks, or null at any other step. */
+  conditionsForm: ConditionsForm | null;
   onChoose(entry: MenuEntry): void;
   onRename(typed: string): void;
   onAmount(typed: { amount: string; max: string }): void;
   onBar(typed: TypedBar): void;
   /** The colour chosen, or null to wear the colour of the side. */
   onBorder(color: string | null): void;
+  /** The conditions ticked and the level of exhaustion chosen. */
+  onConditions(typed: TypedConditions): void;
   /** Escape: back to the first step, or out of the menu from there. */
   onBack(): void;
   /** Tab or a press elsewhere: out of the menu. */
@@ -48,11 +56,13 @@ export function TokenMenu({
   amountForm,
   barForm,
   borderForm,
+  conditionsForm,
   onChoose,
   onRename,
   onAmount,
   onBar,
   onBorder,
+  onConditions,
   onBack,
   onDismiss,
 }: Props) {
@@ -67,13 +77,22 @@ export function TokenMenu({
   const [barExtra, setBarExtra] = useState('');
   const [barShown, setBarShown] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  const asking = amountForm !== null || barForm !== null || borderForm !== null;
+  const [ticked, setTicked] = useState<readonly string[]>([]);
+  const [level, setLevel] = useState(0);
+  const asking =
+    amountForm !== null || barForm !== null || borderForm !== null || conditionsForm !== null;
   const latest = useRef({ onBack, onDismiss });
   latest.current = { onBack, onDismiss };
   const renaming = asksName(step);
   const covering = renaming && step !== 'rename';
 
-  const opening = amountForm?.key ?? barForm?.key ?? borderForm?.key ?? null;
+  const opening = amountForm?.key ?? barForm?.key ?? borderForm?.key ?? conditionsForm?.key ?? null;
+  const startTicked =
+    conditionsForm?.options
+      .filter(({ checked }) => checked)
+      .map(({ id }) => id)
+      .join() ?? '';
+  const startLevel = conditionsForm?.exhaustion ?? 0;
   const startAmount = amountForm?.amount ?? '';
   const startMax = amountForm?.max ?? '';
   const startBarName = barForm?.name ?? '';
@@ -92,6 +111,8 @@ export function TokenMenu({
     setBarExtra(startBarExtra);
     setBarShown(startBarShown);
     setPicked(null);
+    setTicked(startTicked === '' ? [] : startTicked.split(','));
+    setLevel(startLevel);
     const first = root.current?.querySelector<HTMLInputElement | HTMLButtonElement>(
       renaming || opening !== null ? 'input' : '[role="menuitem"]',
     );
@@ -110,6 +131,8 @@ export function TokenMenu({
     startBarMax,
     startBarExtra,
     startBarShown,
+    startTicked,
+    startLevel,
   ]);
 
   useEffect(() => {
@@ -287,6 +310,56 @@ export function TokenMenu({
               {barForm.error}
             </p>
           ) : null}
+          <button type="submit" class="button">
+            Guardar
+          </button>
+          <button type="button" class="button button-quiet" onClick={onBack}>
+            Cancelar
+          </button>
+        </form>
+      ) : conditionsForm ? (
+        <form
+          class="token-menu-conditions"
+          aria-label={conditionsForm.title}
+          onKeyDown={onKeyDown}
+          onSubmit={(event) => {
+            event.preventDefault();
+            onConditions({ ids: ticked, exhaustion: level });
+          }}
+        >
+          <fieldset class="token-menu-conditions-list">
+            <legend>Condiciones</legend>
+            {conditionsForm.options.map(({ id, name }) => (
+              <label key={id} class="token-menu-check">
+                <input
+                  type="checkbox"
+                  checked={ticked.includes(id)}
+                  onChange={(event) =>
+                    setTicked(
+                      event.currentTarget.checked
+                        ? [...ticked, id]
+                        : ticked.filter((other) => other !== id),
+                    )
+                  }
+                />{' '}
+                {name}
+              </label>
+            ))}
+          </fieldset>
+          <label>
+            Cansancio
+            <select
+              class="control"
+              value={level}
+              onChange={(event) => setLevel(Number(event.currentTarget.value))}
+            >
+              {conditionsForm.levels.map(({ value, name }) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
           <button type="submit" class="button">
             Guardar
           </button>

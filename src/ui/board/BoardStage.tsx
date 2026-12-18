@@ -15,6 +15,7 @@ import {
 import { barMarks, barsSummary } from '../../application/board/table/barMarks';
 import { buildScene } from '../../application/board/table/boardScene';
 import { centerOn, startView } from '../../application/board/table/centerView';
+import { conditionMarks, conditionsSummary } from '../../application/board/table/conditionMarks';
 import { edgeSegment } from '../../application/board/table/edgeSegment';
 import { hpMarks, hpSummary } from '../../application/board/table/hitPointBars';
 import { MENU_WIDTH, menuHeight, menuPosition } from '../../application/board/table/menuPosition';
@@ -282,6 +283,7 @@ function LoadedStage({
     () => barMarks(view.tokens, barColors, new Set(marks.map(({ id }) => id))),
     [view.tokens, barColors, marks],
   );
+  const conditions = useMemo(() => conditionMarks(view.tokens), [view.tokens]);
   const summaryId = `board-summary-${board.id}`;
   const panelId = `board-pieces-${board.id}`;
   const helpId = `board-help-${board.id}`;
@@ -376,6 +378,7 @@ function LoadedStage({
           fog={gm.fog}
           hp={marks}
           bars={bars}
+          conditions={conditions}
         />
         <SpeechBubbles bubbles={bubbles} speakers={speakers} view={seen} screen={screen} />
         {overlay?.(view.tokens)}
@@ -573,13 +576,15 @@ function LoadedStage({
               gm.menu.open.token,
               gm.menu.open.step === 'rename'
                 ? 3
-                : gm.menu.open.barForm
-                  ? 12 + (gm.menu.open.barForm.error ? 1 : 0)
-                  : gm.menu.open.borderForm
-                    ? 6
-                    : gm.menu.open.amountForm
-                      ? 4 + (gm.menu.open.amountForm.error ? 1 : 0)
-                      : gm.menu.open.entries.length + (menuNotice ? 2 : 0),
+                : gm.menu.open.conditionsForm
+                  ? 19
+                  : gm.menu.open.barForm
+                    ? 12 + (gm.menu.open.barForm.error ? 1 : 0)
+                    : gm.menu.open.borderForm
+                      ? 6
+                      : gm.menu.open.amountForm
+                        ? 4 + (gm.menu.open.amountForm.error ? 1 : 0)
+                        : gm.menu.open.entries.length + (menuNotice ? 2 : 0),
             )}
             step={gm.menu.open.step}
             entries={gm.menu.open.entries}
@@ -587,11 +592,13 @@ function LoadedStage({
             amountForm={gm.menu.open.amountForm}
             barForm={gm.menu.open.barForm}
             borderForm={gm.menu.open.borderForm}
+            conditionsForm={gm.menu.open.conditionsForm}
             onChoose={gm.menu.open.choose}
             onRename={gm.menu.open.rename}
             onAmount={gm.menu.open.amount}
             onBar={gm.menu.open.bar}
             onBorder={gm.menu.open.border}
+            onConditions={gm.menu.open.conditions}
             onBack={gm.menu.back}
             onDismiss={gm.menu.dismiss}
           />
@@ -667,7 +674,12 @@ function LoadedStage({
         <Minimap map={map} view={seen} screen={screen} onView={setSeen} fog={scene.fog} />
       </div>
       <p id={summaryId} class="visually-hidden">
-        {[scene.summary, hpSummary(marks), barsSummary(bars, view.tokens)]
+        {[
+          scene.summary,
+          hpSummary(marks),
+          barsSummary(bars, view.tokens),
+          conditionsSummary(conditions),
+        ]
           .filter(Boolean)
           .join(' ')}
       </p>
