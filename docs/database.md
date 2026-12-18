@@ -300,6 +300,17 @@ companion acts once in the order of its seat, and the table is back with the pla
   function tells them. `board_create` and `board_apply_place_many` take it from the tokens they are given;
   `board_apply_border(p_board_id, p_version, p_token_id, p_color)` (service role only) replaces it after the
   `board` function has checked that the caller is the game master or carries the token.
+- `tokens.conditions` (`text[]`), `exhaustion` (0 to 6), `death_successes` and `death_failures` (0 to 3) and `stable`
+  are what a token carries in a fight, apart from its hit points: ids of the rule profile's conditions (the server
+  checks them against the profile; the database checks only that each is a slug of at most 40 characters and that
+  there are at most 15, `token_conditions_valid`), the level of exhaustion and the death saving throws of the token
+  of a character. They live on the token, not on the sheet, so they outlast a combat and go with the token from board
+  to board. Players hold no grant on the columns; the `board` function tells them the conditions and exhaustion of
+  every token they are shown and the death saves of the party's only. `board_create` and `board_apply_place_many`
+  take them from the tokens they are given (none when left out; a copy is made from the token it copies, so it keeps
+  its conditions). `board_apply_patch(…, p_hp_current, p_hp_max, p_conditions, p_exhaustion)` (service role only) is
+  an overload that also replaces the conditions and the exhaustion; the one without them stays and leaves them as they
+  are. No screen sets them yet, and the server still keeps them from its answers until the web that reads them is out.
 - `characters.portrait_asset_id` is the portrait of a character: one `assets` row of kind `portrait` (`on delete set
   null`). The character is the only place it lives: a token reads it through `character_id`, and a token that is a
   disguise is told to players without it. `set_character_portrait(p_character, p_asset)` (signed-in callers) gives

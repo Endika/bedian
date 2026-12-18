@@ -73,6 +73,11 @@ const TOKEN: TokenRow = {
   hp_max: 30,
   bars: [{ name: 'Rabia', current: 2, max: 3, extra: 1, shown: false }, null, null],
   border_color: '#a1b2c3',
+  conditions: ['prone'],
+  exhaustion: 2,
+  death_successes: 1,
+  death_failures: 2,
+  stable: true,
 };
 
 type Replies = {
@@ -166,6 +171,9 @@ describe('load', () => {
         hpState: null,
         bars: [{ name: 'Rabia', current: 2, max: 3, extra: 1, shown: false }, null, null],
         borderColor: '#a1b2c3',
+        conditions: ['prone'],
+        exhaustion: 2,
+        deathSaves: { successes: 1, failures: 2, stable: true },
         portraitAssetId: 'asset-9',
         copyOf: null,
         cover: null,

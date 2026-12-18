@@ -119,3 +119,59 @@ describe('the border colour of a token', () => {
     );
   });
 });
+
+describe('the conditions and death saves of a token', () => {
+  test('are read from its row', () => {
+    expect(
+      toToken(
+        row({
+          conditions: ['prone'],
+          exhaustion: 3,
+          death_successes: 1,
+          death_failures: 2,
+          stable: true,
+        }),
+      ),
+    ).toMatchObject({
+      conditions: ['prone'],
+      exhaustion: 3,
+      deathSaves: { successes: 1, failures: 2, stable: true },
+    });
+  });
+
+  test('are none in a row of a database that has no such columns yet', () => {
+    expect(toToken(row())).toMatchObject({
+      conditions: [],
+      exhaustion: 0,
+      deathSaves: { successes: 0, failures: 0, stable: false },
+    });
+  });
+
+  test('are written to its row', () => {
+    expect(
+      toTokenRow(
+        boardToken({
+          conditions: ['prone'],
+          exhaustion: 3,
+          deathSaves: { successes: 1, failures: 2, stable: true },
+        }),
+      ),
+    ).toMatchObject({
+      conditions: ['prone'],
+      exhaustion: 3,
+      death_successes: 1,
+      death_failures: 2,
+      stable: true,
+    });
+  });
+
+  test('a token with none writes none', () => {
+    expect(toTokenRow(boardToken())).toMatchObject({
+      conditions: [],
+      exhaustion: 0,
+      death_successes: 0,
+      death_failures: 0,
+      stable: false,
+    });
+  });
+});

@@ -2,6 +2,7 @@ import { type BoardToken, MAX_BOARD_TOKENS } from '../../domain/board/BoardToken
 import { refusalToPlace } from '../../domain/board/footprint';
 import { FOOTPRINT_OF } from '../../domain/board/GridMap';
 import { NO_BARS } from '../../domain/board/tokenBars';
+import { NO_CONDITIONS, NO_DEATH_SAVES } from '../../domain/board/tokenConditions';
 import type { WantedToken } from './boardBody';
 import { type CastTokensError, readyTokens } from './castTokens';
 import type { Bestiary, CampaignRoles, CastRoster, LoadedBoard } from './ports';
@@ -62,6 +63,9 @@ export async function makeNewTokens(
       bars: NO_BARS,
       borderColor: null,
       portraitAssetId: null,
+      conditions: NO_CONDITIONS,
+      exhaustion: 0,
+      deathSaves: NO_DEATH_SAVES,
     });
   }
   return { ok: true, tokens: await withStartingHp(made, board.profileId, bestiary) };

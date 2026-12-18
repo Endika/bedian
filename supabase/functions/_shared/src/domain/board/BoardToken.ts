@@ -3,6 +3,7 @@ import type { Allegiance } from '../mechanics/MovementPolicy.ts';
 import type { MapToken, SizeCategory, TokenSide } from './GridMap.ts';
 import { type HpState, hpStateOf } from './hitPoints.ts';
 import { shownBars, type TokenBars } from './tokenBars.ts';
+import { type DeathSaves, shownDeathSaves } from './tokenConditions.ts';
 
 /** The most tokens a board holds, as the database allows. */
 export const MAX_BOARD_TOKENS = 300;
@@ -63,6 +64,12 @@ export type BoardToken = {
   bars: TokenBars;
   /** The colour of its border as `#rrggbb`, or null for the colour of its side. */
   borderColor: string | null;
+  /** The ids of the conditions it has, as the rule profile names them. Players read them of every token they are shown. */
+  conditions: readonly string[];
+  /** Its levels of exhaustion, 0 to 6. */
+  exhaustion: number;
+  /** Its death saving throws, which only the token of a character uses. Players read only those of the party. */
+  deathSaves: DeathSaves;
   /**
    * The stored file of the portrait its character wears, or null for none: the character holds it, the token only
    * reads it. Players are told `null` of a disguised token, whose portrait would give it away.
@@ -104,7 +111,7 @@ const shownHitPoints = (token: BoardToken): Pick<BoardToken, 'hpCurrent' | 'hpMa
  * creature it is (a disguise would give it away), and the face of the cover where the token wears one.
  * Its hit points are numbers for the party and only a state for anyone else. Its bars are those shown to
  * the table, and all of them for `viewer`, the person who carries the token (null when it is not a person).
- * A disguised token wears no portrait.
+ * A disguised token wears no portrait. Its conditions are told as they are, its death saves only for the party.
  */
 export const shownToPlayers = (token: BoardToken, viewer: string | null): BoardToken => ({
   ...token,
@@ -112,6 +119,7 @@ export const shownToPlayers = (token: BoardToken, viewer: string | null): BoardT
   ...shownHitPoints(token),
   bars: shownBars(token.bars, viewer !== null && token.ownerId === viewer),
   portraitAssetId: token.cover ? null : token.portraitAssetId,
+  deathSaves: shownDeathSaves(token.deathSaves, token.side === 'party'),
   copyOf: null,
   cover: null,
   monsterId: null,

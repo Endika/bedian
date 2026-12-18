@@ -253,6 +253,9 @@ describe('making a board from a map', () => {
         hpState: null,
         bars: [null, null, null],
         borderColor: null,
+        conditions: [],
+        exhaustion: 0,
+        deathSaves: { successes: 0, failures: 0, stable: false },
         portraitAssetId: null,
       },
       {
@@ -279,6 +282,9 @@ describe('making a board from a map', () => {
         hpState: null,
         bars: [null, null, null],
         borderColor: null,
+        conditions: [],
+        exhaustion: 0,
+        deathSaves: { successes: 0, failures: 0, stable: false },
         portraitAssetId: null,
       },
     ]);
