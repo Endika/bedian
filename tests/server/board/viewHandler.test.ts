@@ -102,6 +102,36 @@ describe('the view of the game master', () => {
     expect(JSON.stringify(await view(ANA))).not.toContain(`"copyOf":"`);
   });
 
+  describe('the bars of the tokens', () => {
+    const own = { name: 'Fuerza', current: 4, max: 10, extra: 0, shown: false };
+    const shown = { name: 'Magia', current: 1, max: 3, extra: 0, shown: true };
+    const withBars = () => {
+      const store = table();
+      store.board.tokens[0] = boardToken({ id: T1, ownerId: ANA, bars: [own, shown, null] });
+      return store;
+    };
+    const barsOf = (reply: Awaited<ReturnType<ReturnType<typeof setup>['view']>>) =>
+      reply.ok ? reply.tokens.find((token) => token.id === T1)?.bars : undefined;
+
+    test('are all of them for the player who carries the token', async () => {
+      expect(barsOf(await setup(withBars()).view(ANA))).toEqual([own, shown, null]);
+    });
+
+    test('are only the shown ones for another player, and for the party the game master looks as', async () => {
+      const store = withBars();
+      store.setRole('u2', 'player');
+      const { view } = setup(store);
+      expect(barsOf(await view('u2'))).toEqual([null, shown, null]);
+      expect(barsOf(await view('gm'))).toEqual([null, shown, null]);
+    });
+
+    test('are all of them when the game master looks as the player who carries the token, and as the game master', async () => {
+      const { view } = setup(withBars());
+      expect(barsOf(await view('gm', ANA))).toEqual([own, shown, null]);
+      expect(barsOf(await view('gm', 'gm'))).toEqual([own, shown, null]);
+    });
+  });
+
   test('answers the background of the board', async () => {
     const map = { ...openMap(8, 8), fog: false, background: { assetId: 'asset-1' } };
     const reply = await setup(table({}, map)).view('gm');

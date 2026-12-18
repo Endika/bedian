@@ -278,6 +278,18 @@ companion acts once in the order of its seat, and the table is back with the pla
   character cast at its table through `party_character(p_character_id)` (`security definer`, signed-in
   callers, which answers nothing unless the caller is the `gm` of a campaign that casts the character).
   There is no policy on `characters` for the game master: the owner's lists and exports read the table whole.
+- `tokens.bars` holds up to three bars of a token besides its hit points: an array of three places, each a
+  null or `{name, current, max, extra, shown}` (a name of 1 to 20 characters with no spaces around it, `max` 1
+  to 9999, `current` from 0 to `max`, `extra` 0 to 9999 on top of it, which damage spends first), checked by
+  `token_bars_valid` (`tokens_bars_valid`). `shown` is whether the table sees the bar: the owner of the token and
+  the game master always do. Players do not hold a grant on the column, so a bar nobody shows never reaches
+  them through PostgREST: the `board` function tells them the bars they may read (`shownBars`, in
+  `src/domain/board/tokenBars.ts`). `board_create` and `board_apply_place_many` take them from the tokens they
+  are given (none when left out); `board_apply_bars(p_board_id, p_version, p_token_id, p_bars)` (service role
+  only) replaces them after the `board` function has checked that the caller is the game master or carries the token.
+- `public.campaigns.bar_colors` are the colours of the three bars, as three lowercase hex colours (red, green and
+  blue at first). Only a `gm` changes them, through `public.set_campaign_settings`, whose last argument leaves them
+  as they are when omitted; `export_campaigns` carries them.
 - `public.token_secrets(token_id, copy_of)` keeps what only the server and the game master's tools know of a
   token. Row level security is on and no role of the web holds a grant: not even the game master reads it
   through PostgREST, only the `board` function (service role), which reads it with the token (`token_secrets!token_secrets_token_id_fkey`). `copy_of` names the token

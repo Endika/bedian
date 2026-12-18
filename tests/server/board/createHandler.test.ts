@@ -251,6 +251,7 @@ describe('making a board from a map', () => {
         hpCurrent: null,
         hpMax: null,
         hpState: null,
+        bars: [null, null, null],
       },
       {
         id: id(2),
@@ -274,6 +275,7 @@ describe('making a board from a map', () => {
         hpCurrent: null,
         hpMax: null,
         hpState: null,
+        bars: [null, null, null],
       },
     ]);
   });

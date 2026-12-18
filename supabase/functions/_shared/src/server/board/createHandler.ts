@@ -10,6 +10,7 @@ import {
   cleanBoardName,
   DEFAULT_BOARD_NAME,
 } from '../../domain/board/boardName.ts';
+import { NO_BARS } from '../../domain/board/tokenBars.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { parseCreateBody } from './boardBody.ts';
 import { projectMapForPlayers } from './playerView.ts';
@@ -132,6 +133,7 @@ export function createBoardMaker({
       hpCurrent: null,
       hpMax: null,
       hpState: null,
+      bars: NO_BARS,
       hidden: token.side === 'party' ? false : token.hidden,
     }));
     const { tokens, sight } = observe(whole, placed, vision);

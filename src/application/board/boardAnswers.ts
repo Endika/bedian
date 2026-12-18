@@ -2,6 +2,7 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import { COVER_SIDES } from '../../domain/board/BoardToken';
 import { SIZE_CATEGORIES, TOKEN_SIDES } from '../../domain/board/GridMap';
 import { HP_STATES } from '../../domain/board/hitPoints';
+import { isTokenBars, NO_BARS, type TokenBars } from '../../domain/board/tokenBars';
 import {
   boolean,
   integer,
@@ -34,6 +35,12 @@ import type {
 import { decodeFog } from './fogCodec';
 import { MAP_SCHEMA_VERSION, migrateMapData } from './mapCodec';
 
+/** The bars of a token: the three places, each a bar or nothing. */
+const bars: Parser<TokenBars> = (value) => {
+  if (!isTokenBars(value)) throw new Mismatch();
+  return value;
+};
+
 /** Only ever read through `nullable`, or by something that reads it strictly after. */
 const plainObject: Parser<Record<string, unknown>> = (value) => {
   if (typeof value !== 'object' || Array.isArray(value)) throw new Mismatch();
@@ -60,6 +67,7 @@ const tokenShape = shape({
   hpCurrent: nullable(integer),
   hpMax: nullable(integer),
   hpState: nullable(literal(...HP_STATES)),
+  bars,
   copyOf: nullable(string),
   cover: nullable(shape({ label: string, side: literal(...COVER_SIDES) })),
 });
@@ -68,7 +76,7 @@ const tokenShape = shape({
 const token: Parser<BoardToken> = (value) =>
   tokenShape(
     isObject(value)
-      ? { monsterId: null, hpCurrent: null, hpMax: null, hpState: null, ...value }
+      ? { monsterId: null, hpCurrent: null, hpMax: null, hpState: null, bars: NO_BARS, ...value }
       : value,
   );
 

@@ -53,12 +53,18 @@ export function lightsOfExplored(map: GridMap, explored: FogMemory, vision: Visi
 
 /**
  * The tokens a person may be told about. The game master gets all of them; a player only those
- * players are shown, as players read them. `observe` has decided `visibleToParty` by sight before this
+ * players are shown, as players read them, with all the bars of the tokens `viewer` carries. `observe` has decided `visibleToParty` by sight before this
  * runs, so this is the one place where the answer to a player is cut down, and where what only the
  * game master knows of a token is taken away.
  */
-export function tokensFor(role: BoardRole, tokens: readonly BoardToken[]): BoardToken[] {
-  return role === 'gm' ? [...tokens] : byId(tokens.filter(isShownToPlayers).map(shownToPlayers));
+export function tokensFor(
+  role: BoardRole,
+  tokens: readonly BoardToken[],
+  viewer: string | null,
+): BoardToken[] {
+  return role === 'gm'
+    ? [...tokens]
+    : byId(tokens.filter(isShownToPlayers).map((token) => shownToPlayers(token, viewer)));
 }
 
 const byId = (tokens: BoardToken[]): BoardToken[] =>

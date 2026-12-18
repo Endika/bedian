@@ -459,9 +459,9 @@ export function renderScene(
   unit: DistanceUnit,
 ): string {
   const seen = scene.tokens.filter(isShownToPlayers);
-  const inSight = seen.map(shownToPlayers);
+  const inSight = seen.map((token) => shownToPlayers(token, null));
   const tokens = seen.map((token) => {
-    const t = shownToPlayers(token);
+    const t = shownToPlayers(token, null);
     const what = token.cover === null ? creatureNote(token, monsters) : '';
     const voice = mayBeVoiced(token, speaksOf(token, monsters)) ? ', may speak' : '';
     return `- ${t.id} "${t.label}" (${t.side}) at ${t.x},${t.y}, size ${t.size}${what}${voice}`;

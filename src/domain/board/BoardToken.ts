@@ -1,6 +1,7 @@
 import type { Allegiance } from '../mechanics/MovementPolicy';
 import type { MapToken, SizeCategory, TokenSide } from './GridMap';
 import { type HpState, hpStateOf } from './hitPoints';
+import { shownBars, type TokenBars } from './tokenBars';
 
 /** The most tokens a board holds, as the database allows. */
 export const MAX_BOARD_TOKENS = 300;
@@ -57,6 +58,8 @@ export type BoardToken = {
   hpMax: number | null;
   /** How hurt it looks, which is all players are told of anyone but the party; null for everyone else and when it has no hit points. */
   hpState: HpState | null;
+  /** The bars it carries besides its hit points. Players read only those that are shown to the table, and the owner of the token all of its own. */
+  bars: TokenBars;
   /**
    * The token this one is an illusory copy of. Only the game master and the server know it: players
    * are told `null` of every token (`shownToPlayers`), so a copy reads like the real one.
@@ -91,12 +94,14 @@ const shownHitPoints = (token: BoardToken): Pick<BoardToken, 'hpCurrent' | 'hpMa
 /**
  * The token as a player may read it: nothing that tells a copy from the token it copies, nor what
  * creature it is (a disguise would give it away), and the face of the cover where the token wears one.
- * Its hit points are numbers for the party and only a state for anyone else.
+ * Its hit points are numbers for the party and only a state for anyone else. Its bars are those shown to
+ * the table, and all of them for `viewer`, the person who carries the token (null when it is not a person).
  */
-export const shownToPlayers = (token: BoardToken): BoardToken => ({
+export const shownToPlayers = (token: BoardToken, viewer: string | null): BoardToken => ({
   ...token,
   ...shownFace(token),
   ...shownHitPoints(token),
+  bars: shownBars(token.bars, viewer !== null && token.ownerId === viewer),
   copyOf: null,
   cover: null,
   monsterId: null,

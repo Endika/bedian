@@ -26,9 +26,9 @@ select throws_ok(
   null,
   'only metres and feet are units'
 );
-select ok(has_function_privilege('authenticated', 'public.set_campaign_settings(uuid, text, text, text[], text[], boolean, text, text)', 'execute'), 'a signed-in person can call the setter with a unit');
-select ok(not has_function_privilege('anon', 'public.set_campaign_settings(uuid, text, text, text[], text[], boolean, text, text)', 'execute'), 'anon cannot');
-select ok(not has_function_privilege('public', 'public.set_campaign_settings(uuid, text, text, text[], text[], boolean, text, text)', 'execute'), 'nobody gets it by default');
+select ok(has_function_privilege('authenticated', 'public.set_campaign_settings(uuid, text, text, text[], text[], boolean, text, text, text[])', 'execute'), 'a signed-in person can call the setter with a unit');
+select ok(not has_function_privilege('anon', 'public.set_campaign_settings(uuid, text, text, text[], text[], boolean, text, text, text[])', 'execute'), 'anon cannot');
+select ok(not has_function_privilege('public', 'public.set_campaign_settings(uuid, text, text, text[], text[], boolean, text, text, text[])', 'execute'), 'nobody gets it by default');
 select hasnt_function('public', 'set_campaign_settings', array['uuid', 'text', 'text', 'text[]', 'text[]', 'boolean'], 'the setter of six arguments is gone, so a call is never ambiguous');
 
 set local role authenticated;

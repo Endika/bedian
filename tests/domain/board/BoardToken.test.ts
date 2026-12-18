@@ -53,14 +53,34 @@ describe('mayBeVoiced', () => {
 });
 
 describe('shownToPlayers', () => {
+  describe('bars', () => {
+    const fuerza = { name: 'Fuerza', current: 4, max: 10, extra: 5, shown: true };
+    const magia = { name: 'Magia', current: 1, max: 3, extra: 0, shown: false };
+    const token = boardToken({ ownerId: 'u1', bars: [fuerza, magia, null] });
+
+    test('the person who carries the token is told all of them', () => {
+      expect(shownToPlayers(token, 'u1').bars).toEqual([fuerza, magia, null]);
+    });
+
+    test('anyone else is told only those shown to the table', () => {
+      expect(shownToPlayers(token, 'u2').bars).toEqual([fuerza, null, null]);
+    });
+
+    test('a viewer that is no person is told only those shown, even when the token has no owner', () => {
+      expect(shownToPlayers(token, null).bars).toEqual([fuerza, null, null]);
+      expect(shownToPlayers({ ...token, ownerId: null }, null).bars).toEqual([fuerza, null, null]);
+    });
+  });
+
   test('never tells what creature a token is: a disguise would give it away', () => {
-    expect(shownToPlayers(boardToken({ monsterId: 'giant-spider' })).monsterId).toBeNull();
+    expect(shownToPlayers(boardToken({ monsterId: 'giant-spider' }), null).monsterId).toBeNull();
   });
 
   describe('hit points', () => {
     test('the party is told the numbers and no state', () => {
       const shown = shownToPlayers(
         boardToken({ side: 'party', hpCurrent: 3, hpMax: 12, hpState: 'bloodied' }),
+        null,
       );
       expect(shown).toMatchObject({ hpCurrent: 3, hpMax: 12, hpState: null });
     });
@@ -68,7 +88,7 @@ describe('shownToPlayers', () => {
     test.each(['foe', 'neutral', 'ambient'] as const)(
       'a %s is told only its state, never the numbers',
       (side) => {
-        const shown = shownToPlayers(boardToken({ side, hpCurrent: 3, hpMax: 12 }));
+        const shown = shownToPlayers(boardToken({ side, hpCurrent: 3, hpMax: 12 }), null);
         expect(shown).toMatchObject({ hpCurrent: null, hpMax: null, hpState: 'bloodied' });
       },
     );
@@ -79,18 +99,20 @@ describe('shownToPlayers', () => {
       [6, 12, 'bloodied'],
       [0, 12, 'down'],
     ] as const)('a foe at %i of %i is %s', (hpCurrent, hpMax, state) => {
-      expect(shownToPlayers(boardToken({ side: 'foe', hpCurrent, hpMax })).hpState).toBe(state);
+      expect(shownToPlayers(boardToken({ side: 'foe', hpCurrent, hpMax }), null).hpState).toBe(
+        state,
+      );
     });
 
     test('a token with none is told none, and a half-known one as well', () => {
-      expect(shownToPlayers(boardToken({ side: 'foe' }))).toMatchObject({
+      expect(shownToPlayers(boardToken({ side: 'foe' }), null)).toMatchObject({
         hpCurrent: null,
         hpMax: null,
         hpState: null,
       });
-      expect(shownToPlayers(boardToken({ side: 'foe', hpCurrent: 3 })).hpState).toBeNull();
-      expect(shownToPlayers(boardToken({ side: 'foe', hpMax: 3 })).hpState).toBeNull();
-      expect(shownToPlayers(boardToken({ side: 'party' }))).toMatchObject({
+      expect(shownToPlayers(boardToken({ side: 'foe', hpCurrent: 3 }), null).hpState).toBeNull();
+      expect(shownToPlayers(boardToken({ side: 'foe', hpMax: 3 }), null).hpState).toBeNull();
+      expect(shownToPlayers(boardToken({ side: 'party' }), null)).toMatchObject({
         hpCurrent: null,
         hpMax: null,
         hpState: null,
@@ -105,6 +127,7 @@ describe('shownToPlayers', () => {
           hpCurrent: 5,
           hpMax: 5,
         }),
+        null,
       );
       expect(shown).toMatchObject({ side: 'neutral', hpCurrent: null, hpState: 'unhurt' });
     });

@@ -68,6 +68,8 @@ export function createViewHandler({ store, roles, seats, visionFor, encode }: Vi
     }
     const vision = visionFor(board.profileId);
     if (!vision) return { ok: false, error: 'unavailable' };
+    // Neither 'party' nor 'gm' is anyone's id, so a view as one of them carries no token.
+    const viewerPerson = role === 'player' ? userId : request.viewer;
     const fog = await store.loadFog(board.id, board.map.width, board.map.height);
     return {
       ok: true,
@@ -84,7 +86,7 @@ export function createViewHandler({ store, roles, seats, visionFor, encode }: Vi
       backgroundAssetId: board.map.background?.assetId ?? null,
       fog: encode.fog(fog),
       // Stryker disable next-line StringLiteral: equivalent, every role but the game master gets the players' cut
-      tokens: tokensFor(whole ? 'gm' : 'player', board.tokens),
+      tokens: tokensFor(whole ? 'gm' : 'player', board.tokens, viewerPerson),
       viewers: viewersOf(board.tokens),
     };
   };

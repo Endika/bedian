@@ -71,6 +71,7 @@ const TOKEN: TokenRow = {
   hidden: false,
   hp_current: 12,
   hp_max: 30,
+  bars: [{ name: 'Rabia', current: 2, max: 3, extra: 1, shown: false }, null, null],
 };
 
 type Replies = {
@@ -160,6 +161,7 @@ describe('load', () => {
         hpCurrent: 12,
         hpMax: 30,
         hpState: null,
+        bars: [{ name: 'Rabia', current: 2, max: 3, extra: 1, shown: false }, null, null],
         copyOf: null,
         cover: null,
       },
