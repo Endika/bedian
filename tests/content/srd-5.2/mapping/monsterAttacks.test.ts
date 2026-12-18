@@ -81,6 +81,12 @@ describe('damageFrom', () => {
     expect(damageFrom('Acierto: 5 de daño cortante', realGlossary)).toEqual([]);
   });
 
+  it('does not read a second amount that is not joined with "más"', () => {
+    expect(damageFrom('5 de daño cortante,,,,,3 de daño de fuego', realGlossary)).toEqual([
+      { dice: '5', damageTypeId: 'slashing' },
+    ]);
+  });
+
   it('does not stop after "más" with nothing readable', () => {
     expect(damageFrom('5 de daño cortante más el estado de agarrado.', realGlossary)).toEqual([
       { dice: '5', damageTypeId: 'slashing' },
@@ -220,6 +226,16 @@ describe('attackFrom', () => {
       ),
     ).toBeNull();
     expect(attack('Tirada de ataque cuerpo a cuerpo: +4, alcance 1,5 m. Sin acierto.')).toBeNull();
+    expect(
+      attack(
+        `Tirada de ataque cuerpo a cuerpo o a distancia: +4, alcance cerca o 9 m a distancia.${hit}`,
+      ),
+    ).toBeNull();
+    expect(
+      attack(
+        `Tirada de ataque cuerpo a cuerpo o a distancia: +4, alcance 1,5 m o 9 a distancia m.${hit}`,
+      ),
+    ).toBeNull();
   });
 });
 
