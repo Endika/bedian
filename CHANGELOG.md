@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.164.0](https://github.com/Endika/bedian/compare/v0.163.0...v0.164.0) (2026-12-18)
+
+
+### Features
+
+* **ai:** the game master reads the objects the party sees on the map ([1a0c750](https://github.com/Endika/bedian/commit/1a0c750c6062cf52e3023c27be0035b894042840))
+* **ai:** the map generator furnishes the rooms with props ([ce5cd74](https://github.com/Endika/bedian/commit/ce5cd74d3c141353ea3a8b592d58b52235c99d1e))
+* **maps:** furnish the rooms of a generated plan with props ([b0d9b97](https://github.com/Endika/bedian/commit/b0d9b9779ce006e2aa07639097ac1e33a818aebd))
+
 ## [0.163.0](https://github.com/Endika/bedian/compare/v0.162.0...v0.163.0) (2026-12-18)
 
 
