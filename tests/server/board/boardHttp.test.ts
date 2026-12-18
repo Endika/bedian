@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { ActivateReply } from '../../../src/server/board/activateHandler';
+import type { BarsReply } from '../../../src/server/board/barsHandler';
 import { createBoardHttpHandler, MAX_BODY_BYTES } from '../../../src/server/board/boardHttp';
 import type { CopyReply } from '../../../src/server/board/copyHandler';
 import type { CreateReply } from '../../../src/server/board/createHandler';
@@ -37,6 +38,7 @@ type Options = {
   copy?: CopyReply | Error;
   disguise?: DisguiseReply | Error;
   reveal?: RevealReply | Error;
+  bars?: BarsReply | Error;
   fog?: FogReply | Error;
   edges?: EdgesReply | Error;
   removeCopies?: RemoveCopiesReply | Error;
@@ -66,6 +68,7 @@ function setup({
   patch = { ok: true, version: 11, tokens: [] },
   disguise = { ok: true, version: 15, tokens: [] },
   reveal = { ok: true, version: 16, tokens: [] },
+  bars = { ok: true, version: 19, tokens: [] },
   fog = { ok: true, version: 17 },
   edges = { ok: true, version: 18, changed: 3 },
   copy = { ok: true, version: 13, tokenIds: ['c1'], tokens: [] },
@@ -144,6 +147,11 @@ function setup({
       Object.assign(seen, { user: userId, body, route: 'disguise' });
       if (disguise instanceof Error) throw disguise;
       return disguise;
+    },
+    async bars(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'bars' });
+      if (bars instanceof Error) throw bars;
+      return bars;
     },
     async reveal(userId, body) {
       Object.assign(seen, { user: userId, body, route: 'reveal' });
@@ -240,53 +248,14 @@ describe('a move or door request', () => {
     });
   });
 
-  test.each([
-    'move',
-    'view-as',
-    'place',
-    'place-many',
-    'remove',
-    'patch',
-    'copy',
-    'disguise',
-    'reveal',
-  ] as const)('the tokens of the answer of %s carry no bars yet', async (route) => {
-    const token = boardToken({
-      bars: [{ name: 'Magia', current: 1, max: 2, extra: 0, shown: true }, null, null],
-    });
-    const tokens = [token];
-    const { call } = setup({
-      move: { ok: true, version: 2, cost: 5, tokens },
-      view: {
-        ok: true,
-        version: 4,
-        viewer: 'party',
-        map: {},
-        backgroundAssetId: null,
-        fog: '',
-        tokens,
-        viewers: [],
-      },
-      place: { ok: true, version: 9, tokenId: 't9', tokens },
-      placeMany: { ok: true, version: 9, tokenIds: ['t9'], tokens },
-      remove: { ok: true, version: 9, tokens },
-      patch: { ok: true, version: 9, tokens },
-      copy: { ok: true, version: 9, tokenIds: ['t9'], tokens },
-      disguise: { ok: true, version: 9, tokens },
-      reveal: { ok: true, version: 9, tokens },
-    });
-    const { tokens: answered } = (await (await call(route)).json()) as {
+  test('the tokens of the answer carry their bars', async () => {
+    const bars = [{ name: 'Magia', current: 1, max: 2, extra: 0, shown: true }, null, null];
+    const tokens = [boardToken({ bars })];
+    const { call } = setup({ bars: { ok: true, version: 9, tokens } });
+    const { tokens: answered } = (await (await call('bars')).json()) as {
       tokens: Record<string, unknown>[];
     };
-    expect(answered).toHaveLength(1);
-    expect(answered[0]).not.toHaveProperty('bars');
-    expect(answered[0]).toMatchObject({ id: token.id, label: token.label, hpCurrent: null });
-  });
-
-  test('an answer with no tokens is left as it is', async () => {
-    const { call } = setup();
-    expect(await (await call('door')).json()).toMatchObject({ version: expect.any(Number) });
-    expect(await (await call('go-to-map')).json()).toStrictEqual({ boardId: 'b2', created: true });
+    expect(answered[0]).toMatchObject({ bars });
   });
 
   test('to the door route goes to the door handler', async () => {
@@ -370,6 +339,7 @@ describe('a move or door request', () => {
     ['remove-copies', { version: 14, tokens: [] }],
     ['disguise', { version: 15, tokens: [] }],
     ['reveal', { version: 16, tokens: [] }],
+    ['bars', { version: 19, tokens: [] }],
     ['fog', { version: 17 }],
     ['edges', { version: 18, changed: 3 }],
   ] as const)(
@@ -483,6 +453,7 @@ describe('a move or door request', () => {
     ['removeCopies', 'remove-copies'],
     ['disguise', 'disguise'],
     ['reveal', 'reveal'],
+    ['bars', 'bars'],
     ['fog', 'fog'],
     ['edges', 'edges'],
   ])('a %s that makes its handler fail answers a generic error', async (option, route) => {
@@ -545,6 +516,20 @@ describe('a move or door request', () => {
     ['unavailable', 500],
   ] as const)('a refused move %s is a %i with only its code', async (error, status) => {
     const response = await setup({ move: { ok: false, error } }).call();
+    expect(response.status).toBe(status);
+    expect(await response.json()).toStrictEqual({ error });
+  });
+
+  test.each([
+    ['invalid_request', 400],
+    ['board_not_found', 404],
+    ['token_not_found', 404],
+    ['not_your_token', 403],
+    ['token_linked', 409],
+    ['stale_version', 409],
+    ['unavailable', 500],
+  ] as const)('a refused bars change %s is a %i with only its code', async (error, status) => {
+    const response = await setup({ bars: { ok: false, error } }).call('bars');
     expect(response.status).toBe(status);
     expect(await response.json()).toStrictEqual({ error });
   });
@@ -668,6 +653,7 @@ describe('a move or door request', () => {
       copy: async () => ({ ok: false, error: 'unavailable' }),
       disguise: async () => ({ ok: false, error: 'unavailable' }),
       reveal: async () => ({ ok: false, error: 'unavailable' }),
+      bars: async () => ({ ok: false, error: 'unavailable' }),
       fog: async () => ({ ok: false, error: 'unavailable' }),
       edges: async () => ({ ok: false, error: 'unavailable' }),
       removeCopies: async () => ({ ok: false, error: 'unavailable' }),

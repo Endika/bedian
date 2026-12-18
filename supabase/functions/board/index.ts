@@ -34,6 +34,7 @@ import {
 } from '../_shared/src/infrastructure/supabase/serverPartyVitals.ts';
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { createActivateHandler } from '../_shared/src/server/board/activateHandler.ts';
+import { createBarsHandler } from '../_shared/src/server/board/barsHandler.ts';
 import { createBoardHttpHandler } from '../_shared/src/server/board/boardHttp.ts';
 import { createCopyHandler } from '../_shared/src/server/board/copyHandler.ts';
 import {
@@ -151,6 +152,7 @@ Deno.serve(
     removeCopies: createRemoveCopiesHandler({ store, roles, visionFor }),
     disguise: createDisguiseHandler({ store, roles, visionFor }),
     reveal: createRevealHandler({ store, roles, visionFor }),
+    bars: createBarsHandler({ store, roles }),
     view: createViewHandler({
       store,
       roles,

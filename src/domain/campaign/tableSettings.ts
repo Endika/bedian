@@ -1,4 +1,5 @@
 import { trimSpaces } from '../shared/trimSpaces';
+import { type BarColors, DEFAULT_BAR_COLORS } from './barColors';
 import { DEFAULT_DISTANCE_UNIT, type DistanceUnit } from './distanceUnit';
 import { DEFAULT_REPLY_LENGTH, type ReplyLength } from './replyLength';
 
@@ -21,6 +22,8 @@ export type TableSettings = {
   distanceUnit: DistanceUnit;
   /** How much the AI writes in each reply. */
   replyLength: ReplyLength;
+  /** The colours of the three bars of a token at this table. */
+  barColors: BarColors;
 };
 
 export const DEFAULT_TABLE_SETTINGS: TableSettings = {
@@ -31,6 +34,7 @@ export const DEFAULT_TABLE_SETTINGS: TableSettings = {
   romance: false,
   distanceUnit: DEFAULT_DISTANCE_UNIT,
   replyLength: DEFAULT_REPLY_LENGTH,
+  barColors: DEFAULT_BAR_COLORS,
 };
 
 export const MAX_LIMITS = 10;

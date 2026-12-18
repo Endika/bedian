@@ -44,9 +44,14 @@ export const wholeNumber = (typed: string): number | null => {
   return /^\d{1,4}$/.test(text) ? Number(text) : null;
 };
 
-/** The form the menu shows at a hit points step: what it asks for and what it starts with. */
-export type HpForm = {
-  kind: HpKind;
+/**
+ * The form the menu shows to ask for a number or two, for hit points or for a bar: what it asks for and
+ * what it starts with. `key` says which form it is, so that the menu starts the fields over when it changes.
+ */
+export type AmountForm = {
+  key: string;
+  /** The name of the form, for those who cannot see what it is of. */
+  title: string;
   ask: string;
   /** Whether it asks for the maximum too: a character has the one of its sheet. */
   withMax: boolean;
@@ -55,12 +60,17 @@ export type HpForm = {
   error: string | null;
 };
 
-export function hpFormOf(token: BoardToken, step: unknown, error: string | null): HpForm | null {
+export function hpFormOf(
+  token: BoardToken,
+  step: unknown,
+  error: string | null,
+): AmountForm | null {
   if (!asksHp(step)) return null;
   const held = hitPointsOf(token);
   const kind = step.hp;
   return {
-    kind,
+    key: `hp-${kind}`,
+    title: `Puntos de golpe de ${token.label}`,
     ask: HP_ASKS[kind],
     withMax: kind === 'set' && !keepsMaximum(token),
     amount: kind === 'set' ? String(held?.current ?? '') : '',

@@ -871,3 +871,22 @@
   font: 600 11px var(--font-ui);
   pointer-events: none;
 }
+
+.piece-bar-track {
+  fill: rgb(20 16 10 / 0.72);
+  stroke: rgb(255 249 228 / 0.7);
+  stroke-width: 1;
+}
+
+.piece-bar-extra {
+  opacity: 0.55;
+  stroke: rgb(255 249 228 / 0.9);
+  stroke-width: 1;
+}
+
+.piece-bar-numbers {
+  paint-order: stroke;
+  stroke-width: 2px;
+  font: 700 10px var(--font-ui);
+  pointer-events: none;
+}

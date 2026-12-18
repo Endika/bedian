@@ -28,6 +28,7 @@ describe('the menu of a token', () => {
     expect(ids(entries)).toStrictEqual([
       'sheet',
       'hp-set',
+      'bars',
       'hidden',
       'side',
       'rename',
@@ -38,6 +39,7 @@ describe('the menu of a token', () => {
     expect(labels(entries)).toStrictEqual([
       'Ver ficha',
       'Dar PG',
+      'Barras',
       'Ocultar a los jugadores',
       'Cambiar bando',
       'Renombrar',
@@ -48,12 +50,12 @@ describe('the menu of a token', () => {
   });
 
   test('hides what is shown and shows what is hidden, saying so', () => {
-    expect(rootEntries(foe(), [])[2]?.command).toStrictEqual({
+    expect(rootEntries(foe(), [])[3]?.command).toStrictEqual({
       kind: 'patch',
       patch: { hidden: true },
       done: 'La ficha «Orco» queda oculta a los jugadores.',
     });
-    const shown = rootEntries(foe({ hidden: true }), [])[2];
+    const shown = rootEntries(foe({ hidden: true }), [])[3];
     expect(shown?.label).toBe('Mostrar a los jugadores');
     expect(shown?.command).toStrictEqual({
       kind: 'patch',
@@ -67,18 +69,30 @@ describe('the menu of a token', () => {
     expect(ids(entries)).toStrictEqual([
       'sheet',
       'hp-set',
+      'bars',
       'side',
       'rename',
       'owner',
       'copies',
       'remove',
     ]);
-    expect(entries[4]?.label).toBe('Asignar quién la lleva');
+    expect(entries[5]?.label).toBe('Asignar quién la lleva');
   });
 
   test('of a character that has hit points changes them but never takes them away', () => {
     expect(ids(rootEntries(ally({ characterId: 'c1', hpCurrent: 5, hpMax: 9 }), []))).toStrictEqual(
-      ['sheet', 'hp-damage', 'hp-heal', 'hp-set', 'side', 'rename', 'owner', 'copies', 'remove'],
+      [
+        'sheet',
+        'hp-damage',
+        'hp-heal',
+        'hp-set',
+        'bars',
+        'side',
+        'rename',
+        'owner',
+        'copies',
+        'remove',
+      ],
     );
   });
 
@@ -87,6 +101,7 @@ describe('the menu of a token', () => {
     expect(entries.map((entry) => entry.command)).toStrictEqual([
       { kind: 'sheet' },
       { kind: 'step', step: { hp: 'set' } },
+      { kind: 'step', step: 'bars' },
       { kind: 'step', step: 'side' },
       { kind: 'step', step: 'rename' },
       { kind: 'step', step: 'owner' },
@@ -135,7 +150,7 @@ describe('the menu of a token that has copies, or is one', () => {
       count: 1,
       done: '«Orco» tiene 1 copia a su lado: solo tú sabes cuál es la real.',
     });
-    expect(entriesOf('copies', foe(), [], [], true)).toStrictEqual(entries);
+    expect(entriesOf('copies', foe(), [], [], true, 'u1')).toStrictEqual(entries);
   });
 
   test('says each entry as the game master reads it, and where it leads', () => {
@@ -194,8 +209,16 @@ describe('the disguise of a token', () => {
 
   test('of a disguised token is changed or taken off, not renamed or given another side', () => {
     const entries = rootEntries(covered, []);
-    expect(ids(entries)).toStrictEqual(['sheet', 'hp-set', 'hidden', 'cover', 'reveal', 'remove']);
-    expect(entries[4]).toMatchObject({
+    expect(ids(entries)).toStrictEqual([
+      'sheet',
+      'hp-set',
+      'bars',
+      'hidden',
+      'cover',
+      'reveal',
+      'remove',
+    ]);
+    expect(entries[5]).toMatchObject({
       label: 'Revelar',
       command: { kind: 'reveal', done: 'La ficha «Orco» deja ver quién es.' },
     });
@@ -207,7 +230,7 @@ describe('the disguise of a token', () => {
       label: 'Disfrazar',
       command: { kind: 'step', step: 'cover' },
     });
-    expect(rootEntries(covered, [])[3]).toStrictEqual({
+    expect(rootEntries(covered, [])[4]).toStrictEqual({
       id: 'cover',
       label: 'Cambiar disfraz',
       command: { kind: 'step', step: 'cover' },
@@ -215,22 +238,22 @@ describe('the disguise of a token', () => {
   });
 
   test('the sides of a disguise are chosen by their own ids', () => {
-    expect(ids(entriesOf('cover', foe(), [], [], true))).toStrictEqual([
+    expect(ids(entriesOf('cover', foe(), [], [], true, 'u1'))).toStrictEqual([
       'cover-foe',
       'cover-neutral',
     ]);
   });
 
   test('first asks which side the group will take the token for, then for a name', () => {
-    expect(labels(entriesOf('cover', foe(), [], [], true))).toStrictEqual([
+    expect(labels(entriesOf('cover', foe(), [], [], true, 'u1'))).toStrictEqual([
       'Que parezca hostil',
       'Que parezca neutral',
     ]);
-    expect(entriesOf('cover', foe(), [], [], true)[1]?.command).toStrictEqual({
+    expect(entriesOf('cover', foe(), [], [], true, 'u1')[1]?.command).toStrictEqual({
       kind: 'step',
       step: { cover: 'neutral' },
     });
-    expect(entriesOf({ cover: 'neutral' }, foe(), [], [], true)).toStrictEqual([]);
+    expect(entriesOf({ cover: 'neutral' }, foe(), [], [], true, 'u1')).toStrictEqual([]);
     expect(asksName({ cover: 'foe' })).toBe(true);
     expect(asksName('rename')).toBe(true);
     expect(asksName('root')).toBe(false);
@@ -318,7 +341,7 @@ describe('a token of the party that somebody carries', () => {
   });
 
   test('is changed on confirming, or left as it is on cancelling', () => {
-    expect(entriesOf({ leave: 'foe' }, carried(), [], [], true)).toStrictEqual([
+    expect(entriesOf({ leave: 'foe' }, carried(), [], [], true, 'u1')).toStrictEqual([
       {
         id: 'leave-confirm',
         label: 'Cambiar',
@@ -390,17 +413,17 @@ describe('the entries of each step', () => {
   const people = () => [{ userId: 'u1', label: 'Ana' }];
 
   test('are those of the step', () => {
-    expect(ids(entriesOf('root', foe(), people(), [], true))).toStrictEqual(
+    expect(ids(entriesOf('root', foe(), people(), [], true, 'u1'))).toStrictEqual(
       ids(rootEntries(foe(), [])),
     );
-    expect(ids(entriesOf('side', foe(), people(), [], true))).toStrictEqual(
+    expect(ids(entriesOf('side', foe(), people(), [], true, 'u1'))).toStrictEqual(
       ids(sideEntries(foe())),
     );
-    expect(ids(entriesOf('owner', ally(), people(), [], true))).toStrictEqual(['owner-u1']);
+    expect(ids(entriesOf('owner', ally(), people(), [], true, 'u1'))).toStrictEqual(['owner-u1']);
   });
 
   test('are none for renaming, which asks for a name', () => {
-    expect(entriesOf('rename', foe(), people(), [], true)).toStrictEqual([]);
+    expect(entriesOf('rename', foe(), people(), [], true, 'u1')).toStrictEqual([]);
   });
 });
 
@@ -493,16 +516,16 @@ describe('the hit points in the menu', () => {
 
   test('the steps of the hit points have no entries: they ask what to write', () => {
     for (const hp of ['damage', 'heal', 'set'] as const) {
-      expect(entriesOf({ hp }, hurt(), [], [], true)).toStrictEqual([]);
+      expect(entriesOf({ hp }, hurt(), [], [], true, 'u1')).toStrictEqual([]);
     }
   });
 });
 
 describe('the menu of a player', () => {
   test('holds the sheet and nothing else, at its first step', () => {
-    expect(entriesOf('root', foe(), [], [], false)).toStrictEqual([sheetEntry]);
-    expect(entriesOf('side', foe(), [], [], false)).toStrictEqual([]);
-    expect(entriesOf({ hp: 'set' }, foe(), [], [], false)).toStrictEqual([]);
+    expect(entriesOf('root', foe(), [], [], false, 'u1')).toStrictEqual([sheetEntry]);
+    expect(entriesOf('side', foe(), [], [], false, 'u1')).toStrictEqual([]);
+    expect(entriesOf({ hp: 'set' }, foe(), [], [], false, 'u1')).toStrictEqual([]);
   });
 
   test('says the entry as «Ver ficha», which opens the sheet', () => {

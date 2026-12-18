@@ -1,4 +1,5 @@
 import type { Size, View } from '../../application/board/editor/viewport';
+import type { BarMark } from '../../application/board/table/barMarks';
 import { edgeSegment } from '../../application/board/table/edgeSegment';
 import { barFill, HP_STATE_LABELS, type HpMark } from '../../application/board/table/hitPointBars';
 import { placeLabel } from '../../application/board/table/labelPlace';
@@ -37,6 +38,7 @@ type Props = {
   };
   /** The hit points to show, as far as the person may read them. */
   hp: readonly HpMark[];
+  bars: readonly BarMark[];
 };
 
 type Mark = { x: number; y: number; size: number };
@@ -202,6 +204,80 @@ function HpBar({ view, mark }: { view: View; mark: HpMark }) {
   );
 }
 
+/** The height of a bar of the token with room for its numbers inside, and of one without. */
+const BAR_WITH_NUMBERS_PX = 13;
+
+/** The room the word of the hit points takes above their bar. */
+const HP_WORD_PX = 12;
+
+/**
+ * The bars of a token, one on top of the other from the foot of its square, over the hit points bar when
+ * it has one. Each is as long as its maximum, or as what it holds when that is more: the extra is the lighter
+ * stretch at its end. The numbers go inside, in the ink that reads best on its colour, where the token is big enough.
+ */
+function BarStack({ view, mark }: { view: View; mark: BarMark }) {
+  const box = footprint(view, mark, mark.size);
+  const inset = Math.max(2, view.cellPx * 0.06);
+  const lettered = view.cellPx >= WORD_FROM_CELL_PX;
+  const height = lettered ? BAR_WITH_NUMBERS_PX : Math.max(4, Math.min(view.cellPx * 0.12, 8));
+  const hpHeight = Math.max(4, Math.min(view.cellPx * 0.12, 8));
+  const width = box.width - 2 * inset;
+  const hpRoom = hpHeight + 2 + (lettered ? HP_WORD_PX : 0);
+  const foot = box.y + box.height - inset - (mark.aboveHp ? hpRoom : 0);
+  return (
+    <g class="piece-bars">
+      {mark.bars.map((bar, row) => {
+        const y = foot - (row + 1) * height - row * 2;
+        const x = box.x + inset;
+        return (
+          <g key={bar.place} class="piece-bar" data-place={bar.place}>
+            <rect
+              class="piece-bar-track"
+              x={x}
+              y={y}
+              width={width}
+              height={height}
+              rx={height / 2}
+            />
+            <rect
+              class="piece-bar-fill"
+              x={x}
+              y={y}
+              width={width * bar.left}
+              height={height}
+              rx={height / 2}
+              fill={bar.color}
+            />
+            {bar.extra > 0 ? (
+              <rect
+                class="piece-bar-extra"
+                x={x + width * bar.left}
+                y={y}
+                width={width * bar.extra}
+                height={height}
+                rx={height / 2}
+                fill={bar.color}
+              />
+            ) : null}
+            {lettered ? (
+              <text
+                class="piece-bar-numbers"
+                x={box.x + box.width / 2}
+                y={y + height - 3}
+                text-anchor="middle"
+                fill={bar.ink}
+                stroke={bar.ink === '#ffffff' ? '#000000' : '#ffffff'}
+              >
+                {bar.numbers}
+              </text>
+            ) : null}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 /**
  * What is drawn over the map while pieces are handled: the token in hand with its route and cost, the
  * one waiting for the server's answer, the one chosen, and the doors that it stands against.
@@ -223,6 +299,7 @@ export function PieceOverlay({
   landing,
   fog,
   hp,
+  bars,
 }: Props) {
   return (
     <svg class="piece-overlay" aria-hidden="true">
@@ -248,6 +325,9 @@ export function PieceOverlay({
       ))}
       {hp.map((mark) => (
         <HpBar key={mark.id} view={view} mark={mark} />
+      ))}
+      {bars.map((mark) => (
+        <BarStack key={mark.id} view={view} mark={mark} />
       ))}
       {secrets.map((mark) => (
         <rect

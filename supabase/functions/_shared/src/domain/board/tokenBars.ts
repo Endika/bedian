@@ -61,3 +61,48 @@ export const isTokenBars = (value: unknown): value is TokenBars =>
  */
 export const shownBars = (bars: TokenBars, carried: boolean): TokenBars =>
   bars.map((bar) => (bar !== null && (carried || bar.shown) ? bar : null));
+
+const sameBar = (a: TokenBar | null, b: TokenBar | null): boolean =>
+  a === null || b === null
+    ? a === b
+    : a.name === b.name &&
+      a.current === b.current &&
+      a.max === b.max &&
+      a.extra === b.extra &&
+      a.shown === b.shown;
+
+/** Whether two sets of bars say the same, whatever order their keys came in. */
+export const sameBars = (a: TokenBars, b: TokenBars): boolean =>
+  a.length === b.length && a.every((bar, place) => sameBar(bar, b[place] as TokenBar | null));
+
+/** What a bar holds in all, the extra on top of what is left. */
+const barTotal = (bar: TokenBar): number => bar.current + bar.extra;
+
+/** «15/10 (+5)»: all it holds, its maximum and, when there is one, the extra on top. */
+export const barText = (bar: TokenBar): string =>
+  `${barTotal(bar)}/${bar.max}${bar.extra > 0 ? ` (+${bar.extra})` : ''}`;
+
+/** The bar after it loses `amount`: what is on top of the maximum goes first, then what is left, never below 0. */
+export function spendOnBar(bar: TokenBar, amount: number): TokenBar {
+  const fromExtra = Math.min(bar.extra, amount);
+  return {
+    ...bar,
+    extra: bar.extra - fromExtra,
+    current: Math.max(0, bar.current - (amount - fromExtra)),
+  };
+}
+
+/** The bar after it recovers `amount`, up to its maximum: the extra is not given back. */
+export const recoverOnBar = (bar: TokenBar, amount: number): TokenBar => ({
+  ...bar,
+  current: Math.min(bar.max, bar.current + amount),
+});
+
+/**
+ * How much of the length of a bar each part takes, from 0 to 1: what is left and the extra on top of it.
+ * The bar is as long as the maximum, or as what it holds when that is more, so the extra shows as a stretch beyond.
+ */
+export function barShares(bar: TokenBar): { left: number; extra: number } {
+  const whole = Math.max(bar.max, barTotal(bar));
+  return { left: bar.current / whole, extra: bar.extra / whole };
+}

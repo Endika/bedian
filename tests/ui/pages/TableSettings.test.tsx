@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, describe, expect, test } from 'vitest';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
 import type { CampaignAccess } from '../../../src/application/campaign/CampaignAccess';
+import { DEFAULT_BAR_COLORS } from '../../../src/domain/campaign/barColors';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { renderApp } from '../renderApp';
@@ -218,6 +219,32 @@ describe('the gm', () => {
     fireEvent.click(radio('Normal', 'Largo de las respuestas de la IA'));
     fireEvent.click(save());
     await waitFor(async () => expect((await stored(campaigns, id)).replyLength).toBe('normal'));
+  });
+
+  test('saves the colours of the three bars, and only a change of colour enables Guardar', async () => {
+    const { campaigns, id } = await open();
+    const group = within(screen.getByRole('group', { name: 'Colores de las barras' }));
+    const colour = (name: string) => group.getByLabelText(name) as HTMLInputElement;
+    expect(colour('Primera barra').value).toBe(DEFAULT_BAR_COLORS[0]);
+    expect(colour('Segunda barra').value).toBe(DEFAULT_BAR_COLORS[1]);
+    expect(colour('Tercera barra').value).toBe(DEFAULT_BAR_COLORS[2]);
+    expect(colour('Primera barra').getAttribute('aria-describedby')).toBe('bar-colors-hint');
+    expect(save().disabled).toBe(true);
+    fireEvent.input(colour('Segunda barra'), { target: { value: '#112233' } });
+    expect(save().disabled).toBe(false);
+    fireEvent.click(save());
+    expect(await screen.findByText('Ajustes guardados.')).toBeTruthy();
+    expect((await stored(campaigns, id)).barColors).toEqual([
+      DEFAULT_BAR_COLORS[0],
+      '#112233',
+      DEFAULT_BAR_COLORS[2],
+    ]);
+    fireEvent.input(colour('Tercera barra'), { target: { value: '#445566' } });
+    fireEvent.input(colour('Primera barra'), { target: { value: '#778899' } });
+    fireEvent.click(save());
+    await waitFor(async () =>
+      expect((await stored(campaigns, id)).barColors).toEqual(['#778899', '#112233', '#445566']),
+    );
   });
 
   test('saves the play mode, who runs the table and the romance', async () => {
@@ -458,6 +485,7 @@ describe('a player', () => {
       romance: true,
       distanceUnit: 'ft',
       replyLength: 'breve',
+      barColors: DEFAULT_BAR_COLORS,
     });
     const own = store.as(USER);
     // The player's own sandbox call would create another table, so the page is given the shared one.

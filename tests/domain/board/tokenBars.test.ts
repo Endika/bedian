@@ -1,11 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import {
+  barShares,
+  barText,
   isTokenBar,
   isTokenBars,
   MAX_BAR_NAME,
   MAX_BAR_VALUE,
   NO_BARS,
+  recoverOnBar,
+  sameBars,
   shownBars,
+  spendOnBar,
   type TokenBar,
 } from '../../../src/domain/board/tokenBars';
 
@@ -115,5 +120,88 @@ describe('shownBars', () => {
   test('does not change the bars it is given', () => {
     shownBars(bars, false);
     expect(bars[1]).toEqual(bar({ name: 'Magia' }));
+  });
+});
+
+describe('sameBars', () => {
+  test('is true for the same bars, whatever order their keys came in', () => {
+    const reordered = { shown: false, extra: 5, max: 10, current: 4, name: 'Fuerza' };
+    expect(sameBars([bar(), null, null], [reordered, null, null])).toBe(true);
+    expect(sameBars(NO_BARS, NO_BARS)).toBe(true);
+  });
+
+  test.each([
+    ['a name', { name: 'Furia' }],
+    ['a current', { current: 5 }],
+    ['a maximum', { max: 11 }],
+    ['an extra', { extra: 6 }],
+    ['a shown', { shown: true }],
+  ])('is false when %s differs', (_name, overrides) => {
+    expect(sameBars([bar(), null, null], [bar(overrides), null, null])).toBe(false);
+  });
+
+  test('is false when a place has a bar in one and none in the other, in either order', () => {
+    expect(sameBars([bar(), null, null], NO_BARS)).toBe(false);
+    expect(sameBars(NO_BARS, [bar(), null, null])).toBe(false);
+  });
+
+  test('is false for a different number of places', () => {
+    expect(sameBars([null, null], NO_BARS)).toBe(false);
+  });
+});
+
+describe('barText', () => {
+  test('says what it holds over the maximum, and the extra on top when there is one', () => {
+    expect(barText(bar())).toBe('9/10 (+5)');
+    expect(barText(bar({ current: 10, extra: 5 }))).toBe('15/10 (+5)');
+    expect(barText(bar({ extra: 0 }))).toBe('4/10');
+  });
+});
+
+describe('spendOnBar', () => {
+  test('takes the extra first and then what is left', () => {
+    expect(spendOnBar(bar({ current: 10, extra: 5 }), 3)).toEqual(bar({ current: 10, extra: 2 }));
+    expect(spendOnBar(bar({ current: 10, extra: 5 }), 5)).toEqual(bar({ current: 10, extra: 0 }));
+    expect(spendOnBar(bar({ current: 10, extra: 5 }), 8)).toEqual(bar({ current: 7, extra: 0 }));
+  });
+
+  test('takes only what is left when there is no extra', () => {
+    expect(spendOnBar(bar({ current: 4, extra: 0 }), 3)).toEqual(bar({ current: 1, extra: 0 }));
+  });
+
+  test('stops at 0', () => {
+    expect(spendOnBar(bar({ current: 4, extra: 2 }), 100)).toEqual(bar({ current: 0, extra: 0 }));
+    expect(spendOnBar(bar({ current: 4, extra: 2 }), 6)).toEqual(bar({ current: 0, extra: 0 }));
+  });
+
+  test('does not change the bar it is given, nor its name and whether it is shown', () => {
+    const before = bar({ shown: true });
+    expect(spendOnBar(before, 2)).toMatchObject({ name: 'Fuerza', max: 10, shown: true });
+    expect(before).toEqual(bar({ shown: true }));
+  });
+});
+
+describe('recoverOnBar', () => {
+  test('adds to what is left, up to the maximum, and leaves the extra as it is', () => {
+    expect(recoverOnBar(bar({ current: 4, extra: 5 }), 3)).toEqual(bar({ current: 7, extra: 5 }));
+    expect(recoverOnBar(bar({ current: 4, extra: 5 }), 6)).toEqual(bar({ current: 10, extra: 5 }));
+    expect(recoverOnBar(bar({ current: 4, extra: 5 }), 100)).toEqual(
+      bar({ current: 10, extra: 5 }),
+    );
+  });
+});
+
+describe('barShares', () => {
+  test('are what is left and the extra over the maximum while the bar is not over it', () => {
+    expect(barShares(bar({ current: 4, extra: 0 }))).toEqual({ left: 0.4, extra: 0 });
+    expect(barShares(bar({ current: 5, extra: 5 }))).toEqual({ left: 0.5, extra: 0.5 });
+  });
+
+  test('are over the whole of what it holds when it is over the maximum', () => {
+    expect(barShares(bar({ current: 10, max: 10, extra: 10 }))).toEqual({ left: 0.5, extra: 0.5 });
+  });
+
+  test('are none for a bar with nothing in it', () => {
+    expect(barShares(bar({ current: 0, extra: 0 }))).toEqual({ left: 0, extra: 0 });
   });
 });

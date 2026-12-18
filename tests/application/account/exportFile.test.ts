@@ -32,6 +32,7 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
     romance: true,
     distanceUnit: 'ft' as const,
     replyLength: 'detallado' as const,
+    barColors: ['#111111', '#222222', '#333333'] as const,
     role: 'gm' as const,
     memberCount: 1,
     ownedByYou: true,

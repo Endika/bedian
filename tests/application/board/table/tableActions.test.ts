@@ -274,6 +274,18 @@ describe('changing a token', () => {
     expect(reveal).toHaveBeenCalledWith({ boardId: 'b1', version: 7, tokenId: 't1' });
   });
 
+  test('asks to set the bars with the three places the entry says', async () => {
+    const setBars = vi.fn(async () => ({ ok: true as const, value: { version: 8, tokens: [] } }));
+    const bars = [{ name: 'Ki', current: 1, max: 2, extra: 0, shown: false }, null, null];
+    const outcome = await sendChange(gateway({ setBars }), 'b1', 7, 't1', {
+      kind: 'bars',
+      bars,
+      done: 'Hecho.',
+    });
+    expect(setBars).toHaveBeenCalledWith({ boardId: 'b1', version: 7, tokenId: 't1', bars });
+    expect(outcome).toStrictEqual({ message: 'Hecho.', reload: true, version: 8 });
+  });
+
   test('a refusal says why and leaves the board as it is', async () => {
     const failure: BoardFailure = { ok: false, error: 'owner_not_player' };
     const outcome = await sendChange(

@@ -5,6 +5,15 @@ import type { Seat } from '../../campaign/CampaignSeats';
 import type { PatchTokenRequest } from '../BoardGateway';
 import { SIDE_LABELS } from '../editor/entities';
 import { PIECE_KINDS } from './pieces';
+import {
+  type BarStep,
+  type BarsCommand,
+  barEntries,
+  barsEntry,
+  barsListEntries,
+  isBarStep,
+  mayHaveBars,
+} from './tokenBarsMenu';
 import { clearHpCommand, type HpKind, hitPointsOf, keepsMaximum } from './tokenHp';
 
 /** What the game master changes of a token with one entry of its menu. */
@@ -23,7 +32,9 @@ export type MenuStep =
   | 'cover'
   | { leave: TokenSide }
   | { cover: CoverSide }
-  | { hp: HpKind };
+  | { hp: HpKind }
+  | 'bars'
+  | BarStep;
 
 type CoverSide = (typeof COVER_SIDES)[number];
 
@@ -37,7 +48,8 @@ export type MenuCommand =
   | { kind: 'removeCopies'; done: string }
   | { kind: 'disguise'; label: string; side: CoverSide; done: string }
   | { kind: 'reveal'; done: string }
-  | { kind: 'remove'; done: string };
+  | { kind: 'remove'; done: string }
+  | BarsCommand;
 
 /** What an entry asks of the server: every command but the ones that only move the menu or open a sheet. */
 export type ServerCommand = Exclude<MenuCommand, { kind: 'step' | 'sheet' }>;
@@ -66,6 +78,10 @@ function hpEntries(token: BoardToken): MenuEntry[] {
       : [{ id: 'hp-clear', label: 'Quitar PG', command: clearHpCommand(token) }]),
   ];
 }
+
+/** The entry that opens the bars of a token, for the game master: none for scenery. */
+const barsEntries = (token: BoardToken): MenuEntry[] =>
+  token.side === 'ambient' ? [] : [barsEntry];
 
 /** A person of the table who may carry a token of the party. */
 export type Person = { userId: string; label: string };
@@ -140,6 +156,7 @@ function disguisedEntries(token: BoardToken): MenuEntry[] {
   return [
     sheetEntry,
     ...hpEntries(token),
+    ...barsEntries(token),
     hiddenEntry(token),
     going('cover', 'Cambiar disfraz', 'cover'),
     {
@@ -200,6 +217,7 @@ export function rootEntries(token: BoardToken, tokens: readonly BoardToken[]): M
   return [
     sheetEntry,
     ...hpEntries(token),
+    ...barsEntries(token),
     ...(party ? [] : [hiddenEntry(token)]),
     going('side', 'Cambiar bando', 'side'),
     going('rename', 'Renombrar', 'rename'),
@@ -269,15 +287,22 @@ export function ownerEntries(token: BoardToken, people: readonly Person[]): Menu
   ];
 }
 
-/** The entries of a step of the menu; renaming, naming a disguise and the hit points have none, they ask for what to write. A player's menu holds only the sheet. */
+/**
+ * The entries of a step of the menu; renaming, naming a disguise, the hit points and writing or spending a bar
+ * have none, they ask for what to write. A player's menu holds the sheet and, for the token they carry, its bars.
+ */
 export function entriesOf(
   step: MenuStep,
   token: BoardToken,
   people: readonly Person[],
   tokens: readonly BoardToken[],
   isGm: boolean,
+  userId: string,
 ): MenuEntry[] {
-  if (!isGm) return step === 'root' ? [sheetEntry] : [];
+  const mayBars = mayHaveBars(token, userId, isGm);
+  if (step === 'bars') return mayBars ? barsListEntries(token) : [];
+  if (isBarStep(step)) return mayBars && step.bar === 'open' ? barEntries(token, step.place) : [];
+  if (!isGm) return step === 'root' ? [sheetEntry, ...(mayBars ? [barsEntry] : [])] : [];
   if (typeof step === 'object') {
     if ('cover' in step || 'hp' in step) return [];
     return [

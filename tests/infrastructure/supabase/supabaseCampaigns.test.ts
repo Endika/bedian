@@ -17,6 +17,7 @@ const tableColumns = {
   romance: false,
   distance_unit: 'm',
   reply_length: 'breve',
+  bar_colors: ['#c93c3c', '#3f9d57', '#3b78d4'],
 };
 const settingsRow = (overrides = {}) => ({
   allow_physical_dice: false,
@@ -120,6 +121,7 @@ describe('exportAll', () => {
           romance: true,
           distance_unit: 'ft',
           reply_length: 'detallado',
+          bar_colors: ['#111111', '#222222', '#333333'],
         }),
       ],
     });
@@ -150,6 +152,7 @@ describe('exportAll', () => {
           romance: true,
           distanceUnit: 'ft',
           replyLength: 'detallado',
+          barColors: ['#111111', '#222222', '#333333'],
           role: 'player',
           memberCount: 3,
           ownedByYou: false,
@@ -175,6 +178,9 @@ describe('exportAll', () => {
       { distance_unit: undefined },
       { reply_length: 'largo' },
       { reply_length: undefined },
+      { bar_colors: undefined },
+      { bar_colors: ['#111111', '#222222'] },
+      { bar_colors: ['#111111', '#222222', 'blue'] },
     ]) {
       const api = createFakeCampaignsApi({ rows: [exportedRow(), exportedRow(bad)] });
       expect(await createSupabaseCampaigns(api).exportAll()).toStrictEqual(failed('unknown'));
@@ -218,7 +224,8 @@ const CALL_SELECT = {
   method: 'select',
   args: {
     table: 'campaigns',
-    columns: 'allow_physical_dice,play_mode,gm_mode,lines,veils,romance,distance_unit,reply_length',
+    columns:
+      'allow_physical_dice,play_mode,gm_mode,lines,veils,romance,distance_unit,reply_length,bar_colors',
     column: 'id',
     value: ID,
   },
@@ -246,6 +253,7 @@ describe('getSettings', () => {
         romance: true,
         distance_unit: 'ft',
         reply_length: 'detallado',
+        bar_colors: ['#111111', '#222222', '#333333'],
       }),
       gm: false,
     });
@@ -260,6 +268,7 @@ describe('getSettings', () => {
         romance: true,
         distanceUnit: 'ft',
         replyLength: 'detallado',
+        barColors: ['#111111', '#222222', '#333333'],
         role: 'player',
       },
     });
@@ -319,6 +328,8 @@ describe('getSettings', () => {
       { distance_unit: null },
       { reply_length: 'largo' },
       { reply_length: null },
+      { bar_colors: null },
+      { bar_colors: ['#111111', '#222222', '#33333'] },
       { allow_physical_dice: 'true' },
       { allow_physical_dice: null },
     ]) {
@@ -426,6 +437,7 @@ describe('setTableSettings', () => {
     romance: true,
     distanceUnit: 'ft',
     replyLength: 'detallado',
+    barColors: ['#111111', '#222222', '#333333'],
   } as const;
   const call = {
     method: 'rpc',
@@ -440,6 +452,7 @@ describe('setTableSettings', () => {
         p_romance: true,
         p_distance_unit: 'ft',
         p_reply_length: 'detallado',
+        p_bar_colors: ['#111111', '#222222', '#333333'],
       },
     },
   };
@@ -451,6 +464,7 @@ describe('setTableSettings', () => {
     romance: true,
     distance_unit: 'ft',
     reply_length: 'detallado',
+    bar_colors: ['#111111', '#222222', '#333333'],
   });
 
   test('sends every field as the function expects and returns what is stored, with the role', async () => {

@@ -133,6 +133,8 @@ function ask(gateway: BoardGateway, request: RemoveTokenRequest, command: Server
       return gateway.reveal(request);
     case 'remove':
       return gateway.remove(request);
+    case 'bars':
+      return gateway.setBars({ ...request, bars: command.bars });
   }
 }
 

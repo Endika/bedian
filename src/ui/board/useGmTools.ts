@@ -14,8 +14,24 @@ import {
   placingCellMessage,
   placingMessage,
 } from '../../application/board/table/tableMessages';
+import {
+  type BarForm,
+  type BarStep,
+  type BarsOutcome,
+  barAmountCommand,
+  barAmountFormOf,
+  barEditCommand,
+  barFormOf,
+  type TypedBar,
+} from '../../application/board/table/tokenBarsMenu';
 import { tokenAt } from '../../application/board/table/tokenControl';
-import { type HpForm, hpCommand, hpFormOf } from '../../application/board/table/tokenHp';
+import {
+  type AmountForm,
+  asksHp,
+  type HpOutcome,
+  hpCommand,
+  hpFormOf,
+} from '../../application/board/table/tokenHp';
 import {
   coverCommand,
   entriesOf,
@@ -42,6 +58,7 @@ type Inputs = {
   view: ViewAnswer;
   scene: BoardScene;
   role: CampaignRole | null;
+  userId: string;
   seats: readonly Seat[];
   seen: View;
   screen: Size;
@@ -64,9 +81,12 @@ type OpenMenu = {
   entries: MenuEntry[];
   choose(entry: MenuEntry): void;
   rename(typed: string): void;
-  /** What the hit points step asks, or null at any other step. */
-  hpForm: HpForm | null;
-  hp(typed: { amount: string; max: string }): void;
+  /** What the hit points step or the step of spending from a bar asks, or null at any other step. */
+  amountForm: AmountForm | null;
+  amount(typed: { amount: string; max: string }): void;
+  /** The bar the step of writing a bar asks for, or null at any other step. */
+  barForm: BarForm | null;
+  bar(typed: TypedBar): void;
 };
 
 type Point = { x: number; y: number };
@@ -79,6 +99,7 @@ export function useGmTools({
   view,
   scene,
   role,
+  userId,
   seats,
   seen,
   screen,
@@ -93,7 +114,7 @@ export function useGmTools({
   const [placing, setPlacing] = useState<Placing | null>(null);
   const [preview, setPreview] = useState<Placing | null>(null);
   const [menu, steer] = useReducer(menuReducer, null);
-  const [hpError, setHpError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const dragged = useRef<NewPiece | null>(null);
   const holding = useRef<{ timer: ReturnType<typeof setTimeout>; from: Point } | null>(null);
   const isGm = role === 'gm';
@@ -152,7 +173,7 @@ export function useGmTools({
 
   function openMenu(token: BoardToken) {
     if (isGm) control.select(token.id);
-    setHpError(null);
+    setFormError(null);
     steer({ type: 'open', tokenId: token.id });
   }
 
@@ -221,28 +242,42 @@ export function useGmTools({
     return control.act(null, () => sendChange(gateway, board.id, view.version, token.id, command));
   }
 
+  /** Sends what a form came to, or says what is wrong with it and asks again, or leaves the menu when it changes nothing. */
+  function finish(token: BoardToken, outcome: HpOutcome | BarsOutcome | null) {
+    if (outcome === null) dismiss();
+    else if (outcome.kind === 'invalid') setFormError(outcome.message);
+    else run(token, outcome);
+  }
+
   function openMenuOf(token: BoardToken, step: MenuStep): OpenMenu {
     return {
       token,
       step,
-      entries: entriesOf(step, token, seatPeople(seats), view.tokens, isGm),
+      entries: entriesOf(step, token, seatPeople(seats), view.tokens, isGm, userId),
       choose(entry) {
         if (control.busy()) return;
         if (entry.command.kind === 'step') {
-          setHpError(null);
+          setFormError(null);
           steer({ type: 'go', step: entry.command.step });
         } else if (entry.command.kind === 'sheet') {
           dismiss();
           onSheet(token);
         } else run(token, entry.command);
       },
-      hpForm: hpFormOf(token, step, hpError),
-      hp(typed) {
-        if (control.busy() || typeof step !== 'object' || !('hp' in step)) return;
-        const outcome = hpCommand(token, step.hp, typed);
-        if (outcome === null) dismiss();
-        else if (outcome.kind === 'invalid') setHpError(outcome.message);
-        else run(token, outcome);
+      amountForm: hpFormOf(token, step, formError) ?? barAmountFormOf(token, step, formError),
+      amount(typed) {
+        if (control.busy()) return;
+        finish(
+          token,
+          asksHp(step)
+            ? hpCommand(token, step.hp, typed)
+            : barAmountCommand(token, step as BarStep, typed),
+        );
+      },
+      barForm: barFormOf(token, step, formError),
+      bar(typed) {
+        if (control.busy()) return;
+        finish(token, barEditCommand(token, step as BarStep, typed));
       },
       rename(typed) {
         if (control.busy()) return;

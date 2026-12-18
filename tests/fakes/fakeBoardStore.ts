@@ -258,6 +258,17 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       store.board.version += 1;
       return { ok: true, version: store.board.version };
     },
+    async setBars(boardId, tokenId, bars, version) {
+      const error = takeFailure();
+      if (error) return { ok: false, error };
+      const current = store.board.tokens.find((candidate) => candidate.id === tokenId);
+      if (boardId !== store.board.id || !current) return { ok: false, error: 'not_found' };
+      if (version !== store.board.version) return { ok: false, error: 'stale' };
+      current.bars = bars;
+      store.tokenWrites += 1;
+      store.board.version += 1;
+      return { ok: true, version: store.board.version };
+    },
   };
   return store;
 }

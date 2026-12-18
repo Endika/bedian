@@ -307,6 +307,7 @@ describe('starting the bridge', () => {
               romance: false,
               distance_unit: 'm',
               reply_length: 'breve',
+              bar_colors: ['#c93c3c', '#3f9d57', '#3b78d4'],
             },
           });
         }
@@ -405,6 +406,7 @@ describe('starting the bridge', () => {
               romance: false,
               distance_unit: 'm',
               reply_length: 'breve',
+              bar_colors: ['#c93c3c', '#3f9d57', '#3b78d4'],
             },
             error: null,
           }),
@@ -462,6 +464,7 @@ describe('starting the bridge', () => {
               romance: false,
               distance_unit: 'm',
               reply_length: 'breve',
+              bar_colors: ['#c93c3c', '#3f9d57', '#3b78d4'],
             },
             error: null,
           }),
@@ -523,6 +526,7 @@ describe('starting the bridge', () => {
               romance: false,
               distance_unit: 'm',
               reply_length: 'breve',
+              bar_colors: ['#c93c3c', '#3f9d57', '#3b78d4'],
             },
             error: null,
           }),

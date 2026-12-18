@@ -18,6 +18,7 @@ import { withBase } from '../../application/navigation/paths';
 import { browserStorage } from '../../application/shared/storage';
 import { askEvery, changesBoardList } from '../../application/table/noticeRules';
 import type { BoardToken } from '../../domain/board/BoardToken';
+import type { BarColors } from '../../domain/campaign/barColors';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import { useServices } from '../services/ServicesProvider';
 import { type BoardOverlay, BoardStage, REFRESH_MS } from './BoardStage';
@@ -34,6 +35,8 @@ type Props = {
   userId: string;
   /** What distances are shown in; the table has its own from its settings. */
   unit: DistanceUnit;
+  /** The colours of the three bars of a token at this table, from its settings. */
+  barColors: BarColors;
   /** What goes over the board that is shown, such as the die; see `BoardStage`. */
   overlay?: BoardOverlay | undefined;
   /** Told when there is a board on screen and when there is none. */
@@ -59,6 +62,7 @@ export function TableBoard({
   role,
   userId,
   unit,
+  barColors,
   overlay,
   onShown,
   tableSeats,
@@ -189,6 +193,7 @@ export function TableBoard({
       userId={userId}
       role={role}
       unit={unit}
+      barColors={barColors}
       overlay={overlay}
       onShown={onShown}
       tableSeats={tableSeats}

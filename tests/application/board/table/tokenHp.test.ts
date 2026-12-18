@@ -228,7 +228,8 @@ describe('hpFormOf', () => {
 
   test('asks the damage with nothing in it, and no maximum', () => {
     expect(hpFormOf(orc(), { hp: 'damage' }, null)).toStrictEqual({
-      kind: 'damage',
+      key: 'hp-damage',
+      title: 'Puntos de golpe de Orco',
       ask: 'Daño recibido',
       withMax: false,
       amount: '',
@@ -247,7 +248,8 @@ describe('hpFormOf', () => {
 
   test('sets from what the token has, with the maximum for a token that is no character', () => {
     expect(hpFormOf(orc(), { hp: 'set' }, 'mal')).toStrictEqual({
-      kind: 'set',
+      key: 'hp-set',
+      title: 'Puntos de golpe de Orco',
       ask: 'PG actuales',
       withMax: true,
       amount: '10',

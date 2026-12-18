@@ -33,6 +33,7 @@ test('the defaults are a normal game run by the AI, in metres, with brief replie
     romance: false,
     distanceUnit: 'm',
     replyLength: 'breve',
+    barColors: ['#c93c3c', '#3f9d57', '#3b78d4'],
   });
 });
 

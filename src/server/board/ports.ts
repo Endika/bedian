@@ -4,6 +4,7 @@ import type { FogMemory } from '../../domain/board/fog/FogMemory';
 import type { GridMap } from '../../domain/board/GridMap';
 import type { HitPoints } from '../../domain/board/hitPoints';
 import type { TokenTraits } from '../../domain/board/TokenTraits';
+import type { TokenBars } from '../../domain/board/tokenBars';
 import type { BoardRole } from './playerView';
 
 /**
@@ -158,6 +159,8 @@ export type BoardStore = {
     version: number,
     sight: Sight,
   ): Promise<WriteResult>;
+  /** Replaces the bars of a token in one step, only if the board is still at `version`. */
+  setBars(boardId: string, tokenId: string, bars: TokenBars, version: number): Promise<WriteResult>;
 };
 
 /** The campaign of the board plays on it from now on; `not_found` is a board that is not there. */

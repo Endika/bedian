@@ -58,6 +58,7 @@ const campaignRow = (
   romance: false,
   distance_unit: 'm',
   reply_length: 'breve',
+  bar_colors: ['#c93c3c', '#3f9d57', '#3b78d4'],
   ...over,
 });
 
@@ -224,7 +225,7 @@ describe('the scene of a board', () => {
         steps: [
           [
             'select',
-            'id, name, map_snapshot, schema_version, source_map_id, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit, reply_length)',
+            'id, name, map_snapshot, schema_version, source_map_id, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit, reply_length, bar_colors)',
           ],
           ['eq', 'id', BOARD],
           ['eq', 'campaign_id', CAMPAIGN],
@@ -734,6 +735,8 @@ describe('the table settings of the campaign', () => {
     ['no unit', { distance_unit: undefined }],
     ['a reply length that is not one', { reply_length: 'largo' }],
     ['no reply length', { reply_length: undefined }],
+    ['colours that are not three', { bar_colors: ['#111111'] }],
+    ['no colours', { bar_colors: undefined }],
   ])('are refused with %s', async (_name, over) => {
     await expect(withCampaign(over as Parameters<typeof campaignRow>[0]).load()).rejects.toThrow(
       'scene lookup failed',

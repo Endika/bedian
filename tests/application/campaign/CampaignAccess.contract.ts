@@ -33,6 +33,7 @@ const CHOSEN: TableSettings = {
   romance: true,
   distanceUnit: 'ft',
   replyLength: 'detallado',
+  barColors: ['#111111', '#222222', '#333333'],
 };
 const fail = (error: string) => ({ ok: false, error });
 

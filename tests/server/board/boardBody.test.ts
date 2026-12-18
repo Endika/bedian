@@ -6,6 +6,7 @@ import {
   MAX_PATH_STEPS,
   type NewToken,
   parseActivateBody,
+  parseBarsBody,
   parseCopyBody,
   parseCreateBody,
   parseDisguiseBody,
@@ -688,6 +689,41 @@ describe('parseDisguiseBody', () => {
     ['null', null],
   ])('refuses %s', (_name, body) => {
     expect(parseDisguiseBody(body)).toBeNull();
+  });
+});
+
+describe('parseBarsBody', () => {
+  const bar = { name: 'Magia', current: 1, max: 3, extra: 0, shown: true };
+  const bars = (overrides: Record<string, unknown> = {}) => ({
+    boardId: BOARD,
+    tokenId: TOKEN,
+    version: 3,
+    bars: [bar, null, null],
+    ...overrides,
+  });
+
+  test('reads the token, the version and the three places, with the ids in lower case', () => {
+    expect(parseBarsBody(bars({ junk: 1 }))).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      tokenId: TOKEN.toLowerCase(),
+      version: 3,
+      bars: [bar, null, null],
+    });
+  });
+
+  test.each([
+    ['no token', { tokenId: undefined }],
+    ['no bars', { bars: undefined }],
+    ['bars that are no list', { bars: {} }],
+    ['two places', { bars: [bar, null] }],
+    ['a bar with a key more', { bars: [{ ...bar, color: 'red' }, null, null] }],
+    ['a bar with spaces around its name', { bars: [{ ...bar, name: ' Magia' }, null, null] }],
+  ])('refuses %s', (_name, overrides) => {
+    expect(parseBarsBody(bars(overrides))).toBeNull();
+  });
+
+  test('refuses what is no object', () => {
+    expect(parseBarsBody(null)).toBeNull();
   });
 });
 

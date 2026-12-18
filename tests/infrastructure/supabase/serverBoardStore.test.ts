@@ -737,6 +737,45 @@ describe('patchToken', () => {
   });
 });
 
+describe('setBars', () => {
+  const bars = [null, { name: 'Magia', current: 2, max: 3, extra: 1, shown: true }, null];
+  const set = async (rpc: { data: unknown; error: Error }) => {
+    const { api, calls } = fakeApi({ rpc });
+    const result = await createServerBoardStore(api).setBars(BOARD, 't1', bars, 4);
+    return { result, calls };
+  };
+
+  test('writes the bars of the token through the database function, with the version it was judged against', async () => {
+    const { result, calls } = await set({ data: 5, error: null });
+    expect(result).toStrictEqual({ ok: true, version: 5 });
+    expect(calls).toStrictEqual([
+      [
+        'rpc',
+        'board_apply_bars',
+        { p_board_id: BOARD, p_version: 4, p_token_id: 't1', p_bars: bars },
+      ],
+    ]);
+  });
+
+  test.each([
+    ['40001', 'stale'],
+    ['P0002', 'not_found'],
+    ['XX000', 'unavailable'],
+  ] as const)('the error %s is %s', async (code, error) => {
+    expect((await set({ data: null, error: { code } })).result).toStrictEqual({
+      ok: false,
+      error,
+    });
+  });
+
+  test('an answer that is no version is unavailable', async () => {
+    expect((await set({ data: null, error: null })).result).toStrictEqual({
+      ok: false,
+      error: 'unavailable',
+    });
+  });
+});
+
 describe('saveFog', () => {
   test('writes the memory as the one the party keeps, with the version it was judged against', async () => {
     const { api, calls } = fakeApi({ rpc: { data: 9, error: null } });
