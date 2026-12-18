@@ -20,6 +20,7 @@ import {
   fogDoneMessage,
   movedMessage,
   NO_ROUTE_MESSAGE,
+  placedFreelyMessage,
   placedMessage,
   REVEAL_UNSUPPORTED_MESSAGE,
   revealMessage,
@@ -54,11 +55,12 @@ export async function sendMove(
   path: readonly Cell[],
   mover: string | null,
   unit: DistanceUnit,
+  free = false,
 ): Promise<Outcome> {
-  const reply = await gateway.move({ boardId, tokenId, path, version });
+  const reply = await gateway.move({ boardId, tokenId, path, version, ...(free ? { free } : {}) });
   return reply.ok
     ? {
-        message: movedMessage(reply.value.cost, mover, unit),
+        message: free ? placedFreelyMessage(mover) : movedMessage(reply.value.cost, mover, unit),
         reload: true,
         version: reply.value.version,
       }

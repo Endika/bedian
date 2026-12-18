@@ -160,10 +160,16 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
   }
 
   return {
-    move: ({ boardId, tokenId, path, version }) =>
+    move: ({ boardId, tokenId, path, version, free }) =>
       call(
         'board/move',
-        { boardId, tokenId, path: path.map(({ x, y }) => ({ x, y })), version },
+        {
+          boardId,
+          tokenId,
+          path: path.map(({ x, y }) => ({ x, y })),
+          version,
+          ...(free ? { free: true } : {}),
+        },
         moveAnswerFromJson,
       ),
     door: ({ boardId, edge, action }) =>

@@ -72,6 +72,14 @@ describe('move', () => {
     expect(reply).toStrictEqual({ ok: true, value: { version: 6, cost: 5, tokens: [] } });
   });
 
+  test('sends free only when it is true', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, cost: 0, tokens: [] } });
+    await gateway.move({ ...MOVE, free: true });
+    await gateway.move({ ...MOVE, free: false });
+    expect(calls.map(({ body }) => 'free' in body)).toStrictEqual([true, false]);
+    expect(calls[0]?.body).toMatchObject({ free: true });
+  });
+
   test('returns the tokens read from the answer', async () => {
     const { gateway } = fakeApi({ data: { version: 6, cost: 5, tokens: [boardToken()] } });
     const reply = await gateway.move(MOVE);

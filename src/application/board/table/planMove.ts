@@ -12,7 +12,7 @@ export type MovePlan =
   | { kind: 'stay' }
   | { kind: 'blocked' }
   | { kind: 'far'; path: Cell[]; cost: number }
-  | { kind: 'go'; path: Cell[]; cost: number };
+  | { kind: 'go'; path: Cell[]; cost: number; free?: true };
 
 /**
  * The cheapest route for a token of the view to the goal, worked out with the same map, tokens and
@@ -35,6 +35,12 @@ export function planMove(
   if (!route) return { kind: 'blocked' };
   if (route.path.length === 0) return { kind: 'stay' };
   return { kind: route.cost <= token.speedFeet ? 'go' : 'far', ...route };
+}
+
+/** What dropping a token on a cell would do when the game master moves it freely: it goes there, whatever lies between. */
+export function planFreeMove(token: BoardToken, goal: Cell): MovePlan {
+  if (goal.x === token.x && goal.y === token.y) return { kind: 'stay' };
+  return { kind: 'go', path: [goal], cost: 0, free: true };
 }
 
 /**
