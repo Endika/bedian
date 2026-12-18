@@ -2,6 +2,7 @@ import type { ContextBudget, ContextInput } from '../../../src/application/ai/bu
 import type { RollMessage } from '../../../src/application/dice/RollMessage';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { NO_BARS } from '../../../src/domain/board/tokenBars';
+import { NO_CONDITIONS, NO_DEATH_SAVES } from '../../../src/domain/board/tokenConditions';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { makeCharacter, srdProfile } from '../../domain/character/characterFixtures';
@@ -41,6 +42,9 @@ export const token = (overrides: Partial<BoardToken>): BoardToken => ({
   hpState: null,
   bars: NO_BARS,
   borderColor: null,
+  conditions: NO_CONDITIONS,
+  exhaustion: 0,
+  deathSaves: NO_DEATH_SAVES,
   portraitAssetId: null,
   copyOf: null,
   cover: null,

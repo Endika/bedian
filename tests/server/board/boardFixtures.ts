@@ -1,6 +1,7 @@
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import { NO_BARS } from '../../../src/domain/board/tokenBars';
+import { NO_CONDITIONS, NO_DEATH_SAVES } from '../../../src/domain/board/tokenConditions';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import type { LoadedBoard } from '../../../src/server/board/ports';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
@@ -37,6 +38,9 @@ export const boardToken = (overrides: Partial<BoardToken> = {}): BoardToken => (
   hpState: null,
   bars: NO_BARS,
   borderColor: null,
+  conditions: NO_CONDITIONS,
+  exhaustion: 0,
+  deathSaves: NO_DEATH_SAVES,
   portraitAssetId: null,
   copyOf: null,
   cover: null,

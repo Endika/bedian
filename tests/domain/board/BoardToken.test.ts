@@ -72,6 +72,37 @@ describe('shownToPlayers', () => {
     });
   });
 
+  describe('conditions and death saves', () => {
+    const saves = { successes: 1, failures: 2, stable: false };
+    const worn = { conditions: ['prone', 'poisoned'], exhaustion: 2, deathSaves: saves };
+
+    test('the conditions and the exhaustion are told as they are, of any side', () => {
+      for (const side of ['party', 'foe', 'neutral', 'ambient'] as const) {
+        expect(shownToPlayers(boardToken({ side, ...worn }), null)).toMatchObject({
+          conditions: ['prone', 'poisoned'],
+          exhaustion: 2,
+        });
+      }
+    });
+
+    test('the death saves are told for the party', () => {
+      expect(shownToPlayers(boardToken({ side: 'party', ...worn }), null).deathSaves).toStrictEqual(
+        saves,
+      );
+    });
+
+    test.each(['foe', 'neutral', 'ambient'] as const)(
+      'the death saves are not told of a %s',
+      (side) => {
+        expect(shownToPlayers(boardToken({ side, ...worn }), null).deathSaves).toStrictEqual({
+          successes: 0,
+          failures: 0,
+          stable: false,
+        });
+      },
+    );
+  });
+
   describe('portrait', () => {
     test('is told as it is', () => {
       expect(shownToPlayers(boardToken({ portraitAssetId: 'asset-1' }), null).portraitAssetId).toBe(

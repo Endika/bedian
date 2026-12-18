@@ -3,6 +3,14 @@ import { COVER_SIDES } from '../../domain/board/BoardToken';
 import { SIZE_CATEGORIES, TOKEN_SIDES } from '../../domain/board/GridMap';
 import { HP_STATES } from '../../domain/board/hitPoints';
 import { isTokenBars, NO_BARS, type TokenBars } from '../../domain/board/tokenBars';
+import {
+  type DeathSaves,
+  isConditionList,
+  isDeathSaves,
+  isExhaustion,
+  NO_CONDITIONS,
+  NO_DEATH_SAVES,
+} from '../../domain/board/tokenConditions';
 import { isHexColor } from '../../domain/shared/hexColor';
 import {
   boolean,
@@ -48,6 +56,24 @@ const hexColor: Parser<string> = (value) => {
   return value;
 };
 
+/** The conditions of a token: ids of the rule profile, at most as many as the database allows. */
+const conditions: Parser<readonly string[]> = (value) => {
+  if (!isConditionList(value)) throw new Mismatch();
+  return value;
+};
+
+/** The levels of exhaustion of a token. */
+const exhaustion: Parser<number> = (value) => {
+  if (!isExhaustion(value)) throw new Mismatch();
+  return value;
+};
+
+/** The death saves of a token. */
+const deathSaves: Parser<DeathSaves> = (value) => {
+  if (!isDeathSaves(value)) throw new Mismatch();
+  return value;
+};
+
 /** Only ever read through `nullable`, or by something that reads it strictly after. */
 const plainObject: Parser<Record<string, unknown>> = (value) => {
   if (typeof value !== 'object' || Array.isArray(value)) throw new Mismatch();
@@ -76,12 +102,15 @@ const tokenShape = shape({
   hpState: nullable(literal(...HP_STATES)),
   bars,
   borderColor: nullable(hexColor),
+  conditions,
+  exhaustion,
+  deathSaves,
   portraitAssetId: nullable(string),
   copyOf: nullable(string),
   cover: nullable(shape({ label: string, side: literal(...COVER_SIDES) })),
 });
 
-/** A function that does not know the creature, the hit points, the bars, the border or the portrait of a token yet leaves them out: they read as none. */
+/** A function that does not know the creature, the hit points, the bars, the border, the portrait, the conditions or the death saves of a token yet leaves them out: they read as none. */
 const token: Parser<BoardToken> = (value) =>
   tokenShape(
     isObject(value)
@@ -93,6 +122,9 @@ const token: Parser<BoardToken> = (value) =>
           bars: NO_BARS,
           borderColor: null,
           portraitAssetId: null,
+          conditions: NO_CONDITIONS,
+          exhaustion: 0,
+          deathSaves: NO_DEATH_SAVES,
           ...value,
         }
       : value,

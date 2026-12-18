@@ -602,3 +602,49 @@ describe('a token with a border colour and a portrait', () => {
     ).toBeNull();
   });
 });
+
+describe('a token with conditions and death saves', () => {
+  const worn = {
+    conditions: ['prone', 'poisoned'],
+    exhaustion: 2,
+    deathSaves: { successes: 1, failures: 2, stable: true },
+  };
+
+  test('is read with them', () => {
+    const hurt = boardToken(worn);
+    expect(tokensAnswerFromJson({ version: 3, tokens: [hurt] })?.tokens).toStrictEqual([hurt]);
+  });
+
+  test('is read from a function that does not know them yet, as none', () => {
+    const { conditions: _c, exhaustion: _e, deathSaves: _d, ...old } = boardToken();
+    expect(tokensAnswerFromJson({ version: 3, tokens: [old] })?.tokens).toStrictEqual([
+      boardToken(),
+    ]);
+  });
+
+  test.each([
+    ['conditions that are not a list', 'prone'],
+    ['a condition that is no id', ['Prone']],
+    ['sixteen conditions', Array.from({ length: 16 }, (_, i) => `c${i}`)],
+  ])('is refused with %s', (_, conditions) => {
+    expect(
+      tokensAnswerFromJson({ version: 3, tokens: [{ ...boardToken(), conditions }] }),
+    ).toBeNull();
+  });
+
+  test.each([-1, 7, 1.5, '2', null])('is refused with an exhaustion of %j', (exhaustion) => {
+    expect(
+      tokensAnswerFromJson({ version: 3, tokens: [{ ...boardToken(), exhaustion }] }),
+    ).toBeNull();
+  });
+
+  test.each([
+    ['of four successes', { successes: 4, failures: 0, stable: false }],
+    ['with no stable', { successes: 0, failures: 0 }],
+    ['that are null', null],
+  ])('is refused with death saves %s', (_, deathSaves) => {
+    expect(
+      tokensAnswerFromJson({ version: 3, tokens: [{ ...boardToken(), deathSaves }] }),
+    ).toBeNull();
+  });
+});

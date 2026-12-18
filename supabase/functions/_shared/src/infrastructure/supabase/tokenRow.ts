@@ -2,6 +2,7 @@
 import { type BoardToken, shownFace } from '../../domain/board/BoardToken.ts';
 import type { SizeCategory, TokenSide } from '../../domain/board/GridMap.ts';
 import { NO_BARS, type TokenBars } from '../../domain/board/tokenBars.ts';
+import { NO_CONDITIONS } from '../../domain/board/tokenConditions.ts';
 
 export type TokenRow = {
   id: string;
@@ -28,6 +29,12 @@ export type TokenRow = {
   bars?: TokenBars;
   /** Absent in a row of a database that does not have the column yet. */
   border_color?: string | null;
+  /** Absent in a row of a database that does not have the columns yet. */
+  conditions?: string[];
+  exhaustion?: number;
+  death_successes?: number;
+  death_failures?: number;
+  stable?: boolean;
 };
 
 /** What `public.token_secrets` keeps of a token: only the server reads it, never the web. */
@@ -87,6 +94,13 @@ export const toToken = (row: StoredTokenRow): BoardToken => {
     bars: row.bars ?? NO_BARS,
     borderColor: row.border_color ?? null,
     portraitAssetId: row.characters?.portrait_asset_id ?? null,
+    conditions: row.conditions ?? NO_CONDITIONS,
+    exhaustion: row.exhaustion ?? 0,
+    deathSaves: {
+      successes: row.death_successes ?? 0,
+      failures: row.death_failures ?? 0,
+      stable: row.stable ?? false,
+    },
     copyOf: secret?.copy_of ?? null,
     cover: null,
   };
@@ -124,5 +138,10 @@ export const toTokenRow = (token: BoardToken): TokenWrite => ({
   hp_max: token.hpMax,
   bars: token.bars,
   border_color: token.borderColor,
+  conditions: [...token.conditions],
+  exhaustion: token.exhaustion,
+  death_successes: token.deathSaves.successes,
+  death_failures: token.deathSaves.failures,
+  stable: token.deathSaves.stable,
   copy_of: token.copyOf,
 });

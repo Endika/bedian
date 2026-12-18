@@ -10,6 +10,7 @@ import {
   DEFAULT_BOARD_NAME,
 } from '../../domain/board/boardName';
 import { NO_BARS } from '../../domain/board/tokenBars';
+import { NO_CONDITIONS, NO_DEATH_SAVES } from '../../domain/board/tokenConditions';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { parseCreateBody } from './boardBody';
 import { projectMapForPlayers } from './playerView';
@@ -135,6 +136,9 @@ export function createBoardMaker({
       bars: NO_BARS,
       borderColor: null,
       portraitAssetId: null,
+      conditions: NO_CONDITIONS,
+      exhaustion: 0,
+      deathSaves: NO_DEATH_SAVES,
       hidden: token.side === 'party' ? false : token.hidden,
     }));
     const { tokens, sight } = observe(whole, placed, vision);
