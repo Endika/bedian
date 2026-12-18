@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.177.0](https://github.com/Endika/bedian/compare/v0.176.1...v0.177.0) (2026-12-18)
+
+
+### Features
+
+* **board:** serve token portraits and border colours, sheet portrait editor ([87d5a5e](https://github.com/Endika/bedian/commit/87d5a5e1a4e408d3f191cce6ace523269bebff97))
+
 ## [0.176.1](https://github.com/Endika/bedian/compare/v0.176.0...v0.176.1) (2026-12-18)
 
 
