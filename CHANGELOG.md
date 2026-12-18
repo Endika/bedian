@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.176.0](https://github.com/Endika/bedian/compare/v0.175.0...v0.176.0) (2026-12-18)
+
+
+### Features
+
+* **board:** add a border colour and a portrait to tokens, readers that accept them ([2b37c58](https://github.com/Endika/bedian/commit/2b37c58e73d91300894c61551d75575187100e89))
+
 ## [0.175.0](https://github.com/Endika/bedian/compare/v0.174.1...v0.175.0) (2026-12-18)
 
 
