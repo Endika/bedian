@@ -276,6 +276,7 @@ const EFFECT_FIELDS: ReadonlyMap<
   ['unarmored-ac', { abilities: isStringArray, allowsShield: isBoolean }],
   ['initiative', { add: oneOf('proficiency', 'half-proficiency') }],
   ['half-proficiency-unskilled', {}],
+  ['extra-attack', { attacks: isNumber }],
   [
     'extra-cantrips',
     { count: isNumber, listClassId: (value: unknown) => value === null || isString(value) },

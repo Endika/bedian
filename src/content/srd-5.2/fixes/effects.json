@@ -151,5 +151,47 @@
       "count": 2,
       "listClassId": "druid"
     }
+  ],
+  "barbarian-extra-attack": [
+    {
+      "kind": "extra-attack",
+      "attacks": 2
+    }
+  ],
+  "fighter-extra-attack": [
+    {
+      "kind": "extra-attack",
+      "attacks": 2
+    }
+  ],
+  "fighter-two-extra-attacks": [
+    {
+      "kind": "extra-attack",
+      "attacks": 3
+    }
+  ],
+  "fighter-three-extra-attacks": [
+    {
+      "kind": "extra-attack",
+      "attacks": 4
+    }
+  ],
+  "monk-extra-attack": [
+    {
+      "kind": "extra-attack",
+      "attacks": 2
+    }
+  ],
+  "paladin-extra-attack": [
+    {
+      "kind": "extra-attack",
+      "attacks": 2
+    }
+  ],
+  "ranger-extra-attack": [
+    {
+      "kind": "extra-attack",
+      "attacks": 2
+    }
   ]
 }

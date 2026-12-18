@@ -1001,6 +1001,8 @@ export type Effect = EffectCondition &
       }
     | { readonly kind: 'initiative'; readonly add: 'proficiency' | 'half-proficiency' }
     | { readonly kind: 'half-proficiency-unskilled' }
+    /** The attacks of the Attack action; a character with several of these has the most. */
+    | { readonly kind: 'extra-attack'; readonly attacks: number }
     | {
         /** Cantrips known on top of those of the class table. */
         readonly kind: 'extra-cantrips';

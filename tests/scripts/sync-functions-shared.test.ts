@@ -242,6 +242,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/mechanics/srd/srdVision.ts',
       'src/domain/mechanics/srd/subclassSpells.ts',
       'src/domain/mechanics/srd/tokenTraits.ts',
+      'src/domain/mechanics/srd/weaponAttacks.ts',
       'src/domain/mechanics/srd/weaponMasteries.ts',
       'src/domain/rules/ProfileError.ts',
       'src/domain/rules/RuleProfile.ts',

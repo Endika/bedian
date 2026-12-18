@@ -232,5 +232,68 @@
       }
     ],
     "id": "druidic-warrior"
+  },
+  {
+    "effects": [
+      {
+        "attacks": 2,
+        "kind": "extra-attack"
+      }
+    ],
+    "id": "barbarian-extra-attack"
+  },
+  {
+    "effects": [
+      {
+        "attacks": 2,
+        "kind": "extra-attack"
+      }
+    ],
+    "id": "fighter-extra-attack"
+  },
+  {
+    "effects": [
+      {
+        "attacks": 3,
+        "kind": "extra-attack"
+      }
+    ],
+    "id": "fighter-two-extra-attacks"
+  },
+  {
+    "effects": [
+      {
+        "attacks": 4,
+        "kind": "extra-attack"
+      }
+    ],
+    "id": "fighter-three-extra-attacks"
+  },
+  {
+    "effects": [
+      {
+        "attacks": 2,
+        "kind": "extra-attack"
+      }
+    ],
+    "id": "monk-extra-attack"
+  },
+  {
+    "effects": [
+      {
+        "attacks": 2,
+        "kind": "extra-attack"
+      }
+    ],
+    "id": "paladin-extra-attack"
+  },
+  {
+    "effects": [
+      {
+        "attacks": 2,
+        "kind": "extra-attack"
+      }
+    ],
+    "id": "ranger-extra-attack"
   }
 ]

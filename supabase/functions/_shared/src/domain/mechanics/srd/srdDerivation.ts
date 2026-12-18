@@ -12,6 +12,7 @@ import { resolveCharacter } from './resolveCharacter.ts';
 import { initiative, passivePerception, savingThrows, skills } from './skills.ts';
 import { speed } from './speed.ts';
 import { attackBonus, classSpellcasting, pactMagic, saveDc, spellSlots } from './spellcasting.ts';
+import { attacksPerAction, weaponAttacks } from './weaponAttacks.ts';
 
 /** The derivation of the SRD 5.2 rules, which reads the effects the profile gives to each source. */
 export const srdDerivation: DerivationPolicy = {
@@ -42,6 +43,8 @@ export const srdDerivation: DerivationPolicy = {
       maxHitPoints: maxHitPoints(resolved, modifiers, effects),
       initiative: initiative(modifiers, proficiencyBonus, effects),
       speed: speed(resolved, scores.get('str') as number, effects),
+      weaponAttacks: weaponAttacks(resolved, modifiers, proficiencyBonus),
+      attacksPerAction: attacksPerAction(effects),
       spellcasting: classSpellcasting(resolved, modifiers, proficiencyBonus),
       spellSlots: spellSlots(resolved),
       pactMagic: pactMagic(resolved),
