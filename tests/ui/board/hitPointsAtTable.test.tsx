@@ -1,4 +1,12 @@
-import { cleanup, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/preact';
+import {
+  act,
+  cleanup,
+  createEvent,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
 import { openMap } from '../../domain/board/moveFixtures';
@@ -185,6 +193,21 @@ describe('the hit points in the menu', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     expect(screen.queryByLabelText('Puntos recuperados')).toBeNull();
     expect(orcOf(world)).toMatchObject({ hpCurrent: 20 });
+  });
+
+  test('a second Aplicar while the first is on its way changes nothing more', async () => {
+    const world = await table('gm', { current: 20, max: 20 });
+    await openMenu();
+    pick('Daño');
+    typeInto('Daño recibido', '5');
+    const apply = screen.getByRole('button', { name: 'Aplicar' });
+    const patch = vi.spyOn(world.gateway, 'patch');
+    await act(async () => {
+      fireEvent.click(apply);
+      fireEvent.click(apply);
+    });
+    await waitFor(() => expect(orcOf(world)).toMatchObject({ hpCurrent: 15 }));
+    expect(patch).toHaveBeenCalledTimes(1);
   });
 
   test('Cancelar goes back to the entries', async () => {
