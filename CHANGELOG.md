@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.169.0](https://github.com/Endika/bedian/compare/v0.168.0...v0.169.0) (2026-12-18)
+
+
+### Features
+
+* **gamelog:** show combat lines in the chat as each viewer may see them ([87c2823](https://github.com/Endika/bedian/commit/87c28234bf1e3062e5618558b841f93ebb76b98b))
+
 ## [0.168.0](https://github.com/Endika/bedian/compare/v0.167.0...v0.168.0) (2026-12-18)
 
 
