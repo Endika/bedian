@@ -1,11 +1,13 @@
 import type { RuleProfile } from '../rules/RuleProfile';
 import type { AdvancementPolicy } from './AdvancementPolicy';
+import type { CombatPolicy } from './CombatPolicy';
 import type { DerivationPolicy } from './DerivationPolicy';
 import { MechanicsError } from './MechanicsError';
 import type { MovementPolicy } from './MovementPolicy';
 import { SRD_MECHANICS_ID } from './mechanicsIds';
 import type { SheetLayout } from './SheetLayout';
 import { srdAdvancement } from './srd/srdAdvancement';
+import { srdCombat } from './srd/srdCombat';
 import { srdDerivation } from './srd/srdDerivation';
 import { srdMovement } from './srd/srdMovement';
 import { srdSheetLayout } from './srd/srdSheetLayout';
@@ -19,6 +21,7 @@ export interface MechanicsPolicies {
   readonly sheet: SheetLayout;
   readonly movement: MovementPolicy;
   readonly vision: VisionPolicy;
+  readonly combat: CombatPolicy;
 }
 
 export class MechanicsRegistry {
@@ -43,6 +46,7 @@ export const srdMechanics: MechanicsPolicies = {
   sheet: srdSheetLayout,
   movement: srdMovement,
   vision: srdVision,
+  combat: srdCombat,
 };
 
 export const standardMechanics = new MechanicsRegistry(new Map([[SRD_MECHANICS_ID, srdMechanics]]));
