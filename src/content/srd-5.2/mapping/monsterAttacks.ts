@@ -12,8 +12,18 @@ const SAVE_HEAD = /^Tirada de salvación de (\p{L}+): CD (\d+)/u;
 const FAILURE = /(?:Primer fallo|Fallo): /u;
 const HALF_ON_SUCCESS = /Éxito: (?:solo )?la mitad del daño/u;
 const DISTANCE = /^(\d+(?:,\d+)?)(?:\/(\d+(?:,\d+)?))? m$/u;
-const MULTIATTACK = /\b(?:realiza|hace|lleva a cabo) (dos|tres|cuatro) ataques/u;
-const ATTACK_COUNTS: Readonly<Record<string, number>> = { dos: 2, tres: 3, cuatro: 4 };
+const NUMBERS: Readonly<Record<string, number>> = {
+  un: 1,
+  uno: 1,
+  dos: 2,
+  tres: 3,
+  cuatro: 4,
+  cinco: 5,
+  seis: 6,
+};
+/** "un ataque", "tres ataques", "y uno con", "dos veces": a number that counts attacks. */
+const ATTACKS_NAMED = /\b(un|uno|dos|tres|cuatro|cinco|seis)(?= ataques?\b| con | veces\b)/gu;
+const ALTERNATIVE = / o (?:realiza|hace|emplea|utiliza) /u;
 
 const ALSO = ' más ';
 
@@ -130,8 +140,20 @@ export function saveFrom(description: string, glossary: Glossary): MonsterSave |
   };
 }
 
-/** The attacks of the Multiattack action that its text counts: "realiza dos ataques"; 1 if it counts none. */
+/**
+ * The attacks of the Multiattack action that its first sentence names: "un ataque de mordisco y
+ * dos con sus garras" is 3. Of two ways to attack ("… o realiza dos ataques …") the larger counts.
+ * It is 1 when there is no Multiattack or the sentence names no number.
+ */
 export function attacksPerActionFrom(description: string | undefined): number {
-  const count = description === undefined ? null : MULTIATTACK.exec(description);
-  return count === null ? 1 : (ATTACK_COUNTS[count[1] as string] as number);
+  const sentence = (description ?? '').split('. ')[0] as string;
+  const counts = sentence
+    .split(ALTERNATIVE)
+    .map((way) =>
+      Array.from(
+        way.matchAll(ATTACKS_NAMED),
+        ([, word]) => NUMBERS[word as string] as number,
+      ).reduce((total, count) => total + count, 0),
+    );
+  return Math.max(1, ...counts);
 }

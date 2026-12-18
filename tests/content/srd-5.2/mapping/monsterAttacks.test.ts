@@ -295,6 +295,8 @@ describe('saveFrom', () => {
   });
 });
 
+const count2 = attacksPerActionFrom;
+
 describe('attacksPerActionFrom', () => {
   it('reads the count that the text states', () => {
     expect(attacksPerActionFrom('El oso lechuza realiza dos ataques de desgarro.')).toBe(2);
@@ -308,13 +310,62 @@ describe('attacksPerActionFrom', () => {
     ).toBe(2);
   });
 
-  it('is 1 when the monster has no Multiattack or the text does not count the attacks', () => {
-    expect(attacksPerActionFrom(undefined)).toBe(1);
-    expect(attacksPerActionFrom('El oso realiza un ataque de mordisco y uno con sus garras.')).toBe(
-      1,
-    );
+  it('adds the attacks of each part of the sentence', () => {
+    const count = (text: string) => attacksPerActionFrom(text);
+    expect(count('El oso realiza un ataque de mordisco y uno con sus garras.')).toBe(2);
+    expect(count('El balor realiza un ataque con su látigo y un ataque con su hoja.')).toBe(2);
+    expect(count('El escorpión realiza dos ataques con sus pinzas y uno con su aguijón.')).toBe(3);
+    expect(count('El otyugh realiza un ataque de mordisco y dos con sus tentáculos.')).toBe(3);
+    expect(count('El xorn realiza un ataque de mordisco y tres con sus garras.')).toBe(4);
     expect(
-      attacksPerActionFrom('El enjambre realiza dos ataques.'.replace('realiza dos', 'hizo dos')),
-    ).toBe(1);
+      count('El diablo realiza un ataque de mordisco, dos con su garra y uno con su maza.'),
+    ).toBe(4);
+    expect(
+      count('La tarasca realiza un ataque de mordisco y otros tres ataques con sus garras.'),
+    ).toBe(4);
+    expect(count('La marilith realiza seis ataques con sus cuchillas y emplea su acción.')).toBe(6);
+    expect(
+      count('El monstruo realiza un ataque de mordisco y utiliza sus antenas dos veces.'),
+    ).toBe(3);
+    expect(
+      count(
+        'El roper realiza dos ataques con tentáculos, usa atraer y hace dos ataques de mordisco.',
+      ),
+    ).toBe(4);
+    expect(count('El cíclope realiza cinco ataques con su maza.')).toBe(5);
+  });
+
+  it('counts only the first sentence', () => {
+    expect(
+      count2('La quimera realiza dos ataques. Puede sustituir un ataque por uno con su aliento.'),
+    ).toBe(2);
+  });
+
+  it('does not count a use that is no attack', () => {
+    expect(
+      count2('La quimera embiste una vez y realiza un ataque de mordisco y uno con sus garras.'),
+    ).toBe(2);
+    expect(count2('El manto realiza la acción de adherirse y una acción de engullir.')).toBe(1);
+  });
+
+  it('takes the larger of two ways to attack', () => {
+    expect(
+      count2(
+        'La medusa realiza dos ataques con sus garras y uno con su pelo, o realiza tres con su rayo.',
+      ),
+    ).toBe(3);
+    expect(
+      count2('El planetar realiza tres ataques con su espada o emplea su estallido dos veces.'),
+    ).toBe(3);
+    expect(count2('El ángel realiza dos ataques o utiliza su estallido tres veces.')).toBe(3);
+    expect(
+      count2('El gigante realiza un ataque con su maza o hace dos ataques con su lanza.'),
+    ).toBe(2);
+  });
+
+  it('is 1 when the monster has no Multiattack or the sentence names no number', () => {
+    expect(attacksPerActionFrom(undefined)).toBe(1);
+    expect(attacksPerActionFrom('La hidra realiza un ataque de mordisco por cada cabeza.')).toBe(1);
+    expect(attacksPerActionFrom('El enjambre hizo ataques.')).toBe(1);
   });
 });
