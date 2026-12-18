@@ -68,7 +68,9 @@ describe('the cutter of the page', () => {
   test('draws on a square canvas and writes its PNG', async () => {
     const written = new Blob(['p'], { type: 'image/png' });
     const context = { drawImage: (...args: unknown[]) => calls.push(args) };
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
+    const kinds = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue(context as never);
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
       this: HTMLCanvasElement,
       done,
@@ -82,6 +84,7 @@ describe('the cutter of the page', () => {
       [image, 10, 20, 100, 100, 0, 0, 256, 256],
       [256, 256, 'image/png'],
     ]);
+    expect(kinds.mock.calls).toStrictEqual([['2d']]);
   });
 
   test('is nothing when the canvas has no context', async () => {
