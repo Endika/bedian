@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.161.0](https://github.com/Endika/bedian/compare/v0.160.0...v0.161.0) (2026-12-18)
+
+
+### Features
+
+* **ai:** a hostile creature that knows of the party acts on its own ([dcc743a](https://github.com/Endika/bedian/commit/dcc743a37aaaf8f0b2b3d7f6ccb4981a39ba4f89))
+* **ai:** the game master moves tokens beside others and takes the party to a place ([0a58c87](https://github.com/Endika/bedian/commit/0a58c8775908a74fb671b0044411fcec387454fc))
+* **table:** the game master's table follows the group to another board ([6842762](https://github.com/Endika/bedian/commit/6842762085715dd531f63e02139294e6f8c3c66c))
+
 ## [0.160.0](https://github.com/Endika/bedian/compare/v0.159.1...v0.160.0) (2026-12-18)
 
 
