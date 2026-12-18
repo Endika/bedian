@@ -5,9 +5,10 @@ import type { Seat } from '../../campaign/CampaignSeats';
 import type { PatchTokenRequest } from '../BoardGateway';
 import { SIDE_LABELS } from '../editor/entities';
 import { PIECE_KINDS } from './pieces';
+import { clearHpCommand, type HpKind, hitPointsOf, keepsMaximum } from './tokenHp';
 
 /** What the game master changes of a token with one entry of its menu. */
-export type TokenPatch = Pick<PatchTokenRequest, 'hidden' | 'side' | 'label' | 'ownerId'>;
+export type TokenPatch = Pick<PatchTokenRequest, 'hidden' | 'side' | 'label' | 'ownerId' | 'hp'>;
 
 /**
  * `leave` asks, before a token of the party leaves it for `leave`; `cover` asks the name that the
@@ -21,7 +22,8 @@ export type MenuStep =
   | 'copies'
   | 'cover'
   | { leave: TokenSide }
-  | { cover: CoverSide };
+  | { cover: CoverSide }
+  | { hp: HpKind };
 
 type CoverSide = (typeof COVER_SIDES)[number];
 
@@ -29,6 +31,7 @@ export type PatchCommand = { kind: 'patch'; patch: TokenPatch; done: string };
 
 export type MenuCommand =
   | { kind: 'step'; step: MenuStep }
+  | { kind: 'sheet' }
   | PatchCommand
   | { kind: 'copy'; count: number; done: string }
   | { kind: 'removeCopies'; done: string }
@@ -36,7 +39,33 @@ export type MenuCommand =
   | { kind: 'reveal'; done: string }
   | { kind: 'remove'; done: string };
 
+/** What an entry asks of the server: every command but the ones that only move the menu or open a sheet. */
+export type ServerCommand = Exclude<MenuCommand, { kind: 'step' | 'sheet' }>;
+
 export type MenuEntry = { id: string; label: string; command: MenuCommand };
+
+/** Opens the sheet of the token at the table: anyone who may see the token has the entry. */
+export const sheetEntry: MenuEntry = {
+  id: 'sheet',
+  label: 'Ver ficha',
+  command: { kind: 'sheet' },
+};
+
+/** The entries that change the hit points of a token: none for scenery, and only a sheet's current for a character. */
+function hpEntries(token: BoardToken): MenuEntry[] {
+  if (token.side === 'ambient') return [];
+  if (hitPointsOf(token) === null) {
+    return keepsMaximum(token) ? [] : [going('hp-set', 'Dar PG', { hp: 'set' })];
+  }
+  return [
+    going('hp-damage', 'Daño', { hp: 'damage' }),
+    going('hp-heal', 'Curación', { hp: 'heal' }),
+    going('hp-set', 'Fijar PG', { hp: 'set' }),
+    ...(keepsMaximum(token)
+      ? []
+      : [{ id: 'hp-clear', label: 'Quitar PG', command: clearHpCommand(token) }]),
+  ];
+}
 
 /** A person of the table who may carry a token of the party. */
 export type Person = { userId: string; label: string };
@@ -69,6 +98,7 @@ export const isLinked = (token: BoardToken, tokens: readonly BoardToken[]): bool
 /** The entries of the menu of a token with copies, or of a copy: it is not changed until the copies are gone. */
 function linkedEntries(token: BoardToken): MenuEntry[] {
   return [
+    sheetEntry,
     ...(token.copyOf === null ? [going('copies', 'Hacer más copias', 'copies')] : []),
     {
       id: 'remove-copies',
@@ -108,6 +138,8 @@ const canBeDisguised = (token: BoardToken): boolean =>
 /** The entries of a disguised token: its name and side are not changed, but its cover or the truth is. */
 function disguisedEntries(token: BoardToken): MenuEntry[] {
   return [
+    sheetEntry,
+    ...hpEntries(token),
     hiddenEntry(token),
     going('cover', 'Cambiar disfraz', 'cover'),
     {
@@ -166,6 +198,8 @@ export function rootEntries(token: BoardToken, tokens: readonly BoardToken[]): M
   if (token.cover) return disguisedEntries(token);
   const party = token.side === 'party';
   return [
+    sheetEntry,
+    ...hpEntries(token),
     ...(party ? [] : [hiddenEntry(token)]),
     going('side', 'Cambiar bando', 'side'),
     going('rename', 'Renombrar', 'rename'),
@@ -235,15 +269,17 @@ export function ownerEntries(token: BoardToken, people: readonly Person[]): Menu
   ];
 }
 
-/** The entries of a step of the menu; renaming and naming a disguise have none, they ask for a name. */
+/** The entries of a step of the menu; renaming, naming a disguise and the hit points have none, they ask for what to write. A player's menu holds only the sheet. */
 export function entriesOf(
   step: MenuStep,
   token: BoardToken,
   people: readonly Person[],
   tokens: readonly BoardToken[],
+  isGm: boolean,
 ): MenuEntry[] {
+  if (!isGm) return step === 'root' ? [sheetEntry] : [];
   if (typeof step === 'object') {
-    if ('cover' in step) return [];
+    if ('cover' in step || 'hp' in step) return [];
     return [
       { id: 'leave-confirm', label: 'Cambiar', command: sideCommand(token, step.leave) },
       { id: 'leave-cancel', label: 'Cancelar', command: { kind: 'step', step: 'root' } },

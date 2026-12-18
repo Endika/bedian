@@ -119,6 +119,15 @@ export function createFakeCharacterStore(options: FakeCharactersOptions = {}): F
           return stored ? { ok: true, value: stored } : { ok: false, error: 'invalid' };
         },
 
+        async getInParty(id) {
+          calls.push(`getInParty:${userId}:${id}`);
+          if (failure) return failure;
+          const row = isCharacterId(id) ? rows.get(id) : undefined;
+          if (!row) return { ok: true, value: null };
+          const stored = fromRecord(record(id, row));
+          return stored ? { ok: true, value: stored } : { ok: false, error: 'invalid' };
+        },
+
         async create(character, profileId) {
           calls.push(`create:${userId}:${character.id}`);
           if (failure) return failure;

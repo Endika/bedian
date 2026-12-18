@@ -119,7 +119,20 @@ function Progress({
   );
 }
 
-export function SheetView({ profile, stored, repository, reload, reloaded }: Opened) {
+/**
+ * How the sheet is shown: as a page of its own, at the table for its owner (everything but what leaves
+ * the table: renaming, experience, printing, deleting), or to the game master, who may read it and nothing else.
+ */
+export type SheetMode = 'page' | 'table' | 'viewing';
+
+export function SheetView({
+  profile,
+  stored,
+  repository,
+  reload,
+  reloaded,
+  mode = 'page',
+}: Opened & { readonly mode?: SheetMode }) {
   const { route } = useLocation();
   const [saved, setSaved] = useState(stored);
   const [character, setCharacter] = useState(stored.character);
@@ -180,52 +193,62 @@ export function SheetView({ profile, stored, repository, reload, reloaded }: Ope
         <p class="sheet-identity">
           {model.identity.line} · Nivel {model.identity.level}
         </p>
-        <details class="sheet-rename no-print">
-          <summary>Cambiar el nombre</summary>
-          <Field
-            id="character-name"
-            label="Nombre del personaje"
-            type="text"
-            value={character.name}
-            autocomplete="off"
-            error={
-              nameIssue === undefined
-                ? undefined
-                : issueMessage(nameIssue, profile, character.grammaticalGender)
-            }
-            maxLength={MAX_NAME_LENGTH + 20}
-            onInput={(name) => change((found) => renamed(found, name))}
+        {mode === 'page' ? (
+          <details class="sheet-rename no-print">
+            <summary>Cambiar el nombre</summary>
+            <Field
+              id="character-name"
+              label="Nombre del personaje"
+              type="text"
+              value={character.name}
+              autocomplete="off"
+              error={
+                nameIssue === undefined
+                  ? undefined
+                  : issueMessage(nameIssue, profile, character.grammaticalGender)
+              }
+              maxLength={MAX_NAME_LENGTH + 20}
+              onInput={(name) => change((found) => renamed(found, name))}
+            />
+          </details>
+        ) : null}
+        {mode === 'page' ? (
+          <Progress
+            model={model}
+            dirty={dirty}
+            id={character.id}
+            onAdd={(amount) => change((found) => withExperience(found, profile, amount))}
           />
-        </details>
-        <Progress
-          model={model}
-          dirty={dirty}
-          id={character.id}
-          onAdd={(amount) => change((found) => withExperience(found, profile, amount))}
-        />
-        <div class="sheet-actions no-print">
-          <button
-            type="button"
-            class="button"
-            disabled={!dirty || issues.length > 0 || status.kind === 'saving'}
-            onClick={save}
-          >
-            {status.kind === 'saving' ? SAVING : 'Guardar cambios'}
-          </button>
-          <button type="button" class="button button-quiet" onClick={() => window.print()}>
-            Imprimir la ficha
-          </button>
-          <button
-            type="button"
-            class="button button-quiet"
-            onClick={() => setDeleting({ busy: false, error: null })}
-          >
-            Borrar el personaje
-          </button>
-          <a class="button button-quiet" href={withBase('/personajes')}>
-            Tus personajes
-          </a>
-        </div>
+        ) : null}
+        {mode === 'viewing' ? null : (
+          <div class="sheet-actions no-print">
+            <button
+              type="button"
+              class="button"
+              disabled={!dirty || issues.length > 0 || status.kind === 'saving'}
+              onClick={save}
+            >
+              {status.kind === 'saving' ? SAVING : 'Guardar cambios'}
+            </button>
+            {mode === 'page' ? (
+              <>
+                <button type="button" class="button button-quiet" onClick={() => window.print()}>
+                  Imprimir la ficha
+                </button>
+                <button
+                  type="button"
+                  class="button button-quiet"
+                  onClick={() => setDeleting({ busy: false, error: null })}
+                >
+                  Borrar el personaje
+                </button>
+                <a class="button button-quiet" href={withBase('/personajes')}>
+                  Tus personajes
+                </a>
+              </>
+            ) : null}
+          </div>
+        )}
         <div class="sheet-status no-print" role="status">
           {announcement}
           {status.kind === 'saved' ? SAVED : null}
@@ -250,12 +273,12 @@ export function SheetView({ profile, stored, repository, reload, reloaded }: Ope
           </div>
         ) : null}
       </header>
-      <div class="sheet-grid">
+      <fieldset class="sheet-grid" disabled={mode === 'viewing'}>
         {model.blocks.map((id) => {
           const Block = BLOCKS[id];
           return <Block key={id} {...props(change)} />;
         })}
-      </div>
+      </fieldset>
       {deleting === null ? null : (
         <ConfirmDialog
           id="delete-character"

@@ -4,6 +4,7 @@ import type { EdgeChange } from '../../domain/board/edgeChanges';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import type { FogMemory } from '../../domain/board/fog/FogMemory';
 import type { DoorState, GridMap, SizeCategory, TokenSide } from '../../domain/board/GridMap';
+import type { HitPoints } from '../../domain/board/hitPoints';
 import type { MoveReason } from '../../domain/board/MoveError';
 
 export type BoardError =
@@ -136,6 +137,8 @@ export type PatchTokenRequest = RemoveTokenRequest & {
   label?: string;
   /** A player of the campaign to give a token of the party to, or null to take it from whoever has it. */
   ownerId?: string | null;
+  /** The hit points to give the token, or null to take them away; for a character only `current` may differ from its sheet. */
+  hp?: HitPoints | null;
 };
 
 /** Copies of a token to make: the server puts each on the free cell nearest to it. */

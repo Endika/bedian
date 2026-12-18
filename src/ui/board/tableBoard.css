@@ -921,3 +921,45 @@
   padding: 0;
   border: 0;
 }
+
+.piece-hp {
+  --hp-unhurt: light-dark(#2f7a3d, #6cc47c);
+  --hp-hurt: light-dark(#b07a06, #e0b341);
+  --hp-bloodied: light-dark(#b8480e, #f0883e);
+  --hp-down: light-dark(#6b1a1a, #c05a5a);
+}
+
+.piece-hp-track {
+  fill: rgb(20 16 10 / 0.72);
+  stroke: rgb(255 249 228 / 0.7);
+  stroke-width: 1;
+}
+
+.piece-hp-fill {
+  fill: var(--hp-unhurt);
+}
+
+.piece-hp[data-state='hurt'] .piece-hp-fill {
+  fill: var(--hp-hurt);
+}
+
+.piece-hp[data-state='bloodied'] .piece-hp-fill {
+  fill: var(--hp-bloodied);
+}
+
+.piece-hp[data-state='down'] .piece-hp-fill {
+  fill: var(--hp-down);
+}
+
+.piece-hp[data-state='down'][data-numbers='false'] .piece-hp-fill {
+  opacity: 0.55;
+}
+
+.piece-hp-word {
+  fill: #fff;
+  paint-order: stroke;
+  stroke: rgb(20 16 10 / 0.9);
+  stroke-width: 3px;
+  font: 600 11px var(--font-ui);
+  pointer-events: none;
+}

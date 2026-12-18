@@ -15,6 +15,7 @@ import {
 import { buildScene } from '../../application/board/table/boardScene';
 import { centerOn, startView } from '../../application/board/table/centerView';
 import { edgeSegment } from '../../application/board/table/edgeSegment';
+import { hpMarks, hpSummary } from '../../application/board/table/hitPointBars';
 import { MENU_WIDTH, menuHeight, menuPosition } from '../../application/board/table/menuPosition';
 import { GM_KEYBOARD_HELP, KEYBOARD_HELP } from '../../application/board/table/tableMessages';
 import { leaveNotice } from '../../application/board/table/tokenMenu';
@@ -107,6 +108,8 @@ type Props = {
   tableSeats?: readonly Seat[] | undefined;
   /** Told the tokens of the board that is shown, so that the chat gives them the same colours. */
   onTokens?: ((tokens: readonly BoardToken[]) => void) | undefined;
+  /** Told which token the person asked the sheet of; the table opens it. */
+  onSheet?: ((token: BoardToken) => void) | undefined;
 };
 
 /** One board of the table, as the person is shown it: loaded from the server, refreshed, and worked with their own pieces. */
@@ -121,6 +124,7 @@ export function BoardStage({
   onShown,
   tableSeats,
   onTokens,
+  onSheet,
 }: Props) {
   const [chosen, setChosen] = useState(GM_VIEWER);
   const seats = useSeats(campaignId, role === 'gm', REFRESH_MS);
@@ -158,6 +162,7 @@ export function BoardStage({
       onShown={onShown}
       tableSeats={tableSeats}
       onTokens={onTokens}
+      onSheet={onSheet}
       seats={seats}
       viewer={viewer}
       onViewer={setChosen}
@@ -190,6 +195,7 @@ function LoadedStage({
   onShown,
   tableSeats = NO_SEATS,
   onTokens,
+  onSheet,
   seats,
   viewer,
   onViewer,
@@ -240,6 +246,7 @@ function LoadedStage({
     lastMove,
     forgetMove: () => setLastMove(null),
     focusMap,
+    onSheet: (token) => onSheet?.(token),
   });
   const status = useTransient(control.message, control.messageSeq, STATUS_MS);
   const menuStep = gm.menu.open?.step;
@@ -247,6 +254,7 @@ function LoadedStage({
     gm.menu.open && typeof menuStep === 'object' && 'leave' in menuStep
       ? leaveNotice(gm.menu.open.token)
       : null;
+  const marks = useMemo(() => hpMarks(view.tokens, whole), [view.tokens, whole]);
   const summaryId = `board-summary-${board.id}`;
   const panelId = `board-pieces-${board.id}`;
   const helpId = `board-help-${board.id}`;
@@ -331,6 +339,7 @@ function LoadedStage({
           marquee={gm.group.marquee}
           landing={gm.group.landing}
           fog={gm.fog}
+          hp={marks}
         />
         <SpeechBubbles bubbles={bubbles} speakers={speakers} view={seen} screen={screen} />
         {overlay?.(view.tokens)}
@@ -517,13 +526,17 @@ function LoadedStage({
               gm.menu.open.token,
               gm.menu.open.step === 'rename'
                 ? 3
-                : gm.menu.open.entries.length + (menuNotice ? 2 : 0),
+                : gm.menu.open.hpForm
+                  ? 4 + (gm.menu.open.hpForm.error ? 1 : 0)
+                  : gm.menu.open.entries.length + (menuNotice ? 2 : 0),
             )}
             step={gm.menu.open.step}
             entries={gm.menu.open.entries}
             notice={menuNotice}
+            hpForm={gm.menu.open.hpForm}
             onChoose={gm.menu.open.choose}
             onRename={gm.menu.open.rename}
+            onHp={gm.menu.open.hp}
             onBack={gm.menu.back}
             onDismiss={gm.menu.dismiss}
           />
@@ -594,7 +607,7 @@ function LoadedStage({
         <Minimap map={map} view={seen} screen={screen} onView={setSeen} fog={scene.fog} />
       </div>
       <p id={summaryId} class="visually-hidden">
-        {scene.summary}
+        {[scene.summary, hpSummary(marks)].filter(Boolean).join(' ')}
       </p>
       <p id={helpId} class="visually-hidden">
         {role === 'gm' ? GM_KEYBOARD_HELP : KEYBOARD_HELP}

@@ -38,16 +38,17 @@ export type HpChange =
 
 /**
  * The hit points after a change, or null when the change asks for something that makes no sense: an
- * amount that is not a whole number of at least 1, or hit points that are not valid or are below 0.
+ * amount that is not a whole number of at least 1, or to damage or heal a creature that has none, or hit
+ * points that are not valid or are below 0.
  * Damage stops at 0 and healing at the maximum; a creature that is already below 0 is healed from 0.
  */
-export function applyHpChange(hp: HitPoints, change: HpChange): HitPoints | null {
+export function applyHpChange(hp: HitPoints | null, change: HpChange): HitPoints | null {
   if (change.kind === 'set') {
     return change.current >= 0 && isTokenHp(change.current, change.max)
       ? { current: change.current, max: change.max }
       : null;
   }
-  if (!Number.isInteger(change.amount) || change.amount < 1) return null;
+  if (hp === null || !Number.isInteger(change.amount) || change.amount < 1) return null;
   const current =
     change.kind === 'damage'
       ? Math.max(0, hp.current - change.amount)

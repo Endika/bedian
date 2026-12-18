@@ -45,6 +45,8 @@ type Props = {
   /** What the board gives the speakers of the table: see `BoardStage`. */
   tableSeats?: readonly Seat[] | undefined;
   onTokens?: ((tokens: readonly BoardToken[]) => void) | undefined;
+  /** Told which token the person asked the sheet of. */
+  onSheet?: ((token: BoardToken) => void) | undefined;
 };
 
 /** The boards of a table: which one is open, remembered for next time, and what to show when there is none. */
@@ -58,6 +60,7 @@ export function TableBoard({
   onShown,
   tableSeats,
   onTokens,
+  onSheet,
 }: Props) {
   const { board } = useServices();
   const [boards, setBoards] = useState<BoardSummary[] | null>(null);
@@ -174,6 +177,7 @@ export function TableBoard({
       onShown={onShown}
       tableSeats={tableSeats}
       onTokens={onTokens}
+      onSheet={onSheet}
     />
   );
   return (

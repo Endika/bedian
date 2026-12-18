@@ -29,7 +29,11 @@ export type CharacterRow = {
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
+type PartyRow = Omit<CharacterRow, 'created_at'>;
+
 export type SupabaseCharactersApi = {
+  /** The characters cast at the tables the person runs: the function answers nothing for any other. */
+  rpc(fn: 'party_character', args: { p_character_id: string }): Reply<PartyRow[]>;
   from(table: 'characters'): {
     select(columns: 'id, profile_id, schema_version, data, created_at, updated_at'): {
       order(column: 'updated_at', options: { ascending: false }): Reply<CharacterRow[]>;
@@ -68,7 +72,7 @@ const INVALID = { ok: false, error: 'invalid' } as const;
 const failure = (error: unknown) => failureOf(error, mapCharacterError);
 const attempt = <T>(run: () => Promise<T>) => attemptOf(run, mapCharacterError);
 
-const toRecordOf = (row: CharacterRow): CharacterRecord => ({
+const toRecordOf = (row: PartyRow): CharacterRecord => ({
   id: row.id,
   profileId: row.profile_id,
   schemaVersion: row.schema_version,
@@ -129,6 +133,17 @@ export function createSupabaseCharacters(api: SupabaseCharactersApi): CharacterR
         if (!found.ok) return found;
         if (found.row === null) return { ok: true, value: null };
         const stored = fromRecord(toRecordOf(found.row));
+        return stored ? { ok: true, value: stored } : INVALID;
+      }),
+
+    getInParty: (id) =>
+      attempt(async () => {
+        if (!isCharacterId(id)) return { ok: true, value: null };
+        const { data, error } = await api.rpc('party_character', { p_character_id: id });
+        if (error || !data) return failure(error);
+        const [row] = data;
+        if (row === undefined) return { ok: true, value: null };
+        const stored = fromRecord(toRecordOf(row));
         return stored ? { ok: true, value: stored } : INVALID;
       }),
 

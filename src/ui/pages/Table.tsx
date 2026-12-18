@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useRoute } from 'preact-iso';
 import { UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
+import { sheetTargetOf } from '../../application/board/table/sheetTarget';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import { campaignErrorMessage } from '../../application/campaign/messages';
 import { principalOf } from '../../application/campaign/seats';
@@ -19,6 +20,7 @@ import { actorName } from '../../application/gamelog/actorName';
 import type { GameActor } from '../../application/gamelog/GameEvent';
 import { withBase } from '../../application/navigation/paths';
 import { askEvery, isNoticeOf } from '../../application/table/noticeRules';
+import { ownCharacterToken } from '../../application/table/ownSheet';
 import { createSpeakers } from '../../application/table/speakers';
 import { shownTab, TAB_LABELS, type TableTab, visibleTabs } from '../../application/table/tabs';
 import type { BoardToken } from '../../domain/board/BoardToken';
@@ -41,6 +43,7 @@ import { DieStage } from '../dice/DieStage';
 import { RollLog } from '../dice/RollLog';
 import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
+import { SheetPanel } from '../table/SheetPanel';
 import { panelId, TableTabs, tabId } from '../table/TableTabs';
 import { TurnBanner } from '../table/TurnBanner';
 import { useChatUnread } from '../table/useChatUnread';
@@ -77,8 +80,15 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
   const isGm = role === 'gm';
   const wide = useWide();
   const [selectedTab, setSelectedTab] = useState<TableTab>('board');
+  const [boardTokens, setBoardTokens] = useState<readonly BoardToken[]>([]);
+  const [viewedId, setViewedId] = useState<string | null>(null);
+  const viewer = { userId, isGm };
+  const own = ownCharacterToken(boardTokens, userId);
+  const viewed = boardTokens.find((token) => token.id === viewedId) ?? null;
+  const sheetOf = viewed ?? own;
+  const sheet = sheetOf ? sheetTargetOf(sheetOf, viewer) : null;
   const withCopilot = isGm && gmMode === 'copiloto';
-  const tabs = visibleTabs(withCopilot, wide);
+  const tabs = visibleTabs(withCopilot, wide, sheet !== null);
   const bareChat = tabs.length < 2;
   const tab = shownTab(selectedTab, tabs);
   const boardVisible = wide || tab === 'board';
@@ -169,7 +179,6 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
     setFlying(false);
     setQueue([]);
   };
-  const [boardTokens, setBoardTokens] = useState<readonly BoardToken[]>([]);
   const speakers = useMemo(
     () => createSpeakers({ seats, tokens: boardTokens, viewerId: userId }),
     [seats, boardTokens, userId],
@@ -385,6 +394,10 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
         <TableBoard
           tableSeats={seats}
           onTokens={setBoardTokens}
+          onSheet={(token) => {
+            setViewedId(token.id);
+            setSelectedTab('sheet');
+          }}
           campaignId={campaignId}
           role={role}
           userId={userId}
@@ -470,6 +483,25 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
           }
         />,
       )}
+      {sheet
+        ? panel(
+            'sheet',
+            tab === 'sheet',
+            'table-panel table-sheet',
+            <SheetPanel
+              target={sheet}
+              back={
+                viewed === null
+                  ? null
+                  : own !== null && own.id !== viewed.id
+                    ? { label: 'Ver mi ficha', run: () => setViewedId(null) }
+                    : own === null
+                      ? { label: 'Cerrar la ficha', run: () => setViewedId(null) }
+                      : null
+              }
+            />,
+          )
+        : null}
       {withCopilot
         ? panel(
             'copilot',

@@ -52,6 +52,7 @@ export function createUnconfiguredCharacters(): CharacterRepository {
     list: async () => UNAVAILABLE,
     exportAll: async () => UNAVAILABLE,
     get: async () => UNAVAILABLE,
+    getInParty: async () => UNAVAILABLE,
     create: async () => UNAVAILABLE,
     update: async () => UNAVAILABLE,
     delete: async () => UNAVAILABLE,
