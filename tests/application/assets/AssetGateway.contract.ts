@@ -143,6 +143,23 @@ export function describeAssetGateway(name: string, makeStore: AssetsFactory): vo
       });
     });
 
+    test('what the person says they dropped is forgotten at once, and only what is theirs', async () => {
+      const store = makeStore();
+      const mine = await stored(store);
+      const theirs = await stored(store, BEN);
+      expect(await store.as(ANA).tidy([mine, theirs])).toStrictEqual({ ok: true, value: null });
+      const signed = await store.as(ANA).signUrls([mine]);
+      expect(signed.ok && signed.value.urls).toStrictEqual({});
+      const kept = await store.as(BEN).signUrls([theirs]);
+      expect(kept.ok && Object.keys(kept.value.urls)).toStrictEqual([theirs]);
+    });
+
+    test('tidying names at least one file, each an id', async () => {
+      const gateway = makeStore().as(ANA);
+      expect(await gateway.tidy([])).toStrictEqual({ ok: false, error: 'invalid_request' });
+      expect(await gateway.tidy(['nope'])).toStrictEqual({ ok: false, error: 'invalid_request' });
+    });
+
     test('the export lists the files of the person, with their status and without keys', async () => {
       const store = makeStore();
       const id = await stored(store);

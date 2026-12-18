@@ -31,6 +31,8 @@ export type AssetStore = {
   stalePending(ownerId: string, before: Date): Promise<AssetRow[]>;
   /** The person's ready files created before the given moment that no map, board or character uses. */
   unused(ownerId: string, before: Date): Promise<{ id: string; key: string }[]>;
+  /** The ready files among `ids` that belong to the person and that no map, board or character uses. */
+  unusedAmong(ownerId: string, ids: readonly string[]): Promise<{ id: string; key: string }[]>;
   /** The ready files among `ids` that the person may see. */
   visible(userId: string, ids: readonly string[]): Promise<{ id: string; key: string }[]>;
   /** Deletes the account and everything that hangs from it, the rows of the files included. */

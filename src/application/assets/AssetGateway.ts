@@ -54,6 +54,11 @@ export type AssetGateway = {
   /** Asks the server to check what was uploaded; a file that is not what it said is deleted. */
   confirmUpload(assetId: string): Promise<AssetResult<StoredAsset>>;
   signUrls(assetIds: readonly string[]): Promise<AssetResult<SignedUrls>>;
+  /**
+   * Tells the server that the person has just stopped using these files, so that it forgets at once the ones
+   * nothing else uses. What the server cannot confirm as the person's and unused is left alone.
+   */
+  tidy(assetIds: readonly string[]): Promise<AssetResult<null>>;
   /** The files of the person, for the export of their data. */
   exportMine(): Promise<AssetResult<readonly OwnAsset[]>>;
 };

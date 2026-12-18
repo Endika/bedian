@@ -149,6 +149,27 @@ describe('signUrls', () => {
   });
 });
 
+describe('tidy', () => {
+  test('calls assets/tidy with a copy of the ids and answers null', async () => {
+    const { api, calls } = fakeApi({ data: {} });
+    expect(await createSupabaseAssets(api).tidy(['f1', 'f2'])).toStrictEqual({
+      ok: true,
+      value: null,
+    });
+    expect(calls).toStrictEqual([
+      { name: 'assets/tidy', options: { body: { assetIds: ['f1', 'f2'] } } },
+    ]);
+  });
+
+  test('says what the server refused', async () => {
+    const { api } = fakeApi({ error: httpError({ error: 'invalid_request' }) });
+    expect(await createSupabaseAssets(api).tidy([])).toStrictEqual({
+      ok: false,
+      error: 'invalid_request',
+    });
+  });
+});
+
 describe('exportMine', () => {
   const row = { ...stored, status: 'ready', created_at: '2026-12-21T10:00:00+00:00' };
 

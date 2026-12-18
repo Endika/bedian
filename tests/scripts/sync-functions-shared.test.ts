@@ -334,6 +334,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/assets/rules.ts',
       'src/server/assets/s3Presign.ts',
       'src/server/assets/signUrlsHandler.ts',
+      'src/server/assets/tidyHandler.ts',
       'src/server/assets/uploadUrlHandler.ts',
       'src/server/auth.ts',
       'src/server/aws/sigv4.ts',

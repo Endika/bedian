@@ -3,6 +3,7 @@ import { bearerJwt, createResponder, parseJson, readLimited } from '../http.ts';
 import type { ConfirmError, ConfirmReply } from './confirmUploadHandler.ts';
 import type { DeleteAccountReply } from './deleteAccountHandler.ts';
 import type { SignError, SignReply } from './signUrlsHandler.ts';
+import type { TidyError, TidyReply } from './tidyHandler.ts';
 import type { UploadUrlError, UploadUrlReply } from './uploadUrlHandler.ts';
 
 export type AssetsHttpDeps = {
@@ -11,6 +12,7 @@ export type AssetsHttpDeps = {
   uploadUrl(userId: string, body: unknown): Promise<UploadUrlReply>;
   confirmUpload(userId: string, body: unknown): Promise<ConfirmReply>;
   signUrls(userId: string, body: unknown): Promise<SignReply>;
+  tidy(userId: string, body: unknown): Promise<TidyReply>;
   deleteAccount(userId: string): Promise<DeleteAccountReply>;
   allowedOrigin: string;
 };
@@ -21,6 +23,7 @@ type Failure =
   | UploadUrlError
   | ConfirmError
   | SignError
+  | TidyError
   | 'unauthorized'
   | 'method_not_allowed'
   | 'payload_too_large';
@@ -41,7 +44,7 @@ const STATUS: Record<Failure, number> = {
 
 /**
  * Turns a request into a response. The route is the last part of the path
- * (`upload-url`, `confirm-upload`, `sign`, `delete-account`). No error ever carries more than a
+ * (`upload-url`, `confirm-upload`, `sign`, `tidy`, `delete-account`). No error ever carries more than a
  * short code, and what is answered is never kept by a cache: it holds signed URLs.
  */
 export function createAssetsHttpHandler(deps: AssetsHttpDeps) {
@@ -70,6 +73,13 @@ export function createAssetsHttpHandler(deps: AssetsHttpDeps) {
         const reply = await deps.signUrls(userId, await readBody(request));
         if (!reply.ok) return fail(reply.error);
         return json(200, { urls: reply.urls, expiresAt: reply.expiresAt });
+      },
+    ],
+    [
+      'tidy',
+      async (userId, request) => {
+        const reply = await deps.tidy(userId, await readBody(request));
+        return reply.ok ? json(200, {}) : fail(reply.error);
       },
     ],
     ['delete-account', async (userId) => json(200, await deps.deleteAccount(userId))],

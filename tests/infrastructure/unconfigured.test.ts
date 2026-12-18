@@ -151,6 +151,7 @@ test('the assets adapter answers network to everything', async () => {
   expect(await assets.requestUpload({} as never)).toStrictEqual(network);
   expect(await assets.confirmUpload('f')).toStrictEqual(network);
   expect(await assets.signUrls(['f'])).toStrictEqual(network);
+  expect(await assets.tidy(['f'])).toStrictEqual(network);
   expect(await assets.exportMine()).toStrictEqual(network);
 });
 

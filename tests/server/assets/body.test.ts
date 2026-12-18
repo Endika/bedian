@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   MAX_SIGN_IDS,
   parseConfirmBody,
-  parseSignBody,
+  parseIdsBody,
   parseUploadBody,
 } from '../../../src/server/assets/body';
 
@@ -115,27 +115,27 @@ describe('parseConfirmBody', () => {
   });
 });
 
-describe('parseSignBody', () => {
+describe('parseIdsBody', () => {
   const other = 'a0000000-0000-4000-8000-000000000002';
 
   test('reads the ids once each, in lowercase', () => {
-    expect(parseSignBody({ assetIds: [ID, other, ID.toUpperCase()] })).toStrictEqual([ID, other]);
+    expect(parseIdsBody({ assetIds: [ID, other, ID.toUpperCase()] })).toStrictEqual([ID, other]);
   });
 
   test('takes between one and fifty ids', () => {
     const ids = (n: number) =>
       Array.from({ length: n }, (_, i) => `a0000000-0000-4000-8000-${String(i).padStart(12, '0')}`);
     expect(MAX_SIGN_IDS).toBe(50);
-    expect(parseSignBody({ assetIds: ids(1) })).toHaveLength(1);
-    expect(parseSignBody({ assetIds: ids(50) })).toHaveLength(50);
-    expect(parseSignBody({ assetIds: ids(51) })).toBeNull();
-    expect(parseSignBody({ assetIds: [] })).toBeNull();
+    expect(parseIdsBody({ assetIds: ids(1) })).toHaveLength(1);
+    expect(parseIdsBody({ assetIds: ids(50) })).toHaveLength(50);
+    expect(parseIdsBody({ assetIds: ids(51) })).toBeNull();
+    expect(parseIdsBody({ assetIds: [] })).toBeNull();
   });
 
   test.each([null, [], {}, { assetIds: ID }, { assetIds: [ID, 'nope'] }, { assetIds: [ID, 5] }])(
     'refuses %j',
     (body) => {
-      expect(parseSignBody(body)).toBeNull();
+      expect(parseIdsBody(body)).toBeNull();
     },
   );
 });

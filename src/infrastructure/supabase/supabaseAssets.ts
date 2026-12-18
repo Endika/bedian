@@ -18,7 +18,7 @@ import { mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
-type Route = 'upload-url' | 'confirm-upload' | 'sign';
+type Route = 'upload-url' | 'confirm-upload' | 'sign' | 'tidy';
 
 export type SupabaseAssetsApi = {
   functions: {
@@ -82,6 +82,8 @@ export function createSupabaseAssets(api: SupabaseAssetsApi): AssetGateway {
       call('confirm-upload', { assetId }, (data): StoredAsset => confirmed(data).asset),
 
     signUrls: (assetIds) => call('sign', { assetIds: [...assetIds] }, signed),
+
+    tidy: (assetIds) => call('tidy', { assetIds: [...assetIds] }, () => null),
 
     exportMine: () =>
       guarded(async () => {

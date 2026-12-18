@@ -95,6 +95,18 @@ export function createFakeAssetStore(createdAt = '2026-12-21T10:00:00.000Z'): Fa
         )
         .map((row) => ({ id: row.id, key: row.key }));
     },
+    async unusedAmong(ownerId, ids) {
+      calls.push(`unusedAmong:${ids.join(',')}`);
+      return rows
+        .filter(
+          (row) =>
+            ids.includes(row.id) &&
+            row.owner_id === ownerId &&
+            row.status === 'ready' &&
+            !store.used.has(row.id),
+        )
+        .map((row) => ({ id: row.id, key: row.key }));
+    },
     async visible(userId, ids) {
       return rows
         .filter((row) => ids.includes(row.id) && row.status === 'ready' && row.owner_id === userId)

@@ -31,6 +31,10 @@ function setup(overrides: Partial<AssetsHttpDeps> = {}, user: string | null = 'a
       calls.push({ route: 'sign', user: userId, body });
       return { ok: true, urls: { f1: 'https://r2/y' }, expiresAt: '2026-12-21T12:00:00.000Z' };
     },
+    tidy: async (userId, body) => {
+      calls.push({ route: 'tidy', user: userId, body });
+      return { ok: true };
+    },
     deleteAccount: async (userId) => {
       calls.push({ route: 'delete-account', user: userId });
       return { ok: true };
@@ -78,6 +82,14 @@ describe('the routes', () => {
       expiresAt: '2026-12-21T12:00:00.000Z',
     });
     expect(calls[0]).toStrictEqual({ route: 'sign', user: 'ana', body: { a: 1 } });
+  });
+
+  test('tidy answers an empty object for the person of the token and the body as sent', async () => {
+    const { call, calls } = setup();
+    const response = await call('tidy');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({});
+    expect(calls).toStrictEqual([{ route: 'tidy', user: 'ana', body: { a: 1 } }]);
   });
 
   test('delete-account acts on the person of the token and reads no body', async () => {
@@ -135,18 +147,20 @@ describe('the refusals', () => {
     ['confirm-upload', 'not_uploaded', 409],
     ['confirm-upload', 'rejected', 422],
     ['sign', 'invalid_request', 400],
+    ['tidy', 'invalid_request', 400],
   ])('%s refusing with %s is a %i with only its code', async (route, error, status) => {
     const { call } = setup({
       uploadUrl: async () => ({ ok: false, error }) as never,
       confirmUpload: async () => ({ ok: false, error }) as never,
       signUrls: async () => ({ ok: false, error }) as never,
+      tidy: async () => ({ ok: false, error }) as never,
     });
     const response = await call(route);
     expect(response.status).toBe(status);
     expect(await response.json()).toStrictEqual({ error });
   });
 
-  test.each(['upload-url', 'confirm-upload', 'sign', 'delete-account'])(
+  test.each(['upload-url', 'confirm-upload', 'sign', 'tidy', 'delete-account'])(
     'without a valid bearer token %s is unauthorized and nothing runs',
     async (route) => {
       for (const headers of [{}, { Authorization: 'Bearer nope' }, { Authorization: JWT }]) {
