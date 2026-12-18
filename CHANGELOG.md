@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.179.1](https://github.com/Endika/bedian/compare/v0.179.0...v0.179.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **assets:** forget a replaced portrait or map background at once ([853c725](https://github.com/Endika/bedian/commit/853c7253445e645b7b2d3957396aadd5d9a002e8))
+
 ## [0.179.0](https://github.com/Endika/bedian/compare/v0.178.0...v0.179.0) (2026-12-18)
 
 
