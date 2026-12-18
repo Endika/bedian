@@ -12,7 +12,10 @@ export const movedMessage = (cost: number, mover: string | null, unit: DistanceU
 export const placedFreelyMessage = (mover: string | null): string =>
   mover === null ? 'Te has colocado.' : `Has colocado a ${mover}.`;
 
-export const FREE_MOVE_NOTE = 'Movimiento libre: las fichas atraviesan muros.';
+export const FREE_MOVE_NOTE = 'Movimiento libre activado: las fichas atraviesan muros.';
+export const FREE_MOVE_ON_TIP = 'Movimiento libre: activado · las fichas atraviesan muros';
+export const FREE_MOVE_OFF_TIP =
+  'Movimiento libre: desactivado · las fichas se mueven como las de los jugadores';
 
 export const doorMessage = (state: DoorState): string =>
   state === 'open' ? 'Puerta abierta.' : 'Puerta cerrada.';

@@ -19,6 +19,8 @@ import { hpMarks, hpSummary } from '../../application/board/table/hitPointBars';
 import { MENU_WIDTH, menuHeight, menuPosition } from '../../application/board/table/menuPosition';
 import {
   FREE_MOVE_NOTE,
+  FREE_MOVE_OFF_TIP,
+  FREE_MOVE_ON_TIP,
   GM_KEYBOARD_HELP,
   KEYBOARD_HELP,
 } from '../../application/board/table/tableMessages';
@@ -502,7 +504,7 @@ function LoadedStage({
                 class="icon-button"
                 aria-label="Movimiento libre"
                 aria-pressed={freeMove}
-                data-tip="Movimiento libre · las fichas atraviesan muros"
+                data-tip={freeMove ? FREE_MOVE_ON_TIP : FREE_MOVE_OFF_TIP}
                 onClick={() => setFreeMove(!freeMove)}
               >
                 <EditorIcon name="free" />
