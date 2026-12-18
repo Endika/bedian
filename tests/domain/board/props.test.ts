@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { MAX_PROPS } from '../../../src/domain/board/GridMap';
 import {
   coveredCells,
+  isPropKnown,
   propBox,
   propBoxesWhere,
   propCells,
@@ -176,5 +177,24 @@ describe('propPlacementProblem', () => {
       ),
     );
     expect(propPlacementProblem(almost, { ...free, x: 0, y: 19 })).toBeNull();
+  });
+});
+
+describe('a prop the party knows', () => {
+  const sarcophagus = placed('sarcophagus', 3, 1, 0, 's');
+
+  test('is any one of which the party knows a cell, by the index of the cell in the map', () => {
+    expect(isPropKnown(sarcophagus, 10, (index) => index === 1 * 10 + 3)).toBe(true);
+    expect(isPropKnown(sarcophagus, 10, (index) => index === 2 * 10 + 3)).toBe(true);
+  });
+
+  test('is not one of which the party knows only cells beside it', () => {
+    expect(
+      isPropKnown(sarcophagus, 10, (index) => [13 - 1, 13 + 1, 33 + 1, 3, 43].includes(index)),
+    ).toBe(false);
+  });
+
+  test('is not one that is not in the catalogue', () => {
+    expect(isPropKnown({ ...sarcophagus, propId: 'spaceship' }, 10, () => true)).toBe(false);
   });
 });

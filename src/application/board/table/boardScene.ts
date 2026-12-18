@@ -2,7 +2,7 @@ import { type BoardToken, toMapToken } from '../../../domain/board/BoardToken';
 import { type FogCellState, fogCellState } from '../../../domain/board/fog/FogMemory';
 import { footprintCells } from '../../../domain/board/footprint';
 import type { GridMap, Light, MapToken, PlacedProp } from '../../../domain/board/GridMap';
-import { propCells } from '../../../domain/board/props';
+import { isPropKnown } from '../../../domain/board/props';
 import { computeVisibility } from '../../../domain/board/visibility/computeVisibility';
 import { lightLevels } from '../../../domain/board/visibility/lightLevels';
 import { buildOpacity, type Opacity, SIGHT_SCALE } from '../../../domain/board/visibility/opacity';
@@ -49,7 +49,7 @@ function isShown(token: MapToken, states: readonly FogCellState[], width: number
 
 /** A prop is shown on any cell the party has seen or remembers: furniture does not move, so a room left behind keeps its look. */
 const isPropShown = (prop: PlacedProp, states: readonly FogCellState[], width: number): boolean =>
-  propCells(prop).some(({ x, y }) => states[y * width + x] !== 'unexplored');
+  isPropKnown(prop, width, (index) => states[index] !== 'unexplored');
 
 /**
  * A light shines when it lights a cell the party sees, even from a source out of sight, as a lamp in a

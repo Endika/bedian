@@ -78,18 +78,25 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
   ];
   const party = block('scene', renderParty(input.party, profile, input.table.distanceUnit), false);
   const where = renderCurrentPlace(input.dossier, input.scene.mapId);
-  const scene = block(
-    'scene',
-    [renderScene(input.scene, profile.monsters, input.table.distanceUnit), where]
-      .filter((part) => part !== null)
-      .join('\n'),
-    false,
-  );
   const ambient = input.ambient ? [block('scene', input.ambient, false)] : [];
-  const fixed = [...prefix, party, scene, ...ambient].reduce(
-    (sum, b) => sum + estimateTokens(b.content),
-    0,
-  );
+  const sceneOf = (view: SceneView) =>
+    block(
+      'scene',
+      [renderScene(view, profile.monsters, input.table.distanceUnit), where]
+        .filter((part) => part !== null)
+        .join('\n'),
+      false,
+    );
+  const fixedWith = (scene: ContextBlock) =>
+    [...prefix, party, scene, ...ambient].reduce((sum, b) => sum + estimateTokens(b.content), 0);
+
+  // The objects of the scene are the first thing to go when the blocks that are always sent already fill the context.
+  let scene = sceneOf(input.scene);
+  let fixed = fixedWith(scene);
+  if (fixed > budget.total) {
+    scene = sceneOf({ ...input.scene, props: [] });
+    fixed = fixedWith(scene);
+  }
 
   let summaries = newestThatFit(input.summaries, renderSummaries, budget.summaries);
   let turns: readonly Turn[] = [];

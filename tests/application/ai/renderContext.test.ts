@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { GM_INSTRUCTIONS } from '../../../src/application/ai/gmInstructions';
 import {
+  MAX_SCENE_PROPS,
   renderCurrentPlace,
   renderDossier,
   renderParty,
@@ -13,6 +14,8 @@ import {
   speaksOf,
   tongueOf,
 } from '../../../src/application/ai/renderContext';
+import type { PlacedProp } from '../../../src/domain/board/GridMap';
+import { PROP_CATALOG } from '../../../src/domain/board/propCatalog';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 import { id, makeDossier, makeLinkedDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { classLevels, makeCharacter } from '../../domain/character/characterFixtures';
@@ -696,5 +699,166 @@ describe('rendering the context', () => {
     expect(renderTurns([{ author: 'Aldara', text: 'Hi' }])).toBe(
       '# Recent turns, oldest first\n[Aldara] Hi',
     );
+  });
+});
+
+describe('the objects of the scene', () => {
+  const prop = (over: Partial<PlacedProp> = {}): PlacedProp => ({
+    id: 'p-1',
+    propId: 'sarcophagus',
+    x: 4,
+    y: 3,
+    rotation: 0,
+    ...over,
+  });
+  const lines = (props: readonly PlacedProp[], tokens = [token({})]) =>
+    renderScene({ ...baseInput().scene, tokens, props }, full.monsters, 'm').split('\n');
+  const objects = (props: readonly PlacedProp[], tokens = [token({})]) => {
+    const all = lines(props, tokens);
+    const at = all.findIndex((line) => line.startsWith('Objects in sight'));
+    return at < 0 ? [] : all.slice(at);
+  };
+
+  test('are written with their id, name, cell, size, cover and what they block', () => {
+    expect(objects([prop()])).toStrictEqual([
+      'Objects in sight (id, name, column and row of the top left cell, size, cover, what it blocks):',
+      '- p-1 "Sarcófago" at 4,3, 1x2, half cover (+2), blocks movement',
+    ]);
+  });
+
+  test('are written with the size they have once turned', () => {
+    expect(objects([prop({ rotation: 90 })])[1]).toContain('at 4,3, 2x1,');
+    expect(objects([prop({ rotation: 180 })])[1]).toContain('at 4,3, 1x2,');
+    expect(objects([prop({ rotation: 270 })])[1]).toContain('at 4,3, 2x1,');
+  });
+
+  test('say each kind of cover, and what blocks', () => {
+    expect(objects([prop({ propId: 'column' })])[1]).toContain(
+      'three-quarters cover (+5), blocks movement',
+    );
+    expect(objects([prop({ propId: 'rug' })])[1]).toMatch(/, 2x3, no cover$/);
+    expect(objects([prop({ propId: 'statue' })])[1]).toMatch(/cover/);
+  });
+
+  test('say when an object blocks sight as well as movement', () => {
+    const blocking = PROP_CATALOG.find((definition) => definition.blocksSight);
+    const found = objects([prop({ propId: blocking?.id ?? 'column' })])[1] as string;
+    expect(found).toContain(
+      blocking?.blocksSight ? 'blocks movement and sight' : 'blocks movement',
+    );
+  });
+
+  test('come after the tokens and before the rolls, in order of row and then column', () => {
+    const scene = renderScene(
+      {
+        ...baseInput().scene,
+        props: [
+          prop({ id: 'p-b', x: 9, y: 1 }),
+          prop({ id: 'p-a', x: 2, y: 1 }),
+          prop({ id: 'p-c', x: 0, y: 7 }),
+        ],
+        rolls: [roll({})],
+      },
+      full.monsters,
+      'm',
+    ).split('\n');
+    const heading = scene.findIndex((line) => line.startsWith('Objects in sight'));
+    expect(scene[heading - 1]).toMatch(/^- t-1 /);
+    expect(scene.slice(heading + 1, heading + 4).map((line) => line.split(' ')[1])).toStrictEqual([
+      'p-a',
+      'p-b',
+      'p-c',
+    ]);
+    expect(scene[heading + 4]).toBe('Recent public rolls:');
+  });
+
+  test('are not written when there are none, or none that exist', () => {
+    expect(objects([])).toStrictEqual([]);
+    expect(objects([prop({ propId: 'spaceship' })])).toStrictEqual([]);
+    expect(renderScene(baseInput().scene, full.monsters, 'm')).not.toContain('Objects in sight');
+  });
+
+  test('are the nearest to the party when there are more than the most, and the heading says so', () => {
+    const many = Array.from({ length: MAX_SCENE_PROPS + 5 }, (_, n) =>
+      prop({ id: `p-${n}`, propId: 'chest', x: n, y: 0 }),
+    );
+    const found = objects(many, [token({ x: 0, y: 0 })]);
+    expect(found).toHaveLength(MAX_SCENE_PROPS + 1);
+    expect(found[0]).toContain(
+      `, the ${MAX_SCENE_PROPS} nearest to the party of ${MAX_SCENE_PROPS + 5}):`,
+    );
+    expect(found.at(-1)).toContain(`p-${MAX_SCENE_PROPS - 1} `);
+    expect(found.some((line) => line.includes(` p-${MAX_SCENE_PROPS} `))).toBe(false);
+  });
+
+  test('are all written, with no word of the others, when they are exactly the most', () => {
+    const exact = Array.from({ length: MAX_SCENE_PROPS }, (_, n) =>
+      prop({ id: `p-${n}`, propId: 'chest', x: n, y: 0 }),
+    );
+    const found = objects(exact);
+    expect(found).toHaveLength(MAX_SCENE_PROPS + 1);
+    expect(found[0]).not.toContain('nearest');
+  });
+
+  const chest = (id: string, x: number, y: number) => prop({ id, propId: 'chest', x, y });
+  const around = (x: number, y: number, reach: number) =>
+    Array.from({ length: (2 * reach + 1) ** 2 }, (_, n) =>
+      chest(
+        `near-${x}-${y}-${n}`,
+        x - reach + (n % (2 * reach + 1)),
+        y - reach + Math.floor(n / (2 * reach + 1)),
+      ),
+    );
+  const idsOf = (props: readonly PlacedProp[], tokens: ReturnType<typeof token>[]) =>
+    objects(props, tokens)
+      .slice(1)
+      .map((line) => line.split(' ')[1]);
+
+  test('are chosen by the greatest of the two distances in cells, whichever way the object lies', () => {
+    const more = Array.from({ length: 5 }, (_, n) => chest(`more-${n}`, 7 + n, 14));
+    const fillers = [...around(10, 10, 2), ...more];
+    const far = [
+      chest('down', 10, 20),
+      chest('right', 20, 10),
+      chest('up', 10, 0),
+      chest('left', 0, 10),
+    ];
+    const ids = idsOf([...far, ...fillers], [token({ x: 10, y: 10 })]);
+    expect(ids).toHaveLength(MAX_SCENE_PROPS);
+    for (const id of ['down', 'right', 'up', 'left']) expect(ids).not.toContain(id);
+  });
+
+  test('are chosen by the distance to the nearest of the party, not to the farthest', () => {
+    const party = [token({ id: 'a', x: 10, y: 10 }), token({ id: 'b', x: 200, y: 200 })];
+    const beside = Array.from({ length: 5 }, (_, n) => chest(`beside-${n}`, 200 + n, 200));
+    const lost = Array.from({ length: 5 }, (_, n) => chest(`lost-${n}`, 105, 105 + n));
+    const ids = idsOf([...around(10, 10, 2), ...beside, ...lost], party);
+    for (let n = 0; n < 5; n++) expect(ids).toContain(`beside-${n}`);
+    expect(ids.some((id) => id?.startsWith('lost'))).toBe(false);
+  });
+
+  test('break a tie of distance by row and then by column', () => {
+    const ring = [
+      chest('r-13-8', 13, 8),
+      chest('r-13-12', 13, 12),
+      chest('r-7-11', 7, 11),
+      chest('r-8-13', 8, 13),
+      chest('r-12-13', 12, 13),
+      chest('r-11-7', 11, 7),
+    ];
+    const ids = idsOf([...around(10, 10, 2), ...ring], [token({ x: 10, y: 10 })]);
+    expect(ids).toHaveLength(MAX_SCENE_PROPS);
+    expect(ids).toContain('r-13-12');
+    expect(ids).not.toContain('r-12-13');
+  });
+
+  test('count only the party for the distance, and none at all falls back to position', () => {
+    const foe = token({ id: 'f', side: 'foe', x: 29, y: 0 });
+    const many = Array.from({ length: MAX_SCENE_PROPS + 1 }, (_, n) =>
+      prop({ id: `p-${n}`, propId: 'chest', x: n, y: 0 }),
+    );
+    const found = objects(many, [foe]).join('\n');
+    expect(found).toContain(' p-0 ');
+    expect(found).not.toContain(` p-${MAX_SCENE_PROPS} `);
   });
 });

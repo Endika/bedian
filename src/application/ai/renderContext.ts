@@ -1,5 +1,9 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { isShownToPlayers, mayBeVoiced, shownToPlayers } from '../../domain/board/BoardToken';
+import type { PlacedProp } from '../../domain/board/GridMap';
+import type { Cover } from '../../domain/board/propCatalog';
+import { propById } from '../../domain/board/propCatalog';
+import { propBox } from '../../domain/board/props';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import type { Dossier } from '../../domain/campaign/dossier/Dossier';
 import type { ReplyLength } from '../../domain/campaign/replyLength';
@@ -28,6 +32,8 @@ export type SceneView = {
   cellFeet: number;
   /** All the tokens of the board; only those players are shown are written. */
   tokens: readonly BoardToken[];
+  /** The props of the map the party has seen or remembers, with nothing else of the map; none when the scene has none. */
+  props?: readonly PlacedProp[];
   /** Recent rolls; only the public ones that are open are written. */
   rolls: readonly RollMessage[];
   /** The name of the one character each person plays, by the id of the person, for the rolls they make with no token. */
@@ -143,6 +149,61 @@ const fields = (entries: readonly (readonly [string, string])[]): string =>
 
 const section = (heading: string, lines: readonly string[]): string[] =>
   lines.length === 0 ? [] : [`## ${heading}`, ...lines.map((line) => `- ${line}`)];
+
+/** The most objects the scene lists: the nearest to the party, so a big map keeps the scene short. */
+export const MAX_SCENE_PROPS = 30;
+
+const COVER_TEXT: Readonly<Record<Cover, string>> = {
+  none: 'no cover',
+  half: 'half cover (+2)',
+  three_quarters: 'three-quarters cover (+5)',
+};
+
+const distanceToParty = (prop: PlacedProp, party: readonly BoardToken[]): number =>
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: equivalent, with no party every distance is the same and the position decides
+  party.length === 0
+    ? 0
+    : Math.min(
+        ...party.map((token) => Math.max(Math.abs(token.x - prop.x), Math.abs(token.y - prop.y))),
+      );
+
+/**
+ * The objects of the scene, each with the id the game master may name it by, its top left cell, its
+ * size once turned, the cover it gives and what it blocks. Only the nearest to the party are written, by
+ * position, and the heading says when others are left out.
+ */
+function renderObjects(scene: SceneView): string[] {
+  const known = (scene.props ?? []).flatMap((prop) => {
+    const definition = propById(prop.propId);
+    const box = propBox(prop);
+    return definition && box ? [{ prop, definition, box }] : [];
+  });
+  if (known.length === 0) return [];
+  const party = scene.tokens.filter((token) => token.side === 'party');
+  const nearest = known
+    .sort(
+      (a, b) =>
+        distanceToParty(a.prop, party) - distanceToParty(b.prop, party) ||
+        a.prop.y - b.prop.y ||
+        a.prop.x - b.prop.x,
+    )
+    .slice(0, MAX_SCENE_PROPS)
+    .sort((a, b) => a.prop.y - b.prop.y || a.prop.x - b.prop.x);
+  const left =
+    known.length > nearest.length
+      ? `, the ${nearest.length} nearest to the party of ${known.length}`
+      : '';
+  return [
+    `Objects in sight (id, name, column and row of the top left cell, size, cover, what it blocks${left}):`,
+    ...nearest.map(({ prop, definition, box }) => {
+      const blocks = [
+        definition.blocksMove ? 'movement' : null,
+        definition.blocksSight ? 'sight' : null,
+      ].filter((what) => what !== null);
+      return `- ${prop.id} ${quote(definition.name)} at ${prop.x},${prop.y}, ${box.width}x${box.height}, ${COVER_TEXT[definition.cover]}${blocks.length > 0 ? `, blocks ${blocks.join(' and ')}` : ''}`;
+    }),
+  ];
+}
 
 /**
  * What the game master knows and the group does not. Every text a person wrote is quoted, so it reads
@@ -415,6 +476,7 @@ export function renderScene(
     `Map: ${scene.mapWidth} by ${scene.mapHeight} cells, ${cellWords(scene.cellFeet, unit)} each.`,
     'Tokens in sight (id, label, side, column and row of the top left cell):',
     ...tokens,
+    ...renderObjects(scene),
     ...(rolls.length > 0 ? ['Recent public rolls:', ...rolls] : []),
     ...renderSecrets(scene.tokens, monsters),
   ].join('\n');
