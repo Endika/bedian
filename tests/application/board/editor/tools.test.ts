@@ -641,6 +641,21 @@ describe('the prop tool', () => {
     expect(out.message).toBe('Se ha puesto «Sarcófago» en la casilla.');
   });
 
+  test('picks the prop on the cell even when a light is stacked below it in the list', () => {
+    const lit = placeLight(withProps(room, [placed('chest', 1, 1, 0, 'c')]), {
+      id: 'l',
+      x: 1,
+      y: 1,
+      brightFeet: 5,
+      dimFeet: 5,
+      color: '#ffffff',
+      flicker: 'none',
+    });
+    const out = applyToolAt(lit, hand(null), { x: 1, y: 1 }, null, ids());
+    expect(out.selection).toEqual({ type: 'prop', id: 'c' });
+    expect(out.message).toBe('Objeto elegido.');
+  });
+
   test('asks for a prop when the hand is empty, and keeps what was picked', () => {
     const picked = { type: 'zone', id: 'z' } as const;
     const out = applyToolAt(room, hand(null), { x: 0, y: 0 }, picked, ids());
@@ -741,6 +756,10 @@ describe('props and the selection', () => {
   const room = blankMap(6, 6);
   const map = placeProp(room, 'sarcophagus', { x: 1, y: 1 }, 0, () => 'a');
   const prop = { type: 'prop', id: 'a' } as const;
+
+  test('moveSelection does not treat a zone sharing a prop id as that prop', () => {
+    expect(moveSelection(map, { type: 'zone', id: 'a' }, { x: 3, y: 3 })).toBe(map);
+  });
 
   test('removeSelection takes the prop away and moveSelection shifts it', () => {
     expect(removeSelection(map, prop).props).toBeUndefined();

@@ -751,6 +751,14 @@ describe('props by keyboard', () => {
     expect(out.message).toBe('«Cofre» girado a 90°.');
   });
 
+  test('a letter other than R never turns the prop in hand or selected', () => {
+    const held = pressKey(at({ tool: 'prop', prop: { propId: 'table', rotation: 0 } }), key('x'));
+    expect(held.settings.prop.rotation).toBe(0);
+    const picked = pressKey(at({ tool: 'select' }, withChest, chest), key('x'));
+    expect(picked.map).toBe(withChest);
+    expect(picked.handled).toBe(false);
+  });
+
   test('R means nothing when there is no prop to turn', () => {
     const out = pressKey(state(), key('r'));
     expect(out.handled).toBe(false);
