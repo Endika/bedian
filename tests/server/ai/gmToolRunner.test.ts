@@ -241,7 +241,9 @@ describe('move_token free', () => {
   test('passes on the other errors of the use case by their code', async () => {
     const { run, stub } = setup({}, rockAndWall());
     stub.move = { ok: false, error: 'stale_version' };
-    expect(await run(context(), call('move_token', freely({ x: 6, y: 1 })))).toMatchObject({
+    expect(await run(context(), call('move_token', freely({ x: 6, y: 1 })))).toStrictEqual({
+      id: 'call-1',
+      name: 'move_token',
       ok: false,
       code: 'stale_version',
       data: {},

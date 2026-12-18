@@ -44,8 +44,14 @@ describe('planning the arrival of a party', () => {
     const map = rock(openMap(6, 6), [[3, 1]]);
     const formation: Formation = [member('a', 0, 0), member('b', 2, 0)];
     const plan = planArrival(formation, { x: 1, y: 1 }, map, []);
-    expect(places(plan)).toStrictEqual(['1,1', '3,0']);
-    expect(plan).toMatchObject({ moved: 1 });
+    expect(plan).toStrictEqual({
+      ok: true,
+      moved: 1,
+      spots: [
+        { token: formation[0], at: { x: 1, y: 1 }, moved: false },
+        { token: formation[1], at: { x: 3, y: 0 }, moved: true },
+      ],
+    });
   });
 
   test('leaves nobody in the rock of the gallery, whatever the old formation looked like', () => {
@@ -119,6 +125,133 @@ describe('planning the arrival of a party', () => {
     expect(planArrival([member('a', 0, 0)], { x: 0, y: 0 }, map, [])).toStrictEqual({
       ok: false,
       reason: 'no_room',
+    });
+  });
+
+  describe('the regions of the map', () => {
+    /** A map of the size where only the given cells are ground. */
+    const ground = (width: number, height: number, cells: readonly [number, number][]) => {
+      const open = new Set(cells.map(([x, y]) => y * width + x));
+      const base = openMap(width, height);
+      return {
+        ...base,
+        terrain: base.terrain.map((_, index) => (open.has(index) ? 'normal' : 'impassable')),
+      } as GridMap;
+    };
+    const lost = [member('a', 6, 6)];
+
+    test('end at the edge of the map: the last cell of a row is not next to the first of the next', () => {
+      const map = ground(3, 2, [
+        [2, 0],
+        [0, 1],
+      ]);
+      const pair: Formation = [member('a', 0, 0), member('b', 1, 0)];
+      expect(planArrival(pair, { x: 0, y: 0 }, map, [])).toStrictEqual({
+        ok: false,
+        reason: 'no_room',
+      });
+    });
+
+    test('begin at the edge of the map: the first cell of a row is not next to the last of the one before', () => {
+      const map = ground(3, 2, [
+        [0, 0],
+        [0, 1],
+        [2, 0],
+      ]);
+      const three: Formation = [member('a', 0, 0), member('b', 0, 1), member('c', 2, 0)];
+      expect(planArrival(three, { x: 0, y: 0 }, map, [])).toStrictEqual({
+        ok: false,
+        reason: 'no_room',
+      });
+    });
+
+    test('are walked to the left, so that a cell under the start is joined to the one beside it', () => {
+      const map = ground(2, 2, [
+        [1, 0],
+        [0, 1],
+        [1, 1],
+      ]);
+      const three: Formation = [member('a', 0, 0), member('b', 1, 0), member('c', 0, 1)];
+      expect(places(planArrival(three, { x: 0, y: 0 }, map, []))).toStrictEqual([
+        '1,1',
+        '1,0',
+        '0,1',
+      ]);
+    });
+
+    test('are walked upwards, so that a cell above the row of the start is joined too', () => {
+      const map = ground(3, 2, [
+        [0, 0],
+        [2, 0],
+        [0, 1],
+        [1, 1],
+        [2, 1],
+      ]);
+      const four: Formation = [
+        member('a', 0, 0),
+        member('b', 2, 0),
+        member('c', 0, 1),
+        member('d', 1, 1),
+      ];
+      const plan = planArrival(four, { x: 0, y: 0 }, map, []);
+      expect(places(plan)).toStrictEqual(['0,0', '2,0', '0,1', '1,1']);
+      expect(plan).toMatchObject({ moved: 0 });
+    });
+
+    test('are tried from the one nearest the middle of the map across, not the first found', () => {
+      const map = ground(9, 3, [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [4, 0],
+        [4, 1],
+        [4, 2],
+      ]);
+      const column: Formation = [member('a', 0, 0), member('b', 0, 1)];
+      expect(places(planArrival(column, { x: 6, y: 0 }, map, []))).toStrictEqual(['4,0', '4,1']);
+    });
+
+    test('are tried from the one nearest the middle down the map, not the biggest or the lowest', () => {
+      const map = ground(3, 9, [
+        [1, 0],
+        [1, 4],
+        [1, 8],
+      ]);
+      expect(places(planArrival(lost, { x: 0, y: 0 }, map, []))).toStrictEqual(['1,4']);
+    });
+
+    test('are tied by the cells at the same distance from the middle, and the first of them wins', () => {
+      let map = ground(3, 4, [
+        [1, 1],
+        [1, 2],
+      ]);
+      map = withWall(map, { x: 1, y: 1 }, { x: 1, y: 2 });
+      expect(places(planArrival(lost, { x: 0, y: 0 }, map, []))).toStrictEqual(['1,1']);
+    });
+
+    test('are put in order by both distances together, as the square of one adds to the other', () => {
+      const map = ground(9, 9, [
+        [4, 0],
+        [2, 4],
+      ]);
+      expect(places(planArrival(lost, { x: 0, y: 0 }, map, []))).toStrictEqual(['2,4']);
+    });
+
+    test('are put in order by their nearest cell, not their farthest', () => {
+      const row = Array.from({ length: 9 }, (_, x): [number, number] => [x, 0]);
+      const map = ground(9, 9, [...row, [0, 3]]);
+      expect(places(planArrival(lost, { x: 0, y: 8 }, map, []))).toStrictEqual(['6,0']);
+    });
+
+    test('are put in order by distance whatever the order they were found in', () => {
+      const map = ground(9, 3, [
+        [0, 1],
+        [4, 1],
+      ]);
+      expect(places(planArrival(lost, { x: 0, y: 0 }, map, []))).toStrictEqual(['4,1']);
     });
   });
 });
