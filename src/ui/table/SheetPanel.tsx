@@ -58,10 +58,8 @@ export function SheetPanel({ target, back }: Props) {
         <MonsterSheet key={target.monsterId} monsterId={target.monsterId} label={target.label} />
       ) : null}
       {target.kind === 'card' ? (
-        <article class="sheet">
-          <header class="sheet-header">
-            <h2>{target.label}</h2>
-          </header>
+        <article class="table-sheet-card">
+          <h2>{target.label}</h2>
           <ul class="table-sheet-facts">
             {target.facts.map((fact) => (
               <li key={fact}>{fact}</li>
