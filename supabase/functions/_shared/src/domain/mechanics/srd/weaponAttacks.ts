@@ -37,12 +37,8 @@ export function weaponTraining({
   };
 }
 
-const withModifier = (dice: string, modifier: number): string => {
-  if (modifier === 0) {
-    return dice;
-  }
-  return `${dice}${modifier > 0 ? '+' : ''}${modifier}`;
-};
+const withModifier = (dice: string, modifier: number): string =>
+  modifier === 0 ? dice : `${dice}${modifier.toLocaleString('en', { signDisplay: 'always' })}`;
 
 function feetOrNull(metres: number | null): number | null {
   return metres === null ? null : metersToFeet(metres);
