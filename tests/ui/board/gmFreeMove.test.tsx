@@ -73,6 +73,9 @@ describe('the free move of the game master', () => {
   test('is a button only the game master has, off at first and with no note', async () => {
     await table('gm');
     expect(button()?.getAttribute('aria-pressed')).toBe('false');
+    expect(button()?.dataset.tip).toBe(
+      'Movimiento libre: desactivado · las fichas se mueven como las de los jugadores',
+    );
     expect(note()).toBeNull();
     cleanup();
     await table('player');
@@ -91,7 +94,8 @@ describe('the free move of the game master', () => {
     const world = await table('gm');
     fireEvent.click(button() as HTMLElement);
     expect(button()?.getAttribute('aria-pressed')).toBe('true');
-    expect(note()).toBe('Movimiento libre: las fichas atraviesan muros.');
+    expect(note()).toBe('Movimiento libre activado: las fichas atraviesan muros.');
+    expect(button()?.dataset.tip).toBe('Movimiento libre: activado · las fichas atraviesan muros');
     fireEvent.pointerDown(canvas(), { ...mouse, ...cell(4, 4) });
     fireEvent.pointerMove(canvas(), { ...mouse, ...cell(1, 4) });
     expect(document.querySelector('.piece-carry')?.getAttribute('data-kind')).toBe('go');
@@ -131,6 +135,9 @@ describe('the free move of the game master', () => {
     fireEvent.click(button() as HTMLElement);
     fireEvent.click(button() as HTMLElement);
     expect(button()?.getAttribute('aria-pressed')).toBe('false');
+    expect(button()?.dataset.tip).toBe(
+      'Movimiento libre: desactivado · las fichas se mueven como las de los jugadores',
+    );
     expect(note()).toBeNull();
     await drag([4, 4], [1, 4]);
     expect(orc(world)).toMatchObject({ x: 4, y: 4 });
@@ -161,6 +168,9 @@ describe('the free move of the game master', () => {
     await waitFor(() => expect(world.gateway.views.at(-1)?.boardId).toBe(B));
     await screen.findByRole('application', { name: /^Tablero El bosque/ });
     expect(button()?.getAttribute('aria-pressed')).toBe('false');
+    expect(button()?.dataset.tip).toBe(
+      'Movimiento libre: desactivado · las fichas se mueven como las de los jugadores',
+    );
     expect(note()).toBeNull();
   });
 });

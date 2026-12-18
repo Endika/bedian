@@ -720,7 +720,8 @@ main .map-back:not(.cta) {
   cursor: not-allowed;
 }
 
-.icon-button[aria-expanded='true'] {
+.icon-button[aria-expanded='true'],
+.icon-button[aria-pressed='true'] {
   border-color: var(--color-gold);
   background: var(--color-hover);
   color: var(--color-focus);
