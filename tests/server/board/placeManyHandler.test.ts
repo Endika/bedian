@@ -27,6 +27,7 @@ function setup(store = table()) {
     store,
     roles: store,
     roster: store,
+    bestiary: store,
     visionFor,
     ambientScripts: new Set(['guardia-de-ronda']),
     newId: () => NEW(++next),
@@ -325,5 +326,27 @@ describe('placing characters of the cast together', () => {
       ]),
     ).toStrictEqual({ ok: false, error: 'character_not_cast' });
     expect(store.tokenWrites).toBe(0);
+  });
+});
+
+describe('the hit points of the creatures placed together', () => {
+  test('each creature of the bestiary starts with its average, and the rest with none', async () => {
+    const { store, place } = setup();
+    store.averages.set('gargoyle', 67);
+    store.averages.set('goblin', 10);
+    await place('gm', [
+      foe({ monsterId: 'gargoyle' }),
+      foe({ monsterId: 'goblin', x: 5, y: 2 }),
+      foe({ monsterId: 'unknown', x: 6, y: 2 }),
+      foe({ x: 7, y: 2 }),
+    ]);
+    expect(
+      store.board.tokens.slice(-4).map(({ hpCurrent, hpMax }) => [hpCurrent, hpMax]),
+    ).toStrictEqual([
+      [67, 67],
+      [10, 10],
+      [null, null],
+      [null, null],
+    ]);
   });
 });

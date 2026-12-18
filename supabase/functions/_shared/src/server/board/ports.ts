@@ -3,6 +3,7 @@ import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { Cell } from '../../domain/board/edges.ts';
 import type { FogMemory } from '../../domain/board/fog/FogMemory.ts';
 import type { GridMap } from '../../domain/board/GridMap.ts';
+import type { HitPoints } from '../../domain/board/hitPoints.ts';
 import type { TokenTraits } from '../../domain/board/TokenTraits.ts';
 import type { BoardRole } from './playerView.ts';
 
@@ -239,4 +240,22 @@ export type BoardSources = {
 export type PartyLocator = {
   /** The boards of the campaign other than `exceptId` that hold a token of the party that someone owns or a character stands for, the one touched last first. */
   holdingParty(campaignId: string, exceptId: string): Promise<string[]>;
+};
+
+export type Bestiary = {
+  /** The average hit points of a creature of the bestiary of a rule profile, or null if it has none or the creature is not there. */
+  averageHitPoints(profileId: string, monsterId: string): Promise<number | null>;
+};
+
+/** `unavailable` is a failed write; `not_found` a character that is not there. */
+export type SheetWriteResult = { ok: true } | { ok: false; error: 'not_found' | 'unavailable' };
+
+export type PartyVitals = {
+  /**
+   * The hit points of the characters among `characterIds` whose sheet the table can read: what is left
+   * on the sheet and the most the rules give the character. A character that cannot be read is left out.
+   */
+  of(profileId: string, characterIds: readonly string[]): Promise<ReadonlyMap<string, HitPoints>>;
+  /** Writes what is left of the hit points on a sheet, which is the only number of them a sheet keeps. */
+  setCurrent(characterId: string, current: number): Promise<SheetWriteResult>;
 };
