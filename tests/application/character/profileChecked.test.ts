@@ -120,6 +120,41 @@ describe('get', () => {
   });
 });
 
+describe('getInParty', () => {
+  test('returns a character that fits, as it is for the table that casts it, or none', async () => {
+    const { repository, store } = setup();
+    const fighter = fighterCharacter({ id: ID });
+    await repository.create(fighter, 'srd-5.2');
+    const found = await withProfileCheck(store.as('gm'), profile).getInParty(ID);
+    expect(found.ok && found.value?.character).toStrictEqual(fighter);
+    expect(await repository.getInParty('22222222-2222-4222-8222-222222222222')).toStrictEqual({
+      ok: true,
+      value: null,
+    });
+  });
+
+  test('is an error when the character was made for another profile or no longer fits', async () => {
+    const { raw } = setup();
+    await raw.create(fighterCharacter({ id: ID }), 'house');
+    expect(await withProfileCheck(raw, profile).getInParty(ID)).toStrictEqual(INVALID);
+    const { raw: other } = setup();
+    await other.create(fighterCharacter({ id: ID }), 'srd-5.2');
+    const withoutHuman = resolveProfile([
+      await loadSrdLayer(),
+      { species: [{ id: 'human', remove: true }] },
+    ]);
+    expect(await withProfileCheck(other, withoutHuman).getInParty(ID)).toStrictEqual(INVALID);
+  });
+
+  test('passes on the errors of the store', async () => {
+    const failing = createFakeCharacterStore({ failWith: 'network' }).as('ana');
+    expect(await withProfileCheck(failing, profile).getInParty(ID)).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+  });
+});
+
 test('list and delete go straight to the store', async () => {
   const { repository } = setup();
   await repository.create(fighterCharacter({ id: ID }), 'srd-5.2');

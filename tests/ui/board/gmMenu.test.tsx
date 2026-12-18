@@ -93,6 +93,8 @@ describe('opening the menu of a token', () => {
     expect(await screen.findByRole('menu', { name: 'Ficha de Orco' })).toBeTruthy();
     expect(document.querySelector('.piece-selected')).toBeTruthy();
     expect(names()).toStrictEqual([
+      'Ver ficha',
+      'Dar PG',
       'Ocultar a los jugadores',
       'Cambiar bando',
       'Renombrar',
@@ -114,9 +116,18 @@ describe('opening the menu of a token', () => {
     expect(menu()).toBeNull();
   });
 
-  test('a player gets none', async () => {
+  test('a player gets the sheet and nothing the game master has', async () => {
     await table('player');
     const event = rightClick(4, 4);
+    expect(event.defaultPrevented).toBe(true);
+    expect(await screen.findByRole('menu', { name: 'Ficha de Orco' })).toBeTruthy();
+    expect(names()).toStrictEqual(['Ver ficha']);
+    expect(document.querySelector('.piece-selected')).toBeNull();
+  });
+
+  test('a player on bare ground keeps the browser menu', async () => {
+    await table('player');
+    const event = rightClick(7, 0);
     expect(event.defaultPrevented).toBe(false);
     expect(menu()).toBeNull();
   });
@@ -139,11 +150,15 @@ describe('opening the menu of a token', () => {
     expect(menu()).toBeNull();
   });
 
-  test('M does nothing for a player', async () => {
+  test('M opens the sheet of the token of a player, and nothing when they have none chosen', async () => {
     await table('player');
-    fireEvent.keyDown(canvas(), { key: 'Enter' });
     fireEvent.keyDown(canvas(), { key: 'm' });
     expect(menu()).toBeNull();
+    fireEvent.keyDown(canvas(), { key: 'Enter' });
+    fireEvent.keyDown(canvas(), { key: 'm', ctrlKey: true });
+    expect(menu()).toBeNull();
+    fireEvent.keyDown(canvas(), { key: 'm' });
+    expect(names()).toStrictEqual(['Ver ficha']);
   });
 
   test('a token of the party has no hiding and has who carries it', async () => {
@@ -151,6 +166,8 @@ describe('opening the menu of a token', () => {
     rightClick(1, 1);
     await screen.findByRole('menu', { name: 'Ficha de Aldara' });
     expect(names()).toStrictEqual([
+      'Ver ficha',
+      'Dar PG',
       'Cambiar bando',
       'Renombrar',
       'Asignar quién la lleva',
@@ -167,7 +184,7 @@ describe('moving about the menu', () => {
     expect(document.activeElement).toBe(items()[1]);
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowUp' });
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(items()[5]);
+    expect(document.activeElement).toBe(items().at(-1));
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowDown' });
     expect(document.activeElement).toBe(items()[0]);
   });
@@ -175,7 +192,7 @@ describe('moving about the menu', () => {
   test('Home and End go to the ends', async () => {
     await openOrcMenu();
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'End' });
-    expect(document.activeElement).toBe(items()[5]);
+    expect(document.activeElement).toBe(items().at(-1));
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Home' });
     expect(document.activeElement).toBe(items()[0]);
   });
@@ -314,7 +331,7 @@ describe('what the menu does', () => {
     const copy = store(world).board.tokens.find((t) => t.copyOf) as { x: number; y: number };
     rightClick(copy.x, copy.y);
     await screen.findByRole('menu', { name: 'Ficha de Orco' });
-    expect(names()).toStrictEqual(['Quitar copias', 'Quitar']);
+    expect(names()).toStrictEqual(['Ver ficha', 'Quitar copias', 'Quitar']);
     pick('Quitar copias');
     await waitFor(() => expect(store(world).board.tokens.filter((t) => t.copyOf)).toHaveLength(0));
     expect(status()).toBe('Las copias de «Orco» se desvanecen.');
@@ -329,7 +346,7 @@ describe('what the menu does', () => {
     fireEvent.keyDown(canvas(), { key: 'Escape' });
     rightClick(4, 4);
     await screen.findByRole('menu', { name: 'Ficha de Orco' });
-    expect(names()).toStrictEqual(['Hacer más copias', 'Quitar copias', 'Quitar']);
+    expect(names()).toStrictEqual(['Ver ficha', 'Hacer más copias', 'Quitar copias', 'Quitar']);
     pick('Quitar');
     await waitFor(() => expect(token(world, ORC)).toBeUndefined());
     expect(store(world).board.tokens.some((t) => t.copyOf)).toBe(false);
@@ -364,6 +381,8 @@ describe('what the menu does', () => {
     rightClick(4, 4);
     await screen.findByRole('menu', { name: 'Ficha de Orco' });
     expect(names()).toStrictEqual([
+      'Ver ficha',
+      'Dar PG',
       'Ocultar a los jugadores',
       'Cambiar disfraz',
       'Revelar',
@@ -502,11 +521,11 @@ describe('holding a token', () => {
     expect(menu()).toBeNull();
   });
 
-  test('a player holding their own token gets no menu', async () => {
+  test('a player holding their own token gets the sheet', async () => {
     await holdTable('player');
     press(1, 1);
     act(() => void vi.advanceTimersByTime(500));
-    expect(menu()).toBeNull();
+    expect(names()).toStrictEqual(['Ver ficha']);
   });
 
   test('a second press starts the hold again, and leaving the page stops it', async () => {

@@ -99,7 +99,8 @@
     max-height: 100%;
   }
 
-  .table-stage > .table-copilot {
+  .table-stage > .table-copilot,
+  .table-stage > .table-sheet {
     overflow-y: auto;
   }
 
@@ -156,4 +157,27 @@
   .shell:has(.table-stage) .container {
     max-width: 100rem;
   }
+}
+
+.table-sheet {
+  min-width: 0;
+}
+
+.table-sheet-body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.table-sheet .sheet-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.table-sheet-back {
+  justify-self: start;
+}
+
+.table-sheet-facts {
+  margin: 0;
+  padding-left: var(--space-4);
 }

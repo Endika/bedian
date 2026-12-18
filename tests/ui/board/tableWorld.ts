@@ -87,6 +87,8 @@ export type TableWorld = {
   campaignId: string;
   auth: ReturnType<typeof createFakeAuth>;
   campaignStore: ReturnType<typeof createFakeCampaignStore>;
+  /** The characters of everyone at the table. */
+  characters: ReturnType<typeof createFakeCharacterStore>;
   /** The seats of the table, as the signed in person sees them. */
   seats: CampaignSeats;
   /** Sits a person at the table with a character of that name, as a seat taken through an invitation. */
@@ -231,5 +233,5 @@ export async function tableWorld(
     goToMap: (campaignId, mapId) =>
       [...fakes.values()][0]?.as(USER).goToMap(campaignId, mapId) as never,
   };
-  return { gateway, fakes, campaignId, auth, campaignStore, seats, seat, cast };
+  return { gateway, fakes, campaignId, auth, campaignStore, characters, seats, seat, cast };
 }

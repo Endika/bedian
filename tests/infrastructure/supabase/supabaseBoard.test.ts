@@ -822,11 +822,19 @@ describe('patch', () => {
       side: 'party',
       label: 'Sombra',
       ownerId: 'u2',
+      hp: { current: 3, max: 9 },
     });
     expect(calls).toStrictEqual([
       {
         name: 'board/patch',
-        body: { ...patchRequest(), hidden: false, side: 'party', label: 'Sombra', ownerId: 'u2' },
+        body: {
+          ...patchRequest(),
+          hidden: false,
+          side: 'party',
+          label: 'Sombra',
+          ownerId: 'u2',
+          hp: { current: 3, max: 9 },
+        },
       },
     ]);
     expect(reply).toStrictEqual({ ok: true, value: { version: 6, tokens: [] } });

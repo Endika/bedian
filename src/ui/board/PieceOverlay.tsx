@@ -1,5 +1,6 @@
 import type { Size, View } from '../../application/board/editor/viewport';
 import { edgeSegment } from '../../application/board/table/edgeSegment';
+import { barFill, HP_STATE_LABELS, type HpMark } from '../../application/board/table/hitPointBars';
 import { placeLabel } from '../../application/board/table/labelPlace';
 import type { NearDoor } from '../../application/board/table/nearDoors';
 import type { Placing } from '../../application/board/table/placement';
@@ -34,6 +35,8 @@ type Props = {
     marked: readonly Cell[];
     under: readonly Cell[];
   };
+  /** The hit points to show, as far as the person may read them. */
+  hp: readonly HpMark[];
 };
 
 type Mark = { x: number; y: number; size: number };
@@ -156,6 +159,49 @@ function ScriptMark({ view, at }: { view: View; at: Mark }) {
   );
 }
 
+/** Cells from which a token is big enough to carry the word of its state under its bar. */
+const WORD_FROM_CELL_PX = 36;
+
+/**
+ * The hit points of a token along the foot of its square: a bar of what is left with the numbers
+ * where they may be read, and only the word of its state, or a bar coloured by it, where they may not.
+ */
+function HpBar({ view, mark }: { view: View; mark: HpMark }) {
+  const box = footprint(view, mark, mark.size);
+  const height = Math.max(4, Math.min(view.cellPx * 0.12, 8));
+  const inset = Math.max(2, view.cellPx * 0.06);
+  const width = box.width - 2 * inset;
+  const y = box.y + box.height - inset - height;
+  const wordy = view.cellPx >= WORD_FROM_CELL_PX;
+  return (
+    <g class="piece-hp" data-state={mark.state} data-numbers={mark.numbers ? 'true' : 'false'}>
+      <rect
+        class="piece-hp-track"
+        x={box.x + inset}
+        y={y}
+        width={width}
+        height={height}
+        rx={height / 2}
+      />
+      <rect
+        class="piece-hp-fill"
+        x={box.x + inset}
+        y={y}
+        width={mark.numbers ? width * barFill(mark.numbers) : width}
+        height={height}
+        rx={height / 2}
+      />
+      {wordy ? (
+        <text class="piece-hp-word" x={box.x + box.width / 2} y={y - 3} text-anchor="middle">
+          {mark.numbers
+            ? `${mark.numbers.current}/${mark.numbers.max}`
+            : HP_STATE_LABELS[mark.state]}
+        </text>
+      ) : null}
+    </g>
+  );
+}
+
 /**
  * What is drawn over the map while pieces are handled: the token in hand with its route and cost, the
  * one waiting for the server's answer, the one chosen, and the doors that it stands against.
@@ -176,6 +222,7 @@ export function PieceOverlay({
   marquee,
   landing,
   fog,
+  hp,
 }: Props) {
   return (
     <svg class="piece-overlay" aria-hidden="true">
@@ -198,6 +245,9 @@ export function PieceOverlay({
       })}
       {scripted.map((mark) => (
         <ScriptMark key={mark.id} view={view} at={mark} />
+      ))}
+      {hp.map((mark) => (
+        <HpBar key={mark.id} view={view} mark={mark} />
       ))}
       {secrets.map((mark) => (
         <rect

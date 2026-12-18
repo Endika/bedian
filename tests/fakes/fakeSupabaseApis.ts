@@ -177,6 +177,8 @@ type CharacterReplies = {
   updateError?: unknown;
   deleted?: { id: string }[] | null;
   deleteError?: unknown;
+  /** What `party_character` answers. */
+  party?: Omit<NonNullable<CharacterReplies['row']>, 'created_at'>[] | null;
 };
 
 export type FakeCharactersApi = SupabaseCharactersApi & {
@@ -188,6 +190,11 @@ export function createFakeCharactersApi(replies: CharacterReplies = {}): FakeCha
   const record = (method: string, args: unknown) => calls.push({ method, args });
   return {
     calls,
+    async rpc(fn, args) {
+      record('rpc', { fn, args });
+      if (replies.selectThrows) throw replies.selectThrows;
+      return { data: replies.party ?? null, error: replies.selectError ?? null };
+    },
     from(table) {
       return {
         select(columns) {
