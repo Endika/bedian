@@ -26,11 +26,12 @@ export type CharacterRow = {
   data: unknown;
   created_at: string;
   updated_at: string;
+  portrait_asset_id: string | null;
 };
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
-type PartyRow = Omit<CharacterRow, 'created_at'>;
+type PartyRow = Omit<CharacterRow, 'created_at' | 'portrait_asset_id'>;
 
 export type SupabaseCharactersApi = {
   /** The characters cast at the tables the person runs: the function answers nothing for any other. */
@@ -42,7 +43,7 @@ export type SupabaseCharactersApi = {
     args: { p_character: string; p_asset: string | null },
   ): Reply<null>;
   from(table: 'characters'): {
-    select(columns: 'id, profile_id, schema_version, data, created_at, updated_at'): {
+    select(columns: typeof COLUMNS): {
       order(column: 'updated_at', options: { ascending: false }): Reply<CharacterRow[]>;
       eq(column: 'id', value: string): { maybeSingle(): Reply<CharacterRow> };
     };
@@ -66,7 +67,7 @@ export type SupabaseCharactersApi = {
   };
 };
 
-const COLUMNS = 'id, profile_id, schema_version, data, created_at, updated_at';
+const COLUMNS = 'id, profile_id, schema_version, data, created_at, updated_at, portrait_asset_id';
 
 type RowResult = { ok: true; row: CharacterRow | null } | Failure<CharacterStoreError>;
 
@@ -127,7 +128,7 @@ export function createSupabaseCharacters(api: SupabaseCharactersApi): CharacterR
         const unreadableIds: string[] = [];
         for (const row of data) {
           const stored = fromRecord(toRecordOf(row));
-          if (stored) characters.push(summarize(stored));
+          if (stored) characters.push(summarize(stored, row.portrait_asset_id));
           else unreadableIds.push(row.id);
         }
         return { ok: true, value: { characters, unreadableIds } };

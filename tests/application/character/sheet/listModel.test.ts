@@ -18,6 +18,7 @@ describe('listModel', () => {
             backgroundId: 'soldier',
             grammaticalGender: 'feminine',
             updatedAt: '2026-12-12T10:00:00.000Z',
+            portraitAssetId: 'asset-a',
           },
         ],
         unreadableIds: ['x', 'y'],
@@ -32,6 +33,7 @@ describe('listModel', () => {
           line: 'Guerrera · Humana · Soldado',
           level: 3,
           updated: formatUpdated('2026-12-12T10:00:00.000Z'),
+          portraitAssetId: 'asset-a',
         },
       ],
       unreadable: [

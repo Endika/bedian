@@ -93,7 +93,7 @@ export function createFakeCharacterStore(options: FakeCharactersOptions = {}): F
             b.updatedAt.localeCompare(a.updatedAt),
           )) {
             const stored = fromRecord(record(id, row));
-            if (stored) characters.push(summarize(stored));
+            if (stored) characters.push(summarize(stored, row.portrait ?? null));
             else unreadableIds.push(id);
           }
           return { ok: true, value: { characters, unreadableIds } };

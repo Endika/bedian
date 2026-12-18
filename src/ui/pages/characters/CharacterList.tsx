@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { signMany } from '../../../application/assets/signMany';
 import { listModel } from '../../../application/character/sheet/listModel';
 import {
   burned,
@@ -16,17 +17,22 @@ import { PageHeader } from '../../layout/PageHeader';
 import { useServices } from '../../services/ServicesProvider';
 import { useLoad } from '../compendium/useLoad';
 import { ConfirmDialog } from './ConfirmDialog';
+import { RosterFace } from './RosterFace';
 import { SignedIn } from './SignedIn';
 import './sheet/sheet.css';
 
 type Doomed = { readonly id: string; readonly label: string };
 
 function Listing() {
-  const { characters, profiles } = useServices();
+  const { assets, characters, profiles } = useServices();
   const { state, retry } = useLoad(async () => {
     const profile = await profiles.load();
-    return { profile, listing: await characters.list() };
-  }, [characters, profiles]);
+    const listing = await characters.list();
+    const wanted = listing.ok
+      ? listing.value.characters.flatMap((c) => c.portraitAssetId ?? [])
+      : [];
+    return { profile, listing, faces: await signMany(assets, wanted) };
+  }, [assets, characters, profiles]);
   const [doomed, setDoomed] = useState<Doomed | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +67,7 @@ function Listing() {
       </>
     );
   }
+  const { faces } = state.data;
   const listed = listModel(state.data.listing.value, state.data.profile);
   const model = {
     rows: listed.rows.filter(({ id }) => !gone.includes(id)),
@@ -104,14 +111,20 @@ function Listing() {
       <ul class="roster">
         {model.rows.map((row) => (
           <li key={row.id} class="roster-item">
-            <div>
-              <h2>
-                <a href={withBase(`/personajes/${row.id}`)}>{row.name}</a>
-              </h2>
-              <p>
-                {row.line} · Nivel {row.level}
-              </p>
-              <p class="roster-date">Actualizado el {row.updated}</p>
+            <div class="roster-who">
+              <RosterFace
+                name={row.name}
+                url={row.portraitAssetId === null ? undefined : faces[row.portraitAssetId]}
+              />
+              <div>
+                <h2>
+                  <a href={withBase(`/personajes/${row.id}`)}>{row.name}</a>
+                </h2>
+                <p>
+                  {row.line} · Nivel {row.level}
+                </p>
+                <p class="roster-date">Actualizado el {row.updated}</p>
+              </div>
             </div>
             <button
               type="button"
