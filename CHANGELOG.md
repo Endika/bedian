@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.176.1](https://github.com/Endika/bedian/compare/v0.176.0...v0.176.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **assets:** forget images that no map, board or character uses ([e72da47](https://github.com/Endika/bedian/commit/e72da474fedb5e9f90a37f84ec03de0f46cc831a))
+
 ## [0.176.0](https://github.com/Endika/bedian/compare/v0.175.0...v0.176.0) (2026-12-18)
 
 
