@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.160.0](https://github.com/Endika/bedian/compare/v0.159.1...v0.160.0) (2026-12-18)
+
+
+### Features
+
+* **table:** colour each speaker in the chat and the speech bubbles, with day separators ([ba5d22f](https://github.com/Endika/bedian/commit/ba5d22fcb95e80d4dbcdb8bf864aa7de6b8e279f))
+
 ## [0.159.1](https://github.com/Endika/bedian/compare/v0.159.0...v0.159.1) (2026-12-17)
 
 
