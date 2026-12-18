@@ -7,6 +7,3 @@ export const MAX_CONCEPT_LENGTH = 300;
 
 /** A table has at most this many AI companions. */
 export const MAX_AI_COMPANIONS = 3;
-
-/** What the `gm` function is told in `action` when an AI companion is to play a turn. */
-export const COMPANION_TURN_ACTION = 'companion-turn';

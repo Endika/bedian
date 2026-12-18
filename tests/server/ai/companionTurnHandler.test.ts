@@ -8,9 +8,8 @@ import { createBedrockGameMaster } from '../../../src/infrastructure/ai/bedrockG
 import type { BudgetLimits } from '../../../src/server/ai/budget';
 import type { CompanionScene } from '../../../src/server/ai/companionPorts';
 import {
-  type CompanionTurnHandlerDeps,
+  type CompanionTurnPlayDeps,
   type CompanionTurnReply,
-  createCompanionTurnHandler,
   DEFAULT_COMPANION_LIMITS,
   playCompanionTurn,
 } from '../../../src/server/ai/companionTurnHandler';
@@ -34,7 +33,6 @@ import { board, T1, T2, table } from '../board/boardFixtures';
 
 const CAMPAIGN = board().campaignId;
 const BOARD = board().id;
-const COMPANION = 'd0000000-0000-4000-8000-000000000001';
 const GM = 'gm';
 const CHARACTER = 'ch1';
 const HAIKU = 'eu.anthropic.claude-haiku-4-5-20251001-v1:0';
@@ -55,8 +53,6 @@ type Options = {
   steps?: readonly Step[] | ((index: number) => Step);
   limits?: Partial<TurnLimits>;
   budget?: BudgetLimits;
-  scene?: CompanionScene | null;
-  boardOverrides?: Parameters<typeof table>[0];
   spentToday?: number;
   gmEverywhere?: boolean;
   gm?: GameMasterPort<unknown>;
@@ -77,7 +73,7 @@ const rollCall = (id: string, characterId = CHARACTER): RawToolCall => ({
 const speech = (speakerId: string, text = 'Hi') => [{ kind: 'speech', speakerId, text }];
 
 function setup(options: Options = {}) {
-  const boards = table(options.boardOverrides);
+  const boards = table();
   const rolls = createFakeRollStore();
   rolls.addMember(CAMPAIGN, GM, 'gm');
   let time = Date.parse('2026-12-14T10:00:00.000Z');
@@ -88,7 +84,6 @@ function setup(options: Options = {}) {
   }[] = [];
   const inserted: NewAiCall[] = [];
   const queries: { userId: string | null }[] = [];
-  const loads: unknown[] = [];
   const logs: string[] = [];
   const steps = options.steps ?? [];
   const stepAt = (index: number): Step =>
@@ -110,15 +105,12 @@ function setup(options: Options = {}) {
       return base.settle(id, call);
     },
   };
-  const scene: CompanionScene | null =
-    options.scene === undefined
-      ? {
-          blocks: [{ kind: 'scene', content: 'S', cacheable: false }],
-          tokenId: T1,
-          characterId: CHARACTER,
-        }
-      : options.scene;
-  const deps: CompanionTurnHandlerDeps<(typeof COMPANION_TOOLS)[number]> = {
+  const scene: CompanionScene = {
+    blocks: [{ kind: 'scene', content: 'S', cacheable: false }],
+    tokenId: T1,
+    characterId: CHARACTER,
+  };
+  const deps: CompanionTurnPlayDeps<(typeof COMPANION_TOOLS)[number]> = {
     gm: options.gm ?? {
       async takeTurn(request): Promise<GameMasterAnswer> {
         requests.push(request);
@@ -140,12 +132,6 @@ function setup(options: Options = {}) {
     validateNarration,
     spokeEvents,
     validateToolCall,
-    companions: {
-      async load(request) {
-        loads.push(request);
-        return scene;
-      },
-    },
     boards,
     roles: options.gmEverywhere ? { roleOf: async () => 'gm' as const } : boards,
     reserver,
@@ -176,16 +162,15 @@ function setup(options: Options = {}) {
     movementFor: () => srdMovement,
     newId: () => 'e0000000-0000-4000-8000-000000000001',
   };
-  const handler = createCompanionTurnHandler(deps);
-  return { deps, handler, boards, rolls, requests, inserted, queries, loads, logs };
+  const handler = () =>
+    playCompanionTurn(
+      deps,
+      { userId: GM, campaignId: CAMPAIGN, boardId: BOARD, limits: deps.limits },
+      scene,
+    );
+  return { deps, handler, boards, rolls, requests, inserted, queries, logs };
 }
 
-const body = (extra: object = {}) => ({
-  campaignId: CAMPAIGN,
-  boardId: BOARD,
-  companionId: COMPANION,
-  ...extra,
-});
 const ok = (reply: CompanionTurnReply) => {
   if (!reply.ok) throw new Error(`expected an answer, got ${reply.error}`);
   return reply;
@@ -193,13 +178,13 @@ const ok = (reply: CompanionTurnReply) => {
 
 describe('a turn of a companion', () => {
   test('moves its own token, rolls for its own character and speaks as itself', async () => {
-    const { handler, boards, rolls, requests, inserted, loads } = setup({
+    const { handler, boards, rolls, requests, inserted } = setup({
       steps: [
         { toolCalls: [move('m', T1, 2, 1), rollCall('r')], narration: speech(T1, 'Careful!') },
         { narration: speech(T1, 'Made it.') },
       ],
     });
-    const reply = await handler(GM, body());
+    const reply = await handler();
     expect(reply).toStrictEqual({
       ok: true,
       actor: 'ia',
@@ -230,9 +215,6 @@ describe('a turn of a companion', () => {
     });
     expect(boards.board.tokens.find((token) => token.id === T1)).toMatchObject({ x: 2, y: 1 });
     expect(rolls.rows).toHaveLength(1);
-    expect(loads).toStrictEqual([
-      { userId: GM, campaignId: CAMPAIGN, boardId: BOARD, companionId: COMPANION, input: null },
-    ]);
     expect(requests[0]?.context).toStrictEqual([{ kind: 'scene', content: 'S', cacheable: false }]);
     expect(requests[0]?.tools).toBe(COMPANION_TOOLS);
     expect(inserted.map((call) => call.role)).toStrictEqual(['companion', 'companion']);
@@ -244,7 +226,7 @@ describe('what a companion may not do', () => {
     const { handler, boards, requests } = setup({
       steps: [{ toolCalls: [move('bad', T2, 5, 6)] }, { narration: [] }],
     });
-    const reply = ok(await handler(GM, body()));
+    const reply = ok(await handler());
     expect(reply.tools).toStrictEqual([
       { id: 'bad', name: 'move_token', ok: false, code: 'not_own_token', data: {} },
     ]);
@@ -258,7 +240,7 @@ describe('what a companion may not do', () => {
     const { handler, rolls } = setup({
       steps: [{ toolCalls: [rollCall('bad', 'ch2')] }, { narration: [] }],
     });
-    const reply = ok(await handler(GM, body()));
+    const reply = ok(await handler());
     expect(reply.tools).toStrictEqual([
       { id: 'bad', name: 'request_roll', ok: false, code: 'not_own_character', data: {} },
     ]);
@@ -272,7 +254,7 @@ describe('what a companion may not do', () => {
         { narration: [] },
       ],
     });
-    expect(ok(await handler(GM, body())).tools).toStrictEqual([
+    expect(ok(await handler()).tools).toStrictEqual([
       { id: 'h', name: null, ok: false, code: 'invalid_call', data: {} },
     ]);
   });
@@ -282,7 +264,7 @@ describe('what a companion may not do', () => {
       steps: [{ narration: speech(T2) }, { narration: speech(T1, 'Fine.') }],
       limits: { maxSteps: 2 },
     });
-    const reply = ok(await handler(GM, body()));
+    const reply = ok(await handler());
     expect(reply.blocks).toStrictEqual([{ kind: 'speech', speakerId: T1, text: 'Fine.' }]);
     expect(requests[1]?.context.at(-1)?.content).toContain(
       '- narration refused: block 0: speaker is not in the scene',
@@ -294,7 +276,7 @@ describe('what a companion may not do', () => {
       steps: [{ narration: speech(T2, 'secret words') }, { narration: speech(T2, 'more') }],
       limits: { maxSteps: 2 },
     });
-    const reply = ok(await handler(GM, body()));
+    const reply = ok(await handler());
     expect(reply).toMatchObject({ blocks: [], refused: true, steps: 2 });
     expect(logs).toStrictEqual([
       'narration_refused: block 0: speaker is not in the scene',
@@ -304,7 +286,7 @@ describe('what a companion may not do', () => {
 
   test('does not call a turn refused when the model chose to say nothing', async () => {
     const { handler, logs } = setup({ steps: [{ narration: [] }] });
-    const reply = ok(await handler(GM, body()));
+    const reply = ok(await handler());
     expect(reply).toMatchObject({ blocks: [] });
     expect('refused' in reply).toBe(false);
     expect(logs).toStrictEqual([]);
@@ -312,7 +294,7 @@ describe('what a companion may not do', () => {
 
   test('is a companion to the model, which reads its text as a companion does', async () => {
     const { handler, requests } = setup({ steps: [{ narration: [] }] });
-    await handler(GM, body());
+    await handler();
     expect(requests[0]?.role).toBe('companion');
   });
 
@@ -321,7 +303,7 @@ describe('what a companion may not do', () => {
       steps: [{ narration: [], read: 'fence', toolCalls: [rollCall('r')] }, { narration: [] }],
       limits: { maxSteps: 2 },
     });
-    await handler(GM, body());
+    await handler();
     expect(logs).toStrictEqual(['narration_read: fence']);
   });
 
@@ -336,7 +318,7 @@ describe('what a companion may not do', () => {
         },
       ],
     });
-    expect(ok(await handler(GM, body())).blocks).toStrictEqual([
+    expect(ok(await handler()).blocks).toStrictEqual([
       { kind: 'speech', speakerId: T1, text: 'Hola.' },
       { kind: 'speech', speakerId: T1, text: 'Adiós.' },
     ]);
@@ -348,7 +330,7 @@ describe('what a companion may not do', () => {
       { kind: 'speech', speakerId: T1, text: 'Give me a moment.' },
     ];
     const { handler } = setup({ steps: [{ narration: said }] });
-    expect(ok(await handler(GM, body())).blocks).toStrictEqual(said);
+    expect(ok(await handler()).blocks).toStrictEqual(said);
   });
 });
 
@@ -385,7 +367,7 @@ describe('a companion answering through Bedrock', () => {
       () => new Date(0),
     );
     const { handler, logs } = setup({ gm, limits: { maxSteps: 2 } });
-    const reply = ok(await handler(GM, body()));
+    const reply = ok(await handler());
     expect(reply).toMatchObject({ steps: 2, stop: 'done' });
     expect('refused' in reply).toBe(false);
     expect(reply.blocks).toStrictEqual([
@@ -412,7 +394,7 @@ describe('the limits of a companion', () => {
       limits: { maxSteps: 2 },
       steps: () => ({ toolCalls: [rollCall('r')] }),
     });
-    expect(ok(await handler(GM, body()))).toMatchObject({ steps: 2, stop: 'max_steps' });
+    expect(ok(await handler())).toMatchObject({ steps: 2, stop: 'max_steps' });
     expect(requests).toHaveLength(2);
   });
 
@@ -421,7 +403,7 @@ describe('the limits of a companion', () => {
       limits: { maxCallsPerStep: 1, maxSteps: 1 },
       steps: [{ toolCalls: [move('a', T1, 2, 1), move('b', T1, 3, 1)] }],
     });
-    const reply = ok(await handler(GM, body()));
+    const reply = ok(await handler());
     expect(reply.tools[1]).toStrictEqual({
       id: 'b',
       name: null,
@@ -437,7 +419,7 @@ describe('the limits of a companion', () => {
       limits: { maxSteps: 10, timeBudgetMs: 1000 },
       steps: () => ({ toolCalls: [rollCall('r')], advanceMs: 500 }),
     });
-    expect(ok(await handler(GM, body()))).toMatchObject({ steps: 2, stop: 'time_budget' });
+    expect(ok(await handler())).toMatchObject({ steps: 2, stop: 'time_budget' });
     expect(requests).toHaveLength(2);
   });
 });
@@ -448,7 +430,7 @@ describe('the spend of a companion', () => {
       budget: { dailyPerPersonMicrousd: 1000, monthlyTotalMicrousd: 5000 },
       spentToday: 901,
     });
-    expect(await handler(GM, body())).toStrictEqual({
+    expect(await handler()).toStrictEqual({
       ok: false,
       error: 'out_of_budget',
       scope: 'daily',
@@ -463,13 +445,13 @@ describe('the spend of a companion', () => {
       budget: { dailyPerPersonMicrousd: 1000, monthlyTotalMicrousd: 5000 },
       spentToday: 900,
     });
-    expect(ok(await handler(GM, body())).stop).toBe('done');
+    expect(ok(await handler()).stop).toBe('done');
     expect(requests).toHaveLength(1);
   });
 
   test('every call is recorded with the role companion and the campaign', async () => {
     const { handler, inserted } = setup({ steps: [{ narration: speech(T1) }] });
-    await handler(GM, body());
+    await handler();
     expect(inserted).toStrictEqual([
       {
         userId: GM,
@@ -487,63 +469,10 @@ describe('the spend of a companion', () => {
   });
 });
 
-describe('who may ask for a companion turn', () => {
-  test('a player and a stranger get not_found, and nothing runs', async () => {
-    const { handler, boards, requests, queries, loads } = setup();
-    boards.setRole('player-1', 'player');
-    for (const userId of ['player-1', 'stranger']) {
-      expect(await handler(userId, body())).toStrictEqual({ ok: false, error: 'not_found' });
-    }
-    expect(requests).toHaveLength(0);
-    expect(queries).toHaveLength(0);
-    expect(loads).toHaveLength(0);
-  });
-
-  test('a board that does not exist is not_found', async () => {
-    const { handler, requests } = setup();
-    expect(
-      await handler(GM, body({ boardId: 'b0000000-0000-4000-8000-0000000000ff' })),
-    ).toStrictEqual({ ok: false, error: 'not_found' });
-    expect(requests).toHaveLength(0);
-  });
-
-  test('a board of another campaign is not_found for its own game master', async () => {
-    const other = setup({ boardOverrides: { campaignId: 'c0000000-0000-4000-8000-0000000000ff' } });
-    other.boards.setRole(GM, 'gm');
-    expect(await other.handler(GM, body())).toStrictEqual({ ok: false, error: 'not_found' });
-    expect(other.requests).toHaveLength(0);
-  });
-
-  test('the game master of the requested campaign gets not_found for a board of another', async () => {
-    const { handler, requests, loads } = setup({
-      gmEverywhere: true,
-      boardOverrides: { campaignId: 'c0000000-0000-4000-8000-0000000000ff' },
-    });
-    expect(await handler(GM, body())).toStrictEqual({ ok: false, error: 'not_found' });
-    expect(requests).toHaveLength(0);
-    expect(loads).toHaveLength(0);
-  });
-
-  test('a companion that is not on the board is not_found', async () => {
-    const { handler, requests } = setup({ scene: null });
-    expect(await handler(GM, body())).toStrictEqual({ ok: false, error: 'not_found' });
-    expect(requests).toHaveLength(0);
-  });
-
-  test('a body that is not a companion turn is invalid_request before anything is read', async () => {
-    const { handler, queries } = setup();
-    expect(await handler(GM, { campaignId: CAMPAIGN, boardId: BOARD })).toStrictEqual({
-      ok: false,
-      error: 'invalid_request',
-    });
-    expect(queries).toHaveLength(0);
-  });
-});
-
 describe('when the model cannot answer', () => {
   test('in the first step the error is the error of the turn', async () => {
     const { handler } = setup({ steps: [{ error: 'timeout' }] });
-    expect(await handler(GM, body())).toStrictEqual({ ok: false, error: 'timeout' });
+    expect(await handler()).toStrictEqual({ ok: false, error: 'timeout' });
   });
 });
 
@@ -561,13 +490,12 @@ describe('the companion turn without the check of the request', () => {
     ...extra,
   });
 
-  test('plays as the person of the context, with the companion catalogue, without loading the scene', async () => {
-    const { deps, requests, queries, loads } = setup({
+  test('plays as the person of the context, with the companion catalogue, with the scene given', async () => {
+    const { deps, requests, queries } = setup({
       steps: [{ narration: speech(T1, 'Hi.') }],
     });
     const reply = await playCompanionTurn(deps, context(), scene);
     expect(reply).toMatchObject({ ok: true, actor: 'ia', steps: 1, stop: 'done' });
-    expect(loads).toHaveLength(0);
     expect(queries).toStrictEqual([{ userId: 'someone-else' }]);
     expect(requests[0]?.role).toBe('companion');
     expect(requests[0]?.context).toStrictEqual(scene.blocks);

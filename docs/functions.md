@@ -357,7 +357,7 @@ campaign (a player and an outsider are told `404 board_not_found`), and only on 
   species that can only be small), the speed is the derived one in feet (`srdTokenTraits`) and `darkvision_feet`
   comes from the species or lineage. The owner is the person of the seat (`seat_characters` →
   `campaign_seats.user_id`) and must still be a `player` of the campaign (`422 owner_not_player`); for a seat of
-  the AI it is the game master of the campaign, so that the companion (`companion-turn`) has the party token it
+  the AI it is the game master of the campaign, so that the companion has the party token it
   needs. The player moves their own token like any other.
 - `activate { boardId }`: only the `gm` (anyone else is told `404 board_not_found`). Makes it the board the
   group plays on and answers `{ boardId }`; it takes no version. While it is not the active one, `view-as`,
@@ -657,20 +657,18 @@ the play mode are read from the campaign, and the call is **reserved** and settl
   the sheet, so it is exported and deleted with the character; the fears go after the flaws and the
   line about the group in the relationships.
 
-### The `companion-turn` action
+### The turn of a companion
 
-`POST /functions/v1/gm` with `{ action: 'companion-turn', campaignId, boardId, companionId, input? }`
-plays one turn of an AI companion (`companionId` is the id of its character, which sits in an `ai`
-seat of the campaign). Only the game master of the campaign may ask, and the budget is reserved and
-settled as for the game master's turn, under the role `companion`. The companion reads
+A companion plays only inside the round (see «The `advance` action»); there is no action to ask for one
+by hand. The turn is `playCompanionTurn` and it is billed under the role `companion`. The companion reads
 `buildCompanionContext`: its own instructions, the table's settings and rules, its sheet and its stored
 personality (quoted as data), the rest of the party (the other companions marked `AI companion`), the
-scene as the party sees it and what the person said (`input`), but never the dossier. It is offered
-only `move_token` and `request_roll`, and only for its own token and character.
+scene as the party sees it and what the person said, but never the dossier. It is offered only
+`move_token` and `request_roll`, and only for its own token and character.
 
 The web app reads it with `CompanionWriter` (`src/infrastructure/supabase/supabaseCompanionWriter.ts`),
 and `Services.companions` holds it. The stored personality and the rules of play of a companion are
-put in front of its turns by `buildCompanionContext`; the turn itself is the `companion-turn` action above, which the web app asks of `GmGateway.takeCompanionTurn`.
+put in front of its turns by `buildCompanionContext`.
 
 Two screens use them (E7.2), only for the game master of a table the AI runs or helps to run:
 
@@ -679,9 +677,7 @@ Two screens use them (E7.2), only for the game master of a table the AI runs or 
   the personality. Nothing is saved until the game master presses «Aceptar» (`add_ai_companion`);
   «Otra idea» drafts the same idea again.
 - At the table the companions play with the round (see «The `advance` action»), one each after the game
-  master's answer. The game master can still give the word to one by hand with its «Que actúe» button. What
-  they say and do goes to the record of the table; the chronicle of the panel keeps the turns given by hand
-  in this browser.
+  master's answer. What they say and do goes to the record of the table.
 
 ### The `advance` action
 

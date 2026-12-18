@@ -287,7 +287,6 @@ describe('the committed copies of the shared code', () => {
       'src/infrastructure/supabase/tokenRow.ts',
       'src/server/ai/bedrockEnv.ts',
       'src/server/ai/budget.ts',
-      'src/server/ai/companionBody.ts',
       'src/server/ai/companionDraftBody.ts',
       'src/server/ai/companionDraftHandler.ts',
       'src/server/ai/companionDraftPorts.ts',

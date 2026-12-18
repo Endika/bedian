@@ -9,10 +9,7 @@ import { mapToJson } from '../application/board/generated/mapJson.ts';
 import { companionToJson } from '../application/campaign/companion/companionJson.ts';
 import type { PriceTable } from '../domain/ai/CostLedger.ts';
 import { DRAFT_MAP_ACTION } from '../domain/board/plan/mapRequest.ts';
-import {
-  COMPANION_ACTION,
-  COMPANION_TURN_ACTION,
-} from '../domain/campaign/companion/companionRequest.ts';
+import { COMPANION_ACTION } from '../domain/campaign/companion/companionRequest.ts';
 import { DRAFT_ACTION } from '../domain/campaign/dossier/draftRequest.ts';
 import { APPROVE_ACTION } from '../domain/campaign/proposal/proposalRequest.ts';
 import { ADVANCE_ACTION } from '../domain/campaign/turn/turnRequest.ts';
@@ -67,10 +64,7 @@ import { DEFAULT_LIMITS } from '../server/ai/budget.ts';
 import { createCompanionDraftHandler } from '../server/ai/companionDraftHandler.ts';
 import type { CompanionProfiles } from '../server/ai/companionDraftPorts.ts';
 import type { CompanionSceneSource } from '../server/ai/companionPorts.ts';
-import {
-  createCompanionTurnHandler,
-  DEFAULT_COMPANION_LIMITS,
-} from '../server/ai/companionTurnHandler.ts';
+import { DEFAULT_COMPANION_LIMITS } from '../server/ai/companionTurnHandler.ts';
 import { createDossierHandler } from '../server/ai/dossierHandler.ts';
 import type { CreatureSource, TextModelPort } from '../server/ai/dossierPorts.ts';
 import { createGmHttpHandler } from '../server/ai/gmHttp.ts';
@@ -256,7 +250,6 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     movementFor,
     newId,
   });
-  const companionTurn = createCompanionTurnHandler(companionDeps());
   const advance = createAdvanceHandler({
     roles,
     turns: createServerTurnStore(admin),
@@ -320,7 +313,6 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       if (action === DRAFT_ACTION) return dossier(userId, body);
       if (action === DRAFT_MAP_ACTION) return map(userId, body);
       if (action === COMPANION_ACTION) return companion(userId, body);
-      if (action === COMPANION_TURN_ACTION) return companionTurn(userId, body);
       if (action === APPROVE_ACTION) return approveProposal(userId, body);
       if (action === ADVANCE_ACTION) return advance(userId, body);
       return turn(userId, body);
