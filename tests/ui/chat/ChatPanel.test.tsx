@@ -40,7 +40,7 @@ const speakers = createSpeakers({
 
 type Extras = Pick<
   ComponentProps<typeof ChatPanel>,
-  'rolling' | 'now' | 'tokens' | 'isGm' | 'selectedId'
+  'rolling' | 'now' | 'tokens' | 'isGm' | 'selectedId' | 'asGm'
 >;
 
 function Chat({
@@ -990,5 +990,89 @@ describe('the speaker picker', () => {
     send();
     const line = (await screen.findByText(/Hola/)).closest('li') as HTMLElement;
     expect(line.querySelector('.chat-name')?.textContent).toBe('Pipo Uno');
+  });
+});
+
+describe('the combat lines', () => {
+  const FOE = 'a0000000-0000-4000-8000-0000000000f1';
+  const common = {
+    campaignId: CAMPAIGN,
+    visibility: 'all',
+    audienceUserId: null,
+    requestKey: null,
+    actor: { kind: 'ai_gm' },
+  } as const;
+
+  test('shows a marker as a line with no name and a creature with its name, portrait and colour', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    await fake.store.append({
+      ...common,
+      kind: 'combat',
+      body: { combat_id: ID, step: 'round', round: 2 },
+    } as never);
+    await fake.store.append({
+      ...common,
+      kind: 'combat_roll',
+      body: {
+        roll_id: 'r1',
+        what: 'attack',
+        who: { token_id: FOE, name: 'Orco' },
+        spec: '1d20+4',
+        total: 17,
+        target: { token_id: ID, name: 'Mara' },
+        against: 15,
+        outcome: 'miss',
+      },
+    } as never);
+    setup(fake.as('ana'));
+    const marker = (await screen.findByText('Asalto 2')).closest('li') as HTMLElement;
+    expect(marker.classList.contains('chat-combat-marker')).toBe(true);
+    expect(marker.querySelector('.chat-portrait')).toBeNull();
+    const line = (await screen.findByText(/ataca a Mara: 17 contra CA 15\. Falla/)).closest(
+      'li',
+    ) as HTMLElement;
+    expect(line.classList.contains('chat-combat')).toBe(true);
+    expect(line.classList.contains('chat-combat-marker')).toBe(false);
+    expect(line.querySelector('.chat-name')?.textContent).toBe('Orco');
+    expect(line.querySelector('.chat-name')?.getAttribute('data-tint')).toBe('gm');
+    expect(line.querySelector('.chat-portrait')?.textContent).toBe('O');
+  });
+
+  test('shows a creature not seen as Desconocido, in gold, with a question mark and no token', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    await fake.store.append({
+      ...common,
+      actor: { kind: 'person', userId: 'ana' },
+      kind: 'combat_effect',
+      body: { what: 'dying', who: null },
+    } as never);
+    setup(fake.as('ana'));
+    const line = (await screen.findByText(/cae inconsciente/)).closest('li') as HTMLElement;
+    expect(line.querySelector('.chat-name')?.textContent).toBe('Desconocido');
+    expect(line.querySelector('.chat-name')?.getAttribute('data-tint')).toBe('gm');
+    expect(line.querySelector('.chat-portrait')?.textContent).toBe('?');
+    expect(line.querySelector('.chat-you')).toBeNull();
+  });
+
+  test.each([
+    [false, 'Desconocido'],
+    [true, 'Orco'],
+  ])('with the master place as %s, reads the line of %s', async (asGm, name) => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana', 'gm');
+    const twin = 'b0000000-0000-4000-8000-0000000000e1';
+    const body = (who: unknown) => ({ what: 'down', who, twin });
+    await fake.store.append({
+      ...common,
+      visibility: 'gm',
+      kind: 'combat_effect',
+      body: body({ token_id: FOE, name: 'Orco' }),
+    } as never);
+    await fake.store.append({ ...common, kind: 'combat_effect', body: body(null) } as never);
+    setup(fake.as('ana'), undefined, undefined, undefined, { asGm });
+    const names = await screen.findAllByText(/^(Orco|Desconocido)$/);
+    expect(names.map((node) => node.textContent)).toStrictEqual([name]);
   });
 });

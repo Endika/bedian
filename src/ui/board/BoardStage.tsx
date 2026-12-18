@@ -106,6 +106,8 @@ type Props = {
   tableSeats?: readonly Seat[] | undefined;
   /** Told the tokens of the board that is shown, so that the chat gives them the same colours. */
   onTokens?: ((tokens: readonly BoardToken[]) => void) | undefined;
+  /** Told whether the game master is looking from the master's place, which decides what the chat shows of the combat. */
+  onLooking?: ((asGm: boolean) => void) | undefined;
   /** Told which token the person has selected, or `null` when none: the chat speaks through it. */
   onSelected?: ((tokenId: string | null) => void) | undefined;
   /** Told which token the person asked the sheet of; the table opens it. */
@@ -124,6 +126,7 @@ export function BoardStage({
   tableSeats,
   onTokens,
   onSelected,
+  onLooking,
   onSheet,
 }: Props) {
   const [chosen, setChosen] = useState(GM_VIEWER);
@@ -162,6 +165,7 @@ export function BoardStage({
       tableSeats={tableSeats}
       onTokens={onTokens}
       onSelected={onSelected}
+      onLooking={onLooking}
       onSheet={onSheet}
       seats={seats}
       viewer={viewer}
@@ -195,6 +199,7 @@ function LoadedStage({
   tableSeats = NO_SEATS,
   onTokens,
   onSelected,
+  onLooking,
   onSheet,
   seats,
   viewer,
@@ -270,6 +275,9 @@ function LoadedStage({
   useEffect(() => reportTokens.current?.(view.tokens), [view.tokens]);
   const reportSelected = useRef(onSelected);
   reportSelected.current = onSelected;
+  const reportLooking = useRef(onLooking);
+  reportLooking.current = onLooking;
+  useEffect(() => reportLooking.current?.(whole), [whole]);
   const selectedId = control.selected?.id ?? null;
   useEffect(() => reportSelected.current?.(selectedId), [selectedId]);
   const { secretDoor } = control;

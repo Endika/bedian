@@ -42,6 +42,7 @@ type Props = {
   tableSeats?: readonly Seat[] | undefined;
   onTokens?: ((tokens: readonly BoardToken[]) => void) | undefined;
   onSelected?: ((tokenId: string | null) => void) | undefined;
+  onLooking?: ((asGm: boolean) => void) | undefined;
   /** Told the boards of the table whenever they are read. */
   onBoards?: ((boards: readonly BoardSummary[]) => void) | undefined;
   /** The game master was taken to this board from outside the table: it opens on it, now. `seq` tells one trip from the next. */
@@ -63,6 +64,7 @@ export function TableBoard({
   tableSeats,
   onTokens,
   onSelected,
+  onLooking,
   onBoards,
   arrival,
   start,
@@ -192,6 +194,7 @@ export function TableBoard({
       tableSeats={tableSeats}
       onTokens={onTokens}
       onSelected={onSelected}
+      onLooking={onLooking}
       onSheet={onSheet}
     />
   );

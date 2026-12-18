@@ -1,5 +1,4 @@
 import { isMessageStyle, type MessageStyle } from '../../domain/gamelog/message';
-import { isUuid } from '../../domain/shared/uuid';
 import {
   boolean,
   integer,
@@ -12,6 +11,8 @@ import {
   shape,
   string,
 } from '../character/schema';
+import { COMBAT_BODIES, type CombatContent } from './combatEvents';
+import { bounded, uuid } from './readers';
 
 export type GameActor =
   | { kind: 'person'; userId: string }
@@ -36,7 +37,8 @@ export type EventContent =
     }
   | { kind: 'speech'; tokenId: string; name: string; text: string }
   | ({ kind: 'roll'; rollId: string; spec: string; purpose: string; sealed: false } & Open)
-  | ({ kind: 'roll_revealed'; rollId: string } & Open);
+  | ({ kind: 'roll_revealed'; rollId: string } & Open)
+  | CombatContent;
 
 export type GameEvent = {
   /** The place of the event in the record of its table: later events have larger numbers. */
@@ -88,21 +90,6 @@ const message = shape({ style, text: string });
 
 const narration = shape({ text: string, speaker: nullable(string) });
 
-const uuid: Parser<string> = (value) => {
-  if (!isUuid(value)) throw new Mismatch();
-  return value;
-};
-
-/** A string of `min` to `max` characters, counted as the database counts them: by code point. */
-const bounded =
-  (min: number, max: number): Parser<string> =>
-  (value) => {
-    const text = string(value);
-    const length = Array.from(text).length;
-    if (length < min || length > max) throw new Mismatch();
-    return text;
-  };
-
 const spokenMessage = shape({ style, text: string, token_id: uuid });
 
 const speech = shape({ token_id: uuid, name: bounded(1, 80), text: bounded(1, 400) });
@@ -110,6 +97,7 @@ const speech = shape({ token_id: uuid, name: bounded(1, 80), text: bounded(1, 40
 const bareNarration = shape({ text: string });
 
 const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
+  ...COMBAT_BODIES,
   message: (value) => {
     if (!isObject(value) || !Object.hasOwn(value, 'token_id'))
       return { kind: 'message', ...message(value) };

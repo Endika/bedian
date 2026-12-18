@@ -217,3 +217,12 @@
   gap: var(--space-2);
   min-width: 0;
 }
+
+.chat-combat {
+  padding: 0 var(--space-2);
+  border-left: 3px solid var(--color-line);
+}
+
+.chat-combat-marker {
+  border-left-color: var(--color-text-muted);
+}

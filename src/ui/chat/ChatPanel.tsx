@@ -4,7 +4,7 @@ import { createChatDraftStore } from '../../application/gamelog/chatDraft';
 import {
   type ChatLine,
   type Opened,
-  portraitInitial,
+  portraitOf,
   toChatLines,
 } from '../../application/gamelog/chatLines';
 import {
@@ -53,6 +53,8 @@ type Props = {
   selectedId?: string | null;
   /** The colour of each speaker, and which lines are the viewer's own. */
   speakers: Speakers;
+  /** Whether the viewer is the game master looking from the master's place, who then reads the true combat lines. */
+  asGm?: boolean;
   /** The moment the day separators count from; replaced in tests. */
   now?: () => Date;
   /** A fresh key for each message; replaced in tests. */
@@ -68,7 +70,7 @@ function Line({ line, speakers }: { line: ChatLine; speakers: Speakers }) {
   const look = speakers.ofAuthor(line.by);
   const portrait = (
     <span class="chat-portrait" data-tint={look.tint} aria-hidden="true">
-      {portraitInitial(line.who)}
+      {portraitOf(line)}
     </span>
   );
   const name = (text: string) => (
@@ -114,6 +116,17 @@ function Line({ line, speakers }: { line: ChatLine; speakers: Speakers }) {
       return (
         <li class="chat-line chat-narration">
           {time} {line.text}
+        </li>
+      );
+    case 'combat':
+      return line.subject === 'none' ? (
+        <li class="chat-line chat-combat chat-combat-marker">
+          {time} <strong>{line.text}</strong>
+        </li>
+      ) : (
+        <li class="chat-line chat-combat">
+          {portrait}
+          {time} {name(line.who)} {line.text}
         </li>
       );
     case 'reveal':
@@ -164,6 +177,7 @@ export function ChatPanel({
   isGm = false,
   selectedId = null,
   speakers,
+  asGm = false,
   now = currentTime,
   newKey = () => crypto.randomUUID(),
 }: Props) {
@@ -201,8 +215,8 @@ export function ChatPanel({
     [tokens],
   );
   const lines = useMemo(
-    () => toChatLines(log.events, whoOf, secrets, tokenName),
-    [log.events, whoOf, secrets, tokenName],
+    () => toChatLines(log.events, whoOf, secrets, tokenName, asGm),
+    [log.events, whoOf, secrets, tokenName, asGm],
   );
   const choice = speakerChoice(tokens, { userId, isGm }, picked, selectedId);
   const tokenId = style === 'ooc' ? null : (choice?.current ?? null);
