@@ -1,5 +1,5 @@
 begin;
-select plan(48);
+select plan(49);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
