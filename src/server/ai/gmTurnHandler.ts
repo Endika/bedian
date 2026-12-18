@@ -51,6 +51,8 @@ export type GmTurnContext = {
   /** What the person said or did to prompt the turn, kept with a proposal. */
   input: string | null;
   limits: TurnLimits;
+  /** What the table read lately: a narration that repeats it is dropped. */
+  earlier?: readonly string[] | undefined;
 };
 
 export type GmTurnScene = Pick<GmScene, 'blocks' | 'speakerIds'>;
@@ -74,6 +76,7 @@ export function playGmTurn<Tool extends { name: string }>(
       blocks: scene.blocks,
       validateNarration: (raw) => deps.validateNarration(raw, scene.speakerIds),
       run: createToolRunner(deps),
+      earlier: context.earlier,
     },
   );
 }
@@ -103,6 +106,7 @@ export async function proposeGmTurn<Tool extends { name: string }>(
       blocks: scene.blocks,
       validateNarration: (raw) => deps.validateNarration(raw, scene.speakerIds),
       run: defer,
+      earlier: context.earlier,
       endsAtAcceptedNarration: true,
     },
   );

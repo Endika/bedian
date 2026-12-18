@@ -28,6 +28,8 @@ export type CompanionTurnContext = {
   campaignId: string;
   boardId: string;
   limits: TurnLimits;
+  /** What the table read lately: a narration that repeats it is dropped. */
+  earlier?: readonly string[] | undefined;
 };
 
 /**
@@ -52,6 +54,7 @@ export function playCompanionTurn<Tool extends { name: string }>(
       blocks: scene.blocks,
       validateNarration: (raw) => deps.validateNarration(ownVoice(raw, scene), [scene.tokenId]),
       run: restrictToCompanion(createToolRunner(deps), scene),
+      earlier: context.earlier,
     },
   );
 }

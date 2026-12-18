@@ -104,6 +104,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
       withGm: claim.step === 'gm',
     });
     const base = { userId: claim.ownerId, campaignId, boardId };
+    const earlier = turns.map(({ text }) => text);
 
     if (claim.step === 'companion') {
       const companionId = await deps.turns.companionOf(claim.seatId);
@@ -114,7 +115,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
       const companionDeps = deps.companion(actor);
       const reply = await playCompanionTurn(
         companionDeps,
-        { ...base, limits: companionDeps.limits },
+        { ...base, limits: companionDeps.limits, earlier },
         scene,
       );
       return turnOf(reply, actor, boardId);
@@ -124,7 +125,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     if (scene === null) return { ok: false, error: 'no_board' };
     const actor: StepActor = { kind: 'ai_gm' };
     const gmDeps = deps.gm(actor);
-    const context = { ...base, input: null, limits: gmDeps.limits };
+    const context = { ...base, input: null, limits: gmDeps.limits, earlier };
     if (claim.gmMode === 'copiloto') {
       const proposed = await proposeGmTurn(gmDeps, context, scene);
       return proposed.ok

@@ -1,0 +1,71 @@
+// Generated from src/server/ai/turnShape.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import type { NarrationBlock, TurnRole } from './gmPorts.ts';
+
+const MIN_WORDS = 5;
+const OVERLAP = 0.7;
+
+const wordsOf = (text: string): Set<string> =>
+  new Set(
+    text
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      .match(/\p{L}{4,}/gu),
+  );
+
+/** Whether `text` says again what `earlier` said: most of the words of the shorter one are in the other. Short lines are never judged. */
+export function repeats(text: string, earlier: string): boolean {
+  const mine = wordsOf(text);
+  const theirs = wordsOf(earlier);
+  const smaller = Math.min(mine.size, theirs.size);
+  if (smaller < MIN_WORDS) return false;
+  let shared = 0;
+  for (const word of mine) if (theirs.has(word)) shared += 1;
+  return shared / smaller >= OVERLAP;
+}
+
+export type ShapedBlocks = {
+  blocks: NarrationBlock[];
+  /** Narration blocks dropped for repeating an earlier line. */
+  repeated: number;
+  /** Blocks dropped because the role writes fewer of them in one turn. */
+  surplus: number;
+};
+
+const lastOf = (blocks: readonly NarrationBlock[], kind: NarrationBlock['kind']): number =>
+  blocks.map((block) => block.kind).lastIndexOf(kind);
+
+/** The one block a companion's turn keeps: the last thing it says, or else the last thing it does. */
+const companionKeeps = (blocks: readonly NarrationBlock[]): number => {
+  const spoken = lastOf(blocks, 'speech');
+  return spoken === -1 ? lastOf(blocks, 'narration') : spoken;
+};
+
+/**
+ * What a turn may put on the table. A narration block that repeats an earlier line of the table or
+ * of the same turn is dropped. The game master keeps its speech lines and its last narration block,
+ * the one that closes the turn with the question; a companion keeps one single block, its last
+ * speech with the gesture inside, or else its last narration.
+ */
+export function shapeBlocks(
+  role: TurnRole,
+  blocks: readonly NarrationBlock[],
+  earlier: readonly string[],
+): ShapedBlocks {
+  const seen = [...earlier];
+  const fresh = blocks.filter((block) => {
+    if (block.kind === 'speech') return true;
+    if (seen.some((line) => repeats(block.text, line))) return false;
+    seen.push(block.text);
+    return true;
+  });
+  const keep = role === 'gm' ? lastOf(fresh, 'narration') : companionKeeps(fresh);
+  const kept = fresh.filter(
+    (block, index) => index === keep || (role === 'gm' && block.kind === 'speech'),
+  );
+  return {
+    blocks: kept,
+    repeated: blocks.length - fresh.length,
+    surplus: fresh.length - kept.length,
+  };
+}
