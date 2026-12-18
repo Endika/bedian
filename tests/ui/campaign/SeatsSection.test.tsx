@@ -473,56 +473,14 @@ describe('the gm sits at their own table', () => {
   });
 });
 
-describe('the person in a seat leaves', () => {
-  async function seated() {
+describe('the person in a seat', () => {
+  test('has no «Dejar la plaza»: leaving the campaign is «Salir de la partida»', async () => {
     const world = await seatsWorld();
     const { id, seats } = await world.table(BEN, ['player', 'player']);
     await world.sit(BEN, seats[0] as string, ME);
-    return { world, id, seat: seats[0] as string };
-  }
-
-  test('leaves after a confirmation, loses the table and lands on the list with a message', async () => {
-    const { world, id } = await seated();
     renderApp(open(id), world.props);
-    fireEvent.click(await screen.findByRole('button', { name: 'Dejar la plaza' }));
-    const dialog = screen.getByRole('alertdialog');
-    expect(within(dialog).getByRole('heading', { name: '¿Dejar la plaza?' })).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
-    expect(world.campaigns.roleOf(id, ME)).toBe('player');
-    fireEvent.click(screen.getByRole('button', { name: 'Dejar la plaza' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Sí, dejar la plaza' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Tus partidas' })).toBeTruthy();
-    expect(location.pathname).toBe('/bedian/campanas');
-    expect(await screen.findByText(/Has dejado la plaza/)).toBeTruthy();
-    expect(world.campaigns.roleOf(id, ME)).toBeUndefined();
-    expect(screen.queryByRole('link', { name: 'La mina' })).toBeNull();
-  });
-
-  test('the message is said once', async () => {
-    const { world, id } = await seated();
-    renderApp(open(id), world.props);
-    fireEvent.click(await screen.findByRole('button', { name: 'Dejar la plaza' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Sí, dejar la plaza' }));
-    await screen.findByRole('heading', { level: 1, name: 'Tus partidas' });
-    expect(await screen.findByText(/Has dejado la plaza/)).toBeTruthy();
-    cleanup();
-    renderApp('/bedian/campanas', world.props);
-    await screen.findByRole('heading', { level: 1, name: 'Tus partidas' });
-    expect(screen.queryByText(/Has dejado la plaza/)).toBeNull();
-  });
-
-  test('a refusal on leaving keeps the person at the table', async () => {
-    const { world, id } = await seated();
-    const seats: CampaignSeats = {
-      ...world.props.seats,
-      leaveSeat: () => Promise.resolve({ ok: false, error: 'unknown' }),
-    };
-    renderApp(open(id), world.withSeats(seats));
-    fireEvent.click(await screen.findByRole('button', { name: 'Dejar la plaza' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Sí, dejar la plaza' }));
-    const dialog = screen.getByRole('alertdialog');
-    expect(await within(dialog).findByText(/dragón se ha comido/)).toBeTruthy();
-    expect(location.pathname).toBe(open(id));
+    expect(await screen.findByRole('button', { name: 'Salir de la partida' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Dejar la plaza' })).toBeNull();
   });
 });
 

@@ -26,10 +26,9 @@ import {
   sitsAtTable,
 } from '../../application/campaign/seats';
 import { summaryTitle } from '../../application/campaign/summary';
-import { appUrl, withBase } from '../../application/navigation/paths';
+import { appUrl } from '../../application/navigation/paths';
 import { ConfirmDialog } from '../pages/characters/ConfirmDialog';
 import { useServices } from '../services/ServicesProvider';
-import { setFlash } from './flash';
 import { InviteBox } from './InviteBox';
 import { castGroupId, SeatCast } from './SeatCast';
 import { SeatPicker } from './SeatPicker';
@@ -39,11 +38,9 @@ import '../pages/characters/sheet/sheet.css';
 import '../auth/forms.css';
 import './seats.css';
 
-const LEFT_MESSAGE = 'Has dejado la plaza. Para volver a esa mesa necesitarás otra invitación.';
-
 type Confirm = {
   readonly seat: Seat;
-  readonly kind: 'release' | 'remove' | 'removeOwn' | 'leave' | 'rise';
+  readonly kind: 'release' | 'remove' | 'removeOwn' | 'rise';
 };
 
 const CONFIRMS: Record<
@@ -65,11 +62,6 @@ const CONFIRMS: Record<
     body: 'La plaza desaparece y sus personajes dejan de jugarla. Seguirás dirigiendo la mesa.',
     label: 'Sí, quitar la plaza',
   },
-  leave: {
-    title: () => '¿Dejar la plaza?',
-    body: 'Te levantarás de la mesa y perderás el acceso a esta campaña. Para volver necesitarás otra invitación.',
-    label: 'Sí, dejar la plaza',
-  },
   rise: {
     title: () => '¿Dejar la plaza?',
     body: 'Te levantarás de la plaza y sus personajes dejarán de jugarla. Seguirás dirigiendo la mesa y podrás sentarte de nuevo.',
@@ -83,7 +75,7 @@ const NO_SEATS: readonly Seat[] = [];
 
 const HEADING_ID = 'seats-heading';
 
-/** The seats of a campaign: everybody reads them and who plays what; the gm manages them and casts their characters, and whoever sits in one may leave. */
+/** The seats of a campaign: everybody reads them and who plays what; the gm manages them and casts their characters, and the gm may rise from their own. */
 export function SeatsSection({
   campaign,
   changed = 0,
@@ -110,7 +102,7 @@ function Seats({
   readonly changed: number;
 }) {
   const { seats: api } = useServices();
-  const { route, query } = useLocation();
+  const { query } = useLocation();
   const { state, reload } = useSeats(api, campaign.id, changed);
   const listed = state.status === 'ready' ? state.seats : NO_SEATS;
   const [busy, setBusy] = useState(false);
@@ -229,15 +221,6 @@ function Seats({
     const closed = () => setConfirm(null);
     if (kind === 'rise') {
       return act(() => api.leaveSeat(seat.id), ROSE_MESSAGE, { onDone: closed });
-    }
-    if (kind === 'leave') {
-      return act(() => api.leaveSeat(seat.id), LEFT_MESSAGE, {
-        onDone: () => {
-          setFlash(LEFT_MESSAGE);
-          closed();
-          route(withBase('/campanas'));
-        },
-      });
     }
     return kind === 'release'
       ? act(() => api.releaseSeat(seat.id), `${seatName(seat)} vaciada.`, { onDone: closed })
@@ -361,12 +344,12 @@ function Seats({
                     Cambiar de personaje
                   </button>
                 ) : null}
-                {seat.isMe ? (
+                {seat.isMe && isGm ? (
                   <button
                     type="button"
                     class="button button-quiet"
                     disabled={busy}
-                    onClick={() => setConfirm({ seat, kind: isGm ? 'rise' : 'leave' })}
+                    onClick={() => setConfirm({ seat, kind: 'rise' })}
                   >
                     Dejar la plaza
                   </button>
