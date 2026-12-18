@@ -94,6 +94,7 @@ describe('isDeathSaves', () => {
     ['a key less', { successes: 1, failures: 2 }],
     ['null', null],
     ['text', 'saves'],
+    ['nothing', undefined],
   ])('refuses %s', (_, value) => {
     expect(isDeathSaves(value)).toBe(false);
   });
