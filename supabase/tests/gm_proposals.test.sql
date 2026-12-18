@@ -1,5 +1,5 @@
 begin;
-select plan(49);
+select plan(48);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -139,22 +139,22 @@ select is(
   true,
   'a gm approves the waiting proposal with her own text'
 );
+select is((select count(*)::int from public.table_narrations), 0, 'no narration is written to the table of narrations');
+reset role;
 select is(
-  (select blocks -> 0 ->> 'text' || ':' || edited::text from public.table_narrations),
-  'Un eco muy distinto.:true',
-  'the narration published is the one she settled on, marked as edited'
+  (select body ->> 'text' from public.game_events where kind = 'narration'),
+  'Un eco muy distinto.',
+  'the narration goes to the record as she settled on it'
 );
-select is(
-  (select names from public.table_narrations),
-  '{"t1":"Mara"}'::jsonb,
-  'the table learns the name of whoever speaks and of nobody else the proposal mentioned'
-);
+set local role service_role;
 select is(
   public.approve_gm_proposal((select id from pending), 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '[{"kind":"narration","text":"Otra vez"}]', false),
   false,
   'approving again says false'
 );
-select is((select count(*)::int from public.table_narrations), 1, 'and publishes nothing more');
+reset role;
+select is((select count(*)::int from public.game_events where kind = 'narration'), 1, 'and records nothing more');
+set local role service_role;
 select is(
   (select status from public.gm_proposals where id = (select id from pending)),
   'approved',
@@ -175,10 +175,13 @@ select is(
   true,
   'a second gm approves a proposal that only moves'
 );
-select is((select count(*)::int from public.table_narrations), 1, 'it adds no narration');
-
--- What the table reads.
 reset role;
+select is((select count(*)::int from public.game_events where kind = 'narration'), 1, 'it adds no narration');
+
+-- What the table reads of the history: a row written before approving stopped writing it.
+reset role;
+insert into public.table_narrations (campaign_id, blocks, edited)
+values ('a0000000-0000-0000-0000-000000000001', '[{"kind":"narration","text":"Antes."}]', false);
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"dddddddd-dddd-dddd-dddd-dddddddddddd","role":"authenticated"}';
 select is((select count(*)::int from public.table_narrations), 1, 'a player reads what was published');

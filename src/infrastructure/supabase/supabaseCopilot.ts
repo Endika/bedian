@@ -1,15 +1,10 @@
-import {
-  type CopilotError,
-  type CopilotGateway,
-  type CopilotResult,
-  NARRATIONS_LIMIT,
+import type {
+  CopilotError,
+  CopilotGateway,
+  CopilotResult,
 } from '../../application/ai/CopilotGateway';
 import { toolReports } from '../../application/ai/gmAnswers';
-import {
-  narrationFromRow,
-  type PublishedNarration,
-  proposalFromRow,
-} from '../../application/ai/proposals';
+import { proposalFromRow } from '../../application/ai/proposals';
 import {
   integer,
   literal,
@@ -27,30 +22,14 @@ type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 export type SupabaseCopilotApi = {
   functions: { invoke(name: 'gm', options: { body: object }): Reply<unknown> };
   rpc(fn: 'discard_gm_proposal', args: { p_id: string }): Reply<boolean>;
-  rpc(fn: 'gm_proposal_waiting', args: { p_campaign: string }): Reply<boolean>;
   rpc(fn: 'export_gm_proposals' | 'export_table_narrations'): Reply<unknown>;
-  /** Row level security decides what comes back: proposals only to a gm, narrations to the table. */
+  /** Row level security decides what comes back: proposals only to a gm. */
   from(table: 'gm_proposals'): {
     select(columns: '*'): {
       eq(
         column: 'campaign_id',
         value: string,
       ): { eq(column: 'status', value: 'pending'): { maybeSingle(): Reply<unknown> } };
-    };
-  };
-  from(table: 'table_narrations'): {
-    select(columns: '*'): {
-      eq(
-        column: 'campaign_id',
-        value: string,
-      ): {
-        order(
-          column: 'created_at',
-          options: { ascending: false },
-        ): {
-          limit(count: number): Reply<unknown>;
-        };
-      };
     };
   };
 };
@@ -145,13 +124,6 @@ export function createSupabaseCopilot(api: SupabaseCopilotApi): CopilotGateway {
         return data === true ? { ok: true, value: null } : { ok: false, error: 'not_found' };
       }),
 
-    waiting: (campaignId) =>
-      guarded(async () => {
-        const { data, error } = await api.rpc('gm_proposal_waiting', { p_campaign: campaignId });
-        if (error) return failed(error);
-        return typeof data === 'boolean' ? { ok: true, value: data } : UNKNOWN;
-      }),
-
     exportMine: () =>
       guarded(async () => {
         const proposals = await api.rpc('export_gm_proposals');
@@ -160,22 +132,6 @@ export function createSupabaseCopilot(api: SupabaseCopilotApi): CopilotGateway {
         if (narrations.error) return failed(narrations.error);
         return isRows(proposals.data) && isRows(narrations.data)
           ? { ok: true, value: { proposals: proposals.data, narrations: narrations.data } }
-          : UNKNOWN;
-      }),
-
-    narrations: (campaignId) =>
-      guarded(async () => {
-        const { data, error } = await api
-          .from('table_narrations')
-          .select('*')
-          .eq('campaign_id', campaignId)
-          .order('created_at', { ascending: false })
-          .limit(NARRATIONS_LIMIT);
-        if (error) return failed(error);
-        if (!Array.isArray(data)) return UNKNOWN;
-        const rows = data.map(narrationFromRow);
-        return rows.every((row): row is PublishedNarration => row !== null)
-          ? { ok: true, value: rows }
           : UNKNOWN;
       }),
   };

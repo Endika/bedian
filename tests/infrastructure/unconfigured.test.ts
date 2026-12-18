@@ -113,8 +113,6 @@ test('the copilot adapter has no AI, and answers network to the rest', async () 
   expect(await copilot.approve({} as never)).toStrictEqual(noAi);
   expect(await copilot.discard('p')).toStrictEqual(noAi);
   expect(await copilot.pending('c')).toStrictEqual(network);
-  expect(await copilot.waiting('c')).toStrictEqual(network);
-  expect(await copilot.narrations('c')).toStrictEqual(network);
   expect(await copilot.exportMine()).toStrictEqual(network);
 });
 

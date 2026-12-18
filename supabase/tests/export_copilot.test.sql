@@ -32,6 +32,11 @@ select public.approve_gm_proposal((select id from public.gm_proposals where camp
   'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', '[{"kind":"narration","text":"Erin"}]', false);
 reset role;
 
+-- Approving no longer writes a narration, so the history is made of rows written directly.
+insert into public.table_narrations (campaign_id, blocks, edited) values
+  ('a0000000-0000-0000-0000-000000000001', '[{"kind":"narration","text":"Hola"}]', false),
+  ('e0000000-0000-0000-0000-000000000001', '[{"kind":"narration","text":"Erin"}]', false);
+
 select ok(not has_function_privilege('anon', 'public.export_gm_proposals()', 'execute'), 'anon cannot export proposals');
 select ok(not has_function_privilege('anon', 'public.export_table_narrations()', 'execute'), 'nor narrations');
 select ok(has_function_privilege('authenticated', 'public.export_gm_proposals()', 'execute'), 'a signed-in person can ask for theirs');

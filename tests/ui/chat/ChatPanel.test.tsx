@@ -40,7 +40,7 @@ const speakers = createSpeakers({
 
 type Extras = Pick<
   ComponentProps<typeof ChatPanel>,
-  'narrations' | 'thinking' | 'rolling' | 'now' | 'tokens' | 'isGm' | 'selectedId'
+  'rolling' | 'now' | 'tokens' | 'isGm' | 'selectedId'
 >;
 
 function Chat({
@@ -252,49 +252,6 @@ describe('the chat', () => {
     fireEvent.click(screen.getByLabelText('Hacer una tirada de dados'));
     fireEvent.click(screen.getByLabelText('Mi personaje dice…'));
     expect((screen.getByLabelText('Tu mensaje') as HTMLTextAreaElement).value).toBe('hola');
-  });
-
-  test('tells that the narrator is thinking only while it is', () => {
-    setup(undefined, undefined, undefined, undefined, { thinking: true });
-    expect(screen.getByText('El máster está pensando…')).toBeTruthy();
-    cleanup();
-    setup();
-    expect(screen.queryByText('El máster está pensando…')).toBeNull();
-  });
-
-  test('shows the narrations the record lacks among its lines, by the time they were published', async () => {
-    const fake = createFakeGameLog();
-    fake.seat(CAMPAIGN, 'ana');
-    await fake.store.append({
-      campaignId: CAMPAIGN,
-      visibility: 'all',
-      audienceUserId: null,
-      requestKey: null,
-      actor: { kind: 'person', userId: 'ana' },
-      kind: 'message',
-      body: { style: 'speech', text: 'Hola' },
-    });
-    setup(fake.as('ana'), undefined, undefined, undefined, {
-      narrations: [
-        {
-          id: 'n1',
-          blocks: [
-            { kind: 'narration', text: 'Truena.' },
-            { kind: 'speech', speakerId: 't1', text: 'Pasad.' },
-          ],
-          names: { t1: 'Mara' },
-          edited: false,
-          createdAt: '2000-01-01T10:00:00Z',
-        },
-      ],
-    });
-    await screen.findByText(/Hola/);
-    const items = [...screen.getByRole('log').querySelectorAll('li.chat-line')].map(
-      (item) => item.textContent,
-    );
-    expect(items[0]).toMatch(/Truena\./);
-    expect(items[1]).toMatch(/Mara:.*«Pasad\.»/);
-    expect(items[2]).toMatch(/Ana:.*«Hola»/);
   });
 
   test.each([

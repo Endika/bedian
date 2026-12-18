@@ -1,6 +1,5 @@
 // Generated from src/application/ai/proposals.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import {
-  boolean,
   dictionary,
   finite,
   list,
@@ -34,16 +33,6 @@ export type Proposal = {
   createdAt: string;
 };
 
-/** What a gm approved, as the table reads it. */
-export type PublishedNarration = {
-  id: string;
-  blocks: NarrationBlock[];
-  names: Readonly<Record<string, string>>;
-  /** Whether the gm corrected the text before publishing it. */
-  edited: boolean;
-  createdAt: string;
-};
-
 const blocks: Parser<NarrationBlock[]> = list(
   tagged<NarrationBlock>('kind', {
     narration: shape({ kind: literal('narration'), text: string }),
@@ -73,16 +62,6 @@ const proposalRow = shape({
   decided_at: nullable(string),
 });
 
-const narrationRow = shape({
-  id: string,
-  campaign_id: string,
-  proposal_id: nullable(string),
-  blocks,
-  names: dictionary(string),
-  edited: boolean,
-  created_at: string,
-});
-
 /** Reads a row of `gm_proposals`, or returns null if it is not exactly that. */
 export function proposalFromRow(row: unknown): Proposal | null {
   const parsed = readOrNull(proposalRow, row);
@@ -95,19 +74,6 @@ export function proposalFromRow(row: unknown): Proposal | null {
     blocks: parsed.blocks,
     calls: parsed.calls,
     names: parsed.names,
-    createdAt: parsed.created_at,
-  };
-}
-
-/** Reads a row of `table_narrations`, or returns null if it is not exactly that. */
-export function narrationFromRow(row: unknown): PublishedNarration | null {
-  const parsed = readOrNull(narrationRow, row);
-  if (!parsed) return null;
-  return {
-    id: parsed.id,
-    blocks: parsed.blocks,
-    names: parsed.names,
-    edited: parsed.edited,
     createdAt: parsed.created_at,
   };
 }

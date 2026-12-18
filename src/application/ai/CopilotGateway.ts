@@ -1,5 +1,5 @@
 import type { GmError, GmResult, GmToolReport } from './GmGateway';
-import type { Proposal, PublishedNarration } from './proposals';
+import type { Proposal } from './proposals';
 
 export type CopilotError = GmError;
 
@@ -25,7 +25,7 @@ export type Approval = {
 
 /**
  * The copilot of a table run by a person: the AI proposes a turn, only the gm reads it, and what the
- * table sees is what the gm approves. Players learn only that a proposal is waiting.
+ * table sees is what the gm approves.
  */
 export type CopilotGateway = {
   /** Asks the AI for a proposal. It replaces the one that was waiting. */
@@ -36,10 +36,6 @@ export type CopilotGateway = {
   approve(approval: Approval): Promise<CopilotResult<readonly GmToolReport[]>>;
   /** Throws a waiting proposal away. */
   discard(proposalId: string): Promise<CopilotResult<null>>;
-  /** Whether a proposal is waiting for the gm: all that a player is told. */
-  waiting(campaignId: string): Promise<CopilotResult<boolean>>;
-  /** What the gm has published to the table, newest first. */
-  narrations(campaignId: string): Promise<CopilotResult<readonly PublishedNarration[]>>;
   /** The proposals and narrations of the campaigns the person runs, for the export of their data. */
   exportMine(): Promise<CopilotResult<ExportedCopilot>>;
 };
@@ -49,6 +45,3 @@ export type ExportedCopilot = {
   proposals: readonly object[];
   narrations: readonly object[];
 };
-
-/** How many published narrations `narrations` returns at most. */
-export const NARRATIONS_LIMIT = 30;

@@ -21,5 +21,3 @@ export const EMPTY_BLOCK_MESSAGE =
 
 export const NO_BOARD_MESSAGE =
   'Lleva primero un tablero al grupo: el narrador necesita saber dónde está la mesa.';
-
-export const THINKING_MESSAGE = 'El máster está pensando…';

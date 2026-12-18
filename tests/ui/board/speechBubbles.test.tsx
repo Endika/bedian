@@ -1,6 +1,5 @@
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
+import { act, cleanup, fireEvent, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { PublishedNarration } from '../../../src/application/ai/proposals';
 import { MAX_BUBBLE_CHARS } from '../../../src/application/board/table/speechBubbles';
 import type { MessageStyle } from '../../../src/domain/gamelog/message';
 import { openMap, withWall } from '../../domain/board/moveFixtures';
@@ -44,17 +43,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const narration = (id: string, speech: string[], speakerId = ORCO): PublishedNarration => ({
-  id,
-  blocks: [
-    { kind: 'narration', text: 'La puerta cruje.' },
-    ...speech.map((text) => ({ kind: 'speech' as const, speakerId, text })),
-  ],
-  names: {},
-  edited: false,
-  createdAt: '2027-04-10T10:00:00+00:00',
-});
-
 async function table(
   role: 'gm' | 'player' = 'gm',
   map?: Parameters<typeof tableWorld>[1][0]['map'],
@@ -94,10 +82,10 @@ async function table(
       kind: 'speech',
       body: { token_id: tokenId, name: 'Orco', text },
     });
-  const publish = async (entry: PublishedNarration) => {
-    copilot.narrations_ = [entry, ...copilot.narrations_];
+  const publish = async (lines: string[], speakerId = ORCO) => {
+    for (const text of lines) await speak(speakerId, text);
     await act(async () => {
-      tableEvents.emit(world.campaignId, { kind: 'narrations' });
+      tableEvents.emit(world.campaignId, { kind: 'events' });
       await vi.advanceTimersByTimeAsync(300);
     });
   };
@@ -109,7 +97,6 @@ async function table(
   };
   const opened = async () => {
     await screen.findByRole('application');
-    await waitFor(() => expect(copilot.calls).toContain('narrations'));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(300);
     });
@@ -131,7 +118,7 @@ describe('speech bubbles on the board', () => {
     t.mount();
     await t.opened();
     expect(bubbles()).toEqual([]);
-    await t.publish(narration('n1', ['¡Alto ahí, viajeros!']));
+    await t.publish(['¡Alto ahí, viajeros!']);
     expect(texts()).toEqual(['¡Alto ahí, viajeros!']);
     const [bubble] = bubbles();
     expect(bubble?.querySelector('[aria-hidden="true"]')?.textContent).toBe('¡Alto ahí, viajeros!');
@@ -185,14 +172,14 @@ describe('speech bubbles on the board', () => {
 
   test('shows nothing of what was said before the board opened, even after reopening it', async () => {
     const t = await table();
-    t.copilot.narrations_ = [narration('old', ['Ya lo dije'])];
+    await t.speak(ORCO, 'Ya lo dije');
     await t.say('speech', 'Hola de antes');
     const first = t.mount().view;
     await screen.findByText(/Hola de antes/);
     await t.opened();
     await later(500);
     expect(bubbles()).toEqual([]);
-    await t.publish(narration('n2', ['Esto es nuevo']));
+    await t.publish(['Esto es nuevo']);
     expect(texts()).toEqual(['Esto es nuevo']);
     first.unmount();
     document.body.innerHTML = '';
@@ -207,7 +194,7 @@ describe('speech bubbles on the board', () => {
     const t = await table();
     t.mount();
     await t.opened();
-    await t.publish(narration('n1', ['Primero', 'Segundo']));
+    await t.publish(['Primero', 'Segundo']);
     expect(texts()).toEqual(['Primero']);
     await later(3000 + 60 * 7);
     expect(texts()).toEqual(['Segundo']);
@@ -219,7 +206,7 @@ describe('speech bubbles on the board', () => {
     const t = await table();
     t.mount();
     await t.opened();
-    await t.publish(narration('n1', ['a'.repeat(400)]));
+    await t.publish(['a'.repeat(400)]);
     expect(texts()).toEqual([`${'a'.repeat(MAX_BUBBLE_CHARS - 1)}…`]);
     await later(8400);
     expect(bubbles()).toHaveLength(1);
@@ -231,7 +218,7 @@ describe('speech bubbles on the board', () => {
     const t = await table();
     t.mount();
     await t.opened();
-    await t.publish(narration('n1', ['Hola']));
+    await t.publish(['Hola']);
     const before = bubbles()[0]?.style.left;
     fireEvent.click(screen.getByRole('button', { name: 'Acercar' }));
     await later(100);
@@ -258,7 +245,7 @@ describe('speech bubbles on the board', () => {
     });
     t.mount();
     await t.opened();
-    await t.publish(narration('n1', ['Nadie me ve']));
+    await t.publish(['Nadie me ve']);
     expect(bubbles()).toEqual([]);
     await t.say('speech', 'Yo sí');
     await t.heardChat();
@@ -281,21 +268,11 @@ describe('speech bubbles on the board', () => {
     expect(bubbles()[0]?.dataset.below).toBeUndefined();
   });
 
-  test('shows nothing when the narrations cannot be read', async () => {
-    const t = await table();
-    t.copilot.narrations = async () => ({ ok: false, error: 'network' });
-    t.mount();
-    await screen.findByRole('application');
-    await t.say('speech', 'Sigo aquí');
-    await t.heardChat();
-    expect(texts()).toEqual(['Sigo aquí']);
-  });
-
   test('puts no bubble over a token that is not on the board', async () => {
     const t = await table();
     t.mount();
     await t.opened();
-    await t.publish(narration('n1', ['Estoy en otro sitio'], 'no-such-token'));
+    await t.publish(['Estoy en otro sitio'], 'no-such-token');
     expect(bubbles()).toEqual([]);
   });
 });

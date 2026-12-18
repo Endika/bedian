@@ -21,15 +21,6 @@ const proposalRow = {
   created_at: '2027-04-10T10:00:00+00:00',
   decided_at: null,
 };
-const narrationRow = {
-  id: 'n1',
-  campaign_id: CAMPAIGN,
-  proposal_id: ID,
-  blocks: [{ kind: 'narration', text: 'Hola' }],
-  names: {},
-  edited: false,
-  created_at: '2027-04-10T10:00:00+00:00',
-};
 
 type Reply = { data?: unknown; error?: unknown } | { throws: unknown };
 
@@ -59,12 +50,6 @@ function fakeApi(
             eq: (column2: string, value2: string) => ({
               maybeSingle() {
                 calls.push({ table, columns, column, value, column2, value2 });
-                return settle(replies.table);
-              },
-            }),
-            order: (by: string, options: unknown) => ({
-              limit(count: number) {
-                calls.push({ table, columns, column, value, by, options, count });
                 return settle(replies.table);
               },
             }),
@@ -249,18 +234,7 @@ describe('a failure that has a code keeps it', () => {
       fakeApi({ invoke: { data: { tools: [] }, error } }).api,
     ).approve({ campaignId: CAMPAIGN, proposalId: ID });
     const discard = createSupabaseCopilot(fakeApi({ rpc: { data: true, error } }).api).discard(ID);
-    const waiting = createSupabaseCopilot(fakeApi({ rpc: { data: true, error } }).api).waiting(
-      CAMPAIGN,
-    );
-    const narrations = createSupabaseCopilot(
-      fakeApi({ table: { data: [], error } }).api,
-    ).narrations(CAMPAIGN);
-    expect(await Promise.all([approve, discard, waiting, narrations])).toStrictEqual([
-      BUDGET,
-      BUDGET,
-      BUDGET,
-      BUDGET,
-    ]);
+    expect(await Promise.all([approve, discard])).toStrictEqual([BUDGET, BUDGET]);
   });
 
   test('on either export, even when the rows that come with it are readable', async () => {
@@ -290,71 +264,6 @@ describe('discard', () => {
     expect(
       await createSupabaseCopilot(fakeApi({ rpc: { error: { code: '42501' } } }).api).discard(ID),
     ).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
-  });
-});
-
-describe('waiting', () => {
-  test('asks whether a proposal waits', async () => {
-    const { api, calls } = fakeApi({ rpc: { data: true } });
-    expect(await createSupabaseCopilot(api).waiting(CAMPAIGN)).toStrictEqual({
-      ok: true,
-      value: true,
-    });
-    expect(calls).toStrictEqual([{ fn: 'gm_proposal_waiting', args: { p_campaign: CAMPAIGN } }]);
-  });
-
-  test('says unknown for an answer that is not a yes or a no, and passes on a failure', async () => {
-    expect(
-      await createSupabaseCopilot(fakeApi({ rpc: { data: 'x' } }).api).waiting(CAMPAIGN),
-    ).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
-    expect(
-      await createSupabaseCopilot(fakeApi({ rpc: { error: { code: 'x' } } }).api).waiting(CAMPAIGN),
-    ).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
-  });
-});
-
-describe('narrations', () => {
-  test('reads the newest narrations of the table, as many as the limit', async () => {
-    const { api, calls } = fakeApi({
-      table: { data: [narrationRow, { ...narrationRow, id: 'n2' }] },
-    });
-    const reply = await createSupabaseCopilot(api).narrations(CAMPAIGN);
-    expect(reply.ok && reply.value.map((narration) => narration.id)).toStrictEqual(['n1', 'n2']);
-    expect(calls).toStrictEqual([
-      {
-        table: 'table_narrations',
-        columns: '*',
-        column: 'campaign_id',
-        value: CAMPAIGN,
-        by: 'created_at',
-        options: { ascending: false },
-        count: 30,
-      },
-    ]);
-  });
-
-  test('refuses the whole list when one row is not a narration, or when it is no list', async () => {
-    const bad = fakeApi({ table: { data: [narrationRow, { ...narrationRow, edited: 1 }] } });
-    expect(await createSupabaseCopilot(bad.api).narrations(CAMPAIGN)).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
-    const none = fakeApi({ table: { data: null } });
-    expect(await createSupabaseCopilot(none.api).narrations(CAMPAIGN)).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
-    const failed = fakeApi({ table: { error: { code: 'x' } } });
-    expect(await createSupabaseCopilot(failed.api).narrations(CAMPAIGN)).toStrictEqual({
       ok: false,
       error: 'unknown',
     });

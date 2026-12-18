@@ -1,7 +1,5 @@
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { THINKING_MESSAGE } from '../../application/ai/copilotMessages';
-import type { PublishedNarration } from '../../application/ai/proposals';
 import { createChatDraftStore } from '../../application/gamelog/chatDraft';
 import {
   type ChatLine,
@@ -45,10 +43,6 @@ type Props = {
   queued?: boolean;
   /** Whether the chat is on screen: a chat that was hidden goes back to the newest line when it shows. */
   active?: boolean;
-  /** Narrations the record does not hold, shown among its lines at the time they were published. */
-  narrations?: readonly PublishedNarration[];
-  /** Whether the narrator is thinking of an answer. */
-  thinking?: boolean;
   /** What the «Tirada» mode shows in place of the box: the dice and their options. */
   rolling?: ComponentChildren;
   /** The tokens of the board on screen: who the viewer may speak as, and what a line said through one is called. */
@@ -165,8 +159,6 @@ export function ChatPanel({
   whoOf,
   queued = false,
   active = true,
-  narrations = [],
-  thinking = false,
   rolling,
   tokens = [],
   isGm = false,
@@ -214,7 +206,7 @@ export function ChatPanel({
   );
   const choice = speakerChoice(tokens, { userId, isGm }, picked, selectedId);
   const tokenId = style === 'ooc' ? null : (choice?.current ?? null);
-  const timeline = useMemo(() => toTimeline(lines, narrations), [lines, narrations]);
+  const timeline = useMemo(() => toTimeline(lines), [lines]);
   const items = useMemo(() => withDays(timeline, now()), [timeline, now]);
 
   // A hidden roll this reader may read (the gm for the gm's, the roller for their own) is shown open to them.
@@ -326,11 +318,6 @@ export function ChatPanel({
           )}
         </ol>
       </div>
-      {thinking ? (
-        <p class="chat-note" role="status">
-          {THINKING_MESSAGE}
-        </p>
-      ) : null}
       <form class="chat-form" onSubmit={send}>
         <fieldset class="chat-modes">
           <legend class="visually-hidden">Qué quieres hacer</legend>
