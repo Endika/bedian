@@ -112,6 +112,7 @@ export async function playTurn<Tool extends { name: string }>(
   let steps = 0;
 
   const finish = (stop: TurnStop): TurnReply => {
+    // Stryker disable next-line ArrayDeclaration: equivalent, a one-word line is never judged a repeat, so what the default holds changes nothing
     const shaped = shapeBlocks(play.role, blocks, play.earlier ?? []);
     if (shaped.repeated > 0) deps.log('narration_repeat_dropped');
     if (shaped.surplus > 0) deps.log('narration_surplus_dropped');

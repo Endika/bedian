@@ -22,6 +22,21 @@ describe('what counts as saying it again', () => {
     ).toBe(true);
   });
 
+  test('case and accents do not tell the words apart', () => {
+    expect(
+      repeats(
+        'Galeria larga estrecha hornacinas talladas',
+        'GALERÍA LARGA ESTRECHA HORNACINAS TALLADAS',
+      ),
+    ).toBe(true);
+  });
+
+  test('seven words of ten shared is a repeat and six is not', () => {
+    const ten = 'alfa beta gama delta sigma omega kappa theta zeta lambda';
+    expect(repeats('alfa beta gama delta sigma omega kappa rojo azul verde', ten)).toBe(true);
+    expect(repeats('alfa beta gama delta sigma omega rojo azul verde negro', ten)).toBe(false);
+  });
+
   test('a text that is mostly new is not a repeat', () => {
     expect(
       repeats(
