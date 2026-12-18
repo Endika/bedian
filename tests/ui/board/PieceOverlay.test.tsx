@@ -25,6 +25,7 @@ const none = {
   marquee: null,
   landing: [],
   fog: { mode: 'cover' as const, marked: [], under: [] },
+  hp: [],
 };
 
 const show = (over: Partial<Parameters<typeof PieceOverlay>[0]> = {}) =>

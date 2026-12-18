@@ -47,10 +47,13 @@ function Notice({
 export function LoadedCharacter({
   id,
   title,
+  source = 'own',
   children,
 }: {
   readonly id: string;
   readonly title: string;
+  /** Whose the character is: the person's own, or one cast at a table that they run. */
+  readonly source?: 'own' | 'party';
   readonly children: (opened: Opened) => ComponentChildren;
 }) {
   const { characters, profiles } = useServices();
@@ -58,8 +61,12 @@ export function LoadedCharacter({
   const { state, retry } = useLoad(async () => {
     const profile = await profiles.load();
     const repository = withProfileCheck(characters, profile);
-    return { profile, repository, found: await repository.get(id) };
-  }, [id, profiles, characters]);
+    return {
+      profile,
+      repository,
+      found: await (source === 'party' ? repository.getInParty(id) : repository.get(id)),
+    };
+  }, [id, source, profiles, characters]);
 
   if (state.status === 'loading') {
     return (

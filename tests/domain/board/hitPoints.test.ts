@@ -107,6 +107,15 @@ describe('applyHpChange', () => {
     expect(applyHpChange(hp, { kind: 'heal', amount: 1 })).toStrictEqual({ current: 11, max: 20 });
   });
 
+  test('a creature with no hit points is neither damaged nor healed, but may be given some', () => {
+    expect(applyHpChange(null, { kind: 'damage', amount: 3 })).toBeNull();
+    expect(applyHpChange(null, { kind: 'heal', amount: 3 })).toBeNull();
+    expect(applyHpChange(null, { kind: 'set', current: 3, max: 7 })).toStrictEqual({
+      current: 3,
+      max: 7,
+    });
+  });
+
   test('setting replaces both numbers', () => {
     expect(applyHpChange(hp, { kind: 'set', current: 3, max: 7 })).toStrictEqual({
       current: 3,

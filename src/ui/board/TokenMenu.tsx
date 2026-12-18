@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MENU_WIDTH } from '../../application/board/table/menuPosition';
+import { HP_MAX_ASK, type HpForm } from '../../application/board/table/tokenHp';
 import { asksName, type MenuEntry, type MenuStep } from '../../application/board/table/tokenMenu';
 import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap';
 
@@ -12,8 +13,11 @@ type Props = {
   entries: readonly MenuEntry[];
   /** What the step asks, for the one that asks before leaving the party. */
   notice: string | null;
+  /** What the hit points step asks, or null at any other step. */
+  hpForm: HpForm | null;
   onChoose(entry: MenuEntry): void;
   onRename(typed: string): void;
+  onHp(typed: { amount: string; max: string }): void;
   /** Escape: back to the first step, or out of the menu from there. */
   onBack(): void;
   /** Tab or a press elsewhere: out of the menu. */
@@ -31,28 +35,38 @@ export function TokenMenu({
   step,
   entries,
   notice,
+  hpForm,
   onChoose,
   onRename,
+  onHp,
   onBack,
   onDismiss,
 }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [typed, setTyped] = useState(label);
   const [active, setActive] = useState(0);
+  const [amount, setAmount] = useState('');
+  const [max, setMax] = useState('');
+  const asking = hpForm !== null;
   const latest = useRef({ onBack, onDismiss });
   latest.current = { onBack, onDismiss };
   const renaming = asksName(step);
   const covering = renaming && step !== 'rename';
 
+  const opening = hpForm?.kind ?? null;
+  const startAmount = hpForm?.amount ?? '';
+  const startMax = hpForm?.max ?? '';
   useLayoutEffect(() => {
     setActive(0);
     setTyped(covering ? '' : label);
+    setAmount(startAmount);
+    setMax(startMax);
     const first = root.current?.querySelector<HTMLInputElement | HTMLButtonElement>(
-      renaming ? 'input' : '[role="menuitem"]',
+      renaming || opening !== null ? 'input' : '[role="menuitem"]',
     );
     first?.focus();
     if (first instanceof HTMLInputElement) first.select();
-  }, [step, renaming, covering, label]);
+  }, [step, renaming, covering, label, opening, startAmount, startMax]);
 
   useEffect(() => {
     const away = (event: PointerEvent) => {
@@ -94,7 +108,7 @@ export function TokenMenu({
             : event.key === 'End'
               ? last
               : null;
-    if (target !== null && !renaming) {
+    if (target !== null && !renaming && !asking) {
       event.preventDefault();
       goTo(target);
     }
@@ -106,7 +120,54 @@ export function TokenMenu({
       class="token-menu"
       style={{ left: `${at.left}px`, top: `${at.top}px`, width: `${MENU_WIDTH}px` }}
     >
-      {renaming ? (
+      {hpForm ? (
+        <form
+          aria-label={`Puntos de golpe de ${label}`}
+          onKeyDown={onKeyDown}
+          onSubmit={(event) => {
+            event.preventDefault();
+            onHp({ amount, max });
+          }}
+        >
+          <label>
+            {hpForm.ask}
+            <input
+              type="text"
+              inputMode="numeric"
+              autocomplete="off"
+              class="control"
+              value={amount}
+              maxLength={4}
+              onInput={(event) => setAmount(event.currentTarget.value)}
+            />
+          </label>
+          {hpForm.withMax ? (
+            <label>
+              {HP_MAX_ASK}
+              <input
+                type="text"
+                inputMode="numeric"
+                autocomplete="off"
+                class="control"
+                value={max}
+                maxLength={4}
+                onInput={(event) => setMax(event.currentTarget.value)}
+              />
+            </label>
+          ) : null}
+          {hpForm.error ? (
+            <p class="token-menu-notice form-error" role="alert">
+              {hpForm.error}
+            </p>
+          ) : null}
+          <button type="submit" class="button">
+            Aplicar
+          </button>
+          <button type="button" class="button button-quiet" onClick={onBack}>
+            Cancelar
+          </button>
+        </form>
+      ) : renaming ? (
         <form
           aria-label={`${covering ? 'Disfrazar' : 'Renombrar'} la ficha de ${label}`}
           onKeyDown={onKeyDown}

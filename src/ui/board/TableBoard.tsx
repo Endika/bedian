@@ -52,6 +52,8 @@ type Props = {
   arrival?: { boardId: string; seq: number } | null | undefined;
   /** What the game master is offered, in place of the way to the library, while there is no board. */
   start?: ComponentChildren | undefined;
+  /** Told which token the person asked the sheet of. */
+  onSheet?: ((token: BoardToken) => void) | undefined;
 };
 
 /** The boards of a table: which one is open, remembered for next time, and what to show when there is none. */
@@ -69,6 +71,7 @@ export function TableBoard({
   onBoards,
   arrival,
   start,
+  onSheet,
 }: Props) {
   const { board } = useServices();
   const [boards, setBoards] = useState<BoardSummary[] | null>(null);
@@ -195,6 +198,7 @@ export function TableBoard({
       tableSeats={tableSeats}
       onTokens={onTokens}
       onSelected={onSelected}
+      onSheet={onSheet}
     />
   );
   return (

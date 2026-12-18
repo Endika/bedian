@@ -51,6 +51,7 @@ export function createSupabaseApis(
     },
     characters: {
       from: client.from.bind(client) as unknown as SupabaseCharactersApi['from'],
+      rpc: client.rpc.bind(client) as unknown as SupabaseCharactersApi['rpc'],
     },
     campaigns: {
       rpc: client.rpc.bind(client) as unknown as SupabaseCampaignsApi['rpc'],

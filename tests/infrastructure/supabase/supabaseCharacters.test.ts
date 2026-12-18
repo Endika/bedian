@@ -390,3 +390,53 @@ describe('a retried create', () => {
     );
   });
 });
+
+describe('getInParty', () => {
+  const { created_at: _created, ...party } = row();
+
+  test('asks the database function for the character and reads what it answers', async () => {
+    const api = createFakeCharactersApi({ party: [party] });
+    const found = await createSupabaseCharacters(api).getInParty(ID);
+    expect(found.ok && found.value?.character.name).toBe(fighter.name);
+    expect(found.ok && found.value?.updatedAt).toBe(TIME);
+    expect(api.calls).toStrictEqual([
+      { method: 'rpc', args: { fn: 'party_character', args: { p_character_id: ID } } },
+    ]);
+  });
+
+  test('is none when the function answers nothing: it is not cast at a table of theirs', async () => {
+    expect(
+      await createSupabaseCharacters(createFakeCharactersApi({ party: [] })).getInParty(ID),
+    ).toStrictEqual({ ok: true, value: null });
+  });
+
+  test('is none, with no question asked, for an id that is no id', async () => {
+    const api = createFakeCharactersApi({ party: [party] });
+    expect(await createSupabaseCharacters(api).getInParty('nope')).toStrictEqual({
+      ok: true,
+      value: null,
+    });
+    expect(api.calls).toStrictEqual([]);
+  });
+
+  test('is invalid when what is stored cannot be read', async () => {
+    const api = createFakeCharactersApi({ party: [{ ...party, data: { name: 1 } }] });
+    expect(await createSupabaseCharacters(api).getInParty(ID)).toStrictEqual(failed('invalid'));
+  });
+
+  test('maps errors, no answer and thrown failures', async () => {
+    expect(
+      await createSupabaseCharacters(
+        createFakeCharactersApi({ selectError: { code: '42501' } }),
+      ).getInParty(ID),
+    ).toStrictEqual(failed('unknown'));
+    expect(await createSupabaseCharacters(createFakeCharactersApi()).getInParty(ID)).toStrictEqual(
+      failed('unknown'),
+    );
+    expect(
+      await createSupabaseCharacters(
+        createFakeCharactersApi({ selectThrows: new TypeError('x') }),
+      ).getInParty(ID),
+    ).toStrictEqual(failed('network'));
+  });
+});
