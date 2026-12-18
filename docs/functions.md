@@ -336,6 +336,14 @@ campaign (a player and an outsider are told `404 board_not_found`), and only on 
   `player` of the campaign (`422 owner_not_player`). A token of the party cannot be hidden
   (`400 invalid_request`). A board with 300 tokens answers `409 board_full`.
   `token` may instead be `{ characterId, x, y }`, a token made from a character cast at the table (see below).
+- **Hit points.** A token made from a creature of the bestiary (`monsterId`) that comes with no `hp` is placed with the
+  average of its stat block (`withStartingHp`); an `hp: { current, max }` of the request wins. `patch` takes
+  `hp: { current, max }` (`null` takes them away); for a token made from a character they are the sheet's: only
+  `current` may change (`0` up to the sheet's maximum, which `max` must repeat), and it is written on the sheet by
+  `character_set_hit_points` after the token is saved (`400 invalid_request` for anything else). Every `board/*`
+  answer carries `hpCurrent`, `hpMax` and `hpState` on its tokens: the game master gets the numbers of all of them;
+  players get the numbers of the party and only the state of anyone else. The tokens of a character read their hit
+  points off the sheet whenever a board is loaded (`withSheetHitPoints`); a sheet that cannot be read leaves them with none.
 - `place-many { boardId, version, tokens: [...], ignoring?: [tokenId] }` (1 to 40 tokens of the shape of `place`): what a paste
   sends. `ignoring` names tokens of the board that a cut is taking away (up to 40): they are not in the way of the new ones. All are placed or none (`422 out_of_bounds`, `422 cell_occupied` also against the tokens of the
   same batch, `409 board_full` if the board would pass 300). The sight is worked out once with all of them

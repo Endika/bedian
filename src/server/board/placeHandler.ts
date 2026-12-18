@@ -3,7 +3,7 @@ import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { parsePlaceBody } from './boardBody';
 import { loadBoardForGm } from './gmBoard';
 import { makeNewTokens } from './newTokens';
-import type { BoardStore, CampaignRoles, CastRoster, PlaceFailure } from './ports';
+import type { Bestiary, BoardStore, CampaignRoles, CastRoster, PlaceFailure } from './ports';
 import { observe } from './sight';
 
 export type PlaceError =
@@ -26,6 +26,7 @@ export type PlaceHandlerDeps = {
   store: BoardStore;
   roles: CampaignRoles;
   roster: CastRoster;
+  bestiary: Bestiary;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;
   /** The slugs of the ambient scripts a token may carry. */
@@ -53,6 +54,7 @@ export function createPlaceHandler({
   store,
   roles,
   roster,
+  bestiary,
   visionFor,
   ambientScripts,
   newId,
@@ -67,7 +69,13 @@ export function createPlaceHandler({
     if (!vision) return { ok: false, error: 'unavailable' };
 
     // Stryker disable next-line ArrayDeclaration: no token id equals a made-up one, so ignoring it ignores nothing
-    const made = await makeNewTokens(board, { roles, roster }, [request.token], newId, []);
+    const made = await makeNewTokens(
+      board,
+      { roles, roster, bestiary },
+      [request.token],
+      newId,
+      [],
+    );
     if (!made.ok) return made;
     const { tokens, sight } = observe(board.map, [...board.tokens, ...made.tokens], vision);
     const saved = await store.placeTokens(board.id, made.tokens, board.version, sight);

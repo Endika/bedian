@@ -1,8 +1,8 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
-import { parsePatchBody } from './boardBody';
+import { type HitPointsChange, parsePatchBody } from './boardBody';
 import { loadBoardForGm } from './gmBoard';
-import type { BoardStore, CampaignRoles, WriteFailure } from './ports';
+import type { BoardStore, CampaignRoles, PartyVitals, WriteFailure } from './ports';
 import { observe } from './sight';
 
 export type PatchError =
@@ -21,6 +21,8 @@ export type PatchReply =
 export type PatchHandlerDeps = {
   store: BoardStore;
   roles: CampaignRoles;
+  /** Where a character's hit points are written, which is its sheet; without it they cannot be changed. */
+  vitals?: PartyVitals;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;
 };
@@ -31,8 +33,19 @@ const WRITE_ERRORS = {
   unavailable: 'unavailable',
 } as const satisfies Record<WriteFailure, PatchError>;
 
+const SHEET_ERRORS = {
+  not_found: 'token_not_found',
+  unavailable: 'unavailable',
+} as const satisfies Record<'not_found' | 'unavailable', PatchError>;
+
+/** Whether the hit points asked for are what a sheet can take: what is left within its maximum, which is not the token's to change. */
+const fitsSheet = (hp: HitPointsChange, token: BoardToken): boolean =>
+  token.hpMax !== null && hp.hpMax === token.hpMax && (hp.hpCurrent as number) >= 0;
+
 /**
  * Hides, shows, renames, changes the side, the owner or the hit points of a token for the game master of its campaign.
+ * The hit points of a token made from a character are the ones on its sheet: only what is left may be
+ * changed, within the most the sheet allows, and it is written there once the token is saved.
  * Only a token of the party has an owner, who must be a player of the campaign, so one that leaves the
  * party loses it and none can be given to another; and a token of the party is never hidden, as players
  * always see it. A token with copies, or a copy, is not changed (`token_linked`): a difference
@@ -41,7 +54,7 @@ const WRITE_ERRORS = {
  * writes nothing and keeps the version. Otherwise the party's sight is worked out again, as a new
  * side may be a new watcher or a new thing to watch, and saved with the change.
  */
-export function createPatchHandler({ store, roles, visionFor }: PatchHandlerDeps) {
+export function createPatchHandler({ store, roles, vitals, visionFor }: PatchHandlerDeps) {
   return async (userId: string, body: unknown): Promise<PatchReply> => {
     const request = parsePatchBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
@@ -68,6 +81,10 @@ export function createPatchHandler({ store, roles, visionFor }: PatchHandlerDeps
     ) {
       return { ok: false, error: 'owner_not_player' };
     }
+    const onSheet = current.characterId !== null;
+    if (onSheet && request.hp !== undefined && (!vitals || !fitsSheet(request.hp, current))) {
+      return { ok: false, error: 'invalid_request' };
+    }
     const kept = request.ownerId === undefined ? current.ownerId : request.ownerId;
     const changed: BoardToken = {
       ...current,
@@ -76,7 +93,7 @@ export function createPatchHandler({ store, roles, visionFor }: PatchHandlerDeps
       label: request.label ?? current.label,
       ownerId: side === 'party' ? kept : null,
       ambientScript: side === 'ambient' ? current.ambientScript : null,
-      ...request.hp,
+      ...(onSheet ? { hpCurrent: request.hp?.hpCurrent ?? current.hpCurrent } : request.hp),
     };
     const same =
       changed.side === current.side &&
@@ -98,8 +115,14 @@ export function createPatchHandler({ store, roles, visionFor }: PatchHandlerDeps
       vision,
     );
     const saved = await store.patchToken(board.id, changed, board.version, sight);
-    return saved.ok
-      ? { ok: true, version: saved.version, tokens }
-      : { ok: false, error: WRITE_ERRORS[saved.error] };
+    if (!saved.ok) return { ok: false, error: WRITE_ERRORS[saved.error] };
+    if (vitals && onSheet && changed.hpCurrent !== current.hpCurrent) {
+      const written = await vitals.setCurrent(
+        current.characterId as string,
+        changed.hpCurrent as number,
+      );
+      if (!written.ok) return { ok: false, error: SHEET_ERRORS[written.error] };
+    }
+    return { ok: true, version: saved.version, tokens };
   };
 }
