@@ -23,6 +23,7 @@ describe('isBarColor', () => {
     ['a name', 'red'],
     ['a number', 0xc93c3c],
     ['null', null],
+    ['a list that reads as a colour', ['#c93c3c']],
   ])('refuses %s', (_name, value) => {
     expect(isBarColor(value)).toBe(false);
   });
@@ -53,6 +54,7 @@ describe('inkOn', () => {
     ['#3b78d4', '#000000'],
     ['#ffff00', '#000000'],
     ['#00008b', '#ffffff'],
+    ['#008900', '#ffffff'],
   ])('on %s is %s', (color, ink) => {
     expect(inkOn(color)).toBe(ink);
   });

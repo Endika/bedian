@@ -28,6 +28,7 @@ export const withBarColor = (
 
 const channel = (color: string, from: number): number => {
   const value = Number.parseInt(color.slice(from, from + 2), 16) / 255;
+  // Stryker disable next-line EqualityOperator: equivalent, no byte divided by 255 is exactly 0.04045
   return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
 };
 
@@ -38,5 +39,6 @@ const EVEN_LUMINANCE = 0.179;
 export function inkOn(color: string): '#000000' | '#ffffff' {
   const luminance =
     0.2126 * channel(color, 1) + 0.7152 * channel(color, 3) + 0.0722 * channel(color, 5);
+  // Stryker disable next-line EqualityOperator: equivalent, no colour has exactly the luminance of the threshold
   return luminance > EVEN_LUMINANCE ? '#000000' : '#ffffff';
 }
