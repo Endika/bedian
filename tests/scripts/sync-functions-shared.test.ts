@@ -319,6 +319,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/ai/proposalNames.ts',
       'src/server/ai/proposalPorts.ts',
       'src/server/ai/turnLoop.ts',
+      'src/server/ai/turnShape.ts',
       'src/server/assets/assetsHttp.ts',
       'src/server/assets/body.ts',
       'src/server/assets/cleanup.ts',

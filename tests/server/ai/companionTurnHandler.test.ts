@@ -190,14 +190,8 @@ describe('a turn of a companion', () => {
       actor: 'ia',
       steps: 2,
       stop: 'done',
-      blocks: [
-        { kind: 'speech', speakerId: T1, text: 'Careful!' },
-        { kind: 'speech', speakerId: T1, text: 'Made it.' },
-      ],
-      spoke: [
-        { type: 'Spoke', speakerId: T1, text: 'Careful!' },
-        { type: 'Spoke', speakerId: T1, text: 'Made it.' },
-      ],
+      blocks: [{ kind: 'speech', speakerId: T1, text: 'Made it.' }],
+      spoke: [{ type: 'Spoke', speakerId: T1, text: 'Made it.' }],
       tools: [
         { id: 'm', name: 'move_token', ok: true, data: { version: 8, cost: 5 } },
         {
@@ -307,30 +301,73 @@ describe('what a companion may not do', () => {
     expect(logs).toStrictEqual(['narration_read: fence']);
   });
 
-  test('speaks in its own voice when the model leaves the speaker out or gives the character id', async () => {
-    const { handler } = setup({
+  test.each([
+    ['leaves the speaker out', { kind: 'speech', text: 'Hola.' }],
+    ['gives the character id', { kind: 'speech', speakerId: CHARACTER, text: 'Hola.' }],
+  ])('speaks in its own voice when the model %s', async (_name, block) => {
+    const { handler } = setup({ steps: [{ narration: [block] }] });
+    expect(ok(await handler()).blocks).toStrictEqual([
+      { kind: 'speech', speakerId: T1, text: 'Hola.' },
+    ]);
+  });
+
+  test('keeps only what it says when it narrates and speaks, and logs what it dropped', async () => {
+    const { handler, logs } = setup({
       steps: [
         {
           narration: [
-            { kind: 'speech', text: 'Hola.' },
-            { kind: 'speech', speakerId: CHARACTER, text: 'Adiós.' },
+            { kind: 'narration', text: 'Thora kneels by the lock.' },
+            { kind: 'speech', speakerId: T1, text: 'Give me a moment.' },
           ],
         },
       ],
     });
     expect(ok(await handler()).blocks).toStrictEqual([
-      { kind: 'speech', speakerId: T1, text: 'Hola.' },
-      { kind: 'speech', speakerId: T1, text: 'Adiós.' },
+      { kind: 'speech', speakerId: T1, text: 'Give me a moment.' },
     ]);
+    expect(logs).toStrictEqual(['narration_surplus_dropped']);
   });
 
-  test('narrates what its character does, and speaks as itself', async () => {
-    const said = [
+  test('keeps its action when it says nothing', async () => {
+    const { handler, logs } = setup({
+      steps: [{ narration: [{ kind: 'narration', text: 'Thora kneels by the lock.' }] }],
+    });
+    expect(ok(await handler()).blocks).toStrictEqual([
       { kind: 'narration', text: 'Thora kneels by the lock.' },
-      { kind: 'speech', speakerId: T1, text: 'Give me a moment.' },
-    ];
-    const { handler } = setup({ steps: [{ narration: said }] });
-    expect(ok(await handler()).blocks).toStrictEqual(said);
+    ]);
+    expect(logs).toStrictEqual([]);
+  });
+
+  test('may pass with an empty list and says nothing', async () => {
+    const { handler } = setup({ steps: [{ narration: [] }] });
+    expect(ok(await handler())).toMatchObject({ stop: 'done', blocks: [], spoke: [] });
+  });
+
+  test('drops a narration that repeats what the table read lately and logs it', async () => {
+    const { deps, logs } = setup({
+      steps: [
+        {
+          narration: [
+            { kind: 'narration', text: 'Thora kneels by the old iron lock and listens closely.' },
+          ],
+        },
+      ],
+    });
+    const reply = ok(
+      await playCompanionTurn(
+        deps,
+        {
+          userId: GM,
+          campaignId: CAMPAIGN,
+          boardId: BOARD,
+          limits: deps.limits,
+          earlier: ['Thora kneels by the old iron lock, and listens very closely.'],
+        },
+        { blocks: [], tokenId: T1, characterId: CHARACTER },
+      ),
+    );
+    expect(reply.blocks).toStrictEqual([]);
+    expect(logs).toStrictEqual(['narration_repeat_dropped']);
   });
 });
 
@@ -371,11 +408,14 @@ describe('a companion answering through Bedrock', () => {
     expect(reply).toMatchObject({ steps: 2, stop: 'done' });
     expect('refused' in reply).toBe(false);
     expect(reply.blocks).toStrictEqual([
-      { kind: 'narration', text: 'Me acerco a Bruna con el ceño fruncido.' },
       { kind: 'speech', speakerId: T1, text: 'Ya os lo dije. No me hagáis caso.' },
     ]);
     expect(reply.tools).toMatchObject([{ id: 'm1', name: 'move_token', ok: true }]);
-    expect(logs).toStrictEqual(['narration_read: prose', 'narration_read: fence']);
+    expect(logs).toStrictEqual([
+      'narration_read: prose',
+      'narration_read: fence',
+      'narration_surplus_dropped',
+    ]);
   });
 });
 

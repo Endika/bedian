@@ -9,6 +9,7 @@ import type {
   TurnRole,
 } from './gmPorts';
 import type { ToolContext, ToolResult, ToolRunner } from './gmToolRunner';
+import { shapeBlocks } from './turnShape';
 
 type BudgetScope = 'daily' | 'monthly';
 
@@ -65,6 +66,8 @@ export type TurnPlay = ToolContext & {
   blocks: readonly ContextBlock[];
   validateNarration(raw: unknown): NarrationVerdict;
   run: ToolRunner;
+  /** What the table read lately, to drop a narration that only says it again. */
+  earlier?: readonly string[] | undefined;
   /**
    * For a turn that only proposes: the first step whose narration is accepted ends the turn, calls
    * or not, and a step whose narration is refused is thrown away whole, its calls too, so that
@@ -108,16 +111,21 @@ export async function playTurn<Tool extends { name: string }>(
   const startedAt = now();
   let steps = 0;
 
-  const finish = (stop: TurnStop): TurnReply => ({
-    ok: true,
-    actor: 'ia',
-    steps,
-    stop,
-    blocks,
-    ...(refused ? { refused: true } : {}),
-    spoke: deps.spokeEvents(blocks),
-    tools: tools.map(toolReport),
-  });
+  const finish = (stop: TurnStop): TurnReply => {
+    const shaped = shapeBlocks(play.role, blocks, play.earlier ?? []);
+    if (shaped.repeated > 0) deps.log('narration_repeat_dropped');
+    if (shaped.surplus > 0) deps.log('narration_surplus_dropped');
+    return {
+      ok: true,
+      actor: 'ia',
+      steps,
+      stop,
+      blocks: shaped.blocks,
+      ...(refused ? { refused: true } : {}),
+      spoke: deps.spokeEvents(shaped.blocks),
+      tools: tools.map(toolReport),
+    };
+  };
 
   const halt = (stop: AiErrorCode, scope?: BudgetScope): TurnReply => {
     if (steps > 0) return finish(stop);

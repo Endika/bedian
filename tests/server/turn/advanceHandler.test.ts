@@ -37,6 +37,7 @@ const CAMPAIGN = board().campaignId;
 const OWNER = 'gm';
 const SEAT = 'd0000000-0000-4000-8000-000000000001';
 const LEASE = 'e0000000-0000-4000-8000-0000000000aa';
+const LAST_LINE = 'Abro la puerta de hierro con mucho cuidado, escuchando las ratas.';
 const NOW = Date.parse('2026-12-17T10:00:00.000Z');
 const HAIKU = 'eu.anthropic.claude-haiku-4-5-20251001-v1:0';
 const USAGE = {
@@ -111,7 +112,7 @@ function setup(options: Options = {}) {
     ...(options.board === undefined ? {} : { board: options.board }),
     ...(options.companion === undefined ? {} : { companion: options.companion }),
   });
-  const roundLog = createFakeRoundLog([{ author: 'Ana', text: 'Abro la puerta.' }]);
+  const roundLog = createFakeRoundLog([{ author: 'Ana', text: LAST_LINE }]);
   const requests: unknown[] = [];
   const settled: NewAiCall[] = [];
   const reserved: (string | null)[] = [];
@@ -320,10 +321,20 @@ describe('the game master of the AI', () => {
         campaignId: CAMPAIGN,
         boardId: 'b0000000-0000-4000-8000-000000000001',
         input: null,
-        turns: [{ author: 'Ana', text: 'Abro la puerta.' }],
+        turns: [{ author: 'Ana', text: LAST_LINE }],
       },
     ]);
     expect(roundLog.queries).toStrictEqual([{ campaignId: CAMPAIGN, upTo: 17, withGm: true }]);
+  });
+
+  test('drops a narration that says again the last lines of the table', async () => {
+    const { handler, turns } = setup({
+      steps: [{ narration: [...say(LAST_LINE), ...say('¿Qué hacéis?')] }],
+    });
+    await handler('u1', body);
+    expect(turns.finished[0]?.events).toStrictEqual([
+      { actor: { kind: 'ai_gm' }, kind: 'narration', body: { text: '¿Qué hacéis?' } },
+    ]);
   });
 
   test('keeps a voice whose token is not on the board as narration', async () => {
@@ -414,6 +425,16 @@ describe('the copilot', () => {
 });
 
 describe('a companion', () => {
+  test('says nothing when it only says again the last lines of the table', async () => {
+    const { handler, turns } = setup({
+      claim: companionClaim,
+      steps: [{ narration: say(LAST_LINE) }],
+      after: players,
+    });
+    await handler('u1', body);
+    expect(turns.finished[0]?.events).toStrictEqual([]);
+  });
+
   test('plays its own turn from the last lines of everybody and writes as its seat', async () => {
     const { handler, turns, actors, companionLoads, roundLog, reserved } = setup({
       claim: companionClaim,
@@ -431,7 +452,7 @@ describe('a companion', () => {
         boardId: 'b0000000-0000-4000-8000-000000000001',
         companionId: 'ch1',
         input: null,
-        turns: [{ author: 'Ana', text: 'Abro la puerta.' }],
+        turns: [{ author: 'Ana', text: LAST_LINE }],
       },
     ]);
     expect(reserved).toStrictEqual([OWNER]);

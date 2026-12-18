@@ -220,10 +220,7 @@ describe('a turn with the scripted game master', () => {
     const inserted: NewAiCall[] = [];
     const gm = createScriptedGameMaster([
       {
-        narration: [
-          { kind: 'narration', text: 'The orc growls.' },
-          { kind: 'speech', speakerId: 'npc-1', text: 'Halt!' },
-        ],
+        narration: [{ kind: 'speech', speakerId: 'npc-1', text: 'Halt!' }],
         toolCalls: [move('m1', T1, 3, 1), rollCall('r1')],
       },
       { narration: say('Aldara slips past the guard.') },
@@ -287,7 +284,6 @@ describe('a turn with the scripted game master', () => {
       steps: 2,
       stop: 'done',
       blocks: [
-        { kind: 'narration', text: 'The orc growls.' },
         { kind: 'speech', speakerId: 'npc-1', text: 'Halt!' },
         { kind: 'narration', text: 'Aldara slips past the guard.' },
       ],
@@ -1121,6 +1117,47 @@ describe('the turns without the check of the request', () => {
     const reply = await playGmTurn(deps, context(), scene);
     expect(reply).toMatchObject({ ok: true, steps: 2 });
     expect(requests).toHaveLength(2);
+  });
+
+  const GALLERY =
+    'El pasaje desemboca en una galería larga y estrecha con doce hornacinas talladas, cada una con su vela.';
+
+  test('play keeps one narration block, the last, and logs the rest', async () => {
+    const { deps, logs } = setup({
+      steps: [
+        {
+          narration: [
+            { kind: 'narration', text: 'Primera.' },
+            { kind: 'speech', speakerId: 'npc-1', text: 'Alto.' },
+            { kind: 'narration', text: '¿Qué hacéis?' },
+          ],
+        },
+      ],
+    });
+    const reply = ok(await playGmTurn(deps, context(), scene));
+    expect(reply.blocks).toStrictEqual([
+      { kind: 'speech', speakerId: 'npc-1', text: 'Alto.' },
+      { kind: 'narration', text: '¿Qué hacéis?' },
+    ]);
+    expect(reply.spoke).toStrictEqual([{ type: 'Spoke', speakerId: 'npc-1', text: 'Alto.' }]);
+    expect(logs).toStrictEqual(['narration_surplus_dropped']);
+  });
+
+  test('play drops a narration that repeats the lines the table read, and logs it', async () => {
+    const { deps, logs } = setup({
+      steps: [{ narration: [...say(GALLERY), ...say('¿Qué hacéis?')] }],
+    });
+    const reply = ok(await playGmTurn(deps, context({ earlier: [GALLERY] }), scene));
+    expect(reply.blocks).toStrictEqual([{ kind: 'narration', text: '¿Qué hacéis?' }]);
+    expect(logs).toStrictEqual(['narration_repeat_dropped']);
+  });
+
+  test('propose keeps the narration shaped the same way', async () => {
+    const { deps, proposals } = setup({
+      steps: [{ narration: [...say(GALLERY), ...say('¿Qué hacéis?')] }],
+    });
+    await proposeGmTurn(deps, context({ earlier: [GALLERY] }), scene);
+    expect(proposals.kept[0]?.blocks).toStrictEqual([{ kind: 'narration', text: '¿Qué hacéis?' }]);
   });
 
   test('propose keeps the input, the person and the calls of the turn, and runs nothing', async () => {
