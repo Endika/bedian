@@ -39,6 +39,27 @@ describe('sending a move', () => {
     expect(outcome).toStrictEqual({ message: 'Te mueves 15 pies.', reload: true, version: 10 });
   });
 
+  test('asks for a free move only when told to, and says the token was put there, not walked', async () => {
+    const move = vi.fn(async () => ({
+      ok: true as const,
+      value: { version: 10, cost: 0, tokens: [] },
+    }));
+    const path = [{ x: 6, y: 1 }];
+    const own = await sendMove(gateway({ move }), 'b1', 4, 't1', path, null, 'ft', true);
+    expect(move).toHaveBeenLastCalledWith({
+      boardId: 'b1',
+      tokenId: 't1',
+      path,
+      version: 4,
+      free: true,
+    });
+    expect(own).toStrictEqual({ message: 'Te has colocado.', reload: true, version: 10 });
+    const other = await sendMove(gateway({ move }), 'b1', 4, 't1', path, 'Remedios', 'ft', true);
+    expect(other.message).toBe('Remedios colocada.');
+    await sendMove(gateway({ move }), 'b1', 4, 't1', path, null, 'ft', false);
+    expect(move).toHaveBeenLastCalledWith({ boardId: 'b1', tokenId: 't1', path, version: 4 });
+  });
+
   test("names the token when it is not the person's own", async () => {
     const move = async () => ({ ok: true as const, value: { version: 10, cost: 10, tokens: [] } });
     const outcome = await sendMove(gateway({ move }), 'b1', 4, 't1', [], 'Remedios', 'm');

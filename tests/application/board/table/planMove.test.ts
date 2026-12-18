@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { ViewAnswer } from '../../../../src/application/board/BoardGateway';
-import { planMove, planStep } from '../../../../src/application/board/table/planMove';
+import { planFreeMove, planMove, planStep } from '../../../../src/application/board/table/planMove';
 import { srdMovement } from '../../../../src/domain/mechanics/srd/srdMovement';
 import { openMap, withWall } from '../../../domain/board/moveFixtures';
 import { boardToken } from '../../../server/board/boardFixtures';
@@ -138,5 +138,22 @@ describe('planning a step', () => {
 
   test('a step that stays where it is is blocked', () => {
     expect(planStep(view(), me, { dx: 0, dy: 0 }, srdMovement)).toStrictEqual({ kind: 'blocked' });
+  });
+});
+
+describe('planning a free move', () => {
+  test('goes to any other cell with a path of that cell alone and no cost', () => {
+    expect(planFreeMove(me, { x: 7, y: 6 })).toStrictEqual({
+      kind: 'go',
+      path: [{ x: 7, y: 6 }],
+      cost: 0,
+      free: true,
+    });
+  });
+
+  test('stays when the cell is the token’s own', () => {
+    expect(planFreeMove(me, { x: 1, y: 1 })).toStrictEqual({ kind: 'stay' });
+    expect(planFreeMove(me, { x: 1, y: 2 })).toMatchObject({ kind: 'go' });
+    expect(planFreeMove(me, { x: 2, y: 1 })).toMatchObject({ kind: 'go' });
   });
 });

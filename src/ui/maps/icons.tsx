@@ -21,7 +21,8 @@ type EditorIconName =
   | 'choose'
   | 'copy'
   | 'cut'
-  | 'paste';
+  | 'paste'
+  | 'free';
 
 const DASHED = { 'stroke-dasharray': '3 2.6' };
 
@@ -72,6 +73,7 @@ const PATHS: Record<EditorIconName, ComponentChildren> = {
   ),
   prop: <path d="M4 9.5h16v3H4ZM6 12.5v7M18 12.5v7M4 9.5l2-4h12l2 4" />,
   ambience: <path d="M3 8c3-3 6 3 9 0s6 3 9 0M3 13c3-3 6 3 9 0s6 3 9 0M3 18c3-3 6 3 9 0s6 3 9 0" />,
+  free: <path d="M3 12h13M12 7l5 5-5 5M20.5 4.5v15" />,
   undo: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
   redo: <path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />,
   zoomIn: (

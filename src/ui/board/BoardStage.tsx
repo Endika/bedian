@@ -17,7 +17,11 @@ import { centerOn, startView } from '../../application/board/table/centerView';
 import { edgeSegment } from '../../application/board/table/edgeSegment';
 import { hpMarks, hpSummary } from '../../application/board/table/hitPointBars';
 import { MENU_WIDTH, menuHeight, menuPosition } from '../../application/board/table/menuPosition';
-import { GM_KEYBOARD_HELP, KEYBOARD_HELP } from '../../application/board/table/tableMessages';
+import {
+  FREE_MOVE_NOTE,
+  GM_KEYBOARD_HELP,
+  KEYBOARD_HELP,
+} from '../../application/board/table/tableMessages';
 import { leaveNotice } from '../../application/board/table/tokenMenu';
 import type { LastMove } from '../../application/board/table/undo';
 import {
@@ -221,6 +225,7 @@ function LoadedStage({
   const picture = useBackgroundImage(view.map.background?.assetId ?? null, attempt);
   const scene = useMemo(() => buildScene(view, board.name, userId), [view, board.name, userId]);
   const [lastMove, setLastMove] = useState<LastMove | null>(null);
+  const [freeMove, setFreeMove] = useState(false);
   const [panelOpen, setPanelOpen] = useState(opensWide);
   const control = useTableControl({
     board,
@@ -229,6 +234,7 @@ function LoadedStage({
     userId,
     role,
     unit,
+    freeMove: role === 'gm' && freeMove,
     cellPx: seen.cellPx,
     reload,
     onMoved: setLastMove,
@@ -494,6 +500,18 @@ function LoadedStage({
               <button
                 type="button"
                 class="icon-button"
+                aria-label="Movimiento libre"
+                aria-pressed={freeMove}
+                data-tip="Movimiento libre · las fichas atraviesan muros"
+                onClick={() => setFreeMove(!freeMove)}
+              >
+                <EditorIcon name="free" />
+              </button>
+            ) : null}
+            {gm.isGm ? (
+              <button
+                type="button"
+                class="icon-button"
                 aria-label="Deshacer el último movimiento"
                 aria-disabled={lastMove ? undefined : 'true'}
                 data-tip="Deshacer el último movimiento"
@@ -611,6 +629,11 @@ function LoadedStage({
               Cancelar
             </button>
           </fieldset>
+        ) : null}
+        {gm.isGm && freeMove ? (
+          <p class="table-board-free" role="status">
+            {FREE_MOVE_NOTE}
+          </p>
         ) : null}
         <p class="table-board-status" role="status">
           {status}

@@ -8,6 +8,12 @@ export const movedMessage = (cost: number, mover: string | null, unit: DistanceU
     ? `Te mueves ${distanceText(cost, unit)}.`
     : `${mover} se mueve ${distanceText(cost, unit)}.`;
 
+/** What the table says of a token the game master put on a cell with a free move; `mover` names the token. */
+export const placedFreelyMessage = (mover: string | null): string =>
+  mover === null ? 'Te has colocado.' : `${mover} colocada.`;
+
+export const FREE_MOVE_NOTE = 'Movimiento libre: las fichas atraviesan muros.';
+
 export const doorMessage = (state: DoorState): string =>
   state === 'open' ? 'Puerta abierta.' : 'Puerta cerrada.';
 

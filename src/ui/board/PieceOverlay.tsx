@@ -114,7 +114,7 @@ function CarryMark({
 }) {
   const { token, goal, plan } = carry;
   const walk: Walk | null =
-    plan.kind === 'go' || plan.kind === 'far'
+    plan.kind === 'far' || (plan.kind === 'go' && !plan.free)
       ? { path: plan.path, cost: plan.cost, far: plan.kind === 'far' }
       : null;
   return (

@@ -52,6 +52,8 @@ export type MoveRequest = {
   path: readonly Cell[];
   /** The version of the board the screen is showing. */
   version: number;
+  /** The game master puts the token on the last cell of the path, whatever lies between; the server refuses anyone else. */
+  free?: boolean;
 };
 
 /** The new version, what the move cost in feet, and the tokens the person may see. */

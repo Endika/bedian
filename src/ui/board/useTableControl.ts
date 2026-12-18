@@ -11,7 +11,12 @@ import {
   nearDoors,
   type Side,
 } from '../../application/board/table/nearDoors';
-import { type MovePlan, planMove, planStep } from '../../application/board/table/planMove';
+import {
+  type MovePlan,
+  planFreeMove,
+  planMove,
+  planStep,
+} from '../../application/board/table/planMove';
 import {
   type Outcome,
   refusalOf,
@@ -86,6 +91,8 @@ type Inputs = {
   userId: string;
   role: CampaignRole | null;
   unit: DistanceUnit;
+  /** Whether the game master moves tokens freely, ignoring walls, terrain and distance. */
+  freeMove: boolean;
   /** Pixels of a cell on screen, to tell which cell a point is in. */
   cellPx: number;
   reload(): Promise<void>;
@@ -107,6 +114,7 @@ export function useTableControl({
   userId,
   role,
   unit,
+  freeMove,
   cellPx,
   reload,
   onMoved,
@@ -160,10 +168,11 @@ export function useTableControl({
     }
     const goal = plan.path.at(-1) as Cell;
     const mover = token.ownerId === userId ? null : token.label;
+    const free = plan.free === true;
     const outcome = await settle({ token, goal }, () =>
-      sendMove(gateway, board.id, version, token.id, plan.path, mover, unit),
+      sendMove(gateway, board.id, version, token.id, plan.path, mover, unit, free),
     );
-    if (role === 'gm' && outcome.version !== undefined) {
+    if (role === 'gm' && !free && outcome.version !== undefined) {
       onMoved({ tokenId: token.id, from: { x: token.x, y: token.y }, version: outcome.version });
     }
   }
@@ -186,7 +195,9 @@ export function useTableControl({
   }
 
   function planFor(token: BoardToken, goal: Cell): MovePlan {
-    return planMove(view, token, goal, movement);
+    return role === 'gm' && freeMove
+      ? planFreeMove(token, goal)
+      : planMove(view, token, goal, movement);
   }
 
   const pieces: PieceHandlers = {
