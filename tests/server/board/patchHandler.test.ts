@@ -522,4 +522,18 @@ describe('changing the hit points of a character', () => {
     ).toMatchObject({ ok: true, version: 8 });
     expect(store.sheetWrites).toStrictEqual([]);
   });
+
+  test('the hit points of a token that is no character are its own, and no sheet hears of them', async () => {
+    const { store } = world();
+    const handle = createPatchHandler({
+      store: withSheetHitPoints(store, store),
+      roles: store,
+      vitals: store,
+      visionFor,
+    });
+    expect(
+      await handle('gm', { boardId: BOARD, tokenId: FOE, version: 7, hp: { current: 1, max: 5 } }),
+    ).toMatchObject({ ok: true, version: 8 });
+    expect(store.sheetWrites).toStrictEqual([]);
+  });
 });

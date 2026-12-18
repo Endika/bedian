@@ -189,6 +189,20 @@ describe('setting', () => {
     });
   });
 
+  test('of a character refuses what is not a number, though its sheet has a maximum', () => {
+    expect(hpCommand(sheet(), 'set', typed(''))).toStrictEqual({
+      kind: 'invalid',
+      message: HP_CURRENT_MESSAGE,
+    });
+  });
+
+  test('of a token that is no character refuses a maximum that is not a number, though what is left is', () => {
+    expect(hpCommand(orc(), 'set', typed('5', 'x'))).toStrictEqual({
+      kind: 'invalid',
+      message: HP_SET_MESSAGE,
+    });
+  });
+
   test('of a character whose sheet has none refuses', () => {
     expect(hpCommand(sheet({ hpCurrent: null, hpMax: null }), 'set', typed('5'))).toStrictEqual({
       kind: 'invalid',

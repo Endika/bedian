@@ -31,9 +31,9 @@ export type HitPoints = { current: number; max: number };
 
 /** What the game master does to the hit points of a token from its menu. */
 export type HpChange =
-  | { kind: 'damage'; amount: number }
-  | { kind: 'heal'; amount: number }
-  | { kind: 'set'; current: number; max: number };
+  | { kind: 'damage'; amount: number | null }
+  | { kind: 'heal'; amount: number | null }
+  | { kind: 'set'; current: number | null; max: number | null };
 
 /**
  * The hit points after a change, or null when the change asks for something that makes no sense: an
@@ -43,21 +43,22 @@ export type HpChange =
  */
 export function applyHpChange(hp: HitPoints | null, change: HpChange): HitPoints | null {
   if (change.kind === 'set') {
-    return change.current >= 0 && isTokenHp(change.current, change.max)
-      ? { current: change.current, max: change.max }
+    const { current, max } = change;
+    return isTokenHp(current, max) && (current as number) >= 0
+      ? { current: current as number, max: max as number }
       : null;
   }
-  if (hp === null || !Number.isInteger(change.amount) || change.amount < 1) return null;
+  if (hp === null || !Number.isInteger(change.amount) || (change.amount as number) < 1) return null;
   const current =
     change.kind === 'damage'
-      ? Math.max(0, hp.current - change.amount)
-      : Math.min(hp.max, Math.max(0, hp.current) + change.amount);
+      ? Math.max(0, hp.current - (change.amount as number))
+      : Math.min(hp.max, Math.max(0, hp.current) + (change.amount as number));
   return { current, max: hp.max };
 }
 
 /** The hit points a creature starts with, from the average of its stat block, or null when that is no count the database accepts. */
-export const startingHp = (average: number): HitPoints | null =>
-  isTokenHp(average, average) ? { current: average, max: average } : null;
+export const startingHp = (average: number | null): HitPoints | null =>
+  isTokenHp(average, average) ? { current: average as number, max: average as number } : null;
 
 /**
  * The hit points a sheet shows as a token has them: what is left from 0 to the most there is, and that
