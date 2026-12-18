@@ -29,7 +29,14 @@ export const MAX_PATH_STEPS = 200;
 const MAX_COORDINATE = 10_000;
 const MAX_VERSION = 2 ** 31 - 1;
 
-export type MoveBody = { boardId: string; tokenId: string; path: Cell[]; version: number };
+export type MoveBody = {
+  boardId: string;
+  tokenId: string;
+  path: Cell[];
+  version: number;
+  /** The game master puts the token on the last cell of the path, whatever lies between. */
+  free: boolean;
+};
 const DOOR_ACTIONS: readonly unknown[] = ['open', 'close', 'reveal', 'reveal_open'];
 const isDoorAction = (value: unknown): value is DoorAction => DOOR_ACTIONS.includes(value);
 
@@ -59,7 +66,8 @@ function readPath(value: unknown): Cell[] | null {
 
 /**
  * Reads the body of a move, or returns null. Only the known fields are read: a position, a cost or an
- * owner sent along never reaches the move, which is worked out from the path alone.
+ * owner sent along never reaches the move, which is worked out from the path alone. `free` is true only
+ * when it is sent as `true`; a sender that does not know it asks for a walk.
  */
 export function parseMoveBody(body: unknown): MoveBody | null {
   if (!isRecord(body)) return null;
@@ -73,6 +81,7 @@ export function parseMoveBody(body: unknown): MoveBody | null {
     tokenId: tokenId.toLowerCase(),
     path: cells,
     version,
+    free: body.free === true,
   };
 }
 

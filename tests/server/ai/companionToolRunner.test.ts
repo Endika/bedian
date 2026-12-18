@@ -49,6 +49,25 @@ describe('what a companion may call', () => {
     expect(ran).toStrictEqual([beside]);
   });
 
+  test('repositioning its own token is refused and not run', async () => {
+    const { run, ran } = setup();
+    expect(
+      await run(context, {
+        id: 'm',
+        name: 'move_token',
+        args: { tokenId: 'token-own', x: 1, y: 1, free: true },
+      }),
+    ).toStrictEqual({
+      id: 'm',
+      name: 'move_token',
+      ok: false,
+      code: 'not_a_walk',
+      data: {},
+      detail: 'you may only walk, not reposition a token',
+    });
+    expect(ran).toStrictEqual([]);
+  });
+
   test('moving another token beside its own is refused and not run', async () => {
     const { run, ran } = setup();
     const result = await run(context, {

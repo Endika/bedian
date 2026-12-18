@@ -17,7 +17,10 @@ export function describeCall(call: ProposedCall, names: Names): string {
     const who = names[text(args.tokenId)] ?? SOMETHING;
     if (args.near !== undefined)
       return `Mover a ${who} junto a ${names[text(args.near)] ?? SOMETHING}`;
-    return `Mover a ${who} a la casilla (${text(args.x)}, ${text(args.y)})`;
+    const cell = `(${text(args.x)}, ${text(args.y)})`;
+    return args.free === true
+      ? `Recolocar a ${who} en la casilla ${cell}, sin tener en cuenta muros ni distancia`
+      : `Mover a ${who} a la casilla ${cell}`;
   }
   if (call.name === 'request_roll') {
     const reason = text(args.reason);

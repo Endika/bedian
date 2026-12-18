@@ -31,8 +31,38 @@ const args = (name: string, sent: unknown) => {
 describe('the catalogue of a companion', () => {
   test('is the game master’s own move_token and request_roll, and nothing else', () => {
     expect(COMPANION_TOOLS.map((tool) => tool.name)).toStrictEqual(['move_token', 'request_roll']);
-    expect(COMPANION_TOOLS[0]).toBe(GM_TOOLS[0]);
     expect(COMPANION_TOOLS[1]).toBe(GM_TOOLS[1]);
+  });
+
+  test('walks only: its move_token has no free placement, which the game master’s has for repositioning', () => {
+    const [mine, theirs] = [COMPANION_TOOLS[0], GM_TOOLS[0]];
+    expect(Object.keys(mine?.args ?? {})).toStrictEqual(['tokenId', 'x', 'y', 'near']);
+    expect(Object.keys(theirs?.args ?? {})).toStrictEqual(['tokenId', 'x', 'y', 'near', 'free']);
+    expect(mine?.exactlyOne).toBe(theirs?.exactlyOne);
+    expect(mine?.description).not.toContain('"free"');
+    expect(theirs?.description.startsWith(mine?.description ?? '')).toBe(true);
+    expect(theirs?.description).toContain(
+      'only to reposition a token that stands where it should not',
+    );
+    expect(theirs?.description).toContain('never for normal movement');
+    const verdict = validateToolCall(
+      { id: 'c1', name: 'move_token', arguments: { tokenId: 't', x: 1, y: 1, free: true } },
+      COMPANION_TOOLS,
+    );
+    expect(verdict).toStrictEqual({
+      ok: false,
+      callId: 'c1',
+      error: 'move_token: unexpected argument "free"',
+    });
+    expect(args('move_token', { tokenId: 't', x: 1, y: 1, free: true })).toStrictEqual({
+      tokenId: 't',
+      x: 1,
+      y: 1,
+      free: true,
+    });
+    expect(error('move_token', { tokenId: 't', x: 1, y: 1, free: 'yes' })).toBe(
+      'move_token: "free" must be true or false',
+    );
   });
 
   test('offers the game master only the tools the server can carry out yet', () => {
@@ -87,7 +117,7 @@ describe('the catalogue', () => {
       ]),
     );
     expect(shape).toStrictEqual({
-      move_token: ['tokenId:id', 'x?:integer', 'y?:integer', 'near?:id'],
+      move_token: ['tokenId:id', 'x?:integer', 'y?:integer', 'near?:id', 'free?:boolean'],
       request_roll: ['characterId:id', 'dice:dice', 'reason:text', 'visibility?:enum'],
       roll_passive: ['dice:dice', 'reason:text', 'visibility?:enum'],
       apply_damage: ['tokenId:id', 'amount:integer', 'damageType?:text'],

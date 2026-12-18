@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
+import type { GridMap } from '../../../src/domain/board/GridMap';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import type { ToolCall } from '../../../src/server/ai/gmPorts';
@@ -9,6 +10,7 @@ import { createMoveHandler, type MoveReply } from '../../../src/server/board/mov
 import { createPatchHandler, type PatchReply } from '../../../src/server/board/patchHandler';
 import type { RollReply } from '../../../src/server/dice/rollHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
+import { openMap, withTerrain, withWall } from '../../domain/board/moveFixtures';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
@@ -36,8 +38,8 @@ const call = (name: string, args: ToolCall['args'] = {}): ToolCall => ({
   args,
 });
 
-function setup(boardOverrides: Parameters<typeof table>[0] = {}) {
-  const boards = table(boardOverrides);
+function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) {
+  const boards = table(boardOverrides, map);
   const rolls = createFakeRollStore();
   rolls.addMember(BOARD_CAMPAIGN, GM, 'gm');
   const rng = sequenceRng([14, 123456, 5, 6, 7]);
@@ -199,6 +201,74 @@ describe('move_token', () => {
     boards.failNextWrite('unavailable');
     const down = await run(context(), call('move_token', { tokenId: T1, x: 2, y: 2 }));
     expect(down).toMatchObject({ ok: false, code: 'unavailable' });
+  });
+});
+
+describe('move_token free', () => {
+  const rockAndWall = () => {
+    let map = withTerrain({ ...openMap(8, 8), fog: false }, { x: 5, y: 5 }, 'impassable');
+    for (let y = 0; y < 8; y++) map = withWall(map, { x: 3, y }, { x: 4, y });
+    return map;
+  };
+  const freely = (args: ToolCall['args']) => ({ tokenId: T1, free: true, ...args });
+
+  test('repositions the token through the wall, through the move use case, at no cost', async () => {
+    const { run, boards, bodies } = setup({}, rockAndWall());
+    const result = await run(context(), call('move_token', freely({ x: 6, y: 1 })));
+    expect(result).toStrictEqual({
+      id: 'call-1',
+      name: 'move_token',
+      ok: true,
+      data: { version: 8, cost: 0 },
+    });
+    expect(bodies.move).toStrictEqual([
+      { boardId: board().id, tokenId: T1, path: [{ x: 6, y: 1 }], version: 7, free: true },
+    ]);
+    expect(boards.board.tokens.find((token) => token.id === T1)).toMatchObject({ x: 6, y: 1 });
+  });
+
+  test('refuses rock with the rule, and moves nothing', async () => {
+    const { run, boards } = setup({}, rockAndWall());
+    const result = await run(context(), call('move_token', freely({ x: 5, y: 5 })));
+    expect(result).toMatchObject({
+      ok: false,
+      code: 'move_refused',
+      data: { reason: 'impassable_terrain', step: 0 },
+    });
+    expect(boards.moves).toStrictEqual([]);
+  });
+
+  test('passes on the other errors of the use case by their code', async () => {
+    const { run, stub } = setup({}, rockAndWall());
+    stub.move = { ok: false, error: 'stale_version' };
+    expect(await run(context(), call('move_token', freely({ x: 6, y: 1 })))).toMatchObject({
+      ok: false,
+      code: 'stale_version',
+      data: {},
+    });
+  });
+
+  test('needs a cell: beside another token is a walk', async () => {
+    const { run, bodies } = setup({}, rockAndWall());
+    const result = await run(context(), call('move_token', freely({ near: T2 })));
+    expect(result).toMatchObject({ ok: false, code: 'free_needs_cell' });
+    expect(bodies.move).toStrictEqual([]);
+  });
+
+  test('is a walk when free is false', async () => {
+    const { run, bodies } = setup();
+    await run(context(), call('move_token', { tokenId: T1, x: 3, y: 1, free: false }));
+    expect(bodies.move[0]).not.toHaveProperty('free');
+  });
+
+  test('still answers token_not_found and board_not_found', async () => {
+    const { run } = setup({}, rockAndWall());
+    expect(
+      await run(context(), call('move_token', { tokenId: 'nope', free: true, x: 1, y: 2 })),
+    ).toMatchObject({ ok: false, code: 'token_not_found' });
+    expect(
+      await run(context({ boardId: 'nope' }), call('move_token', freely({ x: 6, y: 1 }))),
+    ).toMatchObject({ ok: false, code: 'board_not_found' });
   });
 });
 

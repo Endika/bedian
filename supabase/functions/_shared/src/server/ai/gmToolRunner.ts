@@ -76,6 +76,20 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     if (!board || board.campaignId !== context.campaignId) return fail(call, 'board_not_found');
     const token = board.tokens.find((candidate) => candidate.id === call.args.tokenId);
     if (!token) return fail(call, 'token_not_found');
+    if (call.args.free === true) {
+      if (call.args.near !== undefined) return fail(call, 'free_needs_cell');
+      const freed = await deps.move(context.userId, {
+        boardId: board.id,
+        tokenId: token.id,
+        path: [{ x: call.args.x as number, y: call.args.y as number }],
+        version: board.version,
+        free: true,
+      });
+      if (freed.ok) return succeed(call, { version: freed.version, cost: freed.cost });
+      return freed.error === 'move_refused'
+        ? fail(call, freed.error, { reason: freed.reason, step: freed.step })
+        : fail(call, freed.error);
+    }
     const policy = deps.movementFor(board.profileId);
     if (!policy) return fail(call, 'unavailable');
     const map = { ...board.map, tokens: board.tokens.map(toMapToken) };

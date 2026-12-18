@@ -13,6 +13,21 @@ describe('describeCall', () => {
     ).toBe('Mover a una ficha a la casilla (0, 0)');
   });
 
+  test('says when a token is put on a cell with no regard for walls or distance', () => {
+    expect(
+      describeCall(
+        { id: 'c', name: 'move_token', args: { tokenId: 't1', x: 3, y: 4, free: true } },
+        names,
+      ),
+    ).toBe('Recolocar a Mara en la casilla (3, 4), sin tener en cuenta muros ni distancia');
+    expect(
+      describeCall(
+        { id: 'c', name: 'move_token', args: { tokenId: 't1', x: 3, y: 4, free: false } },
+        names,
+      ),
+    ).toBe('Mover a Mara a la casilla (3, 4)');
+  });
+
   test('says who stands beside whom, with a placeholder for a token it does not know', () => {
     const beside = (tokenId: string, near: string) =>
       describeCall(

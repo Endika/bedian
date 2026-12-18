@@ -22,6 +22,9 @@ export function restrictToCompanion(run: ToolRunner, self: CompanionSelf): ToolR
       if (call.args.tokenId !== self.tokenId) {
         return refuse(call, 'not_own_token', 'you may only move your own token');
       }
+      if (call.args.free !== undefined) {
+        return refuse(call, 'not_a_walk', 'you may only walk, not reposition a token');
+      }
     } else if (call.name === 'request_roll') {
       if (call.args.characterId !== self.characterId) {
         return refuse(call, 'not_own_character', 'you may only roll for your own character');
