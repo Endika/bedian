@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.166.0](https://github.com/Endika/bedian/compare/v0.165.0...v0.166.0) (2026-12-18)
+
+
+### Features
+
+* **board:** hit point bars, token menu and «Ver ficha» with a Ficha tab ([df14dc0](https://github.com/Endika/bedian/commit/df14dc09005c5528afce358436b0fcb858d99884))
+* **board:** serve hit points and keep a character's on its sheet ([ec3e36c](https://github.com/Endika/bedian/commit/ec3e36ca2bb5bfb938245d7c4ac14b6f9b5e62ed))
+
+
+### Bug Fixes
+
+* **table:** read a sheet as own when its token is yours, even as game master ([38547f8](https://github.com/Endika/bedian/commit/38547f8fff0eb4e698cc79efc8bb1b4623adc77d))
+
 ## [0.165.0](https://github.com/Endika/bedian/compare/v0.164.0...v0.165.0) (2026-12-18)
 
 
