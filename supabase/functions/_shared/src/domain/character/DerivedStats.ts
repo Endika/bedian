@@ -57,6 +57,25 @@ export interface PactMagicStats {
   readonly slots: number;
 }
 
+/** An attack the character can make with a weapon it holds, or with its body; distances are in feet. */
+export interface WeaponAttackStats {
+  /** The weapon, or `unarmed-strike` for the attack without one. */
+  readonly weaponId: string;
+  readonly name: string;
+  /** What the attack roll adds. */
+  readonly bonus: number;
+  /** The dice and what the damage roll adds, as in `1d8+3`. */
+  readonly damage: string;
+  readonly damageTypeId: string;
+  readonly ranged: boolean;
+  /** The reach of a melee attack; null for a ranged weapon. */
+  readonly reachFeet: number | null;
+  /** The range at which the weapon is shot or thrown; null when it is neither. */
+  readonly normalFeet: number | null;
+  readonly longFeet: number | null;
+  readonly light: boolean;
+}
+
 export interface DerivedStats {
   readonly totalLevel: number;
   readonly proficiencyBonus: number;
@@ -73,6 +92,10 @@ export interface DerivedStats {
   readonly initiative: number;
   /** In metres. */
   readonly speed: number;
+  /** One for each weapon equipped, and the unarmed strike last. */
+  readonly weaponAttacks: readonly WeaponAttackStats[];
+  /** The attacks of the Attack action. */
+  readonly attacksPerAction: number;
   readonly spellcasting: readonly SpellcastingStats[];
   /** Slots by spell level - 1, nine entries, shared by the classes that cast with the same slots. */
   readonly spellSlots: readonly number[];

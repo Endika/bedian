@@ -979,6 +979,7 @@ describe('classes', () => {
     const effects = (id: string) => byId(profile.effects, id).effects;
     expect(profile.effects.map(({ id }) => id).sort()).toEqual([
       'alert',
+      'barbarian-extra-attack',
       'barbarian-fast-movement',
       'barbarian-primal-champion',
       'barbarian-unarmored-defense',
@@ -989,12 +990,18 @@ describe('classes', () => {
       'druidic-warrior',
       'dwarven-toughness',
       'elven-lineage-wood-elf',
+      'fighter-extra-attack',
+      'fighter-three-extra-attacks',
+      'fighter-two-extra-attacks',
       'magician',
       'monk-body-and-mind',
       'monk-disciplined-survivor',
+      'monk-extra-attack',
       'monk-unarmored-defense',
       'monk-unarmored-movement',
       'paladin-aura-of-protection',
+      'paladin-extra-attack',
+      'ranger-extra-attack',
       'ranger-roving',
       'rogue-slippery-mind',
       'thaumaturge',
@@ -1019,6 +1026,25 @@ describe('classes', () => {
     expect(effects('alert')).toEqual([{ kind: 'initiative', add: 'proficiency' }]);
     expect(effects('defense')).toEqual([{ kind: 'ac-bonus', value: 1, when: 'armored' }]);
     expect(effects('bard-jack-of-all-trades')).toEqual([{ kind: 'half-proficiency-unskilled' }]);
+    expect(
+      [
+        'barbarian-extra-attack',
+        'fighter-extra-attack',
+        'fighter-two-extra-attacks',
+        'fighter-three-extra-attacks',
+        'monk-extra-attack',
+        'paladin-extra-attack',
+        'ranger-extra-attack',
+      ].map((id) => effects(id)),
+    ).toEqual([
+      [{ kind: 'extra-attack', attacks: 2 }],
+      [{ kind: 'extra-attack', attacks: 2 }],
+      [{ kind: 'extra-attack', attacks: 3 }],
+      [{ kind: 'extra-attack', attacks: 4 }],
+      [{ kind: 'extra-attack', attacks: 2 }],
+      [{ kind: 'extra-attack', attacks: 2 }],
+      [{ kind: 'extra-attack', attacks: 2 }],
+    ]);
     expect(effects('barbarian-primal-champion')).toEqual([
       { kind: 'ability-increase', abilities: ['str', 'con'], value: 4, max: 25 },
     ]);

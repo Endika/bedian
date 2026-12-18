@@ -2,13 +2,14 @@
 import type { Character } from '../../character/Character.ts';
 import type { DerivedStats, InnateSpellcastingStats } from '../../character/DerivedStats.ts';
 import { backgroundToolIds, classToolIds, featureLanguageIds } from '../../rules/grants.ts';
-import type { OptionGrants, RuleProfile, Spell, Trait } from '../../rules/RuleProfile.ts';
+import type { RuleProfile, Spell, Trait } from '../../rules/RuleProfile.ts';
 import type { SheetFacts, SheetFeatureGroup, SheetSpellSource } from '../SheetLayout.ts';
 import { trainedCategories } from './armorClass.ts';
 import { featProficiencies, featSpells } from './featChoices.ts';
 import { multiclassEntry } from './multiclass.ts';
 import { featuresOf, type ResolvedCharacter, resolveCharacter } from './resolveCharacter.ts';
 import { alwaysPreparedSpellIds } from './subclassSpells.ts';
+import { weaponTraining } from './weaponAttacks.ts';
 
 const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
 
@@ -62,20 +63,13 @@ function featureGroups(resolved: ResolvedCharacter): SheetFeatureGroup[] {
 }
 
 function training(resolved: ResolvedCharacter): SheetFacts['training'] {
-  const { firstClass, classes, profile, featureOptions, character, background } = resolved;
-  const grants = featureOptions
-    .map(({ option }) => option.grants)
-    .filter((found): found is OptionGrants => found !== undefined);
+  const { firstClass, classes, profile, character, background } = resolved;
   const others = classes.slice(1).map(({ levels }) => multiclassEntry(profile, levels.classId));
-  const { categories, weaponIds } = firstClass.definition.weaponProficiencies;
+  const { categories, weaponIds } = weaponTraining(resolved);
   return {
     armorCategories: [...trainedCategories(resolved)],
-    weaponCategories: unique([
-      ...categories,
-      ...others.flatMap(({ proficiencies }) => proficiencies.weaponCategories),
-      ...grants.flatMap((granted) => granted.weaponCategories),
-    ]),
-    weaponIds: unique([...weaponIds, ...character.proficiencies.weaponIds]),
+    weaponCategories: categories,
+    weaponIds,
     toolIds: unique([
       ...classToolIds(firstClass.definition),
       ...backgroundToolIds(background, character.proficiencies.backgroundToolId),
