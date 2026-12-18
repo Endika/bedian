@@ -23,6 +23,7 @@ import {
   ZONE_KINDS,
 } from '../../../../src/application/board/editor/entities';
 import { SIZE_CATEGORIES, TOKEN_SIDES } from '../../../../src/domain/board/GridMap';
+import { placed, withProps } from '../../../domain/board/propFixtures';
 
 const crowded = () => {
   let map = blankMap(8, 6);
@@ -246,5 +247,41 @@ describe('a light preset as its button says it', () => {
   });
   test('is in feet at a table in feet', () => {
     expect(torch && lightPresetText(torch, 'ft')).toBe('Antorcha 20/20 pies');
+  });
+});
+
+describe('props among the things of the editor', () => {
+  const map = withProps(crowded(), [
+    placed('sarcophagus', 1, 1, 0, 'p'),
+    placed('table', 4, 4, 90, 'q'),
+  ]);
+
+  test('a prop exists while the map has it', () => {
+    expect(selectionExists(map, { type: 'prop', id: 'p' })).toBe(true);
+    expect(selectionExists(map, { type: 'prop', id: 'q' })).toBe(true);
+    expect(selectionExists(map, { type: 'prop', id: 'x' })).toBe(false);
+    expect(selectionExists(crowded(), { type: 'prop', id: 'p' })).toBe(false);
+  });
+
+  test('answers on every cell it covers, turned, between the tokens and the zones', () => {
+    expect(entitiesAt(map, { x: 1, y: 1 })).toEqual([
+      { type: 'light', id: 'l0' },
+      { type: 'token', id: 't' },
+      { type: 'prop', id: 'p' },
+      { type: 'zone', id: 'a' },
+      { type: 'zone', id: 'b' },
+    ]);
+    expect(entitiesAt(map, { x: 1, y: 2 }).map((e) => e.type)).toContain('prop');
+    expect(entitiesAt(map, { x: 4, y: 4 })).toEqual([{ type: 'prop', id: 'q' }]);
+    expect(entitiesAt(map, { x: 4, y: 5 })).toEqual([{ type: 'prop', id: 'q' }]);
+    expect(entitiesAt(map, { x: 5, y: 4 })).toEqual([]);
+    expect(entitiesAt(map, { x: 3, y: 4 })).toEqual([]);
+    expect(entitiesAt(map, { x: 4, y: 3 })).toEqual([]);
+  });
+
+  test('is named by the catalogue, and tells when it was picked', () => {
+    expect(selectionName(map, { type: 'prop', id: 'p' })).toBe('Sarcófago');
+    expect(selectionName(map, { type: 'prop', id: 'x' })).toBe('');
+    expect(pickedMessage(map, { type: 'prop', id: 'q' })).toBe('Se ha elegido el objeto «Mesa».');
   });
 });

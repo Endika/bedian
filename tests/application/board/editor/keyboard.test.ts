@@ -5,6 +5,7 @@ import {
   paintEdge,
   paintTerrain,
   placeLight,
+  placeProp,
   placeToken,
 } from '../../../../src/application/board/editor/EditorCommand';
 import {
@@ -407,6 +408,7 @@ describe('letters', () => {
       z: 'zone',
       l: 'light',
       f: 'token',
+      j: 'prop',
       m: 'wall',
       p: 'door',
       v: 'window',
@@ -686,7 +688,9 @@ describe('the tools for things', () => {
       );
       expect(out.handled).toBe(true);
       expect(out.map).toBe(zone);
-      expect(out.message).toBe('Elige una ficha o una luz para moverla con Mayús y las flechas.');
+      expect(out.message).toBe(
+        'Elige una ficha, una luz o un objeto para moverlo con Mayús y las flechas.',
+      );
     }
   });
 
@@ -696,5 +700,93 @@ describe('the tools for things', () => {
     expect(out.message).toBe(
       'columna 4, fila 3: terreno normal; sin bordes; ficha «Goblin» (hostil, mediano)',
     );
+  });
+});
+
+describe('props by keyboard', () => {
+  const room = blankMap(6, 5);
+  const withChest = placeProp(room, 'chest', { x: 1, y: 1 }, 0, () => 'c');
+  const chest = { type: 'prop', id: 'c' } as const;
+  const at = (
+    settings: Partial<ToolSettings>,
+    map = room,
+    selection: EditorState['selection'] = null,
+    cursor = { x: 2, y: 2 },
+  ): EditorState => ({ ...state(cursor, settings, map), selection });
+
+  test('J chooses the prop tool', () => {
+    const out = pressKey(state(), key('j'));
+    expect(out.settings.tool).toBe('prop');
+    expect(out.message).toBe('Herramienta: Objetos.');
+  });
+
+  test('Enter puts the prop in hand on the cursor cell and picks it', () => {
+    const out = pressKey(
+      at({ tool: 'prop', prop: { propId: 'table', rotation: 90 } }),
+      key('Enter'),
+    );
+    expect(out.map.props).toStrictEqual([
+      { id: 'id-1', propId: 'table', x: 2, y: 2, rotation: 90 },
+    ]);
+    expect(out.selection).toEqual({ type: 'prop', id: 'id-1' });
+    expect(out.message).toBe('Se ha puesto «Mesa» en la casilla.');
+  });
+
+  test('R turns the prop in hand in either case, and says so', () => {
+    for (const letter of ['r', 'R']) {
+      const out = pressKey(
+        at({ tool: 'prop', prop: { propId: 'table', rotation: 0 } }),
+        key(letter),
+      );
+      expect(out.handled).toBe(true);
+      expect(out.settings.prop.rotation).toBe(90);
+      expect(out.message).toBe('Objeto en la mano girado a 90°.');
+    }
+  });
+
+  test('R turns the selected prop when the hand is empty', () => {
+    const out = pressKey(at({ tool: 'select' }, withChest, chest), key('r'));
+    expect(out.handled).toBe(true);
+    expect(out.map.props?.[0]?.rotation).toBe(90);
+    expect(out.message).toBe('«Cofre» girado a 90°.');
+  });
+
+  test('R means nothing when there is no prop to turn', () => {
+    const out = pressKey(state(), key('r'));
+    expect(out.handled).toBe(false);
+    expect(out.message).toBeNull();
+  });
+
+  test('Shift and an arrow move the selected prop and take the cursor along', () => {
+    const out = pressKey(
+      at({ tool: 'select' }, withChest, chest),
+      key('ArrowRight', { shift: true }),
+    );
+    expect(out.map.props?.[0]).toMatchObject({ x: 2, y: 1 });
+    expect(out.cursor).toEqual({ x: 2, y: 1 });
+    expect(out.message).toBe('«Cofre» en la columna 3, fila 2.');
+  });
+
+  test('a prop that cannot move says why', () => {
+    const out = pressKey(
+      at({ tool: 'select' }, withChest, chest),
+      key('ArrowLeft', { shift: true }),
+    );
+    expect(out.map.props?.[0]).toMatchObject({ x: 0, y: 1 });
+    const stuck = pressKey(
+      at(
+        { tool: 'select' },
+        placeProp(room, 'chest', { x: 0, y: 0 }, 0, () => 'c'),
+        chest,
+      ),
+      key('ArrowLeft', { shift: true }),
+    );
+    expect(stuck.message).toBe('Ahí no cabe: se sale del plano.');
+  });
+
+  test('Delete removes the selected prop by its name', () => {
+    const out = pressKey(at({ tool: 'select' }, withChest, chest), key('Delete'));
+    expect(out.map.props).toBeUndefined();
+    expect(out.message).toBe('Se ha borrado «Cofre»; Ctrl+Z lo devuelve.');
   });
 });

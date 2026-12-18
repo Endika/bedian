@@ -46,13 +46,14 @@ const GROUPS: readonly { title: string; shortcuts: readonly Shortcut[] }[] = [
     ],
   },
   {
-    title: 'Elegir, zona, luz y ficha',
+    title: 'Elegir, zona, luz, ficha y objetos',
     shortcuts: [
       {
         keys: [['Espacio'], ['Intro']],
         does: 'Eligen o ponen lo que toque en la casilla del cursor.',
       },
-      { keys: [['Mayús', 'flecha']], does: 'Mueve la ficha o la luz elegida.' },
+      { keys: [['Mayús', 'flecha']], does: 'Mueve la ficha, la luz o el objeto elegido.' },
+      { keys: [['R']], does: 'Gira el objeto que llevas en la mano, o el elegido.' },
       { keys: [['Supr']], does: 'Borra lo elegido.' },
       { keys: [['Escape']], does: 'Suelta la elección.' },
     ],

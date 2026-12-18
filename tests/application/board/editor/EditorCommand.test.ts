@@ -6,11 +6,14 @@ import {
   clearBackground,
   createZone,
   deleteLight,
+  deleteProp,
   deleteToken,
   deleteZone,
   eraseEdge,
   moveLight,
+  moveProp,
   moveToken,
+  nextRotation,
   paintDiagonalCells,
   paintEdge,
   paintEdges,
@@ -19,9 +22,11 @@ import {
   paintTerrainCells,
   placeLight,
   placementProblem,
+  placeProp,
   placeToken,
   removeZoneCells,
   resizeMap,
+  rotateProp,
   setAmbientLight,
   setBackground,
   setGrid,
@@ -42,8 +47,9 @@ import {
   verticalIndex,
 } from '../../../../src/domain/board/edges';
 import type { Diagonal, Edge, GridMap, Terrain } from '../../../../src/domain/board/GridMap';
+import { MAX_PROPS } from '../../../../src/domain/board/GridMap';
 import { randomMap, simpleMap } from '../../../domain/board/mapFixtures';
-import { placed } from '../../../domain/board/propFixtures';
+import { placed, withProps } from '../../../domain/board/propFixtures';
 
 const ASSET_ID = '0b3f8e1c-5a7d-4c26-9e41-7d2a6f10b3c8';
 
@@ -1312,5 +1318,171 @@ describe('the background', () => {
     expect(setGrid(map, { ...map.grid, cellPx: 65 })).not.toBe(map);
     expect(setGrid(map, { ...map.grid, offsetX: 1 })).not.toBe(map);
     expect(setGrid(map, { ...map.grid, offsetY: 1 })).not.toBe(map);
+  });
+});
+
+describe('props', () => {
+  const room = blankMap(8, 6);
+  const ids = () => {
+    let n = 0;
+    return () => `prop-${++n}`;
+  };
+
+  describe('placeProp', () => {
+    test('puts the prop on the map with the id it is given, leaving the map it came from alone', () => {
+      const next = placeProp(room, 'sarcophagus', { x: 2, y: 3 }, 90, ids());
+      expect(next.props).toStrictEqual([
+        { id: 'prop-1', propId: 'sarcophagus', x: 2, y: 3, rotation: 90 },
+      ]);
+      expect(room.props).toBeUndefined();
+      expect(() => assertGridMap(next)).not.toThrow();
+    });
+
+    test('keeps the props that were there, in order', () => {
+      const newId = ids();
+      const one = placeProp(room, 'chest', { x: 0, y: 0 }, 0, newId);
+      const two = placeProp(one, 'chest', { x: 1, y: 0 }, 0, newId);
+      expect(two.props?.map((prop) => prop.id)).toStrictEqual(['prop-1', 'prop-2']);
+    });
+
+    test('fits up to the last row and column, and not one cell more', () => {
+      expect(placeProp(room, 'sarcophagus', { x: 7, y: 4 }, 0, ids()).props).toHaveLength(1);
+      expect(placeProp(room, 'sarcophagus', { x: 6, y: 5 }, 90, ids()).props).toHaveLength(1);
+      expect(placeProp(room, 'sarcophagus', { x: 7, y: 5 }, 0, ids())).toBe(room);
+      expect(placeProp(room, 'sarcophagus', { x: 7, y: 5 }, 90, ids())).toBe(room);
+      expect(placeProp(room, 'sarcophagus', { x: 8, y: 0 }, 0, ids())).toBe(room);
+      expect(placeProp(room, 'sarcophagus', { x: -1, y: 0 }, 0, ids())).toBe(room);
+      expect(placeProp(room, 'sarcophagus', { x: 0, y: -1 }, 0, ids())).toBe(room);
+    });
+
+    test('takes the turn into account: a sarcophagus turned is wide, not tall', () => {
+      expect(placeProp(room, 'sarcophagus', { x: 6, y: 5 }, 90, ids())).not.toBe(room);
+      expect(placeProp(room, 'sarcophagus', { x: 7, y: 4 }, 90, ids())).toBe(room);
+    });
+
+    test('refuses a cell that another prop covers, but not the one beside', () => {
+      const newId = ids();
+      const one = placeProp(room, 'sarcophagus', { x: 2, y: 2 }, 0, newId);
+      expect(placeProp(one, 'chest', { x: 2, y: 3 }, 0, newId)).toBe(one);
+      expect(placeProp(one, 'chest', { x: 3, y: 3 }, 0, newId)).not.toBe(one);
+    });
+
+    test('refuses an id that is not in the catalogue', () => {
+      expect(placeProp(room, 'dragon', { x: 0, y: 0 }, 0, ids())).toBe(room);
+    });
+
+    test('lets a prop stand over a wall, a token and a light', () => {
+      let map = placeToken(room, {
+        id: 't',
+        x: 1,
+        y: 1,
+        category: 'medium',
+        label: 'Ana',
+        kind: 'npc',
+        side: 'neutral',
+        hidden: false,
+        monsterId: null,
+      });
+      map = paintEdge(map, { axis: 'horizontal', index: 9 }, wall);
+      expect(placeProp(map, 'chest', { x: 1, y: 1 }, 0, ids()).props).toHaveLength(1);
+    });
+
+    test('stops at the most props a map can hold', () => {
+      const wide = { ...blankMap(20, 20) };
+      const full = withProps(
+        wide,
+        Array.from({ length: MAX_PROPS }, (_, n) =>
+          placed('chest', n % 20, Math.floor(n / 20), 0, `f${n}`),
+        ),
+      );
+      expect(placeProp(full, 'chest', { x: 0, y: 19 }, 0, ids())).toBe(full);
+      const almost = withProps(wide, full.props?.slice(1) ?? []);
+      expect(placeProp(almost, 'chest', { x: 0, y: 0 }, 0, ids()).props).toHaveLength(MAX_PROPS);
+    });
+  });
+
+  describe('moveProp', () => {
+    const base = withProps(room, [
+      placed('sarcophagus', 1, 1, 0, 'a'),
+      placed('chest', 5, 1, 0, 'b'),
+    ]);
+
+    test('moves one prop and leaves the other', () => {
+      const next = moveProp(base, 'a', { x: 3, y: 3 });
+      expect(next.props).toStrictEqual([
+        { id: 'a', propId: 'sarcophagus', x: 3, y: 3, rotation: 0 },
+        base.props?.[1],
+      ]);
+    });
+
+    test('may move over the cells it covers now', () => {
+      expect(moveProp(base, 'a', { x: 1, y: 2 }).props?.[0]).toMatchObject({ x: 1, y: 2 });
+    });
+
+    test('stays when the new place is outside, over another prop, or the prop does not exist', () => {
+      expect(moveProp(base, 'a', { x: 1, y: 5 })).toBe(base);
+      expect(moveProp(base, 'a', { x: 5, y: 1 })).toBe(base);
+      expect(moveProp(base, 'nobody', { x: 0, y: 0 })).toBe(base);
+    });
+
+    test('moves up to the last cell it fits in', () => {
+      expect(moveProp(base, 'a', { x: 7, y: 4 })).not.toBe(base);
+      expect(moveProp(base, 'a', { x: 7, y: 5 })).toBe(base);
+    });
+  });
+
+  describe('rotateProp', () => {
+    test('turns a quarter clockwise, round to where it began', () => {
+      let map = withProps(room, [placed('sarcophagus', 2, 2, 0, 'a')]);
+      const seen: number[] = [];
+      for (let turn = 0; turn < 4; turn++) {
+        map = rotateProp(map, 'a');
+        seen.push(map.props?.[0]?.rotation as number);
+      }
+      expect(seen).toStrictEqual([90, 180, 270, 0]);
+    });
+
+    test('stays when the turned prop would leave the plan or cover another prop', () => {
+      const edge = withProps(room, [placed('sarcophagus', 7, 0, 0, 'a')]);
+      expect(rotateProp(edge, 'a')).toBe(edge);
+      const beside = withProps(room, [
+        placed('sarcophagus', 2, 2, 0, 'a'),
+        placed('chest', 3, 2, 0, 'b'),
+      ]);
+      expect(rotateProp(beside, 'a')).toBe(beside);
+    });
+
+    test('stays when there is no such prop', () => {
+      expect(rotateProp(room, 'a')).toBe(room);
+    });
+  });
+
+  describe('nextRotation', () => {
+    test.each([
+      [0, 90],
+      [90, 180],
+      [180, 270],
+      [270, 0],
+    ] as const)('after %i comes %i', (from, to) => {
+      expect(nextRotation(from)).toBe(to);
+    });
+  });
+
+  describe('deleteProp', () => {
+    test('removes the prop and keeps the others', () => {
+      const map = withProps(room, [placed('chest', 0, 0, 0, 'a'), placed('chest', 1, 0, 0, 'b')]);
+      expect(deleteProp(map, 'a').props?.map((prop) => prop.id)).toStrictEqual(['b']);
+    });
+
+    test('leaves the map without the key when the last prop goes, as a map with none always was', () => {
+      const map = withProps(room, [placed('chest', 0, 0, 0, 'a')]);
+      expect('props' in deleteProp(map, 'a')).toBe(false);
+    });
+
+    test('is the same map when there is no such prop', () => {
+      expect(deleteProp(room, 'a')).toBe(room);
+      const map = withProps(room, [placed('chest', 0, 0, 0, 'b')]);
+      expect(deleteProp(map, 'a')).toBe(map);
+    });
   });
 });

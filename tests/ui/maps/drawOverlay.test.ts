@@ -11,6 +11,7 @@ import type { GridMap, MapToken, Zone } from '../../../src/domain/board/GridMap'
 import { labelSpots } from '../../../src/ui/maps/drawEntities';
 import type { Frame } from '../../../src/ui/maps/drawMap';
 import { drawOverlay, type Overlay, PREVIEW_STYLE } from '../../../src/ui/maps/drawOverlay';
+import { placed, withProps } from '../../domain/board/propFixtures';
 import { type Call, PALETTE, recordingContext } from './fakeContext';
 
 const map = createZone(
@@ -242,5 +243,37 @@ describe('a run being drawn', () => {
       run: [H(1, 1)],
     });
     expect(named(ctx.calls, 'arc')[0]?.args[2]).toBe(4);
+  });
+});
+
+describe('props', () => {
+  const furnished = withProps(blankMap(8, 6), [placed('sarcophagus', 2, 1, 90, 'p')]);
+
+  test('a selected prop is framed over the cells it covers, turned', () => {
+    const calls = draw({ selection: { type: 'prop', id: 'p' } }, furnished);
+    const frames = named(calls, 'strokeRect').slice(0, 2);
+    expect(frames.map((c) => [c.args, c.strokeStyle])).toEqual([
+      [[80, 40, 80, 40], 'wallCase'],
+      [[80, 40, 80, 40], 'gold'],
+    ]);
+    expect(named(calls, 'fillRect')).toHaveLength(4);
+  });
+
+  test('the prop in hand shows as a translucent patch with an outline over the cells it would take', () => {
+    const calls = draw({ ghost: { box: { x: 1, y: 2, width: 2, height: 1 }, fits: true } });
+    expect(named(calls, 'fillRect').map((c) => [c.args, c.fillStyle, c.alpha])).toEqual([
+      [[40, 80, 80, 40], 'accent', 0.28],
+    ]);
+    expect(named(calls, 'strokeRect').map((c) => [c.args, c.strokeStyle, c.dash])).toEqual([
+      [[40, 80, 80, 40], 'accent', []],
+    ]);
+  });
+
+  test('a prop that does not fit is dashed in the colour of the traps', () => {
+    const calls = draw({ ghost: { box: { x: 7, y: 5, width: 1, height: 2 }, fits: false } });
+    expect(named(calls, 'fillRect').map((c) => c.fillStyle)).toEqual(['zoneTrap']);
+    expect(named(calls, 'strokeRect').map((c) => [c.strokeStyle, c.dash])).toEqual([
+      ['zoneTrap', [6, 4]],
+    ]);
   });
 });

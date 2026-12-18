@@ -1,6 +1,6 @@
 // Generated from src/domain/board/props.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Cell } from './edges.ts';
-import type { GridMap, PlacedProp } from './GridMap.ts';
+import { type GridMap, MAX_PROPS, type PlacedProp } from './GridMap.ts';
 import { type PropDefinition, propById } from './propCatalog.ts';
 
 /** Cells wide and tall once turned: a quarter turn swaps them. */
@@ -53,4 +53,60 @@ export function propCellsWhere(map: GridMap, property: 'blocksMove' | 'blocksSig
     }
   }
   return indices;
+}
+
+export type PropProblem = 'unknown' | 'out_of_bounds' | 'overlap' | 'too_many';
+
+/**
+ * Why a prop cannot lie where it is asked to, in the order the rules are checked, or null when it can:
+ * `taken` holds the cells, as indices `y * width + x`, that other props already cover.
+ */
+export function propProblem(
+  prop: Pick<PlacedProp, 'propId' | 'x' | 'y' | 'rotation'>,
+  size: { width: number; height: number },
+  taken: ReadonlySet<number>,
+): Exclude<PropProblem, 'too_many'> | null {
+  const box = propBox(prop);
+  if (box === null) return 'unknown';
+  if (
+    !Number.isInteger(box.x) ||
+    !Number.isInteger(box.y) ||
+    box.x < 0 ||
+    box.y < 0 ||
+    box.x + box.width > size.width ||
+    box.y + box.height > size.height
+  ) {
+    return 'out_of_bounds';
+  }
+  for (let y = box.y; y < box.y + box.height; y++) {
+    for (let x = box.x; x < box.x + box.width; x++) {
+      if (taken.has(y * size.width + x)) return 'overlap';
+    }
+  }
+  return null;
+}
+
+/** The cells, as indices `y * width + x`, that the props cover, leaving out the one with id `except`. */
+export function coveredCells(
+  props: readonly PlacedProp[],
+  width: number,
+  except?: string,
+): Set<number> {
+  const covered = new Set<number>();
+  for (const prop of props) {
+    if (prop.id === except) continue;
+    for (const { x, y } of propCells(prop)) covered.add(y * width + x);
+  }
+  return covered;
+}
+
+/** Whether a prop of the catalogue fits where it is asked to on the map, and if not, why; `except` is a prop that is leaving its place. */
+export function propPlacementProblem(
+  map: GridMap,
+  prop: Pick<PlacedProp, 'propId' | 'x' | 'y' | 'rotation'>,
+  except?: string,
+): PropProblem | null {
+  const others = propsOf(map).filter((placed) => placed.id !== except);
+  if (others.length >= MAX_PROPS) return 'too_many';
+  return propProblem(prop, map, coveredCells(others, map.width));
 }
