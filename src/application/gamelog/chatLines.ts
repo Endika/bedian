@@ -57,9 +57,7 @@ export function mergeEvents(
 function oneOfEachTwin(events: readonly GameEvent[], asGm: boolean): readonly GameEvent[] {
   const twinOf = ({ content }: GameEvent): string | undefined =>
     'twin' in content ? content.twin : undefined;
-  const mastered = new Set(
-    events.flatMap((event) => (event.visibility === 'gm' ? [twinOf(event)] : [])),
-  );
+  const mastered = new Set(events.filter((event) => event.visibility === 'gm').map(twinOf));
   return events.filter((event) => {
     const twin = twinOf(event);
     if (twin === undefined) return true;
@@ -227,4 +225,5 @@ export const portraitInitial = (name: string): string =>
 
 /** What stands in the portrait of a line: the initial of who speaks, or a question mark for a creature not seen. */
 export const portraitOf = (line: ChatLine): string =>
+  // Stryker disable next-line ConditionalExpression: only a combat line has a subject, so the kind test changes nothing
   line.kind === 'combat' && line.subject === 'unseen' ? '?' : portraitInitial(line.who);

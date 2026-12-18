@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'vitest';
+import { Mismatch } from '../../../src/application/character/schema';
+import { COMBAT_BODIES } from '../../../src/application/gamelog/combatEvents';
 import { gameEventFromRow, readRows } from '../../../src/application/gamelog/GameEvent';
 
 const ID = '10000000-0000-4000-8000-000000000001';
@@ -188,6 +190,13 @@ describe('the combat events', () => {
     test.each([null, 'x', 4, [], [minimal]])('is not read when it is %j', (body) => {
       expect(read(kind, body)).toBeNull();
     });
+
+    test.each([null, undefined, 'x', 4, []])(
+      'is refused as a mismatch by its parser when it is %j',
+      (body) => {
+        expect(() => (COMBAT_BODIES[kind] as (value: unknown) => unknown)(body)).toThrow(Mismatch);
+      },
+    );
 
     test('is skipped by the reader of rows, which still counts its number', () => {
       expect(readRows([row(kind, { ...minimal, extra: 1 })])).toStrictEqual({

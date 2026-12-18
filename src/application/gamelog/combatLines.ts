@@ -7,7 +7,7 @@ export const UNKNOWN_NAME = 'Desconocido';
 export const called = (who: Who): string => (who === null ? UNKNOWN_NAME : who.name);
 
 const crowd = (group: number | undefined): string =>
-  group !== undefined && group > 1 ? ` (grupo de ${group})` : '';
+  (group ?? 1) > 1 ? ` (grupo de ${group})` : '';
 
 function markerText(marker: CombatMarker): string {
   switch (marker.step) {
@@ -18,7 +18,7 @@ function markerText(marker: CombatMarker): string {
     case 'turn':
       return marker.who === undefined
         ? 'Nuevo turno'
-        : `Turno de ${called(marker.who)}${marker.group !== undefined && marker.group > 1 ? ` (${marker.group})` : ''}`;
+        : `Turno de ${called(marker.who)}${(marker.group ?? 1) > 1 ? ` (${marker.group})` : ''}`;
     case 'end':
       return marker.reason === 'no_foes'
         ? 'Fin del combate: no quedan enemigos'
@@ -27,7 +27,7 @@ function markerText(marker: CombatMarker): string {
 }
 
 function resultText(roll: CombatRoll): string {
-  const word = roll.outcome === undefined ? undefined : OUTCOME_WORDS[roll.outcome];
+  const word = OUTCOME_WORDS.get(roll.outcome);
   const harm =
     roll.damage === undefined
       ? undefined
