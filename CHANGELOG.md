@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.163.0](https://github.com/Endika/bedian/compare/v0.162.0...v0.163.0) (2026-12-18)
+
+
+### Features
+
+* **maps:** add the Objects tool to the map editor to place and edit props ([399dedd](https://github.com/Endika/bedian/commit/399dedda2d1028863dc422878a18794a51ed3b50))
+
 ## [0.162.0](https://github.com/Endika/bedian/compare/v0.161.0...v0.162.0) (2026-12-18)
 
 
