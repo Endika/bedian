@@ -2,7 +2,7 @@ import type { GridMap, Terrain } from '../../../src/domain/board/GridMap';
 import { openMap } from './moveFixtures';
 
 /** The board «La galería de las velas»: 38 by 9, rock (3) around rooms and a corridor of normal floor (0). */
-export const GALLERY = [
+const GALLERY = [
   '33333333333333333333333333333333333333',
   '30000033330000333333333333333300000003',
   '30000033330000333333333333333300000003',
