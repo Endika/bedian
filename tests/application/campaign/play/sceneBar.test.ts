@@ -69,7 +69,7 @@ test('opens the scene asked for, with its position, its neighbours and its title
 });
 
 test('opens the first scene when it is the one asked for, whatever scene the group is in', () => {
-  expect(sceneBar(dossier(), owned, id(10), id(11), null, null)?.id).toBe(id(10));
+  expect(sceneBar(dossier(), owned, id(10), id(11), id(91), null)?.id).toBe(id(10));
 });
 
 test('has no neighbour before the first scene nor after the last', () => {
