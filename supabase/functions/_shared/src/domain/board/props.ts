@@ -19,6 +19,15 @@ export const propsOf = (map: Pick<GridMap, 'props'>): readonly PlacedProp[] => m
 
 export type Box = { x: number; y: number; width: number; height: number };
 
+/** Every cell of a rectangle, row by row. */
+export function boxCells(box: Box): Cell[] {
+  const cells: Cell[] = [];
+  for (let y = box.y; y < box.y + box.height; y++) {
+    for (let x = box.x; x < box.x + box.width; x++) cells.push({ x, y });
+  }
+  return cells;
+}
+
 /** The rectangle of cells a prop covers; null when its catalogue id is unknown. */
 export function propBox(prop: Pick<PlacedProp, 'propId' | 'x' | 'y' | 'rotation'>): Box | null {
   const definition = propById(prop.propId);
@@ -28,12 +37,7 @@ export function propBox(prop: Pick<PlacedProp, 'propId' | 'x' | 'y' | 'rotation'
 /** Every cell a prop covers, row by row; none when its catalogue id is unknown. */
 export function propCells(prop: Pick<PlacedProp, 'propId' | 'x' | 'y' | 'rotation'>): Cell[] {
   const box = propBox(prop);
-  if (!box) return [];
-  const cells: Cell[] = [];
-  for (let y = box.y; y < box.y + box.height; y++) {
-    for (let x = box.x; x < box.x + box.width; x++) cells.push({ x, y });
-  }
-  return cells;
+  return box ? boxCells(box) : [];
 }
 
 /**

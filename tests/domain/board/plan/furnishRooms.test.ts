@@ -34,6 +34,9 @@ const ids = () => {
 const furnish = (input: Partial<FurnishInput> & Pick<FurnishInput, 'props'>, seed = 1) =>
   furnishRooms({ rooms: [room('a', 0, 0, 7, 5)], doorCells: [], ...input }, seed, ids());
 
+const spots = (result: ReturnType<typeof furnish>) =>
+  result.props.map(({ x, y, rotation }) => `${x},${y}/${rotation}`);
+
 const cellsOf = (result: ReturnType<typeof furnish>) =>
   result.props.flatMap((prop) => propCells(prop).map(({ x, y }) => `${x},${y}`));
 
@@ -443,10 +446,230 @@ describe('details of the rules', () => {
     }
   });
 
+  test('a door cell just left of the room, or just above it, is not one of its doors', () => {
+    const left = furnish({
+      rooms: [room('a', 2, 2, 5, 1)],
+      doorCells: [
+        { x: 1, y: 2 },
+        { x: 6, y: 2 },
+      ],
+      props: [entry('column')],
+    });
+    expect(spots(left)).toStrictEqual(['2,2/0']);
+    const above = furnish({
+      rooms: [room('a', 0, 2, 7, 1)],
+      doorCells: [
+        { x: 0, y: 2 },
+        { x: 6, y: 1 },
+      ],
+      props: [entry('column')],
+    });
+    expect(spots(above)).toStrictEqual(['6,2/0']);
+  });
+
+  test('the way from a door goes to the first of the nearest doors, whatever the order of the others', () => {
+    let covered = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const result = furnish(
+        {
+          rooms: [room('a', 0, 0, 5, 3)],
+          doorCells: [
+            { x: 2, y: 2 },
+            { x: 4, y: 2 },
+            { x: 2, y: 0 },
+            { x: 1, y: 0 },
+          ],
+          props: [entry('chest', 'scatter', 12)],
+        },
+        seed,
+      );
+      if (cellsOf(result).includes('2,1')) covered++;
+    }
+    expect(covered).toBeGreaterThan(0);
+  });
+
+  test('a prop that blocks may lie where only a step to the left or up joins the rest of the room', () => {
+    expect(
+      spots(furnish({ rooms: [room('a', 0, 0, 2, 2)], props: [entry('column')] })),
+    ).toStrictEqual(['0,0/0']);
+    expect(
+      spots(furnish({ rooms: [room('a', 0, 0, 3, 2)], props: [entry('column')] })),
+    ).toStrictEqual(['1,0/0']);
+  });
+
   test('a prop that is as wide as it is tall is never turned', () => {
     for (const rooms of [room('a', 0, 0, 7, 3), room('a', 0, 0, 3, 7)]) {
       const { props } = furnish({ rooms: [rooms], props: [entry('chair', 'scatter', 3)] });
       expect(props.map((prop) => prop.rotation)).toStrictEqual([0, 0, 0]);
     }
+  });
+});
+
+describe('where they go, to the cell', () => {
+  const placed = (
+    over: Partial<FurnishInput> & { room?: PlanRoom },
+    prop: string,
+    place: PropPlace,
+    count: number,
+    seed = 1,
+  ) =>
+    spots(
+      furnish(
+        {
+          rooms: [over.room ?? room('a', 0, 0, 7, 5)],
+          doorCells: over.doorCells ?? [],
+          props: [entry(prop, place, count)],
+        },
+        seed,
+      ),
+    );
+
+  test('scatter follows the seed', () => {
+    expect(placed({}, 'crate', 'scatter', 6, 11)).toStrictEqual([
+      '3,4/0',
+      '3,1/0',
+      '2,2/0',
+      '6,4/0',
+      '4,2/0',
+      '1,0/0',
+    ]);
+    expect(placed({}, 'crate', 'scatter', 6, 12)).toStrictEqual([
+      '5,0/0',
+      '3,3/0',
+      '2,4/0',
+      '1,4/0',
+      '4,0/0',
+      '2,1/0',
+    ]);
+    expect(placed({}, 'table', 'scatter', 4, 5)).toStrictEqual([
+      '5,2/90',
+      '1,0/0',
+      '1,2/90',
+      '4,3/90',
+    ]);
+  });
+
+  test('corner takes the corners in an order that follows the seed', () => {
+    expect(placed({}, 'column', 'corner', 4, 1)).toStrictEqual([
+      '6,0/0',
+      '0,4/0',
+      '0,0/0',
+      '6,4/0',
+    ]);
+    expect(placed({}, 'column', 'corner', 4, 2)).toStrictEqual([
+      '0,4/0',
+      '6,4/0',
+      '6,0/0',
+      '0,0/0',
+    ]);
+    expect(placed({}, 'column', 'corner', 4, 4)).toStrictEqual([
+      '6,4/0',
+      '0,4/0',
+      '0,0/0',
+      '6,0/0',
+    ]);
+  });
+
+  test('wall lays long props along every wall, turned to run with it', () => {
+    expect(placed({}, 'sarcophagus', 'wall', 8)).toStrictEqual([
+      '0,0/90',
+      '5,4/90',
+      '4,0/90',
+      '0,4/90',
+      '2,0/90',
+      '2,4/90',
+      '6,0/0',
+      '0,1/0',
+    ]);
+    expect(placed({}, 'table', 'wall', 6)).toStrictEqual([
+      '0,0/0',
+      '5,4/0',
+      '4,0/0',
+      '0,4/0',
+      '2,0/0',
+      '2,4/0',
+    ]);
+  });
+
+  test('wall puts small props anywhere along all four walls, each far from the others', () => {
+    expect(placed({}, 'barrel', 'wall', 8)).toStrictEqual([
+      '0,0/0',
+      '6,4/0',
+      '5,0/0',
+      '1,4/0',
+      '2,0/0',
+      '0,2/0',
+      '6,2/0',
+      '3,4/0',
+    ]);
+  });
+
+  test('row runs along the longer side, and along the rows of a square room', () => {
+    expect(placed({ room: room('a', 0, 0, 5, 5) }, 'chest', 'row', 3)).toStrictEqual([
+      '0,2/0',
+      '1,2/0',
+      '2,2/0',
+    ]);
+    expect(placed({ room: room('a', 0, 0, 5, 5) }, 'bench', 'row', 3)).toStrictEqual([
+      '0,2/0',
+      '2,2/0',
+      '4,2/90',
+    ]);
+  });
+
+  test('a prop lies along the longer side of a square room, as in a wide one', () => {
+    expect(placed({ room: room('a', 0, 0, 5, 5) }, 'table', 'center', 1)).toStrictEqual(['1,2/0']);
+    expect(placed({ room: room('a', 0, 0, 5, 5) }, 'sarcophagus', 'center', 1)).toStrictEqual([
+      '1,2/90',
+    ]);
+  });
+
+  test('center spreads props out in turn above, to the sides and below the first', () => {
+    expect(placed({}, 'chair', 'center', 5)).toStrictEqual([
+      '3,2/0',
+      '3,0/0',
+      '1,2/0',
+      '5,2/0',
+      '3,4/0',
+    ]);
+    expect(placed({ room: room('a', 0, 0, 3, 9) }, 'chair', 'center', 5)).toStrictEqual([
+      '1,4/0',
+      '1,2/0',
+      '1,6/0',
+      '1,0/0',
+      '1,8/0',
+    ]);
+    expect(placed({ room: room('a', 0, 0, 9, 3) }, 'chair', 'center', 5)).toStrictEqual([
+      '4,1/0',
+      '2,1/0',
+      '6,1/0',
+      '0,1/0',
+      '8,1/0',
+    ]);
+  });
+
+  test('door-side goes beside the nearest door', () => {
+    expect(placed({ doorCells: [{ x: 3, y: 4 }] }, 'barrel', 'door-side', 2)).toStrictEqual([
+      '3,3/0',
+      '2,4/0',
+    ]);
+    expect(placed({ doorCells: [{ x: 3, y: 0 }] }, 'barrel', 'door-side', 2)).toStrictEqual([
+      '2,0/0',
+      '4,0/0',
+    ]);
+    expect(
+      placed(
+        {
+          room: room('a', 0, 0, 9, 5),
+          doorCells: [
+            { x: 0, y: 2 },
+            { x: 8, y: 2 },
+          ],
+        },
+        'barrel',
+        'door-side',
+        2,
+      ),
+    ).toStrictEqual(['0,1/0', '8,1/0']);
   });
 });

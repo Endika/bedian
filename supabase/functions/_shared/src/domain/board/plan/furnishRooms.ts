@@ -2,7 +2,7 @@
 import type { Cell } from '../edges.ts';
 import { MAX_PROPS, type PlacedProp, type PropRotation } from '../GridMap.ts';
 import { type PropDefinition, propById } from '../propCatalog.ts';
-import { type Box, propCells, turnedSize } from '../props.ts';
+import { type Box, boxCells, propCells, turnedSize } from '../props.ts';
 import type { PlanProp, PlanRoom, PropPlace } from './RoomPlan.ts';
 
 /** What of an entry of the plan did not fit in its room. */
@@ -22,14 +22,8 @@ type Candidate = { box: Box; rotation: PropRotation };
 type Point = { x: number; y: number };
 
 const keyOf = (x: number, y: number): string => `${x},${y}`;
-const STEPS = [
-  { dx: 1, dy: 0 },
-  { dx: -1, dy: 0 },
-  { dx: 0, dy: 1 },
-  { dx: 0, dy: -1 },
-] as const;
 
-/** A repeatable stream of numbers in [0, 1) from a whole-number seed. */
+/** A repeatable stream of whole numbers, as many as asked for, from a whole-number seed. */
 function randomFrom(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -37,7 +31,7 @@ function randomFrom(seed: number): () => number {
     let t = state;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    return (t ^ (t >>> 14)) >>> 0;
   };
 }
 
@@ -47,14 +41,6 @@ export function seedOf(text: string): number {
   for (const char of text) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
   return hash >>> 0;
 }
-
-const cellsIn = (box: Box): Cell[] => {
-  const cells: Cell[] = [];
-  for (let y = box.y; y < box.y + box.height; y++) {
-    for (let x = box.x; x < box.x + box.width; x++) cells.push({ x, y });
-  }
-  return cells;
-};
 
 const inRoom = (room: PlanRoom, { x, y }: Cell): boolean =>
   x >= room.x && y >= room.y && x < room.x + room.width && y < room.y + room.height;
@@ -97,8 +83,12 @@ function oneFloor(room: PlanRoom, blocked: ReadonlySet<string>): boolean {
   const queue = [first];
   for (const current of queue) {
     const [cx, cy] = current.split(',').map(Number) as [number, number];
-    for (const { dx, dy } of STEPS) {
-      const next = keyOf(cx + dx, cy + dy);
+    for (const next of [
+      keyOf(cx + 1, cy),
+      keyOf(cx - 1, cy),
+      keyOf(cx, cy + 1),
+      keyOf(cx, cy - 1),
+    ]) {
       if (free.has(next) && !seen.has(next)) {
         seen.add(next);
         queue.push(next);
@@ -110,11 +100,11 @@ function oneFloor(room: PlanRoom, blocked: ReadonlySet<string>): boolean {
 
 /** Every place a prop could lie in the room, in every turn that makes a different footprint, the turn that runs along the longer side of the room first. */
 function positions(definition: PropDefinition, room: PlanRoom): Candidate[] {
+  const roomWide = room.width >= room.height;
+  // Stryker disable next-line EqualityOperator: equivalent, a prop as wide as it is tall is settled by the first test below
+  const propWide = definition.width >= definition.height;
   const along: PropRotation =
-    definition.width === definition.height ||
-    room.width >= room.height === definition.width >= definition.height
-      ? 0
-      : 90;
+    definition.width === definition.height || roomWide === propWide ? 0 : 90;
   const turns: PropRotation[] = [along, along === 0 ? 90 : 0];
   const found: Candidate[] = [];
   const footprints = new Set<string>();
@@ -174,9 +164,8 @@ function ranked(
         }),
       );
     case 'row': {
-      const lineOf = (box: Box) => (room.width >= room.height ? box.y : box.x);
-      const last = mine.at(-1);
-      const target = last ? lineOf(last) : room.width >= room.height ? centre.y : centre.x;
+      const lineOf = (at: Point) => (room.width >= room.height ? at.y : at.x);
+      const target = lineOf(mine.at(-1) ?? centre);
       return byScore((c) => Math.abs(lineOf(c.box) - target));
     }
     case 'door-side':
@@ -192,9 +181,7 @@ function ranked(
 
 /** The distance from a box to the nearest of the others, or a large one when there are none. */
 const nearest = (box: Box, others: readonly Box[]): number =>
-  others.length === 0
-    ? 1000
-    : Math.min(...others.map((other) => apart(middleOf(box), middleOf(other))));
+  Math.min(1000, ...others.map((other) => apart(middleOf(box), middleOf(other))));
 
 const touching = (box: Box, others: readonly Box[]): boolean =>
   others.some(
@@ -226,7 +213,7 @@ export function furnishRooms(input: FurnishInput, seed: number, newId: () => str
       while (mine.length < entry.count && props.length < MAX_PROPS) {
         const choice = ranked(entry.place, all, room, input.doorCells, mine, random).find(
           ({ box }) => {
-            const cells = cellsIn(box).map(({ x, y }) => keyOf(x, y));
+            const cells = boxCells(box).map(({ x, y }) => keyOf(x, y));
             if (cells.some((cell) => taken.has(cell))) return false;
             if (!definition.blocksMove) return true;
             return (

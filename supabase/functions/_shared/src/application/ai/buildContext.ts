@@ -94,6 +94,7 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
   let scene = sceneOf(input.scene);
   let fixed = fixedWith(scene);
   if (fixed > budget.total) {
+    // Stryker disable next-line ArrayDeclaration: equivalent, an entry that is no prop is never written
     scene = sceneOf({ ...input.scene, props: [] });
     fixed = fixedWith(scene);
   }

@@ -852,6 +852,33 @@ describe('the objects of the scene', () => {
     expect(ids).not.toContain('r-12-13');
   });
 
+  test('break a tie of distance and row by column, whichever side is left out', () => {
+    const edge = [
+      chest('e-13-10', 13, 10),
+      chest('e-8-7', 8, 7),
+      chest('e-9-7', 9, 7),
+      chest('e-10-7', 10, 7),
+      chest('e-12-7', 12, 7),
+      chest('e-7-10', 7, 10),
+    ];
+    const ids = idsOf([...around(10, 10, 2), ...edge], [token({ x: 10, y: 10 })]);
+    expect(ids).toHaveLength(MAX_SCENE_PROPS);
+    expect(ids).toContain('e-7-10');
+    expect(ids).not.toContain('e-13-10');
+  });
+
+  test('are written by column within a row, from whichever order they come', () => {
+    const row = [chest('c-1', 1, 4), chest('c-3', 3, 4), chest('c-5', 5, 4), chest('c-7', 7, 4)];
+    expect(idsOf(row, [token({})])).toStrictEqual(['c-1', 'c-3', 'c-5', 'c-7']);
+    expect(idsOf([...row].reverse(), [token({})])).toStrictEqual(['c-1', 'c-3', 'c-5', 'c-7']);
+    expect(idsOf([row[2], row[0], row[3], row[1]] as typeof row, [token({})])).toStrictEqual([
+      'c-1',
+      'c-3',
+      'c-5',
+      'c-7',
+    ]);
+  });
+
   test('count only the party for the distance, and none at all falls back to position', () => {
     const foe = token({ id: 'f', side: 'foe', x: 29, y: 0 });
     const many = Array.from({ length: MAX_SCENE_PROPS + 1 }, (_, n) =>

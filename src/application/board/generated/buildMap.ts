@@ -85,6 +85,7 @@ export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
     const y = Math.floor(index / (width + 1));
     return border(ownerAt(x - 1, y), ownerAt(x, y));
   });
+  // Stryker disable next-line ArrayDeclaration: equivalent, an entry that is no cell is in no room
   const doorCells: { x: number; y: number }[] = [];
   for (const { from, to, state } of plan.doors) {
     const walls = sharedWall(
@@ -108,6 +109,7 @@ export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
     cells: owner.flatMap((who, cell) => (who === index ? [cell] : [])),
   }));
   const furnishing = furnishRooms(
+    // Stryker disable next-line ArrayDeclaration: equivalent, an entry that is no prop belongs to no room
     { rooms, doorCells, props: plan.props ?? [] },
     seedOf(plan.name),
     newId,
