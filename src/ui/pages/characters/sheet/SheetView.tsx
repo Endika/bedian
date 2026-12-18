@@ -33,6 +33,7 @@ import { Features } from './Features';
 import { Equipment, Proficiencies } from './Gear';
 import type { Opened } from './LoadedCharacter';
 import { Personality } from './Personality';
+import { PortraitSection } from './PortraitSection';
 import { Abilities, Saves, Skills } from './Scores';
 import { Spells } from './Spells';
 import './sheet.css';
@@ -193,6 +194,7 @@ export function SheetView({
         <p class="sheet-identity">
           {model.identity.line} · Nivel {model.identity.level}
         </p>
+        <PortraitSection repository={repository} characterId={character.id} name={model.name} />
         {mode === 'page' ? (
           <details class="sheet-rename no-print">
             <summary>Cambiar el nombre</summary>

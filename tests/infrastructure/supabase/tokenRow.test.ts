@@ -108,6 +108,11 @@ describe('the border colour of a token', () => {
   });
 
   test('the portrait is the one of its character, so the row of a token does not keep it', () => {
+    expect(toToken(row({ characters: { portrait_asset_id: 'asset-1' } })).portraitAssetId).toBe(
+      'asset-1',
+    );
+    expect(toToken(row({ characters: { portrait_asset_id: null } })).portraitAssetId).toBeNull();
+    expect(toToken(row({ characters: null })).portraitAssetId).toBeNull();
     expect(toToken(row()).portraitAssetId).toBeNull();
     expect(toTokenRow(boardToken({ portraitAssetId: 'asset-1' }))).not.toHaveProperty(
       'portrait_asset_id',

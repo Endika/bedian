@@ -5,6 +5,7 @@ import type { GmGateway } from './ai/GmGateway';
 import type { AmbientLibrary } from './ambient/AmbientLibrary';
 import type { AssetGateway } from './assets/AssetGateway';
 import type { ImageEncoder } from './assets/ImageEncoder';
+import type { PortraitCutter } from './assets/portraitEditor';
 import type { PutObject } from './assets/uploadImage';
 import type { AuthGateway } from './auth/AuthGateway';
 import type { BoardGateway } from './board/BoardGateway';
@@ -53,8 +54,8 @@ export type Services = {
   /** The proposals of the AI for a table run by a person, and what the gm publishes from them. */
   copilot: CopilotGateway;
   assets: AssetGateway;
-  /** What the browser does to a file on its way to the bucket: shrinking it and sending it. */
-  uploads: { encoder: ImageEncoder; put: PutObject };
+  /** What the browser does to a file on its way to the bucket: shrinking it, cutting a portrait out of it and sending it. */
+  uploads: { encoder: ImageEncoder; put: PutObject; cut: PortraitCutter };
   compendium: CompendiumRepository;
   profiles: ProfileSource;
   random: RandomSource;

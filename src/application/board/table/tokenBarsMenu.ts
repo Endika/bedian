@@ -47,8 +47,8 @@ const stepEntry = (id: string, label: string, step: MenuStep): MenuEntry => ({
 const withBar = (bars: TokenBars, place: number, bar: TokenBar | null): TokenBars =>
   bars.map((held, at) => (at === place ? bar : held));
 
-/** Whether the person may change the bars of the token: the game master, and whoever carries it. */
-export const mayHaveBars = (token: BoardToken, userId: string, isGm: boolean): boolean =>
+/** Whether the person may change the bars and the border of the token: the game master, and whoever carries it. */
+export const mayAdjustToken = (token: BoardToken, userId: string, isGm: boolean): boolean =>
   isGm || token.ownerId === userId;
 
 /** The entry of the menu that opens the bars of a token. */

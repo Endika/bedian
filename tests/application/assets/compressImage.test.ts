@@ -3,6 +3,7 @@ import {
   type CompressResult,
   compressImage,
   fitWithin,
+  inspectImage,
   MAX_INPUT_BYTES,
   MAX_INPUT_PIXELS,
 } from '../../../src/application/assets/compressImage';
@@ -135,6 +136,51 @@ describe('fitWithin', () => {
     });
     expect(fitWithin({ width: 800, height: 600 }, 2560)).toStrictEqual({ width: 800, height: 600 });
     expect(fitWithin({ width: 40_000, height: 1 }, 2560)).toStrictEqual({ width: 2560, height: 1 });
+  });
+});
+
+describe('inspectImage', () => {
+  test('tells the size the header declares, and reads nothing else', async () => {
+    const { source, calls } = setup(pngHeader(640, 480));
+    expect(await inspectImage(source)).toStrictEqual({
+      ok: true,
+      size: { width: 640, height: 480 },
+    });
+    expect(calls).toStrictEqual({
+      head: [262_144],
+      decode: [],
+      encode: [],
+      closed: 0,
+      allCalled: 0,
+    });
+  });
+
+  test('reads a JPEG too', async () => {
+    const { source } = setup(jpegHeader(300, 200));
+    expect(await inspectImage(source)).toStrictEqual({
+      ok: true,
+      size: { width: 300, height: 200 },
+    });
+  });
+
+  test.each([
+    ['too heavy', pngHeader(10, 10), MAX_INPUT_BYTES + 1, 'too_heavy'],
+    [
+      'a type that is not accepted',
+      new Uint8Array(ascii('GIF89a\u0001\u0000')),
+      undefined,
+      'unsupported_type',
+    ],
+    [
+      'a header with no size',
+      new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 2]),
+      undefined,
+      'unreadable',
+    ],
+    ['too many pixels', pngHeader(8001, 5000), undefined, 'too_many_pixels'],
+  ] as const)('refuses a file that is %s', async (_name, header, size, error) => {
+    const { source } = setup(header, {}, size);
+    expect(await inspectImage(source)).toStrictEqual({ ok: false, error });
   });
 });
 

@@ -29,6 +29,7 @@ describe('the menu of a token', () => {
       'sheet',
       'hp-set',
       'bars',
+      'border',
       'hidden',
       'side',
       'rename',
@@ -40,6 +41,7 @@ describe('the menu of a token', () => {
       'Ver ficha',
       'Dar PG',
       'Barras',
+      'Color del borde',
       'Ocultar a los jugadores',
       'Cambiar bando',
       'Renombrar',
@@ -50,12 +52,12 @@ describe('the menu of a token', () => {
   });
 
   test('hides what is shown and shows what is hidden, saying so', () => {
-    expect(rootEntries(foe(), [])[3]?.command).toStrictEqual({
+    expect(rootEntries(foe(), [])[4]?.command).toStrictEqual({
       kind: 'patch',
       patch: { hidden: true },
       done: 'La ficha «Orco» queda oculta a los jugadores.',
     });
-    const shown = rootEntries(foe({ hidden: true }), [])[3];
+    const shown = rootEntries(foe({ hidden: true }), [])[4];
     expect(shown?.label).toBe('Mostrar a los jugadores');
     expect(shown?.command).toStrictEqual({
       kind: 'patch',
@@ -70,13 +72,14 @@ describe('the menu of a token', () => {
       'sheet',
       'hp-set',
       'bars',
+      'border',
       'side',
       'rename',
       'owner',
       'copies',
       'remove',
     ]);
-    expect(entries[5]?.label).toBe('Asignar quién la lleva');
+    expect(entries[6]?.label).toBe('Asignar quién la lleva');
   });
 
   test('of a character that has hit points changes them but never takes them away', () => {
@@ -87,6 +90,7 @@ describe('the menu of a token', () => {
         'hp-heal',
         'hp-set',
         'bars',
+        'border',
         'side',
         'rename',
         'owner',
@@ -96,12 +100,13 @@ describe('the menu of a token', () => {
     );
   });
 
-  test('goes to a step with the first four and takes the token away with the last', () => {
+  test('goes to a step with all but the first and the last, and takes the token away with the last', () => {
     const entries = rootEntries(ally(), []);
     expect(entries.map((entry) => entry.command)).toStrictEqual([
       { kind: 'sheet' },
       { kind: 'step', step: { hp: 'set' } },
       { kind: 'step', step: 'bars' },
+      { kind: 'step', step: 'border' },
       { kind: 'step', step: 'side' },
       { kind: 'step', step: 'rename' },
       { kind: 'step', step: 'owner' },
@@ -135,6 +140,7 @@ describe('the menu of a token that has copies, or is one', () => {
   test('of scenery has no copies', () => {
     expect(ids(rootEntries(foe({ side: 'ambient' }), []))).toStrictEqual([
       'sheet',
+      'border',
       'hidden',
       'side',
       'rename',
@@ -213,12 +219,13 @@ describe('the disguise of a token', () => {
       'sheet',
       'hp-set',
       'bars',
+      'border',
       'hidden',
       'cover',
       'reveal',
       'remove',
     ]);
-    expect(entries[5]).toMatchObject({
+    expect(entries[6]).toMatchObject({
       label: 'Revelar',
       command: { kind: 'reveal', done: 'La ficha «Orco» deja ver quién es.' },
     });
@@ -230,7 +237,7 @@ describe('the disguise of a token', () => {
       label: 'Disfrazar',
       command: { kind: 'step', step: 'cover' },
     });
-    expect(rootEntries(covered, [])[4]).toStrictEqual({
+    expect(rootEntries(covered, [])[5]).toStrictEqual({
       id: 'cover',
       label: 'Cambiar disfraz',
       command: { kind: 'step', step: 'cover' },

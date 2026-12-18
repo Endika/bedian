@@ -135,6 +135,8 @@ function ask(gateway: BoardGateway, request: RemoveTokenRequest, command: Server
       return gateway.remove(request);
     case 'bars':
       return gateway.setBars({ ...request, bars: command.bars });
+    case 'border':
+      return gateway.setBorder({ ...request, color: command.color });
   }
 }
 

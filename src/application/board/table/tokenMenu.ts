@@ -12,8 +12,9 @@ import {
   barsEntry,
   barsListEntries,
   isBarStep,
-  mayHaveBars,
+  mayAdjustToken,
 } from './tokenBarsMenu';
+import { type BORDER_STEP, type BorderCommand, borderEntry } from './tokenBorderMenu';
 import { clearHpCommand, type HpKind, hitPointsOf, keepsMaximum } from './tokenHp';
 
 /** What the game master changes of a token with one entry of its menu. */
@@ -34,6 +35,7 @@ export type MenuStep =
   | { cover: CoverSide }
   | { hp: HpKind }
   | 'bars'
+  | typeof BORDER_STEP
   | BarStep;
 
 type CoverSide = (typeof COVER_SIDES)[number];
@@ -49,7 +51,8 @@ export type MenuCommand =
   | { kind: 'disguise'; label: string; side: CoverSide; done: string }
   | { kind: 'reveal'; done: string }
   | { kind: 'remove'; done: string }
-  | BarsCommand;
+  | BarsCommand
+  | BorderCommand;
 
 /** What an entry asks of the server: every command but the ones that only move the menu or open a sheet. */
 export type ServerCommand = Exclude<MenuCommand, { kind: 'step' | 'sheet' }>;
@@ -157,6 +160,7 @@ function disguisedEntries(token: BoardToken): MenuEntry[] {
     sheetEntry,
     ...hpEntries(token),
     ...barsEntries(token),
+    borderEntry,
     hiddenEntry(token),
     going('cover', 'Cambiar disfraz', 'cover'),
     {
@@ -218,6 +222,7 @@ export function rootEntries(token: BoardToken, tokens: readonly BoardToken[]): M
     sheetEntry,
     ...hpEntries(token),
     ...barsEntries(token),
+    borderEntry,
     ...(party ? [] : [hiddenEntry(token)]),
     going('side', 'Cambiar bando', 'side'),
     going('rename', 'Renombrar', 'rename'),
@@ -289,7 +294,7 @@ export function ownerEntries(token: BoardToken, people: readonly Person[]): Menu
 
 /**
  * The entries of a step of the menu; renaming, naming a disguise, the hit points and writing or spending a bar
- * have none, they ask for what to write. A player's menu holds the sheet and, for the token they carry, its bars.
+ * have none, they ask for what to write. A player's menu holds the sheet and, for the token they carry, its bars and its border.
  */
 export function entriesOf(
   step: MenuStep,
@@ -299,10 +304,12 @@ export function entriesOf(
   isGm: boolean,
   userId: string,
 ): MenuEntry[] {
-  const mayBars = mayHaveBars(token, userId, isGm);
-  if (step === 'bars') return mayBars ? barsListEntries(token) : [];
-  if (isBarStep(step)) return mayBars && step.bar === 'open' ? barEntries(token, step.place) : [];
-  if (!isGm) return step === 'root' ? [sheetEntry, ...(mayBars ? [barsEntry] : [])] : [];
+  const mayAdjust = mayAdjustToken(token, userId, isGm);
+  if (step === 'bars') return mayAdjust ? barsListEntries(token) : [];
+  if (isBarStep(step)) return mayAdjust && step.bar === 'open' ? barEntries(token, step.place) : [];
+  if (!isGm) {
+    return step === 'root' ? [sheetEntry, ...(mayAdjust ? [barsEntry, borderEntry] : [])] : [];
+  }
   if (typeof step === 'object') {
     if ('cover' in step || 'hp' in step) return [];
     return [

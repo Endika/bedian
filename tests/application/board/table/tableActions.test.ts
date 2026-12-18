@@ -66,6 +66,33 @@ describe('sending a move', () => {
     expect(outcome.message).toBe('Remedios se mueve 3 m.');
   });
 
+  test('asks to set the border colour the entry says, or none', async () => {
+    const setBorder = vi.fn(async () => ({ ok: true as const, value: { version: 8, tokens: [] } }));
+    const outcome = await sendChange(gateway({ setBorder }), 'b1', 7, 't1', {
+      kind: 'border',
+      color: '#12ab9f',
+      done: 'Hecho.',
+    });
+    expect(setBorder).toHaveBeenCalledWith({
+      boardId: 'b1',
+      version: 7,
+      tokenId: 't1',
+      color: '#12ab9f',
+    });
+    expect(outcome).toStrictEqual({ message: 'Hecho.', reload: true, version: 8 });
+    await sendChange(gateway({ setBorder }), 'b1', 7, 't1', {
+      kind: 'border',
+      color: null,
+      done: 'Hecho.',
+    });
+    expect(setBorder).toHaveBeenLastCalledWith({
+      boardId: 'b1',
+      version: 7,
+      tokenId: 't1',
+      color: null,
+    });
+  });
+
   test('a refusal says why and leaves the board as it is', async () => {
     const failure: BoardFailure = { ok: false, error: 'move_refused', reason: 'occupied', step: 1 };
     const outcome = await sendMove(

@@ -147,6 +147,9 @@ export type PatchTokenRequest = RemoveTokenRequest & {
 /** The bars to give a token, the three places of them; a place with null has none. */
 export type SetBarsRequest = RemoveTokenRequest & { bars: TokenBars };
 
+/** The border colour to give a token as lowercase `#rrggbb`, or null for the colour of its side. */
+export type SetBorderRequest = RemoveTokenRequest & { color: string | null };
+
 /** Copies of a token to make: the server puts each on the free cell nearest to it. */
 export type CopyRequest = RemoveTokenRequest & { count: number };
 
@@ -248,6 +251,8 @@ export type BoardGateway = {
   patch(request: PatchTokenRequest): Promise<BoardResult<TokensAnswer>>;
   /** For the game master, or the person who carries the token. Replaces the bars it carries: the server tells the others only of those shown to the table. */
   setBars(request: SetBarsRequest): Promise<BoardResult<TokensAnswer>>;
+  /** For the game master, or the person who carries the token. Gives it a border colour of its own, or null for the one of its side. */
+  setBorder(request: SetBorderRequest): Promise<BoardResult<TokensAnswer>>;
   /** Only for the game master. Makes copies of a token that look exactly like it: only the game master is told which is the real one. */
   copy(request: CopyRequest): Promise<BoardResult<CopyAnswer>>;
   /** Only for the game master. Makes a token show the group another name and side; the truth stays with the server and the game master. */

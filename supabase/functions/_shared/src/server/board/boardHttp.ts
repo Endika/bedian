@@ -2,6 +2,7 @@
 import { bearerJwt, createResponder, parseJson, readLimited } from '../http.ts';
 import type { ActivateError, ActivateReply } from './activateHandler.ts';
 import type { BarsError, BarsReply } from './barsHandler.ts';
+import type { BorderError, BorderReply } from './borderHandler.ts';
 import type { CopyError, CopyReply } from './copyHandler.ts';
 import type { CreateError, CreateReply } from './createHandler.ts';
 import type { DisguiseError, DisguiseReply } from './disguiseHandler.ts';
@@ -40,6 +41,7 @@ export type BoardHttpDeps = {
   disguise(userId: string, body: unknown): Promise<DisguiseReply>;
   reveal(userId: string, body: unknown): Promise<RevealReply>;
   bars(userId: string, body: unknown): Promise<BarsReply>;
+  border(userId: string, body: unknown): Promise<BorderReply>;
   /** The one web origin allowed to call the function from a browser. */
   allowedOrigin: string;
 };
@@ -65,6 +67,7 @@ const STATUS: Record<
   | DisguiseError
   | RevealError
   | BarsError
+  | BorderError
   | 'unauthorized'
   | 'method_not_allowed'
   | 'payload_too_large'
@@ -121,6 +124,7 @@ const ROUTES = [
   'disguise',
   'reveal',
   'bars',
+  'border',
   'activate',
   'go-to-map',
   'transfer',
@@ -143,24 +147,11 @@ const HANDLER_OF = {
   disguise: 'disguise',
   reveal: 'reveal',
   bars: 'bars',
+  border: 'border',
   activate: 'activate',
   'go-to-map': 'goToMap',
   transfer: 'transfer',
 } as const satisfies Record<Route, keyof BoardHttpDeps>;
-
-/**
- * The answer without the border colour and the portrait of its tokens. The web app that is already open
- * reads a token strictly and would refuse one with keys it does not know, so the server keeps them to
- * itself until the readers that accept them are out; release 2 takes this away.
- */
-const withoutAppearance = (answer: object): object => {
-  const { tokens } = answer as { tokens?: unknown };
-  if (!Array.isArray(tokens)) return answer;
-  return {
-    ...answer,
-    tokens: tokens.map(({ borderColor: _border, portraitAssetId: _portrait, ...rest }) => rest),
-  };
-};
 
 const routeOf = (request: Request): Route | null => {
   const last = new URL(request.url).pathname.split('/').filter(Boolean).at(-1);
@@ -168,7 +159,7 @@ const routeOf = (request: Request): Route | null => {
 };
 
 /**
- * Turns a request to `board/move`, `board/door`, `board/edges`, `board/fog`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/bars`, `board/activate`, `board/go-to-map` or `board/transfer` into a response. An error carries a short code, and
+ * Turns a request to `board/move`, `board/door`, `board/edges`, `board/fog`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/bars`, `board/border`, `board/activate`, `board/go-to-map` or `board/transfer` into a response. An error carries a short code, and
  * a refused move also the rule it broke and the step: never a message, a table or a provider.
  */
 export function createBoardHttpHandler(deps: BoardHttpDeps) {
@@ -191,7 +182,7 @@ export function createBoardHttpHandler(deps: BoardHttpDeps) {
       const reply = await deps[HANDLER_OF[route]](userId, body);
       if (reply.ok) {
         const { ok: _ok, ...answer } = reply;
-        return json(200, withoutAppearance(answer));
+        return json(200, answer);
       }
       return 'reason' in reply
         ? fail(reply.error, { reason: reply.reason, step: reply.step })

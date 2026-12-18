@@ -39,12 +39,21 @@ export type SecretRow = {
 
 type TokenCoverSide = NonNullable<BoardToken['cover']>['side'];
 
-/** A row of `public.tokens` read by the server, with the secret that goes with it if there is one. */
-export type StoredTokenRow = TokenRow & { token_secrets?: SecretRow | null };
+/** What the character of a token keeps that the token wears: its portrait. */
+export type CharacterLook = { portrait_asset_id: string | null };
 
-/** The columns the server reads of a token: the row and its secret, which players never read. */
+/**
+ * A row of `public.tokens` read by the server, with the secret that goes with it if there is one and the
+ * portrait of its character, the only place a portrait is kept.
+ */
+export type StoredTokenRow = TokenRow & {
+  token_secrets?: SecretRow | null;
+  characters?: CharacterLook | null;
+};
+
+/** The columns the server reads of a token: the row, its secret, which players never read, and the portrait of its character. */
 export const TOKEN_COLUMNS =
-  '*, token_secrets!token_secrets_token_id_fkey(copy_of, real_label, real_side)';
+  '*, token_secrets!token_secrets_token_id_fkey(copy_of, real_label, real_side), characters!tokens_character_id_fkey(portrait_asset_id)';
 
 /** A token as the server writes it: the row, and the secret that goes in its own table. */
 export type TokenWrite = TokenRow & { copy_of: string | null };
@@ -77,7 +86,7 @@ export const toToken = (row: StoredTokenRow): BoardToken => {
     hpState: null,
     bars: row.bars ?? NO_BARS,
     borderColor: row.border_color ?? null,
-    portraitAssetId: null,
+    portraitAssetId: row.characters?.portrait_asset_id ?? null,
     copyOf: secret?.copy_of ?? null,
     cover: null,
   };

@@ -36,6 +36,7 @@ import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { createActivateHandler } from '../_shared/src/server/board/activateHandler.ts';
 import { createBarsHandler } from '../_shared/src/server/board/barsHandler.ts';
 import { createBoardHttpHandler } from '../_shared/src/server/board/boardHttp.ts';
+import { createBorderHandler } from '../_shared/src/server/board/borderHandler.ts';
 import { createCopyHandler } from '../_shared/src/server/board/copyHandler.ts';
 import {
   createBoardMaker,
@@ -153,6 +154,7 @@ Deno.serve(
     disguise: createDisguiseHandler({ store, roles, visionFor }),
     reveal: createRevealHandler({ store, roles, visionFor }),
     bars: createBarsHandler({ store, roles }),
+    border: createBorderHandler({ store, roles }),
     view: createViewHandler({
       store,
       roles,

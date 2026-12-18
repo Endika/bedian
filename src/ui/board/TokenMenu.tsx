@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MENU_WIDTH } from '../../application/board/table/menuPosition';
 import type { BarForm, TypedBar } from '../../application/board/table/tokenBarsMenu';
+import { type BorderForm, NEUTRAL_BORDER } from '../../application/board/table/tokenBorderMenu';
 import { type AmountForm, HP_MAX_ASK } from '../../application/board/table/tokenHp';
 import { asksName, type MenuEntry, type MenuStep } from '../../application/board/table/tokenMenu';
 import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap';
@@ -19,10 +20,14 @@ type Props = {
   amountForm: AmountForm | null;
   /** What the step of writing a bar asks, or null at any other step. */
   barForm: BarForm | null;
+  /** What the step of choosing the colour of the border asks, or null at any other step. */
+  borderForm: BorderForm | null;
   onChoose(entry: MenuEntry): void;
   onRename(typed: string): void;
   onAmount(typed: { amount: string; max: string }): void;
   onBar(typed: TypedBar): void;
+  /** The colour chosen, or null to wear the colour of the side. */
+  onBorder(color: string | null): void;
   /** Escape: back to the first step, or out of the menu from there. */
   onBack(): void;
   /** Tab or a press elsewhere: out of the menu. */
@@ -42,10 +47,12 @@ export function TokenMenu({
   notice,
   amountForm,
   barForm,
+  borderForm,
   onChoose,
   onRename,
   onAmount,
   onBar,
+  onBorder,
   onBack,
   onDismiss,
 }: Props) {
@@ -59,13 +66,14 @@ export function TokenMenu({
   const [barMax, setBarMax] = useState('');
   const [barExtra, setBarExtra] = useState('');
   const [barShown, setBarShown] = useState(false);
-  const asking = amountForm !== null || barForm !== null;
+  const [picked, setPicked] = useState<string | null>(null);
+  const asking = amountForm !== null || barForm !== null || borderForm !== null;
   const latest = useRef({ onBack, onDismiss });
   latest.current = { onBack, onDismiss };
   const renaming = asksName(step);
   const covering = renaming && step !== 'rename';
 
-  const opening = amountForm?.key ?? barForm?.key ?? null;
+  const opening = amountForm?.key ?? barForm?.key ?? borderForm?.key ?? null;
   const startAmount = amountForm?.amount ?? '';
   const startMax = amountForm?.max ?? '';
   const startBarName = barForm?.name ?? '';
@@ -83,6 +91,7 @@ export function TokenMenu({
     setBarMax(startBarMax);
     setBarExtra(startBarExtra);
     setBarShown(startBarShown);
+    setPicked(null);
     const first = root.current?.querySelector<HTMLInputElement | HTMLButtonElement>(
       renaming || opening !== null ? 'input' : '[role="menuitem"]',
     );
@@ -281,6 +290,40 @@ export function TokenMenu({
           <button type="submit" class="button">
             Guardar
           </button>
+          <button type="button" class="button button-quiet" onClick={onBack}>
+            Cancelar
+          </button>
+        </form>
+      ) : borderForm ? (
+        <form
+          class="token-menu-border"
+          aria-label={borderForm.title}
+          onKeyDown={onKeyDown}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (picked !== null) onBorder(picked);
+          }}
+        >
+          <label>
+            {borderForm.ask}
+            <input
+              type="color"
+              class="token-menu-color"
+              value={picked ?? borderForm.current ?? NEUTRAL_BORDER}
+              onInput={(event) => setPicked(event.currentTarget.value)}
+            />
+          </label>
+          <p class="token-menu-notice">
+            El bando se sigue viendo en la marca de la esquina de la ficha.
+          </p>
+          <button type="submit" class="button" disabled={picked === null}>
+            Guardar
+          </button>
+          {borderForm.current === null ? null : (
+            <button type="button" class="button button-quiet" onClick={() => onBorder(null)}>
+              Usar el color del bando
+            </button>
+          )}
           <button type="button" class="button button-quiet" onClick={onBack}>
             Cancelar
           </button>

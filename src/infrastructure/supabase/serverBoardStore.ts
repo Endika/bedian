@@ -253,6 +253,10 @@ export type ServerBoardApi = {
     args: { p_board_id: string; p_version: number; p_token_id: string; p_bars: TokenBars },
   ): Reply<number>;
   rpc(
+    fn: 'board_apply_border',
+    args: { p_board_id: string; p_version: number; p_token_id: string; p_color: string | null },
+  ): Reply<number>;
+  rpc(
     fn: 'board_create',
     args: {
       p_campaign_id: string;
@@ -486,6 +490,17 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
           p_version: version,
           p_token_id: tokenId,
           p_bars: bars,
+        }),
+      );
+    },
+
+    async setBorder(boardId, tokenId, color, version) {
+      return written(
+        await api.rpc('board_apply_border', {
+          p_board_id: boardId,
+          p_version: version,
+          p_token_id: tokenId,
+          p_color: color,
         }),
       );
     },

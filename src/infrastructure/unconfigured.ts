@@ -53,6 +53,8 @@ export function createUnconfiguredCharacters(): CharacterRepository {
     exportAll: async () => UNAVAILABLE,
     get: async () => UNAVAILABLE,
     getInParty: async () => UNAVAILABLE,
+    portrait: async () => UNAVAILABLE,
+    setPortrait: async () => UNAVAILABLE,
     create: async () => UNAVAILABLE,
     update: async () => UNAVAILABLE,
     delete: async () => UNAVAILABLE,
@@ -153,6 +155,7 @@ export function createUnconfiguredBoard(): BoardGateway {
     disguise: async () => UNAVAILABLE,
     reveal: async () => UNAVAILABLE,
     setBars: async () => UNAVAILABLE,
+    setBorder: async () => UNAVAILABLE,
     removeCopies: async () => UNAVAILABLE,
     listBoards: async () => UNAVAILABLE,
   };

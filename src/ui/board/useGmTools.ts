@@ -24,6 +24,12 @@ import {
   barFormOf,
   type TypedBar,
 } from '../../application/board/table/tokenBarsMenu';
+import {
+  type BorderCommand,
+  type BorderForm,
+  borderCommand,
+  borderFormOf,
+} from '../../application/board/table/tokenBorderMenu';
 import { tokenAt } from '../../application/board/table/tokenControl';
 import {
   type AmountForm,
@@ -87,6 +93,10 @@ type OpenMenu = {
   /** The bar the step of writing a bar asks for, or null at any other step. */
   barForm: BarForm | null;
   bar(typed: TypedBar): void;
+  /** The colour of the border the step asks, or null at any other step. */
+  borderForm: BorderForm | null;
+  /** Sets the colour chosen, or null for the one of the side. */
+  border(color: string | null): void;
 };
 
 type Point = { x: number; y: number };
@@ -243,7 +253,7 @@ export function useGmTools({
   }
 
   /** Sends what a form came to, or says what is wrong with it and asks again, or leaves the menu when it changes nothing. */
-  function finish(token: BoardToken, outcome: HpOutcome | BarsOutcome | null) {
+  function finish(token: BoardToken, outcome: HpOutcome | BarsOutcome | BorderCommand | null) {
     if (outcome === null) dismiss();
     else if (outcome.kind === 'invalid') setFormError(outcome.message);
     else run(token, outcome);
@@ -273,6 +283,11 @@ export function useGmTools({
             ? hpCommand(token, step.hp, typed)
             : barAmountCommand(token, step as BarStep, typed),
         );
+      },
+      borderForm: borderFormOf(token, step),
+      border(color) {
+        if (control.busy()) return;
+        finish(token, borderCommand(token, color));
       },
       barForm: barFormOf(token, step, formError),
       bar(typed) {

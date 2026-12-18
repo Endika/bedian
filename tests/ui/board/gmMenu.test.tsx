@@ -96,6 +96,7 @@ describe('opening the menu of a token', () => {
       'Ver ficha',
       'Dar PG',
       'Barras',
+      'Color del borde',
       'Ocultar a los jugadores',
       'Cambiar bando',
       'Renombrar',
@@ -159,7 +160,7 @@ describe('opening the menu of a token', () => {
     fireEvent.keyDown(canvas(), { key: 'm', ctrlKey: true });
     expect(menu()).toBeNull();
     fireEvent.keyDown(canvas(), { key: 'm' });
-    expect(names()).toStrictEqual(['Ver ficha', 'Barras']);
+    expect(names()).toStrictEqual(['Ver ficha', 'Barras', 'Color del borde']);
   });
 
   test('a token of the party has no hiding and has who carries it', async () => {
@@ -170,6 +171,7 @@ describe('opening the menu of a token', () => {
       'Ver ficha',
       'Dar PG',
       'Barras',
+      'Color del borde',
       'Cambiar bando',
       'Renombrar',
       'Asignar quién la lleva',
@@ -386,6 +388,7 @@ describe('what the menu does', () => {
       'Ver ficha',
       'Dar PG',
       'Barras',
+      'Color del borde',
       'Ocultar a los jugadores',
       'Cambiar disfraz',
       'Revelar',
@@ -528,7 +531,7 @@ describe('holding a token', () => {
     await holdTable('player');
     press(1, 1);
     act(() => void vi.advanceTimersByTime(500));
-    expect(names()).toStrictEqual(['Ver ficha', 'Barras']);
+    expect(names()).toStrictEqual(['Ver ficha', 'Barras', 'Color del borde']);
   });
 
   test('a second press starts the hold again, and leaving the page stops it', async () => {

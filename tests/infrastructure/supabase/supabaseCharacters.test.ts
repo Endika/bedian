@@ -391,6 +391,109 @@ describe('a retried create', () => {
   });
 });
 
+describe('portrait', () => {
+  const ASSET = 'e0000000-0000-4000-8000-0000000000e1';
+
+  test('asks the database function and reads the file it answers', async () => {
+    const api = createFakeCharactersApi({ portrait: ASSET });
+    expect(await createSupabaseCharacters(api).portrait(ID)).toStrictEqual({
+      ok: true,
+      value: ASSET,
+    });
+    expect(api.calls).toStrictEqual([
+      { method: 'rpc', args: { fn: 'character_portrait', args: { p_character: ID } } },
+    ]);
+  });
+
+  test('is none when the character has none, or the person may not read it', async () => {
+    expect(
+      await createSupabaseCharacters(createFakeCharactersApi({ portrait: null })).portrait(ID),
+    ).toStrictEqual({ ok: true, value: null });
+  });
+
+  test('is none, with no question asked, for an id that is no id', async () => {
+    const api = createFakeCharactersApi({ portrait: ASSET });
+    expect(await createSupabaseCharacters(api).portrait('nope')).toStrictEqual({
+      ok: true,
+      value: null,
+    });
+    expect(api.calls).toStrictEqual([]);
+  });
+
+  test('maps a refusal to a character that is not found, and the rest as any other', async () => {
+    expect(
+      await createSupabaseCharacters(
+        createFakeCharactersApi({ selectError: { code: '42501' } }),
+      ).portrait(ID),
+    ).toStrictEqual(failed('not_found'));
+    expect(
+      await createSupabaseCharacters(
+        createFakeCharactersApi({ selectError: { code: 'XX000' } }),
+      ).portrait(ID),
+    ).toStrictEqual(failed('unknown'));
+    expect(
+      await createSupabaseCharacters(
+        createFakeCharactersApi({ selectThrows: new TypeError('x') }),
+      ).portrait(ID),
+    ).toStrictEqual(failed('network'));
+  });
+});
+
+describe('setPortrait', () => {
+  const ASSET = 'e0000000-0000-4000-8000-0000000000e1';
+
+  test('gives the portrait through the database function', async () => {
+    const api = createFakeCharactersApi();
+    expect(await createSupabaseCharacters(api).setPortrait(ID, ASSET)).toStrictEqual({
+      ok: true,
+      value: null,
+    });
+    expect(api.calls).toStrictEqual([
+      {
+        method: 'rpc',
+        args: { fn: 'set_character_portrait', args: { p_character: ID, p_asset: ASSET } },
+      },
+    ]);
+  });
+
+  test('takes it away with null', async () => {
+    const api = createFakeCharactersApi();
+    await createSupabaseCharacters(api).setPortrait(ID, null);
+    expect(api.calls).toStrictEqual([
+      {
+        method: 'rpc',
+        args: { fn: 'set_character_portrait', args: { p_character: ID, p_asset: null } },
+      },
+    ]);
+  });
+
+  test('is not found, with no question asked, for an id that is no id', async () => {
+    const api = createFakeCharactersApi();
+    expect(await createSupabaseCharacters(api).setPortrait('nope', ASSET)).toStrictEqual(
+      failed('not_found'),
+    );
+    expect(api.calls).toStrictEqual([]);
+  });
+
+  test('maps a refusal to a character that is not found, and the rest as any other', async () => {
+    expect(
+      await createSupabaseCharacters(
+        createFakeCharactersApi({ selectError: { code: '42501' } }),
+      ).setPortrait(ID, ASSET),
+    ).toStrictEqual(failed('not_found'));
+    expect(
+      await createSupabaseCharacters(
+        createFakeCharactersApi({ selectError: { code: '22023' } }),
+      ).setPortrait(ID, ASSET),
+    ).toStrictEqual(failed('unknown'));
+    expect(
+      await createSupabaseCharacters(
+        createFakeCharactersApi({ selectThrows: new TypeError('x') }),
+      ).setPortrait(ID, ASSET),
+    ).toStrictEqual(failed('network'));
+  });
+});
+
 describe('getInParty', () => {
   const { created_at: _created, ...party } = row();
 

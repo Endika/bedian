@@ -16,6 +16,7 @@ import {
   type Failure,
   failure as failureOf,
   mapCharacterError,
+  mapPortraitError,
 } from './errors';
 
 export type CharacterRow = {
@@ -34,6 +35,12 @@ type PartyRow = Omit<CharacterRow, 'created_at'>;
 export type SupabaseCharactersApi = {
   /** The characters cast at the tables the person runs: the function answers nothing for any other. */
   rpc(fn: 'party_character', args: { p_character_id: string }): Reply<PartyRow[]>;
+  /** The portrait of a character for its owner and the game master of its table; null for anyone else. */
+  rpc(fn: 'character_portrait', args: { p_character: string }): Reply<string | null>;
+  rpc(
+    fn: 'set_character_portrait',
+    args: { p_character: string; p_asset: string | null },
+  ): Reply<null>;
   from(table: 'characters'): {
     select(columns: 'id, profile_id, schema_version, data, created_at, updated_at'): {
       order(column: 'updated_at', options: { ascending: false }): Reply<CharacterRow[]>;
@@ -145,6 +152,24 @@ export function createSupabaseCharacters(api: SupabaseCharactersApi): CharacterR
         if (row === undefined) return { ok: true, value: null };
         const stored = fromRecord(toRecordOf(row));
         return stored ? { ok: true, value: stored } : INVALID;
+      }),
+
+    portrait: (id) =>
+      attempt(async () => {
+        if (!isCharacterId(id)) return { ok: true, value: null };
+        const { data, error } = await api.rpc('character_portrait', { p_character: id });
+        return error ? failureOf(error, mapPortraitError) : { ok: true, value: data ?? null };
+      }),
+
+    setPortrait: (id, assetId) =>
+      attempt(async () => {
+        if (!isCharacterId(id)) return NOT_FOUND;
+        const { error } = await api.rpc('set_character_portrait', {
+          p_character: id,
+          p_asset: assetId,
+        });
+        if (!error) return { ok: true, value: null };
+        return failureOf(error, mapPortraitError);
       }),
 
     create: (character, profileId) =>

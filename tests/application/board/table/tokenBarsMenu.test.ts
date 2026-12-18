@@ -10,7 +10,7 @@ import {
   barsEntry,
   barsListEntries,
   isBarStep,
-  mayHaveBars,
+  mayAdjustToken,
   type TypedBar,
 } from '../../../../src/application/board/table/tokenBarsMenu';
 import { HP_AMOUNT_MESSAGE } from '../../../../src/application/board/table/tokenHp';
@@ -35,10 +35,10 @@ const typed = (over: Partial<TypedBar> = {}): TypedBar => ({
 
 describe('who may have bars', () => {
   test('the game master for any token, and a person for the token they carry', () => {
-    expect(mayHaveBars(aldara(), 'gm', true)).toBe(true);
-    expect(mayHaveBars(aldara(), 'u1', false)).toBe(true);
-    expect(mayHaveBars(aldara(), 'u2', false)).toBe(false);
-    expect(mayHaveBars(boardToken({ ownerId: null }), 'u2', false)).toBe(false);
+    expect(mayAdjustToken(aldara(), 'gm', true)).toBe(true);
+    expect(mayAdjustToken(aldara(), 'u1', false)).toBe(true);
+    expect(mayAdjustToken(aldara(), 'u2', false)).toBe(false);
+    expect(mayAdjustToken(boardToken({ ownerId: null }), 'u2', false)).toBe(false);
   });
 });
 
@@ -123,7 +123,11 @@ describe('entriesOf with the bars', () => {
   });
 
   test('a person has them for the token they carry, beside the sheet, and nobody else', () => {
-    expect(ids(entriesOf('root', aldara(), [], [], false, 'u1'))).toStrictEqual(['sheet', 'bars']);
+    expect(ids(entriesOf('root', aldara(), [], [], false, 'u1'))).toStrictEqual([
+      'sheet',
+      'bars',
+      'border',
+    ]);
     expect(ids(entriesOf('root', aldara(), [], [], false, 'u2'))).toStrictEqual(['sheet']);
     expect(ids(entriesOf('bars', aldara(), [], [], false, 'u1'))).toStrictEqual([
       'bar-0',

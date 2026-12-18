@@ -14,6 +14,7 @@ import {
 
 type Row = {
   ownerId: string;
+  portrait?: string;
   profileId: string;
   schemaVersion: number;
   data: unknown;
@@ -126,6 +127,22 @@ export function createFakeCharacterStore(options: FakeCharactersOptions = {}): F
           if (!row) return { ok: true, value: null };
           const stored = fromRecord(record(id, row));
           return stored ? { ok: true, value: stored } : { ok: false, error: 'invalid' };
+        },
+
+        async portrait(id) {
+          calls.push(`portrait:${userId}:${id}`);
+          if (failure) return failure;
+          return { ok: true, value: (isCharacterId(id) && rows.get(id)?.portrait) || null };
+        },
+
+        async setPortrait(id, assetId) {
+          calls.push(`setPortrait:${userId}:${id}:${assetId}`);
+          if (failure) return failure;
+          const row = isCharacterId(id) ? rows.get(id) : undefined;
+          if (!row) return { ok: false, error: 'not_found' };
+          const { portrait: _gone, ...rest } = row;
+          rows.set(id, assetId === null ? rest : { ...rest, portrait: assetId });
+          return { ok: true, value: null };
         },
 
         async create(character, profileId) {
