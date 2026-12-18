@@ -3,7 +3,7 @@ import type { Allegiance } from '../mechanics/MovementPolicy.ts';
 import type { MapToken, SizeCategory, TokenSide } from './GridMap.ts';
 import { type HpState, hpStateOf } from './hitPoints.ts';
 import { shownBars, type TokenBars } from './tokenBars.ts';
-import { type DeathSaves, shownDeathSaves } from './tokenConditions.ts';
+import { type DeathSaves, NO_CONDITIONS, shownDeathSaves } from './tokenConditions.ts';
 
 /** The most tokens a board holds, as the database allows. */
 export const MAX_BOARD_TOKENS = 300;
@@ -111,7 +111,8 @@ const shownHitPoints = (token: BoardToken): Pick<BoardToken, 'hpCurrent' | 'hpMa
  * creature it is (a disguise would give it away), and the face of the cover where the token wears one.
  * Its hit points are numbers for the party and only a state for anyone else. Its bars are those shown to
  * the table, and all of them for `viewer`, the person who carries the token (null when it is not a person).
- * A disguised token wears no portrait. Its conditions are told as they are, its death saves only for the party.
+ * A disguised token wears no portrait and shows no condition nor exhaustion: the disguise tells nothing of the
+ * creature under it. Its death saves are told only for the party.
  */
 export const shownToPlayers = (token: BoardToken, viewer: string | null): BoardToken => ({
   ...token,
@@ -119,6 +120,8 @@ export const shownToPlayers = (token: BoardToken, viewer: string | null): BoardT
   ...shownHitPoints(token),
   bars: shownBars(token.bars, viewer !== null && token.ownerId === viewer),
   portraitAssetId: token.cover ? null : token.portraitAssetId,
+  conditions: token.cover ? NO_CONDITIONS : token.conditions,
+  exhaustion: token.cover ? 0 : token.exhaustion,
   deathSaves: shownDeathSaves(token.deathSaves, token.side === 'party'),
   copyOf: null,
   cover: null,

@@ -85,6 +85,16 @@ describe('shownToPlayers', () => {
       }
     });
 
+    test('a disguised token shows neither its conditions nor its exhaustion', () => {
+      const disguised = boardToken({
+        side: 'foe',
+        ...worn,
+        cover: { label: 'Mercader', side: 'neutral' },
+      });
+      expect(shownToPlayers(disguised, null)).toMatchObject({ conditions: [], exhaustion: 0 });
+      expect(disguised).toMatchObject({ conditions: ['prone', 'poisoned'], exhaustion: 2 });
+    });
+
     test('the death saves are told for the party', () => {
       expect(shownToPlayers(boardToken({ side: 'party', ...worn }), null).deathSaves).toStrictEqual(
         saves,

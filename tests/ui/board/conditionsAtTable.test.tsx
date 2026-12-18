@@ -207,14 +207,15 @@ describe('the conditions on the board', () => {
     expect(summary()).toContain('Orco: Asustado');
   });
 
-  test('are shown as they are on a disguised token, the real ones under the cover', async () => {
+  test('are not shown on a disguised token: the cover tells nothing of what is under it', async () => {
     await table('player', (made) => {
       Object.assign(tokenOf(made, ORC), {
         conditions: ['poisoned'],
         cover: { label: 'Mercader', side: 'neutral' },
       });
     });
-    expect(badges()).toStrictEqual([{ title: 'Envenenado', text: 'Ev' }]);
+    expect(summary()).toContain('Mercader');
+    expect(badges()).toStrictEqual([]);
   });
 });
 
