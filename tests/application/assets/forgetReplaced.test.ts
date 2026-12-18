@@ -1,11 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import {
+  forgettingDeletedCampaignBackgrounds,
   forgettingDroppedBackgrounds,
   forgettingDroppedPortraits,
 } from '../../../src/application/assets/forgetReplaced';
+import type { BoardSummary } from '../../../src/application/board/BoardGateway';
 import { simpleMap } from '../../domain/board/mapFixtures';
 import { fighterCharacter } from '../../domain/character/creationFixtures';
 import { createFakeAssetGatewayStore } from '../../fakes/fakeAssetGateway';
+import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
 
@@ -215,5 +218,164 @@ describe('forgetting the portrait a character dropped', () => {
     files.store.used.add(OLD);
     await characters.setPortrait(CHARACTER, NEW);
     expect(ids()).toStrictEqual([OLD, NEW]);
+  });
+});
+
+describe('forgetting the portrait of a deleted character', () => {
+  test('deleting the character forgets its portrait at once, after reading it', async () => {
+    const { files, raw, characters, ids } = await setupPortraits();
+    expect(await characters.delete(CHARACTER)).toStrictEqual({ ok: true, value: null });
+    expect(await raw.get(CHARACTER)).toStrictEqual({ ok: true, value: null });
+    expect(ids()).toStrictEqual([NEW]);
+    expect(files.store.calls).toStrictEqual([`unusedAmong:${OLD}`, `remove:${OLD}`]);
+  });
+
+  test('a character without a portrait forgets nothing', async () => {
+    const { files, characters } = await setupPortraits(null);
+    expect(await characters.delete(CHARACTER)).toStrictEqual({ ok: true, value: null });
+    expect(files.store.calls).toStrictEqual([]);
+  });
+
+  test('a delete that fails forgets nothing, even when the character had a portrait', async () => {
+    const { files, raw } = await setupPortraits();
+    const refusing = forgettingDroppedPortraits(
+      { ...raw, delete: async () => ({ ok: false, error: 'not_found' }) },
+      files.as('ana'),
+    );
+    expect(await refusing.delete(CHARACTER)).toStrictEqual({ ok: false, error: 'not_found' });
+    expect(files.store.calls).toStrictEqual([]);
+  });
+
+  test('when the portrait cannot be read nothing is forgotten and the delete still happens', async () => {
+    const { files, raw } = await setupPortraits();
+    const blind = forgettingDroppedPortraits(
+      { ...raw, portrait: async () => ({ ok: false, error: 'network' }) },
+      files.as('ana'),
+    );
+    expect(await blind.delete(CHARACTER)).toStrictEqual({ ok: true, value: null });
+    expect(files.store.calls).toStrictEqual([]);
+  });
+
+  test('a portrait that something else uses is kept', async () => {
+    const { files, characters, ids } = await setupPortraits();
+    files.store.used.add(OLD);
+    await characters.delete(CHARACTER);
+    expect(ids()).toStrictEqual([OLD, NEW]);
+    expect(files.store.calls).toStrictEqual([`unusedAmong:${OLD}`]);
+  });
+});
+
+const THIRD = 'a0000000-0000-4000-8000-000000000003';
+
+const board = (id: string, backgroundAssetId?: string | null): BoardSummary => ({
+  id,
+  name: id,
+  version: 1,
+  createdAt: 'x',
+  active: false,
+  ...(backgroundAssetId === undefined ? {} : { backgroundAssetId }),
+});
+
+function setupCampaigns(listed: BoardSummary[] | null = [board('b1', OLD)]) {
+  const files = createFakeAssetGatewayStore();
+  for (const id of [OLD, NEW, THIRD]) files.store.seed({ id, owner_id: 'ana' });
+  const campaignStore = createFakeCampaignStore();
+  const campaignId = campaignStore.seedCampaign('ana', 'Mesa');
+  const raw = campaignStore.as('ana');
+  const boards = {
+    listBoards: async () =>
+      listed ? ({ ok: true, value: listed } as const) : ({ ok: false, error: 'network' } as const),
+  };
+  const campaigns = forgettingDeletedCampaignBackgrounds(raw, boards, files.as('ana'));
+  return { files, raw, campaigns, campaignId, ids: () => files.store.rows.map((row) => row.id) };
+}
+
+describe('forgetting the backgrounds of a deleted campaign', () => {
+  test('deleting it forgets the backgrounds of its boards at once, each once', async () => {
+    const { files, campaigns, campaignId, ids } = setupCampaigns([
+      board('b1', OLD),
+      board('b2', NEW),
+      board('b3', OLD),
+    ]);
+    expect(await campaigns.deleteCampaign(campaignId)).toStrictEqual({ ok: true, value: null });
+    expect(ids()).toStrictEqual([THIRD]);
+    expect(files.store.calls).toStrictEqual([
+      `unusedAmong:${OLD},${NEW}`,
+      `remove:${OLD}`,
+      `remove:${NEW}`,
+    ]);
+  });
+
+  test('boards without a background, or that do not say, forget nothing', async () => {
+    const { files, campaigns, campaignId } = setupCampaigns([
+      board('b1', null),
+      board('b2'),
+      board('b3', ''),
+    ]);
+    expect(await campaigns.deleteCampaign(campaignId)).toStrictEqual({ ok: true, value: null });
+    expect(files.store.calls).toStrictEqual([]);
+  });
+
+  test('a campaign with no boards forgets nothing', async () => {
+    const { files, campaigns, campaignId } = setupCampaigns([]);
+    await campaigns.deleteCampaign(campaignId);
+    expect(files.store.calls).toStrictEqual([]);
+  });
+
+  test('a background that a map still uses is kept', async () => {
+    const { files, campaigns, campaignId, ids } = setupCampaigns();
+    files.store.used.add(OLD);
+    await campaigns.deleteCampaign(campaignId);
+    expect(ids()).toStrictEqual([OLD, NEW, THIRD]);
+    expect(files.store.calls).toStrictEqual([`unusedAmong:${OLD}`]);
+  });
+
+  test('a delete that fails forgets nothing, even when the boards had backgrounds', async () => {
+    const { files, campaigns } = setupCampaigns();
+    expect(await campaigns.deleteCampaign('not-a-campaign')).toStrictEqual({
+      ok: false,
+      error: 'forbidden',
+    });
+    expect(files.store.calls).toStrictEqual([]);
+  });
+
+  test('when the boards cannot be read nothing is forgotten and the delete still happens', async () => {
+    const { files, raw, campaigns, campaignId } = setupCampaigns(null);
+    expect(await campaigns.deleteCampaign(campaignId)).toStrictEqual({ ok: true, value: null });
+    expect(await raw.listMine()).toStrictEqual({ ok: true, value: [] });
+    expect(files.store.calls).toStrictEqual([]);
+  });
+
+  test('when the server cannot forget them the delete still succeeds', async () => {
+    const { raw, campaignId } = setupCampaigns();
+    const failing = forgettingDeletedCampaignBackgrounds(
+      raw,
+      { listBoards: async () => ({ ok: true, value: [board('b1', OLD)] }) },
+      { tidy: async () => ({ ok: false, error: 'network' }) },
+    );
+    expect(await failing.deleteCampaign(campaignId)).toStrictEqual({ ok: true, value: null });
+  });
+
+  test('the boards are read before the campaign goes', async () => {
+    const order: string[] = [];
+    const { raw, campaignId } = setupCampaigns();
+    const spying = forgettingDeletedCampaignBackgrounds(
+      {
+        ...raw,
+        deleteCampaign: async (id) => {
+          order.push('delete');
+          return raw.deleteCampaign(id);
+        },
+      },
+      {
+        listBoards: async () => {
+          order.push('list');
+          return { ok: true, value: [] };
+        },
+      },
+      { tidy: async () => ({ ok: true, value: null }) },
+    );
+    await spying.deleteCampaign(campaignId);
+    expect(order).toStrictEqual(['list', 'delete']);
   });
 });

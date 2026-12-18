@@ -1,5 +1,6 @@
 import type { GmGateway } from '../application/ai/GmGateway';
 import {
+  forgettingDeletedCampaignBackgrounds,
   forgettingDroppedBackgrounds,
   forgettingDroppedPortraits,
 } from '../application/assets/forgetReplaced';
@@ -107,17 +108,22 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
   const apis = createSupabaseApis(url, anonKey);
   const local = bridge?.(apis.accessToken);
   const assets = createSupabaseAssets(apis.assets);
+  const board = createSupabaseBoard(apis.board);
   return {
     auth: createSupabaseAuth(apis.auth, appUrl(origin), recoveryUrl(origin)),
     account: createSupabaseAccount(apis.account),
     characters: forgettingDroppedPortraits(createSupabaseCharacters(apis.characters), assets),
-    campaigns: createSupabaseCampaigns(apis.campaigns),
+    campaigns: forgettingDeletedCampaignBackgrounds(
+      createSupabaseCampaigns(apis.campaigns),
+      board,
+      assets,
+    ),
     seats: createSupabaseSeats(apis.seats),
     dossiers: createSupabaseDossiers(apis.dossiers),
     maps: forgettingDroppedBackgrounds(createSupabaseMaps(apis.maps), assets),
     dice: createSupabaseDice(apis.dice),
     gameLog: createSupabaseGameLog(apis.gameLog),
-    board: createSupabaseBoard(apis.board),
+    board,
     tableEvents: createSupabaseTableEvents(apis.tableEvents),
     turn: createSupabaseTurn({
       ...apis.turn,

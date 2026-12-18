@@ -198,6 +198,8 @@ export type BoardSummary = {
   createdAt: string;
   /** The map of the game master's library the board was copied from; null for a board that was not. */
   sourceMapId?: string | null;
+  /** The stored file of the background of the board's map, or null when it has none. */
+  backgroundAssetId?: string | null;
   active: boolean;
 };
 

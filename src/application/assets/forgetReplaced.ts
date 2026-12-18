@@ -1,4 +1,6 @@
+import type { BoardGateway } from '../board/BoardGateway';
 import type { MapRepository } from '../board/MapRepository';
+import type { CampaignAccess } from '../campaign/CampaignAccess';
 import type { CharacterRepository } from '../character/CharacterRepository';
 import type { AssetGateway } from './AssetGateway';
 
@@ -33,7 +35,7 @@ export function forgettingDroppedBackgrounds(maps: MapRepository, assets: Tidier
   };
 }
 
-/** The same for portraits: the one a character had is dropped when it gets another or none. */
+/** The same for portraits: the one a character had is dropped when it gets another or none, or when the character is deleted. */
 export function forgettingDroppedPortraits(
   characters: CharacterRepository,
   assets: Tidier,
@@ -46,6 +48,36 @@ export function forgettingDroppedPortraits(
       const dropped = before.ok ? before.value : null;
       if (given.ok && dropped && dropped !== assetId) await assets.tidy([dropped]);
       return given;
+    },
+    async delete(id) {
+      const before = await characters.portrait(id);
+      const deleted = await characters.delete(id);
+      if (deleted.ok && before.ok && before.value) await assets.tidy([before.value]);
+      return deleted;
+    },
+  };
+}
+
+/** A campaign that, once deleted, lets the server forget the backgrounds of its boards that nothing else uses. */
+export function forgettingDeletedCampaignBackgrounds(
+  campaigns: CampaignAccess,
+  boards: Pick<BoardGateway, 'listBoards'>,
+  assets: Tidier,
+): CampaignAccess {
+  return {
+    ...campaigns,
+    async deleteCampaign(campaignId) {
+      const listed = await boards.listBoards(campaignId);
+      const deleted = await campaigns.deleteCampaign(campaignId);
+      if (deleted.ok && listed.ok) {
+        const backgrounds = new Set(
+          listed.value.flatMap((board) =>
+            board.backgroundAssetId ? [board.backgroundAssetId] : [],
+          ),
+        );
+        if (backgrounds.size > 0) await assets.tidy([...backgrounds]);
+      }
+      return deleted;
     },
   };
 }

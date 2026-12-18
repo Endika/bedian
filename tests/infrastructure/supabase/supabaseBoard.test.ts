@@ -1003,6 +1003,7 @@ describe('listBoards', () => {
       version: 3,
       created_at: '2026-12-01T10:00:00Z',
       source_map_id: 'm1',
+      background_asset_id: 'x1',
       campaigns: { active_board_id: 'b2' },
     },
     {
@@ -1011,6 +1012,7 @@ describe('listBoards', () => {
       version: 1,
       created_at: '2026-12-02T10:00:00Z',
       source_map_id: null,
+      background_asset_id: null,
       campaigns: { active_board_id: 'b2' },
     },
   ];
@@ -1026,6 +1028,7 @@ describe('listBoards', () => {
           version: 3,
           createdAt: '2026-12-01T10:00:00Z',
           sourceMapId: 'm1',
+          backgroundAssetId: 'x1',
           active: false,
         },
         {
@@ -1034,6 +1037,7 @@ describe('listBoards', () => {
           version: 1,
           createdAt: '2026-12-02T10:00:00Z',
           sourceMapId: null,
+          backgroundAssetId: null,
           active: true,
         },
       ],
@@ -1042,7 +1046,7 @@ describe('listBoards', () => {
       ['from', 'boards'],
       [
         'select',
-        'id, name, version, created_at, source_map_id, campaigns!boards_campaign_id_fkey(active_board_id)',
+        'id, name, version, created_at, source_map_id, background_asset_id, campaigns!boards_campaign_id_fkey(active_board_id)',
       ],
       ['eq', 'campaign_id', 'c1'],
       ['order', 'created_at', { ascending: true }],

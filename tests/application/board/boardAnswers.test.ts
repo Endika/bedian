@@ -299,6 +299,7 @@ describe('boardSummariesFromRows', () => {
           version: 2,
           created_at: 'ayer',
           source_map_id: 'm1',
+          background_asset_id: 'x1',
           campaigns: { active_board_id: 'b' },
         },
         {
@@ -307,12 +308,29 @@ describe('boardSummariesFromRows', () => {
           version: 1,
           created_at: 'hoy',
           source_map_id: null,
+          background_asset_id: null,
           campaigns: { active_board_id: 'b' },
         },
       ]),
     ).toStrictEqual([
-      { id: 'a', name: 'Uno', version: 2, createdAt: 'ayer', sourceMapId: 'm1', active: false },
-      { id: 'b', name: 'Dos', version: 1, createdAt: 'hoy', sourceMapId: null, active: true },
+      {
+        id: 'a',
+        name: 'Uno',
+        version: 2,
+        createdAt: 'ayer',
+        sourceMapId: 'm1',
+        backgroundAssetId: 'x1',
+        active: false,
+      },
+      {
+        id: 'b',
+        name: 'Dos',
+        version: 1,
+        createdAt: 'hoy',
+        sourceMapId: null,
+        backgroundAssetId: null,
+        active: true,
+      },
     ]);
     expect(boardSummariesFromRows([])).toStrictEqual([]);
   });
@@ -322,10 +340,26 @@ describe('boardSummariesFromRows', () => {
     (campaigns) => {
       expect(
         boardSummariesFromRows([
-          { id: 'a', name: 'Uno', version: 2, created_at: 'ayer', source_map_id: null, campaigns },
+          {
+            id: 'a',
+            name: 'Uno',
+            version: 2,
+            created_at: 'ayer',
+            source_map_id: null,
+            background_asset_id: null,
+            campaigns,
+          },
         ]),
       ).toStrictEqual([
-        { id: 'a', name: 'Uno', version: 2, createdAt: 'ayer', sourceMapId: null, active: false },
+        {
+          id: 'a',
+          name: 'Uno',
+          version: 2,
+          createdAt: 'ayer',
+          sourceMapId: null,
+          backgroundAssetId: null,
+          active: false,
+        },
       ]);
     },
   );
@@ -336,6 +370,7 @@ describe('boardSummariesFromRows', () => {
     version: 1,
     created_at: 'x',
     source_map_id: null,
+    background_asset_id: null,
     campaigns: null,
   };
 
@@ -344,6 +379,7 @@ describe('boardSummariesFromRows', () => {
     ['an object', {}],
     ['a row with no name', [{ ...row, name: undefined }]],
     ['a row with no source map', [{ ...row, source_map_id: undefined }]],
+    ['a row with no background', [{ ...row, background_asset_id: undefined }]],
     ['a row with no campaign', [{ ...row, campaigns: undefined }]],
     ['a campaign with no active board', [{ ...row, campaigns: {} }]],
     ['one bad row among good ones', [row, 3]],

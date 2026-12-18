@@ -47,7 +47,7 @@ type BoardFunction =
   | 'board/border';
 
 const LIST_COLUMNS =
-  'id, name, version, created_at, source_map_id, campaigns!boards_campaign_id_fkey(active_board_id)';
+  'id, name, version, created_at, source_map_id, background_asset_id, campaigns!boards_campaign_id_fkey(active_board_id)';
 
 export type SupabaseBoardApi = {
   functions: {
