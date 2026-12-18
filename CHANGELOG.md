@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.183.0](https://github.com/Endika/bedian/compare/v0.182.0...v0.183.0) (2026-12-18)
+
+
+### Features
+
+* **db:** keep the combat of a table ([8b23499](https://github.com/Endika/bedian/commit/8b234997017a4afa23b5db05ea0c68ef7619911e))
+
 ## [0.182.0](https://github.com/Endika/bedian/compare/v0.181.0...v0.182.0) (2026-12-18)
 
 
