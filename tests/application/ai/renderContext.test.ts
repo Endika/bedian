@@ -55,7 +55,11 @@ const UNDERSTAND_BUT_CANNOT_SPEAK = [
 
 describe('rendering the context', () => {
   test('the instructions state the reply format and its limits', () => {
-    expect(GM_INSTRUCTIONS).toContain('at most 40 blocks');
+    expect(GM_INSTRUCTIONS).toContain('Send at most 40 blocks');
+    expect(GM_INSTRUCTIONS).toContain(
+      'Reply with one narration block, short, that ends with the question',
+    );
+    expect(GM_INSTRUCTIONS).toContain('never describe again a place, an object or an event');
     expect(GM_INSTRUCTIONS).toContain('up to 2000 characters');
     expect(GM_INSTRUCTIONS).toContain('up to 400 characters');
     expect(GM_INSTRUCTIONS).toContain('{"kind":"narration","text":"..."}');
