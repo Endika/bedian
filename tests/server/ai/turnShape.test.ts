@@ -22,6 +22,12 @@ describe('what counts as saying it again', () => {
     ).toBe(true);
   });
 
+  test('accents do not tell the words apart, even when every word has one', () => {
+    expect(
+      repeats('galeria camara musica pajaro lampara', 'galería cámara música pájaro lámpara'),
+    ).toBe(true);
+  });
+
   test('case and accents do not tell the words apart', () => {
     expect(
       repeats(
