@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.182.0](https://github.com/Endika/bedian/compare/v0.181.0...v0.182.0) (2026-12-18)
+
+
+### Features
+
+* **board:** serve conditions and let the game master set them ([dbcb54a](https://github.com/Endika/bedian/commit/dbcb54aee9c6af7d9ba45e4d6316ea44823efa07))
+
 ## [0.181.0](https://github.com/Endika/bedian/compare/v0.180.0...v0.181.0) (2026-12-18)
 
 
