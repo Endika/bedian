@@ -2,7 +2,7 @@
 import { draftCompanion } from '../application/ai/companionDraft.ts';
 import { draftDossier } from '../application/ai/dossierDraft.ts';
 import type { GameMasterAI } from '../application/ai/GameMasterAI.ts';
-import { GM_TOOLS, GM_TOOLS_IN_PLAY, validateToolCall } from '../application/ai/gmTools.ts';
+import { COMPANION_TOOLS, GM_TOOLS_IN_PLAY, validateToolCall } from '../application/ai/gmTools.ts';
 import { draftMap } from '../application/ai/mapDraft.ts';
 import { spokeEvents, validateNarration } from '../application/ai/narration.ts';
 import { mapToJson } from '../application/board/generated/mapJson.ts';
@@ -122,9 +122,6 @@ export type GmCompositionDeps = {
   modelConfigured: boolean;
 };
 
-/** The only tools a companion is offered: the rest are the game master's. */
-const COMPANION_TOOLS: readonly string[] = ['move_token', 'request_roll'];
-
 const SRD = { movement: srdMovement, vision: srdVision };
 
 // The only rule profile there is plays by the SRD; a profile with house movement or sight adds its case here.
@@ -230,7 +227,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const turn = createGmTurnHandler(gmDeps());
   const companionDeps = (actor?: EventActor) => ({
     gm: deps.gm,
-    tools: GM_TOOLS.filter((tool) => COMPANION_TOOLS.includes(tool.name)),
+    tools: COMPANION_TOOLS,
     validateNarration,
     spokeEvents,
     validateToolCall,
