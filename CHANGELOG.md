@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.180.0](https://github.com/Endika/bedian/compare/v0.179.1...v0.180.0) (2026-12-18)
+
+
+### Features
+
+* **board:** add conditions and death saves to tokens, read but not served ([3103b22](https://github.com/Endika/bedian/commit/3103b22d85c96e10978bac48372f6bee37fdbc53))
+
 ## [0.179.1](https://github.com/Endika/bedian/compare/v0.179.0...v0.179.1) (2026-12-18)
 
 
