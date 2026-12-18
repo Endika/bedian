@@ -55,7 +55,7 @@ describe('sending a move', () => {
     });
     expect(own).toStrictEqual({ message: 'Te has colocado.', reload: true, version: 10 });
     const other = await sendMove(gateway({ move }), 'b1', 4, 't1', path, 'Remedios', 'ft', true);
-    expect(other.message).toBe('Remedios colocada.');
+    expect(other.message).toBe('Has colocado a Remedios.');
     await sendMove(gateway({ move }), 'b1', 4, 't1', path, null, 'ft', false);
     expect(move).toHaveBeenLastCalledWith({ boardId: 'b1', tokenId: 't1', path, version: 4 });
   });

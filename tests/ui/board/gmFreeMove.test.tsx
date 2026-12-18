@@ -100,7 +100,7 @@ describe('the free move of the game master', () => {
     await act(async () => {
       fireEvent.pointerUp(canvas(), { ...mouse, ...cell(1, 4) });
     });
-    await waitFor(() => expect(status()).toBe('Orco colocada.'));
+    await waitFor(() => expect(status()).toBe('Has colocado a Orco.'));
     expect(orc(world)).toMatchObject({ x: 1, y: 4 });
     expect(world.fakes.get(A)?.store.moves).toStrictEqual([
       { tokenId: ORC, to: { x: 1, y: 4 }, version: 7 },
@@ -140,7 +140,7 @@ describe('the free move of the game master', () => {
     await table('gm');
     fireEvent.click(button() as HTMLElement);
     await drag([4, 4], [1, 4]);
-    await waitFor(() => expect(status()).toBe('Orco colocada.'));
+    await waitFor(() => expect(status()).toBe('Has colocado a Orco.'));
     expect(
       screen
         .getByRole('button', { name: 'Deshacer el último movimiento' })
