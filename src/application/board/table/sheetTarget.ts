@@ -8,7 +8,7 @@ export type SheetTarget =
       kind: 'character';
       characterId: string;
       label: string;
-      /** Whether the sheet is the person's own, read as its owner; the game master reads any sheet cast at its table. */
+      /** Whether the sheet is the person's own, read as its owner; the game master reads any other sheet cast at its table. */
       own: boolean;
     }
   | { kind: 'monster'; monsterId: string; label: string }
@@ -24,7 +24,12 @@ export type SheetViewer = { userId: string; isGm: boolean };
 export function sheetTargetOf(token: BoardToken, viewer: SheetViewer): SheetTarget {
   const { label } = token;
   if (token.characterId !== null && (viewer.isGm || token.ownerId === viewer.userId)) {
-    return { kind: 'character', characterId: token.characterId, label, own: !viewer.isGm };
+    return {
+      kind: 'character',
+      characterId: token.characterId,
+      label,
+      own: token.ownerId === viewer.userId,
+    };
   }
   if (token.monsterId !== null && viewer.isGm) {
     return { kind: 'monster', monsterId: token.monsterId, label };
