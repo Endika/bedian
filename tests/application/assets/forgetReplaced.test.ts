@@ -346,6 +346,25 @@ describe('forgetting the backgrounds of a deleted campaign', () => {
     expect(files.store.calls).toStrictEqual([]);
   });
 
+  test('boards with no background, or no boards at all, ask the server for nothing', async () => {
+    for (const listed of [[board('b1', null), board('b2', ''), board('b3')], []]) {
+      const asked: (readonly string[])[] = [];
+      const { raw, campaignId } = setupCampaigns();
+      const recording = forgettingDeletedCampaignBackgrounds(
+        raw,
+        { listBoards: async () => ({ ok: true, value: listed }) },
+        {
+          tidy: async (ids) => {
+            asked.push(ids);
+            return { ok: true, value: null };
+          },
+        },
+      );
+      expect(await recording.deleteCampaign(campaignId)).toStrictEqual({ ok: true, value: null });
+      expect(asked).toStrictEqual([]);
+    }
+  });
+
   test('when the server cannot forget them the delete still succeeds', async () => {
     const { raw, campaignId } = setupCampaigns();
     const failing = forgettingDeletedCampaignBackgrounds(
