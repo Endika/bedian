@@ -88,6 +88,17 @@ describe('forgetting the background a map dropped', () => {
     expect(files.store.calls).toStrictEqual([`unusedAmong:${OLD}`, `remove:${OLD}`]);
   });
 
+  test('a delete that fails forgets nothing, even when the map had a background', async () => {
+    const { files, raw, stored } = setupMaps();
+    await stored();
+    const refusing = forgettingDroppedBackgrounds(
+      { ...raw, delete: async () => ({ ok: false, error: 'not_found' }) },
+      files.as('ana'),
+    );
+    expect(await refusing.delete(MAP)).toStrictEqual({ ok: false, error: 'not_found' });
+    expect(files.store.calls).toStrictEqual([]);
+  });
+
   test('deleting a map with no background, or one that is not there, forgets nothing', async () => {
     const none = setupMaps(null);
     await none.stored();
@@ -166,6 +177,19 @@ describe('forgetting the portrait a character dropped', () => {
     const first = await setupPortraits(null);
     await first.characters.setPortrait(CHARACTER, NEW);
     expect(first.files.store.calls).toStrictEqual([]);
+  });
+
+  test('a change that fails forgets nothing, even when the character had a portrait', async () => {
+    const { files, raw } = await setupPortraits();
+    const refusing = forgettingDroppedPortraits(
+      { ...raw, setPortrait: async () => ({ ok: false, error: 'not_found' }) },
+      files.as('ana'),
+    );
+    expect(await refusing.setPortrait(CHARACTER, NEW)).toStrictEqual({
+      ok: false,
+      error: 'not_found',
+    });
+    expect(files.store.calls).toStrictEqual([]);
   });
 
   test('a change that fails forgets nothing', async () => {
