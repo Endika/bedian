@@ -710,3 +710,125 @@ describe('a board that is not the active one', () => {
     expect(await move('gm', T1, [[2, 1]])).toMatchObject({ ok: true });
   });
 });
+
+describe('a free move of the game master', () => {
+  const freely = (user: string, tokenId: string, cell: [number, number], version = 7) => {
+    const store = table({}, walledOff());
+    const handle = createMoveHandler({ store, roles: store, movementFor, visionFor });
+    return {
+      store,
+      reply: handle(user, {
+        boardId: BOARD,
+        tokenId,
+        path: [{ x: cell[0], y: cell[1] }],
+        version,
+        free: true,
+      }),
+    };
+  };
+
+  /** A map cut in two by a wall between columns 3 and 4, with a pillar of rock at (2,2). */
+  function walledOff() {
+    let map = withTerrain({ ...openMap(8, 8), fog: false }, { x: 2, y: 2 }, 'impassable');
+    for (let y = 0; y < 8; y++) map = withWall(map, { x: 3, y }, { x: 4, y });
+    return map;
+  }
+
+  test('puts the token on the cell through the wall, at no cost, and says so to the game master', async () => {
+    const { store, reply } = freely('gm', T1, [5, 1]);
+    expect(await reply).toMatchObject({ ok: true, version: 8, cost: 0 });
+    expect(store.moves).toStrictEqual([{ tokenId: T1, to: { x: 5, y: 1 }, version: 7 }]);
+    expect(store.board.tokens.find((t) => t.id === T1)).toMatchObject({ x: 5, y: 1 });
+  });
+
+  test('moves a token that is out of reach of its speed, a foe too', async () => {
+    const { store, reply } = freely('gm', FOE, [7, 0]);
+    expect(await reply).toMatchObject({ ok: true, cost: 0 });
+    expect(store.board.tokens.find((t) => t.id === FOE)).toMatchObject({ x: 7, y: 0 });
+  });
+
+  test('can leave a token where it stands', async () => {
+    expect(await freely('gm', T1, [1, 1]).reply).toMatchObject({ ok: true, cost: 0 });
+  });
+
+  test('is not for a player, not even for their own token: nothing is moved', async () => {
+    const { store, reply } = freely('u1', T1, [5, 1]);
+    expect(await reply).toStrictEqual({ ok: false, error: 'forbidden' });
+    expect(store.moves).toStrictEqual([]);
+    expect(store.board.version).toBe(7);
+  });
+
+  test('does not let a player move the token of another either', async () => {
+    const { store, reply } = freely('u2', T1, [5, 1]);
+    expect(await reply).toStrictEqual({ ok: false, error: 'not_your_token' });
+    expect(store.moves).toStrictEqual([]);
+  });
+
+  test.each([
+    ['off the map', [8, 1], 'out_of_bounds'],
+    ['over another token', [4, 4], 'occupied'],
+    ['over a hidden one', [4, 6], 'occupied'],
+    ['into the rock', [2, 2], 'impassable_terrain'],
+  ] as const)('refuses a cell %s', async (_, cell, reason) => {
+    const { store, reply } = freely('gm', T1, [cell[0], cell[1]]);
+    expect(await reply).toStrictEqual(refused(reason, 0));
+    expect(store.moves).toStrictEqual([]);
+  });
+
+  test('judges a large token by every cell it covers', async () => {
+    const store = table({}, walledOff());
+    store.board.tokens[0] = boardToken({
+      id: T1,
+      ownerId: 'u1',
+      x: 0,
+      y: 0,
+      size: 2,
+      category: 'large',
+    });
+    const handle = createMoveHandler({ store, roles: store, movementFor, visionFor });
+    const ask = (x: number, y: number) =>
+      handle('gm', { boardId: BOARD, tokenId: T1, path: [{ x, y }], version: 7, free: true });
+    expect(await ask(1, 1)).toStrictEqual(refused('impassable_terrain', 0));
+    expect(await ask(7, 7)).toStrictEqual(refused('out_of_bounds', 0));
+    expect(await ask(5, 0)).toMatchObject({ ok: true });
+  });
+
+  test('is judged against the version the screen saw, and a token that is not there', async () => {
+    expect(await freely('gm', T1, [5, 1], 6).reply).toStrictEqual({
+      ok: false,
+      error: 'stale_version',
+    });
+    expect(await freely('gm', 'a0000000-0000-4000-8000-0000000000ff', [5, 1]).reply).toStrictEqual({
+      ok: false,
+      error: 'token_not_found',
+    });
+  });
+
+  test('says the write failed when the table changed under it', async () => {
+    const store = table({}, walledOff());
+    store.failNextWrite('stale');
+    const handle = createMoveHandler({ store, roles: store, movementFor, visionFor });
+    expect(
+      await handle('gm', {
+        boardId: BOARD,
+        tokenId: T1,
+        path: [{ x: 5, y: 1 }],
+        version: 7,
+        free: true,
+      }),
+    ).toStrictEqual({ ok: false, error: 'stale_version' });
+  });
+
+  test('is a walk when free is not exactly true, and walls hold', async () => {
+    const store = table({}, walledOff());
+    const handle = createMoveHandler({ store, roles: store, movementFor, visionFor });
+    const reply = await handle('gm', {
+      boardId: BOARD,
+      tokenId: T1,
+      path: [{ x: 5, y: 1 }],
+      version: 7,
+      free: 'yes',
+    });
+    expect(reply).toMatchObject({ ok: false, error: 'move_refused' });
+  });
+});

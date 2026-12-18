@@ -56,7 +56,14 @@ describe('parseMoveBody', () => {
         { x: -3, y: 4 },
       ],
       version: 3,
+      free: false,
     });
+  });
+
+  test('reads a free move only when it is sent as true', () => {
+    expect(parseMoveBody(move({ free: true }))).toMatchObject({ free: true });
+    expect(parseMoveBody(move({ free: 'true' }))).toMatchObject({ free: false });
+    expect(parseMoveBody(move({ free: 1 }))).toMatchObject({ free: false });
   });
 
   test('drops what it does not know, in the body and in each step', () => {
@@ -67,6 +74,7 @@ describe('parseMoveBody', () => {
       tokenId: TOKEN.toLowerCase(),
       path: [{ x: 1, y: 2 }],
       version: 3,
+      free: false,
     });
   });
 

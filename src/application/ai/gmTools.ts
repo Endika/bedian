@@ -70,17 +70,27 @@ const visibility: ArgSpec = {
   required: false,
 };
 
+const WALKING =
+  'Move a token, to a cell with "x" and "y" or beside another token with "near" (send one of the two). The server finds the nearest free cell beside "near" and the way there. The move follows the movement rules and is refused if it is not allowed.';
+const REPOSITIONING =
+  ' Send "free": true, with "x" and "y", only to reposition a token that stands where it should not (for example in rock after a change of map): it is put on that cell with no walk, no cost and no walls in the way, as long as the cell is free ground a creature can stand on. It is for repositioning, never for normal movement.';
+
 /** The fourteen tools the game master may use; humans and the AI go through the same ones. */
 export const GM_TOOLS: readonly GmTool[] = [
   {
     name: 'move_token',
-    description:
-      'Move a token, to a cell with "x" and "y" or beside another token with "near" (send one of the two). The server finds the nearest free cell beside "near" and the way there. The move follows the movement rules and is refused if it is not allowed.',
+    description: `${WALKING}${REPOSITIONING}`,
     args: {
       tokenId: id('The token to move'),
       x: coordinate('column', false),
       y: coordinate('row', false),
       near: id('The token to stand beside, instead of "x" and "y"', false),
+      free: {
+        type: 'boolean',
+        description:
+          'True to reposition the token on "x" and "y" ignoring walls and distance; needs "x" and "y"',
+        required: false,
+      },
     },
     exactlyOne: [['x', 'y'], ['near']],
   },
@@ -216,7 +226,10 @@ export const GM_TOOLS_IN_PLAY: readonly GmTool[] = GM_TOOLS.filter(
 /** What a companion of the party may do: move itself and roll for itself, nothing of the game master's. */
 export const COMPANION_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
   (tool) => tool.name === 'move_token' || tool.name === 'request_roll',
-);
+).map((tool) => {
+  const { free: _repositioning, ...args } = tool.args;
+  return tool.name === 'move_token' ? { ...tool, description: WALKING, args } : tool;
+});
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value instanceof Object && !Array.isArray(value);

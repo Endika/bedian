@@ -1,13 +1,16 @@
 // Generated from src/server/board/moveHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { allegianceOf, isShownToPlayers, toMapToken } from '../../domain/board/BoardToken.ts';
+import type { Cell } from '../../domain/board/edges.ts';
+import { refusalToPlace } from '../../domain/board/footprint.ts';
 import type { MoveReason } from '../../domain/board/MoveError.ts';
+import { openGroundOf } from '../../domain/board/openGround.ts';
 import { validateMove } from '../../domain/board/validateMove.ts';
 import type { Allegiance, MovementPolicy } from '../../domain/mechanics/MovementPolicy.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { parseMoveBody } from './boardBody.ts';
-import { tokensFor } from './playerView.ts';
-import type { BoardStore, CampaignRoles, WriteFailure } from './ports.ts';
+import { type BoardRole, tokensFor } from './playerView.ts';
+import type { BoardStore, CampaignRoles, LoadedBoard, WriteFailure } from './ports.ts';
 import { observe } from './sight.ts';
 
 export type MoveError =
@@ -15,6 +18,7 @@ export type MoveError =
   | 'board_not_found'
   | 'token_not_found'
   | 'not_your_token'
+  | 'forbidden'
   | 'stale_version'
   | 'move_refused'
   | 'move_blocked'
@@ -34,6 +38,11 @@ export type MoveHandlerDeps = {
   visionFor(profileId: string): VisionPolicy | null;
 };
 
+const FREE_REFUSALS = {
+  out_of_bounds: 'out_of_bounds',
+  occupied: 'occupied',
+} as const satisfies Record<string, MoveReason>;
+
 const WRITE_ERRORS = {
   stale: 'stale_version',
   not_found: 'token_not_found',
@@ -51,10 +60,33 @@ const WRITE_ERRORS = {
  * it can come from one they cannot see. If the path is free that way but not with every token, the
  * answer is `move_blocked`, with no reason and no step, and nothing says what is in the way.
  *
+ * The game master may ask for a free move (`free`): the token is put on the last cell of the path, with
+ * no walk, no cost and no walls in the way, to mend a token that stands where it cannot move from. The cell
+ * must still lie on the map, be free of other tokens and be ground a creature can stand on (`openGroundOf`);
+ * a player who asks is told `forbidden`, and nothing is changed.
+ *
  * After the move the party's sight is worked out again and saved with it, and the answer holds
  * the tokens the person is shown after it.
  */
 export function createMoveHandler({ store, roles, movementFor, visionFor }: MoveHandlerDeps) {
+  /** Writes the token on `end` with the sight that follows from it, and answers with what `role` is shown. */
+  async function save(
+    board: LoadedBoard,
+    token: BoardToken,
+    end: Cell,
+    cost: number,
+    role: BoardRole,
+  ): Promise<MoveReply> {
+    const vision = visionFor(board.profileId) as VisionPolicy;
+    const moved = board.tokens.map((other) =>
+      other.id === token.id ? { ...other, ...end } : other,
+    );
+    const { tokens, sight } = observe(board.map, moved, vision);
+    const saved = await store.moveToken(board.id, token.id, end, board.version, sight);
+    if (!saved.ok) return { ok: false, error: WRITE_ERRORS[saved.error] };
+    return { ok: true, version: saved.version, cost, tokens: tokensFor(role, tokens) };
+  }
+
   return async (userId: string, body: unknown): Promise<MoveReply> => {
     const request = parseMoveBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
@@ -75,6 +107,20 @@ export function createMoveHandler({ store, roles, movementFor, visionFor }: Move
     const policy = movementFor(board.profileId);
     const vision = visionFor(board.profileId);
     if (!policy || !vision) return { ok: false, error: 'unavailable' };
+
+    if (request.free) {
+      if (role !== 'gm') return { ok: false, error: 'forbidden' };
+      const end = request.path.at(-1) as Cell;
+      const standing = board.tokens.filter((other) => other.id !== token.id);
+      const refusal = refusalToPlace(board.map, standing, token.size, end);
+      if (refusal) {
+        return { ok: false, error: 'move_refused', reason: FREE_REFUSALS[refusal], step: 0 };
+      }
+      if (!openGroundOf(board.map)(token.size, end.x, end.y)) {
+        return { ok: false, error: 'move_refused', reason: 'impassable_terrain', step: 0 };
+      }
+      return save(board, token, end, 0, role);
+    }
 
     const check = (tokens: readonly BoardToken[]) =>
       validateMove(
@@ -97,17 +143,6 @@ export function createMoveHandler({ store, roles, movementFor, visionFor }: Move
     }
     if (!check(board.tokens).ok) return { ok: false, error: 'move_blocked' };
 
-    const moved = board.tokens.map((other) =>
-      other.id === token.id ? { ...other, ...checked.end } : other,
-    );
-    const { tokens, sight } = observe(board.map, moved, vision);
-    const saved = await store.moveToken(board.id, token.id, checked.end, board.version, sight);
-    if (!saved.ok) return { ok: false, error: WRITE_ERRORS[saved.error] };
-    return {
-      ok: true,
-      version: saved.version,
-      cost: checked.cost,
-      tokens: tokensFor(role, tokens),
-    };
+    return save(board, token, checked.end, checked.cost, role);
   };
 }
