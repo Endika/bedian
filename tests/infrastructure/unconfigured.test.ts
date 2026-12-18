@@ -53,6 +53,7 @@ test('the characters adapter answers network to everything', async () => {
   expect(await characters.list()).toStrictEqual(network);
   expect(await characters.exportAll()).toStrictEqual(network);
   expect(await characters.get('c')).toStrictEqual(network);
+  expect(await characters.getInParty('c')).toStrictEqual(network);
   expect(await characters.create({} as never, 'p')).toStrictEqual(network);
   expect(await characters.update({} as never, 'v')).toStrictEqual(network);
   expect(await characters.delete('c')).toStrictEqual(network);
