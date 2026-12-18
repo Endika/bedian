@@ -252,6 +252,7 @@ function readProps(
       issues.push({ path, reason: 'too_many_props_in_a_room', detail: room });
       return;
     }
+    // Stryker disable next-line ConditionalExpression: equivalent, the catalogue knows no id that is not a string
     if (typeof item.prop !== 'string' || propById(item.prop) === undefined) {
       warnings.push({ path: `${path}.prop`, reason: 'unknown_prop', detail: String(item.prop) });
       return;

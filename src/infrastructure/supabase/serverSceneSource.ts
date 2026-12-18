@@ -197,9 +197,9 @@ async function propsKnownToParty(
     .maybeSingle();
   if (error) return failed();
   const memory = data ? decodeFog(data.explored, map.width, map.height) : null;
-  return memory === null
-    ? []
-    : props.filter((prop) => isPropKnown(prop, map.width, (index) => isExplored(memory, index)));
+  return props.filter(
+    (prop) => memory !== null && isPropKnown(prop, map.width, (index) => isExplored(memory, index)),
+  );
 }
 
 type SceneData = {

@@ -1,7 +1,7 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { isShownToPlayers, mayBeVoiced, shownToPlayers } from '../../domain/board/BoardToken';
 import type { PlacedProp } from '../../domain/board/GridMap';
-import type { Cover } from '../../domain/board/propCatalog';
+import type { Cover, PropDefinition } from '../../domain/board/propCatalog';
 import { propById } from '../../domain/board/propCatalog';
 import { propBox } from '../../domain/board/props';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
@@ -173,11 +173,11 @@ const distanceToParty = (prop: PlacedProp, party: readonly BoardToken[]): number
  * position, and the heading says when others are left out.
  */
 function renderObjects(scene: SceneView): string[] {
-  const known = (scene.props ?? []).flatMap((prop) => {
-    const definition = propById(prop.propId);
-    const box = propBox(prop);
-    return definition && box ? [{ prop, definition, box }] : [];
-  });
+  const known =
+    scene.props?.flatMap((prop) => {
+      const box = propBox(prop);
+      return box ? [{ prop, definition: propById(prop.propId) as PropDefinition, box }] : [];
+    }) ?? [];
   if (known.length === 0) return [];
   const party = scene.tokens.filter((token) => token.side === 'party');
   const nearest = known
