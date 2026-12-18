@@ -115,4 +115,8 @@ export function mapInviteError(error: unknown): SeatError {
 
 export const mapCharacterError: (error: unknown) => CharacterStoreError = mapStoreError;
 
+/** What is refused to the person over a portrait is a character they do not see: the same as one that does not exist. */
+export const mapPortraitError = (error: unknown): CharacterStoreError =>
+  field(error, 'code') === '42501' ? 'not_found' : mapCharacterError(error);
+
 export const mapMapError: (error: unknown) => MapStoreError = mapStoreError;

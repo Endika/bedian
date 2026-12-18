@@ -23,6 +23,7 @@ import {
 import { isTokenHp } from '../../domain/board/hitPoints.ts';
 import { isTokenBars, type TokenBars } from '../../domain/board/tokenBars.ts';
 import { cleanTokenLabel } from '../../domain/board/tokenLabel.ts';
+import { isHexColor } from '../../domain/shared/hexColor.ts';
 import { isUuid } from '../ids.ts';
 
 /** A move longer than this is no move: 1 000 feet of speed at 5 feet a cell is 200 cells. */
@@ -375,6 +376,16 @@ export function parseBarsBody(body: unknown): BarsBody | null {
   if (!target) return null;
   const { bars } = body as Record<string, unknown>;
   return isTokenBars(bars) ? { ...target, bars } : null;
+}
+
+export type BorderBody = RemoveBody & { color: string | null };
+
+/** Reads the body of a request to set the border colour of a token, or returns null: lowercase `#rrggbb`, or null for the colour of its side. */
+export function parseBorderBody(body: unknown): BorderBody | null {
+  const target = parseRemoveBody(body);
+  if (!target) return null;
+  const { color } = body as Record<string, unknown>;
+  return color === null || isHexColor(color) ? { ...target, color } : null;
 }
 
 /** What to change of a token: what is left out stays as it is. */

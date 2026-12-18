@@ -20,7 +20,7 @@ describe('the portrait constants', () => {
   test('ask the compression step for 256 px and 60 KB', () => {
     expect(PORTRAIT_SIDE).toBe(256);
     expect(MAX_ZOOM).toBe(8);
-    expect(PORTRAIT_OPTIONS).toStrictEqual({ maxSide: 256, targetBytes: 61_440 });
+    expect(PORTRAIT_OPTIONS).toStrictEqual({ maxSide: 256, targetBytes: 60_000 });
   });
 });
 

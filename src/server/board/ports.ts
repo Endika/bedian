@@ -161,6 +161,13 @@ export type BoardStore = {
   ): Promise<WriteResult>;
   /** Replaces the bars of a token in one step, only if the board is still at `version`. */
   setBars(boardId: string, tokenId: string, bars: TokenBars, version: number): Promise<WriteResult>;
+  /** Replaces the border colour of a token, or takes it away with null, in one step, only if the board is still at `version`. */
+  setBorder(
+    boardId: string,
+    tokenId: string,
+    color: string | null,
+    version: number,
+  ): Promise<WriteResult>;
 };
 
 /** The campaign of the board plays on it from now on; `not_found` is a board that is not there. */

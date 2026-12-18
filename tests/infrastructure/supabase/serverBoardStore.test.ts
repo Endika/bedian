@@ -134,7 +134,9 @@ const loaded = (extra: Replies = {}) =>
 
 describe('load', () => {
   test('reads the board with its real map, its tokens and the profile of its campaign', async () => {
-    const { api, calls } = loaded();
+    const { api, calls } = loaded({
+      tokens: { data: [{ ...TOKEN, characters: { portrait_asset_id: 'asset-9' } }], error: null },
+    });
     const board = await createServerBoardStore(api).load(BOARD);
     expect(board).toMatchObject({ id: BOARD, campaignId: 'c1', profileId: 'srd-5.2', version: 4 });
     expect(board?.active).toBe(true);
@@ -164,7 +166,7 @@ describe('load', () => {
         hpState: null,
         bars: [{ name: 'Rabia', current: 2, max: 3, extra: 1, shown: false }, null, null],
         borderColor: '#a1b2c3',
-        portraitAssetId: null,
+        portraitAssetId: 'asset-9',
         copyOf: null,
         cover: null,
       },
@@ -178,7 +180,7 @@ describe('load', () => {
     expect(calls).toContainEqual(['from', 'tokens']);
     expect(calls).toContainEqual([
       'select',
-      '*, token_secrets!token_secrets_token_id_fkey(copy_of, real_label, real_side)',
+      '*, token_secrets!token_secrets_token_id_fkey(copy_of, real_label, real_side), characters!tokens_character_id_fkey(portrait_asset_id)',
     ]);
   });
 
@@ -756,6 +758,55 @@ describe('setBars', () => {
         'rpc',
         'board_apply_bars',
         { p_board_id: BOARD, p_version: 4, p_token_id: 't1', p_bars: bars },
+      ],
+    ]);
+  });
+
+  test.each([
+    ['40001', 'stale'],
+    ['P0002', 'not_found'],
+    ['XX000', 'unavailable'],
+  ] as const)('the error %s is %s', async (code, error) => {
+    expect((await set({ data: null, error: { code } })).result).toStrictEqual({
+      ok: false,
+      error,
+    });
+  });
+
+  test('an answer that is no version is unavailable', async () => {
+    expect((await set({ data: null, error: null })).result).toStrictEqual({
+      ok: false,
+      error: 'unavailable',
+    });
+  });
+});
+
+describe('setBorder', () => {
+  const set = async (rpc: { data: unknown; error: Error }, color: string | null = '#12ab9f') => {
+    const { api, calls } = fakeApi({ rpc });
+    const result = await createServerBoardStore(api).setBorder(BOARD, 't1', color, 4);
+    return { result, calls };
+  };
+
+  test('writes the colour through the database function, with the version it was judged against', async () => {
+    const { result, calls } = await set({ data: 5, error: null });
+    expect(result).toStrictEqual({ ok: true, version: 5 });
+    expect(calls).toStrictEqual([
+      [
+        'rpc',
+        'board_apply_border',
+        { p_board_id: BOARD, p_version: 4, p_token_id: 't1', p_color: '#12ab9f' },
+      ],
+    ]);
+  });
+
+  test('takes it away with null', async () => {
+    const { calls } = await set({ data: 5, error: null }, null);
+    expect(calls).toStrictEqual([
+      [
+        'rpc',
+        'board_apply_border',
+        { p_board_id: BOARD, p_version: 4, p_token_id: 't1', p_color: null },
       ],
     ]);
   });

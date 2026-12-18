@@ -23,6 +23,7 @@ import { arrowPan } from '../../application/board/table/arrowPan';
 import type { FogShade } from '../../application/board/table/fogShade';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import type { GridMap } from '../../domain/board/GridMap';
+import type { Portraits } from './drawEntities';
 import {
   type BackgroundLayer,
   backingRatio,
@@ -61,6 +62,8 @@ export type MapCanvasProps = {
   map: GridMap;
   /** The picture under the grid once it has loaded, or null. */
   background: BackgroundLayer | null;
+  /** The portraits of the tokens that have loaded, by the id of their stored file. */
+  portraits?: Portraits | undefined;
   view: View;
   onView(view: View): void;
   /** The size of the canvas on the screen, once measured and each time it changes. */
@@ -148,6 +151,7 @@ export function MapCanvas(props: MapCanvasProps) {
   const {
     map,
     background,
+    portraits,
     view,
     label,
     describedBy,
@@ -243,6 +247,7 @@ export function MapCanvas(props: MapCanvasProps) {
         ambienceTime: moving ? (now - started.current) / 1000 : null,
         overlay: { selection, cursor, tool, hover, run, zone: hoverZone, ghost },
         background,
+        portraits,
         fog,
       });
       if (animate || moving) request = requestAnimationFrame(next);
@@ -257,6 +262,7 @@ export function MapCanvas(props: MapCanvasProps) {
   }, [
     map,
     background,
+    portraits,
     fog,
     view,
     cursor,

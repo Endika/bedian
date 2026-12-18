@@ -7,6 +7,7 @@ import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
 import { createActivateHandler } from '../../src/server/board/activateHandler';
 import { createBarsHandler } from '../../src/server/board/barsHandler';
+import { createBorderHandler } from '../../src/server/board/borderHandler';
 import { createCopyHandler } from '../../src/server/board/copyHandler';
 import { createBoardMaker, createCreateHandler } from '../../src/server/board/createHandler';
 import { createDisguiseHandler } from '../../src/server/board/disguiseHandler';
@@ -108,6 +109,7 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
   const disguise = createDisguiseHandler({ store, roles: store, visionFor });
   const reveal = createRevealHandler({ store, roles: store, visionFor });
   const bars = createBarsHandler({ store, roles: store });
+  const border = createBorderHandler({ store, roles: store });
   const library = createFakeMapLibrary();
   const creator = createFakeBoardCreator([initial.campaignId]);
   let created = 0;
@@ -258,6 +260,12 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
       },
       async setBars(request) {
         const reply = await bars(userId, request);
+        return reply.ok
+          ? { ok: true, value: { version: reply.version, tokens: reply.tokens } }
+          : failure(reply);
+      },
+      async setBorder(request) {
+        const reply = await border(userId, request);
         return reply.ok
           ? { ok: true, value: { version: reply.version, tokens: reply.tokens } }
           : failure(reply);

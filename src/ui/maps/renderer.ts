@@ -11,7 +11,15 @@ import { type FogShade, isClearCell } from '../../application/board/table/fogSha
 import type { GridMap, Light } from '../../domain/board/GridMap';
 import { lightCell } from '../../domain/board/lights';
 import { drawAmbience, drawAmbienceGuide } from './drawAmbience';
-import { drawGlows, drawLightGlyphs, drawLightRings, drawTokens, GLOW_CAP } from './drawEntities';
+import {
+  drawGlows,
+  drawLightGlyphs,
+  drawLightRings,
+  drawTokens,
+  GLOW_CAP,
+  type Portraits,
+  portraitsFrom,
+} from './drawEntities';
 import { drawHardFog, drawSoftFog, hiddenRects, paintFog, SOFT_SCALE, softenFog } from './drawFog';
 import {
   type BackgroundLayer,
@@ -50,6 +58,8 @@ export type RenderInput = {
   background: BackgroundLayer | null;
   /** The fog over the map, drawn over the lights and under the tokens; absent or null for a map with none. Keep the same object while it does not change: the softened fog is cached by it. */
   fog?: FogShade | null | undefined;
+  /** The portraits of the tokens that have loaded; absent for a map whose tokens wear none. */
+  portraits?: Portraits | undefined;
 };
 
 /** The map with only the lights whose mark may go over the fog: those on a clear cell. */
@@ -265,7 +275,14 @@ export function createRenderer(make: MakeSurface): Renderer {
       ctx.translate(view.x, view.y);
       ctx.lineCap = 'round';
       drawLightRings(ctx, map, frame, palette, input.overlay.selection);
-      drawTokens(ctx, map, frame, palette, edgeFocus);
+      drawTokens(
+        ctx,
+        map,
+        frame,
+        palette,
+        edgeFocus,
+        input.portraits && portraitsFrom(input.portraits),
+      );
       drawLightGlyphs(ctx, markedLights(map, input.fog), frame, palette, edgeFocus);
       drawOverlay(ctx, map, frame, palette, input.overlay);
       ctx.restore();

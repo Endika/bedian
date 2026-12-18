@@ -735,6 +735,15 @@ export type PortraitOf = (token: MapToken) => CanvasImageSource | null;
 
 const NO_PORTRAITS: PortraitOf = () => null;
 
+/** The portraits that have loaded, by the id of their stored file. */
+export type Portraits = ReadonlyMap<string, CanvasImageSource>;
+
+/** The portrait each token wears among those that have loaded; a token whose portrait has not loaded shows its initial. */
+export const portraitsFrom =
+  (portraits: Portraits): PortraitOf =>
+  (token) =>
+    portraits.get(token.portraitAssetId ?? '') ?? null;
+
 function drawToken(
   ctx: DrawContext,
   token: MapToken,
@@ -781,7 +790,7 @@ function drawToken(
 
   ctx.setLineDash(token.side === 'ambient' ? BORDER_DASH : []);
   circle(ctx, cx, cy, radius - RIM - RING / 2);
-  ctx.strokeStyle = side;
+  ctx.strokeStyle = token.borderColor ?? side;
   ctx.lineWidth = RING;
   ctx.stroke();
   ctx.setLineDash([]);
@@ -811,7 +820,7 @@ function drawToken(
 
 /**
  * The tokens in view: discs with a drop shadow, the initial (or, from C15, a portrait), a ring of their
- * side inside a rim, and badges on the ring: the side by shape at the top right, a crossed-out eye at
+ * side, or of the border colour they carry, inside a rim, and badges on the ring: the side by shape at the top right, a crossed-out eye at
  * the bottom right when hidden. Big creatures stand on a smaller disc inside gold corners that mark
  * their whole space. With `dim`, while the walls are being drawn, they step back.
  */

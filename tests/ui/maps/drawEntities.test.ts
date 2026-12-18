@@ -850,6 +850,20 @@ describe('tokens', () => {
     }
   });
 
+  test('are ringed in the border colour they carry, and the badge still has the colour of their side', () => {
+    const calls = tokenCalls(token({ borderColor: '#12ab9f' }));
+    const ring = named(calls, 'stroke').find((c) => c.strokeStyle === '#12ab9f');
+    expect(ring?.lineWidth).toBe(3);
+    expect(named(calls, 'stroke').some((c) => c.strokeStyle === 'sideFoe')).toBe(false);
+    const after = calls.findIndex((c) => c.name === 'fillText');
+    expect(calls.slice(after).find((c) => c.name === 'fill')?.fillStyle).toBe('sideFoe');
+  });
+
+  test('are ringed in the colour of their side when their border colour is none', () => {
+    const calls = tokenCalls(token({ borderColor: null }));
+    expect(named(calls, 'stroke').some((c) => c.strokeStyle === 'sideFoe')).toBe(true);
+  });
+
   test('carry the initial of their name, in capitals, in the display serif, never above 28 px at 100 %', () => {
     const calls = draw(token());
     const initial = named(calls, 'fillText').find((c) => c.args[0] === 'G');

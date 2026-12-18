@@ -61,6 +61,17 @@ export type CharacterRepository = {
    * for them. It is for reading: the character is not theirs to change.
    */
   getInParty(id: string): Promise<StoreResult<StoredCharacter | null>>;
+  /**
+   * The stored file of the portrait of a character, or null when it has none. Its owner reads it, and the game
+   * master of a table where it sits; for anyone else the answer is null, as for a character without one.
+   */
+  portrait(id: string): Promise<StoreResult<string | null>>;
+  /**
+   * Gives a character the portrait that is the file `assetId`, which must be a confirmed portrait of the
+   * person, or takes it away with null. Its owner and the game master of a table where it sits may; for
+   * anyone else the character is not found. It leaves the sheet as it is, so one that is open is still saved.
+   */
+  setPortrait(id: string, assetId: string | null): Promise<StoreResult<null>>;
   create(character: Character, profileId: string): Promise<StoreResult<Saved>>;
   /** Conflict when the stored character is no longer the version `expectedUpdatedAt`. */
   update(character: Character, expectedUpdatedAt: string): Promise<StoreResult<Saved>>;

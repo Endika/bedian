@@ -825,6 +825,46 @@ describe('setBars', () => {
   );
 });
 
+describe('setBorder', () => {
+  test('calls board/border with the token, the version and the colour, and nothing else', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [] } });
+    expect(
+      await gateway.setBorder({
+        boardId: 'b',
+        tokenId: 't',
+        version: 5,
+        color: '#12ab9f',
+        extra: 1,
+      } as never),
+    ).toStrictEqual({ ok: true, value: { version: 6, tokens: [] } });
+    expect(calls).toStrictEqual([
+      { name: 'board/border', body: { boardId: 'b', tokenId: 't', version: 5, color: '#12ab9f' } },
+    ]);
+  });
+
+  test('sends null to take the colour away', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [] } });
+    await gateway.setBorder({ boardId: 'b', tokenId: 't', version: 5, color: null });
+    expect(calls).toStrictEqual([
+      { name: 'board/border', body: { boardId: 'b', tokenId: 't', version: 5, color: null } },
+    ]);
+  });
+
+  test.each(['not_your_token', 'token_linked', 'stale_version'] as const)(
+    'reads the code %s of a refusal',
+    async (code) => {
+      expect(
+        await fakeApi({ error: httpError({ error: code }) }).gateway.setBorder({
+          boardId: 'b',
+          tokenId: 't',
+          version: 5,
+          color: null,
+        }),
+      ).toStrictEqual({ ok: false, error: code });
+    },
+  );
+});
+
 describe('removeCopies', () => {
   test('calls board/remove-copies with the board and the version, and the token when there is one', async () => {
     const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [] } });

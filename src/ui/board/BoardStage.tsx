@@ -45,6 +45,7 @@ import { EditorIcon } from '../maps/icons';
 import { FIRST_VIEW, MapCanvas } from '../maps/MapCanvas';
 import { Minimap } from '../maps/Minimap';
 import { useBackgroundImage } from '../maps/useBackgroundImage';
+import { usePortraits } from './usePortraits';
 import '../maps/maps.css';
 import './tableBoard.css';
 import { EdgesPanel } from './EdgesPanel';
@@ -232,6 +233,7 @@ function LoadedStage({
   const [seen, setSeen] = useState<View>(FIRST_VIEW);
   const [screen, setScreen] = useState<Size>(NO_SCREEN);
   const picture = useBackgroundImage(view.map.background?.assetId ?? null, attempt);
+  const portraits = usePortraits(view.tokens.map((token) => token.portraitAssetId));
   const scene = useMemo(() => buildScene(view, board.name, userId), [view, board.name, userId]);
   const [lastMove, setLastMove] = useState<LastMove | null>(null);
   const [freeMove, setFreeMove] = useState(false);
@@ -334,6 +336,7 @@ function LoadedStage({
           viewOnly
           map={map}
           background={picture.status === 'ready' ? picture.image : null}
+          portraits={portraits}
           fog={scene.fog}
           tool={gm.edges.on ? gm.edges.tool : 'select'}
           run={gm.edges.run}
@@ -572,19 +575,23 @@ function LoadedStage({
                 ? 3
                 : gm.menu.open.barForm
                   ? 12 + (gm.menu.open.barForm.error ? 1 : 0)
-                  : gm.menu.open.amountForm
-                    ? 4 + (gm.menu.open.amountForm.error ? 1 : 0)
-                    : gm.menu.open.entries.length + (menuNotice ? 2 : 0),
+                  : gm.menu.open.borderForm
+                    ? 6
+                    : gm.menu.open.amountForm
+                      ? 4 + (gm.menu.open.amountForm.error ? 1 : 0)
+                      : gm.menu.open.entries.length + (menuNotice ? 2 : 0),
             )}
             step={gm.menu.open.step}
             entries={gm.menu.open.entries}
             notice={menuNotice}
             amountForm={gm.menu.open.amountForm}
             barForm={gm.menu.open.barForm}
+            borderForm={gm.menu.open.borderForm}
             onChoose={gm.menu.open.choose}
             onRename={gm.menu.open.rename}
             onAmount={gm.menu.open.amount}
             onBar={gm.menu.open.bar}
+            onBorder={gm.menu.open.border}
             onBack={gm.menu.back}
             onDismiss={gm.menu.dismiss}
           />

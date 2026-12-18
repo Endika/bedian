@@ -3,10 +3,10 @@ import type { CompressOptions } from './compressImage';
 export const PORTRAIT_SIDE = 256;
 export const MAX_ZOOM = 8;
 
-/** What the compression step needs for a portrait: a 256 px square under 60 KB. */
+/** What the compression step needs for a portrait: a 256 px square under the 60 000 bytes the database allows. */
 export const PORTRAIT_OPTIONS: CompressOptions = {
   maxSide: PORTRAIT_SIDE,
-  targetBytes: 60 * 1024,
+  targetBytes: 60_000,
 };
 
 export type PortraitView = {

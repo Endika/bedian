@@ -9,6 +9,7 @@ import { createCryptoRandom } from '../infrastructure/character/cryptoRandom';
 import { createSrdProfileSource } from '../infrastructure/character/srdProfileSource';
 import { createSrdCompendium } from '../infrastructure/compendium/srdCompendium';
 import { fetchPut } from '../infrastructure/http/putObject';
+import { browserCutter } from '../infrastructure/image/canvasCutter';
 import { browserEncoder } from '../infrastructure/image/canvasEncoder';
 import { createSupabaseApis } from '../infrastructure/supabase/client';
 import { createSupabaseAccount } from '../infrastructure/supabase/supabaseAccount';
@@ -68,7 +69,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
   const profiles = createSrdProfileSource();
   const random = createCryptoRandom();
   const movement = standardMechanics.forProfile({ mechanicsId: SRD_MECHANICS_ID }).movement;
-  const uploads = { encoder: browserEncoder(), put: fetchPut() };
+  const uploads = { encoder: browserEncoder(), put: fetchPut(), cut: browserCutter() };
   const url = env.VITE_SUPABASE_URL;
   const anonKey = env.VITE_SUPABASE_ANON_KEY;
   if (!url || !anonKey) {

@@ -37,7 +37,7 @@ export type Compressed = {
 
 export type CompressResult = { ok: true; value: Compressed } | { ok: false; error: CompressError };
 
-const fail = (error: CompressError): CompressResult => ({ ok: false, error });
+const fail = (error: CompressError) => ({ ok: false, error }) as const;
 
 const roundTo = (value: number, decimals: number): number => {
   const factor = 10 ** decimals;
@@ -84,6 +84,25 @@ async function searchQuality(image: DecodedImage, targetBytes: number): Promise<
   return { type, encoded: best };
 }
 
+export type Inspected =
+  | { ok: true; size: { width: number; height: number } }
+  | { ok: false; error: CompressError };
+
+/**
+ * What a picked file is before anything decodes it: refused when it is too heavy, no JPEG, PNG or WebP by its
+ * first bytes, unreadable or with too many pixels; otherwise the size its header declares.
+ */
+export async function inspectImage(source: ImageSource): Promise<Inspected> {
+  if (source.size > MAX_INPUT_BYTES) return fail('too_heavy');
+  const head = await source.head(HEADER_BYTES);
+  const type = sniffImageType(head);
+  if (!type) return fail('unsupported_type');
+  const size = readImageSize(head, type);
+  if (!size) return fail('unreadable');
+  if (size.width * size.height > MAX_INPUT_PIXELS) return fail('too_many_pixels');
+  return { ok: true, size };
+}
+
 /**
  * Turns a picked file into the picture that is uploaded: the types are checked by their first bytes,
  * a file that is too heavy or declares too many pixels is refused before anything is decoded, and
@@ -95,13 +114,9 @@ export async function compressImage(
   options: CompressOptions = {},
 ): Promise<CompressResult> {
   const { maxSide = 2560, targetBytes = 500_000 } = options;
-  if (source.size > MAX_INPUT_BYTES) return fail('too_heavy');
-  const head = await source.head(HEADER_BYTES);
-  const type = sniffImageType(head);
-  if (!type) return fail('unsupported_type');
-  const size = readImageSize(head, type);
-  if (!size) return fail('unreadable');
-  if (size.width * size.height > MAX_INPUT_PIXELS) return fail('too_many_pixels');
+  const inspected = await inspectImage(source);
+  if (!inspected.ok) return inspected;
+  const { size } = inspected;
 
   const fitted = fitWithin(size, maxSide);
   for (const factor of SHRINK_FACTORS) {

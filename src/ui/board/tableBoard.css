@@ -890,3 +890,11 @@
   font: 700 10px var(--font-ui);
   pointer-events: none;
 }
+
+.token-menu-color {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  cursor: pointer;
+}

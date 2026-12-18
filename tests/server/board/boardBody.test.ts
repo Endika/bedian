@@ -7,6 +7,7 @@ import {
   type NewToken,
   parseActivateBody,
   parseBarsBody,
+  parseBorderBody,
   parseCopyBody,
   parseCreateBody,
   parseDisguiseBody,
@@ -724,6 +725,44 @@ describe('parseBarsBody', () => {
 
   test('refuses what is no object', () => {
     expect(parseBarsBody(null)).toBeNull();
+  });
+});
+
+describe('parseBorderBody', () => {
+  const border = (overrides: Record<string, unknown> = {}) => ({
+    boardId: BOARD,
+    tokenId: TOKEN,
+    version: 3,
+    color: '#12ab9f',
+    ...overrides,
+  });
+
+  test('reads the token, the version and the colour, with the ids in lower case', () => {
+    expect(parseBorderBody(border({ junk: 1 }))).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      tokenId: TOKEN.toLowerCase(),
+      version: 3,
+      color: '#12ab9f',
+    });
+  });
+
+  test('reads null as the colour of the side', () => {
+    expect(parseBorderBody(border({ color: null }))).toMatchObject({ color: null });
+  });
+
+  test.each([
+    ['no token', { tokenId: undefined }],
+    ['no colour', { color: undefined }],
+    ['a colour in capitals', { color: '#12AB9F' }],
+    ['a name', { color: 'red' }],
+    ['a short colour', { color: '#1ab' }],
+    ['a colour that is no text', { color: 1 }],
+  ])('refuses %s', (_name, overrides) => {
+    expect(parseBorderBody(border(overrides))).toBeNull();
+  });
+
+  test('refuses what is no object', () => {
+    expect(parseBorderBody(null)).toBeNull();
   });
 });
 
