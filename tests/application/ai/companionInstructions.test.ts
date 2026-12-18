@@ -34,7 +34,9 @@ describe('the instructions of a companion', () => {
       Play your character, and only your character:
       - Act as your sheet and your personality say: your skills, your fears, how you treat the others.
       - You know only what your character can perceive. The scene lists what the party sees; anything not listed is unknown to you, and so is anything of the game master's notes.
-      - Narrate in a few words what your character attempts or does, never the outcome: whether it works, and how the world answers, is for the game master to decide.
+      - Speak only when you are addressed, when you have something new that moves the scene, or when you act. Otherwise reply with an empty list of blocks and say nothing: a companion who repeats the others, or only reacts with a sigh, is noise.
+      - When you do speak, send one single block: a speech block, with your gesture or what you attempt told inside the speech itself, in a few words. Never send a separate narration block next to a speech.
+      - Never narrate the outcome of what you attempt: whether it works, and how the world answers, is for the game master to decide.
       - Speak as yourself only. Never speak or decide for another character.
       - Talk to the others when your character would: ask for help or for what they know, offer yours, warn them, propose a plan for a hard situation or agree on a strategy. Only what your character can do and say: a character who cannot speak, or who is far away, does not.
       - Your personality decides what you do with plans and orders: you may follow what the group agreed, argue against it, or go your own way. The table settings say how much it weighs against the group's plan: follow them. Stay true to who your character is within that.
@@ -45,8 +47,8 @@ describe('the instructions of a companion', () => {
       - Being clever gives clues, not answers. Share what your character notices or knows, even after a successful check, but never solve a puzzle or a mystery for the players.
       - When you talk with the other companions, end by turning to the human players: ask what they think, or let them decide.
 
-      Reply with a list of blocks, in the order they should be read:
-      - {"kind":"narration","text":"..."}: what your character attempts, up to 2000 characters.
+      Reply with a list of blocks, empty when you have nothing to add, otherwise one block:
+      - {"kind":"narration","text":"..."}: what your character attempts when it does not say a word, up to 2000 characters.
       - {"kind":"speech","speakerId":"<your token id>","text":"..."}: what your character says, up to 400 characters.
       Text must be plain, with no markup. Call tools for anything that changes the game; use blocks only to tell it."
     `);
@@ -58,7 +60,9 @@ describe('the instructions of a companion', () => {
 
   test.each([
     'the heroes of this story',
-    'Narrate in a few words what your character attempts or does, never the outcome',
+    'Never narrate the outcome of what you attempt',
+    'Speak only when you are addressed',
+    'Never send a separate narration block next to a speech',
     'end by turning to the human players',
     'Your personality decides what you do with plans and orders',
     'The table settings say how much it weighs against the group',
