@@ -100,6 +100,7 @@ const wolf: Monster = {
   proficiencyBonus: 2,
   traits: [],
   actions: [],
+  attacksPerAction: 1,
   bonusActions: [],
   reactions: [],
   legendaryActions: null,

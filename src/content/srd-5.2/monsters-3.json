@@ -40,20 +40,49 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El elemental realiza dos ataques con su golpe atronador.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 8,
+          "damage": [
+            {
+              "damageTypeId": "thunder",
+              "dice": "2d8+5"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 3
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +8, alcance 3 m. Acierto: 14 (2d8 + 5) de daño de trueno.",
-        "name": "Golpe atronador"
+        "name": "Golpe atronador",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Fuerza: CD 13, una criatura Mediana o más pequeña en el espacio del elemental. Fallo: 24 (4d10 +2) de daño de trueno y el objetivo es empujado hasta 6 m respecto al elemental en línea recta y tiene el estado de derribado. Éxito: solo la mitad del daño.",
-        "name": "Torbellino (recarga 4–6)"
+        "name": "Torbellino (recarga 4–6)",
+        "save": {
+          "abilityId": "str",
+          "damage": [
+            {
+              "damageTypeId": "thunder",
+              "dice": "4d10+2"
+            }
+          ],
+          "dc": 13,
+          "halfOnSuccess": true
+        }
       }
     ],
     "alignment": "neutral",
     "armorClass": 15,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -167,8 +196,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "El elemental puede entrar en el espacio de una criatura y detenerse allí. Puede moverse a través de un espacio de solo 2,5 cm de ancho sin gastar movimiento adicional para hacerlo.",
-        "name": "Forma de aire"
+        "name": "Forma de aire",
+        "save": null
       }
     ],
     "type": "elemental"
@@ -214,16 +245,33 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El anquilosaurio realiza dos ataques con su cola.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "1d10+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 3
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 3 m. Acierto: 9 (1d10 + 4) de daño contundente. Si el objetivo es una criatura Enorme o más pequeña, tendrá el estado de derribada.",
-        "name": "Cola"
+        "name": "Cola",
+        "save": null
       }
     ],
     "alignment": "sin alineamiento",
     "armorClass": 15,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -315,16 +363,33 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El archelon realiza dos ataques de mordisco.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "3d6+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 1,5 m. Acierto: 14 (3d6 + 4) de daño perforante.",
-        "name": "Mordisco"
+        "name": "Mordisco",
+        "save": null
       }
     ],
     "alignment": "sin alineamiento",
     "armorClass": 17,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 4,
@@ -385,8 +450,10 @@
     ],
     "traits": [
       {
+        "attack": null,
         "description": "El archelon puede respirar tanto dentro como fuera del agua.",
-        "name": "Anfibio"
+        "name": "Anfibio",
+        "save": null
       }
     ],
     "type": "beast"
@@ -432,24 +499,69 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El diablo realiza un ataque con sus garras y uno con su cola o realiza dos ataques de arrojar llama.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "2d10+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 3
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 3 m. Acierto: 14 (2d10 + 3) de daño cortante.",
-        "name": "Cola"
+        "name": "Cola",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d6+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 1,5 m. Acierto: 10 (2d6 + 3) de daño perforante. Si el objetivo es una criatura Grande o más pequeña, tendrá el estado de agarrada (CD 13 para escapar) por ambas garras.",
-        "name": "Garras"
+        "name": "Garras",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "fire",
+              "dice": "5d6"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": 45,
+          "range": "ranged",
+          "reachMetres": null
+        },
         "description": "Tirada de ataque a distancia: +5, alcance 45 m. Acierto: 17 (5d6) de daño de fuego. Si el objetivo es un objeto inflamable que no lleve o vista nadie, empieza a arder.",
-        "name": "Arrojar llama"
+        "name": "Arrojar llama",
+        "save": null
       }
     ],
     "alignment": "legal malvado",
     "armorClass": 15,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -541,16 +653,22 @@
     ],
     "traits": [
       {
+        "attack": null,
         "description": "Al principio de cada uno de sus turnos, el diablo inflige 5 (1d10) de daño perforante a cualquier criatura a la que esté agarrando o que lo esté agarrando a él.",
-        "name": "Piel espinosa"
+        "name": "Piel espinosa",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Si el diablo muere fuera de los Nueve Infiernos, su cuerpo se desvanece en un humo sulfuroso, obtiene un cuerpo nuevo al instante y revive con todos sus puntos de golpe en algún lugar de los Nueve Infiernos.",
-        "name": "Recuperación diabólica"
+        "name": "Recuperación diabólica",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El diablo tiene ventaja en las tiradas de salvación contra conjuros y otros efectos mágicos.",
-        "name": "Resistencia mágica"
+        "name": "Resistencia mágica",
+        "save": null
       }
     ],
     "type": "fiend"
@@ -596,16 +714,42 @@
     ],
     "actions": [
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d6+3"
+            },
+            {
+              "damageTypeId": "poison",
+              "dice": "2d6"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 10 (2d6 + 3) de daño perforante más 7 (2d6) de daño de veneno.",
-        "name": "Mordisco"
+        "name": "Mordisco",
+        "save": null
       }
     ],
     "alignment": "sin alineamiento",
     "armorClass": 15,
+    "attacksPerAction": 1,
     "bonusActions": [
       {
+        "attack": null,
         "description": "Tirada de salvación de Constitución: CD 12, todas las criaturas en un cono de 9 m. Si el basilisco ve su reflejo en alguna parte del cono, deberá hacer esta tirada. Primer fallo: el objetivo tendrá el estado de apresado. Si al final de su siguiente turno sigue apresado, repetirá la tirada de salvación y se librará del efecto si la supera. Segundo fallo: el objetivo tendrá el estado de petrificado en vez del de apresado.",
-        "name": "Mirada petrificadora (recarga 4–6)"
+        "name": "Mirada petrificadora (recarga 4–6)",
+        "save": {
+          "abilityId": "con",
+          "damage": [],
+          "dc": 12,
+          "halfOnSuccess": false
+        }
       }
     ],
     "challenge": {
@@ -701,20 +845,51 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El diablo realiza un ataque con su barba y uno con su guja infernal.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "1d8+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 7 (1d8 + 3) de daño perforante y el objetivo tendrá el estado de envenenado hasta el principio del siguiente turno del diablo. Hasta que termine el efecto de este veneno, el objetivo no podrá recuperar puntos de golpe.",
-        "name": "Barba"
+        "name": "Barba",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "1d10+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 3
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 3 m. Acierto: 8 (1d10 + 3) de daño cortante. Si el objetivo es una criatura y no tiene ya una herida infernal, sufre el siguiente efecto. Tirada de salvación de Constitución: CD 12. Fallo: el objetivo recibe una herida infernal. Mientras esté herido, perderá 5 (1d10) puntos de golpe al principio de cada uno de sus turnos. La herida se cerrará tras 1 minuto, después de que el objetivo recupere puntos de golpe por un conjuro o después de que el objetivo o una criatura a 1,5 m o menos de él lleve a cabo una acción para cerrar la herida, lo que logrará si supera una prueba de Sabiduría (Medicina) con CD 12.",
-        "name": "Guja infernal"
+        "name": "Guja infernal",
+        "save": null
       }
     ],
     "alignment": "legal malvado",
     "armorClass": 13,
+    "attacksPerAction": 1,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -791,8 +966,10 @@
     ],
     "traits": [
       {
+        "attack": null,
         "description": "El diablo tiene ventaja en las tiradas de salvación contra conjuros y otros efectos mágicos.",
-        "name": "Resistencia mágica"
+        "name": "Resistencia mágica",
+        "save": null
       }
     ],
     "type": "fiend"
@@ -838,12 +1015,27 @@
     ],
     "actions": [
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "acid",
+              "dice": "4d6+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 3
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 3 m. Acierto: 17 (4d6 + 3) de daño de ácido. La armadura no mágica que lleve el objetivo recibirá un penalizador de −1 a la CA que ofrece. La armadura se destruirá si el penalizador reduce su CA hasta 10. El penalizador se puede eliminar lanzando el conjuro reparar sobre la armadura.",
-        "name": "Pseudópodo disolvente"
+        "name": "Pseudópodo disolvente",
+        "save": null
       }
     ],
     "alignment": "sin alineamiento",
     "armorClass": 7,
+    "attacksPerAction": 1,
     "bonusActions": [],
     "challenge": {
       "rating": 4,
@@ -916,8 +1108,10 @@
     "proficiencyBonus": 2,
     "reactions": [
       {
+        "attack": null,
         "description": "Detonante: mientras sea Grande o Mediano y tenga 10 o más puntos de golpe, el pudin pasa a estar maltrecho o recibe daño cortante o de relámpago. Respuesta: el pudin se divide en dos nuevos púdines negros. Cada nuevo pudin tiene un tamaño inferior al del pudin original y actúa en su orden de iniciativa. Los puntos de golpe del pudin original se dividen a partes iguales entre los nuevos púdines (redondeados hacia abajo).",
-        "name": "Dividirse"
+        "name": "Dividirse",
+        "save": null
       }
     ],
     "senses": [
@@ -949,16 +1143,22 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "El pudin puede moverse a través de un espacio de solo 2,5 cm de ancho sin gastar movimiento adicional para hacerlo.",
-        "name": "Amorfo"
+        "name": "Amorfo",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Una criatura que acierte al pudin con una tirada de ataque cuerpo a cuerpo recibirá 4 (1d8) de daño de ácido. La munición no mágica se destruirá de inmediato tras impactar en el pudin y causarle daño. Cualquier arma no mágica recibirá un penalizador acumulativo de −1 a las tiradas de ataque inmediatamente después de causar daño al pudin y entrar en contacto con él. Si el penalizador llega a −5, el arma se destruirá. El penalizador se puede eliminar lanzando el conjuro reparar sobre el arma.\nEn 1 minuto, el pudin puede devorar y atravesar 60 cm de madera o metal no mágicos.",
-        "name": "Forma corrosiva"
+        "name": "Forma corrosiva",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El pudin puede trepar por superficies difíciles e incluso recorrer techos sin tener que realizar pruebas de característica.",
-        "name": "Trepar cual arácnido"
+        "name": "Trepar cual arácnido",
+        "save": null
       }
     ],
     "type": "ooze"
@@ -1004,20 +1204,53 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El dragón realiza dos ataques de desgarro.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "1d10+3"
+            },
+            {
+              "damageTypeId": "lightning",
+              "dice": "1d6"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 8 (1d10 + 3) de daño cortante más 3 (1d6) de daño de relámpago.",
-        "name": "Desgarro"
+        "name": "Desgarro",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Destreza: CD 12, todas las criaturas en una línea de 9 m de largo y 1,5 m de ancho. Fallo: 21 (6d6) de daño de relámpago. Éxito: la mitad del daño.",
-        "name": "Aliento de relámpago (recarga 5–6)"
+        "name": "Aliento de relámpago (recarga 5–6)",
+        "save": {
+          "abilityId": "dex",
+          "damage": [
+            {
+              "damageTypeId": "lightning",
+              "dice": "6d6"
+            }
+          ],
+          "dc": 12,
+          "halfOnSuccess": true
+        }
       }
     ],
     "alignment": "legal malvado",
     "armorClass": 17,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -1145,24 +1378,62 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El osgo realiza dos ataques con sus jabalinas o su lucero del alba.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "3d6+3"
+            }
+          ],
+          "longMetres": 36,
+          "normalMetres": 9,
+          "range": "both",
+          "reachMetres": 3
+        },
         "description": "Tirada de ataque cuerpo a cuerpo o a distancia: +5, alcance 3 m o 9/36 m a distancia. Acierto: 13 (3d6 + 3) de daño perforante.",
-        "name": "Jabalina"
+        "name": "Jabalina",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d8+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 3
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5 (con ventaja si el osgo tiene agarrado al objetivo), alcance 3 m. Acierto: 12 (2d8 + 3) de daño perforante.",
-        "name": "Lucero del alba"
+        "name": "Lucero del alba",
+        "save": null
       }
     ],
     "alignment": "caótico malvado",
     "armorClass": 15,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
+        "attack": null,
         "description": "Tirada de salvación de Destreza: CD 13, una criatura Mediana o más pequeña que el osgo pueda ver a 3 m o menos. Fallo: el objetivo tendrá el estado de agarrado (CD 13 para escapar).",
-        "name": "Agarre rápido"
+        "name": "Agarre rápido",
+        "save": {
+          "abilityId": "dex",
+          "damage": [],
+          "dc": 13,
+          "halfOnSuccess": false
+        }
       }
     ],
     "challenge": {
@@ -1234,8 +1505,10 @@
     ],
     "traits": [
       {
+        "attack": null,
         "description": "El osgo no necesita gastar movimiento adicional para desplazar a una criatura que tenga agarrada.",
-        "name": "Rapto"
+        "name": "Rapto",
+        "save": null
       }
     ],
     "type": "fey"
@@ -1281,24 +1554,45 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El bulette realiza dos ataques de mordisco.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d12+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 1,5 m. Acierto: 17 (2d12 + 4) de daño perforante.",
-        "name": "Mordisco"
+        "name": "Mordisco",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El bulette gasta 1,5 m de movimiento para saltar a un espacio a 4,5 m o menos que contenga una o varias criaturas Grandes o más pequeñas. Tirada de salvación de Destreza: CD 15, todas las criaturas situadas en el espacio de destino del bulette. Fallo: 19 (3d12) de daño contundente y el objetivo tiene el estado de derribado. Éxito: la mitad del daño y el objetivo es empujado 1,5 m respecto al bulette en línea recta.",
-        "name": "Salto mortífero"
+        "name": "Salto mortífero",
+        "save": null
       }
     ],
     "alignment": "sin alineamiento",
     "armorClass": 17,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
+        "attack": null,
         "description": "El bulette gasta 3 m de movimiento para saltar hasta 9 m.",
-        "name": "Salto"
+        "name": "Salto",
+        "save": null
       }
     ],
     "challenge": {
@@ -1409,20 +1703,44 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El chuul realiza dos ataques con sus tenazas y utiliza sus tentáculos paralizadores.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "1d10+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 3
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 3 m. Acierto: 9 (1d10 + 4) de daño contundente. Si el objetivo es una criatura Grande o más pequeña, tendrá el estado de agarrada (CD 14 para escapar) por una de las dos tenazas.",
-        "name": "Tenaza"
+        "name": "Tenaza",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Constitución: CD 13, una criatura agarrada por el chuul. Fallo: el objetivo tendrá el estado de envenenado y repetirá la tirada de salvación al final de cada uno de sus turnos. Si tiene éxito, se librará del efecto. Tras 1 minuto, tendrá éxito automáticamente. Mientras esté envenenado, tendrá el estado de paralizado.",
-        "name": "Tentáculos paralizadores"
+        "name": "Tentáculos paralizadores",
+        "save": {
+          "abilityId": "con",
+          "damage": [],
+          "dc": 13,
+          "halfOnSuccess": false
+        }
       }
     ],
     "alignment": "caótica malvada",
     "armorClass": 16,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 4,
@@ -1497,12 +1815,16 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "El chuul puede respirar tanto dentro como fuera del agua.",
-        "name": "Anfibio"
+        "name": "Anfibio",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El chuul percibe la magia en un radio de 36 m. Este atributo funciona, en todos los demás aspectos, igual que el conjuro detectar magia, pero no es mágico en sí mismo.",
-        "name": "Sentir magia"
+        "name": "Sentir magia",
+        "save": null
       }
     ],
     "type": "aberration"
@@ -1548,24 +1870,55 @@
     ],
     "actions": [
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "1d12+5"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 1,5 m. Acierto: 11 (1d12 + 5) de daño perforante y el objetivo tendrá el estado de envenenado hasta el final del siguiente turno del couatl.",
-        "name": "Mordisco"
+        "name": "Mordisco",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Fuerza: CD 15, una criatura Mediana o más pequeña que el couatl pueda ver a 1,5 m o menos. Fallo: 8 (1d6 + 5) de daño contundente. El objetivo tendrá el estado de agarrado (CD 13 para escapar) y el de apresado hasta que el agarre termine.",
-        "name": "Constreñir"
+        "name": "Constreñir",
+        "save": {
+          "abilityId": "str",
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "1d6+5"
+            }
+          ],
+          "dc": 15,
+          "halfOnSuccess": false
+        }
       },
       {
+        "attack": null,
         "description": "El couatl lanza uno de los siguientes conjuros, que no requiere componentes y utiliza la Sabiduría como aptitud mágica (CD de salvación de conjuros 15):\nA voluntad: cambiar de forma (solo forma de bestia o humanoide, no se obtienen puntos de golpe temporales del conjuro y no se requieren concentración ni puntos de golpe temporales para mantener el conjuro), detectar el bien y el mal, detectar magia, detectar pensamientos\n1/día cada uno: crear comida y agua, dormir, ensueño, escudriñar, restablecimiento mayor",
-        "name": "Lanzamiento de conjuros"
+        "name": "Lanzamiento de conjuros",
+        "save": null
       }
     ],
     "alignment": "legal bueno",
     "armorClass": 19,
+    "attacksPerAction": 1,
     "bonusActions": [
       {
+        "attack": null,
         "description": "El couatl lanza bendición, restablecimiento menor o santuario, que no requieren componentes y utilizan la misma aptitud mágica que para su lanzamiento de conjuros.",
-        "name": "Auxilio divino (2/día)"
+        "name": "Auxilio divino (2/día)",
+        "save": null
       }
     ],
     "challenge": {
@@ -1642,8 +1995,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "Los pensamientos del couatl no se pueden leer de ninguna forma y otras criaturas solo pueden comunicarse con él telepáticamente si se lo permite.",
-        "name": "Mente protegida"
+        "name": "Mente protegida",
+        "save": null
       }
     ],
     "type": "celestial"
@@ -1689,28 +2044,56 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El doppelganger realiza dos ataques con su golpe y usa su acción de rostro inquietante si está disponible.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "2d6+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6 (con ventaja durante el primer asalto de cada combate), alcance 1,5 m. Acierto: 11 (2d6 + 4) de daño contundente.",
-        "name": "Golpe"
+        "name": "Golpe",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El doppelganger lanza detectar pensamientos, que no requiere componentes y utiliza el Carisma como aptitud mágica (CD de salvación de conjuros 12).",
-        "name": "Leer pensamientos"
+        "name": "Leer pensamientos",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Sabiduría: CD 12, todas las criaturas en una emanación de 4,5 m que se origina en el doppelganger que puedan verlo. Fallo: el objetivo tendrá el estado de asustado y repetirá la tirada de salvación al final de cada uno de sus turnos. Si tiene éxito, se librará del efecto. Tras 1 minuto, tendrá éxito automáticamente.",
-        "name": "Rostro inquietante (recarga 6)"
+        "name": "Rostro inquietante (recarga 6)",
+        "save": {
+          "abilityId": "wis",
+          "damage": [],
+          "dc": 12,
+          "halfOnSuccess": false
+        }
       }
     ],
     "alignment": "neutral",
     "armorClass": 14,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
+        "attack": null,
         "description": "El doppelganger adopta la forma de un humanoide Mediano o Pequeño, o recupera su verdadera forma. Su perfil, salvo por el tamaño, es el mismo en todas las formas. Cualquier equipo que vista o lleve no se transformará.",
-        "name": "Cambio de forma"
+        "name": "Cambio de forma",
+        "save": null
       }
     ],
     "challenge": {
@@ -1822,20 +2205,51 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El elemental realiza dos ataques con su golpe o su lanzamiento de rocas en cualquier combinación.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 8,
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "2d8+5"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 3
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +8, alcance 3 m. Acierto: 14 (2d8 + 5) de daño contundente.",
-        "name": "Golpe"
+        "name": "Golpe",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 8,
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "1d6+5"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": 18,
+          "range": "ranged",
+          "reachMetres": null
+        },
         "description": "Tirada de ataque a distancia: +8, alcance 18 m. Acierto: 8 (1d6 + 5) de daño contundente. Si el objetivo es una criatura Grande o más pequeña, tendrá el estado de derribada.",
-        "name": "Lanzamiento de rocas"
+        "name": "Lanzamiento de rocas",
+        "save": null
       }
     ],
     "alignment": "neutral",
     "armorClass": 17,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -1929,12 +2343,16 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "El elemental puede excavar a través de la tierra y la piedra que no sean mágicas ni estén trabajadas. Al hacer esto, no desplaza ni perturba la materia a través de la que se mueve.",
-        "name": "Deslizarse por la tierra"
+        "name": "Deslizarse por la tierra",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El elemental inflige el doble de daño a objetos y estructuras.",
-        "name": "Monstruo de asedio"
+        "name": "Monstruo de asedio",
+        "save": null
       }
     ],
     "type": "elemental"
@@ -1980,20 +2398,49 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El elefante realiza dos ataques con sus colmillos.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 8,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d8+6"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +8, alcance 1,5 m. Acierto: 15 (2d8 + 6) de daño perforante. Si el objetivo es una criatura Enorme o más pequeña y el elefante recorre al menos 6 m en línea recta hacia ella justo antes de acertarle, tendrá el estado de derribada.",
-        "name": "Colmillos"
+        "name": "Colmillos",
+        "save": null
       }
     ],
     "alignment": "sin alineamiento",
     "armorClass": 12,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
+        "attack": null,
         "description": "Tirada de salvación de Destreza: CD 16, una criatura a 1,5 m o menos que tenga el estado de derribada. Fallo: 17 (2d10 + 6) de daño contundente. Éxito: la mitad del daño.",
-        "name": "Arrollar"
+        "name": "Arrollar",
+        "save": {
+          "abilityId": "dex",
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "2d10+6"
+            }
+          ],
+          "dc": 16,
+          "halfOnSuccess": true
+        }
       }
     ],
     "challenge": {
@@ -2084,20 +2531,51 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El ettin realiza un ataque con su hacha de guerra y uno con su lucero del alba.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "2d8+5"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 1,5 m. Acierto: 14 (2d8 + 5) de daño cortante. Si el objetivo es una criatura Grande o más pequeña, tendrá el estado de derribada.",
-        "name": "Hacha de guerra"
+        "name": "Hacha de guerra",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d8+5"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 1,5 m. Acierto: 14 (2d8 + 5) de daño perforante y el objetivo tendrá desventaja en la siguiente tirada de ataque que haga antes del final de su siguiente turno.",
-        "name": "Lucero del alba"
+        "name": "Lucero del alba",
+        "save": null
       }
     ],
     "alignment": "caótico malvado",
     "armorClass": 12,
+    "attacksPerAction": 1,
     "bonusActions": [],
     "challenge": {
       "rating": 4,
@@ -2227,16 +2705,33 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El elemental realiza dos ataques de quemadura.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "fire",
+              "dice": "2d6+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 1,5 m. Acierto: 10 (2d6 + 3) de daño de fuego. Si el objetivo es una criatura o un objeto inflamable, empezará a arder.",
-        "name": "Quemadura"
+        "name": "Quemadura",
+        "save": null
       }
     ],
     "alignment": "neutral",
     "armorClass": 13,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -2341,20 +2836,28 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "Al final de cada turno del elemental, todas las criaturas en una emanación de 3 m que se origina en él reciben 5 (1d10) de daño de fuego y las criaturas y objetos inflamables en ella empiezan a arder.",
-        "name": "Aura de fuego"
+        "name": "Aura de fuego",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El elemental puede moverse a través de un espacio de solo 2,5 cm de ancho sin gastar movimiento adicional para hacerlo y puede entrar en el espacio de una criatura y detenerse allí. La primera vez que entre en el espacio de una criatura durante un turno, la criatura recibirá 5 (1d10) de daño de fuego.",
-        "name": "Forma de fuego"
+        "name": "Forma de fuego",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El elemental emite luz brillante en un radio de 9 m y luz tenue 9 m más allá.",
-        "name": "Iluminación"
+        "name": "Iluminación",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El elemental sufre 3 (1d6) de daño de frío por cada 1,5 m que se mueva en el agua o por cada 4 litros de agua que se viertan sobre él.",
-        "name": "Susceptibilidad al agua"
+        "name": "Susceptibilidad al agua",
+        "save": null
       }
     ],
     "type": "elemental"
@@ -2400,16 +2903,37 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El gólem realiza dos ataques con su golpe.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "2d8+4"
+            },
+            {
+              "damageTypeId": "lightning",
+              "dice": "1d8"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 1,5 m. Acierto: 13 (2d8 + 4) de daño contundente más 4 (1d8) de daño de relámpago.",
-        "name": "Golpe"
+        "name": "Golpe",
+        "save": null
       }
     ],
     "alignment": "neutral",
     "armorClass": 9,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -2496,24 +3020,34 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "Siempre que fuese a recibir daño de relámpago, el gólem recupera una cantidad de puntos de golpe igual al daño de relámpago infligido.",
-        "name": "Absorción de relámpago"
+        "name": "Absorción de relámpago",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Si el gólem recibe daño de fuego, tendrá desventaja en las tiradas de ataque y las pruebas de característica hasta el final de su siguiente turno.",
-        "name": "Aversión al fuego"
+        "name": "Aversión al fuego",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Siempre que el gólem comience su turno maltrecho, tira 1d6. Si sacas un 6, el gólem se ve poseído por una furia berserk. En cada uno de los turnos que pase en este estado, el gólem atacará a la criatura más cercana que pueda ver. Si no hay ninguna criatura lo bastante próxima como para que se mueva hasta ella y la ataque, el gólem atacará a un objeto. Una vez que el gólem se ve poseído por la furia berserk, continuará así hasta que sea destruido o deje de estar maltrecho.\nSi el creador del gólem está a 18 m o menos de este, podrá intentar calmarlo empleando una acción para realizar una prueba de Carisma (Persuasión) con CD 15; el gólem deberá ser capaz de oír a su creador. Si supera la prueba, el gólem dejará de estar en estado berserk hasta el principio de su siguiente turno. En ese momento, volverá a tirar según su atributo Berserk si sigue maltrecho.",
-        "name": "Berserk"
+        "name": "Berserk",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El gólem no puede cambiar de forma.",
-        "name": "Forma inmutable"
+        "name": "Forma inmutable",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El gólem tiene ventaja en las tiradas de salvación contra conjuros y otros efectos mágicos.",
-        "name": "Resistencia mágica"
+        "name": "Resistencia mágica",
+        "save": null
       }
     ],
     "type": "construct"
@@ -2559,28 +3093,66 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El fantasma realiza dos ataques de toque marchitador.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "necrotic",
+              "dice": "3d10+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 19 (3d10 + 3) de daño necrótico.",
-        "name": "Toque marchitador"
+        "name": "Toque marchitador",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El fantasma lanza el conjuro excursión etérea, que no requiere componentes y utiliza el Carisma como aptitud mágica. El fantasma es visible en el Plano Material mientras está en la Frontera Etérea y viceversa, pero no puede afectar a nada en el otro plano ni ser afectado por nada del otro plano.",
-        "name": "Etéreo"
+        "name": "Etéreo",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Carisma: CD 13, un humanoide que el fantasma pueda ver a 1,5 m o menos. Fallo: el objetivo será poseído por el fantasma, que desaparecerá. El objetivo tendrá el estado de incapacitado y perderá el control de su cuerpo. Desde ese momento, el fantasma controlará el cuerpo, pero el objetivo conservará su consciencia. El fantasma no podrá ser objetivo de ningún ataque, conjuro u otro efecto, salvo los que hagan objetivo a muertos vivientes de forma específica. El perfil del fantasma permanecerá igual, salvo que empleará la velocidad y modificadores por Fuerza, Destreza y Constitución del objetivo poseído.\nLa posesión durará hasta que los puntos de golpe del cuerpo se reduzcan a 0 o el fantasma lo abandone como acción adicional. Cuando termine la posesión, el fantasma aparecerá en un espacio sin ocupar a 1,5 m del objetivo, que será inmune a la posesión de este fantasma durante 24 horas.\nÉxito: el objetivo será inmune a la posesión de este fantasma durante 24 horas.",
-        "name": "Poseer (recarga 6)"
+        "name": "Poseer (recarga 6)",
+        "save": {
+          "abilityId": "cha",
+          "damage": [],
+          "dc": 13,
+          "halfOnSuccess": false
+        }
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Sabiduría: CD 13, todas las criaturas en un cono de 18 m que el fantasma pueda ver y no sean muertos vivientes. Fallo: 10 (2d6 + 3) de daño psíquico y el objetivo tendrá el estado de asustado hasta el principio del siguiente turno del fantasma. Éxito: el objetivo será inmune al rostro horripilante de este fantasma durante 24 horas.",
-        "name": "Rostro horripilante"
+        "name": "Rostro horripilante",
+        "save": {
+          "abilityId": "wis",
+          "damage": [
+            {
+              "damageTypeId": "psychic",
+              "dice": "2d6+3"
+            }
+          ],
+          "dc": 13,
+          "halfOnSuccess": false
+        }
       }
     ],
     "alignment": "neutral",
     "armorClass": 11,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 4,
@@ -2710,12 +3282,16 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "El fantasma puede moverse a través de otras criaturas y objetos como si fueran terreno difícil. Recibe 5 (1d10) de daño de fuerza si acaba su turno dentro de un objeto.",
-        "name": "Movimiento incorpóreo"
+        "name": "Movimiento incorpóreo",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El fantasma puede ver a 18 m de distancia en el Plano Etéreo cuando se encuentra en el Plano Material.",
-        "name": "Visión etérea"
+        "name": "Visión etérea",
+        "save": null
       }
     ],
     "type": "undead"
@@ -2761,20 +3337,51 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El cocodrilo realiza un ataque de mordisco y uno con su cola.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 8,
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "3d8+5"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 3
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +8, alcance 3 m. Acierto: 18 (3d8 + 5) de daño contundente. Si el objetivo es una criatura Grande o más pequeña, tendrá el estado de derribada.",
-        "name": "Cola"
+        "name": "Cola",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 8,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "3d10+5"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +8, alcance 1,5 m. Acierto: 21 (3d10 + 5) de daño perforante. Si el objetivo es una criatura Grande o más pequeña, tendrá el estado de agarrada (CD 15 para escapar). Mientras esté agarrada, tendrá el estado de apresada y no podrá ser objetivo de la cola del cocodrilo.",
-        "name": "Mordisco"
+        "name": "Mordisco",
+        "save": null
       }
     ],
     "alignment": "sin alineamiento",
     "armorClass": 14,
+    "attacksPerAction": 1,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -2833,8 +3440,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "El cocodrilo puede aguantar la respiración durante 1 hora.",
-        "name": "Aguantar la respiración"
+        "name": "Aguantar la respiración",
+        "save": null
       }
     ],
     "type": "beast"
@@ -2880,20 +3489,55 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El escorpión realiza dos ataques con sus pinzas y uno con su aguijón.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "1d8+3"
+            },
+            {
+              "damageTypeId": "poison",
+              "dice": "2d10"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 7 (1d8 + 3) de daño perforante más 11 (2d10) de daño de veneno.",
-        "name": "Aguijón"
+        "name": "Aguijón",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "1d6+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 6 (1d6 + 3) de daño contundente. Si el objetivo es una criatura Grande o más pequeña, tendrá el estado de agarrada (CD 13 para escapar) por una de las dos pinzas.",
-        "name": "Pinza"
+        "name": "Pinza",
+        "save": null
       }
     ],
     "alignment": "sin alineamiento",
     "armorClass": 15,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -2988,16 +3632,33 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El tiburón realiza dos ataques de mordisco.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 9,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "3d10+6"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +9 (con ventaja si el objetivo no tiene todos sus puntos de golpe), alcance 1,5 m. Acierto: 22 (3d10 + 6) de daño perforante.",
-        "name": "Mordisco"
+        "name": "Mordisco",
+        "save": null
       }
     ],
     "alignment": "sin alineamiento",
     "armorClass": 13,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -3061,8 +3722,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "El tiburón solo puede respirar bajo el agua.",
-        "name": "Respirar en el agua"
+        "name": "Respirar en el agua",
+        "save": null
       }
     ],
     "type": "beast"
@@ -3108,20 +3771,49 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El gladiador realiza tres ataques con sus lanzas. Puede sustituir un ataque por un uso de su golpe con escudo.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d6+4"
+            }
+          ],
+          "longMetres": 18,
+          "normalMetres": 6,
+          "range": "both",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo o a distancia: +7, alcance 1,5 m o 6/18 m a distancia. Acierto: 11 (2d6 + 4) de daño perforante.",
-        "name": "Lanza"
+        "name": "Lanza",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Fuerza: CD 15, una criatura a 1,5 m o menos que el gladiador pueda ver. Fallo: 9 (2d4 + 4) de daño contundente. Si el objetivo es una criatura Mediana o más pequeña, tendrá el estado de derribada.",
-        "name": "Golpe con escudo"
+        "name": "Golpe con escudo",
+        "save": {
+          "abilityId": "str",
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "2d4+4"
+            }
+          ],
+          "dc": 15,
+          "halfOnSuccess": false
+        }
       }
     ],
     "alignment": "neutral",
     "armorClass": 16,
+    "attacksPerAction": 3,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -3158,8 +3850,10 @@
     "proficiencyBonus": 3,
     "reactions": [
       {
+        "attack": null,
         "description": "Detonante: una tirada de ataque cuerpo a cuerpo acierta al gladiador mientras sostiene un arma. Respuesta: el gladiador suma 3 a su CA contra ese ataque, lo que puede hacer que falle.",
-        "name": "Parada"
+        "name": "Parada",
+        "save": null
       }
     ],
     "senses": [],
@@ -3232,24 +3926,60 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El dragón realiza dos ataques de desgarro.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "1d10+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 1,5 m. Acierto: 9 (1d10 + 4) de daño cortante.",
-        "name": "Desgarro"
+        "name": "Desgarro",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Destreza: CD 13, todas las criaturas en un cono de 4,5 m. Fallo: 22 (4d10) de daño de fuego. Éxito: la mitad del daño.",
-        "name": "Aliento de fuego (recarga 5–6)"
+        "name": "Aliento de fuego (recarga 5–6)",
+        "save": {
+          "abilityId": "dex",
+          "damage": [
+            {
+              "damageTypeId": "fire",
+              "dice": "4d10"
+            }
+          ],
+          "dc": 13,
+          "halfOnSuccess": true
+        }
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Fuerza: CD 13, todas las criaturas que no estén afectadas ya por este aliento en un cono de 4,5 m. Fallo: el objetivo tendrá desventaja en las pruebas con d20 basadas en la Fuerza y restará 2 (1d4) a sus tiradas de daño. Repetirá la tirada de salvación al final de cada uno de sus turnos y, si tiene éxito, se librará del efecto. Tras 1 minuto, tendrá éxito automáticamente.",
-        "name": "Aliento debilitador"
+        "name": "Aliento debilitador",
+        "save": {
+          "abilityId": "str",
+          "damage": [],
+          "dc": 13,
+          "halfOnSuccess": false
+        }
       }
     ],
     "alignment": "legal bueno",
     "armorClass": 17,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -3335,8 +4065,10 @@
     ],
     "traits": [
       {
+        "attack": null,
         "description": "El dragón puede respirar tanto dentro como fuera del agua.",
-        "name": "Anfibio"
+        "name": "Anfibio",
+        "save": null
       }
     ],
     "type": "dragon"
@@ -3382,20 +4114,54 @@
     ],
     "actions": [
       {
+        "attack": {
+          "bonus": 8,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d12+5"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +8, alcance 1,5 m. Acierto: 18 (2d12 + 5) de daño perforante. Si el objetivo es una criatura Grande o más pequeña y el gorgon recorre al menos 6 m en línea recta hacia ella justo antes de acertarle, tendrá el estado de derribada.",
-        "name": "Cornada"
+        "name": "Cornada",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Constitución: CD 15, todas las criaturas en un cono de 9 m. Primer fallo: el objetivo tendrá el estado de apresado. Si al final de su siguiente turno sigue apresado, repetirá la tirada de salvación y se librará del efecto si la supera. Segundo fallo: el objetivo tendrá el estado de petrificado en vez del de apresado.",
-        "name": "Aliento petrificador (recarga 5–6)"
+        "name": "Aliento petrificador (recarga 5–6)",
+        "save": {
+          "abilityId": "con",
+          "damage": [],
+          "dc": 15,
+          "halfOnSuccess": false
+        }
       }
     ],
     "alignment": "sin alineamiento",
     "armorClass": 19,
+    "attacksPerAction": 1,
     "bonusActions": [
       {
+        "attack": null,
         "description": "Tirada de salvación de Destreza: CD 16, una criatura a 1,5 m o menos que tenga el estado de derribada. Fallo: 16 (2d10 + 5) de daño contundente. Éxito: la mitad del daño.",
-        "name": "Arrollar"
+        "name": "Arrollar",
+        "save": {
+          "abilityId": "dex",
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "2d10+5"
+            }
+          ],
+          "dc": 16,
+          "halfOnSuccess": true
+        }
       }
     ],
     "challenge": {
@@ -3505,20 +4271,43 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "La saga realiza dos ataques con sus garras.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "1d8+4"
+            },
+            {
+              "damageTypeId": "poison",
+              "dice": "1d6"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 1,5 m. Acierto: 8 (1d8 + 4) de daño cortante más 3 (1d6) de daño de veneno.",
-        "name": "Garra"
+        "name": "Garra",
+        "save": null
       },
       {
+        "attack": null,
         "description": "La saga lanza uno de los siguientes conjuros, que no requiere componentes materiales y utiliza la Sabiduría como aptitud mágica (CD de salvación de conjuros 12, +4 a acertar con ataques de conjuro):\nA voluntad: disfrazarse (24 horas de duración), ilusión menor, invisibilidad (solo lanzador y la saga no deja huellas mientras es invisible), luces danzantes, rayo nauseabundo (versión de nivel 3)",
-        "name": "Lanzamiento de conjuros"
+        "name": "Lanzamiento de conjuros",
+        "save": null
       }
     ],
     "alignment": "neutral malvado",
     "armorClass": 17,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -3598,16 +4387,22 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "La saga puede respirar tanto dentro como fuera del agua.",
-        "name": "Anfibia"
+        "name": "Anfibia",
+        "save": null
       },
       {
+        "attack": null,
         "description": "La saga puede imitar sonidos de animales y voces de humanoides. Una criatura que oiga estos sonidos solo puede darse cuenta de que son imitaciones si supera una prueba de Sabiduría (Perspicacia) con CD 14.",
-        "name": "Imitación"
+        "name": "Imitación",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Mientras esté a 9 m o menos de un mínimo de dos sagas aliadas, la saga puede lanzar uno de los siguientes conjuros, que no requiere componentes materiales, emplea el tiempo de lanzamiento normal y usa la Inteligencia como aptitud mágica (CD de salvación de conjuros 11): augurio, encontrar familiar, escudriñar, identificar, localizar objeto o sirviente invisible. La saga debe finalizar un descanso largo antes de usar este atributo para lanzar ese conjuro otra vez.",
-        "name": "Magia del aquelarre"
+        "name": "Magia del aquelarre",
+        "save": null
       }
     ],
     "type": "fey"
@@ -3653,20 +4448,51 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El guardia realiza dos ataques con su espada larga o sus jabalinas en cualquier combinación.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "2d10+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 1,5 m. Acierto: 15 (2d10 + 4) de daño cortante.",
-        "name": "Espada larga"
+        "name": "Espada larga",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "3d6+4"
+            }
+          ],
+          "longMetres": 36,
+          "normalMetres": 9,
+          "range": "both",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo o a distancia: +6, alcance 1,5 m o 9/36 m a distancia. Acierto: 14 (3d6 + 4) de daño perforante.",
-        "name": "Jabalina"
+        "name": "Jabalina",
+        "save": null
       }
     ],
     "alignment": "neutral",
     "armorClass": 18,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 4,
@@ -3773,24 +4599,50 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El semidragón realiza dos ataques con sus garras.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "1d4+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 3
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 3 m. Acierto: 6 (1d4 + 4) de daño cortante más 7 (2d6) de daño del tipo elegido para el atributo Origen dracónico.",
-        "name": "Garra"
+        "name": "Garra",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Destreza: CD 14, todas las criaturas en un cono de 9 m. Fallo: 28 (8d6) de daño del tipo elegido para el atributo Origen dracónico. Éxito: la mitad del daño.",
-        "name": "Aliento de dragón (recarga 5–6)"
+        "name": "Aliento de dragón (recarga 5–6)",
+        "save": {
+          "abilityId": "dex",
+          "damage": [],
+          "dc": 14,
+          "halfOnSuccess": true
+        }
       }
     ],
     "alignment": "neutral",
     "armorClass": 18,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
+        "attack": null,
         "description": "El semidragón gasta 3 m de movimiento para saltar hasta 9 m.",
-        "name": "Salto"
+        "name": "Salto",
+        "save": null
       }
     ],
     "challenge": {
@@ -3868,8 +4720,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "El semidragón está relacionado con un tipo de dragón asociado con uno de los siguientes tipos de daño (a elección de cada GM): ácido, frío, fuego, relámpago o veneno. Esta elección afecta a otros aspectos del perfil.",
-        "name": "Origen dracónico"
+        "name": "Origen dracónico",
+        "save": null
       }
     ],
     "type": "dragon"
@@ -3915,20 +4769,53 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El sabueso realiza dos ataques de mordisco.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "1d8+3"
+            },
+            {
+              "damageTypeId": "fire",
+              "dice": "1d6"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 7 (1d8 + 3) de daño perforante más 3 (1d6) de daño de fuego.",
-        "name": "Mordisco"
+        "name": "Mordisco",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Destreza: CD 12, todas las criaturas en un cono de 4,5 m. Fallo: 17 (5d6) de daño de fuego. Éxito: la mitad del daño.",
-        "name": "Aliento de fuego (recarga 5–6)"
+        "name": "Aliento de fuego (recarga 5–6)",
+        "save": {
+          "abilityId": "dex",
+          "damage": [
+            {
+              "damageTypeId": "fire",
+              "dice": "5d6"
+            }
+          ],
+          "dc": 12,
+          "halfOnSuccess": true
+        }
       }
     ],
     "alignment": "legal malvado",
     "armorClass": 15,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -3992,8 +4879,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "El sabueso tiene ventaja en una tirada de ataque contra una criatura si al menos uno de los aliados del sabueso se encuentra a 1,5 m o menos de la criatura y no tiene el estado de incapacitado.",
-        "name": "Atacar en manada"
+        "name": "Atacar en manada",
+        "save": null
       }
     ],
     "type": "fiend"
@@ -4039,20 +4928,51 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El gigante hace dos ataques con su árbol garrote o su lanzamiento de basura en cualquier combinación.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 8,
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "3d8+5"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 3
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +8, alcance 3 m. Acierto: 18 (3d8 + 5) de daño contundente. Si el objetivo es una criatura Grande o más pequeña, tendrá el estado de derribada.",
-        "name": "Árbol garrote"
+        "name": "Árbol garrote",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 8,
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "2d10+5"
+            }
+          ],
+          "longMetres": 72,
+          "normalMetres": 18,
+          "range": "ranged",
+          "reachMetres": null
+        },
         "description": "Tirada de ataque a distancia: +8, alcance 18/72 m. Acierto: 16 (2d10 + 5) de daño contundente y el objetivo tendrá el estado de envenenado hasta el final de su siguiente turno.",
-        "name": "Lanzamiento de basura"
+        "name": "Lanzamiento de basura",
+        "save": null
       }
     ],
     "alignment": "caótico malvado",
     "armorClass": 13,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -4149,16 +5069,33 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El hipopótamo realiza dos ataques de mordisco.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d10+5"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 1,5 m. Acierto: 16 (2d10 + 5) de daño perforante.",
-        "name": "Mordisco"
+        "name": "Mordisco",
+        "save": null
       }
     ],
     "alignment": "sin alineamiento",
     "armorClass": 14,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 4,
@@ -4217,8 +5154,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "El hipopótamo puede aguantar la respiración durante 10 minutos.",
-        "name": "Aguantar la respiración"
+        "name": "Aguantar la respiración",
+        "save": null
       }
     ],
     "type": "beast"
@@ -4264,20 +5203,59 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El hobgoblin realiza dos ataques con su arco largo o su espadón en cualquier combinación.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 4,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "2d6+2"
+            },
+            {
+              "damageTypeId": "poison",
+              "dice": "1d6"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +4, alcance 1,5 m. Acierto: 9 (2d6 + 2) de daño cortante más 3 (1d6) de daño de veneno.",
-        "name": "Espadón"
+        "name": "Espadón",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 4,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "1d8+2"
+            },
+            {
+              "damageTypeId": "poison",
+              "dice": "2d4"
+            }
+          ],
+          "longMetres": 180,
+          "normalMetres": 45,
+          "range": "ranged",
+          "reachMetres": null
+        },
         "description": "Tirada de ataque a distancia: +4, alcance 45/180 m. Acierto: 6 (1d8 + 2) de daño perforante más 5 (2d4) de daño de veneno.",
-        "name": "Arco largo"
+        "name": "Arco largo",
+        "save": null
       }
     ],
     "alignment": "legal malvado",
     "armorClass": 17,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -4339,8 +5317,10 @@
     ],
     "traits": [
       {
+        "attack": null,
         "description": "Mientras estén en una emanación de 3 m que se origina en el hobgoblin, este y sus aliados tendrán ventaja en las tiradas de ataque y las tiradas de salvación, siempre que el hobgoblin no tenga el estado de incapacitado.",
-        "name": "Aura de autoridad"
+        "name": "Aura de autoridad",
+        "save": null
       }
     ],
     "type": "fey"
@@ -4386,24 +5366,50 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El íncubo realiza dos ataques con su toque inquietante.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "psychic",
+              "dice": "3d6+5"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 1,5 m. Acierto: 15 (3d6 + 5) de daño psíquico y el objetivo estará maldito durante 24 horas o hasta que el íncubo muera. Hasta que la maldición termine, el objetivo no obtendrá ningún beneficio al finalizar descansos cortos.",
-        "name": "Toque inquietante"
+        "name": "Toque inquietante",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El íncubo lanza uno de los siguientes conjuros, que no requiere componentes materiales y utiliza el Carisma como aptitud mágica (CD de salvación de conjuros 15):\nA voluntad: disfrazarse, excursión etérea\n1/día cada uno: ensueño, patrón hipnótico",
-        "name": "Lanzamiento de conjuros"
+        "name": "Lanzamiento de conjuros",
+        "save": null
       }
     ],
     "alignment": "neutral malvado",
     "armorClass": 15,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
+        "attack": null,
         "description": "Tirada de salvación de Sabiduría: CD 15, una criatura que el íncubo pueda ver a 18 m o menos. Fallo: si el objetivo tiene 20 puntos de golpe o menos, tendrá el estado de inconsciente durante 1 hora, hasta que reciba daño o hasta que una criatura a 1,5 m o menos lleve a cabo una acción para despertarlo. De lo contrario, el objetivo recibe 18 (4d8) de daño psíquico.",
-        "name": "Pesadilla (recarga 6)"
+        "name": "Pesadilla (recarga 6)",
+        "save": {
+          "abilityId": "wis",
+          "damage": [],
+          "dc": 15,
+          "halfOnSuccess": false
+        }
       }
     ],
     "challenge": {
@@ -4501,8 +5507,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "Cuando el íncubo finaliza un descanso largo, puede adoptar la forma de un súcubo y pasar a utilizar ese perfil en lugar de este. Cualquier equipo que vista o lleve no se transformará.",
-        "name": "Forma de súcubo"
+        "name": "Forma de súcubo",
+        "save": null
       }
     ],
     "type": "fiend"
@@ -4548,12 +5556,27 @@
     ],
     "actions": [
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "5d6+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 1,5 m. Acierto: 21 (5d6 + 4) de daño perforante.",
-        "name": "Mordisco"
+        "name": "Mordisco",
+        "save": null
       }
     ],
     "alignment": "sin alineamiento",
     "armorClass": 12,
+    "attacksPerAction": 1,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -4621,8 +5644,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "La orca puede aguantar la respiración durante 30 minutos.",
-        "name": "Aguantar la respiración"
+        "name": "Aguantar la respiración",
+        "save": null
       }
     ],
     "type": "beast"
@@ -4668,20 +5693,59 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El caballero realiza dos ataques con su ballesta pesada o su espadón en cualquier combinación.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "2d6+3"
+            },
+            {
+              "damageTypeId": "radiant",
+              "dice": "1d8"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 10 (2d6 + 3) de daño cortante más 4 (1d8) de daño radiante.",
-        "name": "Espadón"
+        "name": "Espadón",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 2,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d10"
+            },
+            {
+              "damageTypeId": "radiant",
+              "dice": "1d8"
+            }
+          ],
+          "longMetres": 120,
+          "normalMetres": 30,
+          "range": "ranged",
+          "reachMetres": null
+        },
         "description": "Tirada de ataque a distancia: +2, alcance 30/120 m. Acierto: 11 (2d10) de daño perforante más 4 (1d8) de daño radiante.",
-        "name": "Ballesta pesada"
+        "name": "Ballesta pesada",
+        "save": null
       }
     ],
     "alignment": "neutral",
     "armorClass": 18,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -4723,8 +5787,10 @@
     "proficiencyBonus": 2,
     "reactions": [
       {
+        "attack": null,
         "description": "Detonante: una tirada de ataque cuerpo a cuerpo acierta al caballero mientras sostiene un arma. Respuesta: el caballero suma 2 a su CA contra ese ataque, lo que puede hacer que falle.",
-        "name": "Parada"
+        "name": "Parada",
+        "save": null
       }
     ],
     "senses": [],
@@ -4788,28 +5854,65 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "La lamia realiza dos ataques con sus garras. Puede sustituir un ataque por un uso de su toque corruptor.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "1d8+3"
+            },
+            {
+              "damageTypeId": "psychic",
+              "dice": "2d6"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 7 (1d8 + 3) de daño cortante más 7 (2d6) de daño psíquico.",
-        "name": "Garra"
+        "name": "Garra",
+        "save": null
       },
       {
+        "attack": null,
         "description": "La lamia lanza uno de los siguientes conjuros, que no requiere componentes materiales y utiliza el Carisma como aptitud mágica (CD de salvación de conjuros 13):\nA voluntad: disfrazarse (puede presentarse como un bípedo Grande o Mediano), ilusión menor\n1/día cada uno: escudriñar, geas, imagen mayor",
-        "name": "Lanzamiento de conjuros"
+        "name": "Lanzamiento de conjuros",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Sabiduría: CD 13, una criatura que la lamia pueda ver a 1,5 m o menos. Fallo: 13 (3d8) de daño psíquico y el objetivo estará maldito durante 1 hora. Hasta que se levante la maldición, el objetivo tendrá los estados de envenenado y hechizado.",
-        "name": "Toque corruptor"
+        "name": "Toque corruptor",
+        "save": {
+          "abilityId": "wis",
+          "damage": [
+            {
+              "damageTypeId": "psychic",
+              "dice": "3d8"
+            }
+          ],
+          "dc": 13,
+          "halfOnSuccess": false
+        }
       }
     ],
     "alignment": "caótico malvado",
     "armorClass": 13,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
+        "attack": null,
         "description": "La lamia gasta 3 m de movimiento para saltar hasta 9 m.",
-        "name": "Salto"
+        "name": "Salto",
+        "save": null
       }
     ],
     "challenge": {
@@ -4921,20 +6024,51 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "La mantícora realiza tres ataques de desgarro o con sus púas de cola en cualquier combinación.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "1d8+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 7 (1d8 + 3) de daño cortante.",
-        "name": "Desgarro"
+        "name": "Desgarro",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "1d8+3"
+            }
+          ],
+          "longMetres": 60,
+          "normalMetres": 30,
+          "range": "ranged",
+          "reachMetres": null
+        },
         "description": "Tirada de ataque a distancia: +5, alcance 30/60 m. Acierto: 7 (1d8 + 3) de daño perforante.",
-        "name": "Púas de cola"
+        "name": "Púas de cola",
+        "save": null
       }
     ],
     "alignment": "legal malvada",
     "armorClass": 14,
+    "attacksPerAction": 3,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -5037,16 +6171,49 @@
     ],
     "actions": [
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "1d12+4"
+            },
+            {
+              "damageTypeId": "necrotic",
+              "dice": "3d6"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 3
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 3 m. Acierto: 10 (1d12 + 4) de daño cortante más 10 (3d6) de daño necrótico.",
-        "name": "Guja abisal"
+        "name": "Guja abisal",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "4d6+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 1,5 m. Acierto: 18 (4d6 + 4) de daño perforante. Si el objetivo es una criatura Grande o más pequeña y el minotauro recorre al menos 3 m en línea recta hacia ella justo antes de acertarle, esta recibirá 10 (3d6) de daño perforante adicional y tendrá el estado de derribada.",
-        "name": "Cornada (recarga 5–6)"
+        "name": "Cornada (recarga 5–6)",
+        "save": null
       }
     ],
     "alignment": "caótica malvada",
     "armorClass": 14,
+    "attacksPerAction": 1,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -5152,20 +6319,48 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "La momia realiza dos ataques con su puño putrefacto y utiliza su mirada espantosa.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "1d10+3"
+            },
+            {
+              "damageTypeId": "necrotic",
+              "dice": "3d6"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 8 (1d10 + 3) de daño contundente más 10 (3d6) de daño necrótico. Si el objetivo es una criatura, quedará maldita. Mientras el objetivo esté maldito, no podrá recuperar puntos de golpe, sus puntos de golpe máximos no volverán a la normalidad cuando termine un descanso largo y estos se reducirán en 10 (3d6) cada 24 horas. Una criatura morirá y se convertirá en polvo si este ataque reduce sus puntos de golpe a 0.",
-        "name": "Puño putrefacto"
+        "name": "Puño putrefacto",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Sabiduría: CD 11, una criatura que la momia pueda ver a 18 m o menos. Fallo: el objetivo tendrá el estado de asustado hasta el final del siguiente turno de la momia. Éxito: el objetivo será inmune a la mirada espantosa de esta momia durante 24 horas.",
-        "name": "Mirada espantosa"
+        "name": "Mirada espantosa",
+        "save": {
+          "abilityId": "wis",
+          "damage": [],
+          "dc": 11,
+          "halfOnSuccess": false
+        }
       }
     ],
     "alignment": "legal malvado",
     "armorClass": 11,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -5295,28 +6490,51 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "La saga realiza dos ataques con sus garras.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "2d8+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 1,5 m. Acierto: 13 (2d8 + 4) de daño cortante.",
-        "name": "Garra"
+        "name": "Garra",
+        "save": null
       },
       {
+        "attack": null,
         "description": "La saga lanza uno de los siguientes conjuros, que no requiere componentes materiales y utiliza la Inteligencia como aptitud mágica (CD de salvación de conjuros 14):\nA voluntad: detectar magia, excursión etérea, proyectil mágico (versión de nivel 4)\n2/día cada uno: asesino fantasmal, desplazamiento entre planos (solo lanzador)",
-        "name": "Lanzamiento de conjuros"
+        "name": "Lanzamiento de conjuros",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Mientras está en el Plano Etéreo, la saga lanza ensueño usando la misma aptitud mágica que para su lanzamiento de conjuros. Solo la saga puede actuar como mensajera del conjuro y el objetivo debe ser una criatura que la saga pueda ver en el Plano Material. El conjuro fallará y se desperdiciará si el objetivo se encuentra bajo el efecto de un conjuro protección contra el bien y el mal o dentro de un conjuro círculo mágico.\nSi el objetivo recibe daño del conjuro ensueño, sus puntos de golpe máximos se reducirán en una cantidad igual a ese daño. Si el conjuro mata al objetivo, su alma quedará atrapada en la bolsa de almas de la saga y el objetivo no podrá volver a la vida hasta que se libere su alma.",
-        "name": "Provocar pesadillas (1/día; requiere una bolsa de almas)"
+        "name": "Provocar pesadillas (1/día; requiere una bolsa de almas)",
+        "save": null
       }
     ],
     "alignment": "neutral malvado",
     "armorClass": 17,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
+        "attack": null,
         "description": "La saga se convierte en un humanoide Pequeño o Mediano, o recupera su auténtica forma. Su perfil, salvo por el tamaño, es el mismo en todas las formas. Cualquier equipo que vista o lleve no se transformará.",
-        "name": "Cambio de forma"
+        "name": "Cambio de forma",
+        "save": null
       }
     ],
     "challenge": {
@@ -5404,16 +6622,22 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "La saga tiene una bolsa de almas. Mientras la sostenga o lleve consigo, puede usar su acción de provocar pesadillas.\nLa bolsa tiene una CA de 15, 20 pg y resistencia a todo el daño. Se convertirá en polvo si sus puntos de golpe se reducen a 0. Si se destruye, las almas que contenga la bolsa quedarán libres. La saga puede crear una bolsa nueva tras 7 días.",
-        "name": "Bolsa de almas"
+        "name": "Bolsa de almas",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Mientras esté a 9 m o menos de un mínimo de dos sagas aliadas, la saga puede lanzar uno de los siguientes conjuros, que no requiere componentes materiales, emplea el tiempo de lanzamiento normal y usa la Inteligencia como aptitud mágica (CD de salvación de conjuros 14): augurio, encontrar familiar, escudriñar, identificar, localizar objeto o sirviente invisible. La saga debe finalizar un descanso largo antes de usar este atributo para lanzar ese conjuro otra vez.",
-        "name": "Magia del aquelarre"
+        "name": "Magia del aquelarre",
+        "save": null
       },
       {
+        "attack": null,
         "description": "La saga tiene ventaja en las tiradas de salvación contra conjuros y otros efectos mágicos.",
-        "name": "Resistencia mágica"
+        "name": "Resistencia mágica",
+        "save": null
       }
     ],
     "type": "fiend"
@@ -5459,16 +6683,37 @@
     ],
     "actions": [
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "2d8+4"
+            },
+            {
+              "damageTypeId": "fire",
+              "dice": "3d6"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 1,5 m. Acierto: 13 (2d8 + 4) de daño contundente más 10 (3d6) de daño de fuego.",
-        "name": "Cascos"
+        "name": "Cascos",
+        "save": null
       },
       {
+        "attack": null,
         "description": "La pesadilla y hasta tres criaturas voluntarias situadas a 1,5 m o menos de ella se teletransportan del Plano Etéreo al Plano Material, o viceversa.",
-        "name": "Trote etéreo"
+        "name": "Trote etéreo",
+        "save": null
       }
     ],
     "alignment": "neutral malvado",
     "armorClass": 13,
+    "attacksPerAction": 1,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -5530,12 +6775,16 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "La pesadilla emite luz brillante en un radio de 3 m y luz tenue 3 m más allá.",
-        "name": "Iluminación"
+        "name": "Iluminación",
+        "save": null
       },
       {
+        "attack": null,
         "description": "La pesadilla puede conferir resistencia al daño de fuego a cualquiera que monte sobre ella.",
-        "name": "Otorgar resistencia al fuego"
+        "name": "Otorgar resistencia al fuego",
+        "save": null
       }
     ],
     "type": "fiend"
@@ -5581,24 +6830,67 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El otyugh realiza un ataque de mordisco y dos con sus tentáculos.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d8+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 1,5 m. Acierto: 12 (2d8 + 3) de daño perforante y el objetivo tendrá el estado de envenenado. Siempre que el objetivo envenenado termine un descanso largo, sufrirá el siguiente efecto. Tirada de salvación de Constitución: CD 15. Fallo: los puntos de golpe máximos del objetivo se reducirán en 5 (1d10) y no volverán a la normalidad hasta que deje de tener el estado de envenenado. Éxito: el estado de envenenado termina.",
-        "name": "Mordisco"
+        "name": "Mordisco",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d8+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 3
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 3 m. Acierto: 12 (2d8 + 3) de daño perforante. Si el objetivo es una criatura Mediana o más pequeña, tendrá el estado de agarrada (CD 13 para escapar) por uno de los dos tentáculos.",
-        "name": "Tentáculo"
+        "name": "Tentáculo",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Constitución: CD 14, todas las criaturas agarradas por el otyugh. Fallo: 16 (3d8 + 3) de daño contundente y el objetivo tendrá el estado de aturdido hasta el principio del siguiente turno del otyugh. Éxito: solo la mitad del daño.",
-        "name": "Golpe con tentáculo"
+        "name": "Golpe con tentáculo",
+        "save": {
+          "abilityId": "con",
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "3d8+3"
+            }
+          ],
+          "dc": 14,
+          "halfOnSuccess": true
+        }
       }
     ],
     "alignment": "neutral",
     "armorClass": 14,
+    "attacksPerAction": 1,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -5693,16 +6985,33 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El oso lechuza realiza dos ataques de desgarro.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "2d8+5"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 1,5 m. Acierto: 14 (2d8 + 5) de daño cortante.",
-        "name": "Desgarro"
+        "name": "Desgarro",
+        "save": null
       }
     ],
     "alignment": "sin alineamiento",
     "armorClass": 13,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -5808,20 +7117,43 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "La araña realiza dos ataques de mordisco.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "1d10+3"
+            },
+            {
+              "damageTypeId": "poison",
+              "dice": "2d8"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 8 (1d10 + 3) de daño perforante más 9 (2d8) de daño de veneno. Si este daño reduce a 0 los puntos de golpe del objetivo, pasará a estar estable y tendrá el estado de envenenado durante 1 hora. Mientras esté envenenado, también tendrá el estado de paralizado.",
-        "name": "Mordisco"
+        "name": "Mordisco",
+        "save": null
       }
     ],
     "alignment": "sin alineamiento",
     "armorClass": 14,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
+        "attack": null,
         "description": "La araña se teletransporta del Plano Material al Plano Etéreo o viceversa.",
-        "name": "Salto etéreo"
+        "name": "Salto etéreo",
+        "save": null
       }
     ],
     "challenge": {
@@ -5886,16 +7218,22 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "La araña ignora todas las restricciones de movimiento causadas por las telarañas y conoce la ubicación de cualquier otra criatura que esté en contacto con la misma telaraña.",
-        "name": "Caminar por telarañas"
+        "name": "Caminar por telarañas",
+        "save": null
       },
       {
+        "attack": null,
         "description": "La araña puede trepar por superficies difíciles e incluso recorrer techos sin tener que realizar pruebas de característica.",
-        "name": "Trepar cual arácnido"
+        "name": "Trepar cual arácnido",
+        "save": null
       },
       {
+        "attack": null,
         "description": "La araña puede ver a 18 m de distancia en el Plano Etéreo cuando se encuentra en el Plano Material y viceversa.",
-        "name": "Visión etérea"
+        "name": "Visión etérea",
+        "save": null
       }
     ],
     "type": "monstrosity"
@@ -5941,20 +7279,53 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El dragón realiza dos ataques de desgarro.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "1d10+4"
+            },
+            {
+              "damageTypeId": "fire",
+              "dice": "1d6"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 1,5 m. Acierto: 9 (1d10 + 4) de daño cortante más 3 (1d6) de daño de fuego.",
-        "name": "Desgarro"
+        "name": "Desgarro",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Destreza: CD 13, todas las criaturas en un cono de 4,5 m. Fallo: 24 (7d6) de daño de fuego. Éxito: la mitad del daño.",
-        "name": "Aliento de fuego (recarga 5–6)"
+        "name": "Aliento de fuego (recarga 5–6)",
+        "save": {
+          "abilityId": "dex",
+          "damage": [
+            {
+              "damageTypeId": "fire",
+              "dice": "7d6"
+            }
+          ],
+          "dc": 13,
+          "halfOnSuccess": true
+        }
       }
     ],
     "alignment": "caótico malvado",
     "armorClass": 17,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 4,
@@ -6082,24 +7453,52 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El lacero realiza dos ataques con sus tentáculos, usa la acción de atraer y hace dos ataques de mordisco.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "3d8+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 1,5 m. Acierto: 17 (3d8 + 4) de daño perforante.",
-        "name": "Mordisco"
+        "name": "Mordisco",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 18
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 18 m. Acierto: el objetivo tendrá el estado de agarrado (CD 14 para escapar) por uno de los seis tentáculos y el de envenenado hasta que el agarre termine.\nEl tentáculo se puede dañar y soltará a una criatura agarrada cuando se destruya (CA de 20, 10 pg e inmunidad al daño psíquico y de veneno). Dañar el tentáculo no daña al lacero y un tentáculo destruido vuelve a crecer al principio del siguiente turno del lacero.",
-        "name": "Tentáculo"
+        "name": "Tentáculo",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El lacero arrastra a todas las criaturas que tenga agarradas hasta 9 m en línea recta hacia él.",
-        "name": "Atraer"
+        "name": "Atraer",
+        "save": null
       }
     ],
     "alignment": "neutral malvada",
     "armorClass": 20,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -6167,8 +7566,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "El lacero puede trepar por superficies difíciles e incluso recorrer techos sin tener que realizar pruebas de característica.",
-        "name": "Trepar cual arácnido"
+        "name": "Trepar cual arácnido",
+        "save": null
       }
     ],
     "type": "aberration"
@@ -6214,20 +7615,57 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "La salamandra realiza dos ataques con su lanza de llamas. Puede sustituir un ataque por una acción de constreñir.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d8+4"
+            },
+            {
+              "damageTypeId": "fire",
+              "dice": "2d6"
+            }
+          ],
+          "longMetres": 18,
+          "normalMetres": 6,
+          "range": "both",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo o a distancia: +7, alcance 1,5 m o 6/18 m a distancia. Acierto: 13 (2d8 + 4) de daño perforante más 7 (2d6) de daño de fuego. Acierto o fallo: la lanza regresa mágicamente a la mano de la salamandra inmediatamente después de un ataque a distancia.",
-        "name": "Lanza de llamas"
+        "name": "Lanza de llamas",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Fuerza: CD 15, una criatura Grande o más pequeña que la salamandra pueda ver a 3 m o menos. Fallo: 11 (2d6 + 4) de daño contundente más 7 (2d6) de daño de fuego. El objetivo tendrá el estado de agarrado (CD 14 para escapar) y el de apresado hasta que el agarre termine.",
-        "name": "Constreñir"
+        "name": "Constreñir",
+        "save": {
+          "abilityId": "str",
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "2d6+4"
+            },
+            {
+              "damageTypeId": "fire",
+              "dice": "2d6"
+            }
+          ],
+          "dc": 15,
+          "halfOnSuccess": false
+        }
       }
     ],
     "alignment": "neutral malvado",
     "armorClass": 15,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -6296,8 +7734,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "Al final de cada turno de la salamandra, todas las criaturas a su elección en una emanación de 1,5 m que se origina en ella reciben 7 (2d6) de daño de fuego.",
-        "name": "Aura de fuego"
+        "name": "Aura de fuego",
+        "save": null
       }
     ],
     "type": "elemental"
@@ -6343,20 +7783,48 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "La broza movediza realiza tres ataques con sus zarcillos cargados. Puede sustituir un ataque por una acción de absorber.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "1d6+4"
+            },
+            {
+              "damageTypeId": "lightning",
+              "dice": "2d4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 3
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 3 m. Acierto: 7 (1d6 + 4) de daño contundente más 5 (2d4) de daño de relámpago. Si el objetivo es una criatura Mediana o más pequeña, la broza movediza atraerá al objetivo 1,5 m en línea recta hacia ella.",
-        "name": "Zarcillo cargado"
+        "name": "Zarcillo cargado",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Fuerza: CD 15, una criatura Mediana o más pequeña a 1,5 m o menos. Fallo: el objetivo será arrastrado al espacio de la broza movediza y tendrá el estado de agarrado (CD 14 para escapar). Hasta que el agarre termine, el objetivo tendrá los estados de apresado y cegado y recibirá 10 (3d6) de daño de relámpago al principio de cada uno de sus turnos. Cuando la broza movediza se mueva, el objetivo agarrado se moverá con ella sin costarle movimiento adicional. La broza movediza solo puede tener a una criatura agarrada con esta acción al mismo tiempo.",
-        "name": "Absorber"
+        "name": "Absorber",
+        "save": {
+          "abilityId": "str",
+          "damage": [],
+          "dc": 15,
+          "halfOnSuccess": false
+        }
       }
     ],
     "alignment": "sin alineamiento",
     "armorClass": 15,
+    "attacksPerAction": 3,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -6440,8 +7908,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "Siempre que fuese a recibir daño de relámpago, la broza movediza recupera una cantidad de puntos de golpe igual al daño de relámpago infligido.",
-        "name": "Absorción de relámpago"
+        "name": "Absorción de relámpago",
+        "save": null
       }
     ],
     "type": "plant"
@@ -6487,28 +7957,61 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El súcubo realiza un ataque con su toque infernal y emplea su beso debilitador o su acción de hechizar.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "psychic",
+              "dice": "2d10+5"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 1,5 m. Acierto: 16 (2d10 + 5) de daño psíquico.",
-        "name": "Toque infernal"
+        "name": "Toque infernal",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Constitución: CD 15, una criatura hechizada por el súcubo a 1,5 m o menos. Fallo: 13 (3d8) de daño psíquico. Éxito: la mitad del daño. Fallo o éxito: los puntos de golpe máximos del objetivo se reducirán en una cantidad igual al daño sufrido.",
-        "name": "Beso debilitador"
+        "name": "Beso debilitador",
+        "save": {
+          "abilityId": "con",
+          "damage": [
+            {
+              "damageTypeId": "psychic",
+              "dice": "3d8"
+            }
+          ],
+          "dc": 15,
+          "halfOnSuccess": true
+        }
       },
       {
+        "attack": null,
         "description": "El súcubo lanza dominar persona (versión de nivel 8), que no requiere componentes y utiliza el Carisma como aptitud mágica (CD de salvación de conjuros 15).",
-        "name": "Hechizar"
+        "name": "Hechizar",
+        "save": null
       }
     ],
     "alignment": "neutral malvado",
     "armorClass": 15,
+    "attacksPerAction": 1,
     "bonusActions": [
       {
+        "attack": null,
         "description": "El súcubo adopta la forma de un humanoide Mediano o Pequeño, o recupera su verdadera forma. Su perfil es el mismo en todas las formas, excepto porque su velocidad volando solo está disponible en su forma verdadera. Cualquier equipo que vista o lleve no se transformará.",
-        "name": "Cambio de forma"
+        "name": "Cambio de forma",
+        "save": null
       }
     ],
     "challenge": {
@@ -6606,8 +8109,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "Cuando el súcubo finaliza un descanso largo, puede adoptar la forma de un íncubo y pasar a utilizar ese perfil en lugar de este.",
-        "name": "Forma de íncubo"
+        "name": "Forma de íncubo",
+        "save": null
       }
     ],
     "type": "fiend"
@@ -6653,12 +8158,27 @@
     ],
     "actions": [
       {
+        "attack": {
+          "bonus": 4,
+          "damage": [
+            {
+              "damageTypeId": "necrotic",
+              "dice": "4d8+2"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +4, alcance 1,5 m. Acierto: 20 (4d8 + 2) de daño necrótico u 11 (2d8 + 2) de daño necrótico si el enjambre está maltrecho. Si el objetivo es una criatura Mediana o más pequeña, tendrá el estado de derribada.",
-        "name": "Enjambre de manos apresadoras"
+        "name": "Enjambre de manos apresadoras",
+        "save": null
       }
     ],
     "alignment": "neutral malvado",
     "armorClass": 12,
+    "attacksPerAction": 1,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -6781,8 +8301,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "El enjambre puede ocupar el espacio de otra criatura y viceversa, y es capaz de atravesar cualquier abertura por la que quepa una criatura Diminuta. El enjambre no puede recuperar puntos de golpe ni obtener puntos de golpe temporales.",
-        "name": "Enjambre"
+        "name": "Enjambre",
+        "save": null
       }
     ],
     "type": "undead"
@@ -6828,20 +8350,51 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El pendenciero realiza dos ataques con su martillo de guerra o su ballesta pesada en cualquier combinación.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "2d8+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 12 (2d8 + 3) de daño contundente. Si el objetivo es una criatura Grande o más pequeña, el pendenciero la empujará hasta 3 m respecto a él en línea recta.",
-        "name": "Martillo de guerra"
+        "name": "Martillo de guerra",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 4,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d10+2"
+            }
+          ],
+          "longMetres": 120,
+          "normalMetres": 30,
+          "range": "ranged",
+          "reachMetres": null
+        },
         "description": "Tirada de ataque a distancia: +4, alcance 30/120 m. Acierto: 13 (2d10 + 2) de daño perforante.",
-        "name": "Ballesta pesada"
+        "name": "Ballesta pesada",
+        "save": null
       }
     ],
     "alignment": "neutral",
     "armorClass": 16,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 4,
@@ -6896,8 +8449,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "El pendenciero tiene ventaja en una tirada de ataque contra una criatura si al menos uno de los aliados del pendenciero se encuentra a 1,5 m de la criatura y no tiene el estado de incapacitado.",
-        "name": "Atacar en grupo"
+        "name": "Atacar en grupo",
+        "save": null
       }
     ],
     "type": "humanoid"
@@ -6943,16 +8498,33 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El triceratops realiza dos ataques de cornada.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 9,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d12+6"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +9, alcance 1,5 m. Acierto: 19 (2d12 + 6) de daño perforante. Si el objetivo es una criatura Enorme o más pequeña y el triceratops recorre al menos 6 m en línea recta hacia ella justo antes de acertarle, esta recibirá 9 (2d8) de daño perforante adicional y tendrá el estado de derribada.",
-        "name": "Cornada"
+        "name": "Cornada",
+        "save": null
       }
     ],
     "alignment": "sin alineamiento",
     "armorClass": 14,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -7044,20 +8616,39 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El troll realiza tres ataques de desgarro.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "2d6+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 3
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 3 m. Acierto: 11 (2d6 + 4) de daño cortante.",
-        "name": "Desgarro"
+        "name": "Desgarro",
+        "save": null
       }
     ],
     "alignment": "caótico malvado",
     "armorClass": 15,
+    "attacksPerAction": 3,
     "bonusActions": [
       {
+        "attack": null,
         "description": "El troll se mueve hasta la mitad de su velocidad en línea recta hacia un enemigo que pueda ver.",
-        "name": "Carga"
+        "name": "Carga",
+        "save": null
       }
     ],
     "challenge": {
@@ -7118,12 +8709,16 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "Si el troll termina cualquier turno maltrecho y ha sufrido 15 o más de daño cortante durante ese turno, uno de los miembros del troll será amputado, caerá en el espacio del trol y se convertirá en una extremidad de troll. La extremidad actuará inmediatamente después del turno del troll. El troll tendrá 1 nivel de cansancio por cada extremidad que le falte y le crecerán miembros de repuesto la siguiente vez que recupere puntos de golpe.",
-        "name": "Miembros repugnantes (4/día)"
+        "name": "Miembros repugnantes (4/día)",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El troll recupera 15 puntos de golpe al principio de cada uno de sus turnos. Si recibe daño de ácido o de fuego, este atributo no funcionará en su siguiente turno. El troll solo morirá si empieza su turno con 0 puntos de golpe y no se regenera.",
-        "name": "Regeneración"
+        "name": "Regeneración",
+        "save": null
       }
     ],
     "type": "giant"
@@ -7169,28 +8764,63 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El unicornio realiza un ataque con sus cascos y uno con su cuerno radiante.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "2d6+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 1,5 m. Acierto: 11 (2d6 + 4) de daño contundente.",
-        "name": "Cascos"
+        "name": "Cascos",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "radiant",
+              "dice": "1d10+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 1,5 m. Acierto: 9 (1d10 + 4) de daño radiante.",
-        "name": "Cuerno radiante"
+        "name": "Cuerno radiante",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El unicornio lanza uno de los siguientes conjuros, que no requiere componentes y utiliza el Carisma como aptitud mágica (CD de salvación de conjuros 14):\nA voluntad: detectar el bien y el mal, saber druídico\n1/día cada uno: calmar emociones, disipar el bien y el mal, enmarañar, palabra de regreso, pasar sin rastro",
-        "name": "Lanzamiento de conjuros"
+        "name": "Lanzamiento de conjuros",
+        "save": null
       }
     ],
     "alignment": "legal bueno",
     "armorClass": 12,
+    "attacksPerAction": 1,
     "bonusActions": [
       {
+        "attack": null,
         "description": "El unicornio toca a otra criatura con su cuerno y lanza curar heridas o restablecimiento menor sobre esa criatura usando la misma aptitud mágica que para su lanzamiento de conjuros.",
-        "name": "Bendición de unicornio (3/día)"
+        "name": "Bendición de unicornio (3/día)",
+        "save": null
       }
     ],
     "challenge": {
@@ -7240,12 +8870,16 @@
     "legendaryActions": {
       "actions": [
         {
+          "attack": null,
           "description": "El unicornio se mueve hasta la mitad de su velocidad sin provocar ataques de oportunidad y realiza un ataque con su cuerno radiante.",
-          "name": "Cuerno embestidor"
+          "name": "Cuerno embestidor",
+          "save": null
         },
         {
+          "attack": null,
           "description": "El unicornio se hace objetivo a sí mismo o hace objetivo a una criatura que pueda ver a 18 m o menos de él. El objetivo obtiene 10 (3d6) puntos de golpe temporales y su CA aumenta en 2 hasta el final del siguiente turno del unicornio. El unicornio no puede volver a realizar esta acción hasta el principio de su siguiente turno.",
-          "name": "Escudo resplandeciente"
+          "name": "Escudo resplandeciente",
+          "save": null
         }
       ],
       "description": "Usos de acciones legendarias: 3. Justo después del turno de otra criatura, el unicornio puede emplear un uso para llevar a cabo una de las siguientes acciones. El unicornio recupera todos los usos al principio de cada uno de sus turnos."
@@ -7277,12 +8911,16 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "El unicornio puede elegir tener éxito en una tirada de salvación que haya fallado.",
-        "name": "Resistencia legendaria (3/día)"
+        "name": "Resistencia legendaria (3/día)",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El unicornio tiene ventaja en las tiradas de salvación contra conjuros y otros efectos mágicos.",
-        "name": "Resistencia mágica"
+        "name": "Resistencia mágica",
+        "save": null
       }
     ],
     "type": "celestial"
@@ -7328,20 +8966,43 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El siervo realiza dos ataques con sus dagas sombrías.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "1d4+3"
+            },
+            {
+              "damageTypeId": "necrotic",
+              "dice": "3d4"
+            }
+          ],
+          "longMetres": 18,
+          "normalMetres": 6,
+          "range": "both",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo o a distancia: +5, alcance 1,5 m o 6/18 m a distancia. Acierto: 5 (1d4 + 3) de daño perforante más 7 (3d4) de daño necrótico. Si este ataque reduce a 0 los puntos de golpe del objetivo, pasará a estar estable, pero tendrá el estado de envenenado durante 1 hora. Mientras tenga el estado de envenenado, tendrá también el estado de paralizado.",
-        "name": "Daga sombría"
+        "name": "Daga sombría",
+        "save": null
       }
     ],
     "alignment": "neutral malvado",
     "armorClass": 15,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
+        "attack": null,
         "description": "El siervo realiza las acciones de correr o destrabarse.",
-        "name": "Agilidad de inmortal"
+        "name": "Agilidad de inmortal",
+        "save": null
       }
     ],
     "challenge": {
@@ -7428,8 +9089,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "Mientras el siervo de vampiro y su amo estén en el mismo plano de existencia, el vampiro puede comunicarse con el siervo telepáticamente y percibir el mundo a través de sus sentidos.",
-        "name": "Conexión vampírica"
+        "name": "Conexión vampírica",
+        "save": null
       }
     ],
     "type": "humanoid"
@@ -7475,24 +9138,59 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El vampiro realiza dos ataques con sus garras y uno de mordisco.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "2d4+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 1,5 m. Acierto: 8 (2d4 + 3) de daño cortante. Si el objetivo es una criatura Mediana o más pequeña, tendrá el estado de agarrada (CD 13 para escapar) por una de las dos garras.",
-        "name": "Garra"
+        "name": "Garra",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Constitución: CD 14, una criatura voluntaria a 1,5 m o menos o que tenga los estados de agarrada, apresada o incapacitada. Fallo: 5 (1d4 + 3) de daño perforante más 10 (3d6) de daño necrótico. Los puntos de golpe máximos del objetivo se reducirán en una cantidad igual al daño necrótico recibido y el vampiro recuperará esa misma cantidad de puntos de golpe.",
-        "name": "Mordisco"
+        "name": "Mordisco",
+        "save": {
+          "abilityId": "con",
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "1d4+3"
+            },
+            {
+              "damageTypeId": "necrotic",
+              "dice": "3d6"
+            }
+          ],
+          "dc": 14,
+          "halfOnSuccess": false
+        }
       }
     ],
     "alignment": "neutral malvado",
     "armorClass": 16,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
+        "attack": null,
         "description": "El vampiro realiza las acciones de correr o destrabarse.",
-        "name": "Agilidad de inmortal"
+        "name": "Agilidad de inmortal",
+        "save": null
       }
     ],
     "challenge": {
@@ -7562,12 +9260,16 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "El vampiro tiene estas debilidades:\nAgua corriente. El vampiro sufre 20 de daño de ácido si termina su turno en agua corriente.\nEstaca en el corazón. El vampiro es destruido si se le clava en el corazón un arma que cause daño perforante mientras tiene el estado de incapacitado.\nLuz solar. El vampiro sufre 20 de daño radiante si empieza su turno bajo la luz solar. Además, tiene desventaja en las tiradas de ataque y las pruebas de característica hechas bajo la luz del sol.\nProhibición. El vampiro no puede entrar en una residencia sin invitación de un habitante.",
-        "name": "Debilidad vampírica"
+        "name": "Debilidad vampírica",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El vampiro puede trepar por superficies difíciles e incluso recorrer techos sin tener que realizar pruebas de característica.",
-        "name": "Trepar cual arácnido"
+        "name": "Trepar cual arácnido",
+        "save": null
       }
     ],
     "type": "undead"
@@ -7613,20 +9315,51 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El guerrero realiza dos ataques con su espadón o su ballesta pesada.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "2d6+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 10 (2d6 + 3) de daño cortante.",
-        "name": "Espadón"
+        "name": "Espadón",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 3,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d10+1"
+            }
+          ],
+          "longMetres": 120,
+          "normalMetres": 30,
+          "range": "ranged",
+          "reachMetres": null
+        },
         "description": "Tirada de ataque a distancia: +3, alcance 30/120 m. Acierto: 12 (2d10 + 1) de daño perforante.",
-        "name": "Ballesta pesada"
+        "name": "Ballesta pesada",
+        "save": null
       }
     ],
     "alignment": "neutral",
     "armorClass": 17,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -7663,8 +9396,10 @@
     "proficiencyBonus": 2,
     "reactions": [
       {
+        "attack": null,
         "description": "Detonante: una tirada de ataque cuerpo a cuerpo acierta al guerrero mientras sostiene un arma. Respuesta: el guerrero suma 2 a su CA contra ese ataque, lo que puede hacer que falle.",
-        "name": "Parada"
+        "name": "Parada",
+        "save": null
       }
     ],
     "senses": [],
@@ -7737,20 +9472,49 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El elemental realiza dos ataques con su golpe.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "2d8+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 1,5 m. Acierto: 13 (2d8 + 4) de daño contundente. Si el objetivo es una criatura Mediana o más pequeña, tendrá el estado de derribada.",
-        "name": "Golpe"
+        "name": "Golpe",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Fuerza: CD 15, todas las criaturas en el espacio del elemental. Fallo: 22 (4d8 + 4) de daño contundente. Si el objetivo es una criatura Grande o más pequeña, tendrá el estado de agarrada (CD 14 para escapar). Hasta que el agarre termine, el objetivo tendrá el estado de apresado, sufrirá asfixia salvo que pueda respirar en el agua y recibirá 9 (2d8) de daño contundente al principio de cada turno del elemental. El elemental puede agarrar a una criatura Grande o hasta a dos criaturas Medianas o más pequeñas al mismo tiempo con la acción de anegar. Como acción, una criatura a 1,5 m o menos del elemental puede sacar a una criatura de él si supera una prueba de Fuerza (Atletismo) con CD 14. Éxito: solo la mitad del daño.",
-        "name": "Anegar (recarga 4–6)"
+        "name": "Anegar (recarga 4–6)",
+        "save": {
+          "abilityId": "str",
+          "damage": [
+            {
+              "damageTypeId": "bludgeoning",
+              "dice": "4d8+4"
+            }
+          ],
+          "dc": 15,
+          "halfOnSuccess": true
+        }
       }
     ],
     "alignment": "neutral",
     "armorClass": 14,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -7855,12 +9619,16 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "Si el elemental recibe daño de frío, su velocidad se reducirá en 6 m hasta el final de su siguiente turno.",
-        "name": "Congelarse"
+        "name": "Congelarse",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El elemental puede entrar en el espacio de un enemigo y detenerse allí. Puede moverse a través de un espacio de solo 2,5 cm de ancho sin gastar movimiento adicional para hacerlo.",
-        "name": "Forma de agua"
+        "name": "Forma de agua",
+        "save": null
       }
     ],
     "type": "elemental"
@@ -7906,28 +9674,75 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El hombre oso realiza dos ataques de desgarro o con sus hachas de mano en cualquier combinación. Puede sustituir uno de ellos por un ataque de mordisco.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "2d8+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 1,5 m. Acierto: 13 (2d8 + 4) de daño cortante.",
-        "name": "Desgarro (solo en forma de oso o híbrida)"
+        "name": "Desgarro (solo en forma de oso o híbrida)",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "3d6+4"
+            }
+          ],
+          "longMetres": 18,
+          "normalMetres": 6,
+          "range": "both",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo o a distancia: +7, alcance 1,5 m o 6/18 m a distancia. Acierto: 14 (3d6 + 4) de daño cortante.",
-        "name": "Hacha de mano (solo en forma humanoide o híbrida)"
+        "name": "Hacha de mano (solo en forma humanoide o híbrida)",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 7,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d12+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +7, alcance 1,5 m. Acierto: 17 (2d12 + 4) de daño perforante. Si el objetivo es un humanoide, sufre el siguiente efecto. Tirada de salvación de Constitución: CD 14. Fallo: el objetivo estará maldito. Si los puntos de golpe del objetivo maldito se reducen a 0, en vez de ello, se convertirá en un hombre oso controlado por el GM y tendrá 10 puntos de golpe. Éxito: el objetivo será inmune a la maldición de este hombre oso durante 24 horas.",
-        "name": "Mordisco (solo en forma de oso o híbrida)"
+        "name": "Mordisco (solo en forma de oso o híbrida)",
+        "save": null
       }
     ],
     "alignment": "neutral buena",
     "armorClass": 15,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
+        "attack": null,
         "description": "El hombre oso adopta la forma de un híbrido de oso-humanoide Grande o de un oso Grande, o recupera su verdadera forma humanoide. Su perfil, salvo por el tamaño, es el mismo en todas las formas. Cualquier equipo que vista o lleve no se transformará.",
-        "name": "Cambio de forma"
+        "name": "Cambio de forma",
+        "save": null
       }
     ],
     "challenge": {
@@ -8047,28 +9862,75 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El hombre jabalí realiza dos ataques con sus colmillos o sus jabalinas en cualquier combinación. Puede sustituir uno de ellos por un ataque de mordisco.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d6+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 10 (2d6 + 3) de daño perforante. Si el objetivo es una criatura Mediana o más pequeña y el hombre jabalí recorre al menos 6 m en línea recta hacia ella justo antes de acertarle, esta recibirá 7 (2d6) de daño perforante adicional y tendrá el estado de derribada.",
-        "name": "Colmillos (solo en forma de jabalí o híbrida)"
+        "name": "Colmillos (solo en forma de jabalí o híbrida)",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d8+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 12 (2d8 + 3) de daño perforante. Si el objetivo es un humanoide, sufre el siguiente efecto. Tirada de salvación de Constitución: CD 12. Fallo: el objetivo estará maldito. Si los puntos de golpe del objetivo maldito se reducen a 0, en vez de ello, se convertirá en un hombre jabalí controlado por el GM y tendrá 10 puntos de golpe. Éxito: el objetivo será inmune a la maldición de este hombre jabalí durante 24 horas.",
-        "name": "Mordisco (solo en forma de jabalí o híbrida)"
+        "name": "Mordisco (solo en forma de jabalí o híbrida)",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "3d6+3"
+            }
+          ],
+          "longMetres": 36,
+          "normalMetres": 9,
+          "range": "both",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo o a distancia: +5, alcance 1,5 m o 9/36 m a distancia. Acierto: 13 (3d6 + 3) de daño perforante.",
-        "name": "Jabalina (solo en forma humanoide o híbrida)"
+        "name": "Jabalina (solo en forma humanoide o híbrida)",
+        "save": null
       }
     ],
     "alignment": "neutral malvada",
     "armorClass": 15,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
+        "attack": null,
         "description": "El hombre jabalí adopta la forma de un híbrido de jabalí-humanoide Mediano o de un jabalí Pequeño, o recupera su verdadera forma humanoide. Su perfil, salvo por el tamaño, es el mismo en todas las formas. Cualquier equipo que vista o lleve no se transformará.",
-        "name": "Cambio de forma"
+        "name": "Cambio de forma",
+        "save": null
       }
     ],
     "challenge": {
@@ -8177,32 +10039,81 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El hombre tigre realiza dos ataques con su arañazo o su arco largo en cualquier combinación. Puede sustituir uno de ellos por un ataque de mordisco.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "2d6+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 10 (2d6 + 3) de daño cortante.",
-        "name": "Arañazo"
+        "name": "Arañazo",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d8+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 12 (2d8 + 3) de daño perforante. Si el objetivo es un humanoide, sufre el siguiente efecto. Tirada de salvación de Constitución: CD 13. Fallo: el objetivo estará maldito. Si los puntos de golpe del objetivo maldito se reducen a 0, en vez de ello, se convertirá en un hombre tigre controlado por el GM y tendrá 10 puntos de golpe. Éxito: el objetivo será inmune a la maldición de este hombre tigre durante 24 horas.",
-        "name": "Mordisco (solo en forma de tigre o híbrida)"
+        "name": "Mordisco (solo en forma de tigre o híbrida)",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 4,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d8+2"
+            }
+          ],
+          "longMetres": 180,
+          "normalMetres": 45,
+          "range": "ranged",
+          "reachMetres": null
+        },
         "description": "Tirada de ataque a distancia: +4, alcance 45/180 m. Acierto: 11 (2d8 + 2) de daño perforante.",
-        "name": "Arco largo (solo en forma humanoide o híbrida)"
+        "name": "Arco largo (solo en forma humanoide o híbrida)",
+        "save": null
       }
     ],
     "alignment": "neutral",
     "armorClass": 12,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
+        "attack": null,
         "description": "El hombre tigre adopta la forma de un híbrido de tigre-humanoide Grande o de un tigre Grande, o recupera su verdadera forma humanoide. Su perfil, salvo por el tamaño, es el mismo en todas las formas. Cualquier equipo que vista o lleve no se transformará.",
-        "name": "Cambio de forma"
+        "name": "Cambio de forma",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El hombre tigre se mueve hasta su velocidad sin provocar ataques de oportunidad. Al final de este movimiento, puede usar la acción de esconderse.",
-        "name": "Merodear (solo en forma de tigre o híbrida)"
+        "name": "Merodear (solo en forma de tigre o híbrida)",
+        "save": null
       }
     ],
     "challenge": {
@@ -8320,28 +10231,75 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El hombre lobo realiza dos ataques con su arañazo o su arco largo en cualquier combinación. Puede sustituir uno de ellos por un ataque de mordisco.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "2d6+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 10 (2d6 + 3) de daño cortante.",
-        "name": "Arañazo"
+        "name": "Arañazo",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 5,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d8+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +5, alcance 1,5 m. Acierto: 12 (2d8 + 3) de daño perforante. Si el objetivo es un humanoide, sufre el siguiente efecto. Tirada de salvación de Constitución: CD 12. Fallo: el objetivo estará maldito. Si los puntos de golpe del objetivo maldito se reducen a 0, en vez de ello, se convertirá en un hombre lobo controlado por el GM y tendrá 10 puntos de golpe. Éxito: el objetivo será inmune a la maldición de este hombre lobo durante 24 horas.",
-        "name": "Mordisco (solo en forma de lobo o híbrida)"
+        "name": "Mordisco (solo en forma de lobo o híbrida)",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 4,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d8+2"
+            }
+          ],
+          "longMetres": 180,
+          "normalMetres": 45,
+          "range": "ranged",
+          "reachMetres": null
+        },
         "description": "Tirada de ataque a distancia: +4, alcance 45/180 m. Acierto: 11 (2d8 + 2) de daño perforante.",
-        "name": "Arco largo (solo en forma humanoide o híbrida)"
+        "name": "Arco largo (solo en forma humanoide o híbrida)",
+        "save": null
       }
     ],
     "alignment": "caótica malvada",
     "armorClass": 15,
+    "attacksPerAction": 2,
     "bonusActions": [
       {
+        "attack": null,
         "description": "El hombre lobo adopta la forma de un híbrido de lobo-humanoide Grande o de un lobo Mediano, o recupera su verdadera forma humanoide. Su perfil, salvo por el tamaño, es el mismo en todas las formas. Cualquier equipo que vista o lleve no se transformará.",
-        "name": "Cambio de forma"
+        "name": "Cambio de forma",
+        "save": null
       }
     ],
     "challenge": {
@@ -8417,8 +10375,10 @@
     ],
     "traits": [
       {
+        "attack": null,
         "description": "El hombre lobo tiene ventaja en una tirada de ataque contra una criatura si al menos uno de los aliados del hombre lobo se encuentra a 1,5 m o menos de la criatura y no tiene el estado de incapacitado.",
-        "name": "Atacar en manada"
+        "name": "Atacar en manada",
+        "save": null
       }
     ],
     "type": "monstrosity"
@@ -8464,24 +10424,75 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El tumulario realiza dos ataques con su espada necrótica o su arco necrótico en cualquier combinación. Puede sustituir un ataque por una acción de consumir vida.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 4,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "1d8+2"
+            },
+            {
+              "damageTypeId": "necrotic",
+              "dice": "1d8"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +4, alcance 1,5 m. Acierto: 6 (1d8 + 2) de daño cortante más 4 (1d8) de daño necrótico.",
-        "name": "Espada necrótica"
+        "name": "Espada necrótica",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 4,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "1d8+2"
+            },
+            {
+              "damageTypeId": "necrotic",
+              "dice": "1d8"
+            }
+          ],
+          "longMetres": 180,
+          "normalMetres": 45,
+          "range": "ranged",
+          "reachMetres": null
+        },
         "description": "Tirada de ataque a distancia: +4, alcance 45/180 m. Acierto: 6 (1d8 + 2) de daño perforante más 4 (1d8) de daño necrótico.",
-        "name": "Arco necrótico"
+        "name": "Arco necrótico",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Constitución: CD 13, una criatura a 1,5 m o menos. Fallo: 6 (1d8 + 2) de daño necrótico y los puntos de golpe máximos del objetivo se reducirán en una cantidad igual al daño sufrido.\nUn humanoide que muera por este ataque se alzará 24 horas después como un zombi bajo el control del tumulario, a menos que se le devuelva a la vida o su cuerpo sea destruido. El tumulario no puede tener más de doce zombis bajo su control a la vez.",
-        "name": "Consumir vida"
+        "name": "Consumir vida",
+        "save": {
+          "abilityId": "con",
+          "damage": [
+            {
+              "damageTypeId": "necrotic",
+              "dice": "1d8+2"
+            }
+          ],
+          "dc": 13,
+          "halfOnSuccess": false
+        }
       }
     ],
     "alignment": "neutral malvado",
     "armorClass": 14,
+    "attacksPerAction": 2,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -8564,8 +10575,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "Bajo la luz del sol, el tumulario tiene desventaja en las pruebas de característica y las tiradas de ataque.",
-        "name": "Sensibilidad a la luz solar"
+        "name": "Sensibilidad a la luz solar",
+        "save": null
       }
     ],
     "type": "undead"
@@ -8611,16 +10624,43 @@
     ],
     "actions": [
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "2d6+4"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 1,5 m. Acierto: 11 (2d6 + 4) de daño perforante. Si el objetivo es una criatura Grande o más pequeña, tendrá el estado de derribada.",
-        "name": "Mordisco"
+        "name": "Mordisco",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Tirada de salvación de Constitución: CD 12, todas las criaturas en un cono de 4,5 m. Fallo: 18 (4d8) de daño de frío. Éxito: la mitad del daño.",
-        "name": "Aliento gélido (recarga 5–6)"
+        "name": "Aliento gélido (recarga 5–6)",
+        "save": {
+          "abilityId": "con",
+          "damage": [
+            {
+              "damageTypeId": "cold",
+              "dice": "4d8"
+            }
+          ],
+          "dc": 12,
+          "halfOnSuccess": true
+        }
       }
     ],
     "alignment": "neutral malvada",
     "armorClass": 13,
+    "attacksPerAction": 1,
     "bonusActions": [],
     "challenge": {
       "rating": 3,
@@ -8684,8 +10724,10 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "El lobo tiene ventaja en una tirada de ataque contra una criatura si al menos uno de los aliados del lobo se encuentra a 1,5 m o menos de la criatura y no tiene el estado de incapacitado.",
-        "name": "Atacar en manada"
+        "name": "Atacar en manada",
+        "save": null
       }
     ],
     "type": "monstrosity"
@@ -8731,16 +10773,33 @@
     ],
     "actions": [
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "necrotic",
+              "dice": "4d8+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 1,5 m. Acierto: 21 (4d8 + 3) de daño necrótico. Si el objetivo es una criatura, sus puntos de golpe máximos se reducen en una cantidad igual al daño sufrido.",
-        "name": "Consumir vida"
+        "name": "Consumir vida",
+        "save": null
       },
       {
+        "attack": null,
         "description": "La aparición hace objetivo a un cadáver de humanoide que esté a 3 m o menos de ella y haya muerto hace 1 minuto como máximo. El espíritu del objetivo se alza como un espectro en el espacio de su cadáver o en el espacio sin ocupar más cercano. El espectro estará bajo el control de la aparición. Esta última no puede tener más de siete espectros bajo su control a la vez.",
-        "name": "Crear espectro"
+        "name": "Crear espectro",
+        "save": null
       }
     ],
     "alignment": "neutral malvado",
     "armorClass": 13,
+    "attacksPerAction": 1,
     "bonusActions": [],
     "challenge": {
       "rating": 5,
@@ -8865,12 +10924,16 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "La aparición puede moverse a través de otras criaturas y objetos como si fueran terreno difícil. Recibe 5 (1d10) de daño de fuerza si acaba su turno dentro de un objeto.",
-        "name": "Movimiento incorpóreo"
+        "name": "Movimiento incorpóreo",
+        "save": null
       },
       {
+        "attack": null,
         "description": "Bajo la luz del sol, la aparición tiene desventaja en las pruebas de característica y las tiradas de ataque.",
-        "name": "Sensibilidad a la luz solar"
+        "name": "Sensibilidad a la luz solar",
+        "save": null
       }
     ],
     "type": "undead"
@@ -8916,24 +10979,57 @@
     ],
     "actions": [
       {
+        "attack": null,
         "description": "El xorn realiza un ataque de mordisco y tres con sus garras.",
-        "name": "Ataque múltiple"
+        "name": "Ataque múltiple",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "slashing",
+              "dice": "1d10+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 1,5 m. Acierto: 8 (1d10 + 3) de daño cortante.",
-        "name": "Garra"
+        "name": "Garra",
+        "save": null
       },
       {
+        "attack": {
+          "bonus": 6,
+          "damage": [
+            {
+              "damageTypeId": "piercing",
+              "dice": "4d6+3"
+            }
+          ],
+          "longMetres": null,
+          "normalMetres": null,
+          "range": "melee",
+          "reachMetres": 1.5
+        },
         "description": "Tirada de ataque cuerpo a cuerpo: +6, alcance 1,5 m. Acierto: 17 (4d6 + 3) de daño perforante.",
-        "name": "Mordisco"
+        "name": "Mordisco",
+        "save": null
       }
     ],
     "alignment": "neutral",
     "armorClass": 19,
+    "attacksPerAction": 1,
     "bonusActions": [
       {
+        "attack": null,
         "description": "El xorn se mueve hasta su velocidad o hasta su velocidad excavando en línea recta hacia un enemigo que pueda sentir.",
-        "name": "Carga"
+        "name": "Carga",
+        "save": null
       }
     ],
     "challenge": {
@@ -9025,12 +11121,16 @@
     "tags": [],
     "traits": [
       {
+        "attack": null,
         "description": "El xorn puede excavar a través de la tierra y la piedra que no sean mágicas ni estén trabajadas. Al hacer esto, no desplaza ni perturba la materia a través de la que se mueve.",
-        "name": "Deslizarse por la tierra"
+        "name": "Deslizarse por la tierra",
+        "save": null
       },
       {
+        "attack": null,
         "description": "El xorn puede localizar la ubicación de metales preciosos y piedras a 18 m o menos de él.",
-        "name": "Sentir tesoros"
+        "name": "Sentir tesoros",
+        "save": null
       }
     ],
     "type": "elemental"

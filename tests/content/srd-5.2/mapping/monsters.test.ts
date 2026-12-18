@@ -93,8 +93,11 @@ describe('mapMonster', () => {
       languages: { languageIds: ['common', 'goblin'], description: 'común, goblin' },
       challenge: { rating: 0.25, xp: 50, xpInLair: null },
       proficiencyBonus: 2,
-      traits: [{ name: 'Fuga ágil', description: 'Se desengancha.' }],
-      actions: [{ name: 'Cimitarra', description: 'Un tajo.\nOtro tajo.' }],
+      traits: [{ name: 'Fuga ágil', description: 'Se desengancha.', attack: null, save: null }],
+      actions: [
+        { name: 'Cimitarra', description: 'Un tajo.\nOtro tajo.', attack: null, save: null },
+      ],
+      attacksPerAction: 1,
       bonusActions: [],
       reactions: [],
       legendaryActions: null,
@@ -168,7 +171,59 @@ describe('mapMonster', () => {
       description: 'Usos: 3.',
       actions: [{ name: 'Latigazo', description: 'Un ataque.' }],
     };
-    expect(map({}, { legendary }).legendaryActions).toEqual(legendary);
+    expect(map({}, { legendary }).legendaryActions).toEqual({
+      description: 'Usos: 3.',
+      actions: [{ name: 'Latigazo', description: 'Un ataque.', attack: null, save: null }],
+    });
+  });
+
+  it('reads the attacks and the saving throws of every kind of entry', () => {
+    const attack =
+      'Tirada de ataque cuerpo a cuerpo: +4, alcance 1,5 m. Acierto: 5 (1d6 + 2) de daño perforante.';
+    const save =
+      'Tirada de salvación de Destreza: CD 13, una criatura. Fallo: 7 (2d6) de daño de fuego. Éxito: la mitad del daño.';
+    const monster = map(
+      {},
+      {
+        traits: [{ name: 'Rasgo', description: save }],
+        actions: [
+          { name: 'Ataque múltiple', description: 'El goblin realiza dos ataques.' },
+          { name: 'Corte', description: attack },
+        ],
+        bonusActions: [{ name: 'Aliento', description: save }],
+        reactions: [{ name: 'Réplica', description: attack }],
+        legendary: { description: 'Usos: 3.', actions: [{ name: 'Golpe', description: attack }] },
+      },
+    );
+    const readAttack = {
+      range: 'melee',
+      bonus: 4,
+      reachMetres: 1.5,
+      normalMetres: null,
+      longMetres: null,
+      damage: [{ dice: '1d6+2', damageTypeId: 'piercing' }],
+    };
+    const readSave = {
+      abilityId: 'dex',
+      dc: 13,
+      damage: [{ dice: '2d6', damageTypeId: 'fire' }],
+      halfOnSuccess: true,
+    };
+    expect(monster.traits.map((entry) => [entry.attack, entry.save])).toEqual([[null, readSave]]);
+    expect(monster.actions.map((entry) => [entry.attack, entry.save])).toEqual([
+      [null, null],
+      [readAttack, null],
+    ]);
+    expect(monster.bonusActions.map((entry) => [entry.attack, entry.save])).toEqual([
+      [null, readSave],
+    ]);
+    expect(monster.reactions.map((entry) => [entry.attack, entry.save])).toEqual([
+      [readAttack, null],
+    ]);
+    expect(monster.legendaryActions?.actions.map((entry) => [entry.attack, entry.save])).toEqual([
+      [readAttack, null],
+    ]);
+    expect(monster.attacksPerAction).toBe(2);
   });
 
   it('maps the bonus actions and the reactions', () => {
@@ -179,8 +234,12 @@ describe('mapMonster', () => {
         reactions: [{ name: 'Parada', description: 'Se cubre.' }],
       },
     );
-    expect(monster.bonusActions).toEqual([{ name: 'Huida', description: 'Se va.' }]);
-    expect(monster.reactions).toEqual([{ name: 'Parada', description: 'Se cubre.' }]);
+    expect(monster.bonusActions).toEqual([
+      { name: 'Huida', description: 'Se va.', attack: null, save: null },
+    ]);
+    expect(monster.reactions).toEqual([
+      { name: 'Parada', description: 'Se cubre.', attack: null, save: null },
+    ]);
   });
 
   it('refuses a monster without an initiative', () => {
