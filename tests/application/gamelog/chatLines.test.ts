@@ -69,6 +69,25 @@ describe('toChatLines', () => {
     expect(line?.by).toStrictEqual({ actor: ana, tokenId: ID });
   });
 
+  test('calls a message by the token it was said through while the token is known', () => {
+    const said = event(1, { kind: 'message', style: 'speech', text: 'x', tokenId: ID });
+    const named = (id: string) => (id === ID ? 'Pipo Uno' : undefined);
+    expect(toChatLines([said], who, {}, named)[0]?.who).toBe('Pipo Uno');
+    expect(toChatLines([said], who, {}, () => undefined)[0]?.who).toBe('Ana');
+    expect(toChatLines([said], who)[0]?.who).toBe('Ana');
+  });
+
+  test('keeps the name of the person for a message with no token, and asks nothing', () => {
+    const asked: string[] = [];
+    const said = event(1, { kind: 'message', style: 'speech', text: 'x' });
+    const lines = toChatLines([said], who, {}, (id) => {
+      asked.push(id);
+      return 'Otro';
+    });
+    expect(lines[0]?.who).toBe('Ana');
+    expect(asked).toStrictEqual([]);
+  });
+
   test('shows a narration of the AI', () => {
     expect(
       toChatLines(

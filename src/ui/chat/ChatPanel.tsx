@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { THINKING_MESSAGE } from '../../application/ai/copilotMessages';
 import type { PublishedNarration } from '../../application/ai/proposals';
 import { createChatDraftStore } from '../../application/gamelog/chatDraft';
@@ -18,9 +18,11 @@ import {
 } from '../../application/gamelog/composer';
 import { fullStamp, withDays } from '../../application/gamelog/days';
 import type { GameActor } from '../../application/gamelog/GameEvent';
+import { speakerChoice } from '../../application/gamelog/speakerChoice';
 import { toTimeline } from '../../application/gamelog/timeline';
 import { browserStorage } from '../../application/shared/storage';
 import type { Speakers } from '../../application/table/speakers';
+import type { BoardToken } from '../../domain/board/BoardToken';
 import {
   cleanMessageText,
   MAX_MESSAGE_LENGTH,
@@ -49,6 +51,12 @@ type Props = {
   thinking?: boolean;
   /** What the «Tirada» mode shows in place of the box: the dice and their options. */
   rolling?: ComponentChildren;
+  /** The tokens of the board on screen: who the viewer may speak as, and what a line said through one is called. */
+  tokens?: readonly Pick<BoardToken, 'id' | 'side' | 'ownerId' | 'label'>[];
+  /** Whether the viewer is the game master, who may speak through any party token. */
+  isGm?: boolean;
+  /** The token the viewer has selected on the board, which speaks unless another is picked. */
+  selectedId?: string | null;
   /** The colour of each speaker, and which lines are the viewer's own. */
   speakers: Speakers;
   /** The moment the day separators count from; replaced in tests. */
@@ -160,6 +168,9 @@ export function ChatPanel({
   narrations = [],
   thinking = false,
   rolling,
+  tokens = [],
+  isGm = false,
+  selectedId = null,
   speakers,
   now = currentTime,
   newKey = () => crypto.randomUUID(),
@@ -178,7 +189,13 @@ export function ChatPanel({
   const [rollMode, setRollMode] = useState(false);
   const mode = rollMode ? 'roll' : style;
   const [busy, setBusy] = useState(false);
-  const key = useRef<{ style: MessageStyle; text: string; value: string } | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const key = useRef<{
+    style: MessageStyle;
+    text: string;
+    tokenId: string | null;
+    value: string;
+  } | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -187,10 +204,16 @@ export function ChatPanel({
     setText(draft.text);
   }, [drafts]);
 
-  const lines = useMemo(
-    () => toChatLines(log.events, whoOf, secrets),
-    [log.events, whoOf, secrets],
+  const tokenName = useCallback(
+    (id: string) => tokens.find((token) => token.id === id)?.label,
+    [tokens],
   );
+  const lines = useMemo(
+    () => toChatLines(log.events, whoOf, secrets, tokenName),
+    [log.events, whoOf, secrets, tokenName],
+  );
+  const choice = speakerChoice(tokens, { userId, isGm }, picked, selectedId);
+  const tokenId = style === 'ooc' ? null : (choice?.current ?? null);
   const timeline = useMemo(() => toTimeline(lines, narrations), [lines, narrations]);
   const items = useMemo(() => withDays(timeline, now()), [timeline, now]);
 
@@ -233,11 +256,17 @@ export function ChatPanel({
     const clean = cleanMessageText(text);
     if (busy || clean === null) return;
     const before = key.current;
-    const value =
-      before && before.style === style && before.text === clean ? before.value : newKey();
-    key.current = { style, text: clean, value };
+    const same =
+      before && before.style === style && before.text === clean && before.tokenId === tokenId;
+    const value = same ? before.value : newKey();
+    key.current = { style, text: clean, tokenId, value };
     setBusy(true);
-    const sent = await log.say({ requestKey: value, style, text: clean });
+    const sent = await log.say({
+      requestKey: value,
+      style,
+      text: clean,
+      ...(tokenId ? { tokenId } : {}),
+    });
     setBusy(false);
     if (sent) {
       key.current = null;
@@ -333,6 +362,22 @@ export function ChatPanel({
             {log.sendError}
           </p>
         ) : null}
+        {rollMode || !choice || style === 'ooc' ? null : (
+          <label class="chat-speaker">
+            Habla:
+            <select
+              value={choice.current ?? ''}
+              aria-label="Quién habla"
+              onChange={(event) => setPicked(event.currentTarget.value || null)}
+            >
+              {choice.voices.map((voice) => (
+                <option key={voice.id ?? ''} value={voice.id ?? ''}>
+                  {voice.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {rollMode ? null : (
           <div class="chat-compose">
             <textarea

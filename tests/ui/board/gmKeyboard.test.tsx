@@ -7,6 +7,7 @@ import { type TableWorld, tableWorld, USER } from './tableWorld';
 
 const A = 'b0000000-0000-4000-8000-00000000000a';
 const ORC = 'a0000000-0000-4000-8000-0000000000f1';
+const BRUMA = 'a0000000-0000-4000-8000-0000000000a0';
 const MINE = 'a0000000-0000-4000-8000-0000000000a1';
 
 beforeEach(() => {
@@ -38,10 +39,11 @@ const ALDARA =
 const ORCO =
   'Ficha de Orco, columna 5, fila 5. Mueve con las flechas, M abre su menú, Intro pasa a la siguiente y Escape la suelta.';
 
-async function table(role: 'gm' | 'player' = 'gm') {
+async function table(role: 'gm' | 'player' = 'gm', prepare?: (world: TableWorld) => void) {
   const world = await tableWorld(role, [
     { id: A, name: 'La cripta', map: { ...openMap(8, 8), fog: false } },
   ]);
+  prepare?.(world);
   renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
     auth: world.auth,
     campaigns: world.campaignStore.as(USER),
@@ -113,6 +115,29 @@ describe('the game master with the keyboard', () => {
     key('Enter');
     key('p');
     expect(status()).toBe('No tienes ninguna puerta al lado.');
+  });
+
+  test('the chat of a player with two tokens is asked who speaks, and the board reports the selection', async () => {
+    await table('player', (made) =>
+      fake(made).store.board.tokens.push({
+        ...(token(made, MINE) as NonNullable<ReturnType<typeof token>>),
+        id: BRUMA,
+        label: 'Bruma',
+        characterId: null,
+        x: 0,
+        y: 0,
+      }),
+    );
+    const speaker = () =>
+      screen.getByRole('combobox', { name: 'Quién habla' }) as HTMLSelectElement;
+    await waitFor(() => expect(speaker().value).toBe(BRUMA));
+    key('Enter');
+    await waitFor(() => expect(speaker().value).toBe(BRUMA));
+    key('Escape');
+    expect([...speaker().options].map((option) => option.textContent)).toStrictEqual([
+      'Bruma',
+      'Aldara',
+    ]);
   });
 
   test('Escape lets go of the token', async () => {

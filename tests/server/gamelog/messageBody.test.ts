@@ -3,6 +3,7 @@ import { parseMessageBody } from '../../../src/server/gamelog/messageBody';
 
 const CAMPAIGN = 'A0000000-0000-4000-8000-000000000001';
 const KEY = 'B0000000-0000-4000-8000-000000000001';
+const TOKEN = 'C0000000-0000-4000-8000-000000000001';
 const valid = { campaignId: CAMPAIGN, requestKey: KEY, style: 'speech', text: ' Hola ' };
 
 describe('parseMessageBody', () => {
@@ -13,6 +14,18 @@ describe('parseMessageBody', () => {
       style: 'speech',
       text: 'Hola',
     });
+  });
+
+  test('reads the token that speaks, lower cased', () => {
+    expect(parseMessageBody({ ...valid, tokenId: TOKEN })?.tokenId).toBe(TOKEN.toLowerCase());
+  });
+
+  test('has no token unless it comes', () => {
+    expect(parseMessageBody(valid)).not.toHaveProperty('tokenId');
+  });
+
+  test.each([null, 4, 'nope', ''])('refuses the token %j that is not an id', (tokenId) => {
+    expect(parseMessageBody({ ...valid, tokenId })).toBeNull();
   });
 
   test('ignores whatever else comes with it', () => {

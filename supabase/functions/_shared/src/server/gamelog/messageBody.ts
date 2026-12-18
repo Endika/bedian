@@ -8,6 +8,7 @@ export type MessageBody = {
   requestKey: string;
   style: MessageStyle;
   text: string;
+  tokenId?: string;
 };
 
 /**
@@ -16,15 +17,17 @@ export type MessageBody = {
  */
 export function parseMessageBody(body: unknown): MessageBody | null {
   if (!isRecord(body)) return null;
-  const { campaignId, requestKey, style, text } = body;
+  const { campaignId, requestKey, style, text, tokenId } = body;
   if (!isUuid(campaignId) || !isUuid(requestKey) || !isMessageStyle(style)) return null;
   if (typeof text !== 'string') return null;
   const clean = cleanMessageText(text);
   if (clean === null) return null;
+  if (tokenId !== undefined && !isUuid(tokenId)) return null;
   return {
     campaignId: campaignId.toLowerCase(),
     requestKey: requestKey.toLowerCase(),
     style,
     text: clean,
+    ...(tokenId === undefined ? {} : { tokenId: tokenId.toLowerCase() }),
   };
 }

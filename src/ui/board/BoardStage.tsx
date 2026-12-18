@@ -107,6 +107,8 @@ type Props = {
   tableSeats?: readonly Seat[] | undefined;
   /** Told the tokens of the board that is shown, so that the chat gives them the same colours. */
   onTokens?: ((tokens: readonly BoardToken[]) => void) | undefined;
+  /** Told which token the person has selected, or `null` when none: the chat speaks through it. */
+  onSelected?: ((tokenId: string | null) => void) | undefined;
 };
 
 /** One board of the table, as the person is shown it: loaded from the server, refreshed, and worked with their own pieces. */
@@ -121,6 +123,7 @@ export function BoardStage({
   onShown,
   tableSeats,
   onTokens,
+  onSelected,
 }: Props) {
   const [chosen, setChosen] = useState(GM_VIEWER);
   const seats = useSeats(campaignId, role === 'gm', REFRESH_MS);
@@ -158,6 +161,7 @@ export function BoardStage({
       onShown={onShown}
       tableSeats={tableSeats}
       onTokens={onTokens}
+      onSelected={onSelected}
       seats={seats}
       viewer={viewer}
       onViewer={setChosen}
@@ -190,6 +194,7 @@ function LoadedStage({
   onShown,
   tableSeats = NO_SEATS,
   onTokens,
+  onSelected,
   seats,
   viewer,
   onViewer,
@@ -260,6 +265,10 @@ function LoadedStage({
   const reportTokens = useRef(onTokens);
   reportTokens.current = onTokens;
   useEffect(() => reportTokens.current?.(view.tokens), [view.tokens]);
+  const reportSelected = useRef(onSelected);
+  reportSelected.current = onSelected;
+  const selectedId = control.selected?.id ?? null;
+  useEffect(() => reportSelected.current?.(selectedId), [selectedId]);
   const { secretDoor } = control;
   const zoomTo = (next: View) => setSeen(keepInReach(next, map, screen));
   return (

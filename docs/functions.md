@@ -192,11 +192,13 @@ not used; the function above is the single source of the rolls.
 
 ## The `table` function
 
-`POST /functions/v1/table` with the person's JWT and `{ campaignId, requestKey, style, text }`: what a
+`POST /functions/v1/table` with the person's JWT and `{ campaignId, requestKey, style, text, tokenId? }`: what a
 member says at the table (F2). `style` is `action` (what their character does), `speech` (what it
 says) or `ooc` (a comment from outside the story, which the AI must never take as an action). The text
 is trimmed and is 1 to 2 000 characters with no control character other than a line break. The body
-is at most 12 KiB (`413 payload_too_large`).
+is at most 12 KiB (`413 payload_too_large`). The optional `tokenId` (a UUID, else `invalid_request`) is the
+party token that speaks, and is written as `token_id` of the body for `action` and `speech` only; the
+chat picker sends it when the person has more than one character to speak as.
 
 1. Authentication is as in `roll`. The function checks the body (`invalid_request`) and that the
    person is a member of the campaign (`not_member`).

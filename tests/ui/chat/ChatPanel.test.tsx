@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { GameLogGateway } from '../../../src/application/gamelog/GameLogGateway';
 import type { Services } from '../../../src/application/services';
 import { createSpeakers } from '../../../src/application/table/speakers';
+import type { TokenSide } from '../../../src/domain/board/GridMap';
 import { ChatPanel } from '../../../src/ui/chat/ChatPanel';
 import { useGameLog } from '../../../src/ui/chat/useGameLog';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
@@ -37,7 +38,10 @@ const speakers = createSpeakers({
   viewerId: 'ana',
 });
 
-type Extras = Pick<ComponentProps<typeof ChatPanel>, 'narrations' | 'thinking' | 'rolling' | 'now'>;
+type Extras = Pick<
+  ComponentProps<typeof ChatPanel>,
+  'narrations' | 'thinking' | 'rolling' | 'now' | 'tokens' | 'isGm' | 'selectedId'
+>;
 
 function Chat({
   newKey,
@@ -912,5 +916,122 @@ describe('the chat', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('the speaker picker', () => {
+  const T1 = 'c0000000-0000-4000-8000-000000000001';
+  const T2 = 'c0000000-0000-4000-8000-000000000002';
+  const NPC = 'c0000000-0000-4000-8000-000000000003';
+  const token = (id: string, ownerId: string | null, label: string, side: TokenSide = 'party') => ({
+    id,
+    ownerId,
+    label,
+    side,
+  });
+  const pipos = [token(T2, 'ana', 'Pipo Garrahonda'), token(T1, 'ana', 'Pipo Uno')];
+  const picker = () =>
+    screen.queryByRole('combobox', { name: 'Quién habla' }) as HTMLSelectElement | null;
+  const written = (fake: ReturnType<typeof setup>['fake']) =>
+    fake.store.rows.map((row) => row.body);
+
+  test('is not there with one character, and the message carries no token', async () => {
+    const { fake } = setup(undefined, [K1], {}, undefined, {
+      tokens: [token(T1, 'ana', 'Pipo Uno'), token(NPC, null, 'Gul')],
+    });
+    expect(picker()).toBeNull();
+    write('Hola');
+    send();
+    await waitFor(() => expect(fake.store.rows).toHaveLength(1));
+    expect(written(fake)).toStrictEqual([{ style: 'action', text: 'Hola' }]);
+  });
+
+  test('is there with two characters and speaks through the first by id', async () => {
+    const { fake } = setup(undefined, [K1], {}, undefined, { tokens: pipos });
+    expect(screen.getByText('Habla:')).toBeTruthy();
+    expect(picker()?.value).toBe(T1);
+    expect(
+      within(picker() as HTMLElement)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toStrictEqual(['Pipo Uno', 'Pipo Garrahonda']);
+    write('Hola');
+    send();
+    await waitFor(() => expect(fake.store.rows).toHaveLength(1));
+    expect(written(fake)).toStrictEqual([{ style: 'action', text: 'Hola', token_id: T1 }]);
+  });
+
+  test('starts on the token selected on the board', () => {
+    setup(undefined, [K1], {}, undefined, { tokens: pipos, selectedId: T2 });
+    expect(picker()?.value).toBe(T2);
+  });
+
+  test('says the line through the one picked, and keeps the choice for the next', async () => {
+    const { fake } = setup(undefined, [K1, K2], {}, undefined, { tokens: pipos });
+    fireEvent.change(picker() as HTMLElement, { target: { value: T2 } });
+    write('Hola');
+    send();
+    await waitFor(() => expect(fake.store.rows).toHaveLength(1));
+    await waitFor(() => expect(picker()?.value).toBe(T2));
+    write('Otra');
+    send();
+    await waitFor(() => expect(fake.store.rows).toHaveLength(2));
+    expect(written(fake).map((body) => (body as { token_id: string }).token_id)).toStrictEqual([
+      T2,
+      T2,
+    ]);
+  });
+
+  test('is not there for an out of character comment, which carries no token', async () => {
+    const { fake } = setup(undefined, [K1], {}, undefined, { tokens: pipos });
+    fireEvent.click(screen.getByRole('radio', { name: 'Comentario fuera de personaje' }));
+    expect(picker()).toBeNull();
+    write('Ojo');
+    send();
+    await waitFor(() => expect(fake.store.rows).toHaveLength(1));
+    expect(written(fake)).toStrictEqual([{ style: 'ooc', text: 'Ojo' }]);
+  });
+
+  test('is not there while rolling', () => {
+    setup(undefined, [K1], {}, undefined, { tokens: pipos });
+    fireEvent.click(screen.getByRole('radio', { name: 'Hacer una tirada de dados' }));
+    expect(picker()).toBeNull();
+  });
+
+  test('lets the game master speak as themselves or through a party token', async () => {
+    const { fake } = setup(undefined, [K1, K2], {}, undefined, {
+      tokens: [token(NPC, null, 'Gul'), token(T1, 'eva', 'Mara'), token(T2, null, 'Orco', 'foe')],
+      isGm: true,
+    });
+    expect(
+      within(picker() as HTMLElement)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toStrictEqual(['Máster', 'Mara', 'Gul']);
+    expect(picker()?.value).toBe('');
+    write('Hola');
+    send();
+    await waitFor(() => expect(fake.store.rows).toHaveLength(1));
+    await waitFor(() =>
+      expect((screen.getByLabelText('Tu mensaje') as HTMLTextAreaElement).value).toBe(''),
+    );
+    fireEvent.change(picker() as HTMLElement, { target: { value: NPC } });
+    write('Soy Gul');
+    send();
+    await waitFor(() => expect(fake.store.rows).toHaveLength(2));
+    fireEvent.change(picker() as HTMLElement, { target: { value: '' } });
+    expect(picker()?.value).toBe('');
+    expect(written(fake)).toStrictEqual([
+      { style: 'action', text: 'Hola' },
+      { style: 'action', text: 'Soy Gul', token_id: NPC },
+    ]);
+  });
+
+  test('shows a line said through a token with the name of that token', async () => {
+    setup(undefined, [K1], {}, undefined, { tokens: pipos });
+    write('Hola');
+    send();
+    const line = (await screen.findByText(/Hola/)).closest('li') as HTMLElement;
+    expect(line.querySelector('.chat-name')?.textContent).toBe('Pipo Uno');
   });
 });

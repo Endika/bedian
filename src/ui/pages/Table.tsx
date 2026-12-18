@@ -170,6 +170,7 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
     setQueue([]);
   };
   const [boardTokens, setBoardTokens] = useState<readonly BoardToken[]>([]);
+  const [selectedToken, setSelectedToken] = useState<string | null>(null);
   const speakers = useMemo(
     () => createSpeakers({ seats, tokens: boardTokens, viewerId: userId }),
     [seats, boardTokens, userId],
@@ -385,6 +386,7 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
         <TableBoard
           tableSeats={seats}
           onTokens={setBoardTokens}
+          onSelected={setSelectedToken}
           campaignId={campaignId}
           role={role}
           userId={userId}
@@ -404,6 +406,9 @@ function Seat({ campaignId, settingsPath, userId }: SeatProps) {
           userId={userId}
           whoOf={whoOfActor}
           speakers={speakers}
+          tokens={boardTokens}
+          isGm={isGm}
+          selectedId={selectedToken}
           queued={turn.state.phase !== 'players'}
           active={tab === 'chat'}
           narrations={narrations.waiting}

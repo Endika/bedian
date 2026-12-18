@@ -159,6 +159,23 @@
   outline-offset: 1px;
 }
 
+.chat-speaker {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.chat-speaker select {
+  flex: 1 1 auto;
+  font: inherit;
+  min-width: 0;
+  min-height: 2.75rem;
+  color: var(--color-text);
+}
+
 .chat-compose {
   display: flex;
   gap: var(--space-2);

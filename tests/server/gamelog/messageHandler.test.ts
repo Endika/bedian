@@ -4,6 +4,7 @@ import { createFakeGameLog } from '../../fakes/fakeGameLog';
 
 const CAMPAIGN = 'a0000000-0000-4000-8000-000000000001';
 const KEY = 'b0000000-0000-4000-8000-000000000001';
+const TOKEN = 'c0000000-0000-4000-8000-000000000001';
 const body = { campaignId: CAMPAIGN, requestKey: KEY, style: 'action', text: 'Abro la puerta' };
 
 function setup() {
@@ -40,6 +41,31 @@ describe('a message', () => {
     const { log, handle } = setup();
     await handle('ana', { ...body, style });
     expect(log.store.rows[0]?.body).toStrictEqual({ style, text: 'Abro la puerta' });
+  });
+
+  test.each(['action', 'speech'])('keeps the token that speaks in a %s', async (style) => {
+    const { log, handle } = setup();
+    await handle('ana', { ...body, style, tokenId: TOKEN });
+    expect(log.store.rows[0]?.body).toStrictEqual({
+      style,
+      text: 'Abro la puerta',
+      token_id: TOKEN,
+    });
+  });
+
+  test('drops the token of an out of character comment', async () => {
+    const { log, handle } = setup();
+    await handle('ana', { ...body, style: 'ooc', tokenId: TOKEN });
+    expect(log.store.rows[0]?.body).toStrictEqual({ style: 'ooc', text: 'Abro la puerta' });
+  });
+
+  test('is refused when the token is not an id', async () => {
+    const { log, handle } = setup();
+    expect(await handle('ana', { ...body, tokenId: 'nope' })).toStrictEqual({
+      ok: false,
+      error: 'invalid_request',
+    });
+    expect(log.store.rows).toHaveLength(0);
   });
 
   test('is refused when the body is not a message', async () => {

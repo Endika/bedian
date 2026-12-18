@@ -92,10 +92,10 @@ export function createSupabaseGameLog(api: SupabaseGameLogApi): GameLogGateway {
     });
 
   return {
-    say: ({ campaignId, requestKey, style, text }) =>
+    say: ({ campaignId, requestKey, style, text, tokenId }) =>
       guarded(async () => {
         const { data, error } = await api.functions.invoke('table', {
-          body: { campaignId, requestKey, style, text },
+          body: { campaignId, requestKey, style, text, ...(tokenId ? { tokenId } : {}) },
         });
         if (error) return failure(error);
         const event = gameEventFromRow(data);
