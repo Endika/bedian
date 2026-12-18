@@ -61,6 +61,7 @@ describe('the words of the catalogue panel', () => {
     expect(propSizeText({ width: 1, height: 1 })).toBe('1 casilla');
     expect(propSizeText({ width: 1, height: 2 })).toBe('1×2 casillas');
     expect(propSizeText({ width: 2, height: 1 })).toBe('2×1 casillas');
+    expect(propSizeText({ width: 2, height: 2 })).toBe('2×2 casillas');
   });
 
   test('the rules of a prop say its cover and what it blocks', () => {
