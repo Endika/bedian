@@ -1,9 +1,11 @@
 import type { Cell } from '../../src/domain/board/edges';
 import { emptyFog, type FogMemory } from '../../src/domain/board/fog/FogMemory';
 import type { GridMap } from '../../src/domain/board/GridMap';
+import type { HitPoints } from '../../src/domain/board/hitPoints';
 import type { BoardRole } from '../../src/server/board/playerView';
 import type {
   ActivateResult,
+  Bestiary,
   BoardActivator,
   BoardStore,
   CampaignProfiles,
@@ -11,6 +13,7 @@ import type {
   CastCharacter,
   CastRoster,
   LoadedBoard,
+  PartyVitals,
   PlaceFailure,
   SeatHolders,
   Sight,
@@ -22,10 +25,20 @@ export type FakeBoardStore = BoardStore &
   CampaignRoles &
   SeatHolders &
   CampaignProfiles &
-  CastRoster & {
+  CastRoster &
+  Bestiary &
+  PartyVitals & {
     board: LoadedBoard;
     /** The characters cast at the table, which a token may be made from. */
     cast: CastCharacter[];
+    /** The average hit points of the creatures of the bestiary, by slug. */
+    averages: Map<string, number>;
+    /** The hit points on the sheets of the characters, by id. */
+    sheets: Map<string, HitPoints>;
+    /** The characters whose sheet was written, in order, with what is left. */
+    sheetWrites: { characterId: string; current: number }[];
+    /** The next write to a sheet fails in this way. */
+    failNextSheetWrite(error: 'not_found' | 'unavailable'): void;
     /** What players were last shown of the map, as saved. */
     shown: GridMap | null;
     moves: { tokenId: string; to: Cell; version: number }[];
@@ -59,6 +72,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
   const seated = new Set<string>();
   let failure: WriteFailure | null = null;
   let placeFailure: PlaceFailure | null = null;
+  let sheetFailure: 'not_found' | 'unavailable' | null = null;
   let activateFailure: Extract<ActivateResult, { ok: false }>['error'] | null = null;
   const takeFailure = () => {
     const taken = failure;
@@ -79,6 +93,24 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
   const store: FakeBoardStore = {
     board: structuredClone(initial),
     cast: [],
+    averages: new Map(),
+    sheets: new Map(),
+    sheetWrites: [],
+    failNextSheetWrite: (error) => {
+      sheetFailure = error;
+    },
+    averageHitPoints: async (_profileId, monsterId) => store.averages.get(monsterId) ?? null,
+    of: async (_profileId, ids) =>
+      new Map([...store.sheets].filter(([characterId]) => ids.includes(characterId))),
+    async setCurrent(characterId, current) {
+      const error = sheetFailure;
+      sheetFailure = null;
+      if (error) return { ok: false, error };
+      store.sheetWrites.push({ characterId, current });
+      const sheet = store.sheets.get(characterId);
+      if (sheet) store.sheets.set(characterId, { ...sheet, current });
+      return { ok: true };
+    },
     shown: null,
     moves: [],
     fog: emptyFog(initial.map.width, initial.map.height),

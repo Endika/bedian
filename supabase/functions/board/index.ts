@@ -2,11 +2,13 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { encodeFog } from '../_shared/src/application/board/fogCodec.ts';
 import { packMap } from '../_shared/src/application/board/mapCodec.ts';
 import { loadAmbientScripts } from '../_shared/src/content/ambient/index.ts';
+import { srdMaxHitPoints } from '../_shared/src/domain/mechanics/srd/sheetHitPoints.ts';
 import { srdMovement } from '../_shared/src/domain/mechanics/srd/srdMovement.ts';
 import { srdVision } from '../_shared/src/domain/mechanics/srd/srdVision.ts';
 import { srdTokenTraits } from '../_shared/src/domain/mechanics/srd/tokenTraits.ts';
 import { createSrdProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
 import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
+import { createServerBestiary } from '../_shared/src/infrastructure/supabase/serverBestiary.ts';
 import {
   createServerBoardActivator,
   createServerBoardCreator,
@@ -26,6 +28,10 @@ import {
   createServerMapLibrary,
   type ServerMapApi,
 } from '../_shared/src/infrastructure/supabase/serverMapLibrary.ts';
+import {
+  createServerPartyVitals,
+  type ServerVitalsApi,
+} from '../_shared/src/infrastructure/supabase/serverPartyVitals.ts';
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { createActivateHandler } from '../_shared/src/server/board/activateHandler.ts';
 import { createBoardHttpHandler } from '../_shared/src/server/board/boardHttp.ts';
@@ -46,6 +52,7 @@ import { createPlaceManyHandler } from '../_shared/src/server/board/placeManyHan
 import { createRemoveCopiesHandler } from '../_shared/src/server/board/removeCopiesHandler.ts';
 import { createRemoveHandler } from '../_shared/src/server/board/removeHandler.ts';
 import { createRevealHandler } from '../_shared/src/server/board/revealHandler.ts';
+import { withSheetHitPoints } from '../_shared/src/server/board/sheetHitPoints.ts';
 import { createTransferHandler } from '../_shared/src/server/board/transferHandler.ts';
 import { createViewHandler } from '../_shared/src/server/board/viewHandler.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
@@ -62,16 +69,20 @@ const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 // The structural check of supabase-js's generic query builder is too deep, as in the web client.
 const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi &
   ServerMapApi &
-  ServerCastApi;
+  ServerCastApi &
+  ServerVitalsApi;
 const library = createServerMapLibrary(admin);
 const ambientScripts = new Set((await loadAmbientScripts()).map(({ id }) => id));
-const store = createServerBoardStore(admin);
+const profiles = createSrdRuleProfiles(createSrdProfileSource());
+const vitals = createServerPartyVitals(admin, profiles, (profileId) =>
+  profileId === 'srd-5.2' ? srdMaxHitPoints : null,
+);
+const store = withSheetHitPoints(createServerBoardStore(admin), vitals);
+const bestiary = createServerBestiary(profiles);
 const roles = createServerRoles(admin);
 const seatHolders = createServerSeatHolders(admin);
-const roster = createServerCastRoster(
-  admin,
-  createSrdRuleProfiles(createSrdProfileSource()),
-  (profileId) => (profileId === 'srd-5.2' ? srdTokenTraits : null),
+const roster = createServerCastRoster(admin, profiles, (profileId) =>
+  profileId === 'srd-5.2' ? srdTokenTraits : null,
 );
 
 // The only rule profile there is plays by the SRD; a profile with house movement or sight adds its case here.
@@ -106,6 +117,7 @@ Deno.serve(
       store,
       roles,
       roster,
+      bestiary,
       visionFor,
       ambientScripts,
       newId: () => crypto.randomUUID(),
@@ -114,6 +126,7 @@ Deno.serve(
       store,
       roles,
       roster,
+      bestiary,
       visionFor,
       ambientScripts,
       newId: () => crypto.randomUUID(),
@@ -133,7 +146,7 @@ Deno.serve(
       newId: () => crypto.randomUUID(),
     }),
     remove: createRemoveHandler({ store, roles, visionFor }),
-    patch: createPatchHandler({ store, roles, visionFor }),
+    patch: createPatchHandler({ store, roles, vitals, visionFor }),
     copy: createCopyHandler({ store, roles, visionFor, newId: () => crypto.randomUUID() }),
     removeCopies: createRemoveCopiesHandler({ store, roles, visionFor }),
     disguise: createDisguiseHandler({ store, roles, visionFor }),

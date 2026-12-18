@@ -203,7 +203,7 @@ describe('a move or door request', () => {
     'copy',
     'disguise',
     'reveal',
-  ] as const)('the tokens of the answer of %s carry no hit points yet', async (route) => {
+  ] as const)('the tokens of the answer of %s carry their hit points', async (route) => {
     const token = boardToken({ hpCurrent: 3, hpMax: 9, hpState: 'bloodied' });
     const tokens = [token];
     const { call } = setup({
@@ -230,10 +230,14 @@ describe('a move or door request', () => {
       tokens: Record<string, unknown>[];
     };
     expect(answered).toHaveLength(1);
-    expect(answered[0]).not.toHaveProperty('hpCurrent');
-    expect(answered[0]).not.toHaveProperty('hpMax');
-    expect(answered[0]).not.toHaveProperty('hpState');
-    expect(answered[0]).toMatchObject({ id: token.id, label: token.label, hidden: false });
+    expect(answered[0]).toMatchObject({
+      id: token.id,
+      label: token.label,
+      hidden: false,
+      hpCurrent: 3,
+      hpMax: 9,
+      hpState: 'bloodied',
+    });
   });
 
   test('to the door route goes to the door handler', async () => {

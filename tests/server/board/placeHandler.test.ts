@@ -15,6 +15,7 @@ function setup(deps: { store?: ReturnType<typeof table>; visionFor?: typeof visi
     store,
     roles: store,
     roster: store,
+    bestiary: store,
     visionFor: deps.visionFor ?? visionFor,
     ambientScripts: new Set(['guardia-de-ronda']),
     newId: () => ids.shift() as string,
@@ -444,5 +445,30 @@ describe('placing a character of the cast', () => {
     const { store, placeCast } = cast();
     store.cast = [sheet(ALDARA, 'Aldara', 'gone')];
     expect(await placeCast('gm', ALDARA)).toStrictEqual({ ok: false, error: 'owner_not_player' });
+  });
+});
+
+describe('the hit points of a token placed from the bestiary', () => {
+  test('a creature that has an average starts with it', async () => {
+    const { store, place } = setup();
+    store.averages.set('gargoyle', 67);
+    await place('gm');
+    expect(store.board.tokens.at(-1)).toMatchObject({ hpCurrent: 67, hpMax: 67 });
+  });
+
+  test('the ones the game master chose are kept', async () => {
+    const { store, place } = setup();
+    store.averages.set('gargoyle', 67);
+    await place('gm', { hp: { current: 5, max: 9 } });
+    expect(store.board.tokens.at(-1)).toMatchObject({ hpCurrent: 5, hpMax: 9 });
+  });
+
+  test('a creature the bestiary does not know, or a token that is no creature, has none', async () => {
+    const { store, place } = setup();
+    await place('gm');
+    expect(store.board.tokens.at(-1)).toMatchObject({ hpCurrent: null, hpMax: null });
+    store.averages.set('gargoyle', 67);
+    await place('gm', { monsterId: null, x: 5, y: 5 }, { version: 8 });
+    expect(store.board.tokens.at(-1)).toMatchObject({ hpCurrent: null, hpMax: null });
   });
 });

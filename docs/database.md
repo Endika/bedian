@@ -270,6 +270,14 @@ companion acts once in the order of its seat, and the table is back with the pla
   `src/domain/board/hitPoints.ts`). `board_create` and `board_apply_place_many` take them from the tokens
   they are given; `board_apply_patch` takes `p_hp_current` and `p_hp_max` and writes what it is told,
   so a caller that leaves them out takes them away.
+- A token made from a character keeps no hit points of its own that anyone reads: the `board` function
+  takes them off the sheet (`hitPoints.current` on the sheet, the most from the rules), and
+  `character_set_hit_points(p_character_id, p_current)` (service role only, `security definer`) writes
+  what is left there when the game master changes them from the token menu; it answers whether the
+  sheet was there and leaves one that has no hit points alone. The game master reads the sheet of a
+  character cast at its table through `party_character(p_character_id)` (`security definer`, signed-in
+  callers, which answers nothing unless the caller is the `gm` of a campaign that casts the character).
+  There is no policy on `characters` for the game master: the owner's lists and exports read the table whole.
 - `public.token_secrets(token_id, copy_of)` keeps what only the server and the game master's tools know of a
   token. Row level security is on and no role of the web holds a grant: not even the game master reads it
   through PostgREST, only the `board` function (service role), which reads it with the token (`token_secrets!token_secrets_token_id_fkey`). `copy_of` names the token

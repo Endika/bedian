@@ -4,7 +4,7 @@ import { parsePlaceManyBody } from './boardBody';
 import { loadBoardForGm } from './gmBoard';
 import { makeNewTokens } from './newTokens';
 import { PLACE_WRITE_ERRORS, type PlaceError } from './placeHandler';
-import type { BoardStore, CampaignRoles, CastRoster } from './ports';
+import type { Bestiary, BoardStore, CampaignRoles, CastRoster } from './ports';
 import { observe } from './sight';
 
 export type PlaceManyError = PlaceError;
@@ -17,6 +17,7 @@ export type PlaceManyHandlerDeps = {
   store: BoardStore;
   roles: CampaignRoles;
   roster: CastRoster;
+  bestiary: Bestiary;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;
   /** The slugs of the ambient scripts a token may carry. */
@@ -35,6 +36,7 @@ export function createPlaceManyHandler({
   store,
   roles,
   roster,
+  bestiary,
   visionFor,
   ambientScripts,
   newId,
@@ -50,7 +52,7 @@ export function createPlaceManyHandler({
 
     const made = await makeNewTokens(
       board,
-      { roles, roster },
+      { roles, roster, bestiary },
       request.tokens,
       newId,
       request.ignoring,

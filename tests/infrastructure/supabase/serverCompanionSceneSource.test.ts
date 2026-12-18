@@ -303,6 +303,7 @@ describe('the token that placing the character of an AI seat makes', () => {
       store,
       roles: store,
       roster: store,
+      bestiary: store,
       visionFor,
       newId: () => 'a9000000-0000-4000-8000-000000000001',
     });
