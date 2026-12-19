@@ -206,6 +206,14 @@ describe('the group reads only what is for everyone', () => {
     expect(transcriptOf('gm', lines)).toStrictEqual(['Real A cae', 'Falso B cae']);
   });
 
+  test('a line for the game master with no twin takes away none of the lines for everyone', () => {
+    const lines = [
+      line(1, { kind: 'message', style: 'speech', text: 'secreto' }, { visibility: 'gm' }),
+      line(2, { kind: 'message', style: 'speech', text: 'x' }),
+    ];
+    expect(transcriptOf('gm', lines)).toStrictEqual(['Aldara dice: secreto', 'Aldara dice: x']);
+  });
+
   test('a line that carries no twin is never mistaken for one', () => {
     const lines = [
       line(
