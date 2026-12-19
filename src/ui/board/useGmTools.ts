@@ -45,19 +45,26 @@ import {
   hpFormOf,
 } from '../../application/board/table/tokenHp';
 import {
+  ATTACK_WITH_STEP,
   coverCommand,
   entriesOf,
   type MenuEntry,
   type MenuStep,
   type PatchCommand,
   renameCommand,
+  SAVE_WITH_STEP,
   type ServerCommand,
   seatPeople,
 } from '../../application/board/table/tokenMenu';
 import { type LastMove, planUndo } from '../../application/board/table/undo';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import type { Seat } from '../../application/campaign/CampaignSeats';
+import type { CombatView } from '../../application/combat/CombatGateway';
+import { inTurnIds } from '../../application/combat/turnOfCombat';
 import type { BoardToken } from '../../domain/board/BoardToken';
+import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
+import type { ActsRequest } from '../combat/ActsPanel';
+import type { TurnActs } from '../combat/useCombat';
 import type { PieceHandlers } from '../maps/MapCanvas';
 import { useServices } from '../services/ServicesProvider';
 import { useEdgeEditor } from './useEdgeEditor';
@@ -68,6 +75,12 @@ import type { TableControl } from './useTableControl';
 type Inputs = {
   board: BoardSummary;
   campaignId: string;
+  /** What distances are shown in. */
+  unit: DistanceUnit;
+  /** The combat of the table: the creature in turn has more in its menu. */
+  combat: CombatView | null;
+  /** What the menu asks of the combat; none when the table has no combat to act in. */
+  turnActs: TurnActs | null;
   view: ViewAnswer;
   scene: BoardScene;
   role: CampaignRole | null;
@@ -107,6 +120,8 @@ type OpenMenu = {
   /** What the step of the conditions asks, or null at any other step. */
   conditionsForm: ConditionsForm | null;
   conditions(typed: TypedConditions): void;
+  /** What the steps of attacking and of the saving throw ask, or null at any other step. */
+  acts: ActsRequest | null;
 };
 
 type Point = { x: number; y: number };
@@ -116,6 +131,9 @@ type Origin = { left: number; top: number };
 export function useGmTools({
   board,
   campaignId,
+  unit,
+  combat,
+  turnActs,
   view,
   scene,
   role,
@@ -276,7 +294,33 @@ export function useGmTools({
     return {
       token,
       step,
-      entries: entriesOf(step, token, seatPeople(seats), view.tokens, isGm, userId),
+      entries: entriesOf(
+        step,
+        token,
+        seatPeople(seats),
+        view.tokens,
+        isGm,
+        userId,
+        turnActs !== null && inTurnIds(combat).includes(token.id),
+      ),
+      acts:
+        step === ATTACK_WITH_STEP || step === SAVE_WITH_STEP
+          ? {
+              kind: step === ATTACK_WITH_STEP ? 'attack' : 'save',
+              token,
+              tokens: view.tokens,
+              unit,
+              cellFeet: scene.map.cellFeet,
+              error: (turnActs as TurnActs).error,
+              async run(act, describe) {
+                const done = await (turnActs as TurnActs).act(token.id, act);
+                if (done === null) return;
+                dismiss();
+                control.say(describe(done));
+              },
+              onCancel: () => back(),
+            }
+          : null,
       choose(entry) {
         if (control.busy()) return;
         if (entry.command.kind === 'step') {
@@ -285,6 +329,9 @@ export function useGmTools({
         } else if (entry.command.kind === 'sheet') {
           dismiss();
           onSheet(token);
+        } else if (entry.command.kind === 'endTurn') {
+          dismiss();
+          (turnActs as TurnActs).endTurn();
         } else run(token, entry.command);
       },
       amountForm: hpFormOf(token, step, formError) ?? barAmountFormOf(token, step, formError),

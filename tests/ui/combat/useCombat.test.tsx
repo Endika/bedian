@@ -365,14 +365,14 @@ describe('acting in the turn', () => {
 
   test('sends the creature and the act with a key, and asks for the combat again', async () => {
     const combat = createFakeCombat(mine);
-    combat.acted = { round: 5, position: 3, attack: null };
+    combat.acted = { round: 5, position: 3, attack: null, saves: [] };
     const { seen } = mount(combat);
     await waitFor(() => expect(seen.state?.view).not.toBeNull());
     let told: unknown;
     await act(async () => {
       told = await seen.state?.act('t1', DASH);
     });
-    expect(told).toStrictEqual({ round: 5, position: 3, attack: null });
+    expect(told).toStrictEqual({ round: 5, position: 3, attack: null, saves: [] });
     expect(combat.acts).toStrictEqual([
       { campaignId: CAMPAIGN, requestKey: 'key-1', tokenId: 't1', act: DASH },
     ]);
@@ -468,7 +468,8 @@ describe('acting in the turn', () => {
     combat.act = (request) =>
       new Promise((resolve) => {
         combat.acts.push(request);
-        release = () => resolve({ ok: true, value: { round: 5, position: 3, attack: null } });
+        release = () =>
+          resolve({ ok: true, value: { round: 5, position: 3, attack: null, saves: [] } });
       });
     let first: Promise<unknown> | undefined;
     act(() => {
@@ -495,7 +496,8 @@ describe('acting in the turn', () => {
     let release = () => {};
     combat.act = () =>
       new Promise((resolve) => {
-        release = () => resolve({ ok: true, value: { round: 5, position: 3, attack: null } });
+        release = () =>
+          resolve({ ok: true, value: { round: 5, position: 3, attack: null, saves: [] } });
       });
     let pending: Promise<unknown> | undefined;
     act(() => {

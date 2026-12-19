@@ -10,6 +10,7 @@ import { type AmountForm, HP_MAX_ASK } from '../../application/board/table/token
 import { asksName, type MenuEntry, type MenuStep } from '../../application/board/table/tokenMenu';
 import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap';
 import { MAX_BAR_NAME } from '../../domain/board/tokenBars';
+import { ActsPanel, type ActsRequest } from '../combat/ActsPanel';
 
 type Props = {
   /** The name of the token, for those who cannot see which one the menu is of. */
@@ -28,6 +29,8 @@ type Props = {
   borderForm: BorderForm | null;
   /** What the step of setting the conditions asks, or null at any other step. */
   conditionsForm: ConditionsForm | null;
+  /** What the step of attacking or of the saving throw asks, or null at any other step. */
+  acts: ActsRequest | null;
   onChoose(entry: MenuEntry): void;
   onRename(typed: string): void;
   onAmount(typed: { amount: string; max: string }): void;
@@ -57,6 +60,7 @@ export function TokenMenu({
   barForm,
   borderForm,
   conditionsForm,
+  acts,
   onChoose,
   onRename,
   onAmount,
@@ -187,7 +191,9 @@ export function TokenMenu({
       class="token-menu"
       style={{ left: `${at.left}px`, top: `${at.top}px`, width: `${MENU_WIDTH}px` }}
     >
-      {amountForm ? (
+      {acts ? (
+        <ActsPanel {...acts} />
+      ) : amountForm ? (
         <form
           aria-label={amountForm.title}
           onKeyDown={onKeyDown}

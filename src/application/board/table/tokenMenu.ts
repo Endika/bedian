@@ -2,6 +2,7 @@ import type { BoardToken } from '../../../domain/board/BoardToken';
 import { COVER_SIDES } from '../../../domain/board/BoardToken';
 import { MAX_LABEL_LENGTH, type TokenSide } from '../../../domain/board/GridMap';
 import type { Seat } from '../../campaign/CampaignSeats';
+import { ATTACK_WITH, END_TURN, SAVE_WITH } from '../../combat/combatTexts';
 import type { PatchTokenRequest } from '../BoardGateway';
 import { SIDE_LABELS } from '../editor/entities';
 import { PIECE_KINDS } from './pieces';
@@ -24,6 +25,10 @@ export type TokenPatch = Pick<
   'hidden' | 'side' | 'label' | 'ownerId' | 'hp' | 'conditions' | 'exhaustion'
 >;
 
+/** The steps of the menu where the game master makes a creature in turn attack, or asks a saving throw. */
+export const ATTACK_WITH_STEP = 'attack-with';
+export const SAVE_WITH_STEP = 'save-with';
+
 /**
  * `leave` asks, before a token of the party leaves it for `leave`; `cover` asks the name that the
  * group will see of a token that is shown as that side.
@@ -39,6 +44,8 @@ export type MenuStep =
   | { cover: CoverSide }
   | { hp: HpKind }
   | 'bars'
+  | typeof ATTACK_WITH_STEP
+  | typeof SAVE_WITH_STEP
   | typeof BORDER_STEP
   | typeof CONDITIONS_STEP
   | BarStep;
@@ -50,6 +57,7 @@ export type PatchCommand = { kind: 'patch'; patch: TokenPatch; done: string };
 export type MenuCommand =
   | { kind: 'step'; step: MenuStep }
   | { kind: 'sheet' }
+  | { kind: 'endTurn' }
   | PatchCommand
   | { kind: 'copy'; count: number; done: string }
   | { kind: 'removeCopies'; done: string }
@@ -59,8 +67,8 @@ export type MenuCommand =
   | BarsCommand
   | BorderCommand;
 
-/** What an entry asks of the server: every command but the ones that only move the menu or open a sheet. */
-export type ServerCommand = Exclude<MenuCommand, { kind: 'step' | 'sheet' }>;
+/** What an entry asks of the server: every command but the ones that only move the menu, open a sheet or end the turn. */
+export type ServerCommand = Exclude<MenuCommand, { kind: 'step' | 'sheet' | 'endTurn' }>;
 
 export type MenuEntry = { id: string; label: string; command: MenuCommand };
 
@@ -224,7 +232,23 @@ export function coverCommand(
  * always see, and an owner only for one that is. A token that is a copy, or has copies, is only
  * copied again or has its copies taken away, or is removed. Scenery is not copied.
  */
-export function rootEntries(token: BoardToken, tokens: readonly BoardToken[]): MenuEntry[] {
+export function rootEntries(
+  token: BoardToken,
+  tokens: readonly BoardToken[],
+  inTurn = false,
+): MenuEntry[] {
+  const entries = ownEntries(token, tokens);
+  return inTurn ? [sheetEntry, ...turnEntries(), ...entries.slice(1)] : entries;
+}
+
+/** What the game master may do with a creature that has the turn: attack, ask a saving throw, and pass the turn on. */
+const turnEntries = (): MenuEntry[] => [
+  going('attack-with', ATTACK_WITH, ATTACK_WITH_STEP),
+  going('save-with', SAVE_WITH, SAVE_WITH_STEP),
+  { id: 'end-turn', label: END_TURN, command: { kind: 'endTurn' } },
+];
+
+function ownEntries(token: BoardToken, tokens: readonly BoardToken[]): MenuEntry[] {
   if (isLinked(token, tokens)) return linkedEntries(token);
   if (token.cover) return disguisedEntries(token);
   const party = token.side === 'party';
@@ -314,6 +338,7 @@ export function entriesOf(
   tokens: readonly BoardToken[],
   isGm: boolean,
   userId: string,
+  inTurn = false,
 ): MenuEntry[] {
   const mayAdjust = mayAdjustToken(token, userId, isGm);
   if (step === 'bars') return mayAdjust ? barsListEntries(token) : [];
@@ -332,7 +357,7 @@ export function entriesOf(
   if (step === 'owner') return ownerEntries(token, people);
   if (step === 'copies') return copiesEntries(token);
   if (step === 'cover') return coverEntries();
-  return step === 'root' ? rootEntries(token, tokens) : [];
+  return step === 'root' ? rootEntries(token, tokens, inTurn) : [];
 }
 
 /** The change that a typed name makes, or null when it is empty or the name it already has. */

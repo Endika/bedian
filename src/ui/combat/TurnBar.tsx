@@ -25,8 +25,8 @@ type Props = {
   userId: string;
   isGm: boolean;
   unit: DistanceUnit;
-  /** The feet of a cell of the map; 5 when not told. */
-  cellFeet?: number;
+  /** The feet of a cell of the map, or null until a board is shown: the bar says nothing before that. */
+  cellFeet: number | null;
   /** Told while the person chooses a target, so that the board takes a tap on a creature as the choice; null when they do not. */
   onAim(aim: Aim | null): void;
 };
@@ -91,7 +91,7 @@ export function TurnBar({
     if (bar === null) setFlow(null);
   }, [bar === null]);
 
-  if (bar === null) return null;
+  if (bar === null || cellFeet === null) return null;
   const { actor } = bar;
   const targets: readonly TargetChoice[] = targetChoices(actor, tokens, unit, cellFeet);
 
