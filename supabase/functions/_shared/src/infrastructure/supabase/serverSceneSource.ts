@@ -31,6 +31,7 @@ import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
 import type { CompanionSceneSource } from '../../server/ai/companionPorts.ts';
 import type { SceneSource } from '../../server/ai/gmPorts.ts';
 import type { CombatReader } from '../../server/combat/sceneReader.ts';
+import { createSessionMemory, type SessionMemoryApi } from './serverSessionMemory.ts';
 import { type TableSettingsColumns, tableSettingsFromRow } from './tableSettingsRow.ts';
 import { type StoredTokenRow, TOKEN_COLUMNS, toToken } from './tokenRow.ts';
 
@@ -47,7 +48,13 @@ export type SceneBoardRow = {
   map_snapshot: unknown;
   schema_version: number;
   source_map_id: string | null;
-  campaigns: (TableSettingsColumns & { profile_id: string }) | null;
+  campaigns:
+    | (TableSettingsColumns & {
+        profile_id: string;
+        /** Only to tell whether the table has sessions: their summaries are read apart, and only then. */
+        game_sessions: { number: number }[];
+      })
+    | null;
 };
 
 type SceneCharacterRow = {
@@ -59,7 +66,7 @@ type SceneCharacterRow = {
 };
 
 const BOARD_COLUMNS =
-  'id, name, map_snapshot, schema_version, source_map_id, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit, reply_length, bar_colors)';
+  'id, name, map_snapshot, schema_version, source_map_id, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit, reply_length, bar_colors, game_sessions(number))';
 /** The characters cast in the AI seats of a table: every one of them is played by the AI. */
 const AI_CAST_COLUMNS = 'character_id, campaign_seats!inner(campaign_id, controller)';
 const CHARACTER_COLUMNS = 'id, profile_id, schema_version, data, updated_at';
@@ -68,7 +75,7 @@ const CHARACTER_COLUMNS = 'id, profile_id, schema_version, data, updated_at';
  * The slice of a service-role Supabase client the scene uses. It reads the snapshot of the map,
  * which players may see, and never `board_secrets`.
  */
-export type ServerSceneApi = {
+export type ServerSceneApi = SessionMemoryApi & {
   from(table: 'boards'): {
     select(columns: typeof BOARD_COLUMNS): {
       eq(
@@ -151,12 +158,22 @@ export type ServerSceneApi = {
 export const RECENT_ROLLS = 10;
 
 /**
+ * What the summaries of the sessions before may take, in estimated tokens: the newest is always whole (the longest a
+ * summary can be, written with every character escaped, is under this) and the older ones are left out when they do not fit.
+ */
+const SUMMARIES_TOKENS = 4_500;
+
+/**
  * About 16 000 estimated tokens in all. The rules, the sheets and the scene are always whole and
  * come to a few thousand; one call is priced for about 10 000 tokens read (`DEFAULT_TURN_LIMITS`),
  * and 16 000 tokens of Sonnet input cost under the 50 000 micro-USD that call is estimated at, with
- * room for the long scenes of a table. Turns and summaries each get a quarter of it.
+ * room for the long scenes of a table. The turns get a quarter of it and the summaries `SUMMARIES_TOKENS`.
  */
-export const SCENE_BUDGET: ContextBudget = { turns: 4_000, summaries: 4_000, total: 16_000 };
+export const SCENE_BUDGET: ContextBudget = {
+  turns: 4_000,
+  summaries: SUMMARIES_TOKENS,
+  total: 16_000,
+};
 
 /** Who speaks a turn when the person has no single character on the board. */
 export const UNNAMED_AUTHOR = 'Jugador';
@@ -218,6 +235,8 @@ type SceneData = {
   /** Whether the party has seen or remembers a cell of the map, by index. */
   known: () => Promise<(index: number) => boolean>;
   seated: { character: Character; token: BoardToken; companion: boolean }[];
+  /** Whether the table has any session: with none there are no summaries to ask for. */
+  hasSessions: boolean;
 };
 
 /**
@@ -331,6 +350,7 @@ async function readScene(
     map,
     known,
     seated,
+    hasSessions: board.campaigns.game_sessions.length > 0,
     scene: {
       location: board.name,
       mapId: board.source_map_id,
@@ -374,8 +394,8 @@ const turnsOf = (author: string, input: string | null): Turn[] =>
  * The scene of a board as the game master reads it: the snapshot of the map, the tokens, the public
  * rolls and the sheets of the party, which a player is shown too, and the dossier of the campaign,
  * which only the game master is, and the background characters in sight with the script each plays. The
- * location is the name of the board. The game events of a turn
- * (F) will fill the summaries; until then there are none.
+ * location is the name of the board. The summaries of the sessions before are the ones for the game master,
+ * read only when the table has sessions.
  */
 export function createServerSceneSource(
   api: ServerSceneApi,
@@ -383,6 +403,7 @@ export function createServerSceneSource(
   ambientScripts: readonly AmbientScript[],
   combat: CombatReader,
 ): SceneSource {
+  const memory = createSessionMemory(api);
   return {
     async load({ campaignId, boardId, userId, input, turns: given }) {
       const data = await readScene(api, profiles, campaignId, boardId);
@@ -396,7 +417,7 @@ export function createServerSceneSource(
             table,
             dossier,
             party: partyOf(seated),
-            summaries: [],
+            summaries: data.hasSessions ? await memory.gm(campaignId) : [],
             scene: { ...scene, ground: describeGround(map, shownAnchors(tokens), () => true) },
             ambient: renderAmbient(ambientScripts, placedAmbientOf(tokens)),
             combat: await combat.read(campaignId, 'gm'),
@@ -424,6 +445,7 @@ export function createServerCompanionSceneSource(
   profiles: RuleProfiles,
   combat: CombatReader,
 ): CompanionSceneSource {
+  const memory = createSessionMemory(api);
   return {
     async load({ campaignId, boardId, userId, companionId, input, turns }) {
       const data = await readScene(api, profiles, campaignId, boardId);
@@ -453,7 +475,7 @@ export function createServerCompanionSceneSource(
             table,
             self: { character: self.character, tokenId: self.token.id },
             others: partyOf(seated.filter((member) => member !== self)),
-            summaries: [],
+            summaries: data.hasSessions ? await memory.group(campaignId) : [],
             scene,
             combat: await combat.read(campaignId, 'party'),
             turns: turns ?? turnsOf(authorOf(seated, userId), input),

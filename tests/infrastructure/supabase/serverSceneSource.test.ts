@@ -5,6 +5,7 @@ import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
 import { encodeFog } from '../../../src/application/board/fogCodec';
 import { packMap } from '../../../src/application/board/mapCodec';
 import { toColumns } from '../../../src/application/character/characterDto';
+import { SUMMARY_MAX_LENGTH } from '../../../src/application/table/sessions';
 import type { AmbientScript } from '../../../src/domain/ambient/AmbientScript';
 import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
 import type { PlacedProp } from '../../../src/domain/board/GridMap';
@@ -28,6 +29,7 @@ import {
 } from '../../domain/campaign/dossier/dossierFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
 import { createFakeCombatReader } from '../../fakes/fakeCombatReader';
+import { projectColumns } from '../../fakes/projectColumns';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 const BOARD = 'b0000000-0000-4000-8000-000000000001';
@@ -60,6 +62,7 @@ const campaignRow = (
   distance_unit: 'm',
   reply_length: 'breve',
   bar_colors: ['#c93c3c', '#3f9d57', '#3b78d4'],
+  game_sessions: [],
   ...over,
 });
 
@@ -133,6 +136,7 @@ type World = {
   campaign_members: Reply;
   seat_characters: Reply;
   characters: Reply;
+  game_sessions: Reply;
 };
 
 const ok = (data: unknown): Reply => ({ data, error: null });
@@ -147,6 +151,7 @@ function worldWith(over: Partial<World> = {}): World {
     campaign_members: ok([{ user_id: USER }, { user_id: OTHER_USER }]),
     seat_characters: ok([]),
     characters: ok([characterRow(ALDARA, 'Aldara')]),
+    game_sessions: ok([]),
     ...over,
   };
 }
@@ -164,7 +169,8 @@ function fakeClient(world: World) {
         {
           get: (_, method: string) => {
             if (method === 'then') {
-              return (resolve: (value: Reply) => unknown) => resolve(reply);
+              return (resolve: (value: Reply) => unknown) =>
+                resolve(table === 'game_sessions' ? projectColumns(reply, query.steps) : reply);
             }
             if (method === 'maybeSingle') {
               return () => {
@@ -230,7 +236,7 @@ describe('the scene of a board', () => {
         steps: [
           [
             'select',
-            'id, name, map_snapshot, schema_version, source_map_id, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit, reply_length, bar_colors)',
+            'id, name, map_snapshot, schema_version, source_map_id, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit, reply_length, bar_colors, game_sessions(number))',
           ],
           ['eq', 'id', BOARD],
           ['eq', 'campaign_id', CAMPAIGN],
@@ -1080,5 +1086,119 @@ describe('the ground the game master is told of', () => {
       });
     expect(await groundOf(world(true))).toBeNull();
     expect((await groundOf(world(false)))?.[0]).toBe('0: 0-7,14-20,22-26');
+  });
+});
+
+describe('the sessions before', () => {
+  const session = (number: number, over: Record<string, unknown> = {}) => ({
+    number,
+    summary: `Para el grupo ${number}.`,
+    summary_gm: `Para el máster ${number}: el cultista es ${number}.`,
+    ...over,
+  });
+  const withSessions = (rows: unknown[], numbers = rows.length) =>
+    worldWith({
+      boards: ok(
+        boardRow({
+          campaigns: campaignRow({
+            game_sessions: Array.from({ length: numbers }, (_, index) => ({ number: index + 1 })),
+          }),
+        }),
+      ),
+      game_sessions: ok(rows),
+    });
+  const summariesOf = (scene: Awaited<ReturnType<ReturnType<typeof setup>['load']>>) =>
+    scene?.blocks.find((b) => b.content.startsWith('# Earlier sessions'));
+
+  test('asks for nothing more when the table has no session, and the context is the one it always was', async () => {
+    const { load, queries } = setup();
+    const scene = await load('Abro la puerta.');
+    expect(queries.some(({ table }) => table === 'game_sessions')).toBe(false);
+    expect(scene?.blocks.map((b) => [b.kind, b.cacheable, b.content.split('\n')[0]])).toStrictEqual(
+      [
+        ['rules', true, expect.stringContaining('You are')],
+        ['rules', true, '# Table settings'],
+        ['rules', true, '# Rules in play: D&D · SRD 5.2'],
+        ['scene', false, '# Party'],
+        ['scene', false, '# Current scene, as the party sees it'],
+        ['turns', false, '# Recent turns, oldest first'],
+      ],
+    );
+  });
+
+  test('reads the newest ready summaries for the game master, with its own version, once and apart', async () => {
+    const { load, queries } = setup(withSessions([session(2), session(1)]));
+    await load();
+    expect(queries.filter(({ table }) => table === 'game_sessions')).toStrictEqual([
+      {
+        table: 'game_sessions',
+        steps: [
+          ['select', 'number, summary, summary_gm'],
+          ['eq', 'campaign_id', CAMPAIGN],
+          ['eq', 'summary_state', 'ready'],
+          ['order', 'number', { ascending: false }],
+          ['limit', 10],
+        ],
+      },
+    ]);
+  });
+
+  test('tells the game master its version, oldest first, in the cached prefix after the rules', async () => {
+    const scene = await setup(withSessions([session(2), session(1)])).load();
+    const kinds = scene?.blocks.map((b) => b.content.split('\n')[0]);
+    expect(kinds?.indexOf('# Earlier sessions')).toBe(3);
+    expect(summariesOf(scene)).toMatchObject({ kind: 'rules', cacheable: true });
+    const lines = summariesOf(scene)?.content.split('\n').slice(2);
+    expect(lines).toStrictEqual([
+      'Session 1: "Para el máster 1: el cultista es 1."',
+      'Session 2: "Para el máster 2: el cultista es 2."',
+    ]);
+  });
+
+  test('falls back to the summary of the group for a session that has none of its own, and skips one with neither', async () => {
+    const scene = await setup(
+      withSessions([
+        session(3, { summary: null, summary_gm: null }),
+        session(2, { summary_gm: null }),
+        session(1, { summary: null }),
+      ]),
+    ).load();
+    expect(summariesOf(scene)?.content.split('\n').slice(2)).toStrictEqual([
+      'Session 1: "Para el máster 1: el cultista es 1."',
+      'Session 2: "Para el grupo 2."',
+    ]);
+  });
+
+  test('leaves the block out when no summary is ready', async () => {
+    const scene = await setup(withSessions([], 1)).load('Hola.');
+    expect(summariesOf(scene)).toBeUndefined();
+    const plain = await setup().load('Hola.');
+    expect(JSON.stringify(scene?.blocks)).toBe(JSON.stringify(plain?.blocks));
+  });
+
+  test('keeps the newest whole, even the longest and with every character escaped, and drops older ones that do not fit', async () => {
+    const worst = '"'.repeat(SUMMARY_MAX_LENGTH);
+    const scene = await setup(
+      withSessions([
+        session(3, { summary_gm: worst }),
+        session(2, { summary_gm: worst }),
+        session(1, { summary_gm: 'Corto.' }),
+      ]),
+    ).load();
+    const text = summariesOf(scene)?.content as string;
+    expect(text).toContain(`Session 3: ${JSON.stringify(worst)}`);
+    expect(text).not.toContain('Session 2:');
+    expect(text).not.toContain('Session 1:');
+    expect(estimateTokens(text)).toBeLessThanOrEqual(SCENE_BUDGET.summaries);
+  });
+
+  test('fails the turn when the summaries cannot be read, never goes on without them', async () => {
+    const world = withSessions([session(1)]);
+    await expect(
+      setup({ ...world, game_sessions: { data: null, error: { code: 'x' } } }).load(),
+    ).rejects.toThrow('session memory lookup failed');
+    await expect(setup({ ...world, game_sessions: ok(null) }).load()).rejects.toThrow(
+      'session memory lookup failed',
+    );
   });
 });

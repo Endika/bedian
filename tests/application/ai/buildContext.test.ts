@@ -22,15 +22,15 @@ import { makeCharacter } from '../../domain/character/characterFixtures';
 import { baseInput, combatBrief, full, HUGE, roll, token } from './contextFixtures';
 
 describe('the order of the blocks', () => {
-  test('puts the stable prefix first, then the sheets and summaries, then the scene and turns', () => {
+  test('puts the stable prefix first with the summaries last in it, then the sheets, then the scene and turns', () => {
     const blocks = buildContext(baseInput(), HUGE);
     expect(blocks.map((b) => [b.kind, b.cacheable, b.content.split('\n')[0]])).toStrictEqual([
       ['rules', true, GM_INSTRUCTIONS.split('\n')[0]],
       ['rules', true, '# Table settings'],
       ['rules', true, '# Rules in play: D&D · SRD 5.2'],
       ['rules', true, '# Campaign dossier'],
+      ['rules', true, '# Earlier sessions'],
       ['scene', false, '# Party'],
-      ['turns', false, '# Earlier sessions'],
       ['scene', false, '# Current scene, as the party sees it'],
       ['turns', false, '# Recent turns, oldest first'],
     ]);
@@ -43,8 +43,8 @@ describe('the order of the blocks', () => {
       `${renderTableSettings(input.table)}\n${renderReplyLength(input.table.replyLength)}`,
       renderRules(full),
       renderDossier(input.dossier as Dossier),
-      renderParty(input.party, full, input.table.distanceUnit),
       renderSummaries(input.summaries),
+      renderParty(input.party, full, input.table.distanceUnit),
       `${renderScene(input.scene, full.monsters, input.table.distanceUnit)}\n${renderCurrentPlace(input.dossier, input.scene.mapId)}`,
       renderTurns(input.turns),
     ]);
@@ -278,7 +278,6 @@ describe('the cacheable prefix', () => {
       party: [
         { character: makeCharacter({ hitPoints: { current: 2, temporary: 0 } }), tokenId: 't-1' },
       ],
-      summaries: [...before.summaries, { session: 2, text: 'More.' }],
       scene: {
         ...before.scene,
         location: 'Crypt',
@@ -291,10 +290,21 @@ describe('the cacheable prefix', () => {
     expect(buildContext(after, HUGE)).not.toStrictEqual(buildContext(before, HUGE));
   });
 
-  test('is the same under a tight budget, which only cuts the tail', () => {
-    const tight = { turns: 0, summaries: 0, total: 0 };
-    expect(prefixOf(buildContext(baseInput(), tight))).toBe(
+  test('is the same under a budget that leaves no room for the turns', () => {
+    const noTurns = { ...HUGE, turns: 0 };
+    expect(prefixOf(buildContext(baseInput(), noTurns))).toBe(
       prefixOf(buildContext(baseInput(), HUGE)),
+    );
+  });
+
+  test('changes when a summary does, and not when the summaries stay as they were', () => {
+    const before = baseInput();
+    const more = { ...before, summaries: [...before.summaries, { session: 2, text: 'More.' }] };
+    const edited = { ...before, summaries: [{ session: 1, text: 'They fled.' }] };
+    expect(prefixOf(buildContext(more, HUGE))).not.toBe(prefixOf(buildContext(before, HUGE)));
+    expect(prefixOf(buildContext(edited, HUGE))).not.toBe(prefixOf(buildContext(before, HUGE)));
+    expect(prefixOf(buildContext({ ...before, summaries: [...before.summaries] }, HUGE))).toBe(
+      prefixOf(buildContext(before, HUGE)),
     );
   });
 
@@ -323,13 +333,13 @@ describe('the cacheable prefix', () => {
     expect(buildContext(baseInput(), HUGE)).toStrictEqual(buildContext(baseInput(), HUGE));
   });
 
-  test('marks only the instructions, the table settings, the rules and the dossier as cacheable', () => {
+  test('marks only the instructions, the table settings, the rules, the dossier and the summaries as cacheable', () => {
     expect(buildContext(baseInput(), HUGE).map((b) => b.cacheable)).toStrictEqual([
       true,
       true,
       true,
       true,
-      false,
+      true,
       false,
       false,
       false,
