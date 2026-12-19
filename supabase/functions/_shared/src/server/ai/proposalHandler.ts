@@ -1,5 +1,6 @@
 // Generated from src/server/ai/proposalHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { CampaignRoles } from '../board/ports.ts';
+import type { AiCombat } from '../combat/aiCombat.ts';
 import type { NarrationBlock, NarrationVerdict, RawToolCall, ToolCallVerdict } from './gmPorts.ts';
 import type { ToolResult, ToolRunner } from './gmToolRunner.ts';
 import { parseApproveBody } from './proposalBody.ts';
@@ -17,6 +18,8 @@ export type ProposalHandlerDeps<Tool extends { name: string }> = {
   validateNarration(raw: unknown, speakerIds: readonly string[]): NarrationVerdict;
   validateToolCall(call: RawToolCall, catalogue: readonly Tool[]): ToolCallVerdict;
   run: ToolRunner;
+  /** Settles the first turn of a combat that the approved calls began. */
+  combat: Pick<AiCombat, 'settle'>;
 };
 
 const sameBlocks = (a: readonly NarrationBlock[], b: readonly NarrationBlock[]) =>
@@ -82,6 +85,9 @@ export function createProposalHandler<Tool extends { name: string }>(
               detail: verdict.error,
             },
       );
+    }
+    if (results.some((result) => result.ok && result.name === 'start_combat')) {
+      await deps.combat.settle(campaignId, `settle:${proposal.id}`);
     }
     return { ok: true, tools: results.map(toolReport) };
   };

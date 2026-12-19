@@ -91,7 +91,7 @@ describe('a foe', () => {
     });
     combat.answers.turn = { combatId: COMBAT, round: 2, position: 3, tokenIds: [T2] };
     await call();
-    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['turn', 'endTurn']);
+    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['turn', 'endTurn', 'turn']);
   });
 
   test('is refused an act once a person has moved the turn', async () => {
@@ -103,7 +103,7 @@ describe('a foe', () => {
     });
     combat.answers.turn = { combatId: COMBAT, round: 3, position: 1, tokenIds: [T1] };
     expect(await call()).toStrictEqual({ ok: true, ran: 'gm', next: 'idle' });
-    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['turn']);
+    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['turn', 'turn']);
     expect(order).toStrictEqual(['finish']);
   });
 
@@ -223,7 +223,7 @@ describe('an answer', () => {
     combat.answers.act = { ok: true, round: 2, position: 3 };
     expect(await call()).toStrictEqual({ ok: true, ran: 'gm', next: 'idle' });
     expect(toolsOf(requests)).toBe(GM_COMBAT_TOOLS);
-    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['act']);
+    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['act', 'turn']);
     expect(order).toStrictEqual(['finish']);
   });
 
@@ -279,7 +279,7 @@ describe('a close', () => {
       position: onAi,
     });
     combat.answers.endTurn = { ok: true, ended: false, round: 2, position: 4 };
-    expect(await call()).toStrictEqual({ ok: true, ran: 'none', next: 'run' });
+    expect(await call()).toStrictEqual({ ok: true, ran: 'gm', next: 'run' });
     expect(order).toStrictEqual(['finish', 'endTurn']);
     expect(turns.finished).toStrictEqual([
       { campaignId: CAMPAIGN, leaseId: LEASE, events: [], proposalId: null },
@@ -293,7 +293,7 @@ describe('a close', () => {
   test('says what the round does next from where the turn went', async () => {
     const { call, combat } = run({ claim: close('copiloto'), position: players });
     combat.answers.endTurn = { ok: true, ended: false, round: 3, position: 1 };
-    expect(await call()).toStrictEqual({ ok: true, ran: 'none', next: 'idle' });
+    expect(await call()).toStrictEqual({ ok: true, ran: 'gm', next: 'idle' });
   });
 
   test.each([
@@ -306,7 +306,8 @@ describe('a close', () => {
   ] as const)('answers next %s: %s', async (_name, reply, next) => {
     const { call, combat } = run({ claim: close(), position: onAi });
     combat.answers.endTurn = reply as AiSettleReply;
-    expect(ok((await call()) as AdvanceReply).next).toBe(next);
+    const said = ok((await call()) as AdvanceReply);
+    expect([said.ran, said.next]).toStrictEqual([next === 'run' ? 'gm' : 'none', next]);
   });
 
   test('waits when passing the turn throws, so that no browser asks again at once', async () => {
@@ -326,6 +327,100 @@ describe('a close', () => {
   });
 });
 
+describe('a step that begins a combat', () => {
+  const NEW = 'f0000000-0000-4000-8000-0000000000bb';
+  const begun = { combatId: NEW, round: 1, position: 1, tokenIds: [T1] };
+
+  test('has its first turn settled after the step is finished, and reads the round again', async () => {
+    const { call, combat, order, turns } = run({
+      claim: gmClaim(),
+      steps: [{ narration: say('¡A las armas!') }],
+      after: onAi,
+      position: players,
+    });
+    combat.answers.turn = begun;
+    expect(await call()).toStrictEqual({ ok: true, ran: 'gm', next: 'idle' });
+    expect(combat.calls.map(({ method, args }) => [method, args[1]])).toStrictEqual([
+      ['turn', undefined],
+      ['settle', `settle:${NEW}`],
+    ]);
+    expect(order).toStrictEqual(['finish']);
+    expect(turns.positions).toStrictEqual([CAMPAIGN]);
+  });
+
+  test('is settled when the step failed too, because the database enters the turn then as well', async () => {
+    const { call, combat } = run({
+      claim: gmClaim(),
+      steps: [{ error: 'unavailable' }],
+      after: onAi,
+    });
+    combat.answers.turn = begun;
+    await call();
+    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['turn', 'settle']);
+  });
+
+  test('is settled when the lease was lost, which the database may have entered already', async () => {
+    const { call, combat } = run({
+      claim: gmClaim(),
+      steps: [{ narration: say('Tarde.') }],
+      after: null,
+      position: onAi,
+    });
+    combat.answers.turn = begun;
+    await call();
+    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['turn', 'settle']);
+  });
+
+  test('is settled when a combat took the place of the one the step was claimed in', async () => {
+    const { call, combat } = run({
+      claim: foe(),
+      steps: [{ narration: say('Otra.') }],
+      after: onAi,
+    });
+    combat.answers.turn = begun;
+    await call();
+    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['endTurn', 'turn', 'settle']);
+  });
+
+  test.each([
+    ['there is no combat', null],
+    ['it is the combat the step was claimed in', { ...begun, combatId: COMBAT }],
+  ])('settles nothing when %s', async (_name, turn) => {
+    const { call, combat } = run({
+      claim: foe(),
+      steps: [{ narration: say('Ruge.') }],
+      after: onAi,
+    });
+    combat.answers.turn = turn;
+    await call();
+    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['endTurn', 'turn']);
+  });
+
+  test('is not asked of a companion, who cannot begin one', async () => {
+    const { call, combat } = run({
+      claim: companionClaim,
+      steps: [{ narration: [] }],
+      after: onAi,
+    });
+    combat.answers.turn = begun;
+    await call();
+    expect(combat.calls).toStrictEqual([]);
+  });
+
+  test('does not lose the answer when the combat cannot be read', async () => {
+    const { call, combat, logs } = run({
+      claim: gmClaim(),
+      steps: [{ narration: say('Hola.') }],
+      after: onAi,
+    });
+    combat.turn = async () => {
+      throw new Error('down');
+    };
+    expect(await call()).toStrictEqual({ ok: true, ran: 'gm', next: 'run' });
+    expect(logs).toStrictEqual(['advance_settle_threw']);
+  });
+});
+
 describe('outside a combat', () => {
   test('plays with the tools of play and passes no turn', async () => {
     const { call, combat, requests } = run({
@@ -335,7 +430,7 @@ describe('outside a combat', () => {
     });
     await call();
     expect(toolsOf(requests)).toBe(GM_TOOLS);
-    expect(combat.calls).toStrictEqual([]);
+    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['turn']);
   });
 
   test('names its calls after the table, the round and the step', async () => {

@@ -747,6 +747,20 @@ lock of the record of the campaign. One request does one step:
   `<key>:<step of the loop>:<place>`. A call made again on a retry is answered `replayed` with a note that tells the model that
   it already happened and that what stands is what is in the record; the scene of a retry is read again, so it includes it.
 
+#### The AI starts a combat
+
+`start_combat` is in both catalogues of the game master (in play and in a combat, where it adds creatures); companions never
+have it. A step that called it (`advance`, or a proposal the copilot approved) is followed, after its `finish_turn_step`
+(or after a failure or a lost lease: the combat exists whatever happened to the narration), by `AiCombat.settle` with the key
+`settle:<combat>`, which rolls the initiative's first pass, in the same request. Any `combat_advance` before `finish` would drop
+the lease and lose the narration, so nothing passes the turn earlier. `settle` never passes a turn the person in it still has.
+
+A close that moved the turn answers `ran: 'gm'`, not `none`: `useTurn` stops on `none` without looking at `next`, and no screen
+is eager in a combat (`combat_enter_turn` clears `opened_by`), so the next slot would wait the 10 s of grace. The screen that
+did the act asks at once through `TurnView.pushOn()`: the copilot after approving, and `retry` and `endAnswer` after
+they were accepted. The combat panel (`useCombat`) must call `turn.pushOn` after `endTurn` and `start` too, or a turn passed to
+an AI or companion slot waits the grace on every screen.
+
 `next` says what the caller does after the step, from the position the database answered: `run` when
 there is more work for the AI right now (the round is with the companions, or the game master's step is
 due for a retry), `wait` when the round waits for a retry time, for a step in somebody's hands or for a

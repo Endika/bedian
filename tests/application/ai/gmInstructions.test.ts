@@ -32,7 +32,10 @@ describe('the instructions of the game master about the board', () => {
 
 describe('the instructions of the game master in a combat', () => {
   const rules = GM_INSTRUCTIONS.split('\n').filter(
-    (line) => line.startsWith('- While a combat runs') || line.startsWith('- Name an attack'),
+    (line) =>
+      line.startsWith('- While a combat runs') ||
+      line.startsWith('- Name an attack') ||
+      line.startsWith('- To begin a fight'),
   );
 
   test('read the combat block, leave the dice and the damage to the tools, and act only with the creatures in turn', () => {
@@ -45,10 +48,12 @@ describe('the instructions of the game master in a combat', () => {
     expect(rules[1]).toBe(
       '- Name an attack with "entry" (the exact name of an action of its stat block) or "weaponId" (a weapon of its sheet), as the block lists them; "damageType" is one lowercase word, such as "fire". A creature_roll is public unless its visibility is "gm", and the group is told what it was for only if it sees the creature. A creature that is surprised rolls its initiative with disadvantage: the server does it.',
     );
-    expect(rules).toHaveLength(2);
+    expect(rules).toHaveLength(3);
   });
 
-  test('do not offer a tool that is not in play yet', () => {
-    expect(GM_INSTRUCTIONS).not.toContain('start_combat');
+  test('say how to begin a fight, with the party in it, and leave the blows to the turns', () => {
+    expect(rules[2]).toBe(
+      "- To begin a fight call start_combat with every token that takes part, the party's included, and narrate only how it starts: the server rolls the initiative and the turns follow one by one, so narrate no blow before its turn. While a combat runs the same call adds creatures to it.",
+    );
   });
 });

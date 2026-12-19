@@ -21,7 +21,7 @@ import type {
   TurnStore,
 } from './turnPorts.ts';
 
-/** What was done: the game master's turn, the proposal of the copilot, a companion's turn, or nothing (a turn that was only passed on is nothing). */
+/** What was done: the game master's turn (a turn passed on with no model counts), the proposal of the copilot, a companion's turn, or nothing. */
 export type AdvanceRan = 'gm' | 'proposal' | 'companion' | 'none';
 
 /** What the caller does next: ask again at once, wait for a retry or for a person, or leave it. */
@@ -195,6 +195,24 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     }
   }
 
+  /**
+   * A step of the game master may have begun a combat. Its first turn is entered when the step is over, which settles
+   * nothing, so it is settled here, once the lease is let go (settling it earlier would pass a turn and lose the
+   * narration of the step). Settling is safe to repeat: a turn that can act is left as it is.
+   */
+  async function settleNewCombat(campaignId: string, claim: TurnClaim): Promise<boolean> {
+    if (claim.step !== 'gm') return false;
+    try {
+      const turn = await deps.combat.turn(campaignId);
+      if (turn === null || turn.combatId === claim.combat?.combatId) return false;
+      await deps.combat.settle(campaignId, `settle:${turn.combatId}`);
+      return true;
+    } catch {
+      deps.log('advance_settle_threw');
+      return false;
+    }
+  }
+
   const answer = async (ran: AdvanceRan, position: TurnPosition | null, campaignId: string) => {
     const where = position ?? (await deps.turns.position(campaignId));
     return { ok: true, ran, next: nextOf(where, deps.clock.now().getTime()) } as const;
@@ -210,7 +228,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     if (finished === null) return answer('none', null, campaignId);
     if (!(await passTurn(campaignId, combat)))
       return { ok: true, ran: 'none', next: 'wait' } as const;
-    return answer('none', null, campaignId);
+    return answer('gm', null, campaignId);
   }
 
   return async (userId: string, body: unknown): Promise<AdvanceReply> => {
@@ -239,6 +257,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
       outcome.proposalId === null &&
       (combat?.kind === 'foe' || combat?.kind === 'companion');
     if (combat && playedTheTurn) await passTurn(campaignId, combat);
-    return answer(ranOf(claim), playedTheTurn ? null : finished, campaignId);
+    const settled = await settleNewCombat(campaignId, claim);
+    return answer(ranOf(claim), playedTheTurn || settled ? null : finished, campaignId);
   };
 }

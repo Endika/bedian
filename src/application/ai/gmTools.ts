@@ -360,6 +360,7 @@ const IN_PLAY = new Set([
   'move_token',
   'request_roll',
   'reveal',
+  'start_combat',
   'go_to_place',
   'apply_damage',
   'heal',
@@ -371,10 +372,7 @@ const IN_PLAY = new Set([
 /** The tools that only make sense in a combat that is running. */
 const COMBAT_ONLY = new Set(['attack', 'force_save', 'take_action', 'end_combat']);
 
-/**
- * The tools the game master is offered when there is no combat: the ones the server carries out today. `start_combat`
- * is carried out but not offered yet: a combat begun by the AI needs its turns played, which the next slice does.
- */
+/** The tools the game master is offered when there is no combat. `start_combat` is one of them, and in a combat it adds creatures to it. */
 export const GM_TOOLS_IN_PLAY: readonly GmTool[] = GM_TOOLS.filter((tool) =>
   IN_PLAY.has(tool.name),
 );
