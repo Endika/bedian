@@ -647,6 +647,52 @@
         "adventuring-gear",
         "equipment-packs"
       ],
+      "contents": [
+        {
+          "itemId": "backpack",
+          "quantity": 1
+        },
+        {
+          "itemId": "ball-bearings",
+          "quantity": 1
+        },
+        {
+          "itemId": "bell",
+          "quantity": 1
+        },
+        {
+          "itemId": "candle",
+          "quantity": 10
+        },
+        {
+          "itemId": "crowbar",
+          "quantity": 1
+        },
+        {
+          "itemId": "lantern-hooded",
+          "quantity": 1
+        },
+        {
+          "itemId": "oil",
+          "quantity": 7
+        },
+        {
+          "itemId": "rations",
+          "quantity": 5
+        },
+        {
+          "itemId": "rope",
+          "quantity": 1
+        },
+        {
+          "itemId": "tinderbox",
+          "quantity": 1
+        },
+        {
+          "itemId": "waterskin",
+          "quantity": 1
+        }
+      ],
       "cost": {
         "amount": 16,
         "currencyId": "gp"
@@ -915,6 +961,52 @@
         "adventuring-gear",
         "equipment-packs"
       ],
+      "contents": [
+        {
+          "itemId": "chest",
+          "quantity": 1
+        },
+        {
+          "itemId": "clothes-fine",
+          "quantity": 1
+        },
+        {
+          "itemId": "ink",
+          "quantity": 1
+        },
+        {
+          "itemId": "ink-pen",
+          "quantity": 5
+        },
+        {
+          "itemId": "lamp",
+          "quantity": 1
+        },
+        {
+          "itemId": "case-map-or-scroll",
+          "quantity": 2
+        },
+        {
+          "itemId": "oil",
+          "quantity": 4
+        },
+        {
+          "itemId": "paper",
+          "quantity": 5
+        },
+        {
+          "itemId": "parchment",
+          "quantity": 5
+        },
+        {
+          "itemId": "perfume",
+          "quantity": 1
+        },
+        {
+          "itemId": "tinderbox",
+          "quantity": 1
+        }
+      ],
       "cost": {
         "amount": 39,
         "currencyId": "gp"
@@ -986,6 +1078,44 @@
         "adventuring-gear",
         "equipment-packs"
       ],
+      "contents": [
+        {
+          "itemId": "backpack",
+          "quantity": 1
+        },
+        {
+          "itemId": "caltrops",
+          "quantity": 1
+        },
+        {
+          "itemId": "crowbar",
+          "quantity": 1
+        },
+        {
+          "itemId": "oil",
+          "quantity": 2
+        },
+        {
+          "itemId": "rations",
+          "quantity": 10
+        },
+        {
+          "itemId": "rope",
+          "quantity": 1
+        },
+        {
+          "itemId": "tinderbox",
+          "quantity": 1
+        },
+        {
+          "itemId": "torch",
+          "quantity": 10
+        },
+        {
+          "itemId": "waterskin",
+          "quantity": 1
+        }
+      ],
       "cost": {
         "amount": 12,
         "currencyId": "gp"
@@ -1014,6 +1144,48 @@
         "adventuring-gear",
         "equipment-packs"
       ],
+      "contents": [
+        {
+          "itemId": "backpack",
+          "quantity": 1
+        },
+        {
+          "itemId": "bedroll",
+          "quantity": 1
+        },
+        {
+          "itemId": "bell",
+          "quantity": 1
+        },
+        {
+          "itemId": "lantern-bullseye",
+          "quantity": 1
+        },
+        {
+          "itemId": "costume",
+          "quantity": 3
+        },
+        {
+          "itemId": "mirror",
+          "quantity": 1
+        },
+        {
+          "itemId": "oil",
+          "quantity": 8
+        },
+        {
+          "itemId": "rations",
+          "quantity": 9
+        },
+        {
+          "itemId": "tinderbox",
+          "quantity": 1
+        },
+        {
+          "itemId": "waterskin",
+          "quantity": 1
+        }
+      ],
       "cost": {
         "amount": 40,
         "currencyId": "gp"
@@ -1027,6 +1199,40 @@
       "categories": [
         "adventuring-gear",
         "equipment-packs"
+      ],
+      "contents": [
+        {
+          "itemId": "backpack",
+          "quantity": 1
+        },
+        {
+          "itemId": "bedroll",
+          "quantity": 1
+        },
+        {
+          "itemId": "oil",
+          "quantity": 2
+        },
+        {
+          "itemId": "rations",
+          "quantity": 10
+        },
+        {
+          "itemId": "rope",
+          "quantity": 1
+        },
+        {
+          "itemId": "tinderbox",
+          "quantity": 1
+        },
+        {
+          "itemId": "torch",
+          "quantity": 10
+        },
+        {
+          "itemId": "waterskin",
+          "quantity": 1
+        }
       ],
       "cost": {
         "amount": 10,
@@ -1644,6 +1850,36 @@
         "adventuring-gear",
         "equipment-packs"
       ],
+      "contents": [
+        {
+          "itemId": "backpack",
+          "quantity": 1
+        },
+        {
+          "itemId": "blanket",
+          "quantity": 1
+        },
+        {
+          "itemId": "holy-water",
+          "quantity": 1
+        },
+        {
+          "itemId": "lamp",
+          "quantity": 1
+        },
+        {
+          "itemId": "rations",
+          "quantity": 7
+        },
+        {
+          "itemId": "robe",
+          "quantity": 1
+        },
+        {
+          "itemId": "tinderbox",
+          "quantity": 1
+        }
+      ],
       "cost": {
         "amount": 33,
         "currencyId": "gp"
@@ -1763,6 +1999,40 @@
       "categories": [
         "adventuring-gear",
         "equipment-packs"
+      ],
+      "contents": [
+        {
+          "itemId": "backpack",
+          "quantity": 1
+        },
+        {
+          "itemId": "book",
+          "quantity": 1
+        },
+        {
+          "itemId": "ink",
+          "quantity": 1
+        },
+        {
+          "itemId": "ink-pen",
+          "quantity": 1
+        },
+        {
+          "itemId": "lamp",
+          "quantity": 1
+        },
+        {
+          "itemId": "oil",
+          "quantity": 10
+        },
+        {
+          "itemId": "parchment",
+          "quantity": 10
+        },
+        {
+          "itemId": "tinderbox",
+          "quantity": 1
+        }
       ],
       "cost": {
         "amount": 40,
