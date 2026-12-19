@@ -58,6 +58,7 @@ export type MenuCommand =
   | { kind: 'step'; step: MenuStep }
   | { kind: 'sheet' }
   | { kind: 'endTurn' }
+  | { kind: 'route' }
   | PatchCommand
   | { kind: 'copy'; count: number; done: string }
   | { kind: 'removeCopies'; done: string }
@@ -68,7 +69,7 @@ export type MenuCommand =
   | BorderCommand;
 
 /** What an entry asks of the server: every command but the ones that only move the menu, open a sheet or end the turn. */
-export type ServerCommand = Exclude<MenuCommand, { kind: 'step' | 'sheet' | 'endTurn' }>;
+export type ServerCommand = Exclude<MenuCommand, { kind: 'step' | 'sheet' | 'endTurn' | 'route' }>;
 
 export type MenuEntry = { id: string; label: string; command: MenuCommand };
 

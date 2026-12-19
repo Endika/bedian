@@ -120,6 +120,7 @@ describe('move', () => {
     'forbidden',
     'not_a_secret_door',
     'in_combat',
+    'cell_blocked',
     'not_found',
   ])('reads the code %s of a refusal', async (code) => {
     const { gateway } = fakeApi({ error: httpError({ error: code }) });
@@ -844,6 +845,61 @@ describe('ambient', () => {
       { ok: false, error: 'unknown' },
     );
   });
+});
+
+describe('the route of a patrol', () => {
+  const cells = [
+    { x: 1, y: 2 },
+    { x: 3, y: 2 },
+  ];
+
+  test('route asks board/route for a token and reads the cells', async () => {
+    const { gateway, calls } = fakeApi({ data: { route: cells } });
+    expect(await gateway.route({ boardId: 'b', tokenId: 't', extra: 1 } as never)).toStrictEqual({
+      ok: true,
+      value: { route: cells },
+    });
+    expect(calls).toStrictEqual([{ name: 'board/route', body: { boardId: 'b', tokenId: 't' } }]);
+  });
+
+  test('setRoute sends the cells in order, and nothing else of them', async () => {
+    const { gateway, calls } = fakeApi({ data: { route: cells } });
+    expect(
+      await gateway.setRoute({
+        boardId: 'b',
+        tokenId: 't',
+        route: [{ x: 1, y: 2, extra: 1 } as never],
+      }),
+    ).toStrictEqual({ ok: true, value: { route: cells } });
+    expect(calls).toStrictEqual([
+      { name: 'board/route', body: { boardId: 'b', tokenId: 't', route: [{ x: 1, y: 2 }] } },
+    ]);
+  });
+
+  test('setRoute sends null to take the route away', async () => {
+    const { gateway, calls } = fakeApi({ data: { route: [] } });
+    await gateway.setRoute({ boardId: 'b', tokenId: 't', route: null });
+    expect(calls[0]?.body).toStrictEqual({ boardId: 'b', tokenId: 't', route: null });
+  });
+
+  test('an answer that is no route is unknown', async () => {
+    expect(
+      await fakeApi({ data: { route: 5 } }).gateway.route({ boardId: 'b', tokenId: 't' }),
+    ).toStrictEqual({ ok: false, error: 'unknown' });
+  });
+
+  test.each(['out_of_bounds', 'cell_blocked', 'invalid_request', 'token_not_found'] as const)(
+    'reads the code %s of a refusal',
+    async (code) => {
+      expect(
+        await fakeApi({ error: httpError({ error: code }) }).gateway.setRoute({
+          boardId: 'b',
+          tokenId: 't',
+          route: cells,
+        }),
+      ).toStrictEqual({ ok: false, error: code });
+    },
+  );
 });
 
 describe('setBorder', () => {

@@ -8,6 +8,7 @@ import { HOLD_MS, holdsForMenu, movedBeyondSlop } from '../../application/board/
 import { type MenuAction, menuReducer } from '../../application/board/table/menuState';
 import { dropOn, type NewPiece, pendingCast } from '../../application/board/table/pieces';
 import { type Placing, placingKey, placingReducer } from '../../application/board/table/placement';
+import { withRouteEntry } from '../../application/board/table/routeMarking';
 import {
   sendAmbient,
   sendChange,
@@ -75,6 +76,7 @@ import { useServices } from '../services/ServicesProvider';
 import { useEdgeEditor } from './useEdgeEditor';
 import { useFogBrush } from './useFogBrush';
 import { useGroupTools } from './useGroupTools';
+import { useRouteMarker } from './useRouteMarker';
 import type { TableControl } from './useTableControl';
 
 type Inputs = {
@@ -177,6 +179,7 @@ export function useGmTools({
 
   const fog = useFogBrush({ board, view, scene, isGm, seen, screen, control, focusMap });
   const edges = useEdgeEditor({ board, view, scene, isGm, whole, seen, screen, control, focusMap });
+  const route = useRouteMarker({ board, scene, isGm, seen, control, focusMap });
 
   const tokenAtCell = (cell: Point): BoardToken | null => {
     const under = tokenAt(map.tokens, cell);
@@ -251,6 +254,7 @@ export function useGmTools({
       return true;
     }
     if (!isGm || event.altKey) return false;
+    if (route.onKeyDown(event)) return true;
     if (event.ctrlKey || event.metaKey) return onClipboardKey(event);
     if (!placing && !group.pasting && (fog.onKeyDown(event) || edges.onKeyDown(event))) return true;
     if (!placing && !group.pasting) {
@@ -299,14 +303,18 @@ export function useGmTools({
     return {
       token,
       step,
-      entries: entriesOf(
-        step,
+      entries: withRouteEntry(
+        entriesOf(
+          step,
+          token,
+          seatPeople(seats),
+          view.tokens,
+          isGm,
+          userId,
+          turnActs !== null && inTurnIds(combat).includes(token.id),
+        ),
         token,
-        seatPeople(seats),
-        view.tokens,
-        isGm,
-        userId,
-        turnActs !== null && inTurnIds(combat).includes(token.id),
+        route.patrols,
       ),
       acts:
         step === ATTACK_WITH_STEP || step === SAVE_WITH_STEP
@@ -331,6 +339,9 @@ export function useGmTools({
         if (entry.command.kind === 'step') {
           setFormError(null);
           steer({ type: 'go', step: entry.command.step });
+        } else if (entry.command.kind === 'route') {
+          dismiss();
+          route.begin(token);
         } else if (entry.command.kind === 'sheet') {
           dismiss();
           onSheet(token);
@@ -398,6 +409,7 @@ export function useGmTools({
       stopHold();
       // While tokens are being pasted a touch picks the cell, even one with a token on it.
       if (group.pasting) return false;
+      if (route.on) return false;
       if (!placing && fog.on) return fog.pointer.grab(point);
       if (!placing && edges.on) return edges.pointer.grab(point);
       if (!placing && group.takes(shift)) return group.pointer.grab(point);
@@ -436,6 +448,7 @@ export function useGmTools({
       control.pieces.cancel();
     },
     tap(point) {
+      if (route.on) return route.pointer.tap(point);
       if (group.pasting) {
         return group.movePasting({ type: 'pick', cell: cellOfPoint(point, seen.cellPx), map });
       }
@@ -519,6 +532,7 @@ export function useGmTools({
     group,
     fog,
     edges,
+    route,
     pieces,
     dragging,
     menu: { open, back, dismiss, onContextMenu },

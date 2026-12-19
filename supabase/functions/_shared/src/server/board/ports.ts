@@ -234,6 +234,15 @@ export type WalkStore = {
     sight: Sight,
     again: boolean,
   ): Promise<WriteResult>;
+  /**
+   * Sets the route a patrol walks, starting it again from its first point, or takes it away with null. It
+   * changes nothing a player is shown, so the board keeps its version.
+   */
+  setRoute(
+    boardId: string,
+    tokenId: string,
+    route: readonly Cell[] | null,
+  ): Promise<{ ok: true } | { ok: false; error: 'not_found' | 'unavailable' }>;
 };
 
 /** The campaign of the board plays on it from now on; `not_found` is a board that is not there. */
