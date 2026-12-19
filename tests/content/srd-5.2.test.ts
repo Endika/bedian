@@ -595,6 +595,41 @@ describe('equipment', () => {
     });
   });
 
+  it('holds in each of the seven packs what the SRD lists, in pieces and as heavy as the pack', () => {
+    const packs = profile.items.filter(({ contents }) => contents !== undefined);
+    expect(packs.map(({ id }) => id)).toEqual([
+      'burglars-pack',
+      'diplomat-pack',
+      'dungeoneer-pack',
+      'entertainers-pack',
+      'explorers-pack',
+      'priests-pack',
+      'scholars-pack',
+    ]);
+    for (const pack of packs) {
+      const held = (pack.contents ?? []).map(({ itemId, quantity }) => ({
+        item: byId(profile.items, itemId),
+        quantity,
+      }));
+      expect(held.every(({ item }) => item.bundleSize === 1)).toBe(true);
+      const weight = held.reduce(
+        (sum, { item, quantity }) => sum + (item.weight ?? 0) * quantity,
+        0,
+      );
+      expect(weight, pack.id).toBe(pack.weight);
+    }
+    expect(byId(profile.items, 'explorers-pack').contents).toEqual([
+      { itemId: 'backpack', quantity: 1 },
+      { itemId: 'bedroll', quantity: 1 },
+      { itemId: 'oil', quantity: 2 },
+      { itemId: 'rations', quantity: 10 },
+      { itemId: 'rope', quantity: 1 },
+      { itemId: 'tinderbox', quantity: 1 },
+      { itemId: 'torch', quantity: 10 },
+      { itemId: 'waterskin', quantity: 1 },
+    ]);
+  });
+
   it('sells arrows twenty at a time and files every kind of tool under tools', () => {
     expect(byId(profile.items, 'arrows')).toMatchObject({ bundleSize: 20, weight: 0.5 });
     expect(byId(profile.items, 'disguise-kit').categories).toEqual([

@@ -342,6 +342,9 @@ function assertReferences(profile: RuleProfile): void {
     for (const categoryId of item.categories) {
       check(owner, 'category', categoryId);
     }
+    for (const { itemId } of item.contents ?? []) {
+      check(owner, 'item', itemId);
+    }
   };
   for (const item of profile.items) {
     checkItem(`item "${item.id}"`, item);

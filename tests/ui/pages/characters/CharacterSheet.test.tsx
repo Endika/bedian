@@ -475,6 +475,58 @@ describe('editing the rest', () => {
     ]);
   });
 
+  test('a pack is opened beside it, says what came out, and is saved like any change', async () => {
+    const { repository } = await openSheet(
+      fighter(0, {
+        equipment: [
+          { itemId: 'priests-pack', quantity: 2, equipped: false },
+          { itemId: 'rations', quantity: 1, equipped: false },
+          { itemId: 'javelin', quantity: 8, equipped: false },
+        ],
+      }),
+    );
+    expect(screen.queryByRole('button', { name: 'Abrir Jabalina' })).toBeNull();
+    click('Abrir Paquete de sacerdote');
+    expect(
+      screen.getByText(
+        'Has abierto Paquete de sacerdote: 1 × Mochila, 1 × Manta, 1 × Agua bendita, 1 × Lámpara, 7 × Raciones, 1 × Túnica, 1 × Yesquero.',
+      ),
+    ).toBeTruthy();
+    expect(
+      (screen.getByLabelText('Cantidad de Paquete de sacerdote') as HTMLInputElement).value,
+    ).toBe('1');
+    expect((screen.getByLabelText('Cantidad de Raciones') as HTMLInputElement).value).toBe('8');
+    click('Abrir Paquete de sacerdote');
+    expect(screen.queryByLabelText('Cantidad de Paquete de sacerdote')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Abrir Paquete de sacerdote' })).toBeNull();
+    expect(document.activeElement?.getAttribute('role')).toBe('status');
+    expect((screen.getByLabelText('Cantidad de Raciones') as HTMLInputElement).value).toBe('15');
+    fireEvent.click(save());
+    await screen.findByText(SAVED);
+    const { character } = await storedOf(repository, FIGHTER_ID);
+    expect(character.equipment.find(({ itemId }) => itemId === 'rations')?.quantity).toBe(15);
+    expect(character.equipment.some(({ itemId }) => itemId === 'priests-pack')).toBe(false);
+  });
+
+  test('a pack that does not fit stays closed and says why', async () => {
+    await openSheet(
+      fighter(0, {
+        equipment: [
+          { itemId: 'priests-pack', quantity: 1, equipped: false },
+          { itemId: 'rations', quantity: 9999, equipped: false },
+        ],
+      }),
+    );
+    click('Abrir Paquete de sacerdote');
+    expect(
+      screen.getByText(
+        'No se puede abrir Paquete de sacerdote: tendrías más de 9999 de Raciones, el máximo de una pila.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Cantidad de Paquete de sacerdote')).toBeTruthy();
+    expect(screen.queryByText(UNSAVED)).toBeNull();
+  });
+
   test('an item of the catalogue is found by its Spanish name and added', async () => {
     const { repository } = await openSheet(fighter(0));
     const add = screen.getByRole('button', { name: 'Añadir al equipo' }) as HTMLButtonElement;

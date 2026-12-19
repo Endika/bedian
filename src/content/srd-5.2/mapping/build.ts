@@ -90,7 +90,7 @@ export function buildCoreContent(
   glossary: Glossary,
   fixes: ClassFixes,
 ): Record<string, unknown> {
-  const { items, weapons, armors } = mapEquipment(source.equipment, glossary);
+  const { items, weapons, armors } = mapEquipment(source.equipment, glossary, fixes.packContents);
   const itemIds = new Set([...items, ...weapons, ...armors].map(({ id }) => id));
   const monsters = mapMonsters(
     source.monsters,
