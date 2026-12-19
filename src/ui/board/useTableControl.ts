@@ -131,7 +131,7 @@ export function useTableControl({
   onMoved,
   onChanged,
 }: Inputs): TableControl {
-  const { board: gateway, movement } = useServices();
+  const { board: gateway, movement, combatRules } = useServices();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [carry, setCarry] = useState<Carry | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
@@ -208,7 +208,7 @@ export function useTableControl({
   function planFor(token: BoardToken, goal: Cell): MovePlan {
     return role === 'gm' && freeMove
       ? planFreeMove(token, goal)
-      : planMove(view, token, goal, movement, turnMovement(combat, token.id));
+      : planMove(view, token, goal, movement, turnMovement(combat, token.id), combatRules);
   }
 
   const pieces: PieceHandlers = {
@@ -298,7 +298,7 @@ export function useTableControl({
       setFacing(step.side);
       return walk(
         selected,
-        planStep(view, selected, step, movement, turnMovement(combat, selected.id)),
+        planStep(view, selected, step, movement, turnMovement(combat, selected.id), combatRules),
         view.version,
       );
     }

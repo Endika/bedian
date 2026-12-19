@@ -77,7 +77,9 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
   const ambient = createContentAmbientLibrary();
   const profiles = createSrdProfileSource();
   const random = createCryptoRandom();
-  const movement = standardMechanics.forProfile({ mechanicsId: SRD_MECHANICS_ID }).movement;
+  const { movement, combat: combatRules } = standardMechanics.forProfile({
+    mechanicsId: SRD_MECHANICS_ID,
+  });
   const uploads = { encoder: browserEncoder(), put: fetchPut(), cut: browserCutter() };
   const url = env.VITE_SUPABASE_URL;
   const anonKey = env.VITE_SUPABASE_ANON_KEY;
@@ -99,6 +101,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       sessions: createUnconfiguredSessions(),
       ambient,
       movement,
+      combatRules,
       gm: createUnconfiguredGm(),
       copilot: createUnconfiguredCopilot(),
       writer: createUnconfiguredWriter(),
@@ -142,6 +145,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
     }),
     ambient,
     movement,
+    combatRules,
     gm: local?.gm ?? createSupabaseGm(apis.gm),
     copilot: createSupabaseCopilot({
       ...apis.copilot,

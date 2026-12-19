@@ -8,6 +8,8 @@ const resources = {
   action: true,
   bonus: true,
   reaction: true,
+  holdReaction: false,
+  threats: [],
   attacksLeft: 1,
 };
 
@@ -40,12 +42,12 @@ describe('the movement of the turn', () => {
         ],
       }),
     ]);
-    expect(turnMovement(pack, 'b')).toStrictEqual({ leftFeet: 0 });
-    expect(turnMovement(pack, 'c')).toStrictEqual({ leftFeet: 25 });
+    expect(turnMovement(pack, 'b')).toStrictEqual({ leftFeet: 0, threats: [] });
+    expect(turnMovement(pack, 'c')).toStrictEqual({ leftFeet: 25, threats: [] });
   });
 
   test('is what is left to a creature in turn', () => {
-    expect(turnMovement(fight, 'c')).toStrictEqual({ leftFeet: 20 });
+    expect(turnMovement(fight, 'c')).toStrictEqual({ leftFeet: 20, threats: [] });
   });
 
   test('is none for a creature that is not in turn', () => {
