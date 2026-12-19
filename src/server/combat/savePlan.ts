@@ -1,7 +1,9 @@
+import { canFight } from '../../domain/board/vitalStatus';
+import { isFixedDamage } from '../../domain/dice/plainDamage';
 import type { Defences } from '../../domain/mechanics/CombatPolicy';
 import type { SaveAct } from './actBody';
 import type { ActContext, PlanReply } from './actContext';
-import { attackSpec, isFixed } from './attackDice';
+import { attackSpec } from './attackDice';
 import { effectLines, groupNameOf, groupSees, saveLines } from './combatLog';
 import { type Fall, hurt } from './damage';
 import { leftOf, spentWhole } from './economy';
@@ -13,7 +15,6 @@ import type {
   SheetChange,
   TokenChange,
 } from './ports';
-import { statusOf } from './standing';
 
 /** What one creature came to under a saving throw. */
 export type SaveResult = {
@@ -62,7 +63,7 @@ export async function planSave(
   const targets = act.targetIds.map((id) => board.tokens.find((token) => token.id === id));
   if (targets.some((token) => !token)) return { ok: false, error: 'target_not_found' };
   const found = targets as NonNullable<(typeof targets)[number]>[];
-  if (found.some((token) => token.copyOf !== null || ['down', 'dead'].includes(statusOf(token)))) {
+  if (found.some((token) => token.copyOf !== null || !canFight(token))) {
     return { ok: false, error: 'invalid_target' };
   }
 
@@ -80,7 +81,7 @@ export async function planSave(
   const visibility = groupSees([caster]) ? 'public' : 'gm';
   const dealt: { damageTypeId: string; total: number }[] = [];
   for (const { dice, damageTypeId } of save.damage as readonly DamageRoll[]) {
-    if (isFixed(dice)) {
+    if (isFixedDamage(dice)) {
       dealt.push({ damageTypeId, total: Number(dice) });
       continue;
     }

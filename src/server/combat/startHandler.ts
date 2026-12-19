@@ -1,4 +1,5 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
+import { canFight } from '../../domain/board/vitalStatus';
 import type { Sha256 } from '../../domain/dice/commitment';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
 import type { Rng } from '../../domain/shared/Rng';
@@ -9,7 +10,7 @@ import { groupNameOf, groupSees, initiativeLines, markerLines, turnLines } from 
 import type { CombatRoller } from './combatRoller';
 import { groupsOf, orderOf, type Playing, type RolledGroup } from './initiative';
 import type { CastSeats, CombatEvent, CombatStore, Fighters, NewCombatant } from './ports';
-import { isDying, isUp, statusOf } from './standing';
+import { isDying, isUp } from './standing';
 import type { FlowContext, FlowReply, TurnFlow } from './turnFlow';
 import { idsFromKey } from './uuidFromKey';
 
@@ -112,7 +113,7 @@ export function createStartHandler(deps: StartHandlerDeps) {
     if (!tokens.every((token): token is BoardToken => token !== undefined)) {
       return { ok: false, error: 'token_not_found' };
     }
-    if (tokens.some((token) => ['down', 'dead'].includes(statusOf(token)))) {
+    if (!tokens.every(canFight)) {
       return { ok: false, error: 'token_down' };
     }
     if (!tokens.some((token) => token.side === 'foe' && isUp(token))) {

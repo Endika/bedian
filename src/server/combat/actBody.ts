@@ -1,9 +1,7 @@
-import type { DiceSpec } from '../../domain/dice/DiceSpec';
-import { parseDiceSpec } from '../../domain/dice/parseDiceSpec';
+import { isPlainDamage } from '../../domain/dice/plainDamage';
 import type { AbilityId } from '../../domain/rules/RuleProfile';
 import { isUuid } from '../ids';
 import { isRecord } from '../record';
-import { isFixed } from './attackDice';
 
 export type Economy = 'action' | 'bonus' | 'reaction';
 
@@ -59,7 +57,6 @@ export type ActBody = {
 };
 
 const MAX_NAME = 80;
-const MAX_DAMAGE = 40;
 const MAX_BONUS = 100;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const ECONOMIES: readonly Economy[] = ['action', 'bonus', 'reaction'];
@@ -73,27 +70,8 @@ const isName = (value: unknown): value is string =>
 const isSlug = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= 60 && SLUG.test(value);
 
-const diceOf = (value: string): DiceSpec | null => {
-  try {
-    return parseDiceSpec(value);
-  } catch {
-    return null;
-  }
-};
-
-/** Plain dice such as `2d6+3` that parse, or a number: no comparison, no keeping and no hit faces. */
-function isDamage(value: unknown): value is string {
-  if (typeof value !== 'string' || value.length > MAX_DAMAGE) return false;
-  if (isFixed(value)) return true;
-  const spec = diceOf(value);
-  return (
-    spec !== null &&
-    spec.comparison === null &&
-    spec.terms.every(
-      (term) => term.kind === 'constant' || (term.keep === null && term.hit === null),
-    )
-  );
-}
+const isDamage = (value: unknown): value is string =>
+  typeof value === 'string' && isPlainDamage(value);
 
 const isBonus = (value: unknown): value is number =>
   Number.isInteger(value) && Math.abs(value as number) <= MAX_BONUS;

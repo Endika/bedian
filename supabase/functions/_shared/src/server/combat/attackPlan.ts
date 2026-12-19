@@ -1,15 +1,16 @@
 // Generated from src/server/combat/attackPlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { isShownToPlayers } from '../../domain/board/BoardToken.ts';
+import { canFight } from '../../domain/board/vitalStatus.ts';
+import { isFixedDamage } from '../../domain/dice/plainDamage.ts';
 import type { Defences } from '../../domain/mechanics/CombatPolicy.ts';
 import type { AttackAct, CustomAttack } from './actBody.ts';
 import type { ActContext, PlanReply } from './actContext.ts';
-import { attackSpec, criticalDamage, isFixed } from './attackDice.ts';
+import { attackSpec, criticalDamage } from './attackDice.ts';
 import { type AttackFacts, attackLines, effectLines, groupNameOf, groupSees } from './combatLog.ts';
 import { type Fall, hurt } from './damage.ts';
 import { leftOf, spentOn } from './economy.ts';
 import type { CombatEvent, Fighter, FighterAttack } from './ports.ts';
 import { clearLine, distanceFeet, hostileNearby } from './reach.ts';
-import { statusOf } from './standing.ts';
 
 /** What an attack came to, as the person who made it is told. */
 export type AttackResult = {
@@ -79,7 +80,7 @@ export async function planAttack(
   if (!target || (role === 'player' && !isShownToPlayers(target))) {
     return { ok: false, error: 'target_not_found' };
   }
-  if (target.id === actor.id || ['down', 'dead'].includes(statusOf(target))) {
+  if (target.id === actor.id || !canFight(target)) {
     return { ok: false, error: 'invalid_target' };
   }
   const original = board.tokens.find(({ id }) => id === target.copyOf);
@@ -143,7 +144,7 @@ export async function planAttack(
   const dealt: { roll: AttackFacts['roll']; damageTypeId: string; amount: number }[] = [];
   if ((verdict === 'hit' || crit) && !isCopy) {
     for (const { dice, damageTypeId } of attack.damage) {
-      const damageRoll = isFixed(dice)
+      const damageRoll = isFixedDamage(dice)
         ? {
             ok: true as const,
             roll: { id: await ctx.nextId(), spec: dice, total: Number(dice), natural: 0 },

@@ -1,9 +1,10 @@
 // Generated from src/server/combat/damage.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { DEATH_SAVE_LIMIT } from '../../domain/board/tokenConditions.ts';
+import { statusOf } from '../../domain/board/vitalStatus.ts';
 import type { CombatPolicy, VitalStatus } from '../../domain/mechanics/CombatPolicy.ts';
 import type { SheetChange, TokenChange } from './ports.ts';
-import { statusOf, vitalOf } from './standing.ts';
+import { vitalOf } from './standing.ts';
 
 /** What a creature is left in after the damage, which only a creature that was up falls to. */
 export type Fall = 'down' | 'dying' | 'dead';
