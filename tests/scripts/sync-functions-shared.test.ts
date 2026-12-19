@@ -173,6 +173,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/board/visibility/lightLevels.ts',
       'src/domain/board/visibility/opacity.ts',
       'src/domain/board/visibility/shadowcast.ts',
+      'src/domain/board/vitalStatus.ts',
       'src/domain/campaign/barColors.ts',
       'src/domain/campaign/companion/companionRequest.ts',
       'src/domain/campaign/distanceUnit.ts',

@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import type { CombatView } from '../../application/combat/CombatGateway';
+import type {
+  CombatResult,
+  CombatView,
+  StartRequest,
+} from '../../application/combat/CombatGateway';
 import { combatErrorText, currentEntry } from '../../application/combat/combatTexts';
 import { askEvery } from '../../application/table/noticeRules';
 import type { TableNotice } from '../../application/table/TableEvents';
@@ -20,6 +24,10 @@ export type CombatState = {
   /** True while the end of a turn is on its way. */
   busy: boolean;
   endTurn(): Promise<void>;
+  /** Starts a combat; says in Spanish what went wrong, or null when it started. */
+  start(request: Omit<StartRequest, 'campaignId'>): Promise<string | null>;
+  /** Ends the combat; says in Spanish what went wrong, or null when it ended. */
+  end(): Promise<string | null>;
 };
 
 /**
@@ -103,5 +111,18 @@ export function useCombat(
     await load();
   };
 
-  return { view, error, busy, endTurn };
+  const settled = async (done: CombatResult<unknown>) => {
+    if (!done.ok) return combatErrorText(done.error);
+    await load();
+    return null;
+  };
+
+  return {
+    view,
+    error,
+    busy,
+    endTurn,
+    start: async (request) => settled(await combat.start({ campaignId, ...request })),
+    end: async () => settled(await combat.end(campaignId)),
+  };
 }

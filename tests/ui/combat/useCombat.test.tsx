@@ -226,10 +226,11 @@ describe('leaving the table', () => {
   test('drops the answer that was on its way', async () => {
     const combat = createFakeCombat(mine);
     combat.hold = true;
-    const { seen, view } = mount(combat);
+    const { seen, view, tableEvents } = mount(combat);
     await waitFor(() => expect(asked(combat)).toHaveLength(1));
-    view.unmount();
-    await settle();
+    tableEvents.emit(CAMPAIGN, { kind: 'combat' });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await act(async () => view.unmount());
     combat.hold = false;
     await act(async () => combat.held.shift()?.());
     expect(seen.state?.view).toBeNull();
@@ -271,6 +272,55 @@ describe('the safety poll', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
+    expect(asked(combat)).toHaveLength(2);
+  });
+});
+
+describe('starting and ending a combat', () => {
+  test('a start sends the key and the creatures, and asks for the combat again', async () => {
+    const combat = createFakeCombat();
+    const { seen } = mount(combat);
+    await settle();
+    let told: string | null | undefined;
+    await act(async () => {
+      told = await seen.state?.start({ requestKey: 'k1', tokenIds: ['a', 'b'], surprised: ['b'] });
+    });
+    expect(told).toBeNull();
+    expect(combat.started).toStrictEqual([
+      { campaignId: CAMPAIGN, requestKey: 'k1', tokenIds: ['a', 'b'], surprised: ['b'] },
+    ]);
+    expect(asked(combat)).toHaveLength(2);
+  });
+
+  test('a refused start says why in Spanish, and does not ask again', async () => {
+    const combat = createFakeCombat();
+    const { seen } = mount(combat);
+    await settle();
+    combat.failure = 'no_foes';
+    let told: string | null | undefined;
+    await act(async () => {
+      told = await seen.state?.start({ requestKey: 'k1', tokenIds: ['a'], surprised: [] });
+    });
+    expect(told).toBe('Hace falta al menos un enemigo en pie para empezar el combate.');
+    expect(asked(combat)).toHaveLength(1);
+  });
+
+  test('an end asks the server and the combat again, and says why when it fails', async () => {
+    const combat = createFakeCombat(mine);
+    const { seen } = mount(combat);
+    await waitFor(() => expect(seen.state?.view).not.toBeNull());
+    let told: string | null | undefined;
+    await act(async () => {
+      told = await seen.state?.end();
+    });
+    expect(told).toBeNull();
+    expect(combat.calls).toContain('end');
+    expect(asked(combat)).toHaveLength(2);
+    combat.failure = 'forbidden';
+    await act(async () => {
+      told = await seen.state?.end();
+    });
+    expect(told).toBe('Solo quien lleva el máster puede hacerlo.');
     expect(asked(combat)).toHaveLength(2);
   });
 });
