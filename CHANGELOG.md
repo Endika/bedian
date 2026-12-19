@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.203.0](https://github.com/Endika/bedian/compare/v0.202.0...v0.203.0) (2026-12-19)
+
+
+### Features
+
+* **board:** notice what is hidden nearby ([5f8d8e0](https://github.com/Endika/bedian/commit/5f8d8e02f8c446cdb26e4279c0107794ef056582))
+* **db:** remember what each character noticed ([22a3943](https://github.com/Endika/bedian/commit/22a3943f2d2d1abad2bba5a66700594a54d2c8b4))
+* **rules:** notice what is hidden nearby ([8a02f04](https://github.com/Endika/bedian/commit/8a02f0469f3aa2859be5170bede768c8c773bab8))
+
+
+### Bug Fixes
+
+* **db:** let a move keep every mark a map can give ([74895ee](https://github.com/Endika/bedian/commit/74895ee89e6ee5905daf175c898ec6c9d654b596))
+
 ## [0.202.0](https://github.com/Endika/bedian/compare/v0.201.0...v0.202.0) (2026-12-19)
 
 
