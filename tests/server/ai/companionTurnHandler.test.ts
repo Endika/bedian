@@ -168,6 +168,7 @@ function setup(options: Options = {}) {
     }),
     travel: noTravel,
     combat,
+    sha256: webCryptoSha256,
     movementFor: () => srdMovement,
     newId: () => 'e0000000-0000-4000-8000-000000000001',
   };
@@ -585,7 +586,7 @@ describe('the companion turn without the check of the request', () => {
 });
 
 describe('a turn of a companion in a combat', () => {
-  const IN_TURN = { round: 1, position: 2 };
+  const IN_TURN = { combatId: 'k1', round: 1, position: 2 };
   const attack = (id: string, extra: Record<string, unknown> = {}) => ({
     id,
     name: 'attack',

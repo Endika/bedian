@@ -13,9 +13,11 @@ const call = (name: string, args: ToolCall['args'] = { tokenId: T1 }): ToolCall 
   name,
   args,
 });
-const PLAYED = { round: 2, position: 3 };
+const PLAYED = { combatId: 'k1', round: 2, position: 3 };
 
-function setup(turn: { round: number; position: number; tokenIds: string[] } | null) {
+function setup(
+  turn: { combatId: string; round: number; position: number; tokenIds: string[] } | null,
+) {
   const combat = createFakeAiCombat();
   combat.answers.turn = turn;
   const ran: ToolCall[] = [];
@@ -56,8 +58,9 @@ describe.each(['move_token', 'attack', 'force_save', 'take_action', 'creature_ro
 
     test('is refused once the combat is on another turn, of the same round or of another', async () => {
       for (const moved of [
-        { round: 3, position: 3 },
-        { round: 2, position: 4 },
+        { combatId: 'k1', round: 3, position: 3 },
+        { combatId: 'k1', round: 2, position: 4 },
+        { combatId: 'k2', round: 2, position: 3 },
       ]) {
         const { run, ran } = setup({ ...moved, tokenIds: [T1] });
         expect(await run(context, call(name))).toMatchObject({

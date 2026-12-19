@@ -277,4 +277,23 @@ describe('the advance action through the composition', () => {
       p_retryable: true,
     });
   });
+
+  test('closes the turn of a combat with no model: it lets go of the lease and tries to pass the turn', async () => {
+    const { advance, rpcs } = setup({
+      claim: {
+        ...gmClaim,
+        combat: { combat_id: LEASE, round: 2, position: 3, kind: 'close' },
+      },
+      steps: [],
+      modelConfigured: false,
+    });
+    expect(await (await advance()).json()).toStrictEqual({ ran: 'none', next: 'wait' });
+    expect(rpcs.find((call) => call.fn === 'finish_turn_step')?.args).toStrictEqual({
+      p_campaign: CAMPAIGN,
+      p_lease: LEASE,
+      p_proposal: null,
+      p_events: [],
+    });
+    expect(rpcs.some((call) => call.fn === 'fail_turn_step')).toBe(false);
+  });
 });

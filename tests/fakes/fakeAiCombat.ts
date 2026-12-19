@@ -25,5 +25,6 @@ export function createFakeAiCombat(): AiCombat & {
     end: answer('end', { ok: true, ended: false }),
     turn: answer('turn', null),
     settle: answer('settle', { ok: true, ended: true }),
+    endTurn: answer('endTurn', { ok: true, ended: true }),
   } as never;
 }

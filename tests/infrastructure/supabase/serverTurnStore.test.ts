@@ -9,6 +9,7 @@ const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 const LEASE = 'e0000000-0000-4000-8000-0000000000aa';
 const OWNER = 'a0000000-0000-4000-8000-000000000001';
 const SEAT = 'd0000000-0000-4000-8000-000000000001';
+const COMBAT = 'f0000000-0000-4000-8000-000000000001';
 const TOKEN = 'a0000000-0000-4000-8000-000000000002';
 
 type Reply = { data?: unknown; error?: { code?: string } | null };
@@ -44,6 +45,7 @@ function fakeApi(replies: Record<string, Reply> = {}) {
   return { api, calls };
 }
 
+const combatKey = { combat_id: COMBAT, round: 2, position: 3, kind: 'foe' };
 const gmClaim = {
   step: 'gm',
   round: 3,
@@ -93,6 +95,40 @@ describe('claim', () => {
     });
   });
 
+  test('reads the combat a step was handed out in', async () => {
+    const { api } = fakeApi({ claim_turn_step: { data: { ...gmClaim, combat: combatKey } } });
+    expect(await createServerTurnStore(api).claim(CAMPAIGN, 150)).toMatchObject({
+      step: 'gm',
+      combat: { combatId: COMBAT, round: 2, position: 3, kind: 'foe' },
+    });
+    const close = { ...gmClaim, combat: { ...combatKey, kind: 'close' } };
+    expect(
+      await createServerTurnStore(fakeApi({ claim_turn_step: { data: close } }).api).claim(
+        CAMPAIGN,
+        1,
+      ),
+    ).toMatchObject({ combat: { kind: 'close' } });
+    const mate = { ...companionClaim, combat: { ...combatKey, kind: 'companion' } };
+    expect(
+      await createServerTurnStore(fakeApi({ claim_turn_step: { data: mate } }).api).claim(
+        CAMPAIGN,
+        1,
+      ),
+    ).toMatchObject({ step: 'companion', combat: { kind: 'companion' } });
+    const answer = { ...gmClaim, combat: { ...combatKey, kind: 'answer' } };
+    expect(
+      await createServerTurnStore(fakeApi({ claim_turn_step: { data: answer } }).api).claim(
+        CAMPAIGN,
+        1,
+      ),
+    ).toMatchObject({ combat: { kind: 'answer' } });
+  });
+
+  test('says there is no combat when the database does not', async () => {
+    const { api } = fakeApi({ claim_turn_step: { data: gmClaim } });
+    expect(await createServerTurnStore(api).claim(CAMPAIGN, 150)).not.toHaveProperty('combat');
+  });
+
   test('has no step when the database has none', async () => {
     expect(await createServerTurnStore(fakeApi().api).claim(CAMPAIGN, 150)).toBeNull();
   });
@@ -108,6 +144,22 @@ describe('claim', () => {
     ['a game master step without its limit', { data: { ...gmClaim, answering_upto: '17' } }],
     ['a companion step without its seat', { data: { ...companionClaim, seat_id: 'x' } }],
     ['a step that is neither', { data: { ...gmClaim, step: 'other' } }],
+    ['a combat that is null', { data: { ...gmClaim, combat: null } }],
+    ['a combat with no id', { data: { ...gmClaim, combat: { ...combatKey, combat_id: 'x' } } }],
+    ['a combat with no round', { data: { ...gmClaim, combat: { ...combatKey, round: '2' } } }],
+    [
+      'a combat with no position',
+      { data: { ...gmClaim, combat: { ...combatKey, position: '3' } } },
+    ],
+    ['a combat of another kind', { data: { ...gmClaim, combat: { ...combatKey, kind: 'dance' } } }],
+    [
+      'a companion kind for a step of the game master',
+      { data: { ...gmClaim, combat: { ...combatKey, kind: 'companion' } } },
+    ],
+    [
+      'a step of a companion of another kind',
+      { data: { ...companionClaim, combat: { ...combatKey, kind: 'foe' } } },
+    ],
     ['a step that is neither, with a seat', { data: { ...companionClaim, step: 'other' } }],
   ])('refuses %s', async (_name, reply) => {
     await expect(

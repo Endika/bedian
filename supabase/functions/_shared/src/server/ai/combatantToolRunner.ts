@@ -7,7 +7,7 @@ import type { ToolResult, ToolRunner } from './gmToolRunner.ts';
 const ACTS_WITH_A_CREATURE = ['move_token', 'attack', 'force_save', 'take_action', 'creature_roll'];
 
 /** Which turn of the combat a step plays. */
-export type PlayedTurn = { round: number; position: number };
+export type PlayedTurn = { combatId: string; round: number; position: number };
 
 const refuse = (call: ToolCall, code: string, detail: string): ToolResult => ({
   id: call.id,
@@ -33,7 +33,11 @@ export function restrictToCombatant(
     if (ACTS_WITH_A_CREATURE.includes(call.name)) {
       const turn = await combat.turn(context.campaignId);
       if (!turn) return refuse(call, 'no_combat', 'there is no combat');
-      if (turn.round !== played.round || turn.position !== played.position) {
+      if (
+        turn.combatId !== played.combatId ||
+        turn.round !== played.round ||
+        turn.position !== played.position
+      ) {
         return refuse(call, 'turn_moved', 'the turn of this step is over');
       }
       if (!turn.tokenIds.includes(call.args.tokenId as string)) {
