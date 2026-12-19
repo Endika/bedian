@@ -29,6 +29,12 @@ export type WriteFailure = 'stale' | 'not_found' | 'unavailable';
 
 export type WriteResult = { ok: true; version: number } | { ok: false; error: WriteFailure };
 
+/** What a move of a token that is in a combat spends of its turn, written with the move. */
+export type MoveSpend = { combatId: string; round: number; position: number; feet: number };
+
+/** A move may also meet a combat whose turn has moved since the caller saw it. */
+export type MoveWriteResult = WriteResult | { ok: false; error: 'turn_moved' };
+
 /** Placing tokens may also meet the most tokens a board holds. */
 export type PlaceFailure = WriteFailure | 'limit';
 
@@ -74,7 +80,8 @@ export type BoardStore = {
   readFog(boardId: string, width: number, height: number): Promise<FogMemory | 'unreadable'>;
   /**
    * Puts a token on a cell and records what the party sees from there, in one step and only if the
-   * board is still at `version`; answers the new version.
+   * board is still at `version`; answers the new version. With `spend`, the feet are taken from the turn
+   * of the combat in the same step, and only if that turn is still the one given.
    */
   moveToken(
     boardId: string,
@@ -82,7 +89,8 @@ export type BoardStore = {
     to: Cell,
     version: number,
     sight: Sight,
-  ): Promise<WriteResult>;
+    spend?: MoveSpend,
+  ): Promise<MoveWriteResult>;
   /**
    * Replaces what the party remembers of the board with `explored` (this one may forget, where every
    * sight only adds), in one step and only if the board is still at `version`.
@@ -274,4 +282,27 @@ export type PartyVitals = {
   of(profileId: string, characterIds: readonly string[]): Promise<ReadonlyMap<string, HitPoints>>;
   /** Writes what is left of the hit points on a sheet, which is the only number of them a sheet keeps. */
   setCurrent(characterId: string, current: number): Promise<SheetWriteResult>;
+};
+
+/**
+ * Where a token stands in the combat of its board. `none` is no combat on the board; `outside` a combat the token
+ * is not in the order of; `waiting` one whose turn is another's; `turn` its own turn, with the feet it has left
+ * to walk and whether it is on the ground, which it must get up from first.
+ */
+export type TurnStanding =
+  | { kind: 'none' }
+  | { kind: 'outside' }
+  | { kind: 'waiting' }
+  | { kind: 'unavailable' }
+  | {
+      kind: 'turn';
+      combatId: string;
+      round: number;
+      position: number;
+      remainingFeet: number;
+      prone: boolean;
+    };
+
+export type CombatTurns = {
+  standing(board: LoadedBoard, token: BoardToken): Promise<TurnStanding>;
 };

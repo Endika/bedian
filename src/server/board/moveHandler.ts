@@ -9,7 +9,14 @@ import type { Allegiance, MovementPolicy } from '../../domain/mechanics/Movement
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { parseMoveBody } from './boardBody';
 import { type BoardRole, tokensFor } from './playerView';
-import type { BoardStore, CampaignRoles, LoadedBoard, WriteFailure } from './ports';
+import type {
+  BoardStore,
+  CampaignRoles,
+  CombatTurns,
+  LoadedBoard,
+  MoveSpend,
+  MoveWriteResult,
+} from './ports';
 import { observe } from './sight';
 
 export type MoveError =
@@ -21,6 +28,9 @@ export type MoveError =
   | 'stale_version'
   | 'move_refused'
   | 'move_blocked'
+  | 'not_your_turn'
+  | 'turn_moved'
+  | 'must_stand'
   | 'unavailable';
 
 export type MoveReply =
@@ -35,6 +45,8 @@ export type MoveHandlerDeps = {
   movementFor(profileId: string): MovementPolicy | null;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;
+  /** Where a token stands in the combat of its board; without it a move never meets one. */
+  turns?: CombatTurns;
 };
 
 const FREE_REFUSALS = {
@@ -46,7 +58,8 @@ const WRITE_ERRORS = {
   stale: 'stale_version',
   not_found: 'token_not_found',
   unavailable: 'unavailable',
-} as const satisfies Record<WriteFailure, MoveError>;
+  turn_moved: 'turn_moved',
+} as const satisfies Record<Extract<MoveWriteResult, { ok: false }>['error'], MoveError>;
 
 /**
  * Moves a token for a signed-in person. The server loads the whole map, with its secret doors, and
@@ -64,10 +77,23 @@ const WRITE_ERRORS = {
  * must still lie on the map, be free of other tokens and be ground a creature can stand on (`openGroundOf`);
  * a player who asks is told `forbidden`, and nothing is changed.
  *
+ * In a combat, a token of its order walks only in its own turn and no further than it has left of it: what
+ * its speed gives, plus a dash for each Dash action, less what it has walked, and the feet of the move are
+ * taken from the turn with the move. A token on the ground does not walk until it has stood up. A player
+ * is refused out of turn (`not_your_turn`), or when their token is not in the order, and told nothing of whose
+ * turn it is. The game master moves any token out of its turn at the cost of nothing, within its speed: a forced
+ * move. If the turn moves between the look and the write, nothing is written (`turn_moved`).
+ *
  * After the move the party's sight is worked out again and saved with it, and the answer holds
  * the tokens the person is shown after it.
  */
-export function createMoveHandler({ store, roles, movementFor, visionFor }: MoveHandlerDeps) {
+export function createMoveHandler({
+  store,
+  roles,
+  movementFor,
+  visionFor,
+  turns,
+}: MoveHandlerDeps) {
   /** Writes the token on `end` with the sight that follows from it, and answers with what `role` is shown. */
   async function save(
     board: LoadedBoard,
@@ -76,13 +102,14 @@ export function createMoveHandler({ store, roles, movementFor, visionFor }: Move
     cost: number,
     role: BoardRole,
     userId: string,
+    spend?: MoveSpend,
   ): Promise<MoveReply> {
     const vision = visionFor(board.profileId) as VisionPolicy;
     const moved = board.tokens.map((other) =>
       other.id === token.id ? { ...other, ...end } : other,
     );
     const { tokens, sight } = observe(board.map, moved, vision);
-    const saved = await store.moveToken(board.id, token.id, end, board.version, sight);
+    const saved = await store.moveToken(board.id, token.id, end, board.version, sight, spend);
     if (!saved.ok) return { ok: false, error: WRITE_ERRORS[saved.error] };
     return { ok: true, version: saved.version, cost, tokens: tokensFor(role, tokens, userId) };
   }
@@ -122,6 +149,13 @@ export function createMoveHandler({ store, roles, movementFor, visionFor }: Move
       return save(board, token, end, 0, role, userId);
     }
 
+    const standing = turns ? await turns.standing(board, token) : ({ kind: 'none' } as const);
+    if (standing.kind === 'unavailable') return { ok: false, error: 'unavailable' };
+    if (role === 'player' && (standing.kind === 'outside' || standing.kind === 'waiting')) {
+      return { ok: false, error: 'not_your_turn' };
+    }
+    if (standing.kind === 'turn' && standing.prone) return { ok: false, error: 'must_stand' };
+
     const check = (tokens: readonly BoardToken[]) =>
       validateMove(
         { ...board.map, tokens: tokens.map(toMapToken) },
@@ -129,7 +163,7 @@ export function createMoveHandler({ store, roles, movementFor, visionFor }: Move
         request.path,
         policy,
         {
-          remainingFeet: token.speedFeet,
+          remainingFeet: standing.kind === 'turn' ? standing.remainingFeet : token.speedFeet,
           allegiance: allegianceOf(token.side),
           occupants: new Map<string, Allegiance>(
             tokens.map((other) => [other.id, allegianceOf(other.side)]),
@@ -143,6 +177,15 @@ export function createMoveHandler({ store, roles, movementFor, visionFor }: Move
     }
     if (!check(board.tokens).ok) return { ok: false, error: 'move_blocked' };
 
-    return save(board, token, checked.end, checked.cost, role, userId);
+    const spend =
+      standing.kind === 'turn'
+        ? {
+            combatId: standing.combatId,
+            round: standing.round,
+            position: standing.position,
+            feet: checked.cost,
+          }
+        : undefined;
+    return save(board, token, checked.end, checked.cost, role, userId, spend);
   };
 }
