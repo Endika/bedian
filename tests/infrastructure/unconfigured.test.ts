@@ -232,5 +232,13 @@ test('the combat adapter answers network to everything', async () => {
     await combat.start({ campaignId: 'c', requestKey: 'k', tokenIds: [], surprised: [] }),
   ).toStrictEqual(network);
   expect(await combat.endTurn(turn)).toStrictEqual(network);
+  expect(
+    await combat.act({
+      campaignId: 'c',
+      requestKey: 'k',
+      tokenId: 't',
+      act: { kind: 'action', action: 'dash' },
+    }),
+  ).toStrictEqual(network);
   expect(await combat.end('c')).toStrictEqual(network);
 });
