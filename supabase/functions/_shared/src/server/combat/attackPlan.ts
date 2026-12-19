@@ -30,9 +30,9 @@ const CUSTOM_REACH_FEET = 5;
 
 const NO_DEFENCES: Defences = { immunities: [], resistances: [], vulnerabilities: [] };
 
-const customAttack = ({ bonus, damage, damageTypeId, range }: CustomAttack): FighterAttack => ({
-  source: 'entry',
-  id: 'custom',
+type Attack = Omit<FighterAttack, 'source' | 'id'>;
+
+const customAttack = ({ bonus, damage, damageTypeId, range }: CustomAttack): Attack => ({
   name: 'Ataque',
   bonus,
   reachFeet: range === 'melee' ? CUSTOM_REACH_FEET : null,
@@ -41,7 +41,7 @@ const customAttack = ({ bonus, damage, damageTypeId, range }: CustomAttack): Fig
   damage: [{ dice: damage, damageTypeId }],
 });
 
-function chosenAttack(source: AttackAct['source'], fighter: Fighter): FighterAttack | null {
+function chosenAttack(source: AttackAct['source'], fighter: Fighter): Attack | null {
   if ('custom' in source) return customAttack(source.custom);
   const [kind, id] =
     'entry' in source ? (['entry', source.entry] as const) : (['weapon', source.weaponId] as const);
@@ -51,7 +51,7 @@ function chosenAttack(source: AttackAct['source'], fighter: Fighter): FighterAtt
 type Reach = { ranged: boolean; longRange: boolean };
 
 /** How the attack reaches a target `feet` away: with its reach when it is that near, else at range, or not at all. */
-function reachOf(attack: FighterAttack, feet: number): Reach | null {
+function reachOf(attack: Attack, feet: number): Reach | null {
   if (attack.reachFeet !== null && feet <= attack.reachFeet) {
     return { ranged: false, longRange: false };
   }
@@ -82,8 +82,7 @@ export async function planAttack(
   if (target.id === actor.id || ['down', 'dead'].includes(statusOf(target))) {
     return { ok: false, error: 'invalid_target' };
   }
-  const original =
-    target.copyOf === null ? undefined : board.tokens.find(({ id }) => id === target.copyOf);
+  const original = board.tokens.find(({ id }) => id === target.copyOf);
   const involved = [actor, target, ...(original ? [original] : [])];
   const fighters = await ctx.fighters.of(board.profileId, [
     ...new Map(involved.map((token) => [token.id, token])).values(),
@@ -91,7 +90,9 @@ export async function planAttack(
   const mine = fighters.get(actor.id) as Fighter;
   const theirs = fighters.get(target.id) as Fighter;
   const isCopy = target.copyOf !== null;
-  const armorClass = isCopy ? original && fighters.get(original.id)?.armorClass : theirs.armorClass;
+  const armorClass = isCopy
+    ? original && (fighters.get(original.id) as Fighter).armorClass
+    : theirs.armorClass;
 
   const attack = chosenAttack(act.source, mine);
   if (!attack) return { ok: false, error: 'unknown_attack' };
@@ -119,8 +120,7 @@ export async function planAttack(
       distanceFeet: feet,
       ranged: reach.ranged,
       longRange: reach.longRange,
-      hostileAdjacent:
-        reach.ranged && hostileNearby(board.map, actor, board.tokens, policy, combat.combatants),
+      hostileAdjacent: hostileNearby(board.map, actor, board.tokens, policy),
     },
   );
 
