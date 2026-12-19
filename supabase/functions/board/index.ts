@@ -2,6 +2,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { encodeFog } from '../_shared/src/application/board/fogCodec.ts';
 import { packMap } from '../_shared/src/application/board/mapCodec.ts';
 import { loadAmbientScripts } from '../_shared/src/content/ambient/index.ts';
+import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
+import { srdCombatStats } from '../_shared/src/domain/mechanics/srd/combatStats.ts';
 import { srdMaxHitPoints } from '../_shared/src/domain/mechanics/srd/sheetHitPoints.ts';
 import { srdCombat } from '../_shared/src/domain/mechanics/srd/srdCombat.ts';
 import { srdMovement } from '../_shared/src/domain/mechanics/srd/srdMovement.ts';
@@ -10,6 +12,7 @@ import { srdVision } from '../_shared/src/domain/mechanics/srd/srdVision.ts';
 import { srdTokenTraits } from '../_shared/src/domain/mechanics/srd/tokenTraits.ts';
 import { createSrdTableProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
 import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
+import { cryptoRng } from '../_shared/src/infrastructure/random/cryptoRng.ts';
 import { createServerBestiary } from '../_shared/src/infrastructure/supabase/serverBestiary.ts';
 import {
   createServerBoardActivator,
@@ -32,6 +35,10 @@ import {
 } from '../_shared/src/infrastructure/supabase/serverCombatStore.ts';
 import { createServerConditions } from '../_shared/src/infrastructure/supabase/serverConditions.ts';
 import {
+  createServerFighters,
+  type ServerFightersApi,
+} from '../_shared/src/infrastructure/supabase/serverFighters.ts';
+import {
   createServerMapLibrary,
   type ServerMapApi,
 } from '../_shared/src/infrastructure/supabase/serverMapLibrary.ts';
@@ -39,6 +46,13 @@ import {
   createServerPartyVitals,
   type ServerVitalsApi,
 } from '../_shared/src/infrastructure/supabase/serverPartyVitals.ts';
+import {
+  createServerMembership,
+  createServerRollSecrets,
+  createServerRollStore,
+  createServerSettings,
+  type ServerRollsApi,
+} from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
 import { createServerSkillBonuses } from '../_shared/src/infrastructure/supabase/serverSkillBonuses.ts';
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { createActivateHandler } from '../_shared/src/server/board/activateHandler.ts';
@@ -67,6 +81,9 @@ import { withSheetHitPoints } from '../_shared/src/server/board/sheetHitPoints.t
 import { createTransferHandler } from '../_shared/src/server/board/transferHandler.ts';
 import { createViewHandler } from '../_shared/src/server/board/viewHandler.ts';
 import { createCombatTurns } from '../_shared/src/server/combat/boardTurns.ts';
+import { createCombatRoller, silentRollEvents } from '../_shared/src/server/combat/combatRoller.ts';
+import { createWalkReactions } from '../_shared/src/server/combat/opportunity.ts';
+import { createRollHandler } from '../_shared/src/server/dice/rollHandler.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
 
 let env: ReturnType<typeof readFunctionEnv>;
@@ -83,7 +100,9 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerMapApi &
   ServerCastApi &
   ServerVitalsApi &
-  ServerCombatApi;
+  ServerCombatApi &
+  ServerFightersApi &
+  ServerRollsApi;
 const library = createServerMapLibrary(admin);
 const ambientScripts = new Set((await loadAmbientScripts()).map(({ id }) => id));
 const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
@@ -103,6 +122,30 @@ const movementFor = (profileId: string) => (profileId === 'srd-5.2' ? srdMovemen
 const visionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdVision : null);
 const perceptionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdPerception : null);
 const combatFor = (profileId: string) => (profileId === 'srd-5.2' ? srdCombat : null);
+
+const combats = createServerCombatStore(admin);
+const sha256: Sha256 = async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+// What a walk provokes is rolled as a fight is: by the owner of the campaign, silently, with keys that come from the move.
+const reactions = createWalkReactions({
+  combats,
+  fighters: createServerFighters(admin, profiles, (profileId) =>
+    profileId === 'srd-5.2' ? srdCombatStats : null,
+  ),
+  roller: createCombatRoller({
+    roll: createRollHandler({
+      store: createServerRollStore(admin),
+      membership: createServerMembership(admin),
+      settings: createServerSettings(admin),
+      events: silentRollEvents,
+      rng: cryptoRng((array) => crypto.getRandomValues(array)),
+      sha256,
+      newId: () => crypto.randomUUID(),
+    }),
+    secrets: createServerRollSecrets(admin),
+  }),
+  combatFor,
+  sha256,
+});
 
 const boardMaking = {
   boards: createServerBoardCreator(admin),
@@ -128,8 +171,9 @@ Deno.serve(
       roles,
       movementFor,
       visionFor,
-      turns: createCombatTurns({ combats: createServerCombatStore(admin), combatFor }),
+      turns: createCombatTurns({ combats, combatFor }),
       notice: { perceptionFor, skills: createServerSkillBonuses(admin, profiles) },
+      reactions,
     }),
     door: createDoorHandler({ store, roles, visionFor }),
     edges: createEdgesHandler({ store, roles, visionFor }),

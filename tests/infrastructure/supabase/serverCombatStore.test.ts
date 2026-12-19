@@ -135,6 +135,8 @@ describe('the combat of a campaign', () => {
     disengaged: true,
     dodging: true,
     reaction_used: true,
+    hold_reaction: true,
+    fell_round: 2,
   };
 
   test('is read with its order, by position', async () => {
@@ -163,6 +165,8 @@ describe('the combat of a campaign', () => {
           disengaged: true,
           dodging: true,
           reactionUsed: true,
+          holdReaction: true,
+          fellRound: 2,
         },
       ],
     });
@@ -509,6 +513,24 @@ describe('joining a combat', () => {
     for (const reply of [failing('22023'), ok(null)]) {
       await expect(setup(reply).store.join(input)).rejects.toThrow('combat join failed');
     }
+  });
+});
+
+describe('the switch of a reaction', () => {
+  test('sends the creature and whether it keeps its reaction, and says whether it was in the order', async () => {
+    const { store, calls } = setup(ok(true));
+    expect(await store.holdReaction(COMBAT, 't1', true)).toBe(true);
+    expect(rpcArgs(calls, 'combat_hold_reaction')).toStrictEqual({
+      p_combat: COMBAT,
+      p_token_id: 't1',
+      p_hold: true,
+    });
+    expect(await setup(ok(false)).store.holdReaction(COMBAT, 't1', false)).toBe(false);
+  });
+
+  test('fails on an error or on an answer that is not yes or no', async () => {
+    await expect(setup(failing('XX000')).store.holdReaction(COMBAT, 't1', true)).rejects.toThrow();
+    await expect(setup(ok(null)).store.holdReaction(COMBAT, 't1', true)).rejects.toThrow();
   });
 });
 

@@ -1,11 +1,14 @@
 begin;
-select plan(29);
+select plan(30);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
   ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'bob@example.com');
 insert into public.campaigns (id, owner_id, title, profile_id, kind, gm_mode) values
   ('c7000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Oportunidad', 'srd-5.2', 'campaign', 'humano');
+insert into public.characters (id, owner_id, profile_id, schema_version, data) values
+  ('c7c00000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'srd-5.2', 1,
+   '{"name":"Dan","hitPoints":{"current":10,"temporary":0}}');
 insert into public.campaign_members (campaign_id, user_id, role) values
   ('c7000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'player');
 
@@ -14,8 +17,8 @@ select (public.board_create(
   'c7000000-0000-0000-0000-000000000001', 'Posada', 2,
   '{"edges":"EQ==","zones":[],"tokens":[]}', '{"edges":"EQ==","zones":[],"tokens":[],"lights":[]}', null,
   '[{"id":"55555555-5555-4555-8555-555555555555","side":"party","owner_id":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
-     "character_id":null,"x":1,"y":1,"size":1,"category":"medium","label":"Dan","speed_feet":30,"light":null,
-     "visible_to_party":true,"hidden":false,"hp_current":10,"hp_max":10},
+     "character_id":"c7c00000-0000-0000-0000-000000000001","x":1,"y":1,"size":1,"category":"medium","label":"Dan",
+     "speed_feet":30,"light":null,"visible_to_party":true,"hidden":false},
     {"id":"22222222-2222-4222-8222-222222222222","side":"foe","owner_id":null,"character_id":null,"x":2,"y":1,"size":1,
      "category":"medium","label":"Orco","speed_feet":30,"light":null,"visible_to_party":true,"hidden":false,
      "hp_current":15,"hp_max":15}]',
@@ -50,11 +53,12 @@ create function pg_temp.line() returns jsonb language sql as $$
     'body', jsonb_build_object('what', 'damage', 'amount', 4, 'who', jsonb_build_object(
       'token_id', '55555555-5555-4555-8555-555555555555', 'name', 'Dan'))))
 $$;
-create function pg_temp.attacked(p_key text, p_version int, p_round int, p_tokens jsonb, p_fell boolean)
+create function pg_temp.attacked(p_key text, p_version int, p_round int, p_tokens jsonb, p_fell boolean,
+  p_sheets jsonb default '[]')
 returns int language sql as $$
   select public.board_move_attacked(
     (select board from made), '55555555-5555-4555-8555-555555555555', 1, 2, p_version, 'AA==', '{}',
-    pg_temp.combat(), p_round, 1, 5, p_key::uuid, p_tokens, '[]',
+    pg_temp.combat(), p_round, 1, 5, p_key::uuid, p_tokens, p_sheets,
     '[{"token_id":"22222222-2222-4222-8222-222222222222","reaction_used":true}]', pg_temp.line(), p_fell)
 $$;
 
@@ -97,15 +101,17 @@ select throws_ok(
 select throws_ok(
   $$ select pg_temp.attacked('c7000000-0000-4000-8000-0000000000a3', (select v from before_move) + 5, 1, '[]', false) $$,
   '40001', 'the board has changed', 'and so does a board that has');
-select is((select hp_current from public.tokens where id = '55555555-5555-4555-8555-555555555555'), 10, 'with no damage written');
+select is((select (data #>> '{hitPoints,current}')::int from public.characters where id = 'c7c00000-0000-0000-0000-000000000001'), 10, 'with no damage written');
 
 create temp table moved on commit drop as
 select pg_temp.attacked('c7000000-0000-4000-8000-0000000000a4', (select v from before_move), 1,
-  '[{"id":"55555555-5555-4555-8555-555555555555","hp_current":0}]', true) as v;
+  '[{"id":"55555555-5555-4555-8555-555555555555","hp_current":0}]', true,
+  '[{"character_id":"c7c00000-0000-0000-0000-000000000001","current":0,"temporary":0}]') as v;
 select is((select v from moved), pg_temp.board_version(), 'the move that is made says the version of the board');
 select is((select x || ',' || y from public.tokens where id = '55555555-5555-4555-8555-555555555555'), '1,2', 'the creature moved');
 select is((pg_temp.k('55555555-5555-4555-8555-555555555555')).moved_feet, 5, 'spent the feet it walked');
-select is((select hp_current from public.tokens where id = '55555555-5555-4555-8555-555555555555'), 0, 'took the damage');
+select is((select (data #>> '{hitPoints,current}')::int from public.characters where id = 'c7c00000-0000-0000-0000-000000000001'), 0, 'a character took the damage on its sheet');
+select is((select hp_current from public.tokens where id = '55555555-5555-4555-8555-555555555555'), null, 'its token, which has none of its own, was left as it was');
 select is((pg_temp.k('22222222-2222-4222-8222-222222222222')).reaction_used, true, 'and the one that attacked has spent its reaction');
 select is((pg_temp.k('55555555-5555-4555-8555-555555555555')).fell_round, 1, 'and the fall is kept with its round');
 select is(

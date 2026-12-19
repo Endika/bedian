@@ -28,6 +28,8 @@ const row = (n: number, position: number): CombatantRow => ({
   disengaged: false,
   dodging: false,
   reactionUsed: false,
+  holdReaction: false,
+  fellRound: null,
 });
 
 const hero = (n: number, hp = 5) =>

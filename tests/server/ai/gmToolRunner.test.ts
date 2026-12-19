@@ -62,6 +62,7 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     sha256: webCryptoSha256,
     newId: () => ROLL_ID,
   });
+  const keys: (string | undefined)[] = [];
   const stub: { move?: MoveReply; roll?: RollReply; patch?: PatchReply; travel?: TravelReply } = {};
   const combat = createFakeAiCombat();
   const run = createToolRunner({
@@ -78,8 +79,9 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
       bodies.travel.push(asked);
       return stub.travel ?? { ok: false, error: 'place_not_found' };
     },
-    move: async (userId, body) => {
+    move: async (userId, body, key) => {
       bodies.move.push(body);
+      keys.push(key);
       return stub.move ?? realMove(userId, body);
     },
     roll: async (userId, body) => {
@@ -87,10 +89,20 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
       return stub.roll ?? realRoll(userId, body);
     },
   });
-  return { boards, rolls, bodies, stub, run, rng, combat };
+  return { boards, rolls, bodies, stub, run, rng, combat, keys };
 }
 
 describe('move_token', () => {
+  test('hands the key of its call to the move, so that what the walk provokes hangs from it', async () => {
+    const { run, keys } = setup();
+    await run(
+      { ...context(), callKey: 'step:1:0' },
+      call('move_token', { tokenId: T1, x: 3, y: 1 }),
+    );
+    await run(context(), call('move_token', { tokenId: T1, x: 2, y: 1 }));
+    expect(keys).toStrictEqual(['step:1:0', undefined]);
+  });
+
   test('finds the route, moves through the move use case and reports the new version and the cost', async () => {
     const { run, boards, bodies } = setup();
     const result = await run(context(), call('move_token', { tokenId: T1, x: 3, y: 1 }));
