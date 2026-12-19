@@ -288,6 +288,8 @@ server's: the database keeps the order and counts what is spent.
   one the caller saw) and `stale` (the board is not at `board_version`), applying nothing in either case. At least one
   event is required, since it carries the key. The writing of `tokens` and `sheets` is shared with `board_apply_effects`
   (`combat_write_tokens(board, tokens)` and `combat_write_sheets(board, sheets)`, internal: revoked from everyone).
+  `hp_current` is ignored for the token of a character, whose hit points are only those of its sheet: what changes them
+  goes in `sheets`.
 - `board_apply_effects(campaign, board, board_version, request_key, tokens, sheets, events)` is the same write when there is no
   combat (the AI hurting, healing or putting a condition on a creature in a scene, or a creature rolling): tokens, sheets and lines in
   one transaction, `service_role` only. It says `{applied, reason?, board_version}` with `reason` `replayed` (the key of the

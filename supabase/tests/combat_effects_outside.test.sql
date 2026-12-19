@@ -1,5 +1,5 @@
 begin;
-select plan(21);
+select plan(22);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -21,7 +21,7 @@ select
     '{"edges":"EQ==","zones":[],"tokens":[]}', '{"edges":"EQ==","zones":[],"tokens":[],"lights":[]}', null,
     '[{"id":"11111111-1111-4111-8111-111111111111","side":"party","owner_id":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
        "character_id":"c6c00000-0000-0000-0000-000000000001","x":1,"y":1,"size":1,"category":"medium","label":"Aldara",
-       "speed_feet":30,"light":null,"visible_to_party":true,"hidden":false,"hp_current":12,"hp_max":12},
+       "speed_feet":30,"light":null,"visible_to_party":true,"hidden":false},
       {"id":"22222222-2222-4222-8222-222222222222","side":"foe","owner_id":null,"character_id":null,"x":4,"y":4,"size":1,
        "category":"medium","label":"Orco","speed_feet":30,"light":null,"visible_to_party":true,"hidden":false,
        "hp_current":15,"hp_max":15},
@@ -71,6 +71,8 @@ select is(
 select is((select hp_current from public.tokens where id = '22222222-2222-4222-8222-222222222222'), 12, 'a token changes');
 select is((select conditions from public.tokens where id = '11111111-1111-4111-8111-111111111111'), array['prone'], 'with its conditions');
 select is((select data #>> '{hitPoints,current}' from public.characters where id = 'c6c00000-0000-0000-0000-000000000001'), '9', 'and the sheet');
+select ok((select hp_current is null and hp_max is null from public.tokens where id = '11111111-1111-4111-8111-111111111111'),
+  'which alone has the hit points of a character: its token has none of its own');
 select is(pg_temp.version(), (select v from first_) + 1, 'the board moves by one');
 select is(
   (select count(*)::int from public.game_events
