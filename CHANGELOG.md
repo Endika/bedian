@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.198.0](https://github.com/Endika/bedian/compare/v0.197.0...v0.198.0) (2026-12-19)
+
+
+### Features
+
+* **account:** export the sessions of the tables one runs ([0cbaf83](https://github.com/Endika/bedian/commit/0cbaf8399212d9efd376eb4ae938ba0dbedbabeb))
+* **table:** start and close a session ([186b930](https://github.com/Endika/bedian/commit/186b930087ebe07e71e4f61ddf9a8b836b822d4e))
+
 ## [0.197.0](https://github.com/Endika/bedian/compare/v0.196.0...v0.197.0) (2026-12-19)
 
 
