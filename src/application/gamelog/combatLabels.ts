@@ -42,10 +42,13 @@ const ACTION_PHRASES: Readonly<Record<CombatActionId, string>> = {
   dodge: 'esquiva',
 };
 
+/** What the result of an attack is called in words. */
+export const VERDICT_WORDS = { hit: 'Impacta', miss: 'Falla', crit: '¡Crítico!' } as const;
+
 export const OUTCOME_WORDS: ReadonlyMap<CombatOutcome | undefined, string> = new Map([
-  ['hit', 'Impacta'],
-  ['miss', 'Falla'],
-  ['crit', '¡Crítico!'],
+  ['hit', VERDICT_WORDS.hit],
+  ['miss', VERDICT_WORDS.miss],
+  ['crit', VERDICT_WORDS.crit],
   ['success', 'Supera'],
   ['failure', 'Falla'],
 ]);
