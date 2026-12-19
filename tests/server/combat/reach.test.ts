@@ -71,7 +71,6 @@ describe('the line between two creatures', () => {
 });
 
 describe('a hostile creature nearby', () => {
-  const rows = [{ tokenId: 'dodger', dodging: true }] as never;
   const me = boardToken({ id: 'me', side: 'party', x: 5, y: 5 });
   const foe = (over: object = {}) =>
     boardToken({
@@ -85,7 +84,7 @@ describe('a hostile creature nearby', () => {
       ...over,
     });
   const near = (...others: ReturnType<typeof foe>[]) =>
-    hostileNearby(MAP, me, [me, ...others], srdCombat, rows);
+    hostileNearby(MAP, me, [me, ...others], srdCombat);
 
   test('is a foe that is up, within 5 feet, of the other side', () => {
     expect(near(foe())).toBe(true);
@@ -111,12 +110,8 @@ describe('a hostile creature nearby', () => {
   test('is a party creature to a foe', () => {
     const orc = boardToken({ id: 'orc', side: 'foe', ownerId: null, x: 5, y: 5 });
     const hero = boardToken({ id: 'hero', side: 'party', x: 4, y: 5 });
-    expect(hostileNearby(MAP, orc, [orc, hero], srdCombat, [])).toBe(true);
+    expect(hostileNearby(MAP, orc, [orc, hero], srdCombat)).toBe(true);
     const friend = boardToken({ id: 'pal', side: 'foe', ownerId: null, x: 4, y: 5 });
-    expect(hostileNearby(MAP, orc, [orc, friend], srdCombat, [])).toBe(false);
-  });
-
-  test('does not care whether the creature is dodging', () => {
-    expect(near(foe({ id: 'dodger' }))).toBe(true);
+    expect(hostileNearby(MAP, orc, [orc, friend], srdCombat)).toBe(false);
   });
 });

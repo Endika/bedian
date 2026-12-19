@@ -1,3 +1,4 @@
+import type { DiceSpec } from '../../domain/dice/DiceSpec';
 import { parseDiceSpec } from '../../domain/dice/parseDiceSpec';
 import { isUuid } from '../ids';
 import { isRecord } from '../record';
@@ -43,19 +44,26 @@ const isName = (value: unknown): value is string =>
 const isSlug = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= 60 && SLUG.test(value);
 
+const diceOf = (value: string): DiceSpec | null => {
+  try {
+    return parseDiceSpec(value);
+  } catch {
+    return null;
+  }
+};
+
 /** Plain dice such as `2d6+3` that parse, or a number: no comparison, no keeping and no hit faces. */
 function isDamage(value: unknown): value is string {
-  if (typeof value !== 'string' || value.length < 1 || value.length > MAX_DAMAGE) return false;
+  if (typeof value !== 'string' || value.length > MAX_DAMAGE) return false;
   if (isFixed(value)) return true;
-  try {
-    const { terms, comparison } = parseDiceSpec(value);
-    return (
-      comparison === null &&
-      terms.every((term) => term.kind === 'constant' || (term.keep === null && term.hit === null))
-    );
-  } catch {
-    return false;
-  }
+  const spec = diceOf(value);
+  return (
+    spec !== null &&
+    spec.comparison === null &&
+    spec.terms.every(
+      (term) => term.kind === 'constant' || (term.keep === null && term.hit === null),
+    )
+  );
 }
 
 const isBonus = (value: unknown): value is number =>

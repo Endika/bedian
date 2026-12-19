@@ -5,7 +5,6 @@ import type { GridMap } from '../../domain/board/GridMap.ts';
 import { buildOpacity, SIGHT_SCALE } from '../../domain/board/visibility/opacity.ts';
 import { shadowcast } from '../../domain/board/visibility/shadowcast.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
-import type { CombatantRow } from './ports.ts';
 import { isUp } from './standing.ts';
 
 type Footprint = Pick<BoardToken, 'x' | 'y' | 'size'>;
@@ -45,11 +44,9 @@ export function hostileNearby(
   of: BoardToken,
   tokens: readonly BoardToken[],
   policy: CombatPolicy,
-  rows: readonly CombatantRow[],
 ): boolean {
   return tokens.some(
     (other) =>
-      other.id !== of.id &&
       other.copyOf === null &&
       other.side !== 'ambient' &&
       allegianceOf(other.side) !== allegianceOf(of.side) &&
@@ -60,7 +57,7 @@ export function hostileNearby(
         {
           conditions: other.conditions,
           exhaustion: other.exhaustion,
-          dodging: rows.find(({ tokenId }) => tokenId === other.id)?.dodging ?? false,
+          dodging: false,
         },
       ).canAct,
   );
