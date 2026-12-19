@@ -20,7 +20,9 @@ import type {
   PlaceFailure,
   SeatHolders,
   Sight,
+  StoredMark,
   WriteFailure,
+  ZoneMark,
 } from '../../src/server/board/ports';
 
 /** The conditions of the SRD profile, and none for a profile that is not known. */
@@ -49,6 +51,12 @@ export type FakeBoardStore = BoardStore &
     /** What players were last shown of the map, as saved. */
     shown: GridMap | null;
     moves: { tokenId: string; to: Cell; version: number }[];
+    /** What the marks of each move were as the move was given them, `undefined` for a move that sent none, in order. */
+    markWrites: (readonly ZoneMark[] | undefined)[];
+    /** What the tokens have noticed, as the table of marks keeps it. */
+    marks: StoredMark[];
+    /** The next read of the marks fails. */
+    failNextMarks(): void;
     /** What the moves took from a turn, in order. */
     spends: MoveSpend[];
     /** How many writes took tokens on, off or changed one: a batch is one. */
@@ -83,6 +91,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
   const seated = new Set<string>();
   let failure: WriteFailure | null = null;
   let turnGone = false;
+  let marksFailing = false;
   let placeFailure: PlaceFailure | null = null;
   let sheetFailure: 'not_found' | 'unavailable' | null = null;
   let activateFailure: Extract<ActivateResult, { ok: false }>['error'] | null = null;
@@ -125,6 +134,18 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
     },
     shown: null,
     moves: [],
+    markWrites: [],
+    marks: [],
+    failNextMarks: () => {
+      marksFailing = true;
+    },
+    async marksOf() {
+      if (marksFailing) {
+        marksFailing = false;
+        throw new Error('marks lookup failed');
+      }
+      return structuredClone(store.marks);
+    },
     spends: [],
     fog: emptyFog(initial.map.width, initial.map.height),
     saves: 0,
@@ -158,7 +179,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
     loadFog: async () => structuredClone(store.fog),
     readFog: async () => (store.fogUnreadable ? 'unreadable' : structuredClone(store.fog)),
     load: async (boardId) => (boardId === store.board.id ? structuredClone(store.board) : null),
-    async moveToken(boardId, tokenId, to, version, sight, spend): Promise<MoveWriteResult> {
+    async moveToken(boardId, tokenId, to, version, sight, spend, marks): Promise<MoveWriteResult> {
       if (turnGone) {
         turnGone = false;
         return { ok: false, error: 'turn_moved' };
@@ -169,6 +190,15 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       if (boardId !== store.board.id || !token) return { ok: false, error: 'not_found' };
       if (version !== store.board.version) return { ok: false, error: 'stale' };
       store.moves.push({ tokenId, to, version });
+      store.markWrites.push(marks);
+      for (const mark of marks ?? []) {
+        const kept = store.marks.find(
+          (other) => other.tokenId === tokenId && other.zoneId === mark.zoneId,
+        );
+        if (!kept) store.marks.push({ ...mark, tokenId, found: mark.score >= mark.dc });
+        else if (mark.score > kept.score)
+          Object.assign(kept, mark, { found: mark.score >= mark.dc });
+      }
       if (spend) store.spends.push(spend);
       token.x = to.x;
       token.y = to.y;

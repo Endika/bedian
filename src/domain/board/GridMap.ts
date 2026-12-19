@@ -103,6 +103,10 @@ export type Zone = {
   /** The skill of the passive check the zone asks for, if any. */
   skillId: string | null;
   cells: readonly number[];
+  /** What a later version writes of a zone that is a clue: kept as it was read, written only by the rules that know it. */
+  clue?: Readonly<Record<string, unknown>>;
+  /** What a later version writes of a zone that is a trap, as `clue`. */
+  trap?: Readonly<Record<string, unknown>>;
 };
 
 /** The moods a stretch of the map can have: glints on water, drifting mist, rain, dust floating in the light. */

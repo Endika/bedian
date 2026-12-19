@@ -119,6 +119,14 @@ export function parseViewBody(body: unknown): ViewBody | null {
   return isUuid(as) ? { boardId: boardId.toLowerCase(), viewer: as.toLowerCase() } : null;
 }
 
+/** The body of a request for what a viewer knows of the secrets of a board; `viewer` is `'party'`, `'gm'` or the id of a person. */
+export type SecretsBody = ViewBody;
+
+/** Reads the body of a secrets request, or returns null. An id comes back lowercase. */
+export function parseSecretsBody(body: unknown): SecretsBody | null {
+  return isRecord(body) ? parseViewBody({ boardId: body.boardId, as: body.viewer }) : null;
+}
+
 export type CreateBody = { campaignId: string; mapId: string; name: string };
 
 /** Reads the body of a create request, or returns null. The name comes back trimmed and the ids lowercase. */

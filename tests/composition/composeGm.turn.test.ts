@@ -14,6 +14,7 @@ import {
   type GmCompositionDeps,
   maxHitPointsFor,
   movementFor,
+  perceptionFor,
   visionFor,
 } from '../../src/composition/composeGm';
 import type { PriceTable } from '../../src/domain/ai/CostLedger';
@@ -22,6 +23,7 @@ import { srdCombatStats } from '../../src/domain/mechanics/srd/combatStats';
 import { srdMaxHitPoints } from '../../src/domain/mechanics/srd/sheetHitPoints';
 import { srdCombat } from '../../src/domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
+import { srdPerception } from '../../src/domain/mechanics/srd/srdPerception';
 import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
 import { DEFAULT_LIMITS } from '../../src/server/ai/budget';
 import { DEFAULT_TURN_LIMITS } from '../../src/server/ai/gmTurnHandler';
@@ -489,13 +491,15 @@ describe('a whole turn through the composition', () => {
 });
 
 describe('the rule profiles', () => {
-  test('the SRD one has its movement, its sight and its combat, any other has none', () => {
+  test('the SRD one has its movement, its sight, its perception and its combat, any other has none', () => {
     expect(movementFor('srd-5.2')).toBe(srdMovement);
     expect(visionFor('srd-5.2')).toBe(srdVision);
     expect(movementFor('house-rules')).toBeNull();
     expect(visionFor('house-rules')).toBeNull();
     expect(movementFor('')).toBeNull();
     expect(visionFor('')).toBeNull();
+    expect(perceptionFor('srd-5.2')).toBe(srdPerception);
+    expect(perceptionFor('house-rules')).toBeNull();
     expect(combatFor('srd-5.2')).toBe(srdCombat);
     expect(combatFor('house-rules')).toBeNull();
     expect(maxHitPointsFor('srd-5.2')).toBe(srdMaxHitPoints);

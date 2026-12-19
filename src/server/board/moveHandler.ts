@@ -1,11 +1,22 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
-import { allegianceOf, isShownToPlayers, toMapToken } from '../../domain/board/BoardToken';
+import {
+  allegianceOf,
+  isShownToPlayers,
+  looksForParty,
+  toMapToken,
+} from '../../domain/board/BoardToken';
 import type { Cell } from '../../domain/board/edges';
 import { refusalToPlace } from '../../domain/board/footprint';
 import type { MoveReason } from '../../domain/board/MoveError';
 import { openGroundOf } from '../../domain/board/openGround';
+import {
+  hasCheckedZone,
+  noticeAlong,
+  type ZoneNotice,
+} from '../../domain/board/secrets/noticeAlong';
 import { validateMove } from '../../domain/board/validateMove';
 import type { Allegiance, MovementPolicy } from '../../domain/mechanics/MovementPolicy';
+import type { PerceptionPolicy } from '../../domain/mechanics/PerceptionPolicy';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { parseMoveBody } from './boardBody';
 import { type BoardRole, tokensFor } from './playerView';
@@ -16,6 +27,8 @@ import type {
   LoadedBoard,
   MoveSpend,
   MoveWriteResult,
+  SkillBonusSource,
+  ZoneMark,
 } from './ports';
 import { observe } from './sight';
 
@@ -38,6 +51,18 @@ export type MoveReply =
   | { ok: false; error: Exclude<MoveError, 'move_refused'> }
   | { ok: false; error: 'move_refused'; reason: MoveReason; step: number };
 
+/** What the core of a move adds to the answer: what the token noticed on the way, found or not. Never sent to a browser. */
+export type MoveOutcome =
+  | (Extract<MoveReply, { ok: true }> & { noticed: ZoneNotice[] })
+  | Extract<MoveReply, { ok: false }>;
+
+/** What a token of the party notices as it walks, and where its skills come from. */
+export type NoticeDeps = {
+  /** How a rule profile turns senses into what a creature notices, or null for a profile this server does not know. */
+  perceptionFor(profileId: string): PerceptionPolicy | null;
+  skills: SkillBonusSource;
+};
+
 export type MoveHandlerDeps = {
   store: BoardStore;
   roles: CampaignRoles;
@@ -47,6 +72,8 @@ export type MoveHandlerDeps = {
   visionFor(profileId: string): VisionPolicy | null;
   /** Where a token stands in the combat of its board; without it a move never meets one. */
   turns?: CombatTurns;
+  /** Without it a move notices nothing. */
+  notice?: NoticeDeps;
 };
 
 const FREE_REFUSALS = {
@@ -86,35 +113,101 @@ const WRITE_ERRORS = {
  *
  * After the move the party's sight is worked out again and saved with it, and the answer holds
  * the tokens the person is shown after it.
+ *
+ * A token of the party that is no copy also notices what the map hides along its path, the cell it
+ * leaves included, as the map and the tokens stood before the move; what it noticed is written with
+ * the move (`ZoneMark`) and answered by the core to its callers, and the answer to a browser says
+ * nothing of it. Whatever the map hides, a move of such a token reads the sheet and the marks, so the
+ * time of the answer says nothing of it; if that read fails the token just moves, and notices nothing
+ * this time (a low score worked out without the sheet would be written as a failed check).
  */
-export function createMoveHandler({
+export function createMoveCore({
   store,
   roles,
   movementFor,
   visionFor,
   turns,
+  notice,
 }: MoveHandlerDeps) {
+  /** What `token` notices as it walks `cells` from where it stands, or null when it does not look for the board's party or its reads fail. */
+  async function noticing(
+    board: LoadedBoard,
+    token: BoardToken,
+    cells: readonly Cell[],
+  ): Promise<{ noticed: ZoneNotice[]; marks: ZoneMark[] } | null> {
+    if (!notice) return null;
+    const perception = notice.perceptionFor(board.profileId);
+    if (!perception || !looksForParty(token)) return null;
+    const read = await Promise.all([
+      notice.skills.of(board.profileId, token),
+      store.marksOf(board.id),
+    ]).catch(() => null);
+    if (read === null) return null;
+    const [skillBonuses, stored] = read;
+    const noticed = hasCheckedZone(board.map)
+      ? noticeAlong(
+          { ...board.map, tokens: board.tokens.map(toMapToken) },
+          [{ x: token.x, y: token.y }, ...cells],
+          {
+            size: token.size,
+            senses: { darkvisionFeet: token.darkvisionFeet },
+            conditions: token.conditions,
+            exhaustion: token.exhaustion,
+            skillBonuses,
+          },
+          { vision: visionFor(board.profileId) as VisionPolicy, perception },
+        )
+      : [];
+    const kept = new Map(
+      stored
+        .filter(({ tokenId }) => tokenId === token.id)
+        .map(({ zoneId, score }) => [zoneId, score]),
+    );
+    return {
+      noticed,
+      marks: noticed
+        .filter(({ zoneId, score }) => score > (kept.get(zoneId) ?? Number.NEGATIVE_INFINITY))
+        .map(({ zoneId, score, dc }) => ({ zoneId, score, dc })),
+    };
+  }
+
   /** Writes the token on `end` with the sight that follows from it, and answers with what `role` is shown. */
   async function save(
     board: LoadedBoard,
     token: BoardToken,
     end: Cell,
+    cells: readonly Cell[],
     cost: number,
     role: BoardRole,
     userId: string,
     spend?: MoveSpend,
-  ): Promise<MoveReply> {
+  ): Promise<MoveOutcome> {
     const vision = visionFor(board.profileId) as VisionPolicy;
     const moved = board.tokens.map((other) =>
       other.id === token.id ? { ...other, ...end } : other,
     );
     const { tokens, sight } = observe(board.map, moved, vision);
-    const saved = await store.moveToken(board.id, token.id, end, board.version, sight, spend);
+    const seen = await noticing(board, token, cells);
+    const saved = await store.moveToken(
+      board.id,
+      token.id,
+      end,
+      board.version,
+      sight,
+      spend,
+      seen?.marks,
+    );
     if (!saved.ok) return { ok: false, error: WRITE_ERRORS[saved.error] };
-    return { ok: true, version: saved.version, cost, tokens: tokensFor(role, tokens, userId) };
+    return {
+      ok: true,
+      version: saved.version,
+      cost,
+      tokens: tokensFor(role, tokens, userId),
+      noticed: seen?.noticed ?? [],
+    };
   }
 
-  return async (userId: string, body: unknown): Promise<MoveReply> => {
+  return async (userId: string, body: unknown): Promise<MoveOutcome> => {
     const request = parseMoveBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
     const board = await store.load(request.boardId);
@@ -146,7 +239,7 @@ export function createMoveHandler({
       if (!openGroundOf(board.map)(token.size, end.x, end.y)) {
         return { ok: false, error: 'move_refused', reason: 'impassable_terrain', step: 0 };
       }
-      return save(board, token, end, 0, role, userId);
+      return save(board, token, end, [end], 0, role, userId);
     }
 
     const standing = turns ? await turns.standing(board, token) : ({ kind: 'none' } as const);
@@ -186,6 +279,17 @@ export function createMoveHandler({
           feet: checked.cost,
         }
       : undefined;
-    return save(board, token, checked.end, checked.cost, role, userId, spend);
+    return save(board, token, checked.end, request.path, checked.cost, role, userId, spend);
+  };
+}
+
+/** The core of a move as the browser and the tools read it: without what the token noticed, with exactly the keys it always had. */
+export function createMoveHandler(deps: MoveHandlerDeps) {
+  const core = createMoveCore(deps);
+  return async (userId: string, body: unknown): Promise<MoveReply> => {
+    const outcome = await core(userId, body);
+    if (!outcome.ok) return outcome;
+    const { version, cost, tokens } = outcome;
+    return { ok: true, version, cost, tokens };
   };
 }

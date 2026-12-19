@@ -5,6 +5,7 @@ import { loadAmbientScripts } from '../_shared/src/content/ambient/index.ts';
 import { srdMaxHitPoints } from '../_shared/src/domain/mechanics/srd/sheetHitPoints.ts';
 import { srdCombat } from '../_shared/src/domain/mechanics/srd/srdCombat.ts';
 import { srdMovement } from '../_shared/src/domain/mechanics/srd/srdMovement.ts';
+import { srdPerception } from '../_shared/src/domain/mechanics/srd/srdPerception.ts';
 import { srdVision } from '../_shared/src/domain/mechanics/srd/srdVision.ts';
 import { srdTokenTraits } from '../_shared/src/domain/mechanics/srd/tokenTraits.ts';
 import { createSrdTableProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
@@ -38,6 +39,7 @@ import {
   createServerPartyVitals,
   type ServerVitalsApi,
 } from '../_shared/src/infrastructure/supabase/serverPartyVitals.ts';
+import { createServerSkillBonuses } from '../_shared/src/infrastructure/supabase/serverSkillBonuses.ts';
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { createActivateHandler } from '../_shared/src/server/board/activateHandler.ts';
 import { createBarsHandler } from '../_shared/src/server/board/barsHandler.ts';
@@ -60,6 +62,7 @@ import { createPlaceManyHandler } from '../_shared/src/server/board/placeManyHan
 import { createRemoveCopiesHandler } from '../_shared/src/server/board/removeCopiesHandler.ts';
 import { createRemoveHandler } from '../_shared/src/server/board/removeHandler.ts';
 import { createRevealHandler } from '../_shared/src/server/board/revealHandler.ts';
+import { createSecretsHandler } from '../_shared/src/server/board/secretsHandler.ts';
 import { withSheetHitPoints } from '../_shared/src/server/board/sheetHitPoints.ts';
 import { createTransferHandler } from '../_shared/src/server/board/transferHandler.ts';
 import { createViewHandler } from '../_shared/src/server/board/viewHandler.ts';
@@ -98,6 +101,7 @@ const roster = createServerCastRoster(admin, profiles, (profileId) =>
 // The only rule profile there is plays by the SRD; a profile with house movement or sight adds its case here.
 const movementFor = (profileId: string) => (profileId === 'srd-5.2' ? srdMovement : null);
 const visionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdVision : null);
+const perceptionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdPerception : null);
 const combatFor = (profileId: string) => (profileId === 'srd-5.2' ? srdCombat : null);
 
 const boardMaking = {
@@ -125,6 +129,7 @@ Deno.serve(
       movementFor,
       visionFor,
       turns: createCombatTurns({ combats: createServerCombatStore(admin), combatFor }),
+      notice: { perceptionFor, skills: createServerSkillBonuses(admin, profiles) },
     }),
     door: createDoorHandler({ store, roles, visionFor }),
     edges: createEdgesHandler({ store, roles, visionFor }),
@@ -176,6 +181,7 @@ Deno.serve(
     reveal: createRevealHandler({ store, roles, visionFor }),
     bars: createBarsHandler({ store, roles }),
     border: createBorderHandler({ store, roles }),
+    secrets: createSecretsHandler({ store, roles, seats: seatHolders }),
     view: createViewHandler({
       store,
       roles,

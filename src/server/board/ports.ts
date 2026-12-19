@@ -34,6 +34,12 @@ export type MoveSpend = { combatId: string; round: number; position: number; fee
 /** A move may also meet a combat whose turn has moved since the caller saw it. */
 export type MoveWriteResult = WriteResult | { ok: false; error: 'turn_moved' };
 
+/** What a token made of a zone as it walked: the best passive score it had there against the difficulty. */
+export type ZoneMark = { zoneId: string; score: number; dc: number };
+
+/** A mark as the board keeps it: whose it is and whether it met the difficulty. */
+export type StoredMark = ZoneMark & { tokenId: string; found: boolean };
+
 /** Placing tokens may also meet the most tokens a board holds. */
 export type PlaceFailure = WriteFailure | 'limit';
 
@@ -80,7 +86,10 @@ export type BoardStore = {
   /**
    * Puts a token on a cell and records what the party sees from there, in one step and only if the
    * board is still at `version`; answers the new version. With `spend`, the feet are taken from the turn
-   * of the combat in the same step, and only if that turn is still the one given.
+   * of the combat in the same step, and only if that turn is still the one given. With `marks`, even
+   * none, what the token noticed on the way is written in the same step, each mark only if its score is
+   * better than the one kept for that token and zone; the version of the board, the notices and the
+   * record move exactly as they do without them.
    */
   moveToken(
     boardId: string,
@@ -89,7 +98,10 @@ export type BoardStore = {
     version: number,
     sight: Sight,
     spend?: MoveSpend,
+    marks?: readonly ZoneMark[],
   ): Promise<MoveWriteResult>;
+  /** What the tokens of a board have noticed of what the map hides, found or not. */
+  marksOf(boardId: string): Promise<StoredMark[]>;
   /**
    * Replaces what the party remembers of the board with `explored` (this one may forget, where every
    * sight only adds), in one step and only if the board is still at `version`.
@@ -271,6 +283,17 @@ export type SheetWriteResult = { ok: true } | { ok: false; error: 'not_found' | 
 export type ConditionCatalog = {
   /** The ids of the conditions of the profile a token carries one by one, or null for a profile that is not known. Exhaustion is a level, not one of them. */
   idsOf(profileId: string): Promise<readonly string[] | null>;
+};
+
+export type SkillBonusSource = {
+  /**
+   * The bonus of every skill of the profile for a token: that of its sheet, or of its creature of the
+   * bestiary, or 0 in all of them when it has neither. Throws when a sheet it has cannot be read.
+   */
+  of(
+    profileId: string,
+    token: Pick<BoardToken, 'characterId' | 'monsterId'>,
+  ): Promise<ReadonlyMap<string, number>>;
 };
 
 export type PartyVitals = {
