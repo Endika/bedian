@@ -114,4 +114,33 @@ describe('a hostile creature nearby', () => {
     const friend = boardToken({ id: 'pal', side: 'foe', ownerId: null, x: 4, y: 5 });
     expect(hostileNearby(MAP, orc, [orc, friend], srdCombat)).toBe(false);
   });
+
+  test('asks the rules about the creature as it stands, with its speed and one attack', () => {
+    const asked: unknown[] = [];
+    const policy = {
+      ...srdCombat,
+      allowance: (...args: Parameters<typeof srdCombat.allowance>) => {
+        asked.push(args);
+        return srdCombat.allowance(...args);
+      },
+    };
+    hostileNearby(
+      MAP,
+      me,
+      [me, foe({ speedFeet: 40, conditions: ['poisoned'], exhaustion: 2 })],
+      policy,
+    );
+    expect(asked).toStrictEqual([
+      [
+        { speedFeet: 40, attacksPerAction: 1 },
+        { conditions: ['poisoned'], exhaustion: 2, dodging: false },
+      ],
+    ]);
+  });
+
+  test('is not the scenery either to a foe, which looks to the party', () => {
+    const orc = boardToken({ id: 'orc', side: 'foe', ownerId: null, x: 5, y: 5 });
+    const statue = boardToken({ id: 'statue', side: 'ambient', ownerId: null, x: 4, y: 5 });
+    expect(hostileNearby(MAP, orc, [orc, statue], srdCombat)).toBe(false);
+  });
 });
