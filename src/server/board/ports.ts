@@ -223,9 +223,16 @@ export type WalkStore = {
   /**
    * Writes the walk of a round and what the party sees after it, in one step and only if the board is
    * still at `version`: the board moves exactly one version, whether somebody walked or not. For an
-   * answer of the table that was already walked for it writes nothing and answers the version as it is.
+   * answer of the table that was already walked for it writes nothing and answers the version as it is, unless
+   * `again` is set, which walks it anyway.
    */
-  apply(boardId: string, version: number, walk: WalkPlan, sight: Sight): Promise<WriteResult>;
+  apply(
+    boardId: string,
+    version: number,
+    walk: WalkPlan,
+    sight: Sight,
+    again: boolean,
+  ): Promise<WriteResult>;
 };
 
 /** The campaign of the board plays on it from now on; `not_found` is a board that is not there. */

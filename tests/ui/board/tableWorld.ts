@@ -260,6 +260,7 @@ export async function tableWorld(
     disguise: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).disguise(request),
     reveal: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).reveal(request),
     setBars: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).setBars(request),
+    ambient: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).ambient(request),
     setBorder: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).setBorder(request),
     removeCopies: (request) =>
       (fakes.get(request.boardId) as FakeBoard).as(USER).removeCopies(request),
