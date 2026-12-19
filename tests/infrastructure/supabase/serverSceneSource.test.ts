@@ -335,6 +335,27 @@ describe('the scene of a board', () => {
       expect(ambientBlock(await load())).toBeUndefined();
     });
 
+    test('lets the game master voice the townsfolk in sight, and none that is out of sight, hidden or scenery', async () => {
+      const { load } = setup(
+        worldWith({
+          tokens: ok([
+            tokenRow({}),
+            guard({ id: 't-near' }),
+            guard({ id: 't-far', label: 'Guardia lejana', visible_to_party: false }),
+            guard({ id: 't-hidden', hidden: true }),
+            guard({ id: 't-urn', label: 'Urna', ambient_script: null }),
+          ]),
+        }),
+      );
+      const scene = await load('Miro.');
+      expect(scene?.speakerIds).toStrictEqual(['t-near']);
+      const text = allText(scene) as string;
+      expect(text).toContain('- t-near "Guardia del puente" (ambient) at 1,2, size 1, may speak');
+      expect(text).not.toContain('Guardia lejana');
+      expect(text).not.toContain('t-far');
+      expect(ambientBlock(scene)?.content).not.toContain('t-far');
+    });
+
     test('says nothing of them when none carries a script', async () => {
       const { load } = setup();
       expect(ambientBlock(await load())).toBeUndefined();

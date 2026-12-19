@@ -33,6 +33,8 @@ const party = (over: Partial<BoardToken> = {}) =>
   boardToken({ id: 'p1', ownerId: ME, x: 1, y: 1, label: 'Aldara', ...over });
 const foe = (id: string, x: number, y: number) =>
   boardToken({ id, side: 'foe', ownerId: null, x, y, label: id, visibleToParty: true });
+const townsperson = (id: string, x: number, y: number) =>
+  boardToken({ id, side: 'ambient', ambientScript: 'guard', ownerId: null, x, y, label: id });
 const scenery = (id: string, x: number, y: number) =>
   boardToken({ id, side: 'ambient', ownerId: null, x, y, label: id });
 
@@ -167,6 +169,19 @@ describe('the tokens left once what is out of sight is taken away', () => {
       ME,
     );
     expect(ids(scene)).toStrictEqual(['p1', 'urn']);
+  });
+
+  test('a townsperson in sight stays, and one behind the wall or only remembered goes', () => {
+    const scene = buildScene(
+      view(
+        [party(), townsperson('near', 3, 1), townsperson('far', 4, 5), townsperson('old', 6, 6)],
+        lit,
+        [at(6, 6)],
+      ),
+      'Cripta',
+      ME,
+    );
+    expect(ids(scene)).toStrictEqual(['p1', 'near']);
   });
 
   test('scenery in sight stays', () => {
