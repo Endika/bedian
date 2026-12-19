@@ -40,6 +40,9 @@ describe('the committed copies of the shared code', () => {
       'src/application/ai/renderCombat.ts',
       'src/application/ai/renderContext.ts',
       'src/application/ai/renderGround.ts',
+      'src/application/ai/sessionSummary.ts',
+      'src/application/ai/sessionSummaryPrompt.ts',
+      'src/application/ai/sessionTranscript.ts',
       'src/application/ai/tokenEstimate.ts',
       'src/application/board/MapRepository.ts',
       'src/application/board/editor/blankMap.ts',
@@ -100,6 +103,7 @@ describe('the committed copies of the shared code', () => {
       'src/application/compendium/spellLinks.ts',
       'src/application/compendium/spellcastingClasses.ts',
       'src/application/dice/RollMessage.ts',
+      'src/application/gamelog/GameEvent.ts',
       'src/application/gamelog/combatEvents.ts',
       'src/application/gamelog/combatLabels.ts',
       'src/application/gamelog/combatLines.ts',
@@ -191,6 +195,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/campaign/dossier/parseDossier.ts',
       'src/domain/campaign/proposal/proposalRequest.ts',
       'src/domain/campaign/replyLength.ts',
+      'src/domain/campaign/sessionRequest.ts',
       'src/domain/campaign/tableSettings.ts',
       'src/domain/campaign/turn/turnRequest.ts',
       'src/domain/character/Advancement.ts',
@@ -307,6 +312,7 @@ describe('the committed copies of the shared code', () => {
       'src/infrastructure/supabase/serverRollStore.ts',
       'src/infrastructure/supabase/serverRoundLog.ts',
       'src/infrastructure/supabase/serverSceneSource.ts',
+      'src/infrastructure/supabase/serverSessionSummaries.ts',
       'src/infrastructure/supabase/serverTurnStore.ts',
       'src/infrastructure/supabase/tableSettingsRow.ts',
       'src/infrastructure/supabase/tokenRow.ts',
@@ -432,6 +438,9 @@ describe('the committed copies of the shared code', () => {
       'src/server/http.ts',
       'src/server/ids.ts',
       'src/server/record.ts',
+      'src/server/session/ports.ts',
+      'src/server/session/summaryBody.ts',
+      'src/server/session/summaryHandler.ts',
       'src/server/turn/advanceBody.ts',
       'src/server/turn/advanceHandler.ts',
       'src/server/turn/stepEvents.ts',
@@ -606,7 +615,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(135);
+    expect(changed).toHaveLength(141);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -636,7 +645,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(135);
+    expect(outOfDate(root)).toHaveLength(141);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -648,7 +657,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(135);
-    expect(syncShared(root)).toHaveLength(135);
+    expect(outOfDate(root)).toHaveLength(141);
+    expect(syncShared(root)).toHaveLength(141);
   });
 });

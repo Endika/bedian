@@ -829,7 +829,41 @@ are free), listens on `127.0.0.1` only, and nothing of it is in the published bu
    it as `X-Bridge-Token` with the person's JWT; the bridge accepts only the Vite dev origins
    (`localhost:5173`, `127.0.0.1:5173`). `VITE_GM_BRIDGE_URL` overrides the bridge's address.
 
-The bridge answers the `draft-dossier`, `draft-companion` and `draft-map` actions as well, with the same model and the same code.
+### The `summarise-session` action
+
+`POST /functions/v1/gm` with `{ action: 'summarise-session', campaignId, number, retry? }` writes the two summaries of a
+closed session (F7, `docs/database.md` «The sessions of a campaign»). Only the game master of the campaign may ask
+(`campaign_members.role = 'gm'`, also when the AI runs the table); anyone else, and a session that does not exist, gets
+`404 not_found`. It is an action of `gm`, not a function of its own, because it needs what `gm` already holds: the text model,
+the spend ledger with its caps and the composition the local bridge shares. The web asks for it as soon as the session is
+closed (once, with the same client as every other action), and the game master can ask again from the table.
+
+It answers `{ status }` with `ready` (both texts written), `empty` (nothing was said: no call to a model), `failed` (with
+`reason`: `out_of_budget` and its `scope`, `unavailable`, `timeout`, `invalid_reply`, `not_configured` or `too_long`),
+or why nothing was done: `busy` (another request holds the lease, so two requests at once write one summary and pay once),
+`by_hand` (a person wrote it: never overwritten), `settled` (written, empty, or failed and `retry` is not `true`: a failed
+summary is never tried again by itself) or `open` (the session is going on).
+
+- `claim_session_summary` hands the work to one request, with a lease of 150 s (300 s in the bridge); a `pending` summary whose
+  lease ran out is claimed again by whoever asks next.
+- The record is read apart for each reader (`session_summary_lines(..., 'group' | 'gm')`): the group's lines are only those with
+  visibility `all`, the game master's are all of them. A twin line (the two versions the server writes when the group and the game
+  master are told different names) counts once for each reader, so a disguise stays covered; a sealed roll that was never revealed
+  is not in the group's text, not even that it was made. People are named as the characters of their seats, never by their
+  account. Each line is cut at 500 characters (with «…») and quoted as a JSON string in the prompt, which says it is data.
+- Two summaries, two separate sets of calls, each only from its own lines. A reader whose lines fit 30 000 characters (about
+  10 000 tokens) takes one call. A longer one is split in parts, each summarised, and one more call joins them, at most 8 parts
+  a reader, so a session makes at most 18 calls; one that would need more is not summarised (`too_long`, before any call) and
+  the game master writes it. Every call books `SUMMARY_ESTIMATE_MICROUSD` (0.05 USD) in the ledger before it is made, under the
+  same caps as the game master's turns, so one summary books at most 0.9 USD, and a typical one 0.1. Each call may take 70 s
+  (`DRAFT_CALL_TIMEOUT_MS`): the parts of a reader and the two readers go at once, so the joining call is the only wait after them.
+- A summary is asked to be about 1 200 characters (800 a part) in Spanish, in the past tense: what happened, who was met, what is
+  pending. One that comes back over 3 000 characters is cut at its last whole sentence, or word; the table allows 8 000.
+- If any call fails, neither summary is stored (a half would mislead): the state is `failed` with the reason and the game master
+  asks again or writes it. `session_summary_edit` (an RPC for the signed-in game master, not an action) writes both texts by hand
+  and makes the session theirs for good.
+
+The bridge answers the `draft-dossier`, `draft-companion` and `draft-map` actions as well, with the same model and the same code. It answers `summarise-session` too.
 
 Claude Code runs with no tools, no MCP servers, no settings and no saved session, in an empty
 temporary folder, with the prompt on its standard input. `tests/architecture.test.ts` builds the web
