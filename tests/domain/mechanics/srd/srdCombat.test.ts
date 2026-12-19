@@ -582,6 +582,12 @@ describe('srdCombat provokes', () => {
 
   it('needs a melee attack, a reaction that is free and not held, the ability to act and to see', () => {
     expect(srdCombat.provokes(leaving, { ...reactor, reachFeet: null })).toBe(false);
+    expect(
+      srdCombat.provokes(
+        { ...leaving, feetBefore: 0, feetAfter: 5 },
+        { ...reactor, reachFeet: null },
+      ),
+    ).toBe(false);
     expect(srdCombat.provokes(leaving, { ...reactor, reactionUsed: true })).toBe(false);
     expect(srdCombat.provokes(leaving, { ...reactor, holding: true })).toBe(false);
     expect(srdCombat.provokes(leaving, { ...reactor, seesMover: false })).toBe(false);

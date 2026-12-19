@@ -332,11 +332,10 @@ export function createMoveCore({
 
     /** Where a walker stops after `steps` cells: the last of them it may stand on (it may have crossed a friend), else where it was. */
     const stoppedAt = (steps: number) => {
-      for (let cells = steps; cells > 0; cells -= 1) {
+      for (let cells = steps; ; cells -= 1) {
         const prefix = check(board.tokens, request.path.slice(0, cells));
         if (prefix.ok) return { ...prefix, cells };
       }
-      return { cost: 0, end: { x: token.x, y: token.y }, cells: 0 };
     };
 
     const walking = await readTraps(board, token);
@@ -361,7 +360,7 @@ export function createMoveCore({
             board,
             token,
             cells: path,
-            ...(key === undefined ? {} : { key }),
+            key,
           })
         : ({ ok: true, walk: null } as const);
     if (!along.ok) return { ok: false, error: 'unavailable' };

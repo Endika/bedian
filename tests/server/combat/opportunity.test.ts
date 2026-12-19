@@ -1,25 +1,26 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import type { Cell } from '../../../src/domain/board/edges';
+import type { CombatPolicy, Reactor } from '../../../src/domain/mechanics/CombatPolicy';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
 import type { WalkReaction } from '../../../src/server/board/ports';
 import { createWalkReactions } from '../../../src/server/combat/opportunity';
 import type { FighterAttack } from '../../../src/server/combat/ports';
 import { withWall } from '../../domain/board/moveFixtures';
-import { bodyOf, fight, goblin } from './fight';
-import { ARIA, GOB1, GOB2, ORC, SHADE } from './world';
+import { aria, bodyOf, fight, goblin } from './fight';
+import { ARIA, BRAN, GOB1, GOB2, ORC, SHADE } from './world';
 
 /**
  * Aria at (1,1) with a goblin at (2,1) and another at (3,1). Walking east along the row below, she leaves the reach of
  * the first on her third step and of the second on her fourth.
  */
-async function walk(options: { extra?: string[] } = {}) {
+async function walk(options: { extra?: string[]; policy?: CombatPolicy } = {}) {
   const w = await fight(options);
   const reactions = createWalkReactions({
     combats: w.combats,
     fighters: w.fighters,
     roller: w.dice.roller,
-    combatFor: (profileId) => (profileId === 'srd-5.2' ? srdCombat : null),
+    combatFor: (profileId) => (profileId === 'srd-5.2' ? (options.policy ?? srdCombat) : null),
     sha256: webCryptoSha256,
   });
   const along = (cells: Cell[], extra: { key?: string; tokenId?: string } = {}) =>
@@ -296,5 +297,136 @@ describe('a walk that leaves the reach of a hostile creature', () => {
     const w = await walk();
     w.dice.failNext('rate_limited');
     expect((await w.along(EAST)).ok).toBe(false);
+  });
+
+  test('asks the rules of what the creature that reacts is, which is what they may weigh', async () => {
+    const asked: Reactor[] = [];
+    const w = await walk({
+      policy: {
+        ...srdCombat,
+        provokes: (_, reactor) => {
+          asked.push(reactor);
+          return false;
+        },
+      },
+    });
+    await w.made(EAST);
+    expect(asked[0]?.allowance).toMatchObject({
+      movementFeet: w.token(GOB1).speedFeet,
+      attacksPerAction: 1,
+    });
+  });
+
+  test('keeps the order of the initiative when several leave at once, and by id among equals', async () => {
+    const w = await walk();
+    w.row(GOB1).position = 7;
+    w.row(GOB2).position = 3;
+    Object.assign(w.token(GOB2), { x: 0, y: 1 });
+    Object.assign(w.token(BRAN), { x: 0, y: 6 });
+    w.roll(15, 3, 15, 3, 15, 3, 15, 3);
+    const south = [
+      { x: 1, y: 2 },
+      { x: 1, y: 3 },
+    ];
+    expect(spentBy(await w.made(south))).toStrictEqual([GOB2, GOB1]);
+    w.row(GOB1).position = 3;
+    (w.combats.combat?.combatants ?? []).reverse();
+    expect(spentBy(await w.made(south, { key: 'again' }))).toStrictEqual([GOB1, GOB2]);
+  });
+
+  test('reacts once to a walk that leaves its reach twice, since it has one reaction', async () => {
+    const w = await walk();
+    w.row(GOB2).holdReaction = true;
+    w.roll(15, 3, 15, 3);
+    const made = await w.made([
+      { x: 1, y: 2 },
+      { x: 1, y: 3 },
+      { x: 1, y: 2 },
+      { x: 1, y: 3 },
+    ]);
+    expect(made?.steps).toBe(4);
+    expect(spentBy(made)).toStrictEqual([GOB1]);
+    expect(w.requests()).toHaveLength(2);
+  });
+
+  test('takes the temporary hit points one attack left to the next, so that they are spent only once', async () => {
+    const w = await walk();
+    w.fighters.fighters.set(ARIA, { ...aria, temporaryHitPoints: 8 });
+    w.roll(15, 3, 15, 3);
+    const made = await w.made(EAST);
+    expect(made?.tokens.find(({ id }) => id === ARIA)).toMatchObject({ hpCurrent: 8 });
+    expect(made?.attack.sheets).toStrictEqual([
+      { characterId: 'ch-aria', current: 8, temporary: 0 },
+    ]);
+  });
+
+  test('keeps the death saves and the conditions of the walker that the attacks did not touch', async () => {
+    const w = await walk();
+    w.token(ARIA).deathSaves = { successes: 2, failures: 1, stable: false };
+    w.roll(15, 3);
+    const made = await w.made([
+      { x: 1, y: 2 },
+      { x: 1, y: 3 },
+    ]);
+    expect(made?.tokens.find(({ id }) => id === ARIA)).toMatchObject({
+      hpCurrent: 5,
+      deathSaves: { successes: 2, failures: 1, stable: false },
+    });
+  });
+
+  test('works the attack out against the creature a copy copies, which are the other tokens of the board', async () => {
+    const w = await walk();
+    w.token(ARIA).copyOf = BRAN;
+    w.fighters.fighters.set(BRAN, { initiativeModifier: 0, attacksPerAction: 1, armorClass: 12 });
+    w.roll(15);
+    const made = await w.made([
+      { x: 1, y: 2 },
+      { x: 1, y: 3 },
+    ]);
+    expect(bodyOf(made?.attack.events[0] as { body: unknown })).toMatchObject({
+      what: 'attack',
+      outcome: 'hit',
+      against: 12,
+    });
+  });
+
+  test('leaves the key of the attacks to what the walk is when there is none: the combat, the round, the board and the walker', async () => {
+    const w = await walk();
+    w.row(GOB2).holdReaction = true;
+    Object.assign(w.token(GOB2), { x: 0, y: 2 });
+    w.roll(15, 3, 15, 3, 15, 3, 15, 3, 15, 3, 15, 3);
+    const south = [
+      { x: 1, y: 2 },
+      { x: 1, y: 3 },
+    ];
+    const keyOf = async () => (await w.made(south))?.attack.requestKey;
+    const first = await keyOf();
+    expect(await keyOf()).toBe(first);
+    w.boards.board.version += 1;
+    const newer = await keyOf();
+    expect(newer).not.toBe(first);
+    (w.combats.combat as { round: number }).round += 1;
+    const later = await keyOf();
+    expect([first, newer].includes(later)).toBe(false);
+  });
+});
+
+describe('a walk next to scenery', () => {
+  test('is not answered by townsfolk, whoever walks, and no creature is asked about when none is hostile', async () => {
+    const w = await walk();
+    w.token(GOB2).side = 'ambient';
+    w.roll(15, 3, 15, 3);
+    const made = await w.made(
+      [
+        { x: 2, y: 2 },
+        { x: 2, y: 3 },
+      ],
+      { tokenId: GOB1 },
+    );
+    expect(spentBy(made)).toStrictEqual([ARIA]);
+    const asked = vi.spyOn(w.fighters, 'of');
+    for (const id of [GOB1, GOB2, ORC]) w.token(id).side = 'party';
+    expect(await w.made(EAST, { key: 'none' })).toBeNull();
+    expect(asked).not.toHaveBeenCalled();
   });
 });
