@@ -26,6 +26,19 @@ describe('the header of a table', () => {
     expect(link.getAttribute('href')).toBe(`/bedian/campanas/${id}`);
   });
 
+  test('has the button of the sound, for a game and for the quick game, where the person sees it', async () => {
+    const { auth, store, campaigns } = await seat();
+    const id = store.seedCampaign(USER, 'La mina perdida');
+    const view = renderApp(`/bedian/campanas/${id}/mesa`, { auth, campaigns });
+    expect((await screen.findByRole('button', { name: 'Sonido: 60 %' })).textContent).toContain(
+      'Sonido',
+    );
+    view.view.unmount();
+    cleanup();
+    renderApp('/bedian/mesa', { auth, campaigns });
+    expect(await screen.findByRole('button', { name: 'Sonido: 60 %' })).toBeTruthy();
+  });
+
   test('is just «Mesa» while the title is not known, or if the list fails', async () => {
     const { auth, store, campaigns } = await seat();
     const id = store.seedCampaign(USER, 'La mina perdida');

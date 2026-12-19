@@ -1,4 +1,5 @@
 import { render } from '@testing-library/preact';
+import { createEffectSettings } from '../../src/application/effects/effectSettings';
 import type { Features, Services } from '../../src/application/services';
 import { srdCombat } from '../../src/domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
@@ -25,6 +26,7 @@ import { createFakeMapStore } from '../fakes/fakeMaps';
 import { createFakeProfiles, createFakeRandom, type FakeProfiles } from '../fakes/fakeProfiles';
 import { createFakeSeatStore } from '../fakes/fakeSeats';
 import { createFakeSessions } from '../fakes/fakeSessions';
+import { createFakeSound } from '../fakes/fakeSound';
 import { createFakeTableEvents } from '../fakes/fakeTableEvents';
 import { createFakeTurn } from '../fakes/fakeTurn';
 import { createFakeUploads } from '../fakes/fakeUploads';
@@ -36,6 +38,8 @@ type Setup = {
   compendium?: FakeCompendium;
   profiles?: FakeProfiles;
   random?: Services['random'];
+  sound?: Services['sound'];
+  effectSettings?: Services['effectSettings'];
   characters?: Services['characters'];
   campaigns?: Services['campaigns'];
   seats?: Services['seats'];
@@ -115,6 +119,8 @@ export function renderApp(path: string, setup: Setup = {}) {
     compendium,
     profiles,
     random: setup.random ?? createFakeRandom(),
+    sound: setup.sound ?? createFakeSound(),
+    effectSettings: setup.effectSettings ?? createEffectSettings(() => localStorage),
     features: { accounts: true, googleSignIn: false, ...setup.features },
   };
   history.replaceState(null, '', path);

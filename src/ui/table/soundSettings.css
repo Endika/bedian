@@ -1,0 +1,106 @@
+.sound-settings {
+  position: relative;
+}
+
+.sound-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.75rem;
+}
+
+.sound-panel {
+  position: fixed;
+  z-index: 20;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  gap: var(--space-3);
+  max-height: 80dvh;
+  overflow-y: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-panel);
+  box-shadow: var(--shadow-card);
+  font-family: var(--font-ui);
+}
+
+.sound-panel p {
+  margin: 0;
+}
+
+.sound-row,
+.sound-volume {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sound-volume {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.sound-volume-label {
+  display: flex;
+  justify-content: space-between;
+}
+
+.sound-row input[type='checkbox'] {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+}
+
+.sound-volume input[type='range'] {
+  width: 100%;
+  min-height: 2.75rem;
+  accent-color: var(--color-action);
+}
+
+.sound-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sound-title {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-weight: 700;
+}
+
+.sound-hint {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.sound-try {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: var(--space-2);
+}
+
+.sound-try .button {
+  min-height: 2.75rem;
+  padding-block: 0;
+}
+
+@media (min-width: 48rem) {
+  .sound-panel {
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    right: 0;
+    bottom: auto;
+    left: auto;
+    width: 22rem;
+    max-height: none;
+    border-radius: var(--radius-lg);
+  }
+}

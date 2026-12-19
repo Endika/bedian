@@ -1,4 +1,4 @@
-import { expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createServices } from '../../src/bootstrap/container';
 
 const ORIGIN = 'https://endika.github.io';
@@ -543,4 +543,58 @@ test('the summaries of a session are requested through the gm function of the re
     'POST:http://localhost:54321/functions/v1/gm:{"action":"summarise-session","campaignId":"c","number":2,"retry":true}',
   ]);
   expect(asked).toStrictEqual({ ok: false, error: 'not_found' });
+});
+
+describe.each([
+  ['without the variables', {}],
+  ['with the variables', CONFIGURED],
+])('the sounds and their settings, %s', (_, env) => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  test('are made with the audio of the browser, which starts at the first unlock', async () => {
+    const created = vi.fn();
+    class Context {
+      state = 'running';
+      sampleRate = 8;
+      destination = {};
+      constructor() {
+        created();
+      }
+      createGain = () => ({ gain: { value: 0 }, connect: () => {} });
+      createBuffer = () => ({ copyToChannel: () => {} });
+    }
+    vi.stubGlobal('AudioContext', Context);
+    const { sound } = createServices(env, ORIGIN);
+    sound.play('blow', 1, 0);
+    expect(created).not.toHaveBeenCalled();
+    await sound.unlock();
+    expect(created).toHaveBeenCalledOnce();
+  });
+
+  test('are silent where the browser has no audio', async () => {
+    vi.stubGlobal('AudioContext', undefined);
+    const { sound } = createServices(env, ORIGIN);
+    await expect(sound.unlock()).resolves.toBeUndefined();
+    expect(() => sound.play('blow', 1, 0)).not.toThrow();
+  });
+
+  test('settings are kept in the storage of the device', () => {
+    const { effectSettings } = createServices(env, ORIGIN);
+    effectSettings.update({ volume: 0.3 });
+    expect(JSON.parse(localStorage.getItem('bedian.effects.v1') ?? '{}').volume).toBe(0.3);
+    expect(createServices(env, ORIGIN).effectSettings.get().volume).toBe(0.3);
+  });
+
+  test('settings still work where the device lets nothing be kept', () => {
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const { effectSettings } = createServices(env, ORIGIN);
+    effectSettings.update({ muted: true });
+    expect(effectSettings.get().muted).toBe(true);
+    vi.restoreAllMocks();
+  });
 });
