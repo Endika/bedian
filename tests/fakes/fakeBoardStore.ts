@@ -70,6 +70,8 @@ export type FakeBoardStore = BoardStore &
     /** The stored memory cannot be read, as if the row were corrupt. */
     fogUnreadable: boolean;
     saves: number;
+    /** How many moves also wrote a map with the doors their token found. */
+    doorWrites: number;
     /** The next write fails as if someone else had got in first, or in any other way. */
     failNextWrite(error: WriteFailure): void;
     /** The next move finds the turn of its combat gone on. */
@@ -149,6 +151,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
     spends: [],
     fog: emptyFog(initial.map.width, initial.map.height),
     saves: 0,
+    doorWrites: 0,
     fogUnreadable: false,
     tokenWrites: 0,
     activations: [],
@@ -179,7 +182,16 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
     loadFog: async () => structuredClone(store.fog),
     readFog: async () => (store.fogUnreadable ? 'unreadable' : structuredClone(store.fog)),
     load: async (boardId) => (boardId === store.board.id ? structuredClone(store.board) : null),
-    async moveToken(boardId, tokenId, to, version, sight, spend, marks): Promise<MoveWriteResult> {
+    async moveToken(
+      boardId,
+      tokenId,
+      to,
+      version,
+      sight,
+      spend,
+      marks,
+      doors,
+    ): Promise<MoveWriteResult> {
       if (turnGone) {
         turnGone = false;
         return { ok: false, error: 'turn_moved' };
@@ -204,6 +216,12 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       token.y = to.y;
       record(sight);
       store.board.version += 1;
+      if (doors) {
+        store.board.map = structuredClone(doors.whole);
+        store.shown = structuredClone(doors.shown);
+        store.doorWrites += 1;
+        store.board.version += 1;
+      }
       return { ok: true, version: store.board.version };
     },
     async saveFog(boardId, explored, version) {
