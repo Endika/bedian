@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.187.0](https://github.com/Endika/bedian/compare/v0.186.0...v0.187.0) (2026-12-19)
+
+
+### Features
+
+* **combat:** spend the movement of the turn ([5c24218](https://github.com/Endika/bedian/commit/5c24218e232c3c5b2db654e09461cad564bc1cf9))
+
 ## [0.186.0](https://github.com/Endika/bedian/compare/v0.185.0...v0.186.0) (2026-12-19)
 
 
