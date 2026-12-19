@@ -1,7 +1,12 @@
 import type { Cell, EdgeAddress } from '../../../domain/board/edges';
 import { fogBatches } from '../../../domain/board/fog/brush';
 import { moveError } from '../../../domain/board/MoveError';
-import type { DistanceUnit } from '../../../domain/campaign/distanceUnit';
+import {
+  DEFAULT_DISTANCE_UNIT,
+  type DistanceUnit,
+  distanceText,
+} from '../../../domain/campaign/distanceUnit';
+import { leftInTurnMessage, PRONE_TEXT } from '../../combat/combatTexts';
 import type { BoardGateway, FogMode, RemoveTokenRequest } from '../BoardGateway';
 import { boardFailureMessage } from '../boardMessages';
 import { backwardOf, type EdgeStep, forwardOf } from './edgeEditing';
@@ -41,9 +46,16 @@ export type Outcome = {
 /** Failures that mean that what the screen shows is no longer the board. */
 export const OUT_OF_DATE = new Set(['stale_version', 'token_not_found', 'not_a_secret_door']);
 
-/** The words for a drop that leads nowhere. */
-export function refusalOf(plan: Extract<MovePlan, { kind: 'blocked' | 'far' }>): string {
-  return plan.kind === 'blocked' ? NO_ROUTE_MESSAGE : moveError('too_far', 0).message;
+/** The words for a drop that leads nowhere; `unit` is what a distance is told in. */
+export function refusalOf(
+  plan: Extract<MovePlan, { kind: 'blocked' | 'far' | 'prone' }>,
+  unit: DistanceUnit = DEFAULT_DISTANCE_UNIT,
+): string {
+  if (plan.kind === 'blocked') return NO_ROUTE_MESSAGE;
+  if (plan.kind === 'prone') return PRONE_TEXT;
+  return plan.left === undefined
+    ? moveError('too_far', 0).message
+    : leftInTurnMessage(distanceText(plan.left, unit));
 }
 
 /** Sends the walk of a token, judged against `version` of the board, to the server and says how it went; the screen shows nothing of it until the board is loaded again. */

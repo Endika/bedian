@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
+  actedFromJson,
   endedFromJson,
   standingFromJson,
   startedFromJson,
@@ -123,5 +124,24 @@ describe('where a combat stands', () => {
     expect(endedFromJson({ ended: true })).toBe(true);
     expect(endedFromJson({ ended: false })).toBe(false);
     expect(endedFromJson({ ended: 'si' })).toBeNull();
+  });
+});
+
+describe('the answer of an act', () => {
+  test('is the turn the combat is on, and what else the server says is left out', () => {
+    expect(actedFromJson({ round: 2, position: 3, replayed: true, extra: 1 })).toStrictEqual({
+      round: 2,
+      position: 3,
+    });
+  });
+
+  test.each([
+    { round: 2 },
+    { position: 3 },
+    { round: '2', position: 3 },
+    { round: 2, position: 1.5 },
+    null,
+  ])('is nothing for %j', (raw) => {
+    expect(actedFromJson(raw)).toBeNull();
   });
 });

@@ -11,7 +11,7 @@ import {
   readOrNull,
   string,
 } from '../character/schema';
-import type { CombatEntry, CombatView, Resources, Standing } from './CombatGateway';
+import type { Acted, CombatEntry, CombatView, Resources, Standing } from './CombatGateway';
 
 /** Reads the fields it needs of an object and ignores the rest: the server may say more in a later version. */
 const field = <T>(value: unknown, key: string, parse: Parser<T>): T => {
@@ -72,3 +72,12 @@ export function startedFromJson(raw: unknown): (Standing & { combatId: string })
 
 export const endedFromJson = (raw: unknown): boolean | null =>
   readOrNull((value) => field(value, 'ended', boolean), raw);
+
+export const actedFromJson = (raw: unknown): Acted | null =>
+  readOrNull(
+    (value) => ({
+      round: field(value, 'round', integer),
+      position: field(value, 'position', integer),
+    }),
+    raw,
+  );

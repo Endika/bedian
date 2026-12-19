@@ -4,6 +4,7 @@ import type {
   CombatResult,
 } from '../../application/combat/CombatGateway';
 import {
+  actedFromJson,
   endedFromJson,
   standingFromJson,
   startedFromJson,
@@ -13,7 +14,12 @@ import { mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
-type CombatFunction = 'combat/view' | 'combat/start' | 'combat/end-turn' | 'combat/end';
+type CombatFunction =
+  | 'combat/view'
+  | 'combat/start'
+  | 'combat/act'
+  | 'combat/end-turn'
+  | 'combat/end';
 
 export type SupabaseCombatApi = {
   functions: { invoke(name: CombatFunction, options: { body: object }): Reply<unknown> };
@@ -31,6 +37,10 @@ const CODES = [
   'combat_running',
   'not_active_board',
   'conflict',
+  'cannot_act',
+  'nothing_left',
+  'not_prone',
+  'turn_moved',
   'token_down',
   'no_foes',
   'too_many_groups',
@@ -66,6 +76,8 @@ export function createSupabaseCombat(api: SupabaseCombatApi): CombatGateway {
       call('combat/start', { campaignId, requestKey, tokenIds, surprised }, startedFromJson),
     endTurn: ({ campaignId, requestKey, round, position }) =>
       call('combat/end-turn', { campaignId, requestKey, round, position }, standingFromJson),
+    act: ({ campaignId, requestKey, tokenId, act }) =>
+      call('combat/act', { campaignId, requestKey, tokenId, act }, actedFromJson),
     end: (campaignId) => call('combat/end', { campaignId }, endedFromJson),
   };
 }

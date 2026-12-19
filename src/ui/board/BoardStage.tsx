@@ -36,6 +36,8 @@ import {
 } from '../../application/board/table/viewpoints';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import type { Seat } from '../../application/campaign/CampaignSeats';
+import type { CombatView } from '../../application/combat/CombatGateway';
+import { inTurnIds } from '../../application/combat/turnOfCombat';
 import { askEvery, movesBoard } from '../../application/table/noticeRules';
 import { createSpeakers } from '../../application/table/speakers';
 import type { BoardToken } from '../../domain/board/BoardToken';
@@ -124,6 +126,8 @@ type Props = {
   onSelected?: ((tokenId: string | null) => void) | undefined;
   /** Told which token the person asked the sheet of; the table opens it. */
   onSheet?: ((token: BoardToken) => void) | undefined;
+  /** The combat of the table, if there is one: the creature in turn is ringed and walks what is left of its turn. */
+  combat?: CombatView | null | undefined;
 };
 
 /** One board of the table, as the person is shown it: loaded from the server, refreshed, and worked with their own pieces. */
@@ -141,6 +145,7 @@ export function BoardStage({
   onSelected,
   onLookingFrom,
   onSheet,
+  combat,
 }: Props) {
   const [chosen, setChosen] = useState(GM_VIEWER);
   const seats = useSeats(campaignId, role === 'gm', REFRESH_MS);
@@ -181,6 +186,7 @@ export function BoardStage({
       onSelected={onSelected}
       onLookingFrom={onLookingFrom}
       onSheet={onSheet}
+      combat={combat}
       seats={seats}
       viewer={viewer}
       onViewer={setChosen}
@@ -216,6 +222,7 @@ function LoadedStage({
   onSelected,
   onLookingFrom,
   onSheet,
+  combat = null,
   seats,
   viewer,
   onViewer,
@@ -248,6 +255,7 @@ function LoadedStage({
     unit,
     freeMove: role === 'gm' && freeMove,
     cellPx: seen.cellPx,
+    combat,
     reload,
     onMoved: setLastMove,
     onChanged: () => setLastMove(null),
@@ -284,6 +292,10 @@ function LoadedStage({
     [view.tokens, barColors, marks],
   );
   const conditions = useMemo(() => conditionMarks(view.tokens), [view.tokens]);
+  const inTurn = useMemo(() => {
+    const ids = inTurnIds(combat);
+    return view.tokens.filter((token) => ids.includes(token.id));
+  }, [view.tokens, combat]);
   const summaryId = `board-summary-${board.id}`;
   const panelId = `board-pieces-${board.id}`;
   const helpId = `board-help-${board.id}`;
@@ -366,6 +378,7 @@ function LoadedStage({
           unit={unit}
           mapWidth={map.width}
           selected={control.selected}
+          inTurn={inTurn}
           doors={control.doors}
           carry={control.carry}
           sent={control.sent}

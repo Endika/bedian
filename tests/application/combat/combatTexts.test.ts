@@ -52,6 +52,11 @@ describe('the text of an error', () => {
     combat_running: 'Ya hay un combate en marcha.',
     not_active_board: 'El combate solo puede empezar en el tablero que está en la mesa.',
     conflict: 'El combate ha cambiado mientras tanto. Inténtalo otra vez.',
+    cannot_act: 'Esta criatura no puede actuar ahora.',
+    nothing_left: 'Ya no te queda eso en este turno.',
+    not_prone: 'Esta criatura ya está de pie.',
+    turn_moved:
+      'El turno ha pasado mientras tanto: no se ha hecho nada. Mira el combate y vuelve a intentarlo.',
     token_down: 'Alguna de las fichas está caída y no puede combatir.',
     no_foes: 'Hace falta al menos un enemigo en pie para empezar el combate.',
     too_many_groups: 'Hay demasiados grupos distintos de criaturas. Quita alguna ficha.',

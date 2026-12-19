@@ -208,6 +208,7 @@ export function createUnconfiguredCombat(): CombatGateway {
     view: async () => UNAVAILABLE,
     start: async () => UNAVAILABLE,
     endTurn: async () => UNAVAILABLE,
+    act: async () => UNAVAILABLE,
     end: async () => UNAVAILABLE,
   };
 }
