@@ -5,7 +5,7 @@ const D20 = { advantage: '2d20kh1', disadvantage: '2d20kl1', normal: '1d20' } as
 
 const signed = (value: number): string => `${value < 0 ? '-' : '+'}${Math.abs(value)}`;
 
-/** The notation of an attack roll: a d20, two and the better, or two and the worse, plus what is added. */
+/** The notation of an attack roll or a saving throw: a d20, two and the better, or two and the worse, plus what is added. */
 export const attackSpec = (mode: AttackMode['mode'], modifier: number): string =>
   `${D20[mode]}${signed(modifier)}`;
 

@@ -213,6 +213,12 @@ describe('srdCombat attacks', () => {
     expect(mode(clear, { ...clear, dodging: true })).toBe('disadvantage');
   });
 
+  it('forgets the dodge of a target that cannot act or cannot move', () => {
+    for (const condition of ['incapacitated', 'grappled']) {
+      expect(mode(clear, { ...having(condition), dodging: true })).toBe('normal');
+    }
+  });
+
   it('gives disadvantage at long range and for a ranged attack with a hostile next to the attacker', () => {
     expect(mode(clear, clear, { ...far, ranged: true, longRange: true })).toBe('disadvantage');
     expect(mode(clear, clear, { ...far, longRange: true })).toBe('disadvantage');
@@ -273,19 +279,40 @@ describe('srdCombat saving throws', () => {
 
   it('takes 2 for each level of exhaustion', () => {
     expect(srdCombat.saveMode({ ...clear, exhaustion: 4 }, 'wis')).toEqual({
+      mode: 'normal',
       autoFail: false,
       penalty: -8,
     });
     expect(srdCombat.saveMode(clear, 'wis')).toEqual({
+      mode: 'normal',
       autoFail: false,
       penalty: 0,
     });
   });
 
+  it('is better for who dodges and worse for who is restrained, with dexterity only', () => {
+    const dodging = { ...clear, dodging: true };
+    expect(srdCombat.saveMode(dodging, 'dex').mode).toBe('advantage');
+    expect(srdCombat.saveMode(dodging, 'str').mode).toBe('normal');
+    expect(srdCombat.saveMode(having('restrained'), 'dex').mode).toBe('disadvantage');
+    expect(srdCombat.saveMode(having('restrained'), 'con').mode).toBe('normal');
+    expect(srdCombat.saveMode(having('grappled'), 'dex').mode).toBe('normal');
+    expect(srdCombat.saveMode({ ...having('restrained'), dodging: true }, 'dex').mode).toBe(
+      'disadvantage',
+    );
+    expect(srdCombat.saveMode({ ...having('grappled'), dodging: true }, 'dex').mode).toBe('normal');
+  });
+
   it('passes by meeting the difficulty class and never when it fails by itself', () => {
-    expect(srdCombat.savePasses(13, 13, { autoFail: false, penalty: 0 })).toBe(true);
-    expect(srdCombat.savePasses(12, 13, { autoFail: false, penalty: 0 })).toBe(false);
-    expect(srdCombat.savePasses(30, 13, { autoFail: true, penalty: 0 })).toBe(false);
+    expect(srdCombat.savePasses(13, 13, { mode: 'normal', autoFail: false, penalty: 0 })).toBe(
+      true,
+    );
+    expect(srdCombat.savePasses(12, 13, { mode: 'normal', autoFail: false, penalty: 0 })).toBe(
+      false,
+    );
+    expect(srdCombat.savePasses(30, 13, { mode: 'normal', autoFail: true, penalty: 0 })).toBe(
+      false,
+    );
   });
 });
 
