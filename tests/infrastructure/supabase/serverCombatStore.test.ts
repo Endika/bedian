@@ -38,8 +38,8 @@ function setup(reply: Reply | Record<string, Reply> = ok(null)) {
   return { store: createServerCombatStore(api), seats: createServerCastSeats(api), calls };
 }
 
-const rpcArgs = (calls: unknown[][]) =>
-  calls.find(([kind]) => kind === 'rpc')?.[2] as Record<string, unknown>;
+const rpcArgs = (calls: unknown[][], fn: string) =>
+  calls.find(([kind, name]) => kind === 'rpc' && name === fn)?.[2] as Record<string, unknown>;
 
 const LINE: CombatEvent = {
   actor: { kind: 'person', userId: 'u1' },
@@ -218,7 +218,7 @@ describe('beginning a combat', () => {
   test('sends the order, the lines and the id the lines already carry', async () => {
     const { store, calls } = setup(ok(COMBAT));
     expect(await store.begin(input)).toStrictEqual({ ok: true, combatId: COMBAT });
-    expect(rpcArgs(calls)).toStrictEqual({
+    expect(rpcArgs(calls, 'combat_begin')).toStrictEqual({
       p_campaign: CAMPAIGN,
       p_board: BOARD,
       p_combatants: [
@@ -282,7 +282,7 @@ describe('applying what happens in a turn', () => {
   test('sends only what changes of each token and sheet', async () => {
     const { store, calls } = setup(ok({ applied: true, board_version: 10 }));
     expect(await store.apply(input)).toStrictEqual({ applied: true });
-    expect(rpcArgs(calls)).toStrictEqual({
+    expect(rpcArgs(calls, 'combat_apply')).toStrictEqual({
       p_combat: COMBAT,
       p_round: 2,
       p_position: 3,
@@ -342,7 +342,7 @@ describe('passing the turn', () => {
   test('sends the turn it leaves and the one it goes to', async () => {
     const { store, calls } = setup(ok({ applied: true, round: 2, position: 1 }));
     expect(await store.advance(input)).toStrictEqual({ ok: true });
-    expect(rpcArgs(calls)).toStrictEqual({
+    expect(rpcArgs(calls, 'combat_advance')).toStrictEqual({
       p_combat: COMBAT,
       p_round: 1,
       p_position: 2,
@@ -372,7 +372,10 @@ describe('ending a combat', () => {
   test('says whether there was one', async () => {
     const yes = setup(ok(true));
     expect(await yes.store.finish(COMBAT, [LINE])).toBe(true);
-    expect(rpcArgs(yes.calls)).toStrictEqual({ p_combat: COMBAT, p_events: [EVENT_ROWS[0]] });
+    expect(rpcArgs(yes.calls, 'combat_finish')).toStrictEqual({
+      p_combat: COMBAT,
+      p_events: [EVENT_ROWS[0]],
+    });
     expect(await setup(ok(false)).store.finish(COMBAT, [])).toBe(false);
   });
 

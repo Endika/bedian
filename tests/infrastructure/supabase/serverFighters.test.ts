@@ -9,7 +9,7 @@ import {
   type ServerFightersApi,
 } from '../../../src/infrastructure/supabase/serverFighters';
 import { full } from '../../application/ai/contextFixtures';
-import { makeCharacter } from '../../domain/character/characterFixtures';
+import { abilityScores, makeCharacter } from '../../domain/character/characterFixtures';
 import { boardToken } from '../../server/board/boardFixtures';
 
 const HERO = 'a1000000-0000-4000-8000-000000000001';
@@ -67,6 +67,16 @@ describe('the fighters of a board', () => {
     });
     expect(asked).toStrictEqual([{ ids: [HERO], profile: 'srd-5.2' }]);
     expect(named).toStrictEqual(['characters', SHEET_COLUMNS, 'id', 'profile_id']);
+  });
+
+  test('a character with what a plain creature lacks is told apart from one', async () => {
+    const nimble = makeCharacter({
+      id: HERO,
+      baseAbilityScores: abilityScores(10, 18, 10, 10, 10, 10),
+    });
+    const { fighters } = setup({ rows: [sheet(HERO, toColumns(nimble).data)] });
+    const found = await fighters.of('srd-5.2', [at({ id: 't1', characterId: HERO })]);
+    expect(found.get('t1')?.initiativeModifier).toBe(4);
   });
 
   test('a creature of the bestiary is what its stat block says', async () => {
