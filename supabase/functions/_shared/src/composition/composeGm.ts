@@ -126,6 +126,7 @@ import {
 } from '../server/combat/aiCombat.ts';
 import { createCombatTurns } from '../server/combat/boardTurns.ts';
 import { createCombatRoller, silentRollEvents } from '../server/combat/combatRoller.ts';
+import { createWalkReactions } from '../server/combat/opportunity.ts';
 import { type CombatReader, createCombatReader } from '../server/combat/sceneReader.ts';
 import { createTurnFlow } from '../server/combat/turnFlow.ts';
 import { createViewHandler } from '../server/combat/viewHandler.ts';
@@ -266,14 +267,6 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const roles = createServerRoles(admin);
   const newId = () => crypto.randomUUID();
   const { combats, combatBoards, fighters } = combatReads(admin, deps.profiles);
-  const turnMove = createMoveHandler({
-    store: boards,
-    roles,
-    movementFor,
-    visionFor,
-    turns: createCombatTurns({ combats, combatFor }),
-    notice: { perceptionFor, skills: createServerSkillBonuses(admin, deps.profiles) },
-  });
   const turnPatch = createPatchHandler({ store: boards, roles, visionFor });
   const travel = createPlaceTravel({
     places: createServerPlaceSource(admin),
@@ -325,6 +318,22 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       newId,
     }),
     secrets: createServerRollSecrets(admin),
+  });
+  // The creatures that a walk provokes are worked out against the hit points of the sheets, as the combat reads them.
+  const turnMove = createMoveHandler({
+    store: combatBoards,
+    roles,
+    movementFor,
+    visionFor,
+    turns: createCombatTurns({ combats, combatFor }),
+    notice: { perceptionFor, skills: createServerSkillBonuses(admin, deps.profiles) },
+    reactions: createWalkReactions({
+      combats,
+      fighters,
+      roller: combatRoller,
+      combatFor,
+      sha256,
+    }),
   });
   const combatDeps: AiCombatDeps = {
     store: combatBoards,

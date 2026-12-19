@@ -29,6 +29,14 @@ import type {
   WriteResult,
 } from '../../server/board/ports';
 import {
+  type EventRow,
+  type Json,
+  toEventRow,
+  toSheetChange,
+  toSpentChange,
+  toTokenChange,
+} from './combatRows';
+import {
   type StoredTokenRow,
   TOKEN_COLUMNS,
   type TokenWrite,
@@ -179,6 +187,28 @@ export type ServerBoardApi = {
       p_snapshot?: unknown;
       p_secret?: unknown;
       p_schema_version?: number;
+    },
+  ): Reply<number>;
+  rpc(
+    fn: 'board_move_attacked',
+    args: {
+      p_board_id: string;
+      p_token_id: string;
+      p_x: number;
+      p_y: number;
+      p_version: number;
+      p_explored: string;
+      p_seen: readonly string[];
+      p_combat: string;
+      p_round: number;
+      p_position: number;
+      p_feet: number;
+      p_request_key: string;
+      p_tokens: readonly Json[];
+      p_sheets: readonly Json[];
+      p_spent: readonly Json[];
+      p_events: readonly EventRow[];
+      p_fell: boolean;
     },
   ): Reply<number>;
   rpc(
@@ -405,25 +435,41 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
         p_version: version,
         p_explored: encodeFog(sight.explored),
         p_seen: sight.seen,
-        ...(spend && {
-          p_combat: spend.combatId,
-          p_round: spend.round,
-          p_position: spend.position,
-          p_feet: spend.feet,
-        }),
+      };
+      const noticed = marks?.map(({ zoneId, score, dc }) => ({ zone_id: zoneId, score, dc }));
+      const door = doors && {
+        p_snapshot: packMap(doors.shown),
+        p_secret: packMap(doors.whole),
+        p_schema_version: schemaVersionOf(doors.whole),
+      };
+      if (spend?.attack) {
+        const { attack } = spend;
+        return moved(
+          await api.rpc('board_move_attacked', {
+            ...args,
+            p_combat: spend.combatId,
+            p_round: spend.round,
+            p_position: spend.position,
+            p_feet: spend.feet,
+            p_request_key: attack.requestKey,
+            p_tokens: attack.tokens.map(toTokenChange),
+            p_sheets: attack.sheets.map(toSheetChange),
+            p_spent: attack.spent.map(toSpentChange),
+            p_events: attack.events.map(toEventRow),
+            p_fell: attack.fell,
+          }),
+        );
+      }
+      const turn = spend && {
+        p_combat: spend.combatId,
+        p_round: spend.round,
+        p_position: spend.position,
+        p_feet: spend.feet,
       };
       return moved(
-        marks === undefined
-          ? await api.rpc('board_apply_move', args)
-          : await api.rpc('board_move_noticing', {
-              ...args,
-              p_marks: marks.map(({ zoneId, score, dc }) => ({ zone_id: zoneId, score, dc })),
-              ...(doors && {
-                p_snapshot: packMap(doors.shown),
-                p_secret: packMap(doors.whole),
-                p_schema_version: schemaVersionOf(doors.whole),
-              }),
-            }),
+        noticed === undefined
+          ? await api.rpc('board_apply_move', { ...args, ...turn })
+          : await api.rpc('board_move_noticing', { ...args, ...turn, p_marks: noticed, ...door }),
       );
     },
 

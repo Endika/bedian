@@ -39,6 +39,7 @@ import { createCombatHttpHandler } from '../_shared/src/server/combat/combatHttp
 import { createCombatRoller, silentRollEvents } from '../_shared/src/server/combat/combatRoller.ts';
 import { createEndHandler } from '../_shared/src/server/combat/endHandler.ts';
 import { createEndTurnHandler } from '../_shared/src/server/combat/endTurnHandler.ts';
+import { createHoldHandler } from '../_shared/src/server/combat/holdHandler.ts';
 import { createStartHandler } from '../_shared/src/server/combat/startHandler.ts';
 import { createTurnFlow } from '../_shared/src/server/combat/turnFlow.ts';
 import { createViewHandler } from '../_shared/src/server/combat/viewHandler.ts';
@@ -115,6 +116,7 @@ Deno.serve(
     act: createActHandler({ roles, combats, fighters, flow, roller, combatFor, sha256 }),
     endTurn: createEndTurnHandler({ roles, combats, flow, combatFor, sha256 }),
     end: createEndHandler({ roles, combats }),
+    hold: createHoldHandler({ store, roles, combats }),
     view: createViewHandler({
       store,
       roles,

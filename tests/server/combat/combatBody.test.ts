@@ -3,6 +3,7 @@ import {
   MAX_COMBATANTS,
   parseEndBody,
   parseEndTurnBody,
+  parseHoldBody,
   parseStartBody,
   parseViewBody,
 } from '../../../src/server/combat/combatBody';
@@ -150,5 +151,24 @@ describe('the body of a view', () => {
     expect(parseViewBody({ campaignId: C, viewer: 3 })).toBeNull();
     expect(parseViewBody({ campaignId: 'x' })).toBeNull();
     expect(parseViewBody([])).toBeNull();
+  });
+});
+
+describe('the body of a hold', () => {
+  test('is the campaign, the creature and whether it keeps its reaction, in lower case', () => {
+    expect(parseHoldBody({ campaignId: C, tokenId: A, hold: true })).toStrictEqual({
+      campaignId: C.toLowerCase(),
+      tokenId: A.toLowerCase(),
+      hold: true,
+    });
+    expect(parseHoldBody({ campaignId: C, tokenId: A, hold: false })?.hold).toBe(false);
+  });
+
+  test('refuses a switch that is not a flag, ids that are none and a body that is none', () => {
+    expect(parseHoldBody({ campaignId: C, tokenId: A, hold: 'yes' })).toBeNull();
+    expect(parseHoldBody({ campaignId: C, tokenId: A })).toBeNull();
+    expect(parseHoldBody({ campaignId: 'x', tokenId: A, hold: true })).toBeNull();
+    expect(parseHoldBody({ campaignId: C, tokenId: 'x', hold: true })).toBeNull();
+    expect(parseHoldBody([])).toBeNull();
   });
 });

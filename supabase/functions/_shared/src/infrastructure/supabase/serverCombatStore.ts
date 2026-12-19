@@ -7,32 +7,26 @@ import type {
   CastSeats,
   CombatantRow,
   CombatCampaign,
-  CombatEvent,
   CombatStore,
   Controller,
   JoinResult,
   NewCombatant,
-  SpentChange,
   StoredCombat,
 } from '../../server/combat/ports.ts';
+import {
+  type EventRow,
+  type Json,
+  toEventRow,
+  toSheetChange,
+  toSpentChange,
+  toTokenChange,
+} from './combatRows.ts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
-type Json = Record<string, unknown>;
-
-type EventRow = {
-  actor_kind: 'person' | 'ai_gm' | 'companion';
-  actor_user_id: string | null;
-  actor_seat_id: string | null;
-  kind: CombatEvent['kind'];
-  visibility: CombatEvent['visibility'];
-  audience_user_id: null;
-  body: CombatEvent['body'];
-};
-
 const COMBAT_COLUMNS = 'id, campaign_id, board_id, round, turn_position, version';
 const COMBATANT_COLUMNS =
-  'token_id, position, initiative, initiative_bonus, surprised, controller, seat_id, moved_feet, dashes, action_used, bonus_used, attacks_made, disengaged, dodging, reaction_used';
+  'token_id, position, initiative, initiative_bonus, surprised, controller, seat_id, moved_feet, dashes, action_used, bonus_used, attacks_made, disengaged, dodging, reaction_used, hold_reaction, fell_round';
 const CAST_COLUMNS = 'character_id, seat_id, campaign_seats!inner(campaign_id, controller)';
 
 type CombatRow = {
@@ -60,6 +54,8 @@ type CombatantColumns = {
   disengaged: boolean;
   dodging: boolean;
   reaction_used: boolean;
+  hold_reaction: boolean;
+  fell_round: number | null;
 };
 
 type CastRow = {
@@ -180,20 +176,14 @@ export type ServerCombatApi = {
     },
   ): Reply<{ applied: boolean }>;
   rpc(
+    fn: 'combat_hold_reaction',
+    args: { p_combat: string; p_token_id: string; p_hold: boolean },
+  ): Reply<boolean>;
+  rpc(
     fn: 'combat_finish',
     args: { p_combat: string; p_events: readonly EventRow[] },
   ): Reply<boolean>;
 };
-
-const toEventRow = ({ actor, kind, visibility, body }: CombatEvent): EventRow => ({
-  actor_kind: actor.kind,
-  actor_user_id: actor.kind === 'person' ? actor.userId : null,
-  actor_seat_id: actor.kind === 'companion' ? actor.seatId : null,
-  kind,
-  visibility,
-  audience_user_id: null,
-  body,
-});
 
 const toCombatantJson = (member: NewCombatant): Json => ({
   token_id: member.tokenId,
@@ -221,56 +211,8 @@ const toCombatant = (row: CombatantColumns): CombatantRow => ({
   disengaged: row.disengaged,
   dodging: row.dodging,
   reactionUsed: row.reaction_used,
-});
-
-const toTokenChange = ({
-  id,
-  hpCurrent,
-  conditions,
-  exhaustion,
-  deathSuccesses,
-  deathFailures,
-  stable,
-}: Parameters<CombatStore['apply']>[0]['tokens'][number]): Json => ({
-  id,
-  ...(hpCurrent === undefined ? {} : { hp_current: hpCurrent }),
-  ...(conditions === undefined ? {} : { conditions }),
-  ...(exhaustion === undefined ? {} : { exhaustion }),
-  ...(deathSuccesses === undefined ? {} : { death_successes: deathSuccesses }),
-  ...(deathFailures === undefined ? {} : { death_failures: deathFailures }),
-  ...(stable === undefined ? {} : { stable }),
-});
-
-const toSheetChange = ({
-  characterId,
-  current,
-  temporary,
-}: Parameters<CombatStore['apply']>[0]['sheets'][number]): Json => ({
-  character_id: characterId,
-  ...(current === undefined ? {} : { current }),
-  ...(temporary === undefined ? {} : { temporary }),
-});
-
-const toSpentChange = ({
-  tokenId,
-  movedFeet,
-  dashes,
-  attacksMade,
-  actionUsed,
-  bonusUsed,
-  disengaged,
-  dodging,
-  reactionUsed,
-}: SpentChange): Json => ({
-  token_id: tokenId,
-  ...(movedFeet === undefined ? {} : { moved_feet: movedFeet }),
-  ...(dashes === undefined ? {} : { dashes }),
-  ...(attacksMade === undefined ? {} : { attacks_made: attacksMade }),
-  ...(actionUsed === undefined ? {} : { action_used: actionUsed }),
-  ...(bonusUsed === undefined ? {} : { bonus_used: bonusUsed }),
-  ...(disengaged === undefined ? {} : { disengaged }),
-  ...(dodging === undefined ? {} : { dodging }),
-  ...(reactionUsed === undefined ? {} : { reaction_used: reactionUsed }),
+  holdReaction: row.hold_reaction,
+  fellRound: row.fell_round,
 });
 
 export function createServerCombatStore(api: ServerCombatApi): CombatStore {
@@ -352,6 +294,16 @@ export function createServerCombatStore(api: ServerCombatApi): CombatStore {
         return { applied: false, reason };
       }
       throw new Error('combat apply failed');
+    },
+
+    async holdReaction(combatId, tokenId, hold): Promise<boolean> {
+      const { data, error } = await api.rpc('combat_hold_reaction', {
+        p_combat: combatId,
+        p_token_id: tokenId,
+        p_hold: hold,
+      });
+      if (error || typeof data !== 'boolean') throw new Error('combat hold failed');
+      return data;
     },
 
     async done(campaignId, requestKey): Promise<boolean> {
