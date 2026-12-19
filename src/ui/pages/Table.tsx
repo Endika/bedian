@@ -94,7 +94,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
   const isGm = role === 'gm';
   const [lookingFrom, setLookingFrom] = useState(GM_VIEWER);
   const viewerOfTable = role === null ? null : isGm ? lookingFrom : PARTY_VIEWER;
-  const combat = useCombat(campaignId, viewerOfTable);
+  const combat = useCombat(campaignId, viewerOfTable, turn.pushOn);
   const wide = useWide();
   const [selectedTab, setSelectedTab] = useState<TableTab>('board');
   const [boardTokens, setBoardTokens] = useState<readonly BoardToken[]>([]);

@@ -34,10 +34,12 @@ export type CombatState = {
  * The combat of the table as `viewer` is told it (nothing is asked until the viewer is known), kept fresh by the notices of the table and by asking now and
  * then. One request is in flight at a time, and what it answers for a viewer the person has left is dropped.
  * Where the function fails or is not deployed yet the table goes on as if there were no combat, with nothing on screen.
+ * `onTurnPassed` is called when this screen started the combat or ended a turn, so that it asks for the next one at once.
  */
 export function useCombat(
   campaignId: string,
   viewer: string | null,
+  onTurnPassed: () => void = () => {},
   newKey: () => string = () => crypto.randomUUID(),
 ): CombatState {
   const { combat } = useServices();
@@ -106,8 +108,10 @@ export function useCombat(
     });
     if (!alive.current) return;
     setBusy(false);
-    if (done.ok) key.current = null;
-    else setError(combatErrorText(done.error));
+    if (done.ok) {
+      key.current = null;
+      onTurnPassed();
+    } else setError(combatErrorText(done.error));
     await load();
   };
 
@@ -122,7 +126,11 @@ export function useCombat(
     error,
     busy,
     endTurn,
-    start: async (request) => settled(await combat.start({ campaignId, ...request })),
+    start: async (request) => {
+      const done = await combat.start({ campaignId, ...request });
+      if (done.ok) onTurnPassed();
+      return settled(done);
+    },
     end: async () => settled(await combat.end(campaignId)),
   };
 }

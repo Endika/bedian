@@ -23,9 +23,10 @@ const mine = combatView([entry({ position: 3, current: true, mine: true })], { r
 function mount(combat: FakeCombat, viewer: string | null = 'party') {
   const tableEvents = createFakeTableEvents();
   const seen: { state: CombatState | null } = { state: null };
+  const passed = vi.fn();
   let keys = 0;
   function Probe({ as }: { as: string | null }) {
-    seen.state = useCombat(CAMPAIGN, as, () => `key-${++keys}`);
+    seen.state = useCombat(CAMPAIGN, as, passed, () => `key-${++keys}`);
     return null;
   }
   const services = { combat, tableEvents } as unknown as Services;
@@ -35,7 +36,7 @@ function mount(combat: FakeCombat, viewer: string | null = 'party') {
     </ServicesProvider>
   );
   const view = render(tree(viewer));
-  return { seen, tableEvents, view, show: (as: string | null) => view.rerender(tree(as)) };
+  return { seen, passed, tableEvents, view, show: (as: string | null) => view.rerender(tree(as)) };
 }
 
 const settle = () => act(async () => {});
@@ -273,6 +274,33 @@ describe('the safety poll', () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
     expect(asked(combat)).toHaveLength(2);
+  });
+});
+
+describe('the next turn', () => {
+  test('is asked for by the screen that ended one, only when the server took it', async () => {
+    const combat = createFakeCombat(mine);
+    const { seen, passed } = mount(combat);
+    await waitFor(() => expect(seen.state?.view).not.toBeNull());
+    combat.failure = 'not_your_turn';
+    await act(async () => seen.state?.endTurn());
+    expect(passed).not.toHaveBeenCalled();
+    combat.failure = null;
+    await act(async () => seen.state?.endTurn());
+    expect(passed).toHaveBeenCalledTimes(1);
+  });
+
+  test('is asked for by the screen that started the combat, only when it started', async () => {
+    const combat = createFakeCombat();
+    const { seen, passed } = mount(combat);
+    await settle();
+    const start = () => seen.state?.start({ requestKey: 'k1', tokenIds: ['a'], surprised: [] });
+    combat.failure = 'no_foes';
+    await act(async () => void (await start()));
+    expect(passed).not.toHaveBeenCalled();
+    combat.failure = null;
+    await act(async () => void (await start()));
+    expect(passed).toHaveBeenCalledTimes(1);
   });
 });
 
