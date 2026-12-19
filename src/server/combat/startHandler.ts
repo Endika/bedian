@@ -75,7 +75,7 @@ export function createStartHandler(deps: StartHandlerDeps) {
     const characterIds = tokens.flatMap(({ characterId }) => (characterId ? [characterId] : []));
     const cast = await seats.of(campaignId, characterIds);
     return (token) => {
-      const seat = token.characterId === null ? undefined : cast.get(token.characterId);
+      const seat = cast.get(token.characterId as string);
       if (seat?.ai) return { controller: 'companion', seatId: seat.seatId };
       if (token.side === 'party' && token.ownerId !== null) {
         return { controller: 'player', seatId: null };
@@ -150,8 +150,9 @@ export function createStartHandler(deps: StartHandlerDeps) {
       );
     }
     events.push(...markerLines(actor, { combatId, step: 'round', round: 1 }));
-    const opening = order[0]?.rolled.group.tokens.filter((token) => isUp(token) || isDying(token));
-    if (opening && opening.length > 0) {
+    const [first] = order as [(typeof order)[number]];
+    const opening = first.rolled.group.tokens.filter((token) => isUp(token) || isDying(token));
+    if (opening.length > 0) {
       events.push(...(await turnLines(actor, combatId, 1, opening, ids)));
     }
 

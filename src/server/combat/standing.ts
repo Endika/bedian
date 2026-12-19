@@ -27,4 +27,4 @@ export const isUp = (token: BoardToken): boolean => statusOf(token) === 'up';
 
 /** A character that is at 0 hit points and has not been stabilised: the only creature that rolls death saves. */
 export const isDying = (token: BoardToken): token is BoardToken & { characterId: string } =>
-  statusOf(token) === 'dying' && token.characterId !== null;
+  statusOf(token) === 'dying';

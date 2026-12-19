@@ -107,14 +107,10 @@ export function createViewHandler(deps: ViewHandlerDeps) {
     const owned = (slot: Slot) => slot.tokens.some(({ ownerId }) => ownerId === person);
     const told = (slot: Slot) =>
       truth ? slot.members : slot.members.filter(({ token }) => isShownToPlayers(token));
-    const withResources = slots.filter((slot) => told(slot).length > 0 && (truth || owned(slot)));
+    const toldResources = (slot: Slot) => truth || owned(slot);
     const skills = await fighters.of(
       campaign.profileId,
-      withResources.flatMap((slot) =>
-        told(slot)
-          .slice(0, 1)
-          .map(({ token }) => token),
-      ),
+      slots.filter(toldResources).flatMap((slot) => told(slot).map(({ token }) => token)),
     );
 
     const entries = slots.map((slot): CombatEntry => {
@@ -134,7 +130,7 @@ export function createViewHandler(deps: ViewHandlerDeps) {
         count: seen.length,
         mine: owned(slot),
       };
-      if (!withResources.includes(slot)) return entry;
+      if (!toldResources(slot)) return entry;
       const fighter = skills.get(lead.id);
       return {
         ...entry,

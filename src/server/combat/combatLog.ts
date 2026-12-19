@@ -44,7 +44,7 @@ type Body = Readonly<Record<string, unknown>>;
 /**
  * The lines of the record for something that happened to `involved`: one for everybody when the game
  * master and the group are told the same, two tied by a `twin` when they differ, and only the game
- * master's when the group sees none of those involved. What nobody is involved in is the same for all.
+ * master's when the group sees none of those involved.
  */
 async function lines(
   actor: EventActor,
@@ -54,7 +54,7 @@ async function lines(
   nextId: () => Promise<string>,
 ): Promise<CombatEvent[]> {
   const truth = make(GM_VIEW);
-  if (involved.length > 0 && !groupSees(involved)) {
+  if (!groupSees(involved)) {
     return [{ actor, kind, visibility: 'gm', body: truth }];
   }
   const told = make(GROUP_VIEW);

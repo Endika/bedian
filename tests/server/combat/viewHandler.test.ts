@@ -233,4 +233,18 @@ describe('the view of a combat', () => {
     const reply = await w.look(GM, 'gm');
     expect(entry(reply, 4)).toBeUndefined();
   });
+
+  test('calls a slot its own when any creature of it is, and asks the rules only about what it tells', async () => {
+    const w = await fight();
+    const order = w.combats.combat?.combatants ?? [];
+    for (const row of order) if (row.tokenId === BRAN) row.position = 1;
+    const asked: string[] = [];
+    const of = w.fighters.of;
+    w.fighters.of = async (profileId, tokens) => {
+      asked.push(...tokens.map(({ id }) => id));
+      return of(profileId, tokens);
+    };
+    expect(entry(await w.look(BEN), 1)).toMatchObject({ mine: true, count: 2 });
+    expect(asked).toStrictEqual([ARIA, BRAN]);
+  });
 });

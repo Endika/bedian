@@ -5,6 +5,7 @@ import { boardToken } from '../board/boardFixtures';
 import {
   ANA,
   ARIA,
+  BEN,
   BRAN,
   CAMPAIGN,
   cast,
@@ -443,5 +444,86 @@ describe('starting a combat', () => {
       return done;
     };
     expect(await w.start(GM, start())).toStrictEqual({ ok: false, error: 'unavailable' });
+  });
+
+  test('rolls in the order of the ids, whatever the order they were named in', async () => {
+    const w = world({ naturals: [20, 10, 5] });
+    await w.start(GM, start({ tokenIds: [ORC, BRAN, ARIA] }));
+    expect(w.dice.requests.map(({ purpose }) => purpose)).toStrictEqual([
+      'Iniciativa de Aria',
+      'Iniciativa de Bran',
+      'Iniciativa de Orco',
+    ]);
+  });
+
+  test('leaves apart identical creatures that people play, each with its own turn', async () => {
+    const tokens = cast().map((token) =>
+      token.id === GOB1 || token.id === GOB2
+        ? { ...token, side: 'party' as const, ownerId: token.id === GOB1 ? ANA : BEN }
+        : token,
+    );
+    const w = world({ tokens, naturals: [20, 10, 5] });
+    await w.start(GM, start({ tokenIds: [GOB1, GOB2, ORC] }));
+    expect(
+      w.combats.combat?.combatants.map(({ position, controller }) => [position, controller]),
+    ).toStrictEqual([
+      [1, 'player'],
+      [2, 'player'],
+      [3, 'gm'],
+    ]);
+  });
+
+  test('gives the game master a foe that still has an owner', async () => {
+    const tokens = cast().map((token) => (token.id === ORC ? { ...token, ownerId: ANA } : token));
+    const w = world({ tokens, naturals: [20, 5] });
+    await w.start(GM, start({ tokenIds: [ARIA, ORC] }));
+    expect(w.combats.combat?.combatants.map(({ controller }) => controller)).toStrictEqual([
+      'player',
+      'gm',
+    ]);
+  });
+
+  test('asks for the seats of the characters alone', async () => {
+    const w = world({ naturals: [20, 5] });
+    const asked: string[] = [];
+    const of = w.seats.of;
+    w.seats.of = async (campaignId, characterIds) => {
+      asked.push(...characterIds);
+      return of(campaignId, characterIds);
+    };
+    await w.start(GM, start({ tokenIds: [ARIA, ORC] }));
+    expect(asked).toStrictEqual(['ch-aria']);
+  });
+
+  test('draws what breaks a tie that nothing else breaks', async () => {
+    const w = world({ naturals: [10, 10, 5], ties: [0, 5, 0] });
+    await w.start(GM, start({ tokenIds: [ARIA, BRAN, ORC] }));
+    expect(w.combats.combat?.combatants.map(({ tokenId }) => tokenId)).toStrictEqual([
+      BRAN,
+      ARIA,
+      ORC,
+    ]);
+  });
+
+  test('rolls the death save of a dying character that goes first, and passes its turn', async () => {
+    const tokens = cast().map((token) => (token.id === ARIA ? { ...token, hpCurrent: 0 } : token));
+    const w = world({ tokens, naturals: [20, 10, 5, 12] });
+    const reply = await w.start(GM, start({ tokenIds: [ARIA, BRAN, ORC] }));
+    expect(reply).toMatchObject({ ok: true, round: 1, position: 2 });
+    expect(w.token(ARIA).deathSaves.successes).toBe(1);
+    const turns = w.combats.events.filter(({ body }) => body.step === 'turn');
+    expect(turns.map(({ actor }) => actor)).toStrictEqual([
+      { kind: 'person', userId: GM },
+      { kind: 'person', userId: GM },
+    ]);
+  });
+
+  test('names a creature with a long name by its first eighty characters, never half of one', async () => {
+    const tokens = cast().map((token) =>
+      token.id === ARIA ? { ...token, label: '🐉'.repeat(100) } : token,
+    );
+    const w = world({ tokens, naturals: [20, 5] });
+    await w.start(GM, start({ tokenIds: [ARIA, ORC] }));
+    expect(w.dice.requests[0]?.purpose).toBe(`Iniciativa de ${'🐉'.repeat(80)}`);
   });
 });

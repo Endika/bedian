@@ -654,4 +654,78 @@ describe('ending a turn', () => {
     (w.combats.combat as { boardId: string }).boardId = 'b0000000-0000-4000-8000-0000000000ee';
     expect(await w.end(GM, 1, 1)).toStrictEqual({ ok: false, error: 'no_combat' });
   });
+
+  /** Aria is at 0 in her own turn, so ending it begins with her death save. */
+  async function fallen(naturals: number[], others: string[] = []) {
+    const w = await begun({ naturals: [...NATURALS, ...naturals] });
+    for (const id of [ARIA, ...others]) w.token(id).hpCurrent = 0;
+    return w;
+  }
+
+  test('keeps the turn of a character that comes round on its save', async () => {
+    const w = await fallen([20]);
+    expect(await w.end(GM, 1, 1)).toStrictEqual({ ok: true, ended: false, round: 1, position: 1 });
+    expect(w.token(ARIA).hpCurrent).toBe(1);
+  });
+
+  test('writes the save and what came of it for everybody, and no sheet unless it comes round', async () => {
+    const w = await fallen([12]);
+    w.token(ARIA).deathSaves = { successes: 2, failures: 0, stable: false };
+    const apply = w.combats.apply;
+    const sheets: unknown[] = [];
+    w.combats.apply = async (input) => {
+      sheets.push(input.sheets);
+      return apply(input);
+    };
+    const before = w.combats.events.length;
+    await w.end(GM, 1, 1);
+    expect(
+      w.combats.events
+        .slice(before, before + 2)
+        .map(({ kind, visibility, body }) => [kind, visibility, body.what]),
+    ).toStrictEqual([
+      ['combat_roll', 'all', 'death_save'],
+      ['combat_effect', 'all', 'stable'],
+    ]);
+    expect(sheets).toStrictEqual([[]]);
+  });
+
+  test('gives up on a save after two boards that moved under it', async () => {
+    const w = await fallen([12]);
+    let tries = 0;
+    w.combats.apply = async () => {
+      tries += 1;
+      return { applied: false, reason: 'stale' };
+    };
+    expect(await w.end(GM, 1, 1)).toStrictEqual({ ok: false, error: 'unavailable' });
+    expect(tries).toBe(2);
+  });
+
+  test('leaves the turn where somebody else took it while the save was made', async () => {
+    const w = await fallen([12], [BRAN]);
+    w.combats.apply = async () => {
+      (w.combats.combat as { position: number }).position = 3;
+      return { applied: false, reason: 'turn_moved' };
+    };
+    expect(await w.end(GM, 1, 1)).toStrictEqual({ ok: true, ended: false, round: 1, position: 3 });
+    expect(w.dice.requests).toHaveLength(NATURALS.length + 1);
+  });
+
+  test('leaves the turn where somebody else took it while it was passed', async () => {
+    const w = await begun();
+    w.token(BRAN).hpCurrent = 0;
+    w.combats.advance = async () => {
+      (w.combats.combat as { position: number }).position = 3;
+      return { ok: false, reason: 'turn_moved' };
+    };
+    expect(await w.end(GM, 1, 1)).toStrictEqual({ ok: true, ended: false, round: 1, position: 3 });
+    expect(w.dice.requests).toHaveLength(NATURALS.length);
+  });
+
+  test('goes a whole round over the dying to come back to the one creature that can act', async () => {
+    const w = await begun({ naturals: [20, 15, 5, 12, 12] }, [ARIA, BRAN, ORC]);
+    (w.combats.combat as { position: number }).position = 3;
+    for (const id of [ARIA, BRAN]) w.token(id).hpCurrent = 0;
+    expect(await w.end(GM, 1, 3)).toStrictEqual({ ok: true, ended: false, round: 2, position: 3 });
+  });
 });
