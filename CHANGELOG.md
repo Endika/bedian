@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.197.0](https://github.com/Endika/bedian/compare/v0.196.0...v0.197.0) (2026-12-19)
+
+
+### Features
+
+* **db:** sessions of a campaign ([3efceae](https://github.com/Endika/bedian/commit/3efceae8c0f7a87b46a5df04d99adb471ad561f8))
+
 ## [0.196.0](https://github.com/Endika/bedian/compare/v0.195.0...v0.196.0) (2026-12-19)
 
 
