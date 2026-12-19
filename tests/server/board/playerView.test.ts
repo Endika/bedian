@@ -100,6 +100,21 @@ describe('projectMapForPlayers', () => {
     expect(projectMapForPlayers(map).zones).toEqual([]);
   });
 
+  test('a clue goes with its zone, so it never reaches the map of a player', () => {
+    const clue = { text: 'Un siseo tras el muro', sense: 'sound' as const, feet: 15 };
+    const zone = { id: 'z', name: 'Z', dc: 12, skillId: null, cells: [1], clue };
+    const map = {
+      ...openMap(5, 5),
+      zones: [
+        { ...zone, kind: 'trap' as const },
+        { ...zone, id: 'y', kind: 'secret' as const },
+      ],
+    };
+    const text = JSON.stringify(projectMapForPlayers(map));
+    expect(text).not.toContain('siseo');
+    expect(text).not.toContain('clue');
+  });
+
   test('no light goes, fixed or carried: they are served by what the party has explored', () => {
     const map = { ...openMap(5, 5), lights: [LIGHT, { ...LIGHT, id: 'm', tokenId: 'orc' }] };
     expect(projectMapForPlayers(map).lights).toEqual([]);

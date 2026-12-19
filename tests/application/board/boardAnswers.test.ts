@@ -720,6 +720,30 @@ describe('secretsAnswerFromJson', () => {
     expect(secretsAnswerFromJson({ ...whole, viewer: 'party' })).toMatchObject({ view: 'gm' });
   });
 
+  test('reads a zone with the clue it is told with, and one without it as it always was', () => {
+    const clue = { text: 'Un siseo', sense: 'sound' };
+    const withClue = { ...found, zones: [{ ...found.zones[0], clue }, found.zones[1]] };
+    expect(secretsAnswerFromJson(withClue)).toStrictEqual(withClue);
+    const reach = { ...clue, feet: 20 };
+    const wholeWithClue = { ...whole, zones: [{ ...whole.zones[0], clue: reach }, whole.zones[1]] };
+    expect(secretsAnswerFromJson(wholeWithClue)).toStrictEqual(wholeWithClue);
+  });
+
+  test('refuses a clue that is not what its view tells', () => {
+    const zone = found.zones[0];
+    const whole0 = whole.zones[0];
+    for (const raw of [
+      { ...found, zones: [{ ...zone, clue: { text: 'x', sense: 'touch' } }] },
+      { ...found, zones: [{ ...zone, clue: { text: 'x', sense: 'sound', feet: 20 } }] },
+      { ...found, zones: [{ ...zone, clue: { text: 3, sense: 'sound' } }] },
+      { ...found, zones: [{ ...zone, clue: null }] },
+      { ...whole, zones: [{ ...whole0, clue: { text: 'x', sense: 'sound' } }] },
+      { ...whole, zones: [{ ...whole0, clue: { text: 'x', sense: 'sound', feet: 1.5 } }] },
+    ]) {
+      expect(secretsAnswerFromJson(raw)).toBeNull();
+    }
+  });
+
   test('refuses what is not exactly one of them', () => {
     const zone = found.zones[0];
     const whole0 = whole.zones[0];

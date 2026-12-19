@@ -1,8 +1,16 @@
-import type { PerceptionPolicy } from '../../mechanics/PerceptionPolicy';
+import type { Notice, PerceptionPolicy, SightSituation } from '../../mechanics/PerceptionPolicy';
 import type { Senses, VisionPolicy } from '../../mechanics/VisionPolicy';
 import type { Cell } from '../edges';
 import { footprintCells } from '../footprint';
-import { type GridMap, MAX_DC, MAX_ID_LENGTH, MIN_DC, type Zone, type ZoneKind } from '../GridMap';
+import {
+  type ClueSense,
+  type GridMap,
+  MAX_DC,
+  MAX_ID_LENGTH,
+  MIN_DC,
+  type Zone,
+  type ZoneKind,
+} from '../GridMap';
 import { type LightLevel, lightLevels } from '../visibility/lightLevels';
 import { buildOpacity, SIGHT_SCALE } from '../visibility/opacity';
 import { shadowcast } from '../visibility/shadowcast';
@@ -33,7 +41,17 @@ export type ZoneNotice = {
   at: Cell;
 };
 
-type Candidate = { zone: Zone; dc: number; skillId: string };
+/** `sense` is how the zone is made out and `feet` how far from it that reaches, which a clue says and a zone without one leaves to the rules. */
+/** What each sense asks of the policy: sight looks at the light too, the others only at what lies in the way. */
+const noticedBy = (
+  perception: PerceptionPolicy,
+): Record<ClueSense, (s: SightSituation) => Notice | null> => ({
+  sight: (situation) => perception.sight(situation),
+  sound: (situation) => perception.hearing(situation),
+  smell: (situation) => perception.smell(situation),
+});
+
+type Candidate = { zone: Zone; dc: number; skillId: string; sense: ClueSense; feet: number };
 
 /** What a creature standing with a cell of its footprint on `origin` makes of a zone, whatever the position it is in. */
 type Reading = { candidate: Candidate; score: number };
@@ -57,9 +75,11 @@ const indexOf = (map: GridMap, { x, y }: Cell): number => y * map.width + x;
 /**
  * The zones a creature notices without trying while it goes along `path`, the cell it leaves
  * from first, with the whole of its footprint at each position. It looks from every cell of its
- * footprint at the cells of a zone that are within `perception.noticeFeet` of it or in the same
- * `area` zone as it, with a clear line (walls, closed and secret doors and props block it) and the
- * light it perceives there, and the best score over the whole path counts. Only a `trap` or
+ * footprint at the cells of a zone that are within reach of it (`perception.noticeFeet`, or the
+ * `feet` of the clue the zone carries) or in the same `area` zone as it, by the sense the zone is made
+ * out by (sight, unless its clue says another). Each sense asks the policy what it needs: sight a clear
+ * line (walls, closed and secret doors and props block it) and the light it perceives there; hearing
+ * and smell only fare worse behind them. The best score over the whole path counts. Only a `trap` or
  * a `secret` zone with a difficulty is checked, and a zone that was never seen is left out.
  * Lights that a token carries shine from where the map has that token. The sight, light and
  * opacity are worked out once, and what is read from a cell, once however many positions use it.
@@ -76,8 +96,11 @@ export function noticeAlong(
       zone,
       dc: zone.dc as number,
       skillId: zone.skillId ?? perception.defaultSkillId,
+      sense: zone.clue?.sense ?? 'sight',
+      feet: zone.clue?.feet ?? perception.noticeFeet,
     }),
   );
+  const senses = noticedBy(perception);
   const areas = map.zones.filter(({ kind }) => kind === 'area').map(({ cells }) => new Set(cells));
   const opacity = buildOpacity(map, SIGHT_SCALE);
   const light = lightLevels(map, opacity, map.lights, vision);
@@ -89,7 +112,7 @@ export function noticeAlong(
         const dx = (cell % map.width) - origin.x;
         const dy = Math.floor(cell / map.width) - origin.y;
         const feet = vision.distanceFeet(dx, dy, map.cellFeet);
-        const near = feet <= perception.noticeFeet || sharedAreas.some((cells) => cells.has(cell));
+        const near = feet <= candidate.feet || sharedAreas.some((cells) => cells.has(cell));
         return near ? [{ candidate, cell, feet, cells: Math.max(Math.abs(dx), Math.abs(dy)) }] : [];
       }),
     );
@@ -97,12 +120,13 @@ export function noticeAlong(
     const seen = shadowcast(opacity, origin, Math.max(...reachable.map(({ cells }) => cells)));
     const best = new Map<Candidate, number>();
     for (const { candidate, cell, feet } of reachable) {
-      const notice = perception.sight({
+      const situation: SightSituation = {
         light: vision.perceivedLight(light[cell] as LightLevel, feet, noticer.senses),
         clearLine: seen[cell] === 1,
         conditions: noticer.conditions,
         exhaustion: noticer.exhaustion,
-      });
+      };
+      const notice = senses[candidate.sense](situation);
       if (notice === null) continue;
       const bonus = noticer.skillBonuses.get(candidate.skillId) ?? 0;
       const score = perception.passiveScore(bonus, notice);

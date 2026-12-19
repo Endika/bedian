@@ -1,17 +1,19 @@
 // Generated from src/domain/mechanics/srd/srdPerception.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import type { PerceptionPolicy } from '../PerceptionPolicy.ts';
+import type { Notice, PerceptionPolicy } from '../PerceptionPolicy.ts';
 
 const PASSIVE_BASE = 10;
 const PASSIVE_SHIFT = 5;
 const EXHAUSTION_PENALTY = 2;
-const BLIND_TO_THE_HIDDEN = [
-  'blinded',
-  'incapacitated',
-  'paralyzed',
-  'petrified',
-  'stunned',
-  'unconscious',
-];
+const INERT = ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious'];
+
+const blocked = (conditions: readonly string[], own: readonly string[]): boolean =>
+  [...INERT, ...own].some((id) => conditions.includes(id));
+
+const notice = (hindered: boolean, conditions: readonly string[], exhaustion: number): Notice => ({
+  advantage: false,
+  disadvantage: hindered || conditions.includes('poisoned'),
+  penalty: 0 - EXHAUSTION_PENALTY * exhaustion,
+});
 
 /**
  * SRD 5.2.1 noticing: a passive check is 10 plus the skill bonus, 5 more with advantage and 5 less
@@ -19,6 +21,9 @@ const BLIND_TO_THE_HIDDEN = [
  * makes out: dim light is a disadvantage and darkness shows nothing. A creature that is blinded,
  * incapacitated or unconscious notices nothing, a poisoned one has disadvantage, and each level of
  * exhaustion takes 2 off. The hidden is noticed within 10 feet, by Perception.
+ * Hearing and smell, which the SRD does not rule on, are the table's: they need no light, a wall or a
+ * closed door in the way is a disadvantage and not a bar, a deafened creature hears nothing, and
+ * everything else is as for sight.
  */
 export const srdPerception: PerceptionPolicy = {
   defaultSkillId: 'perception',
@@ -26,12 +31,18 @@ export const srdPerception: PerceptionPolicy = {
 
   sight({ light, clearLine, conditions, exhaustion }) {
     if (!clearLine || light === 'dark') return null;
-    if (BLIND_TO_THE_HIDDEN.some((id) => conditions.includes(id))) return null;
-    return {
-      advantage: false,
-      disadvantage: light === 'dim' || conditions.includes('poisoned'),
-      penalty: 0 - EXHAUSTION_PENALTY * exhaustion,
-    };
+    if (blocked(conditions, ['blinded'])) return null;
+    return notice(light === 'dim', conditions, exhaustion);
+  },
+
+  hearing({ clearLine, conditions, exhaustion }) {
+    if (blocked(conditions, ['deafened'])) return null;
+    return notice(!clearLine, conditions, exhaustion);
+  },
+
+  smell({ clearLine, conditions, exhaustion }) {
+    if (blocked(conditions, [])) return null;
+    return notice(!clearLine, conditions, exhaustion);
   },
 
   passiveScore(bonus, { advantage, disadvantage, penalty }) {

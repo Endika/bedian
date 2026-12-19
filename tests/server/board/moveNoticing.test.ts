@@ -390,3 +390,65 @@ describe('a secret that was not noticed', () => {
     expect(await asked(secret)).toStrictEqual(await asked(quiet));
   });
 });
+
+describe('a clue that was not noticed', () => {
+  const clue = (sense: 'sight' | 'sound' | 'smell') => ({
+    text: 'Palabras secretas',
+    sense,
+    feet: 20,
+  });
+
+  test.each(['sight', 'sound', 'smell'] as const)(
+    'by %s leaves the same answer, version, writes and secrets for the player as a map without it',
+    async (sense) => {
+      const quiet = setup({ zones: [] });
+      const hidden = setup({ zones: [zone('losa', [at(3, 1)], { dc: 20, clue: clue(sense) })] });
+      const walk = [
+        [2, 1],
+        [3, 2],
+      ] as [number, number][];
+      const [a, b] = [
+        await quiet.handler('u1', quiet.body(T1, walk)),
+        await hidden.handler('u1', hidden.body(T1, walk)),
+      ];
+      expect(b).toStrictEqual(a);
+      expect(JSON.stringify(b)).not.toContain('Palabras');
+      expect(hidden.store.marks[0]).toMatchObject({ found: false });
+      expect(hidden.store.board.version).toBe(quiet.store.board.version);
+      expect(hidden.store.board.tokens).toStrictEqual(quiet.store.board.tokens);
+      expect(hidden.store.fog).toStrictEqual(quiet.store.fog);
+      expect(hidden.store.tokenWrites).toBe(quiet.store.tokenWrites);
+      const asked = (s: ReturnType<typeof setup>) =>
+        createSecretsHandler({ store: s.store, roles: s.store, seats: s.store })('u1', {
+          boardId: BOARD,
+          viewer: 'party',
+        });
+      expect(await asked(hidden)).toStrictEqual(await asked(quiet));
+    },
+  );
+
+  test('and one that was, is told to the player as its words and sense alone', async () => {
+    const dark = lit([zone('losa', [at(3, 1)], { dc: 10, clue: clue('sound') })], {
+      ambientLight: 'dark',
+    });
+    const { handler, body, store } = setup({ map: dark });
+    await handler('u1', body(T1, [[2, 1]]));
+    expect(store.marks[0]).toMatchObject({ zoneId: 'losa', found: true });
+    const reply = await createSecretsHandler({ store, roles: store, seats: store })('u1', {
+      boardId: BOARD,
+      viewer: 'party',
+    });
+    expect(reply).toMatchObject({
+      view: 'found',
+      zones: [
+        {
+          id: 'losa',
+          kind: 'trap',
+          cells: [at(3, 1)],
+          clue: { text: 'Palabras secretas', sense: 'sound' },
+        },
+      ],
+    });
+    expect(JSON.stringify(reply)).not.toContain('feet');
+  });
+});

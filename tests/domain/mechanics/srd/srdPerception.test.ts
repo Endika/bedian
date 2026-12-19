@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LightLevel } from '../../../../src/domain/board/visibility/lightLevels';
-import type { SightSituation } from '../../../../src/domain/mechanics/PerceptionPolicy';
+import type { SightSituation, Situation } from '../../../../src/domain/mechanics/PerceptionPolicy';
 import { srdPerception } from '../../../../src/domain/mechanics/srd/srdPerception';
 
 const situation = (overrides: Partial<SightSituation> = {}): SightSituation => ({
@@ -87,5 +87,62 @@ describe('srdPerception: sight', () => {
     expect(notice({ exhaustion: 1 })?.penalty).toBe(-2);
     expect(notice({ exhaustion: 3 })?.penalty).toBe(-6);
     expect(notice({ exhaustion: 0 })?.penalty).toBe(0);
+  });
+});
+
+type Hear = (situation: Situation) => ReturnType<typeof srdPerception.hearing>;
+
+const bySense: readonly [string, Hear, readonly string[]][] = [
+  ['hearing', (situation) => srdPerception.hearing(situation), ['deafened']],
+  ['smell', (situation) => srdPerception.smell(situation), []],
+];
+
+describe.each(bySense)('srdPerception: %s', (_name, perceive, own) => {
+  const plain = (overrides: Partial<Situation> = {}): Situation => ({
+    clearLine: true,
+    conditions: [],
+    exhaustion: 0,
+    ...overrides,
+  });
+
+  it('notices with nothing against it along a clear line', () => {
+    expect(perceive(plain())).toEqual({ advantage: false, disadvantage: false, penalty: 0 });
+  });
+
+  it('has disadvantage, and does not lose it, behind a wall or a closed door', () => {
+    expect(perceive(plain({ clearLine: false }))).toEqual({
+      advantage: false,
+      disadvantage: true,
+      penalty: 0,
+    });
+  });
+
+  it.each(['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious', ...own])(
+    'notices nothing when %s, among other conditions',
+    (id) => {
+      expect(perceive(plain({ conditions: [id] }))).toBeNull();
+      expect(
+        perceive(plain({ conditions: ['prone', id, 'poisoned'], clearLine: false })),
+      ).toBeNull();
+    },
+  );
+
+  it('has disadvantage when poisoned and takes 2 off for each level of exhaustion', () => {
+    expect(perceive(plain({ conditions: ['poisoned'] }))?.disadvantage).toBe(true);
+    expect(perceive(plain({ conditions: ['prone', 'frightened'] }))?.disadvantage).toBe(false);
+    expect(perceive(plain({ exhaustion: 3 }))?.penalty).toBe(-6);
+    expect(perceive(plain({ exhaustion: 0 }))?.penalty).toBe(0);
+  });
+});
+
+describe('srdPerception: what blinds and what deafens', () => {
+  const base: Situation = { clearLine: true, conditions: [], exhaustion: 0 };
+
+  it('does not keep a blinded creature from hearing or smelling, nor a deafened one from seeing or smelling', () => {
+    expect(srdPerception.hearing({ ...base, conditions: ['blinded'] })).not.toBeNull();
+    expect(srdPerception.smell({ ...base, conditions: ['blinded', 'deafened'] })).not.toBeNull();
+    expect(
+      srdPerception.sight({ ...base, light: 'bright', conditions: ['deafened'] }),
+    ).not.toBeNull();
   });
 });

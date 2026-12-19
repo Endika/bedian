@@ -1037,6 +1037,19 @@
   fill: var(--color-on-action);
 }
 
+.found-sense-body {
+  fill: var(--color-panel);
+  stroke: var(--color-text);
+  stroke-width: 1;
+}
+
+.found-sense-ink {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
 .found-focus {
   fill: none;
   stroke: var(--color-focus);
@@ -1098,6 +1111,28 @@
 .secret-marks {
   color: var(--color-text-muted);
   font-size: 0.875rem;
+}
+
+.secret-clue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.secret-sense {
+  font-weight: 700;
+}
+
+.secret-reach {
+  color: var(--color-text-muted);
+}
+
+.secret-words {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
 }
 
 .secret-marks li[data-found='true'] {
