@@ -40,3 +40,26 @@ const ERROR_TEXTS: Readonly<Record<CombatError, string>> = {
 };
 
 export const combatErrorText = (error: CombatError): string => ERROR_TEXTS[error];
+
+export const START_COMBAT = '¡Combate!';
+export const END_COMBAT = 'Fin del combate';
+export const START_TITLE = 'Empezar un combate';
+export const START_SUBMIT = 'Empezar el combate';
+export const END_TITLE = '¿Terminar el combate?';
+export const END_DETAIL = 'Se acaba el orden de iniciativa y la mesa vuelve al juego normal.';
+export const END_CONFIRM = 'Sí, terminar el combate';
+export const END_KEEP = 'Seguir con el combate';
+export const CANCEL = 'Cancelar';
+export const SURPRISED = 'Por sorpresa';
+export const STARTING = 'Empezando…';
+export const ENDING = 'Terminando…';
+export const NOT_AS_GM =
+  'Ves la mesa como otra persona y no se muestran todas las criaturas. Mira como Máster para elegir quién combate.';
+
+export const GROUP_TITLES = {
+  party: 'El grupo',
+  inView: 'Enemigos y neutrales a la vista',
+  hidden: 'Ocultos o fuera de la vista',
+} as const;
+
+export const SIDE_WORDS = { party: 'Grupo', foe: 'Enemigo', neutral: 'Neutral' } as const;

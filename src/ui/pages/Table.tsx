@@ -39,6 +39,7 @@ import { useSeats } from '../board/useSeats';
 import { useSandbox } from '../campaign/useSandbox';
 import { ChatPanel } from '../chat/ChatPanel';
 import { useGameLog } from '../chat/useGameLog';
+import { CombatControls } from '../combat/CombatControls';
 import { CombatPanel } from '../combat/CombatPanel';
 import { useCombat } from '../combat/useCombat';
 import { CopilotPanel } from '../copilot/CopilotPanel';
@@ -410,22 +411,34 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
   const arrive = (boardId: string) =>
     setArrival((last) => ({ boardId, seq: (last?.seq ?? 0) + 1 }));
 
+  const header = (
+    <TableHeader campaignId={quick ? null : campaignId}>
+      {isGm ? (
+        <CombatControls combat={combat} tokens={boardTokens} whole={viewerOfTable === GM_VIEWER} />
+      ) : null}
+    </TableHeader>
+  );
+
   if (removed) {
     return (
-      <div class="panel" role="alert">
-        <p>
-          Ya no te sientas a esta mesa: la partida se ha borrado, has salido de ella o te han
-          quitado la plaza. Para volver, necesitarás una invitación nueva.
-        </p>
-        <p>
-          <a href={withBase('/campanas')}>Volver a tus campañas</a>
-        </p>
-      </div>
+      <>
+        {header}
+        <div class="panel" role="alert">
+          <p>
+            Ya no te sientas a esta mesa: la partida se ha borrado, has salido de ella o te han
+            quitado la plaza. Para volver, necesitarás una invitación nueva.
+          </p>
+          <p>
+            <a href={withBase('/campanas')}>Volver a tus campañas</a>
+          </p>
+        </div>
+      </>
     );
   }
 
   return (
     <>
+      {header}
       {isGm && !quick ? (
         <SceneBar campaignId={campaignId} gmMode={gmMode} boards={boards} onArrived={arrive} />
       ) : null}
@@ -593,16 +606,22 @@ function SandboxSeat({ userId }: { userId: string }) {
   const { campaignId, error } = useSandbox();
   if (error) {
     return (
-      <p class="panel" role="alert">
-        {error}
-      </p>
+      <>
+        <TableHeader campaignId={null} />
+        <p class="panel" role="alert">
+          {error}
+        </p>
+      </>
     );
   }
   if (!campaignId) {
     return (
-      <p class="panel" role="status">
-        Preparando la mesa…
-      </p>
+      <>
+        <TableHeader campaignId={null} />
+        <p class="panel" role="status">
+          Preparando la mesa…
+        </p>
+      </>
     );
   }
   return <Seat campaignId={campaignId} settingsPath="/mesa/ajustes" userId={userId} quick />;
@@ -638,19 +657,14 @@ export function Table() {
     );
   }
 
-  return (
-    <>
-      <TableHeader campaignId={id ?? null} />
-      {id ? (
-        <Seat
-          key={id}
-          campaignId={id}
-          settingsPath={`/campanas/${id}/ajustes`}
-          userId={session.userId}
-        />
-      ) : (
-        <SandboxSeat userId={session.userId} />
-      )}
-    </>
+  return id ? (
+    <Seat
+      key={id}
+      campaignId={id}
+      settingsPath={`/campanas/${id}/ajustes`}
+      userId={session.userId}
+    />
+  ) : (
+    <SandboxSeat userId={session.userId} />
   );
 }

@@ -67,6 +67,14 @@ describe('the confirmation dialog', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  test('any other key on the last control leaves the focus there', () => {
+    setup();
+    const yes = screen.getByRole('button', { name: 'Sí' });
+    yes.focus();
+    expect(fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Enter' })).toBe(true);
+    expect(document.activeElement).toBe(yes);
+  });
+
   test('Tab stays inside, from the last to the first and back', () => {
     setup();
     const dialog = screen.getByRole('alertdialog');
