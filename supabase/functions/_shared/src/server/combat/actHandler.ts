@@ -2,18 +2,19 @@
 import { isShownToPlayers } from '../../domain/board/BoardToken.ts';
 import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
+import type { BoardRole } from '../board/playerView.ts';
 import type { CampaignRoles } from '../board/ports.ts';
 import type { EventActor } from '../gamelog/ports.ts';
-import { type Act, parseActBody } from './actBody.ts';
+import { type Act, type ActBody, parseActBody } from './actBody.ts';
 import type { ActContext, ActError, PlanReply } from './actContext.ts';
 import { planAction } from './actionPlan.ts';
 import { type AttackResult, planAttack } from './attackPlan.ts';
 import type { CombatRoller } from './combatRoller.ts';
-import type { CombatStore, Fighters } from './ports.ts';
+import type { CombatCampaign, CombatStore, Fighters } from './ports.ts';
 import { planSave, type SaveResult } from './savePlan.ts';
 import { isUp } from './standing.ts';
 import type { TurnFlow } from './turnFlow.ts';
-import { currentSlot } from './turnOrder.ts';
+import { currentSlot, type Member } from './turnOrder.ts';
 import { idsFromKey } from './uuidFromKey.ts';
 
 export type ActReply =
@@ -28,8 +29,7 @@ export type ActReply =
     }
   | { ok: false; error: ActError };
 
-export type ActHandlerDeps = {
-  roles: CampaignRoles;
+export type ActCoreDeps = {
   combats: CombatStore;
   fighters: Fighters;
   flow: TurnFlow;
@@ -37,6 +37,15 @@ export type ActHandlerDeps = {
   /** How a rule profile plays a fight, or null for a profile this server does not know. */
   combatFor(profileId: string): CombatPolicy | null;
   sha256: Sha256;
+};
+
+export type ActHandlerDeps = ActCoreDeps & { roles: CampaignRoles };
+
+/** Who acts and how it is written down: the lines name `actor`, and a seat that is not the game master's reaches only the creatures it `controls`. */
+export type ActSeat = {
+  role: BoardRole;
+  actor: EventActor;
+  controls(member: Member): boolean;
 };
 
 type Planned = { attack?: AttackResult; saves?: SaveResult[] };
@@ -54,25 +63,21 @@ async function planOf(context: ActContext, act: Act): Promise<PlanReply<Planned>
 const ATTEMPTS = 2;
 
 /**
- * What a creature does in its turn, for the person who owns it or the game master: the creature must be of the slot whose
- * turn it is, so a player who is not in turn, or names a creature that is not theirs or that does not exist, is told
- * `not_your_turn` and nothing else. The whole act is worked out against the combat as it is, rolled as the owner of the
- * campaign with keys that come from the request, and written once with what it spends of the turn: asking again with the same
- * key writes nothing and says so, and if the board moved while it was worked out it is worked out again from the
- * start, with the same keys and so the same dice.
+ * What a creature does in its turn, for the seat that plays it (a person who owns it, the game master, the AI or a
+ * companion): the creature must be of the slot whose turn it is, so a seat that is not the game master's and
+ * names a creature it does not control, or that is not in turn, is told `not_your_turn` and nothing else. The whole
+ * act is worked out against the combat as it is, rolled as the owner of the campaign with keys that come from the
+ * request, and written once with what it spends of the turn: asking again with the same key writes nothing and says
+ * so, and if the board moved while it was worked out it is worked out again from the start, with the same keys and
+ * so the same dice.
  */
-export function createActHandler(deps: ActHandlerDeps) {
-  const { roles, combats, fighters, flow, roller, combatFor, sha256 } = deps;
+function createActCore(deps: ActCoreDeps) {
+  const { combats, fighters, flow, roller, combatFor, sha256 } = deps;
 
-  return async (userId: string, body: unknown): Promise<ActReply> => {
-    const request = parseActBody(body);
-    if (!request) return { ok: false, error: 'invalid_request' };
-    const role = await roles.roleOf(request.campaignId, userId);
-    const campaign = role && (await combats.campaignOf(request.campaignId));
-    if (!role || !campaign) return { ok: false, error: 'campaign_not_found' };
+  return async (seat: ActSeat, campaign: CombatCampaign, request: ActBody): Promise<ActReply> => {
     const policy = combatFor(campaign.profileId);
     if (!policy) return { ok: false, error: 'unavailable' };
-    const actor: EventActor = { kind: 'person', userId };
+    const { role, actor } = seat;
 
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
       const state = await flow.stateOf(request.campaignId);
@@ -90,10 +95,7 @@ export function createActHandler(deps: ActHandlerDeps) {
       if (role === 'gm' && !board.tokens.some(({ id }) => id === request.tokenId)) {
         return { ok: false, error: 'token_not_found' };
       }
-      if (
-        !member ||
-        (role === 'player' && (member.token.ownerId !== userId || !isShownToPlayers(member.token)))
-      ) {
+      if (!member || (role !== 'gm' && !seat.controls(member))) {
         return { ok: false, error: 'not_your_turn' };
       }
       if (!isUp(member.token)) return { ok: false, error: 'cannot_act' };
@@ -136,5 +138,28 @@ export function createActHandler(deps: ActHandlerDeps) {
       if (applied.reason === 'turn_moved') return { ok: false, error: 'turn_moved' };
     }
     return { ok: false, error: 'conflict' };
+  };
+}
+
+/** What a creature does in its turn, for the person who owns it or the game master; see `createActCore`. */
+export function createActHandler(deps: ActHandlerDeps) {
+  const { roles, combats } = deps;
+  const act = createActCore(deps);
+
+  return async (userId: string, body: unknown): Promise<ActReply> => {
+    const request = parseActBody(body);
+    if (!request) return { ok: false, error: 'invalid_request' };
+    const role = await roles.roleOf(request.campaignId, userId);
+    const campaign = role && (await combats.campaignOf(request.campaignId));
+    if (!role || !campaign) return { ok: false, error: 'campaign_not_found' };
+    return act(
+      {
+        role,
+        actor: { kind: 'person', userId },
+        controls: ({ token }) => token.ownerId === userId && isShownToPlayers(token),
+      },
+      campaign,
+      request,
+    );
   };
 }

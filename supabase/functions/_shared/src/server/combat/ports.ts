@@ -112,7 +112,7 @@ export type CombatStore = {
     boardId: string;
     combatants: readonly NewCombatant[];
     events: readonly CombatEvent[];
-    startedBy: string;
+    startedBy: string | null;
   }): Promise<BeginResult>;
   /**
    * What happens in a turn, once: only if the turn is still the one given and the board is at `boardVersion`,
