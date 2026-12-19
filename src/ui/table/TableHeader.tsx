@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { SANDBOX_LABEL, summaryTitle } from '../../application/campaign/summary';
 import { withBase } from '../../application/navigation/paths';
 import { PageHeader } from '../layout/PageHeader';
@@ -8,8 +9,15 @@ const FALLBACK_TITLE = 'Mesa';
 const LEAD =
   'Tira los dados y deja constancia: cada tirada la decide el servidor, no el dado de la pantalla.';
 
-/** The title of the game whose table this is, with the way to manage it. The quick game has nothing to manage: its settings are the table's own. */
-export function TableHeader({ campaignId }: { campaignId: string | null }) {
+/** The title of the game whose table this is, with the way to manage it and what the person may do about it. The quick game has nothing to manage: its settings are the table's own. */
+export function TableHeader({
+  campaignId,
+  children,
+}: {
+  campaignId: string | null;
+  /** What the person may do about the table, beside the way to manage it. */
+  children?: ComponentChildren;
+}) {
   const { campaigns } = useServices();
   const { state } = useLoad(
     async () => (campaignId === null ? null : await campaigns.listMine()),
@@ -21,11 +29,14 @@ export function TableHeader({ campaignId }: { campaignId: string | null }) {
   return (
     <div class="table-header">
       <PageHeader title={title} lead={LEAD} />
-      {campaignId === null ? null : (
-        <a class="button button-quiet" href={withBase(`/campanas/${campaignId}`)}>
-          Gestionar la partida
-        </a>
-      )}
+      <div class="table-header-actions">
+        {children}
+        {campaignId === null ? null : (
+          <a class="button button-quiet" href={withBase(`/campanas/${campaignId}`)}>
+            Gestionar la partida
+          </a>
+        )}
+      </div>
     </div>
   );
 }

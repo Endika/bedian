@@ -1,6 +1,5 @@
-import { useEffect, useRef } from 'preact/hooks';
-
-const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+import { useRef } from 'preact/hooks';
+import { useModal } from '../../layout/useModal';
 
 interface Props {
   readonly id: string;
@@ -29,36 +28,8 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: Props) {
-  const box = useRef<HTMLDivElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const before = document.activeElement;
-    (cancel.current as HTMLButtonElement).focus();
-    return () => {
-      if (before instanceof HTMLElement) before.focus();
-    };
-  }, []);
-
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      onCancel();
-      return;
-    }
-    if (event.key !== 'Tab') return;
-    const controls = [
-      ...(box.current as HTMLDivElement).querySelectorAll<HTMLElement>(FOCUSABLE),
-    ].filter((control) => !control.hasAttribute('disabled'));
-    const first = controls[0] as HTMLElement;
-    const last = controls[controls.length - 1] as HTMLElement;
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
+  const { box, onKeyDown } = useModal(cancel, onCancel);
 
   return (
     <div class="dialog-backdrop">
