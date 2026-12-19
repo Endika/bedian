@@ -555,11 +555,19 @@ describe('the combat lines', () => {
       ).toStrictEqual([1, 4]);
     });
 
-    test('leaves the lines without a twin as they are', () => {
+    test('keeps what the party was told nothing of for the master place, with no twin to say so', () => {
       const plain = event(5, rolled({ who: FOE }), gm);
       const hidden: GameEvent = { ...event(6, rolled({}), gm), visibility: 'gm' };
       expect(seqs(toChatLines([plain, hidden], who, {}, undefined, true))).toStrictEqual([5, 6]);
-      expect(seqs(toChatLines([plain, hidden], who))).toStrictEqual([5, 6]);
+      expect(seqs(toChatLines([plain, hidden], who))).toStrictEqual([5]);
+    });
+
+    test('leaves the lines that are not of a combat as they are', () => {
+      const aside: GameEvent = {
+        ...event(8, { kind: 'message', style: 'ooc', text: 'solo yo' }),
+        visibility: 'gm',
+      };
+      expect(seqs(toChatLines([aside], who))).toStrictEqual([8]);
       const message = event(7, { kind: 'message', style: 'ooc', text: 'hola' });
       expect(seqs(toChatLines([message], who, {}, undefined, true))).toStrictEqual([7]);
     });

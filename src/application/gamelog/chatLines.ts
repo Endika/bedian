@@ -1,4 +1,5 @@
 import type { Author } from '../table/speakers';
+import { COMBAT_BODIES } from './combatEvents';
 import { called, combatSpeech, UNKNOWN_NAME } from './combatLines';
 import type { GameActor, GameEvent } from './GameEvent';
 
@@ -52,17 +53,17 @@ export function mergeEvents(
 
 /**
  * Where the server wrote two versions of one combat line (they share a `twin`), the one this
- * viewer may read: the game master's looking from the master's place, the party's otherwise.
+ * viewer may read: the game master's looking from the master's place, the party's otherwise. A
+ * combat line the party was told nothing of has only the master's version, and reads the same way.
  */
 function oneOfEachTwin(events: readonly GameEvent[], asGm: boolean): readonly GameEvent[] {
   const twinOf = ({ content }: GameEvent): string | undefined =>
     'twin' in content ? content.twin : undefined;
   const mastered = new Set(events.filter((event) => event.visibility === 'gm').map(twinOf));
   return events.filter((event) => {
+    if (event.visibility === 'gm' && event.content.kind in COMBAT_BODIES) return asGm;
     const twin = twinOf(event);
-    if (twin === undefined) return true;
-    if (event.visibility === 'gm') return asGm;
-    return !(asGm && mastered.has(twin));
+    return twin === undefined || !(asGm && mastered.has(twin));
   });
 }
 
