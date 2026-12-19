@@ -1,0 +1,34 @@
+// Generated from src/domain/mechanics/PerceptionPolicy.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import type { LightLevel } from '../board/visibility/lightLevels.ts';
+
+/** What a creature has going for or against it when it notices something with no effort. */
+export interface Notice {
+  readonly advantage: boolean;
+  readonly disadvantage: boolean;
+  /** What is added to the score, zero or negative. */
+  readonly penalty: number;
+}
+
+/** What the rules look at when a creature tries to make something out by sight. */
+export interface SightSituation {
+  /** The light on the thing as this creature perceives it, not as it is. */
+  readonly light: LightLevel;
+  /** Whether nothing blocks the line from the creature to the thing. */
+  readonly clearLine: boolean;
+  /** The ids of the conditions it has. */
+  readonly conditions: readonly string[];
+  /** Levels of exhaustion, 0 to 6. */
+  readonly exhaustion: number;
+}
+
+/** How a profile turns senses into what a creature notices without looking for it. It must be pure and deterministic. */
+export interface PerceptionPolicy {
+  /** The skill of the passive check when what is hidden names none. */
+  readonly defaultSkillId: string;
+  /** How far, in feet, a creature notices what is hidden when nothing else sets it. */
+  readonly noticeFeet: number;
+  /** How it notices by sight, or null when it cannot. */
+  sight(situation: SightSituation): Notice | null;
+  /** The score of a passive check with a skill bonus of `bonus`. */
+  passiveScore(bonus: number, notice: Notice): number;
+}
