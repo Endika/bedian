@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, test } from 'vitest';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
-import { createFakeSessions } from '../../fakes/fakeSessions';
+import { bareSession, createFakeSessions } from '../../fakes/fakeSessions';
 import { renderApp } from '../renderApp';
 
 afterEach(cleanup);
@@ -65,7 +65,12 @@ describe('the header of a table', () => {
   });
 
   describe('and its sessions', () => {
-    const open = { id: 's1', number: 1, startedAt: '2026-12-19T20:00:00Z', endedAt: null };
+    const open = bareSession({
+      id: 's1',
+      number: 1,
+      startedAt: '2026-12-19T20:00:00Z',
+      endedAt: null,
+    });
 
     test('lets the game master of the table start and close them, beside the way to manage it', async () => {
       const { auth, store, campaigns } = await seat();

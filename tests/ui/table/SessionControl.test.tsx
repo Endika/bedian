@@ -4,7 +4,7 @@ import type { Services } from '../../../src/application/services';
 import type { GameSession, SessionGateway } from '../../../src/application/table/SessionGateway';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { SessionControl } from '../../../src/ui/table/SessionControl';
-import { createFakeSessions, type FakeSessions } from '../../fakes/fakeSessions';
+import { bareSession, createFakeSessions, type FakeSessions } from '../../fakes/fakeSessions';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
@@ -14,18 +14,21 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const closed = (number: number): GameSession => ({
-  id: `s${number}`,
-  number,
-  startedAt: '2026-12-01T20:00:00Z',
-  endedAt: '2026-12-01T22:00:00Z',
-});
-const open = (number: number): GameSession => ({
-  id: `s${number}`,
-  number,
-  startedAt: '2026-12-19T20:00:00Z',
-  endedAt: null,
-});
+const closed = (number: number): GameSession =>
+  bareSession({
+    id: `s${number}`,
+    number,
+    startedAt: '2026-12-01T20:00:00Z',
+    endedAt: '2026-12-01T22:00:00Z',
+    summaryState: 'ready',
+  });
+const open = (number: number): GameSession =>
+  bareSession({
+    id: `s${number}`,
+    number,
+    startedAt: '2026-12-19T20:00:00Z',
+    endedAt: null,
+  });
 
 function mount(sessions: SessionGateway, isGm = true) {
   const tableEvents = createFakeTableEvents();
@@ -149,7 +152,7 @@ describe('starting a session', () => {
     fake.failure = 'forbidden';
     fireEvent.click(button);
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'Solo quien dirige la mesa puede empezar o cerrar una sesión.',
+      'Solo quien dirige la mesa puede hacer esto con las sesiones.',
     );
     expect(screen.getByRole('button', { name: BEGIN })).toBe(button);
     expect(button.getAttribute('aria-disabled')).toBe('false');

@@ -37,3 +37,36 @@
   flex-basis: 100%;
   margin: 0;
 }
+
+.session-summary {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.session-summary-state {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+}
+
+.session-summary-form {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 40rem;
+}
+
+.session-summary-form textarea {
+  width: 100%;
+  font: inherit;
+}
+
+.session-summary-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
