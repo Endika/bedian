@@ -6,7 +6,7 @@ import { srdMaxHitPoints } from '../_shared/src/domain/mechanics/srd/sheetHitPoi
 import { srdMovement } from '../_shared/src/domain/mechanics/srd/srdMovement.ts';
 import { srdVision } from '../_shared/src/domain/mechanics/srd/srdVision.ts';
 import { srdTokenTraits } from '../_shared/src/domain/mechanics/srd/tokenTraits.ts';
-import { createSrdProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
+import { createSrdTableProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
 import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
 import { createServerBestiary } from '../_shared/src/infrastructure/supabase/serverBestiary.ts';
 import {
@@ -76,7 +76,7 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerVitalsApi;
 const library = createServerMapLibrary(admin);
 const ambientScripts = new Set((await loadAmbientScripts()).map(({ id }) => id));
-const profiles = createSrdRuleProfiles(createSrdProfileSource());
+const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
 const vitals = createServerPartyVitals(admin, profiles, (profileId) =>
   profileId === 'srd-5.2' ? srdMaxHitPoints : null,
 );

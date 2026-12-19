@@ -12,7 +12,7 @@ import { freePrices } from '../../infrastructure/ai/freePrices';
 import type { OllamaFetch } from '../../infrastructure/ai/ollamaChat';
 import { createOllamaGameMaster } from '../../infrastructure/ai/ollamaGameMaster';
 import { createOllamaTextModel } from '../../infrastructure/ai/ollamaTextModel';
-import { createSrdProfileSource } from '../../infrastructure/character/srdProfileSource';
+import { createSrdTableProfileSource } from '../../infrastructure/character/srdProfileSource';
 import { createSrdRuleProfiles } from '../../infrastructure/character/srdRuleProfiles';
 import { createSrdCreatureSource } from '../../infrastructure/compendium/srdCreatureSource';
 import {
@@ -115,7 +115,7 @@ export async function startBridge(deps: BridgeDeps): Promise<{
     env.serviceRoleKey,
     noSession,
   ) as GmCompositionDeps['admin'];
-  const profiles = createSrdRuleProfiles(createSrdProfileSource());
+  const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
   const handle = composeGm({
     admin,
     gm: recorder.record(

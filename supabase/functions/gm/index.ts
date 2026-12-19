@@ -6,7 +6,7 @@ import { createBedrockGameMaster } from '../_shared/src/infrastructure/ai/bedroc
 import { createBedrockTextModel } from '../_shared/src/infrastructure/ai/bedrockTextModel.ts';
 import { createUnavailableGameMaster } from '../_shared/src/infrastructure/ai/unavailableGameMaster.ts';
 import { createUnavailableTextModel } from '../_shared/src/infrastructure/ai/unavailableTextModel.ts';
-import { createSrdProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
+import { createSrdTableProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
 import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
 import { createSrdCreatureSource } from '../_shared/src/infrastructure/compendium/srdCreatureSource.ts';
 import {
@@ -120,7 +120,7 @@ const bedrockTextModel = () =>
     (reason) => createUnavailableTextModel(log, reason),
   );
 
-const profiles = createSrdRuleProfiles(createSrdProfileSource());
+const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
 const ambientScripts = await loadAmbientScripts();
 
 const gameMaster = bedrockGameMaster();
