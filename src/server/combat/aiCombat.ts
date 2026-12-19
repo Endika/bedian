@@ -1,0 +1,138 @@
+import { parseActBody } from './actBody';
+import { type ActCoreDeps, type ActReply, type ActSeat, createActCore } from './actHandler';
+import { parseStartBody } from './combatBody';
+import { createEffectCore, type EffectDeps, type EffectReply } from './effectHandler';
+import type { EffectRequest } from './effectPlan';
+import { endCombatAs } from './endHandler';
+import { createCombatJoin, type JoinError } from './joinCombat';
+import { type BeginDeps, createCombatBegin, type StartError } from './startHandler';
+import type { FlowReply } from './turnFlow';
+import { currentSlot } from './turnOrder';
+import { idsFromKey, uuidFromKey } from './uuidFromKey';
+
+export type AiCombatDeps = ActCoreDeps & BeginDeps & EffectDeps;
+
+/** `joined` is how many creatures were added to a combat that was on; it is absent when the call began one. */
+export type AiStartReply =
+  | { ok: true; combatId: string; joined?: number }
+  | { ok: false; error: StartError | JoinError | 'invalid_request' | 'campaign_not_found' };
+
+/** Where a combat stands: the turn, and the creatures that are on the board of the slot whose turn it is. */
+export type AiTurn = { round: number; position: number; tokenIds: string[] };
+
+export type AiEndReply = { ok: true; ended: boolean } | { ok: false; error: 'campaign_not_found' };
+
+export type AiSettleReply = FlowReply | { ok: false; error: 'campaign_not_found' };
+
+/**
+ * What the AI does in a combat, for the seat that plays it. Every call has a `key`, a string that names it (the
+ * same one every time the same call is made, whatever the step is tried again): the uuids the rolls and the lines
+ * are written under come from it, so a call that is made twice rolls and spends once. The AI acts as the owner of
+ * the campaign, whose rolls these are, and its lines are its own.
+ */
+export type AiCombat = {
+  /** An attack, a saving throw or an action of the creature of the turn that `seat` plays. */
+  act(campaignId: string, key: string, tokenId: string, act: unknown): Promise<ActReply>;
+  effect(campaignId: string, key: string, request: EffectRequest): Promise<EffectReply>;
+  /**
+   * Begins a combat WITHOUT settling its first turn, or adds creatures to the one that is on. The first turn of a
+   * combat that began here is settled by `settle`, once the step that began it is over: settling it inside the step
+   * would pass the turn, and passing it lets go of the lease of the step.
+   */
+  start(
+    campaignId: string,
+    key: string,
+    request: { tokenIds: string[]; surprised?: string[] },
+  ): Promise<AiStartReply>;
+  end(campaignId: string): Promise<AiEndReply>;
+  /** The turn the combat is on and the creatures of its slot, or null when there is no combat. */
+  turn(campaignId: string): Promise<AiTurn | null>;
+  /** Settles the turn the combat is on, as the first turn of a combat is when it begins: a character that is dying rolls, and a slot that cannot act is passed. */
+  settle(campaignId: string, key: string): Promise<AiSettleReply>;
+};
+
+/** The AI that plays the game master: it reaches every creature. */
+export const GM_SEAT: ActSeat = { role: 'gm', actor: { kind: 'ai_gm' } };
+
+/** A companion of the party: it reaches only the creatures its seat plays, as a player does, and sees what the group sees. */
+export const companionSeat = (seatId: string): ActSeat => ({
+  role: 'player',
+  actor: { kind: 'companion', seatId },
+  controls: ({ row }) => row.controller === 'companion' && row.seatId === seatId,
+});
+
+export function createAiCombat(deps: AiCombatDeps, seat: ActSeat): AiCombat {
+  const { combats, flow, combatFor, sha256 } = deps;
+  const act = createActCore(deps);
+  const effect = createEffectCore(deps);
+  const begin = createCombatBegin(deps);
+  const join = createCombatJoin(deps);
+
+  return {
+    async act(campaignId, key, tokenId, what) {
+      const request = parseActBody({
+        campaignId,
+        requestKey: await uuidFromKey(sha256, key, 0),
+        tokenId,
+        act: what,
+      });
+      if (!request) return { ok: false, error: 'invalid_request' };
+      const campaign = await combats.campaignOf(campaignId);
+      return campaign ? act(seat, campaign, request) : { ok: false, error: 'campaign_not_found' };
+    },
+
+    async effect(campaignId, key, request) {
+      const campaign = await combats.campaignOf(campaignId);
+      if (!campaign) return { ok: false, error: 'unavailable' };
+      return effect(seat.actor, campaign, campaignId, await uuidFromKey(sha256, key, 0), request);
+    },
+
+    async start(campaignId, key, { tokenIds, surprised }) {
+      const request = parseStartBody({
+        campaignId,
+        requestKey: await uuidFromKey(sha256, key, 0),
+        tokenIds,
+        surprised,
+      });
+      if (!request) return { ok: false, error: 'invalid_request' };
+      const campaign = await combats.campaignOf(campaignId);
+      if (!campaign) return { ok: false, error: 'campaign_not_found' };
+      const running = await combats.current(campaignId);
+      if (running) {
+        const began = await uuidFromKey(sha256, request.requestKey, 0);
+        if (running.id === began) return { ok: true, combatId: running.id };
+        return join(seat, campaign, request);
+      }
+      const begun = await begin({ actor: seat.actor, startedBy: null }, campaign, request);
+      return begun.ok ? { ok: true, combatId: begun.combatId } : begun;
+    },
+
+    async end(campaignId) {
+      return { ok: true, ended: await endCombatAs(combats, seat.actor, campaignId) };
+    },
+
+    async turn(campaignId) {
+      const state = await flow.stateOf(campaignId);
+      if (!state) return null;
+      const { combat, board } = state;
+      return {
+        round: combat.round,
+        position: combat.position,
+        tokenIds: currentSlot(combat, board).tokens.map(({ id }) => id),
+      };
+    },
+
+    async settle(campaignId, key) {
+      const campaign = await combats.campaignOf(campaignId);
+      const policy = campaign && combatFor(campaign.profileId);
+      if (!campaign || !policy) return { ok: false, error: 'campaign_not_found' };
+      const state = await flow.stateOf(campaignId);
+      if (!state) return { ok: true, ended: true };
+      return flow.run(
+        { actor: seat.actor, campaign, policy, nextId: idsFromKey(sha256, key) },
+        state,
+        false,
+      );
+    },
+  };
+}

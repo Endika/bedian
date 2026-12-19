@@ -101,6 +101,12 @@ export type ApplyResult =
 
 export type AdvanceResult = { ok: true } | { ok: false; reason: 'turn_moved' };
 
+export type JoinResult = { ok: true } | { ok: false; reason: 'turn_moved' };
+
+export type ApplyOutsideResult =
+  | { applied: true }
+  | { applied: false; reason: 'replayed' | 'stale' | 'combat_running' };
+
 export type CombatStore = {
   campaignOf(campaignId: string): Promise<CombatCampaign | null>;
   /** The combat of the campaign, or null when it has none. */
@@ -132,6 +138,30 @@ export type CombatStore = {
   }): Promise<ApplyResult>;
   /** Whether a line with this key is in the record of the campaign already, which is whether the action was done. */
   done(campaignId: string, requestKey: string): Promise<boolean>;
+  /**
+   * What happens to creatures when no combat is on, once: only if the board is at `boardVersion` and no combat has begun,
+   * and never twice with the same `requestKey`, which is the key of the first line.
+   */
+  applyOutside(input: {
+    campaignId: string;
+    boardId: string;
+    boardVersion: number;
+    requestKey: string;
+    tokens: readonly TokenChange[];
+    sheets: readonly SheetChange[];
+    events: readonly CombatEvent[];
+  }): Promise<ApplyOutsideResult>;
+  /**
+   * Puts `combatants`, the whole order as it now is, in place of the one there was, only if the turn is still the one
+   * given. The slot whose turn it is keeps it, whatever its number is now.
+   */
+  join(input: {
+    combatId: string;
+    round: number;
+    position: number;
+    combatants: readonly NewCombatant[];
+    events: readonly CombatEvent[];
+  }): Promise<JoinResult>;
   /** Passes the turn to a later slot, only if it is still the one given. */
   advance(input: {
     combatId: string;

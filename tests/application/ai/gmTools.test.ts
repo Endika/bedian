@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   COMPANION_TOOLS,
+  GM_COMBAT_TOOLS,
   GM_TOOLS,
   GM_TOOLS_IN_PLAY,
   type GmTool,
@@ -65,28 +66,65 @@ describe('the catalogue of a companion', () => {
     );
   });
 
-  test('offers the game master only the tools the server can carry out yet', () => {
+  test('offers the game master only the tools the server can carry out yet, when there is no combat', () => {
     expect(GM_TOOLS_IN_PLAY.map((tool) => tool.name)).toStrictEqual([
       'move_token',
       'request_roll',
+      'apply_damage',
+      'heal',
+      'set_condition',
+      'stabilize',
+      'creature_roll',
       'reveal',
       'go_to_place',
     ]);
     expect(GM_TOOLS_IN_PLAY[0]).toBe(GM_TOOLS[0]);
-    expect(GM_TOOLS_IN_PLAY[1]).toBe(GM_TOOLS[1]);
-    expect(GM_TOOLS_IN_PLAY[2]).toBe(GM_TOOLS.find((tool) => tool.name === 'reveal'));
-    expect(GM_TOOLS_IN_PLAY[3]).toBe(GM_TOOLS.find((tool) => tool.name === 'go_to_place'));
+    expect(GM_TOOLS_IN_PLAY[8]).toBe(GM_TOOLS.find((tool) => tool.name === 'go_to_place'));
+  });
+
+  test('offers in a combat the same and what only a combat is for, and does not offer to begin one yet', () => {
+    expect(GM_COMBAT_TOOLS.map((tool) => tool.name)).toStrictEqual([
+      'move_token',
+      'request_roll',
+      'apply_damage',
+      'heal',
+      'set_condition',
+      'stabilize',
+      'creature_roll',
+      'attack',
+      'force_save',
+      'take_action',
+      'reveal',
+      'end_combat',
+      'go_to_place',
+    ]);
+    expect(GM_COMBAT_TOOLS.find((tool) => tool.name === 'attack')).toBe(
+      GM_TOOLS.find((tool) => tool.name === 'attack'),
+    );
+  });
+
+  test('never offers a tool that only a combat is for when there is none', () => {
+    const names = GM_TOOLS_IN_PLAY.map((tool) => tool.name);
+    for (const name of ['attack', 'force_save', 'take_action', 'end_combat', 'start_combat']) {
+      expect(names).not.toContain(name);
+    }
   });
 });
 
 describe('the catalogue', () => {
-  test('has the fourteen tools of the spec, in order', () => {
+  test('has the tools of the spec, in order', () => {
     expect(GM_TOOLS.map((tool) => tool.name)).toStrictEqual([
       'move_token',
       'request_roll',
       'roll_passive',
       'apply_damage',
       'heal',
+      'set_condition',
+      'stabilize',
+      'creature_roll',
+      'attack',
+      'force_save',
+      'take_action',
       'update_sheet',
       'spawn_token',
       'remove_token',
@@ -122,6 +160,33 @@ describe('the catalogue', () => {
       roll_passive: ['dice:dice', 'reason:text', 'visibility?:enum'],
       apply_damage: ['tokenId:id', 'amount:integer', 'damageType?:text'],
       heal: ['tokenId:id', 'amount:integer'],
+      set_condition: ['tokenId:id', 'conditionId:id', 'on:boolean'],
+      stabilize: ['tokenId:id'],
+      creature_roll: ['tokenId:id', 'dice:dice', 'reason:text', 'visibility?:enum'],
+      attack: [
+        'tokenId:id',
+        'targetId:id',
+        'entry?:text',
+        'weaponId?:id',
+        'bonus?:integer',
+        'damage?:text',
+        'damageType?:text',
+        'range?:enum',
+        'economy?:enum',
+      ],
+      force_save: [
+        'tokenId:id',
+        'targetIds:ids',
+        'entry?:text',
+        'abilityId?:enum',
+        'dc?:integer',
+        'damage?:text',
+        'damageType?:text',
+        'halfOnSuccess?:boolean',
+        'conditionId?:id',
+        'economy?:enum',
+      ],
+      take_action: ['tokenId:id', 'action:enum', 'economy?:enum'],
       update_sheet: ['characterId:id', 'field:text', 'value:scalar'],
       spawn_token: [
         'side:enum',
@@ -133,7 +198,7 @@ describe('the catalogue', () => {
       ],
       remove_token: ['tokenId:id'],
       reveal: ['tokenId:id'],
-      start_combat: ['tokenIds:ids'],
+      start_combat: ['tokenIds:ids', 'surprised?:ids'],
       end_combat: [],
       go_to_place: ['placeId:id'],
       grant_xp: ['amount:integer', 'characterIds?:ids'],

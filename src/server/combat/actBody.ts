@@ -69,7 +69,7 @@ const MAX_DC = 100;
 const isName = (value: unknown): value is string =>
   typeof value === 'string' && value.length >= 1 && [...value].length <= MAX_NAME;
 
-const isSlug = (value: unknown): value is string =>
+export const isSlug = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= 60 && SLUG.test(value);
 
 /** Plain dice such as `2d6+3` that parse, or a number: no comparison, no keeping and no hit faces. */

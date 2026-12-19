@@ -1,4 +1,5 @@
 // Generated from src/server/ai/gmTurnHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { restrictToCombatant } from './combatantToolRunner.ts';
 import { isGameMasterOfBoard } from './gmAccess.ts';
 import { parseGmBody } from './gmBody.ts';
 import type { GmScene, GmTurnDeps, ToolCall, TurnLimits } from './gmPorts.ts';
@@ -42,7 +43,14 @@ export type GmTurnReply = TurnReply | ProposedReply | { ok: false; error: 'human
 export type GmTurnError = TurnError | 'human_gm';
 
 export type GmTurnHandlerDeps<Tool extends { name: string }> = GmTurnDeps<Tool> &
-  Omit<ToolRunnerDeps, 'boards'> & { proposals: ProposalStore };
+  Omit<ToolRunnerDeps, 'boards'> & {
+    proposals: ProposalStore;
+    /** What the model is offered in a combat, in place of `tools`. */
+    combatTools: readonly Tool[];
+  };
+
+/** The combat a step is played in: which turn it is, and whether the step plays that turn, so that it acts only with its creatures. */
+export type CombatTurn = { round: number; position: number; plays: boolean };
 
 /** What a turn that is already allowed needs besides its scene: who plays it, where, and how far it may go. */
 export type GmTurnContext = {
@@ -54,6 +62,10 @@ export type GmTurnContext = {
   limits: TurnLimits;
   /** What the table read lately: a narration that repeats it is dropped. */
   earlier?: readonly string[] | undefined;
+  /** Set for a step played in a combat, which is offered the tools of a combat. */
+  combat?: CombatTurn | undefined;
+  /** Names the step, so that a step tried again makes the same keys. */
+  stepKey?: string | undefined;
 };
 
 export type GmTurnScene = Pick<GmScene, 'blocks' | 'speakerIds'>;
@@ -67,8 +79,10 @@ export function playGmTurn<Tool extends { name: string }>(
   context: GmTurnContext,
   scene: GmTurnScene,
 ): Promise<TurnReply> {
+  const { combat } = context;
+  const run = createToolRunner(deps);
   return playTurn(
-    { ...deps, limits: context.limits },
+    { ...deps, limits: context.limits, tools: combat ? deps.combatTools : deps.tools },
     {
       userId: context.userId,
       campaignId: context.campaignId,
@@ -76,8 +90,9 @@ export function playGmTurn<Tool extends { name: string }>(
       role: 'gm',
       blocks: scene.blocks,
       validateNarration: (raw) => deps.validateNarration(raw, scene.speakerIds),
-      run: createToolRunner(deps),
+      run: combat?.plays ? restrictToCombatant(run, deps.combat, combat) : run,
       earlier: context.earlier,
+      stepKey: context.stepKey,
     },
   );
 }
@@ -98,7 +113,11 @@ export async function proposeGmTurn<Tool extends { name: string }>(
     return { id: call.id, name: call.name, ok: true, data: { deferred: true } };
   };
   const turn = await playTurn(
-    { ...deps, limits: { ...context.limits, maxSteps: 2 } },
+    {
+      ...deps,
+      limits: { ...context.limits, maxSteps: 2 },
+      tools: context.combat ? deps.combatTools : deps.tools,
+    },
     {
       userId: context.userId,
       campaignId: context.campaignId,

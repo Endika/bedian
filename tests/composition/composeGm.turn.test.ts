@@ -9,13 +9,17 @@ import { GM_TOOLS_IN_PLAY } from '../../src/application/ai/gmTools';
 import { packMap } from '../../src/application/board/mapCodec';
 import {
   combatFor,
+  combatStatsFor,
   composeGm,
   type GmCompositionDeps,
+  maxHitPointsFor,
   movementFor,
   visionFor,
 } from '../../src/composition/composeGm';
 import type { PriceTable } from '../../src/domain/ai/CostLedger';
 import { computeCommitment } from '../../src/domain/dice/commitment';
+import { srdCombatStats } from '../../src/domain/mechanics/srd/combatStats';
+import { srdMaxHitPoints } from '../../src/domain/mechanics/srd/sheetHitPoints';
 import { srdCombat } from '../../src/domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
@@ -451,5 +455,9 @@ describe('the rule profiles', () => {
     expect(visionFor('')).toBeNull();
     expect(combatFor('srd-5.2')).toBe(srdCombat);
     expect(combatFor('house-rules')).toBeNull();
+    expect(maxHitPointsFor('srd-5.2')).toBe(srdMaxHitPoints);
+    expect(maxHitPointsFor('house-rules')).toBeNull();
+    expect(combatStatsFor('srd-5.2')).toBe(srdCombatStats);
+    expect(combatStatsFor('house-rules')).toBeNull();
   });
 });

@@ -176,7 +176,7 @@ export function deathSaveLines(
 }
 
 export type Effect =
-  | { what: 'damage'; amount: number; damageTypeId: string }
+  | { what: 'damage'; amount: number; damageTypeId: string | null }
   | { what: 'heal'; amount: number }
   | { what: 'down' | 'dying' | 'stable' | 'dead' }
   | { what: 'condition_on' | 'condition_off'; conditionId: string }
@@ -203,7 +203,9 @@ export function effectLines(
       who: whoIn(view, [token]),
       ...(by === null ? {} : { by: whoIn(view, [by]) }),
       ...('amount' in effect ? { amount: effect.amount } : {}),
-      ...('damageTypeId' in effect ? { damage_type_id: effect.damageTypeId } : {}),
+      ...('damageTypeId' in effect && effect.damageTypeId !== null
+        ? { damage_type_id: effect.damageTypeId }
+        : {}),
       ...('conditionId' in effect ? { condition_id: effect.conditionId } : {}),
       ...('actionId' in effect ? { action_id: effect.actionId } : {}),
     }),
@@ -304,6 +306,36 @@ export function saveLines(
       ...(view.truth || (view.sees(source) && source.cover === null) ? { label: facts.label } : {}),
       against: facts.dc,
       outcome: facts.outcome,
+    }),
+    nextId,
+  );
+}
+
+/**
+ * A roll a creature makes outside the rules of attacks and saves, such as a check. The game master is told what it
+ * was for; the group only when it sees the creature and the creature is what it looks, and never when `secret`, which
+ * leaves a line for the game master alone.
+ */
+export function checkLines(
+  actor: EventActor,
+  facts: { roll: RollFacts; label: string; secret: boolean },
+  creature: BoardToken,
+  nextId: () => Promise<string>,
+): Promise<CombatEvent[]> {
+  return lines(
+    actor,
+    'combat_roll',
+    facts.secret ? [] : [creature],
+    (view) => ({
+      roll_id: facts.roll.id,
+      what: 'check',
+      who: whoIn(view, [creature]),
+      spec: facts.roll.spec,
+      total: facts.roll.total,
+      natural: facts.roll.natural,
+      ...(view.truth || (view.sees(creature) && creature.cover === null)
+        ? { label: facts.label }
+        : {}),
     }),
     nextId,
   );

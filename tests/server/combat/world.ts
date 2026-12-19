@@ -1,7 +1,9 @@
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
+import type { ActSeat } from '../../../src/server/combat/actHandler';
 import { createActHandler } from '../../../src/server/combat/actHandler';
+import { type AiCombatDeps, createAiCombat, GM_SEAT } from '../../../src/server/combat/aiCombat';
 import type {
   CombatRoll,
   CombatRoller,
@@ -148,6 +150,9 @@ function scriptedRoller(naturals: number[]) {
   };
 }
 
+/** The conditions of the profile, in the order a token keeps them. */
+const CONDITIONS = ['blinded', 'poisoned', 'prone', 'restrained', 'unconscious'];
+
 export function world(
   options: { tokens?: BoardToken[]; naturals?: number[]; passLimit?: number; ties?: number[] } = {},
 ) {
@@ -169,7 +174,22 @@ export function world(
   });
   const combatFor = (profileId: string) => (profileId === 'srd-5.2' ? srdCombat : null);
   const rng = sequenceRng(options.ties ?? Array.from({ length: 50 }, () => 0));
+  const aiDeps: AiCombatDeps = {
+    store: boards,
+    combats,
+    fighters,
+    seats,
+    conditions: { idsOf: async (profileId) => (profileId === 'srd-5.2' ? CONDITIONS : null) },
+    roller: dice.roller,
+    flow,
+    combatFor,
+    rng,
+    sha256,
+  };
   return {
+    aiDeps,
+    ai: createAiCombat(aiDeps, GM_SEAT),
+    aiAs: (seat: ActSeat) => createAiCombat(aiDeps, seat),
     boards,
     combats,
     fighters,

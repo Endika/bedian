@@ -1,0 +1,174 @@
+// Generated from src/server/ai/combatToolRunner.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import type { ActReply } from '../combat/actHandler.ts';
+import type { AiCombat } from '../combat/aiCombat.ts';
+import type { EffectReply } from '../combat/effectHandler.ts';
+import type { EffectRequest } from '../combat/effectPlan.ts';
+import type { ToolCall } from './gmPorts.ts';
+import { fail, type ResultData, succeed, type ToolContext, type ToolResult } from './toolResult.ts';
+
+type Args = ToolCall['args'];
+type Fields = Record<string, string | number | boolean | null | undefined>;
+
+/** The fields that are there: a reply leaves out what it has nothing to say about. */
+const present = (fields: Fields): ResultData =>
+  Object.fromEntries(
+    Object.entries(fields).filter(([, value]) => value !== undefined),
+  ) as ResultData;
+
+const given = (args: Args, ...names: string[]): Record<string, unknown> =>
+  Object.fromEntries(names.filter((name) => name in args).map((name) => [name, args[name]]));
+
+function attackAct(args: Args): unknown {
+  const source =
+    args.entry !== undefined
+      ? { entry: args.entry }
+      : args.weaponId !== undefined
+        ? { weaponId: args.weaponId }
+        : {
+            custom: {
+              bonus: args.bonus,
+              damage: args.damage,
+              damageTypeId: args.damageType,
+              range: args.range,
+            },
+          };
+  return { kind: 'attack', targetId: args.targetId, source, ...given(args, 'economy') };
+}
+
+const SAVE_EXTRAS = ['abilityId', 'dc', 'damage', 'damageType', 'halfOnSuccess', 'conditionId'];
+
+function saveAct(args: Args): unknown {
+  const source =
+    args.entry !== undefined
+      ? { entry: args.entry }
+      : {
+          custom: {
+            abilityId: args.abilityId,
+            dc: args.dc,
+            ...given(args, 'damage', 'halfOnSuccess', 'conditionId'),
+            ...(args.damageType === undefined ? {} : { damageTypeId: args.damageType }),
+          },
+        };
+  return { kind: 'save', targetIds: args.targetIds, source, ...given(args, 'economy') };
+}
+
+const actionAct = (args: Args): unknown => ({
+  kind: 'action',
+  action: args.action,
+  ...given(args, 'economy'),
+});
+
+function actResult(call: ToolCall, reply: ActReply): ToolResult {
+  if (!reply.ok) {
+    return reply.error === 'invalid_request'
+      ? fail(call, reply.error, {}, 'the target, the attack or its dice do not make a valid act')
+      : fail(call, reply.error);
+  }
+  const { ok: _ok, attack, saves, ...turn } = reply;
+  return succeed(
+    call,
+    present({
+      ...turn,
+      ...attack,
+      ...(saves === undefined ? {} : { saves: JSON.stringify(saves) }),
+    }),
+  );
+}
+
+function effectResult(call: ToolCall, reply: EffectReply): ToolResult {
+  if (!reply.ok) return fail(call, reply.error);
+  return succeed(call, present({ ...reply.result, replayed: reply.replayed }));
+}
+
+const effectOf = (call: ToolCall): EffectRequest | null => {
+  const { args } = call;
+  const tokenId = args.tokenId as string;
+  switch (call.name) {
+    case 'apply_damage':
+      return {
+        kind: 'damage',
+        tokenId,
+        amount: args.amount as number,
+        damageTypeId: (args.damageType as string | undefined) ?? null,
+      };
+    case 'heal':
+      return { kind: 'heal', tokenId, amount: args.amount as number };
+    case 'set_condition':
+      return {
+        kind: 'condition',
+        tokenId,
+        conditionId: args.conditionId as string,
+        on: args.on as boolean,
+      };
+    case 'stabilize':
+      return { kind: 'stabilize', tokenId };
+    case 'creature_roll':
+      return {
+        kind: 'check',
+        tokenId,
+        dice: args.dice as string,
+        reason: args.reason as string,
+        secret: args.visibility === 'gm',
+      };
+    default:
+      return null;
+  }
+};
+
+/**
+ * The tools of the game master that fight and hurt, which go through the use cases of the combat as the AI and
+ * never around them: the same rules, the same checks and the same lines of the record, written as the AI. Answers
+ * `null` for a call that is not one of them. A call keeps its `callKey`, so a step that is tried again does not
+ * make it twice.
+ */
+export function createCombatTools(combat: AiCombat, newKey: () => string) {
+  return async (context: ToolContext, call: ToolCall): Promise<ToolResult | null> => {
+    const { args } = call;
+    const { campaignId } = context;
+    const key = context.callKey ?? newKey();
+    switch (call.name) {
+      case 'attack':
+        return actResult(
+          call,
+          await combat.act(campaignId, key, args.tokenId as string, attackAct(args)),
+        );
+      case 'force_save':
+        if (args.entry !== undefined && SAVE_EXTRAS.some((name) => name in args)) {
+          return fail(
+            call,
+            'entry_takes_no_extras',
+            {},
+            'send "entry" alone, or the effect made up with "abilityId" and "dc"',
+          );
+        }
+        return actResult(
+          call,
+          await combat.act(campaignId, key, args.tokenId as string, saveAct(args)),
+        );
+      case 'take_action':
+        return actResult(
+          call,
+          await combat.act(campaignId, key, args.tokenId as string, actionAct(args)),
+        );
+      case 'start_combat': {
+        const reply = await combat.start(campaignId, key, {
+          tokenIds: args.tokenIds as string[],
+          ...(args.surprised === undefined ? {} : { surprised: args.surprised as string[] }),
+        });
+        return reply.ok
+          ? succeed(call, present({ combatId: reply.combatId, joined: reply.joined }))
+          : fail(call, reply.error);
+      }
+      case 'end_combat': {
+        const reply = await combat.end(campaignId);
+        return reply.ok ? succeed(call, { ended: reply.ended }) : fail(call, reply.error);
+      }
+      default: {
+        const request = effectOf(call);
+        return request === null
+          ? null
+          : effectResult(call, await combat.effect(campaignId, key, request));
+      }
+    }
+  };
+}
