@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.183.2](https://github.com/Endika/bedian/compare/v0.183.1...v0.183.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **functions:** load the monsters in the profile the table and the game master read ([c15c7de](https://github.com/Endika/bedian/commit/c15c7de888290cd553d782a869189e53a3dad3bb))
+
 ## [0.183.1](https://github.com/Endika/bedian/compare/v0.183.0...v0.183.1) (2026-12-18)
 
 
