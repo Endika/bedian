@@ -61,6 +61,25 @@ describe('the view of the game master', () => {
     });
   });
 
+  test('sends a player the townsfolk in sight and none that is out of sight, to a player or to the party', async () => {
+    const store = table();
+    const folk = (id: string, patch: Partial<ReturnType<typeof boardToken>>) =>
+      boardToken({ id, side: 'ambient', ambientScript: 'guard', ownerId: null, ...patch });
+    store.board.tokens.push(
+      folk('c0000000-0000-4000-8000-000000000001', { visibleToParty: true, label: 'Cerca' }),
+      folk('c0000000-0000-4000-8000-000000000002', { visibleToParty: false, label: 'Lejos' }),
+      folk('c0000000-0000-4000-8000-000000000003', { ambientScript: null, label: 'Urna' }),
+    );
+    const { view } = setup(store);
+    for (const as of ['party', ANA]) {
+      const reply = await view('gm', as);
+      expect(reply.ok && reply.tokens.map((token) => token.label)).toContain('Cerca');
+      expect(reply.ok && reply.tokens.map((token) => token.label)).toContain('Urna');
+      expect(JSON.stringify(reply)).not.toContain('Lejos');
+      expect(JSON.stringify(reply)).not.toContain('c0000000-0000-4000-8000-000000000002');
+    }
+  });
+
   test('holds the secret door as a wall and none of what is secret', async () => {
     const { view } = setup(table({}, secretMap()));
     const reply = await view('gm');

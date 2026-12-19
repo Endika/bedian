@@ -2,52 +2,90 @@ import { describe, expect, test } from 'vitest';
 import {
   allegianceOf,
   isMonsterId,
+  isScenery,
   isShownToPlayers,
+  isWatched,
   mayBeVoiced,
   shownToPlayers,
   toMapToken,
 } from '../../../src/domain/board/BoardToken';
 import { boardToken } from '../../server/board/boardFixtures';
 
+describe('isScenery and isWatched', () => {
+  test.each([
+    ['party', null, false, false],
+    ['party', 'guard', false, false],
+    ['foe', null, false, true],
+    ['foe', 'guard', false, true],
+    ['neutral', null, false, true],
+    ['ambient', null, true, false],
+    ['ambient', 'guard', false, true],
+  ] as const)(
+    '%s with script %j: scenery %s, watched %s',
+    (side, ambientScript, scenery, watched) => {
+      const token = boardToken({ side, ambientScript });
+      expect(isScenery(token)).toBe(scenery);
+      expect(isWatched(token)).toBe(watched);
+    },
+  );
+});
+
 describe('isShownToPlayers', () => {
   test.each([
-    ['party', false, false, true],
-    ['party', true, false, true],
-    ['party', false, true, true],
-    ['ambient', false, false, true],
-    ['ambient', false, true, false],
-    ['ambient', true, true, false],
-    ['foe', false, false, false],
-    ['foe', true, false, true],
-    ['foe', true, true, false],
-    ['foe', false, true, false],
-    ['neutral', false, false, false],
-    ['neutral', true, false, true],
-    ['neutral', true, true, false],
-  ] as const)('%s, seen %s, hidden %s: %s', (side, visibleToParty, hidden, shown) => {
-    expect(isShownToPlayers(boardToken({ side, visibleToParty, hidden }))).toBe(shown);
-  });
+    ['party', null, false, false, true],
+    ['party', null, true, false, true],
+    ['party', null, false, true, true],
+    ['party', 'guard', false, false, true],
+    ['ambient', null, false, false, true],
+    ['ambient', null, false, true, false],
+    ['ambient', null, true, true, false],
+    ['ambient', 'guard', false, false, false],
+    ['ambient', 'guard', true, false, true],
+    ['ambient', 'guard', true, true, false],
+    ['ambient', 'guard', false, true, false],
+    ['foe', null, false, false, false],
+    ['foe', null, true, false, true],
+    ['foe', null, true, true, false],
+    ['foe', null, false, true, false],
+    ['neutral', null, false, false, false],
+    ['neutral', null, true, false, true],
+    ['neutral', null, true, true, false],
+  ] as const)(
+    '%s with script %j, seen %s, hidden %s: %s',
+    (side, ambientScript, visibleToParty, hidden, shown) => {
+      expect(isShownToPlayers(boardToken({ side, ambientScript, visibleToParty, hidden }))).toBe(
+        shown,
+      );
+    },
+  );
 });
 
 describe('mayBeVoiced', () => {
   test.each([
-    ['party', true, false, null, false],
-    ['foe', true, false, null, true],
-    ['foe', false, false, null, false],
-    ['foe', true, true, null, false],
-    ['neutral', true, false, null, true],
-    ['ambient', false, false, null, false],
-    ['ambient', true, false, null, true],
-    ['foe', true, false, true, true],
-    ['foe', true, false, false, false],
-    ['neutral', true, false, false, false],
-    ['party', true, false, true, false],
-    ['foe', false, false, true, false],
-    ['foe', true, true, true, false],
+    ['party', null, true, false, null, false],
+    ['party', 'guard', true, false, null, false],
+    ['foe', null, true, false, null, true],
+    ['foe', null, false, false, null, false],
+    ['foe', null, true, true, null, false],
+    ['neutral', null, true, false, null, true],
+    ['ambient', 'guard', true, false, null, true],
+    ['ambient', 'guard', false, false, null, false],
+    ['ambient', 'guard', true, true, null, false],
+    ['ambient', 'guard', true, false, false, false],
+    ['ambient', null, true, false, null, false],
+    ['ambient', null, false, false, null, false],
+    ['foe', null, true, false, true, true],
+    ['foe', null, true, false, false, false],
+    ['neutral', null, true, false, false, false],
+    ['party', null, true, false, true, false],
+    ['foe', null, false, false, true, false],
+    ['foe', null, true, true, true, false],
   ] as const)(
-    '%s, seen %s, hidden %s, speaks %j: %s',
-    (side, visibleToParty, hidden, speaks, voiced) => {
-      expect(mayBeVoiced(boardToken({ side, visibleToParty, hidden }), speaks)).toBe(voiced);
+    '%s with script %j, seen %s, hidden %s, speaks %j: %s',
+    (side, ambientScript, visibleToParty, hidden, speaks, voiced) => {
+      expect(mayBeVoiced(boardToken({ side, ambientScript, visibleToParty, hidden }), speaks)).toBe(
+        voiced,
+      );
     },
   );
 });
