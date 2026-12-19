@@ -355,6 +355,10 @@ server's: the database keeps the order and counts what is spent.
   `initiative`, `initiative_bonus` (to break ties), `surprised`, `controller` (`gm`, `player` or `companion`, with a
   `seat_id` exactly when it is a companion; a seat that goes takes its combatant with it) and what it has spent of its
   turn: `moved_feet`, `dashes`, `action_used`, `bonus_used`, `attacks_made`, `disengaged`, `dodging`, `reaction_used`.
+  Two more are not renewed with the turn: `hold_reaction` (the switch of whoever plays the creature, who keeps its reaction
+  for something else and so makes no opportunity attack; it is changed at any time, `combat_hold_reaction(combat, token, hold)`)
+  and `fell_round` (the round in which it fell in its own turn: its first death saving throw is at the start of its next turn,
+  not at the end of this one).
 - `turn_states.combat_id` says which combat the table is in. A member may read it (it says nothing secret). In a combat the
   three phases are reused: a slot of the game master is `gm` (`person` at a `humano` table, `ai` at the others), a companion's
   is `companions` with `acting_seat_id`, a player's is `players`. Every turn is a new `round` of `turn_states`.
@@ -377,6 +381,13 @@ server's: the database keeps the order and counts what is spent.
   (`combat_write_tokens(board, tokens)` and `combat_write_sheets(board, sheets)`, internal: revoked from everyone).
   `hp_current` is ignored for the token of a character, whose hit points are only those of its sheet: what changes them
   goes in `sheets`.
+- `board_move_attacked(board, token, x, y, version, explored, seen, combat, round, position, feet, request_key, tokens, sheets,
+  spent, events, fell)` is a move in the turn of a combat together with the opportunity attacks it provokes, in one transaction:
+  it takes the combat first (`combat_lock`: the record and the turn of the campaign, then the combat), then runs
+  `board_apply_move` (the walk and its feet, which takes the board) and `combat_apply` (the damage, the reactions spent and the
+  lines, under `request_key`, the key of the first line). It refuses, and writes nothing, with `40001` if the board is not at
+  `version` or the key was used already, and `55000` if the turn has moved. `fell` sets `fell_round` of the walker to the round.
+  `service_role` only. Says the version of the board.
 - `board_apply_effects(campaign, board, board_version, request_key, tokens, sheets, events)` is the same write when there is no
   combat (the AI hurting, healing or putting a condition on a creature in a scene, or a creature rolling): tokens, sheets and lines in
   one transaction, `service_role` only. It says `{applied, reason?, board_version}` with `reason` `replayed` (the key of the
