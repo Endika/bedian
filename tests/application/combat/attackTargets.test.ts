@@ -42,24 +42,44 @@ describe('the creatures that may be attacked', () => {
 
   test('are the foes in view for the party, the nearest first, with how far each is', () => {
     expect(targetChoices(me, [me, orc, wolf], 'm')).toStrictEqual([
-      { id: 'wolf', name: 'Lobo', label: 'Lobo, a 1,5 m', feet: 5 },
-      { id: 'orc', name: 'Orco', label: 'Orco, a 4,5 m', feet: 15 },
+      { id: 'wolf', name: 'Lobo', label: 'Lobo, a 1,5 m', feet: 5, allied: false },
+      { id: 'orc', name: 'Orco', label: 'Orco, a 4,5 m', feet: 15, allied: false },
     ]);
     expect(targetChoices(me, [orc], 'ft')[0]?.label).toBe('Orco, a 15 pies');
   });
 
-  test('are the party for a foe', () => {
+  test('are the party for a foe, and its own side last', () => {
     const ally = at('ally', 3, 3, { side: 'party', label: 'Aria' });
     expect(targetChoices(orc, [me, orc, wolf, ally], 'ft').map(({ id }) => id)).toStrictEqual([
       'ally',
       'me',
+      'wolf',
     ]);
   });
 
-  test('are not the neutral, the scenery, nor the creature itself', () => {
-    const friend = at('friend', 2, 2, { side: 'neutral' });
+  test('are the neutral after the hostile, in words, and the own side last, in words, each nearest first', () => {
+    const friend = at('friend', 2, 2, { side: 'neutral', label: 'Mercader' });
+    const near = at('near', 1, 2, { side: 'neutral', label: 'Gato' });
+    const buddy = at('buddy', 1, 3, { side: 'party', label: 'Aria' });
+    const found = targetChoices(me, [buddy, friend, near, orc], 'm');
+    expect(found.map(({ id }) => id)).toStrictEqual(['orc', 'near', 'friend', 'buddy']);
+    expect(found.map(({ label }) => label)).toStrictEqual([
+      'Orco, a 4,5 m',
+      'Gato (Neutral), a 1,5 m',
+      'Mercader (Neutral), a 1,5 m',
+      'Aria (Aliado), a 3 m',
+    ]);
+    expect(found.map(({ allied }) => allied)).toStrictEqual([false, false, false, true]);
+  });
+
+  test('are not the scenery, nor the creature itself', () => {
     const wall = at('wall', 3, 2, { side: 'ambient' });
-    expect(targetChoices(me, [me, friend, wall], 'm')).toStrictEqual([]);
+    expect(targetChoices(me, [me, wall], 'm')).toStrictEqual([]);
+  });
+
+  test('are as far as the feet of a cell of the map say', () => {
+    expect(targetChoices(me, [orc], 'ft', 10)[0]?.feet).toBe(30);
+    expect(distanceFeet(me, orc, 10)).toBe(30);
   });
 
   test('are not the ones that are down, by state or by hit points', () => {

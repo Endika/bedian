@@ -89,10 +89,32 @@ describe('the attacks of a sheet', () => {
     await waitFor(() => expect(seen.read?.sheet).toBe('failed'));
   });
 
+  test('are told to have failed when the profile cannot be read, and nothing is told once the person has left', async () => {
+    const profiles = createFakeProfiles();
+    const load = async () => {
+      throw new Error('offline');
+    };
+    const first = mount(ready([]), { ...profiles, load } as never);
+    await waitFor(() => expect(first.seen.read?.sheet).toBe('failed'));
+    cleanup();
+    let reject: () => void = () => {};
+    const slow = () =>
+      new Promise<never>((_, no) => {
+        reject = () => no(new Error('offline'));
+      });
+    const second = mount(ready([]), { ...profiles, load: slow } as never);
+    second.show(null);
+    await act(async () => {
+      reject();
+    });
+    expect(second.seen.read?.sheet).toBe('loading');
+  });
+
   test.each(['answer', 'failure'])(
     'forget what comes after the person has left: %s',
     async (how) => {
-      let settle: () => void = () => {};
+      const noop = () => {};
+      let settle: () => void = noop;
       const get = () =>
         new Promise((resolve, reject) => {
           settle = () => (how === 'answer' ? resolve(stored) : reject(new Error('offline')));

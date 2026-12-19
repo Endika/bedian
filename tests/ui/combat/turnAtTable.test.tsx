@@ -13,6 +13,7 @@ import {
 } from '../../fakes/fakeCombatGateway';
 import { createFakeProfiles } from '../../fakes/fakeProfiles';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
+import { boardToken } from '../../server/board/boardFixtures';
 import { type TableWorld, tableWorld, USER } from '../board/tableWorld';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
@@ -20,6 +21,9 @@ import { renderApp } from '../renderApp';
 const A = 'b0000000-0000-4000-8000-00000000000a';
 const ALDARA = 'a0000000-0000-4000-8000-0000000000a1';
 const ORC = 'a0000000-0000-4000-8000-0000000000f1';
+const MERCHANT = 'a0000000-0000-4000-8000-0000000000f2';
+const FRIEND = 'a0000000-0000-4000-8000-0000000000f3';
+const WALL = 'a0000000-0000-4000-8000-0000000000f4';
 
 beforeEach(() => {
   localStorage.clear();
@@ -323,6 +327,77 @@ describe('«Atacar»', () => {
     fireEvent.pointerDown(canvas(), { ...mouse, ...cell(4, 4) });
     await waitFor(() => expect(combat.acts[0]).toMatchObject({ act: { targetId: ORC } }));
     expect(screen.queryByRole('group', { name: /^Elige el/ })).toBeNull();
+  });
+
+  const crowd = (world: TableWorld) => {
+    const tokens = world.fakes.get(A)?.store.board.tokens ?? [];
+    tokens.push(
+      boardToken({
+        id: MERCHANT,
+        label: 'Mercader',
+        side: 'neutral',
+        x: 2,
+        y: 0,
+        visibleToParty: true,
+      }),
+      boardToken({ id: FRIEND, label: 'Aria', side: 'party', x: 0, y: 2, visibleToParty: true }),
+      boardToken({ id: WALL, label: 'Estatua', side: 'ambient', x: 3, y: 0, visibleToParty: true }),
+    );
+  };
+
+  test('lists the hostile first, then the neutral and then the own side, the last two in words', async () => {
+    await sheetTable(createFakeCombat(ownTurn()), crowd);
+    fireEvent.click(await attack());
+    fireEvent.click(within(picker()).getAllByRole('button')[0] as HTMLElement);
+    expect(
+      within(picker())
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+        .slice(0, 3),
+    ).toStrictEqual(['Orco, a 4,5 m', 'Mercader (Neutral), a 1,5 m', 'Aria (Aliado), a 1,5 m']);
+    expect(within(picker()).queryByText(/Estatua/)).toBeNull();
+  });
+
+  test('attacks a neutral creature tapped on the board at once', async () => {
+    const combat = createFakeCombat(ownTurn());
+    await sheetTable(combat, crowd);
+    fireEvent.click(await attack());
+    fireEvent.click(within(picker()).getAllByRole('button')[0] as HTMLElement);
+    fireEvent.pointerDown(canvas(), { ...mouse, ...cell(2, 0) });
+    await waitFor(() => expect(combat.acts[0]).toMatchObject({ act: { targetId: MERCHANT } }));
+  });
+
+  test('asks again before it hits one of its own side, on the board or from the list', async () => {
+    const combat = createFakeCombat(ownTurn());
+    await sheetTable(combat, crowd);
+    fireEvent.click(await attack());
+    fireEvent.click(within(picker()).getAllByRole('button')[0] as HTMLElement);
+    fireEvent.pointerDown(canvas(), { ...mouse, ...cell(0, 2) });
+    expect(combat.acts).toStrictEqual([]);
+    expect(
+      document.querySelector('[role="status"].visually-hidden, .visually-hidden[role="status"]')
+        ?.textContent,
+    ).toContain('«Aria» es de tu bando. Elígelo otra vez');
+    fireEvent.click(within(picker()).getByRole('button', { name: /^Aria/ }));
+    await waitFor(() => expect(combat.acts[0]).toMatchObject({ act: { targetId: FRIEND } }));
+    expect(combat.acts).toHaveLength(1);
+  });
+
+  test('forgets the first choice of an ally when the person goes back or leaves', async () => {
+    const combat = createFakeCombat(ownTurn());
+    await sheetTable(combat, crowd);
+    fireEvent.click(await attack());
+    fireEvent.click(within(picker()).getAllByRole('button')[0] as HTMLElement);
+    fireEvent.click(within(picker()).getByRole('button', { name: /^Aria/ }));
+    fireEvent.click(within(picker()).getByRole('button', { name: 'Volver' }));
+    fireEvent.click(within(picker()).getAllByRole('button')[0] as HTMLElement);
+    fireEvent.click(within(picker()).getByRole('button', { name: /^Aria/ }));
+    expect(combat.acts).toStrictEqual([]);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(await attack());
+    fireEvent.click(within(picker()).getAllByRole('button')[0] as HTMLElement);
+    fireEvent.click(within(picker()).getByRole('button', { name: /^Aria/ }));
+    expect(combat.acts).toStrictEqual([]);
   });
 
   test('a tap on empty ground does not choose anything, and the board is not carried while aiming', async () => {

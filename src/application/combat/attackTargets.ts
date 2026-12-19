@@ -1,40 +1,70 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { type DistanceUnit, distanceText } from '../../domain/campaign/distanceUnit';
+import { ALLY_WORD, SIDE_WORDS } from './combatTexts';
 
+/** The feet of a cell when the map says none. */
 const CELL_FEET = 5;
 
 /** The feet between the nearest cells of two creatures, a diagonal costing as much as a straight step. */
-export function distanceFeet(a: BoardToken, b: BoardToken): number {
+export function distanceFeet(a: BoardToken, b: BoardToken, cellFeet: number = CELL_FEET): number {
   const across = (from: number, size: number, to: number, toSize: number) =>
     Math.max(0, to - (from + size - 1), from - (to + toSize - 1));
-  return CELL_FEET * Math.max(across(a.x, a.size, b.x, b.size), across(a.y, a.size, b.y, b.size));
+  return cellFeet * Math.max(across(a.x, a.size, b.x, b.size), across(a.y, a.size, b.y, b.size));
 }
 
-export type TargetChoice = { id: string; name: string; label: string; feet: number };
+export type TargetChoice = {
+  id: string;
+  name: string;
+  label: string;
+  feet: number;
+  /** Of the side of the actor: hitting it takes a second choice. */
+  allied: boolean;
+};
 
 const isDown = (token: BoardToken): boolean =>
   token.hpState === 'down' || (token.hpCurrent !== null && token.hpCurrent <= 0);
 
+/** 0 for those of the other side, 1 for the neutral ones, 2 for those of the actor's own side. */
+const rankOf = (actor: BoardToken, token: BoardToken): 0 | 1 | 2 => {
+  if (token.side === (actor.side === 'party' ? 'foe' : 'party')) return 0;
+  return token.side === 'neutral' ? 1 : 2;
+};
+
+const WORDS = [null, SIDE_WORDS.neutral, ALLY_WORD] as const;
+
 /**
- * The creatures in view that `actor` may attack: those of the other side that are still on their feet,
- * the nearest first. The board is the viewer's, so a creature they do not see is not here.
+ * The creatures in view that `actor` may attack: any but itself, the fallen and scenery. Those of the other
+ * side come first, then the neutral ones and then the actor's own side, the nearest first in each group,
+ * and all but the first say what they are in words. The board is the viewer's, so a creature they do not see is not here.
  */
 export function targetChoices(
   actor: BoardToken,
   tokens: readonly BoardToken[],
   unit: DistanceUnit,
+  cellFeet: number = CELL_FEET,
 ): TargetChoice[] {
-  const hostile = actor.side === 'party' ? 'foe' : 'party';
   return tokens
-    .filter((token) => token.side === hostile && !isDown(token))
+    .filter((token) => token.id !== actor.id && token.side !== 'ambient' && !isDown(token))
     .map((token) => {
-      const feet = distanceFeet(actor, token);
+      const rank = rankOf(actor, token);
+      const feet = distanceFeet(actor, token, cellFeet);
+      const word = WORDS[rank];
       return {
-        id: token.id,
-        name: token.label,
-        label: `${token.label}, a ${distanceText(feet, unit)}`,
-        feet,
+        rank,
+        choice: {
+          id: token.id,
+          name: token.label,
+          label: `${token.label}${word === null ? '' : ` (${word})`}, a ${distanceText(feet, unit)}`,
+          feet,
+          allied: rank === 2,
+        },
       };
     })
-    .sort((a, b) => a.feet - b.feet || a.name.localeCompare(b.name, 'es'));
+    .sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        a.choice.feet - b.choice.feet ||
+        a.choice.name.localeCompare(b.choice.name, 'es'),
+    )
+    .map(({ choice }) => choice);
 }
