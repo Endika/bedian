@@ -12,15 +12,10 @@ export function leftOf(
   economy: Economy,
   row: CombatantRow,
   allowance: TurnAllowance,
-  /** Whether it takes the whole action, as anything but the attacks of the Attack action does. */
-  whole = false,
 ): 'ok' | 'cannot_act' | 'nothing_left' {
   if (!(economy === 'reaction' ? allowance.canReact : allowance.canAct)) return 'cannot_act';
   const free = {
-    action:
-      row.attacksMade > 0 && !whole
-        ? row.attacksMade < allowance.attacksPerAction
-        : !row.actionUsed,
+    action: row.attacksMade > 0 ? row.attacksMade < allowance.attacksPerAction : !row.actionUsed,
     bonus: !row.bonusUsed,
     reaction: !row.reactionUsed,
   }[economy];

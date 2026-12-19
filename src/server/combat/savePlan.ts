@@ -28,15 +28,16 @@ export type SaveResult = {
 
 const NO_DEFENCES: Defences = { immunities: [], resistances: [], vulnerabilities: [] };
 
-function chosenSave(source: SaveAct['source'], fighter: Fighter): FighterSave | null {
+type Save = Omit<FighterSave, 'id'>;
+
+function chosenSave(source: SaveAct['source'], fighter: Fighter): Save | null {
   if ('custom' in source) {
     const { abilityId, dc, damage, damageTypeId, halfOnSuccess, conditionId } = source.custom;
     return {
-      id: 'custom',
       name: 'Efecto',
       abilityId,
       dc,
-      damage: damage === null || damageTypeId === null ? [] : [{ dice: damage, damageTypeId }],
+      damage: damage === null ? [] : [{ dice: damage, damageTypeId: damageTypeId as string }],
       halfOnSuccess,
       conditionId,
     };
@@ -72,7 +73,7 @@ export async function planSave(
     { speedFeet: caster.speedFeet, attacksPerAction: 1 },
     { conditions: caster.conditions, exhaustion: caster.exhaustion, dodging: row.dodging },
   );
-  const economy = leftOf(act.economy, row, allowance, true);
+  const economy = leftOf(act.economy, row, allowance);
   if (economy !== 'ok') return { ok: false, error: economy };
 
   const name = groupNameOf([caster]);
@@ -164,19 +165,16 @@ export async function planSave(
             temporaryHitPoints: theirs.temporaryHitPoints ?? 0,
           })
         : null;
-    const conditions = [
-      ...(harm?.token.conditions ?? target.conditions),
-      ...(failed && conditionId !== null ? [conditionId] : []),
-    ].filter((one, at, all) => all.indexOf(one) === at);
-    const gained = failed && conditionId !== null && !target.conditions.includes(conditionId);
-    const change: TokenChange | null =
-      harm || gained
-        ? {
-            ...(harm?.token ?? { id: target.id }),
-            ...(gained || harm?.fainted ? { conditions } : {}),
-          }
-        : null;
-    if (change) tokens.push(change);
+    const given = failed && !target.conditions.includes(conditionId as string) ? conditionId : null;
+    const gains =
+      given === null
+        ? {}
+        : { conditions: [...new Set([...(harm?.token.conditions ?? target.conditions), given])] };
+    if (harm) {
+      tokens.push({ ...harm.token, ...gains });
+    } else if (given !== null) {
+      tokens.push({ id: target.id, ...gains });
+    }
     if (harm?.sheet) sheets.push(harm.sheet);
     if (harm?.fell)
       events.push(
@@ -193,11 +191,11 @@ export async function planSave(
         )),
       );
     }
-    if (gained) {
+    if (given !== null) {
       events.push(
         ...(await effectLines(
           ctx.actor,
-          { what: 'condition_on', conditionId },
+          { what: 'condition_on', conditionId: given },
           target,
           caster,
           ctx.nextId,

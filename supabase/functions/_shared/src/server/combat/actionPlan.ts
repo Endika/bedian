@@ -50,7 +50,7 @@ export async function planAction(ctx: ActContext, act: ActionAct): Promise<PlanR
     };
   }
 
-  const free = leftOf(act.economy, row, allowance, true);
+  const free = leftOf(act.economy, row, allowance);
   if (free !== 'ok') return { ok: false, error: free };
   return {
     ok: true,

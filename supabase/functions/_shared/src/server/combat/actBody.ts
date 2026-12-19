@@ -64,7 +64,7 @@ const MAX_DAMAGE = 40;
 const MAX_BONUS = 100;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const ECONOMIES: readonly Economy[] = ['action', 'bonus', 'reaction'];
-const ABILITIES: readonly string[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+const ABILITIES: readonly unknown[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 const MAX_TARGETS = 20;
 const MAX_DC = 100;
 
@@ -136,7 +136,6 @@ function parseCustomSave(value: Record<string, unknown>): CustomSave | null {
   const { conditionId = null } = value;
   const damaged = damage !== null || damageTypeId !== null;
   if (
-    typeof abilityId !== 'string' ||
     !ABILITIES.includes(abilityId) ||
     !Number.isInteger(dc) ||
     (dc as number) < 0 ||
