@@ -1,5 +1,5 @@
 begin;
-select plan(24);
+select plan(29);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -154,6 +154,26 @@ select is(public.approve_gm_proposal('d6000000-0000-0000-0000-000000000002', 'aa
   '[{"kind":"narration","text":"El orco ruge."}]', false), false, 'after the turn passed it is refused');
 select is(pg_temp.events(), (select n from before_stale), 'and publishes nothing');
 select is((select status from public.gm_proposals where id = 'd6000000-0000-0000-0000-000000000002'), 'discarded', 'it is discarded');
+
+-- The same for an answer that waited in review: what the player said meanwhile is answered too.
+select pg_temp.go(1);
+select pg_temp.proposal('d6000000-0000-0000-0000-000000000004');
+select pg_temp.say('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'action');
+select pg_temp.take();
+select is(pg_temp.finish('d6000000-0000-0000-0000-000000000004') ->> 'gm_step', 'review', 'an answer is proposed');
+create temp table said_in_review as select pg_temp.say('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'speech') as seq;
+select is(public.approve_gm_proposal('d6000000-0000-0000-0000-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '[]', false), true,
+  'and approved');
+select is(pg_temp.seen(), 'gm ai', 'the turn is reopened for what was said while it waited');
+select is((pg_temp.turn()).opened_seq, (select seq from said_in_review), 'from that line');
+select pg_temp.take();
+select pg_temp.finish();
+select pg_temp.proposal('d6000000-0000-0000-0000-000000000005');
+select pg_temp.say('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'action');
+select pg_temp.take();
+select pg_temp.finish('d6000000-0000-0000-0000-000000000005');
+select public.approve_gm_proposal('d6000000-0000-0000-0000-000000000005', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '[]', false);
+select is(pg_temp.seen(), 'players -', 'with nothing said meanwhile the turn goes back to the player');
 
 -- A proposal of a table with no combat is as it was in F3.
 select public.turn_open('c6000000-0000-0000-0000-000000000002', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 1);
