@@ -322,6 +322,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const approveProposal = createProposalHandler({
     roles,
     proposals,
+    combat: combatAs(GM_SEAT),
     tools: GM_COMBAT_TOOLS,
     validateNarration,
     validateToolCall,

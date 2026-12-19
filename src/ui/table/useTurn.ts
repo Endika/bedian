@@ -21,6 +21,11 @@ export type TurnView = {
   busy: boolean;
   retry(): Promise<void>;
   endAnswer(): Promise<void>;
+  /**
+   * Asks for the next step at once, without the wait of a screen that only watches. For the screen whose person has just
+   * done something that gives the AI its turn (approving a proposal, passing a turn): nobody else is told to hurry.
+   */
+  pushOn(): Promise<void>;
 };
 
 /**
@@ -113,6 +118,12 @@ export function useTurn(campaignId: string, userId: string, random = Math.random
     const done = await run();
     setBusy(false);
     if (!done.ok) setError(TURN_ERROR);
+    else lastAnswer.current = 'run';
+    await drive();
+  };
+
+  const pushOn = async () => {
+    lastAnswer.current = 'run';
     await drive();
   };
 
@@ -123,5 +134,6 @@ export function useTurn(campaignId: string, userId: string, random = Math.random
     busy,
     retry: () => ask(() => turn.retry(campaignId)),
     endAnswer: () => ask(() => turn.endGmAnswer(campaignId, stateRef.current.round)),
+    pushOn,
   };
 }

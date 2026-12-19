@@ -250,6 +250,46 @@ describe('the buttons of the banner', () => {
     expect(seen.view?.busy).toBe(false);
   });
 
+  test.each([
+    ['retry', (view: TurnView) => view.retry()],
+    ['ending the answer', (view: TurnView) => view.endAnswer()],
+  ])(
+    '%s asks for the step at once, in a screen that did not open the round',
+    async (_name, press) => {
+      const turn = createFakeTurn(turnState({ phase: 'gm', gmStep: 'person', round: 5 }));
+      const { seen } = mount(turn);
+      await waitFor(() => expect(seen.view?.state.round).toBe(5));
+      turn.state = turnState({ phase: 'gm', gmStep: 'ai', round: 6, updatedAt: Date.now() });
+      await act(async () => {
+        await press(seen.view as TurnView);
+      });
+      expect(advances(turn)).toBe(1);
+    },
+  );
+
+  test('a button that failed does not push the round on', async () => {
+    const turn = createFakeTurn(turnState({ phase: 'gm', gmStep: 'person', round: 5 }));
+    const { seen } = mount(turn);
+    await waitFor(() => expect(seen.view?.state.round).toBe(5));
+    turn.state = turnState({ phase: 'gm', gmStep: 'ai', round: 6, updatedAt: Date.now() });
+    turn.failure = 'network';
+    await act(async () => {
+      await seen.view?.retry();
+    });
+    expect(advances(turn)).toBe(0);
+  });
+
+  test('pushing on asks for the step at once even when the round was opened by nobody', async () => {
+    const turn = createFakeTurn(turnState({ phase: 'gm', gmStep: 'ai', updatedAt: Date.now() }));
+    const { seen } = mount(turn);
+    await settle();
+    expect(advances(turn)).toBe(0);
+    await act(async () => {
+      await seen.view?.pushOn();
+    });
+    expect(advances(turn)).toBe(1);
+  });
+
   test('ending the answer says the round it is for', async () => {
     const turn = createFakeTurn(turnState({ phase: 'gm', gmStep: 'person', round: 5 }));
     const { seen } = mount(turn);
