@@ -1,0 +1,167 @@
+.combat-panel {
+  display: grid;
+  gap: var(--space-1);
+  min-height: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+}
+
+.combat-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.combat-round {
+  color: var(--color-text-muted);
+  font-family: var(--font-ui);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.combat-order {
+  display: grid;
+  gap: var(--space-1);
+  max-height: min(18rem, 40dvh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  position: relative;
+}
+
+.combat-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border-left: 3px solid transparent;
+  border-radius: var(--radius);
+}
+
+.combat-row[aria-current] {
+  border-left-color: var(--color-gold);
+  background: var(--color-hover);
+}
+
+.combat-portrait {
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 1.75rem;
+  height: 1.75rem;
+  overflow: hidden;
+  border: 2px solid var(--speaker, var(--color-line));
+  border-radius: 50%;
+  background: var(--color-hover);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.combat-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.combat-who {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.combat-you {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.combat-hp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 0.8125rem;
+}
+
+.combat-hp-bar {
+  width: 3rem;
+  height: 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-panel);
+}
+
+.combat-hp-fill {
+  display: block;
+  height: 100%;
+  background: var(--hp-unhurt);
+}
+
+.combat-hp[data-state='hurt'] .combat-hp-fill {
+  background: var(--hp-hurt);
+}
+
+.combat-hp[data-state='bloodied'] .combat-hp-fill {
+  background: var(--hp-bloodied);
+}
+
+.combat-hp[data-state='down'] .combat-hp-fill {
+  background: var(--hp-down);
+}
+
+.combat-hp-word {
+  color: var(--color-text-muted);
+}
+
+.combat-hp[data-state='down'] .combat-hp-word {
+  color: var(--hp-down);
+  font-weight: 700;
+}
+
+.combat-conditions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.combat-condition {
+  padding: 0 0.25rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-hover);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.combat-initiative {
+  flex: none;
+  min-width: 1.5rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+@media (min-width: 64rem) {
+  .table-chat > .combat-panel {
+    flex: none;
+  }
+
+  .table-chat > .combat-panel .combat-order {
+    max-height: min(12rem, 25dvh);
+  }
+}

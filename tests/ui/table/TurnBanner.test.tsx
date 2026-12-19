@@ -1,9 +1,16 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, test } from 'vitest';
 import type { Services } from '../../../src/application/services';
+import { useCombat } from '../../../src/ui/combat/useCombat';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { TurnBanner } from '../../../src/ui/table/TurnBanner';
 import { TURN_ERROR, useTurn } from '../../../src/ui/table/useTurn';
+import {
+  combatView,
+  createFakeCombat,
+  entry,
+  type FakeCombat,
+} from '../../fakes/fakeCombatGateway';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { createFakeTurn, type FakeTurn, turnState } from '../../fakes/fakeTurn';
 
@@ -14,13 +21,14 @@ const seats = [{ id: 's1', characters: [{ id: 'c1', name: 'Ada', principal: true
 
 function Banner({ isGm }: { isGm: boolean }) {
   const turn = useTurn(CAMPAIGN, 'viewer');
-  return <TurnBanner turn={turn} isGm={isGm} seats={seats} />;
+  const combat = useCombat(CAMPAIGN, 'party');
+  return <TurnBanner turn={turn} isGm={isGm} seats={seats} combat={combat} />;
 }
 
-function mount(turn: FakeTurn, isGm = false) {
+function mount(turn: FakeTurn, isGm = false, combat: FakeCombat = createFakeCombat()) {
   render(
     <ServicesProvider
-      services={{ turn, tableEvents: createFakeTableEvents() } as unknown as Services}
+      services={{ turn, combat, tableEvents: createFakeTableEvents() } as unknown as Services}
     >
       <Banner isGm={isGm} />
     </ServicesProvider>,
@@ -111,5 +119,56 @@ describe('the banner above the chat', () => {
     release();
     await waitFor(() => expect(retry.getAttribute('aria-disabled')).toBeNull());
     expect(turn.calls.filter((call) => call === 'retry')).toHaveLength(1);
+  });
+
+  describe('in a combat', () => {
+    const own = combatView([entry({ position: 2, current: true, mine: true })], { round: 4 });
+
+    test('says whose turn it is, and ends the turn that was seen', async () => {
+      const combat = createFakeCombat(own);
+      mount(createFakeTurn(), false, combat);
+      await waitFor(() => expect(status().textContent).toBe('Asalto 4 · Te toca, Aria'));
+      fireEvent.click(screen.getByRole('button', { name: 'Terminar turno' }));
+      await waitFor(() =>
+        expect(combat.calls.some((call) => call.startsWith('end-turn:4:2:'))).toBe(true),
+      );
+    });
+
+    test('says in Spanish why a turn could not be ended, and keeps the button', async () => {
+      const combat = createFakeCombat(own);
+      mount(createFakeTurn(), false, combat);
+      const end = await screen.findByRole('button', { name: 'Terminar turno' });
+      combat.failure = 'not_your_turn';
+      fireEvent.click(end);
+      expect((await screen.findByRole('alert')).textContent).toBe('No es tu turno.');
+      expect(screen.getByRole('button', { name: 'Terminar turno' })).toBeTruthy();
+    });
+
+    test('locks the button while the end of the turn is on its way, and ignores a second press', async () => {
+      const combat = createFakeCombat(own);
+      mount(createFakeTurn(), false, combat);
+      const end = await screen.findByRole('button', { name: 'Terminar turno' });
+      let release: () => void = () => {};
+      const original = combat.endTurn;
+      combat.endTurn = async (request) => {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return original(request);
+      };
+      fireEvent.click(end);
+      await waitFor(() => expect(end.getAttribute('aria-disabled')).toBe('true'));
+      fireEvent.click(end);
+      release();
+      await waitFor(() => expect(end.getAttribute('aria-disabled')).toBeNull());
+      expect(combat.calls.filter((call) => call.startsWith('end-turn'))).toHaveLength(1);
+    });
+
+    test('gives the game master the button for a turn that is not theirs', async () => {
+      const foes = combatView([entry({ current: true, label: 'Goblin', side: 'foe' })]);
+      mount(createFakeTurn(), true, createFakeCombat(foes));
+      await waitFor(() => expect(status().textContent).toBe('Asalto 2 · Turno de Goblin'));
+      expect(screen.getByRole('button', { name: 'Terminar turno' })).toBeTruthy();
+    });
   });
 });
