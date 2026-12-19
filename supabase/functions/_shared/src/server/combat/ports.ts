@@ -1,5 +1,6 @@
 // Generated from src/server/combat/ports.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
+import type { Defences } from '../../domain/mechanics/CombatPolicy.ts';
 import type { EventActor } from '../gamelog/ports.ts';
 
 /** Who plays the turn of a slot of the order. */
@@ -70,6 +71,22 @@ export type TokenChange = {
   stable?: boolean;
 };
 
+/**
+ * What a creature spends of its turn: the counters add to what is there, the flags are set and never cleared. A key
+ * left out stays as it is.
+ */
+export type SpentChange = {
+  tokenId: string;
+  movedFeet?: number;
+  dashes?: number;
+  attacksMade?: number;
+  actionUsed?: boolean;
+  bonusUsed?: boolean;
+  disengaged?: boolean;
+  dodging?: boolean;
+  reactionUsed?: boolean;
+};
+
 /** What changes on the sheet of a character; a key left out stays as it is. */
 export type SheetChange = { characterId: string; current?: number; temporary?: number };
 
@@ -109,8 +126,11 @@ export type CombatStore = {
     boardVersion: number;
     tokens: readonly TokenChange[];
     sheets: readonly SheetChange[];
+    spent: readonly SpentChange[];
     events: readonly CombatEvent[];
   }): Promise<ApplyResult>;
+  /** Whether a line with this key is in the record of the campaign already, which is whether the action was done. */
+  done(campaignId: string, requestKey: string): Promise<boolean>;
   /** Passes the turn to a later slot, only if it is still the one given. */
   advance(input: {
     combatId: string;
@@ -124,11 +144,37 @@ export type CombatStore = {
   finish(combatId: string, events: readonly CombatEvent[]): Promise<boolean>;
 };
 
-/** What the rules say of a creature that the token does not hold. */
+/** The damage of an attack: dice such as `2d6+3`, or a fixed number such as `1`. */
+export type DamageRoll = { dice: string; damageTypeId: string };
+
+/** An attack a creature can make, with the distances in feet; `null` is a kind of reach it does not have. */
+export type FighterAttack = {
+  /** Where it comes from: an entry of a stat block, named, or a weapon of a sheet, by its id. */
+  source: 'entry' | 'weapon';
+  id: string;
+  name: string;
+  /** What the attack roll adds. */
+  bonus: number;
+  reachFeet: number | null;
+  normalFeet: number | null;
+  longFeet: number | null;
+  /** What a hit deals, one roll for each type of damage. */
+  damage: readonly DamageRoll[];
+};
+
+/**
+ * What the rules say of a creature that the token does not hold. What a plain token lacks is left out: no armour
+ * class to hit, no attack of its own, no defence and no temporary hit points.
+ */
 export type Fighter = {
   /** What is added to its initiative roll. */
   initiativeModifier: number;
   attacksPerAction: number;
+  armorClass?: number;
+  attacks?: readonly FighterAttack[];
+  defences?: Defences;
+  /** The temporary hit points of a character, which only its sheet holds. */
+  temporaryHitPoints?: number;
 };
 
 export type Fighters = {

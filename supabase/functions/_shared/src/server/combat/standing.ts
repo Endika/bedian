@@ -15,10 +15,10 @@ export function statusOf(token: BoardToken): VitalStatus {
   return token.deathSaves.stable ? 'stable' : 'dying';
 }
 
-/** The token as the combat rules read its life. */
-export const vitalOf = (token: BoardToken): Vital => ({
+/** The token as the combat rules read its life; the temporary hit points of a character are on its sheet, not on the token. */
+export const vitalOf = (token: BoardToken, temporaryHitPoints = 0): Vital => ({
   hitPoints: token.hpCurrent ?? 0,
-  temporaryHitPoints: 0,
+  temporaryHitPoints,
   deathSuccesses: token.deathSaves.successes,
   deathFailures: token.deathSaves.failures,
   status: statusOf(token),

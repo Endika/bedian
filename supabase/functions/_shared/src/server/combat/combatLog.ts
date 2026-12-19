@@ -8,6 +8,8 @@ export type Signature = { token_id: string; name: string } | null;
 
 /** What one of the two readers of the record is told of the tokens: the game master the truth, the group what it sees. */
 type View = {
+  /** Whether it is the game master's, which is told the truth. */
+  truth: boolean;
   sees(token: BoardToken): boolean;
   nameOf(token: BoardToken): string;
 };
@@ -16,9 +18,10 @@ const MAX_NAME = 80;
 
 const clip = (name: string): string => Array.from(name).slice(0, MAX_NAME).join('');
 
-const GM_VIEW: View = { sees: () => true, nameOf: (token) => clip(token.label) };
+const GM_VIEW: View = { truth: true, sees: () => true, nameOf: (token) => clip(token.label) };
 
 const GROUP_VIEW: View = {
+  truth: false,
   sees: isShownToPlayers,
   nameOf: (token) => clip(shownFace(token).label),
 };
@@ -172,22 +175,99 @@ export function deathSaveLines(
   );
 }
 
-/** What came of a character's life: it recovers hit points, is stable, or is dead. */
-export function lifeLines(
+export type Effect =
+  | { what: 'damage'; amount: number; damageTypeId: string }
+  | { what: 'heal'; amount: number }
+  | { what: 'down' | 'dying' | 'stable' | 'dead' }
+  | { what: 'condition_on' | 'condition_off'; conditionId: string };
+
+/**
+ * What happened to a creature: it takes damage or recovers, falls, is stable or dead, or gains or loses a condition.
+ * `by` is who did it when someone did, and the group is told of them only if it sees them.
+ */
+export function effectLines(
   actor: EventActor,
-  effect: { what: 'heal'; amount: number } | { what: 'stable' | 'dead' },
+  effect: Effect,
   token: BoardToken,
+  by: BoardToken | null,
+  nextId: () => Promise<string>,
+): Promise<CombatEvent[]> {
+  const { what } = effect;
+  return lines(
+    actor,
+    'combat_effect',
+    by === null ? [token] : [token, by],
+    (view) => ({
+      what,
+      who: whoIn(view, [token]),
+      ...(by === null ? {} : { by: whoIn(view, [by]) }),
+      ...('amount' in effect ? { amount: effect.amount } : {}),
+      ...('damageTypeId' in effect ? { damage_type_id: effect.damageTypeId } : {}),
+      ...('conditionId' in effect ? { condition_id: effect.conditionId } : {}),
+    }),
+    nextId,
+  );
+}
+
+export type AttackFacts = {
+  roll: RollFacts;
+  /** The name of the attack, which a creature the group cannot tell for what it is must not give away. */
+  label: string;
+  range: 'melee' | 'ranged';
+  /** The armour class it was rolled against, when it is known. */
+  against: number | null;
+  /** The result, when the attack could be judged: a creature with no armour class or a copy of one cannot. */
+  outcome: 'hit' | 'miss' | 'crit' | null;
+  damage: { roll: RollFacts; damageTypeId: string } | null;
+  /** Whether the group is told the result, which it is not of a copy: a hit that does nothing would tell it. */
+  groupKnowsResult: boolean;
+};
+
+/**
+ * An attack: the roll to hit and the roll for damage, as one line. The game master is told the whole of it. The group
+ * is told who attacks and whom if it sees them, the name of the attack only of a creature that is what it looks, the
+ * armour class only of one of the party, and the result only of a creature it sees.
+ */
+export function attackLines(
+  actor: EventActor,
+  facts: AttackFacts,
+  attacker: BoardToken,
+  target: BoardToken,
   nextId: () => Promise<string>,
 ): Promise<CombatEvent[]> {
   return lines(
     actor,
-    'combat_effect',
-    [token],
-    (view) => ({
-      what: effect.what,
-      who: whoIn(view, [token]),
-      ...('amount' in effect ? { amount: effect.amount } : {}),
-    }),
+    'combat_roll',
+    [attacker, target],
+    (view) => {
+      const seesTarget = view.sees(target);
+      const told = view.truth || (seesTarget && facts.groupKnowsResult);
+      const knowsName = view.truth || (view.sees(attacker) && attacker.cover === null);
+      const knowsArmour = view.truth || (seesTarget && target.side === 'party');
+      return {
+        roll_id: facts.roll.id,
+        what: 'attack',
+        who: whoIn(view, [attacker]),
+        spec: facts.roll.spec,
+        total: facts.roll.total,
+        natural: facts.roll.natural,
+        ...(knowsName ? { label: facts.label } : {}),
+        target: whoIn(view, [target]),
+        ...(knowsArmour && facts.against !== null ? { against: facts.against } : {}),
+        ...(told && facts.outcome !== null ? { outcome: facts.outcome } : {}),
+        range: facts.range,
+        ...(told && facts.damage !== null
+          ? {
+              damage: {
+                roll_id: facts.damage.roll.id,
+                spec: facts.damage.roll.spec,
+                total: facts.damage.roll.total,
+                damage_type_id: facts.damage.damageTypeId,
+              },
+            }
+          : {}),
+      };
+    },
     nextId,
   );
 }

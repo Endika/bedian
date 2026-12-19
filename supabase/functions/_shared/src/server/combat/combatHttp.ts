@@ -1,5 +1,7 @@
 // Generated from src/server/combat/combatHttp.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { bearerJwt, createResponder, parseJson, readLimited } from '../http.ts';
+import type { ActError } from './actContext.ts';
+import type { ActReply } from './actHandler.ts';
 import type { EndError, EndReply } from './endHandler.ts';
 import type { EndTurnError, EndTurnReply } from './endTurnHandler.ts';
 import type { StartError, StartReply } from './startHandler.ts';
@@ -9,6 +11,7 @@ export type CombatHttpDeps = {
   /** The id of the person a JWT belongs to, or null if it is not a valid session. */
   authenticate(jwt: string): Promise<string | null>;
   start(userId: string, body: unknown): Promise<StartReply>;
+  act(userId: string, body: unknown): Promise<ActReply>;
   endTurn(userId: string, body: unknown): Promise<EndTurnReply>;
   end(userId: string, body: unknown): Promise<EndReply>;
   view(userId: string, body: unknown): Promise<ViewReply>;
@@ -20,6 +23,7 @@ export const MAX_BODY_BYTES = 4096;
 
 const STATUS: Record<
   | StartError
+  | ActError
   | EndTurnError
   | EndError
   | ViewError
@@ -33,6 +37,14 @@ const STATUS: Record<
   unauthorized: 401,
   forbidden: 403,
   not_your_turn: 403,
+  cannot_act: 409,
+  nothing_left: 409,
+  turn_moved: 409,
+  unknown_attack: 422,
+  target_not_found: 404,
+  invalid_target: 422,
+  out_of_range: 422,
+  no_line_of_sight: 422,
   board_not_found: 404,
   campaign_not_found: 404,
   player_not_found: 404,
@@ -51,11 +63,12 @@ const STATUS: Record<
   unavailable: 500,
 };
 
-const ROUTES = ['start', 'end-turn', 'end', 'view'] as const;
+const ROUTES = ['start', 'act', 'end-turn', 'end', 'view'] as const;
 type Route = (typeof ROUTES)[number];
 
 const HANDLER_OF = {
   start: 'start',
+  act: 'act',
   'end-turn': 'endTurn',
   end: 'end',
   view: 'view',
@@ -67,7 +80,7 @@ const routeOf = (request: Request): Route | null => {
 };
 
 /**
- * Turns a request to `combat/start`, `combat/end-turn`, `combat/end` or `combat/view` into a response. An error
+ * Turns a request to `combat/start`, `combat/act`, `combat/end-turn`, `combat/end` or `combat/view` into a response. An error
  * carries a short code, never a message, a table or a provider.
  */
 export function createCombatHttpHandler(deps: CombatHttpDeps) {

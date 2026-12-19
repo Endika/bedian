@@ -1,9 +1,16 @@
 // Generated from src/infrastructure/supabase/serverFighters.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { Character } from '../../domain/character/Character.ts';
+import type { Defences } from '../../domain/mechanics/CombatPolicy.ts';
 import type { CharacterCombatStats } from '../../domain/mechanics/srd/combatStats.ts';
-import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
-import type { Fighter, Fighters } from '../../server/combat/ports.ts';
+import type {
+  Monster,
+  MonsterAttack,
+  MonsterDamageModifier,
+  RuleProfile,
+} from '../../domain/rules/RuleProfile.ts';
+import { metersToFeet } from '../../domain/shared/units.ts';
+import type { Fighter, FighterAttack, Fighters } from '../../server/combat/ports.ts';
 import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet.ts';
 import type { RuleProfiles } from './serverSceneSource.ts';
 
@@ -29,8 +36,62 @@ export type CombatStatsOf = (
   profileId: string,
 ) => ((character: Character, profile: RuleProfile) => CharacterCombatStats) | null;
 
+const feetOf = (metres: number | null): number | null =>
+  metres === null ? null : metersToFeet(metres);
+
+const typed = (modifiers: readonly MonsterDamageModifier[]): string[] =>
+  modifiers.flatMap((modifier) => ('damageTypeId' in modifier ? [modifier.damageTypeId] : []));
+
+const entryAttack = (name: string, attack: MonsterAttack): FighterAttack => ({
+  source: 'entry',
+  id: name,
+  name,
+  bonus: attack.bonus,
+  reachFeet: feetOf(attack.reachMetres),
+  normalFeet: feetOf(attack.normalMetres),
+  longFeet: feetOf(attack.longMetres),
+  damage: attack.damage,
+});
+
+/** What its stat block gives a creature of the bestiary: its armour class, its attacks and its defences. */
+function creatureOf(monster: Monster): Fighter {
+  const defences: Defences = {
+    immunities: typed(monster.damageImmunities),
+    resistances: typed(monster.damageResistances),
+    vulnerabilities: typed(monster.damageVulnerabilities),
+  };
+  return {
+    initiativeModifier: monster.initiative.modifier,
+    attacksPerAction: monster.attacksPerAction,
+    armorClass: monster.armorClass,
+    defences,
+    attacks: [...monster.actions, ...monster.bonusActions, ...monster.reactions].flatMap(
+      ({ name, attack }) => (attack === null ? [] : [entryAttack(name, attack)]),
+    ),
+  };
+}
+
 /** A creature the rules know nothing of rolls its d20 as it comes and makes one attack. */
 const PLAIN: Fighter = { initiativeModifier: 0, attacksPerAction: 1 };
+
+const characterOf = (character: Character, stats: CharacterCombatStats): Fighter => ({
+  initiativeModifier: stats.initiativeModifier,
+  attacksPerAction: stats.attacksPerAction,
+  armorClass: stats.armorClass,
+  temporaryHitPoints: character.hitPoints.temporary,
+  attacks: stats.weaponAttacks.map(
+    (weapon): FighterAttack => ({
+      source: 'weapon',
+      id: weapon.weaponId,
+      name: weapon.name,
+      bonus: weapon.bonus,
+      reachFeet: weapon.reachFeet,
+      normalFeet: weapon.normalFeet,
+      longFeet: weapon.longFeet,
+      damage: [{ dice: weapon.damage, damageTypeId: weapon.damageTypeId }],
+    }),
+  ),
+});
 
 /**
  * The fighters of a campaign: a character from its sheet, a creature of the bestiary from its stat block, and any
@@ -58,7 +119,7 @@ export function createServerFighters(
     return new Map(
       data.flatMap((row): [string, Fighter][] => {
         const character = sheetCharacter(row);
-        return character ? [[row.id, stats(character, profile)]] : [];
+        return character ? [[row.id, characterOf(character, stats(character, profile))]] : [];
       }),
     );
   }
@@ -69,12 +130,7 @@ export function createServerFighters(
       const sheets = profile ? await sheetsOf(profileId, tokens, profile) : new Map();
       const creature = (monsterId: string | null): Fighter => {
         const found = profile?.monsters.find(({ id }) => id === monsterId);
-        return found
-          ? {
-              initiativeModifier: found.initiative.modifier,
-              attacksPerAction: found.attacksPerAction,
-            }
-          : PLAIN;
+        return found ? creatureOf(found) : PLAIN;
       };
       return new Map(
         tokens.map(({ id, characterId, monsterId }): [string, Fighter] => [

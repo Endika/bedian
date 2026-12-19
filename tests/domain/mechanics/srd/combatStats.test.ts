@@ -4,11 +4,13 @@ import { srdDerivation } from '../../../../src/domain/mechanics/srd/srdDerivatio
 import { full } from '../../../application/ai/contextFixtures';
 import { makeCharacter } from '../../character/characterFixtures';
 
-test('a character brings its initiative and its attacks to a fight, as the SRD derives them', () => {
+test('a character brings its initiative, its armour class and its attacks to a fight, as the SRD derives them', () => {
   const character = makeCharacter();
   const derived = srdDerivation.derive(character, full);
   expect(srdCombatStats(character, full)).toStrictEqual({
     initiativeModifier: derived.initiative,
     attacksPerAction: derived.attacksPerAction,
+    armorClass: derived.armorClass.value,
+    weaponAttacks: derived.weaponAttacks,
   });
 });

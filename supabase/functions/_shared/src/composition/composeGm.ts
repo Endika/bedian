@@ -138,6 +138,7 @@ export function movementFor(profileId: string) {
   const profile = profileOf(profileId);
   return profile === null ? null : profile.movement;
 }
+
 export function visionFor(profileId: string) {
   const profile = profileOf(profileId);
   return profile === null ? null : profile.vision;
