@@ -316,6 +316,20 @@ describe('noticeAlong: the same area', () => {
     expect(run(outside, along(0))).toEqual([]);
   });
 
+  it('counts the area it stands in on any row of the map', () => {
+    const row = 2 * 14;
+    const map = block(14, 3, [
+      zone('trap', [row + far]),
+      zone('room', [row, row + far], { kind: 'area' }),
+    ]);
+    expect(run(map, [{ x: 0, y: 2 }]).map(({ zoneId }) => zoneId)).toEqual(['trap']);
+  });
+
+  it('does not take the zone of a trap or a secret it stands in for a room', () => {
+    const map = open([zone('trap', [far]), zone('long', [0, far], { kind: 'secret' })]);
+    expect(run(map, along(0)).map(({ zoneId }) => zoneId)).toEqual(['long']);
+  });
+
   it('does not see through a wall because of the area', () => {
     const map = strip(
       14,
