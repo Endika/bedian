@@ -55,7 +55,8 @@ select has_table('public', 'game_sessions', 'the sessions are a table');
 select is(
   (select array_agg(column_name::text order by ordinal_position) from information_schema.columns
     where table_schema = 'public' and table_name = 'game_sessions'),
-  array['id', 'campaign_id', 'number', 'started_at', 'ended_at', 'from_seq', 'to_seq', 'summary', 'summary_gm', 'summary_state'],
+  array['id', 'campaign_id', 'number', 'started_at', 'ended_at', 'from_seq', 'to_seq', 'summary', 'summary_gm', 'summary_state',
+    'summary_error', 'summary_by_hand', 'summary_lease_id', 'summary_lease_until'],
   'with its columns'
 );
 select ok((select relrowsecurity from pg_class where oid = 'public.game_sessions'::regclass), 'row level security is on');
