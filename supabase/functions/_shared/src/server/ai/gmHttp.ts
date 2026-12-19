@@ -1,5 +1,6 @@
 // Generated from src/server/ai/gmHttp.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { bearerJwt, createResponder, parseJson, readLimited } from '../http.ts';
+import type { SummaryHandlerError, SummaryReply } from '../session/summaryHandler.ts';
 import type { AdvanceError, AdvanceReply } from '../turn/advanceHandler.ts';
 import type { CompanionDraftError, CompanionDraftReply } from './companionDraftHandler.ts';
 import type { DossierError, DossierReply } from './dossierHandler.ts';
@@ -14,7 +15,13 @@ export type GmHttpDeps = {
     userId: string,
     body: unknown,
   ): Promise<
-    GmTurnReply | DossierReply | CompanionDraftReply | ProposalReply | MapDraftReply | AdvanceReply
+    | GmTurnReply
+    | DossierReply
+    | CompanionDraftReply
+    | ProposalReply
+    | MapDraftReply
+    | AdvanceReply
+    | SummaryReply
   >;
   /** The one web origin allowed to call the function from a browser. */
   allowedOrigin: string;
@@ -30,6 +37,7 @@ const STATUS: Record<
   | ProposalError
   | MapDraftError
   | AdvanceError
+  | SummaryHandlerError
   | 'unauthorized'
   | 'method_not_allowed'
   | 'payload_too_large',
