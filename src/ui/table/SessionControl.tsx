@@ -59,7 +59,9 @@ export function SessionControl({ campaignId, isGm }: { campaignId: string; isGm:
           {error}
         </p>
       ) : null}
-      {isGm && closed !== null ? <SessionSummary session={closed} view={view} /> : null}
+      {isGm && closed !== null ? (
+        <SessionSummary key={closed.number} session={closed} view={view} />
+      ) : null}
       {dialog ? (
         <ConfirmDialog
           id="close-session"
