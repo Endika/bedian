@@ -38,6 +38,8 @@ import {
 import { arrowStep, mayMove, nextToken, tokenAt } from '../../application/board/table/tokenControl';
 import type { LastMove } from '../../application/board/table/undo';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
+import type { CombatView } from '../../application/combat/CombatGateway';
+import { turnMovement } from '../../application/combat/turnOfCombat';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { edgeAt } from '../../domain/board/doors';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
@@ -95,6 +97,8 @@ type Inputs = {
   freeMove: boolean;
   /** Pixels of a cell on screen, to tell which cell a point is in. */
   cellPx: number;
+  /** The combat of the table, if there is one: a creature in turn walks only what is left of its turn. */
+  combat: CombatView | null;
   reload(): Promise<void>;
   /** The game master moved a token: where it was and the version of the board once done. */
   onMoved(move: LastMove): void;
@@ -116,6 +120,7 @@ export function useTableControl({
   unit,
   freeMove,
   cellPx,
+  combat,
   reload,
   onMoved,
   onChanged,
@@ -163,7 +168,7 @@ export function useTableControl({
     version: number,
   ) {
     if (plan.kind !== 'go') {
-      setMessage(refusalOf(plan));
+      setMessage(refusalOf(plan, unit));
       return;
     }
     const goal = plan.path.at(-1) as Cell;
@@ -197,7 +202,7 @@ export function useTableControl({
   function planFor(token: BoardToken, goal: Cell): MovePlan {
     return role === 'gm' && freeMove
       ? planFreeMove(token, goal)
-      : planMove(view, token, goal, movement);
+      : planMove(view, token, goal, movement, turnMovement(combat, token.id));
   }
 
   const pieces: PieceHandlers = {
@@ -279,7 +284,11 @@ export function useTableControl({
     }
     if (selected && step) {
       setFacing(step.side);
-      return walk(selected, planStep(view, selected, step, movement), view.version);
+      return walk(
+        selected,
+        planStep(view, selected, step, movement, turnMovement(combat, selected.id)),
+        view.version,
+      );
     }
     if (!actor) {
       setMessage(role === 'gm' ? PICK_FIRST_MESSAGE : NO_TOKEN_MESSAGE);

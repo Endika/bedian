@@ -6,9 +6,10 @@ import { barFill, HP_STATE_LABELS, type HpMark } from '../../application/board/t
 import { placeLabel } from '../../application/board/table/labelPlace';
 import type { NearDoor } from '../../application/board/table/nearDoors';
 import type { Placing } from '../../application/board/table/placement';
+import { previewText } from '../../application/board/table/previewText';
 import type { Cell } from '../../domain/board/edges';
 import { FOOTPRINT_OF } from '../../domain/board/GridMap';
-import { type DistanceUnit, distanceText } from '../../domain/campaign/distanceUnit';
+import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import type { Carry, Sent } from './useTableControl';
 
 type Props = {
@@ -17,6 +18,8 @@ type Props = {
   unit: DistanceUnit;
   mapWidth: number;
   selected: { x: number; y: number; size: number } | null;
+  /** The creatures whose turn it is in a combat, as far as the person sees them. */
+  inTurn: readonly (Mark & { id: string })[];
   doors: readonly NearDoor[];
   carry: Carry | null;
   sent: Sent | null;
@@ -56,13 +59,26 @@ const place = (view: View, x: number, y: number) => ({
   y: y * view.cellPx + view.y,
 });
 
+const RING_GAP = 3;
+
+/** The footprint of a token, grown by `gap` pixels on every side. */
+const grown = (view: View, at: Cell, size: number, gap: number) => {
+  const box = footprint(view, at, size);
+  return {
+    x: box.x - gap,
+    y: box.y - gap,
+    width: box.width + 2 * gap,
+    height: box.height + 2 * gap,
+  };
+};
+
 const footprint = (view: View, at: Cell, size: number) => ({
   ...place(view, at.x, at.y),
   width: size * view.cellPx,
   height: size * view.cellPx,
 });
 
-type Walk = { path: readonly Cell[]; cost: number; far: boolean };
+type Walk = { path: readonly Cell[] };
 
 function Route({ view, from, size, walk }: { view: View; from: Cell; size: number; walk: Walk }) {
   const points = [from, ...walk.path]
@@ -82,17 +98,14 @@ function Cost({
   screen,
   goal,
   size,
-  walk,
-  unit,
+  text,
 }: {
   view: View;
   screen: Size;
   goal: Cell;
   size: number;
-  walk: Walk;
-  unit: DistanceUnit;
+  text: string;
 }) {
-  const text = `${distanceText(walk.cost, unit)}${walk.far ? ': no te llega' : ''}`;
   const width = text.length * CHAR_WIDTH + 2 * LABEL_PADDING;
   const at = placeLabel(footprint(view, goal, size), { width, height: LABEL_HEIGHT }, screen);
   return (
@@ -119,16 +132,15 @@ function CarryMark({
 }) {
   const { token, goal, plan } = carry;
   const walk: Walk | null =
-    plan.kind === 'far' || (plan.kind === 'go' && !plan.free)
-      ? { path: plan.path, cost: plan.cost, far: plan.kind === 'far' }
-      : null;
+    plan.kind === 'far' || (plan.kind === 'go' && !plan.free) ? { path: plan.path } : null;
+  const text = previewText(plan, unit);
   return (
     <g class="piece-carry" data-kind={plan.kind}>
       {walk ? <Route view={view} from={token} size={token.size} walk={walk} /> : null}
       <rect class="piece-shadow" {...footprint(view, goal, token.size)} />
-      {walk ? (
-        <Cost view={view} screen={screen} goal={goal} size={token.size} walk={walk} unit={unit} />
-      ) : null}
+      {text === null ? null : (
+        <Cost view={view} screen={screen} goal={goal} size={token.size} text={text} />
+      )}
     </g>
   );
 }
@@ -328,6 +340,7 @@ export function PieceOverlay({
   unit,
   mapWidth,
   selected,
+  inTurn,
   doors,
   carry,
   sent,
@@ -383,6 +396,12 @@ export function PieceOverlay({
       ))}
       {chosen.map((mark) => (
         <rect key={mark.id} class="piece-chosen" {...footprint(view, mark, mark.size)} />
+      ))}
+      {inTurn.map((mark) => (
+        <g key={mark.id} class="piece-turn" data-turn={mark.id}>
+          <rect class="piece-turn-halo" {...grown(view, mark, mark.size, RING_GAP)} />
+          <rect class="piece-turn-ring" {...grown(view, mark, mark.size, 1)} />
+        </g>
       ))}
       {selected ? (
         <rect class="piece-selected" {...footprint(view, selected, selected.size)} />

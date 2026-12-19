@@ -157,3 +157,67 @@ describe('planning a free move', () => {
     expect(planFreeMove(me, { x: 2, y: 1 })).toMatchObject({ kind: 'go' });
   });
 });
+
+describe('planning a move in the turn of a combat', () => {
+  const turn = (leftFeet: number) => ({ leftFeet });
+
+  test('the budget is what is left of the turn, not the speed', () => {
+    const plan = planMove(view(), me, { x: 3, y: 1 }, srdMovement, turn(10));
+    expect(plan).toMatchObject({ kind: 'go', cost: 10 });
+    expect(plan).not.toHaveProperty('left');
+  });
+
+  test('a route that costs more than what is left is far, and says what is left', () => {
+    const plan = planMove(view(), me, { x: 3, y: 1 }, srdMovement, turn(9));
+    expect(plan).toMatchObject({ kind: 'far', cost: 10, left: 9 });
+  });
+
+  test('a creature with a longer speed than what is left does not reach', () => {
+    const plan = planMove(view(), me, { x: 4, y: 1 }, srdMovement, turn(0));
+    expect(plan).toMatchObject({ kind: 'far', left: 0 });
+  });
+
+  test('a route that is far out of a combat tells nothing of the turn', () => {
+    const map = { ...openMap(12, 8), fog: false };
+    expect(planMove(view({ map }), me, { x: 9, y: 1 }, srdMovement)).not.toHaveProperty('left');
+  });
+
+  test('a prone creature has to stand up first', () => {
+    const prone = boardToken({ ...me, conditions: ['prone'] });
+    expect(
+      planMove(view({ tokens: [prone] }), prone, { x: 3, y: 1 }, srdMovement, turn(30)),
+    ).toStrictEqual({ kind: 'prone' });
+  });
+
+  test('a prone creature out of a combat walks as it did', () => {
+    const prone = boardToken({ ...me, conditions: ['prone'] });
+    expect(planMove(view({ tokens: [prone] }), prone, { x: 3, y: 1 }, srdMovement)).toMatchObject({
+      kind: 'go',
+    });
+  });
+
+  test('a prone creature dropped where it is, or where nothing leads, is not told to stand', () => {
+    const prone = boardToken({ ...me, conditions: ['prone'] });
+    const at = view({ tokens: [prone] });
+    expect(planMove(at, prone, { x: 1, y: 1 }, srdMovement, turn(30))).toStrictEqual({
+      kind: 'stay',
+    });
+    expect(planMove(at, prone, { x: 9, y: 1 }, srdMovement, turn(30))).toStrictEqual({
+      kind: 'blocked',
+    });
+  });
+
+  test('a step counts the turn as well', () => {
+    expect(planStep(view(), me, { dx: 1, dy: 0 }, srdMovement, turn(5))).toMatchObject({
+      kind: 'go',
+    });
+    expect(planStep(view(), me, { dx: 1, dy: 0 }, srdMovement, turn(0))).toMatchObject({
+      kind: 'far',
+      left: 0,
+    });
+    const prone = boardToken({ ...me, conditions: ['prone'] });
+    expect(
+      planStep(view({ tokens: [prone] }), prone, { dx: 1, dy: 0 }, srdMovement, turn(30)),
+    ).toStrictEqual({ kind: 'prone' });
+  });
+});

@@ -12,6 +12,10 @@ export type CombatError =
   | 'combat_running'
   | 'not_active_board'
   | 'conflict'
+  | 'cannot_act'
+  | 'nothing_left'
+  | 'not_prone'
+  | 'turn_moved'
   | 'token_down'
   | 'no_foes'
   | 'too_many_groups'
@@ -74,12 +78,31 @@ export type EndTurnRequest = {
   position: number;
 };
 
+/** What a creature does in its turn that is not an attack. */
+export type ActionId = 'dash' | 'disengage' | 'dodge' | 'stand';
+
+/** What the person asks of the creature of the turn. Standing up spends no action, only movement. */
+export type Act = { kind: 'action'; action: ActionId };
+
+export type ActRequest = {
+  campaignId: string;
+  /** One per act the person asks for: asking again with the same key repeats that act and nothing else. */
+  requestKey: string;
+  /** The creature of the slot in turn that acts. */
+  tokenId: string;
+  act: Act;
+};
+
+/** Where the combat stands once the act is done. */
+export type Acted = { round: number; position: number };
+
 /** The combat of a table: what each person is told of it, and how it is started, passed on and ended. */
 export type CombatGateway = {
   /** The combat as `viewer` (`'gm'`, `'party'` or the id of a person) is told it, or null when there is none. */
   view(campaignId: string, viewer: string): Promise<CombatResult<CombatView | null>>;
   start(request: StartRequest): Promise<CombatResult<Standing & { combatId: string }>>;
   endTurn(request: EndTurnRequest): Promise<CombatResult<Standing>>;
+  act(request: ActRequest): Promise<CombatResult<Acted>>;
   /** Whether there was a combat to end. */
   end(campaignId: string): Promise<CombatResult<boolean>>;
 };

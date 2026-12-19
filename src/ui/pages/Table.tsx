@@ -41,6 +41,7 @@ import { ChatPanel } from '../chat/ChatPanel';
 import { useGameLog } from '../chat/useGameLog';
 import { CombatControls } from '../combat/CombatControls';
 import { CombatPanel } from '../combat/CombatPanel';
+import { TurnBar } from '../combat/TurnBar';
 import { useCombat } from '../combat/useCombat';
 import { CopilotPanel } from '../copilot/CopilotPanel';
 import { DiceSettings } from '../dice/DiceSettings';
@@ -452,7 +453,15 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
         </p>
       ) : null}
       <div class="table-stage">
-        <TurnBanner turn={turn} isGm={isGm} seats={seats} combat={combat} />
+        <TurnBanner turn={turn} isGm={isGm} seats={seats} combat={combat}>
+          <TurnBar
+            combat={combat}
+            tokens={boardTokens}
+            selectedId={selectedToken}
+            isGm={isGm}
+            unit={distanceUnit}
+          />
+        </TurnBanner>
         {bareChat ? null : (
           <TableTabs tabs={tabs} selected={tab} onSelect={setSelectedTab} unread={unread} />
         )}
@@ -482,6 +491,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
             onShown={setBoardShown}
             onBoards={setBoards}
             arrival={arrival}
+            combat={combat.view}
             start={quick ? <QuickStart campaignId={campaignId} onStarted={arrive} /> : undefined}
           />
         </section>

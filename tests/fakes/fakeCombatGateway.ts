@@ -1,4 +1,6 @@
 import type {
+  Acted,
+  ActRequest,
   CombatEntry,
   CombatError,
   CombatGateway,
@@ -39,6 +41,9 @@ export type FakeCombat = CombatGateway & {
   hold: boolean;
   held: (() => void)[];
   started: Parameters<CombatGateway['start']>[0][];
+  acts: ActRequest[];
+  /** What an act answers with, while there is no failure. */
+  acted: Acted;
 };
 
 /** A combat kept in memory: a test says what the server would tell each viewer. */
@@ -52,6 +57,8 @@ export function createFakeCombat(initial: CombatView | null = null): FakeCombat 
     hold: false,
     held: [],
     started: [],
+    acts: [],
+    acted: { round: 2, position: 1 },
     async view(_campaignId, viewer) {
       fake.calls.push(`view:${viewer}`);
       const shown = fake.views.get(viewer) ?? null;
@@ -66,6 +73,11 @@ export function createFakeCombat(initial: CombatView | null = null): FakeCombat 
     async endTurn({ round, position, requestKey }) {
       fake.calls.push(`end-turn:${round}:${position}:${requestKey}`);
       return answer({ ended: false as const, round, position: position + 1 });
+    },
+    async act(request) {
+      fake.calls.push(`act:${request.requestKey}`);
+      fake.acts.push(request);
+      return answer(fake.acted);
     },
     async end() {
       fake.calls.push('end');

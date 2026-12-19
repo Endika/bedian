@@ -324,3 +324,159 @@ describe('starting and ending a combat', () => {
     expect(asked(combat)).toHaveLength(2);
   });
 });
+
+describe('acting in the turn', () => {
+  const DASH = { kind: 'action', action: 'dash' } as const;
+  const DODGE = { kind: 'action', action: 'dodge' } as const;
+  const keysOf = (combat: FakeCombat) =>
+    combat.acts.map(({ requestKey, tokenId, act }) => [requestKey, tokenId, act.action]);
+
+  test('sends the creature and the act with a key, and asks for the combat again', async () => {
+    const combat = createFakeCombat(mine);
+    combat.acted = { round: 5, position: 3 };
+    const { seen } = mount(combat);
+    await waitFor(() => expect(seen.state?.view).not.toBeNull());
+    let told: unknown;
+    await act(async () => {
+      told = await seen.state?.act('t1', DASH);
+    });
+    expect(told).toStrictEqual({ round: 5, position: 3 });
+    expect(combat.acts).toStrictEqual([
+      { campaignId: CAMPAIGN, requestKey: 'key-1', tokenId: 't1', act: DASH },
+    ]);
+    expect(asked(combat)).toHaveLength(2);
+    expect(seen.state).toMatchObject({ busy: false, error: null });
+  });
+
+  test('takes a new key for each act that is done', async () => {
+    const combat = createFakeCombat(mine);
+    const { seen } = mount(combat);
+    await waitFor(() => expect(seen.state?.view).not.toBeNull());
+    await act(async () => {
+      await seen.state?.act('t1', DASH);
+    });
+    await act(async () => {
+      await seen.state?.act('t1', DASH);
+    });
+    expect(keysOf(combat)).toStrictEqual([
+      ['key-1', 't1', 'dash'],
+      ['key-2', 't1', 'dash'],
+    ]);
+  });
+
+  test('repeats the key when the answer never came, and takes a new one for another act or creature', async () => {
+    const combat = createFakeCombat(mine);
+    const { seen } = mount(combat);
+    await waitFor(() => expect(seen.state?.view).not.toBeNull());
+    combat.failure = 'network';
+    let told: unknown = 'unset';
+    await act(async () => {
+      told = await seen.state?.act('t1', DASH);
+    });
+    expect(told).toBeNull();
+    expect(seen.state?.error).toBe('No hay conexión. Inténtalo otra vez.');
+    await act(async () => {
+      await seen.state?.act('t1', DASH);
+    });
+    await act(async () => {
+      await seen.state?.act('t1', DODGE);
+    });
+    await act(async () => {
+      await seen.state?.act('t2', DODGE);
+    });
+    combat.failure = null;
+    await act(async () => {
+      await seen.state?.act('t2', DODGE);
+    });
+    await act(async () => {
+      await seen.state?.act('t2', DODGE);
+    });
+    expect(keysOf(combat)).toStrictEqual([
+      ['key-1', 't1', 'dash'],
+      ['key-1', 't1', 'dash'],
+      ['key-2', 't1', 'dodge'],
+      ['key-3', 't2', 'dodge'],
+      ['key-3', 't2', 'dodge'],
+      ['key-4', 't2', 'dodge'],
+    ]);
+    expect(seen.state?.error).toBeNull();
+  });
+
+  test.each([
+    ['turn_moved', 'El turno ha pasado mientras tanto'],
+    ['conflict', 'El combate ha cambiado mientras tanto'],
+  ] as const)(
+    '%s says so, asks for the combat again and resends nothing by itself',
+    async (code, text) => {
+      const combat = createFakeCombat(mine);
+      const { seen } = mount(combat);
+      await waitFor(() => expect(seen.state?.view).not.toBeNull());
+      combat.failure = code;
+      await act(async () => {
+        await seen.state?.act('t1', DASH);
+      });
+      expect(seen.state?.error).toContain(text);
+      expect(asked(combat)).toHaveLength(2);
+      expect(combat.acts).toHaveLength(1);
+      await act(async () => {
+        await seen.state?.act('t1', DASH);
+      });
+      expect(keysOf(combat)).toStrictEqual([
+        ['key-1', 't1', 'dash'],
+        ['key-2', 't1', 'dash'],
+      ]);
+    },
+  );
+
+  test('is one at a time', async () => {
+    const combat = createFakeCombat(mine);
+    const { seen } = mount(combat);
+    await waitFor(() => expect(seen.state?.view).not.toBeNull());
+    let release = () => {};
+    combat.act = (request) =>
+      new Promise((resolve) => {
+        combat.acts.push(request);
+        release = () => resolve({ ok: true, value: { round: 5, position: 3 } });
+      });
+    let first: Promise<unknown> | undefined;
+    act(() => {
+      first = seen.state?.act('t1', DASH);
+    });
+    await waitFor(() => expect(seen.state?.busy).toBe(true));
+    let second: unknown = 'unset';
+    await act(async () => {
+      second = await seen.state?.act('t1', DODGE);
+    });
+    expect(second).toBeNull();
+    release();
+    await act(async () => {
+      await first;
+    });
+    expect(combat.acts).toHaveLength(1);
+    expect(seen.state?.busy).toBe(false);
+  });
+
+  test('forgets an act that was on its way when the person leaves the table', async () => {
+    const combat = createFakeCombat(mine);
+    const { seen, view } = mount(combat);
+    await waitFor(() => expect(seen.state?.view).not.toBeNull());
+    let release = () => {};
+    combat.act = () =>
+      new Promise((resolve) => {
+        release = () => resolve({ ok: true, value: { round: 5, position: 3 } });
+      });
+    let pending: Promise<unknown> | undefined;
+    act(() => {
+      pending = seen.state?.act('t1', DASH);
+    });
+    await waitFor(() => expect(seen.state?.busy).toBe(true));
+    await act(async () => view.unmount());
+    release();
+    let told: unknown = 'unset';
+    await act(async () => {
+      told = await pending;
+    });
+    expect(told).toBeNull();
+    expect(asked(combat)).toHaveLength(1);
+  });
+});

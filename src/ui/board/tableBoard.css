@@ -304,6 +304,32 @@
   stroke-dasharray: 5 3;
 }
 
+.piece-turn rect {
+  fill: none;
+}
+
+.piece-turn-ring {
+  stroke: var(--color-gold);
+  stroke-width: 3;
+}
+
+.piece-turn-halo {
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .piece-turn-halo {
+    animation: turn-ring 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes turn-ring {
+  50% {
+    stroke-opacity: 0.35;
+  }
+}
+
 .piece-scripted circle {
   fill: var(--color-table);
   stroke: var(--color-gold);

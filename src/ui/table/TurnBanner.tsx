@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import type { Seat } from '../../application/campaign/CampaignSeats';
 import { END_TURN } from '../../application/combat/combatTexts';
 import { type Banner, turnBanner } from '../../application/table/turnBanner';
@@ -11,6 +12,8 @@ type Props = {
   seats: readonly Pick<Seat, 'id' | 'characters'>[];
   /** The combat of the table: while there is one the banner says whose turn it is in it. */
   combat: CombatState;
+  /** What goes under the text and the button: the bar of the turn of the person's own creature. */
+  children?: ComponentChildren;
 };
 
 const LABELS = {
@@ -20,7 +23,7 @@ const LABELS = {
 } as const satisfies Record<NonNullable<Banner['action']>, string>;
 
 /** Above the chat: whose turn it is at the table, and the button that fits when something is asked of the person. */
-export function TurnBanner({ turn, isGm, seats, combat }: Props) {
+export function TurnBanner({ turn, isGm, seats, combat, children }: Props) {
   const banner = turnBanner(turn.state, { isGm }, seats, turn.aiAvailable, combat.view);
   const busy = banner.action === 'end-turn' ? combat.busy : turn.busy;
   const run = () => {
@@ -44,6 +47,7 @@ export function TurnBanner({ turn, isGm, seats, combat }: Props) {
           {LABELS[banner.action]}
         </button>
       )}
+      {children}
       {turn.error === null ? null : (
         <p class="form-error" role="alert">
           {turn.error}
