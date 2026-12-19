@@ -91,6 +91,11 @@
   color: var(--color-text);
 }
 
+.button-quiet:disabled,
+.button-quiet[aria-disabled='true'] {
+  border-style: dashed;
+}
+
 .panel > p:has(> .button-quiet) {
   margin: var(--space-3) 0 0;
 }

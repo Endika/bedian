@@ -1,4 +1,4 @@
-import { parseDiceSpec } from '../../domain/dice/parseDiceSpec';
+import { isPlainDamage } from '../../domain/dice/plainDamage';
 import type { AbilityId, Monster, MonsterDamage } from '../../domain/rules/RuleProfile';
 import { formatSigned } from '../compendium/format';
 import { FALLS } from './attackResult';
@@ -17,7 +17,6 @@ type Named = { id: string; name: string };
 
 const MAX_BONUS = 100;
 const MAX_DC = 100;
-const MAX_DAMAGE = 40;
 /** What the server takes at most for one saving throw. */
 export const MAX_SAVE_TARGETS = 20;
 
@@ -97,21 +96,6 @@ export type Checked<T> = { ok: true; value: T } | { ok: false; message: string }
 const whole = (text: string): number | null =>
   /^[+-]?\d+$/.test(text.trim()) ? Number(text.trim()) : null;
 
-/** Plain dice such as `2d6+3`, or a number: nothing to compare, keep or hit on. */
-function isDamage(text: string): boolean {
-  if (text.length < 1 || text.length > MAX_DAMAGE) return false;
-  if (/^\d+$/.test(text)) return true;
-  try {
-    const { terms, comparison } = parseDiceSpec(text);
-    return (
-      comparison === null &&
-      terms.every((term) => term.kind === 'constant' || (term.keep === null && term.hit === null))
-    );
-  } catch {
-    return false;
-  }
-}
-
 /** What the form of an attack made up on the spot holds, as typed. */
 export type AttackForm = {
   bonus: string;
@@ -127,7 +111,7 @@ export function customAttack(form: AttackForm): Checked<CustomAttack> {
   const bonus = whole(form.bonus);
   if (bonus === null || Math.abs(bonus) > MAX_BONUS) return { ok: false, message: BAD_BONUS };
   const damage = form.damage.trim();
-  if (!isDamage(damage)) return { ok: false, message: BAD_DAMAGE };
+  if (!isPlainDamage(damage)) return { ok: false, message: BAD_DAMAGE };
   if (form.damageTypeId === '') return { ok: false, message: NO_DAMAGE_TYPE };
   return {
     ok: true,
@@ -160,7 +144,7 @@ export function customSave(form: SaveForm): Checked<CustomSave> {
   const dc = whole(form.dc);
   if (dc === null || dc < 0 || dc > MAX_DC) return { ok: false, message: BAD_DC };
   const damage = form.damage.trim();
-  if (damage !== '' && !isDamage(damage)) return { ok: false, message: BAD_DAMAGE };
+  if (damage !== '' && !isPlainDamage(damage)) return { ok: false, message: BAD_DAMAGE };
   if (damage !== '' && form.damageTypeId === '') return { ok: false, message: NO_DAMAGE_TYPE };
   return {
     ok: true,

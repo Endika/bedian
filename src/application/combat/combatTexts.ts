@@ -119,7 +119,7 @@ export const attacksLeftText = (left: number): string | null => {
   return left === 1 ? 'Queda 1 ataque' : `Quedan ${left} ataques`;
 };
 export const NOT_A_TARGET = 'Ahí no hay a quién atacar.';
-export const ALLY_WORD = 'De tu bando';
+export const ALLY_WORD = 'Mismo bando';
 export const allyAsk = (name: string): string =>
   `«${name}» es de tu bando. Vuelve a elegir para atacar de todos modos.`;
 
