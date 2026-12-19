@@ -37,6 +37,9 @@ export type CombatReaderDeps = {
   combatFor(profileId: string): CombatPolicy | null;
 };
 
+/** The combat moved between the two reads of it: the order and the rows are not of the same turn. */
+const MOVED = 'moved';
+
 const failed = (): never => {
   throw new Error('combat lookup failed');
 };
@@ -51,12 +54,13 @@ type Reading = {
 
 /**
  * Whether `other` is a foe of `token` as the reader knows it. The party reads sides by the face of a token, which is
- * what the party believes of it, and sees only what the group is shown.
+ * what the party believes of it, and sees only what the group is shown. The party is told of the copies as of any
+ * other creature, or it would know which one is the real one; only the game master leaves them out.
  */
 function hostileTo(token: BoardToken, other: BoardToken, lens: CombatLens): boolean {
   const side = lens === 'gm' ? other.side : shownFace(other).side;
   return (
-    other.copyOf === null &&
+    (lens === 'party' || other.copyOf === null) &&
     other.side !== 'ambient' &&
     allegianceOf(side) !== allegianceOf(token.side) &&
     isUp(other) &&
@@ -112,37 +116,48 @@ function creatureOf(token: BoardToken, reading: Reading): BriefCreature {
  */
 export function createCombatReader(deps: CombatReaderDeps): CombatReader {
   const { view, store, combats, fighters, combatFor } = deps;
+
+  async function once(
+    campaignId: string,
+    lens: CombatLens,
+  ): Promise<CombatBrief | null | typeof MOVED> {
+    const combat = await combats.current(campaignId);
+    if (combat === null) return null;
+    const campaign = (await combats.campaignOf(campaignId)) ?? failed();
+    const told = await view(campaign.ownerId, { campaignId, viewer: lens });
+    if (!told.ok) return failed();
+    if (told.combat === null || told.combat.version !== combat.version) return MOVED;
+    const policy = combatFor(campaign.profileId) ?? failed();
+    const board = (await store.load(combat.boardId)) ?? failed();
+
+    const slots = told.combat.entries.map(
+      (entry): BriefSlot => ({
+        position: entry.position,
+        name: entry.label,
+        side: entry.side,
+        count: entry.count,
+        current: entry.current,
+      }),
+    );
+    const turn = told.combat.entries.find(({ current }) => current);
+    const acting = board.tokens.filter(
+      (token) => turn?.tokenIds.includes(token.id) && (lens === 'gm' || token.side === 'party'),
+    );
+    const skills = await fighters.of(campaign.profileId, acting);
+    const reading: Reading = { lens, board, rows: combat.combatants, policy, fighters: skills };
+    return {
+      round: combat.round,
+      slots,
+      creatures: acting.map((token) => creatureOf(token, reading)),
+    };
+  }
+
   return {
     async read(campaignId, lens) {
-      const combat = await combats.current(campaignId);
-      if (combat === null) return null;
-      const campaign = (await combats.campaignOf(campaignId)) ?? failed();
-      const told = await view(campaign.ownerId, { campaignId, viewer: lens });
-      if (!told.ok || told.combat === null || told.combat.version !== combat.version)
-        return failed();
-      const policy = combatFor(campaign.profileId) ?? failed();
-      const board = (await store.load(combat.boardId)) ?? failed();
-
-      const slots = told.combat.entries.map(
-        (entry): BriefSlot => ({
-          position: entry.position,
-          name: entry.label,
-          side: entry.side,
-          count: entry.count,
-          current: entry.current,
-        }),
-      );
-      const turn = told.combat.entries.find(({ current }) => current);
-      const acting = board.tokens.filter(
-        (token) => turn?.tokenIds.includes(token.id) && (lens === 'gm' || token.side === 'party'),
-      );
-      const skills = await fighters.of(campaign.profileId, acting);
-      const reading: Reading = { lens, board, rows: combat.combatants, policy, fighters: skills };
-      return {
-        round: combat.round,
-        slots,
-        creatures: acting.map((token) => creatureOf(token, reading)),
-      };
+      const first = await once(campaignId, lens);
+      if (first !== MOVED) return first;
+      const second = await once(campaignId, lens);
+      return second === MOVED ? failed() : second;
     },
   };
 }
