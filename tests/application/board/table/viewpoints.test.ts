@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   activeViewer,
+  openingViewer,
   viewpointInitial,
   viewpointOptions,
 } from '../../../../src/application/board/table/viewpoints';
@@ -100,5 +101,39 @@ describe('who the table asks as', () => {
   test('anyone else, as the party', () => {
     expect(activeViewer('player', 'gm', [])).toBe('party');
     expect(activeViewer(null, 'gm', [])).toBe('party');
+  });
+});
+
+describe('where the table opens', () => {
+  const mine = seat({ isMe: true });
+  const read = (seats: Seat[]) => ({ seats, answered: true });
+
+  test('is not known until the role is', () => {
+    expect(openingViewer(null, 'ia', read([mine]))).toBeNull();
+  });
+
+  test('is the party for a player, whatever else the table is', () => {
+    expect(openingViewer('player', 'humano', read([]))).toBe('party');
+    expect(openingViewer('player', 'ia', { seats: [], answered: false })).toBe('party');
+  });
+
+  test('is the master’s place for whoever runs the game, with or without a seat of their own', () => {
+    expect(openingViewer('gm', 'humano', read([mine]))).toBe('gm');
+    expect(openingViewer('gm', 'copiloto', read([mine]))).toBe('gm');
+    expect(openingViewer('gm', null, read([mine]))).toBe('gm');
+    expect(openingViewer('gm', 'humano', { seats: [], answered: false })).toBe('gm');
+  });
+
+  test('is the party in a game with an AI game master and a seat of their own', () => {
+    expect(openingViewer('gm', 'ia', read([seat(), mine]))).toBe('party');
+  });
+
+  test('is the master’s place with an AI game master and no seat of their own', () => {
+    expect(openingViewer('gm', 'ia', read([seat()]))).toBe('gm');
+    expect(openingViewer('gm', 'ia', read([]))).toBe('gm');
+  });
+
+  test('waits for the seats when it depends on them', () => {
+    expect(openingViewer('gm', 'ia', { seats: [], answered: false })).toBeNull();
   });
 });

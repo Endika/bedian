@@ -12,6 +12,7 @@ import {
   type View,
   zoomPercent,
 } from '../../application/board/editor/viewport';
+import { anchorOf } from '../../application/board/secrets/zoneCells';
 import { barMarks, barsSummary } from '../../application/board/table/barMarks';
 import { buildScene } from '../../application/board/table/boardScene';
 import { centerOn, startView } from '../../application/board/table/centerView';
@@ -31,6 +32,7 @@ import type { LastMove } from '../../application/board/table/undo';
 import {
   activeViewer,
   GM_VIEWER,
+  type ViewpointOption,
   viewpointInitial,
   viewpointOptions,
 } from '../../application/board/table/viewpoints';
@@ -58,6 +60,8 @@ import { isNarrow, opensWide } from './opensWide';
 import { PieceOverlay } from './PieceOverlay';
 import { PiecesPanel } from './PiecesPanel';
 import { SecretDoorMenu } from './SecretDoorMenu';
+import { SecretOverlay } from './SecretOverlay';
+import { SecretsPanel } from './SecretsPanel';
 import { SpeechBubbles } from './SpeechBubbles';
 import { TokenMenu } from './TokenMenu';
 import { useBoardView } from './useBoardView';
@@ -65,6 +69,7 @@ import { useGmTools } from './useGmTools';
 import { useLiveRefresh } from './useLiveRefresh';
 import { useRefreshWhileVisible } from './useRefreshWhileVisible';
 import { useSeats } from './useSeats';
+import { useSecrets } from './useSecrets';
 import { useSpeechBubbles } from './useSpeechBubbles';
 import { type Aim, useTableControl } from './useTableControl';
 import { useTransient } from './useTransient';
@@ -127,6 +132,8 @@ type Props = {
   onCellFeet?: ((feet: number) => void) | undefined;
   /** Told where the table is looked from (`'gm'`, `'party'` or a person), which decides what the chat and the combat show. */
   onLookingFrom?: ((viewer: string) => void) | undefined;
+  /** Where the game master looks from until they choose; the table decides it, as a solo game opens as the party. */
+  opening: string;
   /** Told which token the person has selected, or `null` when none: the chat speaks through it. */
   onSelected?: ((tokenId: string | null) => void) | undefined;
   /** Told which token the person asked the sheet of; the table opens it. */
@@ -154,14 +161,15 @@ export function BoardStage({
   onCellFeet,
   onSelected,
   onLookingFrom,
+  opening,
   onSheet,
   combat,
   turnActs,
   aim,
 }: Props) {
-  const [chosen, setChosen] = useState(GM_VIEWER);
+  const [chosen, setChosen] = useState<string | null>(null);
   const seats = useSeats(campaignId, role === 'gm', REFRESH_MS);
-  const viewer = activeViewer(role, chosen, seats);
+  const viewer = activeViewer(role, chosen ?? opening, seats);
   const { view, error, reload } = useBoardView(board.id, viewer);
   const link = useLiveRefresh(
     campaignId,
@@ -214,7 +222,7 @@ export function BoardStage({
 
 const NO_SEATS: readonly Seat[] = [];
 
-type LoadedProps = Props & {
+type LoadedProps = Omit<Props, 'opening'> & {
   view: ViewAnswer;
   seats: readonly Seat[];
   viewer: string;
@@ -342,6 +350,8 @@ function LoadedStage({
   const selectedId = control.selected?.id ?? null;
   useEffect(() => reportSelected.current?.(selectedId), [selectedId]);
   const { secretDoor } = control;
+  const secrets = useSecrets(board.id, viewer, view.version, view.tokens, map.width);
+  const secretsId = `board-secrets-${board.id}`;
   const zoomTo = (next: View) => setSeen(keepInReach(next, map, screen));
   return (
     <div class="table-board">
@@ -418,6 +428,7 @@ function LoadedStage({
           bars={bars}
           conditions={conditions}
         />
+        <SecretOverlay view={seen} marks={secrets.marks} focus={secrets.focus} />
         <SpeechBubbles bubbles={bubbles} speakers={speakers} view={seen} screen={screen} />
         {overlay?.(view.tokens)}
         <div class="table-board-bar">
@@ -433,6 +444,17 @@ function LoadedStage({
                 onClick={() => setPanelOpen(!panelOpen)}
               >
                 <EditorIcon name="pieces" />
+              </button>
+              <button
+                type="button"
+                class="icon-button"
+                aria-label="Secretos"
+                aria-expanded={secrets.panelOpen}
+                aria-controls={secretsId}
+                data-tip="Secretos"
+                onClick={secrets.togglePanel}
+              >
+                <EditorIcon name="secrets" />
               </button>
               <label class="table-board-eye">
                 <EditorIcon name="eye" size={20} />
@@ -605,6 +627,20 @@ function LoadedStage({
             onClose={() => setPanelOpen(false)}
           />
         ) : null}
+        {gm.isGm && secrets.panelOpen ? (
+          <SecretsPanel
+            id={secretsId}
+            rows={secrets.rows}
+            numbers={secrets.numbers}
+            viewerLabel={(options.find(({ value }) => value === viewer) as ViewpointOption).label}
+            chosen={secrets.chosenId}
+            onChoose={(row) => {
+              secrets.choose(secrets.chosenId === row.id ? null : row.id);
+              zoomTo(centerOn(seen, { ...anchorOf(row.cells, map.width), size: 1 }, screen));
+            }}
+            onClose={secrets.togglePanel}
+          />
+        ) : null}
         {gm.menu.open ? (
           <TokenMenu
             label={gm.menu.open.token.label}
@@ -712,6 +748,9 @@ function LoadedStage({
         <p class="table-board-status" role="status">
           {status}
         </p>
+        <p class="table-board-status table-board-found" role="status">
+          {secrets.notice}
+        </p>
         <Minimap map={map} view={seen} screen={screen} onView={setSeen} fog={scene.fog} />
       </div>
       <p id={summaryId} class="visually-hidden">
@@ -720,6 +759,7 @@ function LoadedStage({
           hpSummary(marks),
           barsSummary(bars, view.tokens),
           conditionsSummary(conditions),
+          secrets.summary,
         ]
           .filter(Boolean)
           .join(' ')}
