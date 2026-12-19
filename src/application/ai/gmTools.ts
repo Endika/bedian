@@ -70,12 +70,24 @@ const visibility: ArgSpec = {
   required: false,
 };
 
+const MAX_ROLL_REASON = 80;
+const MAX_ENTRY = 80;
+const MAX_DAMAGE = 40;
+const MAX_TARGETS = 20;
+const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
+const ECONOMY: ArgSpec = {
+  type: 'enum',
+  values: ['action', 'bonus', 'reaction'],
+  description: 'What it spends; the action when omitted',
+  required: false,
+};
+
 const WALKING =
   'Move a token, to a cell with "x" and "y" or beside another token with "near" (send one of the two). The server finds the nearest free cell beside "near" and the way there. The move follows the movement rules and is refused if it is not allowed.';
 const REPOSITIONING =
   ' Send "free": true, with "x" and "y", only to reposition a token that stands where it should not (for example in rock after a change of map): it is put on that cell with no walk, no cost and no walls in the way, as long as the cell is free ground a creature can stand on. It is for repositioning, never for normal movement.';
 
-/** The fourteen tools the game master may use; humans and the AI go through the same ones. */
+/** The tools the game master may use; humans and the AI go through the same ones. */
 export const GM_TOOLS: readonly GmTool[] = [
   {
     name: 'move_token',
@@ -116,19 +128,142 @@ export const GM_TOOLS: readonly GmTool[] = [
   },
   {
     name: 'apply_damage',
-    description: 'Subtract hit points from a token.',
+    description:
+      'Subtract hit points from a token, for damage that no attack or saving throw of a combat deals (a trap, a fall, fire), with the amount already worked out: resistances are not applied again. A character that drops to 0 is dying and a creature that does is down.',
     args: {
       tokenId: id('The token that is hurt'),
       amount: integer('Hit points lost', 1, MAX_AMOUNT),
-      damageType: text('For example "fire"', MAX_LABEL_LENGTH, false),
+      damageType: text(
+        'The kind of damage as one lowercase word, for example "fire"',
+        MAX_LABEL_LENGTH,
+        false,
+      ),
     },
   },
   {
     name: 'heal',
-    description: 'Give hit points back to a token, never beyond its maximum.',
+    description:
+      'Give hit points back to a token, never beyond its maximum. A creature at 0 hit points is on its feet again.',
     args: {
       tokenId: id('The token that is healed'),
       amount: integer('Hit points back', 1, MAX_AMOUNT),
+    },
+  },
+  {
+    name: 'set_condition',
+    description: 'Put a condition on a token, or take it off, for example "poisoned" or "prone".',
+    args: {
+      tokenId: id('The token'),
+      conditionId: id('The id of the condition, such as "poisoned"'),
+      on: {
+        type: 'boolean',
+        description: 'True to put it on, false to take it off',
+        required: true,
+      },
+    },
+  },
+  {
+    name: 'stabilize',
+    description:
+      'Stabilise a character that is dying: it stays at 0 hit points and stops rolling death saves.',
+    args: { tokenId: id('The dying character') },
+  },
+  {
+    name: 'creature_roll',
+    description:
+      'Roll dice for a creature, signed with its token: a check, or anything else that is not an attack or a saving throw. The group is told what it was for only if it sees the creature.',
+    args: {
+      tokenId: id('The creature that rolls'),
+      dice: { type: 'dice', description: 'Dice notation such as 1d20+3', required: true },
+      reason: text('What the roll is for, for example "Stealth check"', MAX_ROLL_REASON),
+      visibility: {
+        type: 'enum',
+        values: ['public', 'gm'],
+        description: 'Who sees the result; defaults to public',
+        required: false,
+      },
+    },
+  },
+  {
+    name: 'attack',
+    description:
+      'Make an attack with a creature of the turn against another token: the server rolls to hit and for damage, applies the result and spends the action of the turn. Name the attack with "entry" (an action of its stat block) or "weaponId", or give "bonus", "damage", "damageType" and "range" for one that is in no list (a spell, a trick).',
+    args: {
+      tokenId: id('The creature that attacks, which must be of the turn'),
+      targetId: id('The token that is attacked'),
+      entry: text('The name of the action of its stat block, as it is listed', MAX_ENTRY, false),
+      weaponId: id('The id of the weapon of its sheet', false),
+      bonus: integer(
+        'What the attack roll adds, for an attack that is in no list',
+        -100,
+        100,
+        false,
+      ),
+      damage: text('The damage dice, such as 2d6+3, or a number', MAX_DAMAGE, false),
+      damageType: text(
+        'The damage type as one lowercase word, such as "fire"',
+        MAX_LABEL_LENGTH,
+        false,
+      ),
+      range: {
+        type: 'enum',
+        values: ['melee', 'ranged'],
+        description: 'Whether it reaches 5 feet or as far as the map',
+        required: false,
+      },
+      economy: ECONOMY,
+    },
+    exactlyOne: [['entry'], ['weaponId'], ['bonus', 'damage', 'damageType', 'range']],
+  },
+  {
+    name: 'force_save',
+    description:
+      'Make creatures roll a saving throw against an effect of a creature of the turn: the damage is rolled once, each target rolls its own save, and a failure takes all of it (or the condition). Name the effect with "entry" (an action of its stat block), or give "abilityId" and "dc", and optionally "damage" with "damageType", "halfOnSuccess" and "conditionId".',
+    args: {
+      tokenId: id('The creature that causes the effect, which must be of the turn'),
+      targetIds: { type: 'ids', maxItems: MAX_TARGETS, description: 'Who rolls', required: true },
+      entry: text('The name of the action of its stat block, as it is listed', MAX_ENTRY, false),
+      abilityId: {
+        type: 'enum',
+        values: ABILITIES,
+        description: 'The ability of the save',
+        required: false,
+      },
+      dc: integer('The difficulty class', 0, 100, false),
+      damage: text('The damage dice on a failure, such as 8d6, or a number', MAX_DAMAGE, false),
+      damageType: text(
+        'The damage type as one lowercase word, such as "fire"',
+        MAX_LABEL_LENGTH,
+        false,
+      ),
+      halfOnSuccess: {
+        type: 'boolean',
+        description: 'True if a success takes half of the damage',
+        required: false,
+      },
+      conditionId: id('The condition a failure gives', false),
+      economy: ECONOMY,
+    },
+    exactlyOne: [['entry'], ['abilityId', 'dc']],
+  },
+  {
+    name: 'take_action',
+    description:
+      'A creature of the turn takes an action that is not an attack: "dash" (more movement), "disengage", "dodge", or "stand" to get up from prone.',
+    args: {
+      tokenId: id('The creature, which must be of the turn'),
+      action: {
+        type: 'enum',
+        values: ['dash', 'disengage', 'dodge', 'stand'],
+        description: 'What it does',
+        required: true,
+      },
+      economy: {
+        type: 'enum',
+        values: ['action', 'bonus'],
+        description: 'What it spends; the action when omitted',
+        required: false,
+      },
     },
   },
   {
@@ -173,13 +308,20 @@ export const GM_TOOLS: readonly GmTool[] = [
   },
   {
     name: 'start_combat',
-    description: 'Begin combat and roll initiative for the tokens that take part.',
+    description:
+      'Begin combat and roll initiative for the tokens that take part. With a combat running, the tokens are added to it and roll their own initiative.',
     args: {
       tokenIds: {
         type: 'ids',
         maxItems: MAX_LIST_ITEMS,
         description: 'The fighters',
         required: true,
+      },
+      surprised: {
+        type: 'ids',
+        maxItems: MAX_LIST_ITEMS,
+        description: 'Those of the fighters that are surprised',
+        required: false,
       },
     },
   },
@@ -214,13 +356,32 @@ export const GM_TOOLS: readonly GmTool[] = [
   },
 ];
 
-/** The tools the server carries out today, the only ones the game master is offered: the others wait for the combat engine. */
-export const GM_TOOLS_IN_PLAY: readonly GmTool[] = GM_TOOLS.filter(
-  (tool) =>
-    tool.name === 'move_token' ||
-    tool.name === 'request_roll' ||
-    tool.name === 'reveal' ||
-    tool.name === 'go_to_place',
+const IN_PLAY = new Set([
+  'move_token',
+  'request_roll',
+  'reveal',
+  'go_to_place',
+  'apply_damage',
+  'heal',
+  'set_condition',
+  'stabilize',
+  'creature_roll',
+]);
+
+/** The tools that only make sense in a combat that is running. */
+const COMBAT_ONLY = new Set(['attack', 'force_save', 'take_action', 'end_combat']);
+
+/**
+ * The tools the game master is offered when there is no combat: the ones the server carries out today. `start_combat`
+ * is carried out but not offered yet: a combat begun by the AI needs its turns played, which the next slice does.
+ */
+export const GM_TOOLS_IN_PLAY: readonly GmTool[] = GM_TOOLS.filter((tool) =>
+  IN_PLAY.has(tool.name),
+);
+
+/** What the game master is offered in a combat: the same, and what only a combat has use for. */
+export const GM_COMBAT_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
+  (tool) => IN_PLAY.has(tool.name) || COMBAT_ONLY.has(tool.name),
 );
 
 /** What a companion of the party may do: move itself and roll for itself, nothing of the game master's. */

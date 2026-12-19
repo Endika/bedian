@@ -16,7 +16,7 @@ export type EndHandlerDeps = {
 };
 
 /** Ends the combat of a table as `actor`, who says so in the record; says whether there was one to end. */
-async function endCombatAs(
+export async function endCombatAs(
   combats: CombatStore,
   actor: EventActor,
   campaignId: string,

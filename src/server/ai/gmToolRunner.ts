@@ -5,22 +5,15 @@ import type { Allegiance, MovementPolicy } from '../../domain/mechanics/Movement
 import type { MoveReply } from '../board/moveHandler';
 import type { PatchReply } from '../board/patchHandler';
 import type { BoardStore } from '../board/ports';
+import type { AiCombat } from '../combat/aiCombat';
 import { MAX_PURPOSE_LENGTH } from '../dice/rollBody';
 import type { RollReply } from '../dice/rollHandler';
+import { createCombatTools } from './combatToolRunner';
 import type { ToolCall } from './gmPorts';
 import type { TravelReply } from './placeTravel';
+import { fail, succeed, type ToolContext, type ToolResult } from './toolResult';
 
-export type ResultData = Readonly<Record<string, string | number | boolean | null>>;
-
-/**
- * What a tool answered. `detail` is for the model only and never leaves the server; `code` is short
- * and fixed. `name` is null for a call that did not name a tool of the catalogue.
- */
-export type ToolResult =
-  | { id: string; name: string | null; ok: true; data: ResultData }
-  | { id: string; name: string | null; ok: false; code: string; data: ResultData; detail?: string };
-
-export type ToolContext = { userId: string; campaignId: string; boardId: string };
+export type { ToolContext, ToolResult } from './toolResult';
 
 export type ToolRunner = (context: ToolContext, call: ToolCall) => Promise<ToolResult>;
 
@@ -39,30 +32,11 @@ export type ToolRunnerDeps = {
     fromBoardId: string,
     placeId: string,
   ): Promise<TravelReply>;
+  /** What the AI does in a combat and to its creatures, through the use cases of the combat. */
+  combat: AiCombat;
   movementFor(profileId: string): MovementPolicy | null;
   newId(): string;
 };
-
-const fail = (
-  call: ToolCall,
-  code: string,
-  data: ResultData = {},
-  detail?: string,
-): ToolResult => ({
-  id: call.id,
-  name: call.name,
-  ok: false,
-  code,
-  data,
-  ...(detail === undefined ? {} : { detail }),
-});
-
-const succeed = (call: ToolCall, data: ResultData): ToolResult => ({
-  id: call.id,
-  name: call.name,
-  ok: true,
-  data,
-});
 
 /**
  * Runs the calls of the game master through the same use cases a person goes through, as the
@@ -70,6 +44,8 @@ const succeed = (call: ToolCall, data: ResultData): ToolResult => ({
  * The tools that have no use case yet answer `not_available_yet`, which the model reads as a refusal.
  */
 export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
+  const combatTools = createCombatTools(deps.combat, deps.newId);
+
   async function moveToken(context: ToolContext, call: ToolCall): Promise<ToolResult> {
     const board = await deps.boards.load(context.boardId);
     if (!board || board.campaignId !== context.campaignId) return fail(call, 'board_not_found');
@@ -193,6 +169,6 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     if (call.name === 'reveal') return reveal(context, call);
     if (call.name === 'request_roll') return requestRoll(context, call);
     if (call.name === 'go_to_place') return goToPlace(context, call);
-    return fail(call, 'not_available_yet');
+    return (await combatTools(context, call)) ?? fail(call, 'not_available_yet');
   };
 }

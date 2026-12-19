@@ -417,6 +417,101 @@ describe('passing the turn', () => {
   });
 });
 
+describe('effects outside a combat', () => {
+  const input = {
+    campaignId: CAMPAIGN,
+    boardId: BOARD,
+    boardVersion: 4,
+    requestKey: 'k1',
+    tokens: [{ id: 't1', hpCurrent: 3 }],
+    sheets: [{ characterId: 'c1', current: 3 }],
+    events: [LINE],
+  };
+
+  test('sends what changes, the version it saw and the key', async () => {
+    const { store, calls } = setup(ok({ applied: true, board_version: 5 }));
+    expect(await store.applyOutside(input)).toStrictEqual({ applied: true });
+    expect(rpcArgs(calls, 'board_apply_effects')).toStrictEqual({
+      p_campaign: CAMPAIGN,
+      p_board: BOARD,
+      p_board_version: 4,
+      p_request_key: 'k1',
+      p_tokens: [{ id: 't1', hp_current: 3 }],
+      p_sheets: [{ character_id: 'c1', current: 3 }],
+      p_events: [EVENT_ROWS[0]],
+    });
+  });
+
+  test('says why nothing was applied', async () => {
+    for (const reason of ['replayed', 'stale', 'combat_running'] as const) {
+      expect(await setup(ok({ applied: false, reason })).store.applyOutside(input)).toStrictEqual({
+        applied: false,
+        reason,
+      });
+    }
+  });
+
+  test('fails on an error, on no answer and on a reason it does not know', async () => {
+    for (const reply of [failing('22023'), ok(null), ok({ applied: false, reason: 'other' })]) {
+      await expect(setup(reply).store.applyOutside(input)).rejects.toThrow('effects apply failed');
+    }
+  });
+});
+
+describe('joining a combat', () => {
+  const input = {
+    combatId: COMBAT,
+    round: 2,
+    position: 3,
+    combatants: [
+      {
+        tokenId: 't1',
+        position: 1,
+        initiative: 12,
+        initiativeBonus: 2,
+        surprised: true,
+        controller: 'gm' as const,
+        seatId: null,
+      },
+    ],
+    events: [LINE],
+  };
+
+  test('sends the turn it saw and the whole order', async () => {
+    const { store, calls } = setup(ok({ applied: true }));
+    expect(await store.join(input)).toStrictEqual({ ok: true });
+    expect(rpcArgs(calls, 'combat_join')).toStrictEqual({
+      p_combat: COMBAT,
+      p_round: 2,
+      p_position: 3,
+      p_combatants: [
+        {
+          token_id: 't1',
+          position: 1,
+          initiative: 12,
+          initiative_bonus: 2,
+          surprised: true,
+          controller: 'gm',
+          seat_id: null,
+        },
+      ],
+      p_events: [EVENT_ROWS[0]],
+    });
+  });
+
+  test('says the turn had moved', async () => {
+    expect(
+      await setup(ok({ applied: false, reason: 'turn_moved' })).store.join(input),
+    ).toStrictEqual({ ok: false, reason: 'turn_moved' });
+  });
+
+  test('fails on an error or on no answer', async () => {
+    for (const reply of [failing('22023'), ok(null)]) {
+      await expect(setup(reply).store.join(input)).rejects.toThrow('combat join failed');
+    }
+  });
+});
+
 describe('ending a combat', () => {
   test('says whether there was one', async () => {
     const yes = setup(ok(true));

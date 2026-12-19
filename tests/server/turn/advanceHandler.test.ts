@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { GM_TOOLS, validateToolCall } from '../../../src/application/ai/gmTools';
+import { GM_COMBAT_TOOLS, GM_TOOLS, validateToolCall } from '../../../src/application/ai/gmTools';
 import { spokeEvents, validateNarration } from '../../../src/application/ai/narration';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
@@ -24,6 +24,7 @@ import {
   nextOf,
 } from '../../../src/server/turn/advanceHandler';
 import type { StepActor, TurnClaim, TurnPosition } from '../../../src/server/turn/turnPorts';
+import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
@@ -186,6 +187,8 @@ function setup(options: Options = {}) {
       newId: () => 'e0000000-0000-4000-8000-000000000002',
     }),
     travel: noTravel,
+    combat: createFakeAiCombat(),
+    combatTools: GM_COMBAT_TOOLS,
     movementFor: () => srdMovement,
     newId: () => 'e0000000-0000-4000-8000-000000000001',
   };

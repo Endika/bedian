@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
+import { caster, llamarada } from './caster';
 import { aria, bodyOf, fight, goblin, ok, refused, rollLinesOf } from './fight';
 import { ANA, ARIA, BEN, BRAN, CAMPAIGN, GM, GOB1, GOB2, ORC, SHADE, world } from './world';
 
@@ -720,31 +721,6 @@ describe('what a turn spends moves the board', () => {
     expect(w.boards.board.version).toBe(before + 1);
   });
 });
-
-const llamarada = {
-  id: 'Llamarada',
-  name: 'Llamarada',
-  abilityId: 'dex' as const,
-  dc: 13,
-  damage: [{ dice: '4d6', damageTypeId: 'fire' }],
-  halfOnSuccess: true,
-};
-
-async function caster() {
-  const w = await fight();
-  w.fighters.fighters.set(GOB1, { ...goblin, saves: [llamarada] });
-  w.fighters.fighters.set(ARIA, { ...aria, saveBonuses: { dex: 2 } });
-  w.fighters.fighters.set(BRAN, { initiativeModifier: 0, attacksPerAction: 1, saveBonuses: {} });
-  w.passTo(GOB1);
-  const cast = (
-    targetIds: string[],
-    source: object = { entry: 'Llamarada' },
-    extra: object = {},
-    user = GM,
-    tokenId = GOB1,
-  ) => w.act(user, { kind: 'save', targetIds, source, ...extra }, { tokenId });
-  return { ...w, cast };
-}
 
 describe('a saving throw', () => {
   test('is for the game master only', async () => {
