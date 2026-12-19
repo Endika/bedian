@@ -11,6 +11,7 @@ import {
 } from '../application/ai/gmTools.ts';
 import { draftMap } from '../application/ai/mapDraft.ts';
 import { spokeEvents, validateNarration } from '../application/ai/narration.ts';
+import { summariseSession } from '../application/ai/sessionSummary.ts';
 import { mapToJson } from '../application/board/generated/mapJson.ts';
 import { companionToJson } from '../application/campaign/companion/companionJson.ts';
 import type { PriceTable } from '../domain/ai/CostLedger.ts';
@@ -18,6 +19,7 @@ import { DRAFT_MAP_ACTION } from '../domain/board/plan/mapRequest.ts';
 import { COMPANION_ACTION } from '../domain/campaign/companion/companionRequest.ts';
 import { DRAFT_ACTION } from '../domain/campaign/dossier/draftRequest.ts';
 import { APPROVE_ACTION } from '../domain/campaign/proposal/proposalRequest.ts';
+import { SUMMARISE_ACTION } from '../domain/campaign/sessionRequest.ts';
 import { ADVANCE_ACTION } from '../domain/campaign/turn/turnRequest.ts';
 import type { Sha256 } from '../domain/dice/commitment.ts';
 import { srdCombatStats } from '../domain/mechanics/srd/combatStats.ts';
@@ -83,6 +85,11 @@ import {
   type ServerRoundApi,
 } from '../infrastructure/supabase/serverRoundLog.ts';
 import {
+  createServerSessionLines,
+  createServerSessionSummaries,
+  type ServerSessionApi,
+} from '../infrastructure/supabase/serverSessionSummaries.ts';
+import {
   createServerTurnStore,
   type ServerTurnApi,
 } from '../infrastructure/supabase/serverTurnStore.ts';
@@ -124,6 +131,7 @@ import { createRollHandler } from '../server/dice/rollHandler.ts';
 import type { EventActor } from '../server/gamelog/ports.ts';
 import { createRollEvents } from '../server/gamelog/rollEvents.ts';
 import { isRecord } from '../server/record.ts';
+import { createSummaryHandler } from '../server/session/summaryHandler.ts';
 import { createAdvanceHandler } from '../server/turn/advanceHandler.ts';
 
 export type GmCompositionDeps = {
@@ -139,7 +147,8 @@ export type GmCompositionDeps = {
     ServerPlaceApi &
     ServerCombatApi &
     ServerFightersApi &
-    ServerVitalsApi;
+    ServerVitalsApi &
+    ServerSessionApi;
   gm: GameMasterAI;
   /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
@@ -447,6 +456,20 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     prices: deps.prices,
     log: deps.log,
   });
+  const summary = createSummaryHandler({
+    model: deps.text,
+    roles,
+    store: createServerSessionSummaries(admin),
+    lines: createServerSessionLines(admin),
+    summarise: (model, input) => summariseSession({ model }, input),
+    leaseSeconds: deps.leaseSeconds,
+    modelConfigured: deps.modelConfigured,
+    reserver: deps.reserver,
+    clock: { now: () => new Date() },
+    budget: DEFAULT_LIMITS,
+    prices: deps.prices,
+    log: deps.log,
+  });
   return createGmHttpHandler({
     allowedOrigin: deps.allowedOrigin,
     authenticate: (jwt) => createAuthenticator(deps.authApiFor(jwt))(jwt),
@@ -457,6 +480,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       if (action === COMPANION_ACTION) return companion(userId, body);
       if (action === APPROVE_ACTION) return approveProposal(userId, body);
       if (action === ADVANCE_ACTION) return advance(userId, body);
+      if (action === SUMMARISE_ACTION) return summary(userId, body);
       return turn(userId, body);
     },
   });
