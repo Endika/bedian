@@ -1,7 +1,7 @@
 // Generated from src/domain/board/secrets/revealFoundDoors.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type DoorResult, edgeAt, withEdgeAt, workDoor } from '../doors.ts';
 import { type EdgeAddress, horizontalIndex, verticalIndex } from '../edges.ts';
-import type { GridMap } from '../GridMap.ts';
+import type { Edge, GridMap } from '../GridMap.ts';
 import type { ZoneNotice } from './noticeAlong.ts';
 
 /** The four edges that bound the cell at index `cell`. */
@@ -29,8 +29,8 @@ export function revealFoundDoors(map: GridMap, noticed: readonly ZoneNotice[]): 
     if (zone.kind !== 'secret' || !found.has(zone.id)) continue;
     for (const cell of zone.cells) {
       for (const address of edgesOf(map.width, cell)) {
-        const edge = edgeAt(revealed, address);
-        if (edge?.kind !== 'secretDoor') continue;
+        const edge = edgeAt(revealed, address) as Edge;
+        if (edge.kind !== 'secretDoor') continue;
         const worked = workDoor(edge, 'reveal') as Extract<DoorResult, { ok: true }>;
         revealed = withEdgeAt(revealed, address, worked.edge);
       }
