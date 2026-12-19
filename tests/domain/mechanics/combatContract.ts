@@ -114,6 +114,22 @@ export function describeCombatPolicy(
       }
     });
 
+    it('never lets a step that stays inside the reach, or outside it, provoke', () => {
+      for (const state of states) {
+        const allowance = policy.allowance({ speedFeet: 30, attacksPerAction: 1 }, state);
+        const reactor = {
+          reachFeet: 5,
+          allowance,
+          reactionUsed: false,
+          holding: false,
+          seesMover: true,
+        };
+        const step = { disengaged: false, walking: true };
+        expect(policy.provokes({ ...step, feetBefore: 0, feetAfter: 5 }, reactor)).toBe(false);
+        expect(policy.provokes({ ...step, feetBefore: 10, feetAfter: 30 }, reactor)).toBe(false);
+      }
+    });
+
     it('gives a mode and a penalty that is never positive for every attack', () => {
       for (const attacker of states) {
         for (const target of states) {
