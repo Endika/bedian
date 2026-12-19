@@ -19,6 +19,9 @@ const REFRESH_MS = 5000;
 const movesCombat = (notice: TableNotice): boolean =>
   notice.kind === 'combat' || notice.kind === 'board';
 
+/** What the menu of a creature in turn asks of the combat: to act with it, and to end its turn. */
+export type TurnActs = Pick<CombatState, 'act' | 'endTurn' | 'error'>;
+
 export type CombatState = {
   /** The combat as the viewer is told it, or null when there is none or the function does not answer. */
   view: CombatView | null;

@@ -1,4 +1,5 @@
 import type { TokenSide } from '../../domain/board/GridMap';
+import type { AbilityId } from '../../domain/rules/RuleProfile';
 
 export type CombatError =
   | 'invalid_request'
@@ -88,13 +89,36 @@ export type EndTurnRequest = {
 /** What a creature does in its turn that is not an attack. */
 export type ActionId = 'dash' | 'disengage' | 'dodge' | 'stand';
 
-/** What an attack is made with: a weapon of the sheet of a character. */
-export type AttackSource = { weaponId: string };
+export type Economy = 'action' | 'bonus' | 'reaction';
+
+/** An attack made up on the spot, for what the data do not hold. Only the game master may. */
+export type CustomAttack = {
+  bonus: number;
+  damage: string;
+  damageTypeId: string;
+  range: 'melee' | 'ranged';
+};
+
+/** What an attack is made with: a weapon of the sheet of a character, an entry of a stat block by its name, or one made up. */
+export type AttackSource = { weaponId: string } | { entry: string } | { custom: CustomAttack };
+
+/** A saving throw made up on the spot: what happens on a failure is the damage, the condition, or both. */
+export type CustomSave = {
+  abilityId: AbilityId;
+  dc: number;
+  damage: string | null;
+  damageTypeId: string | null;
+  halfOnSuccess: boolean;
+  conditionId: string | null;
+};
+
+export type SaveSource = { entry: string } | { custom: CustomSave };
 
 /** What the person asks of the creature of the turn. Standing up spends no action, only movement. */
 export type Act =
   | { kind: 'action'; action: ActionId }
-  | { kind: 'attack'; targetId: string; source: AttackSource };
+  | { kind: 'attack'; targetId: string; source: AttackSource; economy?: Economy }
+  | { kind: 'save'; targetIds: readonly string[]; source: SaveSource; economy?: Economy };
 
 export type ActRequest = {
   campaignId: string;
@@ -118,8 +142,24 @@ export type AttackOutcome = {
   fell: 'down' | 'dying' | 'dead' | null;
 };
 
-/** Where the combat stands once the act is done, and what the attack came to when the act was one. */
-export type Acted = { round: number; position: number; attack: AttackOutcome | null };
+/** What a saving throw came to for one creature. */
+export type SaveOutcome = {
+  tokenId: string;
+  /** Null when it was not rolled: a creature that fails without a roll. */
+  total: number | null;
+  natural: number | null;
+  outcome: 'success' | 'failure';
+  damage: number | null;
+  fell: 'down' | 'dying' | 'dead' | null;
+};
+
+/** Where the combat stands once the act is done, and what the attack or the saving throws came to when the act was one. */
+export type Acted = {
+  round: number;
+  position: number;
+  attack: AttackOutcome | null;
+  saves: readonly SaveOutcome[];
+};
 
 /** The combat of a table: what each person is told of it, and how it is started, passed on and ended. */
 export type CombatGateway = {

@@ -2,11 +2,8 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import { type DistanceUnit, distanceText } from '../../domain/campaign/distanceUnit';
 import { ALLY_WORD, SIDE_WORDS } from './combatTexts';
 
-/** The feet of a cell when the map says none. */
-const CELL_FEET = 5;
-
 /** The feet between the nearest cells of two creatures, a diagonal costing as much as a straight step. */
-export function distanceFeet(a: BoardToken, b: BoardToken, cellFeet: number = CELL_FEET): number {
+export function distanceFeet(a: BoardToken, b: BoardToken, cellFeet: number): number {
   const across = (from: number, size: number, to: number, toSize: number) =>
     Math.max(0, to - (from + size - 1), from - (to + toSize - 1));
   return cellFeet * Math.max(across(a.x, a.size, b.x, b.size), across(a.y, a.size, b.y, b.size));
@@ -41,7 +38,7 @@ export function targetChoices(
   actor: BoardToken,
   tokens: readonly BoardToken[],
   unit: DistanceUnit,
-  cellFeet: number = CELL_FEET,
+  cellFeet: number,
 ): TargetChoice[] {
   return tokens
     .filter((token) => token.id !== actor.id && token.side !== 'ambient' && !isDown(token))

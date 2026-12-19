@@ -1,6 +1,6 @@
 import type { AttackOutcome } from './CombatGateway';
 
-const FALLS = { down: 'cae', dying: 'queda inconsciente', dead: 'muere' } as const;
+export const FALLS = { down: 'cae', dying: 'queda inconsciente', dead: 'muere' } as const;
 
 /**
  * What the person is told at once of their attack, for the live region: the total, the armour class when the

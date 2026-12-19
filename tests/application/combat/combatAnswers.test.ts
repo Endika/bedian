@@ -164,6 +164,7 @@ describe('the answer of an act', () => {
       round: 2,
       position: 3,
       attack: null,
+      saves: [],
     });
   });
 
@@ -229,6 +230,62 @@ describe('the answer of an act', () => {
       round: 2,
       position: 3,
       attack: null,
+      saves: [],
     });
+  });
+});
+
+describe('the saving throws of an act', () => {
+  const base = { round: 2, position: 3 };
+  const failed = {
+    tokenId: 't1',
+    total: 8,
+    natural: 5,
+    outcome: 'failure',
+    damage: 7,
+    fell: 'dead',
+  };
+
+  test('tell how each creature did', () => {
+    expect(actedFromJson({ ...base, saves: [failed] })?.saves).toStrictEqual([
+      { tokenId: 't1', total: 8, natural: 5, outcome: 'failure', damage: 7, fell: 'dead' },
+    ]);
+  });
+
+  test('read what a save leaves out as none', () => {
+    expect(
+      actedFromJson({ ...base, saves: [{ tokenId: 't1', outcome: 'success' }] })?.saves,
+    ).toStrictEqual([
+      { tokenId: 't1', total: null, natural: null, outcome: 'success', damage: null, fell: null },
+    ]);
+    expect(
+      actedFromJson({ ...base, saves: [{ ...failed, total: null, natural: null, damage: null }] })
+        ?.saves,
+    ).toStrictEqual([
+      { tokenId: 't1', total: null, natural: null, outcome: 'failure', damage: null, fell: 'dead' },
+    ]);
+  });
+
+  test('are none when the server says none, or says them in a way that is not read', () => {
+    expect(actedFromJson(base)?.saves).toStrictEqual([]);
+    expect(actedFromJson({ ...base, saves: null })?.saves).toStrictEqual([]);
+    for (const saves of [
+      'x',
+      [{ ...failed, outcome: 'maybe' }],
+      [{ outcome: 'failure' }],
+      [failed, 3],
+    ]) {
+      expect(actedFromJson({ ...base, saves })).toStrictEqual({
+        ...base,
+        attack: null,
+        saves: [],
+      });
+    }
+  });
+
+  test('do not lose a done act because of a fall they do not know', () => {
+    expect(
+      actedFromJson({ ...base, saves: [{ ...failed, fell: 'fled' }] })?.saves[0]?.fell,
+    ).toBeNull();
   });
 });
