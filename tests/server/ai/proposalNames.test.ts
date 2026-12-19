@@ -21,6 +21,22 @@ describe('namesOf', () => {
     ).toStrictEqual({ t1: 'Mara', t2: 'Orco' });
   });
 
+  test('names the targets of an attack or a save and the creatures that join a combat', () => {
+    expect(
+      namesOf(tokens, [], [{ id: 'c1', name: 'attack', args: { tokenId: 't2', targetId: 't1' } }]),
+    ).toStrictEqual({ t1: 'Mara', t2: 'Orco' });
+    expect(
+      namesOf(
+        tokens,
+        [],
+        [
+          { id: 'c1', name: 'force_save', args: { tokenId: 't2', targetIds: ['t1', 't3'] } },
+          { id: 'c2', name: 'start_combat', args: { tokenIds: ['t1'], surprised: ['t3'] } },
+        ],
+      ),
+    ).toStrictEqual({ t1: 'Mara', t2: 'Orco', t3: 'Sombra' });
+  });
+
   test('names the token a move goes beside too', () => {
     expect(
       namesOf(tokens, [], [{ id: 'c1', name: 'move_token', args: { tokenId: 't1', near: 't3' } }]),

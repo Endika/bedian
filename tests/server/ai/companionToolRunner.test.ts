@@ -139,3 +139,72 @@ describe('what a companion may call', () => {
     expect(ran).toStrictEqual([]);
   });
 });
+
+describe('a companion in a combat', () => {
+  const inCombat = () => {
+    const ran: ToolCall[] = [];
+    const run = restrictToCompanion(
+      async (_context, call): Promise<ToolResult> => {
+        ran.push(call);
+        return { id: call.id, name: call.name, ok: true, data: {} };
+      },
+      SELF,
+      true,
+    );
+    return { run, ran };
+  };
+  const attack = (
+    tokenId: string,
+    extra: ToolCall['args'] = { weaponId: 'longsword' },
+  ): ToolCall => ({
+    id: 'a',
+    name: 'attack',
+    args: { tokenId, targetId: 'foe', ...extra },
+  });
+  const action = (tokenId: string): ToolCall => ({
+    id: 't',
+    name: 'take_action',
+    args: { tokenId, action: 'dodge' },
+  });
+
+  test('attacks with a weapon and acts with its own token', async () => {
+    const { run, ran } = inCombat();
+    expect(await run(context, attack('token-own'))).toMatchObject({ ok: true });
+    expect(await run(context, action('token-own'))).toMatchObject({ ok: true });
+    expect(ran).toHaveLength(2);
+  });
+
+  test('is refused to act with another token, or to attack with anything but a weapon of its sheet', async () => {
+    const { run, ran } = inCombat();
+    expect(await run(context, attack('token-other'))).toMatchObject({
+      code: 'not_own_token',
+      detail: 'you may only act with your own token',
+    });
+    expect(await run(context, action('token-other'))).toMatchObject({ code: 'not_own_token' });
+    expect(await run(context, attack('token-own', { entry: 'Garras' }))).toMatchObject({
+      ok: false,
+      code: 'not_a_weapon',
+      detail: 'you may only attack with a weapon of your sheet',
+    });
+    expect(ran).toStrictEqual([]);
+  });
+
+  test('still moves and rolls as before, and nothing else', async () => {
+    const { run, ran } = inCombat();
+    expect(await run(context, move('token-own'))).toMatchObject({ ok: true });
+    expect(await run(context, move('token-other'))).toMatchObject({ code: 'not_own_token' });
+    expect(await run(context, roll('char-own'))).toMatchObject({ ok: true });
+    expect(await run(context, roll('char-other'))).toMatchObject({ code: 'not_own_character' });
+    expect(
+      await run(context, { id: 'h', name: 'heal', args: { tokenId: 'token-own', amount: 3 } }),
+    ).toMatchObject({ code: 'not_a_companion_tool' });
+    expect(ran).toHaveLength(2);
+  });
+
+  test('may not do either of them outside a combat', async () => {
+    const { run, ran } = setup();
+    expect(await run(context, attack('token-own'))).toMatchObject({ code: 'not_a_companion_tool' });
+    expect(await run(context, action('token-own'))).toMatchObject({ code: 'not_a_companion_tool' });
+    expect(ran).toStrictEqual([]);
+  });
+});

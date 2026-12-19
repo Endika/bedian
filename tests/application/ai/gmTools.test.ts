@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
+  COMPANION_COMBAT_TOOLS,
   COMPANION_TOOLS,
   GM_COMBAT_TOOLS,
   GM_TOOLS,
@@ -28,6 +29,41 @@ const args = (name: string, sent: unknown) => {
   expect(verdict.call.name).toBe(name);
   return verdict.call.args;
 };
+
+describe('the catalogue of a companion in a combat', () => {
+  const byName = (name: string) => COMPANION_COMBAT_TOOLS.find((tool) => tool.name === name);
+
+  test('is its own and adds an attack with a weapon and the plain actions', () => {
+    expect(COMPANION_COMBAT_TOOLS.map((tool) => tool.name)).toStrictEqual([
+      'move_token',
+      'request_roll',
+      'take_action',
+      'attack',
+    ]);
+    expect(COMPANION_COMBAT_TOOLS[0]).toBe(COMPANION_TOOLS[0]);
+    expect(byName('take_action')).toBe(GM_TOOLS.find((tool) => tool.name === 'take_action'));
+  });
+
+  test('has an attack that asks for a weapon of the sheet, and nothing made up', () => {
+    const attack = byName('attack');
+    expect(Object.keys(attack?.args ?? {}).sort()).toStrictEqual([
+      'economy',
+      'targetId',
+      'tokenId',
+      'weaponId',
+    ]);
+    expect(attack?.args.weaponId).toMatchObject({ required: true });
+    expect(attack).not.toHaveProperty('exactlyOne');
+    const call = (args: object) =>
+      validateToolCall({ id: 'c', name: 'attack', arguments: args }, COMPANION_COMBAT_TOOLS);
+    expect(call({ tokenId: 't', targetId: 'u', weaponId: 'w' })).toMatchObject({ ok: true });
+    expect(call({ tokenId: 't', targetId: 'u' })).toMatchObject({ ok: false });
+    expect(call({ tokenId: 't', targetId: 'u', weaponId: 'w', bonus: 3 })).toMatchObject({
+      ok: false,
+    });
+    expect(call({ tokenId: 't', targetId: 'u', entry: 'Garras' })).toMatchObject({ ok: false });
+  });
+});
 
 describe('the catalogue of a companion', () => {
   test('is the game master’s own move_token and request_roll, and nothing else', () => {
