@@ -1,5 +1,8 @@
 import type { BoardFailure, BoardGateway } from '../../src/application/board/BoardGateway';
-import { viewAnswerFromJson } from '../../src/application/board/boardAnswers';
+import {
+  secretsAnswerFromJson,
+  viewAnswerFromJson,
+} from '../../src/application/board/boardAnswers';
 import { encodeFog } from '../../src/application/board/fogCodec';
 import { packMap } from '../../src/application/board/mapCodec';
 import type { MoveReason } from '../../src/domain/board/MoveError';
@@ -23,6 +26,7 @@ import type { LoadedBoard } from '../../src/server/board/ports';
 import { createRemoveCopiesHandler } from '../../src/server/board/removeCopiesHandler';
 import { createRemoveHandler } from '../../src/server/board/removeHandler';
 import { createRevealHandler } from '../../src/server/board/revealHandler';
+import { createSecretsHandler } from '../../src/server/board/secretsHandler';
 import { createTransferHandler } from '../../src/server/board/transferHandler';
 import { createViewHandler } from '../../src/server/board/viewHandler';
 import {
@@ -114,6 +118,7 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
   const removeCopies = createRemoveCopiesHandler({ store, roles: store, visionFor });
   const disguise = createDisguiseHandler({ store, roles: store, visionFor });
   const reveal = createRevealHandler({ store, roles: store, visionFor });
+  const secrets = createSecretsHandler({ store, roles: store, seats: store });
   const bars = createBarsHandler({ store, roles: store });
   const border = createBorderHandler({ store, roles: store });
   const library = createFakeMapLibrary();
@@ -197,6 +202,13 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
         if (!reply.ok) return failure(reply);
         const { ok: _ok, ...answer } = reply;
         const value = viewAnswerFromJson(JSON.parse(JSON.stringify(answer)));
+        return value ? { ok: true, value } : failure({ error: 'unavailable' });
+      },
+      async secrets({ boardId, viewer }) {
+        const reply = await secrets(userId, { boardId, viewer });
+        if (!reply.ok) return failure(reply);
+        const { ok: _ok, ...answer } = reply;
+        const value = secretsAnswerFromJson(JSON.parse(JSON.stringify(answer)));
         return value ? { ok: true, value } : failure({ error: 'unavailable' });
       },
       async place(request) {
