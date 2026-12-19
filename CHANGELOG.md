@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.192.0](https://github.com/Endika/bedian/compare/v0.191.0...v0.192.0) (2026-12-19)
+
+
+### Features
+
+* **ai:** companions fight and the copilot proposes fights ([792c308](https://github.com/Endika/bedian/commit/792c308b3581b0c2a3d6e0ce2f15f94e67b75345))
+* **ai:** tools to hurt, heal and fight for the game master ([889ba1b](https://github.com/Endika/bedian/commit/889ba1b805bed8fa1e6ac1093deaa5eb7550bec8))
+
 ## [0.191.0](https://github.com/Endika/bedian/compare/v0.190.0...v0.191.0) (2026-12-19)
 
 
