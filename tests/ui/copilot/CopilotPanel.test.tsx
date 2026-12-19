@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { BoardGateway } from '../../../src/application/board/BoardGateway';
 import type { Services } from '../../../src/application/services';
 import { CopilotPanel } from '../../../src/ui/copilot/CopilotPanel';
@@ -20,7 +20,7 @@ const summary = (active: boolean) => ({
   active,
 });
 
-function setup(active = true) {
+function setup(active = true, onApproved?: () => void) {
   const copilot = createFakeCopilot();
   const tableEvents = createFakeTableEvents();
   const board = {
@@ -28,7 +28,7 @@ function setup(active = true) {
   } as unknown as BoardGateway;
   const view = render(
     <ServicesProvider services={{ copilot, board, tableEvents } as unknown as Services}>
-      <CopilotPanel campaignId={CAMPAIGN} />
+      <CopilotPanel campaignId={CAMPAIGN} {...(onApproved ? { onApproved } : {})} />
     </ServicesProvider>,
   );
   return { copilot, tableEvents, view };
@@ -201,6 +201,14 @@ describe('the round of the table', () => {
 });
 
 describe('deciding', () => {
+  test('tells the table once an approval went through, so that the turn it gives the AI is asked for', async () => {
+    const approved = vi.fn();
+    setup(true, approved);
+    await ask();
+    fireEvent.click(screen.getByRole('button', { name: 'Aprobar y publicar' }));
+    await waitFor(() => expect(approved).toHaveBeenCalledTimes(1));
+  });
+
   test('approving as it is sends no texts, publishes and clears the panel', async () => {
     const { copilot } = setup();
     await ask();

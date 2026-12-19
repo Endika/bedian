@@ -26,14 +26,18 @@ type Draft = {
   removed: readonly boolean[];
 };
 
-type Props = { campaignId: string };
+type Props = {
+  campaignId: string;
+  /** Called once an approval went through: the turn it gave to the AI is asked for at once. */
+  onApproved?: () => void;
+};
 
 /**
  * What the gm of a table with a copilot sees: the proposal of the narrator, which nobody else reads,
  * with its text open to correction. Approving it publishes the text to the table and runs what
  * comes with it; discarding it throws it away.
  */
-export function CopilotPanel({ campaignId }: Props) {
+export function CopilotPanel({ campaignId, onApproved }: Props) {
   const { copilot, board } = useServices();
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -152,6 +156,7 @@ export function CopilotPanel({ campaignId }: Props) {
       return;
     }
     finish('Publicado en la mesa.', reply.value.map(describeReport));
+    onApproved?.();
   };
 
   const discard = async () => {

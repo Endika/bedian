@@ -580,7 +580,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
               'copilot',
               tab === 'copilot',
               'table-panel table-copilot',
-              <CopilotPanel campaignId={campaignId} />,
+              <CopilotPanel campaignId={campaignId} onApproved={turn.pushOn} />,
             )
           : null}
       </div>

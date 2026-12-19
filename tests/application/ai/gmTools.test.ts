@@ -112,13 +112,14 @@ describe('the catalogue of a companion', () => {
       'stabilize',
       'creature_roll',
       'reveal',
+      'start_combat',
       'go_to_place',
     ]);
     expect(GM_TOOLS_IN_PLAY[0]).toBe(GM_TOOLS[0]);
-    expect(GM_TOOLS_IN_PLAY[8]).toBe(GM_TOOLS.find((tool) => tool.name === 'go_to_place'));
+    expect(GM_TOOLS_IN_PLAY[9]).toBe(GM_TOOLS.find((tool) => tool.name === 'go_to_place'));
   });
 
-  test('offers in a combat the same and what only a combat is for, and does not offer to begin one yet', () => {
+  test('offers in a combat the same and what only a combat is for, and may begin one or add to it', () => {
     expect(GM_COMBAT_TOOLS.map((tool) => tool.name)).toStrictEqual([
       'move_token',
       'request_roll',
@@ -131,6 +132,7 @@ describe('the catalogue of a companion', () => {
       'force_save',
       'take_action',
       'reveal',
+      'start_combat',
       'end_combat',
       'go_to_place',
     ]);
@@ -139,9 +141,17 @@ describe('the catalogue of a companion', () => {
     );
   });
 
+  test('offers to begin a combat both in and out of one, and to a companion never', () => {
+    const start = GM_TOOLS.find((tool) => tool.name === 'start_combat');
+    expect(GM_TOOLS_IN_PLAY).toContain(start);
+    expect(GM_COMBAT_TOOLS).toContain(start);
+    expect(COMPANION_TOOLS.map((tool) => tool.name)).not.toContain('start_combat');
+    expect(COMPANION_COMBAT_TOOLS.map((tool) => tool.name)).not.toContain('start_combat');
+  });
+
   test('never offers a tool that only a combat is for when there is none', () => {
     const names = GM_TOOLS_IN_PLAY.map((tool) => tool.name);
-    for (const name of ['attack', 'force_save', 'take_action', 'end_combat', 'start_combat']) {
+    for (const name of ['attack', 'force_save', 'take_action', 'end_combat']) {
       expect(names).not.toContain(name);
     }
   });

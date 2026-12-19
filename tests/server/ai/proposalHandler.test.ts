@@ -69,6 +69,7 @@ function setup() {
   const handler = createProposalHandler({
     roles: boards,
     proposals,
+    combat,
     tools: GM_TOOLS,
     validateNarration,
     validateToolCall,
@@ -95,6 +96,33 @@ const approve = (id: string, extra: object = {}) => ({
   campaignId: CAMPAIGN,
   proposalId: id,
   ...extra,
+});
+
+describe('a proposal that begins a combat', () => {
+  const begin: ToolCall = { id: 'b1', name: 'start_combat', args: { tokenIds: [T1] } };
+
+  test('settles the first turn once its calls have run', async () => {
+    const { handler, combat, propose } = setup();
+    combat.answers.start = { ok: true, combatId: 'k1' };
+    const made = await propose([begin]);
+    if (!made.ok) throw new Error('no proposal');
+    expect(await handler(GM, approve(made.id))).toMatchObject({ ok: true });
+    expect(combat.calls.map(({ method, args }) => [method, args[1]])).toStrictEqual([
+      ['start', `${made.id}:0:0`],
+      ['settle', `settle:${made.id}`],
+    ]);
+  });
+
+  test('settles nothing when the combat could not begin, or the proposal began none', async () => {
+    const { handler, combat, propose } = setup();
+    const refused = await propose([begin]);
+    if (!refused.ok) throw new Error('no proposal');
+    await handler(GM, approve(refused.id));
+    const plain = await propose([roll]);
+    if (!plain.ok) throw new Error('no proposal');
+    await handler(GM, approve(plain.id));
+    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['start']);
+  });
 });
 
 describe('approving a proposal', () => {
@@ -128,6 +156,7 @@ describe('approving a proposal', () => {
     const handler = createProposalHandler({
       roles: boards,
       proposals,
+      combat: createFakeAiCombat(),
       tools: GM_TOOLS,
       validateNarration: (raw, speakerIds) => {
         asked.push(speakerIds);
@@ -205,6 +234,7 @@ describe('approving a proposal', () => {
     const handler = createProposalHandler({
       roles: boards,
       proposals,
+      combat: createFakeAiCombat(),
       tools: GM_TOOLS,
       validateNarration: (raw, speakerIds) => {
         asked.push(speakerIds);
@@ -366,6 +396,7 @@ describe('approving a proposal', () => {
     const loser = createProposalHandler({
       roles: boards,
       proposals: racing,
+      combat: createFakeAiCombat(),
       tools: GM_TOOLS,
       validateNarration,
       validateToolCall,
