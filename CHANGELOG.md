@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.190.0](https://github.com/Endika/bedian/compare/v0.189.0...v0.190.0) (2026-12-19)
+
+
+### Features
+
+* **combat:** attack in a turn ([4aa0bb4](https://github.com/Endika/bedian/commit/4aa0bb4f9a3022549a4e52d9e8a82aa8672247f6))
+
 ## [0.189.0](https://github.com/Endika/bedian/compare/v0.188.0...v0.189.0) (2026-12-19)
 
 
