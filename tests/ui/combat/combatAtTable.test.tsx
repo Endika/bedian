@@ -165,3 +165,96 @@ describe('the combat at the table, narrow', () => {
     expect(screen.getByRole('tab', { name: 'Chat' }).getAttribute('aria-selected')).toBe('true');
   });
 });
+
+describe('the buttons of the game master', () => {
+  const startButton = () => screen.findByRole('button', { name: '¡Combate!' });
+
+  test('a player has none', async () => {
+    await table('player', createFakeCombat(null));
+    await screen.findByRole('link', { name: 'Gestionar la partida' });
+    expect(screen.queryByRole('button', { name: '¡Combate!' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Fin del combate' })).toBeNull();
+  });
+
+  test('«¡Combate!» is in the header, beside the way to manage the game', async () => {
+    await table('gm', createFakeCombat(null));
+    const start = await startButton();
+    expect(start.closest('.table-header')).toBeTruthy();
+    expect(start.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(start.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('starts a combat with the party and the foes in view, and gives the focus back', async () => {
+    const combat = createFakeCombat(null);
+    await table('gm', combat);
+    const start = await startButton();
+    fireEvent.click(start);
+    const dialog = await screen.findByRole('dialog', { name: 'Empezar un combate' });
+    expect(start.getAttribute('aria-expanded')).toBe('true');
+    expect(within(dialog).getByRole('checkbox', { name: 'Aldara Grupo' })).toBeTruthy();
+    expect(within(dialog).getByRole('checkbox', { name: 'Orco Enemigo' })).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Empezar el combate' }));
+    await waitFor(() => expect(combat.started).toHaveLength(1));
+    expect(combat.started[0]).toMatchObject({ tokenIds: [ALDARA, ORC], surprised: [] });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(document.activeElement).toBe(start);
+  });
+
+  test('says why a start was refused, and a retry is the same start', async () => {
+    const combat = createFakeCombat(null);
+    combat.failure = 'combat_running';
+    await table('gm', combat);
+    fireEvent.click(await startButton());
+    const submit = await screen.findByRole('button', { name: 'Empezar el combate' });
+    fireEvent.click(submit);
+    expect((await screen.findByText('Ya hay un combate en marcha.')).getAttribute('role')).toBe(
+      'alert',
+    );
+    combat.failure = null;
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar el combate' }));
+    await waitFor(() => expect(combat.started).toHaveLength(2));
+    expect(combat.started[1]?.requestKey).toBe(combat.started[0]?.requestKey);
+  });
+
+  test('Escape closes the dialog and the focus goes back to the button', async () => {
+    await table('gm', createFakeCombat(null));
+    const start = await startButton();
+    fireEvent.click(start);
+    fireEvent.keyDown(await screen.findByRole('dialog'), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(start);
+  });
+
+  test('with a combat on, the button ends it, after a confirmation', async () => {
+    const combat = createFakeCombat(truth);
+    combat.views.set('gm', truth);
+    await table('gm', combat);
+    expect(screen.queryByRole('button', { name: '¡Combate!' })).toBeNull();
+    const end = await screen.findByRole('button', { name: 'Fin del combate' });
+    fireEvent.click(end);
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Terminar el combate?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Seguir con el combate' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(combat.calls).not.toContain('end');
+    fireEvent.click(end);
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'Sí, terminar el combate',
+      }),
+    );
+    await waitFor(() => expect(combat.calls).toContain('end'));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  });
+
+  test('the dialog that opened for a start does not turn into the end when the combat begins', async () => {
+    const combat = createFakeCombat(null);
+    combat.views.set('gm', null);
+    await table('gm', combat);
+    fireEvent.click(await startButton());
+    combat.views.set('gm', truth);
+    fireEvent.click(await screen.findByRole('button', { name: 'Empezar el combate' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Fin del combate' })).toBeTruthy();
+  });
+});
