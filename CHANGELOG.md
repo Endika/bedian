@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.201.0](https://github.com/Endika/bedian/compare/v0.200.0...v0.201.0) (2026-12-19)
+
+
+### Features
+
+* **table:** what happened last time ([51d4b87](https://github.com/Endika/bedian/commit/51d4b871d4f3727c81fe0d3b05bfc0e7ab946f9c))
+
 ## [0.200.0](https://github.com/Endika/bedian/compare/v0.199.0...v0.200.0) (2026-12-19)
 
 
