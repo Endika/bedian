@@ -26,6 +26,13 @@ create index board_secret_marks_token_idx on public.board_secret_marks (token_id
 alter table public.board_secret_marks enable row level security;
 revoke all on public.board_secret_marks from public, anon, authenticated;
 
+-- The most marks one move may carry. A move must never fail because of what it noticed, so the limit
+-- is one that no map can reach: the zones of a map live in `board_secrets.data`, which is held to 65536
+-- bytes of text, and the smallest zone that `packMap` writes ({"id": "a", "kind": "trap", "name": "a",
+-- "dc": 1, "skillId": null, "cells": [0]} and the ", " before it) takes 82 of them, so a map holds at
+-- most 799 zones and a walk checks each zone once. 800 is never reached; more is not a walk but a
+-- request written by hand.
+--
 -- Moves a token and writes what it noticed on the way, in one transaction. `p_marks` is
 -- [{zone_id, score, dc}]: a mark is kept only if its score is better than the one stored for that token
 -- and zone. The locks are taken in the order of the combat functions: the record and the turn of the
@@ -55,8 +62,8 @@ declare
   campaign uuid;
   new_version int;
 begin
-  if jsonb_typeof(p_marks) is distinct from 'array' or jsonb_array_length(p_marks) > 200 then
-    raise exception 'the marks are a list of at most 200' using errcode = '22023';
+  if jsonb_typeof(p_marks) is distinct from 'array' or jsonb_array_length(p_marks) > 800 then
+    raise exception 'the marks are a list of at most 800' using errcode = '22023';
   end if;
   select b.campaign_id into campaign from public.boards b where b.id = p_board_id;
   if campaign is null then
