@@ -17,6 +17,8 @@ const REFRESH_MS = 5000;
 export type GmSummaryRead = { ok: true; text: string | null } | { ok: false; message: string };
 
 export type SessionsView = {
+  /** Every session the person may read, oldest first. */
+  sessions: readonly GameSession[];
   /** False until the sessions have been read once; a table whose server does not have them never loads. */
   loaded: boolean;
   /** The session that is going on, if there is one. */
@@ -95,6 +97,7 @@ export function useSessions(campaignId: string): SessionsView {
   };
 
   return {
+    sessions: all,
     loaded,
     open: openSession(all),
     closed: lastClosed(all),

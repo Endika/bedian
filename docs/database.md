@@ -254,6 +254,16 @@ ever: events keep being written and belong to none.
   «Intentarlo de nuevo» (not offered when the session is `too_long`), that nothing was said, and «Leer y corregir» (both texts, the
   one for the game master loaded by name; saving writes them by hand). The chat shows the lines `session` as separators:
   «Sesión 3 · 19 de diciembre» and «Fin de la sesión 3», with the date in the zone of the reader.
+- What the table says of the sessions before, for everyone (`sessionRecap.ts`, `SessionsPanel`, `useSessionRecap`). A button
+  «Sesiones anteriores» in the row of the session control (only once a session has closed) opens a sheet over the table with
+  the closed sessions, the newest first, each with its summary **for the group** when that is `ready` and «Sin resumen.»
+  otherwise: the failure states, their reasons and the summary for the game master never reach a player, and the game master
+  reads and corrects theirs in the control as before. On opening the table the sheet opens by itself once, as «En la última
+  sesión…», with the summary of the session that closed last, when that one is ready and this browser has not dismissed it
+  (`localStorage` key `bedian:session-recap:<campaign>` holds the number of the last recap dismissed; a browser that keeps nothing shows it
+  again). It is decided on the first reading of the sessions: a session that closes while the table is open never opens
+  it. It is a fixed sheet, so it takes no room in the page when closed or open; it takes the focus on its heading, Escape
+  or its buttons close it and the focus goes back to its button.
 - The line `session` is a new kind: the reader of the web skips the kinds it does not know, and the model reads
   only message, narration, speech and roll lines, so nothing deployed changes.
 

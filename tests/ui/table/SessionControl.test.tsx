@@ -12,6 +12,7 @@ const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  localStorage.clear();
 });
 
 const closed = (number: number): GameSession =>
@@ -77,7 +78,7 @@ describe('for a player', () => {
   test('says which session is going on', async () => {
     mount(createFakeSessions([closed(1), open(2)]), false);
     expect((await screen.findByRole('status')).textContent).toBe('Sesión 2 en curso');
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toStrictEqual(['Sesiones']);
   });
 
   test('says nothing, with its place kept for the notice, when none is going on', async () => {
@@ -86,7 +87,7 @@ describe('for a player', () => {
     await waitFor(() => expect(count(fake, 'list')).toBe(1));
     await settle();
     expect(screen.getByRole('status').textContent).toBe('');
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toStrictEqual(['Sesiones']);
   });
 
   test('learns that one started or ended as the table says so, and not for other notices', async () => {

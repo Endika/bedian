@@ -9,7 +9,10 @@ import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 const session = (number: number, over: Partial<GameSession> = {}): GameSession =>
   bareSession({
@@ -172,7 +175,8 @@ describe('for a player', () => {
     await waitFor(() => expect(count(fake, 'list')).toBe(1));
     await settle();
     expect(screen.queryByLabelText('Resumen de la sesión 1')).toBeNull();
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toStrictEqual(['Sesiones']);
+    expect(document.body.textContent).not.toMatch(/No se ha podido|demasiado/);
   });
 });
 
