@@ -403,6 +403,17 @@ describe('the combat in the lines of a step', () => {
   });
 });
 
+describe('the lines that say who runs the game', () => {
+  test('are no part of the scene: the model is not told of them, nor of a session', async () => {
+    expect(
+      await recent([
+        gmRow(1, 'gm_mode', { mode: 'humano' }),
+        gmRow(2, 'session', { step: 'start', number: 1 }),
+      ]),
+    ).toStrictEqual([]);
+  });
+});
+
 describe('the twins of a combat line', () => {
   const effect = (seq: number, visibility: 'all' | 'gm', text: string, twin?: string) =>
     gmRow(

@@ -1,3 +1,4 @@
+import type { GmMode } from '../../domain/campaign/tableSettings';
 import type { Author } from '../table/speakers';
 import { COMBAT_BODIES } from './combatEvents';
 import { called, combatSpeech, UNKNOWN_NAME } from './combatLines';
@@ -34,6 +35,7 @@ export type ChatLine = {
     } & Opened)
   | ({ kind: 'reveal' } & Opened)
   | { kind: 'session'; step: SessionStep; number: number }
+  | { kind: 'gm_mode'; mode: GmMode }
   | {
       kind: 'combat';
       /** Whether the line is about someone: a seen token, a creature the viewer cannot see, or nobody. */
@@ -187,6 +189,8 @@ export function toChatLines(
       }
       case 'session':
         return [{ ...base, kind: 'session', step: content.step, number: content.number }];
+      case 'gm_mode':
+        return [{ ...base, kind: 'gm_mode', mode: content.mode }];
       case 'combat':
       case 'combat_roll':
       case 'combat_effect': {

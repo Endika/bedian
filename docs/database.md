@@ -172,7 +172,7 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   read that column. A reveal has no key; one `roll_revealed` per roll is kept by a unique index.
 - The kinds today are `message` (`{style: action|speech|ooc, text, token_id?}`; the optional `token_id` names the token that speaks, and `append_game_event` accepts it only for a `party` token of the campaign's boards that the person owns, or any party token for the gm: otherwise `42501`), `narration`, `roll`,
   `roll_revealed` and `speech` (`{token_id, name 1..80, text 1..400}`, the block of speech of the AI
-  game master, of a companion or of an approved proposal), the three of a combat (see "The combat of a table") and `session` (`{step: start|end, number}`, see "The sessions of a campaign").
+  game master, of a companion or of an approved proposal), the three of a combat (see "The combat of a table") `session` (`{step: start|end, number}`, see "The sessions of a campaign") and `gm_mode` (`{mode: ia|copiloto|humano}`, see "Who runs the table").
   `public.game_event_body_ok` checks the body of each kind in a table constraint; a new
   kind comes with its own migration.
 - Nobody writes from the browser: `authenticated` has `select` on the columns but `request_key`. The Edge Function calls
@@ -255,7 +255,7 @@ ever: events keep being written and belong to none.
   one for the game master loaded by name; saving writes them by hand). The chat shows the lines `session` as separators:
   «Sesión 3 · 19 de diciembre» and «Fin de la sesión 3», with the date in the zone of the reader.
 - What the table says of the sessions before, for everyone (`sessionRecap.ts`, `SessionsPanel`, `useSessionRecap`). A button
-  «Sesiones anteriores» in the row of the session control (only once a session has closed) opens a sheet over the table with
+  «Sesiones» in the row of the session control (only once a session has closed) opens a sheet over the table with
   the closed sessions, the newest first, each with its summary **for the group** when that is `ready` and «Sin resumen.»
   otherwise: the failure states, their reasons and the summary for the game master never reach a player, and the game master
   reads and corrects theirs in the control as before. On opening the table the sheet opens by itself once, as «En la última
@@ -266,6 +266,16 @@ ever: events keep being written and belong to none.
   or its buttons close it and the focus goes back to its button.
 - The line `session` is a new kind: the reader of the web skips the kinds it does not know, and the model reads
   only message, narration, speech and roll lines, so nothing deployed changes.
+
+## Who runs the table
+
+Changing the mode of the game master (`ia`, `copiloto`, `humano`) leaves a line in the record: `public.set_campaign_settings` (`20270703000000_gm_mode_line.sql`) writes a
+`gm_mode` line `{mode}` with `append_game_event`, in the same transaction as the update, for everyone and by the person who changed it, when the
+mode that is saved is not the one the table had. Saving the other settings with the same mode writes nothing, and a table that never changes it has no line
+(it is run by the AI from the start). The function takes the lock of the record first, the one `append_game_event` and the sessions take, so a change and
+`session_start` at once cannot hold each other up (the row of the campaign is locked after the record, never before). The migration starts from the `game_event_body_ok` of `20270630000000`. The chat shows the line as a
+separator («A partir de aquí dirige la IA», «A partir de aquí dirige quien hace de máster», with «, con la IA de copiloto» in that mode); the model and the summaries
+do not read it.
 
 ## The turn of the table
 

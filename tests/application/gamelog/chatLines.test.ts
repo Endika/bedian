@@ -293,6 +293,20 @@ describe('the lines of a session', () => {
   });
 });
 
+describe('the line of the mode of the game master', () => {
+  test('shows where the table changes who runs it, with the mode', () => {
+    const [line] = toChatLines([event(2, { kind: 'gm_mode', mode: 'humano' })], who);
+    expect(line).toStrictEqual({
+      seq: 2,
+      who: 'Ana',
+      createdAt: '2027-01-01T00:00:02Z',
+      by: { actor: ana },
+      kind: 'gm_mode',
+      mode: 'humano',
+    });
+  });
+});
+
 describe('the combat lines', () => {
   const ARIA = { tokenId: ID, name: 'Aria' };
   const FOE = { tokenId: '10000000-0000-4000-8000-000000000002', name: 'Goblin' };
