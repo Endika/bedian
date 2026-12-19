@@ -81,7 +81,7 @@ export const goblin: Fighter = {
  * orc far off. The naturals the test pushes are the ones after the four of initiative.
  */
 export async function fight(options: { extra?: string[] } = {}) {
-  const w = world({ naturals: [...NATURALS] });
+  const w = world({ naturals: [...NATURALS, ...(options.extra ?? []).map(() => 8)] });
   for (const [id, x, y] of [
     [ARIA, 1, 1],
     [BRAN, 0, 1],

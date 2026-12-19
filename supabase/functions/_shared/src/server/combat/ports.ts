@@ -32,6 +32,10 @@ export type CombatantRow = {
   disengaged: boolean;
   dodging: boolean;
   reactionUsed: boolean;
+  /** Whether its player keeps the reaction for something else, so that it makes no opportunity attack. */
+  holdReaction: boolean;
+  /** The round in which it fell in its own turn, whose end does not roll its first death save; null if it has not. */
+  fellRound: number | null;
 };
 
 export type StoredCombat = {
@@ -136,6 +140,8 @@ export type CombatStore = {
     spent: readonly SpentChange[];
     events: readonly CombatEvent[];
   }): Promise<ApplyResult>;
+  /** Sets whether a creature of the order keeps its reaction; says whether it was in the order. */
+  holdReaction(combatId: string, tokenId: string, hold: boolean): Promise<boolean>;
   /** Whether a line with this key is in the record of the campaign already, which is whether the action was done. */
   done(campaignId: string, requestKey: string): Promise<boolean>;
   /**
