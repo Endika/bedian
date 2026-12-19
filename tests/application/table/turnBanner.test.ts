@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Seat } from '../../../src/application/campaign/CampaignSeats';
 import { turnBanner, UNAVAILABLE_TEXT } from '../../../src/application/table/turnBanner';
+import { combatView, entry } from '../../fakes/fakeCombatGateway';
 import { turnState } from '../../fakes/fakeTurn';
 
 const seats: Pick<Seat, 'id' | 'characters'>[] = [
@@ -126,5 +127,146 @@ describe('with no AI available', () => {
     expect(turnBanner(turnState({ phase: 'gm', gmStep: 'person' }), gm, seats, false).action).toBe(
       'end-answer',
     );
+  });
+});
+
+describe('in a combat', () => {
+  const view = (...entries: Parameters<typeof combatView>[0]) => combatView(entries, { round: 2 });
+  const aria = entry({ position: 1, current: true, mine: true, label: 'Aria' });
+  const goblins = entry({
+    position: 2,
+    current: true,
+    label: 'Goblin',
+    count: 3,
+    side: 'foe',
+    controller: 'gm',
+  });
+  const unseen = entry({
+    position: 3,
+    current: true,
+    label: null,
+    side: null,
+    count: 0,
+    controller: null,
+  });
+  const other = entry({ position: 4, label: 'Ada' });
+  const ada = { ...other, current: true };
+
+  test('tells the person whose turn it is that it is theirs, with a button to end it', () => {
+    expect(turnBanner(turnState(), player, seats, true, view(other, aria))).toStrictEqual({
+      text: 'Asalto 2 · Te toca, Aria',
+      detail: null,
+      action: 'end-turn',
+    });
+  });
+
+  test('tells everyone else whose turn it is, with no button, as far as they see it', () => {
+    expect(turnBanner(turnState(), player, seats, true, view(goblins))).toStrictEqual({
+      text: 'Asalto 2 · Turno de Goblin (3)',
+      detail: null,
+      action: null,
+    });
+    expect(turnBanner(turnState(), player, seats, true, view(unseen)).text).toBe(
+      'Asalto 2 · Turno de Desconocido',
+    );
+  });
+
+  test('gives the game master the button for any turn of the players', () => {
+    expect(turnBanner(turnState(), gm, seats, true, view(goblins)).action).toBe('end-turn');
+    expect(turnBanner(turnState(), gm, seats, true, view(aria)).action).toBe('end-turn');
+  });
+
+  test('is the ordinary banner while nobody has the turn, or there is no combat', () => {
+    expect(turnBanner(turnState(), player, seats, true, view(other)).text).toBe(
+      'Os toca: ¿qué hacéis?',
+    );
+    expect(turnBanner(turnState(), player, seats, true, null).text).toBe('Os toca: ¿qué hacéis?');
+  });
+
+  test('says who the master thinks the turn of, and keeps the attempts', () => {
+    expect(turnBanner(ai({ attempts: 1 }), player, seats, true, view(goblins))).toStrictEqual({
+      text: 'Asalto 2 · El máster está pensando el turno de Goblin (3)',
+      detail: 'Reintentando (2 de 3)…',
+      action: null,
+    });
+  });
+
+  test('does not name a creature the viewer does not see', () => {
+    expect(turnBanner(ai(), player, seats, true, view(unseen)).text).toBe(
+      'Asalto 2 · El máster está pensando…',
+    );
+  });
+
+  test('names the companion who acts, with the round', () => {
+    const state = turnState({ phase: 'companions', actingSeatId: 's1', openedBy: 'other' });
+    expect(turnBanner(state, player, seats, true, view(ada)).text).toBe(
+      'Asalto 2 · Ada está pensando su turno…',
+    );
+    expect(
+      turnBanner(turnState({ phase: 'companions', openedBy: 'o' }), player, seats, true, view(ada))
+        .text,
+    ).toBe('Asalto 2 · Los compañeros están pensando su turno…');
+  });
+
+  test('puts the round before what the game master does in person', () => {
+    const person = ai({ gmStep: 'person' });
+    const brun = entry({ current: true, label: 'Brun' });
+    expect(turnBanner(person, gm, seats, true, view(brun))).toStrictEqual({
+      text: 'Asalto 2 · Te toca responder',
+      detail: null,
+      action: 'end-answer',
+    });
+    expect(turnBanner(person, player, seats, true, view(goblins)).text).toBe(
+      'Asalto 2 · El máster está respondiendo…',
+    );
+    const review = ai({ gmStep: 'review' });
+    expect(turnBanner(review, gm, seats, true, view(goblins)).text).toBe(
+      'Asalto 2 · Revisa la propuesta del copiloto',
+    );
+    expect(turnBanner(review, player, seats, true, view(goblins)).text).toBe(
+      'Asalto 2 · El máster está pensando…',
+    );
+  });
+
+  test('lets the game master end the turns they play in person, seen or not by the group', () => {
+    const person = ai({ gmStep: 'person' });
+    expect(turnBanner(person, gm, seats, true, view(goblins))).toStrictEqual({
+      text: 'Asalto 2 · Turno de Goblin (3)',
+      detail: null,
+      action: 'end-turn',
+    });
+    expect(turnBanner(person, gm, seats, true, view(unseen)).action).toBe('end-turn');
+  });
+
+  test('never takes the end of a turn away because the AI failed or is not there', () => {
+    expect(
+      turnBanner(turnState({ lastError: 'timeout' }), player, seats, true, view(aria)),
+    ).toStrictEqual({
+      text: 'Asalto 2 · Te toca, Aria',
+      detail: 'El máster no ha podido responder: escríbelo otra vez si hace falta.',
+      action: 'end-turn',
+    });
+    expect(turnBanner(turnState(), player, seats, false, view(aria))).toStrictEqual({
+      text: 'Asalto 2 · Te toca, Aria',
+      detail: null,
+      action: 'end-turn',
+    });
+  });
+
+  test('lets the game master pass the turn of an AI that is not there, and tells the others so', () => {
+    const passed = {
+      text: 'Asalto 2 · Turno de Goblin (3)',
+      detail: UNAVAILABLE_TEXT,
+      action: 'end-turn',
+    };
+    expect(turnBanner(ai(), gm, seats, false, view(goblins))).toStrictEqual(passed);
+    expect(
+      turnBanner(ai({ lastError: 'not_configured' }), gm, seats, true, view(goblins)),
+    ).toStrictEqual(passed);
+    expect(turnBanner(turnState({ phase: 'companions' }), gm, seats, false, view(ada)).action).toBe(
+      'end-turn',
+    );
+    expect(turnBanner(ai(), player, seats, false, view(goblins)).text).toBe(UNAVAILABLE_TEXT);
+    expect(turnBanner(ai(), gm, seats, true, view(goblins)).action).toBeNull();
   });
 });

@@ -778,7 +778,7 @@
   display: flex;
   align-items: baseline;
   gap: var(--space-3);
-  margin-bottom: var(--space-2);
+  margin-bottom: 0;
 }
 
 .table-header .page-header h1 {
@@ -843,7 +843,8 @@
   box-shadow: var(--shadow-card);
 }
 
-.piece-hp {
+.piece-hp,
+.combat-hp {
   --hp-unhurt: light-dark(#2f7a3d, #6cc47c);
   --hp-hurt: light-dark(#b07a06, #e0b341);
   --hp-bloodied: light-dark(#b8480e, #f0883e);

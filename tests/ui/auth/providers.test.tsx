@@ -18,6 +18,7 @@ import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeBoard } from '../../fakes/fakeBoard';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
+import { createFakeCombat } from '../../fakes/fakeCombatGateway';
 import { createFakeCompendium } from '../../fakes/fakeCompendium';
 import { createFakeCopilot } from '../../fakes/fakeCopilot';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
@@ -90,6 +91,7 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
     board: createFakeBoard(board()).as('ana'),
     tableEvents: createFakeTableEvents(),
     turn: createFakeTurn(),
+    combat: createFakeCombat(),
     ambient: createContentAmbientLibrary(),
     movement: srdMovement,
     gm: createFakeGm(),
@@ -135,6 +137,7 @@ test('the profile is cleared when the session ends', async () => {
     board: createFakeBoard(board()).as('ana'),
     tableEvents: createFakeTableEvents(),
     turn: createFakeTurn(),
+    combat: createFakeCombat(),
     ambient: createContentAmbientLibrary(),
     movement: srdMovement,
     gm: createFakeGm(),

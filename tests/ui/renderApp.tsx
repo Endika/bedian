@@ -12,6 +12,7 @@ import { createFakeBoard } from '../fakes/fakeBoard';
 import { createFakeCampaignStore } from '../fakes/fakeCampaigns';
 import { createFakeWriterStore } from '../fakes/fakeCampaignWriter';
 import { createFakeCharacterStore } from '../fakes/fakeCharacters';
+import { createFakeCombat } from '../fakes/fakeCombatGateway';
 import { createFakeCompanionStore } from '../fakes/fakeCompanionWriter';
 import { createFakeCompendium, type FakeCompendium } from '../fakes/fakeCompendium';
 import { createFakeCopilot } from '../fakes/fakeCopilot';
@@ -47,6 +48,7 @@ type Setup = {
   board?: Services['board'];
   tableEvents?: Services['tableEvents'];
   turn?: Services['turn'];
+  combat?: Services['combat'];
   ambient?: Services['ambient'];
   movement?: Services['movement'];
   assets?: Services['assets'];
@@ -94,6 +96,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     board: setup.board ?? createFakeBoard(board()).as('ana'),
     tableEvents: setup.tableEvents ?? createFakeTableEvents(),
     turn: setup.turn ?? createFakeTurn(),
+    combat: setup.combat ?? createFakeCombat(),
     ambient: setup.ambient ?? createContentAmbientLibrary(),
     movement: setup.movement ?? srdMovement,
     gm: setup.gm ?? createFakeGm(),

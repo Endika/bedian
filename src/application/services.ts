@@ -18,6 +18,7 @@ import type { DossierRepository } from './campaign/dossier/DossierRepository';
 import type { CharacterRepository } from './character/CharacterRepository';
 import type { ProfileSource } from './character/wizard/ProfileSource';
 import type { RandomSource } from './character/wizard/RandomSource';
+import type { CombatGateway } from './combat/CombatGateway';
 import type { CompendiumRepository } from './compendium/CompendiumRepository';
 import type { DiceGateway } from './dice/DiceGateway';
 import type { GameLogGateway } from './gamelog/GameLogGateway';
@@ -46,6 +47,8 @@ export type Services = {
   tableEvents: TableEvents;
   /** The round of the table: who it waits for, and the way to push it on. */
   turn: TurnGateway;
+  /** The combat of the table: what each person is told of it, and how it starts, goes on and ends. */
+  combat: CombatGateway;
   /** The background characters the game master places on the board. */
   ambient: AmbientLibrary;
   /** How the rules of the table price a step, to show a route before the server judges it. */

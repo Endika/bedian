@@ -1,0 +1,85 @@
+import type { TokenSide } from '../../domain/board/GridMap';
+
+export type CombatError =
+  | 'invalid_request'
+  | 'campaign_not_found'
+  | 'forbidden'
+  | 'player_not_found'
+  | 'not_your_turn'
+  | 'board_not_found'
+  | 'token_not_found'
+  | 'no_combat'
+  | 'combat_running'
+  | 'not_active_board'
+  | 'conflict'
+  | 'token_down'
+  | 'no_foes'
+  | 'too_many_groups'
+  | 'rate_limited'
+  | 'unavailable'
+  | 'network'
+  | 'unknown';
+
+export type CombatResult<T> = { ok: true; value: T } | { ok: false; error: CombatError };
+
+/** What a creature has left of its turn; only the game master and whoever plays it are told. */
+export type Resources = {
+  movementFeet: number;
+  movementLeftFeet: number;
+  action: boolean;
+  bonus: boolean;
+  reaction: boolean;
+  attacksLeft: number;
+};
+
+/** A slot of the order as the viewer is told it: a slot the viewer does not see has no label, side or tokens. */
+export type CombatEntry = {
+  position: number;
+  initiative: number | null;
+  current: boolean;
+  label: string | null;
+  side: TokenSide | null;
+  tokenIds: readonly string[];
+  /** How many creatures of the slot the viewer sees. */
+  count: number;
+  mine: boolean;
+  /** Who plays the slot; null for one the viewer does not see. */
+  controller: 'gm' | 'player' | 'companion' | null;
+  resources: Resources | null;
+};
+
+export type CombatView = {
+  id: string;
+  version: number;
+  round: number;
+  entries: readonly CombatEntry[];
+};
+
+/** Where a combat stands after the server moved it. */
+export type Standing = { ended: false; round: number; position: number } | { ended: true };
+
+export type StartRequest = {
+  campaignId: string;
+  /** One per attempt of the person: asking again with the same key repeats the same start. */
+  requestKey: string;
+  tokenIds: readonly string[];
+  surprised: readonly string[];
+};
+
+export type EndTurnRequest = {
+  campaignId: string;
+  requestKey: string;
+  /** The turn the person saw, which is the one they end. */
+  round: number;
+  position: number;
+};
+
+/** The combat of a table: what each person is told of it, and how it is started, passed on and ended. */
+export type CombatGateway = {
+  /** The combat as `viewer` (`'gm'`, `'party'` or the id of a person) is told it, or null when there is none. */
+  view(campaignId: string, viewer: string): Promise<CombatResult<CombatView | null>>;
+  start(request: StartRequest): Promise<CombatResult<Standing & { combatId: string }>>;
+  endTurn(request: EndTurnRequest): Promise<CombatResult<Standing>>;
+  /** Whether there was a combat to end. */
+  end(campaignId: string): Promise<CombatResult<boolean>>;
+};

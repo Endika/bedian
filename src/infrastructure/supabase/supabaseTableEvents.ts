@@ -38,6 +38,7 @@ function noticeOf({ new: row }: ChangePayload): TableNotice | null {
     case 'seats':
     case 'events':
     case 'turn':
+    case 'combat':
       return { kind: row.kind };
   }
   return null;

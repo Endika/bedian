@@ -11,6 +11,7 @@ import type { CompanionWriter } from '../application/campaign/companion/Companio
 import type { CampaignWriter } from '../application/campaign/dossier/CampaignWriter';
 import type { DossierRepository } from '../application/campaign/dossier/DossierRepository';
 import type { CharacterRepository } from '../application/character/CharacterRepository';
+import type { CombatGateway } from '../application/combat/CombatGateway';
 import type { DiceGateway } from '../application/dice/DiceGateway';
 import type { GameLogGateway } from '../application/gamelog/GameLogGateway';
 import type { TableEvents } from '../application/table/TableEvents';
@@ -200,6 +201,15 @@ export function createUnconfiguredAssets(): AssetGateway {
 
 export function createUnconfiguredTableEvents(): TableEvents {
   return { watch: () => noop };
+}
+
+export function createUnconfiguredCombat(): CombatGateway {
+  return {
+    view: async () => UNAVAILABLE,
+    start: async () => UNAVAILABLE,
+    endTurn: async () => UNAVAILABLE,
+    end: async () => UNAVAILABLE,
+  };
 }
 
 export function createUnconfiguredTurn(): TurnGateway {
