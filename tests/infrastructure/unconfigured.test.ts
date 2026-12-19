@@ -7,6 +7,7 @@ import {
   createUnconfiguredBoard,
   createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
+  createUnconfiguredCombat,
   createUnconfiguredCompanions,
   createUnconfiguredCopilot,
   createUnconfiguredDice,
@@ -220,4 +221,16 @@ test('the turn adapter answers network to everything', async () => {
   expect(await turn.advance('c')).toStrictEqual(network);
   expect(await turn.endGmAnswer('c', 1)).toStrictEqual(network);
   expect(await turn.retry('c')).toStrictEqual(network);
+});
+
+test('the combat adapter answers network to everything', async () => {
+  const combat = createUnconfiguredCombat();
+  const network = { ok: false, error: 'network' };
+  const turn = { campaignId: 'c', requestKey: 'k', round: 1, position: 1 };
+  expect(await combat.view('c', 'gm')).toStrictEqual(network);
+  expect(
+    await combat.start({ campaignId: 'c', requestKey: 'k', tokenIds: [], surprised: [] }),
+  ).toStrictEqual(network);
+  expect(await combat.endTurn(turn)).toStrictEqual(network);
+  expect(await combat.end('c')).toStrictEqual(network);
 });
