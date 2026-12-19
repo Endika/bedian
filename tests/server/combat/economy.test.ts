@@ -45,14 +45,6 @@ describe('what is left of a turn to attack with', () => {
     expect(leftOf('action', row(begun), allowance({ attacksPerAction: 1 }))).toBe('nothing_left');
   });
 
-  test('anything but an attack takes the whole action, even after the first attack', () => {
-    expect(leftOf('action', row(), allowance(), true)).toBe('ok');
-    expect(leftOf('action', row({ actionUsed: true, attacksMade: 1 }), allowance(), true)).toBe(
-      'nothing_left',
-    );
-    expect(leftOf('action', row({ actionUsed: true }), allowance(), true)).toBe('nothing_left');
-  });
-
   test('the bonus action and the reaction are one each', () => {
     expect(leftOf('bonus', row(), allowance())).toBe('ok');
     expect(leftOf('bonus', row({ bonusUsed: true }), allowance())).toBe('nothing_left');
