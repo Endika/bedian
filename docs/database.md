@@ -172,7 +172,7 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   read that column. A reveal has no key; one `roll_revealed` per roll is kept by a unique index.
 - The kinds today are `message` (`{style: action|speech|ooc, text, token_id?}`; the optional `token_id` names the token that speaks, and `append_game_event` accepts it only for a `party` token of the campaign's boards that the person owns, or any party token for the gm: otherwise `42501`), `narration`, `roll`,
   `roll_revealed` and `speech` (`{token_id, name 1..80, text 1..400}`, the block of speech of the AI
-  game master, of a companion or of an approved proposal), and the three of a combat (see "The combat of a table").
+  game master, of a companion or of an approved proposal), the three of a combat (see "The combat of a table") and `session` (`{step: start|end, number}`, see "The sessions of a campaign").
   `public.game_event_body_ok` checks the body of each kind in a table constraint; a new
   kind comes with its own migration.
 - Nobody writes from the browser: `authenticated` has `select` on the columns but `request_key`. The Edge Function calls
@@ -189,6 +189,45 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   speech bubbles over the tokens come with them.
 - Rolls, `table_narrations` and the companions' chronicle are not migrated: they keep being read from
   their own tables, and only new events land here.
+
+## The sessions of a campaign
+
+A session is a stretch of play the game master opens and closes (F7). Playing outside one is as normal as
+ever: events keep being written and belong to none.
+
+- `public.game_sessions (id, campaign_id, number, started_at, ended_at, from_seq, to_seq, summary,
+  summary_gm, summary_state)`. `number` counts from 1 in each campaign (`unique (campaign_id, number)`).
+  `from_seq` is the number of the line of the record that starts the session and `to_seq` the one that ends
+  it (both lines included), null while it is open. `summary_state` is `none` (open), `pending` (closed, no
+  summary yet), `ready` or `failed`; a summary has at most 8 000 characters. A partial unique index on
+  `(campaign_id) where ended_at is null` allows one open session per campaign, whatever calls at once.
+  Deleting the campaign, or the account that owns it, deletes its sessions by `on delete cascade`.
+- Two summaries, never one made from the other: `summary` is for the group, `summary_gm` for the game master
+  (it may hold secrets). Members read the sessions and `summary`, through a column grant and the policy
+  `game_sessions_select_member`. **`summary_gm` has no grant at all:** no `select`, `select *`, join, row
+  conversion or API call from the browser returns it, not even for the game master or for an owner who plays at
+  their own table (`select *` fails with `42501`: name the columns). Nobody writes the table from the browser;
+  the server, with the service role, will write the summaries.
+- `session_start(p_campaign)` and `session_end(p_campaign)` are for the signed-in game master of the table
+  (`campaign_members.role = 'gm'`: the person who made it, also when the AI runs the table); anyone else, anonymous
+  callers and the service role (which has no person) get `42501`. Both take the advisory lock of the record, the
+  one `append_game_event` takes, so two calls at once give one result, and answer `{changed, session}` with the session as
+  a `jsonb` that never has `summary_gm`.
+  - `session_start` with one open answers it with `changed = false` and writes nothing. Otherwise it writes the
+    line `session` `{step: 'start', number}` (for everyone, by the game master) and the row with the number
+    after the highest one and `from_seq` that line's.
+  - `session_end` with none open answers `{changed: false, session: null}` and changes nothing. Otherwise it writes
+    the line `{step: 'end', number}`, sets `ended_at`, `to_seq` and `summary_state = 'pending'`. A combat that is on is
+    left as it is.
+  - Each change is a notice (`table_notices`, kind `sessions`, trigger `table_notice_sessions`). The table is not
+    published.
+- `game_session_gm_summary(p_campaign, p_number)` gives `summary_gm` of one session to the game master, who must
+  ask for it by name; anyone else gets `42501`.
+- `export_game_sessions()` gives the sessions of the tables the caller runs, with both summaries, for the export of
+  their data. A player gets `[]`: what a session says of them is in the lines of the record they already export
+  (`export_game_events` carries the lines `session` the game master wrote). The web does not call it yet.
+- The line `session` is a new kind: the reader of the web skips the kinds it does not know, and the model reads
+  only message, narration, speech and roll lines, so nothing deployed changes.
 
 ## The turn of the table
 
