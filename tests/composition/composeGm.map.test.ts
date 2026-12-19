@@ -70,6 +70,7 @@ function setup(
     }),
     allowedOrigin: 'https://app.example',
     leaseSeconds: 150,
+    ambientScripts: [],
     modelConfigured: true,
   };
   const handle = composeGm(deps);

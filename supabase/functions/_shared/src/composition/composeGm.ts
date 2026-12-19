@@ -15,6 +15,7 @@ import { summariseSession } from '../application/ai/sessionSummary.ts';
 import { mapToJson } from '../application/board/generated/mapJson.ts';
 import { companionToJson } from '../application/campaign/companion/companionJson.ts';
 import type { PriceTable } from '../domain/ai/CostLedger.ts';
+import type { AmbientScript } from '../domain/ambient/AmbientScript.ts';
 import { DRAFT_MAP_ACTION } from '../domain/board/plan/mapRequest.ts';
 import { COMPANION_ACTION } from '../domain/campaign/companion/companionRequest.ts';
 import { DRAFT_ACTION } from '../domain/campaign/dossier/draftRequest.ts';
@@ -38,6 +39,7 @@ import {
   createServerProfiles,
   createServerRoles,
   createServerSeatHolders,
+  createServerWalkStore,
   type ServerBoardApi,
 } from '../infrastructure/supabase/serverBoardStore.ts';
 import {
@@ -111,6 +113,7 @@ import { createPlaceTravel } from '../server/ai/placeTravel.ts';
 import type { SpendReserver } from '../server/ai/ports.ts';
 import { createProposalHandler } from '../server/ai/proposalHandler.ts';
 import { type AuthApi, createAuthenticator } from '../server/auth.ts';
+import { createAmbientWalk } from '../server/board/ambientWalk.ts';
 import { createBoardMaker } from '../server/board/createHandler.ts';
 import { createGoToMapHandler } from '../server/board/goToMapHandler.ts';
 import { createMoveHandler } from '../server/board/moveHandler.ts';
@@ -161,6 +164,8 @@ export type GmCompositionDeps = {
   creatures: CreatureSource;
   /** The rules of each profile, which a companion is built with. */
   profiles: CompanionProfiles;
+  /** The library of ambient scripts: what each townsperson does when the round walks them. */
+  ambientScripts: readonly AmbientScript[];
   /** What the model reads each turn and who may speak. */
   scenes: SceneSource;
   /** What an AI companion reads each turn, with its own personality. */
@@ -428,6 +433,13 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     companions: deps.companionScenes,
     boards,
     combat: combatAs(GM_SEAT),
+    walkAmbient: createAmbientWalk({
+      boards,
+      walks: createServerWalkStore(admin),
+      scripts: deps.ambientScripts,
+      movementFor,
+      visionFor,
+    }),
     gm: gmDeps,
     companion: companionDeps,
     clock: { now: () => new Date() },

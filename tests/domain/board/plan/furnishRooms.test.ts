@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { MAX_PROPS } from '../../../../src/domain/board/GridMap';
-import {
-  type FurnishInput,
-  furnishRooms,
-  seedOf,
-} from '../../../../src/domain/board/plan/furnishRooms';
+import { type FurnishInput, furnishRooms } from '../../../../src/domain/board/plan/furnishRooms';
 import type { PlanProp, PlanRoom, PropPlace } from '../../../../src/domain/board/plan/RoomPlan';
 import { propById } from '../../../../src/domain/board/propCatalog';
 import { propBox, propCells } from '../../../../src/domain/board/props';
@@ -39,15 +35,6 @@ const spots = (result: ReturnType<typeof furnish>) =>
 
 const cellsOf = (result: ReturnType<typeof furnish>) =>
   result.props.flatMap((prop) => propCells(prop).map(({ x, y }) => `${x},${y}`));
-
-describe('seedOf', () => {
-  test('is the same for the same text and differs for another', () => {
-    expect(seedOf('Cripta')).toBe(seedOf('Cripta'));
-    expect(seedOf('Cripta')).not.toBe(seedOf('Cripto'));
-    expect(seedOf('')).toBe(2166136261);
-    expect(Number.isInteger(seedOf('x'))).toBe(true);
-  });
-});
 
 describe('center', () => {
   test('puts the first prop in the middle of the room, along its longer side', () => {

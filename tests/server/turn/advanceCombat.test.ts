@@ -421,6 +421,19 @@ describe('a step that begins a combat', () => {
   });
 });
 
+describe('the townsfolk in a combat', () => {
+  test.each([
+    ['a foe', foe()],
+    ['an answer', answer()],
+    ['a companion', companion],
+    ['a close', close()],
+  ])('stay where they are in the step of %s', async (_, claim) => {
+    const { call, walked } = run({ claim, steps: [{ narration: say('Hola.') }], after: onAi });
+    await call();
+    expect(walked).toStrictEqual([]);
+  });
+});
+
 describe('outside a combat', () => {
   test('plays with the tools of play and passes no turn', async () => {
     const { call, combat, requests } = run({

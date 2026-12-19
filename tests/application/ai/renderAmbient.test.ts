@@ -35,7 +35,7 @@ test('one character is written with its token, behaviour, reaction and quoted li
   expect(renderAmbient([script()], [at('pregonera')])).toBe(
     [
       '# Ambient characters',
-      'Background characters on the map, by token id and label. Voice them only when it fits the scene.',
+      'Background characters on the map, by token id and label. Voice them only when it fits the scene. They walk by themselves: the server moves them every round, so move one only if the story asks for it.',
       '- t1 "Pregonera": "Persona pregonera" (ciudad, medium): "Anuncia las novedades."',
       '  Behaviour: stays where it is. It greets the party.',
       '  Lines it may say: "Uno", "Dos \\"con comillas\\"", "Tres"',

@@ -104,6 +104,7 @@ export const SHARED_SOURCES = [
   'src/domain/shared/hexColor.ts',
   'src/domain/shared/lists.ts',
   'src/domain/shared/seededRng.ts',
+  'src/domain/shared/seedOf.ts',
   'src/domain/shared/trimSpaces.ts',
   'src/domain/shared/units.ts',
   'src/domain/shared/uuid.ts',
