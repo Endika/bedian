@@ -2,6 +2,7 @@ import { draftCompanion } from '../application/ai/companionDraft';
 import { draftDossier } from '../application/ai/dossierDraft';
 import type { GameMasterAI } from '../application/ai/GameMasterAI';
 import {
+  COMPANION_COMBAT_TOOLS,
   COMPANION_TOOLS,
   GM_COMBAT_TOOLS,
   GM_TOOLS_IN_PLAY,
@@ -286,7 +287,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const approveProposal = createProposalHandler({
     roles,
     proposals,
-    tools: GM_TOOLS_IN_PLAY,
+    tools: GM_COMBAT_TOOLS,
     validateNarration,
     validateToolCall,
     run: createToolRunner({
@@ -329,6 +330,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const companionDeps = (actor: { kind: 'companion'; seatId: string }) => ({
     gm: deps.gm,
     tools: COMPANION_TOOLS,
+    combatTools: COMPANION_COMBAT_TOOLS,
     validateNarration,
     spokeEvents,
     validateToolCall,

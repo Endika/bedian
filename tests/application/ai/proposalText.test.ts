@@ -62,8 +62,69 @@ describe('describeCall', () => {
     );
   });
 
+  const say = (name: string, args: Record<string, string | number | boolean | string[]>) =>
+    describeCall({ id: 'c', name, args }, { ...names, t2: 'Orco' });
+
+  test('says the damage and the healing, with its type when it has one', () => {
+    expect(say('apply_damage', { tokenId: 't2', amount: 7, damageType: 'fire' })).toBe(
+      'Infligir 7 puntos de daño de tipo fire a Orco',
+    );
+    expect(say('apply_damage', { tokenId: 'zz', amount: 7 })).toBe(
+      'Infligir 7 puntos de daño a una ficha',
+    );
+    expect(say('heal', { tokenId: 't1', amount: 4 })).toBe('Curar 4 puntos de vida a Mara');
+  });
+
+  test('says the conditions, the stabilising and the rolls of a creature', () => {
+    expect(say('set_condition', { tokenId: 't1', conditionId: 'prone', on: true })).toBe(
+      'Poner la condición «prone» a Mara',
+    );
+    expect(say('set_condition', { tokenId: 't1', conditionId: 'prone', on: false })).toBe(
+      'Quitar la condición «prone» de Mara',
+    );
+    expect(say('stabilize', { tokenId: 't1' })).toBe('Estabilizar a Mara');
+    expect(say('creature_roll', { tokenId: 't2', dice: '1d20+3', reason: 'Sigilo' })).toBe(
+      'Tirar 1d20+3 por Orco para «Sigilo»',
+    );
+    expect(
+      say('creature_roll', { tokenId: 't2', dice: '1d20', reason: 'Sigilo', visibility: 'gm' }),
+    ).toBe('Tirar 1d20 por Orco para «Sigilo», en secreto');
+  });
+
+  test('says who attacks whom and with what, and who has to save', () => {
+    expect(say('attack', { tokenId: 't2', targetId: 't1', entry: 'Garras' })).toBe(
+      'Orco ataca a Mara con «Garras»',
+    );
+    expect(say('attack', { tokenId: 't2', targetId: 't1', weaponId: 'espada' })).toBe(
+      'Orco ataca a Mara con «espada»',
+    );
+    expect(say('attack', { tokenId: 't2', targetId: 't1', bonus: 5 })).toBe('Orco ataca a Mara');
+    expect(say('force_save', { tokenId: 't2', targetIds: ['t1', 'zz'], entry: 'Aliento' })).toBe(
+      'Orco obliga a Mara, una ficha a una tirada de salvación por «Aliento»',
+    );
+    expect(say('force_save', { tokenId: 't2', targetIds: [], abilityId: 'dex', dc: 12 })).toBe(
+      'Orco obliga a nadie a una tirada de salvación',
+    );
+    expect(say('force_save', { tokenId: 't2', targetIds: 'x' as never, dc: 12 })).toBe(
+      'Orco obliga a nadie a una tirada de salvación',
+    );
+  });
+
+  test('says the actions and the start and end of a combat', () => {
+    expect(say('take_action', { tokenId: 't1', action: 'dodge' })).toBe(
+      'Mara usa su turno para esquivar',
+    );
+    expect(say('take_action', { tokenId: 't1', action: 'fly' })).toBe(
+      'Mara usa su turno para actuar',
+    );
+    expect(say('start_combat', { tokenIds: ['t1', 't2'] })).toBe(
+      'Empezar un combate con Mara, Orco',
+    );
+    expect(say('end_combat', {})).toBe('Terminar el combate');
+  });
+
   test('says that any other action cannot be done yet', () => {
-    expect(describeCall({ id: 'c', name: 'heal', args: {} }, names)).toBe(
+    expect(describeCall({ id: 'c', name: 'grant_xp', args: {} }, names)).toBe(
       'Una acción que todavía no se puede hacer en la mesa',
     );
   });
@@ -74,6 +135,80 @@ describe('speakerOf', () => {
     expect(speakerOf({ kind: 'narration', text: 'x' }, names)).toBe('Narración');
     expect(speakerOf({ kind: 'speech', speakerId: 't1', text: 'x' }, names)).toBe('Mara');
     expect(speakerOf({ kind: 'speech', speakerId: 'zz', text: 'x' }, names)).toBe('alguien');
+  });
+});
+
+describe('describeReport of a fight', () => {
+  const done = (name: string) => describeReport({ id: 'c', name, ok: true, data: {} });
+  const failed = (name: string, code: string) =>
+    describeReport({ id: 'c', name, ok: false, code, data: {} });
+
+  test('says what was done', () => {
+    expect(
+      [
+        'apply_damage',
+        'heal',
+        'set_condition',
+        'stabilize',
+        'creature_roll',
+        'attack',
+        'force_save',
+        'take_action',
+        'start_combat',
+        'end_combat',
+      ].map(done),
+    ).toStrictEqual([
+      'Daño aplicado.',
+      'Curación aplicada.',
+      'Condición cambiada.',
+      'Criatura estabilizada.',
+      'Tirada hecha.',
+      'Ataque hecho.',
+      'Tiradas de salvación hechas.',
+      'Acción hecha.',
+      'Combate iniciado.',
+      'Combate terminado.',
+    ]);
+  });
+
+  test('says what could not be done and why', () => {
+    expect(
+      [
+        ['apply_damage', 'already_dead'],
+        ['heal', 'at_full_health'],
+        ['set_condition', 'unknown_condition'],
+        ['stabilize', 'not_dying'],
+        ['creature_roll', 'token_not_found'],
+        ['attack', 'out_of_range'],
+        ['force_save', 'target_not_found'],
+        ['take_action', 'nothing_left'],
+        ['start_combat', 'no_foes'],
+        ['end_combat', 'no_combat'],
+        ['attack', 'turn_moved'],
+        ['attack', 'not_your_turn'],
+        ['set_condition', 'no_change'],
+        ['apply_damage', 'no_hit_points'],
+        ['apply_damage', 'invalid_target'],
+        ['apply_damage', 'conflict'],
+      ].map(([name, code]) => failed(name as string, code as string)),
+    ).toStrictEqual([
+      'No se pudo aplicar el daño: ya ha muerto.',
+      'No se pudo curar: ya tiene todos sus puntos de vida.',
+      'No se pudo cambiar la condición: esa condición no existe en estas reglas.',
+      'No se pudo estabilizar: no está muriendo.',
+      'No se pudo hacer la tirada: esa ficha ya no está.',
+      'No se pudo hacer el ataque: el objetivo está fuera de alcance.',
+      'No se pudieron hacer las tiradas de salvación: el objetivo ya no está.',
+      'No se pudo hacer la acción: ya no le queda nada de ese turno.',
+      'No se pudo iniciar el combate: no hay nadie enfrente.',
+      'No se pudo terminar el combate: no hay un combate en marcha.',
+      'No se pudo hacer el ataque: el turno ya ha pasado.',
+      'No se pudo hacer el ataque: esa criatura no tiene el turno.',
+      'No se pudo cambiar la condición: ya estaba así.',
+      'No se pudo aplicar el daño: no tiene puntos de vida.',
+      'No se pudo aplicar el daño: esa ficha no se puede cambiar.',
+      'No se pudo aplicar el daño: la mesa ha cambiado mientras tanto.',
+    ]);
   });
 });
 

@@ -10,6 +10,55 @@ const SOMETHING = 'una ficha';
 const text = (value: unknown) =>
   typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 
+const ACTIONS: Readonly<Record<string, string>> = {
+  dash: 'correr',
+  disengage: 'retirarse sin provocar ataques',
+  dodge: 'esquivar',
+  stand: 'levantarse',
+};
+
+const nameOf = (id: unknown, names: Names) => names[text(id)] ?? SOMETHING;
+
+const namesList = (ids: unknown, names: Names) =>
+  Array.isArray(ids) && ids.length > 0 ? ids.map((id) => nameOf(id, names)).join(', ') : 'nadie';
+
+/** What the gm reads of a call of a fight, or null if the call is not one. */
+function describeFight(call: ProposedCall, names: Names): string | null {
+  const { args } = call;
+  switch (call.name) {
+    case 'apply_damage': {
+      const type = text(args.damageType);
+      return `Infligir ${text(args.amount)} puntos de daño${type === '' ? '' : ` de tipo ${type}`} a ${nameOf(args.tokenId, names)}`;
+    }
+    case 'heal':
+      return `Curar ${text(args.amount)} puntos de vida a ${nameOf(args.tokenId, names)}`;
+    case 'set_condition':
+      return `${args.on === true ? 'Poner' : 'Quitar'} la condición «${text(args.conditionId)}» ${args.on === true ? 'a' : 'de'} ${nameOf(args.tokenId, names)}`;
+    case 'stabilize':
+      return `Estabilizar a ${nameOf(args.tokenId, names)}`;
+    case 'creature_roll': {
+      const secret = args.visibility === 'gm' ? ', en secreto' : '';
+      return `Tirar ${text(args.dice)} por ${nameOf(args.tokenId, names)} para «${text(args.reason)}»${secret}`;
+    }
+    case 'attack': {
+      const how = text(args.entry) || text(args.weaponId);
+      return `${nameOf(args.tokenId, names)} ataca a ${nameOf(args.targetId, names)}${how === '' ? '' : ` con «${how}»`}`;
+    }
+    case 'force_save': {
+      const how = text(args.entry);
+      return `${nameOf(args.tokenId, names)} obliga a ${namesList(args.targetIds, names)} a una tirada de salvación${how === '' ? '' : ` por «${how}»`}`;
+    }
+    case 'take_action':
+      return `${nameOf(args.tokenId, names)} usa su turno para ${ACTIONS[text(args.action)] ?? 'actuar'}`;
+    case 'start_combat':
+      return `Empezar un combate con ${namesList(args.tokenIds, names)}`;
+    case 'end_combat':
+      return 'Terminar el combate';
+    default:
+      return null;
+  }
+}
+
 /** What the gm reads of a call that will run when the proposal is approved. */
 export function describeCall(call: ProposedCall, names: Names): string {
   const { args } = call;
@@ -27,6 +76,8 @@ export function describeCall(call: ProposedCall, names: Names): string {
     const secret = args.visibility === 'gm' ? ', en secreto' : '';
     return `Tirar ${text(args.dice)}${reason === '' ? '' : ` para «${reason}»`}${secret}`;
   }
+  const fight = describeFight(call, names);
+  if (fight !== null) return fight;
   if (call.name === 'go_to_place') return 'Llevar al grupo a otro lugar de la campaña';
   return 'Una acción que todavía no se puede hacer en la mesa';
 }
@@ -40,12 +91,32 @@ const DONE: Readonly<Record<string, string>> = {
   move_token: 'Ficha movida.',
   request_roll: 'Tirada hecha.',
   go_to_place: 'El grupo ha llegado al nuevo lugar.',
+  apply_damage: 'Daño aplicado.',
+  heal: 'Curación aplicada.',
+  set_condition: 'Condición cambiada.',
+  stabilize: 'Criatura estabilizada.',
+  creature_roll: 'Tirada hecha.',
+  attack: 'Ataque hecho.',
+  force_save: 'Tiradas de salvación hechas.',
+  take_action: 'Acción hecha.',
+  start_combat: 'Combate iniciado.',
+  end_combat: 'Combate terminado.',
 };
 
 const NOT_DONE: Readonly<Record<string, string>> = {
   move_token: 'No se pudo mover la ficha',
   request_roll: 'No se pudo hacer la tirada',
   go_to_place: 'No se pudo llevar al grupo',
+  apply_damage: 'No se pudo aplicar el daño',
+  heal: 'No se pudo curar',
+  set_condition: 'No se pudo cambiar la condición',
+  stabilize: 'No se pudo estabilizar',
+  creature_roll: 'No se pudo hacer la tirada',
+  attack: 'No se pudo hacer el ataque',
+  force_save: 'No se pudieron hacer las tiradas de salvación',
+  take_action: 'No se pudo hacer la acción',
+  start_combat: 'No se pudo iniciar el combate',
+  end_combat: 'No se pudo terminar el combate',
 };
 
 const REASONS: Readonly<Record<string, string>> = {
@@ -63,6 +134,21 @@ const REASONS: Readonly<Record<string, string>> = {
   token_not_found: 'esa ficha ya no está',
   board_not_found: 'ese tablero ya no está',
   rate_limited: 'se han hecho demasiadas tiradas seguidas',
+  no_combat: 'no hay un combate en marcha',
+  turn_moved: 'el turno ya ha pasado',
+  not_your_turn: 'esa criatura no tiene el turno',
+  nothing_left: 'ya no le queda nada de ese turno',
+  out_of_range: 'el objetivo está fuera de alcance',
+  target_not_found: 'el objetivo ya no está',
+  at_full_health: 'ya tiene todos sus puntos de vida',
+  already_dead: 'ya ha muerto',
+  not_dying: 'no está muriendo',
+  no_change: 'ya estaba así',
+  unknown_condition: 'esa condición no existe en estas reglas',
+  no_hit_points: 'no tiene puntos de vida',
+  invalid_target: 'esa ficha no se puede cambiar',
+  conflict: 'la mesa ha cambiado mientras tanto',
+  no_foes: 'no hay nadie enfrente',
 };
 
 /** What each call of an approved proposal came to, in a line each. */

@@ -64,14 +64,14 @@ export function createProposalHandler<Tool extends { name: string }>(
 
     const context = { userId, campaignId, boardId: proposal.boardId };
     const results: ToolResult[] = [];
-    for (const call of proposal.calls) {
+    for (const [index, call] of proposal.calls.entries()) {
       const verdict = deps.validateToolCall(
         { id: call.id, name: call.name, arguments: call.args },
         deps.tools,
       );
       results.push(
         verdict.ok
-          ? await deps.run(context, verdict.call)
+          ? await deps.run({ ...context, callKey: `${proposal.id}:0:${index}` }, verdict.call)
           : {
               id: verdict.callId,
               name: null,

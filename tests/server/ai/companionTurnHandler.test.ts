@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { COMPANION_TOOLS, validateToolCall } from '../../../src/application/ai/gmTools';
+import {
+  COMPANION_COMBAT_TOOLS,
+  COMPANION_TOOLS,
+  validateToolCall,
+} from '../../../src/application/ai/gmTools';
 import { spokeEvents, validateNarration } from '../../../src/application/ai/narration';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
@@ -8,6 +12,7 @@ import { createBedrockGameMaster } from '../../../src/infrastructure/ai/bedrockG
 import type { BudgetLimits } from '../../../src/server/ai/budget';
 import type { CompanionScene } from '../../../src/server/ai/companionPorts';
 import {
+  type CompanionTurnContext,
   type CompanionTurnPlayDeps,
   type CompanionTurnReply,
   DEFAULT_COMPANION_LIMITS,
@@ -111,6 +116,7 @@ function setup(options: Options = {}) {
     tokenId: T1,
     characterId: CHARACTER,
   };
+  const combat = createFakeAiCombat();
   const deps: CompanionTurnPlayDeps<(typeof COMPANION_TOOLS)[number]> = {
     gm: options.gm ?? {
       async takeTurn(request): Promise<GameMasterAnswer> {
@@ -130,6 +136,7 @@ function setup(options: Options = {}) {
       },
     },
     tools: COMPANION_TOOLS,
+    combatTools: COMPANION_COMBAT_TOOLS,
     validateNarration,
     spokeEvents,
     validateToolCall,
@@ -160,17 +167,17 @@ function setup(options: Options = {}) {
       newId: () => 'e0000000-0000-4000-8000-000000000002',
     }),
     travel: noTravel,
-    combat: createFakeAiCombat(),
+    combat,
     movementFor: () => srdMovement,
     newId: () => 'e0000000-0000-4000-8000-000000000001',
   };
-  const handler = () =>
+  const handler = (extra: Partial<CompanionTurnContext> = {}) =>
     playCompanionTurn(
       deps,
-      { userId: GM, campaignId: CAMPAIGN, boardId: BOARD, limits: deps.limits },
+      { userId: GM, campaignId: CAMPAIGN, boardId: BOARD, limits: deps.limits, ...extra },
       scene,
     );
-  return { deps, handler, boards, rolls, requests, inserted, queries, logs };
+  return { deps, combat, handler, boards, rolls, requests, inserted, queries, logs };
 }
 
 const ok = (reply: CompanionTurnReply) => {
@@ -574,5 +581,86 @@ describe('the companion turn without the check of the request', () => {
     );
     expect(reply).toMatchObject({ steps: 1, stop: 'max_steps' });
     expect(requests).toHaveLength(1);
+  });
+});
+
+describe('a turn of a companion in a combat', () => {
+  const IN_TURN = { round: 1, position: 2 };
+  const attack = (id: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    name: 'attack',
+    arguments: { tokenId: T1, targetId: T2, weaponId: 'longsword', ...extra },
+  });
+
+  test('is offered the tools of a combat, and the others when there is none', async () => {
+    const outside = setup({ steps: [{ narration: [] }] });
+    await outside.handler();
+    expect(outside.requests[0]?.tools).toBe(COMPANION_TOOLS);
+    const inside = setup({ steps: [{ narration: [] }] });
+    await inside.handler({ combat: IN_TURN });
+    expect(inside.requests[0]?.tools).toBe(COMPANION_COMBAT_TOOLS);
+  });
+
+  test('attacks with its own token in its turn, under the keys of the step', async () => {
+    const { handler, combat } = setup({
+      steps: [{ toolCalls: [attack('a1')] }, { narration: [] }],
+    });
+    combat.answers.turn = { ...IN_TURN, tokenIds: [T1] };
+    combat.answers.act = { ok: true, round: 1, position: 2 };
+    const reply = ok(await handler({ combat: IN_TURN, stepKey: 'step-4' }));
+    expect(reply.tools).toStrictEqual([
+      { id: 'a1', name: 'attack', ok: true, data: { round: 1, position: 2 } },
+    ]);
+    expect(combat.calls.map(({ method, args }) => [method, args[1]])).toStrictEqual([
+      ['turn', undefined],
+      ['act', 'step-4:1:0'],
+    ]);
+  });
+
+  test('is refused another creature, a made-up attack, and the turn of another', async () => {
+    const { handler, combat } = setup({
+      steps: [
+        {
+          toolCalls: [
+            attack('other', { tokenId: T2 }),
+            {
+              id: 'custom',
+              name: 'attack',
+              arguments: { tokenId: T1, targetId: T2, bonus: 9, damage: '9' },
+            },
+          ],
+        },
+        { toolCalls: [attack('late')] },
+        { narration: [] },
+      ],
+    });
+    combat.answers.turn = { ...IN_TURN, position: 3, tokenIds: [T1] };
+    const reply = ok(await handler({ combat: IN_TURN }));
+    expect(
+      reply.tools.map(({ id, ok: done, ...rest }) => [id, done, 'code' in rest && rest.code]),
+    ).toStrictEqual([
+      ['other', false, 'not_own_token'],
+      ['custom', false, 'invalid_call'],
+      ['late', false, 'turn_moved'],
+    ]);
+    expect(combat.calls.map(({ method }) => method)).not.toContain('act');
+  });
+
+  test('may not attack when there is no combat, even if the catalogue offered it', async () => {
+    const { handler, deps, combat } = setup({
+      steps: [{ toolCalls: [attack('a1')] }, { narration: [] }],
+    });
+    deps.tools = COMPANION_COMBAT_TOOLS;
+    expect(ok(await handler()).tools).toMatchObject([
+      { id: 'a1', ok: false, code: 'not_a_companion_tool' },
+    ]);
+    expect(combat.calls).toStrictEqual([]);
+  });
+
+  test('may not attack when there is no combat, even if the call is made', async () => {
+    const { handler } = setup({ steps: [{ toolCalls: [attack('a1')] }, { narration: [] }] });
+    expect(ok(await handler()).tools).toMatchObject([
+      { id: 'a1', ok: false, code: 'invalid_call' },
+    ]);
   });
 });
