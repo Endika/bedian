@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.194.0](https://github.com/Endika/bedian/compare/v0.193.1...v0.194.0) (2026-12-19)
+
+
+### Features
+
+* **ai:** let the game master start a fight ([7ed478c](https://github.com/Endika/bedian/commit/7ed478c98783eb1876514845d26aa66cb9997d37))
+* **db:** reopen the answer a player asked for and tie proposals to their turn ([6d47ec0](https://github.com/Endika/bedian/commit/6d47ec058b815a52a88ca01ca5d50b4aec4cf7dd))
+* **turn:** play the turns of a combat ([40a10cf](https://github.com/Endika/bedian/commit/40a10cf07f35faad697d7cdf1bac2ce495cd0a0c))
+
+
+### Bug Fixes
+
+* **db:** reopen the turn when an approved answer waited while the player spoke ([9355ee8](https://github.com/Endika/bedian/commit/9355ee8690828a74e663c1abc57c424ec7b32c42))
+
 ## [0.193.1](https://github.com/Endika/bedian/compare/v0.193.0...v0.193.1) (2026-12-19)
 
 
