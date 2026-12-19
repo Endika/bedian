@@ -15,6 +15,7 @@ const none = {
   screen,
   mapWidth: 8,
   selected: null,
+  inTurn: [],
   doors: [],
   carry: null,
   sent: null,

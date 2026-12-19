@@ -14,6 +14,7 @@ import {
 } from '../../application/board/table/tableMessages';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import type { Seat } from '../../application/campaign/CampaignSeats';
+import type { CombatView } from '../../application/combat/CombatGateway';
 import { withBase } from '../../application/navigation/paths';
 import { browserStorage } from '../../application/shared/storage';
 import { askEvery, changesBoardList } from '../../application/table/noticeRules';
@@ -54,6 +55,8 @@ type Props = {
   start?: ComponentChildren | undefined;
   /** Told which token the person asked the sheet of. */
   onSheet?: ((token: BoardToken) => void) | undefined;
+  /** The combat of the table, if there is one: the board rings the creature in turn and counts what is left of its movement. */
+  combat?: CombatView | null | undefined;
 };
 
 /** The boards of a table: which one is open, remembered for next time, and what to show when there is none. */
@@ -73,6 +76,7 @@ export function TableBoard({
   arrival,
   start,
   onSheet,
+  combat,
 }: Props) {
   const { board } = useServices();
   const [boards, setBoards] = useState<BoardSummary[] | null>(null);
@@ -201,6 +205,7 @@ export function TableBoard({
       onSelected={onSelected}
       onLookingFrom={onLookingFrom}
       onSheet={onSheet}
+      combat={combat}
     />
   );
   return (

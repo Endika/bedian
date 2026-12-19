@@ -144,3 +144,44 @@ describe('end', () => {
     expect(await gateway.end(CAMPAIGN)).toStrictEqual({ ok: false, error: 'unknown' });
   });
 });
+
+describe('act', () => {
+  const request = {
+    campaignId: CAMPAIGN,
+    requestKey: KEY,
+    tokenId: 'a0000000-0000-4000-8000-000000000009',
+    act: { kind: 'action', action: 'dash' },
+  } as const;
+
+  test('sends the key, the creature and what it does, and reads the turn', async () => {
+    const { gateway, calls } = fakeApi({ data: { round: 2, position: 3, replayed: true } });
+    expect(await gateway.act(request)).toStrictEqual({
+      ok: true,
+      value: { round: 2, position: 3 },
+    });
+    expect(calls).toStrictEqual([
+      {
+        name: 'combat/act',
+        body: {
+          campaignId: CAMPAIGN,
+          requestKey: KEY,
+          tokenId: 'a0000000-0000-4000-8000-000000000009',
+          act: { kind: 'action', action: 'dash' },
+        },
+      },
+    ]);
+  });
+
+  test.each(['cannot_act', 'nothing_left', 'not_prone', 'turn_moved', 'not_your_turn', 'conflict'])(
+    'says why it was refused: %s',
+    async (code) => {
+      const { gateway } = fakeApi({ error: httpError(code) });
+      expect(await gateway.act(request)).toStrictEqual({ ok: false, error: code });
+    },
+  );
+
+  test('is unknown when the answer is not a turn', async () => {
+    const { gateway } = fakeApi({ data: { round: 'x' } });
+    expect(await gateway.act(request)).toStrictEqual({ ok: false, error: 'unknown' });
+  });
+});

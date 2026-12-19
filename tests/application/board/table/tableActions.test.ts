@@ -191,6 +191,26 @@ describe('the words for a drop that goes nowhere', () => {
   });
 });
 
+describe('the words for a drop in the turn of a combat', () => {
+  test('a creature that is prone is told to stand up', () => {
+    expect(refusalOf({ kind: 'prone' })).toBe(
+      'Derribado: hay que levantarse antes de echar a andar.',
+    );
+  });
+
+  test('a route that is far says what is left of the turn, in the unit of the table', () => {
+    const far = { kind: 'far' as const, path: [], cost: 40, left: 9 };
+    expect(refusalOf(far, 'm')).toBe('Queda lejos: te quedan 2,7 m de movimiento en este turno.');
+    expect(refusalOf(far, 'ft')).toBe('Queda lejos: te quedan 9 pies de movimiento en este turno.');
+  });
+
+  test('a route that is far in feet by default', () => {
+    expect(refusalOf({ kind: 'far', path: [], cost: 40, left: 9 })).toBe(
+      'Queda lejos: te quedan 2,7 m de movimiento en este turno.',
+    );
+  });
+});
+
 describe('placing a piece', () => {
   const orc = () =>
     ({ label: 'Orco', side: 'foe', category: 'medium', ownerId: null, characterId: null }) as const;

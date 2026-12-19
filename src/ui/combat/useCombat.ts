@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type {
+  Act,
+  Acted,
   CombatResult,
   CombatView,
   StartRequest,
 } from '../../application/combat/CombatGateway';
 import { combatErrorText, currentEntry } from '../../application/combat/combatTexts';
+import { type KeptKey, keptAfter, keyFor } from '../../application/combat/requestKeys';
 import { askEvery } from '../../application/table/noticeRules';
 import type { TableNotice } from '../../application/table/TableEvents';
 import { useLiveRefresh } from '../board/useLiveRefresh';
@@ -21,9 +24,15 @@ export type CombatState = {
   view: CombatView | null;
   /** The text of what went wrong with the last thing the person asked for, if anything. */
   error: string | null;
-  /** True while the end of a turn is on its way. */
+  /** True while an act or the end of a turn is on its way. */
   busy: boolean;
   endTurn(): Promise<void>;
+  /**
+   * Asks that the creature `tokenId` of the slot in turn does `act`. Asking the same again after a failure that
+   * leaves it unknown (no answer) repeats the request, so it is done once; a new act is a new request. Gives what
+   * the server answered, or null when it did not or nothing was asked; the reason is then in `error`.
+   */
+  act(tokenId: string, act: Act): Promise<Acted | null>;
   /** Starts a combat; says in Spanish what went wrong, or null when it started. */
   start(request: Omit<StartRequest, 'campaignId'>): Promise<string | null>;
   /** Ends the combat; says in Spanish what went wrong, or null when it ended. */
@@ -53,6 +62,7 @@ export function useCombat(
   const again = useRef(false);
   const alive = useRef(true);
   const key = useRef<{ round: number; position: number; value: string } | null>(null);
+  const actKey = useRef<KeptKey | null>(null);
 
   const load = useCallback(async () => {
     if (flying.current) {
@@ -115,6 +125,26 @@ export function useCombat(
     await load();
   };
 
+  const act = async (tokenId: string, what: Act): Promise<Acted | null> => {
+    if (busy) return null;
+    const asked = keyFor(actKey.current, JSON.stringify([tokenId, what]), newKey);
+    actKey.current = asked;
+    setBusy(true);
+    setError(null);
+    const done = await combat.act({
+      campaignId,
+      requestKey: asked.value,
+      tokenId,
+      act: what,
+    });
+    if (!alive.current) return null;
+    setBusy(false);
+    actKey.current = keptAfter(asked, done);
+    if (!done.ok) setError(combatErrorText(done.error));
+    await load();
+    return done.ok ? done.value : null;
+  };
+
   const settled = async (done: CombatResult<unknown>) => {
     if (!done.ok) return combatErrorText(done.error);
     await load();
@@ -126,6 +156,7 @@ export function useCombat(
     error,
     busy,
     endTurn,
+    act,
     start: async (request) => {
       const done = await combat.start({ campaignId, ...request });
       if (done.ok) onTurnPassed();
