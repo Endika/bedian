@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Cell } from '../../../../src/domain/board/edges';
 import type { GridMap, Light, Zone } from '../../../../src/domain/board/GridMap';
-import { type Noticer, noticeAlong } from '../../../../src/domain/board/secrets/noticeAlong';
+import {
+  hasCheckedZone,
+  type Noticer,
+  noticeAlong,
+} from '../../../../src/domain/board/secrets/noticeAlong';
 import * as shadowcastModule from '../../../../src/domain/board/visibility/shadowcast';
 import { srdPerception } from '../../../../src/domain/mechanics/srd/srdPerception';
 import { srdVision } from '../../../../src/domain/mechanics/srd/srdVision';
@@ -68,13 +72,16 @@ describe('noticeAlong: what is checked', () => {
     expect(run(open([]), along(0, 1))).toEqual([]);
   });
 
-  it('does not check a zone without a difficulty, nor an area', () => {
+  it('checks only a trap or a secret that has a difficulty', () => {
     const map = open([
       zone('mute', [1], { dc: null }),
+      zone('mute-secret', [1], { kind: 'secret', dc: null }),
       zone('room', [1, 2], { kind: 'area' }),
       zone('trigger', [1], { kind: 'trigger' }),
+      zone('secret', [1], { kind: 'secret' }),
+      zone('trap', [1]),
     ]);
-    expect(run(map, along(0)).map(({ zoneId }) => zoneId)).toEqual(['trigger']);
+    expect(run(map, along(0)).map(({ zoneId }) => zoneId)).toEqual(['secret', 'trap']);
   });
 
   it('checks the zone against its difficulty, which a score that meets it passes', () => {
@@ -88,6 +95,25 @@ describe('noticeAlong: what is checked', () => {
   it('lists the zones in the order of the map and leaves out the unseen ones', () => {
     const map = open([zone('far', [13]), zone('b', [2]), zone('a', [1])]);
     expect(run(map, along(0)).map(({ zoneId }) => zoneId)).toEqual(['b', 'a']);
+  });
+});
+
+describe('hasCheckedZone', () => {
+  it('is whether any zone is a trap or a secret with a difficulty, whatever the others are', () => {
+    expect(hasCheckedZone({ zones: [] })).toBe(false);
+    expect(
+      hasCheckedZone({
+        zones: [
+          zone('a', [1], { dc: null }),
+          zone('b', [1], { kind: 'trigger' }),
+          zone('c', [1], { kind: 'area' }),
+        ],
+      }),
+    ).toBe(false);
+    expect(hasCheckedZone({ zones: [zone('a', [1], { kind: 'trigger' }), zone('b', [1])] })).toBe(
+      true,
+    );
+    expect(hasCheckedZone({ zones: [zone('s', [1], { kind: 'secret' })] })).toBe(true);
   });
 });
 
