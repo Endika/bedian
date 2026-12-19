@@ -19,6 +19,7 @@ import type {
   Resources,
   SaveOutcome,
   Standing,
+  Threat,
 } from './CombatGateway';
 
 /** Reads the fields it needs of an object and ignores the rest: the server may say more in a later version. */
@@ -27,12 +28,21 @@ const field = <T>(value: unknown, key: string, parse: Parser<T>): T => {
   return parse(value[key]);
 };
 
+const threat: Parser<Threat> = (value) => ({
+  tokenId: field(value, 'tokenId', string),
+  reachFeet: field(value, 'reachFeet', integer),
+});
+
 const resources: Parser<Resources> = (value) => ({
   movementFeet: field(value, 'movementFeet', integer),
   movementLeftFeet: field(value, 'movementLeftFeet', integer),
   action: field(value, 'action', boolean),
   bonus: field(value, 'bonus', boolean),
   reaction: field(value, 'reaction', boolean),
+  holdReaction: field(value, 'holdReaction', (held) =>
+    held === undefined ? false : boolean(held),
+  ),
+  threats: field(value, 'threats', (told) => (told === undefined ? [] : list(threat)(told))),
   attacksLeft: field(value, 'attacksLeft', integer),
 });
 
@@ -88,6 +98,9 @@ export function startedFromJson(raw: unknown): (Standing & { combatId: string })
     raw,
   );
 }
+
+/** What a `hold` answer holds: nothing but that it is done. */
+export const heldFromJson = (raw: unknown): true | null => (isObject(raw) ? true : null);
 
 export const endedFromJson = (raw: unknown): boolean | null =>
   readOrNull((value) => field(value, 'ended', boolean), raw);

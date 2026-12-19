@@ -1,5 +1,6 @@
 import { render } from '@testing-library/preact';
 import type { Features, Services } from '../../src/application/services';
+import { srdCombat } from '../../src/domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { createContentAmbientLibrary } from '../../src/infrastructure/ambient/contentAmbientLibrary';
 import { App } from '../../src/ui/App';
@@ -53,6 +54,7 @@ type Setup = {
   sessions?: Services['sessions'];
   ambient?: Services['ambient'];
   movement?: Services['movement'];
+  combatRules?: Services['combatRules'];
   assets?: Services['assets'];
   uploads?: Services['uploads'];
   features?: Partial<Features>;
@@ -102,6 +104,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     sessions: setup.sessions ?? createFakeSessions(),
     ambient: setup.ambient ?? createContentAmbientLibrary(),
     movement: setup.movement ?? srdMovement,
+    combatRules: setup.combatRules ?? srdCombat,
     gm: setup.gm ?? createFakeGm(),
     copilot: setup.copilot ?? createFakeCopilot(),
     writer: setup.writer ?? createFakeWriterStore({ campaigns: campaignStore }).as('ana'),

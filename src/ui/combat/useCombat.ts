@@ -36,6 +36,8 @@ export type CombatState = {
    * the server answered, or null when it did not or nothing was asked; the reason is then in `error`.
    */
   act(tokenId: string, act: Act): Promise<Acted | null>;
+  /** Keeps the reaction of a creature of the order for something else, or stops, whenever it is the person's to decide; the reason is in `error` when it fails. */
+  holdReaction(tokenId: string, hold: boolean): Promise<void>;
   /** Starts a combat; says in Spanish what went wrong, or null when it started. */
   start(request: Omit<StartRequest, 'campaignId'>): Promise<string | null>;
   /** Ends the combat; says in Spanish what went wrong, or null when it ended. */
@@ -154,12 +156,21 @@ export function useCombat(
     return null;
   };
 
+  const holdReaction = async (tokenId: string, hold: boolean) => {
+    setError(null);
+    const done = await combat.holdReaction({ campaignId, tokenId, hold });
+    if (!alive.current) return;
+    if (!done.ok) setError(combatErrorText(done.error));
+    await load();
+  };
+
   return {
     view,
     error,
     busy,
     endTurn,
     act,
+    holdReaction,
     start: async (request) => {
       const done = await combat.start({ campaignId, ...request });
       if (done.ok) onTurnPassed();
