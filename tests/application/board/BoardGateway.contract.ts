@@ -275,6 +275,51 @@ export function describeBoardGateway(name: string, make: BoardFactory): void {
       ).toStrictEqual({ ok: false, error: 'board_not_found' });
     });
 
+    test('what the map hides is told whole to the game master and, to a player, only what their tokens found', async () => {
+      const zone = {
+        id: 'z1',
+        kind: 'trap',
+        name: 'Losa',
+        dc: 15,
+        skillId: null,
+        cells: [10],
+      } as const;
+      const table = start(make, { ...openMap(8, 8), zones: [zone] });
+      expect(await table.as('gm').secrets({ boardId: BOARD, viewer: 'gm' })).toStrictEqual({
+        ok: true,
+        value: {
+          version: 7,
+          viewer: 'gm',
+          view: 'gm',
+          zones: [{ ...zone, cells: [10], marks: [] }],
+        },
+      });
+      expect(await table.as('gm').secrets({ boardId: BOARD, viewer: 'party' })).toStrictEqual({
+        ok: true,
+        value: { version: 7, viewer: 'party', view: 'found', zones: [] },
+      });
+      expect(await table.as('u1').secrets({ boardId: BOARD, viewer: 'party' })).toStrictEqual({
+        ok: true,
+        value: { version: 7, viewer: 'party', view: 'found', zones: [] },
+      });
+    });
+
+    test('what the map hides is not told to a player who asks as the master or as another, nor to an outsider', async () => {
+      const table = start(make);
+      const notThere = { ok: false, error: 'board_not_found' };
+      expect(await table.as('u1').secrets({ boardId: BOARD, viewer: 'gm' })).toStrictEqual(
+        notThere,
+      );
+      expect(await table.as('u1').secrets({ boardId: BOARD, viewer: ANA })).toStrictEqual(notThere);
+      expect(await table.as('stranger').secrets({ boardId: BOARD, viewer: 'party' })).toStrictEqual(
+        notThere,
+      );
+      expect(await table.as('gm').secrets({ boardId: BOARD, viewer: STRANGER })).toStrictEqual({
+        ok: false,
+        error: 'player_not_found',
+      });
+    });
+
     test('the view changes nothing: the board stays at its version', async () => {
       const table = start(make);
       await table.as('gm').viewAs({ boardId: BOARD, viewer: 'party' });

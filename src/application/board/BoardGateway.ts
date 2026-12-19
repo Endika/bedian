@@ -3,7 +3,13 @@ import type { DoorAction } from '../../domain/board/doors';
 import type { EdgeChange } from '../../domain/board/edgeChanges';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import type { FogMemory } from '../../domain/board/fog/FogMemory';
-import type { DoorState, GridMap, SizeCategory, TokenSide } from '../../domain/board/GridMap';
+import type {
+  DoorState,
+  GridMap,
+  SizeCategory,
+  TokenSide,
+  ZoneKind,
+} from '../../domain/board/GridMap';
 import type { HitPoints } from '../../domain/board/hitPoints';
 import type { MoveReason } from '../../domain/board/MoveError';
 import type { TokenBars } from '../../domain/board/tokenBars';
@@ -192,6 +198,34 @@ export type ViewAnswer = {
   viewers: string[];
 };
 
+/** What the table asks of what the map hides: as `viewAs` is asked, with the same `viewer`. */
+export type SecretsRequest = ViewRequest;
+
+/** A zone that the tokens of the viewer found: where it is (cell indices `y * width + x`) and what it is, and nothing else. */
+export type FoundZone = { id: string; kind: ZoneKind; cells: readonly number[] };
+
+/** What one token made of a zone: its score, the difficulty it faced, and whether it found it. */
+export type ZoneMark = { tokenId: string; score: number; dc: number; found: boolean };
+
+/** A zone that hides something, as only the game master reads it. */
+export type SecretZone = {
+  id: string;
+  kind: ZoneKind;
+  name: string;
+  dc: number | null;
+  skillId: string | null;
+  cells: readonly number[];
+  marks: readonly ZoneMark[];
+};
+
+/**
+ * What the map hides to a viewer. `view` says which of the two it is, and it is what to go by: `'gm'` is the
+ * whole picture, `'found'` only what the tokens of the viewer found, whoever the viewer is. `viewer` is what was asked for.
+ */
+export type SecretsAnswer =
+  | { version: number; viewer: string; view: 'gm'; zones: readonly SecretZone[] }
+  | { version: number; viewer: string; view: 'found'; zones: readonly FoundZone[] };
+
 /** A board of the game master's own library of maps, made for a campaign: the map is copied, so the library keeps its own. */
 export type CreateBoardRequest = { campaignId: string; mapId: string; name: string };
 
@@ -238,6 +272,8 @@ export type BoardGateway = {
   fog(request: FogRequest): Promise<BoardResult<FogAnswer>>;
   /** The game master asks as the party, as a player or as `'gm'`; a player only as the party. Anyone else is told the board is not there. Changes nothing. */
   viewAs(request: ViewRequest): Promise<BoardResult<ViewAnswer>>;
+  /** What the map hides to a viewer, asked as `viewAs` is. Changes nothing. */
+  secrets(request: SecretsRequest): Promise<BoardResult<SecretsAnswer>>;
   /** Only for the game master of the campaign, from a map of their own. The new board has the tokens of the map, none of them owned by anyone, with what the party sees from them. */
   create(request: CreateBoardRequest): Promise<BoardResult<CreatedBoard>>;
   /** Only for the game master of the campaign, from a map of their own library: the table goes to the board of the campaign made from that map, which is made first if there is none, and the group is shown it from the next time the table asks. */

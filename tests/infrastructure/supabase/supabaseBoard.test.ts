@@ -1099,3 +1099,75 @@ describe('listBoards', () => {
     });
   });
 });
+
+describe('secrets', () => {
+  const ASK = { boardId: 'b', viewer: 'party' };
+  const found = {
+    version: 6,
+    viewer: 'party',
+    view: 'found',
+    zones: [{ id: 'z', kind: 'trap', cells: [3] }],
+  };
+  const whole = {
+    version: 6,
+    viewer: 'gm',
+    view: 'gm',
+    zones: [
+      {
+        id: 'z',
+        kind: 'secret',
+        name: 'Nota',
+        dc: null,
+        skillId: null,
+        cells: [3],
+        marks: [{ tokenId: 't', score: 12, dc: 15, found: false }],
+      },
+    ],
+  };
+
+  test('calls board/secrets with the board and the viewer, and nothing else', async () => {
+    const { gateway, calls } = fakeApi({ data: found });
+    await gateway.secrets({ ...ASK, extra: 1 } as never);
+    expect(calls).toStrictEqual([
+      { name: 'board/secrets', body: { boardId: 'b', viewer: 'party' } },
+    ]);
+  });
+
+  test('reads either view as the answer says it is', async () => {
+    expect(await fakeApi({ data: found }).gateway.secrets(ASK)).toStrictEqual({
+      ok: true,
+      value: found,
+    });
+    expect(
+      await fakeApi({ data: whole }).gateway.secrets({ boardId: 'b', viewer: 'gm' }),
+    ).toStrictEqual({
+      ok: true,
+      value: whole,
+    });
+  });
+
+  test('does not trust an answer that is not exactly one of the views', async () => {
+    for (const data of [
+      null,
+      {},
+      { ...found, view: 'party' },
+      { ...found, extra: 1 },
+      { ...whole, view: 'found' },
+    ]) {
+      expect(await fakeApi({ data }).gateway.secrets(ASK)).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    }
+  });
+
+  test('reads the code of a refusal, and the network', async () => {
+    expect(
+      await fakeApi({ error: httpError({ error: 'board_not_found' }) }).gateway.secrets(ASK),
+    ).toStrictEqual({ ok: false, error: 'board_not_found' });
+    expect(await fakeApi({ throws: new TypeError('x') }).gateway.secrets(ASK)).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+  });
+});
