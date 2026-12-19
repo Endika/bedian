@@ -61,6 +61,7 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
   };
   const copilot = { proposals: [{ id: 'p1' }], narrations: [{ id: 'n1' }] };
   const event = { campaign_id: 'c1', seq: 1, kind: 'message' };
+  const session = { campaign_id: 'c1', number: 1, summary_gm: 'secreto' };
   const secret = { rollId: 'r1', salt: 'ab' } as never;
   const file = {
     id: 'f1',
@@ -84,6 +85,7 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
       [file],
       copilot,
       [event],
+      [session],
     ),
   ).toBe(
     JSON.stringify(
@@ -99,14 +101,28 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
         assets: [file],
         copilot,
         gameEvents: [event],
+        gameSessions: [session],
       },
       null,
       2,
     ),
   );
   expect(
-    serializeOwnData(data, [], [], [], [], [], [], [], [], { proposals: [], narrations: [] }, []),
+    serializeOwnData(
+      data,
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      { proposals: [], narrations: [] },
+      [],
+      [],
+    ),
   ).toBe(
-    '{\n  "userId": "u1",\n  "email": "a@b",\n  "displayName": "ana",\n  "createdAt": "2026-12-11",\n  "dieColor": "azure",\n  "characters": [],\n  "campaigns": [],\n  "seats": [],\n  "dossiers": [],\n  "maps": [],\n  "rolls": [],\n  "rollSecrets": [],\n  "assets": [],\n  "copilot": {\n    "proposals": [],\n    "narrations": []\n  },\n  "gameEvents": []\n}',
+    '{\n  "userId": "u1",\n  "email": "a@b",\n  "displayName": "ana",\n  "createdAt": "2026-12-11",\n  "dieColor": "azure",\n  "characters": [],\n  "campaigns": [],\n  "seats": [],\n  "dossiers": [],\n  "maps": [],\n  "rolls": [],\n  "rollSecrets": [],\n  "assets": [],\n  "copilot": {\n    "proposals": [],\n    "narrations": []\n  },\n  "gameEvents": [],\n  "gameSessions": []\n}',
   );
 });

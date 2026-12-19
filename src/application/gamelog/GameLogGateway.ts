@@ -40,4 +40,6 @@ export type GameLogGateway = {
   newer(campaignId: string, after: number): Promise<GameLogResult<NewEvents>>;
   /** The events the person wrote or was addressed alone, as stored, for the export of their data. */
   exportMine(): Promise<GameLogResult<readonly object[]>>;
+  /** The sessions of the tables the person runs, with both summaries, as stored, for the export of their data. */
+  exportSessions(): Promise<GameLogResult<readonly object[]>>;
 };

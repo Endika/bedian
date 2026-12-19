@@ -108,6 +108,7 @@ test('the game log adapter answers network to everything', async () => {
   expect(await log.older('c', 1)).toStrictEqual(network);
   expect(await log.newer('c', 1)).toStrictEqual(network);
   expect(await log.exportMine()).toStrictEqual(network);
+  expect(await log.exportSessions()).toStrictEqual(network);
 });
 
 test('the copilot adapter has no AI, and answers network to the rest', async () => {

@@ -19,6 +19,8 @@ export type FakeGameLog = {
   store: GameEventStore & { rows: Stored[] };
   /** What `exportMine` hands over. */
   mine: object[];
+  /** What `exportSessions` hands over. */
+  sessions: object[];
 };
 
 export type FakeGameLogOptions = { perMinute?: number };
@@ -80,6 +82,7 @@ export function createFakeGameLog(options: FakeGameLogOptions = {}): FakeGameLog
   const fake: FakeGameLog = {
     store,
     mine: [],
+    sessions: [],
     seat: (campaignId, userId, role = 'player') => roles.set(roleKey(campaignId, userId), role),
     as(userId) {
       const say = createMessageHandler({
@@ -132,6 +135,7 @@ export function createFakeGameLog(options: FakeGameLogOptions = {}): FakeGameLog
           return { ok: true, value: { events: events(list), newest: list.at(-1)?.seq ?? after } };
         },
         exportMine: async () => ({ ok: true, value: fake.mine }),
+        exportSessions: async () => ({ ok: true, value: fake.sessions }),
       };
     },
   };

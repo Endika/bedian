@@ -29,7 +29,7 @@ type Ordered = {
 
 export type SupabaseGameLogApi = {
   functions: { invoke(name: 'table', options: { body: Record<string, unknown> }): Reply<unknown> };
-  rpc(fn: 'export_game_events'): Reply<unknown>;
+  rpc(fn: 'export_game_events' | 'export_game_sessions'): Reply<unknown>;
   /** Row level security decides what comes back: only the events the person may read. */
   from(table: 'game_events'): { select(columns: typeof EVENT_COLUMNS): Rows };
 };
@@ -71,6 +71,15 @@ export function createSupabaseGameLog(api: SupabaseGameLogApi): GameLogGateway {
       return failure(error);
     }
   };
+
+  const exportRows = (fn: 'export_game_events' | 'export_game_sessions') =>
+    guarded<readonly object[]>(async () => {
+      const { data, error } = await api.rpc(fn);
+      // Before the migration is live there is nothing to give, and that is not a failure.
+      if (isMissing(error)) return { ok: true as const, value: [] };
+      if (error) return failure(error);
+      return isRows(data) ? { ok: true as const, value: data } : UNKNOWN;
+    });
 
   const page = (campaignId: string, before: number | null) =>
     guarded<EventPage>(async () => {
@@ -121,13 +130,8 @@ export function createSupabaseGameLog(api: SupabaseGameLogApi): GameLogGateway {
         return { ok: true as const, value: { events: read.events, newest: read.last ?? after } };
       }),
 
-    exportMine: () =>
-      guarded<readonly object[]>(async () => {
-        const { data, error } = await api.rpc('export_game_events');
-        // Before the migration is live there is nothing of the record to give, and that is not a failure.
-        if (isMissing(error)) return { ok: true as const, value: [] };
-        if (error) return failure(error);
-        return isRows(data) ? { ok: true as const, value: data } : UNKNOWN;
-      }),
+    exportMine: () => exportRows('export_game_events'),
+
+    exportSessions: () => exportRows('export_game_sessions'),
   };
 }

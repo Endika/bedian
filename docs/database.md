@@ -225,7 +225,7 @@ ever: events keep being written and belong to none.
   ask for it by name; anyone else gets `42501`.
 - `export_game_sessions()` gives the sessions of the tables the caller runs, with both summaries, for the export of
   their data. A player gets `[]`: what a session says of them is in the lines of the record they already export
-  (`export_game_events` carries the lines `session` the game master wrote). The web does not call it yet.
+  (`export_game_events` carries the lines `session` the game master wrote). The export of the account calls it through `GameLogGateway.exportSessions` and puts the answer in `gameSessions`; if it fails, no file is downloaded.
 - The line `session` is a new kind: the reader of the web skips the kinds it does not know, and the model reads
   only message, narration, speech and roll lines, so nothing deployed changes.
 

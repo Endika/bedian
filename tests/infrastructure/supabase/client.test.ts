@@ -171,6 +171,7 @@ test('the game log api reads the record, calls the table function and exports th
     .order('seq', { ascending: false })
     .limit(1);
   await gameLog.rpc('export_game_events');
+  await gameLog.rpc('export_game_sessions');
   await gameLog.functions.invoke('table', { body: {} });
   expect(requests.map((r) => [r.method, r.url])).toStrictEqual([
     [
@@ -178,6 +179,7 @@ test('the game log api reads the record, calls the table function and exports th
       `${URL_BASE}/rest/v1/game_events?select=${encodeURIComponent(EVENT_COLUMNS).replaceAll('%20', '')}&campaign_id=eq.c1&order=seq.desc&limit=1`,
     ],
     ['POST', `${URL_BASE}/rest/v1/rpc/export_game_events`],
+    ['POST', `${URL_BASE}/rest/v1/rpc/export_game_sessions`],
     ['POST', `${URL_BASE}/functions/v1/table`],
   ]);
 });
