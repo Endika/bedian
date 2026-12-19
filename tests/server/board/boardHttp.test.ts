@@ -17,6 +17,7 @@ import type { PlaceManyReply } from '../../../src/server/board/placeManyHandler'
 import type { RemoveCopiesReply } from '../../../src/server/board/removeCopiesHandler';
 import type { RemoveReply } from '../../../src/server/board/removeHandler';
 import type { RevealReply } from '../../../src/server/board/revealHandler';
+import type { SecretsReply } from '../../../src/server/board/secretsHandler';
 import type { TransferReply } from '../../../src/server/board/transferHandler';
 import type { ViewReply } from '../../../src/server/board/viewHandler';
 import { boardToken } from './boardFixtures';
@@ -28,6 +29,7 @@ type Options = {
   move?: MoveReply | Error;
   door?: DoorReply | Error;
   view?: ViewReply | Error;
+  secrets?: SecretsReply | Error;
   create?: CreateReply | Error;
   place?: PlaceReply | Error;
   placeMany?: PlaceManyReply | Error;
@@ -60,6 +62,7 @@ function setup({
     tokens: [],
     viewers: [],
   },
+  secrets = { ok: true, version: 4, viewer: 'party', view: 'found', zones: [] },
   create = { ok: true, boardId: 'b1', version: 1 },
   place = { ok: true, version: 9, tokenId: 't9', tokens: [] },
   placeMany = { ok: true, version: 12, tokenIds: ['t1', 't2'], tokens: [] },
@@ -105,6 +108,11 @@ function setup({
       Object.assign(seen, { user: userId, body, route: 'view-as' });
       if (view instanceof Error) throw view;
       return view;
+    },
+    async secrets(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'secrets' });
+      if (secrets instanceof Error) throw secrets;
+      return secrets;
     },
     async create(userId, body) {
       Object.assign(seen, { user: userId, body, route: 'create' });
@@ -376,6 +384,32 @@ describe('a move or door request', () => {
     ['unavailable', 500],
   ] as const)('a refused view %s is a %i with only its code', async (error, status) => {
     const response = await setup({ view: { ok: false, error } }).call('view-as');
+    expect(response.status).toBe(status);
+    expect(await response.json()).toStrictEqual({ error });
+  });
+
+  test('to the secrets route goes to the secrets handler and answers it without its ok flag', async () => {
+    const zones = [{ id: 'z1', kind: 'trap' as const, cells: [3, 4] }];
+    const { call, seen } = setup({
+      secrets: { ok: true, version: 6, viewer: 'party', view: 'found', zones },
+    });
+    const response = await call('secrets');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({
+      version: 6,
+      viewer: 'party',
+      view: 'found',
+      zones,
+    });
+    expect(seen).toStrictEqual({ jwt: JWT, user: 'ana', body: { hello: 1 }, route: 'secrets' });
+  });
+
+  test.each([
+    ['invalid_request', 400],
+    ['board_not_found', 404],
+    ['player_not_found', 404],
+  ] as const)('a refused secrets request %s is a %i with only its code', async (error, status) => {
+    const response = await setup({ secrets: { ok: false, error } }).call('secrets');
     expect(response.status).toBe(status);
     expect(await response.json()).toStrictEqual({ error });
   });
@@ -733,6 +767,7 @@ describe('a move or door request', () => {
       move: async () => ({ ok: false, error: 'unavailable' }),
       door: async () => ({ ok: false, error: 'unavailable' }),
       view: async () => ({ ok: false, error: 'unavailable' }),
+      secrets: async () => ({ ok: false, error: 'board_not_found' }),
       create: async () => ({ ok: false, error: 'unavailable' }),
       place: async () => ({ ok: false, error: 'unavailable' }),
       placeMany: async () => ({ ok: false, error: 'unavailable' }),

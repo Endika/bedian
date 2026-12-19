@@ -16,6 +16,7 @@ import type { PlaceManyError, PlaceManyReply } from './placeManyHandler';
 import type { RemoveCopiesError, RemoveCopiesReply } from './removeCopiesHandler';
 import type { RemoveError, RemoveReply } from './removeHandler';
 import type { RevealError, RevealReply } from './revealHandler';
+import type { SecretsError, SecretsReply } from './secretsHandler';
 import type { TransferError, TransferReply } from './transferHandler';
 import type { ViewError, ViewReply } from './viewHandler';
 
@@ -27,6 +28,7 @@ export type BoardHttpDeps = {
   edges(userId: string, body: unknown): Promise<EdgesReply>;
   fog(userId: string, body: unknown): Promise<FogReply>;
   view(userId: string, body: unknown): Promise<ViewReply>;
+  secrets(userId: string, body: unknown): Promise<SecretsReply>;
   create(userId: string, body: unknown): Promise<CreateReply>;
   place(userId: string, body: unknown): Promise<PlaceReply>;
   placeMany(userId: string, body: unknown): Promise<PlaceManyReply>;
@@ -53,6 +55,7 @@ const STATUS: Record<
   | EdgesError
   | FogError
   | ViewError
+  | SecretsError
   | CreateError
   | PlaceError
   | PlaceManyError
@@ -116,6 +119,7 @@ const ROUTES = [
   'edges',
   'fog',
   'view-as',
+  'secrets',
   'create',
   'place',
   'place-many',
@@ -139,6 +143,7 @@ const HANDLER_OF = {
   edges: 'edges',
   fog: 'fog',
   'view-as': 'view',
+  secrets: 'secrets',
   create: 'create',
   place: 'place',
   'place-many': 'placeMany',
@@ -161,7 +166,7 @@ const routeOf = (request: Request): Route | null => {
 };
 
 /**
- * Turns a request to `board/move`, `board/door`, `board/edges`, `board/fog`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/bars`, `board/border`, `board/activate`, `board/go-to-map` or `board/transfer` into a response. An error carries a short code, and
+ * Turns a request to `board/move`, `board/door`, `board/edges`, `board/fog`, `board/view-as`, `board/secrets`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/bars`, `board/border`, `board/activate`, `board/go-to-map` or `board/transfer` into a response. An error carries a short code, and
  * a refused move also the rule it broke and the step: never a message, a table or a provider.
  */
 export function createBoardHttpHandler(deps: BoardHttpDeps) {
