@@ -268,9 +268,10 @@ select is(pg_temp.seen(), 'gm person - ' || pg_temp.combat(),
 select is((select turn_position from public.combats), 2, 'which is still that turn');
 update public.campaigns set gm_mode = 'ia' where id = 'c4000000-0000-0000-0000-000000000001';
 update public.turn_states set gm_step = 'ai' where campaign_id = 'c4000000-0000-0000-0000-000000000001';
-select is(public.claim_turn_step('c4000000-0000-0000-0000-000000000001', 150), null::jsonb,
-  'no step is handed out while a combat is on');
-select is((pg_temp.turn()).lease_id, null::uuid, 'and nobody holds a lease');
+select is(public.claim_turn_step('c4000000-0000-0000-0000-000000000001', 150) -> 'combat' ->> 'kind', 'answer',
+  'the step of the AI in a turn of a player is the answer to what they did');
+select ok((pg_temp.turn()).lease_id is not null, 'and the step holds a lease');
+select public.finish_turn_step('c4000000-0000-0000-0000-000000000001', (pg_temp.turn()).lease_id, '[]', null);
 update public.campaigns set gm_mode = 'humano' where id = 'c4000000-0000-0000-0000-000000000001';
 update public.turn_states set phase = 'players', gm_step = null where campaign_id = 'c4000000-0000-0000-0000-000000000001';
 
