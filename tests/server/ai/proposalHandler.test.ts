@@ -113,6 +113,15 @@ describe('a proposal that begins a combat', () => {
     ]);
   });
 
+  test('settles it as well when the proposal does something else besides', async () => {
+    const { handler, combat, propose } = setup();
+    combat.answers.start = { ok: true, combatId: 'k1' };
+    const made = await propose([roll, begin]);
+    if (!made.ok) throw new Error('no proposal');
+    await handler(GM, approve(made.id));
+    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['start', 'settle']);
+  });
+
   test('settles nothing when the combat could not begin, or the proposal began none', async () => {
     const { handler, combat, propose } = setup();
     const refused = await propose([begin]);
