@@ -59,11 +59,12 @@ function readable(reader: Reader, lines: readonly SessionLine[]): readonly Sessi
   const twinOf = ({ event }: SessionLine): string | undefined =>
     (event.content as { twin?: string }).twin;
   const told = new Set(
-    lines.filter(({ event }) => event.visibility === 'gm').flatMap((line) => twinOf(line) ?? []),
+    lines.filter(({ event }) => event.visibility === 'gm').map((line) => twinOf(line)),
   );
-  return lines.filter(
-    (line) => line.event.visibility === 'gm' || !told.has(twinOf(line) as string),
-  );
+  return lines.filter((line) => {
+    const twin = twinOf(line);
+    return line.event.visibility === 'gm' || twin === undefined || !told.has(twin);
+  });
 }
 
 function sentence(

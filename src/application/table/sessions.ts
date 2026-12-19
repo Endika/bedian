@@ -55,11 +55,7 @@ export const openSession = (sessions: readonly GameSession[]): GameSession | nul
 
 /** The session that closed last, if any has. */
 export const lastClosed = (sessions: readonly GameSession[]): GameSession | null =>
-  sessions.reduce<GameSession | null>(
-    (last, session) =>
-      session.endedAt !== null && (last === null || session.number > last.number) ? session : last,
-    null,
-  );
+  sessions.filter(({ endedAt }) => endedAt !== null).sort((a, b) => b.number - a.number)[0] ?? null;
 
 const MESSAGES: Record<SessionError, string> = {
   forbidden: 'Solo quien dirige la mesa puede hacer esto con las sesiones.',
