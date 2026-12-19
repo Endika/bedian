@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.202.0](https://github.com/Endika/bedian/compare/v0.201.0...v0.202.0) (2026-12-19)
+
+
+### Features
+
+* **table:** say who runs the game ([3352e18](https://github.com/Endika/bedian/commit/3352e188cf97acc703833d44b62165bd472ec322))
+
 ## [0.201.0](https://github.com/Endika/bedian/compare/v0.200.0...v0.201.0) (2026-12-19)
 
 
