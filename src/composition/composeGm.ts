@@ -25,6 +25,7 @@ import { srdCombatStats } from '../domain/mechanics/srd/combatStats';
 import { srdMaxHitPoints } from '../domain/mechanics/srd/sheetHitPoints';
 import { srdCombat } from '../domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../domain/mechanics/srd/srdMovement';
+import { srdPerception } from '../domain/mechanics/srd/srdPerception';
 import { srdVision } from '../domain/mechanics/srd/srdVision';
 import { cryptoRng } from '../infrastructure/random/cryptoRng';
 import {
@@ -88,6 +89,7 @@ import {
   createServerSessionSummaries,
   type ServerSessionApi,
 } from '../infrastructure/supabase/serverSessionSummaries';
+import { createServerSkillBonuses } from '../infrastructure/supabase/serverSkillBonuses';
 import {
   createServerTurnStore,
   type ServerTurnApi,
@@ -178,6 +180,7 @@ const SRD = {
   movement: srdMovement,
   vision: srdVision,
   combat: srdCombat,
+  perception: srdPerception,
   maxHitPoints: srdMaxHitPoints,
   combatStats: srdCombatStats,
 };
@@ -203,6 +206,11 @@ export function movementFor(profileId: string) {
 export function visionFor(profileId: string) {
   const profile = profileOf(profileId);
   return profile === null ? null : profile.vision;
+}
+
+export function perceptionFor(profileId: string) {
+  const profile = profileOf(profileId);
+  return profile === null ? null : profile.perception;
 }
 
 export function combatFor(profileId: string) {
@@ -263,6 +271,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     movementFor,
     visionFor,
     turns: createCombatTurns({ combats, combatFor }),
+    notice: { perceptionFor, skills: createServerSkillBonuses(admin, deps.profiles) },
   });
   const turnPatch = createPatchHandler({ store: boards, roles, visionFor });
   const travel = createPlaceTravel({

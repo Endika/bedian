@@ -87,6 +87,7 @@ type Replies = {
   member?: { data: { role: string } | null; error: Error };
   campaign?: { data: { profile_id: string } | null; error: Error };
   seats?: { data: { id: string }[] | null; error: Error };
+  marks?: { data: unknown; error: Error };
   rpc?: { data: unknown; error: Error };
 };
 
@@ -118,6 +119,7 @@ function fakeApi(replies: Replies) {
       if (table === 'boards') return chain('board', 'maybeSingle');
       if (table === 'tokens') return chain('tokens', 'eq');
       if (table === 'fog') return chain('fog', 'maybeSingle');
+      if (table === 'board_secret_marks') return chain('marks', 'eq');
       if (table === 'campaign_seats') return chain('seats', 'maybeSingle');
       if (table === 'campaigns') return chain('campaign', 'maybeSingle');
       return chain('member', 'maybeSingle');
@@ -429,6 +431,69 @@ describe('moveToken', () => {
     });
   });
 
+  test('writes what the token noticed with the move, in one call, when it is given marks', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: 5, error: null } });
+    const marks = [
+      { zoneId: 'losa', score: 12, dc: 15 },
+      { zoneId: 'puerta', score: 17, dc: 15 },
+    ];
+    const spend = { combatId: 'c1', round: 2, position: 3, feet: 15 };
+    expect(
+      await createServerBoardStore(api).moveToken(
+        BOARD,
+        't1',
+        { x: 3, y: 4 },
+        4,
+        SIGHT,
+        undefined,
+        marks,
+      ),
+    ).toStrictEqual({ ok: true, version: 5 });
+    await createServerBoardStore(api).moveToken(BOARD, 't1', { x: 3, y: 4 }, 4, SIGHT, spend, []);
+    const args = {
+      p_board_id: BOARD,
+      p_token_id: 't1',
+      p_x: 3,
+      p_y: 4,
+      p_version: 4,
+      p_explored: 'BQ==',
+      p_seen: ['f1', 'f2'],
+    };
+    expect(calls).toStrictEqual([
+      [
+        'rpc',
+        'board_move_noticing',
+        {
+          ...args,
+          p_marks: [
+            { zone_id: 'losa', score: 12, dc: 15 },
+            { zone_id: 'puerta', score: 17, dc: 15 },
+          ],
+        },
+      ],
+      [
+        'rpc',
+        'board_move_noticing',
+        { ...args, p_combat: 'c1', p_round: 2, p_position: 3, p_feet: 15, p_marks: [] },
+      ],
+    ]);
+  });
+
+  test('maps the errors of a move with marks as those of a move without them', async () => {
+    const { api } = fakeApi({ rpc: { data: null, error: { code: '40001' } } });
+    expect(
+      await createServerBoardStore(api).moveToken(
+        BOARD,
+        't1',
+        { x: 0, y: 0 },
+        1,
+        SIGHT,
+        undefined,
+        [],
+      ),
+    ).toStrictEqual({ ok: false, error: 'stale' });
+  });
+
   test.each([
     ['40001', 'stale'],
     ['P0002', 'not_found'],
@@ -453,6 +518,38 @@ describe('moveToken', () => {
       ok: false,
       error: 'unavailable',
     });
+  });
+});
+
+describe('marksOf', () => {
+  test('reads what the tokens of the board noticed, as the board names it', async () => {
+    const { api, calls } = fakeApi({
+      marks: {
+        data: [
+          { zone_id: 'losa', token_id: 't1', score: 12, dc: 15, found: false },
+          { zone_id: 'puerta', token_id: 't2', score: 17, dc: 15, found: true },
+        ],
+        error: null,
+      },
+    });
+    expect(await createServerBoardStore(api).marksOf(BOARD)).toStrictEqual([
+      { zoneId: 'losa', tokenId: 't1', score: 12, dc: 15, found: false },
+      { zoneId: 'puerta', tokenId: 't2', score: 17, dc: 15, found: true },
+    ]);
+    expect(calls).toStrictEqual([
+      ['from', 'board_secret_marks'],
+      ['select', 'zone_id, token_id, score, dc, found'],
+      ['eq', 'board_id', BOARD],
+    ]);
+  });
+
+  test.each([
+    { data: null, error: { code: 'XX000' } },
+    { data: null, error: null },
+    { data: [], error: { code: 'XX000' } },
+  ])('fails when the read does: %j', async (marks) => {
+    const { api } = fakeApi({ marks });
+    await expect(createServerBoardStore(api).marksOf(BOARD)).rejects.toThrow('marks lookup failed');
   });
 });
 
