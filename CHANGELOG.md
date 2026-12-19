@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.195.0](https://github.com/Endika/bedian/compare/v0.194.0...v0.195.0) (2026-12-19)
+
+
+### Features
+
+* **table:** ask for the next turn as soon as one ends ([a76f829](https://github.com/Endika/bedian/commit/a76f82930b5ea4bf62f099ca9926ec39bd95ffc9))
+* **table:** start and end a combat ([c408870](https://github.com/Endika/bedian/commit/c408870332edc392e4253220e85f450676f42681))
+
 ## [0.194.0](https://github.com/Endika/bedian/compare/v0.193.1...v0.194.0) (2026-12-19)
 
 
