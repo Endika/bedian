@@ -20,3 +20,10 @@ export function createSrdProfileSource(
     },
   };
 }
+
+/**
+ * The whole SRD profile, with the stat blocks of the monsters: what a table needs to know the creatures on
+ * its board, their hit points and whether they speak.
+ */
+export const createSrdTableProfileSource = (): ProfileSource =>
+  createSrdProfileSource(async () => resolveProfile([await loadSrdLayer()]));
