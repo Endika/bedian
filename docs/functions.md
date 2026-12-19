@@ -853,7 +853,7 @@ truth) or the id of a player or seat holder (`player_not_found`); a player askin
 It answers `{ combat: null }` with no combat, else `{ combat: { id, version, round, entries } }`, an entry for each slot
 with `position`, `initiative`, `current`, `label`, `side`, `tokenIds`, `count`, `mine`, `controller` (who plays the slot: `gm`, `player` or `companion`) and, only for the gm's own view and
 for the owner of the slot, `resources` (`movementFeet`, `movementLeftFeet`, `action`, `bonus`, `reaction`,
-`attacksLeft`). A slot the viewer does not see is bare (`null` and empty); a disguised token shows its cover. It writes
+`attacksLeft`) of the first creature, and `creatures` (`{ tokenId, resources }`) with those of each one the viewer sees. A slot the viewer does not see is bare (`null` and empty); a disguised token shows its cover. It writes
 nothing.
 
 **The record.** Each step writes `combat` lines (start, round, turn, end), `combat_roll` lines (initiative and death

@@ -21,6 +21,15 @@ const OUTSIDER = 'd0000000-0000-4000-8000-0000000000aa';
 
 const ALL = [ARIA, BRAN, GOB1, GOB2, ORC, SHADE, LIA];
 
+const UNSPENT = {
+  movementFeet: 30,
+  movementLeftFeet: 30,
+  action: true,
+  bonus: true,
+  reaction: true,
+  attacksLeft: 1,
+};
+
 /** Aria (1), the shade (2), the goblins (3), the orc (4), Lia (5) and Bran (6). */
 async function fight(options: Parameters<typeof world>[0] = {}) {
   const w = world({ naturals: [20, 8, 15, 12, 18, 10], ...options });
@@ -90,14 +99,8 @@ describe('the view of a combat', () => {
       count: 1,
       mine: false,
       controller: 'gm',
-      resources: {
-        movementFeet: 30,
-        movementLeftFeet: 30,
-        action: true,
-        bonus: true,
-        reaction: true,
-        attacksLeft: 1,
-      },
+      resources: UNSPENT,
+      creatures: [{ tokenId: SHADE, resources: UNSPENT }],
     });
     expect(entry(reply, 3)).toMatchObject({
       label: 'Goblin',
@@ -198,6 +201,26 @@ describe('the view of a combat', () => {
     expect(entry(await w.look(GM, 'party'), 1)).not.toHaveProperty('resources');
     expect(entry(await w.look(GM, 'party'), 5)).toMatchObject({ mine: true });
     expect(entry(await w.look(GM, 'party'), 5)).toHaveProperty('resources');
+  });
+
+  test('says what each creature of a slot has left, and only those the viewer sees', async () => {
+    const w = await fight();
+    const rows = w.combats.combat?.combatants ?? [];
+    for (const row of rows) if (row.tokenId === GOB2) row.actionUsed = true;
+    w.fighters.fighters.set(GOB2, { initiativeModifier: 0, attacksPerAction: 2 });
+    expect(entry(await w.look(GM, 'gm'), 3)).toMatchObject({
+      resources: UNSPENT,
+      creatures: [
+        { tokenId: GOB1, resources: UNSPENT },
+        { tokenId: GOB2, resources: { ...UNSPENT, action: false, attacksLeft: 0 } },
+      ],
+    });
+    for (const row of rows) if (row.tokenId === SHADE) row.position = 1;
+    w.token(SHADE).visibleToParty = false;
+    expect(entry(await w.look(ANA), 1)?.creatures?.map(({ tokenId }) => tokenId)).toStrictEqual([
+      ARIA,
+    ]);
+    expect(entry(await w.look(ANA), 3)).not.toHaveProperty('creatures');
   });
 
   test('measures the attacks and the movement a creature has with the rules of its state', async () => {
