@@ -51,6 +51,8 @@ type Props = {
   onCellFeet?: ((feet: number) => void) | undefined;
   onSelected?: ((tokenId: string | null) => void) | undefined;
   onLookingFrom?: ((viewer: string) => void) | undefined;
+  /** Where the game master looks from until they choose, or `null` while the table cannot tell yet. */
+  opening: string | null;
   /** Told the boards of the table whenever they are read. */
   onBoards?: ((boards: readonly BoardSummary[]) => void) | undefined;
   /** The game master was taken to this board from outside the table: it opens on it, now. `seq` tells one trip from the next. */
@@ -81,6 +83,7 @@ export function TableBoard({
   onCellFeet,
   onSelected,
   onLookingFrom,
+  opening,
   onBoards,
   arrival,
   start,
@@ -200,28 +203,34 @@ export function TableBoard({
     );
   }
 
-  const stage = (
-    <BoardStage
-      key={shown.id}
-      board={shown}
-      campaignId={campaignId}
-      userId={userId}
-      role={role}
-      unit={unit}
-      barColors={barColors}
-      overlay={overlay}
-      onShown={onShown}
-      tableSeats={tableSeats}
-      onTokens={onTokens}
-      onCellFeet={onCellFeet}
-      onSelected={onSelected}
-      onLookingFrom={onLookingFrom}
-      onSheet={onSheet}
-      combat={combat}
-      turnActs={turnActs}
-      aim={aim}
-    />
-  );
+  const stage =
+    opening === null ? (
+      <p class="panel" role="status">
+        Abriendo el tablero…
+      </p>
+    ) : (
+      <BoardStage
+        key={shown.id}
+        board={shown}
+        campaignId={campaignId}
+        userId={userId}
+        role={role}
+        unit={unit}
+        barColors={barColors}
+        overlay={overlay}
+        onShown={onShown}
+        tableSeats={tableSeats}
+        onTokens={onTokens}
+        onCellFeet={onCellFeet}
+        onSelected={onSelected}
+        onLookingFrom={onLookingFrom}
+        opening={opening}
+        onSheet={onSheet}
+        combat={combat}
+        turnActs={turnActs}
+        aim={aim}
+      />
+    );
   return (
     <div class="table-boards">
       {error ? (
