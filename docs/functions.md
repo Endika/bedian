@@ -820,7 +820,7 @@ refresh the list, clear it, and export it as `ia-llamadas-<timestamp>.json`.
 
 ## The `combat` function
 
-`POST /functions/v1/combat/start`, `combat/end-turn`, `combat/end` and `combat/view`, with the person's JWT. The rules
+`POST /functions/v1/combat/start`, `combat/act`, `combat/end-turn`, `combat/end` and `combat/view`, with the person's JWT. The rules
 are `CombatPolicy` (`srdCombat` for `srd-5.2`); a campaign of a profile the function has no policy for answers
 `unavailable`. The state is `public.combats` and `public.combatants` (see "The combat of a table" in `database.md`);
 every change goes through `combat_begin`, `combat_apply`, `combat_advance` and `combat_finish`, which put their lines in
@@ -839,6 +839,34 @@ see rolls sealed (`gm` visibility). The order is 1..n by initiative, then modifi
 `{ combatId, ended: false, round, position }` after passing over what cannot act: a character that is dying rolls its
 death saving throw as its turn begins, and the turn rests on the first slot that can act or has to save.
 
+**`act`**: `{ campaignId, requestKey, tokenId, act }`, for what a creature does in its turn. `tokenId` must be a creature
+of the slot whose turn it is: a player names one of theirs, the gm any; a player who is not in turn, or names a creature
+that is not theirs or does not exist, is told `not_your_turn` and nothing else (the gm gets `token_not_found` for one that
+does not exist). A creature that is down or cannot act is `cannot_act`. The act is worked out against the combat as it is
+and written once, with what it spends of the turn, by `combat_apply`.
+`act` is `{ kind: 'attack', targetId, source, economy? }`: `source` is `{ weaponId }` (a weapon of the sheet of a
+character), `{ entry }` (an attack of the stat block, by its name) or, for the gm only, `{ custom: { bonus, damage,
+damageTypeId, range } }` (`unknown_attack` for one the creature has, `forbidden` for a custom one by a player);
+`economy` is `action` (default; the first attack spends the action and a creature goes on with the attacks it has per
+action), `bonus` or `reaction`, one each (`nothing_left`). The target must be a creature the player is shown, else
+`target_not_found`, which a player gets alike for one that is hidden and one that is not there; oneself, a creature that
+is down or dead is `invalid_target`. Reach and range are measured in feet between the nearest cells of both creatures,
+a diagonal costing 5 (`out_of_range`), and a wall, a closed door or a secret door in the line cuts it
+(`no_line_of_sight`). A melee attack reaches its reach; a ranged one its normal range, and up to its long range at a
+disadvantage, and with a hostile creature within 5 feet at a disadvantage too. One roll to hit (`1d20`, `2d20kh1` or
+`2d20kl1` plus the bonus), judged by `attackOutcome` against the armour class; a hit rolls each damage type apart (a
+critical hit doubles the dice, not what is added; a fixed number is not rolled), applies the defences of the target per
+type and takes the sum once: from the temporary hit points first for a character, whose sheet is written and whose token
+keeps a copy; a character at 0 is dying and unconscious, a creature is down, and damage left over that reaches the
+maximum kills outright. A target with no armour class is rolled at and not judged; an illusory copy is rolled at
+against the armour class of what it copies and takes no damage; a miss is told as a miss, a hit is not told to a player. The key of the request
+makes it idempotent (`replayed: true`, nothing rolled or written again); what an act spends also moves the version of
+the board, so two requests for the same action cannot both be written (the second is worked out again and is
+`nothing_left`); if the board moves while it is worked out it is
+worked out again with the same dice, and a second time is `conflict`; `turn_moved` (409) if the turn moves under it.
+It answers `{ round, position, attack? }` with `attack` = `{ total, natural, outcome (hit, miss, crit or null), against?,
+damage?, fell? }`: the armour class only to the gm and for a creature of the party, the damage after defences.
+
 **`end-turn`**: `{ campaignId, requestKey, round, position }`, the turn the caller saw. Anyone of the table may ask, and
 if the turn has moved (a repeated request, someone else got there first) nothing is passed and the answer is the turn the
 combat is on. Otherwise only the gm or the owner of a token of the slot may pass it (`not_your_turn`). The turn goes to
@@ -856,8 +884,9 @@ for the owner of the slot, `resources` (`movementFeet`, `movementLeftFeet`, `act
 `attacksLeft`) of the first creature, and `creatures` (`{ tokenId, resources }`) with those of each one the viewer sees. A slot the viewer does not see is bare (`null` and empty); a disguised token shows its cover. It writes
 nothing.
 
-**The record.** Each step writes `combat` lines (start, round, turn, end), `combat_roll` lines (initiative and death
-saves) and `combat_effect` lines (a character that goes up, is stable or dies). What the group may not read is written
+**The record.** Each step writes `combat` lines (start, round, turn, end), `combat_roll` lines (initiative, death
+saves and attacks, with the damage of the first type) and `combat_effect` lines (damage of the other types, a creature that
+goes down, dying or dead, a character that goes up, is stable or dies, conditions). What the group may not read is written
 twice, a `gm` line with the truth and an `all` line with what the group sees, which share a `twin`; a line the group
 would read the same is one `all` line, and one about creatures the group sees none of is only a `gm` line.
 
@@ -867,8 +896,10 @@ owner's: the start takes one per group (40 at most) and each death save one. Whe
 had.
 
 Errors: `invalid_request` 400, `unauthorized` 401, `forbidden` and `not_your_turn` 403, `campaign_not_found`,
-`board_not_found`, `token_not_found`, `player_not_found` and `no_combat` 404, `combat_running`, `not_active_board` and
-`conflict` (a key used for another roll) 409, `token_down`, `no_foes` and `too_many_groups` 422, `rate_limited` 429,
+`board_not_found`, `token_not_found`, `target_not_found`, `player_not_found` and `no_combat` 404, `combat_running`,
+`not_active_board`, `cannot_act`, `nothing_left`, `turn_moved` and `conflict` (a key used for another roll, or the board
+moving twice) 409, `token_down`, `no_foes`, `too_many_groups`, `unknown_attack`, `invalid_target`, `out_of_range` and
+`no_line_of_sight` 422, `rate_limited` 429,
 `unavailable` 500. The body is at most 4 KiB.
 
 ## Deploying

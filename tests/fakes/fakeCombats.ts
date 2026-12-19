@@ -22,6 +22,8 @@ export type FakeCombats = CombatStore & {
   events: CombatEvent[];
   /** The combat as it is now, or null. */
   combat: StoredCombat | null;
+  /** The temporary hit points the sheets were left with, by character. */
+  temporaries: Map<string, number>;
   /** The keys of the actions applied. */
   keys: string[];
   /** The next call of this kind throws, as a crash would, before it writes anything. */
@@ -71,6 +73,7 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
     events: [],
     combat: null,
     keys: [],
+    temporaries: new Map(),
     crashOn: (call) => crashes.add(call),
     beforeApply: (run) => {
       hook = run;
@@ -109,19 +112,33 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
         const token = boards.board.tokens.find(({ id }) => id === change.id) as BoardToken;
         touched(token, change);
       }
+      for (const change of input.spent) {
+        const row = combat.combatants.find(({ tokenId }) => tokenId === change.tokenId);
+        if (!row) throw new Error('no such combatant');
+        row.movedFeet += change.movedFeet ?? 0;
+        row.dashes += change.dashes ?? 0;
+        row.attacksMade += change.attacksMade ?? 0;
+        row.actionUsed = row.actionUsed || (change.actionUsed ?? false);
+        row.bonusUsed = row.bonusUsed || (change.bonusUsed ?? false);
+        row.disengaged = row.disengaged || (change.disengaged ?? false);
+        row.dodging = row.dodging || (change.dodging ?? false);
+        row.reactionUsed = row.reactionUsed || (change.reactionUsed ?? false);
+      }
       for (const sheet of input.sheets) {
         for (const token of boards.board.tokens) {
           if (token.characterId === sheet.characterId && sheet.current !== undefined) {
             token.hpCurrent = sheet.current;
           }
         }
+        if (sheet.temporary !== undefined) fake.temporaries.set(sheet.characterId, sheet.temporary);
       }
-      if (input.tokens.length > 0) boards.board.version += 1;
+      if (input.tokens.length > 0 || input.spent.length > 0) boards.board.version += 1;
       fake.keys.push(input.requestKey);
       fake.events.push(...input.events);
       combat.version += 1;
       return { applied: true };
     },
+    done: async (_campaignId, requestKey) => fake.keys.includes(requestKey),
     async advance(input): Promise<AdvanceResult> {
       crash('advance');
       const { combat } = fake;

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { toColumns } from '../../../src/application/character/characterDto';
 import { srdCombatStats } from '../../../src/domain/mechanics/srd/combatStats';
 import { srdDerivation } from '../../../src/domain/mechanics/srd/srdDerivation';
+import type { MonsterAttack } from '../../../src/domain/rules/RuleProfile';
 import { SHEET_COLUMNS } from '../../../src/infrastructure/supabase/characterSheet';
 import {
   type CombatStatsOf,
@@ -61,10 +62,26 @@ describe('the fighters of a board', () => {
     const { fighters, asked, named } = setup();
     const token = at({ id: 't1', characterId: HERO });
     const derived = srdDerivation.derive(makeCharacter({ id: HERO }), full);
-    expect((await fighters.of('srd-5.2', [token])).get('t1')).toStrictEqual({
+    const found = (await fighters.of('srd-5.2', [token])).get('t1');
+    expect(found).toMatchObject({
       initiativeModifier: derived.initiative,
       attacksPerAction: derived.attacksPerAction,
+      armorClass: derived.armorClass.value,
+      temporaryHitPoints: makeCharacter({ id: HERO }).hitPoints.temporary,
     });
+    expect(found?.defences).toBeUndefined();
+    expect(found?.attacks).toStrictEqual(
+      derived.weaponAttacks.map((weapon) => ({
+        source: 'weapon',
+        id: weapon.weaponId,
+        name: weapon.name,
+        bonus: weapon.bonus,
+        reachFeet: weapon.reachFeet,
+        normalFeet: weapon.normalFeet,
+        longFeet: weapon.longFeet,
+        damage: [{ dice: weapon.damage, damageTypeId: weapon.damageTypeId }],
+      })),
+    );
     expect(asked).toStrictEqual([{ ids: [HERO], profile: 'srd-5.2' }]);
     expect(named).toStrictEqual(['characters', SHEET_COLUMNS, 'id', 'profile_id']);
   });
@@ -82,11 +99,104 @@ describe('the fighters of a board', () => {
   test('a creature of the bestiary is what its stat block says', async () => {
     const { fighters, asked } = setup();
     const token = at({ id: 't2', side: 'foe', ownerId: null, monsterId: monster?.id ?? null });
-    expect((await fighters.of('srd-5.2', [token])).get('t2')).toStrictEqual({
+    expect((await fighters.of('srd-5.2', [token])).get('t2')).toMatchObject({
       initiativeModifier: monster?.initiative.modifier,
       attacksPerAction: monster?.attacksPerAction,
+      armorClass: monster?.armorClass,
     });
     expect(asked).toStrictEqual([]);
+  });
+
+  describe('the attacks and defences of a creature', () => {
+    const attack: MonsterAttack = {
+      range: 'both',
+      bonus: 4,
+      reachMetres: 1.5,
+      normalMetres: 6,
+      longMetres: 18,
+      damage: [
+        { dice: '1d6+2', damageTypeId: 'piercing' },
+        { dice: '1', damageTypeId: 'fire' },
+      ],
+    };
+    const entry = (name: string, withAttack: MonsterAttack | null) => ({
+      name,
+      description: '',
+      attack: withAttack,
+      save: null,
+    });
+    const beast = {
+      ...(monster as NonNullable<typeof monster>),
+      id: 'beast',
+      armorClass: 14,
+      actions: [entry('Mordisco', attack), entry('Rugido', null)],
+      bonusActions: [
+        entry('Salto', { ...attack, range: 'melee', normalMetres: null, longMetres: null }),
+      ],
+      reactions: [entry('Parada', { ...attack, reachMetres: null })],
+      damageImmunities: [{ damageTypeId: 'poison' }, { note: 'de armas no mágicas' }],
+      damageResistances: [{ damageTypeId: 'cold' }],
+      damageVulnerabilities: [{ damageTypeId: 'fire' }, { damageTypeId: 'radiant' }],
+    };
+    const creature = async () => {
+      const fighters = createServerFighters(
+        {
+          from: () => ({
+            select: () => ({ in: () => ({ eq: async () => ({ data: [], error: null }) }) }),
+          }),
+        },
+        { load: async () => ({ ...full, monsters: [beast] }) },
+        () => srdCombatStats,
+      );
+      return (
+        await fighters.of('srd-5.2', [
+          at({ id: 'b', side: 'foe', ownerId: null, monsterId: 'beast' }),
+        ])
+      ).get('b');
+    };
+
+    test('has the actions, bonus actions and reactions that roll to hit, by name and in feet', async () => {
+      expect((await creature())?.attacks).toStrictEqual([
+        {
+          source: 'entry',
+          id: 'Mordisco',
+          name: 'Mordisco',
+          bonus: 4,
+          reachFeet: 5,
+          normalFeet: 20,
+          longFeet: 60,
+          damage: attack.damage,
+        },
+        {
+          source: 'entry',
+          id: 'Salto',
+          name: 'Salto',
+          bonus: 4,
+          reachFeet: 5,
+          normalFeet: null,
+          longFeet: null,
+          damage: attack.damage,
+        },
+        {
+          source: 'entry',
+          id: 'Parada',
+          name: 'Parada',
+          bonus: 4,
+          reachFeet: null,
+          normalFeet: 20,
+          longFeet: 60,
+          damage: attack.damage,
+        },
+      ]);
+    });
+
+    test('has the damage types it is immune, resistant or vulnerable to, and not the notes', async () => {
+      expect((await creature())?.defences).toStrictEqual({
+        immunities: ['poison'],
+        resistances: ['cold'],
+        vulnerabilities: ['fire', 'radiant'],
+      });
+    });
   });
 
   test('any other token is plain: no modifier and one attack', async () => {

@@ -1,5 +1,5 @@
 begin;
-select plan(121);
+select plan(126);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -328,6 +328,32 @@ select is(
 );
 select is((select attacks_made || ' ' || moved_feet from public.combatants where token_id = '11111111-1111-4111-8111-111111111111'),
   '2 10', 'adds to what was spent');
+
+-- What is spent moves the version of the board once, even when no token changes.
+create temp table before_spend on commit drop as select pg_temp.board_version() as board;
+create temp table spend_only on commit drop as
+select public.combat_apply(
+  pg_temp.combat(), 1, 2, 'c4000000-0000-0000-0000-0000000000b1', (select board from made), (select board from before_spend),
+  '[]', '[]', '[{"token_id":"11111111-1111-4111-8111-111111111111","bonus_used":true}]',
+  pg_temp.line('damage', '22222222-2222-4222-8222-222222222222')
+) as r;
+select is((select r from spend_only), jsonb_build_object('applied', true, 'board_version', (select board from before_spend) + 1),
+  'a spend with no token change says the new version of the board');
+select is(pg_temp.board_version(), (select board from before_spend) + 1, 'which moved once');
+select is(
+  public.combat_apply(pg_temp.combat(), 1, 2, 'c4000000-0000-0000-0000-0000000000b2', (select board from made), (select board from before_spend),
+    '[]', '[]', '[{"token_id":"11111111-1111-4111-8111-111111111111","attacks_made":1}]',
+    pg_temp.line('damage', '22222222-2222-4222-8222-222222222222')),
+  '{"applied": false, "reason": "stale"}'::jsonb,
+  'a second spend made on the old version is stale'
+);
+select is((select attacks_made from public.combatants where token_id = '11111111-1111-4111-8111-111111111111'), 2::smallint,
+  'and spends nothing');
+create temp table before_nothing on commit drop as select pg_temp.board_version() as board;
+select public.combat_apply(
+  pg_temp.combat(), 1, 2, 'c4000000-0000-0000-0000-0000000000b3', (select board from made), (select board from before_nothing),
+  '[]', '[]', '[]', pg_temp.line('damage', '22222222-2222-4222-8222-222222222222'));
+select is(pg_temp.board_version(), (select board from before_nothing), 'an apply that changes and spends nothing leaves the version');
 select throws_ok(
   $$ select public.combat_apply(pg_temp.combat(), 1, 2, 'c4000000-0000-0000-0000-0000000000a5', (select board from made), pg_temp.board_version(),
        '[{"id":"22222222-2222-4222-8222-222222222222","hp_current":-1000000}]', '[]', '[]', pg_temp.line('damage', '22222222-2222-4222-8222-222222222222')) $$,

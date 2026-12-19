@@ -34,6 +34,7 @@ import {
 } from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { withSheetHitPoints } from '../_shared/src/server/board/sheetHitPoints.ts';
+import { createActHandler } from '../_shared/src/server/combat/actHandler.ts';
 import { createCombatHttpHandler } from '../_shared/src/server/combat/combatHttp.ts';
 import { createCombatRoller, silentRollEvents } from '../_shared/src/server/combat/combatRoller.ts';
 import { createEndHandler } from '../_shared/src/server/combat/endHandler.ts';
@@ -111,6 +112,7 @@ Deno.serve(
       rng: cryptoRng((array) => crypto.getRandomValues(array)),
       sha256,
     }),
+    act: createActHandler({ roles, combats, fighters, flow, roller, combatFor, sha256 }),
     endTurn: createEndTurnHandler({ roles, combats, flow, combatFor, sha256 }),
     end: createEndHandler({ roles, combats }),
     view: createViewHandler({

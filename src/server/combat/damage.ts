@@ -1,0 +1,72 @@
+import type { BoardToken } from '../../domain/board/BoardToken';
+import { DEATH_SAVE_LIMIT } from '../../domain/board/tokenConditions';
+import type { CombatPolicy, VitalStatus } from '../../domain/mechanics/CombatPolicy';
+import type { SheetChange, TokenChange } from './ports';
+import { statusOf, vitalOf } from './standing';
+
+/** What a creature is left in after the damage, which only a creature that was up falls to. */
+export type Fall = 'down' | 'dying' | 'dead';
+
+export type Hurt = {
+  token: TokenChange;
+  /** The sheet that holds the hit points, for the token of a character. */
+  sheet: SheetChange | null;
+  fell: Fall | null;
+  /** Whether a character that was on its feet is now unconscious. */
+  fainted: boolean;
+};
+
+const FALLS: Readonly<Partial<Record<VitalStatus, Fall>>> = {
+  down: 'down',
+  dying: 'dying',
+  dead: 'dead',
+};
+
+/**
+ * What `amount` of damage does to a token that counts hit points: temporary points first, then the rest, and for a
+ * character the death saves it fails or the death it dies of. Hit points are kept on the sheet for a character and
+ * on the token for any other creature, and the token of a character keeps a copy. A character that drops from its feet
+ * is unconscious; a creature that was already at 0 falls no further, but a character still fails a death save.
+ */
+export function hurt(
+  policy: CombatPolicy,
+  token: BoardToken,
+  amount: number,
+  options: { crit: boolean; temporaryHitPoints: number },
+): Hurt {
+  const before = vitalOf(token, options.temporaryHitPoints);
+  const isCharacter = token.characterId !== null;
+  const after = policy.onDamage(before, amount, {
+    crit: options.crit,
+    isCharacter,
+    maxHitPoints: token.hpMax as number,
+  });
+  const wasUp = statusOf(token) === 'up';
+  const fell = wasUp || after.status === 'dead' ? (FALLS[after.status] ?? null) : null;
+  const change: TokenChange = { id: token.id, hpCurrent: after.hitPoints };
+  if (!isCharacter) return { token: change, sheet: null, fell, fainted: false };
+  const fainted =
+    wasUp &&
+    (after.status === 'dying' || after.status === 'dead') &&
+    !token.conditions.includes('unconscious');
+  return {
+    token: {
+      ...change,
+      ...(after.status === 'up'
+        ? {}
+        : {
+            deathSuccesses: after.deathSuccesses,
+            deathFailures: after.status === 'dead' ? DEATH_SAVE_LIMIT : after.deathFailures,
+            stable: after.status === 'stable',
+          }),
+      ...(fainted ? { conditions: [...token.conditions, 'unconscious'] } : {}),
+    },
+    sheet: {
+      characterId: token.characterId as string,
+      current: after.hitPoints,
+      temporary: after.temporaryHitPoints,
+    },
+    fell,
+    fainted,
+  };
+}
