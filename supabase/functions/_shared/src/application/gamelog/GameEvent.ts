@@ -1,4 +1,5 @@
 // Generated from src/application/gamelog/GameEvent.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { GM_MODES, type GmMode } from '../../domain/campaign/tableSettings.ts';
 import { isMessageStyle, type MessageStyle } from '../../domain/gamelog/message.ts';
 import {
   boolean,
@@ -43,6 +44,8 @@ export type EventContent =
   | ({ kind: 'roll'; rollId: string; spec: string; purpose: string; sealed: false } & Open)
   | ({ kind: 'roll_revealed'; rollId: string } & Open)
   | { kind: 'session'; step: SessionStep; number: number }
+  /** Who runs the game from here on: the line the database writes when the mode of the game master changes. */
+  | { kind: 'gm_mode'; mode: GmMode }
   | CombatContent;
 
 export type GameEvent = {
@@ -103,6 +106,8 @@ const bareNarration = shape({ text: string });
 
 const sessionLine = shape({ step: literal<SessionStep>('start', 'end'), number: integer });
 
+const gmModeLine = shape({ mode: literal<GmMode>(...GM_MODES) });
+
 const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
   ...COMBAT_BODIES,
   message: (value) => {
@@ -128,6 +133,7 @@ const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
     return { kind: 'roll', rollId, ...rest };
   },
   session: (value) => ({ kind: 'session', ...sessionLine(value) }),
+  gm_mode: (value) => ({ kind: 'gm_mode', ...gmModeLine(value) }),
   roll_revealed: (value) => {
     const { roll_id: rollId, ...rest } = revealedRoll(value);
     return { kind: 'roll_revealed', rollId, ...rest };

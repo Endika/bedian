@@ -78,6 +78,11 @@ describe('what a line says', () => {
     ).toStrictEqual([]);
   });
 
+  test('the line that says who runs the game is no part of what happened', () => {
+    expect(transcriptOf('gm', [line(1, { kind: 'gm_mode', mode: 'ia' })])).toStrictEqual([]);
+    expect(transcriptOf('group', [line(1, { kind: 'gm_mode', mode: 'humano' })])).toStrictEqual([]);
+  });
+
   test('the AI is the game master, a companion has the name of its character', () => {
     const lines = [
       line(
