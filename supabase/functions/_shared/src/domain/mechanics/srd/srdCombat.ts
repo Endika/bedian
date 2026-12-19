@@ -35,6 +35,16 @@ const AUTO_FAILED_ABILITIES: readonly AbilityId[] = ['str', 'dex'];
 const has = (state: CombatState, ids: readonly string[]): boolean =>
   ids.some((id) => state.conditions.includes(id));
 
+/** Dodging is lost while the creature cannot act or cannot move. */
+const dodges = (state: CombatState): boolean =>
+  state.dodging && !has(state, [...CANNOT_ACT, ...HOLDS_STILL]);
+
+/** Any advantage and any disadvantage cancel each other, however many there are of each. */
+const modeOf = (advantage: boolean, disadvantage: boolean): AttackMode['mode'] => {
+  if (advantage === disadvantage) return 'normal';
+  return advantage ? 'advantage' : 'disadvantage';
+};
+
 const rollPenalty = (state: CombatState): number => 0 - EXHAUSTION_ROLL_PENALTY * state.exhaustion;
 
 const sideRank = (entry: InitiativeEntry): number => (entry.side === 'party' ? 0 : 1);
@@ -92,14 +102,12 @@ export const srdCombat: CombatPolicy = {
     const disadvantage =
       has(attacker, ATTACKER_HAMPERED) ||
       target.conditions.includes('invisible') ||
-      target.dodging ||
+      dodges(target) ||
       (targetProne && !adjacent) ||
       (ranged && hostileAdjacent) ||
       longRange;
-    let mode: AttackMode['mode'] = 'normal';
-    if (advantage !== disadvantage) mode = advantage ? 'advantage' : 'disadvantage';
     return {
-      mode,
+      mode: modeOf(advantage, disadvantage),
       autoCrit: adjacent && has(target, TARGET_HELPLESS),
       penalty: rollPenalty(attacker),
     };
@@ -113,7 +121,9 @@ export const srdCombat: CombatPolicy = {
   },
 
   saveMode(target, abilityId): SaveMode {
+    const nimble = abilityId === 'dex';
     return {
+      mode: modeOf(nimble && dodges(target), nimble && target.conditions.includes('restrained')),
       autoFail: AUTO_FAILED_ABILITIES.includes(abilityId) && has(target, AUTO_FAILED_SAVES),
       penalty: rollPenalty(target),
     };

@@ -742,6 +742,15 @@ describe('a saving throw', () => {
     expect(w.row(GOB1)).toMatchObject({ actionUsed: true, attacksMade: 0 });
   });
 
+  test('is rolled with disadvantage by who is restrained and with advantage by who dodges', async () => {
+    const w = await caster();
+    w.token(ARIA).conditions = ['restrained'];
+    w.row(BRAN).dodging = true;
+    w.roll(10, 5, 15);
+    await w.cast([ARIA, BRAN]);
+    expect(w.requests().map(({ spec }) => spec)).toStrictEqual(['4d6', '2d20kl1+2', '2d20kh1+0']);
+  });
+
   test('is written as a roll for each target and the damage as effects, with the difficulty', async () => {
     const w = await caster();
     w.roll(10, 5, 15);

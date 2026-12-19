@@ -60,6 +60,7 @@ export interface AttackMode {
 export type AttackOutcome = 'critical' | 'hit' | 'miss';
 
 export interface SaveMode {
+  readonly mode: AttackMode['mode'];
   readonly autoFail: boolean;
   /** What is added to the d20, zero or negative. */
   readonly penalty: number;
