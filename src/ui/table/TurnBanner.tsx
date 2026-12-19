@@ -40,7 +40,7 @@ export function TurnBanner({ turn, isGm, seats, combat, children }: Props) {
       {banner.action === null ? null : (
         <button
           type="button"
-          class="button"
+          class="button button-quiet"
           aria-disabled={busy ? 'true' : undefined}
           onClick={run}
         >

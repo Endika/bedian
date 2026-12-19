@@ -67,7 +67,7 @@ describe('the creatures that may be attacked', () => {
       'Orco, a 4,5 m',
       'Gato (Neutral), a 1,5 m',
       'Mercader (Neutral), a 1,5 m',
-      'Aria (De tu bando), a 3 m',
+      'Aria (Mismo bando), a 3 m',
     ]);
     expect(found.map(({ allied }) => allied)).toStrictEqual([false, false, false, true]);
   });
