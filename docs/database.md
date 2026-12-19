@@ -277,6 +277,8 @@ server's: the database keeps the order and counts what is spent.
   the lease the first turn begins at once (`combat_enter_turn`); if one does, it begins when that step is over.
 - `combat_join(combat, round, position, combatants, events)` replaces the order with the whole new one; the slot whose turn it
   is keeps it wherever the new order puts it (or the next slot, if all of it is gone) and what the others spent is kept.
+  The turn is entered again (`turn_done` false, the lease let go) only when none of the creatures that held it is left in the
+  order: renumbering the slots, which is what a creature joining ahead of the turn does, changes nothing about the turn in hand.
 - `combat_apply(combat, round, position, request_key, board, board_version, tokens, sheets, spent, events)` applies one
   action in one transaction: `tokens` `[{id, hp_current?, conditions?, exhaustion?, death_successes?, death_failures?,
   stable?}]`, `sheets` `[{character_id, current?, temporary?}]` (the hit points the sheet keeps, of characters on the board),
@@ -284,7 +286,15 @@ server's: the database keeps the order and counts what is spent.
   version moves by one when `tokens` or `spent` is not empty, so what a turn spends is seen by the next request's version check. The key is the one
   of the first event; asking again with it changes nothing and says `replayed`. It also says `turn_moved` (the turn is not the
   one the caller saw) and `stale` (the board is not at `board_version`), applying nothing in either case. At least one
-  event is required, since it carries the key.
+  event is required, since it carries the key. The writing of `tokens` and `sheets` is shared with `board_apply_effects`
+  (`combat_write_tokens(board, tokens)` and `combat_write_sheets(board, sheets)`, internal: revoked from everyone).
+- `board_apply_effects(campaign, board, board_version, request_key, tokens, sheets, events)` is the same write when there is no
+  combat (the AI hurting, healing or putting a condition on a creature in a scene, or a creature rolling): tokens, sheets and lines in
+  one transaction, `service_role` only. It says `{applied, reason?, board_version}` with `reason` `replayed` (the key of the
+  first event is already in the record), `stale` (the board is not at `board_version`) or `combat_running` (the caller must go
+  through `combat_apply`, which checks the turn); it takes the table's `turn_state_lock`, so it cannot cross a `combat_begin`. The
+  board version moves by one only when `tokens` is not empty. At least one event is required; `22023` for a board that is not the
+  campaign's.
 - `combat_advance(combat, round, position, next_round, next_position, events)` passes the turn, only from the turn the caller saw
   (`turn_moved` otherwise, so two calls in a row pass it once), to a later slot of this round or to any slot of the next one.
   What the new slot spent is renewed, `turn_done` goes back to false and the table goes to whoever owns the slot.
@@ -322,7 +332,7 @@ server's: the database keeps the order and counts what is spent.
     leaves the step `ai` with no proposal (the server runs the calls and passes the turn); of an `answer`, it gives the turn
     back to its owner. `discard_gm_proposal` is as it was: the step is left to the person.
   - An AI step never plays a turn that has moved: the lease is the guard, because every change of turn (`combat_advance`,
-    `combat_join` moving the slot, `combat_enter_turn`) lets go of it, and `finish_turn_step` and `fail_turn_step` change nothing
+    `combat_join` when the creatures of the turn leave the order, `combat_enter_turn`) lets go of it, and `finish_turn_step` and `fail_turn_step` change nothing
     for a lease that is not the one held.
   - A server that does not know the `combat` key must not be given a combat: nobody can start one until the new server is out.
 - Events: the kinds `combat` (`{combat_id, step: start|round|turn|end, round, who?, group?, reason?: gm|no_foes, twin?}`),

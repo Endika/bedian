@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { GM_TOOLS, validateToolCall } from '../../../src/application/ai/gmTools';
+import { GM_COMBAT_TOOLS, GM_TOOLS, validateToolCall } from '../../../src/application/ai/gmTools';
 import { spokeEvents, validateNarration } from '../../../src/application/ai/narration';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import { PRICES } from '../../../src/domain/ai/CostLedger';
@@ -28,6 +28,7 @@ import type { NewAiCall, SpendReserver } from '../../../src/server/ai/ports';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
 import { createPatchHandler } from '../../../src/server/board/patchHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
+import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
@@ -129,6 +130,7 @@ function setup(options: Options = {}) {
           gmMode: 'ia',
         }
       : options.scene;
+  const combat = createFakeAiCombat();
   const deps: GmTurnHandlerDeps<(typeof GM_TOOLS)[number]> = {
     gm: {
       async takeTurn(request): Promise<GameMasterAnswer> {
@@ -184,6 +186,8 @@ function setup(options: Options = {}) {
       newId: () => 'e0000000-0000-4000-8000-000000000002',
     }),
     travel: noTravel,
+    combat,
+    combatTools: GM_COMBAT_TOOLS,
     movementFor: () => srdMovement,
     newId: (() => {
       let n = 0;
@@ -193,6 +197,7 @@ function setup(options: Options = {}) {
   const handler = createGmTurnHandler(deps);
   return {
     deps,
+    combat,
     handler,
     boards,
     rolls,
@@ -272,6 +277,8 @@ describe('a turn with the scripted game master', () => {
         newId: () => 'e0000000-0000-4000-8000-000000000002',
       }),
       travel: noTravel,
+      combat: createFakeAiCombat(),
+      combatTools: GM_COMBAT_TOOLS,
       movementFor: () => srdMovement,
       newId: () => 'e0000000-0000-4000-8000-000000000001',
     });
@@ -651,6 +658,8 @@ describe('the spend', () => {
       patch: async () => ({ ok: false, error: 'unavailable' }),
       roll: async () => ({ ok: false, error: 'unavailable' }),
       travel: noTravel,
+      combat: createFakeAiCombat(),
+      combatTools: GM_COMBAT_TOOLS,
       movementFor: () => srdMovement,
       newId: () => 'x',
     });
@@ -1209,5 +1218,88 @@ describe('the turns without the check of the request', () => {
       scene,
     );
     expect(reply).toMatchObject({ ok: false, error: 'out_of_budget' });
+  });
+});
+
+describe('the turns of a combat', () => {
+  const scene = { blocks: [], speakerIds: ['npc-1'] };
+  const context = (extra: object = {}) => ({
+    userId: 'gm',
+    campaignId: CAMPAIGN,
+    boardId: BOARD,
+    input: null,
+    limits: { ...DEFAULT_TURN_LIMITS, estimateMicrousd: 100 },
+    ...extra,
+  });
+  const attack = (id: string): RawToolCall => ({
+    id,
+    name: 'attack',
+    arguments: { tokenId: T1, targetId: T2, entry: 'Garras' },
+  });
+  const names = (tools: readonly unknown[]) => tools.map((tool) => (tool as { name: string }).name);
+
+  test('offer the tools of a combat, and the others when there is none', async () => {
+    const outside = setup({ steps: [{}] });
+    await playGmTurn(outside.deps, context(), scene);
+    expect(names(outside.requests[0]?.tools ?? [])).toStrictEqual(names(GM_TOOLS));
+    const inside = setup({ steps: [{}] });
+    await playGmTurn(
+      inside.deps,
+      context({ combat: { round: 1, position: 1, plays: false } }),
+      scene,
+    );
+    expect(names(inside.requests[0]?.tools ?? [])).toStrictEqual(names(GM_COMBAT_TOOLS));
+  });
+
+  test('run the calls of a step under keys of the step, so a retried step acts once', async () => {
+    const { deps, combat } = setup({
+      steps: [{ toolCalls: [attack('a1'), attack('a2')] }, {}],
+    });
+    await playGmTurn(
+      deps,
+      context({ stepKey: 'step-9', combat: { round: 1, position: 1, plays: false } }),
+      scene,
+    );
+    expect(combat.calls.map(({ method, args }) => [method, args[1]])).toStrictEqual([
+      ['act', 'step-9:1:0'],
+      ['act', 'step-9:1:1'],
+    ]);
+  });
+
+  test('give the calls keys of their own when the turn has no key to derive them from', async () => {
+    const { deps, combat } = setup({ steps: [{ toolCalls: [attack('a1')] }, {}] });
+    await playGmTurn(deps, context({ combat: { round: 1, position: 1, plays: false } }), scene);
+    expect(combat.calls.map(({ args }) => args[1])).toStrictEqual([
+      'e0000000-0000-4000-8000-000000000001',
+    ]);
+  });
+
+  test('let a turn that plays a creature act only with the creatures of its slot', async () => {
+    const { deps, combat } = setup({ steps: [{ toolCalls: [attack('a1')] }, {}] });
+    combat.answers.turn = { round: 1, position: 1, tokenIds: [T2] };
+    const reply = await playGmTurn(
+      deps,
+      context({ stepKey: 'step-9', combat: { round: 1, position: 1, plays: true } }),
+      scene,
+    );
+    expect(reply).toMatchObject({ tools: [{ id: 'a1', ok: false, code: 'not_your_turn' }] });
+    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['turn']);
+  });
+
+  test('let a turn that plays no creature act with anyone', async () => {
+    const { deps, combat } = setup({ steps: [{ toolCalls: [attack('a1')] }, {}] });
+    const reply = await playGmTurn(
+      deps,
+      context({ stepKey: 'k', combat: { round: 1, position: 1, plays: false } }),
+      scene,
+    );
+    expect(reply).toMatchObject({ tools: [{ id: 'a1', ok: false, code: 'no_combat' }] });
+    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['act']);
+  });
+
+  test('are proposed with the tools of the combat too', async () => {
+    const { deps, requests } = setup({ steps: [{ narration: say('Hola.') }] });
+    await proposeGmTurn(deps, context({ combat: { round: 1, position: 1, plays: false } }), scene);
+    expect(names(requests[0]?.tools ?? [])).toStrictEqual(names(GM_COMBAT_TOOLS));
   });
 });

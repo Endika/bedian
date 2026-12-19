@@ -2,7 +2,12 @@
 import { draftCompanion } from '../application/ai/companionDraft.ts';
 import { draftDossier } from '../application/ai/dossierDraft.ts';
 import type { GameMasterAI } from '../application/ai/GameMasterAI.ts';
-import { COMPANION_TOOLS, GM_TOOLS_IN_PLAY, validateToolCall } from '../application/ai/gmTools.ts';
+import {
+  COMPANION_TOOLS,
+  GM_COMBAT_TOOLS,
+  GM_TOOLS_IN_PLAY,
+  validateToolCall,
+} from '../application/ai/gmTools.ts';
 import { draftMap } from '../application/ai/mapDraft.ts';
 import { spokeEvents, validateNarration } from '../application/ai/narration.ts';
 import { mapToJson } from '../application/board/generated/mapJson.ts';
@@ -13,6 +18,9 @@ import { COMPANION_ACTION } from '../domain/campaign/companion/companionRequest.
 import { DRAFT_ACTION } from '../domain/campaign/dossier/draftRequest.ts';
 import { APPROVE_ACTION } from '../domain/campaign/proposal/proposalRequest.ts';
 import { ADVANCE_ACTION } from '../domain/campaign/turn/turnRequest.ts';
+import type { Sha256 } from '../domain/dice/commitment.ts';
+import { srdCombatStats } from '../domain/mechanics/srd/combatStats.ts';
+import { srdMaxHitPoints } from '../domain/mechanics/srd/sheetHitPoints.ts';
 import { srdCombat } from '../domain/mechanics/srd/srdCombat.ts';
 import { srdMovement } from '../domain/mechanics/srd/srdMovement.ts';
 import { srdVision } from '../domain/mechanics/srd/srdVision.ts';
@@ -32,9 +40,15 @@ import {
   type ServerCampaignApi,
 } from '../infrastructure/supabase/serverCampaignTable.ts';
 import {
+  createServerCastSeats,
   createServerCombatStore,
   type ServerCombatApi,
 } from '../infrastructure/supabase/serverCombatStore.ts';
+import { createServerConditions } from '../infrastructure/supabase/serverConditions.ts';
+import {
+  createServerFighters,
+  type ServerFightersApi,
+} from '../infrastructure/supabase/serverFighters.ts';
 import {
   createServerGameEventStore,
   type ServerGameLogApi,
@@ -43,6 +57,10 @@ import {
   createServerMapLibrary,
   type ServerMapApi,
 } from '../infrastructure/supabase/serverMapLibrary.ts';
+import {
+  createServerPartyVitals,
+  type ServerVitalsApi,
+} from '../infrastructure/supabase/serverPartyVitals.ts';
 import {
   createServerPlaceSource,
   type ServerPlaceApi,
@@ -53,6 +71,7 @@ import {
 } from '../infrastructure/supabase/serverProposalStore.ts';
 import {
   createServerMembership,
+  createServerRollSecrets,
   createServerRollStore,
   createServerSettings,
   type ServerRollsApi,
@@ -85,8 +104,18 @@ import { createBoardMaker } from '../server/board/createHandler.ts';
 import { createGoToMapHandler } from '../server/board/goToMapHandler.ts';
 import { createMoveHandler } from '../server/board/moveHandler.ts';
 import { createPatchHandler } from '../server/board/patchHandler.ts';
+import { withSheetHitPoints } from '../server/board/sheetHitPoints.ts';
 import { createTransferHandler } from '../server/board/transferHandler.ts';
+import type { ActSeat } from '../server/combat/actHandler.ts';
+import {
+  type AiCombatDeps,
+  companionSeat,
+  createAiCombat,
+  GM_SEAT,
+} from '../server/combat/aiCombat.ts';
 import { createCombatTurns } from '../server/combat/boardTurns.ts';
+import { createCombatRoller, silentRollEvents } from '../server/combat/combatRoller.ts';
+import { createTurnFlow } from '../server/combat/turnFlow.ts';
 import { createRollHandler } from '../server/dice/rollHandler.ts';
 import type { EventActor } from '../server/gamelog/ports.ts';
 import { createRollEvents } from '../server/gamelog/rollEvents.ts';
@@ -104,7 +133,9 @@ export type GmCompositionDeps = {
     ServerRoundApi &
     ServerMapApi &
     ServerPlaceApi &
-    ServerCombatApi;
+    ServerCombatApi &
+    ServerFightersApi &
+    ServerVitalsApi;
   gm: GameMasterAI;
   /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
@@ -129,10 +160,26 @@ export type GmCompositionDeps = {
   modelConfigured: boolean;
 };
 
-const SRD = { movement: srdMovement, vision: srdVision, combat: srdCombat };
+const SRD = {
+  movement: srdMovement,
+  vision: srdVision,
+  combat: srdCombat,
+  maxHitPoints: srdMaxHitPoints,
+  combatStats: srdCombatStats,
+};
 
 // The only rule profile there is plays by the SRD; a profile with house movement or sight adds its case here.
 const profileOf = (profileId: string) => (profileId === 'srd-5.2' ? SRD : null);
+
+export function maxHitPointsFor(profileId: string) {
+  const profile = profileOf(profileId);
+  return profile === null ? null : profile.maxHitPoints;
+}
+
+export function combatStatsFor(profileId: string) {
+  const profile = profileOf(profileId);
+  return profile === null ? null : profile.combatStats;
+}
 
 export function movementFor(profileId: string) {
   const profile = profileOf(profileId);
@@ -158,12 +205,13 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const boards = createServerBoardStore(admin);
   const roles = createServerRoles(admin);
   const newId = () => crypto.randomUUID();
+  const combats = createServerCombatStore(admin);
   const turnMove = createMoveHandler({
     store: boards,
     roles,
     movementFor,
     visionFor,
-    turns: createCombatTurns({ combats: createServerCombatStore(admin), combatFor }),
+    turns: createCombatTurns({ combats, combatFor }),
   });
   const turnPatch = createPatchHandler({ store: boards, roles, visionFor });
   const travel = createPlaceTravel({
@@ -191,6 +239,9 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     }),
   });
   const gameEvents = createServerGameEventStore(admin);
+  const sha256: Sha256 = async (data) =>
+    new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+  const rng = cryptoRng((array) => crypto.getRandomValues(array));
   // A step's rolls are written as the one who plays it, not as the owner whose budget pays for it.
   const rollAs = (actor?: EventActor) =>
     createRollHandler({
@@ -198,10 +249,40 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       membership: createServerMembership(admin),
       settings: createServerSettings(admin),
       events: createRollEvents(gameEvents, actor),
-      rng: cryptoRng((array) => crypto.getRandomValues(array)),
-      sha256: async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data)),
+      rng,
+      sha256,
       newId,
     });
+  // The combat reads hit points as the table does, from the sheets of the characters.
+  const combatBoards = withSheetHitPoints(
+    boards,
+    createServerPartyVitals(admin, deps.profiles, maxHitPointsFor),
+  );
+  const combatRoller = createCombatRoller({
+    roll: createRollHandler({
+      store: createServerRollStore(admin),
+      membership: createServerMembership(admin),
+      settings: createServerSettings(admin),
+      events: silentRollEvents,
+      rng,
+      sha256,
+      newId,
+    }),
+    secrets: createServerRollSecrets(admin),
+  });
+  const combatDeps: AiCombatDeps = {
+    store: combatBoards,
+    combats,
+    fighters: createServerFighters(admin, deps.profiles, combatStatsFor),
+    seats: createServerCastSeats(admin),
+    conditions: createServerConditions(deps.profiles),
+    roller: combatRoller,
+    flow: createTurnFlow({ store: combatBoards, combats, roller: combatRoller, sha256 }),
+    combatFor,
+    rng,
+    sha256,
+  };
+  const combatAs = (seat: ActSeat) => createAiCombat(combatDeps, seat);
   const proposals = createServerProposalStore(admin);
   const approveProposal = createProposalHandler({
     roles,
@@ -215,6 +296,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       patch: turnPatch,
       roll: rollAs(),
       travel,
+      combat: combatAs(GM_SEAT),
       movementFor,
       newId,
     }),
@@ -222,6 +304,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const gmDeps = (actor?: EventActor) => ({
     gm: deps.gm,
     tools: GM_TOOLS_IN_PLAY,
+    combatTools: GM_COMBAT_TOOLS,
     validateNarration,
     spokeEvents,
     validateToolCall,
@@ -239,11 +322,12 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     patch: turnPatch,
     roll: rollAs(actor),
     travel,
+    combat: combatAs(GM_SEAT),
     movementFor,
     newId,
   });
   const turn = createGmTurnHandler(gmDeps());
-  const companionDeps = (actor?: EventActor) => ({
+  const companionDeps = (actor: { kind: 'companion'; seatId: string }) => ({
     gm: deps.gm,
     tools: COMPANION_TOOLS,
     validateNarration,
@@ -262,6 +346,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     patch: turnPatch,
     roll: rollAs(actor),
     travel,
+    combat: combatAs(companionSeat(actor.seatId)),
     movementFor,
     newId,
   });

@@ -75,6 +75,8 @@ export type TurnPlay = ToolContext & {
    * nothing of it is validated, run or kept.
    */
   endsAtAcceptedNarration?: boolean;
+  /** Names the step: the keys of what its calls roll and write come from it and from the place of each call. */
+  stepKey?: string | undefined;
 };
 
 const FEEDBACK_HEADER =
@@ -216,7 +218,14 @@ export async function playTurn<Tool extends { name: string }>(
       const verdict = deps.validateToolCall(raw, deps.tools);
       results.push(
         verdict.ok
-          ? await play.run(context, verdict.call)
+          ? await play.run(
+              {
+                ...context,
+                callKey:
+                  play.stepKey === undefined ? undefined : `${play.stepKey}:${steps}:${index}`,
+              },
+              verdict.call,
+            )
           : {
               id: verdict.callId,
               name: null,

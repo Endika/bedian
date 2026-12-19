@@ -11,6 +11,7 @@ import { createPatchHandler, type PatchReply } from '../../../src/server/board/p
 import type { RollReply } from '../../../src/server/dice/rollHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { openMap, withTerrain, withWall } from '../../domain/board/moveFixtures';
+import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
@@ -61,8 +62,10 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     newId: () => ROLL_ID,
   });
   const stub: { move?: MoveReply; roll?: RollReply; patch?: PatchReply; travel?: TravelReply } = {};
+  const combat = createFakeAiCombat();
   const run = createToolRunner({
     boards,
+    combat,
     movementFor,
     newId: () => KEY,
     patch: async (userId, body) => {
@@ -82,7 +85,7 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
       return stub.roll ?? realRoll(userId, body);
     },
   });
-  return { boards, rolls, bodies, stub, run, rng };
+  return { boards, rolls, bodies, stub, run, rng, combat };
 }
 
 describe('move_token', () => {
@@ -566,13 +569,9 @@ describe('reveal', () => {
 describe('the tools without a use case yet', () => {
   test.each([
     'roll_passive',
-    'apply_damage',
-    'heal',
     'update_sheet',
     'spawn_token',
     'remove_token',
-    'start_combat',
-    'end_combat',
     'grant_xp',
     'give_item',
   ])('%s answers not_available_yet and touches nothing', async (name) => {

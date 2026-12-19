@@ -1,7 +1,6 @@
 import { isShownToPlayers } from '../../domain/board/BoardToken';
 import type { Sha256 } from '../../domain/dice/commitment';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
-import type { BoardRole } from '../board/playerView';
 import type { CampaignRoles } from '../board/ports';
 import type { EventActor } from '../gamelog/ports';
 import { type Act, type ActBody, parseActBody } from './actBody';
@@ -41,11 +40,9 @@ export type ActCoreDeps = {
 export type ActHandlerDeps = ActCoreDeps & { roles: CampaignRoles };
 
 /** Who acts and how it is written down: the lines name `actor`, and a seat that is not the game master's reaches only the creatures it `controls`. */
-export type ActSeat = {
-  role: BoardRole;
-  actor: EventActor;
-  controls(member: Member): boolean;
-};
+export type ActSeat =
+  | { role: 'gm'; actor: EventActor }
+  | { role: 'player'; actor: EventActor; controls(member: Member): boolean };
 
 type Planned = { attack?: AttackResult; saves?: SaveResult[] };
 
@@ -70,7 +67,7 @@ const ATTEMPTS = 2;
  * so, and if the board moved while it was worked out it is worked out again from the start, with the same keys and
  * so the same dice.
  */
-function createActCore(deps: ActCoreDeps) {
+export function createActCore(deps: ActCoreDeps) {
   const { combats, fighters, flow, roller, combatFor, sha256 } = deps;
 
   return async (seat: ActSeat, campaign: CombatCampaign, request: ActBody): Promise<ActReply> => {
@@ -94,7 +91,7 @@ function createActCore(deps: ActCoreDeps) {
       if (role === 'gm' && !board.tokens.some(({ id }) => id === request.tokenId)) {
         return { ok: false, error: 'token_not_found' };
       }
-      if (!member || (role !== 'gm' && !seat.controls(member))) {
+      if (!member || (seat.role === 'player' && !seat.controls(member))) {
         return { ok: false, error: 'not_your_turn' };
       }
       if (!isUp(member.token)) return { ok: false, error: 'cannot_act' };

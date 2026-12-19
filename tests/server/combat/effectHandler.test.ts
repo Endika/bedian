@@ -1,0 +1,652 @@
+import { describe, expect, test } from 'vitest';
+import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
+import type { EffectRequest } from '../../../src/server/combat/effectPlan';
+import type { CombatEvent } from '../../../src/server/combat/ports';
+import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
+import { ARIA, BRAN, CAMPAIGN, GM, GOB1, GOB2, KEY, ORC, SHADE, world } from './world';
+
+const EFFECT = 'f0000000-0000-4000-8000-0000000000e1';
+
+const damage = (tokenId: string, amount: number, damageTypeId: string | null = null) =>
+  ({ kind: 'damage', tokenId, amount, damageTypeId }) satisfies EffectRequest;
+
+type Written = { tokens: readonly unknown[]; sheets: readonly unknown[] };
+
+/** What the store was asked to write, outside a combat or in one. */
+function spy(w: ReturnType<typeof world>) {
+  const written: Written[] = [];
+  const outside = w.combats.applyOutside;
+  const inside = w.combats.apply;
+  w.combats.applyOutside = async (input) => {
+    written.push(input);
+    return outside(input);
+  };
+  w.combats.apply = async (input) => {
+    written.push(input);
+    return inside(input);
+  };
+  return written;
+}
+
+const bodies = (events: CombatEvent[]) => events.map(({ body }) => body);
+const whats = (events: CombatEvent[]) => events.map(({ body }) => body.what);
+
+describe('damage outside a combat', () => {
+  test('takes hit points from a creature and writes the line as the AI, once', async () => {
+    const w = world();
+    const reply = await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 3, 'fire'));
+    expect(reply).toStrictEqual({ ok: true, result: { hitPoints: 4 } });
+    expect(w.token(GOB1).hpCurrent).toBe(4);
+    expect(w.boards.board.version).toBe(8);
+    expect(
+      w.combats.events.map(({ actor, kind, visibility }) => [actor, kind, visibility]),
+    ).toStrictEqual([[{ kind: 'ai_gm' }, 'combat_effect', 'all']]);
+    expect(bodies(w.combats.events)[0]).toMatchObject({
+      what: 'damage',
+      amount: 3,
+      damage_type_id: 'fire',
+      who: { token_id: GOB1, name: 'Goblin' },
+    });
+  });
+
+  test('leaves the type of the damage out of the line when none is given', async () => {
+    const w = world();
+    await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 3));
+    expect(bodies(w.combats.events)[0]).not.toHaveProperty('damage_type_id');
+  });
+
+  test('refuses a type that is not a plain word, and writes nothing', async () => {
+    const w = world();
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 3, 'Fire!'))).toStrictEqual({
+      ok: false,
+      error: 'invalid_damage_type',
+    });
+    expect(w.combats.events).toStrictEqual([]);
+    expect(w.token(GOB1).hpCurrent).toBe(7);
+  });
+
+  test('says a creature that falls has fallen, and one hit hard enough is dead', async () => {
+    const w = world();
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 8))).toStrictEqual({
+      ok: true,
+      result: { hitPoints: 0, fell: 'down' },
+    });
+    expect(whats(w.combats.events.filter(({ visibility }) => visibility === 'all'))).toStrictEqual([
+      'damage',
+      'down',
+    ]);
+    const dead = await w.ai.effect(CAMPAIGN, `${EFFECT}2`, damage(GOB2, 40));
+    expect(dead).toStrictEqual({ ok: true, result: { hitPoints: 0, fell: 'dead' } });
+  });
+
+  test('puts a character that drops to 0 to dying and unconscious, on the token and on the sheet', async () => {
+    const w = world();
+    const reply = await w.ai.effect(CAMPAIGN, EFFECT, damage(ARIA, 12));
+    expect(reply).toStrictEqual({ ok: true, result: { hitPoints: 0, fell: 'dying' } });
+    expect(w.token(ARIA).conditions).toStrictEqual(['unconscious']);
+    expect(w.token(ARIA).deathSaves).toStrictEqual({ successes: 0, failures: 0, stable: false });
+    expect(whats(w.combats.events.filter(({ visibility }) => visibility === 'all'))).toStrictEqual([
+      'damage',
+      'dying',
+      'condition_on',
+    ]);
+  });
+
+  test('spends the temporary hit points of a sheet first', async () => {
+    const w = world();
+    w.fighters.fighters.set(ARIA, {
+      initiativeModifier: 0,
+      attacksPerAction: 1,
+      temporaryHitPoints: 4,
+    });
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(ARIA, 3))).toStrictEqual({
+      ok: true,
+      result: { hitPoints: 10 },
+    });
+    expect(w.combats.temporaries.get('ch-aria')).toBe(1);
+  });
+
+  test('refuses what cannot be hurt: no such token, a copy, a creature that counts no hit points, one that is dead', async () => {
+    const w = world();
+    const error = async (id: string) =>
+      (await w.ai.effect(CAMPAIGN, `${EFFECT}${id}`, damage(id, 1))) as { error?: string };
+    expect(await error('a0000000-0000-4000-8000-0000000000aa')).toMatchObject({
+      error: 'token_not_found',
+    });
+    w.token(GOB1).copyOf = GOB2;
+    expect(await error(GOB1)).toMatchObject({ error: 'invalid_target' });
+    w.token(GOB2).hpCurrent = null;
+    expect(await error(GOB2)).toMatchObject({ error: 'no_hit_points' });
+    w.token(ORC).hpMax = null;
+    expect(await error(ORC)).toMatchObject({ error: 'no_hit_points' });
+    Object.assign(w.token(BRAN), {
+      hpCurrent: 0,
+      deathSaves: { successes: 0, failures: 3, stable: false },
+    });
+    expect(await error(BRAN)).toMatchObject({ error: 'already_dead' });
+    expect(w.combats.events).toStrictEqual([]);
+  });
+});
+
+describe('healing', () => {
+  test('gives hit points back up to the maximum and says only what was gained', async () => {
+    const w = world();
+    w.token(GOB1).hpCurrent = 4;
+    expect(
+      await w.ai.effect(CAMPAIGN, EFFECT, { kind: 'heal', tokenId: GOB1, amount: 10 }),
+    ).toStrictEqual({
+      ok: true,
+      result: { hitPoints: 7 },
+    });
+    expect(bodies(w.combats.events)[0]).toMatchObject({ what: 'heal', amount: 3 });
+    expect(w.token(GOB1).hpCurrent).toBe(7);
+  });
+
+  test('refuses to heal what is whole or dead', async () => {
+    const w = world();
+    const heal = (tokenId: string) =>
+      w.ai.effect(CAMPAIGN, `${EFFECT}${tokenId}`, { kind: 'heal', tokenId, amount: 5 });
+    expect(await heal(GOB1)).toStrictEqual({ ok: false, error: 'at_full_health' });
+    Object.assign(w.token(BRAN), {
+      hpCurrent: 0,
+      deathSaves: { successes: 0, failures: 3, stable: false },
+    });
+    expect(await heal(BRAN)).toStrictEqual({ ok: false, error: 'already_dead' });
+  });
+
+  test('brings a dying character round: on its feet, clean of death saves and no longer unconscious, on the sheet too', async () => {
+    const w = world();
+    Object.assign(w.token(ARIA), {
+      hpCurrent: 0,
+      conditions: ['prone', 'unconscious'],
+      deathSaves: { successes: 1, failures: 2, stable: false },
+    });
+    expect(
+      await w.ai.effect(CAMPAIGN, EFFECT, { kind: 'heal', tokenId: ARIA, amount: 4 }),
+    ).toStrictEqual({
+      ok: true,
+      result: { hitPoints: 4 },
+    });
+    expect(w.token(ARIA)).toMatchObject({
+      hpCurrent: 4,
+      conditions: ['prone'],
+      deathSaves: { successes: 0, failures: 0, stable: false },
+    });
+  });
+
+  test('gets a fallen creature that is no character on its feet without touching death saves', async () => {
+    const w = world();
+    w.token(GOB1).hpCurrent = 0;
+    const reply = await w.ai.effect(CAMPAIGN, EFFECT, { kind: 'heal', tokenId: GOB1, amount: 2 });
+    expect(reply).toStrictEqual({ ok: true, result: { hitPoints: 2 } });
+    expect(w.token(GOB1).deathSaves).toStrictEqual({ successes: 0, failures: 0, stable: false });
+  });
+});
+
+describe('conditions', () => {
+  const condition = (tokenId: string, conditionId: string, on: boolean) =>
+    ({ kind: 'condition', tokenId, conditionId, on }) satisfies EffectRequest;
+
+  test('puts one on and takes it off, keeping the order of the profile', async () => {
+    const w = world();
+    w.token(GOB1).conditions = ['prone'];
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, condition(GOB1, 'blinded', true))).toStrictEqual({
+      ok: true,
+      result: { conditionId: 'blinded', on: true },
+    });
+    expect(w.token(GOB1).conditions).toStrictEqual(['blinded', 'prone']);
+    expect(bodies(w.combats.events)[0]).toMatchObject({
+      what: 'condition_on',
+      condition_id: 'blinded',
+    });
+    await w.ai.effect(CAMPAIGN, `${EFFECT}2`, condition(GOB1, 'prone', false));
+    expect(w.token(GOB1).conditions).toStrictEqual(['blinded']);
+    expect(whats(w.combats.events).at(-1)).toBe('condition_off');
+  });
+
+  test('refuses one the profile does not have, exhaustion among them, and one that is as asked', async () => {
+    const w = world();
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, condition(GOB1, 'exhaustion', true))).toStrictEqual({
+      ok: false,
+      error: 'unknown_condition',
+    });
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, condition(GOB1, 'prone', false))).toStrictEqual({
+      ok: false,
+      error: 'no_change',
+    });
+    w.token(GOB1).conditions = ['prone'];
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, condition(GOB1, 'prone', true))).toStrictEqual({
+      ok: false,
+      error: 'no_change',
+    });
+  });
+
+  test('is told there are none for a profile that is not known', async () => {
+    const w = world();
+    w.boards.board.profileId = 'house';
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, condition(GOB1, 'prone', true))).toStrictEqual({
+      ok: false,
+      error: 'unknown_condition',
+    });
+  });
+});
+
+describe('stabilising', () => {
+  test('makes a dying character stable and clears its death saves', async () => {
+    const w = world();
+    Object.assign(w.token(ARIA), {
+      hpCurrent: 0,
+      deathSaves: { successes: 1, failures: 2, stable: false },
+    });
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, { kind: 'stabilize', tokenId: ARIA })).toStrictEqual(
+      {
+        ok: true,
+        result: {},
+      },
+    );
+    expect(w.token(ARIA).deathSaves).toStrictEqual({ successes: 0, failures: 0, stable: true });
+    expect(whats(w.combats.events)).toContain('stable');
+  });
+
+  test('refuses anyone who is not dying: a creature on its feet, one that is no character, one that is stable already', async () => {
+    const w = world();
+    const stabilize = (tokenId: string) =>
+      w.ai.effect(CAMPAIGN, `${EFFECT}${tokenId}`, { kind: 'stabilize', tokenId });
+    expect(await stabilize(ARIA)).toStrictEqual({ ok: false, error: 'not_dying' });
+    w.token(GOB1).hpCurrent = 0;
+    expect(await stabilize(GOB1)).toStrictEqual({ ok: false, error: 'not_dying' });
+    Object.assign(w.token(BRAN), {
+      hpCurrent: 0,
+      deathSaves: { successes: 0, failures: 0, stable: true },
+    });
+    expect(await stabilize(BRAN)).toStrictEqual({ ok: false, error: 'not_dying' });
+  });
+});
+
+describe('a roll of a creature', () => {
+  const check = (tokenId: string, extra: Partial<Extract<EffectRequest, { kind: 'check' }>> = {}) =>
+    ({
+      kind: 'check',
+      tokenId,
+      dice: '1d20+3',
+      reason: 'Sigilo',
+      secret: false,
+      ...extra,
+    }) satisfies EffectRequest;
+
+  test('is signed with the creature and told to the group with what it was for, when the group sees it', async () => {
+    const w = world({ naturals: [12] });
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, check(GOB1))).toStrictEqual({
+      ok: true,
+      result: { total: 15, natural: 12 },
+    });
+    expect(w.dice.requests[0]).toMatchObject({
+      spec: '1d20+3',
+      purpose: 'Sigilo',
+      visibility: 'public',
+      rollerId: 'owner',
+    });
+    expect(w.combats.events).toHaveLength(1);
+    expect(w.combats.events[0]).toMatchObject({
+      actor: { kind: 'ai_gm' },
+      kind: 'combat_roll',
+      visibility: 'all',
+      body: { what: 'check', who: { token_id: GOB1 }, total: 15, natural: 12, label: 'Sigilo' },
+    });
+    expect(w.token(GOB1).hpCurrent).toBe(7);
+    expect(w.boards.board.version).toBe(7);
+  });
+
+  test('is for the game master alone when it asked so or the group does not see the creature', async () => {
+    const w = world({ naturals: [12, 12] });
+    await w.ai.effect(CAMPAIGN, EFFECT, check(GOB1, { secret: true }));
+    await w.ai.effect(CAMPAIGN, `${EFFECT}2`, check(SHADE));
+    expect(w.dice.requests.map(({ visibility, purpose }) => [visibility, purpose])).toStrictEqual([
+      ['gm', 'Tirada'],
+      ['gm', 'Tirada'],
+    ]);
+    expect(w.combats.events.map(({ visibility }) => visibility)).toStrictEqual(['gm', 'gm']);
+    expect(w.combats.events[0]?.body.label).toBe('Sigilo');
+  });
+
+  test('keeps what it was for from the group when the creature is not what it looks', async () => {
+    const w = world({ naturals: [12] });
+    w.token(GOB1).cover = { label: 'Aldeano', side: 'neutral' };
+    await w.ai.effect(CAMPAIGN, EFFECT, check(GOB1));
+    expect(w.dice.requests[0]).toMatchObject({ purpose: 'Tirada', visibility: 'public' });
+    const lines = w.combats.events;
+    expect(lines.map(({ visibility }) => visibility)).toStrictEqual(['gm', 'all']);
+    expect(lines[0]?.body.label).toBe('Sigilo');
+    expect(lines[1]?.body).not.toHaveProperty('label');
+  });
+
+  test('refuses a notation a line cannot hold, and says why a roll failed', async () => {
+    const w = world({ naturals: [12] });
+    const long = `1d20${'+1'.repeat(33)}`;
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, check(GOB1, { dice: long }))).toStrictEqual({
+      ok: false,
+      error: 'dice_too_long',
+    });
+    expect(w.dice.requests).toStrictEqual([]);
+    w.dice.failNext('rate_limited');
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, check(GOB1))).toStrictEqual({
+      ok: false,
+      error: 'rate_limited',
+    });
+    expect(w.combats.events).toStrictEqual([]);
+  });
+});
+
+describe('asking twice, and the board moving', () => {
+  test('writes once and says the second time that it was done', async () => {
+    const w = world();
+    await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 3));
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 3))).toStrictEqual({
+      ok: true,
+      result: {},
+      replayed: true,
+    });
+    expect(w.token(GOB1).hpCurrent).toBe(4);
+    expect(w.combats.events).toHaveLength(1);
+  });
+
+  test('says it was done when it is done between looking and writing', async () => {
+    const w = world();
+    const key = await uuidFromKey(
+      webCryptoSha256,
+      await uuidFromKey(webCryptoSha256, EFFECT, 0),
+      0,
+    );
+    w.combats.beforeApply(() => {
+      w.combats.keys.push(key);
+    });
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 3))).toStrictEqual({
+      ok: true,
+      result: {},
+      replayed: true,
+    });
+    expect(w.token(GOB1).hpCurrent).toBe(7);
+  });
+
+  test('works it out again from the start when the board moved, with the same dice', async () => {
+    const w = world({ naturals: [12] });
+    w.combats.beforeApply(() => {
+      w.boards.board.version += 1;
+    });
+    const reply = await w.ai.effect(CAMPAIGN, EFFECT, {
+      kind: 'check',
+      tokenId: GOB1,
+      dice: '1d20',
+      reason: 'Sigilo',
+      secret: false,
+    });
+    expect(reply).toStrictEqual({ ok: true, result: { total: 12, natural: 12 } });
+    expect(w.dice.requests).toHaveLength(2);
+    expect(w.dice.requests[0]?.requestKey).toBe(w.dice.requests[1]?.requestKey);
+  });
+
+  test('gives up when it moves again', async () => {
+    const w = world();
+    const move = () => {
+      w.boards.board.version += 1;
+      w.combats.beforeApply(move);
+    };
+    w.combats.beforeApply(move);
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 3))).toStrictEqual({
+      ok: false,
+      error: 'conflict',
+    });
+    expect(w.token(GOB1).hpCurrent).toBe(7);
+  });
+
+  test('goes through the combat when one began meanwhile', async () => {
+    const w = world();
+    w.combats.beforeApply(() => {
+      w.combats.combat = {
+        id: 'c1',
+        campaignId: CAMPAIGN,
+        boardId: w.boards.board.id,
+        round: 1,
+        position: 1,
+        version: 1,
+        combatants: [],
+      };
+    });
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 3))).toStrictEqual({
+      ok: true,
+      result: { hitPoints: 4 },
+    });
+    expect(w.combats.keys).toHaveLength(1);
+  });
+});
+
+describe('what happens in a combat', () => {
+  const NATURALS = [5, 4, 18, 10];
+  async function fighting() {
+    const w = world({ naturals: [...NATURALS] });
+    const started = await w.start(GM, {
+      campaignId: CAMPAIGN,
+      requestKey: KEY,
+      tokenIds: [ARIA, BRAN, GOB1, GOB2, ORC],
+    });
+    expect(started.ok).toBe(true);
+    return w;
+  }
+
+  test('is part of the turn: it is written through the combat, with the turn it saw', async () => {
+    const w = await fighting();
+    const before = w.combats.keys.length;
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(ARIA, 3))).toStrictEqual({
+      ok: true,
+      result: { hitPoints: 7 },
+    });
+    expect(w.combats.keys).toHaveLength(before + 1);
+    expect(w.token(ARIA).hpCurrent).toBe(7);
+  });
+
+  test('reads the board of the combat and is refused when the turn moved', async () => {
+    const w = await fighting();
+    w.combats.beforeApply(() => {
+      (w.combats.combat as { position: number }).position += 1;
+    });
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(ARIA, 3))).toStrictEqual({
+      ok: false,
+      error: 'turn_moved',
+    });
+    expect(w.token(ARIA).hpCurrent).toBe(10);
+  });
+
+  test('is told when there is no board to work on, or no rules', async () => {
+    const w = world();
+    w.combats.campaign.activeBoardId = null;
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 1))).toStrictEqual({
+      ok: false,
+      error: 'board_not_found',
+    });
+    w.combats.campaign.activeBoardId = 'b0000000-0000-4000-8000-0000000000ff';
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 1))).toStrictEqual({
+      ok: false,
+      error: 'board_not_found',
+    });
+    w.combats.campaign.profileId = 'house';
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 1))).toStrictEqual({
+      ok: false,
+      error: 'unavailable',
+    });
+    w.combats.campaignOf = async () => null;
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 1))).toStrictEqual({
+      ok: false,
+      error: 'unavailable',
+    });
+  });
+});
+
+describe('what is written besides the lines', () => {
+  test('is the token and the sheet of a character that is hurt, and no sheet for a creature that has none', async () => {
+    const w = world();
+    const written = spy(w);
+    await w.ai.effect(CAMPAIGN, EFFECT, damage(ARIA, 3));
+    await w.ai.effect(CAMPAIGN, `${EFFECT}2`, damage(GOB1, 3));
+    expect(written.map(({ sheets }) => sheets.length)).toStrictEqual([1, 0]);
+    expect(written[0]?.sheets).toStrictEqual([
+      { characterId: 'ch-aria', current: 7, temporary: 0 },
+    ]);
+    expect(written[1]?.sheets).toStrictEqual([]);
+  });
+
+  test('hurts a creature the rules know nothing else about', async () => {
+    const w = world();
+    w.fighters.of = async () => new Map();
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 3))).toStrictEqual({
+      ok: true,
+      result: { hitPoints: 4 },
+    });
+  });
+
+  test('is a plain hit, never a critical one: a character at 0 takes one failed death save', async () => {
+    const w = world();
+    Object.assign(w.token(ARIA), {
+      hpCurrent: 0,
+      conditions: ['unconscious'],
+      deathSaves: { successes: 0, failures: 0, stable: false },
+    });
+    await w.ai.effect(CAMPAIGN, EFFECT, damage(ARIA, 3));
+    expect(w.token(ARIA).deathSaves).toMatchObject({ failures: 1 });
+  });
+
+  test('names the condition of a character that faints', async () => {
+    const w = world();
+    await w.ai.effect(CAMPAIGN, EFFECT, damage(ARIA, 12));
+    const lines = bodies(w.combats.events).filter(({ what }) => what === 'condition_on');
+    expect(lines).toMatchObject([{ condition_id: 'unconscious', who: { token_id: ARIA } }]);
+  });
+
+  test('writes the sheet of a character that is healed and nothing of a creature that has none', async () => {
+    const w = world();
+    Object.assign(w.token(ARIA), { hpCurrent: 4 });
+    w.token(GOB1).hpCurrent = 4;
+    const written = spy(w);
+    await w.ai.effect(CAMPAIGN, EFFECT, { kind: 'heal', tokenId: ARIA, amount: 3 });
+    await w.ai.effect(CAMPAIGN, `${EFFECT}2`, { kind: 'heal', tokenId: GOB1, amount: 3 });
+    expect(written[0]?.sheets).toStrictEqual([{ characterId: 'ch-aria', current: 7 }]);
+    expect(written[1]?.sheets).toStrictEqual([]);
+    expect(written.map(({ tokens }) => tokens)).toStrictEqual([
+      [{ id: ARIA, hpCurrent: 7 }],
+      [{ id: GOB1, hpCurrent: 7 }],
+    ]);
+  });
+
+  test('revives only a character that was down: its death saves and its unconscious condition go', async () => {
+    const w = world();
+    Object.assign(w.token(ARIA), {
+      hpCurrent: 0,
+      conditions: ['prone', 'unconscious'],
+      deathSaves: { successes: 1, failures: 1, stable: false },
+    });
+    w.token(GOB1).hpCurrent = 0;
+    const written = spy(w);
+    await w.ai.effect(CAMPAIGN, EFFECT, { kind: 'heal', tokenId: ARIA, amount: 3 });
+    await w.ai.effect(CAMPAIGN, `${EFFECT}2`, { kind: 'heal', tokenId: GOB1, amount: 3 });
+    expect(written.map(({ tokens }) => tokens)).toStrictEqual([
+      [
+        {
+          id: ARIA,
+          hpCurrent: 3,
+          deathSuccesses: 0,
+          deathFailures: 0,
+          stable: false,
+          conditions: ['prone'],
+        },
+      ],
+      [{ id: GOB1, hpCurrent: 3 }],
+    ]);
+  });
+
+  test('writes no sheet for a condition, a stabilising or a roll', async () => {
+    const w = world();
+    Object.assign(w.token(ARIA), {
+      hpCurrent: 0,
+      deathSaves: { successes: 0, failures: 1, stable: false },
+    });
+    w.dice.naturals.push(10);
+    const written = spy(w);
+    await w.ai.effect(CAMPAIGN, EFFECT, {
+      kind: 'condition',
+      tokenId: ARIA,
+      conditionId: 'prone',
+      on: true,
+    });
+    await w.ai.effect(CAMPAIGN, `${EFFECT}2`, { kind: 'stabilize', tokenId: ARIA });
+    await w.ai.effect(CAMPAIGN, `${EFFECT}3`, {
+      kind: 'check',
+      tokenId: GOB1,
+      dice: '1d20',
+      reason: 'x',
+      secret: false,
+    });
+    expect(written.map(({ sheets }) => sheets)).toStrictEqual([[], [], []]);
+  });
+
+  test('accepts a notation of exactly the longest a line holds', async () => {
+    const w = world({ naturals: [10] });
+    const dice = `1d20${'+1'.repeat(30)}`;
+    expect(dice).toHaveLength(64);
+    expect(
+      await w.ai.effect(CAMPAIGN, EFFECT, {
+        kind: 'check',
+        tokenId: GOB1,
+        dice,
+        reason: 'x',
+        secret: false,
+      }),
+    ).toMatchObject({ ok: true });
+  });
+});
+
+describe('asking again', () => {
+  test('says it was done even when what it did cannot be done again', async () => {
+    const w = world();
+    w.token(GOB1).hpCurrent = 4;
+    const heal = { kind: 'heal', tokenId: GOB1, amount: 3 } as const;
+    await w.ai.effect(CAMPAIGN, EFFECT, heal);
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, heal)).toStrictEqual({
+      ok: true,
+      result: {},
+      replayed: true,
+    });
+  });
+
+  test('says it was done when the same request got in between the check and the write of the second try', async () => {
+    const w = world();
+    w.combats.beforeApply(() => {
+      w.boards.board.version += 1;
+      const real = w.combats.applyOutside;
+      w.combats.applyOutside = async (input) => {
+        w.combats.keys.push(input.requestKey);
+        return real(input);
+      };
+    });
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 3))).toStrictEqual({
+      ok: true,
+      result: {},
+      replayed: true,
+    });
+    expect(w.token(GOB1).hpCurrent).toBe(7);
+  });
+
+  test('tries exactly twice before it gives up on a board that keeps moving', async () => {
+    const w = world();
+    let tries = 0;
+    const move = () => {
+      tries += 1;
+      w.boards.board.version += 1;
+      w.combats.beforeApply(move);
+    };
+    w.combats.beforeApply(move);
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 3))).toStrictEqual({
+      ok: false,
+      error: 'conflict',
+    });
+    expect(tries).toBe(2);
+  });
+});
