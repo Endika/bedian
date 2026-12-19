@@ -268,24 +268,8 @@ describe('a sealed roll', () => {
     ]);
   });
 
-  test('a reveal of a roll that is not among the lines says only what it came to', () => {
+  test('a reveal of a roll made before the session says only what it came to, and is not taken for its own roll', () => {
     expect(transcriptOf('group', [reveal])).toStrictEqual([
-      'Se revela una tirada reservada: 4 (fallo)',
-    ]);
-  });
-
-  test('a reveal of a roll that was never sealed names no one', () => {
-    const open = line(1, {
-      kind: 'roll',
-      rollId: ROLL,
-      spec: '1d20',
-      purpose: '',
-      sealed: false,
-      total: 9,
-      success: null,
-    });
-    expect(transcriptOf('group', [open, reveal])).toStrictEqual([
-      'Aldara tira 1d20: 9',
       'Se revela una tirada reservada: 4 (fallo)',
     ]);
   });

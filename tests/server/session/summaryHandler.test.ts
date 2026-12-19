@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { MAX_CALLS_AT_ONCE, MAX_PARTS } from '../../../src/application/ai/sessionSummary';
 import { PRICES } from '../../../src/domain/ai/CostLedger';
 import { DEFAULT_LIMITS } from '../../../src/server/ai/budget';
 import type { TextModelPort } from '../../../src/server/ai/dossierPorts';
@@ -11,7 +12,9 @@ import type {
 } from '../../../src/server/session/ports';
 import {
   createSummaryHandler,
+  SUMMARY_CALL_TIMEOUT_MS,
   SUMMARY_ESTIMATE_MICROUSD,
+  SUMMARY_MAX_OUTPUT_TOKENS,
   type SummaryOutcome,
 } from '../../../src/server/session/summaryHandler';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
@@ -259,4 +262,11 @@ describe('when it fails', () => {
     const { handle } = setup({ outcome: { ok: false, error: 'timeout' }, fail: false });
     expect(await handle(GM, BODY)).toStrictEqual({ ok: true, status: 'by_hand' });
   });
+});
+
+test('the calls of the longest session fit the time the work is held for', () => {
+  const ROUNDS = Math.ceil((MAX_PARTS * 2 + 2) / MAX_CALLS_AT_ONCE);
+  expect(SUMMARY_CALL_TIMEOUT_MS).toBe(30_000);
+  expect(SUMMARY_MAX_OUTPUT_TOKENS).toBe(1_200);
+  expect(ROUNDS * SUMMARY_CALL_TIMEOUT_MS).toBeLessThanOrEqual(120_000);
 });

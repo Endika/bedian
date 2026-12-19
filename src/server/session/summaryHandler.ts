@@ -13,11 +13,19 @@ import type {
 import { parseSummaryBody } from './summaryBody';
 
 /**
- * Each call reads about 10 000 tokens and writes under 500 (`PART_CHARS`), which costs about 0.04 USD
- * of Sonnet: it is booked at 0.05 before it is made. A session is at most two readers of eight parts
- * and one call to join them, 18 calls, so one summary books at most 0.9 USD, and a typical one 0.1.
+ * Each call reads about 13 000 tokens and writes under 500 (`PART_CHARS`), which costs about 0.05 USD
+ * of Sonnet: it is booked at 0.06 before it is made. A session is at most two readers of six parts
+ * and one call to join them, 14 calls, so one summary books at most 0.84 USD, and a typical one 0.1.
  */
-export const SUMMARY_ESTIMATE_MICROUSD = 50_000;
+export const SUMMARY_ESTIMATE_MICROUSD = 60_000;
+
+/**
+ * A call of a summary gives up at 30 s and writes at most 1 200 tokens (a summary is asked to be about 400).
+ * With four at once, the 14 calls of the longest session end within 120 s: inside the lease and the 150 s
+ * that an Edge Function may run.
+ */
+export const SUMMARY_CALL_TIMEOUT_MS = 30_000;
+export const SUMMARY_MAX_OUTPUT_TOKENS = 1_200;
 
 export type SummaryOutcome =
   | ({ ok: true } & SummaryTexts)

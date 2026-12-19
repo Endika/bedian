@@ -44,11 +44,13 @@ type Options = {
   linesFail?: boolean;
   finish?: unknown;
   reply?: string;
+  summaryText?: boolean;
 };
 
 function setup(options: Options = {}) {
   const rpcs: { fn: string; args: Record<string, unknown> }[] = [];
   const requests: { system: string; user: string }[] = [];
+  const ownRequests: { system: string; user: string }[] = [];
   const logs: string[] = [];
   const reserver = createFakeSpendReserver({
     dailySpent: options.dailySpent ?? 0,
@@ -104,6 +106,20 @@ function setup(options: Options = {}) {
         };
       },
     },
+    ...(options.summaryText
+      ? {
+          summaryText: {
+            complete: async (request: { system: string; user: string }) => {
+              ownRequests.push(request);
+              return {
+                ok: true as const,
+                text: 'Propio.',
+                usage: { ...SCRIPTED_USAGE, model: PRICED },
+              };
+            },
+          },
+        }
+      : {}),
     creatures: noCreatures,
     profiles: { load: async () => null },
     scenes: { load: async () => null },
@@ -126,7 +142,7 @@ function setup(options: Options = {}) {
         body: JSON.stringify(body),
       }),
     );
-  return { post, rpcs, requests, logs, reserver };
+  return { post, rpcs, requests, ownRequests, logs, reserver };
 }
 
 const BODY = { action: 'summarise-session', campaignId: CAMPAIGN, number: 3 };
@@ -179,6 +195,17 @@ describe('the summaries of a session through the composition', () => {
     expect(forGm?.user).toBe(
       '# The session\n"Máster narra: Llegáis a la posada."\n"Máster narra: El posadero es el espía."',
     );
+  });
+
+  test('uses the model made for the summaries when there is one, and the text one when there is not', async () => {
+    const own = setup({ summaryText: true });
+    await own.post(BODY);
+    expect(own.ownRequests).toHaveLength(2);
+    expect(own.requests).toHaveLength(0);
+    const shared = setup();
+    await shared.post(BODY);
+    expect(shared.ownRequests).toHaveLength(0);
+    expect(shared.requests).toHaveLength(2);
   });
 
   test('asks again a failed one only when the body says so', async () => {

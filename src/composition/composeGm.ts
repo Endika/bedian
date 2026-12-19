@@ -151,6 +151,8 @@ export type GmCompositionDeps = {
   gm: GameMasterAI;
   /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
+  /** The model of the summaries, with the shorter calls they need; without one they use `text`. */
+  summaryText?: TextModelPort;
   /** The creatures a dossier may name, by rule profile. */
   creatures: CreatureSource;
   /** The rules of each profile, which a companion is built with. */
@@ -456,7 +458,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     log: deps.log,
   });
   const summary = createSummaryHandler({
-    model: deps.text,
+    model: deps.summaryText ?? deps.text,
     roles,
     store: createServerSessionSummaries(admin),
     lines: createServerSessionLines(admin),

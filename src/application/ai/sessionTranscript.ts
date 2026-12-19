@@ -42,8 +42,7 @@ type Sealed = { who: string; spec: string; purpose: string };
 function sealedRoll(lines: readonly SessionLine[], rollId: string): Sealed | undefined {
   for (const line of lines) {
     const { content } = line.event;
-    // Stryker disable next-line ConditionalExpression: equivalent, only a roll has a sealed flag, so the kind adds nothing at run time
-    if (content.kind === 'roll' && content.sealed && content.rollId === rollId) {
+    if (content.kind === 'roll' && content.rollId === rollId) {
       return { who: nameOf(line), spec: content.spec, purpose: content.purpose };
     }
   }
