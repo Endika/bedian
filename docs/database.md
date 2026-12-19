@@ -293,7 +293,37 @@ server's: the database keeps the order and counts what is spent.
 - `board_activate` and `board_apply_transfer` take the lock of the record and refuse with `55000` `combat_running` while
   a combat is on: a combat is the turn of the table, on its board.
 - While a combat is on, `turn_opens_round` and `turn_open` open an answer of the game master only for what the owner of a token of the
-  slot in turn says or does in character, and `claim_turn_step` hands out no step (the AI does not play a combat yet).
+  slot in turn says or does in character.
+- The steps of the AI in a combat (migration `20270617000000_combat_steps`). `turn_states` keeps with the lease the combat it
+  was claimed in and its kind (`step_combat_id`, `step_kind`: both null or both set; no foreign key, so they outlive the
+  combat; the browser reads neither); `combat_enter_turn` lets them go with the lease. Outside a combat nothing changes: the
+  claim has no `combat` key and the lease no combat.
+  - `claim_turn_step` in a combat (`claim_combat_step`) says what it said plus `combat: {combat_id, round, position, kind}`.
+    The kind comes from who owns the slot in turn (`combat_slot_controller`, in the order `combat_enter_turn` uses: player,
+    companion, then the rest), never from how the round was opened: `close` if `turn_done` is set or nobody is left in the slot
+    (any gm mode, any phase; the step is `gm`, it takes a lease and calls no model); `companion` in the phase `companions`
+    (`step: companion`, `seat_id` the acting seat); in the phase `gm`, `foe` for a slot of the game master and `answer` for a
+    slot of a player. Nothing is handed out for the phase `players`, a `review` or `person` step, or a retry still waiting
+    (a `close` ignores them). A `humano` table gets none for a `foe` or an `answer`: it is a person's.
+  - `finish_turn_step`: a `foe` or a `companion` sets `combats.turn_done` and keeps the phase (the server passes the turn
+    in the same request, or the next claim is a `close`); an `answer` gives the table back to the owner of the turn
+    (`combat_enter_turn`: the same turn, a new `round` of `turn_states`); a `close` takes no events or proposal and only lets go
+    of its lease. A proposal (copilot) of a `foe` or an `answer` waits in `review`. A step claimed before the combat began, or
+    in a combat that has since been replaced, enters the first turn of the combat that is on when it finishes (a proposal of it
+    stays pending); one whose combat ended leaves the table with the players. `answered_seq` moves up to what the step covered.
+  - `turn_record_failure`, which `fail_turn_step` and the timeout of a lease run: the tries are those of F3 (three, 10 s and
+    30 s apart, never for `out_of_budget`, `no_board` or `not_configured`). With none left a `foe` or a `companion` loses the
+    turn (`turn_done`, no error shown, the table does not hang), an `answer` goes back to the players of the same turn with
+    `last_error`, and a `close` only lets go of its lease. A step claimed before the combat is not tried again (it would begin
+    the combat again): the first turn begins. One whose combat ended leaves the table with the players.
+  - `end_gm_answer` in a combat only ends the answer to a player (`person` step of an `answer`) and gives the turn back to its
+    owner; it is false for a `foe` or an empty slot, which are passed on. `approve_gm_proposal` of a `foe` sets `turn_done` and
+    leaves the step `ai` with no proposal (the server runs the calls and passes the turn); of an `answer`, it gives the turn
+    back to its owner. `discard_gm_proposal` is as it was: the step is left to the person.
+  - An AI step never plays a turn that has moved: the lease is the guard, because every change of turn (`combat_advance`,
+    `combat_join` moving the slot, `combat_enter_turn`) lets go of it, and `finish_turn_step` and `fail_turn_step` change nothing
+    for a lease that is not the one held.
+  - A server that does not know the `combat` key must not be given a combat: nobody can start one until the new server is out.
 - Events: the kinds `combat` (`{combat_id, step: start|round|turn|end, round, who?, group?, reason?: gm|no_foes, twin?}`),
   `combat_roll` (`{roll_id, what: initiative|attack|save|death_save|check, who, spec, total, natural?, label?, target?,
   against?, outcome?, range?, damage?: {roll_id, spec, total, damage_type_id}, surprised?, group?, twin?}`) and `combat_effect`

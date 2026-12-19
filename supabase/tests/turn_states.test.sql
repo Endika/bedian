@@ -114,7 +114,7 @@ select is(
     where table_schema = 'public' and table_name = 'turn_states'),
   array['campaign_id', 'round', 'phase', 'gm_step', 'proposal_id', 'opened_by', 'opened_seq', 'answering_upto',
     'answered_seq', 'companion_after', 'acting_seat_id', 'attempts', 'retry_at', 'last_error', 'busy_until',
-    'lease_id', 'updated_at', 'combat_id'],
+    'lease_id', 'updated_at', 'combat_id', 'step_combat_id', 'step_kind'],
   'a turn has the columns of the design');
 select ok((select relrowsecurity from pg_class where oid = 'public.turn_states'::regclass), 'it has row level security on');
 select is(
@@ -135,12 +135,12 @@ select is(
   (select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace
     and (p.proname like 'turn\_%' or p.proname in ('claim_turn_step', 'finish_turn_step', 'fail_turn_step', 'end_gm_answer', 'retry_turn'))
     and p.proname <> 'turn_states'),
-  15, 'fifteen functions keep the turn');
+  19, 'nineteen functions keep the turn');
 select is(
   (select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace
     and (p.proname like 'turn\_%' or p.proname in ('claim_turn_step', 'finish_turn_step', 'fail_turn_step', 'end_gm_answer', 'retry_turn'))
     and p.prosecdef and p.proconfig = array['search_path=""']),
-  15, 'all of them run as the owner with an empty search path');
+  19, 'all of them run as the owner with an empty search path');
 select is(
   (select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace
     and (p.proname like 'turn\_%' or p.proname in ('claim_turn_step', 'finish_turn_step', 'fail_turn_step', 'end_gm_answer', 'retry_turn'))
