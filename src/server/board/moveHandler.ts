@@ -294,9 +294,9 @@ export function createMoveCore({
     const stoppedAt = (steps: number) => {
       for (let cells = steps; cells > 0; cells -= 1) {
         const prefix = check(board.tokens, request.path.slice(0, cells));
-        if (prefix.ok) return prefix;
+        if (prefix.ok) return { ...prefix, cells };
       }
-      return { cost: 0, end: { x: token.x, y: token.y } };
+      return { cost: 0, end: { x: token.x, y: token.y }, cells: 0 };
     };
 
     const along =
@@ -310,7 +310,7 @@ export function createMoveCore({
         : ({ ok: true, walk: null } as const);
     if (!along.ok) return { ok: false, error: 'unavailable' };
     const { walk } = along;
-    const reached = walk ? stoppedAt(walk.steps) : checked;
+    const reached = walk ? stoppedAt(walk.steps) : { ...checked, cells: request.path.length };
     const spend = turn
       ? {
           combatId: turn.combatId,
@@ -325,7 +325,7 @@ export function createMoveCore({
       afterAttacks,
       token,
       reached.end,
-      request.path.slice(0, walk ? walk.steps : request.path.length),
+      request.path.slice(0, reached.cells),
       reached.cost,
       role,
       userId,
