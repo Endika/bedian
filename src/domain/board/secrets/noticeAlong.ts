@@ -2,7 +2,7 @@ import type { PerceptionPolicy } from '../../mechanics/PerceptionPolicy';
 import type { Senses, VisionPolicy } from '../../mechanics/VisionPolicy';
 import type { Cell } from '../edges';
 import { footprintCells } from '../footprint';
-import type { GridMap, Zone } from '../GridMap';
+import type { GridMap, Zone, ZoneKind } from '../GridMap';
 import { type LightLevel, lightLevels } from '../visibility/lightLevels';
 import { buildOpacity, SIGHT_SCALE } from '../visibility/opacity';
 import { shadowcast } from '../visibility/shadowcast';
@@ -38,6 +38,14 @@ type Candidate = { zone: Zone; dc: number; skillId: string };
 /** What a creature standing with a cell of its footprint on `origin` makes of a zone, whatever the position it is in. */
 type Reading = { candidate: Candidate; score: number };
 
+/** The kinds of zone that ask for a check: a trigger has none by design, and an area is only where the rest lies. */
+const CHECKED_KINDS: readonly ZoneKind[] = ['trap', 'secret'];
+
+const isChecked = ({ kind, dc }: Zone): boolean => CHECKED_KINDS.includes(kind) && dc !== null;
+
+/** Whether any zone of the map asks for a check: when none does, there is nothing to work out. */
+export const hasCheckedZone = (map: Pick<GridMap, 'zones'>): boolean => map.zones.some(isChecked);
+
 const indexOf = (map: GridMap, { x, y }: Cell): number => y * map.width + x;
 
 /**
@@ -45,8 +53,8 @@ const indexOf = (map: GridMap, { x, y }: Cell): number => y * map.width + x;
  * from first, with the whole of its footprint at each position. It looks from every cell of its
  * footprint at the cells of a zone that are within `perception.noticeFeet` of it or in the same
  * `area` zone as it, with a clear line (walls, closed and secret doors and props block it) and the
- * light it perceives there, and the best score over the whole path counts. A zone with no
- * difficulty, and an `area` zone, are not checked, and a zone that was never seen is left out.
+ * light it perceives there, and the best score over the whole path counts. Only a `trap` or
+ * a `secret` zone with a difficulty is checked, and a zone that was never seen is left out.
  * Lights that a token carries shine from where the map has that token. The sight, light and
  * opacity are worked out once, and what is read from a cell, once however many positions use it.
  */
@@ -57,10 +65,12 @@ export function noticeAlong(
   rules: NoticeRules,
 ): ZoneNotice[] {
   const { vision, perception } = rules;
-  const candidates = map.zones.flatMap((zone): Candidate[] =>
-    zone.kind === 'area' || zone.dc === null
-      ? []
-      : [{ zone, dc: zone.dc, skillId: zone.skillId ?? perception.defaultSkillId }],
+  const candidates = map.zones.filter(isChecked).map(
+    (zone): Candidate => ({
+      zone,
+      dc: zone.dc as number,
+      skillId: zone.skillId ?? perception.defaultSkillId,
+    }),
   );
   const areas = map.zones.filter(({ kind }) => kind === 'area').map(({ cells }) => new Set(cells));
   const opacity = buildOpacity(map, SIGHT_SCALE);
