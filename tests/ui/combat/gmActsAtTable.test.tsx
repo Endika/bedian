@@ -51,6 +51,8 @@ const resources: Resources = {
   action: true,
   bonus: true,
   reaction: true,
+  holdReaction: false,
+  threats: [],
   attacksLeft: 1,
 };
 

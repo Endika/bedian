@@ -145,6 +145,30 @@ describe('end', () => {
   });
 });
 
+describe('holdReaction', () => {
+  const request = {
+    campaignId: CAMPAIGN,
+    tokenId: 'a0000000-0000-4000-8000-000000000009',
+    hold: true,
+  };
+
+  test('sends the creature and whether to keep its reaction, and says it is done', async () => {
+    const { gateway, calls } = fakeApi({ data: {} });
+    expect(await gateway.holdReaction(request)).toStrictEqual({ ok: true, value: true });
+    expect(calls).toStrictEqual([{ name: 'combat/hold', body: request }]);
+  });
+
+  test('says why it was refused, and refuses an answer that is not an object', async () => {
+    expect(
+      await fakeApi({ error: httpError('token_not_found') }).gateway.holdReaction(request),
+    ).toStrictEqual({ ok: false, error: 'token_not_found' });
+    expect(await fakeApi({ data: 3 }).gateway.holdReaction(request)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+  });
+});
+
 describe('act', () => {
   const request = {
     campaignId: CAMPAIGN,

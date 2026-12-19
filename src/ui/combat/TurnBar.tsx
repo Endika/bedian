@@ -9,11 +9,13 @@ import {
   NOT_A_TARGET,
   TURN_BAR_LABEL,
 } from '../../application/combat/combatTexts';
+import { reactionSwitches, switchFor } from '../../application/combat/reactionSwitch';
 import { turnBar } from '../../application/combat/turnBar';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import type { Aim } from '../board/useTableControl';
 import { AttackPicker } from './AttackPicker';
+import { ReactionSwitch } from './ReactionSwitch';
 import type { CombatState } from './useCombat';
 import { useWeaponAttacks } from './useWeaponAttacks';
 
@@ -91,7 +93,20 @@ export function TurnBar({
     if (bar === null) setFlow(null);
   }, [bar === null]);
 
-  if (bar === null) return null;
+  const switches = reactionSwitches(combat.view, { tokens, isGm });
+  const held = switchFor(switches, selectedId, bar?.actor.id ?? null);
+  const holdSwitch =
+    held === null ? null : (
+      <ReactionSwitch
+        choice={held}
+        named={switches.length > 1}
+        busy={combat.busy}
+        onChange={(hold) => combat.holdReaction(held.tokenId, hold)}
+      />
+    );
+  if (bar === null) {
+    return holdSwitch === null ? null : <div class="turn-bar">{holdSwitch}</div>;
+  }
   const { actor } = bar;
   const targets: readonly TargetChoice[] =
     cellFeet === null ? [] : targetChoices(actor, tokens, unit, cellFeet);
@@ -162,6 +177,7 @@ export function TurnBar({
           </li>
         ))}
       </ul>
+      {holdSwitch}
       {bar.attacks === null ? null : <p class="turn-bar-attacks">{bar.attacks}</p>}
       <div class="turn-bar-actions">
         {bar.attack === null || cellFeet === null ? null : (

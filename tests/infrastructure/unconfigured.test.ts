@@ -244,6 +244,9 @@ test('the combat adapter answers network to everything', async () => {
     }),
   ).toStrictEqual(network);
   expect(await combat.end('c')).toStrictEqual(network);
+  expect(await combat.holdReaction({ campaignId: 'c', tokenId: 't', hold: true })).toStrictEqual(
+    network,
+  );
 });
 
 test('the sessions adapter answers network to everything', async () => {

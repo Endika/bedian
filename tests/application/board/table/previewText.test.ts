@@ -13,6 +13,15 @@ describe('the label of a route being carried', () => {
     expect(previewText({ kind: 'blocked' }, 'ft')).toBeNull();
   });
 
+  test('says in words that a walk provokes an attack of opportunity, and of whom', () => {
+    expect(previewText({ kind: 'go', path: [], cost: 10, provokes: ['Goblin'] }, 'ft')).toBe(
+      '10 pies: provoca un ataque de oportunidad de Goblin',
+    );
+    expect(previewText({ kind: 'go', path: [], cost: 10, provokes: ['Goblin', 'Orco'] }, 'm')).toBe(
+      '3 m: provoca un ataque de oportunidad de Goblin, Orco',
+    );
+  });
+
   test('says that a route does not reach', () => {
     expect(previewText({ kind: 'far', path: [], cost: 40 }, 'ft')).toBe('40 pies: no te llega');
   });

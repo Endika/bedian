@@ -353,6 +353,27 @@ describe('starting and ending a combat', () => {
   });
 });
 
+describe('keeping a reaction', () => {
+  test('asks the server for the creature and asks for the combat again', async () => {
+    const combat = createFakeCombat(mine);
+    const { seen } = mount(combat);
+    await waitFor(() => expect(seen.state?.view).not.toBeNull());
+    await act(async () => seen.state?.holdReaction('t1', true));
+    expect(combat.holds).toStrictEqual([{ campaignId: CAMPAIGN, tokenId: 't1', hold: true }]);
+    expect(asked(combat)).toHaveLength(2);
+    expect(seen.state?.error).toBeNull();
+  });
+
+  test('says why in Spanish when the server refuses', async () => {
+    const combat = createFakeCombat(mine);
+    const { seen } = mount(combat);
+    await waitFor(() => expect(seen.state?.view).not.toBeNull());
+    combat.failure = 'forbidden';
+    await act(async () => seen.state?.holdReaction('t1', false));
+    expect(seen.state?.error).toBe('Solo quien lleva el máster puede hacerlo.');
+  });
+});
+
 describe('acting in the turn', () => {
   const DASH = { kind: 'action', action: 'dash' } as const;
   const DODGE = { kind: 'action', action: 'dodge' } as const;
