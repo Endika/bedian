@@ -13,6 +13,7 @@ import { COMPANION_ACTION } from '../domain/campaign/companion/companionRequest.
 import { DRAFT_ACTION } from '../domain/campaign/dossier/draftRequest.ts';
 import { APPROVE_ACTION } from '../domain/campaign/proposal/proposalRequest.ts';
 import { ADVANCE_ACTION } from '../domain/campaign/turn/turnRequest.ts';
+import { srdCombat } from '../domain/mechanics/srd/srdCombat.ts';
 import { srdMovement } from '../domain/mechanics/srd/srdMovement.ts';
 import { srdVision } from '../domain/mechanics/srd/srdVision.ts';
 import { cryptoRng } from '../infrastructure/random/cryptoRng.ts';
@@ -30,6 +31,10 @@ import {
   createServerCampaignTables,
   type ServerCampaignApi,
 } from '../infrastructure/supabase/serverCampaignTable.ts';
+import {
+  createServerCombatStore,
+  type ServerCombatApi,
+} from '../infrastructure/supabase/serverCombatStore.ts';
 import {
   createServerGameEventStore,
   type ServerGameLogApi,
@@ -81,6 +86,7 @@ import { createGoToMapHandler } from '../server/board/goToMapHandler.ts';
 import { createMoveHandler } from '../server/board/moveHandler.ts';
 import { createPatchHandler } from '../server/board/patchHandler.ts';
 import { createTransferHandler } from '../server/board/transferHandler.ts';
+import { createCombatTurns } from '../server/combat/boardTurns.ts';
 import { createRollHandler } from '../server/dice/rollHandler.ts';
 import type { EventActor } from '../server/gamelog/ports.ts';
 import { createRollEvents } from '../server/gamelog/rollEvents.ts';
@@ -97,7 +103,8 @@ export type GmCompositionDeps = {
     ServerTurnApi &
     ServerRoundApi &
     ServerMapApi &
-    ServerPlaceApi;
+    ServerPlaceApi &
+    ServerCombatApi;
   gm: GameMasterAI;
   /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
@@ -122,7 +129,7 @@ export type GmCompositionDeps = {
   modelConfigured: boolean;
 };
 
-const SRD = { movement: srdMovement, vision: srdVision };
+const SRD = { movement: srdMovement, vision: srdVision, combat: srdCombat };
 
 // The only rule profile there is plays by the SRD; a profile with house movement or sight adds its case here.
 const profileOf = (profileId: string) => (profileId === 'srd-5.2' ? SRD : null);
@@ -131,10 +138,14 @@ export function movementFor(profileId: string) {
   const profile = profileOf(profileId);
   return profile === null ? null : profile.movement;
 }
-
 export function visionFor(profileId: string) {
   const profile = profileOf(profileId);
   return profile === null ? null : profile.vision;
+}
+
+export function combatFor(profileId: string) {
+  const profile = profileOf(profileId);
+  return profile === null ? null : profile.combat;
 }
 
 /**
@@ -146,7 +157,13 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const boards = createServerBoardStore(admin);
   const roles = createServerRoles(admin);
   const newId = () => crypto.randomUUID();
-  const turnMove = createMoveHandler({ store: boards, roles, movementFor, visionFor });
+  const turnMove = createMoveHandler({
+    store: boards,
+    roles,
+    movementFor,
+    visionFor,
+    turns: createCombatTurns({ combats: createServerCombatStore(admin), combatFor }),
+  });
   const turnPatch = createPatchHandler({ store: boards, roles, visionFor });
   const travel = createPlaceTravel({
     places: createServerPlaceSource(admin),

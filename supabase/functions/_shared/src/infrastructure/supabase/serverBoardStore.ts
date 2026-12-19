@@ -21,6 +21,7 @@ import type {
   CampaignRoles,
   CreateResult,
   LoadedBoard,
+  MoveWriteResult,
   PartyLocator,
   PlaceFailure,
   PlaceResult,
@@ -150,6 +151,10 @@ export type ServerBoardApi = {
       p_version: number;
       p_explored: string;
       p_seen: readonly string[];
+      p_combat?: string;
+      p_round?: number;
+      p_position?: number;
+      p_feet?: number;
     },
   ): Reply<number>;
   rpc(
@@ -283,11 +288,20 @@ const FAILURES = new Map<string | undefined, WriteFailure>([
   ['P0002', 'not_found'],
 ]);
 
+const MOVE_FAILURES = new Map<string | undefined, Extract<MoveWriteResult, { ok: false }>['error']>(
+  [...FAILURES, ['55000', 'turn_moved']],
+);
+
 const PLACE_FAILURES = new Map<string | undefined, PlaceFailure>([...FAILURES, ['54000', 'limit']]);
 
 const written = ({ data, error }: Awaited<Reply<number>>): WriteResult =>
   error || typeof data !== 'number'
     ? { ok: false, error: FAILURES.get(error?.code) ?? 'unavailable' }
+    : { ok: true, version: data };
+
+const moved = ({ data, error }: Awaited<Reply<number>>): MoveWriteResult =>
+  error || typeof data !== 'number'
+    ? { ok: false, error: MOVE_FAILURES.get(error?.code) ?? 'unavailable' }
     : { ok: true, version: data };
 
 const placed = ({ data, error }: Awaited<Reply<number>>): PlaceResult =>
@@ -354,8 +368,8 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
       return fog === 'unreadable' ? emptyFog(width, height) : fog;
     },
 
-    async moveToken(boardId, tokenId, to, version, sight) {
-      return written(
+    async moveToken(boardId, tokenId, to, version, sight, spend) {
+      return moved(
         await api.rpc('board_apply_move', {
           p_board_id: boardId,
           p_token_id: tokenId,
@@ -364,6 +378,12 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
           p_version: version,
           p_explored: encodeFog(sight.explored),
           p_seen: sight.seen,
+          ...(spend && {
+            p_combat: spend.combatId,
+            p_round: spend.round,
+            p_position: spend.position,
+            p_feet: spend.feet,
+          }),
         }),
       );
     },

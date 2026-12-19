@@ -33,6 +33,9 @@ const MESSAGES: Record<BoardError, string> = {
   character_on_board: 'Ese personaje ya está en el tablero: no hace falta colocarlo otra vez.',
   stale_version: 'Alguien ha movido la mesa: recargando el tablero.',
   move_blocked: 'Algo te cierra el paso: busca otro camino.',
+  not_your_turn: 'No es tu turno: espera a que te toque para mover tu ficha.',
+  turn_moved: 'El turno ha pasado mientras movías: no se ha movido nada.',
+  must_stand: 'Estás en el suelo: levántate antes de echar a andar.',
   too_far_from_door:
     'La puerta queda lejos: acércate con una de tus fichas para abrirla o cerrarla.',
   not_a_door: 'Ahí no hay puerta que valga: solo piedra, o lo que lo parece.',

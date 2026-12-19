@@ -8,6 +8,7 @@ import type {
 import { GM_TOOLS_IN_PLAY } from '../../src/application/ai/gmTools';
 import { packMap } from '../../src/application/board/mapCodec';
 import {
+  combatFor,
   composeGm,
   type GmCompositionDeps,
   movementFor,
@@ -15,6 +16,7 @@ import {
 } from '../../src/composition/composeGm';
 import type { PriceTable } from '../../src/domain/ai/CostLedger';
 import { computeCommitment } from '../../src/domain/dice/commitment';
+import { srdCombat } from '../../src/domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
 import { DEFAULT_LIMITS } from '../../src/server/ai/budget';
@@ -27,6 +29,7 @@ import { noCreatures, noText } from '../server/ai/noDossier';
 const USER = 'd0000000-0000-4000-8000-000000000001';
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 const BOARD = 'b0000000-0000-4000-8000-000000000001';
+const COMBAT = 'f0000000-0000-4000-8000-000000000001';
 const TOKEN = 'a0000000-0000-4000-8000-000000000001';
 const COMPANION_SCENE = {
   tokenId: TOKEN,
@@ -54,7 +57,7 @@ const answer = (over: Record<string, unknown>): GameMasterResult => ({
   },
 });
 
-function fakeAdmin(profileId: string, hiddenFoe = false) {
+function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
   const tables: string[] = [];
   const rolls: Record<string, unknown>[] = [];
   const hidden: { roll: Record<string, unknown>; secret: Record<string, unknown> }[] = [];
@@ -101,6 +104,47 @@ function fakeAdmin(profileId: string, hiddenFoe = false) {
       if (table === 'boards') return query(row);
       if (table === 'tokens') return query(null, () => done([token]));
       if (table === 'fog') return query(null);
+      if (table === 'combats') {
+        return query(
+          inCombat
+            ? {
+                id: COMBAT,
+                campaign_id: CAMPAIGN,
+                board_id: BOARD,
+                round: 2,
+                turn_position: 1,
+                version: 3,
+              }
+            : null,
+        );
+      }
+      if (table === 'combatants') {
+        const chain: Record<string, unknown> = {
+          select: () => chain,
+          eq: () => chain,
+          order: () =>
+            done([
+              {
+                token_id: TOKEN,
+                position: 1,
+                initiative: 12,
+                initiative_bonus: 0,
+                surprised: false,
+                controller: 'gm',
+                seat_id: null,
+                moved_feet: 10,
+                dashes: 0,
+                action_used: false,
+                bonus_used: false,
+                attacks_made: 0,
+                disengaged: false,
+                dodging: false,
+                reaction_used: false,
+              },
+            ]),
+        };
+        return chain;
+      }
       if (table === 'rolls') {
         return {
           ...query(null),
@@ -145,12 +189,13 @@ function fakeAdmin(profileId: string, hiddenFoe = false) {
 }
 
 function setup(options: {
+  inCombat?: boolean;
   profile?: string;
   steps: GameMasterResult[];
   ledgerFails?: boolean;
   hiddenFoe?: boolean;
 }) {
-  const world = fakeAdmin(options.profile ?? 'srd-5.2', options.hiddenFoe);
+  const world = fakeAdmin(options.profile ?? 'srd-5.2', options.hiddenFoe, options.inCombat);
   const requests: GameMasterRequest[] = [];
   const spent: Parameters<SpendReserver['reserve']>[0][] = [];
   const inserted: NewAiCall[] = [];
@@ -260,6 +305,18 @@ describe('a whole turn through the composition', () => {
       p_version: 4,
     });
     expect(tables.filter((table) => table === 'boards')).toHaveLength(3);
+  });
+
+  test('spends the feet of the turn when the token it moves is in a combat', async () => {
+    const { play, moves } = setup({
+      inCombat: true,
+      steps: [answer({ toolCalls: [move] }), answer({})],
+    });
+    const { response } = await play();
+    expect((await response.json()).tools).toStrictEqual([
+      { id: 'm', name: 'move_token', ok: true, data: { version: 5, cost: 5 } },
+    ]);
+    expect(moves[0]).toMatchObject({ p_combat: COMBAT, p_round: 2, p_position: 1, p_feet: 5 });
   });
 
   test('shows a hidden foe through the patch handler and saves it', async () => {
@@ -385,12 +442,14 @@ describe('a whole turn through the composition', () => {
 });
 
 describe('the rule profiles', () => {
-  test('the SRD one has its movement and its sight, any other has neither', () => {
+  test('the SRD one has its movement, its sight and its combat, any other has none', () => {
     expect(movementFor('srd-5.2')).toBe(srdMovement);
     expect(visionFor('srd-5.2')).toBe(srdVision);
     expect(movementFor('house-rules')).toBeNull();
     expect(visionFor('house-rules')).toBeNull();
     expect(movementFor('')).toBeNull();
     expect(visionFor('')).toBeNull();
+    expect(combatFor('srd-5.2')).toBe(srdCombat);
+    expect(combatFor('house-rules')).toBeNull();
   });
 });

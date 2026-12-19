@@ -14,6 +14,8 @@ import type {
   CastCharacter,
   CastRoster,
   LoadedBoard,
+  MoveSpend,
+  MoveWriteResult,
   PartyVitals,
   PlaceFailure,
   SeatHolders,
@@ -47,6 +49,8 @@ export type FakeBoardStore = BoardStore &
     /** What players were last shown of the map, as saved. */
     shown: GridMap | null;
     moves: { tokenId: string; to: Cell; version: number }[];
+    /** What the moves took from a turn, in order. */
+    spends: MoveSpend[];
     /** How many writes took tokens on, off or changed one: a batch is one. */
     tokenWrites: number;
     /** The boards the campaign was told to play on, in order. */
@@ -60,6 +64,8 @@ export type FakeBoardStore = BoardStore &
     saves: number;
     /** The next write fails as if someone else had got in first, or in any other way. */
     failNextWrite(error: WriteFailure): void;
+    /** The next move finds the turn of its combat gone on. */
+    failNextMoveTurn(): void;
     /** The next token to be placed fails in this way, the limit of the database included. */
     failNextPlace(error: PlaceFailure): void;
     setRole(userId: string, role: BoardRole): void;
@@ -76,6 +82,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
   const roles = new Map<string, BoardRole>();
   const seated = new Set<string>();
   let failure: WriteFailure | null = null;
+  let turnGone = false;
   let placeFailure: PlaceFailure | null = null;
   let sheetFailure: 'not_found' | 'unavailable' | null = null;
   let activateFailure: Extract<ActivateResult, { ok: false }>['error'] | null = null;
@@ -118,6 +125,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
     },
     shown: null,
     moves: [],
+    spends: [],
     fog: emptyFog(initial.map.width, initial.map.height),
     saves: 0,
     fogUnreadable: false,
@@ -125,6 +133,9 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
     activations: [],
     failNextActivate: (error) => {
       activateFailure = error;
+    },
+    failNextMoveTurn: () => {
+      turnGone = true;
     },
     failNextWrite: (error) => {
       failure = error;
@@ -147,13 +158,18 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
     loadFog: async () => structuredClone(store.fog),
     readFog: async () => (store.fogUnreadable ? 'unreadable' : structuredClone(store.fog)),
     load: async (boardId) => (boardId === store.board.id ? structuredClone(store.board) : null),
-    async moveToken(boardId, tokenId, to, version, sight) {
+    async moveToken(boardId, tokenId, to, version, sight, spend): Promise<MoveWriteResult> {
+      if (turnGone) {
+        turnGone = false;
+        return { ok: false, error: 'turn_moved' };
+      }
       const error = takeFailure();
       if (error) return { ok: false, error };
       const token = store.board.tokens.find((candidate) => candidate.id === tokenId);
       if (boardId !== store.board.id || !token) return { ok: false, error: 'not_found' };
       if (version !== store.board.version) return { ok: false, error: 'stale' };
       store.moves.push({ tokenId, to, version });
+      if (spend) store.spends.push(spend);
       token.x = to.x;
       token.y = to.y;
       record(sight);
