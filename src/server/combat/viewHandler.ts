@@ -5,7 +5,7 @@ import type { BoardStore, CampaignRoles, SeatHolders } from '../board/ports';
 import { isUuid } from '../ids';
 import { parseViewBody } from './combatBody';
 import type { CombatantRow, CombatStore, Controller, Fighters } from './ports';
-import { type Slot, slotsOf } from './turnOrder';
+import { type Member, type Slot, slotsOf } from './turnOrder';
 
 export type ViewError =
   | 'invalid_request'
@@ -42,7 +42,9 @@ export type CombatEntry = {
   mine: boolean;
   /** Who plays the slot; null for one the viewer does not see. */
   controller: Controller | null;
+  /** What the first creature of the slot has left; `creatures` says it of each. */
   resources?: Resources;
+  creatures?: { tokenId: string; resources: Resources }[];
 };
 
 export type CombatView = { id: string; version: number; round: number; entries: CombatEntry[] };
@@ -134,10 +136,17 @@ export function createViewHandler(deps: ViewHandlerDeps) {
         controller: row.controller,
       };
       if (!toldResources(slot)) return entry;
-      const fighter = skills.get(lead.id);
+      const left = (member: Member) =>
+        resourcesOf(
+          policy,
+          member.token,
+          member.row,
+          skills.get(member.token.id)?.attacksPerAction ?? 1,
+        );
       return {
         ...entry,
-        resources: resourcesOf(policy, lead, row, fighter?.attacksPerAction ?? 1),
+        resources: left(first),
+        creatures: seen.map((member) => ({ tokenId: member.token.id, resources: left(member) })),
       };
     });
     return {
