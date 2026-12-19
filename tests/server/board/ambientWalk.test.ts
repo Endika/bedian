@@ -78,6 +78,9 @@ function setup(
       writes.push({ boardId, version, walk, sight, again });
       return over.written ?? { ok: true, version: version + 1 };
     },
+    async setRoute() {
+      return { ok: true };
+    },
   };
   const deps = {
     walks,
@@ -137,7 +140,7 @@ describe('walking the townsfolk of a board', () => {
   test('gives the rule what each wanderer remembers', async () => {
     const home = { x: 9, y: 9 };
     const { walk, store, writes } = setup({
-      memories: [{ tokenId: NEIGHBOUR, home, last: { x: 5, y: 1 } }],
+      memories: [{ tokenId: NEIGHBOUR, home, last: { x: 5, y: 1 }, route: null, leg: 0 }],
     });
     store.board.tokens = [party(), neighbour('wanderer', 5, 1)];
     await walk(store.board.id);

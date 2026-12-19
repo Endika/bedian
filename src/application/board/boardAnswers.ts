@@ -38,6 +38,7 @@ import type {
   MoveAnswer,
   PlaceManyAnswer,
   PlaceTokenAnswer,
+  RouteAnswer,
   SecretsAnswer,
   TokensAnswer,
   TransferredGroup,
@@ -166,6 +167,14 @@ export const placeManyAnswerFromJson = (raw: unknown): PlaceManyAnswer | null =>
 /** The answer of a remove or a patch as the function sends it, or null if it is not exactly that. */
 export const tokensAnswerFromJson = (raw: unknown): TokensAnswer | null =>
   readOrNull(tokensAnswer, raw);
+
+const routeCells = list(shape({ x: integer, y: integer }));
+
+/** The answer about the route of a patrol: its cells in order. Other fields a newer function may add are ignored. */
+export function routeAnswerFromJson(raw: unknown): RouteAnswer | null {
+  const route = readOrNull(routeCells, isObject(raw) ? raw.route : null);
+  return route === null ? null : { route };
+}
 
 /** The answer of a fog stroke, or of a press that sets the townsfolk walking: the new version. Other fields a newer function may add are ignored. */
 export function fogAnswerFromJson(raw: unknown): FogAnswer | null {
