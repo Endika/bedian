@@ -111,10 +111,7 @@ export function Equipment({ model, profile, character, change }: BlockProps) {
     const gone = character.equipment.some(
       (entry) => entry.itemId === itemId && entry.quantity === 1,
     );
-    change((found) => {
-      const result = openPack(found, profile, itemId);
-      return result.opened ? result.character : found;
-    });
+    change(() => opening.character);
     if (gone) status.current?.focus();
   };
   return (
