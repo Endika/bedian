@@ -1,4 +1,4 @@
-import type { BoardToken } from '../../domain/board/BoardToken';
+import { allegianceOf, type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken';
 import type { Cell } from '../../domain/board/edges';
 import type { Sha256 } from '../../domain/dice/commitment';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
@@ -150,7 +150,8 @@ export function createWalkReactions(deps: OpportunityDeps): WalkReactions {
               seesMover:
                 clearLine(board.map, reactor.token, stands(before)) &&
                 !reactor.token.conditions.includes('blinded') &&
-                !course.walker.conditions.includes('invisible'),
+                !course.walker.conditions.includes('invisible') &&
+                (allegianceOf(reactor.token.side) === 'foe' || isShownToPlayers(token)),
             },
           );
           if (!provoked) continue;
