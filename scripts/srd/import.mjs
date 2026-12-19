@@ -35,6 +35,7 @@ const glossary = {
 const fixesDir = path.join(contentDir, 'fixes');
 const fixes = parseClassFixes({
   packages: readJson(path.join(fixesDir, 'packages.json')),
+  packContents: readJson(path.join(fixesDir, 'pack-contents.json')),
   choices: readJson(path.join(fixesDir, 'choices.json')),
   featureLanguages: readJson(path.join(fixesDir, 'feature-languages.json')),
   optionGrants: readJson(path.join(fixesDir, 'option-grants.json')),

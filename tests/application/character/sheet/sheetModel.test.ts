@@ -126,6 +126,7 @@ describe('the sheet of a fighter', () => {
       quantity: 1,
       equipped: false,
       wearable: true,
+      openable: false,
     });
     expect(sheet.equipment.find(({ itemId }) => itemId === 'dungeoneer-pack')).toStrictEqual({
       itemId: 'dungeoneer-pack',
@@ -133,6 +134,7 @@ describe('the sheet of a fighter', () => {
       quantity: 1,
       equipped: false,
       wearable: false,
+      openable: true,
     });
     expect(sheet.equipment.find(({ itemId }) => itemId === 'javelin')).toStrictEqual({
       itemId: 'javelin',
@@ -140,6 +142,7 @@ describe('the sheet of a fighter', () => {
       quantity: 8,
       equipped: false,
       wearable: true,
+      openable: false,
     });
     expect(sheet.equipment.map(({ itemId, wearable }) => [itemId, wearable])).toStrictEqual([
       ['chain-mail', true],
@@ -182,9 +185,35 @@ describe('the sheet of a fighter', () => {
       profile,
     );
     expect(sheet.equipment).toStrictEqual([
-      { itemId: 'dagger', name: 'Daga', quantity: 2, equipped: true, wearable: true },
-      { itemId: 'rope', name: 'Cuerda', quantity: 1, equipped: false, wearable: false },
+      {
+        itemId: 'dagger',
+        name: 'Daga',
+        quantity: 2,
+        equipped: true,
+        wearable: true,
+        openable: false,
+      },
+      {
+        itemId: 'rope',
+        name: 'Cuerda',
+        quantity: 1,
+        equipped: false,
+        wearable: false,
+        openable: false,
+      },
     ]);
+  });
+
+  test('a pack is openable only when it holds something', () => {
+    const empty = {
+      ...profile,
+      items: profile.items.map((i) => (i.id === 'rope' ? { ...i, contents: [] } : i)),
+    };
+    const sheet = buildSheet(
+      fighterAt(1, 0, { equipment: [{ itemId: 'rope', quantity: 1, equipped: false }] }),
+      empty,
+    );
+    expect(sheet.equipment[0]?.openable).toBe(false);
   });
 
   test('personality is listed field by field, empty until written', () => {

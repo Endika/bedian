@@ -62,6 +62,8 @@ export interface SheetItem {
   readonly equipped: boolean;
   /** Whether wearing or wielding it means something: armor, shields and weapons. */
   readonly wearable: boolean;
+  /** Whether it is a pack that holds other items, which the sheet opens. */
+  readonly openable: boolean;
 }
 
 export interface SheetCoin {
@@ -134,6 +136,7 @@ function equipmentOf(character: Character, profile: RuleProfile): SheetItem[] {
     quantity: entry.quantity,
     equipped: entry.equipped,
     wearable: wearable.has(entry.itemId),
+    openable: (item.contents ?? []).length > 0,
   }));
 }
 

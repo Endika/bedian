@@ -3,6 +3,7 @@ import {
   armorClassText,
   equipmentName,
   findEquipment,
+  packLines,
   weaponDamageText,
   weaponRangeText,
   weaponTerms,
@@ -59,4 +60,15 @@ test('an item name falls back to its id', () => {
   expect(equipmentName(equipmentBook, 'rope')).toBe('Cuerda');
   expect(equipmentName(equipmentBook, 'basic-poison')).toBe('Veneno básico');
   expect(equipmentName(equipmentBook, 'nothing')).toBe('nothing');
+});
+
+test('a pack lists what it holds with the names of the compendium', () => {
+  const rope = equipmentBook.items.find(({ id }) => id === 'rope');
+  const arrows = equipmentBook.items.find(({ id }) => id === 'arrows');
+  if (!rope || !arrows) throw new Error('fixture');
+  expect(packLines(equipmentBook, rope)).toStrictEqual([
+    { id: 'arrows', name: 'Flechas', quantity: 20 },
+    { id: 'lost', name: 'lost', quantity: 1 },
+  ]);
+  expect(packLines(equipmentBook, arrows)).toStrictEqual([]);
 });

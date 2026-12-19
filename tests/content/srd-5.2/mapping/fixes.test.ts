@@ -4,6 +4,7 @@ import { realFixes } from './realFixes';
 
 const valid = {
   packages: { 'bard:a': [{ itemId: 'dagger', quantity: 2, note: 'x' }] },
+  packContents: { 'explorers-pack': [{ itemId: 'rope', quantity: 2 }] },
   choices: {
     f: [
       { kind: 'skill', id: 's', count: 1, pool: { source: 'any', skillIds: null } },
@@ -99,6 +100,7 @@ describe('parseClassFixes', () => {
 
   it.each([
     'packages',
+    'packContents',
     'choices',
     'optionGrants',
     'optionPrerequisites',
@@ -284,6 +286,15 @@ describe('parseClassFixes', () => {
       'one bad stack among good ones',
       { a: [{ itemId: 'x', quantity: 1 }, { quantity: 1 }] },
     ],
+    ['packContents', 'a content that is not an object', { p: [3] }],
+    ['packContents', 'a list that is not a list', { p: {} }],
+    ['packContents', 'a content without quantity', { p: [{ itemId: 'x' }] }],
+    ['packContents', 'a content without item', { p: [{ quantity: 1 }] }],
+    ['packContents', 'a content with a numeric item', { p: [{ itemId: 3, quantity: 1 }] }],
+    ['packContents', 'a content with a text quantity', { p: [{ itemId: 'x', quantity: '1' }] }],
+    ['packContents', 'a content with no pieces', { p: [{ itemId: 'x', quantity: 0 }] }],
+    ['packContents', 'a content with a fraction', { p: [{ itemId: 'x', quantity: 1.5 }] }],
+    ['packContents', 'a content with a note', { p: [{ itemId: 'x', quantity: 1, note: 'y' }] }],
     ['effects', 'effects that are not a list', { x: {} }],
     ['effects', 'an effect that is not an object', { x: [3] }],
     ['effects', 'an effect that is null', { x: [null] }],
