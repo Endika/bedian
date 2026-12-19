@@ -26,6 +26,7 @@ const none = {
   marquee: null,
   landing: [],
   fog: { mode: 'cover' as const, marked: [], under: [] },
+  route: null,
   hp: [],
   bars: [],
   conditions: [],

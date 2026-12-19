@@ -159,7 +159,7 @@ describe('wandering', () => {
     const version = versionWhere((v) => rests('a', v));
     expect(plan([person('a', start.x, start.y)], { version })).toStrictEqual({
       moves: [],
-      places: [{ tokenId: 'a', home: start, last: start }],
+      places: [{ tokenId: 'a', home: start, last: start, leg: 0 }],
     });
   });
 
@@ -172,7 +172,7 @@ describe('wandering', () => {
     const result = plan([person('a', start.x, start.y)], { version });
     expect(result).toStrictEqual({
       moves: [{ tokenId: 'a', to: end }],
-      places: [{ tokenId: 'a', home: start, last: end }],
+      places: [{ tokenId: 'a', home: start, last: end, leg: 0 }],
     });
   });
 
@@ -264,7 +264,13 @@ describe('wandering', () => {
 });
 
 describe('the place of a wanderer', () => {
-  const memory = (home: Cell, last: Cell): WalkMemory => ({ tokenId: 'a', home, last });
+  const memory = (home: Cell, last: Cell): WalkMemory => ({
+    tokenId: 'a',
+    home,
+    last,
+    route: null,
+    leg: 0,
+  });
 
   test('it wanders around the place it was put, wherever it stands now', () => {
     const home = { x: 14, y: 14 };
@@ -275,7 +281,7 @@ describe('the place of a wanderer', () => {
     const end = path[2] as Cell;
     const result = plan([person('a', from.x, from.y)], { version, memories: [memory(home, from)] });
     expect(result.moves).toStrictEqual([{ tokenId: 'a', to: end }]);
-    expect(result.places).toStrictEqual([{ tokenId: 'a', home, last: end }]);
+    expect(result.places).toStrictEqual([{ tokenId: 'a', home, last: end, leg: 0 }]);
   });
 
   test('somebody else moving it makes where it stands its place', () => {
@@ -286,7 +292,9 @@ describe('the place of a wanderer', () => {
     const path = cellsAlong(openMap(20, 20), { x: 8, y: 8 }, goal);
     const result = plan([person('a', 8, 8)], { version, memories: [memory(home, stood)] });
     expect(result.moves).toStrictEqual([{ tokenId: 'a', to: path[2] }]);
-    expect(result.places).toStrictEqual([{ tokenId: 'a', home: { x: 8, y: 8 }, last: path[2] }]);
+    expect(result.places).toStrictEqual([
+      { tokenId: 'a', home: { x: 8, y: 8 }, last: path[2], leg: 0 },
+    ]);
   });
 
   test('says nothing when what it remembers is already true', () => {
@@ -328,7 +336,7 @@ describe('the place of a wanderer', () => {
       scripts: [script({ behaviour: { kind: 'wander', radius } })],
       memories: [memory(home, left)],
     });
-    expect(result.places).toStrictEqual([{ tokenId: 'a', home: here, last: left }]);
+    expect(result.places).toStrictEqual([{ tokenId: 'a', home: here, last: left, leg: 0 }]);
   });
 });
 
@@ -425,7 +433,7 @@ describe('what the walk may not do', () => {
       const goal = firstGoal('a', v, home, 1);
       return goal.x === 14 && goal.y === 8;
     });
-    const memories: WalkMemory[] = [{ tokenId: 'a', home, last: here }];
+    const memories: WalkMemory[] = [{ tokenId: 'a', home, last: here, route: null, leg: 0 }];
     const scripts = [script({ behaviour: { kind: 'wander', radius: 1 } })];
     const free = plan([person('a', here.x, here.y)], { version, memories, scripts });
     expect(free.moves).toStrictEqual([{ tokenId: 'a', to: { x: 11, y: 8 } }]);
@@ -501,8 +509,8 @@ describe('two wanderers that head for the same cell', () => {
     const scripts = [script({ behaviour: { kind: 'wander', radius: 1 } })];
     const tokens = [person('a', 8, 8), person('b', 7, 8, { speedFeet: 40 })];
     const memories: WalkMemory[] = [
-      { tokenId: 'a', home, last: { x: 8, y: 8 } },
-      { tokenId: 'b', home, last: { x: 7, y: 8 } },
+      { tokenId: 'a', home, last: { x: 8, y: 8 }, route: null, leg: 0 },
+      { tokenId: 'b', home, last: { x: 7, y: 8 }, route: null, leg: 0 },
     ];
     const endOf = (id: string, version: number) =>
       plan(
@@ -535,7 +543,7 @@ describe('reactions', () => {
       const stopped = plan([person('a', 8, 8), party(10, 8)], { version, scripts });
       expect(stopped.moves).toStrictEqual([]);
       expect(stopped.places).toStrictEqual([
-        { tokenId: 'a', home: { x: 8, y: 8 }, last: { x: 8, y: 8 } },
+        { tokenId: 'a', home: { x: 8, y: 8 }, last: { x: 8, y: 8 }, leg: 0 },
       ]);
       const near = plan([person('a', 8, 8), party(8, 6)], { version, scripts });
       expect(near.moves).toStrictEqual([]);
@@ -706,10 +714,10 @@ describe('reactions', () => {
       const home = { x: 10, y: 10 };
       const result = plan([person('a', 10, 10), party(8, 10)], {
         scripts: [wanderer],
-        memories: [{ tokenId: 'a', home, last: home }],
+        memories: [{ tokenId: 'a', home, last: home, route: null, leg: 0 }],
       });
       expect(result.moves).toStrictEqual([{ tokenId: 'a', to: { x: 16, y: 4 } }]);
-      expect(result.places).toStrictEqual([{ tokenId: 'a', home, last: { x: 16, y: 4 } }]);
+      expect(result.places).toStrictEqual([{ tokenId: 'a', home, last: { x: 16, y: 4 }, leg: 0 }]);
     });
   });
 });
@@ -722,5 +730,290 @@ describe('a patrol with no route', () => {
       moves: [],
       places: [],
     });
+  });
+});
+
+describe('a patrol with a route', () => {
+  const guard = script({ behaviour: { kind: 'patrol' }, reaction: 'ignore' });
+  const there = { x: 5, y: 5 };
+  const far = { x: 14, y: 5 };
+
+  /** Where a patrol stands after each of `rounds` rounds, and the step it walks to, feeding every round the last one's answer. */
+  function follow(
+    route: readonly Cell[],
+    start: Cell,
+    rounds: number,
+    over: Partial<WalkInput> & { others?: BoardToken[]; leg?: number } = {},
+  ) {
+    const { others = [], leg: first = 0, ...rest } = over;
+    let at = start;
+    let leg = first;
+    const stood: Cell[] = [];
+    const legs: number[] = [];
+    for (let round = 1; round <= rounds; round++) {
+      const result = plan([person('a', at.x, at.y), ...others], {
+        scripts: [guard],
+        memories: [{ tokenId: 'a', home: start, last: at, route, leg }],
+        version: round,
+        ...rest,
+      });
+      at = result.moves[0]?.to ?? at;
+      leg = result.places[0]?.leg ?? leg;
+      stood.push(at);
+      legs.push(leg);
+    }
+    return { stood, legs };
+  }
+
+  test('walks to its next point at half its speed, and tells the step it is at', () => {
+    const result = plan([person('a', 5, 5)], {
+      scripts: [guard],
+      memories: [{ tokenId: 'a', home: there, last: there, route: [there, far], leg: 0 }],
+    });
+    expect(result.moves).toStrictEqual([{ tokenId: 'a', to: { x: 8, y: 5 } }]);
+    expect(result.places).toStrictEqual([
+      { tokenId: 'a', home: there, last: { x: 8, y: 5 }, leg: 1 },
+    ]);
+  });
+
+  test('goes there and back along a route that does not close, and starts over', () => {
+    const { stood, legs } = follow([there, far], there, 8);
+    expect(stood).toStrictEqual([
+      { x: 8, y: 5 },
+      { x: 11, y: 5 },
+      far,
+      { x: 11, y: 5 },
+      { x: 8, y: 5 },
+      there,
+      { x: 8, y: 5 },
+      { x: 11, y: 5 },
+    ]);
+    expect(legs).toStrictEqual([1, 1, 0, 0, 0, 1, 1, 1]);
+  });
+
+  test('goes there and back through the middle points, and starts over from the first', () => {
+    const middle = { x: 8, y: 5 };
+    const { stood, legs } = follow([there, middle, far], there, 8);
+    expect(stood.map(({ x }) => x)).toStrictEqual([8, 11, 14, 11, 8, 5, 8, 11]);
+    expect(legs).toStrictEqual([2, 2, 3, 3, 0, 1, 2, 2]);
+  });
+
+  test('goes round a route whose last point touches the first, and never back', () => {
+    const ring = [there, { x: 11, y: 5 }, { x: 11, y: 9 }, { x: 5, y: 9 }, { x: 5, y: 6 }];
+    const { stood, legs } = follow(ring, there, 9);
+    expect(stood).toStrictEqual([
+      { x: 8, y: 5 },
+      { x: 11, y: 5 },
+      { x: 11, y: 8 },
+      { x: 11, y: 9 },
+      { x: 8, y: 9 },
+      { x: 5, y: 9 },
+      { x: 5, y: 6 },
+      there,
+      { x: 8, y: 5 },
+    ]);
+    expect(legs).toStrictEqual([1, 2, 2, 3, 3, 4, 0, 1, 1]);
+  });
+
+  test('a route of one point is a place to walk to and stand on', () => {
+    const { stood, legs } = follow([{ x: 11, y: 5 }], there, 4);
+    expect(stood).toStrictEqual([
+      { x: 8, y: 5 },
+      { x: 11, y: 5 },
+      { x: 11, y: 5 },
+      { x: 11, y: 5 },
+    ]);
+    expect(legs).toStrictEqual([0, 0, 0, 0]);
+    const standing = plan([person('a', 11, 5)], {
+      scripts: [guard],
+      memories: [
+        { tokenId: 'a', home: there, last: { x: 11, y: 5 }, route: [{ x: 11, y: 5 }], leg: 0 },
+      ],
+    });
+    expect(standing).toStrictEqual({ moves: [], places: [] });
+  });
+
+  test('a point somebody stands on is passed over for the next one', () => {
+    const route = [there, { x: 11, y: 5 }, { x: 11, y: 9 }];
+    const from = { x: 10, y: 5 };
+    const path = cellsAlong(openMap(20, 20), from, { x: 11, y: 9 });
+    const result = plan([person('a', from.x, from.y), party(11, 5)], {
+      scripts: [guard],
+      memories: [{ tokenId: 'a', home: there, last: from, route, leg: 1 }],
+    });
+    expect(result.moves).toStrictEqual([{ tokenId: 'a', to: path[2] }]);
+    expect(result.places).toStrictEqual([{ tokenId: 'a', home: there, last: path[2], leg: 2 }]);
+  });
+
+  test('a point it cannot reach is passed over, and the next one is walked to', () => {
+    const pocket = [
+      [
+        { x: 11, y: 5 },
+        { x: 12, y: 5 },
+      ],
+      [
+        { x: 11, y: 5 },
+        { x: 10, y: 5 },
+      ],
+      [
+        { x: 11, y: 5 },
+        { x: 11, y: 4 },
+      ],
+      [
+        { x: 11, y: 5 },
+        { x: 11, y: 6 },
+      ],
+    ] as const;
+    const map = pocket.reduce(
+      (walled, [a, b]) => withEdge(walled, a, b, { kind: 'wall' }),
+      openMap(20, 20),
+    );
+    const route = [there, { x: 11, y: 5 }, { x: 5, y: 9 }];
+    const result = plan([person('a', 5, 5)], {
+      map,
+      scripts: [guard],
+      memories: [{ tokenId: 'a', home: there, last: there, route, leg: 0 }],
+    });
+    expect(result.moves).toStrictEqual([{ tokenId: 'a', to: { x: 5, y: 8 } }]);
+    expect(result.places[0]?.leg).toBe(2);
+  });
+
+  test('waits when none of its points can be reached, without looking for ever', () => {
+    const route = [there, { x: 11, y: 5 }];
+    const map = withTerrain(openMap(20, 20), { x: 11, y: 5 }, 'impassable');
+    expect(
+      plan([person('a', 5, 5)], {
+        map,
+        scripts: [guard],
+        memories: [{ tokenId: 'a', home: there, last: there, route, leg: 0 }],
+      }),
+    ).toStrictEqual({ moves: [], places: [] });
+  });
+
+  test('looks at no more than four points a round, and carries on from there the next', () => {
+    const blocked = [1, 2, 3, 4, 5].map((x) => ({ x: 10 + x, y: 2 }));
+    const map = blocked.reduce(
+      (walled, at) => withTerrain(walled, at, 'impassable'),
+      openMap(20, 20),
+    );
+    const route = [there, ...blocked, { x: 5, y: 9 }];
+    const memories = (leg: number, last: Cell): WalkMemory[] => [
+      { tokenId: 'a', home: there, last, route, leg },
+    ];
+    const first = plan([person('a', 5, 5)], {
+      map,
+      scripts: [guard],
+      memories: memories(0, there),
+    });
+    expect(first.moves).toStrictEqual([]);
+    expect(first.places).toStrictEqual([{ tokenId: 'a', home: there, last: there, leg: 5 }]);
+    const next = plan([person('a', 5, 5)], { map, scripts: [guard], memories: memories(5, there) });
+    expect(next.moves).toStrictEqual([{ tokenId: 'a', to: { x: 5, y: 8 } }]);
+    expect(next.places[0]?.leg).toBe(6);
+  });
+
+  test('looks at no more points than its round has', () => {
+    const route = [there, { x: 11, y: 5 }];
+    const map = withTerrain(openMap(20, 20), { x: 11, y: 5 }, 'impassable');
+    const result = plan([person('a', 9, 9)], {
+      map,
+      scripts: [guard],
+      memories: [{ tokenId: 'a', home: there, last: { x: 9, y: 9 }, route, leg: 1 }],
+    });
+    expect(result.moves).toHaveLength(1);
+    expect(result.places[0]?.leg).toBe(0);
+  });
+
+  test('a step past the end of a shorter route is taken from the start of its round', () => {
+    const result = plan([person('a', 5, 5)], {
+      scripts: [guard],
+      memories: [{ tokenId: 'a', home: there, last: there, route: [there, far], leg: 25 }],
+    });
+    expect(result.moves).toStrictEqual([{ tokenId: 'a', to: { x: 8, y: 5 } }]);
+    expect(result.places[0]?.leg).toBe(1);
+  });
+
+  test('goes back to its route from wherever it is put, and takes that place as its own', () => {
+    const put = { x: 5, y: 12 };
+    const result = plan([person('a', put.x, put.y)], {
+      scripts: [guard],
+      memories: [{ tokenId: 'a', home: there, last: { x: 5, y: 10 }, route: [there, far], leg: 1 }],
+    });
+    const path = cellsAlong(openMap(20, 20), put, far);
+    expect(result.moves).toStrictEqual([{ tokenId: 'a', to: path[2] }]);
+    expect(result.places).toStrictEqual([{ tokenId: 'a', home: put, last: path[2], leg: 1 }]);
+  });
+
+  test('says nothing when it stays where its memory has it', () => {
+    const route = [there, far];
+    const stood = plan([person('a', 5, 5), party(5, 4)], {
+      scripts: [script({ behaviour: { kind: 'patrol' }, reaction: 'watch' })],
+      memories: [{ tokenId: 'a', home: there, last: there, route, leg: 1 }],
+    });
+    expect(stood).toStrictEqual({ moves: [], places: [] });
+  });
+
+  test('a patrol with no route stays still', () => {
+    expect(
+      plan([person('a', 5, 5)], {
+        scripts: [guard],
+        memories: [{ tokenId: 'a', home: there, last: there, route: null, leg: 0 }],
+      }),
+    ).toStrictEqual({ moves: [], places: [] });
+  });
+
+  describe('and the party', () => {
+    const route = [there, far];
+    const memories: WalkMemory[] = [{ tokenId: 'a', home: there, last: there, route, leg: 1 }];
+
+    test.each([
+      ['watches', 'watch'],
+      ['greets', 'greet'],
+      ['calls the guards', 'call_guards'],
+    ] as const)(
+      'stops for whoever is within two cells when it %s, and carries on when they are further',
+      (_, reaction) => {
+        const patrol = script({ behaviour: { kind: 'patrol' }, reaction });
+        const stopped = plan([person('a', 5, 5), party(7, 5)], { scripts: [patrol], memories });
+        expect(stopped).toStrictEqual({ moves: [], places: [] });
+        const walks = plan([person('a', 5, 5), party(5, 8)], { scripts: [patrol], memories });
+        expect(walks.moves).toStrictEqual([{ tokenId: 'a', to: { x: 8, y: 5 } }]);
+      },
+    );
+
+    test('runs from whoever is within four cells when it flees, keeping the step it was at', () => {
+      const patrol = script({ behaviour: { kind: 'patrol' }, reaction: 'flee' });
+      const result = plan([person('a', 5, 5), party(7, 5)], { scripts: [patrol], memories });
+      expect(result.moves).toHaveLength(1);
+      expect((result.moves[0]?.to.x as number) < 5).toBe(true);
+      expect(result.places[0]?.leg).toBe(1);
+    });
+
+    test('does not see a party it is not shown to', () => {
+      const patrol = script({ behaviour: { kind: 'patrol' }, reaction: 'watch' });
+      const unseen = plan([person('a', 5, 5, { visibleToParty: false }), party(7, 5)], {
+        scripts: [patrol],
+        memories,
+      });
+      expect(unseen.moves).toStrictEqual([{ tokenId: 'a', to: { x: 8, y: 5 } }]);
+    });
+  });
+
+  test('a wanderer ignores a route it was left with', () => {
+    const wanderer = script({ behaviour: { kind: 'wander', radius: 3 } });
+    const version = walking('a');
+    const home = { x: 8, y: 8 };
+    const without = plan([person('a', 8, 8)], {
+      version,
+      scripts: [wanderer],
+      memories: [{ tokenId: 'a', home, last: home, route: null, leg: 0 }],
+    });
+    const left = plan([person('a', 8, 8)], {
+      version,
+      scripts: [wanderer],
+      memories: [{ tokenId: 'a', home, last: home, route: [there, far], leg: 0 }],
+    });
+    expect(left).toStrictEqual(without);
+    expect(left.moves).toHaveLength(1);
   });
 });

@@ -18,6 +18,7 @@ import type { PlaceManyReply } from '../../../src/server/board/placeManyHandler'
 import type { RemoveCopiesReply } from '../../../src/server/board/removeCopiesHandler';
 import type { RemoveReply } from '../../../src/server/board/removeHandler';
 import type { RevealReply } from '../../../src/server/board/revealHandler';
+import type { RouteReply } from '../../../src/server/board/routeHandler';
 import type { SecretsReply } from '../../../src/server/board/secretsHandler';
 import type { TransferReply } from '../../../src/server/board/transferHandler';
 import type { ViewReply } from '../../../src/server/board/viewHandler';
@@ -45,6 +46,7 @@ type Options = {
   bars?: BarsReply | Error;
   border?: BorderReply | Error;
   ambient?: AmbientReply | Error;
+  route?: RouteReply | Error;
   fog?: FogReply | Error;
   edges?: EdgesReply | Error;
   removeCopies?: RemoveCopiesReply | Error;
@@ -78,6 +80,7 @@ function setup({
   bars = { ok: true, version: 19, tokens: [] },
   border = { ok: true, version: 20, tokens: [] },
   ambient = { ok: true, version: 21 },
+  route = { ok: true, route: [{ x: 1, y: 2 }] },
   fog = { ok: true, version: 17 },
   edges = { ok: true, version: 18, changed: 3 },
   copy = { ok: true, version: 13, tokenIds: ['c1'], tokens: [] },
@@ -176,6 +179,11 @@ function setup({
       Object.assign(seen, { user: userId, body, route: 'ambient' });
       if (ambient instanceof Error) throw ambient;
       return ambient;
+    },
+    async route(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'route' });
+      if (route instanceof Error) throw route;
+      return route;
     },
     async reveal(userId, body) {
       Object.assign(seen, { user: userId, body, route: 'reveal' });
@@ -497,6 +505,27 @@ describe('a move or door request', () => {
     expect(seen.route).toBe('ambient');
   });
 
+  test('a route is answered with its cells', async () => {
+    const { call, seen } = setup();
+    const response = await call('route');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ route: [{ x: 1, y: 2 }] });
+    expect(seen.route).toBe('route');
+  });
+
+  test.each([
+    ['invalid_request', 400],
+    ['board_not_found', 404],
+    ['token_not_found', 404],
+    ['out_of_bounds', 422],
+    ['cell_blocked', 422],
+    ['unavailable', 500],
+  ] as const)('a refused route %s is a %i with only its code', async (error, status) => {
+    const response = await setup({ route: { ok: false, error } }).call('route');
+    expect(response.status).toBe(status);
+    expect(await response.json()).toStrictEqual({ error });
+  });
+
   test.each([
     ['invalid_request', 400],
     ['board_not_found', 404],
@@ -592,6 +621,7 @@ describe('a move or door request', () => {
     ['bars', 'bars'],
     ['border', 'border'],
     ['ambient', 'ambient'],
+    ['route', 'route'],
     ['fog', 'fog'],
     ['edges', 'edges'],
   ])('a %s that makes its handler fail answers a generic error', async (option, route) => {
@@ -811,6 +841,7 @@ describe('a move or door request', () => {
       bars: async () => ({ ok: false, error: 'unavailable' }),
       border: async () => ({ ok: false, error: 'unavailable' }),
       ambient: async () => ({ ok: false, error: 'unavailable' }),
+      route: async () => ({ ok: false, error: 'unavailable' }),
       fog: async () => ({ ok: false, error: 'unavailable' }),
       edges: async () => ({ ok: false, error: 'unavailable' }),
       removeCopies: async () => ({ ok: false, error: 'unavailable' }),
