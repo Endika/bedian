@@ -5,7 +5,7 @@ import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import type { BoardStore, CampaignRoles, SeatHolders } from '../board/ports.ts';
 import { isUuid } from '../ids.ts';
 import { parseViewBody } from './combatBody.ts';
-import type { CombatantRow, CombatStore, Fighters } from './ports.ts';
+import type { CombatantRow, CombatStore, Controller, Fighters } from './ports.ts';
 import { type Slot, slotsOf } from './turnOrder.ts';
 
 export type ViewError =
@@ -41,6 +41,8 @@ export type CombatEntry = {
   /** How many of the slot the viewer sees. */
   count: number;
   mine: boolean;
+  /** Who plays the slot; null for one the viewer does not see. */
+  controller: Controller | null;
   resources?: Resources;
 };
 
@@ -67,6 +69,7 @@ const unseen = (slot: Slot, current: boolean): CombatEntry => ({
   tokenIds: [],
   count: 0,
   mine: false,
+  controller: null,
 });
 
 /**
@@ -129,6 +132,7 @@ export function createViewHandler(deps: ViewHandlerDeps) {
         tokenIds: seen.map(({ token }) => token.id),
         count: seen.length,
         mine: owned(slot),
+        controller: row.controller,
       };
       if (!toldResources(slot)) return entry;
       const fighter = skills.get(lead.id);

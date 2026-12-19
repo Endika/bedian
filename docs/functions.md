@@ -1,6 +1,6 @@
 # Edge Functions
 
-Server-side code runs as Supabase Edge Functions (Deno). They are `roll`, `board`, `assets`, `gm` and `table`.
+Server-side code runs as Supabase Edge Functions (Deno). They are `roll`, `board`, `assets`, `gm`, `table` and `combat`.
 
 ## Layout
 
@@ -807,6 +807,59 @@ refresh the list, clear it, and export it as `ia-llamadas-<timestamp>.json`.
 - The route is registered only under the same `import.meta.env.DEV && VITE_GM === 'bridge'` gate as
   the bridge adapter, by a dynamic import, so it is not in the published build: the build test also
   looks for the panel's route, component, export name, styles and the `/calls` path.
+
+## The `combat` function
+
+`POST /functions/v1/combat/start`, `combat/end-turn`, `combat/end` and `combat/view`, with the person's JWT. The rules
+are `CombatPolicy` (`srdCombat` for `srd-5.2`); a campaign of a profile the function has no policy for answers
+`unavailable`. The state is `public.combats` and `public.combatants` (see "The combat of a table" in `database.md`);
+every change goes through `combat_begin`, `combat_apply`, `combat_advance` and `combat_finish`, which put their lines in
+the record in the same transaction.
+
+**`start`**: `{ campaignId, requestKey, tokenIds, surprised? }`, for the gm only (`forbidden`; a stranger gets
+`campaign_not_found`). `tokenIds` are 1 to 100 distinct tokens of the active board and `surprised` is a subset of them.
+Nothing else is taken from the request: the dice are the server's.
+The function refuses a token that is down or dead (`token_down`; it never leaves one out in silence), needs a foe on its
+feet (`no_foes`) and rolls one initiative for each group of identical creatures (same stat block, side and surprise,
+all of the gm), at most 40 groups (`too_many_groups`, before any roll). Every die of a combat is rolled as the **owner**
+of the campaign with keys derived from the `requestKey` (`uuidFromKey`), so the same request meets the same rolls, and
+the id of the combat is derived from it too (`combat_begin` takes `p_id`): asking again for a combat that is already on
+under that id continues it, and any other start while one runs is `combat_running` (409). A group the players do not
+see rolls sealed (`gm` visibility). The order is 1..n by initiative, then modifier, then a draw. It answers
+`{ combatId, ended: false, round, position }` after passing over what cannot act: a character that is dying rolls its
+death saving throw as its turn begins, and the turn rests on the first slot that can act or has to save.
+
+**`end-turn`**: `{ campaignId, requestKey, round, position }`, the turn the caller saw. Anyone of the table may ask, and
+if the turn has moved (a repeated request, someone else got there first) nothing is passed and the answer is the turn the
+combat is on. Otherwise only the gm or the owner of a token of the slot may pass it (`not_your_turn`). The turn goes to
+the next slot that can act or must roll a death save; the round advances after the last slot; the combat ends by itself
+(`{ ended: true }`, line `end` with reason `no_foes`) when no foe is left standing. `no_combat` (404) if there is none.
+
+**`end`**: `{ campaignId, requestKey }`, the gm only. Ends the combat with a line `end` (reason `gm`); `{ ended: false }`
+if there was none.
+
+**`view`**: `{ campaignId, viewer? }`. `viewer` is `party` (default: what the group sees), or for a gm also `gm` (the
+truth) or the id of a player or seat holder (`player_not_found`); a player asking for another viewer is `forbidden`.
+It answers `{ combat: null }` with no combat, else `{ combat: { id, version, round, entries } }`, an entry for each slot
+with `position`, `initiative`, `current`, `label`, `side`, `tokenIds`, `count`, `mine`, `controller` (who plays the slot: `gm`, `player` or `companion`) and, only for the gm's own view and
+for the owner of the slot, `resources` (`movementFeet`, `movementLeftFeet`, `action`, `bonus`, `reaction`,
+`attacksLeft`). A slot the viewer does not see is bare (`null` and empty); a disguised token shows its cover. It writes
+nothing.
+
+**The record.** Each step writes `combat` lines (start, round, turn, end), `combat_roll` lines (initiative and death
+saves) and `combat_effect` lines (a character that goes up, is stable or dies). What the group may not read is written
+twice, a `gm` line with the truth and an `all` line with what the group sees, which share a `twin`; a line the group
+would read the same is one `all` line, and one about creatures the group sees none of is only a `gm` line.
+
+**Rolls and limits.** A roll is limited to 60 a minute and 2 000 a day for each person, and all of a combat's are the
+owner's: the start takes one per group (40 at most) and each death save one. When the limit is hit the answer is
+`rate_limited` (429) before anything is written, and asking again with the same `requestKey` resumes with the rolls it
+had.
+
+Errors: `invalid_request` 400, `unauthorized` 401, `forbidden` and `not_your_turn` 403, `campaign_not_found`,
+`board_not_found`, `token_not_found`, `player_not_found` and `no_combat` 404, `combat_running`, `not_active_board` and
+`conflict` (a key used for another roll) 409, `token_down`, `no_foes` and `too_many_groups` 422, `rate_limited` 429,
+`unavailable` 500. The body is at most 4 KiB.
 
 ## Deploying
 

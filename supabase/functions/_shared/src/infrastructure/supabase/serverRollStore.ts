@@ -10,11 +10,14 @@ import type {
   RevealStore,
   RollRow,
   RollSecretRow,
+  RollSecrets,
   RollStore,
   StoreFailure,
 } from '../../server/dice/ports.ts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
+
+const SECRET_COLUMNS = 'roll_id, outcome, outcome_text, total, success, salt';
 
 /**
  * The slice of a service-role Supabase client the function uses. It bypasses row level security,
@@ -31,6 +34,11 @@ export type ServerRollsApi = {
       };
     };
     insert(row: NewRoll): { select(): { single(): Reply<RollRow> } };
+  };
+  from(table: 'roll_secrets'): {
+    select(columns: typeof SECRET_COLUMNS): {
+      eq(column: 'roll_id', value: string): { maybeSingle(): Reply<RollSecretRow> };
+    };
   };
   from(table: 'campaign_members'): {
     select(columns: 'role'): {
@@ -105,6 +113,20 @@ export function createServerRevealStore(api: ServerRollsApi): RevealStore {
         return { ok: false, error: error?.code === '42501' ? 'forbidden' : 'unavailable' };
       }
       return { ok: true, roll: data };
+    },
+  };
+}
+
+export function createServerRollSecrets(api: ServerRollsApi): RollSecrets {
+  return {
+    async secretOf(rollId) {
+      const { data, error } = await api
+        .from('roll_secrets')
+        .select(SECRET_COLUMNS)
+        .eq('roll_id', rollId)
+        .maybeSingle();
+      if (error) throw new Error('roll secret lookup failed');
+      return data;
     },
   };
 }

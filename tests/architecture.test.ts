@@ -117,7 +117,7 @@ describe('the layers', () => {
     const offenders = importsUnder('.')
       .filter(([file]) => !file.startsWith(path.join('src', 'composition') + path.sep))
       .filter(([, specifier]) =>
-        /serverRollStore|serverBoardStore|serverAssetStore|serverAiLedger|r2ObjectStorage/.test(
+        /serverRollStore|serverBoardStore|serverCombatStore|serverFighters|serverAssetStore|serverAiLedger|r2ObjectStorage/.test(
           specifier,
         ),
       );
