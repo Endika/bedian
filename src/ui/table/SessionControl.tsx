@@ -1,6 +1,8 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { ConfirmDialog } from '../pages/characters/ConfirmDialog';
 import { SessionSummary } from './SessionSummary';
+import { SESSIONS_PANEL_ID, SessionsPanel } from './SessionsPanel';
+import { useSessionRecap } from './useSessionRecap';
 import { useSessions } from './useSessions';
 import './sessions.css';
 
@@ -15,6 +17,8 @@ const CLOSE_BODY =
 export function SessionControl({ campaignId, isGm }: { campaignId: string; isGm: boolean }) {
   const view = useSessions(campaignId);
   const { loaded, open, closed, busy, start, end } = view;
+  const recap = useSessionRecap(campaignId, view.sessions, loaded);
+  const listButton = useRef<HTMLButtonElement>(null);
   // The number of the session the question is about: if it closes meanwhile, the question goes with it.
   const [asking, setAsking] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,11 +43,29 @@ export function SessionControl({ campaignId, isGm }: { campaignId: string; isGm:
 
   const dialog = open !== null && asking === open.number;
 
+  // The sheet closes and the focus goes back to the button that lists the sessions.
+  const leave = (close: () => void) => () => {
+    close();
+    listButton.current?.focus();
+  };
+
   return (
     <div class="session-control">
       <p class="session-status" role="status">
         {open ? `Sesión ${open.number} en curso` : ''}
       </p>
+      {recap.listed.length > 0 ? (
+        <button
+          ref={listButton}
+          type="button"
+          class="button button-quiet"
+          aria-expanded={recap.panel !== null}
+          aria-controls={SESSIONS_PANEL_ID}
+          onClick={recap.toggle}
+        >
+          Sesiones
+        </button>
+      ) : null}
       {isGm ? (
         <button
           type="button"
@@ -62,6 +84,14 @@ export function SessionControl({ campaignId, isGm }: { campaignId: string; isGm:
       {isGm && closed !== null ? (
         <SessionSummary key={closed.number} session={closed} view={view} />
       ) : null}
+      {recap.panel === null ? null : (
+        <SessionsPanel
+          recap={recap.panel.recap}
+          sessions={recap.listed}
+          onSeeAll={recap.seeAll}
+          onClose={leave(recap.close)}
+        />
+      )}
       {dialog ? (
         <ConfirmDialog
           id="close-session"
