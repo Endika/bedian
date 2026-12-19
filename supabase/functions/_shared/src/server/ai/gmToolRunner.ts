@@ -2,11 +2,13 @@
 import { allegianceOf, toMapToken } from '../../domain/board/BoardToken.ts';
 import { findPath, type Route } from '../../domain/board/findPath.ts';
 import { findPathNear } from '../../domain/board/findPathNear.ts';
+import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { Allegiance, MovementPolicy } from '../../domain/mechanics/MovementPolicy.ts';
 import type { MoveReply } from '../board/moveHandler.ts';
 import type { PatchReply } from '../board/patchHandler.ts';
 import type { BoardStore } from '../board/ports.ts';
 import type { AiCombat } from '../combat/aiCombat.ts';
+import { uuidFromKey } from '../combat/uuidFromKey.ts';
 import { MAX_PURPOSE_LENGTH } from '../dice/rollBody.ts';
 import type { RollReply } from '../dice/rollHandler.ts';
 import { createCombatTools } from './combatToolRunner.ts';
@@ -37,6 +39,8 @@ export type ToolRunnerDeps = {
   combat: AiCombat;
   movementFor(profileId: string): MovementPolicy | null;
   newId(): string;
+  /** Makes the key of a call that has a name the same every time it is made. */
+  sha256: Sha256;
 };
 
 /**
@@ -137,7 +141,10 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
       campaignId: context.campaignId,
       spec: call.args.dice,
       purpose: reason,
-      requestKey: deps.newId(),
+      requestKey:
+        context.callKey === undefined
+          ? deps.newId()
+          : await uuidFromKey(deps.sha256, context.callKey, 0),
       ...(call.args.visibility === undefined ? {} : { visibility: call.args.visibility }),
     });
     if (!reply.ok) return fail(call, reply.error);

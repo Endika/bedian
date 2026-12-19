@@ -49,7 +49,12 @@ export type GmTurnHandlerDeps<Tool extends { name: string }> = GmTurnDeps<Tool> 
   };
 
 /** The combat a step is played in: which turn it is, and whether the step plays that turn, so that it acts only with its creatures. */
-export type CombatTurn = { round: number; position: number; plays: boolean };
+export type CombatTurn = {
+  combatId: string;
+  round: number;
+  position: number;
+  plays: boolean;
+};
 
 /** What a turn that is already allowed needs besides its scene: who plays it, where, and how far it may go. */
 export type GmTurnContext = {

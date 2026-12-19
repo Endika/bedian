@@ -34,6 +34,10 @@ function attackAct(args: Args): unknown {
   return { kind: 'attack', targetId: args.targetId, source, ...given(args, 'economy') };
 }
 
+/** What the model is told when the use case recognised the call: the key of a call is its step and its place, so the first thing done there is the one that stands. */
+export const REPLAYED_NOTE =
+  'this already happened in an earlier try: read the record, do not repeat it or tell something else';
+
 const SAVE_EXTRAS = ['abilityId', 'dc', 'damage', 'damageType', 'halfOnSuccess', 'conditionId'];
 
 function saveAct(args: Args): unknown {
@@ -70,13 +74,21 @@ function actResult(call: ToolCall, reply: ActReply): ToolResult {
       ...turn,
       ...attack,
       saves: JSON.stringify(saves),
+      note: turn.replayed ? REPLAYED_NOTE : undefined,
     }),
   );
 }
 
 function effectResult(call: ToolCall, reply: EffectReply): ToolResult {
   if (!reply.ok) return fail(call, reply.error);
-  return succeed(call, present({ ...reply.result, replayed: reply.replayed }));
+  return succeed(
+    call,
+    present({
+      ...reply.result,
+      replayed: reply.replayed,
+      note: reply.replayed ? REPLAYED_NOTE : undefined,
+    }),
+  );
 }
 
 const effectOf = (call: ToolCall): EffectRequest | null => {

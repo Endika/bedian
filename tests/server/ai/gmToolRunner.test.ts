@@ -8,6 +8,7 @@ import { createToolRunner, type ToolContext } from '../../../src/server/ai/gmToo
 import type { TravelReply } from '../../../src/server/ai/placeTravel';
 import { createMoveHandler, type MoveReply } from '../../../src/server/board/moveHandler';
 import { createPatchHandler, type PatchReply } from '../../../src/server/board/patchHandler';
+import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
 import type { RollReply } from '../../../src/server/dice/rollHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { openMap, withTerrain, withWall } from '../../domain/board/moveFixtures';
@@ -66,6 +67,7 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
   const run = createToolRunner({
     boards,
     combat,
+    sha256: webCryptoSha256,
     movementFor,
     newId: () => KEY,
     patch: async (userId, body) => {
@@ -451,6 +453,17 @@ describe('request_roll', () => {
     ]);
     expect(rolls.rows).toHaveLength(1);
     expect(rolls.rows[0]).toMatchObject({ actor_id: GM, purpose: 'Stealth check' });
+  });
+
+  test('asks under the key of its call, so that a step tried again does not roll twice', async () => {
+    const { run, bodies } = setup();
+    await run({ ...context(), callKey: 'step:1:0' }, call('request_roll', args));
+    await run({ ...context(), callKey: 'step:1:0' }, call('request_roll', args));
+    await run({ ...context(), callKey: 'step:1:1' }, call('request_roll', args));
+    const keys = bodies.roll.map((body) => (body as { requestKey: string }).requestKey);
+    expect(keys[0]).toBe(await uuidFromKey(webCryptoSha256, 'step:1:0', 0));
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).toBe(await uuidFromKey(webCryptoSha256, 'step:1:1', 0));
   });
 
   test('a roll the model hides is sealed: the model is told there is no result yet', async () => {

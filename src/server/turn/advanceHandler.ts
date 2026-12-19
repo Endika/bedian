@@ -6,9 +6,11 @@ import type { Clock } from '../ai/ports';
 import { namesOf } from '../ai/proposalNames';
 import type { TurnError, TurnReply } from '../ai/turnLoop';
 import type { BoardStore, CampaignRoles } from '../board/ports';
+import type { AiCombat } from '../combat/aiCombat';
 import { parseAdvanceBody } from './advanceBody';
 import { eventsOf } from './stepEvents';
 import type {
+  ClaimedCombat,
   RoundLog,
   StepActor,
   StepEvent,
@@ -18,7 +20,7 @@ import type {
   TurnStore,
 } from './turnPorts';
 
-/** What was done: the game master's turn, the proposal of the copilot, a companion's turn, or nothing. */
+/** What was done: the game master's turn, the proposal of the copilot, a companion's turn, or nothing (a turn that was only passed on is nothing). */
 export type AdvanceRan = 'gm' | 'proposal' | 'companion' | 'none';
 
 /** What the caller does next: ask again at once, wait for a retry or for a person, or leave it. */
@@ -37,6 +39,8 @@ export type AdvanceDeps<Tool extends { name: string }> = {
   scenes: SceneSource;
   companions: CompanionSceneSource;
   boards: BoardStore;
+  /** What the game master does to a combat: it passes the turns that the AI has played. */
+  combat: AiCombat;
   /** The deps of a turn whose rolls are written as the actor. */
   gm(actor: StepActor): GmTurnHandlerDeps<Tool>;
   companion(actor: StepActor): CompanionTurnPlayDeps<Tool>;
@@ -74,6 +78,22 @@ export function nextOf(position: TurnPosition | null, now: number): AdvanceNext 
   return position.phase === 'companions' || position.gmStep === 'ai' ? 'run' : 'wait';
 }
 
+/** Names a step, the same every time it is tried again, so that what it rolls and does is not done twice. */
+const stepKeyOf = (campaignId: string, claim: TurnClaim): string =>
+  [
+    'step',
+    campaignId,
+    claim.round,
+    claim.combat?.kind ?? claim.step,
+    claim.step === 'companion' ? claim.seatId : '',
+  ].join(':');
+
+const turnKeyOf = (combat: ClaimedCombat): string =>
+  ['end', combat.combatId, combat.round, combat.position].join(':');
+
+const turnOfStep = ({ combat }: TurnClaim) =>
+  combat && { combatId: combat.combatId, round: combat.round, position: combat.position };
+
 const ranOf = (claim: TurnClaim): AdvanceRan => {
   if (claim.step === 'companion') return 'companion';
   return claim.gmMode === 'copiloto' ? 'proposal' : 'gm';
@@ -104,6 +124,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     });
     const base = { userId: claim.ownerId, campaignId, boardId };
     const earlier = turns.map(({ text }) => text);
+    const stepKey = stepKeyOf(campaignId, claim);
 
     if (claim.step === 'companion') {
       const companionId = await deps.turns.companionOf(claim.seatId);
@@ -114,7 +135,13 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
       const companionDeps = deps.companion(actor);
       const reply = await playCompanionTurn(
         companionDeps,
-        { ...base, limits: companionDeps.limits, earlier },
+        {
+          ...base,
+          limits: companionDeps.limits,
+          earlier,
+          combat: turnOfStep(claim),
+          stepKey,
+        },
         scene,
       );
       return turnOf(reply, actor, boardId);
@@ -124,7 +151,15 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     if (scene === null) return { ok: false, error: 'no_board' };
     const actor: StepActor = { kind: 'ai_gm' };
     const gmDeps = deps.gm(actor);
-    const context = { ...base, input: null, limits: gmDeps.limits, earlier };
+    const turn = turnOfStep(claim);
+    const context = {
+      ...base,
+      input: null,
+      limits: gmDeps.limits,
+      earlier,
+      stepKey,
+      combat: turn && { ...turn, plays: claim.combat?.kind === 'foe' },
+    };
     if (claim.gmMode === 'copiloto') {
       const proposed = await proposeGmTurn(gmDeps, context, scene);
       return proposed.ok
@@ -145,6 +180,38 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     }
   }
 
+  /** Passes the turn that a step played on; whether the combat is no longer on it, which is what the step wanted. */
+  async function passTurn(campaignId: string, combat: ClaimedCombat): Promise<boolean> {
+    try {
+      const reply = await deps.combat.endTurn(campaignId, turnKeyOf(combat), combat);
+      return (
+        reply.ok &&
+        (reply.ended || reply.round !== combat.round || reply.position !== combat.position)
+      );
+    } catch {
+      deps.log('advance_end_turn_threw');
+      return false;
+    }
+  }
+
+  const answer = async (ran: AdvanceRan, position: TurnPosition | null, campaignId: string) => {
+    const where = position ?? (await deps.turns.position(campaignId));
+    return { ok: true, ran, next: nextOf(where, deps.clock.now().getTime()) } as const;
+  };
+
+  /**
+   * The turn is over and only has to be passed on, with no model. Whatever goes wrong, the lease is let go before the
+   * turn is passed, so another request finds the same `close`; and a pass that did not move the turn answers `wait`,
+   * so that nobody asks again at once.
+   */
+  async function close(campaignId: string, claim: TurnClaim, combat: ClaimedCombat) {
+    const finished = await deps.turns.finish(campaignId, claim.leaseId, [], null);
+    if (finished === null) return answer('none', null, campaignId);
+    if (!(await passTurn(campaignId, combat)))
+      return { ok: true, ran: 'none', next: 'wait' } as const;
+    return answer('none', null, campaignId);
+  }
+
   return async (userId: string, body: unknown): Promise<AdvanceReply> => {
     const request = parseAdvanceBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
@@ -153,20 +220,24 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
       return { ok: false, error: 'not_found' };
     }
     const claim = await deps.turns.claim(campaignId, deps.leaseSeconds);
-    if (claim === null) {
-      const position = await deps.turns.position(campaignId);
-      return { ok: true, ran: 'none', next: nextOf(position, deps.clock.now().getTime()) };
-    }
+    if (claim === null) return answer('none', null, campaignId);
+    const { combat } = claim;
+    if (combat?.kind === 'close') return close(campaignId, claim, combat);
     const outcome = await attempt(campaignId, claim);
-    const position =
-      (outcome.ok
-        ? await deps.turns.finish(campaignId, claim.leaseId, outcome.events, outcome.proposalId)
-        : await deps.turns.fail(
-            campaignId,
-            claim.leaseId,
-            outcome.error,
-            RETRYABLE.includes(outcome.error),
-          )) ?? (await deps.turns.position(campaignId));
-    return { ok: true, ran: ranOf(claim), next: nextOf(position, deps.clock.now().getTime()) };
+    const finished = outcome.ok
+      ? await deps.turns.finish(campaignId, claim.leaseId, outcome.events, outcome.proposalId)
+      : await deps.turns.fail(
+          campaignId,
+          claim.leaseId,
+          outcome.error,
+          RETRYABLE.includes(outcome.error),
+        );
+    const playedTheTurn =
+      finished !== null &&
+      outcome.ok &&
+      outcome.proposalId === null &&
+      (combat?.kind === 'foe' || combat?.kind === 'companion');
+    if (combat && playedTheTurn) await passTurn(campaignId, combat);
+    return answer(ranOf(claim), playedTheTurn ? null : finished, campaignId);
   };
 }

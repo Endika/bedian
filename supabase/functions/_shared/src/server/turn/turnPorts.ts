@@ -15,6 +15,21 @@ export type StepEvent = { actor: StepActor } & (
 /** The modes in which the AI plays the game master's step. */
 export type AiGmMode = Exclude<GmMode, 'humano'>;
 
+/**
+ * What a step of a combat is: `foe` (the game master plays a slot of its own), `answer` (the game master answers the
+ * person whose turn it is), `companion` (an AI companion plays its slot) or `close` (the turn is over and only has to
+ * be passed on: no model is called).
+ */
+export type CombatStepKind = 'foe' | 'answer' | 'companion' | 'close';
+
+/** The turn of the combat a step was handed out in. */
+export type ClaimedCombat = {
+  combatId: string;
+  round: number;
+  position: number;
+  kind: CombatStepKind;
+};
+
 /** The step the database has handed out, and the lease that only its holder may finish or fail. */
 export type TurnClaim = {
   round: number;
@@ -23,6 +38,8 @@ export type TurnClaim = {
   /** Whose budget pays and whose seat the tools act from. */
   ownerId: string;
   gmMode: AiGmMode;
+  /** Present for a step of a combat: what it is for, which decides how it is played before `step` does. */
+  combat?: ClaimedCombat | undefined;
 } & ({ step: 'gm'; answeringUpto: number } | { step: 'companion'; seatId: string });
 
 export type StepFailure =

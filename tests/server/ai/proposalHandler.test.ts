@@ -62,6 +62,7 @@ function setup() {
     }),
     travel: noTravel,
     combat,
+    sha256: webCryptoSha256,
     movementFor: () => srdMovement,
     newId: () => 'e0000000-0000-4000-8000-000000000001',
   });
