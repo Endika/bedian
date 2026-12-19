@@ -63,9 +63,10 @@ const block = (kind: ContextBlock['kind'], content: string, cacheable: boolean):
 
 /**
  * What the game master reads, in a fixed order: the stable prefix (instructions, table settings, rules,
- * dossier; `cacheable`), then what changes now and then (sheets, summaries) and what changes every turn
- * (scene, turns). The prefix depends only on the profile, the table settings and the dossier, so a provider adapter
- * can put its cache point after the last cacheable block and hit it from the second turn on.
+ * dossier and the summaries of the sessions before; `cacheable`), then what changes now and then (sheets) and
+ * what changes every turn (scene, turns). The prefix depends only on the profile, the table settings, the dossier
+ * and the summaries, which change when a session is closed or corrected, so a provider adapter can put its cache
+ * point after the last cacheable block and hit it from the second turn on.
  * Blocks with nothing to say are left out.
  */
 export function buildContext(input: ContextInput, budget: ContextBudget): ContextBlock[] {
@@ -80,6 +81,8 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
     block('rules', renderRules(profile), true),
     ...(input.dossier === null ? [] : [block('rules', dossierText(input.dossier), true)]),
   ];
+  const summariesBlock = (kept: readonly SessionSummary[]) =>
+    kept.length === 0 ? [] : [block('rules', renderSummaries(kept), true)];
   const party = block('scene', renderParty(input.party, profile, input.table.distanceUnit), false);
   const where = renderCurrentPlace(input.dossier, input.scene.mapId);
   const ambient = input.ambient ? [block('scene', input.ambient, false)] : [];
@@ -94,11 +97,10 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
         .join('\n'),
       false,
     );
+  const costOf = (blocks: readonly ContextBlock[]) =>
+    blocks.reduce((sum, b) => sum + estimateTokens(b.content), 0);
   const fixedWith = (scene: ContextBlock) =>
-    [...prefix, party, scene, ...ambient, ...combat].reduce(
-      (sum, b) => sum + estimateTokens(b.content),
-      0,
-    );
+    costOf([...prefix, party, scene, ...ambient, ...combat]);
 
   // The objects of the scene are the first thing to go when the blocks that are always sent already fill the context.
   let scene = sceneOf(input.scene);
@@ -111,8 +113,7 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
 
   let summaries = newestThatFit(input.summaries, renderSummaries, budget.summaries);
   let turns: readonly Turn[] = [];
-  const room =
-    budget.total - fixed - estimateTokens(summaries.length === 0 ? '' : renderSummaries(summaries));
+  const room = budget.total - fixed - costOf(summariesBlock(summaries));
   // Stryker disable next-line EqualityOperator: equivalent, with no room no turn fits and the summaries recomputed below are the same
   if (room >= 0) {
     turns = newestThatFit(input.turns, renderTurns, Math.min(budget.turns, room));
@@ -126,8 +127,8 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
 
   return [
     ...prefix,
+    ...summariesBlock(summaries),
     party,
-    ...(summaries.length === 0 ? [] : [block('turns', renderSummaries(summaries), false)]),
     scene,
     ...ambient,
     ...combat,

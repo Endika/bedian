@@ -718,6 +718,14 @@ lock of the record of the campaign. One request does one step:
    asked, on the active board of the campaign. The scene reads the last 30 lines of the record
    (`RoundLog`): up to `answering_upto` and with what only the game master sees, for the game master's
    step, and all those visible to everybody for a companion's.
+   The scene also carries the summaries of the sessions before (F7): up to ten of the newest closed sessions whose
+   summary is `ready`, oldest first, in the cached prefix after the dossier, quoted one by one as data and never as an
+   instruction, within `SUMMARIES_TOKENS` (4 500 estimated tokens: the newest whole, the older ones left out when they do
+   not fit). The game master reads its own summary (`summary_gm`, or the group's for a session that has only that one) and a
+   companion reads only `summary`: the two are read by different `select`s, so a companion never asks for the other column.
+   The board query also embeds `game_sessions(number)` of the campaign; with none, no other query is made and the
+   context is the one it always was. With some, a turn costs one more small query (at most ten rows, from the index
+   `(campaign_id, number)`), and the prefix of the prompt changes only when a session is closed or corrected.
    - `gm` and `gm_mode` `ia` (`ran: 'gm'`): `playGmTurn`; its blocks become `narration` lines and
      `speech` lines (token and name, as a proposal names its speakers) written as the AI game master.
    - `gm` and `copiloto` (`ran: 'proposal'`): `proposeGmTurn` keeps a proposal and the step finishes with
