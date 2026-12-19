@@ -1,0 +1,190 @@
+import type { BoardToken } from '../../domain/board/BoardToken';
+import type { Sha256 } from '../../domain/dice/commitment';
+import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
+import type { Rng } from '../../domain/shared/Rng';
+import type { BoardStore, CampaignRoles } from '../board/ports';
+import type { EventActor } from '../gamelog/ports';
+import { parseStartBody } from './combatBody';
+import { groupNameOf, groupSees, initiativeLines, markerLines, turnLines } from './combatLog';
+import type { CombatRoller } from './combatRoller';
+import { groupsOf, orderOf, type Playing, type RolledGroup } from './initiative';
+import type { CastSeats, CombatEvent, CombatStore, Fighters, NewCombatant } from './ports';
+import { isDying, isUp, statusOf } from './standing';
+import type { FlowContext, FlowReply, TurnFlow } from './turnFlow';
+import { idsFromKey } from './uuidFromKey';
+
+/**
+ * The most groups of creatures that roll at the start of a combat. A person may make 60 rolls a minute and the
+ * start of a combat takes one per group, so this leaves the table room for what it rolls around it.
+ */
+export const MAX_GROUPS = 40;
+
+/** What is drawn to break a tie that nothing else breaks. */
+const TIEBREAK_MAX = 1_000_000;
+
+export type StartError =
+  | 'invalid_request'
+  | 'campaign_not_found'
+  | 'forbidden'
+  | 'combat_running'
+  | 'not_active_board'
+  | 'board_not_found'
+  | 'token_not_found'
+  | 'token_down'
+  | 'no_foes'
+  | 'too_many_groups'
+  | 'rate_limited'
+  | 'conflict'
+  | 'unavailable';
+
+export type StartReply =
+  | ({ ok: true; combatId: string } & Extract<FlowReply, { ok: true }>)
+  | { ok: false; error: StartError };
+
+export type StartHandlerDeps = {
+  store: BoardStore;
+  roles: CampaignRoles;
+  combats: CombatStore;
+  fighters: Fighters;
+  seats: CastSeats;
+  /** How a rule profile plays a fight, or null for a profile this server does not know. */
+  combatFor(profileId: string): CombatPolicy | null;
+  roller: CombatRoller;
+  flow: TurnFlow;
+  rng: Rng;
+  sha256: Sha256;
+};
+
+/**
+ * Starts the combat of a table, for its game master: the creatures they name, which must be on the active
+ * board, roll initiative (identical creatures once, together), the order is kept, and the turn passes to
+ * whoever is first, settling a character that begins its turn dying. Nothing is taken from the request but the
+ * ids of the tokens and which of them are surprised; the dice are the server's, rolled as the owner of the
+ * campaign with keys that come from the request, so asking again meets the same rolls and the same combat.
+ *
+ * A token that is fallen or dead is refused, not left out: the game master said who fights. There must be a foe
+ * on its feet. A character that is dying or stable may be in the order, and takes no turn until it is up.
+ */
+export function createStartHandler(deps: StartHandlerDeps) {
+  const { store, roles, combats, fighters, seats, combatFor, roller, flow, rng, sha256 } = deps;
+
+  async function playingOf(
+    campaignId: string,
+    tokens: readonly BoardToken[],
+  ): Promise<(token: BoardToken) => Playing> {
+    const characterIds = tokens.flatMap(({ characterId }) => (characterId ? [characterId] : []));
+    const cast = await seats.of(campaignId, characterIds);
+    return (token) => {
+      const seat = token.characterId === null ? undefined : cast.get(token.characterId);
+      if (seat?.ai) return { controller: 'companion', seatId: seat.seatId };
+      if (token.side === 'party' && token.ownerId !== null) {
+        return { controller: 'player', seatId: null };
+      }
+      return { controller: 'gm', seatId: null };
+    };
+  }
+
+  return async (userId: string, body: unknown): Promise<StartReply> => {
+    const request = parseStartBody(body);
+    if (!request) return { ok: false, error: 'invalid_request' };
+    const role = await roles.roleOf(request.campaignId, userId);
+    if (role === null) return { ok: false, error: 'campaign_not_found' };
+    if (role !== 'gm') return { ok: false, error: 'forbidden' };
+    const campaign = await combats.campaignOf(request.campaignId);
+    if (!campaign) return { ok: false, error: 'campaign_not_found' };
+    const policy = combatFor(campaign.profileId);
+    if (!policy) return { ok: false, error: 'unavailable' };
+
+    const ids = idsFromKey(sha256, request.requestKey);
+    const combatId = await ids();
+    const actor: EventActor = { kind: 'person', userId };
+    const context = { actor, campaign, policy, nextId: ids };
+
+    const running = await combats.current(request.campaignId);
+    if (running) {
+      if (running.id !== combatId) return { ok: false, error: 'combat_running' };
+      return settled(combatId, await resume(request.campaignId, context));
+    }
+
+    const board = campaign.activeBoardId ? await store.load(campaign.activeBoardId) : null;
+    if (!board) return { ok: false, error: 'board_not_found' };
+    const tokens = request.tokenIds.map((id) => board.tokens.find((token) => token.id === id));
+    if (!tokens.every((token): token is BoardToken => token !== undefined)) {
+      return { ok: false, error: 'token_not_found' };
+    }
+    if (tokens.some((token) => ['down', 'dead'].includes(statusOf(token)))) {
+      return { ok: false, error: 'token_down' };
+    }
+    if (!tokens.some((token) => token.side === 'foe' && isUp(token))) {
+      return { ok: false, error: 'no_foes' };
+    }
+
+    const groups = groupsOf(
+      tokens,
+      new Set(request.surprised),
+      await playingOf(request.campaignId, tokens),
+    );
+    if (groups.length > MAX_GROUPS) return { ok: false, error: 'too_many_groups' };
+    const skills = await fighters.of(campaign.profileId, tokens);
+    const rolled: RolledGroup[] = [];
+    for (const group of groups) {
+      const modifier = skills.get(group.lead.id)?.initiativeModifier ?? 0;
+      const name = groupNameOf(group.tokens);
+      const result = await roller({
+        campaignId: request.campaignId,
+        rollerId: campaign.ownerId,
+        requestKey: await ids(),
+        spec: policy.initiativeSpec(modifier, { surprised: group.surprised }),
+        purpose: name === null ? 'Iniciativa' : `Iniciativa de ${name}`,
+        visibility: groupSees(group.tokens) ? 'public' : 'gm',
+      });
+      if (!result.ok) return result;
+      rolled.push({ group, modifier, roll: result.roll });
+    }
+
+    const order = orderOf(policy, rolled, () => rng.nextInt(0, TIEBREAK_MAX));
+    const events: CombatEvent[] = markerLines(actor, { combatId, step: 'start', round: 1 });
+    for (const { rolled: one } of order) {
+      events.push(
+        ...(await initiativeLines(actor, one.roll, one.group.tokens, one.group.surprised, ids)),
+      );
+    }
+    events.push(...markerLines(actor, { combatId, step: 'round', round: 1 }));
+    const opening = order[0]?.rolled.group.tokens.filter((token) => isUp(token) || isDying(token));
+    if (opening && opening.length > 0) {
+      events.push(...(await turnLines(actor, combatId, 1, opening, ids)));
+    }
+
+    const begun = await combats.begin({
+      combatId,
+      campaignId: request.campaignId,
+      boardId: board.id,
+      combatants: order.flatMap(({ rolled: one, position }) =>
+        one.group.tokens.map(
+          (token): NewCombatant => ({
+            tokenId: token.id,
+            position,
+            initiative: one.roll.total,
+            initiativeBonus: one.modifier,
+            surprised: one.group.surprised,
+            controller: one.group.controller,
+            seatId: one.group.seatId,
+          }),
+        ),
+      ),
+      events,
+      startedBy: userId,
+    });
+    if (!begun.ok) return begun;
+    return settled(combatId, await resume(request.campaignId, context));
+  };
+
+  /** Carries the combat on from where it stands: the first turn is settled, or passed on if nobody in it can act. */
+  async function resume(campaignId: string, context: FlowContext): Promise<FlowReply> {
+    const state = await flow.stateOf(campaignId);
+    return state ? flow.run(context, state, false) : { ok: false, error: 'unavailable' };
+  }
+}
+
+const settled = (combatId: string, reply: FlowReply): StartReply =>
+  reply.ok ? { ...reply, combatId } : reply;

@@ -1,0 +1,144 @@
+// Generated from src/server/combat/ports.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import type { BoardToken } from '../../domain/board/BoardToken.ts';
+import type { EventActor } from '../gamelog/ports.ts';
+
+/** Who plays the turn of a slot of the order. */
+export type Controller = 'gm' | 'player' | 'companion';
+
+/** What the combat server needs of a campaign. */
+export type CombatCampaign = {
+  /** The owner rolls every die of a combat, so retrying an action meets the same rolls. */
+  ownerId: string;
+  profileId: string;
+  activeBoardId: string | null;
+};
+
+/** One creature of the order, with what it has spent of its turn. */
+export type CombatantRow = {
+  tokenId: string;
+  position: number;
+  initiative: number;
+  initiativeBonus: number;
+  surprised: boolean;
+  controller: Controller;
+  seatId: string | null;
+  movedFeet: number;
+  dashes: number;
+  actionUsed: boolean;
+  bonusUsed: boolean;
+  attacksMade: number;
+  disengaged: boolean;
+  dodging: boolean;
+  reactionUsed: boolean;
+};
+
+export type StoredCombat = {
+  id: string;
+  campaignId: string;
+  boardId: string;
+  round: number;
+  /** The slot of the order whose turn it is. */
+  position: number;
+  version: number;
+  combatants: CombatantRow[];
+};
+
+export type NewCombatant = Pick<
+  CombatantRow,
+  'tokenId' | 'position' | 'initiative' | 'initiativeBonus' | 'surprised' | 'controller' | 'seatId'
+>;
+
+/**
+ * A line of the record about a combat, ready to be written as it is: `body` is in the snake case the
+ * record keeps, and the database checks it.
+ */
+export type CombatEvent = {
+  actor: EventActor;
+  kind: 'combat' | 'combat_roll' | 'combat_effect';
+  visibility: 'all' | 'gm';
+  body: Readonly<Record<string, unknown>>;
+};
+
+/** What changes in a token; a key left out stays as it is. */
+export type TokenChange = {
+  id: string;
+  hpCurrent?: number;
+  conditions?: readonly string[];
+  exhaustion?: number;
+  deathSuccesses?: number;
+  deathFailures?: number;
+  stable?: boolean;
+};
+
+/** What changes on the sheet of a character; a key left out stays as it is. */
+export type SheetChange = { characterId: string; current?: number; temporary?: number };
+
+export type BeginResult =
+  | { ok: true; combatId: string }
+  | { ok: false; error: 'combat_running' | 'not_active_board' | 'unavailable' };
+
+export type ApplyResult =
+  | { applied: true }
+  | { applied: false; reason: 'replayed' | 'turn_moved' | 'stale' };
+
+export type AdvanceResult = { ok: true } | { ok: false; reason: 'turn_moved' };
+
+export type CombatStore = {
+  campaignOf(campaignId: string): Promise<CombatCampaign | null>;
+  /** The combat of the campaign, or null when it has none. */
+  current(campaignId: string): Promise<StoredCombat | null>;
+  /** Starts the combat under `combatId` with its order and its first lines, at the first slot of the order. */
+  begin(input: {
+    combatId: string;
+    campaignId: string;
+    boardId: string;
+    combatants: readonly NewCombatant[];
+    events: readonly CombatEvent[];
+    startedBy: string;
+  }): Promise<BeginResult>;
+  /**
+   * What happens in a turn, once: only if the turn is still the one given and the board is at `boardVersion`,
+   * and never twice with the same `requestKey`, which is the key of the first line.
+   */
+  apply(input: {
+    combatId: string;
+    round: number;
+    position: number;
+    requestKey: string;
+    boardId: string;
+    boardVersion: number;
+    tokens: readonly TokenChange[];
+    sheets: readonly SheetChange[];
+    events: readonly CombatEvent[];
+  }): Promise<ApplyResult>;
+  /** Passes the turn to a later slot, only if it is still the one given. */
+  advance(input: {
+    combatId: string;
+    round: number;
+    position: number;
+    nextRound: number;
+    nextPosition: number;
+    events: readonly CombatEvent[];
+  }): Promise<AdvanceResult>;
+  /** Ends the combat with its last lines; says whether there was one still. */
+  finish(combatId: string, events: readonly CombatEvent[]): Promise<boolean>;
+};
+
+/** What the rules say of a creature that the token does not hold. */
+export type Fighter = {
+  /** What is added to its initiative roll. */
+  initiativeModifier: number;
+  attacksPerAction: number;
+};
+
+export type Fighters = {
+  /** The fighter of each token, by id, from its sheet or its stat block; a token that is neither is a plain one. */
+  of(profileId: string, tokens: readonly BoardToken[]): Promise<ReadonlyMap<string, Fighter>>;
+};
+
+export type CastSeat = { seatId: string; ai: boolean };
+
+export type CastSeats = {
+  /** The seat each of the characters is cast in, by character id; one that is cast in none is left out. */
+  of(campaignId: string, characterIds: readonly string[]): Promise<ReadonlyMap<string, CastSeat>>;
+};
