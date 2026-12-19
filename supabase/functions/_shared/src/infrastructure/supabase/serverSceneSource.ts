@@ -8,14 +8,21 @@ import {
   speaksOf,
   type Turn,
 } from '../../application/ai/renderContext.ts';
+import { describeGround } from '../../application/ai/renderGround.ts';
 import { decodeFog } from '../../application/board/fogCodec.ts';
 import { migrateMapData } from '../../application/board/mapCodec.ts';
 import { fromRecord } from '../../application/character/characterDto.ts';
 import { rollMessageFromRow } from '../../application/dice/RollMessage.ts';
 import type { AmbientScript } from '../../domain/ambient/AmbientScript.ts';
-import { type BoardToken, mayBeVoiced, shownToPlayers } from '../../domain/board/BoardToken.ts';
+import {
+  type BoardToken,
+  isShownToPlayers,
+  mayBeVoiced,
+  shownToPlayers,
+} from '../../domain/board/BoardToken.ts';
 import { isExplored } from '../../domain/board/fog/FogMemory.ts';
-import type { GridMap, PlacedProp } from '../../domain/board/GridMap.ts';
+import type { GridMap } from '../../domain/board/GridMap.ts';
+import type { GroundMap } from '../../domain/board/groundRows.ts';
 import { isPropKnown, propsOf } from '../../domain/board/props.ts';
 import type { Dossier } from '../../domain/campaign/dossier/Dossier.ts';
 import { parseDossier } from '../../domain/campaign/dossier/parseDossier.ts';
@@ -180,17 +187,16 @@ async function dossierOf(
 }
 
 /**
- * The props the party has seen or remembers, as the table shows them: all of them on a map with no
- * fog, and on one with fog those over a cell the party has explored. A memory that cannot be read
- * shows none, so nothing of a room that was never seen can reach the model.
+ * Which cells of the map the party has seen or remembers, by index: all of them on a map with no fog, and on one with
+ * fog those it has explored. A memory that cannot be read, or none, knows no cell, so nothing of a room that was never
+ * seen can reach the model.
  */
-async function propsKnownToParty(
+async function partyKnows(
   api: ServerSceneApi,
   boardId: string,
-  map: Pick<GridMap, 'width' | 'height' | 'fog' | 'props'>,
-): Promise<readonly PlacedProp[]> {
-  const props = propsOf(map);
-  if (!map.fog || props.length === 0) return props;
+  map: Pick<GridMap, 'width' | 'height' | 'fog'>,
+): Promise<(index: number) => boolean> {
+  if (!map.fog) return () => true;
   const { data, error } = await api
     .from('fog')
     .select('explored')
@@ -199,9 +205,7 @@ async function propsKnownToParty(
     .maybeSingle();
   if (error) return failed();
   const memory = data ? decodeFog(data.explored, map.width, map.height) : null;
-  return props.filter(
-    (prop) => memory !== null && isPropKnown(prop, map.width, (index) => isExplored(memory, index)),
-  );
+  return (index) => memory !== null && isExplored(memory, index);
 }
 
 type SceneData = {
@@ -210,6 +214,9 @@ type SceneData = {
   dossier: Dossier | 'unreadable' | null;
   scene: SceneView;
   tokens: BoardToken[];
+  map: GroundMap;
+  /** Whether the party has seen or remembers a cell of the map, by index. */
+  known: () => Promise<(index: number) => boolean>;
   seated: { character: Character; token: BoardToken; companion: boolean }[];
 };
 
@@ -237,6 +244,9 @@ async function readScene(
   const dossier = await dossierOf(api, campaignId);
   const map = migrateMapData(board.map_snapshot, board.schema_version) ?? failed();
 
+  const props = propsOf(map);
+  let memory: Promise<(index: number) => boolean> | null = null;
+  const known = () => (memory ??= partyKnows(api, boardId, map));
   const tokens = (
     await rowsOf(api.from('tokens').select(TOKEN_COLUMNS).eq('board_id', boardId))
   ).map(toToken);
@@ -308,11 +318,16 @@ async function readScene(
         ]
       : [];
   });
+  const knows = props.length === 0 ? null : await known();
+  const seenProps =
+    knows === null ? [] : props.filter((prop) => isPropKnown(prop, map.width, knows));
   return {
     profile,
     table,
     dossier,
     tokens,
+    map,
+    known,
     seated,
     scene: {
       location: board.name,
@@ -321,7 +336,7 @@ async function readScene(
       mapHeight: map.height,
       cellFeet: map.cellFeet,
       tokens,
-      props: await propsKnownToParty(api, boardId, map),
+      props: seenProps,
       rolls,
       rollers: new Map(
         rolls.flatMap(({ actorId }) => {
@@ -332,6 +347,10 @@ async function readScene(
     },
   };
 }
+
+/** What the ground is told around: the party and the creatures the party sees, never one that is hidden. */
+const shownAnchors = (tokens: readonly BoardToken[]): BoardToken[] =>
+  tokens.filter(isShownToPlayers);
 
 const partyOf = (seated: SceneData['seated']): PartyMember[] =>
   seated.map(({ character, token, companion }) => ({ character, tokenId: token.id, companion }));
@@ -366,7 +385,7 @@ export function createServerSceneSource(
     async load({ campaignId, boardId, userId, input, turns: given }) {
       const data = await readScene(api, profiles, campaignId, boardId);
       if (!data) return null;
-      const { profile, table, dossier, scene, tokens, seated } = data;
+      const { profile, table, dossier, scene, tokens, seated, map } = data;
       const turns = given ?? turnsOf(authorOf(seated, userId), input);
       return {
         blocks: buildContext(
@@ -376,7 +395,7 @@ export function createServerSceneSource(
             dossier,
             party: partyOf(seated),
             summaries: [],
-            scene,
+            scene: { ...scene, ground: describeGround(map, shownAnchors(tokens), () => true) },
             ambient: renderAmbient(ambientScripts, placedAmbientOf(tokens)),
             combat: await combat.read(campaignId, 'gm'),
             turns,
@@ -413,8 +432,12 @@ export function createServerCompanionSceneSource(
       if (!self) return null;
       // A companion is a player at the table: it reads the scene as the players do, not the secrets of the game master.
       const { profile, table, seated } = data;
+      const knows = await data.known();
       const scene = {
         ...data.scene,
+        ground: describeGround(data.map, shownAnchors(data.tokens), (x, y) =>
+          knows(y * data.map.width + x),
+        ),
         tokens: data.scene.tokens
           .filter(({ hidden }) => !hidden)
           .map((token) => shownToPlayers(token, null)),

@@ -51,7 +51,10 @@ export const isPropKnown = (
 ): boolean => propCells(prop).some(({ x, y }) => known(y * width + x));
 
 /** The rectangles of the props of the map that have the property. */
-export function propBoxesWhere(map: GridMap, property: 'blocksMove' | 'blocksSight'): Box[] {
+export function propBoxesWhere(
+  map: Pick<GridMap, 'props'>,
+  property: 'blocksMove' | 'blocksSight',
+): Box[] {
   return propsOf(map).flatMap((prop) => {
     const box = propBox(prop);
     return box && (propById(prop.propId) as PropDefinition)[property] ? [box] : [];
@@ -59,7 +62,10 @@ export function propBoxesWhere(map: GridMap, property: 'blocksMove' | 'blocksSig
 }
 
 /** The cells, as indices `y * width + x`, that the props of the map with the property cover. */
-export function propCellsWhere(map: GridMap, property: 'blocksMove' | 'blocksSight'): Set<number> {
+export function propCellsWhere(
+  map: Pick<GridMap, 'props' | 'width'>,
+  property: 'blocksMove' | 'blocksSight',
+): Set<number> {
   const indices = new Set<number>();
   for (const box of propBoxesWhere(map, property)) {
     for (let y = box.y; y < box.y + box.height; y++) {

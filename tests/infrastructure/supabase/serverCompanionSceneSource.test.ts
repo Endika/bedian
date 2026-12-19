@@ -3,9 +3,11 @@ import {
   COMPANION_INSTRUCTIONS,
   renderCompanionPersonality,
 } from '../../../src/application/ai/companionInstructions';
+import { encodeFog } from '../../../src/application/board/fogCodec';
 import { packMap } from '../../../src/application/board/mapCodec';
 import { toColumns } from '../../../src/application/character/characterDto';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
+import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
 import {
   createServerCompanionSceneSource,
   type RuleProfiles,
@@ -14,7 +16,7 @@ import {
 import { type TokenRow, toTokenRow } from '../../../src/infrastructure/supabase/tokenRow';
 import { createPlaceHandler } from '../../../src/server/board/placeHandler';
 import { combatBrief, full } from '../../application/ai/contextFixtures';
-import { openMap } from '../../domain/board/moveFixtures';
+import { openMap, withTerrain } from '../../domain/board/moveFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
 import { createFakeCombatReader } from '../../fakes/fakeCombatReader';
 import { table, visionFor } from '../../server/board/boardFixtures';
@@ -89,6 +91,7 @@ function worldWith(over: Record<string, Reply> = {}): Record<string, Reply> {
       },
     }),
     campaign_dossiers: ok({ data: { title: 'Secreto del máster' } }),
+    fog: ok(null),
     tokens: ok([tokenRow('t-b', BRUNILDA, 'Brunilda'), tokenRow('t-a', ALDARA, 'Aldara')]),
     rolls: ok([]),
     campaign_members: ok([{ user_id: GM }]),
@@ -375,5 +378,91 @@ describe('the combat in the scene of a companion', () => {
     const combat = createFakeCombatReader(combatBrief());
     expect(await setup(worldWith(), true, combat).load('nobody')).toBeNull();
     expect(combat.asked).toStrictEqual([]);
+  });
+});
+
+describe('the ground a companion is told of', () => {
+  const rock = (
+    fog: boolean,
+    width = 8,
+    cells: readonly [number, number][] = [
+      [3, 2],
+      [6, 4],
+    ],
+  ) =>
+    cells.reduce((map, [x, y]) => withTerrain(map, { x, y }, 'impassable'), {
+      ...openMap(width, 5),
+      fog,
+    });
+  const withMap = (map: ReturnType<typeof openMap>, over: Record<string, Reply> = {}) => {
+    const base = worldWith();
+    const board = base.boards?.data as { map_snapshot: unknown };
+    return worldWith({
+      boards: ok({ ...board, map_snapshot: JSON.parse(JSON.stringify(packMap(map))) }),
+      ...over,
+    });
+  };
+  const explored = (columns: number) => {
+    const memory = emptyFog(8, 5);
+    for (let y = 0; y < 5; y++) {
+      for (let x = 0; x < columns; x++) {
+        const index = y * 8 + x;
+        memory.bits[index >> 3] = (memory.bits[index >> 3] as number) | (1 << (index & 7));
+      }
+    }
+    return ok({ explored: encodeFog(memory) });
+  };
+  const groundOf = async (world: Record<string, Reply>) => {
+    const text = ((await setup(world).load())?.blocks ?? []).map((b) => b.content).join('\n');
+    const at = text.indexOf('Ground near');
+    return at === -1 ? null : text.slice(at).split('\n').slice(1, 6);
+  };
+
+  test('is only what the party has explored, and the shape of a room it has not is not told', async () => {
+    const lines = await groundOf(withMap(rock(true), { fog: explored(5) }));
+    expect(lines).toStrictEqual(['0: 0-4', '1: 0-4', '2: 0-2,4', '3: 0-4', '4: 0-4']);
+  });
+
+  test('is told of a rock in a room the party has not explored by nothing at all', async () => {
+    const lines = await groundOf(withMap(rock(true, 8, [[6, 4]]), { fog: explored(5) }));
+    expect(lines).toBeNull();
+  });
+
+  test('is nothing when the party has explored nothing, or its memory is missing', async () => {
+    expect(await groundOf(withMap(rock(true), { fog: ok(null) }))).toBeNull();
+    expect(
+      await groundOf(withMap(rock(true), { fog: ok({ explored: 'no es base64' }) })),
+    ).toBeNull();
+  });
+
+  test('is all of it on a map with no fog, and then it asks for no memory', async () => {
+    const world = withMap(rock(false));
+    const { load, queries } = setup(world);
+    const text = ((await load())?.blocks ?? []).map((b) => b.content).join('\n');
+    expect(text).toContain('2: 0-2,4-7');
+    expect(text).toContain('4: 0-5,7');
+    expect(queries.some(({ table }) => table === 'fog')).toBe(false);
+  });
+
+  test('is not drawn around a creature the party does not see', async () => {
+    const lurker = {
+      ...tokenRow('t-lurker', ALDARA, 'Gul 1'),
+      side: 'foe',
+      character_id: null,
+      x: 20,
+      y: 0,
+      hidden: true,
+      monster_id: 'skeleton',
+    } as TokenRow;
+    const map = {
+      ...rock(false, 30, [[21, 0]]),
+    };
+    const tokens = [tokenRow('t-b', BRUNILDA, 'Brunilda'), tokenRow('t-a', ALDARA, 'Aldara')];
+    const hidden = await groundOf(withMap(map, { tokens: ok([...tokens, lurker]) }));
+    expect(hidden).toBeNull();
+    const seen = await groundOf(
+      withMap(map, { tokens: ok([...tokens, { ...lurker, hidden: false }]) }),
+    );
+    expect(seen?.[0]).toBe('0: 0-7,14-20,22-26');
   });
 });

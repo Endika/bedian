@@ -272,4 +272,19 @@ describe('the creatures in turn', () => {
       'Saves they ask for (g3): entry "Aliento" DC 13 dex, 6d6 fire, half on a success',
     ]);
   });
+
+  test('say "all" when all the creatures in turn share it, but name a lone creature', () => {
+    expect(
+      lines([
+        creature({ tokenId: 'g1', attacks: [claws], saves: [breath] }),
+        creature({ tokenId: 'g2', attacks: [claws], saves: [breath] }),
+      ]).slice(-2),
+    ).toStrictEqual([
+      'Attacks (all): entry "Garras" +4, reach 5 ft, 1d6+2 slashing',
+      'Saves they ask for (all): entry "Aliento" DC 13 dex, 6d6 fire, half on a success',
+    ]);
+    expect(lines([creature({ tokenId: 'g1', attacks: [claws] })]).slice(-1)).toStrictEqual([
+      'Attacks (g1): entry "Garras" +4, reach 5 ft, 1d6+2 slashing',
+    ]);
+  });
 });
