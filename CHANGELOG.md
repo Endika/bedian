@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.193.1](https://github.com/Endika/bedian/compare/v0.193.0...v0.193.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **db:** keep the hit points of a character only on its sheet ([c0cdd1e](https://github.com/Endika/bedian/commit/c0cdd1e278f757bea44d407bd74c6d8fcf3c9b9e))
+
 ## [0.193.0](https://github.com/Endika/bedian/compare/v0.192.1...v0.193.0) (2026-12-19)
 
 
