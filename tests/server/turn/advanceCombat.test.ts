@@ -433,6 +433,17 @@ describe('outside a combat', () => {
     expect(combat.calls.map(({ method }) => method)).toStrictEqual(['turn']);
   });
 
+  test('a companion plays with the tools of play and passes no turn either', async () => {
+    const { call, combat, requests } = run({
+      claim: companionClaim,
+      steps: [{ narration: say('Hola.') }],
+      after: onAi,
+    });
+    await call();
+    expect(toolsOf(requests)).toBe(GM_TOOLS);
+    expect(endTurnCalls(combat.calls)).toStrictEqual([]);
+  });
+
   test('names its calls after the table, the round and the step', async () => {
     const { call, combat } = run({
       claim: gmClaim(),
