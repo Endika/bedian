@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.184.0](https://github.com/Endika/bedian/compare/v0.183.2...v0.184.0) (2026-12-19)
+
+
+### Features
+
+* **combat:** start a combat, pass its turns and end it ([dd2212f](https://github.com/Endika/bedian/commit/dd2212f550f693d839a394a06e72366cb1d416f1))
+
 ## [0.183.2](https://github.com/Endika/bedian/compare/v0.183.1...v0.183.2) (2026-12-19)
 
 
