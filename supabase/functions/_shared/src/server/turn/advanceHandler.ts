@@ -86,14 +86,13 @@ const stepKeyOf = (campaignId: string, claim: TurnClaim): string =>
     campaignId,
     claim.round,
     claim.combat?.kind ?? claim.step,
-    claim.step === 'companion' ? claim.seatId : '',
+    ...(claim.step === 'companion' ? [claim.seatId] : []),
   ].join(':');
 
 const turnKeyOf = (combat: ClaimedCombat): string =>
   ['end', combat.combatId, combat.round, combat.position].join(':');
 
-const turnOfStep = ({ combat }: TurnClaim) =>
-  combat && { combatId: combat.combatId, round: combat.round, position: combat.position };
+const turnRefOf = ({ combatId, round, position }: ClaimedCombat) => ({ combatId, round, position });
 
 const ranOf = (claim: TurnClaim): AdvanceRan => {
   if (claim.step === 'companion') return 'companion';
@@ -140,7 +139,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
           ...base,
           limits: companionDeps.limits,
           earlier,
-          combat: turnOfStep(claim),
+          combat: claim.combat && turnRefOf(claim.combat),
           stepKey,
         },
         scene,
@@ -152,14 +151,13 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     if (scene === null) return { ok: false, error: 'no_board' };
     const actor: StepActor = { kind: 'ai_gm' };
     const gmDeps = deps.gm(actor);
-    const turn = turnOfStep(claim);
     const context = {
       ...base,
       input: null,
       limits: gmDeps.limits,
       earlier,
       stepKey,
-      combat: turn && { ...turn, plays: claim.combat?.kind === 'foe' },
+      combat: claim.combat && { ...turnRefOf(claim.combat), plays: claim.combat.kind === 'foe' },
     };
     if (claim.gmMode === 'copiloto') {
       const proposed = await proposeGmTurn(gmDeps, context, scene);

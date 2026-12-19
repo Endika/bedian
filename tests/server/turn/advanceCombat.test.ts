@@ -117,7 +117,7 @@ describe('a foe', () => {
     combat.answers.act = { ok: true, round: 2, position: 3 };
     await call();
     expect(combat.calls.find(({ method }) => method === 'act')?.args[1]).toBe(
-      `step:${CAMPAIGN}:3:foe::1:0`,
+      `step:${CAMPAIGN}:3:foe:1:0`,
     );
   });
 
@@ -440,7 +440,7 @@ describe('outside a combat', () => {
       after: onAi,
     });
     await call();
-    expect(combat.calls[0]?.args[1]).toBe(`step:${CAMPAIGN}:3:gm::1:0`);
+    expect(combat.calls[0]?.args[1]).toBe(`step:${CAMPAIGN}:3:gm:1:0`);
   });
 
   test('keys the roll of a step by the step, and the roll of a companion by its seat', async () => {
@@ -453,7 +453,7 @@ describe('outside a combat', () => {
       await call();
       return rolls.findByKey(CAMPAIGN, await uuidFromKey(webCryptoSha256, key, 0));
     };
-    expect(await keys(gmClaim(), `step:${CAMPAIGN}:3:gm::1:0`)).not.toBeNull();
+    expect(await keys(gmClaim(), `step:${CAMPAIGN}:3:gm:1:0`)).not.toBeNull();
     expect(await keys(companionClaim, `step:${CAMPAIGN}:3:companion:${SEAT}:1:0`)).not.toBeNull();
   });
 });
