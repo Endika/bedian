@@ -48,14 +48,14 @@ select is(
 select is(
   (select count(*)::int from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname like 'table\_notice%'),
-  11,
-  'a function writes the notices and ten triggers call it'
+  12,
+  'a function writes the notices and eleven triggers call it'
 );
 select is(
   (select count(*)::int from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname like 'table\_notice%'
       and p.prosecdef and p.proconfig = array['search_path=""']),
-  11,
+  12,
   'all of them run as the owner with an empty search path'
 );
 select is(
@@ -67,14 +67,14 @@ select is(
 );
 select is(
   (select count(*)::int from pg_trigger where tgname like 'table\_notice%' and not tgisinternal),
-  10,
-  'ten triggers keep the notices'
+  11,
+  'eleven triggers keep the notices'
 );
 select is(
   (select count(*)::int from pg_publication_tables
     where pubname = 'supabase_realtime' and schemaname = 'public'
       and tablename in ('boards', 'campaigns', 'rolls', 'campaign_seats', 'seat_characters', 'table_narrations',
-        'board_secrets', 'token_secrets', 'roll_secrets', 'tokens', 'fog', 'gm_proposals', 'characters')),
+        'board_secrets', 'token_secrets', 'roll_secrets', 'tokens', 'fog', 'gm_proposals', 'characters', 'game_sessions')),
   0,
   'no table of the game, and no secret one, is published'
 );

@@ -12,6 +12,7 @@ export type EventBody =
   | { kind: 'message'; body: { style: MessageStyle; text: string; token_id?: string } }
   | { kind: 'narration'; body: { text: string; speaker?: string } }
   | { kind: 'speech'; body: { token_id: string; name: string; text: string } }
+  | { kind: 'session'; body: { step: 'start' | 'end'; number: number } }
   | {
       kind: 'roll';
       body:
