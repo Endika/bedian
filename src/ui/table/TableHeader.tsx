@@ -5,6 +5,7 @@ import { PageHeader } from '../layout/PageHeader';
 import { useLoad } from '../pages/compendium/useLoad';
 import { useServices } from '../services/ServicesProvider';
 import { SessionControl } from './SessionControl';
+import { SoundSettings } from './SoundSettings';
 
 const FALLBACK_TITLE = 'Mesa';
 const LEAD =
@@ -32,6 +33,7 @@ export function TableHeader({
       <PageHeader title={title} lead={LEAD} />
       <div class="table-header-actions">
         {children}
+        <SoundSettings />
         {campaignId === null ? null : (
           <>
             <SessionControl key={campaignId} campaignId={campaignId} isGm={found?.role === 'gm'} />
