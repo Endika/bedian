@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.199.0](https://github.com/Endika/bedian/compare/v0.198.0...v0.199.0) (2026-12-19)
+
+
+### Features
+
+* **ai:** summarise a closed session ([b4d1bb3](https://github.com/Endika/bedian/commit/b4d1bb342be6e8d3fdbab7c27cace2a97e015319))
+* **db:** write and correct the summary of a session ([dc61d73](https://github.com/Endika/bedian/commit/dc61d737ca73f4092eadcd3a2c3326e81221ff6b))
+* **table:** read and correct the summary of a session ([d9f640f](https://github.com/Endika/bedian/commit/d9f640f67f1170d3aef5b1131f6356764f8373bb))
+
+
+### Bug Fixes
+
+* **ai:** bound the calls of a summary in time and rate ([6977aeb](https://github.com/Endika/bedian/commit/6977aeb8b985a28680ce516c3cc6d2a7d9a255d0))
+
 ## [0.198.0](https://github.com/Endika/bedian/compare/v0.197.0...v0.198.0) (2026-12-19)
 
 
