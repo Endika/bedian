@@ -382,12 +382,15 @@ server's: the database keeps the order and counts what is spent.
   `hp_current` is ignored for the token of a character, whose hit points are only those of its sheet: what changes them
   goes in `sheets`.
 - `board_move_attacked(board, token, x, y, version, explored, seen, combat, round, position, feet, request_key, tokens, sheets,
-  spent, events, fell)` is a move in the turn of a combat together with the opportunity attacks it provokes, in one transaction:
+  spent, events, fell, marks, snapshot, secret, schema_version)` is a move in the turn of a combat together with the opportunity attacks it provokes, in one transaction:
   it takes the combat first (`combat_lock`: the record and the turn of the campaign, then the combat), then runs
   `board_apply_move` (the walk and its feet, which takes the board) and `combat_apply` (the damage, the reactions spent and the
   lines, under `request_key`, the key of the first line). It refuses, and writes nothing, with `40001` if the board is not at
   `version` or the key was used already, and `55000` if the turn has moved. `fell` sets `fell_round` of the walker to the round.
-  `service_role` only. Says the version of the board.
+  With `marks` (default none) it keeps what the walk noticed through `board_keep_marks`, and with the three of `snapshot`, `secret` and
+  `schema_version` it writes the map that holds the doors found through `board_apply_door`, after the attacks and in the same
+  transaction, as `board_move_noticing` does; the server sends them for the cells really walked. `service_role` only. Says the
+  version of the board.
 - `board_apply_effects(campaign, board, board_version, request_key, tokens, sheets, events)` is the same write when there is no
   combat (the AI hurting, healing or putting a condition on a creature in a scene, or a creature rolling): tokens, sheets and lines in
   one transaction, `service_role` only. It says `{applied, reason?, board_version}` with `reason` `replayed` (the key of the
