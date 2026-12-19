@@ -12,18 +12,19 @@ export type CharacterCombatStats = {
   armorClass: number;
   /** One attack for each weapon equipped, and the unarmed strike last. */
   weaponAttacks: readonly WeaponAttackStats[];
+  /** What it adds to a saving throw of each ability. */
+  savingThrows: readonly { abilityId: string; bonus: number }[];
 };
 
 /** What the SRD derives from a sheet for a fight. */
 export function srdCombatStats(character: Character, profile: RuleProfile): CharacterCombatStats {
-  const { initiative, attacksPerAction, armorClass, weaponAttacks } = srdDerivation.derive(
-    character,
-    profile,
-  );
+  const { initiative, attacksPerAction, armorClass, weaponAttacks, savingThrows } =
+    srdDerivation.derive(character, profile);
   return {
     initiativeModifier: initiative,
     attacksPerAction,
     armorClass: armorClass.value,
     weaponAttacks,
+    savingThrows: savingThrows.map(({ abilityId, bonus }) => ({ abilityId, bonus })),
   };
 }

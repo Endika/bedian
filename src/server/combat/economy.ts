@@ -11,10 +11,15 @@ export function leftOf(
   economy: Economy,
   row: CombatantRow,
   allowance: TurnAllowance,
+  /** Whether it takes the whole action, as anything but the attacks of the Attack action does. */
+  whole = false,
 ): 'ok' | 'cannot_act' | 'nothing_left' {
   if (!(economy === 'reaction' ? allowance.canReact : allowance.canAct)) return 'cannot_act';
   const free = {
-    action: row.attacksMade > 0 ? row.attacksMade < allowance.attacksPerAction : !row.actionUsed,
+    action:
+      row.attacksMade > 0 && !whole
+        ? row.attacksMade < allowance.attacksPerAction
+        : !row.actionUsed,
     bonus: !row.bonusUsed,
     reaction: !row.reactionUsed,
   }[economy];
@@ -25,6 +30,14 @@ export function leftOf(
 export const spentOn = (economy: Economy, tokenId: string): SpentChange =>
   ({
     action: { tokenId, attacksMade: 1, actionUsed: true },
+    bonus: { tokenId, bonusUsed: true },
+    reaction: { tokenId, reactionUsed: true },
+  })[economy];
+
+/** What taking the whole action, the bonus action or the reaction for something other than an attack takes from the turn. */
+export const spentWhole = (economy: Economy, tokenId: string): SpentChange =>
+  ({
+    action: { tokenId, actionUsed: true },
     bonus: { tokenId, bonusUsed: true },
     reaction: { tokenId, reactionUsed: true },
   })[economy];

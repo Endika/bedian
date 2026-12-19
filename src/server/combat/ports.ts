@@ -1,5 +1,6 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { Defences } from '../../domain/mechanics/CombatPolicy';
+import type { AbilityId } from '../../domain/rules/RuleProfile';
 import type { EventActor } from '../gamelog/ports';
 
 /** Who plays the turn of a slot of the order. */
@@ -165,12 +166,28 @@ export type FighterAttack = {
  * What the rules say of a creature that the token does not hold. What a plain token lacks is left out: no armour
  * class to hit, no attack of its own, no defence and no temporary hit points.
  */
+/** A saving throw that an entry of a stat block asks for. */
+export type FighterSave = {
+  id: string;
+  name: string;
+  abilityId: AbilityId;
+  dc: number;
+  /** What a failure does; empty when a failure has other effects. */
+  damage: readonly DamageRoll[];
+  halfOnSuccess: boolean;
+  /** A condition a failure gives, for a save made up on the spot. */
+  conditionId?: string | null;
+};
+
 export type Fighter = {
   /** What is added to its initiative roll. */
   initiativeModifier: number;
   attacksPerAction: number;
   armorClass?: number;
   attacks?: readonly FighterAttack[];
+  /** What it adds to a saving throw, by ability; an ability it lists nothing for adds nothing. */
+  saveBonuses?: Readonly<Record<string, number>>;
+  saves?: readonly FighterSave[];
   defences?: Defences;
   /** The temporary hit points of a character, which only its sheet holds. */
   temporaryHitPoints?: number;

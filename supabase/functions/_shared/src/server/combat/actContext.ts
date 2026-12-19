@@ -22,6 +22,7 @@ export type ActError =
   | 'out_of_range'
   | 'no_line_of_sight'
   | 'turn_moved'
+  | 'not_prone'
   | CombatRollFailure;
 
 /** Everything one act does, to be written in one step: what changes, what it spends, the lines, and what the person is told. */
