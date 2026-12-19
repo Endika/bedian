@@ -13,6 +13,7 @@ import { srdAdvancement } from '../../../src/domain/mechanics/srd/srdAdvancement
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
 import { srdDerivation } from '../../../src/domain/mechanics/srd/srdDerivation';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
+import { srdPerception } from '../../../src/domain/mechanics/srd/srdPerception';
 import { srdSheetLayout } from '../../../src/domain/mechanics/srd/srdSheetLayout';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import { classLevels, makeCharacter, srdProfile } from '../character/characterFixtures';
@@ -28,6 +29,7 @@ describe('MechanicsRegistry', () => {
       movement: srdMovement,
       vision: srdVision,
       combat: srdCombat,
+      perception: srdPerception,
     };
     const registry = new MechanicsRegistry(new Map([['house', policies]]));
     expect(registry.forProfile({ mechanicsId: 'house' })).toBe(policies);
@@ -50,6 +52,7 @@ describe('MechanicsRegistry', () => {
     expect(srdMechanics.movement).toBe(srdMovement);
     expect(srdMechanics.vision).toBe(srdVision);
     expect(srdMechanics.combat).toBe(srdCombat);
+    expect(srdMechanics.perception).toBe(srdPerception);
   });
 });
 
