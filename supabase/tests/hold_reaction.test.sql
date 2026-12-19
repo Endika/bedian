@@ -1,5 +1,5 @@
 begin;
-select plan(30);
+select plan(46);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -69,10 +69,10 @@ select ok(not has_function_privilege('authenticated', 'public.combat_hold_reacti
   'a person cannot flip the switch but through the server');
 select ok(has_function_privilege('service_role', 'public.combat_hold_reaction(uuid, uuid, boolean)', 'execute'), 'the server can');
 select ok(not has_function_privilege('authenticated',
-  'public.board_move_attacked(uuid, uuid, int, int, int, text, uuid[], uuid, int, int, int, uuid, jsonb, jsonb, jsonb, jsonb, boolean)', 'execute'),
+  'public.board_move_attacked(uuid, uuid, int, int, int, text, uuid[], uuid, int, int, int, uuid, jsonb, jsonb, jsonb, jsonb, boolean, jsonb, jsonb, jsonb, int)', 'execute'),
   'nor make a move that provokes an attack');
 select ok(has_function_privilege('service_role',
-  'public.board_move_attacked(uuid, uuid, int, int, int, text, uuid[], uuid, int, int, int, uuid, jsonb, jsonb, jsonb, jsonb, boolean)', 'execute'),
+  'public.board_move_attacked(uuid, uuid, int, int, int, text, uuid[], uuid, int, int, int, uuid, jsonb, jsonb, jsonb, jsonb, boolean, jsonb, jsonb, jsonb, int)', 'execute'),
   'the server can');
 
 -- The switch.
@@ -121,6 +121,61 @@ select is(
 select throws_ok(
   $$ select pg_temp.attacked('c7000000-0000-4000-8000-0000000000a4', pg_temp.board_version(), 1, '[]', false) $$,
   '40001', 'the board has changed', 'asking again with the key attacks nothing twice');
+
+-- What the walk noticed travels with the attacks it provoked (F5): the mark, and the door that was found.
+create function pg_temp.attacked_noticing(p_key text, p_x int, p_y int, p_version int, p_marks jsonb, p_snapshot jsonb,
+  p_secret jsonb, p_schema int) returns int language sql as $$
+  select public.board_move_attacked(
+    (select board from made), '55555555-5555-4555-8555-555555555555', p_x, p_y, p_version, 'Ag==', '{}',
+    pg_temp.combat(), 1, 1, 5, p_key::uuid, '[]',
+    '[{"character_id":"c7c00000-0000-0000-0000-000000000001","current":7,"temporary":0}]',
+    '[{"token_id":"22222222-2222-4222-8222-222222222222","reaction_used":true}]', pg_temp.line(), false,
+    p_marks, p_snapshot, p_secret, p_schema)
+$$;
+create function pg_temp.secret_edges() returns text language sql as $$
+  select data ->> 'edges' from public.board_secrets where board_id = (select board from made)
+$$;
+create function pg_temp.at_token() returns text language sql as $$
+  select x || ',' || y from public.tokens where id = '55555555-5555-4555-8555-555555555555'
+$$;
+
+create temp table with_mark on commit drop as
+select pg_temp.attacked_noticing('c7000000-0000-4000-8000-0000000000b1', 1, 3, pg_temp.board_version(),
+  '[{"zone_id":"losa","score":12,"dc":10}]', null, null, null) as v;
+select is((select v from with_mark), pg_temp.board_version(), 'a move with an attack and a mark says the version of the board');
+select is(pg_temp.at_token(), '1,3', 'the creature moved');
+select is((select (data #>> '{hitPoints,current}')::int from public.characters where id = 'c7c00000-0000-0000-0000-000000000001'), 7,
+  'the attack was written');
+select is((select found from public.board_secret_marks where zone_id = 'losa'), true, 'and the mark it noticed, in the same step');
+select is(
+  (select count(*)::int from public.game_events where request_key = 'c7000000-0000-4000-8000-0000000000b1'), 1, 'with its line');
+
+create temp table with_door on commit drop as
+select pg_temp.attacked_noticing('c7000000-0000-4000-8000-0000000000b2', 1, 4, pg_temp.board_version(),
+  '[{"zone_id":"puerta","score":17,"dc":10}]', '{"edges":"EQE=","zones":[],"tokens":[]}',
+  '{"edges":"EQE=","zones":[],"tokens":[],"lights":[]}', 3) as v;
+select is((select v from with_door), pg_temp.board_version(), 'a move with an attack and a door says the version of the board');
+select is(pg_temp.at_token(), '1,4', 'the creature moved');
+select is(pg_temp.secret_edges(), 'EQE=', 'the door that was found is written in the whole map');
+select is((select schema_version from public.boards where id = (select board from made)), 3, 'with the schema version it was written in');
+select is(
+  (select count(*)::int from public.game_events where request_key = 'c7000000-0000-4000-8000-0000000000b2'), 1, 'and the line of the attack');
+
+create temp table before_stale on commit drop as select pg_temp.board_version() as v;
+select throws_ok(
+  $$ select pg_temp.attacked_noticing('c7000000-0000-4000-8000-0000000000b3', 1, 5, (select v from before_stale) + 5,
+       '[{"zone_id":"nueva","score":17,"dc":10}]', '{"edges":"AAA=","zones":[],"tokens":[]}',
+       '{"edges":"AAA=","zones":[],"tokens":[],"lights":[]}', 3) $$,
+  '40001', 'the board has changed', 'a stale version stops the move, the attack, the mark and the door');
+select is(pg_temp.at_token(), '1,4', 'the creature did not move');
+select is((select count(*)::int from public.board_secret_marks where zone_id = 'nueva'), 0, 'noticed nothing');
+select is(pg_temp.secret_edges(), 'EQE=', 'revealed nothing');
+select is(
+  (select count(*)::int from public.game_events where request_key = 'c7000000-0000-4000-8000-0000000000b3'), 0, 'and wrote no line');
+select throws_ok(
+  $$ select pg_temp.attacked_noticing('c7000000-0000-4000-8000-0000000000b4', 1, 5, pg_temp.board_version(), '[]',
+       '{"edges":"EQE=","zones":[],"tokens":[]}', null, null) $$,
+  '22023', null, 'a map to write comes whole or not at all');
 
 select * from finish();
 rollback;
