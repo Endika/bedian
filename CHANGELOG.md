@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.189.0](https://github.com/Endika/bedian/compare/v0.188.0...v0.189.0) (2026-12-19)
+
+
+### Features
+
+* **table:** show the combat on every screen ([ade0a73](https://github.com/Endika/bedian/commit/ade0a733331e3b6e2600b17e02b2f156849405b0))
+
 ## [0.188.0](https://github.com/Endika/bedian/compare/v0.187.0...v0.188.0) (2026-12-19)
 
 
