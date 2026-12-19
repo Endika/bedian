@@ -93,6 +93,11 @@ import {
 } from '../infrastructure/supabase/serverSessionSummaries';
 import { createServerSkillBonuses } from '../infrastructure/supabase/serverSkillBonuses';
 import {
+  createServerTrapAuthors,
+  createServerTrapStates,
+  type ServerTrapApi,
+} from '../infrastructure/supabase/serverTrapStates';
+import {
   createServerTurnStore,
   type ServerTurnApi,
 } from '../infrastructure/supabase/serverTurnStore';
@@ -119,6 +124,7 @@ import { createMoveHandler } from '../server/board/moveHandler';
 import { createPatchHandler } from '../server/board/patchHandler';
 import { withSheetHitPoints } from '../server/board/sheetHitPoints';
 import { createTransferHandler } from '../server/board/transferHandler';
+import type { TrapDeps } from '../server/board/trapFinish';
 import type { ActSeat } from '../server/combat/actHandler';
 import {
   type AiCombatDeps,
@@ -128,6 +134,7 @@ import {
 } from '../server/combat/aiCombat';
 import { createCombatTurns } from '../server/combat/boardTurns';
 import { createCombatRoller, silentRollEvents } from '../server/combat/combatRoller';
+import { createEffectCore, type EffectDeps } from '../server/combat/effectHandler';
 import { createInCombat } from '../server/combat/inCombat';
 import { createWalkReactions } from '../server/combat/opportunity';
 import { type CombatReader, createCombatReader } from '../server/combat/sceneReader';
@@ -154,7 +161,8 @@ export type GmCompositionDeps = {
     ServerCombatApi &
     ServerFightersApi &
     ServerVitalsApi &
-    ServerSessionApi;
+    ServerSessionApi &
+    ServerTrapApi;
   gm: GameMasterAI;
   /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
@@ -324,7 +332,16 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     }),
     secrets: createServerRollSecrets(admin),
   });
-  // The creatures that a walk provokes are worked out against the hit points of the sheets, as the combat reads them.
+  // The creatures that a walk provokes, and the trap that it goes off in, are worked out against the hit points of the sheets, as the combat reads them.
+  const traps = composeTraps(admin, {
+    store: combatBoards,
+    combats,
+    fighters,
+    conditions: createServerConditions(deps.profiles),
+    roller: combatRoller,
+    combatFor,
+    sha256,
+  });
   const turnMove = createMoveHandler({
     store: combatBoards,
     roles,
@@ -339,6 +356,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       combatFor,
       sha256,
     }),
+    traps,
   });
   const combatDeps: AiCombatDeps = {
     store: combatBoards,
@@ -520,4 +538,24 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       return turn(userId, body);
     },
   });
+}
+
+/**
+ * What a walk meets of the traps of a board, wired the same way wherever a token walks: the state of the traps in the
+ * service-role client, who signs their lines, and the effect that goes off with them, written as a combat writes
+ * whatever happens to a creature.
+ */
+export function composeTraps(api: ServerTrapApi, effects: EffectDeps): TrapDeps {
+  const effect = createEffectCore(effects);
+  return {
+    states: createServerTrapStates(api),
+    authorOf: createServerTrapAuthors(api),
+    effect: async (campaignId, actor, key, request) => {
+      const campaign = await effects.combats.campaignOf(campaignId);
+      return campaign
+        ? effect(actor, campaign, campaignId, key, request)
+        : { ok: false, error: 'unavailable' };
+    },
+    sha256: effects.sha256,
+  };
 }

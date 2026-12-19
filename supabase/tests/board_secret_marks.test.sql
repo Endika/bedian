@@ -55,9 +55,9 @@ select is(
 );
 select col_is_pk('public', 'board_secret_marks', array['board_id', 'zone_id', 'token_id'], 'a mark is by board, zone and token');
 select ok(
-  has_function_privilege('service_role', 'public.board_move_noticing(uuid, uuid, int, int, int, text, uuid[], jsonb, uuid, int, int, int, jsonb, jsonb, int)', 'execute')
-    and not has_function_privilege('authenticated', 'public.board_move_noticing(uuid, uuid, int, int, int, text, uuid[], jsonb, uuid, int, int, int, jsonb, jsonb, int)', 'execute')
-    and not has_function_privilege('anon', 'public.board_move_noticing(uuid, uuid, int, int, int, text, uuid[], jsonb, uuid, int, int, int, jsonb, jsonb, int)', 'execute'),
+  has_function_privilege('service_role', 'public.board_move_noticing(uuid, uuid, int, int, int, text, uuid[], jsonb, uuid, int, int, int, jsonb, jsonb, int, text[], jsonb)', 'execute')
+    and not has_function_privilege('authenticated', 'public.board_move_noticing(uuid, uuid, int, int, int, text, uuid[], jsonb, uuid, int, int, int, jsonb, jsonb, int, text[], jsonb)', 'execute')
+    and not has_function_privilege('anon', 'public.board_move_noticing(uuid, uuid, int, int, int, text, uuid[], jsonb, uuid, int, int, int, jsonb, jsonb, int, text[], jsonb)', 'execute'),
   'only the server moves and marks'
 );
 

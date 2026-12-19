@@ -23,6 +23,7 @@ import {
   parseRemoveBody,
   parseRemoveCopiesBody,
   parseRouteBody,
+  parseSecretActBody,
   parseSecretsBody,
   parseTransferBody,
   parseViewBody,
@@ -308,6 +309,39 @@ describe('parseFogBody', () => {
     ['a cell too far away', fog({ cells: [[10_001, 0]] })],
   ])('refuses %s', (_, body) => {
     expect(parseFogBody(body)).toBeNull();
+  });
+});
+
+describe('parseSecretActBody', () => {
+  test.each(['rearm', 'disarm', 'found', 'finish'])(
+    'reads %s with the board in lowercase',
+    (action) => {
+      expect(parseSecretActBody({ boardId: BOARD, zoneId: 'losa', action, junk: 1 })).toStrictEqual(
+        {
+          boardId: BOARD.toLowerCase(),
+          zoneId: 'losa',
+          action,
+        },
+      );
+    },
+  );
+
+  test.each([
+    ['no body', null],
+    ['an action it does not know', { boardId: BOARD, zoneId: 'losa', action: 'dance' }],
+    ['a board that is not an id', { boardId: 'x', zoneId: 'losa', action: 'rearm' }],
+    ['a zone that is not text', { boardId: BOARD, zoneId: 7, action: 'rearm' }],
+    ['a zone with no name', { boardId: BOARD, zoneId: '', action: 'rearm' }],
+    ['a zone with too long a name', { boardId: BOARD, zoneId: 'a'.repeat(65), action: 'rearm' }],
+  ])('refuses %s', (_, body) => {
+    expect(parseSecretActBody(body)).toBeNull();
+  });
+
+  test('reads a zone of the longest name', () => {
+    expect(
+      parseSecretActBody({ boardId: BOARD, zoneId: 'a'.repeat(64), action: 'rearm' }),
+    ).not.toBeNull();
+    expect(parseSecretActBody({ boardId: BOARD, zoneId: 'a', action: 'rearm' })).not.toBeNull();
   });
 });
 

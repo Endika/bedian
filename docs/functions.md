@@ -222,7 +222,7 @@ Rolls, `table_narrations` and the companions' chronicle are read from their own 
 
 ## The `board` function
 
-`POST /functions/v1/board/move`, `board/door`, `board/edges`, `board/view-as`, `board/secrets`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/fog`, `board/activate`, `board/go-to-map` and `board/transfer`, with the person's JWT. The body is at
+`POST /functions/v1/board/move`, `board/door`, `board/edges`, `board/view-as`, `board/secrets`, `board/secret-act`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/fog`, `board/activate`, `board/go-to-map` and `board/transfer`, with the person's JWT. The body is at
 most 16 KiB. The server is the authority: it loads the whole map (`board_secrets`, real secret doors
 included) and the tokens, and takes nothing from the client but the cells it wants to walk.
 
@@ -267,6 +267,20 @@ turn: any other time, and also when their token is not in the order of a combat 
 forced move: by its speed and spending nothing); `free` spends nothing either. A token that is prone is
 refused with `409 must_stand` (it stands up with the `stand` action first). If the turn moves between the read and
 the write, nothing is written: `409 turn_moved`. Without a combat the move is as before.
+
+**Traps.** A zone of kind `trap` with a `trap { abilityId, dc, damage, damageTypeId, halfOnSuccess, conditionId, rearms }`
+goes off when a token of the party walks into it with the whole of its footprint, and the walk is cut at the cell it
+stepped on (the feet charged are those of the cells walked; a free move of the game master never springs one, and a walk
+springs at most the first). When the walker is felled by an opportunity attack before the trap, the trap does not go off and
+the attacks that would have come after the cut are never made: the trap is cut first and only the cells that are walked
+are seen by the attacks. The move and the state of the trap (`board_secret_states`) and its line (a `narration` of everybody,
+signed by the AI or by the owner of a campaign a person leads, never by the walker) are one write, `board_move_noticing`
+or `board_move_attacked` with `p_trap`; no die is rolled before it. The effect, a saving throw (`save` of `board_apply_effects`,
+with no creature causing it), is worked out afterwards under a key made from the board, the zone and how often it went
+off, so repeating it writes nothing twice; the state keeps `pending_key` until it is settled, and the next move of the party
+or a `finish` of the game master finishes what a server that fell left. A zone of kind `trigger` is written as stepped on
+(`board_secret_marks`, `how = 'step'`) the first time somebody of the party goes into it, for the game master's panel only.
+Players are told nothing of a trap before it goes off, and afterwards only what any line of the table says.
 
 `door { boardId, edge: { axis, index }, action: 'open' | 'close' | 'reveal' | 'reveal_open' }`: a player needs a token of their own
 beside the edge (`403 too_far_from_door`, checked before looking at what is there, so asking from afar
@@ -320,11 +334,20 @@ Today every player is shown the same tokens, so the view of a player differs fro
 `view-as` (a player only as `'party'` and of the active board). The answer is `{ version, viewer, view, zones }` and `view`
 says which it is, whoever `viewer` is: `'gm'` (only for the `gm` asking as `'gm'`) lists every zone that is not an `area`
 with `{ id, kind, name, dc, skillId, cells, marks: [{ tokenId, score, dc, found }] }` and its `clue: { text, sense, feet }` when it has
-one; `'found'` lists only the zones that a token of the viewer found, as `{ id, kind, cells }` and `clue: { text, sense }` when
-the zone has one (never `feet`), with no name, difficulty, score or count of what is missing. A reader must take a zone without
-`clue`, which is every zone of a map that has none. The table
+one, `trap: { armed, timesSprung, pending }` when it carries a `trap` (what became of it: `pending` is an effect that went
+with a move and is still to be written) and `stepped: [tokenId]` for a `trigger` (the tokens that stepped on it); `'found'` lists
+only the zones that a token of the viewer found, plus the traps that already went off (everybody saw them), as `{ id, kind, cells }`
+and `clue: { text, sense }` when the zone has one and it was found (never `feet`), with no name, difficulty, score, state or count
+of what is missing. A reader must take a zone without `clue`, `trap` or `stepped`, which is every zone of a map that has none. The table
 asks for it when it opens a board, when the viewer changes and when the version of the board changes, never in the five second
 refresh, and a request that fails changes nothing on screen. It writes nothing.
+
+`secret-act { boardId, zoneId, action: 'rearm' | 'disarm' | 'found' | 'finish' }`: only the `gm` of the campaign (a player
+is told `403 forbidden`, an outsider `404 board_not_found`; a zone that is not there or is an `area` is `404 zone_not_found`).
+`rearm` and `disarm` need a zone with a `trap` (`400 invalid_request` otherwise) and change nothing a player can read, so they
+do not change the version of the board; `found` marks the zone as found by every token of the party, with the zone's own
+difficulty (`400 invalid_request` for one with none) and does change the version; `finish` works out the effect of a trap that
+a move left to write (`400 invalid_request` when none is). The answer is `{}`.
 
 `create { campaignId, mapId, name }`: only the `gm` of the campaign may ask; a player and an outsider are
 told `404 campaign_not_found`. The map is read from the caller's own library, by its id and its owner
