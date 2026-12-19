@@ -221,6 +221,25 @@ ever: events keep being written and belong to none.
     left as it is.
   - Each change is a notice (`table_notices`, kind `sessions`, trigger `table_notice_sessions`). The table is not
     published.
+- The summaries of a closed session (`20270701000000_session_summaries.sql`). `summary_state` also has `empty`: nothing was
+  said, so no model was asked and both texts stay null. The table gains `summary_error` (why the last try failed: `out_of_budget`,
+  `unavailable`, `timeout`, `invalid_reply`, `not_configured` or `too_long`; only while `failed`), `summary_by_hand` (a person wrote
+  it: the model never writes over it) and the lease of the work, `summary_lease_id` and `summary_lease_until`. The lease columns
+  have no grant, like `summary_gm`; `summary_error` and `summary_by_hand` do, and `game_session_json` (so the export too) carries
+  them, never the lease.
+  - The server (service role only) works with four functions. `claim_session_summary(campaign, number, lease_seconds, retry)` locks
+    the row and answers `{status}`: `claimed` (with `lease_id`, `from_seq`, `to_seq`; the state becomes `pending`), `busy` (a lease that
+    has not run out is held, so two calls at once give one claim), `by_hand`, `settled` (written or empty, or failed and `retry`
+    is false: a failed summary is tried again only when someone asks), `open` or `missing`. A `pending` one whose lease ran out is
+    claimed again. `session_summary_lines(campaign, from, to, reader)` gives the lines of the stretch: for `group` only the lines with
+    visibility `all`, for `gm` every one, each with `author` (the name of the principal character of the seat, never the name of an
+    account, null when there is none) and `author_runs_table`. `finish_session_summary(…, lease, summary, summary_gm)` stores both
+    texts (both null: `empty`, otherwise `ready`) and `fail_session_summary(…, lease, error)` records the reason; both answer the new
+    state, or null when the lease is not the one held or the session is by hand.
+  - `session_summary_edit(campaign, number, summary, summary_gm)` is for the signed-in game master: it writes both texts whole
+    (trimmed; a blank one is none; at least one says something; 8 000 characters at most) in a closed session, at any time, and from
+    then on the session is by hand: the lease is dropped, so what the server finishes later goes nowhere, and it is never claimed again.
+    Players never write.
 - `game_session_gm_summary(p_campaign, p_number)` gives `summary_gm` of one session to the game master, who must
   ask for it by name; anyone else gets `42501`.
 - `export_game_sessions()` gives the sessions of the tables the caller runs, with both summaries, for the export of
