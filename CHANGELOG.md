@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.200.0](https://github.com/Endika/bedian/compare/v0.199.0...v0.200.0) (2026-12-19)
+
+
+### Features
+
+* **ai:** remember the sessions before ([2c2a6b8](https://github.com/Endika/bedian/commit/2c2a6b8c9adc772de4253ea3ba4420f81466e6da))
+
 ## [0.199.0](https://github.com/Endika/bedian/compare/v0.198.0...v0.199.0) (2026-12-19)
 
 
