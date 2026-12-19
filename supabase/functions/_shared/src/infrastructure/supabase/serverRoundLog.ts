@@ -1,4 +1,7 @@
 // Generated from src/infrastructure/supabase/serverRoundLog.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { type Parser, readOrNull } from '../../application/character/schema.ts';
+import { COMBAT_BODIES, type CombatContent } from '../../application/gamelog/combatEvents.ts';
+import { called, combatSpeech } from '../../application/gamelog/combatLines.ts';
 import type { TurnLine } from '../../server/ai/gmPorts.ts';
 import { isRecord } from '../../server/record.ts';
 import type { RoundLog } from '../../server/turn/turnPorts.ts';
@@ -6,7 +9,7 @@ import { UNNAMED_AUTHOR } from './serverSceneSource.ts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
-const EVENT_COLUMNS = 'seq, actor_kind, actor_user_id, actor_seat_id, kind, body';
+const EVENT_COLUMNS = 'seq, actor_kind, actor_user_id, actor_seat_id, kind, visibility, body';
 
 type EventRow = {
   seq: number;
@@ -14,6 +17,7 @@ type EventRow = {
   actor_user_id: string | null;
   actor_seat_id: string | null;
   kind: string;
+  visibility: 'all' | 'gm';
   body: unknown;
 };
 
@@ -65,8 +69,16 @@ export type ServerRoundApi = {
   };
 };
 
-/** The last lines a step reads: a few dozen are the scene as it stands, and older ones do not change what happens next. */
+/**
+ * The last lines a step reads: a few dozen are the scene as it stands, and older ones do not change what happens next.
+ * A round of six creatures in a combat takes about 25.
+ */
 export const ROUND_LINES = 30;
+
+const NO_TWIN = '';
+
+/** Who speaks the lines of a combat that are no one's: the order, the rounds, the end. */
+const COMBAT_AUTHOR = 'Combate';
 
 /** Who speaks the lines of the game master. */
 export const GM_AUTHOR = 'Máster';
@@ -106,13 +118,36 @@ function lineOf(row: EventRow, nameOf: (row: EventRow) => string): TurnLine | nu
     const result = typeof body.total === 'number' ? `: ${body.total}` : '';
     return { author: nameOf(row), text: `tira ${body.spec} (${body.purpose})${result}` };
   }
+  const combat = Object.hasOwn(COMBAT_BODIES, row.kind)
+    ? readOrNull(COMBAT_BODIES[row.kind] as Parser<CombatContent>, body)
+    : null;
+  if (combat !== null) {
+    const { subject, text: said } = combatSpeech(combat);
+    return { author: subject === undefined ? COMBAT_AUTHOR : called(subject), text: said };
+  }
   return null;
+}
+
+/**
+ * The lines of the record without the twin that is for someone else: where the server wrote two versions of a line
+ * (they share a `twin`), the game master reads the one of its own and the party the one it is told.
+ */
+function oneOfEachTwin(rows: readonly EventRow[]): EventRow[] {
+  // A line with no twin has the empty one, which no game master line claims.
+  const twinOf = ({ body }: EventRow): string =>
+    isRecord(body) && typeof body.twin === 'string' ? body.twin : NO_TWIN;
+  const mastered = new Set<string>();
+  for (const row of rows) {
+    if (row.visibility === 'gm') mastered.add(twinOf(row));
+  }
+  mastered.delete(NO_TWIN);
+  return rows.filter((row) => row.visibility === 'gm' || !mastered.has(twinOf(row)));
 }
 
 export function createServerRoundLog(api: ServerRoundApi): RoundLog {
   return {
     async recent({ campaignId, upTo, withGm }) {
-      const rows = (
+      const fetched = (
         await rowsOf(
           api
             .from('game_events')
@@ -121,9 +156,10 @@ export function createServerRoundLog(api: ServerRoundApi): RoundLog {
             .in('visibility', withGm ? ['all', 'gm'] : ['all'])
             .lte('seq', upTo ?? NO_LIMIT)
             .order('seq', { ascending: false })
-            .limit(ROUND_LINES),
+            .limit(ROUND_LINES * 2),
         )
       ).reverse();
+      const rows = oneOfEachTwin(fetched).slice(-ROUND_LINES);
 
       const users = new Set(rows.flatMap((row) => (row.actor_user_id ? [row.actor_user_id] : [])));
       const seats = new Set(rows.flatMap((row) => (row.actor_seat_id ? [row.actor_seat_id] : [])));

@@ -22,6 +22,7 @@ import type { Character } from '../../domain/character/Character';
 import type { RuleProfile } from '../../domain/rules/RuleProfile';
 import type { CompanionSceneSource } from '../../server/ai/companionPorts';
 import type { SceneSource } from '../../server/ai/gmPorts';
+import type { CombatReader } from '../../server/combat/sceneReader';
 import { type TableSettingsColumns, tableSettingsFromRow } from './tableSettingsRow';
 import { type StoredTokenRow, TOKEN_COLUMNS, toToken } from './tokenRow';
 
@@ -358,6 +359,7 @@ export function createServerSceneSource(
   api: ServerSceneApi,
   profiles: RuleProfiles,
   ambientScripts: readonly AmbientScript[],
+  combat: CombatReader,
 ): SceneSource {
   return {
     async load({ campaignId, boardId, userId, input, turns: given }) {
@@ -375,6 +377,7 @@ export function createServerSceneSource(
             summaries: [],
             scene,
             ambient: renderAmbient(ambientScripts, placedAmbientOf(tokens)),
+            combat: await combat.read(campaignId, 'gm'),
             turns,
           },
           SCENE_BUDGET,
@@ -397,6 +400,7 @@ export function createServerSceneSource(
 export function createServerCompanionSceneSource(
   api: ServerSceneApi,
   profiles: RuleProfiles,
+  combat: CombatReader,
 ): CompanionSceneSource {
   return {
     async load({ campaignId, boardId, userId, companionId, input, turns }) {
@@ -425,6 +429,7 @@ export function createServerCompanionSceneSource(
             others: partyOf(seated.filter((member) => member !== self)),
             summaries: [],
             scene,
+            combat: await combat.read(campaignId, 'party'),
             turns: turns ?? turnsOf(authorOf(seated, userId), input),
           },
           SCENE_BUDGET,

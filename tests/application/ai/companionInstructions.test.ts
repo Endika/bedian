@@ -16,7 +16,7 @@ import { sheetPersonality } from '../../../src/domain/character/companionPersona
 import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
 import { RAW_CLERIC } from '../campaign/companion/companionFixtures';
-import { baseInput, full, HUGE } from './contextFixtures';
+import { baseInput, combatBrief, full, HUGE } from './contextFixtures';
 
 const PERSONALITY = sheetPersonality(RAW_CLERIC.personality);
 const SELF = {
@@ -42,6 +42,7 @@ describe('the instructions of a companion', () => {
       - Your personality decides what you do with plans and orders: you may follow what the group agreed, argue against it, or go your own way. The table settings say how much it weighs against the group's plan: follow them. Stay true to who your character is within that.
       - You may move your own token and roll your own dice with the tools. Nothing else.
       - Your token must match what you narrate. Before you narrate that your character goes somewhere or stands next to something, call move_token for your own token ("near" with the id of a token to stand beside it); if the call is refused, narrate that your character does not get there.
+      - While a combat runs, the scene has a "# Combat" block with the order and, on your turn, your character. Attack with a weapon of your sheet ("weaponId" as it is listed) or take an action. Never roll dice or work out damage in your text: the server does it and answers with what happened, so narrate that and nothing else. A creature written as Desconocido is not known to you.
       - Keep to the reply length the table settings give.
       - The human players are the heroes of this story. Help, advise, argue and propose, but leave the important decisions to them: which way to go, whom to trust, how to solve a riddle.
       - Being clever gives clues, not answers. Share what your character notices or knows, even after a successful check, but never solve a puzzle or a mystery for the players.
@@ -161,5 +162,38 @@ describe('what a companion reads', () => {
     const wide = buildCompanionContext(input, { ...tight, total: tight.total + 100000 });
     expect(wide.some((b) => b.content.includes('I open the door'))).toBe(true);
     expect(narrow.some((b) => b.content.includes('I open the door'))).toBe(false);
+  });
+});
+
+describe('a companion in a combat', () => {
+  test('is told the rules of a fight in its fixed instructions, with no tool it is not offered', () => {
+    const rule = COMPANION_INSTRUCTIONS.split('\n').filter((line) =>
+      line.startsWith('- While a combat runs'),
+    );
+    expect(rule).toStrictEqual([
+      '- While a combat runs, the scene has a "# Combat" block with the order and, on your turn, your character. Attack with a weapon of your sheet ("weaponId" as it is listed) or take an action. Never roll dice or work out damage in your text: the server does it and answers with what happened, so narrate that and nothing else. A creature written as Desconocido is not known to you.',
+    ]);
+    expect(COMPANION_INSTRUCTIONS).not.toContain('start_combat');
+  });
+
+  test('reads the combat after the scene, in the volatile part, and leaves the cached prefix as it is', () => {
+    const plain = buildCompanionContext(input, HUGE);
+    const fighting = buildCompanionContext({ ...input, combat: combatBrief() }, HUGE);
+    const heads = fighting.map((b) => b.content.split('\n')[0]);
+    expect(heads.indexOf('# Combat')).toBeGreaterThan(
+      heads.indexOf('# Current scene, as the party sees it'),
+    );
+    expect(fighting.filter((b) => b.cacheable)).toStrictEqual(plain.filter((b) => b.cacheable));
+    expect(
+      fighting.filter(
+        (b) => b.content !== fighting.find((x) => x.content.startsWith('# Combat'))?.content,
+      ),
+    ).toStrictEqual(plain);
+  });
+
+  test('leaves the context as it was when there is no combat', () => {
+    expect(buildCompanionContext({ ...input, combat: null }, HUGE)).toStrictEqual(
+      buildCompanionContext(input, HUGE),
+    );
   });
 });

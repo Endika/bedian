@@ -37,6 +37,7 @@ describe('the committed copies of the shared code', () => {
       'src/application/ai/proposals.ts',
       'src/application/ai/readJson.ts',
       'src/application/ai/renderAmbient.ts',
+      'src/application/ai/renderCombat.ts',
       'src/application/ai/renderContext.ts',
       'src/application/ai/tokenEstimate.ts',
       'src/application/board/MapRepository.ts',
@@ -98,6 +99,10 @@ describe('the committed copies of the shared code', () => {
       'src/application/compendium/spellLinks.ts',
       'src/application/compendium/spellcastingClasses.ts',
       'src/application/dice/RollMessage.ts',
+      'src/application/gamelog/combatEvents.ts',
+      'src/application/gamelog/combatLabels.ts',
+      'src/application/gamelog/combatLines.ts',
+      'src/application/gamelog/readers.ts',
       'src/composition/composeGm.ts',
       'src/content/ambient/index.ts',
       'src/content/ambient/scripts.es.json',
@@ -196,6 +201,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/character/creation.ts',
       'src/domain/character/deriveStats.ts',
       'src/domain/character/levelUp.ts',
+      'src/domain/combat/CombatBrief.ts',
       'src/domain/dice/DiceSpec.ts',
       'src/domain/dice/DiceSpecError.ts',
       'src/domain/dice/RollOutcome.ts',
@@ -266,6 +272,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/shared/seededRng.ts',
       'src/domain/shared/trimSpaces.ts',
       'src/domain/shared/units.ts',
+      'src/domain/shared/uuid.ts',
       'src/infrastructure/ai/bedrockConverse.ts',
       'src/infrastructure/ai/bedrockGameMaster.ts',
       'src/infrastructure/ai/bedrockTextModel.ts',
@@ -402,6 +409,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/combat/ports.ts',
       'src/server/combat/reach.ts',
       'src/server/combat/savePlan.ts',
+      'src/server/combat/sceneReader.ts',
       'src/server/combat/standing.ts',
       'src/server/combat/startHandler.ts',
       'src/server/combat/turnFlow.ts',
@@ -579,6 +587,7 @@ describe('syncShared', () => {
     write('src/infrastructure/supabase/tokenRow.ts', 'export const row = 1;\n');
     write('src/server/dice/x.ts', 'export const x = 1;\n');
     write('src/domain/character/c.ts', 'export const c = 1;\n');
+    write('src/domain/combat/c.ts', 'export const c = 1;\n');
     write('src/domain/rules/r.ts', 'export const r = 1;\n');
     for (const file of SHARED_SOURCES.filter((entry) => /\.(ts|json)$/.test(entry))) {
       if (!existsSync(path.join(root, file))) {
@@ -595,7 +604,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(127);
+    expect(changed).toHaveLength(134);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -625,7 +634,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(127);
+    expect(outOfDate(root)).toHaveLength(134);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -637,7 +646,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(127);
-    expect(syncShared(root)).toHaveLength(127);
+    expect(outOfDate(root)).toHaveLength(134);
+    expect(syncShared(root)).toHaveLength(134);
   });
 });

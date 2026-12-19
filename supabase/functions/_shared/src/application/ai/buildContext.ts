@@ -1,9 +1,11 @@
 // Generated from src/application/ai/buildContext.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Dossier } from '../../domain/campaign/dossier/Dossier.ts';
 import type { TableSettings } from '../../domain/campaign/tableSettings.ts';
+import type { CombatBrief } from '../../domain/combat/CombatBrief.ts';
 import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
 import type { ContextBlock } from './GameMasterAI.ts';
 import { GM_INSTRUCTIONS } from './gmInstructions.ts';
+import { renderCombat } from './renderCombat.ts';
 import {
   DOSSIER_UNREADABLE,
   type PartyMember,
@@ -33,6 +35,8 @@ export type ContextInput = {
   scene: SceneView;
   /** The background characters of the scene, already written; none when left out. */
   ambient?: string;
+  /** The combat that is running as this reader is told it; none when there is no combat. */
+  combat?: CombatBrief | null;
   /** Oldest first. */
   turns: readonly Turn[];
 };
@@ -79,6 +83,9 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
   const party = block('scene', renderParty(input.party, profile, input.table.distanceUnit), false);
   const where = renderCurrentPlace(input.dossier, input.scene.mapId);
   const ambient = input.ambient ? [block('scene', input.ambient, false)] : [];
+  const combat = input.combat
+    ? [block('scene', renderCombat(input.combat, input.table.distanceUnit), false)]
+    : [];
   const sceneOf = (view: SceneView) =>
     block(
       'scene',
@@ -88,7 +95,10 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
       false,
     );
   const fixedWith = (scene: ContextBlock) =>
-    [...prefix, party, scene, ...ambient].reduce((sum, b) => sum + estimateTokens(b.content), 0);
+    [...prefix, party, scene, ...ambient, ...combat].reduce(
+      (sum, b) => sum + estimateTokens(b.content),
+      0,
+    );
 
   // The objects of the scene are the first thing to go when the blocks that are always sent already fill the context.
   let scene = sceneOf(input.scene);
@@ -120,6 +130,7 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
     ...(summaries.length === 0 ? [] : [block('turns', renderSummaries(summaries), false)]),
     scene,
     ...ambient,
+    ...combat,
     ...(turns.length === 0 ? [] : [block('turns', renderTurns(turns), false)]),
   ];
 }

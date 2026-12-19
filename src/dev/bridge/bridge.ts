@@ -1,7 +1,11 @@
 import { parseEnv } from 'node:util';
 import type { GameMasterAI } from '../../application/ai/GameMasterAI';
 import type { TextModel } from '../../application/ai/TextModel';
-import { composeGm, type GmCompositionDeps } from '../../composition/composeGm';
+import {
+  composeCombatReader,
+  composeGm,
+  type GmCompositionDeps,
+} from '../../composition/composeGm';
 import { loadAmbientScripts } from '../../content/ambient/index';
 import {
   type ClaudeRun,
@@ -116,6 +120,7 @@ export async function startBridge(deps: BridgeDeps): Promise<{
     noSession,
   ) as GmCompositionDeps['admin'];
   const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
+  const combatReader = composeCombatReader(admin, profiles);
   const handle = composeGm({
     admin,
     gm: recorder.record(
@@ -131,8 +136,13 @@ export async function startBridge(deps: BridgeDeps): Promise<{
       admin as unknown as ServerSceneApi,
       profiles,
       await loadAmbientScripts(),
+      combatReader,
     ),
-    companionScenes: createServerCompanionSceneSource(admin as unknown as ServerSceneApi, profiles),
+    companionScenes: createServerCompanionSceneSource(
+      admin as unknown as ServerSceneApi,
+      profiles,
+      combatReader,
+    ),
     reserver: createFreeReserver(),
     prices: freePrices([env.model]),
     log: deps.log,

@@ -1,6 +1,7 @@
 // Generated from src/server/combat/viewHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type BoardToken, isShownToPlayers, shownFace } from '../../domain/board/BoardToken.ts';
 import type { TokenSide } from '../../domain/board/GridMap.ts';
+import type { TurnResources } from '../../domain/combat/CombatBrief.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import type { BoardStore, CampaignRoles, SeatHolders } from '../board/ports.ts';
 import { isUuid } from '../ids.ts';
@@ -16,15 +17,7 @@ export type ViewError =
   | 'unavailable';
 
 /** What a creature has left of its turn; the game master and the one who plays it are told. */
-export type Resources = {
-  movementFeet: number;
-  movementLeftFeet: number;
-  /** Whether the action, the bonus action and the reaction are still free. */
-  action: boolean;
-  bonus: boolean;
-  reaction: boolean;
-  attacksLeft: number;
-};
+export type Resources = TurnResources;
 
 /**
  * A slot of the order as one viewer is told it. What the viewer does not see is a bare slot: no name, no side, no
@@ -157,7 +150,7 @@ export function createViewHandler(deps: ViewHandlerDeps) {
   };
 }
 
-function resourcesOf(
+export function resourcesOf(
   policy: CombatPolicy,
   token: BoardToken,
   row: CombatantRow,

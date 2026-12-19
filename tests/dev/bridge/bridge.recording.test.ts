@@ -7,6 +7,7 @@ import type { GameMasterAI } from '../../../src/application/ai/GameMasterAI';
 const composed: { gm: GameMasterAI | null } = vi.hoisted(() => ({ gm: null }));
 
 vi.mock('../../../src/composition/composeGm', () => ({
+  composeCombatReader: () => ({ read: async () => null }),
   composeGm: (deps: { gm: GameMasterAI }) => {
     composed.gm = deps.gm;
     return async () => new Response('{}');
