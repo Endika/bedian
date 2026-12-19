@@ -14,6 +14,7 @@ import { summariseSession } from '../application/ai/sessionSummary';
 import { mapToJson } from '../application/board/generated/mapJson';
 import { companionToJson } from '../application/campaign/companion/companionJson';
 import type { PriceTable } from '../domain/ai/CostLedger';
+import type { AmbientScript } from '../domain/ambient/AmbientScript';
 import { DRAFT_MAP_ACTION } from '../domain/board/plan/mapRequest';
 import { COMPANION_ACTION } from '../domain/campaign/companion/companionRequest';
 import { DRAFT_ACTION } from '../domain/campaign/dossier/draftRequest';
@@ -37,6 +38,7 @@ import {
   createServerProfiles,
   createServerRoles,
   createServerSeatHolders,
+  createServerWalkStore,
   type ServerBoardApi,
 } from '../infrastructure/supabase/serverBoardStore';
 import {
@@ -110,6 +112,7 @@ import { createPlaceTravel } from '../server/ai/placeTravel';
 import type { SpendReserver } from '../server/ai/ports';
 import { createProposalHandler } from '../server/ai/proposalHandler';
 import { type AuthApi, createAuthenticator } from '../server/auth';
+import { createAmbientWalk } from '../server/board/ambientWalk';
 import { createBoardMaker } from '../server/board/createHandler';
 import { createGoToMapHandler } from '../server/board/goToMapHandler';
 import { createMoveHandler } from '../server/board/moveHandler';
@@ -160,6 +163,8 @@ export type GmCompositionDeps = {
   creatures: CreatureSource;
   /** The rules of each profile, which a companion is built with. */
   profiles: CompanionProfiles;
+  /** The library of ambient scripts: what each townsperson does when the round walks them. */
+  ambientScripts: readonly AmbientScript[];
   /** What the model reads each turn and who may speak. */
   scenes: SceneSource;
   /** What an AI companion reads each turn, with its own personality. */
@@ -427,6 +432,13 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     companions: deps.companionScenes,
     boards,
     combat: combatAs(GM_SEAT),
+    walkAmbient: createAmbientWalk({
+      boards,
+      walks: createServerWalkStore(admin),
+      scripts: deps.ambientScripts,
+      movementFor,
+      visionFor,
+    }),
     gm: gmDeps,
     companion: companionDeps,
     clock: { now: () => new Date() },

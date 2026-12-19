@@ -64,6 +64,7 @@ function setup(options: Setup = {}) {
     },
     allowedOrigin: ORIGIN,
     leaseSeconds: 150,
+    ambientScripts: [],
     modelConfigured: true,
   };
   const handle = composeGm(deps);

@@ -1,3 +1,4 @@
+import type { WalkMemory, WalkPlan } from '../../domain/ambient/planWalks';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { Cell } from '../../domain/board/edges';
 import type { FogMemory } from '../../domain/board/fog/FogMemory';
@@ -214,6 +215,17 @@ export type BoardStore = {
     color: string | null,
     version: number,
   ): Promise<WriteResult>;
+};
+
+export type WalkStore = {
+  /** Where the wanderers of a board were put and the cell their walk left them on. */
+  memories(boardId: string): Promise<WalkMemory[]>;
+  /**
+   * Writes the walk of a round and what the party sees after it, in one step and only if the board is
+   * still at `version`: the board moves exactly one version, whether somebody walked or not. For an
+   * answer of the table that was already walked for it writes nothing and answers the version as it is.
+   */
+  apply(boardId: string, version: number, walk: WalkPlan, sight: Sight): Promise<WriteResult>;
 };
 
 /** The campaign of the board plays on it from now on; `not_found` is a board that is not there. */
