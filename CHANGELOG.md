@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.192.1](https://github.com/Endika/bedian/compare/v0.192.0...v0.192.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **chat:** hide from the view of the group what it was not told of a combat ([c0e1480](https://github.com/Endika/bedian/commit/c0e148027ecd779a04913e0034865e14558ff984))
+
 ## [0.192.0](https://github.com/Endika/bedian/compare/v0.191.0...v0.192.0) (2026-12-19)
 
 
