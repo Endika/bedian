@@ -29,6 +29,7 @@ describe('the panel of secrets', () => {
           ],
         },
         tokens,
+        'ft',
       ),
     ).toStrictEqual([
       {
@@ -41,6 +42,7 @@ describe('the panel of secrets', () => {
           { tokenId: T2, text: 'Una ficha 17 contra 15', found: true },
         ],
         cells: [3],
+        clue: null,
       },
       {
         id: 'z2',
@@ -49,6 +51,7 @@ describe('the panel of secrets', () => {
         difficulty: NO_DIFFICULTY,
         marks: [],
         cells: [4],
+        clue: null,
       },
     ]);
   });
@@ -63,9 +66,95 @@ describe('the panel of secrets', () => {
           zones: [{ id: 'z1', kind: 'secret', cells: [2] }],
         },
         tokens,
+        'ft',
       ),
     ).toStrictEqual([
-      { id: 'z1', kind: 'Secreto', title: 'Secreto', difficulty: null, marks: [], cells: [2] },
+      {
+        id: 'z1',
+        kind: 'Secreto',
+        title: 'Secreto',
+        difficulty: null,
+        marks: [],
+        cells: [2],
+        clue: null,
+      },
     ]);
+  });
+
+  test('says the sense and the words of a clue, and its reach only to the master', () => {
+    const [whole] = secretRows(
+      {
+        version: 1,
+        viewer: 'gm',
+        view: 'gm',
+        zones: [
+          {
+            id: 'z1',
+            kind: 'trap',
+            name: 'Losa',
+            dc: 15,
+            skillId: null,
+            cells: [3],
+            marks: [],
+            clue: { text: 'Un siseo tras el muro', sense: 'sound', feet: 20 },
+          },
+        ],
+      },
+      tokens,
+      'ft',
+    );
+    expect(whole?.clue).toStrictEqual({
+      sense: 'Oído',
+      text: 'Un siseo tras el muro',
+      reach: '20 pies',
+    });
+    const [metric] = secretRows(
+      {
+        version: 1,
+        viewer: 'gm',
+        view: 'gm',
+        zones: [
+          {
+            id: 'z1',
+            kind: 'trap',
+            name: 'Losa',
+            dc: 15,
+            skillId: null,
+            cells: [3],
+            marks: [],
+            clue: { text: 'Un siseo', sense: 'sound', feet: 20 },
+          },
+        ],
+      },
+      tokens,
+      'm',
+    );
+    expect(metric?.clue?.reach).toBe('6 m');
+    const [found] = secretRows(
+      {
+        version: 1,
+        viewer: 'party',
+        view: 'found',
+        zones: [
+          { id: 'z1', kind: 'trap', cells: [3], clue: { text: 'Un olor a humo', sense: 'smell' } },
+        ],
+      },
+      tokens,
+      'ft',
+    );
+    expect(found?.clue).toStrictEqual({ sense: 'Olfato', text: 'Un olor a humo', reach: null });
+    const [seen] = secretRows(
+      {
+        version: 1,
+        viewer: 'party',
+        view: 'found',
+        zones: [
+          { id: 'z1', kind: 'secret', cells: [3], clue: { text: 'Un arañazo', sense: 'sight' } },
+        ],
+      },
+      tokens,
+      'ft',
+    );
+    expect(seen?.clue?.sense).toBe('Vista');
   });
 });

@@ -5,10 +5,15 @@ import {
   AMBIENCE_KINDS,
   type AmbienceLayer,
   CELL_FEET,
+  CLUE_SENSES,
+  CLUE_ZONE_KINDS,
+  type Clue,
   DIAGONALS,
   FOOTPRINT_OF,
   type GridMap,
   MAX_CELL_PX,
+  MAX_CLUE_FEET,
+  MAX_CLUE_LENGTH,
   MAX_DC,
   MAX_ID_LENGTH,
   MAX_INTENSITY,
@@ -20,6 +25,7 @@ import {
   MAX_ZONE_NAME_LENGTH,
   type MapToken,
   MIN_CELL_PX,
+  MIN_CLUE_FEET,
   MIN_DC,
   MIN_INTENSITY,
   MIN_SIDE,
@@ -45,6 +51,19 @@ function ensure(condition: boolean, reason: GridMapReason, subject: string): voi
   if (!condition) throw new GridMapError(reason, subject);
 }
 
+function assertClue({ kind, clue }: Zone, id: string): void {
+  const { text, sense, feet } = clue as Clue;
+  ensure(CLUE_ZONE_KINDS.includes(kind), 'zone-clue-invalid', id);
+  ensure(
+    inRange(lengthOf(text), 1, MAX_CLUE_LENGTH) && text.trim() !== '',
+    'zone-clue-invalid',
+    id,
+  );
+  ensure(isCleanText(text), 'text-invalid', id);
+  ensure(CLUE_SENSES.includes(sense), 'zone-clue-invalid', id);
+  ensure(inRange(feet, MIN_CLUE_FEET, MAX_CLUE_FEET), 'zone-clue-invalid', id);
+}
+
 function assertZone(zone: Zone, cellCount: number): void {
   const { id } = zone;
   ensure(
@@ -55,6 +74,7 @@ function assertZone(zone: Zone, cellCount: number): void {
   ensure(isCleanText(zone.name), 'text-invalid', id);
   ensure(zone.dc === null || inRange(zone.dc, MIN_DC, MAX_DC), 'zone-dc-invalid', id);
   ensure(zone.skillId === null || isId(zone.skillId), 'zone-skill-invalid', id);
+  if (zone.clue !== undefined) assertClue(zone, id);
   ensure(zone.cells.length > 0, 'zone-empty', id);
   let before = -1;
   for (const cell of zone.cells) {

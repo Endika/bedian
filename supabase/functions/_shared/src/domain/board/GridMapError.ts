@@ -23,6 +23,7 @@ export type GridMapReason =
   | 'zone-name-invalid'
   | 'zone-dc-invalid'
   | 'zone-skill-invalid'
+  | 'zone-clue-invalid'
   | 'zone-empty'
   | 'zone-cell-outside'
   | 'zone-cell-duplicate'

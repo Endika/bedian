@@ -363,6 +363,106 @@ describe('noticeAlong: the creature', () => {
   });
 });
 
+describe('noticeAlong: a clue', () => {
+  const clue = (sense: 'sight' | 'sound' | 'smell', feet = 10) => ({
+    text: 'Un olor a humo',
+    sense,
+    feet,
+  });
+  const scores = (map: GridMap, who: Partial<Noticer> = {}, at = along(0)) =>
+    run(map, at, who).map(({ zoneId, score }) => [zoneId, score]);
+
+  it('reaches as far as its own feet, and the rules when it has none', () => {
+    const map = open([
+      zone('short', [3], { clue: clue('sight', 10) }),
+      zone('long', [3], { clue: clue('sight', 15) }),
+      zone('plain', [3]),
+    ]);
+    expect(run(map, along(0)).map(({ zoneId }) => zoneId)).toEqual(['long']);
+    const wide = open([zone('wide', [12], { clue: clue('smell', 60) })]);
+    expect(scores(wide)).toEqual([['wide', 12]]);
+    expect(scores(open([zone('edge', [3], { clue: clue('sound', 5) })]))).toEqual([]);
+  });
+
+  it('is made out by sight, in the light and along a clear line, as a zone without a clue', () => {
+    const dim = open([zone('z', [1], { clue: clue('sight') })], { ambientLight: 'dim' });
+    expect(scores(dim)).toEqual([['z', 7]]);
+    const dark = open([zone('z', [12], { clue: clue('sight', 60) })], { ambientLight: 'dark' });
+    expect(scores(dark)).toEqual([]);
+    const walled = strip(14, { 1: '#' }, { zones: [zone('z', [2], { clue: clue('sight') })] });
+    expect(run(walled, along(0))).toEqual([]);
+  });
+
+  it.each(['sound', 'smell'] as const)(
+    'is made out by %s in the dark, whatever the light',
+    (sense) => {
+      const map = open([zone('z', [2], { clue: clue(sense) })], { ambientLight: 'dark' });
+      expect(scores(map)).toEqual([['z', 12]]);
+      expect(scores(map, { senses: { darkvisionFeet: 60 } })).toEqual([['z', 12]]);
+    },
+  );
+
+  it.each(['sound', 'smell'] as const)(
+    'is made out by %s through a wall, with disadvantage',
+    (sense) => {
+      const zones = [zone('z', [2], { clue: clue(sense) })];
+      for (const border of ['#', 'd', 's']) {
+        expect(scores(strip(14, { 1: border }, { zones }))).toEqual([['z', 7]]);
+      }
+      expect(scores(strip(14, { 1: 'o' }, { zones }))).toEqual([['z', 12]]);
+    },
+  );
+
+  it('is not heard by a deafened creature, and is smelled by it', () => {
+    const map = open([
+      zone('ear', [2], { clue: clue('sound') }),
+      zone('nose', [2], { clue: clue('smell') }),
+    ]);
+    expect(scores(map, { conditions: ['deafened'] })).toEqual([['nose', 12]]);
+  });
+
+  it('is not seen by a blinded creature, and is heard and smelled by it', () => {
+    const map = open([
+      zone('eye', [2], { clue: clue('sight') }),
+      zone('ear', [2], { clue: clue('sound') }),
+      zone('nose', [2], { clue: clue('smell') }),
+    ]);
+    expect(scores(map, { conditions: ['blinded'] })).toEqual([
+      ['ear', 12],
+      ['nose', 12],
+    ]);
+  });
+
+  it('shares what ails a creature across the senses: poison and exhaustion take off, a stun takes all', () => {
+    const map = open([
+      zone('ear', [2], { clue: clue('sound') }),
+      zone('nose', [2], { clue: clue('smell') }),
+    ]);
+    expect(scores(map, { conditions: ['poisoned'] })).toEqual([
+      ['ear', 7],
+      ['nose', 7],
+    ]);
+    expect(scores(map, { exhaustion: 2 })).toEqual([
+      ['ear', 8],
+      ['nose', 8],
+    ]);
+    expect(scores(map, { conditions: ['unconscious'] })).toEqual([]);
+  });
+
+  it('lets a sense look past the area of the room like any other', () => {
+    const room = open([
+      zone('z', [12], { clue: clue('sound', 5) }),
+      zone('room', [0, 1, 2, 12], { kind: 'area' }),
+    ]);
+    expect(scores(room)).toEqual([['z', 12]]);
+  });
+
+  it('uses the skill of the zone for any sense', () => {
+    const map = open([zone('z', [1], { skillId: 'investigation', clue: clue('smell') })]);
+    expect(scores(map)).toEqual([['z', 15]]);
+  });
+});
+
 describe('noticeAlong: work done', () => {
   const sweeps = () => {
     const calls: { origin: Cell; maxCells: number | undefined }[] = [];
