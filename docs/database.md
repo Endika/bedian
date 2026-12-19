@@ -447,10 +447,15 @@ server's: the database keeps the order and counts what is spent.
   - A server that does not know the `combat` key must not be given a combat: nobody can start one until the new server is out.
 - Events: the kinds `combat` (`{combat_id, step: start|round|turn|end, round, who?, group?, reason?: gm|no_foes, twin?}`),
   `combat_roll` (`{roll_id, what: initiative|attack|save|death_save|check, who, spec, total, natural?, label?, target?,
-  against?, outcome?, range?, damage?: {roll_id, spec, total, damage_type_id}, surprised?, group?, twin?}`) and `combat_effect`
+  against?, outcome?, range?, damage?: {roll_id, spec, total, damage_type_id}, damage_type_id?, surprised?, group?, twin?}`) and `combat_effect`
   (`{what: damage|heal|down|dying|stable|dead|condition_on|condition_off|action, who, by?, amount?, damage_type_id?,
   condition_id?, action_id?: dash|disengage|dodge, twin?}`). A token is `{token_id, name 1..80}`, or null when the table does not
-  know who it is. `twin` ties the two lines written when the game master and the group see different things. The helpers
+  know who it is. `twin` ties the two lines written when the game master and the group see different things. The key
+  `damage_type_id` of an attack is the type of its damage also when it missed, and the kind `combat_area` (`{who, damage_type_id?,
+  shape: sphere|cone|line|cube, cells: 1..1024 whole numbers from 0 to 99999999, twin?}`) says which cells an area covers
+  (`20270722000000_combat_area_lines.sql`: the checks of `game_event_body_ok` and `game_events_kind_check`, and the list of
+  `combat_append_events`). Nothing writes either yet: the reader of the web knows them first, because an open tab that does not
+  know a key loses the line. The helpers
   of the combat (`combat_lock`, `combat_enter_turn`, `combat_set_combatants`, `combat_append_events`, `combat_turn_user_acts`) are not
   executable by anyone.
 
