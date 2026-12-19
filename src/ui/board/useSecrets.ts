@@ -6,6 +6,7 @@ import { type SecretRow, secretRows } from '../../application/board/secrets/secr
 import { zoneCells } from '../../application/board/secrets/zoneCells';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { Cell } from '../../domain/board/edges';
+import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import { useServices } from '../services/ServicesProvider';
 import { useTransient } from './useTransient';
 
@@ -50,6 +51,7 @@ export function useSecrets(
   version: number,
   tokens: readonly BoardToken[],
   width: number,
+  unit: DistanceUnit,
 ): Secrets {
   const { board } = useServices();
   const [known, setKnown] = useState<Known | null>(null);
@@ -86,7 +88,10 @@ export function useSecrets(
 
   const answer =
     known !== null && known.boardId === boardId && known.viewer === viewer ? known.answer : null;
-  const rows = useMemo(() => (answer ? secretRows(answer, tokens) : []), [answer, tokens]);
+  const rows = useMemo(
+    () => (answer ? secretRows(answer, tokens, unit) : []),
+    [answer, tokens, unit],
+  );
   const marks = useMemo(() => foundMarks(answer, width), [answer, width]);
   const cells = rows.find(({ id }) => id === chosen)?.cells ?? NO_CELLS;
   const focus = useMemo(() => zoneCells(cells, width), [cells, width]);

@@ -1,6 +1,6 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { COVER_SIDES } from '../../domain/board/BoardToken';
-import { SIZE_CATEGORIES, TOKEN_SIDES } from '../../domain/board/GridMap';
+import { CLUE_SENSES, SIZE_CATEGORIES, TOKEN_SIDES } from '../../domain/board/GridMap';
 import { HP_STATES } from '../../domain/board/hitPoints';
 import { isTokenBars, NO_BARS, type TokenBars } from '../../domain/board/tokenBars';
 import {
@@ -25,6 +25,7 @@ import {
   shape,
   string,
   tagged,
+  withOptional,
 } from '../character/schema';
 import type {
   ActivatedBoard,
@@ -290,17 +291,25 @@ export function boardSummariesFromRows(raw: unknown): BoardSummary[] | null {
 
 const zoneKind = literal('trap', 'secret', 'trigger', 'area');
 
-const foundZone = shape({ id: string, kind: zoneKind, cells: list(integer) });
+const clueSense = literal(...CLUE_SENSES);
 
-const secretZone = shape({
-  id: string,
-  kind: zoneKind,
-  name: string,
-  dc: nullable(integer),
-  skillId: nullable(string),
-  cells: list(integer),
-  marks: list(shape({ tokenId: string, score: integer, dc: integer, found: boolean })),
+/** The clue is not in what a function from before clues sends, and then the zone is read as it always was. */
+const foundZone = withOptional(shape({ id: string, kind: zoneKind, cells: list(integer) }), {
+  clue: shape({ text: string, sense: clueSense }),
 });
+
+const secretZone = withOptional(
+  shape({
+    id: string,
+    kind: zoneKind,
+    name: string,
+    dc: nullable(integer),
+    skillId: nullable(string),
+    cells: list(integer),
+    marks: list(shape({ tokenId: string, score: integer, dc: integer, found: boolean })),
+  }),
+  { clue: shape({ text: string, sense: clueSense, feet: integer }) },
+);
 
 const secretsAnswer = tagged<SecretsAnswer>('view', {
   gm: shape({
