@@ -1,8 +1,9 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { DEATH_SAVE_LIMIT } from '../../domain/board/tokenConditions';
+import { statusOf } from '../../domain/board/vitalStatus';
 import type { CombatPolicy, VitalStatus } from '../../domain/mechanics/CombatPolicy';
 import type { SheetChange, TokenChange } from './ports';
-import { statusOf, vitalOf } from './standing';
+import { vitalOf } from './standing';
 
 /** What a creature is left in after the damage, which only a creature that was up falls to. */
 export type Fall = 'down' | 'dying' | 'dead';

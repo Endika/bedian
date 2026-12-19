@@ -1,8 +1,10 @@
 // Generated from src/server/combat/savePlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { canFight } from '../../domain/board/vitalStatus.ts';
+import { isFixedDamage } from '../../domain/dice/plainDamage.ts';
 import type { Defences } from '../../domain/mechanics/CombatPolicy.ts';
 import type { SaveAct } from './actBody.ts';
 import type { ActContext, PlanReply } from './actContext.ts';
-import { attackSpec, isFixed } from './attackDice.ts';
+import { attackSpec } from './attackDice.ts';
 import { effectLines, groupNameOf, groupSees, saveLines } from './combatLog.ts';
 import { type Fall, hurt } from './damage.ts';
 import { leftOf, spentWhole } from './economy.ts';
@@ -14,7 +16,6 @@ import type {
   SheetChange,
   TokenChange,
 } from './ports.ts';
-import { statusOf } from './standing.ts';
 
 /** What one creature came to under a saving throw. */
 export type SaveResult = {
@@ -63,7 +64,7 @@ export async function planSave(
   const targets = act.targetIds.map((id) => board.tokens.find((token) => token.id === id));
   if (targets.some((token) => !token)) return { ok: false, error: 'target_not_found' };
   const found = targets as NonNullable<(typeof targets)[number]>[];
-  if (found.some((token) => token.copyOf !== null || ['down', 'dead'].includes(statusOf(token)))) {
+  if (found.some((token) => token.copyOf !== null || !canFight(token))) {
     return { ok: false, error: 'invalid_target' };
   }
 
@@ -81,7 +82,7 @@ export async function planSave(
   const visibility = groupSees([caster]) ? 'public' : 'gm';
   const dealt: { damageTypeId: string; total: number }[] = [];
   for (const { dice, damageTypeId } of save.damage as readonly DamageRoll[]) {
-    if (isFixed(dice)) {
+    if (isFixedDamage(dice)) {
       dealt.push({ damageTypeId, total: Number(dice) });
       continue;
     }
