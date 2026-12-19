@@ -38,8 +38,9 @@ const companionName = (state: TurnState, seats: readonly Pick<Seat, 'id' | 'char
 type Fight = { round: string; current: CombatEntry };
 
 const fightOf = (combat: CombatView | null): Fight | null => {
-  const current = combat === null ? null : currentEntry(combat);
-  return combat === null || current === null ? null : { round: roundText(combat.round), current };
+  if (combat === null) return null;
+  const current = currentEntry(combat);
+  return current && { round: roundText(combat.round), current };
 };
 
 const inRound = (fight: Fight | null, text: string): string =>
