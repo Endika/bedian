@@ -4,7 +4,7 @@ import { useRoute } from 'preact-iso';
 import { UNCONFIGURED_MESSAGE } from '../../application/auth/messages';
 import type { BoardSummary } from '../../application/board/BoardGateway';
 import { sheetTargetOf } from '../../application/board/table/sheetTarget';
-import { GM_VIEWER, PARTY_VIEWER } from '../../application/board/table/viewpoints';
+import { GM_VIEWER, openingViewer, PARTY_VIEWER } from '../../application/board/table/viewpoints';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import { campaignErrorMessage } from '../../application/campaign/messages';
 import { principalOf } from '../../application/campaign/seats';
@@ -35,7 +35,7 @@ import { useSessionState } from '../auth/SessionProvider';
 import { TableBoard } from '../board/TableBoard';
 import { useLiveRefresh } from '../board/useLiveRefresh';
 import { useRefreshWhileVisible } from '../board/useRefreshWhileVisible';
-import { useSeats } from '../board/useSeats';
+import { useSeatList } from '../board/useSeats';
 import type { Aim } from '../board/useTableControl';
 import { useSandbox } from '../campaign/useSandbox';
 import { ChatPanel } from '../chat/ChatPanel';
@@ -94,8 +94,12 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
   const record = useGameLog(campaignId);
   const turn = useTurn(campaignId, userId);
   const isGm = role === 'gm';
-  const [lookingFrom, setLookingFrom] = useState(GM_VIEWER);
-  const viewerOfTable = role === null ? null : isGm ? lookingFrom : PARTY_VIEWER;
+  const [removed, setRemoved] = useState(false);
+  const seatList = useSeatList(campaignId, true, LOG_REFRESH_MS, () => setRemoved(true));
+  const { seats } = seatList;
+  const opening = openingViewer(role, gmMode, seatList);
+  const [lookingFrom, setLookingFrom] = useState<string | null>(null);
+  const viewerOfTable = role === null ? null : isGm ? (lookingFrom ?? opening) : PARTY_VIEWER;
   const combat = useCombat(campaignId, viewerOfTable, turn.pushOn);
   const wide = useWide();
   const [selectedTab, setSelectedTab] = useState<TableTab>('board');
@@ -174,8 +178,6 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
     else setSettingsError(campaignErrorMessage(result.error));
   };
 
-  const [removed, setRemoved] = useState(false);
-  const seats = useSeats(campaignId, true, LOG_REFRESH_MS, () => setRemoved(true));
   const whoOf = (roll: RollMessage) =>
     roll.actorId === userId
       ? (displayName ?? YOU)
@@ -485,6 +487,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
             onCellFeet={setCellFeet}
             onSelected={setSelectedToken}
             onLookingFrom={setLookingFrom}
+            opening={opening}
             onSheet={(token) => {
               setViewedId(token.id);
               setSelectedTab('sheet');

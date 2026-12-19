@@ -1,6 +1,7 @@
+import type { GmMode } from '../../../domain/campaign/tableSettings';
 import type { CampaignRole } from '../../campaign/CampaignAccess';
 import type { Seat } from '../../campaign/CampaignSeats';
-import { principalOf } from '../../campaign/seats';
+import { principalOf, sitsAtTable } from '../../campaign/seats';
 
 /** The whole board, as only the game master sees it. */
 export const GM_VIEWER = 'gm';
@@ -49,4 +50,22 @@ export function activeViewer(
 ): string {
   if (role !== 'gm') return PARTY_VIEWER;
   return viewpointOptions(seats).some((option) => option.value === chosen) ? chosen : GM_VIEWER;
+}
+
+/**
+ * Where the table opens, before the person has chosen: the master's place for whoever runs the game, and
+ * what the party sees for the person who plays a solo game, with an AI game master and a seat of their own,
+ * so that the table does not open on what only a game master may know. `null` while it cannot be told yet:
+ * the role is not known, or the game master is the AI and the seats have not answered.
+ */
+export function openingViewer(
+  role: CampaignRole | null,
+  gmMode: GmMode | null,
+  seats: { seats: readonly Seat[]; answered: boolean },
+): string | null {
+  if (role === null) return null;
+  if (role !== 'gm') return PARTY_VIEWER;
+  if (gmMode !== 'ia') return GM_VIEWER;
+  if (!seats.answered) return null;
+  return sitsAtTable(seats.seats) ? PARTY_VIEWER : GM_VIEWER;
 }
