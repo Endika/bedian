@@ -3,6 +3,8 @@ import type {
   BoardGateway,
   BoardResult,
   BoardSummary,
+  SecretsAnswer,
+  SecretsRequest,
   ViewAnswer,
   ViewRequest,
 } from '../../../src/application/board/BoardGateway';
@@ -67,6 +69,11 @@ function loaded(
 
 export type Pending = { request: ViewRequest; settle(result: BoardResult<ViewAnswer>): void };
 
+export type PendingSecrets = {
+  request: SecretsRequest;
+  settle(result: BoardResult<SecretsAnswer>): void;
+};
+
 export type TableWorld = {
   gateway: BoardGateway & {
     views: ViewRequest[];
@@ -74,6 +81,12 @@ export type TableWorld = {
     /** The next lists and views fail like this, until it is cleared with null. */
     failList(failure: BoardFailure | null): void;
     failViews(failure: BoardFailure | null): void;
+    /** Every request of what the map hides, in order. */
+    asked: SecretsRequest[];
+    /** The next requests of what the map hides fail like this, until it is cleared with null. */
+    failSecrets(failure: BoardFailure | null): void;
+    /** From now on the answers about what the map hides wait for the test to settle them. */
+    holdSecrets(): PendingSecrets[];
     /** From now on views wait for the test to settle them. */
     holdViews(): Pending[];
     /** Replaces what the list answers, whatever the boards are. */
@@ -173,9 +186,20 @@ export async function tableWorld(
   let listFailure: BoardFailure | null = null;
   let viewFailure: BoardFailure | null = null;
   let held: Pending[] | null = null;
+  let secretsFailure: BoardFailure | null = null;
+  let heldSecrets: PendingSecrets[] | null = null;
+  const asked: SecretsRequest[] = [];
   const views: ViewRequest[] = [];
   const gateway: TableWorld['gateway'] = {
     views,
+    asked,
+    failSecrets: (failure) => {
+      secretsFailure = failure;
+    },
+    holdSecrets() {
+      heldSecrets = [];
+      return heldSecrets;
+    },
     lists: 0,
     failList: (failure) => {
       listFailure = failure;
@@ -210,6 +234,16 @@ export async function tableWorld(
       const answer = (fakes.get(request.boardId) as FakeBoard).as(USER).viewAs(request);
       if (!held) return answer;
       const waiting = held;
+      return new Promise((resolve) => {
+        waiting.push({ request, settle: resolve });
+      });
+    },
+    async secrets(request) {
+      asked.push(request);
+      if (secretsFailure) return secretsFailure;
+      const answer = (fakes.get(request.boardId) as FakeBoard).as(USER).secrets(request);
+      if (!heldSecrets) return answer;
+      const waiting = heldSecrets;
       return new Promise((resolve) => {
         waiting.push({ request, settle: resolve });
       });

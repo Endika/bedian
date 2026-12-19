@@ -15,6 +15,7 @@ import {
   moveAnswerFromJson,
   placeAnswerFromJson,
   placeManyAnswerFromJson,
+  secretsAnswerFromJson,
   tokensAnswerFromJson,
   transferredGroupFromJson,
   viewAnswerFromJson,
@@ -31,6 +32,7 @@ type BoardFunction =
   | 'board/edges'
   | 'board/fog'
   | 'board/view-as'
+  | 'board/secrets'
   | 'board/create'
   | 'board/place'
   | 'board/place-many'
@@ -205,6 +207,8 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
       ),
     viewAs: ({ boardId, viewer }) =>
       call('board/view-as', { boardId, as: viewer }, viewAnswerFromJson),
+    secrets: ({ boardId, viewer }) =>
+      call('board/secrets', { boardId, viewer }, secretsAnswerFromJson),
     create: ({ campaignId, mapId, name }) =>
       call('board/create', { campaignId, mapId, name }, createdBoardFromJson),
     place: ({ boardId, version, token }) =>
