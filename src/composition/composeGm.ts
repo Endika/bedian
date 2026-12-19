@@ -33,6 +33,7 @@ import {
   createServerPartyLocator,
   createServerProfiles,
   createServerRoles,
+  createServerSeatHolders,
   type ServerBoardApi,
 } from '../infrastructure/supabase/serverBoardStore';
 import {
@@ -115,7 +116,9 @@ import {
 } from '../server/combat/aiCombat';
 import { createCombatTurns } from '../server/combat/boardTurns';
 import { createCombatRoller, silentRollEvents } from '../server/combat/combatRoller';
+import { type CombatReader, createCombatReader } from '../server/combat/sceneReader';
 import { createTurnFlow } from '../server/combat/turnFlow';
+import { createViewHandler } from '../server/combat/viewHandler';
 import { createRollHandler } from '../server/dice/rollHandler';
 import type { EventActor } from '../server/gamelog/ports';
 import { createRollEvents } from '../server/gamelog/rollEvents';
@@ -196,6 +199,43 @@ export function combatFor(profileId: string) {
   return profile === null ? null : profile.combat;
 }
 
+type CombatReadsApi = ServerBoardApi & ServerCombatApi & ServerFightersApi & ServerVitalsApi;
+
+/** What every reader of a combat shares: its store, the board with the hit points of the sheets, and the fighters. */
+function combatReads(admin: CombatReadsApi, profiles: CompanionProfiles) {
+  return {
+    combats: createServerCombatStore(admin),
+    // The combat reads hit points as the table does, from the sheets of the characters.
+    combatBoards: withSheetHitPoints(
+      createServerBoardStore(admin),
+      createServerPartyVitals(admin, profiles, maxHitPointsFor),
+    ),
+    fighters: createServerFighters(admin, profiles, combatStatsFor),
+  };
+}
+
+/** What the game master and the companions read of a combat, from the same view of it as the table's own. */
+export function composeCombatReader(
+  admin: CombatReadsApi,
+  profiles: CompanionProfiles,
+): CombatReader {
+  const { combats, combatBoards, fighters } = combatReads(admin, profiles);
+  return createCombatReader({
+    view: createViewHandler({
+      store: combatBoards,
+      roles: createServerRoles(admin),
+      seats: createServerSeatHolders(admin),
+      combats,
+      fighters,
+      combatFor,
+    }),
+    store: combatBoards,
+    combats,
+    fighters,
+    combatFor,
+  });
+}
+
 /**
  * The game master's turn, wired the same way wherever it is served: the `gm` function and the local
  * bridge differ only in the model, the reserver and who holds the clients.
@@ -205,7 +245,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const boards = createServerBoardStore(admin);
   const roles = createServerRoles(admin);
   const newId = () => crypto.randomUUID();
-  const combats = createServerCombatStore(admin);
+  const { combats, combatBoards, fighters } = combatReads(admin, deps.profiles);
   const turnMove = createMoveHandler({
     store: boards,
     roles,
@@ -253,11 +293,6 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       sha256,
       newId,
     });
-  // The combat reads hit points as the table does, from the sheets of the characters.
-  const combatBoards = withSheetHitPoints(
-    boards,
-    createServerPartyVitals(admin, deps.profiles, maxHitPointsFor),
-  );
   const combatRoller = createCombatRoller({
     roll: createRollHandler({
       store: createServerRollStore(admin),
@@ -273,7 +308,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const combatDeps: AiCombatDeps = {
     store: combatBoards,
     combats,
-    fighters: createServerFighters(admin, deps.profiles, combatStatsFor),
+    fighters,
     seats: createServerCastSeats(admin),
     conditions: createServerConditions(deps.profiles),
     roller: combatRoller,

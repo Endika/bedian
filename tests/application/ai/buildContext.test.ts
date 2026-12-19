@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { buildContext, type ContextInput } from '../../../src/application/ai/buildContext';
 import { GM_INSTRUCTIONS } from '../../../src/application/ai/gmInstructions';
+import { renderCombat } from '../../../src/application/ai/renderCombat';
 import {
   DOSSIER_UNREADABLE,
   renderCurrentPlace,
@@ -18,7 +19,7 @@ import type { Dossier } from '../../../src/domain/campaign/dossier/Dossier';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 import { id, makeDossier, makeLinkedDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
-import { baseInput, full, HUGE, roll, token } from './contextFixtures';
+import { baseInput, combatBrief, full, HUGE, roll, token } from './contextFixtures';
 
 describe('the order of the blocks', () => {
   test('puts the stable prefix first, then the sheets and summaries, then the scene and turns', () => {
@@ -95,6 +96,61 @@ describe('the order of the blocks', () => {
   });
 });
 
+describe('the combat', () => {
+  const heads = (blocks: ReturnType<typeof buildContext>) =>
+    blocks.map((b) => b.content.split('\n')[0]);
+
+  test('is a block of its own after the scene and the background characters, never cacheable', () => {
+    const ambient = '# Ambient characters\n- t1 "Guardia"';
+    const blocks = buildContext({ ...baseInput(), ambient, combat: combatBrief() }, HUGE);
+    const at = heads(blocks).indexOf('# Combat');
+    expect(heads(blocks).slice(at - 2, at + 2)).toStrictEqual([
+      '# Current scene, as the party sees it',
+      '# Ambient characters',
+      '# Combat',
+      '# Recent turns, oldest first',
+    ]);
+    expect(blocks[at]).toStrictEqual({
+      kind: 'scene',
+      content: renderCombat(combatBrief(), DEFAULT_TABLE_SETTINGS.distanceUnit),
+      cacheable: false,
+    });
+  });
+
+  test('is written in the unit of the table', () => {
+    const [goblin] = combatBrief().creatures;
+    const input = {
+      ...baseInput(),
+      combat: combatBrief({
+        creatures: [
+          {
+            ...(goblin as NonNullable<typeof goblin>),
+            sees: [{ tokenId: 'a1', name: 'Aldara', feet: 10 }],
+          },
+        ],
+      }),
+    };
+    const metres = buildContext({ ...input, table: { ...input.table, distanceUnit: 'm' } }, HUGE);
+    expect(metres.find((b) => b.content.startsWith('# Combat'))?.content).toContain('3 m');
+    const feet = buildContext({ ...input, table: { ...input.table, distanceUnit: 'ft' } }, HUGE);
+    expect(feet.find((b) => b.content.startsWith('# Combat'))?.content).toContain('10 ft');
+  });
+
+  test('leaves the context exactly as it was when there is no combat', () => {
+    const plain = buildContext(baseInput(), HUGE);
+    expect(buildContext({ ...baseInput(), combat: null }, HUGE)).toStrictEqual(plain);
+    expect(heads(plain)).not.toContain('# Combat');
+  });
+
+  test('does not touch the cached prefix', () => {
+    const prefixOf = (blocks: ReturnType<typeof buildContext>) =>
+      JSON.stringify(blocks.filter((b) => b.cacheable));
+    expect(prefixOf(buildContext({ ...baseInput(), combat: combatBrief() }, HUGE))).toBe(
+      prefixOf(buildContext(baseInput(), HUGE)),
+    );
+  });
+});
+
 describe('the budget', () => {
   const turnsOf = (blocks: ReturnType<typeof buildContext>): string | undefined =>
     blocks.find((b) => b.content.startsWith('# Recent turns'))?.content;
@@ -151,6 +207,18 @@ describe('the budget', () => {
       renderTurns(input().turns),
     );
     expect(turnsOf(buildContext(withAmbient, { ...HUGE, total: all - 1 }))).toBe(
+      renderTurns(input().turns.slice(1)),
+    );
+  });
+
+  test('counts the combat among what is always sent whole', () => {
+    const withCombat = { ...input(), combat: combatBrief() };
+    const cost = estimateTokens(renderCombat(combatBrief(), DEFAULT_TABLE_SETTINGS.distanceUnit));
+    const all = fixedCost() + cost + summariesCost(2) + turnsCost(3);
+    expect(turnsOf(buildContext(withCombat, { ...HUGE, total: all }))).toBe(
+      renderTurns(input().turns),
+    );
+    expect(turnsOf(buildContext(withCombat, { ...HUGE, total: all - 1 }))).toBe(
       renderTurns(input().turns.slice(1)),
     );
   });

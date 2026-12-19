@@ -1,5 +1,6 @@
 import { type BoardToken, isShownToPlayers, shownFace } from '../../domain/board/BoardToken';
 import type { TokenSide } from '../../domain/board/GridMap';
+import type { TurnResources } from '../../domain/combat/CombatBrief';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
 import type { BoardStore, CampaignRoles, SeatHolders } from '../board/ports';
 import { isUuid } from '../ids';
@@ -15,15 +16,7 @@ export type ViewError =
   | 'unavailable';
 
 /** What a creature has left of its turn; the game master and the one who plays it are told. */
-export type Resources = {
-  movementFeet: number;
-  movementLeftFeet: number;
-  /** Whether the action, the bonus action and the reaction are still free. */
-  action: boolean;
-  bonus: boolean;
-  reaction: boolean;
-  attacksLeft: number;
-};
+export type Resources = TurnResources;
 
 /**
  * A slot of the order as one viewer is told it. What the viewer does not see is a bare slot: no name, no side, no
@@ -156,7 +149,7 @@ export function createViewHandler(deps: ViewHandlerDeps) {
   };
 }
 
-function resourcesOf(
+export function resourcesOf(
   policy: CombatPolicy,
   token: BoardToken,
   row: CombatantRow,
