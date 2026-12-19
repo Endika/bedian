@@ -17,6 +17,7 @@ type Row = {
   actor_user_id: string | null;
   actor_seat_id: string | null;
   kind: string;
+  visibility?: 'all' | 'gm';
   body: unknown;
 };
 
@@ -26,6 +27,7 @@ const person = (seq: number, kind: string, body: unknown, user: string | null = 
   actor_user_id: user,
   actor_seat_id: null,
   kind,
+  visibility: 'all',
   body,
 });
 
@@ -105,12 +107,12 @@ describe('the lines of a step', () => {
     expect(calls).toStrictEqual([
       {
         table: 'game_events',
-        columns: 'seq, actor_kind, actor_user_id, actor_seat_id, kind, body',
+        columns: 'seq, actor_kind, actor_user_id, actor_seat_id, kind, visibility, body',
         eq: ['campaign_id', CAMPAIGN],
         in: ['visibility', ['all']],
         lte: ['seq', 17],
         order: ['seq', { ascending: false }],
-        count: 30,
+        count: 60,
       },
     ]);
   });
@@ -291,5 +293,181 @@ describe('the lines of a step', () => {
     await expect(
       log({ events: [person(1, 'message', { style: 'action', text: 'a' })], profilesError: true }),
     ).rejects.toThrow(/round lookup failed/);
+  });
+});
+
+const TOKEN_A = 'a0000000-0000-4000-8000-0000000000a1';
+const TOKEN_B = 'a0000000-0000-4000-8000-0000000000b2';
+const COMBAT = 'f0000000-0000-4000-8000-000000000001';
+const TWIN = 'e0000000-0000-4000-8000-000000000001';
+
+const gmRow = (
+  seq: number,
+  kind: string,
+  body: unknown,
+  visibility: 'all' | 'gm' = 'all',
+): Row => ({
+  seq,
+  actor_kind: 'ai_gm',
+  actor_user_id: null,
+  actor_seat_id: null,
+  kind,
+  visibility,
+  body,
+});
+
+const recent = async (events: Row[], withGm = true) =>
+  createServerRoundLog(fakeApi({ events }).api).recent({
+    campaignId: CAMPAIGN,
+    upTo: null,
+    withGm,
+  });
+
+describe('the combat in the lines of a step', () => {
+  const attack = (who: unknown, extra: object = {}) => ({
+    roll_id: 'r1',
+    what: 'attack',
+    who,
+    spec: '1d20+4',
+    total: 17,
+    target: { token_id: TOKEN_B, name: 'Aria' },
+    label: 'Garras',
+    against: 15,
+    outcome: 'hit',
+    damage: { roll_id: 'r2', spec: '1d6+2', total: 7, damage_type_id: 'slashing' },
+    ...extra,
+  });
+
+  test('says a roll as the text of the chat does, by whoever rolls it', async () => {
+    expect(
+      await recent([gmRow(1, 'combat_roll', attack({ token_id: TOKEN_A, name: 'Gul' }))]),
+    ).toStrictEqual([
+      {
+        author: 'Gul',
+        text: 'ataca a Aria con Garras: 17 contra CA 15. Impacta: 7 de daño cortante',
+      },
+    ]);
+  });
+
+  test('says «Desconocido» for a creature that is not seen, and never more', async () => {
+    expect(
+      await recent([
+        gmRow(1, 'combat_roll', (({ label, against, ...told }) => told)(attack(null))),
+      ]),
+    ).toStrictEqual([
+      { author: 'Desconocido', text: 'ataca a Aria: 17. Impacta: 7 de daño cortante' },
+    ]);
+  });
+
+  test('says an effect and a marker, the marker by nobody in particular', async () => {
+    expect(
+      await recent([
+        gmRow(1, 'combat_effect', { what: 'down', who: { token_id: TOKEN_B, name: 'Aria' } }),
+        gmRow(2, 'combat', { combat_id: COMBAT, step: 'round', round: 2 }),
+        gmRow(3, 'combat', {
+          combat_id: COMBAT,
+          step: 'turn',
+          round: 2,
+          who: { token_id: TOKEN_A, name: 'Gul' },
+        }),
+      ]),
+    ).toStrictEqual([
+      { author: 'Aria', text: 'cae' },
+      { author: 'Combate', text: 'Asalto 2' },
+      { author: 'Combate', text: 'Turno de Gul' },
+    ]);
+  });
+
+  test.each([
+    ['a body that is not a record', gmRow(1, 'combat', 'round')],
+    [
+      'a marker that says more than it should',
+      gmRow(1, 'combat', { combat_id: COMBAT, step: 'round', round: 2, secret: 'x' }),
+    ],
+    [
+      'a roll with no total',
+      gmRow(1, 'combat_roll', { roll_id: 'r', what: 'attack', who: null, spec: '1d20' }),
+    ],
+    [
+      'an effect of a kind that does not exist',
+      gmRow(1, 'combat_effect', { what: 'explode', who: null }),
+    ],
+  ])('leaves out %s', async (_name, row) => {
+    expect(await recent([row])).toStrictEqual([]);
+  });
+
+  test('leaves out a kind that is not of a combat, even one named as an inherited key', async () => {
+    expect(await recent([gmRow(1, 'toString', {}), gmRow(2, 'combat_unknown', {})])).toStrictEqual(
+      [],
+    );
+  });
+});
+
+describe('the twins of a combat line', () => {
+  const effect = (seq: number, visibility: 'all' | 'gm', text: string, twin?: string) =>
+    gmRow(
+      seq,
+      'combat_effect',
+      { what: 'heal', who: { token_id: TOKEN_A, name: text }, ...(twin ? { twin } : {}) },
+      visibility,
+    );
+  const names = async (events: Row[], withGm: boolean) =>
+    (await recent(events, withGm)).map(({ author }) => author);
+
+  test('leave to the game master the line of its own and to the party the one it is told', async () => {
+    const both = [effect(1, 'gm', 'Verdad', TWIN), effect(2, 'all', 'Dicho', TWIN)];
+    expect(await names(both, true)).toStrictEqual(['Verdad']);
+    expect(await names(both.slice(1), false)).toStrictEqual(['Dicho']);
+  });
+
+  test('keep every line that has no twin, whatever the game master has of its own', async () => {
+    const other = 'e0000000-0000-4000-8000-000000000002';
+    const lines = [
+      effect(1, 'gm', 'Solo máster'),
+      effect(2, 'all', 'Sin gemelo'),
+      effect(3, 'gm', 'Verdad', TWIN),
+      effect(4, 'all', 'Dicho', TWIN),
+      effect(5, 'all', 'Otro gemelo', other),
+      gmRow(6, 'message', { style: 'action', text: 'Hola' }),
+      gmRow(7, 'message', null, 'gm'),
+      gmRow(8, 'message', null),
+    ];
+    expect(await names(lines, true)).toStrictEqual([
+      'Solo máster',
+      'Sin gemelo',
+      'Verdad',
+      'Otro gemelo',
+      'Máster',
+    ]);
+  });
+
+  test('are dropped before the lines are counted, so that a fight is not read by half', async () => {
+    const pairs = Array.from({ length: ROUND_LINES }, (_, index) => [
+      effect(
+        index * 2 + 1,
+        'gm',
+        `V${index}`,
+        `e0000000-0000-4000-8000-0000000001${String(index).padStart(2, '0')}`,
+      ),
+      effect(
+        index * 2 + 2,
+        'all',
+        `D${index}`,
+        `e0000000-0000-4000-8000-0000000001${String(index).padStart(2, '0')}`,
+      ),
+    ]).flat();
+    const told = await names(pairs, true);
+    expect(told).toHaveLength(ROUND_LINES);
+    expect(told[0]).toBe('V0');
+    expect(told.at(-1)).toBe(`V${ROUND_LINES - 1}`);
+  });
+
+  test('leave the last thirty lines of a record that has none', async () => {
+    const lines = Array.from({ length: ROUND_LINES * 2 }, (_, index) =>
+      person(index + 1, 'message', { style: 'action', text: `L${index + 1}` }),
+    );
+    const told = await recent(lines, false);
+    expect(told).toHaveLength(ROUND_LINES);
+    expect(told[0]?.text).toBe(`L${ROUND_LINES + 1}`);
   });
 });

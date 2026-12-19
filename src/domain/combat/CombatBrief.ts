@@ -1,0 +1,65 @@
+import type { TokenSide } from '../board/GridMap';
+
+/** What a creature has left of its turn, in feet. */
+export type TurnResources = {
+  movementFeet: number;
+  movementLeftFeet: number;
+  /** Whether the action, the bonus action and the reaction are still free. */
+  action: boolean;
+  bonus: boolean;
+  reaction: boolean;
+  attacksLeft: number;
+};
+
+/** One slot of the order as a reader is told it: `name` is null for a slot it does not see. */
+export type BriefSlot = {
+  position: number;
+  name: string | null;
+  side: TokenSide | null;
+  count: number;
+  current: boolean;
+};
+
+export type BriefAttack = {
+  source: 'entry' | 'weapon';
+  id: string;
+  name: string;
+  bonus: number;
+  reachFeet: number | null;
+  normalFeet: number | null;
+  longFeet: number | null;
+  damage: readonly { dice: string; damageTypeId: string }[];
+};
+
+export type BriefSave = {
+  name: string;
+  abilityId: string;
+  dc: number;
+  damage: readonly { dice: string; damageTypeId: string }[];
+  halfOnSuccess: boolean;
+};
+
+/** A creature the one in turn can see, and how far it is. */
+export type BriefSight = { tokenId: string; name: string; feet: number };
+
+/** A creature of the slot in turn: what its reader may know of it. */
+export type BriefCreature = {
+  tokenId: string;
+  name: string;
+  /** Null when the reader may not know the numbers. */
+  hitPoints: { current: number; max: number } | null;
+  armorClass: number | null;
+  conditions: readonly string[];
+  resources: TurnResources | null;
+  attacks: readonly BriefAttack[];
+  saves: readonly BriefSave[];
+  sees: readonly BriefSight[];
+};
+
+/** The combat of a table as the model of one reader reads it; the server writes it for that reader and no other. */
+export type CombatBrief = {
+  round: number;
+  slots: readonly BriefSlot[];
+  /** The creatures of the slot in turn that the reader may act with or know of. */
+  creatures: readonly BriefCreature[];
+};

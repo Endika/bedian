@@ -13,9 +13,10 @@ import {
 } from '../../../src/infrastructure/supabase/serverSceneSource';
 import { type TokenRow, toTokenRow } from '../../../src/infrastructure/supabase/tokenRow';
 import { createPlaceHandler } from '../../../src/server/board/placeHandler';
-import { full } from '../../application/ai/contextFixtures';
+import { combatBrief, full } from '../../application/ai/contextFixtures';
 import { openMap } from '../../domain/board/moveFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
+import { createFakeCombatReader } from '../../fakes/fakeCombatReader';
 import { table, visionFor } from '../../server/board/boardFixtures';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
@@ -96,7 +97,11 @@ function worldWith(over: Record<string, Reply> = {}): Record<string, Reply> {
   };
 }
 
-function setup(world: Record<string, Reply> = worldWith(), hasRules = true) {
+function setup(
+  world: Record<string, Reply> = worldWith(),
+  hasRules = true,
+  combat = createFakeCombatReader(),
+) {
   const queries: { table: string; steps: unknown[][] }[] = [];
   const api = {
     from(table: string) {
@@ -126,7 +131,7 @@ function setup(world: Record<string, Reply> = worldWith(), hasRules = true) {
     },
   } as unknown as ServerSceneApi;
   const profiles: RuleProfiles = { load: async () => (hasRules ? full : null) };
-  const source = createServerCompanionSceneSource(api, profiles);
+  const source = createServerCompanionSceneSource(api, profiles, combat);
   const load = (
     companionId = BRUNILDA,
     input: string | null = null,
@@ -140,7 +145,7 @@ function setup(world: Record<string, Reply> = worldWith(), hasRules = true) {
       input,
       ...(turns ? { turns } : {}),
     });
-  return { load, queries };
+  return { load, queries, combat };
 }
 
 describe('the turns given by the caller to a companion', () => {
@@ -347,5 +352,28 @@ describe('a companion that is not there', () => {
   test('fails when the seats cannot be read', async () => {
     const { load } = setup(worldWith({ seat_characters: { data: null, error: { code: 'x' } } }));
     await expect(load()).rejects.toThrow('scene lookup failed');
+  });
+});
+
+describe('the combat in the scene of a companion', () => {
+  test('is read from the server as the party, whatever the step is, after the scene', async () => {
+    const combat = createFakeCombatReader(combatBrief());
+    const scene = await setup(worldWith(), true, combat).load();
+    expect(combat.asked).toStrictEqual([[CAMPAIGN, 'party']]);
+    const heads = scene?.blocks.map((b) => b.content.split('\n')[0]);
+    expect(heads?.indexOf('# Combat')).toBe(
+      (heads?.indexOf('# Current scene, as the party sees it') ?? 0) + 1,
+    );
+  });
+
+  test('is not there when there is no combat', async () => {
+    const scene = await setup().load();
+    expect(scene?.blocks.some((b) => b.content.startsWith('# Combat'))).toBe(false);
+  });
+
+  test('is not asked for a companion that is not there', async () => {
+    const combat = createFakeCombatReader(combatBrief());
+    expect(await setup(worldWith(), true, combat).load('nobody')).toBeNull();
+    expect(combat.asked).toStrictEqual([]);
   });
 });

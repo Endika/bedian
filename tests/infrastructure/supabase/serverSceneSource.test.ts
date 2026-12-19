@@ -18,7 +18,7 @@ import {
   UNNAMED_AUTHOR,
 } from '../../../src/infrastructure/supabase/serverSceneSource';
 import type { StoredTokenRow } from '../../../src/infrastructure/supabase/tokenRow';
-import { full } from '../../application/ai/contextFixtures';
+import { combatBrief, full } from '../../application/ai/contextFixtures';
 import { openMap } from '../../domain/board/moveFixtures';
 import {
   asJson,
@@ -27,6 +27,7 @@ import {
   makeLinkedDossier,
 } from '../../domain/campaign/dossier/dossierFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
+import { createFakeCombatReader } from '../../fakes/fakeCombatReader';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 const BOARD = 'b0000000-0000-4000-8000-000000000001';
@@ -184,7 +185,11 @@ function fakeClient(world: World) {
   return { api: api as unknown as ServerSceneApi, queries };
 }
 
-function setup(world: World = worldWith(), profile: 'srd' | 'none' = 'srd') {
+function setup(
+  world: World = worldWith(),
+  profile: 'srd' | 'none' = 'srd',
+  combat = createFakeCombatReader(),
+) {
   const { api, queries } = fakeClient(world);
   const loaded: string[] = [];
   const profiles: RuleProfiles = {
@@ -193,7 +198,7 @@ function setup(world: World = worldWith(), profile: 'srd' | 'none' = 'srd') {
       return profile === 'srd' ? full : null;
     },
   };
-  const source = createServerSceneSource(api, profiles, ambientScripts);
+  const source = createServerSceneSource(api, profiles, ambientScripts, combat);
   const load = (
     input: string | null = null,
     userId = USER,
@@ -206,7 +211,7 @@ function setup(world: World = worldWith(), profile: 'srd' | 'none' = 'srd') {
       input,
       ...(turns ? { turns } : {}),
     });
-  return { load, queries, loaded };
+  return { load, queries, loaded, combat };
 }
 
 const sceneOf = (scene: Awaited<ReturnType<ReturnType<typeof setup>['load']>>) =>
@@ -986,5 +991,33 @@ describe('the number of rolls', () => {
     const rows = Array.from({ length: RECENT_ROLLS }, (_, i) => rollRow(`r${i}`));
     const text = sceneOf(await setup(worldWith({ rolls: ok(rows) })).load()) as string;
     expect(text.match(/ for "prueba /g)).toHaveLength(RECENT_ROLLS);
+  });
+});
+
+describe('the combat in the scene of the game master', () => {
+  test('is read from the server as the game master, whatever the step is, and written after the scene', async () => {
+    const combat = createFakeCombatReader(combatBrief());
+    const scene = await setup(worldWith(), 'srd', combat).load('Atacamos.');
+    expect(combat.asked).toStrictEqual([[CAMPAIGN, 'gm']]);
+    const heads = scene?.blocks.map((b) => b.content.split('\n')[0]);
+    expect(heads?.slice(-3)).toStrictEqual([
+      '# Current scene, as the party sees it',
+      '# Combat',
+      '# Recent turns, oldest first',
+    ]);
+    expect(scene?.blocks.find((b) => b.content.startsWith('# Combat'))?.content).toContain(
+      'Round 2.',
+    );
+  });
+
+  test('leaves the scene as it was when there is no combat', async () => {
+    const quiet = await setup().load('Atacamos.');
+    expect(quiet?.blocks.some((b) => b.content.startsWith('# Combat'))).toBe(false);
+  });
+
+  test('is not asked for when there is no scene to play', async () => {
+    const combat = createFakeCombatReader(combatBrief());
+    expect(await setup(worldWith(), 'none', combat).load()).toBeNull();
+    expect(combat.asked).toStrictEqual([]);
   });
 });

@@ -1,0 +1,60 @@
+// Generated from src/application/gamelog/combatLabels.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import type { CombatActionId, CombatOutcome } from './combatEvents.ts';
+
+/** What follows «daño» for each type of damage: an adjective for some, «de» and a noun for the rest. */
+const DAMAGE_PHRASES: ReadonlyMap<string, string> = new Map([
+  ['acid', 'ácido'],
+  ['bludgeoning', 'contundente'],
+  ['cold', 'de frío'],
+  ['fire', 'de fuego'],
+  ['force', 'de fuerza'],
+  ['lightning', 'de relámpago'],
+  ['necrotic', 'necrótico'],
+  ['piercing', 'perforante'],
+  ['poison', 'de veneno'],
+  ['psychic', 'psíquico'],
+  ['radiant', 'radiante'],
+  ['slashing', 'cortante'],
+  ['thunder', 'de trueno'],
+]);
+
+/** The conditions of the SRD profile as they read after «está». */
+const CONDITION_PHRASES: ReadonlyMap<string, string> = new Map([
+  ['blinded', 'cegado'],
+  ['charmed', 'hechizado'],
+  ['deafened', 'ensordecido'],
+  ['exhaustion', 'cansado'],
+  ['frightened', 'asustado'],
+  ['grappled', 'agarrado'],
+  ['incapacitated', 'incapacitado'],
+  ['invisible', 'invisible'],
+  ['paralyzed', 'paralizado'],
+  ['petrified', 'petrificado'],
+  ['poisoned', 'envenenado'],
+  ['prone', 'derribado'],
+  ['restrained', 'apresado'],
+  ['stunned', 'aturdido'],
+  ['unconscious', 'inconsciente'],
+]);
+
+const ACTION_PHRASES: Readonly<Record<CombatActionId, string>> = {
+  dash: 'esprinta',
+  disengage: 'se destraba',
+  dodge: 'esquiva',
+};
+
+export const OUTCOME_WORDS: ReadonlyMap<CombatOutcome | undefined, string> = new Map([
+  ['hit', 'Impacta'],
+  ['miss', 'Falla'],
+  ['crit', '¡Crítico!'],
+  ['success', 'Supera'],
+  ['failure', 'Falla'],
+]);
+
+/** What a type of damage is called after «de daño»; a type the table does not know shows as its id. */
+export const damagePhrase = (id: string): string => DAMAGE_PHRASES.get(id) ?? id;
+
+/** What a condition reads as after «está»; a condition the table does not know shows as its id. */
+export const conditionPhrase = (id: string): string => CONDITION_PHRASES.get(id) ?? id;
+
+export const actionPhrase = (id: CombatActionId): string => ACTION_PHRASES[id];

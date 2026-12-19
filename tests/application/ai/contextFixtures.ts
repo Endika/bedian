@@ -4,6 +4,7 @@ import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { NO_BARS } from '../../../src/domain/board/tokenBars';
 import { NO_CONDITIONS, NO_DEATH_SAVES } from '../../../src/domain/board/tokenConditions';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
+import type { CombatBrief } from '../../../src/domain/combat/CombatBrief';
 import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { makeCharacter, srdProfile } from '../../domain/character/characterFixtures';
 
@@ -90,3 +91,26 @@ export const baseInput = (): ContextInput => ({
 });
 
 export const HUGE: ContextBudget = { turns: 100000, summaries: 100000, total: 1000000 };
+
+/** A combat of two slots, the second in turn with one goblin. */
+export const combatBrief = (overrides: Partial<CombatBrief> = {}): CombatBrief => ({
+  round: 2,
+  slots: [
+    { position: 1, name: 'Aldara', side: 'party', count: 1, current: false },
+    { position: 2, name: 'Goblin', side: 'foe', count: 1, current: true },
+  ],
+  creatures: [
+    {
+      tokenId: 'g1',
+      name: 'Goblin',
+      hitPoints: { current: 5, max: 7 },
+      armorClass: 15,
+      conditions: [],
+      resources: null,
+      attacks: [],
+      saves: [],
+      sees: [],
+    },
+  ],
+  ...overrides,
+});
