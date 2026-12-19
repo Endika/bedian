@@ -14,12 +14,13 @@ import {
   noticeAlong,
   type ZoneNotice,
 } from '../../domain/board/secrets/noticeAlong';
+import { revealFoundDoors } from '../../domain/board/secrets/revealFoundDoors';
 import { validateMove } from '../../domain/board/validateMove';
 import type { Allegiance, MovementPolicy } from '../../domain/mechanics/MovementPolicy';
 import type { PerceptionPolicy } from '../../domain/mechanics/PerceptionPolicy';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { parseMoveBody } from './boardBody';
-import { type BoardRole, tokensFor } from './playerView';
+import { type BoardRole, projectMapForPlayers, tokensFor } from './playerView';
 import type {
   BoardStore,
   CampaignRoles,
@@ -120,6 +121,12 @@ const WRITE_ERRORS = {
  * nothing of it. Whatever the map hides, a move of such a token reads the sheet and the marks, so the
  * time of the answer says nothing of it; if that read fails the token just moves, and notices nothing
  * this time (a low score worked out without the sheet would be written as a failed check).
+ *
+ * A secret door that touches a `secret` zone the token found becomes a plain door for everyone, written
+ * with the move and the marks, with the sight worked out on the map that holds it: the walk itself was
+ * judged with the door shut, as a wall, so no step of it goes through the door. A find that touches no
+ * secret door writes and answers as one that finds nothing; the find of a door is public by design, and
+ * the version of the board moves for it.
  */
 export function createMoveCore({
   store,
@@ -186,8 +193,9 @@ export function createMoveCore({
     const moved = board.tokens.map((other) =>
       other.id === token.id ? { ...other, ...end } : other,
     );
-    const { tokens, sight } = observe(board.map, moved, vision);
     const seen = await noticing(board, token, cells);
+    const found = seen && revealFoundDoors(board.map, seen.noticed);
+    const { tokens, sight } = observe(found ?? board.map, moved, vision);
     const saved = await store.moveToken(
       board.id,
       token.id,
@@ -196,6 +204,7 @@ export function createMoveCore({
       sight,
       spend,
       seen?.marks,
+      found ? { whole: found, shown: projectMapForPlayers(found) } : undefined,
     );
     if (!saved.ok) return { ok: false, error: WRITE_ERRORS[saved.error] };
     return {

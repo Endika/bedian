@@ -479,6 +479,37 @@ describe('moveToken', () => {
     ]);
   });
 
+  test('writes the packed map with the move when the token found doors, and only then', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: 6, error: null } });
+    const shown = openMap(6, 5);
+    const painted = {
+      ...secretMap,
+      floor: secretMap.floor.map((_, i) => (i === 0 ? 'lava' : null)) as typeof secretMap.floor,
+    };
+    const store = createServerBoardStore(api);
+    expect(
+      await store.moveToken(BOARD, 't1', { x: 3, y: 4 }, 4, SIGHT, undefined, [], {
+        whole: secretMap,
+        shown,
+      }),
+    ).toStrictEqual({ ok: true, version: 6 });
+    await store.moveToken(BOARD, 't1', { x: 3, y: 4 }, 4, SIGHT, undefined, [], {
+      whole: painted,
+      shown,
+    });
+    await store.moveToken(BOARD, 't1', { x: 3, y: 4 }, 4, SIGHT, undefined, []);
+    expect(calls[0]?.[2]).toMatchObject({
+      p_marks: [],
+      p_snapshot: packMap(shown),
+      p_secret: packMap(secretMap),
+      p_schema_version: 3,
+    });
+    expect(calls[1]?.[2]).toMatchObject({ p_schema_version: 4 });
+    expect(calls[2]?.[2]).not.toHaveProperty('p_snapshot');
+    expect(calls[2]?.[2]).not.toHaveProperty('p_secret');
+    expect(calls[2]?.[2]).not.toHaveProperty('p_schema_version');
+  });
+
   test('maps the errors of a move with marks as those of a move without them', async () => {
     const { api } = fakeApi({ rpc: { data: null, error: { code: '40001' } } });
     expect(

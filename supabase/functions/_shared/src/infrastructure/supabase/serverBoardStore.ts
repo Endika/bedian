@@ -177,6 +177,9 @@ export type ServerBoardApi = {
       p_round?: number;
       p_position?: number;
       p_feet?: number;
+      p_snapshot?: unknown;
+      p_secret?: unknown;
+      p_schema_version?: number;
     },
   ): Reply<number>;
   rpc(
@@ -394,7 +397,7 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
       return fog === 'unreadable' ? emptyFog(width, height) : fog;
     },
 
-    async moveToken(boardId, tokenId, to, version, sight, spend, marks) {
+    async moveToken(boardId, tokenId, to, version, sight, spend, marks, doors) {
       const args = {
         p_board_id: boardId,
         p_token_id: tokenId,
@@ -416,6 +419,11 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
           : await api.rpc('board_move_noticing', {
               ...args,
               p_marks: marks.map(({ zoneId, score, dc }) => ({ zone_id: zoneId, score, dc })),
+              ...(doors && {
+                p_snapshot: packMap(doors.shown),
+                p_secret: packMap(doors.whole),
+                p_schema_version: schemaVersionOf(doors.whole),
+              }),
             }),
       );
     },
