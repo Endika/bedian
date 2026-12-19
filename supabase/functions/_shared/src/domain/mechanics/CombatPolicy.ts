@@ -58,6 +58,28 @@ export interface AttackMode {
   readonly penalty: number;
 }
 
+/** One step of a creature that moves, with the feet between it and a hostile creature before and after. */
+export interface Departure {
+  readonly feetBefore: number;
+  readonly feetAfter: number;
+  /** Whether the creature that moves has taken the Disengage action this turn. */
+  readonly disengaged: boolean;
+  /** Whether it walks in its own turn; a creature the game master puts somewhere out of it is not walking. */
+  readonly walking: boolean;
+}
+
+/** What a hostile creature needs to answer a step with an attack: its first melee attack, its reaction and its eyes. */
+export interface Reactor {
+  /** The reach of its first melee attack, or null when it has none. */
+  readonly reachFeet: number | null;
+  readonly allowance: TurnAllowance;
+  readonly reactionUsed: boolean;
+  /** Whether it keeps its reaction for something else. */
+  readonly holding: boolean;
+  /** Whether it sees the creature that moves. */
+  readonly seesMover: boolean;
+}
+
 export type AttackOutcome = 'critical' | 'hit' | 'miss';
 
 export interface SaveMode {
@@ -107,6 +129,12 @@ export interface CombatPolicy {
   order<T extends InitiativeEntry>(entries: readonly T[]): T[];
   allowance(combatant: Combatant, state: CombatState): TurnAllowance;
   attackMode(attacker: CombatState, target: CombatState, situation: AttackSituation): AttackMode;
+  /**
+   * Whether a step provokes an opportunity attack from a hostile creature: it leaves the reach of the first melee
+   * attack of the one that reacts, which can act, has its reaction free and does not hold it, and sees the one that moves.
+   * Moving inside its reach provokes nothing, nor does a creature that disengaged or one that is not walking.
+   */
+  provokes(departure: Departure, reactor: Reactor): boolean;
   /** Whether an attack roll hits, from its natural d20 and its total with everything added. */
   attackOutcome(
     natural: number,

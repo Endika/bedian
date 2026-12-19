@@ -4,7 +4,9 @@ import { parseDiceSpec } from '../../../../src/domain/dice/parseDiceSpec';
 import type {
   CombatState,
   DamageContext,
+  Departure,
   InitiativeEntry,
+  Reactor,
   Vital,
 } from '../../../../src/domain/mechanics/CombatPolicy';
 import { srdCombat } from '../../../../src/domain/mechanics/srd/srdCombat';
@@ -544,5 +546,55 @@ describe('srdCombat hit points', () => {
     expect(srdCombat.onHeal(up, -2, 20)).toBe(up);
     const dead: Vital = { ...dying, deathFailures: 3, status: 'dead' };
     expect(srdCombat.onHeal(dead, 9, 20)).toBe(dead);
+  });
+});
+
+describe('srdCombat provokes', () => {
+  const walkerAllowance = srdCombat.allowance({ speedFeet: 30, attacksPerAction: 1 }, clear);
+  const reactor: Reactor = {
+    reachFeet: 5,
+    allowance: walkerAllowance,
+    reactionUsed: false,
+    holding: false,
+    seesMover: true,
+  };
+  const leaving: Departure = { feetBefore: 5, feetAfter: 10, disengaged: false, walking: true };
+
+  it('is provoked by leaving the reach of the first melee attack', () => {
+    expect(srdCombat.provokes(leaving, reactor)).toBe(true);
+    expect(srdCombat.provokes({ ...leaving, feetBefore: 0, feetAfter: 15 }, reactor)).toBe(true);
+    expect(srdCombat.provokes(leaving, { ...reactor, reachFeet: 10 })).toBe(false);
+    expect(srdCombat.provokes({ ...leaving, feetAfter: 15 }, { ...reactor, reachFeet: 10 })).toBe(
+      true,
+    );
+  });
+
+  it('is not provoked by moving inside the reach, nor from outside it, nor by staying at its edge', () => {
+    expect(srdCombat.provokes({ ...leaving, feetBefore: 0, feetAfter: 5 }, reactor)).toBe(false);
+    expect(srdCombat.provokes({ ...leaving, feetBefore: 10, feetAfter: 15 }, reactor)).toBe(false);
+    expect(srdCombat.provokes({ ...leaving, feetBefore: 10, feetAfter: 5 }, reactor)).toBe(false);
+  });
+
+  it('is not provoked by a creature that disengaged or is not walking', () => {
+    expect(srdCombat.provokes({ ...leaving, disengaged: true }, reactor)).toBe(false);
+    expect(srdCombat.provokes({ ...leaving, walking: false }, reactor)).toBe(false);
+  });
+
+  it('needs a melee attack, a reaction that is free and not held, the ability to act and to see', () => {
+    expect(srdCombat.provokes(leaving, { ...reactor, reachFeet: null })).toBe(false);
+    expect(srdCombat.provokes(leaving, { ...reactor, reactionUsed: true })).toBe(false);
+    expect(srdCombat.provokes(leaving, { ...reactor, holding: true })).toBe(false);
+    expect(srdCombat.provokes(leaving, { ...reactor, seesMover: false })).toBe(false);
+    const stunned = srdCombat.allowance({ speedFeet: 30, attacksPerAction: 1 }, having('stunned'));
+    expect(srdCombat.provokes(leaving, { ...reactor, allowance: stunned })).toBe(false);
+    expect(
+      srdCombat.provokes(leaving, { ...reactor, allowance: { ...walkerAllowance, canAct: false } }),
+    ).toBe(false);
+    expect(
+      srdCombat.provokes(leaving, {
+        ...reactor,
+        allowance: { ...walkerAllowance, canReact: false },
+      }),
+    ).toBe(false);
   });
 });
