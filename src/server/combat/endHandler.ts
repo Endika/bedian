@@ -1,4 +1,5 @@
 import type { CampaignRoles } from '../board/ports';
+import type { EventActor } from '../gamelog/ports';
 import { parseEndBody } from './combatBody';
 import { markerLines } from './combatLog';
 import type { CombatStore } from './ports';
@@ -13,6 +14,23 @@ export type EndHandlerDeps = {
   combats: CombatStore;
 };
 
+/** Ends the combat of a table as `actor`, who says so in the record; says whether there was one to end. */
+async function endCombatAs(
+  combats: CombatStore,
+  actor: EventActor,
+  campaignId: string,
+): Promise<boolean> {
+  const combat = await combats.current(campaignId);
+  if (!combat) return false;
+  const events = markerLines(actor, {
+    combatId: combat.id,
+    step: 'end',
+    round: combat.round,
+    reason: 'gm',
+  });
+  return combats.finish(combat.id, events);
+}
+
 /** Ends the combat of a table, for its game master, who says so in the record. */
 export function createEndHandler({ roles, combats }: EndHandlerDeps) {
   return async (userId: string, body: unknown): Promise<EndReply> => {
@@ -21,12 +39,9 @@ export function createEndHandler({ roles, combats }: EndHandlerDeps) {
     const role = await roles.roleOf(request.campaignId, userId);
     if (role === null) return { ok: false, error: 'campaign_not_found' };
     if (role !== 'gm') return { ok: false, error: 'forbidden' };
-    const combat = await combats.current(request.campaignId);
-    if (!combat) return { ok: true, ended: false };
-    const events = markerLines(
-      { kind: 'person', userId },
-      { combatId: combat.id, step: 'end', round: combat.round, reason: 'gm' },
-    );
-    return { ok: true, ended: await combats.finish(combat.id, events) };
+    return {
+      ok: true,
+      ended: await endCombatAs(combats, { kind: 'person', userId }, request.campaignId),
+    };
   };
 }
