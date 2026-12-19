@@ -10,6 +10,7 @@ import {
   moveAnswerFromJson,
   placeAnswerFromJson,
   placeManyAnswerFromJson,
+  secretsAnswerFromJson,
   tokensAnswerFromJson,
   transferredGroupFromJson,
   viewAnswerFromJson,
@@ -682,5 +683,68 @@ describe('a token with conditions and death saves', () => {
     expect(
       tokensAnswerFromJson({ version: 3, tokens: [{ ...boardToken(), deathSaves }] }),
     ).toBeNull();
+  });
+});
+
+describe('secretsAnswerFromJson', () => {
+  const KINDS = ['trap', 'secret', 'trigger', 'area'];
+  const found = {
+    version: 4,
+    viewer: 'party',
+    view: 'found',
+    zones: KINDS.map((kind, index) => ({ id: `z${index}`, kind, cells: [index, 9] })),
+  };
+  const whole = {
+    version: 4,
+    viewer: 'gm',
+    view: 'gm',
+    zones: KINDS.map((kind, index) => ({
+      id: `z${index}`,
+      kind,
+      name: 'Nota',
+      dc: index === 0 ? null : 12,
+      skillId: index === 0 ? null : 'perception',
+      cells: [index],
+      marks: [{ tokenId: 't', score: 9, dc: 12, found: index % 2 === 0 }],
+    })),
+  };
+
+  test('reads the view that found something and the master’s whole one, by their `view`', () => {
+    expect(secretsAnswerFromJson(found)).toStrictEqual(found);
+    expect(secretsAnswerFromJson(whole)).toStrictEqual(whole);
+    expect(secretsAnswerFromJson({ ...found, zones: [] })).toStrictEqual({ ...found, zones: [] });
+  });
+
+  test('reads a view by what it says it is, whoever was asked', () => {
+    expect(secretsAnswerFromJson({ ...found, viewer: 'gm' })).toMatchObject({ view: 'found' });
+    expect(secretsAnswerFromJson({ ...whole, viewer: 'party' })).toMatchObject({ view: 'gm' });
+  });
+
+  test('refuses what is not exactly one of them', () => {
+    const zone = found.zones[0];
+    const whole0 = whole.zones[0];
+    for (const raw of [
+      null,
+      'found',
+      {},
+      { ...found, view: 'party' },
+      { ...found, view: undefined },
+      { ...found, extra: 1 },
+      { ...found, version: 1.5 },
+      { ...found, viewer: 3 },
+      { ...found, zones: {} },
+      { ...found, zones: [{ ...zone, kind: 'door' }] },
+      { ...found, zones: [{ ...zone, name: 'Nota' }] },
+      { ...found, zones: [{ ...zone, cells: ['a'] }] },
+      { ...found, zones: [{ id: 'z' }] },
+      { ...whole, zones: [{ ...whole0, name: 3 }] },
+      { ...whole, zones: [{ ...whole0, dc: 'x' }] },
+      { ...whole, zones: [{ ...whole0, skillId: 3 }] },
+      { ...whole, zones: [{ ...whole0, marks: [{ tokenId: 't', score: 1, dc: 1 }] }] },
+      { ...whole, zones: [{ ...whole0, marks: [{ tokenId: 't', score: 1, dc: 1, found: 'sí' }] }] },
+      { ...whole, zones: [{ ...found.zones[0] }] },
+    ]) {
+      expect(secretsAnswerFromJson(raw)).toBeNull();
+    }
   });
 });

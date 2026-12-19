@@ -24,6 +24,7 @@ import {
   readOrNull,
   shape,
   string,
+  tagged,
 } from '../character/schema';
 import type {
   ActivatedBoard,
@@ -36,6 +37,7 @@ import type {
   MoveAnswer,
   PlaceManyAnswer,
   PlaceTokenAnswer,
+  SecretsAnswer,
   TokensAnswer,
   TransferredGroup,
   ViewAnswer,
@@ -285,3 +287,36 @@ export function boardSummariesFromRows(raw: unknown): BoardSummary[] | null {
     ) ?? null
   );
 }
+
+const zoneKind = literal('trap', 'secret', 'trigger', 'area');
+
+const foundZone = shape({ id: string, kind: zoneKind, cells: list(integer) });
+
+const secretZone = shape({
+  id: string,
+  kind: zoneKind,
+  name: string,
+  dc: nullable(integer),
+  skillId: nullable(string),
+  cells: list(integer),
+  marks: list(shape({ tokenId: string, score: integer, dc: integer, found: boolean })),
+});
+
+const secretsAnswer = tagged<SecretsAnswer>('view', {
+  gm: shape({
+    version: integer,
+    viewer: string,
+    view: literal('gm'),
+    zones: list(secretZone),
+  }),
+  found: shape({
+    version: integer,
+    viewer: string,
+    view: literal('found'),
+    zones: list(foundZone),
+  }),
+});
+
+/** The answer of a secrets request as the function sends it, or null if it is not exactly one of its two views. */
+export const secretsAnswerFromJson = (raw: unknown): SecretsAnswer | null =>
+  readOrNull(secretsAnswer, raw);
