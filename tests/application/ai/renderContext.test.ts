@@ -893,3 +893,22 @@ describe('the objects of the scene', () => {
     expect(found).not.toContain(` p-${MAX_SCENE_PROPS} `);
   });
 });
+
+describe('the ground of the scene', () => {
+  const render = (ground?: string) =>
+    renderScene(
+      { ...baseInput().scene, ...(ground === undefined ? {} : { ground }) },
+      full.monsters,
+      'm',
+    );
+
+  test('comes right after the tokens and the objects, as it was given', () => {
+    const text = render('Ground near\n0: 0-3');
+    expect(text.split('\n').slice(-2)).toStrictEqual(['Ground near', '0: 0-3']);
+  });
+
+  test('is left out when there is none, or it is empty', () => {
+    expect(render('')).toBe(render());
+    expect(render()).not.toContain('Ground');
+  });
+});

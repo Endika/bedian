@@ -14,7 +14,9 @@ const STANDABLE: ReadonlySet<Terrain> = new Set(['normal', 'difficult']);
 export type OpenGround = (size: number, x: number, y: number) => boolean;
 
 /** The rule for placing a creature on `map`; the props of the map are worked out once. */
-export function openGroundOf(map: GridMap): OpenGround {
+export function openGroundOf(
+  map: Pick<GridMap, 'width' | 'terrain' | 'diagonals' | 'edges' | 'props'>,
+): OpenGround {
   const solid = propCellsWhere(map, 'blocksMove');
   return (size, x, y) => {
     for (let dy = 0; dy < size; dy++) {
