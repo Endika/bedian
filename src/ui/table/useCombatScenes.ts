@@ -1,0 +1,105 @@
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { type Plan, planScene } from '../../application/effects/effectPlan';
+import {
+  admit,
+  EMPTY_QUEUE,
+  enqueue,
+  holdFor,
+  type SceneQueue,
+  waitFor,
+} from '../../application/effects/sceneQueue';
+import { scenesOf } from '../../application/effects/scenes';
+import type { GameEvent } from '../../application/gamelog/GameEvent';
+import type { BoardFrame } from '../board/BoardStage';
+import { usePrefersReducedMotion } from '../dice/usePrefersReducedMotion';
+
+/** A scene being played: the plan, and a number that tells it from the others. */
+export type Play = { key: number; plan: Plan };
+
+/** How long a scene stays after its time, so that the last frame is never cut. */
+const LINGER_MS = 150;
+
+export type SceneSource = {
+  /** The events that arrived while the person was looking. */
+  fresh: readonly GameEvent[];
+  /** Whether the person looks from the game master's place. */
+  asGm: boolean;
+  /** Whether something holds the next scene back, such as a die in the air. */
+  held: boolean;
+};
+
+/**
+ * The fights of the table as the board plays them, while the board is on screen: the scenes of
+ * the lines that arrive from now on, never of those that came before. A scene is planned when it
+ * starts, from the tokens in view at that moment; it never holds back a button, a turn or the chat.
+ */
+export function useCombatScenes({ fresh, asGm, held }: SceneSource, frame: BoardFrame) {
+  const calm = usePrefersReducedMotion();
+  const [plays, setPlays] = useState<readonly Play[]>([]);
+  const queue = useRef<SceneQueue>(EMPTY_QUEUE);
+  const shown = useRef(frame);
+  shown.current = frame;
+  const taken = useRef(fresh.at(-1)?.seq ?? 0);
+  const keys = useRef(0);
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const next = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latest = useRef({ calm, held });
+  latest.current = { calm, held };
+
+  const later = (run: () => void, ms: number) => {
+    const timer = setTimeout(() => {
+      timers.current.delete(timer);
+      run();
+    }, ms);
+    timers.current.add(timer);
+  };
+
+  const pump = useCallback(() => {
+    if (next.current !== null) clearTimeout(next.current);
+    next.current = null;
+    const now = Date.now();
+    for (
+      let turn = admit(queue.current, now, latest.current.held);
+      turn !== null;
+      turn = admit(queue.current, now, latest.current.held)
+    ) {
+      queue.current = turn.queue;
+      const plan = planScene(turn.scene, shown.current, {
+        calm: latest.current.calm,
+        short: turn.short,
+      });
+      if (plan === null) continue;
+      queue.current = holdFor(queue.current, now, plan.gap);
+      keys.current += 1;
+      const key = keys.current;
+      setPlays((live) => [...live, { key, plan }]);
+      later(
+        () => setPlays((live) => live.filter((play) => play.key !== key)),
+        plan.length + LINGER_MS,
+      );
+    }
+    const wait = waitFor(queue.current, now);
+    if (wait !== null && !latest.current.held) next.current = setTimeout(pump, wait);
+  }, []);
+
+  useEffect(() => {
+    const news = fresh.filter((event) => event.seq > taken.current);
+    const last = news.at(-1);
+    if (last === undefined) return;
+    taken.current = last.seq;
+    queue.current = enqueue(queue.current, scenesOf(news, asGm));
+    pump();
+  }, [fresh]);
+
+  useEffect(pump, [held]);
+
+  useEffect(
+    () => () => {
+      if (next.current !== null) clearTimeout(next.current);
+      for (const timer of timers.current) clearTimeout(timer);
+    },
+    [],
+  );
+
+  return plays;
+}

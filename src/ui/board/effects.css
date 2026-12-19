@@ -1,0 +1,499 @@
+/* The arrows and blows of a fight, over the board. The plane is as big as a cell is, so the em is a cell. */
+.effect-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.effect-plane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+.fx-scene {
+  --fx: var(--color-text);
+}
+
+.fx-impact,
+.fx-result {
+  --fx: var(--color-text);
+}
+
+.fx-impact[data-verdict='hit'],
+.fx-result[data-verdict='hit'] {
+  --fx: var(--color-danger-text);
+}
+
+.fx-impact[data-verdict='crit'],
+.fx-result[data-verdict='crit'] {
+  --fx: var(--color-gold);
+}
+
+.fx-impact[data-verdict='miss'],
+.fx-result[data-verdict='miss'] {
+  --fx: var(--color-text-muted);
+}
+
+.fx-shot,
+.fx-gesture,
+.fx-impact,
+.fx-origin,
+.fx-result,
+.fx-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.fx-impact,
+.fx-result,
+.fx-gesture,
+.fx-origin {
+  top: calc(var(--y) * 1em);
+  left: calc(var(--x) * 1em);
+}
+
+/* Ink over a pale outline: legible on any map and in both themes. */
+.fx-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.fx-outline,
+.fx-ink {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fx-outline {
+  stroke: var(--color-panel);
+  stroke-width: 4.5;
+}
+
+.fx-outline.fx-solid {
+  fill: var(--color-panel);
+}
+
+.fx-ink {
+  stroke: var(--color-text);
+  stroke-width: 1.8;
+}
+
+.fx-ink.fx-solid {
+  fill: var(--color-text);
+}
+
+.fx-glow {
+  fill: var(--color-gold);
+}
+
+.fx-ink.fx-ring-ink {
+  stroke-width: 1.6;
+}
+
+.fx-core {
+  fill: var(--color-on-action);
+}
+
+.fx-shot {
+  width: max(1.1em, 30px);
+  opacity: 0;
+}
+
+.fx-shot[data-weapon='slash'],
+.fx-shot[data-weapon='bash'],
+.fx-shot[data-weapon='thrown'],
+.fx-shot[data-weapon='bolt'] {
+  width: max(0.9em, 26px);
+}
+
+.fx-shot[data-weapon='thrust'] {
+  width: max(1em, 28px);
+}
+
+.fx-spin {
+  display: block;
+}
+
+.fx-ring,
+.fx-target,
+.fx-gesture {
+  position: absolute;
+  box-sizing: border-box;
+  width: 0.9em;
+  height: 0.9em;
+  margin: -0.45em 0 0 -0.45em;
+  border: max(0.09em, 3px) solid var(--fx, var(--color-text));
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--color-panel), inset 0 0 0 2px var(--color-panel);
+  opacity: 0;
+}
+
+.fx-impact[data-verdict='crit'] .fx-ring {
+  width: 1.3em;
+  height: 1.3em;
+  margin: -0.65em 0 0 -0.65em;
+  border-width: max(0.1em, 3px);
+}
+
+.fx-impact[data-verdict='miss'] .fx-ring {
+  border-style: dashed;
+}
+
+.fx-gesture {
+  --fx: var(--color-text);
+  width: 0.7em;
+  height: 0.7em;
+  margin: -0.35em 0 0 -0.35em;
+  border-style: dashed;
+}
+
+.fx-flash {
+  position: absolute;
+  width: 1.3em;
+  height: 1.3em;
+  margin: -0.65em 0 0 -0.65em;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--color-panel) 0%, color-mix(in srgb, var(--color-panel) 55%, transparent) 50%, transparent 72%);
+  opacity: 0;
+}
+
+.fx-spark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max(0.17em, 5px);
+  height: max(0.17em, 5px);
+  margin: max(-0.085em, -2.5px) 0 0 max(-0.085em, -2.5px);
+  border-radius: 50%;
+  background: var(--fx);
+  box-shadow: 0 0 0 2px var(--color-panel);
+  opacity: 0;
+}
+
+.fx-cross {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: -50% -50%;
+  width: 0.7em;
+  height: 0.7em;
+  min-width: 16px;
+  min-height: 16px;
+  overflow: visible;
+  opacity: 0;
+}
+
+.fx-cross .fx-ink {
+  stroke: var(--color-text);
+  stroke-width: 3;
+}
+
+.fx-cross .fx-outline {
+  stroke-width: 7;
+}
+
+.fx-label {
+  position: absolute;
+  bottom: 0.55em;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 0.75em, 2.2rem);
+  font-weight: 900;
+  line-height: 1.05;
+  white-space: nowrap;
+  color: var(--fx);
+  text-shadow:
+    0 0 2px var(--color-panel), 0 0 3px var(--color-panel), 0 0 5px var(--color-panel),
+    0 0 8px var(--color-panel);
+  opacity: 0;
+  transform: translateX(-50%);
+}
+
+.fx-words {
+  font-size: 0.8em;
+  letter-spacing: 0.02em;
+}
+
+.fx-impact[data-verdict='crit'] .fx-number {
+  font-size: 1.25em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fx-shot {
+    animation: fx-fly var(--ms) linear both;
+  }
+
+  .fx-shot[data-weapon='thrown'] .fx-spin {
+    animation: fx-spin var(--ms) linear both;
+  }
+
+  .fx-shot[data-weapon='slash'] .fx-spin {
+    animation: fx-slash var(--ms) ease-out both;
+  }
+
+  .fx-shot[data-weapon='thrust'] .fx-spin {
+    animation: fx-thrust var(--ms) ease-in both;
+  }
+
+  .fx-shot[data-weapon='bash'] .fx-spin {
+    transform-origin: 8% 50%;
+    animation: fx-bash var(--ms) ease-in both;
+  }
+
+  .fx-shot[data-weapon='bolt'] .fx-spin {
+    animation: fx-bolt var(--ms) ease-in both;
+  }
+
+  .fx-gesture {
+    animation: fx-gesture var(--ms) ease-out both;
+  }
+
+  .fx-ring {
+    animation: fx-ring var(--ms) var(--delay) ease-out forwards;
+  }
+
+  .fx-flash {
+    animation: fx-flash var(--ms) var(--delay) ease-out forwards;
+  }
+
+  .fx-spark {
+    animation: fx-spark var(--ms) var(--delay) ease-out forwards;
+  }
+
+  .fx-cross {
+    animation: fx-cross var(--ms) var(--delay) ease-out forwards;
+  }
+
+  .fx-label {
+    animation: fx-label var(--read) var(--delay) ease-out forwards;
+  }
+}
+
+@keyframes fx-fly {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--x0) * 1em), calc(var(--y0) * 1em)) rotate(var(--a))
+      translate(-50%, -50%);
+  }
+  10% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--x1) * 1em), calc(var(--y1) * 1em)) rotate(var(--a))
+      translate(-50%, -50%);
+  }
+}
+
+@keyframes fx-spin {
+  to {
+    transform: rotate(900deg);
+  }
+}
+
+@keyframes fx-slash {
+  from {
+    transform: rotate(-80deg) scale(0.7);
+  }
+  to {
+    transform: rotate(30deg) scale(1.15);
+  }
+}
+
+@keyframes fx-thrust {
+  from {
+    transform: translateX(-0.7em);
+  }
+  to {
+    transform: translateX(0.3em);
+  }
+}
+
+@keyframes fx-bash {
+  from {
+    transform: rotate(-70deg);
+  }
+  to {
+    transform: rotate(25deg) scale(1.1);
+  }
+}
+
+@keyframes fx-bolt {
+  from {
+    transform: scale(0.6);
+  }
+  to {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes fx-gesture {
+  from {
+    opacity: 1;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes fx-ring {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes fx-flash {
+  from {
+    opacity: 0.85;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes fx-spark {
+  from {
+    opacity: 1;
+    transform: rotate(var(--a)) translateX(0.2em) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(0.85em) scale(0.3);
+  }
+}
+
+@keyframes fx-cross {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes fx-label {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0.2em);
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -0.5em);
+  }
+}
+
+/* The calm version: nothing travels. Marks of two shapes and a dashed way between them, which appear and go. */
+.fx-calm {
+  animation: fx-calm var(--ms) ease both;
+}
+
+.fx-origin,
+.fx-target {
+  opacity: 1;
+}
+
+.fx-origin {
+  box-sizing: border-box;
+  width: 0.8em;
+  height: 0.8em;
+  margin: -0.4em 0 0 -0.4em;
+  border: max(0.07em, 2px) solid var(--color-text);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--color-panel), inset 0 0 0 1.5px var(--color-panel);
+}
+
+.fx-target {
+  width: 0.8em;
+  height: 0.8em;
+  margin: -0.4em 0 0 -0.4em;
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+
+.fx-line {
+  top: calc(var(--y) * 1em);
+  left: calc(var(--x) * 1em);
+  width: calc(var(--len) * 1em - 0.7em);
+  height: 0;
+  border-top: max(0.06em, 3px) dashed var(--color-text);
+  filter: drop-shadow(0 0 1.5px var(--color-panel)) drop-shadow(0 0 1.5px var(--color-panel));
+  transform: rotate(var(--a));
+  transform-origin: 0 0;
+}
+
+.fx-line::after {
+  position: absolute;
+  top: calc(max(0.06em, 3px) / -2 - 7px);
+  right: -9px;
+  width: 0;
+  height: 0;
+  content: '';
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-left: 12px solid var(--color-text);
+}
+
+.fx-calm .fx-label,
+.fx-calm .fx-spark,
+.fx-calm .fx-cross {
+  opacity: 1;
+}
+
+.fx-calm .fx-label {
+  bottom: 0.7em;
+}
+
+.fx-calm .fx-spark {
+  transform: rotate(var(--a)) translateX(0.7em);
+}
+
+@keyframes fx-calm {
+  from {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
