@@ -1,5 +1,6 @@
 // Generated from src/domain/mechanics/srd/combatStats.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Character } from '../../character/Character.ts';
+import type { WeaponAttackStats } from '../../character/DerivedStats.ts';
 import type { RuleProfile } from '../../rules/RuleProfile.ts';
 import { srdDerivation } from './srdDerivation.ts';
 
@@ -8,10 +9,21 @@ export type CharacterCombatStats = {
   /** What is added to its initiative roll. */
   initiativeModifier: number;
   attacksPerAction: number;
+  armorClass: number;
+  /** One attack for each weapon equipped, and the unarmed strike last. */
+  weaponAttacks: readonly WeaponAttackStats[];
 };
 
-/** The initiative and the attacks per action the SRD derives from a sheet. */
+/** What the SRD derives from a sheet for a fight. */
 export function srdCombatStats(character: Character, profile: RuleProfile): CharacterCombatStats {
-  const { initiative, attacksPerAction } = srdDerivation.derive(character, profile);
-  return { initiativeModifier: initiative, attacksPerAction };
+  const { initiative, attacksPerAction, armorClass, weaponAttacks } = srdDerivation.derive(
+    character,
+    profile,
+  );
+  return {
+    initiativeModifier: initiative,
+    attacksPerAction,
+    armorClass: armorClass.value,
+    weaponAttacks,
+  };
 }

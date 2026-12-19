@@ -8,6 +8,7 @@ import type {
   CombatEvent,
   CombatStore,
   Controller,
+  SpentChange,
   StoredCombat,
 } from '../../server/combat/ports';
 
@@ -94,6 +95,16 @@ export type ServerCombatApi = {
         value: string,
       ): {
         order(column: 'position', options: { ascending: true }): Reply<CombatantColumns[]>;
+      };
+    };
+  };
+  from(table: 'game_events'): {
+    select(columns: 'seq'): {
+      eq(
+        column: 'campaign_id',
+        value: string,
+      ): {
+        eq(column: 'request_key', value: string): { limit(count: 1): Reply<{ seq: number }[]> };
       };
     };
   };
@@ -204,6 +215,28 @@ const toSheetChange = ({
   ...(temporary === undefined ? {} : { temporary }),
 });
 
+const toSpentChange = ({
+  tokenId,
+  movedFeet,
+  dashes,
+  attacksMade,
+  actionUsed,
+  bonusUsed,
+  disengaged,
+  dodging,
+  reactionUsed,
+}: SpentChange): Json => ({
+  token_id: tokenId,
+  ...(movedFeet === undefined ? {} : { moved_feet: movedFeet }),
+  ...(dashes === undefined ? {} : { dashes }),
+  ...(attacksMade === undefined ? {} : { attacks_made: attacksMade }),
+  ...(actionUsed === undefined ? {} : { action_used: actionUsed }),
+  ...(bonusUsed === undefined ? {} : { bonus_used: bonusUsed }),
+  ...(disengaged === undefined ? {} : { disengaged }),
+  ...(dodging === undefined ? {} : { dodging }),
+  ...(reactionUsed === undefined ? {} : { reaction_used: reactionUsed }),
+});
+
 export function createServerCombatStore(api: ServerCombatApi): CombatStore {
   return {
     async campaignOf(campaignId): Promise<CombatCampaign | null> {
@@ -281,7 +314,7 @@ export function createServerCombatStore(api: ServerCombatApi): CombatStore {
         p_board_version: input.boardVersion,
         p_tokens: input.tokens.map(toTokenChange),
         p_sheets: input.sheets.map(toSheetChange),
-        p_spent: [],
+        p_spent: input.spent.map(toSpentChange),
         p_events: input.events.map(toEventRow),
       });
       if (error || !data) throw new Error('combat apply failed');
@@ -291,6 +324,17 @@ export function createServerCombatStore(api: ServerCombatApi): CombatStore {
         return { applied: false, reason };
       }
       throw new Error('combat apply failed');
+    },
+
+    async done(campaignId, requestKey): Promise<boolean> {
+      const { data, error } = await api
+        .from('game_events')
+        .select('seq')
+        .eq('campaign_id', campaignId)
+        .eq('request_key', requestKey)
+        .limit(1);
+      if (error || !data) throw new Error('record lookup failed');
+      return data.length > 0;
     },
 
     async advance(input): Promise<AdvanceResult> {

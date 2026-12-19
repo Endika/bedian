@@ -280,7 +280,8 @@ server's: the database keeps the order and counts what is spent.
 - `combat_apply(combat, round, position, request_key, board, board_version, tokens, sheets, spent, events)` applies one
   action in one transaction: `tokens` `[{id, hp_current?, conditions?, exhaustion?, death_successes?, death_failures?,
   stable?}]`, `sheets` `[{character_id, current?, temporary?}]` (the hit points the sheet keeps, of characters on the board),
-  `spent` (adds `moved_feet`, `dashes` and `attacks_made`, sets to true the five booleans) and `events`. The key is the one
+  `spent` (adds `moved_feet`, `dashes` and `attacks_made`, sets to true the five booleans) and `events`. The board
+  version moves by one when `tokens` or `spent` is not empty, so what a turn spends is seen by the next request's version check. The key is the one
   of the first event; asking again with it changes nothing and says `replayed`. It also says `turn_moved` (the turn is not the
   one the caller saw) and `stale` (the board is not at `board_version`), applying nothing in either case. At least one
   event is required, since it carries the key.

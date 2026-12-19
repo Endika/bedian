@@ -1,12 +1,13 @@
+import type { BoardToken } from '../../domain/board/BoardToken';
 import type { Sha256 } from '../../domain/dice/commitment';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
 import type { BoardStore, LoadedBoard } from '../board/ports';
 import type { EventActor } from '../gamelog/ports';
 import {
   deathSaveLines,
+  effectLines,
   groupNameOf,
   groupSees,
-  lifeLines,
   markerLines,
   turnLines,
 } from './combatLog';
@@ -146,6 +147,7 @@ export function createTurnFlow({ store, combats, roller, sha256, passLimit }: Tu
           },
         ],
         sheets: revived ? [{ characterId: token.characterId, current: after.hitPoints }] : [],
+        spent: [],
         events,
       });
       if (applied.applied || applied.reason === 'replayed') return { ok: true, moved: false };
@@ -237,12 +239,14 @@ async function lifeEffect(
   actor: EventActor,
   status: string,
   hitPoints: number,
-  token: Parameters<typeof lifeLines>[2],
+  token: BoardToken,
   nextId: () => Promise<string>,
 ): Promise<CombatEvent[]> {
-  if (status === 'up') return lifeLines(actor, { what: 'heal', amount: hitPoints }, token, nextId);
+  if (status === 'up') {
+    return effectLines(actor, { what: 'heal', amount: hitPoints }, token, null, nextId);
+  }
   if (status === 'stable' || status === 'dead') {
-    return lifeLines(actor, { what: status }, token, nextId);
+    return effectLines(actor, { what: status }, token, null, nextId);
   }
   return [];
 }

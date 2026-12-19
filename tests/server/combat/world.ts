@@ -1,6 +1,7 @@
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
+import { createActHandler } from '../../../src/server/combat/actHandler';
 import type {
   CombatRoll,
   CombatRoller,
@@ -112,8 +113,14 @@ function scriptedRoller(naturals: number[]) {
   const requests: CombatRollRequest[] = [];
   const made = new Map<string, CombatRoll>();
   let failure: CombatRollFailure | null = null;
+  let failAt: { count: number; error: CombatRollFailure } | null = null;
   const roller: CombatRoller = async (request) => {
     requests.push(request);
+    if (failAt && requests.length === failAt.count) {
+      const { error } = failAt;
+      failAt = null;
+      return { ok: false, error };
+    }
     if (failure) {
       const error = failure;
       failure = null;
@@ -132,6 +139,9 @@ function scriptedRoller(naturals: number[]) {
     roller,
     requests,
     naturals,
+    failOnRequest: (count: number, error: CombatRollFailure) => {
+      failAt = { count, error };
+    },
     failNext: (error: CombatRollFailure) => {
       failure = error;
     },
@@ -176,6 +186,15 @@ export function world(
       roller: dice.roller,
       flow,
       rng,
+      sha256,
+    }),
+    act: createActHandler({
+      roles: boards,
+      combats,
+      fighters,
+      flow,
+      roller: dice.roller,
+      combatFor,
       sha256,
     }),
     endTurn: createEndTurnHandler({ roles: boards, combats, flow, combatFor, sha256 }),

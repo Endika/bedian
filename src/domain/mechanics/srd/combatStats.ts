@@ -1,4 +1,5 @@
 import type { Character } from '../../character/Character';
+import type { WeaponAttackStats } from '../../character/DerivedStats';
 import type { RuleProfile } from '../../rules/RuleProfile';
 import { srdDerivation } from './srdDerivation';
 
@@ -7,10 +8,21 @@ export type CharacterCombatStats = {
   /** What is added to its initiative roll. */
   initiativeModifier: number;
   attacksPerAction: number;
+  armorClass: number;
+  /** One attack for each weapon equipped, and the unarmed strike last. */
+  weaponAttacks: readonly WeaponAttackStats[];
 };
 
-/** The initiative and the attacks per action the SRD derives from a sheet. */
+/** What the SRD derives from a sheet for a fight. */
 export function srdCombatStats(character: Character, profile: RuleProfile): CharacterCombatStats {
-  const { initiative, attacksPerAction } = srdDerivation.derive(character, profile);
-  return { initiativeModifier: initiative, attacksPerAction };
+  const { initiative, attacksPerAction, armorClass, weaponAttacks } = srdDerivation.derive(
+    character,
+    profile,
+  );
+  return {
+    initiativeModifier: initiative,
+    attacksPerAction,
+    armorClass: armorClass.value,
+    weaponAttacks,
+  };
 }

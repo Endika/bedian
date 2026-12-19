@@ -27,6 +27,7 @@ function setup(reply: Reply | Record<string, Reply> = ok(null)) {
       eq: (...args: unknown[]) => note(['eq', ...args], query),
       in: async (...args: unknown[]) => note(['in', ...args], answer(table)),
       order: async (...args: unknown[]) => note(['order', ...args], answer(table)),
+      limit: async (...args: unknown[]) => note(['limit', ...args], answer(table)),
       maybeSingle: async () => answer(table),
     };
     return query;
@@ -276,6 +277,20 @@ describe('applying what happens in a turn', () => {
       { id: 't2' },
     ],
     sheets: [{ characterId: 'ch1', current: 1, temporary: 0 }, { characterId: 'ch2' }],
+    spent: [
+      {
+        tokenId: 't1',
+        movedFeet: 5,
+        dashes: 1,
+        attacksMade: 1,
+        actionUsed: true,
+        bonusUsed: false,
+        disengaged: true,
+        dodging: false,
+        reactionUsed: true,
+      },
+      { tokenId: 't2' },
+    ],
     events: [LINE],
   };
 
@@ -302,7 +317,20 @@ describe('applying what happens in a turn', () => {
         { id: 't2' },
       ],
       p_sheets: [{ character_id: 'ch1', current: 1, temporary: 0 }, { character_id: 'ch2' }],
-      p_spent: [],
+      p_spent: [
+        {
+          token_id: 't1',
+          moved_feet: 5,
+          dashes: 1,
+          attacks_made: 1,
+          action_used: true,
+          bonus_used: false,
+          disengaged: true,
+          dodging: false,
+          reaction_used: true,
+        },
+        { token_id: 't2' },
+      ],
       p_events: [EVENT_ROWS[0]],
     });
   });
@@ -325,6 +353,27 @@ describe('applying what happens in a turn', () => {
       ok({ applied: false }),
     ]) {
       await expect(setup(reply).store.apply(input)).rejects.toThrow('combat apply failed');
+    }
+  });
+});
+
+describe('whether an action was done', () => {
+  test('is whether the record has a line with its key', async () => {
+    const found = setup(ok([{ seq: 4 }]));
+    expect(await found.store.done(CAMPAIGN, 'k1')).toBe(true);
+    expect(found.calls).toStrictEqual([
+      ['from', 'game_events'],
+      ['select', 'game_events', 'seq'],
+      ['eq', 'campaign_id', CAMPAIGN],
+      ['eq', 'request_key', 'k1'],
+      ['limit', 1],
+    ]);
+    expect(await setup(ok([])).store.done(CAMPAIGN, 'k1')).toBe(false);
+  });
+
+  test('fails when the record cannot be read', async () => {
+    for (const reply of [failing('x'), ok(null)]) {
+      await expect(setup(reply).store.done(CAMPAIGN, 'k1')).rejects.toThrow('record lookup failed');
     }
   });
 });

@@ -22,6 +22,7 @@ function setup(reply: Reply | Error = { ok: true, round: 2 }, user: string | nul
       return user;
     },
     start: answer('start'),
+    act: answer('act'),
     endTurn: answer('endTurn'),
     end: answer('end'),
     view: answer('view'),
@@ -41,6 +42,7 @@ function setup(reply: Reply | Error = { ok: true, round: 2 }, user: string | nul
 describe('a combat request', () => {
   test.each([
     ['start', 'start'],
+    ['act', 'act'],
     ['end-turn', 'endTurn'],
     ['end', 'end'],
     ['view', 'view'],
@@ -77,6 +79,14 @@ describe('a combat request', () => {
     ['invalid_request', 400],
     ['forbidden', 403],
     ['not_your_turn', 403],
+    ['cannot_act', 409],
+    ['nothing_left', 409],
+    ['turn_moved', 409],
+    ['unknown_attack', 422],
+    ['target_not_found', 404],
+    ['invalid_target', 422],
+    ['out_of_range', 422],
+    ['no_line_of_sight', 422],
     ['campaign_not_found', 404],
     ['board_not_found', 404],
     ['token_not_found', 404],
