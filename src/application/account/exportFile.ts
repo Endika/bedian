@@ -20,6 +20,7 @@ export function serializeOwnData(
   assets: readonly OwnAsset[],
   copilot: ExportedCopilot,
   gameEvents: readonly object[],
+  gameSessions: readonly object[],
 ): string {
   return JSON.stringify(
     {
@@ -34,6 +35,7 @@ export function serializeOwnData(
       assets,
       copilot,
       gameEvents,
+      gameSessions,
     },
     null,
     2,

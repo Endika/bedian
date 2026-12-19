@@ -153,8 +153,12 @@ test('the game log export is requested through the export_game_events function o
   });
   const { gameLog } = createServices(CONFIGURED, ORIGIN);
   expect(await gameLog.exportMine()).toStrictEqual({ ok: true, value: [] });
+  expect(await gameLog.exportSessions()).toStrictEqual({ ok: true, value: [] });
   vi.unstubAllGlobals();
-  expect(requests).toStrictEqual(['POST:http://localhost:54321/rest/v1/rpc/export_game_events']);
+  expect(requests).toStrictEqual([
+    'POST:http://localhost:54321/rest/v1/rpc/export_game_events',
+    'POST:http://localhost:54321/rest/v1/rpc/export_game_sessions',
+  ]);
 });
 
 test('the dice are unavailable without the variables', async () => {

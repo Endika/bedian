@@ -234,14 +234,17 @@ describe('newer', () => {
   });
 });
 
-describe('exportMine', () => {
+describe.each([
+  ['exportMine', 'export_game_events'],
+  ['exportSessions', 'export_game_sessions'],
+] as const)('%s', (method, fn) => {
   test('returns the rows as stored', async () => {
     const { api, calls } = fakeApi({ rpc: { data: [{ seq: 1 }] } });
-    expect(await createSupabaseGameLog(api).exportMine()).toStrictEqual({
+    expect(await createSupabaseGameLog(api)[method]()).toStrictEqual({
       ok: true,
       value: [{ seq: 1 }],
     });
-    expect(calls).toStrictEqual([{ rpc: 'export_game_events' }]);
+    expect(calls).toStrictEqual([{ rpc: fn }]);
   });
 
   test.each([
@@ -250,7 +253,7 @@ describe('exportMine', () => {
     ['a row that is not an object', [1]],
     ['a null row', [null]],
   ])('is unknown when the answer is %s', async (_name, data) => {
-    expect(await createSupabaseGameLog(fakeApi({ rpc: { data } }).api).exportMine()).toStrictEqual({
+    expect(await createSupabaseGameLog(fakeApi({ rpc: { data } }).api)[method]()).toStrictEqual({
       ok: false,
       error: 'unknown',
     });
@@ -260,19 +263,17 @@ describe('exportMine', () => {
     'is an empty list, not a failure, while the migration is not live (%s)',
     async (code) => {
       expect(
-        await createSupabaseGameLog(fakeApi({ rpc: { error: { code } } }).api).exportMine(),
+        await createSupabaseGameLog(fakeApi({ rpc: { error: { code } } }).api)[method](),
       ).toStrictEqual({ ok: true, value: [] });
     },
   );
 
   test('is network when the request fails, and unknown when the database refuses', async () => {
     expect(
-      await createSupabaseGameLog(
-        fakeApi({ rpc: { throws: new TypeError('x') } }).api,
-      ).exportMine(),
+      await createSupabaseGameLog(fakeApi({ rpc: { throws: new TypeError('x') } }).api)[method](),
     ).toStrictEqual({ ok: false, error: 'network' });
     expect(
-      await createSupabaseGameLog(fakeApi({ rpc: { error: { code: '42501' } } }).api).exportMine(),
+      await createSupabaseGameLog(fakeApi({ rpc: { error: { code: '42501' } } }).api)[method](),
     ).toStrictEqual({ ok: false, error: 'unknown' });
   });
 
@@ -280,7 +281,7 @@ describe('exportMine', () => {
     expect(
       await createSupabaseGameLog(
         fakeApi({ rpc: { data: [{ seq: 1 }], error: { code: '42501' } } }).api,
-      ).exportMine(),
+      )[method](),
     ).toStrictEqual({ ok: false, error: 'unknown' });
   });
 });

@@ -136,6 +136,7 @@ export function createUnconfiguredGameLog(): GameLogGateway {
     older: async () => UNAVAILABLE,
     newer: async () => UNAVAILABLE,
     exportMine: async () => UNAVAILABLE,
+    exportSessions: async () => UNAVAILABLE,
   };
 }
 

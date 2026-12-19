@@ -171,6 +171,12 @@ export function Account() {
       setExportError(accountErrorMessage(logged.error === 'network' ? 'network' : 'unknown'));
       return;
     }
+    const sessioned = await gameLog.exportSessions();
+    if (!sessioned.ok) {
+      setExporting(false);
+      setExportError(accountErrorMessage(sessioned.error === 'network' ? 'network' : 'unknown'));
+      return;
+    }
     const library = await maps.exportAll();
     if (!library.ok) {
       setExporting(false);
@@ -202,6 +208,7 @@ export function Account() {
           files.value,
           proposed.value,
           logged.value,
+          sessioned.value,
         ),
       );
     }
