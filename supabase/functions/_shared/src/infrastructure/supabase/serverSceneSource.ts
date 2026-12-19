@@ -318,9 +318,11 @@ async function readScene(
         ]
       : [];
   });
-  const knows = props.length === 0 ? null : await known();
-  const seenProps =
-    knows === null ? [] : props.filter((prop) => isPropKnown(prop, map.width, knows));
+  let seenProps = props;
+  if (props.length > 0) {
+    const knows = await known();
+    seenProps = props.filter((prop) => isPropKnown(prop, map.width, knows));
+  }
   return {
     profile,
     table,
