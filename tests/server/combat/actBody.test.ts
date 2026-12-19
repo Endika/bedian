@@ -102,3 +102,120 @@ describe('the body of an act request', () => {
     }
   });
 });
+
+const T1 = 'a0000000-0000-4000-8000-000000000003';
+const T2 = 'a0000000-0000-4000-8000-000000000004';
+const save = (over: object = {}) => ({
+  kind: 'save',
+  targetIds: [T1, T2],
+  source: { entry: 'Llamarada' },
+  ...over,
+});
+const CUSTOM_SAVE = {
+  abilityId: 'dex',
+  dc: 13,
+  damage: '8d6',
+  damageTypeId: 'fire',
+  halfOnSuccess: true,
+  conditionId: 'prone',
+};
+
+describe('the body of a save request', () => {
+  test('reads an entry or a custom save, for the action unless told', () => {
+    expect(parseActBody(body(save()))?.act).toStrictEqual({
+      kind: 'save',
+      targetIds: [T1, T2],
+      source: { entry: 'Llamarada' },
+      economy: 'action',
+    });
+    expect(
+      parseActBody(body(save({ source: { custom: CUSTOM_SAVE }, economy: 'bonus' })))?.act,
+    ).toMatchObject({
+      source: { custom: CUSTOM_SAVE },
+      economy: 'bonus',
+    });
+  });
+
+  test('has a custom save that asks for no damage, no half and no condition', () => {
+    const bare = { abilityId: 'wis', dc: 0 };
+    expect(parseActBody(body(save({ source: { custom: bare } })))?.act).toMatchObject({
+      source: {
+        custom: { damage: null, damageTypeId: null, halfOnSuccess: false, conditionId: null },
+      },
+    });
+    expect(
+      parseActBody(body(save({ source: { custom: { ...bare, conditionId: 'frightened' } } }))),
+    ).not.toBeNull();
+  });
+
+  test('lowercases the targets', () => {
+    expect(parseActBody(body(save({ targetIds: [T1.toUpperCase()] })))?.act).toMatchObject({
+      targetIds: [T1],
+    });
+  });
+
+  const custom = (over: object) => save({ source: { custom: { ...CUSTOM_SAVE, ...over } } });
+  test.each([
+    ['no targets', save({ targetIds: [] })],
+    ['targets that are not a list', save({ targetIds: T1 })],
+    ['a target that is not an id', save({ targetIds: [T1, 'x'] })],
+    ['a target twice', save({ targetIds: [T1, T1.toUpperCase()] })],
+    [
+      'too many targets',
+      save({
+        targetIds: Array.from(
+          { length: 21 },
+          (_v, n) => `a0000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`,
+        ),
+      }),
+    ],
+    ['no source', save({ source: undefined })],
+    ['a source with two ways', save({ source: { entry: 'x', custom: CUSTOM_SAVE } })],
+    ['an empty entry', save({ source: { entry: '' } })],
+    ['a custom that is not an object', save({ source: { custom: 'x' } })],
+    ['an unknown economy', save({ economy: 'free' })],
+    ['an unknown ability', custom({ abilityId: 'luck' })],
+    ['an ability that is not text', custom({ abilityId: 3 })],
+    ['a difficulty that is not whole', custom({ dc: 12.5 })],
+    ['a negative difficulty', custom({ dc: -1 })],
+    ['a huge difficulty', custom({ dc: 101 })],
+    ['a half that is not a flag', custom({ halfOnSuccess: 'yes' })],
+    ['damage that is not dice', custom({ damage: 'lots' })],
+    ['damage with no type', custom({ damageTypeId: null })],
+    ['a type with no damage', custom({ damage: null })],
+    ['a type that is not a slug', custom({ damageTypeId: 'Fire!' })],
+    ['a condition that is not a slug', custom({ conditionId: 'Down!' })],
+  ])('refuses %s', (_name, input) => {
+    expect(parseActBody(body(input))).toBeNull();
+  });
+});
+
+describe('the body of an action request', () => {
+  test.each(['dash', 'disengage', 'dodge', 'stand'])(
+    'reads %s, for the action unless told',
+    (action) => {
+      expect(parseActBody(body({ kind: 'action', action }))?.act).toStrictEqual({
+        kind: 'action',
+        action,
+        economy: 'action',
+      });
+    },
+  );
+
+  test('reads the bonus action', () => {
+    expect(
+      parseActBody(body({ kind: 'action', action: 'dash', economy: 'bonus' }))?.act,
+    ).toMatchObject({
+      economy: 'bonus',
+    });
+  });
+
+  test.each([
+    ['an unknown action', { kind: 'action', action: 'fly' }],
+    ['no action', { kind: 'action' }],
+    ['a reaction', { kind: 'action', action: 'dash', economy: 'reaction' }],
+    ['an unknown kind', { kind: 'constructor' }],
+  ])('refuses %s', (_name, act) => {
+    expect(parseActBody(body(act))).toBeNull();
+  });
+});

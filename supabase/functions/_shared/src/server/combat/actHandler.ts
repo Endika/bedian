@@ -4,11 +4,13 @@ import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import type { CampaignRoles } from '../board/ports.ts';
 import type { EventActor } from '../gamelog/ports.ts';
-import { parseActBody } from './actBody.ts';
+import { type Act, parseActBody } from './actBody.ts';
 import type { ActContext, ActError, PlanReply } from './actContext.ts';
+import { planAction } from './actionPlan.ts';
 import { type AttackResult, planAttack } from './attackPlan.ts';
 import type { CombatRoller } from './combatRoller.ts';
 import type { CombatStore, Fighters } from './ports.ts';
+import { planSave, type SaveResult } from './savePlan.ts';
 import { isUp } from './standing.ts';
 import type { TurnFlow } from './turnFlow.ts';
 import { currentSlot } from './turnOrder.ts';
@@ -22,6 +24,7 @@ export type ActReply =
       /** Set when the same request had been made before, which is not made again. */
       replayed?: true;
       attack?: AttackResult;
+      saves?: SaveResult[];
     }
   | { ok: false; error: ActError };
 
@@ -35,6 +38,17 @@ export type ActHandlerDeps = {
   combatFor(profileId: string): CombatPolicy | null;
   sha256: Sha256;
 };
+
+type Planned = { attack?: AttackResult; saves?: SaveResult[] };
+
+async function planOf(context: ActContext, act: Act): Promise<PlanReply<Planned>> {
+  if (act.kind === 'save') return planSave(context, act);
+  if (act.kind === 'action') return planAction(context, act);
+  const planned = await planAttack(context, act);
+  return planned.ok
+    ? { ok: true, plan: { ...planned.plan, result: { attack: planned.plan.result } } }
+    : planned;
+}
 
 /** The most times an act is worked out again because the board moved while it was. */
 const ATTEMPTS = 2;
@@ -102,7 +116,7 @@ export function createActHandler(deps: ActHandlerDeps) {
             visibility,
           }),
       };
-      const planned: PlanReply<AttackResult> = await planAttack(context, request.act);
+      const planned = await planOf(context, request.act);
       if (!planned.ok) return planned;
       const { plan } = planned;
       const applied = await combats.apply({
@@ -117,7 +131,7 @@ export function createActHandler(deps: ActHandlerDeps) {
         spent: plan.spent,
         events: plan.events,
       });
-      if (applied.applied) return { ok: true, ...where, attack: plan.result };
+      if (applied.applied) return { ok: true, ...where, ...plan.result };
       if (applied.reason === 'replayed') return { ok: true, ...where, replayed: true };
       if (applied.reason === 'turn_moved') return { ok: false, error: 'turn_moved' };
     }

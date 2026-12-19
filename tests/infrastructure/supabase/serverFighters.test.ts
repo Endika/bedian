@@ -70,6 +70,9 @@ describe('the fighters of a board', () => {
       temporaryHitPoints: makeCharacter({ id: HERO }).hitPoints.temporary,
     });
     expect(found?.defences).toBeUndefined();
+    expect(found?.saveBonuses).toStrictEqual(
+      Object.fromEntries(derived.savingThrows.map(({ abilityId, bonus }) => [abilityId, bonus])),
+    );
     expect(found?.attacks).toStrictEqual(
       derived.weaponAttacks.map((weapon) => ({
         source: 'weapon',
@@ -186,6 +189,54 @@ describe('the fighters of a board', () => {
           normalFeet: 20,
           longFeet: 60,
           damage: attack.damage,
+        },
+      ]);
+    });
+
+    test('adds to a saving throw what its abilities say, and has the saves its entries ask for', async () => {
+      const save = {
+        abilityId: 'dex' as const,
+        dc: 13,
+        damage: [{ dice: '4d6', damageTypeId: 'fire' }],
+        halfOnSuccess: true,
+      };
+      const fighters = createServerFighters(
+        {
+          from: () => ({
+            select: () => ({ in: () => ({ eq: async () => ({ data: [], error: null }) }) }),
+          }),
+        },
+        {
+          load: async () => ({
+            ...full,
+            monsters: [
+              {
+                ...beast,
+                abilities: [
+                  { abilityId: 'dex', score: 14, modifier: 2, save: 5 },
+                  { abilityId: 'str', score: 10, modifier: 0, save: 0 },
+                ],
+                actions: [entry('Aliento', null), { ...entry('Llamarada', null), save }],
+              },
+            ],
+          }),
+        },
+        () => srdCombatStats,
+      );
+      const found = (
+        await fighters.of('srd-5.2', [
+          at({ id: 'b', side: 'foe', ownerId: null, monsterId: 'beast' }),
+        ])
+      ).get('b');
+      expect(found?.saveBonuses).toStrictEqual({ dex: 5, str: 0 });
+      expect(found?.saves).toStrictEqual([
+        {
+          id: 'Llamarada',
+          name: 'Llamarada',
+          abilityId: 'dex',
+          dc: 13,
+          damage: [{ dice: '4d6', damageTypeId: 'fire' }],
+          halfOnSuccess: true,
         },
       ]);
     });
