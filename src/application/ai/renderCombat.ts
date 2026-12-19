@@ -82,7 +82,7 @@ function creatureText(creature: BriefCreature, unit: DistanceUnit): string {
   return `- ${creature.tokenId} ${quote(creature.name)}${facts.length === 0 ? '' : `: ${facts.join('; ')}`}`;
 }
 
-/** What the creatures that share it can do, written once: `label (id, id): text`. */
+/** What the creatures that share it can do, written once: `label (id, id): text`, or `label (all): text` when it is all of them. */
 function shared(
   label: string,
   creatures: readonly BriefCreature[],
@@ -95,7 +95,10 @@ function shared(
   }
   return [...groups]
     .filter(([text]) => text !== '')
-    .map(([text, ids]) => `${label} (${ids.join(', ')}): ${text}`);
+    .map(([text, ids]) => {
+      const who = ids.length > 1 && ids.length === creatures.length ? 'all' : ids.join(', ');
+      return `${label} (${who}): ${text}`;
+    });
 }
 
 /**

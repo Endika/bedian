@@ -19,7 +19,7 @@ import {
 } from '../../../src/infrastructure/supabase/serverSceneSource';
 import type { StoredTokenRow } from '../../../src/infrastructure/supabase/tokenRow';
 import { combatBrief, full } from '../../application/ai/contextFixtures';
-import { openMap } from '../../domain/board/moveFixtures';
+import { openMap, withTerrain } from '../../domain/board/moveFixtures';
 import {
   asJson,
   id,
@@ -1019,5 +1019,66 @@ describe('the combat in the scene of the game master', () => {
     const combat = createFakeCombatReader(combatBrief());
     expect(await setup(worldWith(), 'none', combat).load()).toBeNull();
     expect(combat.asked).toStrictEqual([]);
+  });
+});
+
+describe('the ground the game master is told of', () => {
+  const rocky = (
+    fog: boolean,
+    width = 8,
+    cells: readonly [number, number][] = [
+      [3, 2],
+      [6, 4],
+    ],
+  ) =>
+    boardRow({
+      map_snapshot: JSON.parse(
+        JSON.stringify(
+          packMap(
+            cells.reduce((map, [x, y]) => withTerrain(map, { x, y }, 'impassable'), {
+              ...openMap(width, 5),
+              fog,
+            }),
+          ),
+        ),
+      ),
+    });
+  const groundOf = async (world: World) => {
+    const text = sceneOf(await setup(world).load()) as string;
+    const at = text.indexOf('Ground near');
+    return at === -1 ? null : text.slice(at).split('\n').slice(1, 6);
+  };
+
+  test('is all of the ground near the party, explored or not, since it knows the whole map', async () => {
+    const lines = await groundOf(worldWith({ boards: ok(rocky(true)) }));
+    expect(lines).toStrictEqual(['0: 0-7', '1: 0-7', '2: 0-2,4-7', '3: 0-7', '4: 0-5,7']);
+  });
+
+  test('asks for no memory of the party, which it does not need', async () => {
+    const { load, queries } = setup(worldWith({ boards: ok(rocky(true)) }));
+    await load();
+    expect(queries.some(({ table }) => table === 'fog')).toBe(false);
+  });
+
+  test('is nothing on a map with no rock near anybody', async () => {
+    expect(await groundOf(worldWith({ boards: ok(rocky(true, 30, [[25, 0]])) }))).toBeNull();
+  });
+
+  test('is drawn around a creature in sight and not around one that is hidden', async () => {
+    const foe = tokenRow({
+      id: 't-foe',
+      side: 'foe',
+      character_id: null,
+      x: 20,
+      y: 0,
+      label: 'Gul 1',
+    });
+    const world = (hidden: boolean) =>
+      worldWith({
+        boards: ok(rocky(true, 30, [[21, 0]])),
+        tokens: ok([tokenRow({}), { ...foe, hidden }]),
+      });
+    expect(await groundOf(world(true))).toBeNull();
+    expect((await groundOf(world(false)))?.[0]).toBe('0: 0-7,14-20,22-26');
   });
 });

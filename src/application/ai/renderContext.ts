@@ -34,6 +34,8 @@ export type SceneView = {
   tokens: readonly BoardToken[];
   /** The props of the map the party has seen or remembers, with nothing else of the map; none when the scene has none. */
   props?: readonly PlacedProp[];
+  /** The ground around the party and the creatures in sight, already written; empty when there is none to tell of. */
+  ground?: string;
   /** Recent rolls; only the public ones that are open are written. */
   rolls: readonly RollMessage[];
   /** The name of the one character each person plays, by the id of the person, for the rolls they make with no token. */
@@ -477,6 +479,7 @@ export function renderScene(
     'Tokens in sight (id, label, side, column and row of the top left cell):',
     ...tokens,
     ...renderObjects(scene),
+    ...(scene.ground ? [scene.ground] : []),
     ...(rolls.length > 0 ? ['Recent public rolls:', ...rolls] : []),
     ...renderSecrets(scene.tokens, monsters),
   ].join('\n');
