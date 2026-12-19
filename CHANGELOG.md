@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.193.0](https://github.com/Endika/bedian/compare/v0.192.1...v0.193.0) (2026-12-19)
+
+
+### Features
+
+* **ai:** tell which cells are ground ([b42eee3](https://github.com/Endika/bedian/commit/b42eee38c0ce5ec04b3ed43b0ff45b63b5de1d43))
+* **ai:** the game master and the companions read the combat ([f00780c](https://github.com/Endika/bedian/commit/f00780c492ccb10df2c48705b76b6fe27ccaa443))
+
+
+### Bug Fixes
+
+* **ai:** a companion is not told which creature is a copy ([cfdb267](https://github.com/Endika/bedian/commit/cfdb267592693d6757a23d5b799b85983a7b61c9))
+
 ## [0.192.1](https://github.com/Endika/bedian/compare/v0.192.0...v0.192.1) (2026-12-19)
 
 
