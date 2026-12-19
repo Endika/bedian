@@ -60,7 +60,7 @@ export function cutSummary(text: string): string {
   const letters = Array.from(text);
   if (letters.length <= SUMMARY_LIMIT) return text;
   const head = letters.slice(0, SUMMARY_LIMIT).join('');
-  const sentences = /^[\s\S]*[.!?](?=\s|$)/.exec(head);
+  const sentences = /[\s\S]*[.!?](?=\s|$)/.exec(head);
   return sentences ? sentences[0] : `${head.replace(/\s*\S*$/, '')}…`;
 }
 
@@ -111,12 +111,13 @@ async function write(ask: Ask, reader: Reader, parts: string[][]): Promise<Writt
       ask(buildPartPrompt(reader, lines, { number: index + 1, of: parts.length })),
     ),
   );
-  const texts: string[] = [];
-  for (const part of written) {
-    if (!part.ok) return part;
-    texts.push(part.text as string);
-  }
-  return ask(buildMergePrompt(reader, texts));
+  // When a part has failed this call does not go out: `ask` answers with that failure.
+  return ask(
+    buildMergePrompt(
+      reader,
+      written.map((part) => (part as { text: string }).text),
+    ),
+  );
 }
 
 /**

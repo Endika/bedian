@@ -71,6 +71,11 @@ describe('cutSummary', () => {
     expect(cut).not.toMatch(/ {2}/);
   });
 
+  test('drops the word that was cut in the middle, with all the space before it', () => {
+    const head = `${'a'.repeat(SUMMARY_LIMIT - 8)} b   cd`;
+    expect(cutSummary(`${head}e f`)).toBe(`${'a'.repeat(SUMMARY_LIMIT - 8)} b…`);
+  });
+
   test('cuts by letters, never through the middle of one', () => {
     const cut = cutSummary('😀 '.repeat(SUMMARY_LIMIT));
     expect(cut).toBe(`${'😀 '.repeat(SUMMARY_LIMIT / 2 - 1)}😀…`);
