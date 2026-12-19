@@ -359,7 +359,7 @@ describe('«Atacar»', () => {
     ).toStrictEqual([
       'Orco, a 4,5 m',
       'Mercader (Neutral), a 1,5 m',
-      'Aria (De tu bando), a 1,5 m',
+      'Aria (Mismo bando), a 1,5 m',
     ]);
     expect(within(picker()).queryByText(/Estatua/)).toBeNull();
   });

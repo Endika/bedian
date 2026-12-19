@@ -31,7 +31,7 @@ export function CombatControls({ combat, tokens, whole }: Props) {
     <div class="combat-controls">
       <button
         type="button"
-        class="button"
+        class="button button-quiet"
         ref={opener}
         aria-haspopup="dialog"
         aria-expanded={open !== null}

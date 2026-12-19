@@ -25,7 +25,7 @@ type Props = {
   userId: string;
   isGm: boolean;
   unit: DistanceUnit;
-  /** The feet of a cell of the map, or null until a board is shown: the bar says nothing before that. */
+  /** The feet of a cell of the map, or null while no board is shown (the chat tab of a narrow screen): the distances are not known, so «Atacar» is left out and the rest of the bar works. */
   cellFeet: number | null;
   /** Told while the person chooses a target, so that the board takes a tap on a creature as the choice; null when they do not. */
   onAim(aim: Aim | null): void;
@@ -91,9 +91,10 @@ export function TurnBar({
     if (bar === null) setFlow(null);
   }, [bar === null]);
 
-  if (bar === null || cellFeet === null) return null;
+  if (bar === null) return null;
   const { actor } = bar;
-  const targets: readonly TargetChoice[] = targetChoices(actor, tokens, unit, cellFeet);
+  const targets: readonly TargetChoice[] =
+    cellFeet === null ? [] : targetChoices(actor, tokens, unit, cellFeet);
 
   const aimAt = async (attack: AttackChoice, target: TargetChoice) => {
     if (target.allied && sure !== target.id) {
@@ -163,7 +164,7 @@ export function TurnBar({
       </ul>
       {bar.attacks === null ? null : <p class="turn-bar-attacks">{bar.attacks}</p>}
       <div class="turn-bar-actions">
-        {bar.attack === null ? null : (
+        {bar.attack === null || cellFeet === null ? null : (
           <button
             type="button"
             class="button"
@@ -194,7 +195,7 @@ export function TurnBar({
             <button
               key={what}
               type="button"
-              class="button"
+              class="button button-quiet"
               aria-disabled={blocked ? 'true' : undefined}
               aria-describedby={why === null ? undefined : reason}
               title={why ?? undefined}
