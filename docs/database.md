@@ -245,9 +245,14 @@ ever: events keep being written and belong to none.
 - `export_game_sessions()` gives the sessions of the tables the caller runs, with both summaries, for the export of
   their data. A player gets `[]`: what a session says of them is in the lines of the record they already export
   (`export_game_events` carries the lines `session` the game master wrote). The export of the account calls it through `GameLogGateway.exportSessions` and puts the answer in `gameSessions`; if it fails, no file is downloaded.
-- The web reads the sessions through `SessionGateway` (`list` by the granted columns, `start` and `end` by the two
-  functions) and reads them again on the notice `sessions`. The header of the table says which session is on for everyone and
-  gives the game master the button to start it or close it (closing asks first). The chat shows the lines `session` as separators:
+- The web reads the sessions through `SessionGateway` (`list` by the granted columns, which include the summary of the group, its
+  state, why it failed and whether it is by hand; `start` and `end` by the two functions; `summarise` through the `summarise-session`
+  action of `gm`; `gmSummary` and `editSummary` by `game_session_gm_summary` and `session_summary_edit`) and reads them again on the
+  notice `sessions`. A server that lacks the new columns reads as «not ready» and the control stays hidden. The header of the table says which session is on for everyone and
+  gives the game master the button to start it or close it (closing asks first, and then asks the server once for the summaries).
+  Below it the game master sees the summaries of the last closed session: that they are being written, why they failed with
+  «Intentarlo de nuevo» (not offered when the session is `too_long`), that nothing was said, and «Leer y corregir» (both texts, the
+  one for the game master loaded by name; saving writes them by hand). The chat shows the lines `session` as separators:
   «Sesión 3 · 19 de diciembre» and «Fin de la sesión 3», with the date in the zone of the reader.
 - The line `session` is a new kind: the reader of the web skips the kinds it does not know, and the model reads
   only message, narration, speech and roll lines, so nothing deployed changes.
