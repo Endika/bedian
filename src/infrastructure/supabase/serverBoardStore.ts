@@ -105,6 +105,11 @@ export type ServerBoardApi = {
       eq(column: 'board_id', value: string): Reply<StoredTokenRow[]>;
     };
   };
+  from(table: 'board_secret_marks'): {
+    select(columns: typeof MARK_COLUMNS): {
+      eq(column: 'board_id', value: string): Reply<MarkRow[]>;
+    };
+  };
   from(table: 'fog'): {
     select(columns: 'explored'): {
       eq(
@@ -150,6 +155,23 @@ export type ServerBoardApi = {
       p_version: number;
       p_explored: string;
       p_seen: readonly string[];
+      p_combat?: string;
+      p_round?: number;
+      p_position?: number;
+      p_feet?: number;
+    },
+  ): Reply<number>;
+  rpc(
+    fn: 'board_move_noticing',
+    args: {
+      p_board_id: string;
+      p_token_id: string;
+      p_x: number;
+      p_y: number;
+      p_version: number;
+      p_explored: string;
+      p_seen: readonly string[];
+      p_marks: readonly { zone_id: string; score: number; dc: number }[];
       p_combat?: string;
       p_round?: number;
       p_position?: number;
@@ -279,6 +301,10 @@ export type ServerBoardApi = {
   ): Reply<unknown>;
 };
 
+const MARK_COLUMNS = 'zone_id, token_id, score, dc, found';
+
+type MarkRow = { zone_id: string; token_id: string; score: number; dc: number; found: boolean };
+
 const PARTY_COLUMNS = 'id, tokens!inner(id)';
 const REAL_PARTY = 'owner_id.not.is.null,character_id.not.is.null';
 
@@ -367,24 +393,45 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
       return fog === 'unreadable' ? emptyFog(width, height) : fog;
     },
 
-    async moveToken(boardId, tokenId, to, version, sight, spend) {
-      return moved(
-        await api.rpc('board_apply_move', {
-          p_board_id: boardId,
-          p_token_id: tokenId,
-          p_x: to.x,
-          p_y: to.y,
-          p_version: version,
-          p_explored: encodeFog(sight.explored),
-          p_seen: sight.seen,
-          ...(spend && {
-            p_combat: spend.combatId,
-            p_round: spend.round,
-            p_position: spend.position,
-            p_feet: spend.feet,
-          }),
+    async moveToken(boardId, tokenId, to, version, sight, spend, marks) {
+      const args = {
+        p_board_id: boardId,
+        p_token_id: tokenId,
+        p_x: to.x,
+        p_y: to.y,
+        p_version: version,
+        p_explored: encodeFog(sight.explored),
+        p_seen: sight.seen,
+        ...(spend && {
+          p_combat: spend.combatId,
+          p_round: spend.round,
+          p_position: spend.position,
+          p_feet: spend.feet,
         }),
+      };
+      return moved(
+        marks === undefined
+          ? await api.rpc('board_apply_move', args)
+          : await api.rpc('board_move_noticing', {
+              ...args,
+              p_marks: marks.map(({ zoneId, score, dc }) => ({ zone_id: zoneId, score, dc })),
+            }),
       );
+    },
+
+    async marksOf(boardId) {
+      const { data, error } = await api
+        .from('board_secret_marks')
+        .select(MARK_COLUMNS)
+        .eq('board_id', boardId);
+      if (error || data === null) throw new Error('marks lookup failed');
+      return data.map((row) => ({
+        zoneId: row.zone_id,
+        tokenId: row.token_id,
+        score: row.score,
+        dc: row.dc,
+        found: row.found,
+      }));
     },
 
     async saveFog(boardId, explored, version) {

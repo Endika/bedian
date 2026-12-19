@@ -28,8 +28,10 @@ import { GridMapError } from '../../domain/board/GridMapError.ts';
 import {
   boolean,
   integer,
+  isObject,
   list,
   literal,
+  Mismatch,
   nullable,
   type Parser,
   readOrNull,
@@ -187,16 +189,33 @@ function fillOlderFields(raw: Record<string, unknown>): Record<string, unknown> 
   };
 }
 
-const parseZones = list(
-  shape({
-    id: string,
-    kind: literal('trap', 'secret', 'trigger', 'area'),
-    name: string,
-    dc: nullable(integer),
-    skillId: nullable(string),
-    cells: list(integer),
-  }),
-);
+const parseZoneBase = shape({
+  id: string,
+  kind: literal('trap', 'secret', 'trigger', 'area'),
+  name: string,
+  dc: nullable(integer),
+  skillId: nullable(string),
+  cells: list(integer),
+});
+
+/** What a zone may carry of a clue or a trap, read only as far as to know it is a record: the rules that write it are not here yet. */
+const parseZoneDetail: Parser<Readonly<Record<string, unknown>>> = (value) => {
+  if (!isObject(value)) throw new Mismatch();
+  return value;
+};
+
+/** A zone with the optional `clue` and `trap` that a later version writes: an older reader keeps them as they are. */
+const parseZone: Parser<Zone> = (value) => {
+  if (!isObject(value)) return parseZoneBase(value);
+  const { clue, trap, ...base } = value;
+  return {
+    ...parseZoneBase(base),
+    ...(clue !== undefined && { clue: parseZoneDetail(clue) }),
+    ...(trap !== undefined && { trap: parseZoneDetail(trap) }),
+  };
+};
+
+const parseZones = list(parseZone);
 
 const parseLights = list(
   shape({

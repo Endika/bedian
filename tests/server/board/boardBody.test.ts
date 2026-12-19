@@ -21,6 +21,7 @@ import {
   parsePlaceManyBody as parsePlaceManyBodyWith,
   parseRemoveBody,
   parseRemoveCopiesBody,
+  parseSecretsBody,
   parseTransferBody,
   parseViewBody,
 } from '../../../src/server/board/boardBody';
@@ -305,6 +306,34 @@ describe('parseFogBody', () => {
     ['a cell too far away', fog({ cells: [[10_001, 0]] })],
   ])('refuses %s', (_, body) => {
     expect(parseFogBody(body)).toBeNull();
+  });
+});
+
+describe('parseSecretsBody', () => {
+  const PLAYER = 'D0000000-0000-4000-8000-000000000009';
+
+  test('reads the viewer from `viewer`, as `board/view-as` reads it from `as`', () => {
+    for (const viewer of ['gm', 'party']) {
+      expect(parseSecretsBody({ boardId: BOARD, viewer, junk: 1 })).toStrictEqual({
+        boardId: BOARD.toLowerCase(),
+        viewer,
+      });
+    }
+    expect(parseSecretsBody({ boardId: BOARD, viewer: PLAYER })).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      viewer: PLAYER.toLowerCase(),
+    });
+  });
+
+  test.each([
+    ['null', null],
+    ['a list', []],
+    ['a body without a viewer', { boardId: BOARD }],
+    ['the field of the view', { boardId: BOARD, as: 'party' }],
+    ['a viewer that is nobody', { boardId: BOARD, viewer: 'everyone' }],
+    ['a board that is no id', { boardId: 'x', viewer: 'party' }],
+  ])('refuses %s', (_, body) => {
+    expect(parseSecretsBody(body)).toBeNull();
   });
 });
 

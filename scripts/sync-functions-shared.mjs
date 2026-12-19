@@ -141,6 +141,7 @@ export const SHARED_SOURCES = [
   'src/infrastructure/supabase/serverSceneSource.ts',
   'src/infrastructure/supabase/serverSessionMemory.ts',
   'src/infrastructure/supabase/serverSessionSummaries.ts',
+  'src/infrastructure/supabase/serverSkillBonuses.ts',
   'src/infrastructure/supabase/serverTurnStore.ts',
   'src/infrastructure/supabase/tableSettingsRow.ts',
   'src/infrastructure/supabase/tokenRow.ts',

@@ -21,6 +21,7 @@ import {
   type Material,
   type PlacedProp,
   type Terrain,
+  type Zone,
 } from '../../../src/domain/board/GridMap';
 import { ASSET_ID, simpleMap as paintedMap, randomMap } from '../../domain/board/mapFixtures';
 
@@ -297,6 +298,30 @@ describe('a record written before tokens had a side and lights an id', () => {
   });
 });
 
+describe('a zone with a clue or a trap', () => {
+  const map = simpleMap();
+  const clue = { text: 'Un arañazo', sense: 'sight', feet: 10 };
+  const trap = { abilityId: 'dex', dc: 13 };
+
+  test('is read with them as they are, which an older reader does not write but keeps', () => {
+    const zones = [
+      { ...(map.zones[0] as Zone), clue },
+      { ...(map.zones[0] as Zone), id: 'z2', trap },
+      { ...(map.zones[0] as Zone), id: 'z3', clue, trap },
+      { ...(map.zones[0] as Zone), id: 'z4' },
+    ];
+    const read = fromRecord(withData(map, { zones }))?.map;
+    expect(read?.zones).toStrictEqual(zones);
+    expect(Object.keys(read?.zones[3] as Zone)).toEqual(Object.keys(map.zones[0] as Zone));
+  });
+
+  test('is written back as it was read', () => {
+    const zones = [{ ...(map.zones[0] as Zone), clue, trap }];
+    const read = fromRecord(withData(map, { zones }))?.map as GridMap;
+    expect(packMap(read).zones).toStrictEqual(zones);
+  });
+});
+
 describe('a record that cannot be read', () => {
   const map = simpleMap();
 
@@ -323,6 +348,11 @@ describe('a record that cannot be read', () => {
       { zones: [{ ...map.zones[0], kind: 'lair' }] },
       { zones: [{ ...map.zones[0], dc: '13' }] },
       { zones: [{ ...map.zones[0], extra: 1 }] },
+      { zones: [{ ...map.zones[0], clue: 'a hint' }] },
+      { zones: [{ ...map.zones[0], trap: [] }] },
+      { zones: [{ ...map.zones[0], clue: null }] },
+      { zones: ['trap'] },
+      { zones: [null] },
       { lights: [{ ...map.lights[0], flicker: 'strobe' }] },
       { lights: [{ ...map.lights[0], color: 5 }] },
       { tokens: [{ ...map.tokens[0], kind: 'dragon' }] },
