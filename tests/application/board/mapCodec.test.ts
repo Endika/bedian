@@ -301,7 +301,15 @@ describe('a record written before tokens had a side and lights an id', () => {
 describe('a zone with a clue or a trap', () => {
   const map = simpleMap();
   const clue = { text: 'Un arañazo', sense: 'sound', feet: 10 } as const;
-  const trap = { abilityId: 'dex', dc: 13 };
+  const trap = {
+    abilityId: 'dex',
+    dc: 13,
+    damage: '2d10',
+    damageTypeId: 'bludgeoning',
+    halfOnSuccess: true,
+    conditionId: null,
+    rearms: false,
+  } as const;
 
   test('is read with them as they are, which an older reader does not write but keeps', () => {
     const zones = [
@@ -338,6 +346,23 @@ describe('a zone with a clue or a trap', () => {
     ];
     for (const wrong of bad) {
       expect(fromRecord(withData(map, { zones: [{ ...map.zones[0], clue: wrong }] }))).toBeNull();
+    }
+  });
+
+  test('is refused when the trap is not exactly a save, its damage, its condition and whether it rearms', () => {
+    const bad = [
+      { ...trap, abilityId: 'luck' },
+      { ...trap, dc: '13' },
+      { ...trap, dc: 1.5 },
+      { ...trap, damage: 2 },
+      { ...trap, halfOnSuccess: 'yes' },
+      { ...trap, conditionId: 1 },
+      { ...trap, rearms: undefined },
+      { ...trap, extra: 1 },
+      { abilityId: 'dex', dc: 13 },
+    ];
+    for (const wrong of bad) {
+      expect(fromRecord(withData(map, { zones: [{ ...map.zones[0], trap: wrong }] }))).toBeNull();
     }
   });
 

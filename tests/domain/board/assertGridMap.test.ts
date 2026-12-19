@@ -10,6 +10,8 @@ import {
   type Diagonal,
   type GridMap,
   type MapToken,
+  TRAP_ABILITIES,
+  type Trap,
   type Zone,
 } from '../../../src/domain/board/GridMap';
 import { GridMapError, type GridMapReason } from '../../../src/domain/board/GridMapError';
@@ -271,6 +273,67 @@ describe('the zones', () => {
     test('refuse a clue on a zone that hides nothing', () => {
       rejects(clued({}, { kind: 'trigger' }), 'zone-clue-invalid', 'z1');
       rejects(clued({}, { kind: 'area' }), 'zone-clue-invalid', 'z1');
+    });
+  });
+
+  describe('with a trap', () => {
+    const trapped = (trap: Partial<Trap>, overrides: Partial<Zone> = {}) =>
+      withZones(
+        zone({
+          kind: 'trap',
+          trap: {
+            abilityId: 'dex',
+            dc: 13,
+            damage: '2d10',
+            damageTypeId: 'bludgeoning',
+            halfOnSuccess: true,
+            conditionId: null,
+            rearms: false,
+            ...trap,
+          },
+          ...overrides,
+        }),
+      );
+
+    test('accept a trap with its save, damage and condition, in any of the six abilities', () => {
+      accepts(trapped({}));
+      accepts(trapped({ damage: null, damageTypeId: null, conditionId: 'restrained' }));
+      accepts(trapped({ damage: '5' }));
+      accepts(trapped({ conditionId: 'poisoned', rearms: true, halfOnSuccess: false }));
+      for (const abilityId of TRAP_ABILITIES) accepts(trapped({ abilityId }));
+    });
+
+    test('accept a difficulty of 1 to 30 and refuse the rest or a fraction', () => {
+      accepts(trapped({ dc: 1 }));
+      accepts(trapped({ dc: 30 }));
+      rejects(trapped({ dc: 0 }), 'zone-trap-invalid', 'z1');
+      rejects(trapped({ dc: 31 }), 'zone-trap-invalid', 'z1');
+      rejects(trapped({ dc: 12.5 }), 'zone-trap-invalid', 'z1');
+    });
+
+    test('refuse an ability that is not one of the six', () => {
+      rejects(trapped({ abilityId: 'luck' as Trap['abilityId'] }), 'zone-trap-invalid', 'z1');
+    });
+
+    test('refuse damage that is not plain dice, or has no type, or a type without damage', () => {
+      rejects(trapped({ damage: '2d10kh1' }), 'zone-trap-invalid', 'z1');
+      rejects(trapped({ damage: 'fire' }), 'zone-trap-invalid', 'z1');
+      rejects(trapped({ damage: '' }), 'zone-trap-invalid', 'z1');
+      rejects(trapped({ damageTypeId: null }), 'zone-trap-invalid', 'z1');
+      rejects(trapped({ damage: null }), 'zone-trap-invalid', 'z1');
+      rejects(trapped({ damageTypeId: '' }), 'zone-trap-invalid', 'z1');
+      rejects(trapped({ damageTypeId: 'a'.repeat(65) }), 'zone-trap-invalid', 'z1');
+    });
+
+    test('refuse a condition that is not an id', () => {
+      rejects(trapped({ conditionId: '' }), 'zone-trap-invalid', 'z1');
+      rejects(trapped({ conditionId: 'a'.repeat(65) }), 'zone-trap-invalid', 'z1');
+    });
+
+    test('refuse a trap on a zone that is not a trap', () => {
+      for (const kind of ['secret', 'trigger', 'area'] as const) {
+        rejects(trapped({}, { kind }), 'zone-trap-invalid', 'z1');
+      }
     });
   });
 
