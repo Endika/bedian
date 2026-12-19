@@ -424,12 +424,14 @@ describe('the combat as a companion reads it', () => {
     expect(sees).not.toContain(GOB1);
   });
 
-  test('tells nothing that tells an illusory copy from the creature it copies', async () => {
-    const copy = boardToken({
-      id: 'a0000000-0000-4000-8000-0000000000c1',
+  const COPY_1 = 'a0000000-0000-4000-8000-0000000000c1';
+  const COPY_2 = 'a0000000-0000-4000-8000-0000000000c2';
+  const copyOf = (id: string, x: number): BoardToken =>
+    boardToken({
+      id,
       side: 'foe',
       ownerId: null,
-      x: 3,
+      x,
       y: 0,
       label: 'Goblin',
       copyOf: GOB1,
@@ -437,12 +439,43 @@ describe('the combat as a companion reads it', () => {
       hpMax: 7,
       visibleToParty: true,
     });
-    const w = await fight([...placed({ [LIA]: [0, 0], [GOB1]: [2, 0] }), copy]);
+
+  test('tells of an illusory copy as of any creature, so that the real one is not known', async () => {
+    const w = await fight([
+      ...placed({ [LIA]: [0, 0], [GOB1]: [2, 0] }),
+      copyOf(COPY_1, 3),
+      copyOf(COPY_2, 4),
+    ]);
     w.turnTo(LIA);
     const told = brief(await w.read('party'));
-    expect(told.creatures[0]?.sees.map(({ tokenId }) => tokenId)).toStrictEqual([GOB1]);
-    expect(secrets(told)).not.toContain(copy.id);
+    expect(told.creatures[0]?.sees).toStrictEqual([
+      { tokenId: GOB1, name: 'Goblin', feet: 10 },
+      { tokenId: COPY_1, name: 'Goblin', feet: 15 },
+      { tokenId: COPY_2, name: 'Goblin', feet: 20 },
+    ]);
     expect(secrets(told)).not.toContain('copy');
+    expect(secrets(told)).not.toContain('Copy');
+  });
+
+  test('does not let the cap on what it sees tell a copy from the real one', async () => {
+    const copies = Array.from({ length: MAX_SIGHTS }, (_, index) =>
+      copyOf(`a0000000-0000-4000-8000-0000000000d${index}`, index + 2),
+    );
+    const w = await fight([...placed({ [LIA]: [0, 0], [GOB1]: [1, 0] }), ...copies]);
+    w.turnTo(LIA);
+    const sees = brief(await w.read('party')).creatures[0]?.sees ?? [];
+    expect(sees).toHaveLength(MAX_SIGHTS);
+    expect(sees[0]?.tokenId).toBe(GOB1);
+    expect(sees.slice(1).map(({ tokenId }) => tokenId)).toStrictEqual(
+      copies.slice(0, MAX_SIGHTS - 1).map(({ id }) => id),
+    );
+  });
+
+  test('leaves the copies out of what the game master is told of a creature that sees them', async () => {
+    const w = await fight([...placed({ [ARIA]: [0, 0], [GOB1]: [2, 0] }), copyOf(COPY_1, 3)]);
+    expect(
+      brief(await w.read('gm')).creatures[0]?.sees.map(({ tokenId }) => tokenId),
+    ).toStrictEqual([GOB1]);
   });
 });
 
@@ -478,6 +511,49 @@ describe('a combat that cannot be read', () => {
     await expect(
       stubbed({ store: { ...world().boards, load: async () => null } as never }),
     ).rejects.toThrow('combat lookup failed');
+  });
+
+  test('reads again from the start when the combat moved between the two reads, and only then fails', async () => {
+    const w = await fight();
+    let calls = 0;
+    const moving = (movedTimes: number) =>
+      createCombatReader({
+        view: async (userId, body) => {
+          calls++;
+          const told = await w.view(userId, body);
+          return calls <= movedTimes && told.ok && told.combat
+            ? { ok: true, combat: { ...told.combat, version: 99 } }
+            : told;
+        },
+        store: w.boards,
+        combats: w.combats,
+        fighters: w.fighters,
+        combatFor: () => srdCombat,
+      });
+    expect((await moving(1).read(CAMPAIGN, 'gm'))?.round).toBe(1);
+    expect(calls).toBe(2);
+    calls = 0;
+    await expect(moving(2).read(CAMPAIGN, 'gm')).rejects.toThrow('combat lookup failed');
+    expect(calls).toBe(2);
+  });
+
+  test('reads again when the combat ended between the two reads, and tells there is none if it did', async () => {
+    const w = await fight();
+    let calls = 0;
+    const reader = createCombatReader({
+      view: async () => {
+        calls++;
+        w.combats.combat = null;
+        return { ok: true, combat: null };
+      },
+      store: w.boards,
+      combats: w.combats,
+      fighters: w.fighters,
+      combatFor: () => srdCombat,
+    });
+    expect(await reader.read(CAMPAIGN, 'gm')).toBeNull();
+    expect(calls).toBe(1);
+    expect(await reader.read(CAMPAIGN, 'party')).toBeNull();
   });
 
   test('is an error when the campaign is gone', async () => {
