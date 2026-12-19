@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.196.0](https://github.com/Endika/bedian/compare/v0.195.0...v0.196.0) (2026-12-19)
+
+
+### Features
+
+* **table:** act in your combat turn ([8ae8787](https://github.com/Endika/bedian/commit/8ae878740190ca068cf1c0d534d6f6a4bb0100f7))
+* **table:** any creature in view can be attacked, allies after a second choice ([a6115f4](https://github.com/Endika/bedian/commit/a6115f419497bd05f3912277d4dcdd64d0b57b93))
+* **table:** attack from the board ([4320c53](https://github.com/Endika/bedian/commit/4320c5367145f46e99a9a151974a983da36f5b17))
+* **table:** the game master acts with the creatures of the turn ([c272fed](https://github.com/Endika/bedian/commit/c272fed183f49a2367bc41ff9b3e88354c1d6d13))
+
 ## [0.195.0](https://github.com/Endika/bedian/compare/v0.194.0...v0.195.0) (2026-12-19)
 
 
