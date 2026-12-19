@@ -2,7 +2,7 @@ import type { PerceptionPolicy } from '../../mechanics/PerceptionPolicy';
 import type { Senses, VisionPolicy } from '../../mechanics/VisionPolicy';
 import type { Cell } from '../edges';
 import { footprintCells } from '../footprint';
-import type { GridMap, Zone, ZoneKind } from '../GridMap';
+import { type GridMap, MAX_DC, MAX_ID_LENGTH, MIN_DC, type Zone, type ZoneKind } from '../GridMap';
 import { type LightLevel, lightLevels } from '../visibility/lightLevels';
 import { buildOpacity, SIGHT_SCALE } from '../visibility/opacity';
 import { shadowcast } from '../visibility/shadowcast';
@@ -41,7 +41,13 @@ type Reading = { candidate: Candidate; score: number };
 /** The kinds of zone that ask for a check: a trigger has none by design, and an area is only where the rest lies. */
 const CHECKED_KINDS: readonly ZoneKind[] = ['trap', 'secret'];
 
-const isChecked = ({ kind, dc }: Zone): boolean => CHECKED_KINDS.includes(kind) && dc !== null;
+/** A zone the database could not keep a mark of (an id or a difficulty that only a hand-written row has) is left out, not allowed to stop a move. */
+const isChecked = ({ id, kind, dc }: Zone): boolean =>
+  CHECKED_KINDS.includes(kind) &&
+  (dc as number) >= MIN_DC &&
+  (dc as number) <= MAX_DC &&
+  id.length >= 1 &&
+  id.length <= MAX_ID_LENGTH;
 
 /** Whether any zone of the map asks for a check: when none does, there is nothing to work out. */
 export const hasCheckedZone = (map: Pick<GridMap, 'zones'>): boolean => map.zones.some(isChecked);
