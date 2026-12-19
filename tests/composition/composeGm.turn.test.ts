@@ -551,4 +551,32 @@ describe('the tools of a fight through the composition', () => {
       p_tokens: [{ id: TOKEN, hp_current: 15 }],
     });
   });
+
+  test('has an approved proposal act in the turn of the combat', async () => {
+    const world = setup({ inCombat: true, steps: [] });
+    world.proposal.calls = [call('take_action', { action: 'dodge' })].map(
+      ({ id, name, arguments: args }) => ({ id, name, args }),
+    );
+    const handle = composeGm({ ...world.deps });
+    const response = await handle(
+      new Request('http://gm.local/', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${JWT}` },
+        body: JSON.stringify({
+          action: 'approve_proposal',
+          campaignId: CAMPAIGN,
+          proposalId: PROPOSAL,
+        }),
+      }),
+    );
+    expect(await response.json()).toMatchObject({
+      tools: [{ id: 'f1', name: 'take_action', ok: true, data: { round: 2, position: 1 } }],
+    });
+    expect(world.applied).toHaveLength(1);
+    expect(world.applied[0]).toMatchObject({
+      p_combat: COMBAT,
+      p_events: [{ actor_kind: 'ai_gm', kind: 'combat_effect' }],
+      p_spent: [{ dodging: true }],
+    });
+  });
 });

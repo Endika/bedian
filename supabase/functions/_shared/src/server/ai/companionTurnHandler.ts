@@ -1,4 +1,5 @@
 // Generated from src/server/ai/companionTurnHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { type PlayedTurn, restrictToCombatant } from './combatantToolRunner.ts';
 import type { CompanionScene } from './companionPorts.ts';
 import { restrictToCompanion } from './companionToolRunner.ts';
 import { ownVoice } from './companionVoice.ts';
@@ -20,7 +21,10 @@ export type CompanionTurnPlayDeps<Tool extends { name: string }> = Omit<
   GmTurnDeps<Tool>,
   'scenes'
 > &
-  Omit<ToolRunnerDeps, 'boards'>;
+  Omit<ToolRunnerDeps, 'boards'> & {
+    /** What the companion is offered while there is a combat. */
+    combatTools: readonly Tool[];
+  };
 
 /** What a companion's turn that is already allowed needs besides its scene. */
 export type CompanionTurnContext = {
@@ -30,6 +34,10 @@ export type CompanionTurnContext = {
   limits: TurnLimits;
   /** What the table read lately: a narration that repeats it is dropped. */
   earlier?: readonly string[] | undefined;
+  /** The turn of the combat the companion plays, when there is one. */
+  combat?: PlayedTurn | undefined;
+  /** Names the step, so the calls of a retried step do not act twice. */
+  stepKey?: string | undefined;
 };
 
 /**
@@ -45,7 +53,7 @@ export function playCompanionTurn<Tool extends { name: string }>(
   scene: CompanionScene,
 ): Promise<CompanionTurnReply> {
   return playTurn(
-    { ...deps, limits: context.limits },
+    { ...deps, limits: context.limits, tools: context.combat ? deps.combatTools : deps.tools },
     {
       userId: context.userId,
       campaignId: context.campaignId,
@@ -53,8 +61,15 @@ export function playCompanionTurn<Tool extends { name: string }>(
       role: 'companion',
       blocks: scene.blocks,
       validateNarration: (raw) => deps.validateNarration(ownVoice(raw, scene), [scene.tokenId]),
-      run: restrictToCompanion(createToolRunner(deps), scene),
+      run: restrictToCompanion(
+        context.combat
+          ? restrictToCombatant(createToolRunner(deps), deps.combat, context.combat)
+          : createToolRunner(deps),
+        scene,
+        context.combat !== undefined,
+      ),
       earlier: context.earlier,
+      stepKey: context.stepKey,
     },
   );
 }

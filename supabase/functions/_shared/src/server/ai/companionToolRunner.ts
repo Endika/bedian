@@ -13,13 +13,25 @@ const refuse = (call: ToolCall, code: string, detail: string): ToolResult => ({
 });
 
 /**
- * Lets through only moves of the companion's own token and rolls for its own character, whatever
+ * Lets through only moves of the companion's own token, rolls for its own character and, in a combat, its own
+ * attacks with a weapon of its sheet and plain actions, whatever
  * catalogue the turn was given; the rest never reach the use cases. What
  * passes is run as it is for the game master, so the rules still decide whether a move is legal.
  */
-export function restrictToCompanion(run: ToolRunner, self: CompanionSelf): ToolRunner {
+export function restrictToCompanion(
+  run: ToolRunner,
+  self: CompanionSelf,
+  inCombat = false,
+): ToolRunner {
   return async (context, call) => {
-    if (call.name === 'move_token') {
+    if (inCombat && (call.name === 'attack' || call.name === 'take_action')) {
+      if (call.args.tokenId !== self.tokenId) {
+        return refuse(call, 'not_own_token', 'you may only act with your own token');
+      }
+      if (call.name === 'attack' && typeof call.args.weaponId !== 'string') {
+        return refuse(call, 'not_a_weapon', 'you may only attack with a weapon of your sheet');
+      }
+    } else if (call.name === 'move_token') {
       if (call.args.tokenId !== self.tokenId) {
         return refuse(call, 'not_own_token', 'you may only move your own token');
       }
