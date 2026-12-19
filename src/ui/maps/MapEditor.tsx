@@ -41,6 +41,7 @@ import {
 } from '../../application/board/editor/entities';
 import { pressKey, shortcutOf } from '../../application/board/editor/keyboard';
 import { type EditorStart, loadEditor } from '../../application/board/editor/loadEditor';
+import { makeDoorsFindable, unfindableDoors } from '../../application/board/editor/secretDoors';
 import { drawShape } from '../../application/board/editor/shapes';
 import {
   cellsAlong,
@@ -858,8 +859,19 @@ function Workbench({ id, start, userId, onDiscard }: Props) {
         <ToolPalette
           settings={settings}
           activeZone={selection?.type === 'zone' ? selectionName(shown, selection) : null}
+          unfindable={unfindableDoors(present)}
           onChange={setSettings}
           onNewZone={() => selection?.type === 'zone' && setPicked(null)}
+          onFindable={() => {
+            const found = makeDoorsFindable(present, newId);
+            const made = found.zones.length - present.zones.length;
+            apply(found);
+            say(
+              made === 1
+                ? 'Se ha creado una zona para encontrar la puerta secreta.'
+                : `Se han creado ${made} zonas para encontrar las puertas secretas.`,
+            );
+          }}
         />
 
         <div class="map-notices">
