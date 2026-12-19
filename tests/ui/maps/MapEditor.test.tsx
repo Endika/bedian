@@ -336,6 +336,44 @@ describe('the editor', () => {
     expect(summary()).toContain('sin muros');
   });
 
+  test('Que se pueda encontrar puts a secret zone of difficulty 15 beside each secret door that has none', async () => {
+    await openEditor();
+    const canvas = await canvasOf();
+    fireEvent.click(button('Puerta secreta'));
+    expect((button('Que se pueda encontrar') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/ya una zona que la deja encontrar/)).toBeTruthy();
+    drag(canvas, point(3, 0.5), point(3, 0.5));
+    drag(canvas, point(6, 3.5), point(6, 3.5));
+    expect((button('Que se pueda encontrar') as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByText(/2 puertas secretas aún no se pueden encontrar/)).toBeTruthy();
+    fireEvent.click(button('Que se pueda encontrar'));
+    expect(
+      stored().zones.map((z: { name: string; kind: string; dc: number; cells: number[] }) => [
+        z.name,
+        z.kind,
+        z.dc,
+        z.cells,
+      ]),
+    ).toEqual([
+      ['Puerta secreta 1', 'secret', 15, [2, 3]],
+      ['Puerta secreta 2', 'secret', 15, [29, 30]],
+    ]);
+    expect(heard()).toBe('Se han creado 2 zonas para encontrar las puertas secretas.');
+    expect((button('Que se pueda encontrar') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(button('Deshacer'));
+    expect(summary()).not.toContain('zona');
+  });
+
+  test('Que se pueda encontrar says it made one zone for a single door', async () => {
+    await openEditor();
+    const canvas = await canvasOf();
+    fireEvent.click(button('Puerta secreta'));
+    drag(canvas, point(3, 0.5), point(3, 0.5));
+    expect(screen.getByText(/1 puerta secreta aún no se puede encontrar/)).toBeTruthy();
+    fireEvent.click(button('Que se pueda encontrar'));
+    expect(heard()).toBe('Se ha creado una zona para encontrar la puerta secreta.');
+  });
+
   test('terrain strokes paint with the brush and cut at the border', async () => {
     await openEditor();
     const canvas = await canvasOf();
@@ -1540,6 +1578,85 @@ describe('zones', () => {
     fireEvent.change(field('Habilidad pasiva'), { target: { value: '' } });
     fireEvent.change(field(/^CD/), { target: { value: '' } });
     expect(stored().zones[0]).toMatchObject({ dc: null, skillId: null });
+  });
+
+  describe('the clue of a zone', () => {
+    const select = async (kind: string) => {
+      const { compendium } = await openEditor();
+      const canvas = await canvasOf();
+      fireEvent.click(button('Zona'));
+      tap(canvas, 2, 2);
+      await waitFor(() => expect(compendium.calls).toContain('skills'));
+      fireEvent.change(field('Tipo'), { target: { value: kind } });
+    };
+    const say = (words: string) =>
+      fireEvent.change(field(/^Palabras/), { target: { value: words } });
+
+    test('is written with the words, and the sense and distance the person chose, beside the difficulty', async () => {
+      await select('secret');
+      expect(stored().zones[0]).not.toHaveProperty('clue');
+      expect(screen.getByText(/Hay que ver el sitio/)).toBeTruthy();
+      expect(screen.getByText(/hasta 2 casillas de la zona, en línea recta \(3 m\)/)).toBeTruthy();
+      say('  Un olor a humo  ');
+      expect(stored().zones[0].clue).toStrictEqual({
+        text: 'Un olor a humo',
+        sense: 'sight',
+        feet: 10,
+      });
+      fireEvent.click(button('Olfato'));
+      fireEvent.change(field('Distancia (metros)'), { target: { value: '9' } });
+      expect(stored().zones[0].clue).toStrictEqual({
+        text: 'Un olor a humo',
+        sense: 'smell',
+        feet: 30,
+      });
+      expect(screen.getByText(/Se huele con luz o sin ella/)).toBeTruthy();
+      expect(screen.getByText(/hasta 6 casillas/)).toBeTruthy();
+      fireEvent.click(button('Oído'));
+      expect(stored().zones[0].clue.sense).toBe('sound');
+    });
+
+    test('waits for the words with the sense and the distance chosen before them', async () => {
+      await select('trap');
+      fireEvent.click(button('Oído'));
+      fireEvent.change(field('Distancia (metros)'), { target: { value: '6' } });
+      expect(stored().zones[0]).not.toHaveProperty('clue');
+      say('Un siseo');
+      expect(stored().zones[0].clue).toStrictEqual({ text: 'Un siseo', sense: 'sound', feet: 20 });
+    });
+
+    test('goes when the words are emptied, and an empty clue is not written', async () => {
+      await select('trap');
+      say('   ');
+      expect(stored().zones[0]).not.toHaveProperty('clue');
+      expect(screen.queryByRole('alert')).toBeNull();
+      say('Un siseo');
+      say('');
+      expect(stored().zones[0]).not.toHaveProperty('clue');
+      expect(field(/^Palabras/).value).toBe('');
+    });
+
+    test('is for a trap and a secret, and goes with the zone when it becomes a trigger or an area', async () => {
+      await select('secret');
+      say('Un arañazo');
+      fireEvent.change(field('Tipo'), { target: { value: 'trigger' } });
+      expect(screen.queryByText('Pista al notarlo')).toBeNull();
+      expect(stored().zones[0]).not.toHaveProperty('clue');
+      fireEvent.change(field('Tipo'), { target: { value: 'trap' } });
+      expect(field(/^Palabras/).value).toBe('');
+    });
+
+    test('says so when the map would not take the words, and keeps what it had', async () => {
+      await select('trap');
+      say('Un siseo');
+      say('a'.repeat(161));
+      expect(screen.getByRole('alert').textContent).toBe(
+        'La zona no acepta eso y sigue como estaba.',
+      );
+      expect(stored().zones[0].clue.text).toBe('Un siseo');
+      say('Otro');
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
   });
 });
 

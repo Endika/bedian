@@ -211,6 +211,14 @@ describe('nextZoneName', () => {
     const gap = createZone(one, { id: 'b', kind: 'trap', name: 'Trampa 3', cells: [1] });
     expect(nextZoneName(gap, 'trap')).toBe('Trampa 2');
   });
+
+  test('uses the label it is given in place of the one of the kind', () => {
+    const map = blankMap(5, 5);
+    expect(nextZoneName(map, 'secret', 'Puerta secreta')).toBe('Puerta secreta 1');
+    const one = createZone(map, { id: 'a', kind: 'secret', name: 'Puerta secreta 1', cells: [0] });
+    expect(nextZoneName(one, 'secret', 'Puerta secreta')).toBe('Puerta secreta 2');
+    expect(nextZoneName(one, 'secret')).toBe('Secreto 1');
+  });
 });
 
 describe('the tables', () => {
