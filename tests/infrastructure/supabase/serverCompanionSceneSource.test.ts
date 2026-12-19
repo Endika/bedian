@@ -19,6 +19,7 @@ import { combatBrief, full } from '../../application/ai/contextFixtures';
 import { openMap, withTerrain } from '../../domain/board/moveFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
 import { createFakeCombatReader } from '../../fakes/fakeCombatReader';
+import { projectColumns } from '../../fakes/projectColumns';
 import { table, visionFor } from '../../server/board/boardFixtures';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
@@ -88,6 +89,7 @@ function worldWith(over: Record<string, Reply> = {}): Record<string, Reply> {
         distance_unit: 'm',
         reply_length: 'breve',
         bar_colors: ['#c93c3c', '#3f9d57', '#3b78d4'],
+        game_sessions: [],
       },
     }),
     campaign_dossiers: ok({ data: { title: 'Secreto del máster' } }),
@@ -116,7 +118,12 @@ function setup(
         {
           get: (_, method: string) => {
             if (method === 'then')
-              return (resolve: (v: Reply) => unknown) => resolve(reply as Reply);
+              return (resolve: (v: Reply) => unknown) =>
+                resolve(
+                  table === 'game_sessions'
+                    ? projectColumns(reply as Reply, query.steps)
+                    : (reply as Reply),
+                );
             if (method === 'maybeSingle') {
               return () => {
                 query.steps.push([method]);
@@ -469,5 +476,61 @@ describe('the ground a companion is told of', () => {
       withMap(map, { tokens: ok([...tokens, { ...lurker, hidden: false }]) }),
     );
     expect(seen?.[0]).toBe('0: 0-7,14-20,22-26');
+  });
+});
+
+describe('the sessions before, for a companion', () => {
+  const SECRET = 'EL-CULTISTA-ES-EL-POSADERO';
+  const rows = [
+    { number: 2, summary: 'Cruzaron el puente.', summary_gm: `${SECRET} 2` },
+    { number: 1, summary: null, summary_gm: `${SECRET} 1` },
+    { number: 0, summary: 'Llegaron al pueblo.', summary_gm: SECRET },
+  ];
+  const withSessions = (data: unknown[]) => {
+    const base = worldWith();
+    const board = base.boards?.data as { campaigns: Record<string, unknown> };
+    return worldWith({
+      boards: ok({ ...board, campaigns: { ...board.campaigns, game_sessions: [{ number: 1 }] } }),
+      game_sessions: ok(data),
+    });
+  };
+  const textOf = (scene: Awaited<ReturnType<ReturnType<typeof setup>['load']>>) =>
+    (scene?.blocks ?? []).map((b) => b.content).join('\n');
+
+  test('asks for nothing more when the table has no session', async () => {
+    const { load, queries } = setup();
+    expect(textOf(await load())).not.toContain('# Earlier sessions');
+    expect(queries.some(({ table }) => table === 'game_sessions')).toBe(false);
+  });
+
+  test('is told only what the group was told, and asks for no other column', async () => {
+    const { load, queries } = setup(withSessions(rows));
+    const scene = await load();
+    expect(queries.filter(({ table }) => table === 'game_sessions')).toStrictEqual([
+      {
+        table: 'game_sessions',
+        steps: [
+          ['select', 'number, summary'],
+          ['eq', 'campaign_id', CAMPAIGN],
+          ['eq', 'summary_state', 'ready'],
+          ['order', 'number', { ascending: false }],
+          ['limit', 10],
+        ],
+      },
+    ]);
+    const text = textOf(scene);
+    expect(text).toContain('Session 0: "Llegaron al pueblo."\nSession 2: "Cruzaron el puente."');
+    expect(text).not.toContain('Session 1:');
+    expect(text).not.toContain(SECRET);
+    expect(text).not.toContain('EL-CULTISTA');
+  });
+
+  test('has them in the cached prefix, before its own sheet', async () => {
+    const scene = await setup(withSessions(rows)).load();
+    const heads = scene?.blocks.map((b) => [b.cacheable, b.content.split('\n')[0]]);
+    expect(heads?.slice(3, 5)).toStrictEqual([
+      [true, '# Earlier sessions'],
+      [false, '# Your character'],
+    ]);
   });
 });

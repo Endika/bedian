@@ -123,20 +123,20 @@ describe('what a companion reads', () => {
     expect(
       blocks.slice(3).map((b) => [b.kind, b.cacheable, b.content.split('\n')[0]]),
     ).toStrictEqual([
+      ['rules', true, '# Earlier sessions'],
       ['scene', false, '# Your character'],
       ['scene', false, '# Party'],
-      ['turns', false, '# Earlier sessions'],
       ['scene', false, '# Current scene, as the party sees it'],
       ['turns', false, '# Recent turns, oldest first'],
     ]);
-    expect(blocks[3]?.content).toBe(
+    expect(blocks[4]?.content).toBe(
       [
         '# Your character',
         renderSheet(SELF, full, 'm'),
         renderCompanionPersonality(PERSONALITY),
       ].join('\n'),
     );
-    expect(blocks[4]?.content).not.toContain('Brunilda');
+    expect(blocks[5]?.content).not.toContain('Brunilda');
   });
 
   test('plays from its sheet alone when it has no personality', () => {
@@ -144,7 +144,7 @@ describe('what a companion reads', () => {
       { ...input, self: { ...SELF, character: { ...SELF.character, personality: null } } },
       HUGE,
     );
-    expect(bare[3]?.content).toBe(
+    expect(bare[4]?.content).toBe(
       [
         '# Your character',
         renderSheet({ ...SELF, character: { ...SELF.character, personality: null } }, full, 'm'),
@@ -154,7 +154,7 @@ describe('what a companion reads', () => {
 
   test('leaves room for its own sheet in the budget of the turns', () => {
     const blocks = buildCompanionContext(input, HUGE);
-    const own = blocks[3]?.content as string;
+    const own = blocks[4]?.content as string;
     const rest = buildContext({ ...shared, dossier: null, party }, HUGE);
     const fixed = rest.slice(0, -1).reduce((sum, b) => sum + estimateTokens(b.content), 0);
     const tight = { turns: 100000, summaries: 100000, total: fixed + estimateTokens(own) + 5 };
