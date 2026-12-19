@@ -402,9 +402,9 @@ describe('the ground a companion is told of', () => {
       ...over,
     });
   };
-  const explored = (columns: number) => {
+  const explored = (columns: number, rows = 5) => {
     const memory = emptyFog(8, 5);
-    for (let y = 0; y < 5; y++) {
+    for (let y = 0; y < rows; y++) {
       for (let x = 0; x < columns; x++) {
         const index = y * 8 + x;
         memory.bits[index >> 3] = (memory.bits[index >> 3] as number) | (1 << (index & 7));
@@ -421,6 +421,11 @@ describe('the ground a companion is told of', () => {
   test('is only what the party has explored, and the shape of a room it has not is not told', async () => {
     const lines = await groundOf(withMap(rock(true), { fog: explored(5) }));
     expect(lines).toStrictEqual(['0: 0-4', '1: 0-4', '2: 0-2,4', '3: 0-4', '4: 0-4']);
+  });
+
+  test('stops at the last row the party has explored, as it does at the last column', async () => {
+    const lines = await groundOf(withMap(rock(true), { fog: explored(5, 3) }));
+    expect(lines).toStrictEqual(['0: 0-4', '1: 0-4', '2: 0-2,4']);
   });
 
   test('is told of a rock in a room the party has not explored by nothing at all', async () => {
