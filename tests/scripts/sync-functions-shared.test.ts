@@ -231,6 +231,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/mechanics/MechanicsRegistry.ts',
       'src/domain/mechanics/MovementPolicy.ts',
       'src/domain/mechanics/PerceptionPolicy.ts',
+      'src/domain/mechanics/RestPolicy.ts',
       'src/domain/mechanics/SheetLayout.ts',
       'src/domain/mechanics/VisionPolicy.ts',
       'src/domain/mechanics/mechanicsIds.ts',
@@ -268,6 +269,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/mechanics/srd/srdDerivation.ts',
       'src/domain/mechanics/srd/srdMovement.ts',
       'src/domain/mechanics/srd/srdPerception.ts',
+      'src/domain/mechanics/srd/srdRest.ts',
       'src/domain/mechanics/srd/srdSheetFacts.ts',
       'src/domain/mechanics/srd/srdSheetLayout.ts',
       'src/domain/mechanics/srd/srdVision.ts',
@@ -319,6 +321,7 @@ describe('the committed copies of the shared code', () => {
       'src/infrastructure/supabase/serverPartyVitals.ts',
       'src/infrastructure/supabase/serverPlaceSource.ts',
       'src/infrastructure/supabase/serverProposalStore.ts',
+      'src/infrastructure/supabase/serverRestStore.ts',
       'src/infrastructure/supabase/serverRollStore.ts',
       'src/infrastructure/supabase/serverRoundLog.ts',
       'src/infrastructure/supabase/serverSceneSource.ts',
@@ -458,6 +461,11 @@ describe('the committed copies of the shared code', () => {
       'src/server/http.ts',
       'src/server/ids.ts',
       'src/server/record.ts',
+      'src/server/rest/ports.ts',
+      'src/server/rest/restBody.ts',
+      'src/server/rest/restHandler.ts',
+      'src/server/rest/restHttp.ts',
+      'src/server/rest/restPlan.ts',
       'src/server/session/ports.ts',
       'src/server/session/summaryBody.ts',
       'src/server/session/summaryHandler.ts',
@@ -635,7 +643,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(145);
+    expect(changed).toHaveLength(146);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -665,7 +673,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(145);
+    expect(outOfDate(root)).toHaveLength(146);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -677,7 +685,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(145);
-    expect(syncShared(root)).toHaveLength(145);
+    expect(outOfDate(root)).toHaveLength(146);
+    expect(syncShared(root)).toHaveLength(146);
   });
 });
