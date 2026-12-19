@@ -127,4 +127,29 @@ describe('a roll of a combat', () => {
     await expect(silentRollEvents.rolled({} as never)).resolves.toBeUndefined();
     await expect(silentRollEvents.revealed({} as never, 'u')).resolves.toBeUndefined();
   });
+
+  test('asks for no secret when everyone can read the roll', async () => {
+    const { store } = setup([14, 99]);
+    const asked: string[] = [];
+    const roll = createRollHandler({
+      store,
+      membership: store,
+      settings: store,
+      events: silentRollEvents,
+      rng: sequenceRng([14, 99]),
+      sha256: webCryptoSha256,
+      newId: () => SECRET_ID,
+    });
+    const roller = createCombatRoller({
+      roll,
+      secrets: {
+        secretOf: async (id) => {
+          asked.push(id);
+          return null;
+        },
+      },
+    });
+    expect((await roller(request())).ok).toBe(true);
+    expect(asked).toStrictEqual([]);
+  });
 });

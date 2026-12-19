@@ -50,4 +50,10 @@ describe('how a token stands', () => {
     expect(isDying(character(3))).toBe(false);
     expect(isDying(creature(0))).toBe(false);
   });
+
+  test('never counts death saves for a creature that is not a character', () => {
+    const deathSaves = { successes: 0, failures: 3, stable: false };
+    expect(statusOf({ ...creature(5), deathSaves })).toBe('up');
+    expect(statusOf({ ...creature(0), deathSaves })).toBe('down');
+  });
 });

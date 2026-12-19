@@ -90,6 +90,7 @@ describe('what a slot does', () => {
 
   test('has a dying one when a character in it rolls death saves', () => {
     expect(hasDying(slotOf(hero(1, 0)) as never)).toBe(true);
+    expect(hasDying(slotOf(hero(1, 0), foe(2, 0)) as never)).toBe(true);
     expect(hasDying(slotOf(hero(1, 2)) as never)).toBe(false);
     expect(hasDying(slotOf(foe(1, 0)) as never)).toBe(false);
   });
@@ -110,6 +111,10 @@ describe('the foes that stand', () => {
       ),
     ).toBe(false);
     expect(hasStandingFoe([])).toBe(false);
+    const pair = [foe(1, 0), foe(2)];
+    expect(hasStandingFoe(slotsOf(combat([row(1, 1), row(2, 1)]), board({ tokens: pair })))).toBe(
+      true,
+    );
   });
 });
 

@@ -83,6 +83,10 @@ describe('the body of a start', () => {
 });
 
 describe('the body of an end of turn', () => {
+  test('refuses null', () => {
+    expect(parseEndTurnBody(null)).toBeNull();
+  });
+
   test('is the campaign, the key and the turn the caller saw', () => {
     expect(parseEndTurnBody({ campaignId: C, requestKey: K, round: 2, position: 3 })).toStrictEqual(
       {
