@@ -155,7 +155,8 @@ export function createMoveHandler({
     if (role === 'player' && (standing.kind === 'outside' || standing.kind === 'waiting')) {
       return { ok: false, error: 'not_your_turn' };
     }
-    if (standing.kind === 'turn' && standing.prone) return { ok: false, error: 'must_stand' };
+    const turn = standing.kind === 'turn' ? standing : null;
+    if (turn?.prone) return { ok: false, error: 'must_stand' };
 
     const check = (tokens: readonly BoardToken[]) =>
       validateMove(
@@ -164,7 +165,7 @@ export function createMoveHandler({
         request.path,
         policy,
         {
-          remainingFeet: standing.kind === 'turn' ? standing.remainingFeet : token.speedFeet,
+          remainingFeet: turn ? turn.remainingFeet : token.speedFeet,
           allegiance: allegianceOf(token.side),
           occupants: new Map<string, Allegiance>(
             tokens.map((other) => [other.id, allegianceOf(other.side)]),
@@ -178,15 +179,14 @@ export function createMoveHandler({
     }
     if (!check(board.tokens).ok) return { ok: false, error: 'move_blocked' };
 
-    const spend =
-      standing.kind === 'turn'
-        ? {
-            combatId: standing.combatId,
-            round: standing.round,
-            position: standing.position,
-            feet: checked.cost,
-          }
-        : undefined;
+    const spend = turn
+      ? {
+          combatId: turn.combatId,
+          round: turn.round,
+          position: turn.position,
+          feet: checked.cost,
+        }
+      : undefined;
     return save(board, token, checked.end, checked.cost, role, userId, spend);
   };
 }
