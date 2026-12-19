@@ -110,6 +110,7 @@ export function createSupabaseApis(
       functions: { invoke: (name, options) => client.functions.invoke(name, options) },
     },
     sessions: {
+      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
       rpc: client.rpc.bind(client) as unknown as SupabaseSessionsApi['rpc'],
       from: client.from.bind(client) as unknown as SupabaseSessionsApi['from'],
     },

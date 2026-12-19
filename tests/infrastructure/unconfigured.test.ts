@@ -251,4 +251,9 @@ test('the sessions adapter answers network to everything', async () => {
   expect(await sessions.list('c')).toStrictEqual(network);
   expect(await sessions.start('c')).toStrictEqual(network);
   expect(await sessions.end('c')).toStrictEqual(network);
+  expect(await sessions.summarise('c', 1, false)).toStrictEqual(network);
+  expect(await sessions.gmSummary('c', 1)).toStrictEqual(network);
+  expect(await sessions.editSummary('c', 1, { summary: 'a', summaryGm: 'b' })).toStrictEqual(
+    network,
+  );
 });

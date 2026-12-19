@@ -378,6 +378,11 @@ test('a game master and a writer given by the caller replace the function ones, 
   });
   // the round of the table is pushed on through it too, so the bridge answers `advance`
   expect(await services.turn.advance('c')).toStrictEqual({ ok: false, error: 'unknown' });
+  // and so are the summaries of a session
+  expect(await services.sessions.summarise('c', 1, false)).toStrictEqual({
+    ok: false,
+    error: 'unknown',
+  });
   expect(seen).toHaveLength(1);
   expect(await seen[0]?.()).toBeNull();
 });
@@ -523,4 +528,19 @@ test('a session is started through the session_start function of the real client
     'POST:http://localhost:54321/rest/v1/rpc/session_start:{"p_campaign":"c"}',
   ]);
   expect(started).toStrictEqual({ ok: false, error: 'forbidden' });
+});
+
+test('the summaries of a session are requested through the gm function of the real client', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}:${init?.body}`);
+    return new Response('{"error":"not_found"}', { status: 404 });
+  });
+  const { sessions } = createServices(CONFIGURED, ORIGIN);
+  const asked = await sessions.summarise('c', 2, true);
+  vi.unstubAllGlobals();
+  expect(requests).toStrictEqual([
+    'POST:http://localhost:54321/functions/v1/gm:{"action":"summarise-session","campaignId":"c","number":2,"retry":true}',
+  ]);
+  expect(asked).toStrictEqual({ ok: false, error: 'not_found' });
 });

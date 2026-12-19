@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { ConfirmDialog } from '../pages/characters/ConfirmDialog';
+import { SessionSummary } from './SessionSummary';
 import { useSessions } from './useSessions';
 import './sessions.css';
 
@@ -12,7 +13,8 @@ const CLOSE_BODY =
  * have them shows no control that cannot work.
  */
 export function SessionControl({ campaignId, isGm }: { campaignId: string; isGm: boolean }) {
-  const { loaded, open, busy, start, end } = useSessions(campaignId);
+  const view = useSessions(campaignId);
+  const { loaded, open, closed, busy, start, end } = view;
   // The number of the session the question is about: if it closes meanwhile, the question goes with it.
   const [asking, setAsking] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -29,6 +31,7 @@ export function SessionControl({ campaignId, isGm }: { campaignId: string; isGm:
   };
 
   const close = async () => {
+    setError(null);
     const message = await end();
     setError(message);
     if (message === null) setAsking(null);
@@ -56,6 +59,7 @@ export function SessionControl({ campaignId, isGm }: { campaignId: string; isGm:
           {error}
         </p>
       ) : null}
+      {isGm && closed !== null ? <SessionSummary session={closed} view={view} /> : null}
       {dialog ? (
         <ConfirmDialog
           id="close-session"

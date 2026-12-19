@@ -112,7 +112,7 @@ test('the turn api reads the table, calls the database and invokes the gm functi
   ]);
 });
 
-test('the sessions api reads the granted columns of the table and calls the two functions', async () => {
+test('the sessions api reads the granted columns of the table, calls its functions and invokes gm', async () => {
   const requests = stubFetch();
   const { sessions } = createSupabaseApis(URL_BASE, 'anon-key');
   await sessions
@@ -122,6 +122,14 @@ test('the sessions api reads the granted columns of the table and calls the two 
     .order('number', { ascending: true });
   await sessions.rpc('session_start', { p_campaign: 'c' });
   await sessions.rpc('session_end', { p_campaign: 'c' });
+  await sessions.rpc('game_session_gm_summary', { p_campaign: 'c', p_number: 1 });
+  await sessions.rpc('session_summary_edit', {
+    p_campaign: 'c',
+    p_number: 1,
+    p_summary: 'a',
+    p_summary_gm: 'b',
+  });
+  await sessions.functions.invoke('gm', { body: {} });
   expect(requests.map((r) => [r.method, r.url])).toStrictEqual([
     [
       'GET',
@@ -129,6 +137,9 @@ test('the sessions api reads the granted columns of the table and calls the two 
     ],
     ['POST', `${URL_BASE}/rest/v1/rpc/session_start`],
     ['POST', `${URL_BASE}/rest/v1/rpc/session_end`],
+    ['POST', `${URL_BASE}/rest/v1/rpc/game_session_gm_summary`],
+    ['POST', `${URL_BASE}/rest/v1/rpc/session_summary_edit`],
+    ['POST', `${URL_BASE}/functions/v1/gm`],
   ]);
 });
 

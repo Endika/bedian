@@ -136,7 +136,10 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       functions: local?.functions ?? apis.turn.functions,
     }),
     combat: createSupabaseCombat(apis.combat),
-    sessions: createSupabaseSessions(apis.sessions),
+    sessions: createSupabaseSessions({
+      ...apis.sessions,
+      functions: local?.functions ?? apis.sessions.functions,
+    }),
     ambient,
     movement,
     gm: local?.gm ?? createSupabaseGm(apis.gm),
