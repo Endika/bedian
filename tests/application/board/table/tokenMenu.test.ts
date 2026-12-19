@@ -549,3 +549,54 @@ describe('the menu of a player', () => {
     });
   });
 });
+
+describe('the menu of a creature in turn', () => {
+  const turn = ['attack-with', 'save-with', 'end-turn'];
+  const withTurn = (token: ReturnType<typeof foe>, tokens: ReturnType<typeof foe>[] = []) =>
+    rootEntries(token, tokens, true);
+
+  test('offers attacking, a saving throw and ending the turn after the sheet, and only then', () => {
+    const entries = withTurn(foe());
+    expect(ids(entries).slice(0, 4)).toStrictEqual(['sheet', ...turn]);
+    expect(ids(entries).slice(4)).toStrictEqual(ids(rootEntries(foe(), [])).slice(1));
+    expect(labels(entries).slice(1, 4)).toStrictEqual([
+      'Atacar con…',
+      'Salvación…',
+      'Terminar turno',
+    ]);
+    expect(ids(rootEntries(foe(), []))).not.toContain('end-turn');
+    expect(ids(rootEntries(foe(), [], false))).not.toContain('attack-with');
+  });
+
+  test('goes to the steps of attacking and of the saving throw, and ends the turn', () => {
+    const [, attack, save, end] = withTurn(foe());
+    expect(attack?.command).toStrictEqual({ kind: 'step', step: 'attack-with' });
+    expect(save?.command).toStrictEqual({ kind: 'step', step: 'save-with' });
+    expect(end?.command).toStrictEqual({ kind: 'endTurn' });
+  });
+
+  test('is the same for a disguised creature and for one with copies', () => {
+    const covered = foe({ cover: { label: 'La posadera', side: 'neutral' } });
+    expect(ids(withTurn(covered)).slice(0, 4)).toStrictEqual(['sheet', ...turn]);
+    const original = foe({ id: 'o' });
+    const twin = foe({ id: 'c', copyOf: 'o' });
+    expect(ids(withTurn(original, [original, twin]))).toStrictEqual([
+      'sheet',
+      ...turn,
+      'copies',
+      'remove-copies',
+      'remove',
+    ]);
+  });
+
+  test('is asked for through the entries of the root step, for the game master only', () => {
+    expect(ids(entriesOf('root', foe(), [], [], true, 'u1', true))).toContain('end-turn');
+    expect(ids(entriesOf('root', foe(), [], [], true, 'u1'))).not.toContain('end-turn');
+    expect(ids(entriesOf('root', foe(), [], [], false, 'u1', true))).toStrictEqual(['sheet']);
+  });
+
+  test('has no entries at the steps of attacking and of the saving throw: they ask for more', () => {
+    expect(entriesOf('attack-with', foe(), [], [], true, 'u1', true)).toStrictEqual([]);
+    expect(entriesOf('save-with', foe(), [], [], true, 'u1', true)).toStrictEqual([]);
+  });
+});

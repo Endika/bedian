@@ -59,7 +59,7 @@ export function createFakeCombat(initial: CombatView | null = null): FakeCombat 
     held: [],
     started: [],
     acts: [],
-    acted: { round: 2, position: 1, attack: null },
+    acted: { round: 2, position: 1, attack: null, saves: [] },
     async view(_campaignId, viewer) {
       fake.calls.push(`view:${viewer}`);
       const shown = fake.views.get(viewer) ?? null;

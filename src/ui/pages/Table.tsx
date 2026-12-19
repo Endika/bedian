@@ -100,6 +100,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
   const wide = useWide();
   const [selectedTab, setSelectedTab] = useState<TableTab>('board');
   const [boardTokens, setBoardTokens] = useState<readonly BoardToken[]>([]);
+  const [cellFeet, setCellFeet] = useState<number | null>(null);
   const [viewedId, setViewedId] = useState<string | null>(null);
   const viewer = { userId, isGm };
   const own = ownCharacterToken(boardTokens, userId);
@@ -463,6 +464,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
             userId={userId}
             isGm={isGm}
             unit={distanceUnit}
+            cellFeet={cellFeet}
             onAim={setAim}
           />
         </TurnBanner>
@@ -480,6 +482,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
           <TableBoard
             tableSeats={seats}
             onTokens={setBoardTokens}
+            onCellFeet={setCellFeet}
             onSelected={setSelectedToken}
             onLookingFrom={setLookingFrom}
             onSheet={(token) => {
@@ -496,6 +499,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
             onBoards={setBoards}
             arrival={arrival}
             combat={combat.view}
+            turnActs={combat}
             aim={aim}
             start={quick ? <QuickStart campaignId={campaignId} onStarted={arrive} /> : undefined}
           />

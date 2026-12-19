@@ -288,6 +288,7 @@ describe('«Atacar»', () => {
       round: 3,
       position: 1,
       attack: { total: 17, natural: 12, outcome: 'hit', against: null, damage: 6, fell: null },
+      saves: [],
     };
     await sheetTable(combat);
     fireEvent.click(await attack());
@@ -310,6 +311,7 @@ describe('«Atacar»', () => {
       round: 3,
       position: 1,
       attack: { total: 9, natural: 9, outcome: null, against: null, damage: null, fell: null },
+      saves: [],
     };
     await sheetTable(combat);
     fireEvent.click(await attack());
@@ -354,7 +356,11 @@ describe('«Atacar»', () => {
         .getAllByRole('button')
         .map((button) => button.textContent)
         .slice(0, 3),
-    ).toStrictEqual(['Orco, a 4,5 m', 'Mercader (Neutral), a 1,5 m', 'Aria (Aliado), a 1,5 m']);
+    ).toStrictEqual([
+      'Orco, a 4,5 m',
+      'Mercader (Neutral), a 1,5 m',
+      'Aria (De tu bando), a 1,5 m',
+    ]);
     expect(within(picker()).queryByText(/Estatua/)).toBeNull();
   });
 
@@ -377,7 +383,7 @@ describe('«Atacar»', () => {
     expect(
       document.querySelector('[role="status"].visually-hidden, .visually-hidden[role="status"]')
         ?.textContent,
-    ).toContain('«Aria» es de tu bando. Elígelo otra vez');
+    ).toContain('«Aria» es de tu bando. Vuelve a elegir');
     fireEvent.click(within(picker()).getByRole('button', { name: /^Aria/ }));
     await waitFor(() => expect(combat.acts[0]).toMatchObject({ act: { targetId: FRIEND } }));
     expect(combat.acts).toHaveLength(1);
@@ -448,7 +454,9 @@ describe('«Atacar»', () => {
     });
     fireEvent.click(await attack());
     fireEvent.click(within(picker()).getAllByRole('button')[0] as HTMLElement);
-    expect(within(picker()).getByText('No hay criaturas hostiles a la vista.')).toBeTruthy();
+    expect(
+      within(picker()).getByText('No hay criaturas a la vista a las que atacar.'),
+    ).toBeTruthy();
   });
 
   test('says what the server refused', async () => {

@@ -17,6 +17,7 @@ import type {
   CombatEntry,
   CombatView,
   Resources,
+  SaveOutcome,
   Standing,
 } from './CombatGateway';
 
@@ -91,15 +92,24 @@ export function startedFromJson(raw: unknown): (Standing & { combatId: string })
 export const endedFromJson = (raw: unknown): boolean | null =>
   readOrNull((value) => field(value, 'ended', boolean), raw);
 
+const fellOf = (value: unknown) => readOrNull(optional(literal('down', 'dying', 'dead')), value);
+
 const attack: Parser<AttackOutcome> = (value) => ({
   total: field(value, 'total', integer),
   natural: field(value, 'natural', integer),
   outcome: field(value, 'outcome', nullable(literal('hit', 'miss', 'crit'))),
   against: field(value, 'against', optional(integer)),
   damage: field(value, 'damage', optional(integer)),
-  fell: field(value, 'fell', (fell) =>
-    readOrNull(optional(literal('down', 'dying', 'dead')), fell),
-  ),
+  fell: field(value, 'fell', fellOf),
+});
+
+const saveOutcome: Parser<SaveOutcome> = (value) => ({
+  tokenId: field(value, 'tokenId', string),
+  total: field(value, 'total', optional(integer)),
+  natural: field(value, 'natural', optional(integer)),
+  outcome: field(value, 'outcome', literal('success', 'failure')),
+  damage: field(value, 'damage', optional(integer)),
+  fell: field(value, 'fell', fellOf),
 });
 
 /** What an `act` answer holds. The act is done once the server answers, so an attack that is not read as one is none, not a failure. */
@@ -109,6 +119,7 @@ export const actedFromJson = (raw: unknown): Acted | null =>
       round: field(value, 'round', integer),
       position: field(value, 'position', integer),
       attack: field(value, 'attack', (one) => readOrNull(optional(attack), one)),
+      saves: field(value, 'saves', (many) => readOrNull(optional(list(saveOutcome)), many) ?? []),
     }),
     raw,
   );

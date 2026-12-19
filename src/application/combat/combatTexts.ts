@@ -110,7 +110,7 @@ export const SHEET_LOADING = 'Leyendo tu hoja de personaje…';
 export const SHEET_FAILED = 'No se ha podido leer tu hoja de personaje.';
 export const PICK_ATTACK = 'Elige el ataque';
 export const pickTarget = (attack: string): string => `Elige el objetivo de «${attack}»`;
-export const NO_TARGETS = 'No hay criaturas hostiles a la vista.';
+export const NO_TARGETS = 'No hay criaturas a la vista a las que atacar.';
 export const AIM_HINT = 'Elige el objetivo: toca una criatura del tablero o usa la lista.';
 export const BACK = 'Volver';
 
@@ -119,6 +119,43 @@ export const attacksLeftText = (left: number): string | null => {
   return left === 1 ? 'Queda 1 ataque' : `Quedan ${left} ataques`;
 };
 export const NOT_A_TARGET = 'Ahí no hay a quién atacar.';
-export const ALLY_WORD = 'Aliado';
+export const ALLY_WORD = 'De tu bando';
 export const allyAsk = (name: string): string =>
-  `«${name}» es de tu bando. Elígelo otra vez para atacarlo de todos modos.`;
+  `«${name}» es de tu bando. Vuelve a elegir para atacar de todos modos.`;
+
+export const SAVE_WORD = 'salvación';
+export const ATTACK_WITH = 'Atacar con…';
+export const SAVE_WITH = 'Salvación…';
+export const CUSTOM_ATTACK = 'Ataque a medida…';
+export const CUSTOM_SAVE = 'Salvación a medida…';
+export const CUSTOM_ATTACK_NAME = 'Ataque a medida';
+export const CUSTOM_SAVE_NAME = 'Salvación a medida';
+export const STAT_BLOCK_LOADING = 'Leyendo la ficha de la criatura…';
+export const STAT_BLOCK_FAILED =
+  'No se ha podido leer la ficha de la criatura. Puedes hacerlo a medida.';
+export const NO_STAT_BLOCK = 'Esta criatura no tiene ficha de monstruo: hazlo a medida.';
+export const NO_ENTRIES = 'Su ficha no trae ninguno: hazlo a medida.';
+export const PICK_TARGETS = 'Elige quién hace la salvación';
+export const ASK_SAVE = 'Pedir salvación';
+export const NO_TARGET_TICKED = 'Marca al menos a una criatura.';
+export const TOO_MANY_TARGETS = 'Como mucho 20 criaturas a la vez.';
+export const BAD_BONUS = 'El bonificador es un número entero, de -100 a 100.';
+export const BAD_DAMAGE = 'El daño son dados como 2d6+3, o un número.';
+export const BAD_DC = 'La CD es un número entero, de 0 a 100.';
+export const NO_ABILITY = 'Elige la característica de la salvación.';
+export const NO_DAMAGE_TYPE = 'Elige el tipo de daño.';
+export const FIELD_LABELS = {
+  bonus: 'Bonificador al ataque',
+  damage: 'Daño (dados como 2d6+3, o un número)',
+  damageType: 'Tipo de daño',
+  range: 'Alcance',
+  melee: 'Cuerpo a cuerpo',
+  ranged: 'A distancia',
+  ability: 'Característica',
+  dc: 'CD',
+  half: 'Mitad del daño si la supera',
+  condition: 'Condición si falla',
+  noCondition: 'Ninguna',
+  choose: 'Elige…',
+  next: 'Elegir objetivo',
+} as const;

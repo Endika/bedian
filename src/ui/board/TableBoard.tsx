@@ -21,6 +21,7 @@ import { askEvery, changesBoardList } from '../../application/table/noticeRules'
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { BarColors } from '../../domain/campaign/barColors';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
+import type { TurnActs } from '../combat/useCombat';
 import { useServices } from '../services/ServicesProvider';
 import { type BoardOverlay, BoardStage, REFRESH_MS } from './BoardStage';
 import { useLiveRefresh } from './useLiveRefresh';
@@ -46,6 +47,8 @@ type Props = {
   /** What the board gives the speakers of the table: see `BoardStage`. */
   tableSeats?: readonly Seat[] | undefined;
   onTokens?: ((tokens: readonly BoardToken[]) => void) | undefined;
+  /** Told the feet of a cell of the map that is shown. */
+  onCellFeet?: ((feet: number) => void) | undefined;
   onSelected?: ((tokenId: string | null) => void) | undefined;
   onLookingFrom?: ((viewer: string) => void) | undefined;
   /** Told the boards of the table whenever they are read. */
@@ -58,6 +61,8 @@ type Props = {
   onSheet?: ((token: BoardToken) => void) | undefined;
   /** The combat of the table, if there is one: the board rings the creature in turn and counts what is left of its movement. */
   combat?: CombatView | null | undefined;
+  /** What the menu of a creature in turn asks of the combat. */
+  turnActs?: TurnActs | null | undefined;
   /** Set while the person chooses the target of an attack: a tap on a creature is that choice. */
   aim?: Aim | null | undefined;
 };
@@ -73,6 +78,7 @@ export function TableBoard({
   onShown,
   tableSeats,
   onTokens,
+  onCellFeet,
   onSelected,
   onLookingFrom,
   onBoards,
@@ -80,6 +86,7 @@ export function TableBoard({
   start,
   onSheet,
   combat,
+  turnActs,
   aim,
 }: Props) {
   const { board } = useServices();
@@ -206,10 +213,12 @@ export function TableBoard({
       onShown={onShown}
       tableSeats={tableSeats}
       onTokens={onTokens}
+      onCellFeet={onCellFeet}
       onSelected={onSelected}
       onLookingFrom={onLookingFrom}
       onSheet={onSheet}
       combat={combat}
+      turnActs={turnActs}
       aim={aim}
     />
   );

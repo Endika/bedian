@@ -44,6 +44,7 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import type { EdgeAddress } from '../../domain/board/edges';
 import type { BarColors } from '../../domain/campaign/barColors';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
+import type { TurnActs } from '../combat/useCombat';
 import { EditorIcon } from '../maps/icons';
 import { FIRST_VIEW, MapCanvas } from '../maps/MapCanvas';
 import { Minimap } from '../maps/Minimap';
@@ -73,6 +74,8 @@ export const REFRESH_MS = 5000;
 
 /** How long what the table says stays on screen; the screen reader has it already by then. */
 const STATUS_MS = 5000;
+/** How many entries tall the menu of attacking or of a saving throw is taken to be: it scrolls inside when it is taller. */
+const ACTS_ITEMS = 12;
 
 /** Where the menu of a token opens, beside the token as it is seen. */
 function menuAt(view: View, screen: Size, token: BoardToken, items: number) {
@@ -120,6 +123,8 @@ type Props = {
   tableSeats?: readonly Seat[] | undefined;
   /** Told the tokens of the board that is shown, so that the chat gives them the same colours. */
   onTokens?: ((tokens: readonly BoardToken[]) => void) | undefined;
+  /** Told the feet of a cell of the map that is shown, for the distances the combat tells. */
+  onCellFeet?: ((feet: number) => void) | undefined;
   /** Told where the table is looked from (`'gm'`, `'party'` or a person), which decides what the chat and the combat show. */
   onLookingFrom?: ((viewer: string) => void) | undefined;
   /** Told which token the person has selected, or `null` when none: the chat speaks through it. */
@@ -128,6 +133,8 @@ type Props = {
   onSheet?: ((token: BoardToken) => void) | undefined;
   /** The combat of the table, if there is one: the creature in turn is ringed and walks what is left of its turn. */
   combat?: CombatView | null | undefined;
+  /** What the menu of a creature in turn asks of the combat. */
+  turnActs?: TurnActs | null | undefined;
   /** Set while the person chooses the target of an attack: a tap on a creature is that choice. */
   aim?: Aim | null | undefined;
 };
@@ -144,10 +151,12 @@ export function BoardStage({
   onShown,
   tableSeats,
   onTokens,
+  onCellFeet,
   onSelected,
   onLookingFrom,
   onSheet,
   combat,
+  turnActs,
   aim,
 }: Props) {
   const [chosen, setChosen] = useState(GM_VIEWER);
@@ -186,10 +195,12 @@ export function BoardStage({
       onShown={onShown}
       tableSeats={tableSeats}
       onTokens={onTokens}
+      onCellFeet={onCellFeet}
       onSelected={onSelected}
       onLookingFrom={onLookingFrom}
       onSheet={onSheet}
       combat={combat}
+      turnActs={turnActs}
       aim={aim}
       seats={seats}
       viewer={viewer}
@@ -223,10 +234,12 @@ function LoadedStage({
   onShown,
   tableSeats = NO_SEATS,
   onTokens,
+  onCellFeet,
   onSelected,
   onLookingFrom,
   onSheet,
   combat = null,
+  turnActs = null,
   aim = null,
   seats,
   viewer,
@@ -272,6 +285,9 @@ function LoadedStage({
   const gm = useGmTools({
     board,
     campaignId,
+    unit,
+    combat,
+    turnActs,
     view,
     scene,
     role,
@@ -315,6 +331,9 @@ function LoadedStage({
   const reportTokens = useRef(onTokens);
   reportTokens.current = onTokens;
   useEffect(() => reportTokens.current?.(view.tokens), [view.tokens]);
+  const reportFeet = useRef(onCellFeet);
+  reportFeet.current = onCellFeet;
+  useEffect(() => reportFeet.current?.(map.cellFeet), [map.cellFeet]);
   const reportSelected = useRef(onSelected);
   reportSelected.current = onSelected;
   const reportViewer = useRef(onLookingFrom);
@@ -593,19 +612,22 @@ function LoadedStage({
               seen,
               screen,
               gm.menu.open.token,
-              gm.menu.open.step === 'rename'
-                ? 3
-                : gm.menu.open.conditionsForm
-                  ? 19
-                  : gm.menu.open.barForm
-                    ? 12 + (gm.menu.open.barForm.error ? 1 : 0)
-                    : gm.menu.open.borderForm
-                      ? 6
-                      : gm.menu.open.amountForm
-                        ? 4 + (gm.menu.open.amountForm.error ? 1 : 0)
-                        : gm.menu.open.entries.length + (menuNotice ? 2 : 0),
+              gm.menu.open.acts
+                ? ACTS_ITEMS
+                : gm.menu.open.step === 'rename'
+                  ? 3
+                  : gm.menu.open.conditionsForm
+                    ? 19
+                    : gm.menu.open.barForm
+                      ? 12 + (gm.menu.open.barForm.error ? 1 : 0)
+                      : gm.menu.open.borderForm
+                        ? 6
+                        : gm.menu.open.amountForm
+                          ? 4 + (gm.menu.open.amountForm.error ? 1 : 0)
+                          : gm.menu.open.entries.length + (menuNotice ? 2 : 0),
             )}
             step={gm.menu.open.step}
+            acts={gm.menu.open.acts}
             entries={gm.menu.open.entries}
             notice={menuNotice}
             amountForm={gm.menu.open.amountForm}
