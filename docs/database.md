@@ -172,7 +172,7 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   read that column. A reveal has no key; one `roll_revealed` per roll is kept by a unique index.
 - The kinds today are `message` (`{style: action|speech|ooc, text, token_id?}`; the optional `token_id` names the token that speaks, and `append_game_event` accepts it only for a `party` token of the campaign's boards that the person owns, or any party token for the gm: otherwise `42501`), `narration`, `roll`,
   `roll_revealed` and `speech` (`{token_id, name 1..80, text 1..400}`, the block of speech of the AI
-  game master, of a companion or of an approved proposal), the three of a combat (see "The combat of a table") `session` (`{step: start|end, number}`, see "The sessions of a campaign") and `gm_mode` (`{mode: ia|copiloto|humano}`, see "Who runs the table").
+  game master, of a companion or of an approved proposal), the three of a combat (see "The combat of a table") `session` (`{step: start|end, number}`, see "The sessions of a campaign") `gm_mode` (`{mode: ia|copiloto|humano}`, see "Who runs the table") and `rest` (`{what: long, day, who: [{name, hp?, exhaustion?: {from, to}, wakes?: true}]}`, see "The day of the game").
   `public.game_event_body_ok` checks the body of each kind in a table constraint; a new
   kind comes with its own migration.
 - Nobody writes from the browser: `authenticated` has `select` on the columns but `request_key`. The Edge Function calls
@@ -276,6 +276,29 @@ mode that is saved is not the one the table had. Saving the other settings with 
 `session_start` at once cannot hold each other up (the row of the campaign is locked after the record, never before). The migration starts from the `game_event_body_ok` of `20270630000000`. The chat shows the line as a
 separator («A partir de aquí dirige la IA», «A partir de aquí dirige quien hace de máster», with «, con la IA de copiloto» in that mode); the model and the summaries
 do not read it.
+
+## The day of the game
+
+`public.campaign_days (campaign_id, day)` is the clock of a table: one number, from 1, with no hours, that the game master moves by
+ending the day with a long rest. A campaign with no row is at day 1. `public.character_wear (character_id, spent_hit_dice)` holds what a
+character has spent that its sheet does not (the reader of the sheet rejects keys it does not know, and its owner may write
+`data`): for now the hit dice, by the number of sides of the die, which nothing spends yet and a long rest gives back. Neither table has
+a grant or a policy for the browser: the function `rest` reads them for each person (see there). Both go with their campaign or character.
+
+- `rest_apply(campaign, request_key, day, boards, sheets, wear, event)` is for `service_role` alone and does a long rest all or
+  nothing, under the locks of the record and of the turn first, then the boards and then the sheets, each by id. It answers
+  `{applied, day}` or `{applied: false, reason}` and writes nothing for `replayed` (the key is in the record), `combat_running`,
+  `day_moved` (the day is not `day`) or `stale` (the boards are not exactly those of the campaign at the versions given, or a
+  sheet is gone or its `updated_at` is not the one given). `boards` is `[{id, version, tokens}]` with the changes of the tokens
+  as `combat_write_tokens` takes them (it moves each board that changed by one); `sheets` is `[{character_id, updated_at, current?,
+  temporary?}]` and only the numbers given are written, only for a character with a token on a board of the campaign (`P0002`
+  otherwise); `wear` is `[{character_id, spent_hit_dice}]`; `event` is the line, kind `rest`, whose key is the key of the rest. Then the
+  day moves to the next one.
+- The line `rest` is for everyone and says only what the group is shown: the name it knows each character by, the hit points
+  gained, the exhaustion before and after, and who woke from being stable. It is a new kind: the reader of the web skips the kinds it
+  does not know. `game_event_body_ok` is the version of `20270703000000` with the new case (`game_event_rested_ok` checks each person).
+- The notice `days` (trigger on `campaign_days`) says only that the day changed; whoever hears it asks `rest/view` and reads again
+  the sheet it has open.
 
 ## The turn of the table
 
