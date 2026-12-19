@@ -3,7 +3,16 @@ import { gridLine } from '../../domain/board/gridLine';
 import { type FogShade, isClearCell } from '../board/table/fogShade';
 import type { Who } from '../gamelog/combatEvents';
 import { VERDICT_WORDS } from '../gamelog/combatLabels';
-import type { Scene, Verdict } from './scenes';
+import { damageName, SAVED_WORD } from './effectWords';
+import type {
+  AreaScene,
+  AttackScene,
+  FallScene,
+  HealScene,
+  Scene,
+  ShieldScene,
+  Verdict,
+} from './scenes';
 
 export type Point = { x: number; y: number };
 
@@ -31,20 +40,9 @@ export type Flight = {
   exits: boolean;
 };
 
-/** What to draw of a scene: only what the person may tell, with the time of each part in milliseconds. */
-export type Plan = {
+/** When each part of a scene happens, in milliseconds from its start. */
+export type Timing = {
   calm: boolean;
-  weapon: Weapon;
-  /** Where the attacker is, when it is in view. */
-  origin: Point | null;
-  /** Null when nobody sees what lies between the two, or when one of them is not in view. */
-  flight: Flight | null;
-  /** Where the blow lands, when the target is in view. */
-  target: Point | null;
-  verdict: Verdict | null;
-  amount: number | null;
-  /** What is written of the result besides the number. */
-  words: string | null;
   impactAt: number;
   /** How long the burst of the impact lasts. */
   impactMs: number;
@@ -55,6 +53,60 @@ export type Plan = {
   /** How long after it starts the next scene may start. */
   gap: number;
 };
+
+/** What is written of a blow on the creature it lands on. */
+export type Told = {
+  verdict: Verdict | null;
+  amount: number | null;
+  /** What is written of the result besides the number. */
+  words: string | null;
+};
+
+/** The type of damage as a colour and as a word, for the types that have them: the weapons are told by their shape. */
+export type Kind = {
+  /** The type, when it has a colour of its own. */
+  tint: string | null;
+  /** The type in words, for whoever does not tell colours. */
+  typeName: string | null;
+};
+
+/** What to draw of an attack: only what the person may tell, with the time of each part in milliseconds. */
+export type AttackPlan = Timing &
+  Told &
+  Kind & {
+    kind: 'attack';
+    weapon: Weapon;
+    /** Where the attacker is, when it is in view. */
+    origin: Point | null;
+    /** Null when nobody sees what lies between the two, or when one of them is not in view. */
+    flight: Flight | null;
+    /** Where the blow lands, when the target is in view. */
+    target: Point | null;
+  };
+
+/** A creature of an area that is in view, and what it lost. */
+export type Landing = Told & { at: Point };
+
+/** What to draw of an area: a shot to the middle of the creatures in view, and a blow on each one at once. */
+export type AreaPlan = Timing &
+  Kind & {
+    kind: 'area';
+    origin: Point | null;
+    flight: Flight | null;
+    /** The middle of the creatures in view: never of one that is not. */
+    centre: Point;
+    /** How far the blast reaches from the centre, in cells. */
+    radius: number;
+    landings: readonly Landing[];
+  };
+
+export type HealPlan = Timing & { kind: 'heal'; at: Point; amount: number | null };
+
+export type ShieldPlan = Timing & { kind: 'shield'; at: Point; words: string };
+
+export type FallPlan = Timing & { kind: 'fall'; at: Point; size: number };
+
+export type Plan = AttackPlan | AreaPlan | HealPlan | ShieldPlan | FallPlan;
 
 export type Options = { calm: boolean; short: boolean };
 
@@ -74,6 +126,9 @@ const AFTER_IMPACT_MS = 250;
 const MIN_GAP_MS = 340;
 const CALM_GAP_MS = 600;
 const MISS_RUN = 1.2;
+/** The blast of an area reaches this far past the creature that is farthest from its middle, and never less than the minimum. */
+const BLAST_MARGIN = 0.75;
+const MIN_BLAST = 1.5;
 
 const centre = ({ x, y, size }: Placed): Point => ({ x: x + size / 2, y: y + size / 2 });
 
@@ -95,7 +150,27 @@ function covered(frame: Frame, cell: Cell): boolean {
   return cell.x < 0 || cell.x >= fog.width || !isClearCell(fog, cell);
 }
 
-function weaponOf(range: Scene['range'], damageTypeId: string | undefined): Weapon {
+/** The types of damage that have a colour and a name of their own; the weapons are told apart by their shape. */
+const ELEMENTS: ReadonlySet<string | undefined> = new Set([
+  'acid',
+  'cold',
+  'fire',
+  'force',
+  'lightning',
+  'necrotic',
+  'poison',
+  'psychic',
+  'radiant',
+  'thunder',
+]);
+
+function kindOf(damageTypeId: string | undefined): Kind {
+  if (!ELEMENTS.has(damageTypeId)) return { tint: null, typeName: null };
+  const id = damageTypeId as string;
+  return { tint: id, typeName: damageName(id) };
+}
+
+function weaponOf(range: AttackScene['range'], damageTypeId: string | undefined): Weapon {
   if (range === 'ranged') {
     if (damageTypeId === undefined || damageTypeId === 'piercing') return 'arrow';
     return damageTypeId === 'slashing' || damageTypeId === 'bludgeoning' ? 'thrown' : 'bolt';
@@ -119,9 +194,9 @@ const degrees = (from: Point, to: Point): number =>
 
 const distance = (from: Point, to: Point): number => Math.hypot(to.x - from.x, to.y - from.y);
 
-function travelMs(scene: Scene, cells: number, short: boolean): number {
+function travelMs(range: AttackScene['range'], cells: number, short: boolean): number {
   if (short) return SHORT_FLIGHT_MS;
-  if (scene.range === 'melee') return MELEE_MS;
+  if (range === 'melee') return MELEE_MS;
   return Math.min(MAX_FLIGHT_MS, Math.round(BASE_FLIGHT_MS + CELL_FLIGHT_MS * cells));
 }
 
@@ -132,7 +207,7 @@ const clearBetween = (frame: Frame, a: Placed, b: Placed): boolean =>
     .every((cell) => !covered(frame, cell));
 
 function flightOf(
-  scene: Scene,
+  scene: AttackScene,
   frame: Frame,
   { calm, short }: Options,
   [a, b]: readonly [Placed, Placed],
@@ -140,7 +215,7 @@ function flightOf(
   const from = centre(a);
   const to = centre(b);
   const cells = distance(from, to);
-  const travel = travelMs(scene, cells, short);
+  const travel = travelMs(scene.range, cells, short);
   if (cells === 0 || !clearBetween(frame, a, b)) return { flight: null, travel };
   if (calm || scene.verdict !== 'miss') {
     const ms = calm ? 0 : travel;
@@ -189,14 +264,21 @@ const gapOf = ({ calm, short }: Options, impactAt: number): number => {
   return calm ? CALM_GAP_MS : Math.max(MIN_GAP_MS, impactAt + AFTER_IMPACT_MS);
 };
 
-/**
- * What to draw of a scene given what the person has in view now: an end that is not among the
- * tokens drawn does not count as seen, and no flight is drawn across fog. Null when neither end is in
- * view, and when the scene was told from the other place (the game master's lines to the group, or the
- * group's to the game master) than the one the board is looking from.
- */
-export function planScene(scene: Scene, frame: Frame, options: Options): Plan | null {
-  if (scene.truth !== frame.whole) return null;
+function timingOf(options: Options, travel: number): Timing {
+  const impactAt = options.calm ? 0 : travel;
+  const impactMs = impactMsOf(options);
+  const readMs = readMsOf(options, impactMs);
+  return {
+    calm: options.calm,
+    impactAt,
+    impactMs,
+    readMs,
+    length: impactAt + readMs,
+    gap: gapOf(options, impactAt),
+  };
+}
+
+function planAttack(scene: AttackScene, frame: Frame, options: Options): AttackPlan | null {
   const attacker = found(frame, scene.by);
   const struck = found(frame, scene.target);
   if (attacker === null && struck === null) return null;
@@ -204,13 +286,12 @@ export function planScene(scene: Scene, frame: Frame, options: Options): Plan | 
     attacker !== null && struck !== null
       ? flightOf(scene, frame, options, [attacker, struck])
       : { flight: null, travel: 0 };
-  const impactAt = options.calm ? 0 : travel;
-  const impactMs = impactMsOf(options);
-  const readMs = readMsOf(options, impactMs);
   const verdict = struck === null ? null : scene.verdict;
   const amount = verdict === 'hit' || verdict === 'crit' ? scene.amount : null;
   return {
-    calm: options.calm,
+    ...timingOf(options, travel),
+    ...kindOf(scene.damageTypeId),
+    kind: 'attack',
     weapon: weaponOf(scene.range, scene.damageTypeId),
     origin: attacker === null ? null : centre(attacker),
     flight,
@@ -218,10 +299,102 @@ export function planScene(scene: Scene, frame: Frame, options: Options): Plan | 
     verdict,
     amount,
     words: wordsOf(verdict, amount),
-    impactAt,
-    impactMs,
-    readMs,
-    length: impactAt + readMs,
-    gap: gapOf(options, impactAt),
   };
+}
+
+const middleOf = (points: readonly Point[]): Point => ({
+  x: points.reduce((sum, point) => sum + point.x, 0) / points.length,
+  y: points.reduce((sum, point) => sum + point.y, 0) / points.length,
+});
+
+/** The cell a point is in: a token of one cell has its middle half a cell in. */
+const cellAt = ({ x, y }: Point): Cell => ({ x: Math.floor(x), y: Math.floor(y) });
+
+/**
+ * The shot of an area goes to the middle of the creatures that are in view and is stopped by fog on
+ * the way, up to and including that middle. The middle is made of those creatures only.
+ */
+function areaFlight(
+  frame: Frame,
+  { calm, short }: Options,
+  caster: Placed,
+  to: Point,
+): { flight: Flight | null; travel: number } {
+  const from = centre(caster);
+  const cells = distance(from, to);
+  const travel = travelMs('ranged', cells, short);
+  const open = gridLine(cellOf(caster), cellAt(to))
+    .slice(1)
+    .every((cell) => !covered(frame, cell));
+  if (cells === 0 || !open) return { flight: null, travel };
+  const ms = calm ? 0 : travel;
+  return {
+    flight: { from, to, ms, angle: degrees(from, to), length: cells, exits: false },
+    travel,
+  };
+}
+
+function planArea(scene: AreaScene, frame: Frame, options: Options): AreaPlan | null {
+  const caster = found(frame, scene.by);
+  const struck = scene.hits.flatMap(({ who, amount }) => {
+    const token = found(frame, who);
+    return token === null ? [] : [{ at: centre(token), amount }];
+  });
+  if (struck.length === 0) return null;
+  const middle = middleOf(struck.map(({ at }) => at));
+  const { flight, travel } =
+    caster === null ? { flight: null, travel: 0 } : areaFlight(frame, options, caster, middle);
+  const reach = Math.max(...struck.map(({ at }) => distance(middle, at)));
+  return {
+    ...timingOf(options, travel),
+    ...kindOf(scene.damageTypeId),
+    kind: 'area',
+    origin: caster === null ? null : centre(caster),
+    flight,
+    centre: middle,
+    radius: Math.max(MIN_BLAST, reach + BLAST_MARGIN),
+    landings: struck.map(({ at, amount }) => ({
+      at,
+      verdict: 'hit',
+      amount,
+      words: wordsOf('hit', amount),
+    })),
+  };
+}
+
+function planAt(
+  scene: HealScene | ShieldScene | FallScene,
+  frame: Frame,
+  options: Options,
+): Plan | null {
+  const placed = found(frame, scene.who);
+  if (placed === null) return null;
+  const timing = timingOf(options, 0);
+  const at = centre(placed);
+  switch (scene.kind) {
+    case 'heal':
+      return { ...timing, kind: 'heal', at, amount: scene.amount };
+    case 'shield':
+      return { ...timing, kind: 'shield', at, words: SAVED_WORD };
+    case 'fall':
+      return { ...timing, kind: 'fall', at, size: placed.size };
+  }
+}
+
+/**
+ * What to draw of a scene given what the person has in view now: a creature that is not among the
+ * tokens drawn does not count as seen, and no flight is drawn across fog. Null when nobody of the
+ * scene is in view, and when the scene was told from the other place (the game master's lines to the
+ * group, or the group's to the game master) than the one the board is looking from.
+ */
+export function planScene(scene: Scene, frame: Frame, options: Options): Plan | null {
+  if (scene.truth !== frame.whole) return null;
+  switch (scene.kind) {
+    case 'attack':
+      return planAttack(scene, frame, options);
+    case 'area':
+      return planArea(scene, frame, options);
+    default:
+      return planAt(scene, frame, options);
+  }
 }
