@@ -12,7 +12,9 @@ export type TableNotice =
   /** A line was added to the record of the table: chat, speech. */
   | { kind: 'events' }
   /** The round of the table moved: who it waits for changed. */
-  | { kind: 'turn' };
+  | { kind: 'turn' }
+  /** The combat moved: its order, its turn or who is in it. */
+  | { kind: 'combat' };
 
 /** Whether notices are reaching this screen: they stop when the connection is lost, and nothing says what was missed meanwhile. */
 export type TableLink = 'live' | 'down';

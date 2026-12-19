@@ -5,6 +5,7 @@ import type { SupabaseAuthApi } from './supabaseAuth';
 import type { SupabaseBoardApi } from './supabaseBoard';
 import type { SupabaseCampaignsApi } from './supabaseCampaigns';
 import type { SupabaseCharactersApi } from './supabaseCharacters';
+import type { SupabaseCombatApi } from './supabaseCombat';
 import type { SupabaseCompanionApi } from './supabaseCompanionWriter';
 import type { SupabaseCopilotApi } from './supabaseCopilot';
 import type { SupabaseDiceApi } from './supabaseDice';
@@ -36,6 +37,7 @@ export function createSupabaseApis(
   assets: SupabaseAssetsApi;
   tableEvents: SupabaseTableApi;
   turn: SupabaseTurnApi;
+  combat: SupabaseCombatApi;
   /** The JWT of the person signed in, or null. */
   accessToken(): Promise<string | null>;
 } {
@@ -101,6 +103,9 @@ export function createSupabaseApis(
       functions: { invoke: (name, options) => client.functions.invoke(name, options) },
       rpc: client.rpc.bind(client) as unknown as SupabaseTurnApi['rpc'],
       from: client.from.bind(client) as unknown as SupabaseTurnApi['from'],
+    },
+    combat: {
+      functions: { invoke: (name, options) => client.functions.invoke(name, options) },
     },
     tableEvents: {
       channel: (topic, options) =>

@@ -9,21 +9,33 @@ import {
 
 describe('the tabs on offer', () => {
   test('a narrow screen has the board as a tab', () => {
-    expect(visibleTabs(false, false, false)).toEqual(['board', 'chat']);
+    expect(visibleTabs(false, false, false, false)).toEqual(['board', 'chat']);
   });
 
   test('a wide screen has the board as a column, with no tab', () => {
-    expect(visibleTabs(false, true, false)).toEqual(['chat']);
+    expect(visibleTabs(false, true, false, false)).toEqual(['chat']);
   });
 
   test('the copilot has a tab only when there is one', () => {
-    expect(visibleTabs(true, true, false)).toEqual(['chat', 'copilot']);
-    expect(visibleTabs(true, false, false)).toEqual(['board', 'chat', 'copilot']);
+    expect(visibleTabs(true, true, false, false)).toEqual(['chat', 'copilot']);
+    expect(visibleTabs(true, false, false, false)).toEqual(['board', 'chat', 'copilot']);
   });
 
   test('the sheet has a tab, between the chat and the copilot, only when there is a sheet to read', () => {
-    expect(visibleTabs(true, false, true)).toEqual(['board', 'chat', 'sheet', 'copilot']);
-    expect(visibleTabs(false, true, true)).toEqual(['chat', 'sheet']);
+    expect(visibleTabs(true, false, true, false)).toEqual(['board', 'chat', 'sheet', 'copilot']);
+    expect(visibleTabs(false, true, true, false)).toEqual(['chat', 'sheet']);
+  });
+
+  test('the combat has a tab, after the board, only on a narrow screen and while there is one', () => {
+    expect(visibleTabs(true, false, true, true)).toEqual([
+      'board',
+      'combat',
+      'chat',
+      'sheet',
+      'copilot',
+    ]);
+    expect(visibleTabs(false, false, false, true)).toEqual(['board', 'combat', 'chat']);
+    expect(visibleTabs(false, true, true, true)).toEqual(['chat', 'sheet']);
   });
 });
 

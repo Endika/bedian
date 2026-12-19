@@ -24,6 +24,7 @@ import { createSupabaseBoard } from '../infrastructure/supabase/supabaseBoard';
 import { createSupabaseCampaigns } from '../infrastructure/supabase/supabaseCampaigns';
 import { createSupabaseCampaignWriter } from '../infrastructure/supabase/supabaseCampaignWriter';
 import { createSupabaseCharacters } from '../infrastructure/supabase/supabaseCharacters';
+import { createSupabaseCombat } from '../infrastructure/supabase/supabaseCombat';
 import { createSupabaseCompanionWriter } from '../infrastructure/supabase/supabaseCompanionWriter';
 import { createSupabaseCopilot } from '../infrastructure/supabase/supabaseCopilot';
 import { createSupabaseDice } from '../infrastructure/supabase/supabaseDice';
@@ -41,6 +42,7 @@ import {
   createUnconfiguredBoard,
   createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
+  createUnconfiguredCombat,
   createUnconfiguredCompanions,
   createUnconfiguredCopilot,
   createUnconfiguredDice,
@@ -91,6 +93,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       board: createUnconfiguredBoard(),
       tableEvents: createUnconfiguredTableEvents(),
       turn: createUnconfiguredTurn(),
+      combat: createUnconfiguredCombat(),
       ambient,
       movement,
       gm: createUnconfiguredGm(),
@@ -129,6 +132,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       ...apis.turn,
       functions: local?.functions ?? apis.turn.functions,
     }),
+    combat: createSupabaseCombat(apis.combat),
     ambient,
     movement,
     gm: local?.gm ?? createSupabaseGm(apis.gm),
