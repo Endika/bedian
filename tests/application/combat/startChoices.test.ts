@@ -25,6 +25,16 @@ describe('who may fight', () => {
     expect(choices.hidden.map(({ id }) => id)).toStrictEqual(['f2', 'f3']);
   });
 
+  test('offers someone of the party once, whether in view or not', () => {
+    const choices = startChoices([
+      boardToken({ id: 'p1', label: 'Aria', side: 'party', visibleToParty: true }),
+      boardToken({ id: 'p2', label: 'Bron', side: 'party', visibleToParty: false }),
+    ]);
+    expect(choices.party.map(({ id }) => id)).toStrictEqual(['p1', 'p2']);
+    expect(choices.inView).toStrictEqual([]);
+    expect(choices.hidden).toStrictEqual([]);
+  });
+
   test('says each one side, and leaves scenery out', () => {
     const choices = startChoices([
       party('p1', 'Aria'),
