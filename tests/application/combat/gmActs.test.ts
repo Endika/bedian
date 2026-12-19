@@ -235,6 +235,13 @@ describe('a saving throw made up on the spot', () => {
     });
   });
 
+  test('does not ask for a type when there is no damage', () => {
+    expect(made({ damage: '', damageTypeId: '' })).toMatchObject({
+      ok: true,
+      value: { damage: null, damageTypeId: null },
+    });
+  });
+
   test('keeps the half when there is damage and drops it when there is not', () => {
     expect(made({ halfOnSuccess: false })).toMatchObject({ value: { halfOnSuccess: false } });
     expect(made({ damage: '', halfOnSuccess: true })).toMatchObject({

@@ -1,12 +1,21 @@
 import { describe, expect, test } from 'vitest';
 import type { CombatError } from '../../../src/application/combat/CombatGateway';
 import {
+  allyAsk,
   combatErrorText,
   currentEntry,
   entryName,
+  pickTarget,
   roundText,
 } from '../../../src/application/combat/combatTexts';
 import { combatView, entry } from '../../fakes/fakeCombatGateway';
+
+test('choosing a target names the attack, and an ally is asked for twice by its name', () => {
+  expect(pickTarget('Arco corto')).toBe('Elige el objetivo de «Arco corto»');
+  expect(allyAsk('Aria')).toBe(
+    '«Aria» es de tu bando. Vuelve a elegir para atacar de todos modos.',
+  );
+});
 
 describe('the name of a slot', () => {
   test('is its label', () => {
