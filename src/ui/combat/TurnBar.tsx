@@ -5,6 +5,7 @@ import { type TargetChoice, targetChoices } from '../../application/combat/attac
 import {
   ACTING_WITH,
   ATTACK_LABEL,
+  allyAsk,
   NOT_A_TARGET,
   TURN_BAR_LABEL,
 } from '../../application/combat/combatTexts';
@@ -24,6 +25,8 @@ type Props = {
   userId: string;
   isGm: boolean;
   unit: DistanceUnit;
+  /** The feet of a cell of the map; 5 when not told. */
+  cellFeet?: number;
   /** Told while the person chooses a target, so that the board takes a tap on a creature as the choice; null when they do not. */
   onAim(aim: Aim | null): void;
 };
@@ -32,10 +35,20 @@ type Props = {
 type Flow = { step: 'attack' } | { step: 'target'; attack: AttackChoice } | null;
 
 /** Over the chat, when the creature of the person has the turn: what it has left, and what it may do about it. */
-export function TurnBar({ combat, tokens, selectedId, userId, isGm, unit, onAim }: Props) {
+export function TurnBar({
+  combat,
+  tokens,
+  selectedId,
+  userId,
+  isGm,
+  unit,
+  cellFeet,
+  onAim,
+}: Props) {
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [said, setSaid] = useState('');
   const [flow, setFlow] = useState<Flow>(null);
+  const [sure, setSure] = useState<string | null>(null);
   const id = useId();
   // The last choice wins: a token selected on the board takes over from the one chosen in the list.
   useEffect(() => setChosenId(null), [selectedId]);
@@ -49,16 +62,17 @@ export function TurnBar({ combat, tokens, selectedId, userId, isGm, unit, onAim 
     turn,
   );
   const aiming = flow?.step === 'target';
-  const choose = useRef<(tokenId: string) => void>(() => {});
+  const choose = useRef<((tokenId: string) => void) | null>(null);
 
   const leave = () => {
+    setSure(null);
     setFlow(null);
     attackButton.current?.focus();
   };
 
   useEffect(() => {
     if (!aiming) return;
-    onAim({ pick: (tokenId) => choose.current(tokenId) });
+    onAim({ pick: (tokenId) => (choose.current as (tokenId: string) => void)(tokenId) });
     return () => onAim(null);
   }, [aiming, onAim]);
 
@@ -79,9 +93,15 @@ export function TurnBar({ combat, tokens, selectedId, userId, isGm, unit, onAim 
 
   if (bar === null) return null;
   const { actor } = bar;
-  const targets: readonly TargetChoice[] = targetChoices(actor, tokens, unit);
+  const targets: readonly TargetChoice[] = targetChoices(actor, tokens, unit, cellFeet);
 
   const aimAt = async (attack: AttackChoice, target: TargetChoice) => {
+    if (target.allied && sure !== target.id) {
+      setSure(target.id);
+      setSaid(allyAsk(target.name));
+      return;
+    }
+    setSure(null);
     setFlow(null);
     const done = await combat.act(actor.id, {
       kind: 'attack',
@@ -202,7 +222,10 @@ export function TurnBar({ combat, tokens, selectedId, userId, isGm, unit, onAim 
           canGoBack={sheet.choices.length > 1}
           onAttack={(attack) => setFlow({ step: 'target', attack })}
           onTarget={aimAt}
-          onBack={() => setFlow({ step: 'attack' })}
+          onBack={() => {
+            setSure(null);
+            setFlow({ step: 'attack' });
+          }}
           onLeave={leave}
         />
       )}
