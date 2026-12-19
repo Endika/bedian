@@ -5,6 +5,7 @@ import {
   boolean,
   integer,
   isObject,
+  list,
   literal,
   Mismatch,
   nullable,
@@ -23,6 +24,16 @@ export type GameActor =
 
 /** A session of the table starts or ends. */
 export type SessionStep = 'start' | 'end';
+
+/** What one person of the table got from a rest, as the line of the record says it. */
+export type RestedPerson = {
+  name: string;
+  /** The hit points it gained, or null when it gained none. */
+  hp: number | null;
+  exhaustion: { from: number; to: number } | null;
+  /** Whether it was only got up from being stable, with no other benefit. */
+  wakes: boolean;
+};
 
 export type EventVisibility = 'all' | 'gm' | 'person';
 
@@ -46,6 +57,8 @@ export type EventContent =
   | { kind: 'session'; step: SessionStep; number: number }
   /** Who runs the game from here on: the line the database writes when the mode of the game master changes. */
   | { kind: 'gm_mode'; mode: GmMode }
+  /** The group rested and the day that was ended began another: what each person got. */
+  | { kind: 'rest'; what: 'long'; day: number; who: RestedPerson[] }
   | CombatContent;
 
 export type GameEvent = {
@@ -108,6 +121,32 @@ const sessionLine = shape({ step: literal<SessionStep>('start', 'end'), number: 
 
 const gmModeLine = shape({ mode: literal<GmMode>(...GM_MODES) });
 
+const optionalOf =
+  <T>(parse: Parser<T>): Parser<T | null> =>
+  (value) =>
+    value === undefined ? null : parse(value);
+
+const exhaustionChange = shape({ from: integer, to: integer });
+
+const restedPerson: Parser<RestedPerson> = (value) => {
+  if (!isObject(value)) throw new Mismatch();
+  return {
+    name: bounded(1, 80)(value.name),
+    hp: optionalOf(integer)(value.hp),
+    exhaustion: optionalOf(exhaustionChange)(value.exhaustion),
+    wakes: value.wakes === true,
+  };
+};
+
+const restLine = (value: unknown) => {
+  if (!isObject(value)) throw new Mismatch();
+  return {
+    what: literal<'long'>('long')(value.what),
+    day: integer(value.day),
+    who: list(restedPerson)(value.who),
+  };
+};
+
 const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
   ...COMBAT_BODIES,
   message: (value) => {
@@ -134,6 +173,7 @@ const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
   },
   session: (value) => ({ kind: 'session', ...sessionLine(value) }),
   gm_mode: (value) => ({ kind: 'gm_mode', ...gmModeLine(value) }),
+  rest: (value) => ({ kind: 'rest', ...restLine(value) }),
   roll_revealed: (value) => {
     const { roll_id: rollId, ...rest } = revealedRoll(value);
     return { kind: 'roll_revealed', rollId, ...rest };

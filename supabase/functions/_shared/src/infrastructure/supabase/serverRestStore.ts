@@ -9,9 +9,9 @@ import type {
   SpentHitDice,
 } from '../../server/rest/ports.ts';
 import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet.ts';
+import { toTokenChange } from './combatRows.ts';
 import type { MaxHitPointsOf } from './serverPartyVitals.ts';
 import type { RuleProfiles } from './serverSceneSource.ts';
-import { toTokenChange } from './combatRows.ts';
 import { type StoredTokenRow, TOKEN_COLUMNS, toToken } from './tokenRow.ts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
