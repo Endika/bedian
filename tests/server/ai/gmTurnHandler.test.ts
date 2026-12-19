@@ -187,6 +187,7 @@ function setup(options: Options = {}) {
     }),
     travel: noTravel,
     combat,
+    sha256: webCryptoSha256,
     combatTools: GM_COMBAT_TOOLS,
     movementFor: () => srdMovement,
     newId: (() => {
@@ -198,6 +199,7 @@ function setup(options: Options = {}) {
   return {
     deps,
     combat,
+    sha256: webCryptoSha256,
     handler,
     boards,
     rolls,
@@ -278,6 +280,7 @@ describe('a turn with the scripted game master', () => {
       }),
       travel: noTravel,
       combat: createFakeAiCombat(),
+      sha256: webCryptoSha256,
       combatTools: GM_COMBAT_TOOLS,
       movementFor: () => srdMovement,
       newId: () => 'e0000000-0000-4000-8000-000000000001',
@@ -659,6 +662,7 @@ describe('the spend', () => {
       roll: async () => ({ ok: false, error: 'unavailable' }),
       travel: noTravel,
       combat: createFakeAiCombat(),
+      sha256: webCryptoSha256,
       combatTools: GM_COMBAT_TOOLS,
       movementFor: () => srdMovement,
       newId: () => 'x',
@@ -1245,7 +1249,7 @@ describe('the turns of a combat', () => {
     const inside = setup({ steps: [{}] });
     await playGmTurn(
       inside.deps,
-      context({ combat: { round: 1, position: 1, plays: false } }),
+      context({ combat: { combatId: 'k1', round: 1, position: 1, plays: false } }),
       scene,
     );
     expect(names(inside.requests[0]?.tools ?? [])).toStrictEqual(names(GM_COMBAT_TOOLS));
@@ -1257,7 +1261,10 @@ describe('the turns of a combat', () => {
     });
     await playGmTurn(
       deps,
-      context({ stepKey: 'step-9', combat: { round: 1, position: 1, plays: false } }),
+      context({
+        stepKey: 'step-9',
+        combat: { combatId: 'k1', round: 1, position: 1, plays: false },
+      }),
       scene,
     );
     expect(combat.calls.map(({ method, args }) => [method, args[1]])).toStrictEqual([
@@ -1268,7 +1275,11 @@ describe('the turns of a combat', () => {
 
   test('give the calls keys of their own when the turn has no key to derive them from', async () => {
     const { deps, combat } = setup({ steps: [{ toolCalls: [attack('a1')] }, {}] });
-    await playGmTurn(deps, context({ combat: { round: 1, position: 1, plays: false } }), scene);
+    await playGmTurn(
+      deps,
+      context({ combat: { combatId: 'k1', round: 1, position: 1, plays: false } }),
+      scene,
+    );
     expect(combat.calls.map(({ args }) => args[1])).toStrictEqual([
       'e0000000-0000-4000-8000-000000000001',
     ]);
@@ -1276,10 +1287,13 @@ describe('the turns of a combat', () => {
 
   test('let a turn that plays a creature act only with the creatures of its slot', async () => {
     const { deps, combat } = setup({ steps: [{ toolCalls: [attack('a1')] }, {}] });
-    combat.answers.turn = { round: 1, position: 1, tokenIds: [T2] };
+    combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T2] };
     const reply = await playGmTurn(
       deps,
-      context({ stepKey: 'step-9', combat: { round: 1, position: 1, plays: true } }),
+      context({
+        stepKey: 'step-9',
+        combat: { combatId: 'k1', round: 1, position: 1, plays: true },
+      }),
       scene,
     );
     expect(reply).toMatchObject({ tools: [{ id: 'a1', ok: false, code: 'not_your_turn' }] });
@@ -1290,7 +1304,7 @@ describe('the turns of a combat', () => {
     const { deps, combat } = setup({ steps: [{ toolCalls: [attack('a1')] }, {}] });
     const reply = await playGmTurn(
       deps,
-      context({ stepKey: 'k', combat: { round: 1, position: 1, plays: false } }),
+      context({ stepKey: 'k', combat: { combatId: 'k1', round: 1, position: 1, plays: false } }),
       scene,
     );
     expect(reply).toMatchObject({ tools: [{ id: 'a1', ok: false, code: 'no_combat' }] });
@@ -1299,7 +1313,11 @@ describe('the turns of a combat', () => {
 
   test('are proposed with the tools of the combat too', async () => {
     const { deps, requests } = setup({ steps: [{ narration: say('Hola.') }] });
-    await proposeGmTurn(deps, context({ combat: { round: 1, position: 1, plays: false } }), scene);
+    await proposeGmTurn(
+      deps,
+      context({ combat: { combatId: 'k1', round: 1, position: 1, plays: false } }),
+      scene,
+    );
     expect(names(requests[0]?.tools ?? [])).toStrictEqual(names(GM_COMBAT_TOOLS));
   });
 });

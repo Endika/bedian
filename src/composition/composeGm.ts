@@ -334,6 +334,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       combat: combatAs(GM_SEAT),
       movementFor,
       newId,
+      sha256,
     }),
   });
   const gmDeps = (actor?: EventActor) => ({
@@ -360,6 +361,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     combat: combatAs(GM_SEAT),
     movementFor,
     newId,
+    sha256,
   });
   const turn = createGmTurnHandler(gmDeps());
   const companionDeps = (actor: { kind: 'companion'; seatId: string }) => ({
@@ -385,6 +387,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     combat: combatAs(companionSeat(actor.seatId)),
     movementFor,
     newId,
+    sha256,
   });
   const advance = createAdvanceHandler({
     roles,
@@ -393,6 +396,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     scenes: deps.scenes,
     companions: deps.companionScenes,
     boards,
+    combat: combatAs(GM_SEAT),
     gm: gmDeps,
     companion: companionDeps,
     clock: { now: () => new Date() },

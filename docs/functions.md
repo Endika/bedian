@@ -731,6 +731,22 @@ lock of the record of the campaign. One request does one step:
    three attempts, 10 s and then 30 s apart. A turn whose narration the code refused whole is
    `invalid_reply`; a step that throws is `unavailable`.
 
+**In a combat** the claim also says `combat: {combat_id, round, position, kind}` and the kind decides before `step` does:
+- `foe` (a slot of the game master) and `companion`: the step plays the turn with the tools of a combat; the tools that act
+  with a creature (`move_token`, `attack`, `force_save`, `take_action`, `creature_roll`) work only with the creatures of that
+  slot and only while the combat is still on that turn and that combat (`turn_moved`, `not_your_turn`). After `finish_turn_step`,
+  in the same request, the server passes the turn (`AiCombat.endTurn`, keyed by combat, round and position: asking twice passes
+  once). With the copilot a `foe` is a proposal and the turn waits for its approval; the turn is not passed here.
+- `answer`: the game master answers the person in turn; it acts with any creature and the database gives the turn back.
+- `close`: the turn is over and only has to be passed on, with no model, no scene and no budget, in any mode. It lets go of its
+  lease first and then passes the turn. If the turn does not move (the pass failed or the combat did not move on) the answer is
+  `next: 'wait'`, so that no browser asks again at once; the next claim is the same `close`.
+- A step that fails with no tries left loses the turn (the database marks it done), and the next request is a `close`.
+- A step that began a combat (`start_combat`) and the first turn of that combat: see «The AI starts a combat».
+- Every step has a key (`step:<campaign>:<round of the table>:<kind>:<seat>`), the same on every try; each call is named
+  `<key>:<step of the loop>:<place>`. A call made again on a retry is answered `replayed` with a note that tells the model that
+  it already happened and that what stands is what is in the record; the scene of a retry is read again, so it includes it.
+
 `next` says what the caller does after the step, from the position the database answered: `run` when
 there is more work for the AI right now (the round is with the companions, or the game master's step is
 due for a retry), `wait` when the round waits for a retry time, for a step in somebody's hands or for a

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createCombatTools } from '../../../src/server/ai/combatToolRunner';
+import { createCombatTools, REPLAYED_NOTE } from '../../../src/server/ai/combatToolRunner';
 import type { ToolCall } from '../../../src/server/ai/gmPorts';
 import type { ToolContext } from '../../../src/server/ai/toolResult';
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
@@ -115,6 +115,17 @@ describe('attack', () => {
     });
   });
 
+  test('says nothing of an earlier try when the call is made for the first time', async () => {
+    const { combat, run } = setup();
+    combat.answers.act = { ok: true, round: 1, position: 1 };
+    const result = await run(
+      context('k'),
+      call('attack', { tokenId: T1, targetId: T2, entry: 'x' }),
+    );
+    expect(result).toMatchObject({ ok: true, data: { round: 1, position: 1 } });
+    expect(JSON.stringify(result)).not.toContain('earlier try');
+  });
+
   test('says an attack that was made before was, and why one could not be made', async () => {
     const { combat, run } = setup();
     combat.answers.act = { ok: true, round: 1, position: 1, replayed: true };
@@ -122,7 +133,7 @@ describe('attack', () => {
       await run(context('k'), call('attack', { tokenId: T1, targetId: T2, entry: 'x' })),
     ).toMatchObject({
       ok: true,
-      data: { replayed: true },
+      data: { replayed: true, note: REPLAYED_NOTE },
     });
     combat.answers.act = { ok: false, error: 'out_of_range' };
     expect(
@@ -329,7 +340,7 @@ describe('what happens to creatures', () => {
     combat.answers.effect = { ok: true, result: {}, replayed: true };
     expect(await run(context('k'), call('stabilize', { tokenId: T1 }))).toMatchObject({
       ok: true,
-      data: { replayed: true },
+      data: { replayed: true, note: REPLAYED_NOTE },
     });
     combat.answers.effect = { ok: false, error: 'not_dying' };
     expect(await run(context('k'), call('stabilize', { tokenId: T1 }))).toStrictEqual({

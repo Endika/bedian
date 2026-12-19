@@ -2,6 +2,8 @@ import { isUuid } from '../../server/ids';
 import { isRecord } from '../../server/record';
 import type {
   AiGmMode,
+  ClaimedCombat,
+  CombatStepKind,
   StepEvent,
   StepFailure,
   TurnClaim,
@@ -74,6 +76,28 @@ function positionOf(value: unknown, busy: boolean): TurnPosition {
   };
 }
 
+const COMBAT_KINDS: ReadonlySet<unknown> = new Set(['foe', 'answer', 'companion', 'close']);
+
+/** The combat a step was handed out in; absent outside a combat, and refused if it is not exactly that. */
+function combatOf(value: unknown): ClaimedCombat | undefined {
+  if (value === undefined) return undefined;
+  if (
+    !isRecord(value) ||
+    !isUuid(value.combat_id) ||
+    typeof value.round !== 'number' ||
+    typeof value.position !== 'number' ||
+    !COMBAT_KINDS.has(value.kind)
+  ) {
+    return failed();
+  }
+  return {
+    combatId: value.combat_id,
+    round: value.round,
+    position: value.position,
+    kind: value.kind as CombatStepKind,
+  };
+}
+
 const aiModeOf = (mode: unknown): AiGmMode | null =>
   mode === 'ia' || mode === 'copiloto' ? mode : null;
 
@@ -89,18 +113,24 @@ function claimOf(value: unknown): TurnClaim {
   ) {
     return failed();
   }
+  const combat = combatOf(value.combat);
   const common = {
     round: value.round,
     leaseId: value.lease_id,
     attempt: value.attempt,
     ownerId: value.owner_id,
     gmMode,
+    ...(combat === undefined ? {} : { combat }),
   };
   if (value.step === 'gm' && typeof value.answering_upto === 'number') {
-    return { ...common, step: 'gm', answeringUpto: value.answering_upto };
+    return combat?.kind === 'companion'
+      ? failed()
+      : { ...common, step: 'gm', answeringUpto: value.answering_upto };
   }
   if (value.step === 'companion' && isUuid(value.seat_id)) {
-    return { ...common, step: 'companion', seatId: value.seat_id };
+    return combat !== undefined && combat.kind !== 'companion'
+      ? failed()
+      : { ...common, step: 'companion', seatId: value.seat_id };
   }
   return failed();
 }

@@ -231,6 +231,7 @@ describe('where the combat stands', () => {
     expect(await w.ai.turn(CAMPAIGN)).toBeNull();
     await w.ai.start(CAMPAIGN, 'k', { tokenIds: FOES });
     expect(await w.ai.turn(CAMPAIGN)).toStrictEqual({
+      combatId: w.combats.combat?.id,
       round: 1,
       position: 1,
       tokenIds: [GOB1, GOB2],
@@ -494,5 +495,59 @@ describe('settling', () => {
     const w = await begun();
     expect(await w.ai.settle(CAMPAIGN, 'settle-1')).toMatchObject({ ok: true, ended: false });
     expect(w.combats.combat).toMatchObject({ round: 1, position: 1 });
+  });
+});
+
+describe('passing the turn', () => {
+  const turnOfWorld = (w: Awaited<ReturnType<typeof begun>>, over: object = {}) => ({
+    combatId: w.combats.combat?.id as string,
+    round: 1,
+    position: 1,
+    ...over,
+  });
+
+  test('passes the turn it is told is over, to the next slot that can act', async () => {
+    const w = await begun();
+    expect(await w.ai.endTurn(CAMPAIGN, 'end-1', turnOfWorld(w))).toMatchObject({
+      ok: true,
+      ended: false,
+      round: 1,
+      position: 2,
+    });
+    expect(w.combats.combat).toMatchObject({ round: 1, position: 2 });
+  });
+
+  test('passes it once whoever asks twice', async () => {
+    const w = await begun();
+    const turn = turnOfWorld(w);
+    await w.ai.endTurn(CAMPAIGN, 'end-1', turn);
+    expect(await w.ai.endTurn(CAMPAIGN, 'end-1', turn)).toMatchObject({ round: 1, position: 2 });
+    expect(w.combats.combat).toMatchObject({ round: 1, position: 2 });
+  });
+
+  test.each([
+    ['another round', { round: 2 }],
+    ['another position', { position: 2 }],
+    ['another combat', { combatId: 'other' }],
+  ])('leaves the combat alone when the turn is of %s', async (_name, over) => {
+    const w = await begun();
+    expect(await w.ai.endTurn(CAMPAIGN, 'end-1', turnOfWorld(w, over))).toMatchObject({
+      ok: true,
+      ended: false,
+      round: 1,
+      position: 1,
+    });
+    expect(w.combats.combat).toMatchObject({ round: 1, position: 1 });
+  });
+
+  test('has nothing to pass when the combat is over, or the campaign is not known', async () => {
+    const w = world();
+    const turn = { combatId: 'k', round: 1, position: 1 };
+    expect(await w.ai.endTurn(CAMPAIGN, 'k', turn)).toStrictEqual({ ok: true, ended: true });
+    w.combats.campaign.profileId = 'house';
+    expect(await w.ai.endTurn(CAMPAIGN, 'k', turn)).toStrictEqual({
+      ok: false,
+      error: 'campaign_not_found',
+    });
   });
 });

@@ -11,8 +11,8 @@ const text = (value: unknown) =>
   typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 
 const ACTIONS: Readonly<Record<string, string>> = {
-  dash: 'correr',
-  disengage: 'retirarse sin provocar ataques',
+  dash: 'esprintar',
+  disengage: 'destrabarse',
   dodge: 'esquivar',
   stand: 'levantarse',
 };

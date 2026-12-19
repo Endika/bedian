@@ -111,6 +111,13 @@ describe('describeCall', () => {
   });
 
   test('says the actions and the start and end of a combat', () => {
+    expect(
+      ['dash', 'disengage', 'stand'].map((action) => say('take_action', { tokenId: 't1', action })),
+    ).toStrictEqual([
+      'Mara usa su turno para esprintar',
+      'Mara usa su turno para destrabarse',
+      'Mara usa su turno para levantarse',
+    ]);
     expect(say('take_action', { tokenId: 't1', action: 'dodge' })).toBe(
       'Mara usa su turno para esquivar',
     );
