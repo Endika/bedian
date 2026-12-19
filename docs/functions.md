@@ -222,7 +222,7 @@ Rolls, `table_narrations` and the companions' chronicle are read from their own 
 
 ## The `board` function
 
-`POST /functions/v1/board/move`, `board/door`, `board/edges`, `board/view-as`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/fog`, `board/activate`, `board/go-to-map` and `board/transfer`, with the person's JWT. The body is at
+`POST /functions/v1/board/move`, `board/door`, `board/edges`, `board/view-as`, `board/secrets`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/fog`, `board/activate`, `board/go-to-map` and `board/transfer`, with the person's JWT. The body is at
 most 16 KiB. The server is the authority: it loads the whole map (`board_secrets`, real secret doors
 included) and the tokens, and takes nothing from the client but the cells it wants to walk.
 
@@ -315,6 +315,14 @@ in `observe`; a copy is left out whoever asks, so the screen shows no more map t
 board `version` and `viewer`.
 Today every player is shown the same tokens, so the view of a player differs from the party's only in
 `viewer`; a rule that tells players apart goes in `tokensFor`, and both views follow. It writes nothing.
+
+`secrets { boardId, viewer: 'party' | 'gm' | <member id> }`: what the map hides to a viewer, asked with the rights of
+`view-as` (a player only as `'party'` and of the active board). The answer is `{ version, viewer, view, zones }` and `view`
+says which it is, whoever `viewer` is: `'gm'` (only for the `gm` asking as `'gm'`) lists every zone that is not an `area`
+with `{ id, kind, name, dc, skillId, cells, marks: [{ tokenId, score, dc, found }] }`; `'found'` lists only the zones that
+a token of the viewer found, as `{ id, kind, cells }`, with no name, difficulty, score or count of what is missing. The table
+asks for it when it opens a board, when the viewer changes and when the version of the board changes, never in the five second
+refresh, and a request that fails changes nothing on screen. It writes nothing.
 
 `create { campaignId, mapId, name }`: only the `gm` of the campaign may ask; a player and an outsider are
 told `404 campaign_not_found`. The map is read from the caller's own library, by its id and its owner
