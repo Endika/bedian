@@ -41,6 +41,10 @@ import {
   GM_MAX_OUTPUT_TOKENS,
 } from '../_shared/src/server/ai/gmTurnHandler.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
+import {
+  SUMMARY_CALL_TIMEOUT_MS,
+  SUMMARY_MAX_OUTPUT_TOKENS,
+} from '../_shared/src/server/session/summaryHandler.ts';
 
 let env: ReturnType<typeof readFunctionEnv>;
 try {
@@ -128,6 +132,22 @@ const bedrockTextModel = () =>
     (reason) => createUnavailableTextModel(log, reason),
   );
 
+const bedrockSummaryModel = () =>
+  bedrock(
+    (settings) =>
+      createBedrockTextModel(
+        {
+          ...settings,
+          model: MODEL,
+          maxOutputTokens: SUMMARY_MAX_OUTPUT_TOKENS,
+          timeoutMs: SUMMARY_CALL_TIMEOUT_MS,
+        },
+        fetch,
+        () => new Date(),
+      ),
+    (reason) => createUnavailableTextModel(log, reason),
+  );
+
 const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
 const ambientScripts = await loadAmbientScripts();
 
@@ -139,6 +159,7 @@ Deno.serve(
     admin,
     gm: gameMaster,
     text: bedrockTextModel(),
+    summaryText: bedrockSummaryModel(),
     creatures: createSrdCreatureSource(),
     profiles,
     scenes: createServerSceneSource(admin, profiles, ambientScripts, combatReader),

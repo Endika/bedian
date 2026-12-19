@@ -851,12 +851,16 @@ summary is never tried again by itself) or `open` (the session is going on).
   master are told different names) counts once for each reader, so a disguise stays covered; a sealed roll that was never revealed
   is not in the group's text, not even that it was made. People are named as the characters of their seats, never by their
   account. Each line is cut at 500 characters (with «…») and quoted as a JSON string in the prompt, which says it is data.
-- Two summaries, two separate sets of calls, each only from its own lines. A reader whose lines fit 30 000 characters (about
-  10 000 tokens) takes one call. A longer one is split in parts, each summarised, and one more call joins them, at most 8 parts
-  a reader, so a session makes at most 18 calls; one that would need more is not summarised (`too_long`, before any call) and
-  the game master writes it. Every call books `SUMMARY_ESTIMATE_MICROUSD` (0.05 USD) in the ledger before it is made, under the
-  same caps as the game master's turns, so one summary books at most 0.9 USD, and a typical one 0.1. Each call may take 70 s
-  (`DRAFT_CALL_TIMEOUT_MS`): the parts of a reader and the two readers go at once, so the joining call is the only wait after them.
+- Two summaries, two separate sets of calls, each only from its own lines. A reader whose lines fit 40 000 characters (about
+  13 000 tokens) takes one call. A longer one is split in parts, each summarised, and one more call joins them, at most 6 parts
+  a reader, so a session makes at most 14 calls; one that would need more is not summarised (`too_long`, before any call) and
+  the game master writes it. Every call books `SUMMARY_ESTIMATE_MICROUSD` (0.06 USD) in the ledger before it is made, under the
+  same caps as the game master's turns, so one summary books at most 0.84 USD, and a typical one 0.1.
+- Time: a call gives up at 30 s (`SUMMARY_CALL_TIMEOUT_MS`, with its own model in the function, which writes at most 1 200 tokens)
+  and no more than 4 are in flight at once, for both readers together, so a summary does not eat the rate limit of a table that is
+  playing. The 14 calls of the longest session go in four rounds: 4 × 30 s = 120 s, inside the 150 s lease and the 150 s that an
+  Edge Function may run, so the work is never claimed again while it is still being paid. Once a call has failed, the ones that
+  have not gone out are not made.
 - A summary is asked to be about 1 200 characters (800 a part) in Spanish, in the past tense: what happened, who was met, what is
   pending. One that comes back over 3 000 characters is cut at its last whole sentence, or word; the table allows 8 000.
 - If any call fails, neither summary is stored (a half would mislead): the state is `failed` with the reason and the game master

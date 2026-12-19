@@ -20,11 +20,9 @@ const session = (number: number, over: Partial<GameSession> = {}): GameSession =
     ...over,
   });
 
-function mount(fake: FakeSessions, isGm = true) {
+function mount(fake: FakeSessions, isGm = true, tableEvents = createFakeTableEvents()) {
   render(
-    <ServicesProvider
-      services={{ sessions: fake, tableEvents: createFakeTableEvents() } as unknown as Services}
-    >
+    <ServicesProvider services={{ sessions: fake, tableEvents } as unknown as Services}>
       <SessionControl campaignId={CAMPAIGN} isGm={isGm} />
     </ServicesProvider>,
   );
@@ -104,6 +102,51 @@ describe('closing a session', () => {
     await close(fake);
     await waitFor(() => expect(fake.sessions[0]?.endedAt).not.toBeNull());
     expect(await screen.findByText('El resumen de la sesión 1 aún no está escrito.')).toBeTruthy();
+  });
+});
+
+describe('a summary that stays pending because the server died', () => {
+  test('is never asked for again by an open page: not on opening it, not on the notices, not as time goes by', async () => {
+    const fake = createFakeSessions([session(1, { summaryState: 'pending' })]);
+    const tableEvents = createFakeTableEvents();
+    mount(fake, true, tableEvents);
+    expect(await screen.findByText('El resumen de la sesión 1 aún no está escrito.')).toBeTruthy();
+    for (let notice = 0; notice < 3; notice += 1) {
+      tableEvents.emit(CAMPAIGN, { kind: 'sessions' });
+      await settle();
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(fake.calls.filter((call) => call.startsWith('summarise'))).toStrictEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Escribirlo ahora' }));
+    await waitFor(() => expect(count(fake, 'summarise 1 false')).toBe(1));
+  });
+
+  test('is asked for once when the session closes, whatever the server answers, and then only by the button', async () => {
+    const fake = createFakeSessions([
+      bareSession({ id: 's1', number: 1, startedAt: 'x', endedAt: null }),
+    ]);
+    fake.summarise = async (...args) => {
+      fake.calls.push(`summarise ${args[1]} ${args[2]}`);
+      return { ok: false, error: 'network' };
+    };
+    const tableEvents = createFakeTableEvents();
+    mount(fake, true, tableEvents);
+    fireEvent.click(await button('Cerrar la sesión'));
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.click(
+      Array.from(dialog.querySelectorAll('button')).find(
+        (control) => control.textContent === 'Cerrar la sesión',
+      ) as HTMLElement,
+    );
+    await waitFor(() => expect(count(fake, 'summarise 1 false')).toBe(1));
+    for (let notice = 0; notice < 3; notice += 1) {
+      tableEvents.emit(CAMPAIGN, { kind: 'sessions' });
+      await settle();
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(fake.calls.filter((call) => call.startsWith('summarise'))).toStrictEqual([
+      'summarise 1 false',
+    ]);
   });
 });
 
@@ -239,6 +282,21 @@ describe('reading and correcting', () => {
     expect(fake.sessions[0]).toMatchObject({ summary: 'Corregido.', summaryByHand: true });
     expect(fake.gmSummaries.get(1)).toBe('Secreto.');
     expect(screen.queryByLabelText('Para el grupo')).toBeNull();
+  });
+
+  test('does not carry the draft of a session over to the next one that closes', async () => {
+    const fake = createFakeSessions([ready()]);
+    const tableEvents = createFakeTableEvents();
+    mount(fake, true, tableEvents);
+    fireEvent.click(await button('Leer y corregir'));
+    fireEvent.input(await fieldOf('Para el grupo'), { target: { value: 'Borrador de la 1.' } });
+    fake.sessions.push(session(2, { summaryState: 'ready', summary: 'De la 2.' }));
+    tableEvents.emit(CAMPAIGN, { kind: 'sessions' });
+    expect(await screen.findByText('Resumen de la sesión 2.')).toBeTruthy();
+    expect(screen.queryByLabelText('Para el grupo')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Leer y corregir' }));
+    expect((await fieldOf('Para el grupo')).value).toBe('De la 2.');
+    expect(fake.calls.some((call) => call.startsWith('editSummary'))).toBe(false);
   });
 
   test('saves only once on a double click', async () => {

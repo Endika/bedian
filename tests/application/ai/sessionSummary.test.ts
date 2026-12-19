@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   cutSummary,
+  MAX_CALLS_AT_ONCE,
   MAX_PARTS,
   PART_CHARS,
   partsOf,
@@ -329,6 +330,70 @@ describe('summariseSession', () => {
       error: 'unavailable',
     });
     expect(model.requests).toHaveLength(2);
+  });
+
+  describe('the time and the rate of the calls', () => {
+    const later = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+    const longest = {
+      group: bulk(LINES_PER_PART * MAX_PARTS),
+      gm: bulk(LINES_PER_PART * MAX_PARTS),
+    };
+
+    test('no more than four calls are in flight at once, for both readers together', async () => {
+      let inFlight = 0;
+      let most = 0;
+      const requests: TextRequest[] = [];
+      const model: TextModel = {
+        async complete(request) {
+          requests.push(request);
+          inFlight += 1;
+          most = Math.max(most, inFlight);
+          await later();
+          inFlight -= 1;
+          return ok('Bien.');
+        },
+      };
+      const outcome = await summariseSession({ model }, longest);
+      expect(outcome).toStrictEqual({ ok: true, summary: 'Bien.', summaryGm: 'Bien.' });
+      expect(MAX_CALLS_AT_ONCE).toBe(4);
+      expect(most).toBe(4);
+      expect(requests).toHaveLength(MAX_PARTS * 2 + 2);
+      expect(MAX_PARTS * 2 + 2).toBe(14);
+    });
+
+    test('once a part has failed, the ones that have not gone out do not', async () => {
+      const requests: TextRequest[] = [];
+      const model: TextModel = {
+        async complete(request) {
+          const index = requests.push(request);
+          await later();
+          return index === 1 ? { ok: false, error: 'out_of_budget', scope: 'daily' } : ok('Bien.');
+        },
+      };
+      expect(await summariseSession({ model }, longest)).toStrictEqual({
+        ok: false,
+        error: 'out_of_budget',
+        scope: 'daily',
+      });
+      expect(requests).toHaveLength(4);
+    });
+
+    test('a failure of one reader stops the other one too, and is the reason given', async () => {
+      const requests: TextRequest[] = [];
+      const model: TextModel = {
+        async complete(request) {
+          requests.push(request);
+          await later();
+          return request.system.includes('write for the game master')
+            ? { ok: false, error: 'timeout' }
+            : ok('Bien.');
+        },
+      };
+      expect(
+        await summariseSession({ model }, { group: longest.group, gm: longest.gm }),
+      ).toStrictEqual({ ok: false, error: 'timeout' });
+      expect(requests.length).toBeLessThan(14);
+    });
   });
 
   test('the scripted model of the tests fits the port', async () => {
