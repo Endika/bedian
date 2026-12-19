@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.188.0](https://github.com/Endika/bedian/compare/v0.187.0...v0.188.0) (2026-12-19)
+
+
+### Features
+
+* **combat:** say what each creature of a slot has left ([128b3be](https://github.com/Endika/bedian/commit/128b3be98029024dff50ff2c0ac2439e119ca56a))
+
 ## [0.187.0](https://github.com/Endika/bedian/compare/v0.186.0...v0.187.0) (2026-12-19)
 
 
