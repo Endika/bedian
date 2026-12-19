@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.185.0](https://github.com/Endika/bedian/compare/v0.184.0...v0.185.0) (2026-12-19)
+
+
+### Features
+
+* **db:** hand out the steps of a combat ([fc5066b](https://github.com/Endika/bedian/commit/fc5066b1c548d5fc7b195720a4b631cccf58bdfb))
+
 ## [0.184.0](https://github.com/Endika/bedian/compare/v0.183.2...v0.184.0) (2026-12-19)
 
 
