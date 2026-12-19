@@ -1,5 +1,5 @@
 begin;
-select plan(38);
+select plan(42);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -138,6 +138,20 @@ select throws_ok(
   $$ select public.board_move_noticing((select board from made), '11111111-1111-4111-8111-111111111111', 7, 1, pg_temp.version(), 'AA==', '{}', '{}') $$,
   '22023', null, 'the marks must be a list'
 );
+
+-- The limit of marks is one that no map can reach: 800 are kept, 801 are refused.
+select is(
+  public.board_move_noticing((select board from made), '22222222-2222-4222-8222-222222222222', 5, 3, pg_temp.version(), 'AA==', '{}',
+    (select jsonb_agg(jsonb_build_object('zone_id', 'tope' || g, 'score', 5, 'dc', 10)) from generate_series(1, 800) g)),
+  pg_temp.version(), 'a move with 800 marks, the most a map can give, is made'
+);
+select is((select count(*)::int from public.board_secret_marks where zone_id like 'tope%'), 800, 'and keeps them all');
+select throws_ok(
+  $$ select public.board_move_noticing((select board from made), '22222222-2222-4222-8222-222222222222', 6, 3, pg_temp.version(), 'AA==', '{}',
+       (select jsonb_agg(jsonb_build_object('zone_id', 'exceso' || g, 'score', 5, 'dc', 10)) from generate_series(1, 801) g)) $$,
+  '22023', null, 'one with 801 is refused'
+);
+select is((select x from public.tokens where id = '22222222-2222-4222-8222-222222222222'), 5, 'and does not move the token');
 
 -- Two moves one after the other on the same version: the second finds the board changed and leaves nothing.
 create temp table same as select pg_temp.version() as v;

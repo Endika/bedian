@@ -117,6 +117,24 @@ describe('hasCheckedZone', () => {
   });
 });
 
+describe('a zone the database could not keep a mark of', () => {
+  const ids = (zones: Zone[]) => run(open(zones), along(0)).map(({ zoneId }) => zoneId);
+
+  it('is not checked when its difficulty is outside 1 to 30, and is at the limits', () => {
+    const zones = [0, 1, 30, 31, -5, 99].map((dc) => zone(`dc${dc}`, [1], { dc }));
+    expect(ids(zones)).toEqual(['dc1', 'dc30']);
+    expect(hasCheckedZone({ zones: [zone('a', [1], { dc: 0 }), zone('b', [1], { dc: 31 })] })).toBe(
+      false,
+    );
+  });
+
+  it('is not checked when its id is empty or longer than 64, and is at the limits', () => {
+    const zones = ['', 'a', 'b'.repeat(64), 'c'.repeat(65)].map((id) => zone(id, [1]));
+    expect(ids(zones)).toEqual(['a', 'b'.repeat(64)]);
+    expect(hasCheckedZone({ zones: [zone('', [1]), zone('c'.repeat(65), [1])] })).toBe(false);
+  });
+});
+
 describe('noticeAlong: distance', () => {
   it('reaches 10 feet, in a straight line, and no farther', () => {
     const map = open([zone('two', [2]), zone('three', [3])]);
