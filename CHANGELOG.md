@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.191.0](https://github.com/Endika/bedian/compare/v0.190.0...v0.191.0) (2026-12-19)
+
+
+### Features
+
+* **combat:** saves and actions in a turn ([c5f8d15](https://github.com/Endika/bedian/commit/c5f8d15ba8a0f5faab7d71327f1330cbd3aa262a))
+
+
+### Bug Fixes
+
+* **combat:** dodging and being restrained count in a saving throw ([5ae9b62](https://github.com/Endika/bedian/commit/5ae9b628a54a1ea60715aa6e3b337d61976a161d))
+
 ## [0.190.0](https://github.com/Endika/bedian/compare/v0.189.0...v0.190.0) (2026-12-19)
 
 
