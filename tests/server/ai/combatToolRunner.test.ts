@@ -1,0 +1,398 @@
+import { describe, expect, test } from 'vitest';
+import { createCombatTools } from '../../../src/server/ai/combatToolRunner';
+import type { ToolCall } from '../../../src/server/ai/gmPorts';
+import type { ToolContext } from '../../../src/server/ai/toolResult';
+import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
+
+const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
+const T1 = 'a0000000-0000-4000-8000-000000000001';
+const T2 = 'a0000000-0000-4000-8000-000000000002';
+
+const context = (callKey?: string): ToolContext => ({
+  userId: 'gm',
+  campaignId: CAMPAIGN,
+  boardId: 'b1',
+  callKey,
+});
+const call = (name: string, args: ToolCall['args']): ToolCall => ({ id: 'call-1', name, args });
+
+function setup() {
+  const combat = createFakeAiCombat();
+  const run = createCombatTools(combat, () => 'random-key');
+  return { combat, run };
+}
+
+describe('attack', () => {
+  test('makes the attack of the stat block with the key of the call, and tells what came of it', async () => {
+    const { combat, run } = setup();
+    combat.answers.act = {
+      ok: true,
+      round: 2,
+      position: 3,
+      attack: { total: 17, natural: 12, outcome: 'hit', against: 15, damage: 7, fell: 'down' },
+    };
+    const result = await run(
+      context('step:1:0'),
+      call('attack', { tokenId: T1, targetId: T2, entry: 'Garras' }),
+    );
+    expect(combat.calls).toStrictEqual([
+      {
+        method: 'act',
+        args: [
+          CAMPAIGN,
+          'step:1:0',
+          T1,
+          { kind: 'attack', targetId: T2, source: { entry: 'Garras' } },
+        ],
+      },
+    ]);
+    expect(result).toStrictEqual({
+      id: 'call-1',
+      name: 'attack',
+      ok: true,
+      data: {
+        round: 2,
+        position: 3,
+        total: 17,
+        natural: 12,
+        outcome: 'hit',
+        against: 15,
+        damage: 7,
+        fell: 'down',
+      },
+    });
+  });
+
+  test('leaves out what the reply has nothing to say about, and keeps a null result', async () => {
+    const { combat, run } = setup();
+    combat.answers.act = {
+      ok: true,
+      round: 1,
+      position: 1,
+      attack: { total: 3, natural: 1, outcome: null },
+    };
+    const result = await run(
+      context('k'),
+      call('attack', { tokenId: T1, targetId: T2, weaponId: 'longsword' }),
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      data: { round: 1, position: 1, total: 3, natural: 1, outcome: null },
+    });
+    expect(Object.keys((result as { data: object }).data)).toStrictEqual([
+      'round',
+      'position',
+      'total',
+      'natural',
+      'outcome',
+    ]);
+    expect(combat.calls[0]?.args[3]).toStrictEqual({
+      kind: 'attack',
+      targetId: T2,
+      source: { weaponId: 'longsword' },
+    });
+  });
+
+  test('makes up an attack that is in no list and says what it spends', async () => {
+    const { combat, run } = setup();
+    await run(
+      context('k'),
+      call('attack', {
+        tokenId: T1,
+        targetId: T2,
+        bonus: 6,
+        damage: '2d6',
+        damageType: 'fire',
+        range: 'ranged',
+        economy: 'bonus',
+      }),
+    );
+    expect(combat.calls[0]?.args[3]).toStrictEqual({
+      kind: 'attack',
+      targetId: T2,
+      source: { custom: { bonus: 6, damage: '2d6', damageTypeId: 'fire', range: 'ranged' } },
+      economy: 'bonus',
+    });
+  });
+
+  test('says an attack that was made before was, and why one could not be made', async () => {
+    const { combat, run } = setup();
+    combat.answers.act = { ok: true, round: 1, position: 1, replayed: true };
+    expect(
+      await run(context('k'), call('attack', { tokenId: T1, targetId: T2, entry: 'x' })),
+    ).toMatchObject({
+      ok: true,
+      data: { replayed: true },
+    });
+    combat.answers.act = { ok: false, error: 'out_of_range' };
+    expect(
+      await run(context('k'), call('attack', { tokenId: T1, targetId: T2, entry: 'x' })),
+    ).toStrictEqual({
+      id: 'call-1',
+      name: 'attack',
+      ok: false,
+      code: 'out_of_range',
+      data: {},
+    });
+  });
+
+  test('explains a request that is not valid to the model', async () => {
+    const { combat, run } = setup();
+    combat.answers.act = { ok: false, error: 'invalid_request' };
+    const result = await run(
+      context('k'),
+      call('attack', { tokenId: T1, targetId: T2, entry: 'x' }),
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      code: 'invalid_request',
+      detail: 'the target, the attack or its dice do not make a valid act',
+    });
+  });
+
+  test('takes a key of its own when the step gave none', async () => {
+    const { combat, run } = setup();
+    await run(context(), call('attack', { tokenId: T1, targetId: T2, entry: 'x' }));
+    expect(combat.calls[0]?.args[1]).toBe('random-key');
+  });
+});
+
+describe('force_save', () => {
+  test('asks the targets for the save of an entry of the stat block, and says what each came to', async () => {
+    const { combat, run } = setup();
+    combat.answers.act = {
+      ok: true,
+      round: 1,
+      position: 1,
+      saves: [{ tokenId: T2, total: 9, natural: 4, outcome: 'failure', damage: 14 }],
+    };
+    const result = await run(
+      context('k'),
+      call('force_save', { tokenId: T1, targetIds: [T2], entry: 'Aliento', economy: 'action' }),
+    );
+    expect(combat.calls[0]?.args[3]).toStrictEqual({
+      kind: 'save',
+      targetIds: [T2],
+      source: { entry: 'Aliento' },
+      economy: 'action',
+    });
+    expect(result).toMatchObject({ ok: true, data: { round: 1, position: 1 } });
+    expect(
+      JSON.parse(String((result as unknown as { data: { saves: string } }).data.saves)),
+    ).toStrictEqual([{ tokenId: T2, total: 9, natural: 4, outcome: 'failure', damage: 14 }]);
+  });
+
+  test('makes up an effect, with what a failure brings', async () => {
+    const { combat, run } = setup();
+    await run(
+      context('k'),
+      call('force_save', {
+        tokenId: T1,
+        targetIds: [T2],
+        abilityId: 'dex',
+        dc: 14,
+        damage: '8d6',
+        damageType: 'fire',
+        halfOnSuccess: true,
+        conditionId: 'prone',
+      }),
+    );
+    expect(combat.calls[0]?.args[3]).toStrictEqual({
+      kind: 'save',
+      targetIds: [T2],
+      source: {
+        custom: {
+          abilityId: 'dex',
+          dc: 14,
+          damage: '8d6',
+          halfOnSuccess: true,
+          conditionId: 'prone',
+          damageTypeId: 'fire',
+        },
+      },
+    });
+  });
+
+  test('makes up an effect with nothing but its ability and its difficulty', async () => {
+    const { combat, run } = setup();
+    await run(
+      context('k'),
+      call('force_save', { tokenId: T1, targetIds: [T2], abilityId: 'wis', dc: 12 }),
+    );
+    expect(combat.calls[0]?.args[3]).toStrictEqual({
+      kind: 'save',
+      targetIds: [T2],
+      source: { custom: { abilityId: 'wis', dc: 12 } },
+    });
+  });
+
+  test.each(['abilityId', 'dc', 'damage', 'damageType', 'halfOnSuccess', 'conditionId'])(
+    'refuses an entry sent with %s, and asks for nothing',
+    async (extra) => {
+      const { combat, run } = setup();
+      const result = await run(
+        context('k'),
+        call('force_save', { tokenId: T1, targetIds: [T2], entry: 'Aliento', [extra]: 1 }),
+      );
+      expect(result).toMatchObject({
+        ok: false,
+        code: 'entry_takes_no_extras',
+        detail: 'send "entry" alone, or the effect made up with "abilityId" and "dc"',
+      });
+      expect(combat.calls).toStrictEqual([]);
+    },
+  );
+});
+
+describe('take_action', () => {
+  test('takes the action, spending what it is told to', async () => {
+    const { combat, run } = setup();
+    combat.answers.act = { ok: true, round: 1, position: 2 };
+    expect(
+      await run(context('k'), call('take_action', { tokenId: T1, action: 'dash' })),
+    ).toStrictEqual({
+      id: 'call-1',
+      name: 'take_action',
+      ok: true,
+      data: { round: 1, position: 2 },
+    });
+    await run(
+      context('k'),
+      call('take_action', { tokenId: T1, action: 'stand', economy: 'bonus' }),
+    );
+    expect(combat.calls.map(({ args }) => args[3])).toStrictEqual([
+      { kind: 'action', action: 'dash' },
+      { kind: 'action', action: 'stand', economy: 'bonus' },
+    ]);
+  });
+});
+
+describe('what happens to creatures', () => {
+  const asked = (combat: ReturnType<typeof setup>['combat']) => combat.calls[0]?.args.slice(1);
+
+  test('apply_damage, with or without a type', async () => {
+    const { combat, run } = setup();
+    combat.answers.effect = { ok: true, result: { hitPoints: 4, fell: 'down' } };
+    expect(
+      await run(context('k'), call('apply_damage', { tokenId: T1, amount: 3, damageType: 'fire' })),
+    ).toStrictEqual({
+      id: 'call-1',
+      name: 'apply_damage',
+      ok: true,
+      data: { hitPoints: 4, fell: 'down' },
+    });
+    await run(context('k'), call('apply_damage', { tokenId: T1, amount: 3 }));
+    expect(combat.calls.map(({ args }) => args[2])).toStrictEqual([
+      { kind: 'damage', tokenId: T1, amount: 3, damageTypeId: 'fire' },
+      { kind: 'damage', tokenId: T1, amount: 3, damageTypeId: null },
+    ]);
+  });
+
+  test('heal, set_condition and stabilize', async () => {
+    const { combat, run } = setup();
+    combat.answers.effect = { ok: true, result: {} };
+    await run(context('k'), call('heal', { tokenId: T1, amount: 5 }));
+    await run(
+      context('k'),
+      call('set_condition', { tokenId: T1, conditionId: 'prone', on: false }),
+    );
+    await run(context('k'), call('stabilize', { tokenId: T1 }));
+    expect(combat.calls.map(({ args }) => args[2])).toStrictEqual([
+      { kind: 'heal', tokenId: T1, amount: 5 },
+      { kind: 'condition', tokenId: T1, conditionId: 'prone', on: false },
+      { kind: 'stabilize', tokenId: T1 },
+    ]);
+  });
+
+  test('creature_roll is secret only when it is asked to be', async () => {
+    const { combat, run } = setup();
+    const roll = { tokenId: T1, dice: '1d20+3', reason: 'Sigilo' };
+    await run(context('k'), call('creature_roll', roll));
+    await run(context('k'), call('creature_roll', { ...roll, visibility: 'public' }));
+    await run(context('k'), call('creature_roll', { ...roll, visibility: 'gm' }));
+    expect(combat.calls.map(({ args }) => (args[2] as { secret: boolean }).secret)).toStrictEqual([
+      false,
+      false,
+      true,
+    ]);
+    expect(asked(combat)?.[1]).toStrictEqual({
+      kind: 'check',
+      tokenId: T1,
+      dice: '1d20+3',
+      reason: 'Sigilo',
+      secret: false,
+    });
+  });
+
+  test('says that it was done before, and why it could not be done', async () => {
+    const { combat, run } = setup();
+    combat.answers.effect = { ok: true, result: {}, replayed: true };
+    expect(await run(context('k'), call('stabilize', { tokenId: T1 }))).toMatchObject({
+      ok: true,
+      data: { replayed: true },
+    });
+    combat.answers.effect = { ok: false, error: 'not_dying' };
+    expect(await run(context('k'), call('stabilize', { tokenId: T1 }))).toStrictEqual({
+      id: 'call-1',
+      name: 'stabilize',
+      ok: false,
+      code: 'not_dying',
+      data: {},
+    });
+  });
+});
+
+describe('start_combat and end_combat', () => {
+  test('begins a combat, with those that are surprised', async () => {
+    const { combat, run } = setup();
+    combat.answers.start = { ok: true, combatId: 'cb1' };
+    expect(await run(context('k'), call('start_combat', { tokenIds: [T1, T2] }))).toStrictEqual({
+      id: 'call-1',
+      name: 'start_combat',
+      ok: true,
+      data: { combatId: 'cb1' },
+    });
+    await run(context('k'), call('start_combat', { tokenIds: [T1, T2], surprised: [T2] }));
+    expect(combat.calls.map(({ args }) => args)).toStrictEqual([
+      [CAMPAIGN, 'k', { tokenIds: [T1, T2] }],
+      [CAMPAIGN, 'k', { tokenIds: [T1, T2], surprised: [T2] }],
+    ]);
+  });
+
+  test('adds creatures to a combat that is on, and says why it could not', async () => {
+    const { combat, run } = setup();
+    combat.answers.start = { ok: true, combatId: 'cb1', joined: 2 };
+    expect(await run(context('k'), call('start_combat', { tokenIds: [T1] }))).toMatchObject({
+      data: { combatId: 'cb1', joined: 2 },
+    });
+    combat.answers.start = { ok: false, error: 'no_foes' };
+    expect(await run(context('k'), call('start_combat', { tokenIds: [T1] }))).toMatchObject({
+      ok: false,
+      code: 'no_foes',
+    });
+  });
+
+  test('ends the combat', async () => {
+    const { combat, run } = setup();
+    combat.answers.end = { ok: true, ended: true };
+    expect(await run(context('k'), call('end_combat', {}))).toStrictEqual({
+      id: 'call-1',
+      name: 'end_combat',
+      ok: true,
+      data: { ended: true },
+    });
+    combat.answers.end = { ok: false, error: 'campaign_not_found' };
+    expect(await run(context('k'), call('end_combat', {}))).toMatchObject({
+      ok: false,
+      code: 'campaign_not_found',
+    });
+  });
+});
+
+describe('other tools', () => {
+  test('are not its business', async () => {
+    const { combat, run } = setup();
+    expect(await run(context('k'), call('move_token', { tokenId: T1 }))).toBeNull();
+    expect(combat.calls).toStrictEqual([]);
+  });
+});

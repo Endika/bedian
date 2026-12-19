@@ -24,6 +24,7 @@ import type { NewAiCall, SpendReserver } from '../../../src/server/ai/ports';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
 import { createPatchHandler } from '../../../src/server/board/patchHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
+import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 import { noTravel } from '../../fakes/fakeTravel';
@@ -159,6 +160,7 @@ function setup(options: Options = {}) {
       newId: () => 'e0000000-0000-4000-8000-000000000002',
     }),
     travel: noTravel,
+    combat: createFakeAiCombat(),
     movementFor: () => srdMovement,
     newId: () => 'e0000000-0000-4000-8000-000000000001',
   };

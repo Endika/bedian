@@ -1,7 +1,7 @@
 import { aria, fight, goblin } from './fight';
 import { ARIA, BRAN, GM, GOB1 } from './world';
 
-const llamarada = {
+export const llamarada = {
   id: 'Llamarada',
   name: 'Llamarada',
   abilityId: 'dex' as const,

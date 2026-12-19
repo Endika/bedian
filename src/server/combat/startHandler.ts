@@ -7,8 +7,8 @@ import type { BoardStore, CampaignRoles } from '../board/ports';
 import type { EventActor } from '../gamelog/ports';
 import { parseStartBody, type StartBody } from './combatBody';
 import { groupNameOf, groupSees, initiativeLines, markerLines, turnLines } from './combatLog';
-import type { CombatRoller } from './combatRoller';
-import { groupsOf, orderOf, type Playing, type RolledGroup } from './initiative';
+import type { CombatRoller, CombatRollFailure } from './combatRoller';
+import { type Group, groupsOf, orderOf, type Playing, type RolledGroup } from './initiative';
 import type {
   CastSeats,
   CombatCampaign,
@@ -76,7 +76,7 @@ export type BeginReply =
 export type StartRequest = Pick<StartBody, 'campaignId' | 'requestKey' | 'tokenIds' | 'surprised'>;
 
 /** Who plays each token of a campaign: a companion from its seat, a character with an owner, and the game master the rest. */
-async function playingOf(
+export async function playingOf(
   seats: CastSeats,
   campaignId: string,
   tokens: readonly BoardToken[],
@@ -93,6 +93,35 @@ async function playingOf(
   };
 }
 
+/** Each group rolls its initiative as the owner of the campaign, under the next keys of the request. */
+export async function rollGroups(
+  { fighters, roller }: Pick<BeginDeps, 'fighters' | 'roller'>,
+  policy: CombatPolicy,
+  campaign: CombatCampaign,
+  request: StartRequest,
+  groups: readonly Group[],
+  tokens: readonly BoardToken[],
+  ids: () => Promise<string>,
+): Promise<{ ok: true; groups: RolledGroup[] } | { ok: false; error: CombatRollFailure }> {
+  const skills = await fighters.of(campaign.profileId, tokens);
+  const rolled: RolledGroup[] = [];
+  for (const group of groups) {
+    const modifier = skills.get(group.lead.id)?.initiativeModifier ?? 0;
+    const name = groupNameOf(group.tokens);
+    const result = await roller({
+      campaignId: request.campaignId,
+      rollerId: campaign.ownerId,
+      requestKey: await ids(),
+      spec: policy.initiativeSpec(modifier, { surprised: group.surprised }),
+      purpose: name === null ? 'Iniciativa' : `Iniciativa de ${name}`,
+      visibility: groupSees(group.tokens) ? 'public' : 'gm',
+    });
+    if (!result.ok) return result;
+    rolled.push({ group, modifier, roll: result.roll });
+  }
+  return { ok: true, groups: rolled };
+}
+
 /**
  * Begins the combat of a table without settling its first turn: the creatures named, which must be on the active
  * board, roll initiative (identical creatures once, together), the order is kept, and the answer carries what the
@@ -105,7 +134,7 @@ async function playingOf(
  * on its feet. A character that is dying or stable may be in the order, and takes no turn until it is up.
  */
 export function createCombatBegin(deps: BeginDeps) {
-  const { store, combats, fighters, seats, combatFor, roller, rng, sha256 } = deps;
+  const { store, combats, seats, combatFor, rng, sha256 } = deps;
 
   return async (
     who: Beginner,
@@ -145,24 +174,9 @@ export function createCombatBegin(deps: BeginDeps) {
       await playingOf(seats, request.campaignId, tokens),
     );
     if (groups.length > MAX_GROUPS) return { ok: false, error: 'too_many_groups' };
-    const skills = await fighters.of(campaign.profileId, tokens);
-    const rolled: RolledGroup[] = [];
-    for (const group of groups) {
-      const modifier = skills.get(group.lead.id)?.initiativeModifier ?? 0;
-      const name = groupNameOf(group.tokens);
-      const result = await roller({
-        campaignId: request.campaignId,
-        rollerId: campaign.ownerId,
-        requestKey: await ids(),
-        spec: policy.initiativeSpec(modifier, { surprised: group.surprised }),
-        purpose: name === null ? 'Iniciativa' : `Iniciativa de ${name}`,
-        visibility: groupSees(group.tokens) ? 'public' : 'gm',
-      });
-      if (!result.ok) return result;
-      rolled.push({ group, modifier, roll: result.roll });
-    }
-
-    const order = orderOf(policy, rolled, () => rng.nextInt(0, TIEBREAK_MAX));
+    const rolled = await rollGroups(deps, policy, campaign, request, groups, tokens, ids);
+    if (!rolled.ok) return rolled;
+    const order = orderOf(policy, rolled.groups, () => rng.nextInt(0, TIEBREAK_MAX));
     const events: CombatEvent[] = markerLines(actor, { combatId, step: 'start', round: 1 });
     for (const { rolled: one } of order) {
       events.push(

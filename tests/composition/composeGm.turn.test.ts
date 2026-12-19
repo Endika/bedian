@@ -9,13 +9,17 @@ import { GM_TOOLS_IN_PLAY } from '../../src/application/ai/gmTools';
 import { packMap } from '../../src/application/board/mapCodec';
 import {
   combatFor,
+  combatStatsFor,
   composeGm,
   type GmCompositionDeps,
+  maxHitPointsFor,
   movementFor,
   visionFor,
 } from '../../src/composition/composeGm';
 import type { PriceTable } from '../../src/domain/ai/CostLedger';
 import { computeCommitment } from '../../src/domain/dice/commitment';
+import { srdCombatStats } from '../../src/domain/mechanics/srd/combatStats';
+import { srdMaxHitPoints } from '../../src/domain/mechanics/srd/sheetHitPoints';
 import { srdCombat } from '../../src/domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
@@ -29,6 +33,7 @@ import { noCreatures, noText } from '../server/ai/noDossier';
 const USER = 'd0000000-0000-4000-8000-000000000001';
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 const BOARD = 'b0000000-0000-4000-8000-000000000001';
+const PROPOSAL = '33333333-3333-4333-8333-333333333333';
 const COMBAT = 'f0000000-0000-4000-8000-000000000001';
 const TOKEN = 'a0000000-0000-4000-8000-000000000001';
 const COMPANION_SCENE = {
@@ -64,6 +69,21 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
   const moves: Record<string, unknown>[] = [];
   const patches: Record<string, unknown>[] = [];
   const events: Record<string, unknown>[] = [];
+  const effects: Record<string, unknown>[] = [];
+  const applied: Record<string, unknown>[] = [];
+  const proposal = {
+    id: PROPOSAL,
+    campaign_id: CAMPAIGN,
+    board_id: BOARD,
+    requested_by: USER,
+    input: null,
+    blocks: [],
+    calls: [] as unknown[],
+    names: {},
+    status: 'pending',
+    created_at: '2026-12-13T00:00:00+00:00',
+    decided_at: null,
+  };
   const done = <T>(data: T) => Promise.resolve({ data, error: null });
   const row = {
     id: BOARD,
@@ -88,6 +108,8 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
     light: null,
     visible_to_party: !hiddenFoe,
     hidden: hiddenFoe,
+    hp_current: 20,
+    hp_max: 20,
   };
   const query = (maybe: unknown, inner?: () => unknown) => {
     const chain: Record<string, unknown> = {
@@ -102,6 +124,18 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
       tables.push(table);
       if (table === 'campaign_members') return query({ role: 'gm' });
       if (table === 'boards') return query(row);
+      if (table === 'campaigns') {
+        return query({ owner_id: USER, profile_id: profileId, active_board_id: BOARD });
+      }
+      if (table === 'gm_proposals') return query(proposal);
+      if (table === 'game_events') {
+        const chain: Record<string, unknown> = {
+          select: () => chain,
+          eq: () => chain,
+          limit: () => done([]),
+        };
+        return chain;
+      }
       if (table === 'tokens') return query(null, () => done([token]));
       if (table === 'fog') return query(null);
       if (table === 'combats') {
@@ -169,6 +203,15 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
         patches.push(args);
         return done(5);
       }
+      if (fn === 'board_apply_effects') {
+        effects.push(args);
+        return done({ applied: true });
+      }
+      if (fn === 'combat_apply') {
+        applied.push(args);
+        return done({ applied: true });
+      }
+      if (fn === 'approve_gm_proposal') return done(true);
       if (fn === 'append_game_event') {
         events.push(args);
         return done({ seq: events.length });
@@ -185,6 +228,9 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
     moves,
     patches,
     events,
+    effects,
+    applied,
+    proposal,
   };
 }
 
@@ -218,7 +264,7 @@ function setup(options: {
       return base.settle(id, call);
     },
   };
-  const handle = composeGm({
+  const deps: GmCompositionDeps = {
     admin: world.admin,
     gm,
     text: noText,
@@ -233,7 +279,8 @@ function setup(options: {
     allowedOrigin: 'https://app.example',
     leaseSeconds: 150,
     modelConfigured: true,
-  });
+  };
+  const handle = composeGm(deps);
   const play = async () => {
     const before = Date.now();
     const response = await handle(
@@ -245,7 +292,7 @@ function setup(options: {
     );
     return { response, before, after: Date.now() };
   };
-  return { ...world, requests, spent, inserted, logs, play };
+  return { ...world, deps, requests, spent, inserted, logs, play };
 }
 
 const move = { id: 'm', name: 'move_token', arguments: { tokenId: TOKEN, x: 2, y: 1 } };
@@ -451,5 +498,57 @@ describe('the rule profiles', () => {
     expect(visionFor('')).toBeNull();
     expect(combatFor('srd-5.2')).toBe(srdCombat);
     expect(combatFor('house-rules')).toBeNull();
+    expect(maxHitPointsFor('srd-5.2')).toBe(srdMaxHitPoints);
+    expect(maxHitPointsFor('house-rules')).toBeNull();
+    expect(combatStatsFor('srd-5.2')).toBe(srdCombatStats);
+    expect(combatStatsFor('house-rules')).toBeNull();
+  });
+});
+
+describe('the tools of a fight through the composition', () => {
+  const call = (name: string, args: Record<string, unknown>) => ({
+    id: 'f1',
+    name,
+    arguments: { tokenId: TOKEN, ...args },
+  });
+
+  test('rolls for a creature with the dice of the table and writes the line in one go', async () => {
+    const { play, rolls, effects } = setup({
+      steps: [
+        answer({ toolCalls: [call('creature_roll', { dice: '1d20', reason: 'Sigilo' })] }),
+        answer({}),
+      ],
+    });
+    const { response } = await play();
+    const [report] = (await response.json()).tools;
+    expect(report).toMatchObject({ id: 'f1', name: 'creature_roll', ok: true });
+    expect(rolls).toHaveLength(1);
+    expect(effects).toHaveLength(1);
+    expect(effects[0]).toMatchObject({
+      p_campaign: CAMPAIGN,
+      p_board: BOARD,
+      p_board_version: 4,
+      p_tokens: [],
+      p_events: [{ kind: 'combat_roll', actor_kind: 'ai_gm' }],
+    });
+  });
+
+  test('hurts a creature in a combat through the turn of the combat', async () => {
+    const { play, applied, effects } = setup({
+      inCombat: true,
+      steps: [answer({ toolCalls: [call('apply_damage', { amount: 5 })] }), answer({})],
+    });
+    const { response } = await play();
+    expect((await response.json()).tools).toMatchObject([
+      { id: 'f1', ok: true, data: { hitPoints: 15 } },
+    ]);
+    expect(effects).toHaveLength(0);
+    expect(applied).toHaveLength(1);
+    expect(applied[0]).toMatchObject({
+      p_combat: COMBAT,
+      p_round: 2,
+      p_position: 1,
+      p_tokens: [{ id: TOKEN, hp_current: 15 }],
+    });
   });
 });

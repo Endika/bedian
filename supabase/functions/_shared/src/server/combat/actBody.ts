@@ -68,7 +68,7 @@ const MAX_DC = 100;
 const isName = (value: unknown): value is string =>
   typeof value === 'string' && value.length >= 1 && [...value].length <= MAX_NAME;
 
-const isSlug = (value: unknown): value is string =>
+export const isSlug = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= 60 && SLUG.test(value);
 
 const isDamage = (value: unknown): value is string =>
@@ -94,7 +94,7 @@ function parseSource(value: unknown): AttackSource | null {
   if (!isRecord(value) || Object.keys(value).length !== 1) return null;
   if ('entry' in value) return isName(value.entry) ? { entry: value.entry } : null;
   if ('weaponId' in value) return isSlug(value.weaponId) ? { weaponId: value.weaponId } : null;
-  if ('custom' in value && isRecord(value.custom)) {
+  if (isRecord(value.custom)) {
     const custom = parseCustom(value.custom);
     return custom && { custom };
   }
@@ -137,7 +137,7 @@ function parseCustomSave(value: Record<string, unknown>): CustomSave | null {
 function parseSaveSource(value: unknown): SaveSource | null {
   if (!isRecord(value) || Object.keys(value).length !== 1) return null;
   if ('entry' in value) return isName(value.entry) ? { entry: value.entry } : null;
-  if ('custom' in value && isRecord(value.custom)) {
+  if (isRecord(value.custom)) {
     const custom = parseCustomSave(value.custom);
     return custom && { custom };
   }

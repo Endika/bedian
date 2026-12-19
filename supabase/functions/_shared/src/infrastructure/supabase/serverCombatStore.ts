@@ -1,6 +1,7 @@
 // Generated from src/infrastructure/supabase/serverCombatStore.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type {
   AdvanceResult,
+  ApplyOutsideResult,
   ApplyResult,
   BeginResult,
   CastSeats,
@@ -9,6 +10,8 @@ import type {
   CombatEvent,
   CombatStore,
   Controller,
+  JoinResult,
+  NewCombatant,
   SpentChange,
   StoredCombat,
 } from '../../server/combat/ports.ts';
@@ -144,6 +147,28 @@ export type ServerCombatApi = {
     },
   ): Reply<{ applied: boolean; reason?: string }>;
   rpc(
+    fn: 'board_apply_effects',
+    args: {
+      p_campaign: string;
+      p_board: string;
+      p_board_version: number;
+      p_request_key: string;
+      p_tokens: readonly Json[];
+      p_sheets: readonly Json[];
+      p_events: readonly EventRow[];
+    },
+  ): Reply<{ applied: boolean; reason?: string }>;
+  rpc(
+    fn: 'combat_join',
+    args: {
+      p_combat: string;
+      p_round: number;
+      p_position: number;
+      p_combatants: readonly Json[];
+      p_events: readonly EventRow[];
+    },
+  ): Reply<{ applied: boolean }>;
+  rpc(
     fn: 'combat_advance',
     args: {
       p_combat: string;
@@ -168,6 +193,16 @@ const toEventRow = ({ actor, kind, visibility, body }: CombatEvent): EventRow =>
   visibility,
   audience_user_id: null,
   body,
+});
+
+const toCombatantJson = (member: NewCombatant): Json => ({
+  token_id: member.tokenId,
+  position: member.position,
+  initiative: member.initiative,
+  initiative_bonus: member.initiativeBonus,
+  surprised: member.surprised,
+  controller: member.controller,
+  seat_id: member.seatId,
 });
 
 const toCombatant = (row: CombatantColumns): CombatantRow => ({
@@ -286,15 +321,7 @@ export function createServerCombatStore(api: ServerCombatApi): CombatStore {
       const { data, error } = await api.rpc('combat_begin', {
         p_campaign: input.campaignId,
         p_board: input.boardId,
-        p_combatants: input.combatants.map((member) => ({
-          token_id: member.tokenId,
-          position: member.position,
-          initiative: member.initiative,
-          initiative_bonus: member.initiativeBonus,
-          surprised: member.surprised,
-          controller: member.controller,
-          seat_id: member.seatId,
-        })),
+        p_combatants: input.combatants.map(toCombatantJson),
         p_events: input.events.map(toEventRow),
         p_started_by: input.startedBy,
         p_id: input.combatId,
@@ -336,6 +363,37 @@ export function createServerCombatStore(api: ServerCombatApi): CombatStore {
         .limit(1);
       if (error || !data) throw new Error('record lookup failed');
       return data.length > 0;
+    },
+
+    async applyOutside(input): Promise<ApplyOutsideResult> {
+      const { data, error } = await api.rpc('board_apply_effects', {
+        p_campaign: input.campaignId,
+        p_board: input.boardId,
+        p_board_version: input.boardVersion,
+        p_request_key: input.requestKey,
+        p_tokens: input.tokens.map(toTokenChange),
+        p_sheets: input.sheets.map(toSheetChange),
+        p_events: input.events.map(toEventRow),
+      });
+      if (error || !data) throw new Error('effects apply failed');
+      if (data.applied) return { applied: true };
+      const reason = data.reason;
+      if (reason === 'replayed' || reason === 'stale' || reason === 'combat_running') {
+        return { applied: false, reason };
+      }
+      throw new Error('effects apply failed');
+    },
+
+    async join(input): Promise<JoinResult> {
+      const { data, error } = await api.rpc('combat_join', {
+        p_combat: input.combatId,
+        p_round: input.round,
+        p_position: input.position,
+        p_combatants: input.combatants.map(toCombatantJson),
+        p_events: input.events.map(toEventRow),
+      });
+      if (error || !data) throw new Error('combat join failed');
+      return data.applied ? { ok: true } : { ok: false, reason: 'turn_moved' };
     },
 
     async advance(input): Promise<AdvanceResult> {

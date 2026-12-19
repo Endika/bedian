@@ -1,6 +1,7 @@
 import type { BoardToken } from '../../src/domain/board/BoardToken';
 import type {
   AdvanceResult,
+  ApplyOutsideResult,
   ApplyResult,
   BeginResult,
   CastSeat,
@@ -11,6 +12,7 @@ import type {
   CombatStore,
   Fighter,
   Fighters,
+  JoinResult,
   StoredCombat,
   TokenChange,
 } from '../../src/server/combat/ports';
@@ -27,8 +29,8 @@ export type FakeCombats = CombatStore & {
   /** The keys of the actions applied. */
   keys: string[];
   /** The next call of this kind throws, as a crash would, before it writes anything. */
-  crashOn(call: 'apply' | 'advance' | 'finish'): void;
-  /** Runs before the next `apply` takes its look at the board, so a test can move it from under the action. */
+  crashOn(call: 'apply' | 'advance' | 'finish' | 'join' | 'applyOutside'): void;
+  /** Runs before the next `apply` or `applyOutside` takes its look at the board, so a test can move it from under the action. */
   beforeApply(hook: () => void): void;
 };
 
@@ -65,7 +67,7 @@ const touched = (token: BoardToken, change: TokenChange): void => {
 export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
   const crashes = new Set<string>();
   let hook: (() => void) | null = null;
-  const crash = (call: 'apply' | 'advance' | 'finish') => {
+  const crash = (call: 'apply' | 'advance' | 'finish' | 'join' | 'applyOutside') => {
     if (crashes.delete(call)) throw new Error(`${call} crashed`);
   };
   const fake: FakeCombats = {
@@ -137,6 +139,55 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
       fake.events.push(...input.events);
       combat.version += 1;
       return { applied: true };
+    },
+    async applyOutside(input): Promise<ApplyOutsideResult> {
+      crash('applyOutside');
+      const run = hook;
+      hook = null;
+      run?.();
+      if (fake.combat) return { applied: false, reason: 'combat_running' };
+      if (fake.keys.includes(input.requestKey)) return { applied: false, reason: 'replayed' };
+      if (boards.board.version !== input.boardVersion) return { applied: false, reason: 'stale' };
+      for (const change of input.tokens) {
+        touched(boards.board.tokens.find(({ id }) => id === change.id) as BoardToken, change);
+      }
+      for (const sheet of input.sheets) {
+        for (const token of boards.board.tokens) {
+          if (token.characterId === sheet.characterId && sheet.current !== undefined) {
+            token.hpCurrent = sheet.current;
+          }
+        }
+        if (sheet.temporary !== undefined) fake.temporaries.set(sheet.characterId, sheet.temporary);
+      }
+      if (input.tokens.length > 0) boards.board.version += 1;
+      fake.keys.push(input.requestKey);
+      fake.events.push(...input.events);
+      return { applied: true };
+    },
+    async join(input): Promise<JoinResult> {
+      crash('join');
+      const { combat } = fake;
+      if (!combat || combat.round !== input.round || combat.position !== input.position) {
+        return { ok: false, reason: 'turn_moved' };
+      }
+      const holders = combat.combatants
+        .filter(({ position }) => position === combat.position)
+        .map(({ tokenId }) => tokenId);
+      const kept = combat.combatants;
+      combat.combatants = input.combatants.map((one) => ({
+        ...rested,
+        ...kept.find(({ tokenId }) => tokenId === one.tokenId),
+        ...one,
+      }));
+      const holder = combat.combatants.find(({ tokenId }) => holders.includes(tokenId));
+      const positions = combat.combatants.map(({ position }) => position);
+      const later = positions.filter((at) => at >= (combat as StoredCombat).position);
+      combat.position = holder
+        ? holder.position
+        : Math.min(...(later.length > 0 ? later : positions));
+      combat.version += 1;
+      fake.events.push(...input.events);
+      return { ok: true };
     },
     done: async (_campaignId, requestKey) => fake.keys.includes(requestKey),
     async advance(input): Promise<AdvanceResult> {

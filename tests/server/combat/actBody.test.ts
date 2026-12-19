@@ -58,6 +58,8 @@ describe('the body of an act request', () => {
 
   test.each([
     ['not an object', 'x'],
+    ['nothing', null],
+    ['an action under another kind', body({ kind: 'swing', action: 'dash' })],
     ['no act', body(undefined)],
     ['an act that is not an object', body('attack')],
     ['an unknown kind', body({ kind: 'swing', targetId: TARGET, source: { entry: 'x' } })],
@@ -81,6 +83,16 @@ describe('the body of an act request', () => {
     ['damage that compares', body(attack({ custom: { ...CUSTOM, damage: '2d6>=3' } }))],
     ['damage that keeps', body(attack({ custom: { ...CUSTOM, damage: '2d6kh1' } }))],
     ['damage with hit faces', body(attack({ custom: { ...CUSTOM, damage: '1d6[6-5]' } }))],
+    ['an entry that is a list', body(attack({ entry: ['Garras'] }))],
+    ['a source of something else', body(attack({ other: { entry: 'x' } }))],
+    [
+      'damage with a term that keeps among plain ones',
+      body(attack({ custom: { ...CUSTOM, damage: '1d6+4d6kh1' } })),
+    ],
+    [
+      'damage one character too long',
+      body(attack({ custom: { ...CUSTOM, damage: '10d1000+10d1000+10d1000+10d1000+10d1000+1' } })),
+    ],
     ['damage that is a number in text form', body(attack({ custom: { ...CUSTOM, damage: 5 } }))],
     ['damage that is empty', body(attack({ custom: { ...CUSTOM, damage: '' } }))],
     [
@@ -94,6 +106,17 @@ describe('the body of an act request', () => {
     ['a range that is neither', body(attack({ custom: { ...CUSTOM, range: 'both' } }))],
   ])('refuses %s', (_name, input) => {
     expect(parseActBody(input)).toBeNull();
+  });
+
+  test('accepts the longest entry, weapon, damage and bonus that fit', () => {
+    expect(parseActBody(body(attack({ entry: 'x'.repeat(80) })))).not.toBeNull();
+    expect(parseActBody(body(attack({ entry: 'ñ'.repeat(80) })))).not.toBeNull();
+    expect(parseActBody(body(attack({ weaponId: 'a'.repeat(60) })))).not.toBeNull();
+    const damage = '10d1000+10d1000+10d1000+10d1000+10d100+1';
+    expect(damage).toHaveLength(40);
+    expect(parseActBody(body(attack({ custom: { ...CUSTOM, damage } })))).not.toBeNull();
+    expect(parseActBody(body(attack({ custom: { ...CUSTOM, bonus: 100 } })))).not.toBeNull();
+    expect(parseActBody(body(attack({ custom: { ...CUSTOM, bonus: -100 } })))).not.toBeNull();
   });
 
   test('accepts damage that is a number or plain dice with modifiers', () => {
@@ -229,7 +252,9 @@ describe('the limits of a save and an action request', () => {
       (_v, n) => `a0000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`,
     );
     expect(parseActBody(body(save({ targetIds })))).not.toBeNull();
+    expect(parseActBody(body(save({ targetIds: [...targetIds, T1] })))).toBeNull();
     expect(parseActBody(body(asked({ dc: 100 })))).not.toBeNull();
+    expect(parseActBody(body(asked({ dc: 101 })))).toBeNull();
     expect(parseActBody(body(asked({ dc: 0 })))).not.toBeNull();
   });
 
