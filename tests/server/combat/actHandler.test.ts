@@ -603,15 +603,45 @@ describe('asking twice, and the board that moves', () => {
     expect(w.combats.keys).toHaveLength(1);
   });
 
-  test('is a conflict when the board moves again', async () => {
+  test('says replayed when the same request got in between the check and the write of the second try', async () => {
     const w = await fight();
     w.roll(12, 3);
+    w.combats.beforeApply(() => {
+      w.boards.board.version += 1;
+      const real = w.combats.apply;
+      w.combats.apply = async (input) => {
+        w.combats.keys.push(input.requestKey);
+        return real(input);
+      };
+    });
+    expect(await w.swing(ANA, GOB1)).toMatchObject({ ok: true, replayed: true });
+    expect(w.token(GOB1).hpCurrent).toBe(30);
+  });
+
+  test('writes the lines as the person who acted', async () => {
+    const w = await fight();
+    w.roll(12, 3);
+    const before = w.combats.events.length;
+    await w.swing(ANA, GOB1);
+    const written = w.combats.events.slice(before);
+    expect(written.length).toBeGreaterThan(0);
+    expect(written.map(({ actor }) => actor)).toStrictEqual(
+      written.map(() => ({ kind: 'person', userId: ANA })),
+    );
+  });
+
+  test('is a conflict when the board moves again, after trying exactly twice', async () => {
+    const w = await fight();
+    w.roll(12, 3);
+    let tries = 0;
     const bump = () => {
+      tries += 1;
       w.boards.board.version += 1;
       w.combats.beforeApply(bump);
     };
     w.combats.beforeApply(bump);
     expect(await w.swing(ANA, GOB1)).toStrictEqual(refused('conflict'));
+    expect(tries).toBe(2);
     expect(w.token(GOB1).hpCurrent).toBe(30);
   });
 

@@ -124,7 +124,7 @@ export type ServerCombatApi = {
       p_board: string;
       p_combatants: readonly Json[];
       p_events: readonly EventRow[];
-      p_started_by: string;
+      p_started_by: string | null;
       p_id: string;
     },
   ): Reply<string>;
