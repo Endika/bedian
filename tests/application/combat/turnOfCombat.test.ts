@@ -28,6 +28,22 @@ describe('the creatures in turn', () => {
 });
 
 describe('the movement of the turn', () => {
+  test('is that of each creature of a slot when the server tells them apart', () => {
+    const pack = combatView([
+      entry({
+        current: true,
+        tokenIds: ['b', 'c'],
+        resources: { ...resources, movementLeftFeet: 0 },
+        creatures: [
+          { tokenId: 'b', resources: { ...resources, movementLeftFeet: 0 } },
+          { tokenId: 'c', resources: { ...resources, movementLeftFeet: 25 } },
+        ],
+      }),
+    ]);
+    expect(turnMovement(pack, 'b')).toStrictEqual({ leftFeet: 0 });
+    expect(turnMovement(pack, 'c')).toStrictEqual({ leftFeet: 25 });
+  });
+
   test('is what is left to a creature in turn', () => {
     expect(turnMovement(fight, 'c')).toStrictEqual({ leftFeet: 20 });
   });

@@ -47,7 +47,7 @@ describe('who has a bar', () => {
   });
 
   test('the person whose creature has the turn', () => {
-    expect(turnBar(own(), inputs())?.actor).toStrictEqual({ id: 't1', name: 'Aria' });
+    expect(turnBar(own(), inputs())?.actor).toBe(aria);
   });
 
   test('not the person when the slot in turn is not theirs', () => {
@@ -60,7 +60,7 @@ describe('who has a bar', () => {
 
   test('the game master, for a slot the game master plays', () => {
     const view = own({ mine: false, controller: 'gm', tokenIds: ['t2'] });
-    expect(turnBar(view, inputs({ isGm: true }))?.actor.name).toBe('Goblin 1');
+    expect(turnBar(view, inputs({ isGm: true }))?.actor.label).toBe('Goblin 1');
   });
 
   test('not the game master for a slot played by a player or the AI, nor anyone else for the game master’s', () => {
@@ -170,7 +170,7 @@ describe('what can be done', () => {
     const prone = boardToken({ id: 't1', label: 'Aria', conditions: ['prone'] });
     const spent = own({ resources: resources({ movementLeftFeet: 0, action: false }) });
     const [stand, dash] = turnBar(spent, inputs({ tokens: [prone] }))?.actions ?? [];
-    expect(stand?.why).toBe('Sin movimiento no se puede uno levantar.');
+    expect(stand?.why).toBe('No queda movimiento para levantarse.');
     expect(dash?.why).toBe('Ya se ha gastado la acción de este turno.');
     const some = own({ resources: resources({ movementLeftFeet: 5, action: false }) });
     expect(turnBar(some, inputs({ tokens: [prone] }))?.actions[0]?.why).toBeNull();
@@ -184,5 +184,71 @@ describe('what can be done', () => {
     expect(turnBar(pack, { ...base, chosenId: 't3' })?.actions.map(({ id }) => id)).toContain(
       'stand',
     );
+  });
+});
+
+describe('the attacks of the turn', () => {
+  const sheet = (changes: Partial<ReturnType<typeof boardToken>> = {}) =>
+    inputs({ tokens: [boardToken({ id: 't1', label: 'Aria', characterId: 'c1', ...changes })] });
+
+  test('say how many are left, or nothing when none is', () => {
+    const left = (attacksLeft: number) =>
+      turnBar(own({ resources: resources({ attacksLeft }) }), inputs())?.attacks;
+    expect(left(1)).toBe('Queda 1 ataque');
+    expect(left(2)).toBe('Quedan 2 ataques');
+    expect(left(0)).toBeNull();
+  });
+
+  test('«Atacar» is for a creature with a sheet, and not for one without', () => {
+    expect(turnBar(own(), sheet())?.attack).toStrictEqual({ why: null });
+    expect(turnBar(own(), inputs())?.attack).toBeNull();
+  });
+
+  test('«Atacar» is free with the action, or with attacks left of one begun', () => {
+    const attack = (changes: Partial<Resources>) =>
+      turnBar(own({ resources: resources(changes) }), sheet())?.attack?.why;
+    expect(attack({ action: true, attacksLeft: 0 })).toBeNull();
+    expect(attack({ action: false, attacksLeft: 1 })).toBeNull();
+    expect(attack({ action: false, attacksLeft: 0 })).toBe(
+      'No te quedan acción ni ataques en este turno.',
+    );
+  });
+});
+
+describe('a slot in which the first creature has spent its turn', () => {
+  const spent = resources({ action: false, movementLeftFeet: 0, attacksLeft: 0 });
+  const pack = combatView([
+    entry({
+      current: true,
+      mine: false,
+      controller: 'gm',
+      tokenIds: ['t2', 't3'],
+      resources: spent,
+      creatures: [
+        { tokenId: 't2', resources: spent },
+        { tokenId: 't3', resources: resources() },
+      ],
+    }),
+  ]);
+  const gm = (chosenId: string) => turnBar(pack, inputs({ isGm: true, chosenId }));
+
+  test('blocks the first and leaves the second its action and its movement', () => {
+    expect(gm('t2')?.actions.map(({ why }) => why)).not.toContain(null);
+    expect(gm('t3')?.actions.map(({ why }) => why)).toStrictEqual([null, null, null]);
+    expect(gm('t3')?.movement).toBe('Movimiento: 6 m de 9 m');
+    expect(gm('t2')?.movement).toBe('Movimiento: 0 m de 9 m');
+  });
+
+  test('has no bar for a creature the server does not list', () => {
+    const unlisted = combatView([
+      entry({
+        current: true,
+        mine: true,
+        tokenIds: ['t1'],
+        resources: resources(),
+        creatures: [],
+      }),
+    ]);
+    expect(turnBar(unlisted, inputs())).toBeNull();
   });
 });

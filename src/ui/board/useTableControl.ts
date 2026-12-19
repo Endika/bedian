@@ -56,6 +56,9 @@ export type Carry = { token: BoardToken; version: number; grip: Cell; goal: Cell
 /** What an action asked while another is under way comes to: nothing, and nothing is said. */
 const DROPPED: Outcome = { message: '', reload: false };
 
+/** While the person chooses the target of an attack, a tap on a creature of the board is that choice, not the pick-up of a token. */
+export type Aim = { pick(tokenId: string): void };
+
 /** A move sent and not yet answered. */
 export type Sent = { token: BoardToken; goal: Cell };
 
@@ -99,6 +102,8 @@ type Inputs = {
   cellPx: number;
   /** The combat of the table, if there is one: a creature in turn walks only what is left of its turn. */
   combat: CombatView | null;
+  /** Set while the person chooses the target of an attack. */
+  aim: Aim | null;
   reload(): Promise<void>;
   /** The game master moved a token: where it was and the version of the board once done. */
   onMoved(move: LastMove): void;
@@ -121,6 +126,7 @@ export function useTableControl({
   freeMove,
   cellPx,
   combat,
+  aim,
   reload,
   onMoved,
   onChanged,
@@ -208,6 +214,12 @@ export function useTableControl({
   const pieces: PieceHandlers = {
     grab(point) {
       if (working.current) return false;
+      if (aim) {
+        const aimed = tokenAt(scene.map.tokens, cellOf(point));
+        if (!aimed) return false;
+        aim.pick(aimed.id);
+        return true;
+      }
       const under = tokenAt(scene.map.tokens, cellOf(point));
       const token = under && view.tokens.find((candidate) => candidate.id === under.id);
       if (!token || !mayMove(token, userId, role)) return false;

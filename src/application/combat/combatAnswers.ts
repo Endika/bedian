@@ -11,7 +11,14 @@ import {
   readOrNull,
   string,
 } from '../character/schema';
-import type { Acted, CombatEntry, CombatView, Resources, Standing } from './CombatGateway';
+import type {
+  Acted,
+  AttackOutcome,
+  CombatEntry,
+  CombatView,
+  Resources,
+  Standing,
+} from './CombatGateway';
 
 /** Reads the fields it needs of an object and ignores the rest: the server may say more in a later version. */
 const field = <T>(value: unknown, key: string, parse: Parser<T>): T => {
@@ -28,6 +35,16 @@ const resources: Parser<Resources> = (value) => ({
   attacksLeft: field(value, 'attacksLeft', integer),
 });
 
+const optional =
+  <T>(parse: Parser<T>): Parser<T | null> =>
+  (value) =>
+    value === undefined || value === null ? null : parse(value);
+
+const creature: Parser<{ tokenId: string; resources: Resources }> = (value) => ({
+  tokenId: field(value, 'tokenId', string),
+  resources: field(value, 'resources', resources),
+});
+
 const entry: Parser<CombatEntry> = (value) => ({
   position: field(value, 'position', integer),
   initiative: field(value, 'initiative', nullable(integer)),
@@ -39,6 +56,7 @@ const entry: Parser<CombatEntry> = (value) => ({
   mine: field(value, 'mine', boolean),
   controller: field(value, 'controller', nullable(literal('gm', 'player', 'companion'))),
   resources: isObject(value) && value.resources !== undefined ? resources(value.resources) : null,
+  creatures: field(value, 'creatures', (raw) => readOrNull(optional(list(creature)), raw)),
 });
 
 const combat: Parser<CombatView> = (value) => ({
@@ -73,11 +91,24 @@ export function startedFromJson(raw: unknown): (Standing & { combatId: string })
 export const endedFromJson = (raw: unknown): boolean | null =>
   readOrNull((value) => field(value, 'ended', boolean), raw);
 
+const attack: Parser<AttackOutcome> = (value) => ({
+  total: field(value, 'total', integer),
+  natural: field(value, 'natural', integer),
+  outcome: field(value, 'outcome', nullable(literal('hit', 'miss', 'crit'))),
+  against: field(value, 'against', optional(integer)),
+  damage: field(value, 'damage', optional(integer)),
+  fell: field(value, 'fell', (fell) =>
+    readOrNull(optional(literal('down', 'dying', 'dead')), fell),
+  ),
+});
+
+/** What an `act` answer holds. The act is done once the server answers, so an attack that is not read as one is none, not a failure. */
 export const actedFromJson = (raw: unknown): Acted | null =>
   readOrNull(
     (value) => ({
       round: field(value, 'round', integer),
       position: field(value, 'position', integer),
+      attack: field(value, 'attack', (one) => readOrNull(optional(attack), one)),
     }),
     raw,
   );

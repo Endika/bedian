@@ -31,6 +31,11 @@ const ERROR_TEXTS: Readonly<Record<CombatError, string>> = {
   not_active_board: 'El combate solo puede empezar en el tablero que está en la mesa.',
   conflict: 'El combate ha cambiado mientras tanto. Inténtalo otra vez.',
   cannot_act: 'Esta criatura no puede actuar ahora.',
+  unknown_attack: 'Esta criatura no tiene ese ataque. Mira su hoja y elige otro.',
+  target_not_found: 'Ese objetivo ya no está a la vista.',
+  invalid_target: 'Ese objetivo no vale: ya está caído, eres tú o no se puede atacar.',
+  out_of_range: 'El objetivo queda fuera de alcance.',
+  no_line_of_sight: 'Algo se interpone entre las dos criaturas: no hay línea de visión.',
   nothing_left: 'Ya no te queda eso en este turno.',
   not_prone: 'Esta criatura ya está de pie.',
   turn_moved:
@@ -86,7 +91,7 @@ export const ECONOMY_LABELS = {
 } as const;
 
 export const ACTION_SPENT = 'Ya se ha gastado la acción de este turno.';
-export const NO_MOVEMENT_TO_STAND = 'Sin movimiento no se puede uno levantar.';
+export const NO_MOVEMENT_TO_STAND = 'No queda movimiento para levantarse.';
 
 export const movementText = (left: string, whole: string): string =>
   `Movimiento: ${left} de ${whole}`;
@@ -98,3 +103,19 @@ export const leftInTurnMessage = (left: string): string =>
   `Queda lejos: te quedan ${left} de movimiento en este turno.`;
 export const PRONE_PREVIEW = 'Derribado: levántate primero';
 export const reachText = (left: string): string => `no te llega, te quedan ${left}`;
+
+export const ATTACK_LABEL = 'Atacar';
+export const NO_ATTACKS_LEFT = 'No te quedan acción ni ataques en este turno.';
+export const SHEET_LOADING = 'Leyendo tu hoja de personaje…';
+export const SHEET_FAILED = 'No se ha podido leer tu hoja de personaje.';
+export const PICK_ATTACK = 'Elige el ataque';
+export const pickTarget = (attack: string): string => `Elige el objetivo de «${attack}»`;
+export const NO_TARGETS = 'No hay criaturas hostiles a la vista.';
+export const AIM_HINT = 'Elige el objetivo: toca una criatura del tablero o usa la lista.';
+export const BACK = 'Volver';
+
+export const attacksLeftText = (left: number): string | null => {
+  if (left < 1) return null;
+  return left === 1 ? 'Queda 1 ataque' : `Quedan ${left} ataques`;
+};
+export const NOT_A_TARGET = 'Esa criatura no es un objetivo posible.';

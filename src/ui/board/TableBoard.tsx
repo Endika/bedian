@@ -25,6 +25,7 @@ import { useServices } from '../services/ServicesProvider';
 import { type BoardOverlay, BoardStage, REFRESH_MS } from './BoardStage';
 import { useLiveRefresh } from './useLiveRefresh';
 import { useRefreshWhileVisible } from './useRefreshWhileVisible';
+import type { Aim } from './useTableControl';
 
 export const GM_EMPTY_LEAD = 'Lleva un mapa a la mesa desde tu biblioteca';
 export const PLAYER_EMPTY = 'El máster aún no ha preparado la mesa.';
@@ -57,6 +58,8 @@ type Props = {
   onSheet?: ((token: BoardToken) => void) | undefined;
   /** The combat of the table, if there is one: the board rings the creature in turn and counts what is left of its movement. */
   combat?: CombatView | null | undefined;
+  /** Set while the person chooses the target of an attack: a tap on a creature is that choice. */
+  aim?: Aim | null | undefined;
 };
 
 /** The boards of a table: which one is open, remembered for next time, and what to show when there is none. */
@@ -77,6 +80,7 @@ export function TableBoard({
   start,
   onSheet,
   combat,
+  aim,
 }: Props) {
   const { board } = useServices();
   const [boards, setBoards] = useState<BoardSummary[] | null>(null);
@@ -206,6 +210,7 @@ export function TableBoard({
       onLookingFrom={onLookingFrom}
       onSheet={onSheet}
       combat={combat}
+      aim={aim}
     />
   );
   return (
