@@ -1076,3 +1076,51 @@ describe('the combat lines', () => {
     expect(names.map((node) => node.textContent)).toStrictEqual([name]);
   });
 });
+
+describe('the sessions in the chat', () => {
+  const sessionLine = (step: 'start' | 'end', number: number) => ({
+    campaignId: CAMPAIGN,
+    actor: { kind: 'person', userId: 'eva' } as const,
+    kind: 'session' as const,
+    body: { step, number },
+    visibility: 'all' as const,
+    audienceUserId: null,
+    requestKey: null,
+  });
+
+  async function played() {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    fake.seat(CAMPAIGN, 'eva', 'gm');
+    await fake.store.append(sessionLine('start', 3));
+    await fake.store.append({
+      ...sessionLine('start', 0),
+      kind: 'narration',
+      body: { text: 'La puerta cruje' },
+    });
+    await fake.store.append(sessionLine('end', 3));
+    setup(fake.as('ana'), [K1], {}, undefined, { now: () => new Date('2027-01-01T12:00:00Z') });
+    await screen.findByText(/La puerta cruje/);
+  }
+
+  test('marks where a session starts and where it ends with a separator that has its own name', async () => {
+    await played();
+    const start = screen.getByRole('separator', { name: /^Sesión 3 · \d+ de \w+$/ });
+    expect(start.textContent).toBe(start.getAttribute('aria-label'));
+    const end = screen.getByRole('separator', { name: 'Fin de la sesión 3' });
+    expect(end.textContent).toBe('Fin de la sesión 3');
+    expect(start.classList.contains('chat-session')).toBe(true);
+  });
+
+  test('keeps the separator of the day apart from the ones of the session, and the lines between them', async () => {
+    await played();
+    const names = screen.getAllByRole('separator').map((item) => item.getAttribute('aria-label'));
+    expect(names[0]).toMatch(/^Mensajes de /);
+    expect(names.slice(1)).toStrictEqual([
+      expect.stringMatching(/^Sesión 3 · /),
+      'Fin de la sesión 3',
+    ]);
+    const list = screen.getByRole('list');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+  });
+});

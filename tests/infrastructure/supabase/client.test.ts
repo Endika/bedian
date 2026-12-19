@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { EVENT_COLUMNS } from '../../../src/application/gamelog/GameEvent';
+import { SESSION_COLUMNS } from '../../../src/application/table/sessions';
 import { TURN_COLUMNS } from '../../../src/application/table/TurnState';
 import { createSupabaseApis } from '../../../src/infrastructure/supabase/client';
 
@@ -108,6 +109,26 @@ test('the turn api reads the table, calls the database and invokes the gm functi
     `${URL_BASE}/rest/v1/turn_states?select=${encodeURIComponent(TURN_COLUMNS.replaceAll(' ', ''))}&campaign_id=eq.c`,
     `${URL_BASE}/rest/v1/rpc/retry_turn`,
     `${URL_BASE}/functions/v1/gm`,
+  ]);
+});
+
+test('the sessions api reads the granted columns of the table and calls the two functions', async () => {
+  const requests = stubFetch();
+  const { sessions } = createSupabaseApis(URL_BASE, 'anon-key');
+  await sessions
+    .from('game_sessions')
+    .select(SESSION_COLUMNS)
+    .eq('campaign_id', 'c')
+    .order('number', { ascending: true });
+  await sessions.rpc('session_start', { p_campaign: 'c' });
+  await sessions.rpc('session_end', { p_campaign: 'c' });
+  expect(requests.map((r) => [r.method, r.url])).toStrictEqual([
+    [
+      'GET',
+      `${URL_BASE}/rest/v1/game_sessions?select=${encodeURIComponent(SESSION_COLUMNS.replaceAll(' ', ''))}&campaign_id=eq.c&order=number.asc`,
+    ],
+    ['POST', `${URL_BASE}/rest/v1/rpc/session_start`],
+    ['POST', `${URL_BASE}/rest/v1/rpc/session_end`],
   ]);
 });
 

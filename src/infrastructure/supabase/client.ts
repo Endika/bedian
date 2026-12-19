@@ -14,6 +14,7 @@ import type { SupabaseGameLogApi } from './supabaseGameLog';
 import type { SupabaseGmApi } from './supabaseGm';
 import type { SupabaseMapsApi } from './supabaseMaps';
 import type { SupabaseSeatsApi } from './supabaseSeats';
+import type { SupabaseSessionsApi } from './supabaseSessions';
 import type { SupabaseTableApi } from './supabaseTableEvents';
 import type { SupabaseTurnApi } from './supabaseTurn';
 
@@ -38,6 +39,7 @@ export function createSupabaseApis(
   tableEvents: SupabaseTableApi;
   turn: SupabaseTurnApi;
   combat: SupabaseCombatApi;
+  sessions: SupabaseSessionsApi;
   /** The JWT of the person signed in, or null. */
   accessToken(): Promise<string | null>;
 } {
@@ -106,6 +108,10 @@ export function createSupabaseApis(
     },
     combat: {
       functions: { invoke: (name, options) => client.functions.invoke(name, options) },
+    },
+    sessions: {
+      rpc: client.rpc.bind(client) as unknown as SupabaseSessionsApi['rpc'],
+      from: client.from.bind(client) as unknown as SupabaseSessionsApi['from'],
     },
     tableEvents: {
       channel: (topic, options) =>

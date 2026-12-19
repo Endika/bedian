@@ -140,7 +140,7 @@ describe('the channel of a table', () => {
     expect(heardFrom({ kind: 'board', version: 7 })).toStrictEqual([{ kind: 'boards' }]);
   });
 
-  test.each(['boards', 'rolls', 'seats', 'events', 'turn', 'combat'])(
+  test.each(['boards', 'rolls', 'seats', 'events', 'turn', 'combat', 'sessions'])(
     'a notice of %s is heard as it is',
     (kind) => {
       expect(heardFrom({ kind, subject: CAMPAIGN, version: 3 })).toStrictEqual([{ kind }]);

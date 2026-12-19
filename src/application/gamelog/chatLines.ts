@@ -1,7 +1,7 @@
 import type { Author } from '../table/speakers';
 import { COMBAT_BODIES } from './combatEvents';
 import { called, combatSpeech, UNKNOWN_NAME } from './combatLines';
-import type { GameActor, GameEvent } from './GameEvent';
+import type { GameActor, GameEvent, SessionStep } from './GameEvent';
 
 export type Opened = { total: number; success: boolean | null };
 
@@ -33,6 +33,7 @@ export type ChatLine = {
       private: boolean;
     } & Opened)
   | ({ kind: 'reveal' } & Opened)
+  | { kind: 'session'; step: SessionStep; number: number }
   | {
       kind: 'combat';
       /** Whether the line is about someone: a seen token, a creature the viewer cannot see, or nobody. */
@@ -184,6 +185,8 @@ export function toChatLines(
           { ...base, kind: 'roll', rollId, spec, purpose, sealed: true, hidden: content.hidden },
         ];
       }
+      case 'session':
+        return [{ ...base, kind: 'session', step: content.step, number: content.number }];
       case 'combat':
       case 'combat_roll':
       case 'combat_effect': {

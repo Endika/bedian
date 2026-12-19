@@ -16,6 +16,7 @@ import {
   createUnconfiguredGm,
   createUnconfiguredMaps,
   createUnconfiguredSeats,
+  createUnconfiguredSessions,
   createUnconfiguredTableEvents,
   createUnconfiguredTurn,
   createUnconfiguredWriter,
@@ -242,4 +243,12 @@ test('the combat adapter answers network to everything', async () => {
     }),
   ).toStrictEqual(network);
   expect(await combat.end('c')).toStrictEqual(network);
+});
+
+test('the sessions adapter answers network to everything', async () => {
+  const sessions = createUnconfiguredSessions();
+  const network = { ok: false, error: 'network' };
+  expect(await sessions.list('c')).toStrictEqual(network);
+  expect(await sessions.start('c')).toStrictEqual(network);
+  expect(await sessions.end('c')).toStrictEqual(network);
 });

@@ -79,6 +79,16 @@
   background: var(--color-line);
 }
 
+.chat-session {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.chat-session::before,
+.chat-session::after {
+  height: 2px;
+}
+
 .chat-ooc {
   color: var(--color-text-muted);
 }

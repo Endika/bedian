@@ -23,6 +23,7 @@ import { createFakeGm } from '../fakes/fakeGm';
 import { createFakeMapStore } from '../fakes/fakeMaps';
 import { createFakeProfiles, createFakeRandom, type FakeProfiles } from '../fakes/fakeProfiles';
 import { createFakeSeatStore } from '../fakes/fakeSeats';
+import { createFakeSessions } from '../fakes/fakeSessions';
 import { createFakeTableEvents } from '../fakes/fakeTableEvents';
 import { createFakeTurn } from '../fakes/fakeTurn';
 import { createFakeUploads } from '../fakes/fakeUploads';
@@ -49,6 +50,7 @@ type Setup = {
   tableEvents?: Services['tableEvents'];
   turn?: Services['turn'];
   combat?: Services['combat'];
+  sessions?: Services['sessions'];
   ambient?: Services['ambient'];
   movement?: Services['movement'];
   assets?: Services['assets'];
@@ -97,6 +99,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     tableEvents: setup.tableEvents ?? createFakeTableEvents(),
     turn: setup.turn ?? createFakeTurn(),
     combat: setup.combat ?? createFakeCombat(),
+    sessions: setup.sessions ?? createFakeSessions(),
     ambient: setup.ambient ?? createContentAmbientLibrary(),
     movement: setup.movement ?? srdMovement,
     gm: setup.gm ?? createFakeGm(),

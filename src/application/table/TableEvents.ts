@@ -14,7 +14,9 @@ export type TableNotice =
   /** The round of the table moved: who it waits for changed. */
   | { kind: 'turn' }
   /** The combat moved: its order, its turn or who is in it. */
-  | { kind: 'combat' };
+  | { kind: 'combat' }
+  /** A session of the table started or ended. */
+  | { kind: 'sessions' };
 
 /** Whether notices are reaching this screen: they stop when the connection is lost, and nothing says what was missed meanwhile. */
 export type TableLink = 'live' | 'down';

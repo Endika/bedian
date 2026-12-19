@@ -1,7 +1,8 @@
-import { cleanup, screen, waitFor } from '@testing-library/preact';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, test } from 'vitest';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
+import { createFakeSessions } from '../../fakes/fakeSessions';
 import { renderApp } from '../renderApp';
 
 afterEach(cleanup);
@@ -61,5 +62,42 @@ describe('the header of a table', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Partida rápida' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Gestionar la partida' })).toBeNull();
     expect(listed).toBe(0);
+  });
+
+  describe('and its sessions', () => {
+    const open = { id: 's1', number: 1, startedAt: '2026-12-19T20:00:00Z', endedAt: null };
+
+    test('lets the game master of the table start and close them, beside the way to manage it', async () => {
+      const { auth, store, campaigns } = await seat();
+      const id = store.seedCampaign(USER, 'La mina perdida');
+      const sessions = createFakeSessions();
+      renderApp(`/bedian/campanas/${id}/mesa`, { auth, campaigns, sessions });
+      fireEvent.click(await screen.findByRole('button', { name: 'Empezar una sesión' }));
+      await screen.findByText('Sesión 1 en curso');
+      expect(screen.getByRole('button', { name: 'Cerrar la sesión' })).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Gestionar la partida' })).toBeTruthy();
+      expect(sessions.calls).toContain('start');
+    });
+
+    test('tells a player only that one is going on, with no way to change it', async () => {
+      const { auth, store, campaigns } = await seat();
+      const id = store.withPlayer('someone-else', USER);
+      renderApp(`/bedian/campanas/${id}/mesa`, {
+        auth,
+        campaigns,
+        sessions: createFakeSessions([open]),
+      });
+      await screen.findByText('Sesión 1 en curso');
+      expect(screen.queryByRole('button', { name: /sesión/i })).toBeNull();
+    });
+
+    test('has none in the quick game, which has no sessions to ask for', async () => {
+      const { auth, campaigns } = await seat();
+      const sessions = createFakeSessions([open]);
+      renderApp('/bedian/mesa', { auth, campaigns, sessions });
+      await screen.findByRole('heading', { level: 1, name: 'Partida rápida' });
+      expect(sessions.calls).toStrictEqual([]);
+      expect(screen.queryByText('Sesión 1 en curso')).toBeNull();
+    });
   });
 });
