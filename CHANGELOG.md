@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.186.0](https://github.com/Endika/bedian/compare/v0.185.0...v0.186.0) (2026-12-19)
+
+
+### Features
+
+* **combat:** the combat function ([50b7253](https://github.com/Endika/bedian/commit/50b7253d52aa46273af0909acea86544e9db1848))
+
 ## [0.185.0](https://github.com/Endika/bedian/compare/v0.184.0...v0.185.0) (2026-12-19)
 
 
