@@ -275,6 +275,24 @@ describe('portraitInitial', () => {
   });
 });
 
+describe('the lines of a session', () => {
+  test.each([
+    ['start', 1],
+    ['end', 12],
+  ] as const)('shows where it %s as a line of its own with its number', (step, number) => {
+    const [line] = toChatLines([event(2, { kind: 'session', step, number })], who);
+    expect(line).toStrictEqual({
+      seq: 2,
+      who: 'Ana',
+      createdAt: '2027-01-01T00:00:02Z',
+      by: { actor: ana },
+      kind: 'session',
+      step,
+      number,
+    });
+  });
+});
+
 describe('the combat lines', () => {
   const ARIA = { tokenId: ID, name: 'Aria' };
   const FOE = { tokenId: '10000000-0000-4000-8000-000000000002', name: 'Goblin' };

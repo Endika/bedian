@@ -226,6 +226,10 @@ ever: events keep being written and belong to none.
 - `export_game_sessions()` gives the sessions of the tables the caller runs, with both summaries, for the export of
   their data. A player gets `[]`: what a session says of them is in the lines of the record they already export
   (`export_game_events` carries the lines `session` the game master wrote). The export of the account calls it through `GameLogGateway.exportSessions` and puts the answer in `gameSessions`; if it fails, no file is downloaded.
+- The web reads the sessions through `SessionGateway` (`list` by the granted columns, `start` and `end` by the two
+  functions) and reads them again on the notice `sessions`. The header of the table says which session is on for everyone and
+  gives the game master the button to start it or close it (closing asks first). The chat shows the lines `session` as separators:
+  «Sesión 3 · 19 de diciembre» and «Fin de la sesión 3», with the date in the zone of the reader.
 - The line `session` is a new kind: the reader of the web skips the kinds it does not know, and the model reads
   only message, narration, speech and roll lines, so nothing deployed changes.
 

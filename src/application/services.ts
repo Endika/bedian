@@ -22,6 +22,7 @@ import type { CombatGateway } from './combat/CombatGateway';
 import type { CompendiumRepository } from './compendium/CompendiumRepository';
 import type { DiceGateway } from './dice/DiceGateway';
 import type { GameLogGateway } from './gamelog/GameLogGateway';
+import type { SessionGateway } from './table/SessionGateway';
 import type { TableEvents } from './table/TableEvents';
 import type { TurnGateway } from './table/TurnGateway';
 
@@ -49,6 +50,8 @@ export type Services = {
   turn: TurnGateway;
   /** The combat of the table: what each person is told of it, and how it starts, goes on and ends. */
   combat: CombatGateway;
+  /** The sessions of a table: when the game master opens and closes them. */
+  sessions: SessionGateway;
   /** The background characters the game master places on the board. */
   ambient: AmbientLibrary;
   /** How the rules of the table price a step, to show a route before the server judges it. */

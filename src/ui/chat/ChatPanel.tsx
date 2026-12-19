@@ -14,7 +14,7 @@ import {
   MODE_TEXTS,
   PLACEHOLDERS,
 } from '../../application/gamelog/composer';
-import { fullStamp, withDays } from '../../application/gamelog/days';
+import { fullStamp, sessionLabel, withDays } from '../../application/gamelog/days';
 import type { GameActor } from '../../application/gamelog/GameEvent';
 import { speakerChoice } from '../../application/gamelog/speakerChoice';
 import { toTimeline } from '../../application/gamelog/timeline';
@@ -66,7 +66,7 @@ const currentTime = () => new Date();
 const timeOf = (iso: string): string =>
   new Date(iso).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
 
-function Line({ line, speakers }: { line: ChatLine; speakers: Speakers }) {
+function Line({ line, speakers, now }: { line: ChatLine; speakers: Speakers; now: () => Date }) {
   const look = speakers.ofAuthor(line.by);
   const portrait = (
     <span class="chat-portrait" data-tint={look.tint} aria-hidden="true">
@@ -87,6 +87,17 @@ function Line({ line, speakers }: { line: ChatLine; speakers: Speakers }) {
     </time>
   );
   switch (line.kind) {
+    case 'session': {
+      const label = sessionLabel(line, now());
+      return (
+        <li role="none" class="chat-day-item">
+          {/* biome-ignore lint/a11y/useSemanticElements: an hr cannot hold the visible name of the session */}
+          <div class="chat-day chat-session" role="separator" aria-label={label}>
+            {label}
+          </div>
+        </li>
+      );
+    }
     case 'action':
       return (
         <li class="chat-line chat-action">
@@ -327,7 +338,7 @@ export function ChatPanel({
                 </div>
               </li>
             ) : (
-              <Line key={item.key} line={item.entry.line} speakers={speakers} />
+              <Line key={item.key} line={item.entry.line} speakers={speakers} now={now} />
             ),
           )}
         </ol>

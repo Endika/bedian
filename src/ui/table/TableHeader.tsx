@@ -4,6 +4,7 @@ import { withBase } from '../../application/navigation/paths';
 import { PageHeader } from '../layout/PageHeader';
 import { useLoad } from '../pages/compendium/useLoad';
 import { useServices } from '../services/ServicesProvider';
+import { SessionControl } from './SessionControl';
 
 const FALLBACK_TITLE = 'Mesa';
 const LEAD =
@@ -32,9 +33,12 @@ export function TableHeader({
       <div class="table-header-actions">
         {children}
         {campaignId === null ? null : (
-          <a class="button button-quiet" href={withBase(`/campanas/${campaignId}`)}>
-            Gestionar la partida
-          </a>
+          <>
+            <SessionControl key={campaignId} campaignId={campaignId} isGm={found?.role === 'gm'} />
+            <a class="button button-quiet" href={withBase(`/campanas/${campaignId}`)}>
+              Gestionar la partida
+            </a>
+          </>
         )}
       </div>
     </div>

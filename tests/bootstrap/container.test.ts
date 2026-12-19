@@ -504,3 +504,23 @@ test('movement is priced by the SRD mechanics, configured or not', async () => {
   expect(createServices({}, ORIGIN).movement).toBe(srdMovement);
   expect(createServices(CONFIGURED, ORIGIN).movement).toBe(srdMovement);
 });
+
+test('the sessions are unavailable without the variables', async () => {
+  const { sessions } = createServices({}, ORIGIN);
+  expect(await sessions.start('c')).toStrictEqual({ ok: false, error: 'network' });
+});
+
+test('a session is started through the session_start function of the real client and its refusal is read', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}:${init?.body}`);
+    return new Response('{"code":"42501"}', { status: 403 });
+  });
+  const { sessions } = createServices(CONFIGURED, ORIGIN);
+  const started = await sessions.start('c');
+  vi.unstubAllGlobals();
+  expect(requests).toStrictEqual([
+    'POST:http://localhost:54321/rest/v1/rpc/session_start:{"p_campaign":"c"}',
+  ]);
+  expect(started).toStrictEqual({ ok: false, error: 'forbidden' });
+});

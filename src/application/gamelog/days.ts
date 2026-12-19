@@ -1,3 +1,4 @@
+import type { SessionStep } from './GameEvent';
 import type { TimelineEntry } from './timeline';
 
 /** What the chat lists: the lines, with a separator at each change of day. */
@@ -75,6 +76,21 @@ export function withDays(
     items.push({ kind: 'line', key: entry.key, entry });
   }
   return items;
+}
+
+/**
+ * What the separator of a session says: «Sesión 3 · 19 de diciembre» where it starts, with the day as
+ * the reader's zone has it and the year only when it is not this one, and «Fin de la sesión 3» where it ends.
+ */
+export function sessionLabel(
+  line: { step: SessionStep; number: number; createdAt: string },
+  now: Date,
+  zone?: string,
+): string {
+  if (line.step === 'end') return `Fin de la sesión ${line.number}`;
+  const date = new Date(line.createdAt);
+  const otherYear = dayOf(date, zone).year !== dayOf(now, zone).year;
+  return `Sesión ${line.number} · ${dayFormat(zone, otherYear).format(date)}`;
 }
 
 /** The full date and time of an instant, for the tooltip of a line: «16 de diciembre de 2026, 20:45». */

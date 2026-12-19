@@ -19,6 +19,9 @@ export type GameActor =
   | { kind: 'ai_gm' }
   | { kind: 'companion'; seatId: string };
 
+/** A session of the table starts or ends. */
+export type SessionStep = 'start' | 'end';
+
 export type EventVisibility = 'all' | 'gm' | 'person';
 
 type Open = { total: number; success: boolean | null };
@@ -38,6 +41,7 @@ export type EventContent =
   | { kind: 'speech'; tokenId: string; name: string; text: string }
   | ({ kind: 'roll'; rollId: string; spec: string; purpose: string; sealed: false } & Open)
   | ({ kind: 'roll_revealed'; rollId: string } & Open)
+  | { kind: 'session'; step: SessionStep; number: number }
   | CombatContent;
 
 export type GameEvent = {
@@ -96,6 +100,8 @@ const speech = shape({ token_id: uuid, name: bounded(1, 80), text: bounded(1, 40
 
 const bareNarration = shape({ text: string });
 
+const sessionLine = shape({ step: literal<SessionStep>('start', 'end'), number: integer });
+
 const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
   ...COMBAT_BODIES,
   message: (value) => {
@@ -120,6 +126,7 @@ const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
     const { roll_id: rollId, ...rest } = openRoll(value);
     return { kind: 'roll', rollId, ...rest };
   },
+  session: (value) => ({ kind: 'session', ...sessionLine(value) }),
   roll_revealed: (value) => {
     const { roll_id: rollId, ...rest } = revealedRoll(value);
     return { kind: 'roll_revealed', rollId, ...rest };

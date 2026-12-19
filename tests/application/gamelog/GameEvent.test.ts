@@ -15,6 +15,24 @@ const row = (over: Record<string, unknown> = {}) => ({
 
 const ID = '10000000-0000-4000-8000-000000000001';
 
+describe('a session line', () => {
+  const session = (body: unknown) => gameEventFromRow(row({ kind: 'session', body }))?.content;
+
+  test.each(['start', 'end'])('reads where a session %s', (step) => {
+    expect(session({ step, number: 3 })).toStrictEqual({ kind: 'session', step, number: 3 });
+  });
+
+  test.each([
+    ['a step it does not know', { step: 'pause', number: 3 }],
+    ['a number that is not whole', { step: 'start', number: 1.5 }],
+    ['no number', { step: 'start' }],
+    ['more than it says', { step: 'start', number: 3, extra: 1 }],
+    ['nothing', null],
+  ])('is left out with %s, as any line it cannot read', (_name, body) => {
+    expect(session(body)).toBeUndefined();
+  });
+});
+
 describe('gameEventFromRow', () => {
   test('reads a message of a person', () => {
     expect(gameEventFromRow(row())).toStrictEqual({

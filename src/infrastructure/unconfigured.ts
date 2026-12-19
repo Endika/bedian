@@ -14,6 +14,7 @@ import type { CharacterRepository } from '../application/character/CharacterRepo
 import type { CombatGateway } from '../application/combat/CombatGateway';
 import type { DiceGateway } from '../application/dice/DiceGateway';
 import type { GameLogGateway } from '../application/gamelog/GameLogGateway';
+import type { SessionGateway } from '../application/table/SessionGateway';
 import type { TableEvents } from '../application/table/TableEvents';
 import type { TurnGateway } from '../application/table/TurnGateway';
 
@@ -220,5 +221,13 @@ export function createUnconfiguredTurn(): TurnGateway {
     advance: async () => UNAVAILABLE,
     endGmAnswer: async () => UNAVAILABLE,
     retry: async () => UNAVAILABLE,
+  };
+}
+
+export function createUnconfiguredSessions(): SessionGateway {
+  return {
+    list: async () => UNAVAILABLE,
+    start: async () => UNAVAILABLE,
+    end: async () => UNAVAILABLE,
   };
 }
