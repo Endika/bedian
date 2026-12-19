@@ -410,9 +410,29 @@ describe('moveToken', () => {
     ]);
   });
 
+  test('takes the feet of the turn in the same call when it is given one', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: 5, error: null } });
+    const spend = { combatId: 'c1', round: 2, position: 3, feet: 15 };
+    await createServerBoardStore(api).moveToken(BOARD, 't1', { x: 3, y: 4 }, 4, SIGHT, spend);
+    expect(calls[0]?.[2]).toStrictEqual({
+      p_board_id: BOARD,
+      p_token_id: 't1',
+      p_x: 3,
+      p_y: 4,
+      p_version: 4,
+      p_explored: 'BQ==',
+      p_seen: ['f1', 'f2'],
+      p_combat: 'c1',
+      p_round: 2,
+      p_position: 3,
+      p_feet: 15,
+    });
+  });
+
   test.each([
     ['40001', 'stale'],
     ['P0002', 'not_found'],
+    ['55000', 'turn_moved'],
     ['XX000', 'unavailable'],
     [undefined, 'unavailable'],
   ] as const)('the error %s is %s', async (code, error) => {

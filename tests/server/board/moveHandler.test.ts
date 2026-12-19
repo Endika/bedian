@@ -4,6 +4,7 @@ import type { MoveReason } from '../../../src/domain/board/MoveError';
 import type { MovementPolicy } from '../../../src/domain/mechanics/MovementPolicy';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
+import type { CombatTurns, LoadedBoard, TurnStanding } from '../../../src/server/board/ports';
 import { openMap, withEdge, withTerrain, withWall } from '../../domain/board/moveFixtures';
 import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
 import {
@@ -857,5 +858,170 @@ describe('a free move of the game master', () => {
       free: 'yes',
     });
     expect(reply).toMatchObject({ ok: false, error: 'move_refused' });
+  });
+});
+
+describe('a move in a combat', () => {
+  const COMBAT = 'f0000000-0000-4000-8000-000000000001';
+  const turn = (over: Partial<Extract<TurnStanding, { kind: 'turn' }>> = {}): TurnStanding => ({
+    kind: 'turn',
+    combatId: COMBAT,
+    round: 2,
+    position: 3,
+    remainingFeet: 10,
+    prone: false,
+    ...over,
+  });
+
+  function combatSetup(standing: TurnStanding) {
+    const store = table();
+    const asked: [LoadedBoard, string][] = [];
+    const turns: CombatTurns = {
+      standing: async (loaded, token) => {
+        asked.push([loaded, token.id]);
+        return standing;
+      },
+    };
+    const handle = createMoveHandler({ store, roles: store, movementFor, visionFor, turns });
+    const walk = (user: string, tokenId: string, cells: [number, number][], extra = {}) =>
+      handle(user, {
+        boardId: BOARD,
+        tokenId,
+        path: cells.map(([x, y]) => ({ x, y })),
+        version: 7,
+        ...extra,
+      });
+    return { store, asked, walk };
+  }
+
+  test('asks where the token stands, on the board the move is on', async () => {
+    const { asked, walk, store } = combatSetup(turn());
+    await walk('u1', T1, [[2, 1]]);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]?.[1]).toBe(T1);
+    expect(asked[0]?.[0].id).toBe(store.board.id);
+  });
+
+  test('walks as far as the turn has left and takes the cost from it with the move', async () => {
+    const { store, walk } = combatSetup(turn({ remainingFeet: 10 }));
+    expect(
+      await walk('u1', T1, [
+        [2, 1],
+        [3, 1],
+      ]),
+    ).toMatchObject({ ok: true, cost: 10 });
+    expect(store.spends).toStrictEqual([{ combatId: COMBAT, round: 2, position: 3, feet: 10 }]);
+  });
+
+  test('refuses a step that the feet left do not reach, even if the speed would', async () => {
+    const { store, walk } = combatSetup(turn({ remainingFeet: 10 }));
+    expect(
+      await walk('u1', T1, [
+        [2, 1],
+        [3, 1],
+        [4, 1],
+      ]),
+    ).toStrictEqual(refused('too_far', 2));
+    expect(store.moves).toStrictEqual([]);
+    expect(store.spends).toStrictEqual([]);
+  });
+
+  test('walks nowhere with no feet left', async () => {
+    const { walk } = combatSetup(turn({ remainingFeet: 0 }));
+    expect(await walk('u1', T1, [[2, 1]])).toStrictEqual(refused('too_far', 0));
+  });
+
+  test('lets the game master walk the token whose turn it is, and spends the same', async () => {
+    const { store, walk } = combatSetup(turn({ remainingFeet: 5 }));
+    expect(await walk('gm', FOE, [[4, 3]])).toMatchObject({ ok: true, cost: 5 });
+    expect(
+      await walk(
+        'gm',
+        FOE,
+        [
+          [4, 2],
+          [4, 1],
+        ],
+        { version: 8 },
+      ),
+    ).toStrictEqual(refused('too_far', 1));
+    expect(store.spends).toHaveLength(1);
+  });
+
+  test.each(['waiting', 'outside'] as const)(
+    'refuses a player out of turn (%s) and says nothing of whose it is',
+    async (kind) => {
+      const { store, walk } = combatSetup({ kind });
+      expect(await walk('u1', T1, [[2, 1]])).toStrictEqual({ ok: false, error: 'not_your_turn' });
+      expect(store.moves).toStrictEqual([]);
+    },
+  );
+
+  test.each(['waiting', 'outside', 'none'] as const)(
+    'moves a token that is %s for the game master by the speed, and spends nothing',
+    async (kind) => {
+      const { store, walk } = combatSetup({ kind });
+      expect(
+        await walk('gm', FOE, [
+          [4, 3],
+          [4, 2],
+          [4, 1],
+          [4, 0],
+        ]),
+      ).toMatchObject({
+        ok: true,
+        cost: 20,
+      });
+      expect(store.moves).toHaveLength(1);
+      expect(store.spends).toStrictEqual([]);
+    },
+  );
+
+  test('moves a player whose board has no combat as it always did', async () => {
+    const { store, walk } = combatSetup({ kind: 'none' });
+    expect(await walk('u1', T1, [[2, 1]])).toMatchObject({ ok: true, cost: 5 });
+    expect(store.spends).toStrictEqual([]);
+  });
+
+  test("does not look at the combat for a free move, which spends nothing and is the game master's", async () => {
+    const { store, asked, walk } = combatSetup(turn());
+    expect(await walk('gm', T1, [[5, 5]], { free: true })).toMatchObject({ ok: true, cost: 0 });
+    expect(asked).toStrictEqual([]);
+    expect(store.spends).toStrictEqual([]);
+    expect(await walk('u1', T1, [[5, 5]], { free: true, version: 8 })).toStrictEqual({
+      ok: false,
+      error: 'forbidden',
+    });
+  });
+
+  test('keeps the refusals of the token before it looks at the combat', async () => {
+    const { asked, walk } = combatSetup(turn());
+    expect(await walk('u1', T2, [[5, 6]])).toStrictEqual({ ok: false, error: 'not_your_token' });
+    expect(await walk('u1', FOE, [[4, 3]])).toStrictEqual({ ok: false, error: 'not_your_token' });
+    expect(asked).toStrictEqual([]);
+  });
+
+  test('does not walk a creature that is on the ground until it has stood up', async () => {
+    const { store, walk } = combatSetup(turn({ prone: true }));
+    expect(await walk('u1', T1, [[2, 1]])).toStrictEqual({ ok: false, error: 'must_stand' });
+    expect(await walk('gm', FOE, [[4, 3]])).toStrictEqual({ ok: false, error: 'must_stand' });
+    expect(store.moves).toStrictEqual([]);
+  });
+
+  test('lets the game master drag a creature that is on the ground out of its turn', async () => {
+    const { walk } = combatSetup({ kind: 'waiting' });
+    expect(await walk('gm', FOE, [[4, 3]])).toMatchObject({ ok: true });
+  });
+
+  test('says it cannot for rules of the combat it does not know', async () => {
+    const { walk } = combatSetup({ kind: 'unavailable' });
+    expect(await walk('u1', T1, [[2, 1]])).toStrictEqual({ ok: false, error: 'unavailable' });
+  });
+
+  test('writes nothing when the turn has moved between the look and the write', async () => {
+    const { store, walk } = combatSetup(turn());
+    store.failNextMoveTurn();
+    expect(await walk('u1', T1, [[2, 1]])).toStrictEqual({ ok: false, error: 'turn_moved' });
+    expect(store.moves).toStrictEqual([]);
   });
 });

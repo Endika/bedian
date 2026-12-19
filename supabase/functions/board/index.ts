@@ -3,6 +3,7 @@ import { encodeFog } from '../_shared/src/application/board/fogCodec.ts';
 import { packMap } from '../_shared/src/application/board/mapCodec.ts';
 import { loadAmbientScripts } from '../_shared/src/content/ambient/index.ts';
 import { srdMaxHitPoints } from '../_shared/src/domain/mechanics/srd/sheetHitPoints.ts';
+import { srdCombat } from '../_shared/src/domain/mechanics/srd/srdCombat.ts';
 import { srdMovement } from '../_shared/src/domain/mechanics/srd/srdMovement.ts';
 import { srdVision } from '../_shared/src/domain/mechanics/srd/srdVision.ts';
 import { srdTokenTraits } from '../_shared/src/domain/mechanics/srd/tokenTraits.ts';
@@ -24,6 +25,10 @@ import {
   createServerCastRoster,
   type ServerCastApi,
 } from '../_shared/src/infrastructure/supabase/serverCastRoster.ts';
+import {
+  createServerCombatStore,
+  type ServerCombatApi,
+} from '../_shared/src/infrastructure/supabase/serverCombatStore.ts';
 import { createServerConditions } from '../_shared/src/infrastructure/supabase/serverConditions.ts';
 import {
   createServerMapLibrary,
@@ -58,6 +63,7 @@ import { createRevealHandler } from '../_shared/src/server/board/revealHandler.t
 import { withSheetHitPoints } from '../_shared/src/server/board/sheetHitPoints.ts';
 import { createTransferHandler } from '../_shared/src/server/board/transferHandler.ts';
 import { createViewHandler } from '../_shared/src/server/board/viewHandler.ts';
+import { createCombatTurns } from '../_shared/src/server/combat/boardTurns.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
 
 let env: ReturnType<typeof readFunctionEnv>;
@@ -73,7 +79,8 @@ const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi &
   ServerMapApi &
   ServerCastApi &
-  ServerVitalsApi;
+  ServerVitalsApi &
+  ServerCombatApi;
 const library = createServerMapLibrary(admin);
 const ambientScripts = new Set((await loadAmbientScripts()).map(({ id }) => id));
 const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
@@ -91,6 +98,7 @@ const roster = createServerCastRoster(admin, profiles, (profileId) =>
 // The only rule profile there is plays by the SRD; a profile with house movement or sight adds its case here.
 const movementFor = (profileId: string) => (profileId === 'srd-5.2' ? srdMovement : null);
 const visionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdVision : null);
+const combatFor = (profileId: string) => (profileId === 'srd-5.2' ? srdCombat : null);
 
 const boardMaking = {
   boards: createServerBoardCreator(admin),
@@ -111,7 +119,13 @@ Deno.serve(
           global: { headers: { Authorization: `Bearer ${jwt}` } },
         }).auth,
       )(jwt),
-    move: createMoveHandler({ store, roles, movementFor, visionFor }),
+    move: createMoveHandler({
+      store,
+      roles,
+      movementFor,
+      visionFor,
+      turns: createCombatTurns({ combats: createServerCombatStore(admin), combatFor }),
+    }),
     door: createDoorHandler({ store, roles, visionFor }),
     edges: createEdgesHandler({ store, roles, visionFor }),
     fog: createFogHandler({ store, roles }),

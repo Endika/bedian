@@ -258,6 +258,16 @@ included) and the tokens, and takes nothing from the client but the cells it wan
 7. The answer is `{ version, cost, tokens }`, the tokens cut down to what the person may see after the
    move (`tokensFor`): a foe that has left sight is no longer in it, in the same reply.
 
+**In a combat.** When the token is in the order of the combat of its board, the movement left in step 4 is what
+its turn has left: its speed (less exhaustion, none when grappled or restrained), as much again for each Dash,
+less the feet it has walked, and none if it is not on its feet. The feet of the move are added to the turn in the
+same call (`board_apply_move` with `p_combat`, `p_round`, `p_position`, `p_feet`). A player moves only in their own
+turn: any other time, and also when their token is not in the order of a combat that is on, the answer is
+`403 not_your_turn`, which says nothing of whose turn it is. The game master moves any token out of its turn (a
+forced move: by its speed and spending nothing); `free` spends nothing either. A token that is prone is
+refused with `409 must_stand` (it stands up with the `stand` action first). If the turn moves between the read and
+the write, nothing is written: `409 turn_moved`. Without a combat the move is as before.
+
 `door { boardId, edge: { axis, index }, action: 'open' | 'close' | 'reveal' | 'reveal_open' }`: a player needs a token of their own
 beside the edge (`403 too_far_from_door`, checked before looking at what is there, so asking from afar
 tells nothing). A secret door answers `422 not_a_door`, as a wall does; a locked door `422 door_locked`,

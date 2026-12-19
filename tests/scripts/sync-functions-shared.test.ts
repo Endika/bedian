@@ -374,6 +374,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/board/tokenControl.ts',
       'src/server/board/transferHandler.ts',
       'src/server/board/viewHandler.ts',
+      'src/server/combat/boardTurns.ts',
       'src/server/combat/combatBody.ts',
       'src/server/combat/combatHttp.ts',
       'src/server/combat/combatLog.ts',
