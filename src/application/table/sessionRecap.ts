@@ -31,8 +31,9 @@ export function recapOf(
   isSeen: (number: number) => boolean,
 ): Recap | null {
   const last = lastClosed(sessions);
-  const summary = last === null ? null : summaryOf(last);
-  if (last === null || summary === null || isSeen(last.number)) return null;
+  if (last === null) return null;
+  const summary = summaryOf(last);
+  if (summary === null || isSeen(last.number)) return null;
   return { number: last.number, startedAt: last.startedAt, summary };
 }
 
@@ -44,17 +45,19 @@ export type RecapMemory = {
 
 export function createRecapMemory(storage: Storage | null, campaignId: string): RecapMemory {
   const key = `bedian:session-recap:${campaignId}`;
+  // With no storage both calls throw, as they do with one that refuses.
+  const kept = storage as Storage;
   return {
     isSeen(number) {
       try {
-        return Number(storage?.getItem(key)) >= number;
+        return Number(kept.getItem(key)) >= number;
       } catch {
         return false;
       }
     },
     see(number) {
       try {
-        storage?.setItem(key, String(number));
+        kept.setItem(key, String(number));
       } catch {
         // A browser that keeps nothing (private mode, full): the recap is shown again next time.
       }
