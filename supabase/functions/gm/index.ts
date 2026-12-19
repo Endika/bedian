@@ -162,6 +162,7 @@ Deno.serve(
     summaryText: bedrockSummaryModel(),
     creatures: createSrdCreatureSource(),
     profiles,
+    ambientScripts,
     scenes: createServerSceneSource(admin, profiles, ambientScripts, combatReader),
     companionScenes: createServerCompanionSceneSource(admin, profiles, combatReader),
     reserver: createServerSpendReserver(admin),
