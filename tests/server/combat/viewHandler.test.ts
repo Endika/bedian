@@ -89,6 +89,7 @@ describe('the view of a combat', () => {
       tokenIds: [SHADE],
       count: 1,
       mine: false,
+      controller: 'gm',
       resources: {
         movementFeet: 30,
         movementLeftFeet: 30,
@@ -104,7 +105,12 @@ describe('the view of a combat', () => {
       count: 2,
       initiative: 15,
     });
-    expect(entry(reply, 1)).toMatchObject({ current: true, label: 'Aria', side: 'party' });
+    expect(entry(reply, 1)).toMatchObject({
+      current: true,
+      label: 'Aria',
+      side: 'party',
+      controller: 'player',
+    });
     expect(entry(reply, 5)).toMatchObject({ label: 'Lia', mine: true });
   });
 
@@ -124,6 +130,7 @@ describe('the view of a combat', () => {
       tokenIds: [],
       count: 0,
       mine: false,
+      controller: null,
     });
     const told = JSON.stringify(reply);
     expect(told).not.toContain(SHADE);

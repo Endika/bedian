@@ -1,0 +1,125 @@
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
+import { srdCombatStats } from '../_shared/src/domain/mechanics/srd/combatStats.ts';
+import { srdMaxHitPoints } from '../_shared/src/domain/mechanics/srd/sheetHitPoints.ts';
+import { srdCombat } from '../_shared/src/domain/mechanics/srd/srdCombat.ts';
+import { createSrdTableProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
+import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
+import { cryptoRng } from '../_shared/src/infrastructure/random/cryptoRng.ts';
+import {
+  createServerBoardStore,
+  createServerRoles,
+  createServerSeatHolders,
+  type ServerBoardApi,
+} from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
+import {
+  createServerCastSeats,
+  createServerCombatStore,
+  type ServerCombatApi,
+} from '../_shared/src/infrastructure/supabase/serverCombatStore.ts';
+import {
+  createServerFighters,
+  type ServerFightersApi,
+} from '../_shared/src/infrastructure/supabase/serverFighters.ts';
+import {
+  createServerPartyVitals,
+  type ServerVitalsApi,
+} from '../_shared/src/infrastructure/supabase/serverPartyVitals.ts';
+import {
+  createServerMembership,
+  createServerRollSecrets,
+  createServerRollStore,
+  createServerSettings,
+  type ServerRollsApi,
+} from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
+import { createAuthenticator } from '../_shared/src/server/auth.ts';
+import { withSheetHitPoints } from '../_shared/src/server/board/sheetHitPoints.ts';
+import { createCombatHttpHandler } from '../_shared/src/server/combat/combatHttp.ts';
+import { createCombatRoller, silentRollEvents } from '../_shared/src/server/combat/combatRoller.ts';
+import { createEndHandler } from '../_shared/src/server/combat/endHandler.ts';
+import { createEndTurnHandler } from '../_shared/src/server/combat/endTurnHandler.ts';
+import { createStartHandler } from '../_shared/src/server/combat/startHandler.ts';
+import { createTurnFlow } from '../_shared/src/server/combat/turnFlow.ts';
+import { createViewHandler } from '../_shared/src/server/combat/viewHandler.ts';
+import { createRollHandler } from '../_shared/src/server/dice/rollHandler.ts';
+import { readFunctionEnv } from '../_shared/src/server/env.ts';
+
+let env: ReturnType<typeof readFunctionEnv>;
+try {
+  env = readFunctionEnv((name) => Deno.env.get(name));
+} catch {
+  console.error('combat: the function is not configured');
+  throw new Error('combat: the function is not configured');
+}
+
+const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
+// The structural check of supabase-js's generic query builder is too deep, as in the web client.
+const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi &
+  ServerCombatApi &
+  ServerFightersApi &
+  ServerRollsApi &
+  ServerVitalsApi;
+
+const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
+const vitals = createServerPartyVitals(admin, profiles, (profileId) =>
+  profileId === 'srd-5.2' ? srdMaxHitPoints : null,
+);
+const store = withSheetHitPoints(createServerBoardStore(admin), vitals);
+const roles = createServerRoles(admin);
+const combats = createServerCombatStore(admin);
+const fighters = createServerFighters(admin, profiles, (profileId) =>
+  profileId === 'srd-5.2' ? srdCombatStats : null,
+);
+const sha256: Sha256 = async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+
+// The only rule profile there is plays by the SRD; a profile with house rules adds its case here.
+const combatFor = (profileId: string) => (profileId === 'srd-5.2' ? srdCombat : null);
+
+const roller = createCombatRoller({
+  roll: createRollHandler({
+    store: createServerRollStore(admin),
+    membership: createServerMembership(admin),
+    settings: createServerSettings(admin),
+    events: silentRollEvents,
+    rng: cryptoRng((array) => crypto.getRandomValues(array)),
+    sha256,
+    newId: () => crypto.randomUUID(),
+  }),
+  secrets: createServerRollSecrets(admin),
+});
+const flow = createTurnFlow({ store, combats, roller, sha256 });
+
+Deno.serve(
+  createCombatHttpHandler({
+    allowedOrigin: env.allowedOrigin,
+    authenticate: (jwt) =>
+      createAuthenticator(
+        createClient(env.url, env.anonKey, {
+          ...noSession,
+          global: { headers: { Authorization: `Bearer ${jwt}` } },
+        }).auth,
+      )(jwt),
+    start: createStartHandler({
+      store,
+      roles,
+      combats,
+      fighters,
+      seats: createServerCastSeats(admin),
+      combatFor,
+      roller,
+      flow,
+      rng: cryptoRng((array) => crypto.getRandomValues(array)),
+      sha256,
+    }),
+    endTurn: createEndTurnHandler({ roles, combats, flow, combatFor, sha256 }),
+    end: createEndHandler({ roles, combats }),
+    view: createViewHandler({
+      store,
+      roles,
+      seats: createServerSeatHolders(admin),
+      combats,
+      fighters,
+      combatFor,
+    }),
+  }),
+);

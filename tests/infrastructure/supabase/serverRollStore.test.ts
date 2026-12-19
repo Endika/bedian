@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   createServerMembership,
   createServerRevealStore,
+  createServerRollSecrets,
   createServerRollStore,
   createServerSettings,
   type ServerRollsApi,
@@ -223,6 +224,30 @@ describe('settings', () => {
     const { api } = fakeApi({ data: null, error: { code: 'XX000' } });
     await expect(createServerSettings(api).allowsPhysicalDice(CAMPAIGN)).rejects.toThrow(
       'campaign lookup failed',
+    );
+  });
+});
+
+describe('the secret of a sealed roll', () => {
+  test('is read by the id of its roll, in the columns of the row', async () => {
+    const { api, calls } = fakeApi({ data: { roll_id: 'r1' }, error: null });
+    expect(await createServerRollSecrets(api).secretOf('r1')).toStrictEqual({ roll_id: 'r1' });
+    expect(calls).toStrictEqual([
+      ['from', 'roll_secrets'],
+      ['select', 'roll_id, outcome, outcome_text, total, success, salt'],
+      ['eq', 'roll_id', 'r1'],
+    ]);
+  });
+
+  test('is none when the roll has no secret', async () => {
+    const { api } = fakeApi({ data: null, error: null });
+    expect(await createServerRollSecrets(api).secretOf('r1')).toBeNull();
+  });
+
+  test('fails when it cannot be read, so a roll is never taken for one without a secret', async () => {
+    const { api } = fakeApi({ data: null, error: { code: 'x' } });
+    await expect(createServerRollSecrets(api).secretOf('r1')).rejects.toThrow(
+      'roll secret lookup failed',
     );
   });
 });

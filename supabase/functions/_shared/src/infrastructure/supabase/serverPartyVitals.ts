@@ -1,22 +1,12 @@
 // Generated from src/infrastructure/supabase/serverPartyVitals.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { fromRecord } from '../../application/character/characterDto.ts';
 import type { HitPoints } from '../../domain/board/hitPoints.ts';
 import type { Character } from '../../domain/character/Character.ts';
 import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
 import type { PartyVitals } from '../../server/board/ports.ts';
+import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet.ts';
 import type { RuleProfiles } from './serverSceneSource.ts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
-
-type SheetRow = {
-  id: string;
-  profile_id: string;
-  schema_version: number;
-  data: unknown;
-  updated_at: string;
-};
-
-const SHEET_COLUMNS = 'id, profile_id, schema_version, data, updated_at';
 
 /**
  * The slice of a service-role Supabase client that reads the sheets of the party and writes what is
@@ -61,23 +51,9 @@ export function createServerPartyVitals(
       if (error || data === null) throw new Error('sheet lookup failed');
       return new Map<string, HitPoints>(
         data.flatMap((row): [string, HitPoints][] => {
-          const stored = fromRecord({
-            id: row.id,
-            profileId: row.profile_id,
-            schemaVersion: row.schema_version,
-            data: row.data,
-            updatedAt: row.updated_at,
-          });
-          return stored
-            ? [
-                [
-                  row.id,
-                  {
-                    current: stored.character.hitPoints.current,
-                    max: maxOf(stored.character, profile),
-                  },
-                ],
-              ]
+          const character = sheetCharacter(row);
+          return character
+            ? [[row.id, { current: character.hitPoints.current, max: maxOf(character, profile) }]]
             : [];
         }),
       );

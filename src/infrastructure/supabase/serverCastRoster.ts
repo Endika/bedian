@@ -1,24 +1,15 @@
-import { fromRecord } from '../../application/character/characterDto';
 import type { TokenTraits } from '../../domain/board/TokenTraits';
 import type { Character } from '../../domain/character/Character';
 import type { RuleProfile } from '../../domain/rules/RuleProfile';
 import type { CastRoster } from '../../server/board/ports';
+import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet';
 import type { RuleProfiles } from './serverSceneSource';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
 type CastRow = { character_id: string; campaign_seats: { user_id: string | null } };
 
-type SheetRow = {
-  id: string;
-  profile_id: string;
-  schema_version: number;
-  data: unknown;
-  updated_at: string;
-};
-
 const CAST_COLUMNS = 'character_id, campaign_seats!inner(campaign_id, user_id)';
-const SHEET_COLUMNS = 'id, profile_id, schema_version, data, updated_at';
 
 /**
  * The slice of a service-role Supabase client that reads who is cast and with which sheet. It bypasses
@@ -94,21 +85,15 @@ export function createServerCastRoster(
       if (sheetsError || sheets === null) return failed();
 
       return sheets.flatMap((row) => {
-        const stored = fromRecord({
-          id: row.id,
-          profileId: row.profile_id,
-          schemaVersion: row.schema_version,
-          data: row.data,
-          updatedAt: row.updated_at,
-        });
+        const character = sheetCharacter(row);
         const seat = cast.find((entry) => entry.character_id === row.id);
-        return stored && seat
+        return character && seat
           ? [
               {
                 characterId: row.id,
-                name: stored.character.name,
+                name: character.name,
                 ownerId: seat.campaign_seats.user_id ?? campaign.owner_id,
-                traits: traits(stored.character, profile),
+                traits: traits(character, profile),
               },
             ]
           : [];
