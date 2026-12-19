@@ -94,7 +94,7 @@ export function entrySaves(
 export type Checked<T> = { ok: true; value: T } | { ok: false; message: string };
 
 const whole = (text: string): number | null =>
-  /^[+-]?\d+$/.test(text.trim()) ? Number(text.trim()) : null;
+  /^[+-]?\d+$/.test(text.trim()) ? Number(text) : null;
 
 /** What the form of an attack made up on the spot holds, as typed. */
 export type AttackForm = {
