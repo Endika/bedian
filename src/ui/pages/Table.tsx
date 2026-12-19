@@ -36,6 +36,7 @@ import { TableBoard } from '../board/TableBoard';
 import { useLiveRefresh } from '../board/useLiveRefresh';
 import { useRefreshWhileVisible } from '../board/useRefreshWhileVisible';
 import { useSeats } from '../board/useSeats';
+import type { Aim } from '../board/useTableControl';
 import { useSandbox } from '../campaign/useSandbox';
 import { ChatPanel } from '../chat/ChatPanel';
 import { useGameLog } from '../chat/useGameLog';
@@ -202,6 +203,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
     setQueue([]);
   };
   const [selectedToken, setSelectedToken] = useState<string | null>(null);
+  const [aim, setAim] = useState<Aim | null>(null);
   const speakers = useMemo(
     () => createSpeakers({ seats, tokens: boardTokens, viewerId: userId }),
     [seats, boardTokens, userId],
@@ -458,8 +460,10 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
             combat={combat}
             tokens={boardTokens}
             selectedId={selectedToken}
+            userId={userId}
             isGm={isGm}
             unit={distanceUnit}
+            onAim={setAim}
           />
         </TurnBanner>
         {bareChat ? null : (
@@ -492,6 +496,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
             onBoards={setBoards}
             arrival={arrival}
             combat={combat.view}
+            aim={aim}
             start={quick ? <QuickStart campaignId={campaignId} onStarted={arrive} /> : undefined}
           />
         </section>

@@ -1,27 +1,119 @@
-import { useId, useState } from 'preact/hooks';
-import { ACTING_WITH, TURN_BAR_LABEL } from '../../application/combat/combatTexts';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { type AttackChoice, attackWhy } from '../../application/combat/attackChoices';
+import { attackResultText } from '../../application/combat/attackResult';
+import { type TargetChoice, targetChoices } from '../../application/combat/attackTargets';
+import {
+  ACTING_WITH,
+  ATTACK_LABEL,
+  NOT_A_TARGET,
+  TURN_BAR_LABEL,
+} from '../../application/combat/combatTexts';
 import { turnBar } from '../../application/combat/turnBar';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
+import type { Aim } from '../board/useTableControl';
+import { AttackPicker } from './AttackPicker';
 import type { CombatState } from './useCombat';
+import { useWeaponAttacks } from './useWeaponAttacks';
 
 type Props = {
   combat: CombatState;
   /** The tokens of the board the person looks at. */
   tokens: readonly BoardToken[];
   selectedId: string | null;
+  userId: string;
   isGm: boolean;
   unit: DistanceUnit;
+  /** Told while the person chooses a target, so that the board takes a tap on a creature as the choice; null when they do not. */
+  onAim(aim: Aim | null): void;
 };
 
+/** Where the person is in making an attack: none, choosing the attack, or choosing the target of the one chosen. */
+type Flow = { step: 'attack' } | { step: 'target'; attack: AttackChoice } | null;
+
 /** Over the chat, when the creature of the person has the turn: what it has left, and what it may do about it. */
-export function TurnBar({ combat, tokens, selectedId, isGm, unit }: Props) {
+export function TurnBar({ combat, tokens, selectedId, userId, isGm, unit, onAim }: Props) {
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [said, setSaid] = useState('');
+  const [flow, setFlow] = useState<Flow>(null);
   const id = useId();
+  // The last choice wins: a token selected on the board takes over from the one chosen in the list.
+  useEffect(() => setChosenId(null), [selectedId]);
+  const attackButton = useRef<HTMLButtonElement>(null);
   const bar = turnBar(combat.view, { tokens, chosenId, selectedId, isGm, unit });
+  const entry = combat.view?.entries.find(({ current }) => current);
+  const turn = `${combat.view?.round}:${entry?.position}`;
+  const sheet = useWeaponAttacks(
+    bar?.actor.characterId ?? null,
+    bar?.actor.ownerId === userId,
+    turn,
+  );
+  const aiming = flow?.step === 'target';
+  const choose = useRef<(tokenId: string) => void>(() => {});
+
+  const leave = () => {
+    setFlow(null);
+    attackButton.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!aiming) return;
+    onAim({ pick: (tokenId) => choose.current(tokenId) });
+    return () => onAim(null);
+  }, [aiming, onAim]);
+
+  useEffect(() => {
+    if (flow === null) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      leave();
+    };
+    document.addEventListener('keydown', onEscape);
+    return () => document.removeEventListener('keydown', onEscape);
+  }, [flow === null]);
+
+  useEffect(() => {
+    if (bar === null) setFlow(null);
+  }, [bar === null]);
+
   if (bar === null) return null;
   const { actor } = bar;
+  const targets: readonly TargetChoice[] = targetChoices(actor, tokens, unit);
+
+  const aimAt = async (attack: AttackChoice, target: TargetChoice) => {
+    setFlow(null);
+    const done = await combat.act(actor.id, {
+      kind: 'attack',
+      targetId: target.id,
+      source: attack.source,
+    });
+    setSaid(
+      done === null
+        ? ''
+        : attackResultText(done.attack, { attack: attack.name, target: target.name }),
+    );
+    attackButton.current?.focus();
+  };
+  if (flow?.step === 'target') {
+    const { attack } = flow;
+    choose.current = (tokenId) => {
+      const target = targets.find(({ id: known }) => known === tokenId);
+      if (target === undefined) setSaid(NOT_A_TARGET);
+      else aimAt(attack, target);
+    };
+  }
+
+  const startAttack = () => {
+    const [only] = sheet.choices;
+    setFlow(
+      sheet.choices.length === 1
+        ? { step: 'target', attack: only as AttackChoice }
+        : { step: 'attack' },
+    );
+  };
+  const blockedAttack = bar.attack === null ? null : attackWhy(bar.attack.why, sheet.sheet);
+
   return (
     <fieldset class="turn-bar">
       <legend class="visually-hidden">{TURN_BAR_LABEL}</legend>
@@ -49,7 +141,32 @@ export function TurnBar({ combat, tokens, selectedId, isGm, unit }: Props) {
           </li>
         ))}
       </ul>
+      {bar.attacks === null ? null : <p class="turn-bar-attacks">{bar.attacks}</p>}
       <div class="turn-bar-actions">
+        {bar.attack === null ? null : (
+          <button
+            type="button"
+            class="button"
+            ref={attackButton}
+            aria-haspopup="true"
+            aria-expanded={flow !== null}
+            aria-disabled={blockedAttack !== null || combat.busy ? 'true' : undefined}
+            aria-describedby={blockedAttack === null ? undefined : `${id}-attack`}
+            title={blockedAttack ?? undefined}
+            onClick={() => {
+              if (blockedAttack !== null || combat.busy) return;
+              if (flow === null) startAttack();
+              else leave();
+            }}
+          >
+            {ATTACK_LABEL}
+            {blockedAttack === null ? null : (
+              <span class="visually-hidden" id={`${id}-attack`}>
+                {` (${blockedAttack})`}
+              </span>
+            )}
+          </button>
+        )}
         {bar.actions.map(({ id: what, label, act, why }) => {
           const blocked = why !== null || combat.busy;
           const reason = `${id}-${what}`;
@@ -64,7 +181,7 @@ export function TurnBar({ combat, tokens, selectedId, isGm, unit }: Props) {
               onClick={async () => {
                 if (blocked) return;
                 const done = await combat.act(actor.id, act);
-                setSaid(done === null ? '' : `${label}: hecho con ${actor.name}.`);
+                setSaid(done === null ? '' : `${label}: hecho con ${actor.label}.`);
               }}
             >
               {label}
@@ -77,6 +194,18 @@ export function TurnBar({ combat, tokens, selectedId, isGm, unit }: Props) {
           );
         })}
       </div>
+      {flow === null ? null : (
+        <AttackPicker
+          attack={flow.step === 'target' ? flow.attack : null}
+          attacks={sheet.choices}
+          targets={targets}
+          canGoBack={sheet.choices.length > 1}
+          onAttack={(attack) => setFlow({ step: 'target', attack })}
+          onTarget={aimAt}
+          onBack={() => setFlow({ step: 'attack' })}
+          onLeave={leave}
+        />
+      )}
       <p class="visually-hidden" role="status">
         {said}
       </p>

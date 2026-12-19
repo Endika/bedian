@@ -53,6 +53,11 @@ describe('the text of an error', () => {
     not_active_board: 'El combate solo puede empezar en el tablero que está en la mesa.',
     conflict: 'El combate ha cambiado mientras tanto. Inténtalo otra vez.',
     cannot_act: 'Esta criatura no puede actuar ahora.',
+    unknown_attack: 'Esta criatura no tiene ese ataque. Mira su hoja y elige otro.',
+    target_not_found: 'Ese objetivo ya no está a la vista.',
+    invalid_target: 'Ese objetivo no vale: ya está caído, eres tú o no se puede atacar.',
+    out_of_range: 'El objetivo queda fuera de alcance.',
+    no_line_of_sight: 'Algo se interpone entre las dos criaturas: no hay línea de visión.',
     nothing_left: 'Ya no te queda eso en este turno.',
     not_prone: 'Esta criatura ya está de pie.',
     turn_moved:

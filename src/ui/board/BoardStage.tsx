@@ -65,7 +65,7 @@ import { useLiveRefresh } from './useLiveRefresh';
 import { useRefreshWhileVisible } from './useRefreshWhileVisible';
 import { useSeats } from './useSeats';
 import { useSpeechBubbles } from './useSpeechBubbles';
-import { useTableControl } from './useTableControl';
+import { type Aim, useTableControl } from './useTableControl';
 import { useTransient } from './useTransient';
 
 /** How often the table asks the server again while the page is on screen. */
@@ -128,6 +128,8 @@ type Props = {
   onSheet?: ((token: BoardToken) => void) | undefined;
   /** The combat of the table, if there is one: the creature in turn is ringed and walks what is left of its turn. */
   combat?: CombatView | null | undefined;
+  /** Set while the person chooses the target of an attack: a tap on a creature is that choice. */
+  aim?: Aim | null | undefined;
 };
 
 /** One board of the table, as the person is shown it: loaded from the server, refreshed, and worked with their own pieces. */
@@ -146,6 +148,7 @@ export function BoardStage({
   onLookingFrom,
   onSheet,
   combat,
+  aim,
 }: Props) {
   const [chosen, setChosen] = useState(GM_VIEWER);
   const seats = useSeats(campaignId, role === 'gm', REFRESH_MS);
@@ -187,6 +190,7 @@ export function BoardStage({
       onLookingFrom={onLookingFrom}
       onSheet={onSheet}
       combat={combat}
+      aim={aim}
       seats={seats}
       viewer={viewer}
       onViewer={setChosen}
@@ -223,6 +227,7 @@ function LoadedStage({
   onLookingFrom,
   onSheet,
   combat = null,
+  aim = null,
   seats,
   viewer,
   onViewer,
@@ -256,6 +261,7 @@ function LoadedStage({
     freeMove: role === 'gm' && freeMove,
     cellPx: seen.cellPx,
     combat,
+    aim,
     reload,
     onMoved: setLastMove,
     onChanged: () => setLastMove(null),
